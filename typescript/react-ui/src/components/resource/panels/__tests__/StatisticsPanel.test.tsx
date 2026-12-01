@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { renderWithProviders } from '../../../../test-utils';
+import { testTiming } from '../../../../__tests__/test-timing';
 
 import type { Annotation, AnnotationId } from '@xynolog/core';
 
@@ -55,7 +56,7 @@ describe('StatisticsPanel', () => {
 
   describe('Rendering counts', () => {
     it('should render zero counts for all categories when empty', () => {
-      renderWithProviders(<StatisticsPanel {...emptyProps} />);
+      renderWithProviders(<StatisticsPanel {...emptyProps} />, testTiming);
 
       // Title
       expect(screen.getByText('StatisticsPanel.title')).toBeInTheDocument();
@@ -76,7 +77,7 @@ describe('StatisticsPanel', () => {
         ],
       };
 
-      renderWithProviders(<StatisticsPanel {...props} />);
+      renderWithProviders(<StatisticsPanel {...props} />, testTiming);
 
       expect(
         screen.getByText('StatisticsPanel.highlights'),
@@ -93,7 +94,7 @@ describe('StatisticsPanel', () => {
         ],
       };
 
-      renderWithProviders(<StatisticsPanel {...props} />);
+      renderWithProviders(<StatisticsPanel {...props} />, testTiming);
 
       expect(screen.getByText('StatisticsPanel.comments')).toBeInTheDocument();
       expect(screen.getByText('2')).toBeInTheDocument();
@@ -105,7 +106,7 @@ describe('StatisticsPanel', () => {
         assessments: [createMockAnnotation({ id: 'a1' as AnnotationId })],
       };
 
-      renderWithProviders(<StatisticsPanel {...props} />);
+      renderWithProviders(<StatisticsPanel {...props} />, testTiming);
 
       expect(
         screen.getByText('StatisticsPanel.assessments'),
@@ -124,7 +125,7 @@ describe('StatisticsPanel', () => {
         ],
       };
 
-      renderWithProviders(<StatisticsPanel {...props} />);
+      renderWithProviders(<StatisticsPanel {...props} />, testTiming);
 
       expect(screen.getByText('StatisticsPanel.tags')).toBeInTheDocument();
       expect(screen.getByText('4')).toBeInTheDocument();
@@ -138,6 +139,7 @@ describe('StatisticsPanel', () => {
 
       renderWithProviders(
         <StatisticsPanel {...emptyProps} references={refs} />,
+        testTiming,
       );
 
       expect(
@@ -179,6 +181,7 @@ describe('StatisticsPanel', () => {
 
       renderWithProviders(
         <StatisticsPanel {...emptyProps} references={refs} />,
+        testTiming,
       );
 
       expect(screen.getByText('StatisticsPanel.stub')).toBeInTheDocument();
@@ -195,6 +198,7 @@ describe('StatisticsPanel', () => {
 
       renderWithProviders(
         <StatisticsPanel {...emptyProps} references={refs} />,
+        testTiming,
       );
 
       // stub count = 0, resolved count = 2
@@ -212,6 +216,7 @@ describe('StatisticsPanel', () => {
 
       renderWithProviders(
         <StatisticsPanel {...emptyProps} references={refs} />,
+        testTiming,
       );
 
       expect(screen.getByText('StatisticsPanel.stub')).toBeInTheDocument();
@@ -225,6 +230,7 @@ describe('StatisticsPanel', () => {
 
       const { container } = renderWithProviders(
         <StatisticsPanel {...emptyProps} />,
+        testTiming,
       );
 
       expect(
@@ -246,6 +252,7 @@ describe('StatisticsPanel', () => {
 
       renderWithProviders(
         <StatisticsPanel {...emptyProps} references={refs} />,
+        testTiming,
       );
 
       expect(
@@ -271,6 +278,7 @@ describe('StatisticsPanel', () => {
 
       const { container } = renderWithProviders(
         <StatisticsPanel {...emptyProps} references={refs} />,
+        testTiming,
       );
 
       const entityItems = container.querySelectorAll(
@@ -310,7 +318,7 @@ describe('StatisticsPanel', () => {
         ],
       };
 
-      renderWithProviders(<StatisticsPanel {...props} />);
+      renderWithProviders(<StatisticsPanel {...props} />, testTiming);
 
       // Check that labels are present
       expect(

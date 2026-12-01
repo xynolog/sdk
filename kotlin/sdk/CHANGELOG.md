@@ -60,6 +60,14 @@ the coming release's, and gathers its changes as they land.
   whose code no client knows (`failure-codes.json`, `not-invented-yet`) is
   read without its code, as every SDK's typed reader reads it and OCaml's
   walk holds, where the walk listed it as a payload the type refuses.
+- **Breaking:** each error stream is typed to what it carries. A
+  transport's `failures()` is `Events<TransportError>`, and
+  `FaultyTransport.fail` takes a `TransportError`. A session's `errors()` is
+  `Events<SessionSaid>`, a new sealed interface that `SessionError` and
+  `TransportError` implement. The mark and yield state units' `failure` is
+  `Watched<DelegationFailure?>`, a new sealed interface that `JobError`,
+  `BusRequestError` and `TransportError` implement, with the
+  `DelegationFailureCode` each carries as its `reason`.
 - **Breaking:** the testing kit builds no default timing record: it takes
   the caller's, as the client and its sessions do. `TestClient` takes its
   `ClientTiming` first, with no default; `TestSessionOptions` takes its
@@ -412,6 +420,21 @@ the coming release's, and gathers its changes as they land.
     removed it; `BrowseDirectoryResultResponse` refuses a member it does not
     name.
   - `BrowsePanelOpenEvent` carries an optional `anchorRect`.
+- Protocol is pinned at protocol#136:
+  - **Breaking:** a `ByteSource` is either of two kinds, a sealed interface.
+    `ByteSource.Held(path)` is a file the host holds, a `java.nio.file.Path`.
+    `ByteSource.Produced(open, length)` has the form every `ByteSource` had,
+    and Java builds both with `new`. `ByteSource.of(bytes)` gives a
+    `Produced`. The SDK opens a held file afresh for each sending and closes
+    what it opened, sent, refused or given up. The file's stated length is
+    its size as the sending begins, so a file that then reads more or fewer
+    bytes fails as a length other than stated. A held file that cannot be
+    found, opened or read ends the upload as a produced source that cannot
+    does: a `TransportError` of code `error`, with its cause, reported and
+    never sent again. Its progress counts its bytes, of its size. Every
+    upload's `started` progress is reported once its upload has begun, not
+    as `putBinary` returns, since a held file's size is measured there. The
+    `InMemoryContent` double reads a held file too.
 
 ### Removed
 
@@ -422,6 +445,16 @@ the coming release's, and gathers its changes as they land.
 - `xynolog.types.Stated` is removed. No member of Protocol is both optional
   and nullable, so a model's optional property is a nullable type, absent when
   null.
+
+### Fixed
+
+- `InMemoryContent`'s `putBinary` fails a source as `HttpContentTransport`
+  does, by the same reading: a source that cannot be opened or read, or that
+  gives other than the length it states, ends the upload as a `TransportError`
+  of code `error`, the source's own error as its cause, and nothing is stored
+  or recorded. What it opened is closed however the upload ends. It threw the
+  source's error from `putBinary` itself, and kept a source that gave other
+  than the length it states.
 
 ## 0.8.1
 

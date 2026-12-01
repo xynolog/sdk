@@ -14,6 +14,10 @@ import {
   type components,
   type PendingAnnotation,
 } from '@xynolog/core';
+import {
+  delegationFailure,
+  type DelegationFailure,
+} from '../../namespaces/delegation';
 import { JobCancelledError } from '../../namespaces/job-status-poll';
 
 type JobProgress = components['schemas']['JobProgress'];
@@ -35,7 +39,7 @@ export interface MarkStateUnit extends StateUnit {
    * cancelled. Its `code` (`errorCodeOf`) says which. Null while a job is
    * under way, after one that completed, and once dismissed.
    */
-  failure$: Watched<Error | null>;
+  failure$: Watched<DelegationFailure | null>;
   /**
    * The id of the delegated job, from the queue's answer to its creation to
    * the job's end: what `client.job.cancel` names. Null before the answer,
@@ -65,7 +69,7 @@ export function createMarkStateUnit(
   const delegatingMotivation$ = new BehaviorSubject<Motivation | null>(null);
   const progress$ = new BehaviorSubject<JobProgress | null>(null);
   const progressMotivation$ = new BehaviorSubject<Motivation | null>(null);
-  const failure$ = new BehaviorSubject<Error | null>(null);
+  const failure$ = new BehaviorSubject<DelegationFailure | null>(null);
   const jobId$ = new BehaviorSubject<JobId | null>(null);
   // A completed BehaviorSubject still takes a value from `next`, which its
   // `getValue` then gives: once disposed, nothing here may set one.
@@ -211,20 +215,22 @@ export function createMarkStateUnit(
       },
       error: (error: unknown) => {
         // Why it ended is said before the end itself, so no reader sees an
-        // ended job that has no reason yet.
+        // ended job that has no reason yet. An error that is no follower's
+        // is thrown on, and the job is ended all the same.
         clearStale();
-        failure$.next(
-          error instanceof Error ? error : new Error(String(error)),
-        );
-        // A cancellation is announced by nothing else, and the job's commits
-        // stand: its display stays, to say so. A real failure: `job:fail`
-        // already toasts it through the outcome channel, so its display goes.
-        if (!(error instanceof JobCancelledError)) {
-          progress$.next(null);
-          progressMotivation$.next(null);
+        try {
+          failure$.next(delegationFailure(error));
+        } finally {
+          // A cancellation is announced by nothing else, and the job's commits
+          // stand: its display stays, to say so. A real failure: `job:fail`
+          // already toasts it through the outcome channel, so its display goes.
+          if (!(error instanceof JobCancelledError)) {
+            progress$.next(null);
+            progressMotivation$.next(null);
+          }
+          delegatingMotivation$.next(null);
+          forgetJob();
         }
-        delegatingMotivation$.next(null);
-        forgetJob();
       },
     });
     // Disposing stops the silence detector with the job's subscription.

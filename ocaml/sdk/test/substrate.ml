@@ -123,17 +123,21 @@ let upload file : Xynolog.Records.Put_binary_request.t =
     archive_original = None;
   }
 
-(* Uploads [file] through cohttp-eio, as the conformance driver's adapter
-   makes it, to a gateway on a socket that [serve]s each connection: what the
-   upload ends with, each failure on the error stream, and how many
-   connections the gateway accepted. *)
-let through_cohttp ~serve file =
+(* A wire that sends through cohttp-eio, as the conformance driver's adapter
+   makes it, to a gateway on a socket that [serve]s each connection: what [f]
+   does with it on the host's clock, each failure on the error stream, and how
+   many connections the gateway accepted. *)
+let on_cohttp ~serve f =
   Eio_main.run @@ fun env ->
   Eio.Switch.run @@ fun sw ->
   let net = Eio.Stdenv.net env in
   let socket =
     Eio.Net.listen ~sw ~backlog:4 net (`Tcp (Eio.Net.Ipaddr.V4.loopback, 0))
   in
+  (* The gateway's receive buffer is pinned small, so the kernel cannot take
+     in a body the gateway stops reading: the client's write blocks. *)
+  Eio_unix.Fd.use_exn "receive buffer" (Eio_unix.Net.fd socket) (fun fd ->
+      Unix.setsockopt_int fd Unix.SO_RCVBUF 65536);
   let port =
     match Eio.Net.listening_addr socket with
     | `Tcp (_, port) -> port
@@ -185,13 +189,18 @@ let through_cohttp ~serve file =
       ~on_error:(fun failure -> failures := !failures @ [ failure ])
       ~call ()
   in
-  let ended =
-    match Xynolog.Http_wire.put wire (upload file) ~on_progress:ignore with
-    | answered -> Ok answered
-    | exception Xynolog.Http_wire.Failed failure -> Error failure
-  in
+  let done_ = f ~clock:(Eio.Stdenv.clock env) wire in
   Xynolog.Session.close session;
-  (ended, !failures, !accepted)
+  (done_, !failures, !accepted)
+
+(* Uploads [file] through cohttp-eio to a gateway that [serve]s each
+   connection: what the upload ends with, each failure on the error stream,
+   and how many connections the gateway accepted. *)
+let through_cohttp ~serve file =
+  on_cohttp ~serve (fun ~clock:_ wire ->
+      match Xynolog.Http_wire.put wire (upload file) ~on_progress:ignore with
+      | answered -> Ok answered
+      | exception Xynolog.Http_wire.Failed failure -> Error failure)
 
 (* A source of a stated length is streamed with its Content-Length, one of
    none chunked, each with every byte. *)
@@ -210,10 +219,11 @@ let streamed_upload ~length () =
   let bytes = String.make 100_000 'x' in
   let ended, _, _ =
     through_cohttp ~serve
-      {
-        open_ = (fun () -> Eio.Flow.string_source bytes);
-        length = (if length then Some (String.length bytes) else None);
-      }
+      (Produced
+         {
+           open_ = (fun () -> Eio.Flow.string_source bytes);
+           length = (if length then Some (String.length bytes) else None);
+         })
   in
   let header, body = Eio.Promise.peek seen |> Option.get in
   (match ended with
@@ -286,12 +296,13 @@ let failing_upload ~fails ~stated () =
   let bytes = String.make 100_000 'x' in
   let released = ref 0 in
   let file : Xynolog.Records.Byte_source.t =
-    {
-      open_ =
-        (fun () ->
-          Eio.Resource.T ({ Failing.bytes; at = 0; fails; released }, failing));
-      length = stated (String.length bytes);
-    }
+    Produced
+      {
+        open_ =
+          (fun () ->
+            Eio.Resource.T ({ Failing.bytes; at = 0; fails; released }, failing));
+        length = stated (String.length bytes);
+      }
   in
   let serve flow =
     ignore Eio.Buf_read.(take_all (of_flow ~max_size:max_int flow))
@@ -318,14 +329,15 @@ let dropped_upload () =
   let released = ref 0 and opened = ref 0 in
   let bytes = String.make 100_000 'x' in
   let file : Xynolog.Records.Byte_source.t =
-    {
-      open_ =
-        (fun () ->
-          incr opened;
-          Eio.Resource.T
-            ({ Failing.bytes; at = 0; fails = false; released }, failing));
-      length = Some (String.length bytes);
-    }
+    Produced
+      {
+        open_ =
+          (fun () ->
+            incr opened;
+            Eio.Resource.T
+              ({ Failing.bytes; at = 0; fails = false; released }, failing));
+        length = Some (String.length bytes);
+      }
   in
   let serve flow =
     let input = Eio.Buf_read.of_flow ~max_size:max_int flow in
@@ -344,6 +356,69 @@ let dropped_upload () =
   Alcotest.(check int) "it is sent on two connections" 2 accepted;
   Alcotest.(check int) "each sending opens the source" 2 !opened;
   Alcotest.(check int) "each opening is released" 2 !released
+
+(* A gateway that reads an upload's head and the first 64 KiB of its body,
+   then reads nothing more and never answers until the test ends, so the
+   upload's socket write blocks on a source too big for the socket's buffers:
+   cancelled then, the upload releases its opening while the gateway still
+   holds the connection. cohttp-eio copies the body into its write buffer
+   without waiting for the socket, so the source is read through before the
+   write blocks; its opening is held all the same until the sending ends. *)
+let stalled_upload_cancelled () =
+  let bytes = String.make (32 * 1024 * 1024) 'x' in
+  let opened = ref 0 and released = ref 0 in
+  let file : Xynolog.Records.Byte_source.t =
+    Produced
+      {
+        open_ =
+          (fun () ->
+            incr opened;
+            Eio.Resource.T
+              ({ Failing.bytes; at = 0; fails = false; released }, failing));
+        length = Some (String.length bytes);
+      }
+  in
+  let stalled, stall = Eio.Promise.create () in
+  let ended, finish = Eio.Promise.create () in
+  let serve flow =
+    let input = Eio.Buf_read.of_flow ~max_size:max_int flow in
+    let rec head () = if Eio.Buf_read.line input <> "" then head () in
+    head ();
+    ignore (Eio.Buf_read.take 65536 input);
+    Eio.Promise.resolve stall ();
+    Eio.Promise.await ended
+  in
+  let (), _, _ =
+    on_cohttp ~serve (fun ~clock wire ->
+        let cancelled, cancel = Eio.Promise.create () in
+        let answered = ref false in
+        Eio.Fiber.both
+          (fun () ->
+            Eio.Fiber.first
+              (fun () ->
+                ignore
+                  (Xynolog.Http_wire.put wire (upload file) ~on_progress:ignore);
+                answered := true)
+              (fun () -> Eio.Promise.await cancelled))
+          (fun () ->
+            Eio.Promise.await stalled;
+            Alcotest.(check bool) "the upload is unanswered" false !answered;
+            Alcotest.(check int) "the source is opened once" 1 !opened;
+            Alcotest.(check int) "its opening is held" 0 !released;
+            Eio.Promise.resolve cancel ();
+            ignore
+              (Eio.Time.with_timeout clock 5. (fun () ->
+                   while !released < !opened do
+                     Eio.Time.sleep clock 0.01
+                   done;
+                   Ok ()));
+            Alcotest.(check int)
+              "within 5 s, while the gateway holds the connection, its opening \
+               is released"
+              !opened !released;
+            Eio.Promise.resolve finish ()))
+  in
+  ()
 
 let () =
   Alcotest.run "OCaml substrate"
@@ -369,5 +444,9 @@ let () =
                  Some (length + 10)));
           Alcotest.test_case "a gateway that hangs up mid-body" `Quick
             dropped_upload;
+          Alcotest.test_case
+            "an upload cancelled while its connection is stalled releases its \
+             opening"
+            `Quick stalled_upload_cancelled;
         ] );
     ]

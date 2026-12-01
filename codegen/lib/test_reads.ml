@@ -77,5 +77,6 @@ let reads : Coverage_sdk.t -> (read * string list) list = function
           [ "typescript/sdk/src/session/__tests__/stored-table.test.ts" ] );
         ( Schema "session/StoredSession.json",
           [ "typescript/sdk/src/session/__tests__/stored-table.test.ts" ] );
+        (Corpus, [ "typescript/core/src/__tests__/corpus-payloads.test.ts" ]);
       ]
   | Python | Rust | Go | Csharp | Haskell | Kotlin | Swift -> []

@@ -18,6 +18,7 @@ import {
   renderWithProviders,
   createTestXynologWrapper,
 } from '../../../../test-utils';
+import { testTiming } from '../../../../__tests__/test-timing';
 import { HighlightPanel } from '../HighlightPanel';
 import {
   createMarkStateUnit,
@@ -91,7 +92,7 @@ describe('HighlightPanel + DelegateSection Integration', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    ({ session } = createTestXynologWrapper());
+    ({ session } = createTestXynologWrapper(testTiming));
     mark = createMarkStateUnit(session.client, resourceId('res-1'));
 
     mockAnnotations = [
@@ -134,6 +135,7 @@ describe('HighlightPanel + DelegateSection Integration', () => {
           }}
           annotateMode={true}
         />,
+        testTiming,
       );
 
       // Verify DelegateSection received and rendered the progress
@@ -154,6 +156,7 @@ describe('HighlightPanel + DelegateSection Integration', () => {
           progress={null}
           annotateMode={true}
         />,
+        testTiming,
       );
 
       // Form should be visible (meaning progress was null)
@@ -179,6 +182,7 @@ describe('HighlightPanel + DelegateSection Integration', () => {
           progress={undefined}
           annotateMode={true}
         />,
+        testTiming,
       );
 
       // Form should be visible (meaning progress was undefined)
@@ -211,6 +215,7 @@ describe('HighlightPanel + DelegateSection Integration', () => {
           }}
           annotateMode={true}
         />,
+        testTiming,
       );
 
       // Progress should still be visible
@@ -241,6 +246,7 @@ describe('HighlightPanel + DelegateSection Integration', () => {
           }}
           annotateMode={true}
         />,
+        testTiming,
       );
 
       expect(screen.getByTestId('xynolog-delegate-params')).toBeInTheDocument();
@@ -264,6 +270,7 @@ describe('HighlightPanel + DelegateSection Integration', () => {
           progress={null}
           annotateMode={true}
         />,
+        testTiming,
       );
 
       expect(screen.getByText('Annotate Highlights')).toBeInTheDocument();
@@ -283,6 +290,7 @@ describe('HighlightPanel + DelegateSection Integration', () => {
           progress={null}
           annotateMode={false}
         />,
+        testTiming,
       );
 
       expect(screen.queryByText('Annotate Highlights')).not.toBeInTheDocument();
@@ -304,6 +312,7 @@ describe('HighlightPanel + DelegateSection Integration', () => {
           }}
           annotateMode={true}
         />,
+        testTiming,
       );
 
       expect(screen.getByText('Annotating...')).toBeInTheDocument();
@@ -346,6 +355,7 @@ describe('HighlightPanel + DelegateSection Integration', () => {
           progress={null}
           annotateMode={true}
         />,
+        testTiming,
       );
 
       // Form should still be visible (waiting for first progress chunk)
@@ -375,6 +385,7 @@ describe('HighlightPanel + DelegateSection Integration', () => {
           }}
           annotateMode={true}
         />,
+        testTiming,
       );
 
       // Progress should be visible
@@ -401,6 +412,7 @@ describe('HighlightPanel + DelegateSection Integration', () => {
           }}
           annotateMode={true}
         />,
+        testTiming,
       );
 
       // Stage is the observable across non-terminal updates: the status text
@@ -477,6 +489,7 @@ describe('HighlightPanel + DelegateSection Integration', () => {
           }}
           annotateMode={true}
         />,
+        testTiming,
       );
 
       // Both progress and highlights should be visible
@@ -498,6 +511,7 @@ describe('HighlightPanel + DelegateSection Integration', () => {
           progress={null}
           annotateMode={true}
         />,
+        testTiming,
       );
 
       expect(screen.getByText('No highlights yet')).toBeInTheDocument();

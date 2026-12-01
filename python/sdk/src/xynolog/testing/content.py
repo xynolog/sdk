@@ -10,10 +10,11 @@ anchored text nobody seeded fails the same way, though a gateway would answer
 
 import asyncio
 from collections.abc import AsyncGenerator, Callable, Sequence
-from contextlib import aclosing
+from contextlib import suppress
 from dataclasses import dataclass
 from typing import Final, final, override
 
+from xynolog._produced import SourceFailed, opening, produced, read, unsent
 from xynolog.errors import TransportError
 from xynolog.identifiers import ResourceId
 from xynolog.transport import ContentTransport, Upload
@@ -143,13 +144,31 @@ class InMemoryContent(ContentTransport):
 
     @override
     def put_binary(self, request: PutBinaryRequest) -> Upload:
-        """Stored under an id of this double's making, `test-content-<n>`."""
+        """Stored under an id of this double's making, `test-content-<n>`.
+
+        Its source is read as the HTTP transport reads one: a source that cannot
+        be opened or read, or that gives other than the length it states, fails
+        it as `error`, caused by the source's own error, and nothing is stored.
+        What it opened is closed; a close that fails changes nothing of the
+        upload.
+        """
 
         async def stored(report: Callable[[UploadProgress], None]) -> CreateResourceResponse:
-            length = request.file.length
-            report(UploadProgressStarted(phase="started") if length is None else UploadProgressStarted(phase="started", total_bytes=length))
-            async with aclosing(request.file.open()) as opened:
-                data = b"".join([piece async for piece in opened])
+            try:
+                source = await produced(request.file)
+                length = source.length
+                report(
+                    UploadProgressStarted(phase="started") if length is None else UploadProgressStarted(phase="started", total_bytes=length)
+                )
+                opened = opening(source)
+                try:
+                    data = b"".join([piece async for piece in read(source, opened)])
+                finally:
+                    # A close that fails changes nothing of the upload, and this double has no error stream to report it on.
+                    with suppress(Exception):
+                        await opened.aclose()
+            except SourceFailed as failed:
+                raise unsent(f"InMemoryContent: the upload of {request.name}", failed) from failed.error
             resource_id = ResourceId(f"test-content-{len(self._stored) + 1}")
             self._stored[resource_id] = ResourceRepresentation(data=data, content_type=request.format)
             self._calls.append(PutBinary(request, data))

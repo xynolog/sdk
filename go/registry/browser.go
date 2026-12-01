@@ -891,15 +891,14 @@ func constructFailed(err error, kbID string) *xynolog.SessionError {
 // when the session ends.
 func (b *XynologBrowser) route(session *xynolog.Session, signals *xynolog.SessionSignals) {
 	for each := range session.Errors() {
-		var own *xynolog.SessionError
-		if errors.As(each, &own) {
-			b.failed(own)
-			continue
-		}
-		var failure *xynolog.TransportError
-		if errors.As(each, &failure) && failure.Code == api.TransportErrorCodeForbidden {
-			detail := failure.Message
-			signals.NotifyPermissionDenied(&detail)
+		switch said := each.(type) {
+		case *xynolog.SessionError:
+			b.failed(said)
+		case *xynolog.TransportError:
+			if said.Code == api.TransportErrorCodeForbidden {
+				detail := said.Message
+				signals.NotifyPermissionDenied(&detail)
+			}
 		}
 	}
 }

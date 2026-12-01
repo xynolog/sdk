@@ -312,7 +312,7 @@ and type_of t what (ty : T.ty) =
   | T.Parameter p -> S.Named p.name
   | T.Sdk_error -> S.Any (S.Named "Error")
   | T.Stream -> S.Generic ("Events", [ S.Named "Data" ])
-  | T.Source ->
+  | T.Source _ ->
       refuse
         "%s: a source of bytes in place, which only a named schema declares"
         what
@@ -413,9 +413,12 @@ and declaration t ~modifiers ~parameters ~wire n (form : T.form) composition =
       ]
   | T.Empty { rest = T.Open; _ }, None -> alias (dictionary_of json_value)
   | T.Map { key; value }, None -> alias (map_of t n key value)
-  | T.Alias (T.Scalar (T.Code (_ :: _ :: _ as vocabularies))), None ->
-      [ several_vocabularies ~modifiers n vocabularies ]
-  | T.Alias T.Source, None -> [ source t ~modifiers n ]
+  | form, None when Option.is_some (T.several_vocabularies form) ->
+      [
+        several_vocabularies ~modifiers n
+          (Option.get (T.several_vocabularies form));
+      ]
+  | T.Alias (T.Source { held }), None -> [ source t ~modifiers ~held n ]
   | T.Alias ty, None -> alias (type_of t n ty)
   | T.Empty { rest; _ }, None ->
       object_ t ~modifiers ~parameters:[] ~wire n [] ~rest
@@ -425,10 +428,12 @@ and declaration t ~modifiers ~parameters ~wire n (form : T.form) composition =
         ~closed:(rest = T.Closed)
   | T.Json, None -> refuse "%s: schema without a type" n
 
-(* A source of bytes: the function that opens them afresh, each opening the
-   SDK's stream of them, and their length where it is stated. It holds a
-   function, so it is Sendable alone. *)
-and source t ~modifiers n =
+(* A source of bytes: produced, the function that opens them afresh, each
+   opening the SDK's stream of them, and their length where it is stated; and,
+   where its schema says the host may hold them ([held]), a file the host
+   holds, at a file URL, which the SDK reads. It holds a function, so it is
+   Sendable alone. *)
+and source t ~modifiers ~held n =
   let open_ =
     S.Function
       {
@@ -440,37 +445,74 @@ and source t ~modifiers n =
       }
   in
   let length = S.Optional (S.Named "Int64") in
-  let property name type_ =
-    decl [ "public" ]
-      (S.Property { var = true; name; type_ = Some type_; value = None })
-  in
-  let param name type_ = { S.label = None; name; type_; default = None } in
-  decl modifiers
-    (S.Struct
-       {
-         name = n;
-         generics = [];
-         inherits = [ S.Named "Sendable" ];
-         layout = S.Lines;
-         members =
-           [
-             property "open" open_;
-             property "length" length;
-             decl [ "public" ]
-               (S.Init
-                  {
-                    params =
-                      [ param "open" (S.Escaping open_); param "length" length ];
-                    throws = false;
-                    body =
-                      line_block
+  if held then
+    let case ~doc name value = decl ~doc [] (S.Case { name; value }) in
+    decl modifiers
+      (S.Enum
+         {
+           name = n;
+           generics = [];
+           inherits = [ S.Named "Sendable" ];
+           layout = S.Lines;
+           members =
+             [
+               case
+                 ~doc:
+                   [
+                     "Bytes the host holds, as the file at a file URL: the SDK \
+                      reads them, from the first";
+                     "byte, each time they are sent. Their length is the \
+                      file's size when a sending opens it.";
+                   ]
+                 "held"
+                 (S.Associated [ (None, S.Named "URL") ]);
+               case
+                 ~doc:
+                   [
+                     "Bytes the SDK opens and reads, from the first byte, each \
+                      time they are sent: `open`";
+                     "opens them afresh, and whoever calls it releases what it \
+                      returns; `length` is how many";
+                     "bytes an opening reads, nil where that is not known.";
+                   ]
+                 "produced"
+                 (S.Associated [ (Some "open", open_); (Some "length", length) ]);
+             ];
+         })
+  else
+    let property name type_ =
+      decl [ "public" ]
+        (S.Property { var = true; name; type_ = Some type_; value = None })
+    in
+    let param name type_ = { S.label = None; name; type_; default = None } in
+    decl modifiers
+      (S.Struct
+         {
+           name = n;
+           generics = [];
+           inherits = [ S.Named "Sendable" ];
+           layout = S.Lines;
+           members =
+             [
+               property "open" open_;
+               property "length" length;
+               decl [ "public" ]
+                 (S.Init
+                    {
+                      params =
                         [
-                          assign (self_ "open") (name "open");
-                          assign (self_ "length") (name "length");
+                          param "open" (S.Escaping open_); param "length" length;
                         ];
-                  });
-           ];
-       })
+                      throws = false;
+                      body =
+                        line_block
+                          [
+                            assign (self_ "open") (name "open");
+                            assign (self_ "length") (name "length");
+                          ];
+                    });
+             ];
+         })
 
 (* A struct of [members]. One that is never JSON ([wire]) holds the SDK's
    error or its stream, neither of which is Codable, Equatable or Hashable:

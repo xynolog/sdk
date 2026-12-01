@@ -283,8 +283,15 @@ export type {
   UserResponse,
 } from './transport';
 // An upload's bytes made from whole bytes, how long a source states it is,
-// and an opening of any source.
-export { byteSourceOf, lengthOf, openSource } from './byte-source';
+// an opening of any source, a source read whole, and what its failures are.
+export {
+  byteSourceOf,
+  heldOf,
+  lengthOf,
+  openSource,
+  releaseFailure,
+  sourceFailure,
+} from './byte-source';
 
 // Channel set every concrete transport bridges into the client's bus.
 export {

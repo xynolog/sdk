@@ -14,13 +14,14 @@ import {
   useResourceEventSubscriptions,
 } from '../useEventSubscription';
 import { createTestXynologWrapper } from '../../test-utils';
+import { testTiming } from '../../__tests__/test-timing';
 import type { ReactNode } from 'react';
 
 function makeWrapper(): {
   wrapper: (props: { children: ReactNode }) => ReactNode;
   eventBus: EventBus;
 } {
-  const { XynologWrapper, eventBus } = createTestXynologWrapper();
+  const { XynologWrapper, eventBus } = createTestXynologWrapper(testTiming);
   const wrapper = ({ children }: { children: ReactNode }) => (
     <XynologWrapper>{children}</XynologWrapper>
   );
@@ -268,7 +269,7 @@ describe('useResourceEventSubscriptions', () => {
   }
 
   it("holds the resource's scope while mounted, and is given that resource's events only", () => {
-    const { XynologWrapper, client } = createTestXynologWrapper();
+    const { XynologWrapper, client } = createTestXynologWrapper(testTiming);
     // Another reader holds another resource's scope, so the wire carries its
     // events too, and the hook is the one that leaves them out.
     client.transport.subscribeToResource(OTHER);

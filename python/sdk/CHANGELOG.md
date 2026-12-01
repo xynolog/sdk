@@ -91,6 +91,18 @@ the coming release's, and gathers its changes as they land.
   integral number beyond 64 bits (`1e300`), a number member holding an
   integer no float holds, and a `UserId` holding U+001C to U+001F or U+0085,
   which the table's `\S` (ECMA-262's) takes and Python's `re` does not.
+- **Breaking:** each error stream is typed to what it carries. A
+  transport's `failures()` is `Events[TransportError]`, and the testing
+  transport's `fail` takes a `TransportError`; a session's `errors()` is
+  `Events[SessionError | TransportError]`; the mark and yield state units'
+  `failure` is a `xynolog.errors.DelegationFailure`, new: a `JobError`,
+  `BusRequestError` or `TransportError`, or `None`.
+- A test walks Protocol's conformance corpora (`sdk/wire`, `sdk/live` and
+  `worker/cases`) with no gateway, as the Haskell, Kotlin, C#, Swift and
+  OCaml tests do: every case is a `ConformanceCase`, and every payload a
+  frame states is read as a typed read of its channel reads it and written
+  back as it was, a recorded event's as its channel's `event_payload`. A
+  failure whose code no client knows is read without its code.
 - **Breaking:** `CacheStatePending`, `CacheStateReady` and `CacheStateFailed`
   state their `status` as the one word each is, in place, as each tagged
   union's members do, and `CacheState` names `status` as its discriminator.
@@ -447,6 +459,29 @@ the coming release's, and gathers its changes as they land.
   - The conformance driver takes `upload-unsized`: `upload`, its bytes a
     source that states no length.
   - `BrowsePanelOpenEvent` carries an optional `anchor_rect`.
+- **Breaking:** the SDK takes protocol#136: `xynolog.types.ByteSource` is
+  either kind of an upload's bytes, `os.PathLike[str] | ProducedBytes`.
+  - A held file is its path, an `os.PathLike[str]` such as a
+    `pathlib.Path`. Its length is its size when the upload begins, and each
+    sending opens it afresh, reads it from its first byte, and closes it
+    however the sending ends.
+  - A file that cannot be found or opened ends the upload with a
+    `TransportError` of code `error`, its cause the error that said so, and
+    it is not sent again. A file whose size changes as it is sent gives
+    other than its length, and fails as any such source does.
+  - `ProducedBytes` is the class that was `ByteSource`, unchanged;
+    `byte_source_of` makes one. The testing double reads a held file as the
+    transport does.
+
+### Fixed
+
+- `InMemoryContent.put_binary` fails a source as the HTTP transport does,
+  by the transport's own reading of it: a source that cannot be opened or
+  read, or that gives fewer or more bytes than the length it states, ends
+  the upload with a `TransportError` of code `error`, its cause the
+  source's own error, releases what it opened, and stores nothing. It
+  raised the source's error as it was, and stored whatever a source gave
+  whatever length it stated.
 
 ## 0.8.1
 

@@ -37,6 +37,7 @@ import xynolog.StateUnit
 import xynolog.Timings
 import xynolog.XynologClient
 import xynolog.codeOf
+import xynolog.errors.DelegationFailure
 import xynolog.errors.XynologError
 import xynolog.frame
 import xynolog.identifiers.AnnotationId
@@ -132,6 +133,10 @@ internal inline fun <reified T> wire(watched: Watched<T?>): State<T?> =
 /** A state holding a failure, or none. */
 internal fun failure(watched: Watched<XynologError?>): State<XynologError?> =
     State(watched) { held -> if (held == null) Held.Wire(JsonNull) else Held.Failure(checkNotNull(codeOf(held)) { "a state unit failed with no code: $held" }, held.message) }
+
+/** What a delegating unit holds of why its job ended, as the case writes it: none, or its code and its message. */
+internal fun delegationFailure(watched: Watched<DelegationFailure?>): State<DelegationFailure?> =
+    State(watched) { held -> if (held == null) Held.Wire(JsonNull) else Held.Failure(held.code, held.message) }
 
 /** One unit a case made: its states by member, its methods by member, and its end. */
 internal class Made(private val unit: StateUnit, private val states: Map<String, State<*>>, private val methods: Map<String, (JsonObject) -> Unit>) {
@@ -247,7 +252,7 @@ private fun Over.yielding(made: JsonObject): Made {
             "isGenerating" to flag(unit.isGenerating),
             "progress" to wire(unit.progress),
             "outcome" to wire(unit.outcome),
-            "failure" to failure(unit.failure),
+            "failure" to delegationFailure(unit.failure),
             "jobId" to wire(unit.jobId),
         ),
         mapOf(
@@ -274,7 +279,7 @@ private fun Over.mark(made: JsonObject): Made {
             "delegatingMotivation" to wire(unit.delegatingMotivation),
             "progress" to wire(unit.progress),
             "progressMotivation" to wire(unit.progressMotivation),
-            "failure" to failure(unit.failure),
+            "failure" to delegationFailure(unit.failure),
             "jobId" to wire(unit.jobId),
         ),
         mapOf(

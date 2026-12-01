@@ -149,7 +149,7 @@ internal class Stream(
     private val timing: TransportTiming,
     private val hub: FrameHub,
     private val router: ReplyRouter,
-    private val failures: Broadcast<XynologError>,
+    private val failures: Broadcast<TransportError>,
     private val scope: CoroutineScope,
     bookmarks: Bookmarks?,
     clock: TimeSource,

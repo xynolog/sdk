@@ -12,6 +12,7 @@ PACKAGE = Path(__file__).resolve().parents[1]
 ROOT = PACKAGE.parents[1]
 SPEC = ROOT / "protocol/specs/src"
 BUNDLED = ROOT / "protocol/specs/openapi.json"
+CONFORMANCE = ROOT / "protocol/conformance"
 
 type JsonObject = dict[str, JsonValue]
 

@@ -319,7 +319,7 @@ impl Wire {
             name: text(args, "name")?.to_owned(),
             file: match length {
                 Length::Stated => ByteSource::from_bytes(bytes),
-                Length::Unstated => ByteSource {
+                Length::Unstated => ByteSource::Produced {
                     open: Arc::new(move || {
                         Box::pin(futures::stream::once(std::future::ready(Ok(Bytes::from(
                             bytes.clone(),

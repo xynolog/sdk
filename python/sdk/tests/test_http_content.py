@@ -7,18 +7,21 @@ an upload does when it is read twice or abandoned.
 """
 
 import asyncio
-from collections.abc import AsyncGenerator
+import os
+import socket
+from collections.abc import AsyncGenerator, Callable
 from contextlib import aclosing
 from dataclasses import fields, replace
+from io import BufferedReader, FileIO
+from pathlib import Path
 from types import TracebackType
-from typing import Final, final, override
+from typing import Final, Literal, Self, final, override
 
 import httpx
 import pytest
 from aio import run, soon
 from gateway_server import NOT_FOUND, Answer, GatewayServer, Recording
 from pydantic import JsonValue, TypeAdapter
-from told import transport_error
 
 from xynolog.errors import TransportError, XynologError
 from xynolog.http import HttpTransport, TransportTiming
@@ -28,6 +31,7 @@ from xynolog.transport import UploadProgress, byte_source_of
 from xynolog.types import (
     AgentSoftware,
     ByteSource,
+    ProducedBytes,
     PutBinaryRequest,
     ResourceUpload,
     UploadProgressFinished,
@@ -172,7 +176,7 @@ class Counted:
     def __init__(self, length: int | None) -> None:
         self.opened = 0
         self.closed = 0
-        self.source: ByteSource = ByteSource(open=self._open, length=length)
+        self.source: ByteSource = ProducedBytes(open=self._open, length=length)
 
     def upload(self) -> PutBinaryRequest:
         return PutBinaryRequest(name="n", file=self.source, format="image/png", storage_uri="file://n")
@@ -296,6 +300,133 @@ def test_an_upload_its_caller_cancels_while_its_source_is_being_sent_closes_the_
     assert (counted.opened, counted.closed) == (1, 1)
 
 
+# Larger than a connection's socket buffers can take in: its sending blocks on the wire.
+STALLED_FILE: Final = 32 * 1024 * 1024
+_STALLED_PIECE: Final = bytes(64 * 1024)
+
+
+@final
+class Openings:
+    """`STALLED_FILE` bytes, its length stated: it counts how often it is opened, how often an opening is released, and the bytes
+    it has given."""
+
+    def __init__(self) -> None:
+        self.opened = 0
+        self.released = 0
+        self.given = 0
+        self.all_released = asyncio.Event()
+        """Set whenever every opening has been released."""
+        self.source: ByteSource = ProducedBytes(open=self._open, length=STALLED_FILE)
+
+    def upload(self) -> PutBinaryRequest:
+        return PutBinaryRequest(name="n", file=self.source, format="image/png", storage_uri="file://n")
+
+    async def _open(self) -> AsyncGenerator[bytes]:
+        self.opened += 1
+        try:
+            for _ in range(STALLED_FILE // len(_STALLED_PIECE)):
+                self.given += len(_STALLED_PIECE)
+                yield _STALLED_PIECE
+        finally:
+            self.released += 1
+            if self.released == self.opened:
+                self.all_released.set()
+
+
+@final
+class Stalling:
+    """Held with `async with`: a gateway that reads an upload's head and the first 64 KiB of its body, and then reads nothing more
+    and never answers, for as long as it is held."""
+
+    def __init__(self) -> None:
+        self.stalled = asyncio.Event()
+        """Set once it has stopped reading an upload."""
+        self.port = 0
+        self._leaving = asyncio.Event()
+        self._connections: set[asyncio.StreamWriter] = set()
+        self._server: asyncio.Server | None = None
+
+    async def __aenter__(self) -> Self:
+        self._server = await asyncio.start_server(self._connection, "127.0.0.1", 0)
+        self.port = self._server.sockets[0].getsockname()[1]
+        return self
+
+    async def __aexit__(self, kind: type[BaseException] | None, error: BaseException | None, trace: TracebackType | None) -> None:
+        self._leaving.set()
+        if self._server is not None:
+            self._server.close()
+            for connection in list(self._connections):
+                connection.close()
+            await self._server.wait_closed()
+
+    async def _connection(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+        self._connections.add(writer)
+        # Pinned small: a buffer the kernel tunes for itself can grow to take in the whole upload.
+        writer.get_extra_info("socket").setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 64 * 1024)
+        try:
+            await reader.readuntil(b"\r\n\r\n")
+            await reader.readexactly(64 * 1024)
+            self.stalled.set()
+            await self._leaving.wait()
+        finally:
+            self._connections.discard(writer)
+
+
+@final
+class ToStalling(httpx.AsyncBaseTransport):
+    """Sends each request on as it is, but an upload, which it sends to the `Stalling` gateway on `port`."""
+
+    def __init__(self, port: int) -> None:
+        self._port = port
+        self._sending = httpx.AsyncHTTPTransport()
+
+    @override
+    async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
+        if (request.method, request.url.path) == ("POST", "/resources"):
+            request.url = request.url.copy_with(port=self._port)
+        return await self._sending.handle_async_request(request)
+
+    @override
+    async def aclose(self) -> None:
+        await self._sending.aclose()
+
+
+async def given_once_still(openings: Openings) -> int:
+    """The bytes `openings` has given, once that has not grown for 150 ms: its sending is blocked."""
+    given = -1
+    while given != openings.given:
+        given = openings.given
+        await asyncio.sleep(0.15)
+    return given
+
+
+def test_an_upload_cancelled_while_its_connection_is_stalled_releases_its_opening() -> None:
+    openings = Openings()
+
+    async def scenario() -> tuple[int, int]:
+        async with GatewayServer() as gateway, Stalling() as stalling, httpx.AsyncClient(transport=ToStalling(stalling.port)) as http:
+            transport = HttpTransport(gateway.origin, token=Variable[str | None]("t"), channels=("beckon:focus",), timing=QUICK, http=http)
+            async with transport:
+                upload = transport.content.put_binary(openings.upload())
+
+                async def created() -> ResourceId:
+                    return (await upload).resource_id
+
+                uploading = asyncio.ensure_future(created())
+                await soon(stalling.stalled.wait())
+                # Blocked on the socket, its buffers full: not done sending.
+                assert await soon(given_once_still(openings)) < STALLED_FILE
+                assert (openings.opened, openings.released) == (1, 0)
+                uploading.cancel()
+                with pytest.raises(asyncio.CancelledError):
+                    await soon(uploading)
+                # Released by the upload, while the gateway still holds its connection.
+                await soon(openings.all_released.wait())
+                return openings.opened, openings.released
+
+    assert run(scenario()) == (1, 1)
+
+
 @final
 class Failing:
     """A source of `EVERY_BYTE` that fails as `how` says. It counts how often it is opened, and how often an opening is closed."""
@@ -312,7 +443,7 @@ class Failing:
         }.get(how)
         """What it raises, where it raises anything."""
         stated = {"gives more than it states": len(EVERY_BYTE) - 1, "gives fewer than it states": len(EVERY_BYTE) + 1}
-        self.source: ByteSource = ByteSource(open=self._open, length=stated.get(how, len(EVERY_BYTE)))
+        self.source: ByteSource = ProducedBytes(open=self._open, length=stated.get(how, len(EVERY_BYTE)))
 
     def upload(self) -> PutBinaryRequest:
         return PutBinaryRequest(name="n", file=self.source, format="image/png", storage_uri="file://n")
@@ -426,7 +557,7 @@ class ClosesBadly:
 
     def __init__(self, length: int) -> None:
         self.errors: Final[list[OSError]] = []
-        self.source: ByteSource = ByteSource(open=self._open, length=length)
+        self.source: ByteSource = ProducedBytes(open=self._open, length=length)
 
     def upload(self) -> PutBinaryRequest:
         return PutBinaryRequest(name="n", file=self.source, format="image/png", storage_uri="file://n")
@@ -459,7 +590,7 @@ def test_an_upload_the_gateway_made_resolves_with_its_resource_though_its_openin
             async with transport_to(gateway) as transport:
                 failures = transport.failures()
                 upload = PutBinaryRequest(
-                    name="n", file=ByteSource(open=lambda: opening, length=len(EVERY_BYTE)), format="image/png", storage_uri="file://n"
+                    name="n", file=ProducedBytes(open=lambda: opening, length=len(EVERY_BYTE)), format="image/png", storage_uri="file://n"
                 )
                 created = await soon(transport.content.put_binary(upload))
             return created.resource_id, [error async for error in failures]
@@ -506,6 +637,178 @@ def test_an_upload_whose_source_failed_fails_as_that_though_its_opening_fails_to
     first, then = reported
     assert first is failed
     assert unclosed(then, error)
+
+
+@final
+class Opened:
+    """Stands in for `open` where the SDK reads a held file: it counts how often it is asked, and keeps each file it opens."""
+
+    def __init__(self) -> None:
+        self.asked = 0
+        self.files: Final[list[BufferedReader[FileIO]]] = []
+
+    def __call__(self, path: os.PathLike[str], mode: Literal["rb"]) -> "BufferedReader[FileIO]":
+        # What `open` makes of a file read as bytes.
+        assert mode == "rb"
+        self.asked += 1
+        file = BufferedReader(FileIO(path))
+        self.files.append(file)
+        return file
+
+    def all_closed(self) -> bool:
+        return all(file.closed for file in self.files)
+
+
+@pytest.fixture
+def opened(monkeypatch: pytest.MonkeyPatch) -> Opened:
+    recorded = Opened()
+    monkeypatch.setattr("xynolog._produced.open", recorded, raising=False)
+    return recorded
+
+
+def held_upload(path: Path) -> PutBinaryRequest:
+    return PutBinaryRequest(name="n", file=path, format="image/png", storage_uri="file://n")
+
+
+def test_a_held_file_is_sent_whole_its_size_the_total_and_read_again_from_its_first_byte_when_sent_again(
+    tmp_path: Path, opened: Opened
+) -> None:
+    held = tmp_path / "every-byte.png"
+    held.write_bytes(EVERY_BYTE)
+
+    async def scenario() -> tuple[bytes, bytes, list[UploadProgress]]:
+        async with GatewayServer() as gateway, transport_to(gateway) as transport:
+            gateway.scripted[("POST", "/resources")] = [Answer(hang_up=True)]
+            upload = transport.content.put_binary(held_upload(held))
+            reports = [progress async for progress in upload]
+            await upload
+            first, again = gateway.of("POST", "/resources")
+            assert int(again.headers["content-length"]) > len(EVERY_BYTE)
+            return first.form()["file"][0], again.form()["file"][0], reports
+
+    first, again, reports = run(scenario())
+    assert (first, again) == (EVERY_BYTE, EVERY_BYTE)
+    started, *sending, _ = reports
+    assert started == UploadProgressStarted(phase="started", total_bytes=len(EVERY_BYTE))
+    progress = [report for report in sending if isinstance(report, UploadProgressProgress)]
+    assert {report.total_bytes for report in progress} == {len(EVERY_BYTE)}
+    assert progress[-1].bytes_uploaded == len(EVERY_BYTE)
+    assert len(opened.files) == 2
+    assert opened.all_closed()
+
+
+@pytest.mark.parametrize("held", ["missing", "a directory"])
+def test_a_held_file_that_cannot_be_opened_fails_as_an_error_caused_by_it_is_reported_and_is_not_sent_again(
+    tmp_path: Path, opened: Opened, held: str
+) -> None:
+    path = tmp_path / "missing.png" if held == "missing" else tmp_path
+
+    async def scenario() -> tuple[TransportError, list[XynologError]]:
+        async with GatewayServer() as gateway:
+            async with transport_to(gateway) as transport:
+                failures = transport.failures()
+                with pytest.raises(TransportError) as failed:
+                    await soon(transport.content.put_binary(held_upload(path)))
+            return failed.value, [error async for error in failures]
+
+    failed, reported = run(scenario())
+    assert failed.code == "error"
+    assert failed.message.startswith("POST /resources was not sent: its source ")
+    assert isinstance(failed.__cause__, FileNotFoundError if held == "missing" else IsADirectoryError)
+    assert reported == [failed]
+    # A file that is missing is not sent at all; a directory is opened once, by the one sending, which is not made again.
+    assert opened.asked == (0 if held == "missing" else 1)
+
+
+@final
+class ChangesHeld(httpx.AsyncBaseTransport):
+    """Sends each request on, but reads each upload's body to its first piece of bytes, then changes the held file as `change` does,
+    and reads on."""
+
+    def __init__(self, held: Path, change: Callable[[Path], None]) -> None:
+        self._held = held
+        self._change = change
+        self.sent = 0
+        self._sending = httpx.AsyncHTTPTransport()
+
+    @override
+    async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
+        if (request.method, request.url.path) != ("POST", "/resources"):
+            return await self._sending.handle_async_request(request)
+        assert isinstance(request.stream, httpx.AsyncByteStream)
+        self.sent += 1
+        pieces = aiter(request.stream)
+        for _ in range(2):
+            await anext(pieces)
+        self._change(self._held)
+        async for _ in pieces:
+            pass
+        raise AssertionError("a held file whose size changed was sent whole")
+
+    @override
+    async def aclose(self) -> None:
+        await self._sending.aclose()
+
+
+def grown(path: Path) -> None:
+    with path.open("ab") as file:
+        file.write(b"more")
+
+
+def shrunk(path: Path) -> None:
+    os.truncate(path, 70_000)
+
+
+@pytest.mark.parametrize(
+    ("change", "said"),
+    [(grown, f"gave more bytes than the {len(EVERY_BYTE)} it states"), (shrunk, f"gave 70000 bytes of the {len(EVERY_BYTE)} it states")],
+    ids=["grown", "shrunk"],
+)
+def test_a_held_file_whose_size_changes_as_it_is_sent_fails_as_a_length_it_does_not_give_and_is_closed(
+    tmp_path: Path, opened: Opened, change: Callable[[Path], None], said: str
+) -> None:
+    held = tmp_path / "every-byte.png"
+    held.write_bytes(EVERY_BYTE)
+    changes = ChangesHeld(held, change)
+
+    async def scenario() -> TransportError:
+        async with GatewayServer() as gateway, httpx.AsyncClient(transport=changes) as http:
+            transport = HttpTransport(gateway.origin, token=Variable[str | None]("t"), channels=("beckon:focus",), timing=QUICK, http=http)
+            async with transport:
+                with pytest.raises(TransportError) as failed:
+                    await soon(transport.content.put_binary(held_upload(held)))
+                return failed.value
+
+    failed = run(scenario())
+    assert (failed.code, failed.message, failed.__cause__) == ("error", f"POST /resources was not sent: its source {said}", None)
+    assert changes.sent == 1
+    assert len(opened.files) == 1
+    assert opened.all_closed()
+
+
+def test_a_held_file_its_caller_cancels_while_it_is_being_sent_is_closed(tmp_path: Path, opened: Opened) -> None:
+    held = tmp_path / "every-byte.png"
+    held.write_bytes(EVERY_BYTE)
+
+    async def scenario() -> None:
+        reads = ReadsPart(holding=True)
+        async with GatewayServer() as gateway, httpx.AsyncClient(transport=reads) as http:
+            transport = HttpTransport(gateway.origin, token=Variable[str | None]("t"), channels=("beckon:focus",), timing=QUICK, http=http)
+            async with transport:
+                upload = transport.content.put_binary(held_upload(held))
+
+                async def created() -> ResourceId:
+                    return (await upload).resource_id
+
+                uploading = asyncio.ensure_future(created())
+                await soon(reads.held.wait())
+                uploading.cancel()
+                with pytest.raises(asyncio.CancelledError):
+                    await soon(uploading)
+
+    run(scenario())
+    assert len(opened.files) == 1
+    assert opened.all_closed()
 
 
 def test_an_upload_answered_with_a_status_that_promises_recovery_is_sent_again_with_its_key_its_bytes_and_its_fields() -> None:
@@ -856,7 +1159,7 @@ def test_a_request_safe_to_repeat_is_made_a_second_time_and_one_that_is_not_is_n
 
 
 def test_a_request_never_answered_fails_as_unavailable_at_its_deadline_and_is_not_made_again() -> None:
-    async def scenario() -> tuple[str, int | None, int, str, int, list[XynologError]]:
+    async def scenario() -> tuple[str, int | None, int, str, int, list[TransportError]]:
         async with GatewayServer() as gateway, transport_to(gateway) as transport:
             failures = transport.failures()
             gateway.scripted[("GET", "/api/health")] = [Answer(hold=True)]
@@ -873,7 +1176,7 @@ def test_a_request_never_answered_fails_as_unavailable_at_its_deadline_and_is_no
     code, status, asked_once, unanswered, asked_twice, reported = run(scenario())
     assert (code, status, asked_once) == ("unavailable", None, 1)
     assert (unanswered, asked_twice) == ("unavailable", 2)
-    assert [error.code for error in map(transport_error, reported)] == ["unavailable", "unavailable"]
+    assert [error.code for error in reported] == ["unavailable", "unavailable"]
 
 
 def test_a_refusal_whose_body_never_ends_is_the_refusal_with_no_words_at_its_deadline() -> None:

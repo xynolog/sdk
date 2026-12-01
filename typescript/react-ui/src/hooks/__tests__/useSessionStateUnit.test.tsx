@@ -19,7 +19,7 @@ import type { StateUnit } from '@xynolog/core';
 import type { XynologSession } from '@xynolog/sdk';
 import { createTestSession } from '@xynolog/sdk/testing';
 import { useSessionStateUnit } from '../useSessionStateUnit';
-import { DEFAULT_CLIENT_TIMING, DEFAULT_TRANSPORT_TIMING } from '@xynolog/core';
+import { testTiming } from '../../__tests__/test-timing';
 
 interface TestUnit extends StateUnit {
   readonly ownerSessionId: string;
@@ -31,8 +31,7 @@ afterEach(() => {
 
 function makeSession(): XynologSession {
   return createTestSession({
-    timing: DEFAULT_CLIENT_TIMING,
-    transportTiming: DEFAULT_TRANSPORT_TIMING,
+    ...testTiming,
   }).session;
 }
 

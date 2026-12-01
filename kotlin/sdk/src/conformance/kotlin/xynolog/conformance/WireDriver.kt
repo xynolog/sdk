@@ -185,7 +185,7 @@ private class WireDriver(private val abandon: (Long) -> Boolean) : Driver {
         }
         val request = PutBinaryRequest(
             name = args.text("name"),
-            file = if (sized) ByteSource.of(bytes) else ByteSource({ ByteArrayInputStream(bytes) }, null),
+            file = if (sized) ByteSource.of(bytes) else ByteSource.Produced({ ByteArrayInputStream(bytes) }, null),
             format = args.text("format"),
             storageUri = args.text("storageUri"),
             entityTypes = if ("entityTypes" in args) args.texts("entityTypes") else null,

@@ -38,7 +38,7 @@ from protocol import (
 from pydantic import JsonValue
 
 from xynolog.bus import request
-from xynolog.errors import XynologError
+from xynolog.errors import TransportError
 from xynolog.events import Events
 from xynolog.http import HttpTransport, TokenRefresher
 from xynolog.identifiers import AnnotationId, InvalidIdentifier, JobId, ResourceId
@@ -46,7 +46,6 @@ from xynolog.model import WireModel, stated
 from xynolog.operations import OPERATIONS
 from xynolog.transport import ConnectionState, Frame, ResourceHold, byte_source_of
 from xynolog.types import (
-    ByteSource,
     ConformanceDriverLineErrorStream,
     ConformanceDriverLineFrame,
     ConformanceDriverLineFrameFrame,
@@ -54,6 +53,7 @@ from xynolog.types import (
     ConformanceDriverLineProgressProgress,
     ConformanceDriverLineState,
     FrameRefusal,
+    ProducedBytes,
     PutBinaryRequest,
     UploadProgressProgress,
 )
@@ -67,12 +67,12 @@ def _resource(args: Arguments, name: str) -> ResourceId:
         raise Misuse(f"{name} is not a resource's id: {error}") from error
 
 
-def _unsized(data: bytes) -> ByteSource:
+def _unsized(data: bytes) -> ProducedBytes:
     """`data` as a source that states no length, opened afresh each time the SDK asks."""
     return replace(byte_source_of(data), length=None)
 
 
-def _upload_of(args: Arguments, source: Callable[[bytes], ByteSource]) -> PutBinaryRequest:
+def _upload_of(args: Arguments, source: Callable[[bytes], ProducedBytes]) -> PutBinaryRequest:
     """The upload `put`, `upload` and `upload-unsized` are asked for, its bytes given as `source` makes them."""
     try:
         return PutBinaryRequest(
@@ -125,7 +125,7 @@ class Wire:
         async for state in transport.state:
             self._report(state)
 
-    async def _failures(self, failures: Events[XynologError]) -> None:
+    async def _failures(self, failures: Events[TransportError]) -> None:
         async for error in failures:
             say(ConformanceDriverLineErrorStream(error=failure(error)))
 

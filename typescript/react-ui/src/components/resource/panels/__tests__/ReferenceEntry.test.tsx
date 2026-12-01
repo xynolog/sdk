@@ -10,6 +10,7 @@ import {
   renderWithProviders,
   createTestXynologWrapper,
 } from '../../../../test-utils';
+import { testTiming } from '../../../../__tests__/test-timing';
 import userEvent from '@testing-library/user-event';
 import { BindNamespace } from '@xynolog/sdk';
 
@@ -89,6 +90,7 @@ describe('ReferenceEntry', () => {
         isFocused={false}
         {...props}
       />,
+      testTiming,
     );
 
   const descriptor = (
@@ -120,7 +122,7 @@ describe('ReferenceEntry', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    ({ session, eventBus } = createTestXynologWrapper());
+    ({ session, eventBus } = createTestXynologWrapper(testTiming));
     mockGetAnnotationExactText.mockReturnValue('referenced text');
     mockIsBodyResolved.mockReturnValue(false);
     mockGetBodySource.mockReturnValue(null);

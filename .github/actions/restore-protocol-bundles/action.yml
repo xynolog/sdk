@@ -3,12 +3,15 @@ description: >-
   Restore the store scripts/bundle-protocol.sh keeps the Protocol bundles in,
   named by the fingerprint of all the reader is built and run from, so a job
   whose fingerprint main saved copies the bundles rather than building the
-  reader on the OCaml toolchain's image. The codegen job saves it, with this
-  action's path and key, when it had to build them.
+  reader on the OCaml toolchain's image. The bundles job restores it, and
+  saves it, with this action's path and key, when it had to build them.
 outputs:
   path:
     description: The store's directory, as bundle-protocol.sh --store prints it
     value: ${{ steps.store.outputs.path }}
+  fingerprint:
+    description: The fingerprint the store is named by
+    value: ${{ steps.store.outputs.fingerprint }}
   cache-hit:
     description: Whether the store was restored
     value: ${{ steps.restore.outputs.cache-hit }}

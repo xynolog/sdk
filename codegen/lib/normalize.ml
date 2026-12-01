@@ -218,6 +218,7 @@ let rec merge ids (old : Schema.schema) (next : Schema.schema) :
   let* sdk_error = last old.sdk_error next.sdk_error in
   let* stream = last old.stream next.stream in
   let* source = last old.source next.source in
+  let* held = last old.held next.held in
   let* const = merge_option (agree "\"const\"" ( = )) old.const next.const in
   let* default = last old.default next.default in
   let* examples = last old.examples next.examples in
@@ -293,6 +294,7 @@ let rec merge ids (old : Schema.schema) (next : Schema.schema) :
       sdk_error;
       stream;
       source;
+      held;
     }
 
 (* A schema a part refers to, as the part takes it: its keywords, without

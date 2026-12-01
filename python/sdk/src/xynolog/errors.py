@@ -28,6 +28,7 @@ from xynolog.types import CommandError, FailureClass
 
 __all__ = [
     "BusRequestError",
+    "DelegationFailure",
     "IdentityUnverifiableError",
     "JobError",
     "SessionError",
@@ -126,6 +127,13 @@ class JobError(XynologError):
     def code(self) -> JobErrorCode:
         """Which failure this is, in its vocabulary."""
         return self._code
+
+
+type DelegationFailure = JobError | BusRequestError | TransportError
+"""Why a follower ended without its job's result: how the job ended, or why a request of the follower failed.
+
+Each carries its code as a `DelegationFailureCode`.
+"""
 
 
 @final

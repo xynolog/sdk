@@ -82,6 +82,20 @@ the coming release's, and gathers its changes as they land.
   whose code no client knows (`failure-codes.json`, `not-invented-yet`) is
   read without its code, as every SDK's typed reader reads it and OCaml's
   walk holds, where the walk listed it as a payload the type refuses.
+- **Breaking:** Protocol is pinned at protocol#136, and `ByteSource` is an
+  enum of two kinds: `.held(URL)`, a file the host holds, at a file URL, and
+  `.produced(open:length:)`, the source of 0.8.2's protocol#134 entry below.
+  `ByteSource.bytes(_:)` makes a produced one. Each sending of a held file
+  opens it afresh with `FileHandle`, reads it from the first byte, and closes
+  it however the sending ends. Its stated length is its size when the sending
+  opens it, so a file that grows or shrinks mid-send fails as a length that
+  is not its stated one. A held URL that is not a file URL, or a file that
+  cannot be opened or read, ends the upload unsent again: `TransportError`
+  `.error`, with the file's own error as its `cause` where there is one. A
+  close that fails changes nothing of the upload, and is told to the
+  transport's failure listeners as `.error`. An upload reports `started`
+  once its first sending has opened its source, so a held file's size is its
+  total.
 - **Breaking:** the testing kit builds no timing record of its own.
   `TestSessionOptions` takes the caller's `clientTiming` and
   `transportTiming`, with no default, as `HttpSessionFactory` does, and
@@ -386,6 +400,10 @@ the coming release's, and gathers its changes as they land.
   entry the cache never kept. `StoredSession.access` is an `AccessToken`,
   `ResourceRepresentation.data` a `Binary`, `browse.engines()` gives an `EnginesWithLimits`, and the stream
   places a `LastEventIds` holds are `PersistedEventId`s.
+- A test cancels an upload while its connection is stalled, the gateway
+  having read the request's head and 64 KiB of a 32 MiB body and nothing
+  more, and holds that the upload releases its source's opening while the
+  gateway still holds the connection.
 
 ### Fixed
 

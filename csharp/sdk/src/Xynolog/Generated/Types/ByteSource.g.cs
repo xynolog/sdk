@@ -4,4 +4,10 @@
 #nullable enable
 namespace Xynolog.Types;
 
-public sealed partial record ByteSource(global::System.Func<global::System.IO.Stream> Open, long? Length);
+public closed partial record ByteSource
+{
+    /// <summary>Bytes the host holds, a file, which the SDK opens and reads, from the first byte, each time they are sent. Their length is the file's size when a sending opens it.</summary>
+    public sealed record Held(global::System.IO.FileInfo File) : ByteSource;
+    /// <summary>Bytes the SDK opens and reads, from the first byte, each time they are sent: Open opens them afresh, and whoever calls it disposes what it returns; Length is how many bytes an opening reads, null where that is not known.</summary>
+    public sealed record Produced(global::System.Func<global::System.IO.Stream> Open, long? Length) : ByteSource;
+}

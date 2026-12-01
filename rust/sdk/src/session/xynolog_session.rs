@@ -63,7 +63,8 @@ use super::stored::is_token_expired;
 use super::{renew_when_due, token_expiry};
 use crate::client::{Owner, XynologClient};
 use crate::errors::{
-    SessionError, SessionErrorCode, SignInError, SignInErrorCode, TransportErrorCode, XynologError,
+    SessionError, SessionErrorCode, SessionSaid, SignInError, SignInErrorCode, TransportErrorCode,
+    XynologError,
 };
 use crate::kept_for_first_reader::KeptForFirstReader;
 use crate::locked;
@@ -170,7 +171,7 @@ struct Shared {
     validate: Option<Validate>,
     on_auth_failed: Option<OnAuthFailed>,
     /// What the session says on its errors stream.
-    errors: Arc<KeptForFirstReader<XynologError>>,
+    errors: Arc<KeptForFirstReader<SessionSaid>>,
     random: Option<Arc<Mutex<dyn Rng + Send>>>,
     transport_timing: TransportTiming,
     tasks: Tasks,
@@ -204,7 +205,7 @@ impl XynologSession {
             .transport()
             .tell_failures_to(Box::new(move |failure| {
                 if let Some(errors) = relaying.upgrade() {
-                    errors.say(XynologError::Transport(failure.clone()));
+                    errors.say(SessionSaid::Transport(failure.clone()));
                 }
             }));
         let saying = Arc::downgrade(&errors);
@@ -215,7 +216,7 @@ impl XynologSession {
             kept: config.kept.clone(),
             says: Arc::new(move |code, message| {
                 if let Some(errors) = saying.upgrade() {
-                    errors.say(XynologError::Session(SessionError::new(
+                    errors.say(SessionSaid::Session(SessionError::new(
                         code, message, &kb_id,
                     )));
                 }
@@ -307,7 +308,7 @@ impl XynologSession {
     /// of a valid token among the transport's failures is the transport's
     /// to renew, not its reader's. A registry is the one reader of the
     /// errors of each session it holds (`super::XynologBrowser`).
-    pub fn errors(&self) -> Events<XynologError> {
+    pub fn errors(&self) -> Events<SessionSaid> {
         self.shared.errors.read()
     }
 
@@ -684,7 +685,7 @@ impl Shared {
 
     /// Say `message`, under `code`, once, on the session's errors stream.
     fn failed(&self, code: SessionErrorCode, message: String) {
-        self.errors.say(XynologError::Session(SessionError::new(
+        self.errors.say(SessionSaid::Session(SessionError::new(
             code,
             message,
             &self.kb.id,
@@ -855,40 +856,39 @@ mod tests {
 
     /// Each kind in turn: the session's own, its transport's, its own, its
     /// transport's.
-    fn each_kind_in_turn() -> Vec<XynologError> {
+    fn each_kind_in_turn() -> Vec<SessionSaid> {
         vec![
-            XynologError::Session(SessionError::new(
+            SessionSaid::Session(SessionError::new(
                 SessionErrorCode::KeepFailed,
                 "The sign-in could not be read",
                 "test-kb",
             )),
-            XynologError::Transport(TransportError::of_status("HTTP 503", 503, None)),
-            XynologError::Session(SessionError::new(
+            SessionSaid::Transport(TransportError::of_status("HTTP 503", 503, None)),
+            SessionSaid::Session(SessionError::new(
                 SessionErrorCode::SaveRefused,
                 "The storage refused a write of what the client keeps",
                 "test-kb",
             )),
-            XynologError::Transport(TransportError::of_status("HTTP 401", 401, None)),
+            SessionSaid::Transport(TransportError::of_status("HTTP 401", 401, None)),
         ]
     }
 
     /// Meet each of `met` in turn, with nothing else run between them: the
     /// session's own as the session says it, a failure as its transport
     /// reports it.
-    fn meet(test: &TestSession, met: &[XynologError]) {
+    fn meet(test: &TestSession, met: &[SessionSaid]) {
         for error in met {
             match error {
-                XynologError::Session(own) => {
+                SessionSaid::Session(own) => {
                     test.session.shared.failed(own.code, own.message.clone())
                 }
-                XynologError::Transport(failure) => test.transport.fail(failure.clone()),
-                other => panic!("{other:?} is neither a session's own nor its transport's"),
+                SessionSaid::Transport(failure) => test.transport.fail(failure.clone()),
             }
         }
     }
 
     /// Everything `errors` says, to its end.
-    async fn heard(mut errors: Events<XynologError>) -> Vec<XynologError> {
+    async fn heard(mut errors: Events<SessionSaid>) -> Vec<SessionSaid> {
         let mut heard = Vec::new();
         while let Some(said) = errors.next().await {
             heard.push(said.expect("no error was missed"));
@@ -919,14 +919,14 @@ mod tests {
             TransportTiming::default(),
         ));
         let beyond = 5;
-        let met: Vec<XynologError> = (0..ERRORS_KEPT_FOR_FIRST_READER_COUNT + beyond)
+        let met: Vec<SessionSaid> = (0..ERRORS_KEPT_FOR_FIRST_READER_COUNT + beyond)
             .map(|n| match n % 2 {
-                0 => XynologError::Session(SessionError::new(
+                0 => SessionSaid::Session(SessionError::new(
                     SessionErrorCode::KeepFailed,
                     format!("failure {n}"),
                     "test-kb",
                 )),
-                _ => XynologError::Transport(TransportError::of_status(
+                _ => SessionSaid::Transport(TransportError::of_status(
                     format!("failure {n}"),
                     503,
                     None,
@@ -974,7 +974,7 @@ mod tests {
 
         assert_eq!(
             heard(test.session.errors()).await,
-            Vec::<XynologError>::new()
+            Vec::<SessionSaid>::new()
         );
     }
 }

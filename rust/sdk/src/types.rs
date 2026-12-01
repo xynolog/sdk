@@ -307,34 +307,122 @@ impl ByteSource {
     /// once, and their length is stated.
     pub fn from_bytes(bytes: impl Into<bytes::Bytes>) -> ByteSource {
         let bytes = bytes.into();
-        ByteSource {
+        ByteSource::Produced {
             length: Some(bytes.len() as u64),
             open: std::sync::Arc::new(move || Box::pin(tokio_stream::once(Ok(bytes.clone())))),
         }
     }
 
-    /// Its bytes, opened afresh and held to the length it states. A read of
-    /// it that fails, or bytes more or fewer than it states, ends the stream
-    /// with `TransportError::of_source`, and the opening is released then,
-    /// as it is when the stream is dropped.
-    pub fn read(&self) -> ByteStream {
-        Box::pin(Held {
-            opened: Some((self.open)()),
-            stated: self.length,
-            given: 0,
-        })
+    /// Opens it afresh for one sending: a held file is opened and its size
+    /// read then, which is the length it states; a produced source states
+    /// its own. A file that cannot be opened, or whose size cannot be read,
+    /// fails with `TransportError::of_source`, its cause the `std::io::Error`.
+    pub async fn open(&self) -> Result<Opened, crate::errors::TransportError> {
+        use crate::errors::TransportError;
+        match self {
+            ByteSource::Held(path) => {
+                let unopened = |doing: &str, failed: std::io::Error| {
+                    TransportError::of_source(
+                        format!("{} could not be {doing}: {failed}", path.display()),
+                        Some(std::sync::Arc::new(failed)),
+                    )
+                };
+                let file = tokio::fs::File::open(path)
+                    .await
+                    .map_err(|failed| unopened("opened", failed))?;
+                let size = file
+                    .metadata()
+                    .await
+                    .map_err(|failed| unopened("measured", failed))?
+                    .len();
+                Ok(Opened::stated(
+                    Some(size),
+                    FileBytes {
+                        file,
+                        buffer: vec![0; FILE_READ].into_boxed_slice(),
+                    },
+                ))
+            }
+            ByteSource::Produced { open, length } => Ok(Opened::stated(*length, open())),
+        }
     }
 }
 
-/// An opening of a source, held to the length the source states.
-struct Held {
+/// One opening of an upload's source, for one sending.
+pub struct Opened {
+    /// How many bytes it gives, when that is known.
+    pub length: Option<u64>,
+    /// Its bytes, from the first, held to `length`: a read of them that
+    /// fails, or bytes more or fewer than it, ends the stream with
+    /// `TransportError::of_source`. What was opened is released when the
+    /// stream ends or fails, and when it is dropped.
+    pub bytes: ByteStream,
+}
+
+impl Opened {
+    fn stated<E>(
+        length: Option<u64>,
+        read: impl futures_core::Stream<Item = Result<bytes::Bytes, E>> + Unpin + Send + 'static,
+    ) -> Opened
+    where
+        E: std::error::Error + Send + Sync + 'static,
+    {
+        Opened {
+            length,
+            bytes: Box::pin(Stated {
+                read: Some(read),
+                stated: length,
+                given: 0,
+            }),
+        }
+    }
+}
+
+/// How much of a held file is read at a time.
+const FILE_READ: usize = 64 * 1024;
+
+/// A held file's bytes as they are read, from where it was opened.
+struct FileBytes {
+    file: tokio::fs::File,
+    buffer: Box<[u8]>,
+}
+
+impl futures_core::Stream for FileBytes {
+    type Item = Result<bytes::Bytes, std::io::Error>;
+
+    fn poll_next(
+        mut self: std::pin::Pin<&mut Self>,
+        cx: &mut std::task::Context<'_>,
+    ) -> std::task::Poll<Option<Self::Item>> {
+        let FileBytes { file, buffer } = &mut *self;
+        let mut read = tokio::io::ReadBuf::new(buffer);
+        std::task::Poll::Ready(
+            match std::task::ready!(tokio::io::AsyncRead::poll_read(
+                std::pin::Pin::new(file),
+                cx,
+                &mut read
+            )) {
+                Ok(()) if read.filled().is_empty() => None,
+                Ok(()) => Some(Ok(bytes::Bytes::copy_from_slice(read.filled()))),
+                Err(failed) => Some(Err(failed)),
+            },
+        )
+    }
+}
+
+/// An opening's bytes, held to the length it states.
+struct Stated<S> {
     /// None once it has ended.
-    opened: Option<ByteStream>,
+    read: Option<S>,
     stated: Option<u64>,
     given: u64,
 }
 
-impl futures_core::Stream for Held {
+impl<S, E> futures_core::Stream for Stated<S>
+where
+    S: futures_core::Stream<Item = Result<bytes::Bytes, E>> + Unpin,
+    E: std::error::Error + Send + Sync + 'static,
+{
     type Item = Result<bytes::Bytes, crate::errors::TransportError>;
 
     fn poll_next(
@@ -342,11 +430,11 @@ impl futures_core::Stream for Held {
         cx: &mut std::task::Context<'_>,
     ) -> std::task::Poll<Option<Self::Item>> {
         use crate::errors::TransportError;
-        let Some(opened) = self.opened.as_mut() else {
+        let Some(read) = self.read.as_mut() else {
             return std::task::Poll::Ready(None);
         };
-        let read = std::task::ready!(opened.as_mut().poll_next(cx));
-        let held = match read {
+        let given = std::task::ready!(std::pin::Pin::new(read).poll_next(cx));
+        let held = match given {
             Some(Ok(bytes)) => {
                 self.given += bytes.len() as u64;
                 match self.stated {
@@ -359,7 +447,7 @@ impl futures_core::Stream for Held {
             }
             Some(Err(failed)) => Err(TransportError::of_source(
                 format!("a read of it failed: {failed}"),
-                Some(failed),
+                Some(std::sync::Arc::new(failed)),
             )),
             None => match self.stated {
                 Some(stated) if self.given != stated => Err(TransportError::of_source(
@@ -369,17 +457,22 @@ impl futures_core::Stream for Held {
                 _ => Ok(()),
             },
         };
-        self.opened = None;
+        self.read = None;
         std::task::Poll::Ready(held.err().map(Err))
     }
 }
 
-/// Its length: what it opens is read only by sending it.
+/// A held source's path, and a produced one's length: what a produced one
+/// opens is read only by sending it.
 impl std::fmt::Debug for ByteSource {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("ByteSource")
-            .field("length", &self.length)
-            .finish_non_exhaustive()
+        match self {
+            ByteSource::Held(path) => f.debug_tuple("Held").field(path).finish(),
+            ByteSource::Produced { length, .. } => f
+                .debug_struct("Produced")
+                .field("length", length)
+                .finish_non_exhaustive(),
+        }
     }
 }
 

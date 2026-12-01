@@ -80,6 +80,10 @@ the coming release's, and gathers its changes as they land.
   reads it and OCaml's walk holds, where the walk counted it as a
   schema-invalid refusal. Each payload the corpus turns away is listed, and
   must be found.
+- **Breaking:** the mark and yield state units' `failure` is
+  `StateValue (Maybe DelegationFailure)`, where it was
+  `Maybe SomeException`. `Xynolog.Delegation.DelegationFailure` is a job's
+  `JobError`, a `BusRequestError` or a `TransportError`.
 - **Breaking:** The types Protocol states in `client/types` are written by
   the one models writer, as every other SDK's, and `Xynolog.Types` exports
   each:
@@ -456,6 +460,22 @@ the coming release's, and gathers its changes as they land.
   - An empty source reports `UploadProgress` of 0 after `UploadStarted`, and an
     upload's `content.put` span states `content.size_bytes` only when its
     source states a length.
+- Protocol is pinned at protocol#136:
+  - **Breaking:** `ByteSource` is now one of two kinds. `Held FilePath` is a
+    file the host holds. `Produced` is the bytes a caller opens, with today's
+    `byteSourceLength` and `byteSourceOpen`, so a source built with the
+    `ByteSource` constructor is built with `Produced`. `Content.bytesSource`
+    still makes a produced one. The SDK opens a held file for each sending and
+    closes it however the sending ends. Its length is its size when the
+    sending opens it, so a file that then grows or shrinks fails as a length
+    mismatch. A file that cannot be opened or read fails the upload as a
+    `TransportError` of code `error`, its cause kept, and is not sent again.
+  - An upload's `content.put` span learns the source's size inside the span,
+    so an upload whose held file cannot be measured fails in its span.
+- A test cancels an upload while its connection is stalled, the gateway
+  having read the request's head and 64 KiB of a 32 MiB body and nothing
+  more, and holds that the upload releases its source's opening within 5 s
+  while the gateway still holds the connection.
 
 ### Removed
 

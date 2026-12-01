@@ -116,9 +116,9 @@ private struct Multipart: Sendable {
     head = data
     tail = Data("\r\n--\(boundary)--\r\n".utf8)
   }
-  /// The whole body's length, when its file's is stated.
-  func length(of file: ByteSource) -> Int? {
-    file.length.map { head.count + Int($0) + tail.count }
+  /// The whole body's length, when its file's, `file`, is stated.
+  func length(withFile file: Int64?) -> Int? {
+    file.map { head.count + Int($0) + tail.count }
   }
 }
 extension GatewayRoute {
@@ -132,14 +132,87 @@ private func quoted(_ value: String) -> String {
   value.replacingOccurrences(of: "\"", with: "%22").replacingOccurrences(of: "\r", with: "%0D")
     .replacingOccurrences(of: "\n", with: "%0A")
 }
+/// The error an upload whose source failed ends with: it is not sent again.
+private func sourceFailed(_ why: String, cause: (any Error)?) -> TransportError {
+  TransportError(.error, "The upload's source failed: " + why, cause: cause)
+}
 /// Why a sending's source failed, once it has: the error its upload ends with.
 private final class SourceFailure: Sendable {
   private let failure = Mutex<TransportError?>(nil)
   var met: TransportError? { failure.withLock { $0 } }
   func record(_ why: String, cause: (any Error)?) -> TransportError {
-    let met = TransportError(.error, "The upload's source failed: " + why, cause: cause)
+    let met = sourceFailed(why, cause: cause)
     failure.withLock { $0 = $0 ?? met }
     return met
+  }
+}
+/// One sending's opening of an upload's source: its bytes, released however the sending ends, and
+/// the length it states.
+private struct OpenedSource {
+  let bytes: Events<Data>
+  let length: Int64?
+  init(_ source: ByteSource, failures: Broadcast<TransportError>) throws(TransportError) {
+    switch source {
+    case .produced(let open, let length):
+      bytes = open()
+      self.length = length
+    case .held(let url):
+      let file = try HeldFile(url, failures: failures)
+      bytes = Events(
+        AsyncThrowingStream(unfolding: { try file.read() }), stop: { file.release() })
+      length = file.size
+    }
+  }
+}
+/// A held file, opened for one sending: read from its first byte, at most 64 KiB at a time, and
+/// closed when the sending releases it. A close that fails changes nothing of the upload: it is
+/// told to the transport's failure listeners.
+private final class HeldFile: Sendable {
+  private struct Released: Error {}
+  private let handle: Mutex<FileHandle?>
+  private let failures: Broadcast<TransportError>
+  /// Its size when it was opened, which is the length it states.
+  let size: Int64
+  init(_ url: URL, failures: Broadcast<TransportError>) throws(TransportError) {
+    guard url.isFileURL else { throw sourceFailed("\(url) is not a file URL", cause: nil) }
+    self.failures = failures
+    let opened: FileHandle
+    do {
+      opened = try FileHandle(forReadingFrom: url)
+    } catch {
+      throw sourceFailed("\(url.path) could not be opened: \(error)", cause: error)
+    }
+    do {
+      size = Int64(try opened.seekToEnd())
+      try opened.seek(toOffset: 0)
+    } catch {
+      Self.close(opened, failures: failures)
+      throw sourceFailed("\(url.path) could not be read: \(error)", cause: error)
+    }
+    handle = Mutex(opened)
+  }
+  /// Its next bytes, or nil at its end.
+  func read() throws -> Data? {
+    try handle.withLock { handle in
+      guard let handle else { throw Released() }
+      guard let bytes = try handle.read(upToCount: 64 * 1024), !bytes.isEmpty else { return nil }
+      return bytes
+    }
+  }
+  func release() {
+    let held = handle.withLock { handle in
+      defer { handle = nil }
+      return handle
+    }
+    if let held { Self.close(held, failures: failures) }
+  }
+  private static func close(_ handle: FileHandle, failures: Broadcast<TransportError>) {
+    do {
+      try handle.close()
+    } catch {
+      failures.yield(
+        TransportError(.error, "The upload's source could not be closed: \(error)", cause: error))
+    }
   }
 }
 /// One sending's body: the form's head, the bytes of the file's opening as they come, and the
@@ -247,34 +320,13 @@ extension HttpTransport: ContentTransport {
     _ request: PutBinaryRequest,
     progress: AsyncThrowingStream<UploadProgress, any Error>.Continuation
   ) async throws -> CreateResourceResponse {
-    var attributes: [String: AttributeValue] = [attributeContentFormat: .string(request.format)]
-    var logged: [String: JSONValue] = [
-      "name": .string(request.name), "format": .string(request.format),
-      "storageUri": .string(request.storageUri),
-    ]
-    if let length = request.file.length {
-      attributes[attributeContentSizeBytes] = .int(Int(length))
-      logged["sizeBytes"] = .number(Double(length))
-    }
-    let upload = transportSpan(.contentPut, attributes: attributes)
+    let upload = transportSpan(
+      .contentPut, attributes: [attributeContentFormat: .string(request.format)])
     defer { upload.end() }
     let form = try Multipart(request)
-    let total = request.file.length.map { Int($0) }
     let http = self.http
     let highWater = Mutex(-1)
-    let report: @Sendable (Int) -> Void = { sent in
-      let newer = highWater.withLock { previous in
-        if sent <= previous { return false }
-        previous = sent
-        return true
-      }
-      if newer {
-        progress.yield(
-          .progress(UploadProgressProgress(bytesUploaded: sent, totalBytes: total)))
-      }
-    }
-    progress.yield(.started(UploadProgressStarted(totalBytes: total)))
-    BusLog.line("PUT", channel: "content", payload: logged, scope: nil, correlationID: nil)
+    var started = false
     let idempotencyKey = UUID().uuidString
     var credential = token
     var renewed = false
@@ -284,8 +336,40 @@ extension HttpTransport: ContentTransport {
       try Task.checkCancellation()
       if lifetime.ended { throw CancellationError() }
       // Each sending opens the file afresh, and releases what it opened however it ends.
-      let file = request.file.open()
-      defer { file.dispose() }
+      let file: OpenedSource
+      do {
+        file = try OpenedSource(request.file, failures: failureEvents)
+      } catch {
+        failureEvents.yield(error)
+        throw error
+      }
+      defer { file.bytes.dispose() }
+      let total = file.length.map { Int($0) }
+      if !started {
+        started = true
+        // A held file's size is known once it is opened, so the upload begins here.
+        var logged: [String: JSONValue] = [
+          "name": .string(request.name), "format": .string(request.format),
+          "storageUri": .string(request.storageUri),
+        ]
+        if let length = file.length {
+          upload.setAttribute(key: attributeContentSizeBytes, value: .int(Int(length)))
+          logged["sizeBytes"] = .number(Double(length))
+        }
+        progress.yield(.started(UploadProgressStarted(totalBytes: total)))
+        BusLog.line("PUT", channel: "content", payload: logged, scope: nil, correlationID: nil)
+      }
+      let report: @Sendable (Int) -> Void = { sent in
+        let newer = highWater.withLock { previous in
+          if sent <= previous { return false }
+          previous = sent
+          return true
+        }
+        if newer {
+          progress.yield(
+            .progress(UploadProgressProgress(bytesUploaded: sent, totalBytes: total)))
+        }
+      }
       var wire = HTTPClientRequest(url: baseUrl + route.path)
       wire.method = .RAW(value: route.method)
       for (key, value) in traceCarrier(upload) { wire.headers.add(name: key, value: value) }
@@ -297,8 +381,8 @@ extension HttpTransport: ContentTransport {
       let failure = SourceFailure()
       wire.body = .stream(
         UploadBytes(
-          form: form, file: file, length: request.file.length, failure: failure, report: report),
-        length: form.length(of: request.file).map { .known(Int64($0)) } ?? .unknown)
+          form: form, file: file.bytes, length: file.length, failure: failure, report: report),
+        length: form.length(withFile: file.length).map { .known(Int64($0)) } ?? .unknown)
       do {
         let response: HTTPClientResponse
         do {

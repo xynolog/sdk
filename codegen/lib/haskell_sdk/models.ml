@@ -21,9 +21,11 @@
    object open to other members keeps them. A read-once stream is
    streaming's [Stream (Of ByteString) IO ()], and a schema of one an alias
    of it. A source of bytes is a record of its length, when it is known, and
-   what opens it afresh, http-client's [GivesPopper ()]. A type of no wire
-   form ([Typing.has_wire_form]) has no FromJSON or ToJSON, derives nothing a
-   stream has not, and is no schema the SDK validates against. *)
+   what opens it afresh, http-client's [GivesPopper ()]; one the host may
+   hold is either that record, [Produced], or a file's path, [Held]. A type
+   of no wire form ([Typing.has_wire_form]) has no FromJSON or ToJSON,
+   derives nothing a stream has not, and is no schema the SDK validates
+   against. *)
 
 module H = Haskell_syntax
 module T = Typing
@@ -709,7 +711,7 @@ and stated state at original (ty : T.ty) =
   | List None | Null | Nothing | Nullable _ ->
       Error (at ^ ": unsupported type shape")
   | Stream -> Ok stream
-  | Source ->
+  | Source _ ->
       Error (at ^ ": a source of bytes stated in place, which no schema names")
   | Sdk_error ->
       Error
@@ -823,17 +825,40 @@ and declare state name original ~parameters (form : T.form) =
             ~read:"base64Bytes" ~write:"base64Value" (scalar_of bytes)
             (Names.mem name state.identifiers)
             ~key:(Names.mem name state.keys)
-      | Alias (Scalar (Code (_ :: _ :: _ as vocabularies))) ->
-          Ok (several_codes name vocabularies)
-      | Alias Source ->
-          Ok
+      | form when Option.is_some (T.several_vocabularies form) ->
+          Ok (several_codes name (Option.get (T.several_vocabularies form)))
+      | Alias (Source { held }) ->
+          let produced =
             [
-              H.record ~constructor:(constructed state name) name
-                [
-                  (H.field name "length", T_apply ("Maybe", [ T_name "Int64" ]));
-                  (H.field name "open", T_apply ("GivesPopper", [ T_tuple [] ]));
-                ];
+              (H.field name "length", H.T_apply ("Maybe", [ T_name "Int64" ]));
+              (H.field name "open", T_apply ("GivesPopper", [ T_tuple [] ]));
             ]
+          in
+          if held then
+            Ok
+              [
+                H.data name
+                  [
+                    H.constructor "Held"
+                      ~about:
+                        [
+                          "Bytes the host holds, as a file: the SDK opens and \
+                           reads it, from the first byte, each time it is \
+                           sent. Their length is the file's size when a \
+                           sending opens it.";
+                        ]
+                      ~fields:[ T_name "FilePath" ];
+                    H.named_constructor "Produced"
+                      ~about:
+                        [
+                          "Bytes the SDK opens and reads, from the first byte, \
+                           each time they are sent.";
+                        ]
+                      produced;
+                  ];
+              ]
+          else
+            Ok [ H.record ~constructor:(constructed state name) name produced ]
       | Alias ty -> (
           let* value_type = type_of state name original ty in
           match ty with

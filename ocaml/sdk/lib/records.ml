@@ -285,10 +285,19 @@ module Begin_authorization_options = struct
 end
 
 module Byte_source = struct
-  type t = {
-    open_ : unit -> Eio.Flow.source_ty Eio.Resource.t;
-    length : int option;
-  }
+  type t =
+    | Held of Eio.Fs.dir_ty Eio.Path.t
+        [@ocaml.doc
+          "A file the host holds, which the SDK opens and reads from its first \
+           byte each time it is sent. Its length is its size when the sending \
+           opens it."]
+    | Produced of {
+        open_ : unit -> Eio.Flow.source_ty Eio.Resource.t;
+        length : int option;
+      }
+        [@ocaml.doc
+          "Bytes the SDK opens and reads, from the first byte, each time they \
+           are sent."]
 end
 
 module Byte_stream = struct

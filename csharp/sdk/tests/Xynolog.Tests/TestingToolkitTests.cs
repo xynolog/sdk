@@ -49,7 +49,7 @@ public sealed partial class TransportTests
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         var opened = await factory.OpenAsync(new(kb, storage, signals), deadline.Token);
         var session = Assert.IsType<Session.XynologSession>(opened.Session);
-        await using IAsyncEnumerator<XynologError> errors = session.Errors(deadline.Token).GetAsyncEnumerator();
+        await using IAsyncEnumerator<ISessionSaid> errors = session.Errors(deadline.Token).GetAsyncEnumerator();
         var told = errors.MoveNextAsync().AsTask();
         try
         {
@@ -65,7 +65,7 @@ public sealed partial class TransportTests
         finally { await EndAsync(opened, told); }
         var said = await SaidUntilEndAsync(errors, told, deadline.Token);
         Assert.True(!said.Any(error => error is SessionError),
-            "the scripted session said its own errors: [" + string.Join(", ", said.Select(Coded.Of)) + "]");
+            "the scripted session said its own errors: [" + string.Join(", ", said.Select(error => error.Code)) + "]");
 
         await factory.RevokeAsync(stored, deadline.Token);
         Assert.Equal(stored, Assert.Single(factory.Revoked));

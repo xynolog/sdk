@@ -174,8 +174,12 @@ let constructor ?about ?(args = []) ?result name =
 let labels fields =
   List.map (fun (field, t) -> Type.field (named field) t) fields
 
-let record_constructor name fields =
-  Type.constructor (named name) ~args:(Pcstr_record (labels fields))
+(* A constructor of a variant carrying a record of [fields], with [about] as
+   its doc attribute. *)
+let record_constructor ?about name fields =
+  Type.constructor (named name)
+    ~attrs:(Option.to_list (Option.map doc about))
+    ~args:(Pcstr_record (labels fields))
 
 (* What a declared type is: abstract, a record of fields and their types, or
    a variant of constructors. *)

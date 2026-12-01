@@ -130,8 +130,8 @@
     "lib/bus_registry.ml": "774b546fe1a08bd92e870d4ec63452c7c287ea8ce54d0db46aec0f838a4c481a",
     "lib/bus_registry.mli": "cc1a1822db770fca84ba3263e7513ea6318bc998652d03ae9ace8b3b13aebfdf",
     "lib/bus_reply_bounds.ml": "f2b227aadf8284d8a8060f036e4d159f057d26f7ee21dc97af938c699b53d66c",
-    "lib/byte_source.ml": "4a582583972b2564c17e667a07695437d942d2b91bcc5cdbc7d279e91a0ab9cb",
-    "lib/byte_source.mli": "34c526269166c6b3a642c65f673fc78abf5d94a7264ead9b3d7ba722b45d26ec",
+    "lib/byte_source.ml": "3c5fb8e2315294689dfd7b8ddcf2f7c098b0f421fd62698a8e5186b452f1dcf4",
+    "lib/byte_source.mli": "0f878957435e74c5a685507cf53e130758382c0a8460608293153b75dd011361",
     "lib/cache_state.ml": "0b00f0d4561973a8c898c7bf6c70240c7bf10ba3f0015c21aace8733d727492c",
     "lib/cache_state.mli": "07aafa7a6247d0c24a108688084df840197bd7a18d7ec94734a61a729a407d60",
     "lib/claims.ml": "55560424dc62a1431970ff2ef1383ae75ae31916f596126c32eaaf73abfc6920",
@@ -174,8 +174,8 @@
     "lib/hover_dwell.ml": "2a8e9fef90c75ce18569793c04f553523e3dc523d53d869ceef4dab6a7702122",
     "lib/hover_dwell.mli": "3bf63911f6482ad960a6e4d3881e4a637caa0d9929dc8d62dbf7b69421fa19af",
     "lib/http_facts.ml": "22bb288902aa4a0b628b9d02e7b694480c375b2b9e7ae856c3e27965055271d8",
-    "lib/http_wire.ml": "cbaa04e825477492077588c118c066c82aed3c624011fbba02a08a45b802a093",
-    "lib/http_wire.mli": "2a72b6f67c20ebf58963c8fc2885f47880901626304c9f0649aa680c3e896dda",
+    "lib/http_wire.ml": "23e7a209492f68a6ab445275aa5913dff818bd72e4084bc9b369d290d1a7f2a3",
+    "lib/http_wire.mli": "4db334ff3e121445cdac8990421d1ee2b7b6b888be02ca92f852a1b70de37c03",
     "lib/identifiers.ml": "1ee61e8298715512590d2e8045869efb0687ace6df642970da0d54baffe26448",
     "lib/identifiers.mli": "d344831d9323c9ab0934e9027f4e8269b5d3554ef347c1d71b04cedc65d6a92b",
     "lib/identity.ml": "926a5ae2b89b08a294af2bbee6975347194bdaea78109f82a777b9fcff388e58",
@@ -216,8 +216,8 @@
     "lib/pattern.ml": "12ed6cf3cfc66a5fcf191d72d25367f6b3279244fc45f647c98d5a4fe8d2f58f",
     "lib/record_reader.ml": "2ba77ff167980b557410a0cadcb3b83bea47593a52904ff6513e856c8004acf1",
     "lib/record_reader.mli": "a14cbaa76b5a05c6cacca54ab85396fb6ace8c19037f2c963424e7df05e289fa",
-    "lib/records.ml": "9767009fe87e21acfddba59f34647958c663933eea17c22d12b462c281bc16b0",
-    "lib/records.mli": "f184cdab21f8f8103897b03a774f8b92ed29f7a977ef138ff009e851a241fcbd",
+    "lib/records.ml": "181653ad4168bb5f2d12c2e0d0dae0b5ce9e4db704305f0dbdbd2a3e762f21c2",
+    "lib/records.mli": "069b290a5d077e239f483d9e8eb7e503c6f8b80a67d5378083979f89656ba8b6",
     "lib/redirect_sign_in.ml": "df84e85252e72cddc032e0841aa58bc3a0efc253dfa2c942102272bf77bfeb1f",
     "lib/refusals.ml": "ff036b40da6d39862eaee1c8e0d2c1e6fcab52df71f4b987331c15bbc85f52c1",
     "lib/registry.ml": "24d45105a7f3f41c7f76d78eba16dcd8c669b0d1386ef190798b785a4e092c63",
@@ -9564,16 +9564,31 @@
     {
       "kind": "module",
       "path": "Xynolog.Records.Byte_source",
-      "declaration": "module Byte_source :\n  sig\n    type t = {\n      open_ : unit -> Eio.Flow.source_ty Eio.Resource.t;\n      length : int option;\n    }\n  end"
+      "declaration": "module Byte_source :\n  sig\n    type t =\n        Held of Eio.Fs.dir_ty Eio.Path.t\n      | Produced of { open_ : unit -> Eio.Flow.source_ty Eio.Resource.t;\n          length : int option;\n        }\n  end"
     },
     {
       "kind": "type",
       "path": "Xynolog.Records.Byte_source.t",
-      "declaration": "type t = {\n  open_ : unit -> Eio.Flow.source_ty Eio.Resource.t;\n  length : int option;\n}",
-      "representation": "record",
-      "fields": [
-        "open_",
-        "length"
+      "declaration": "type t =\n    Held of Eio.Fs.dir_ty Eio.Path.t\n  | Produced of { open_ : unit -> Eio.Flow.source_ty Eio.Resource.t;\n      length : int option;\n    }",
+      "representation": "variant",
+      "constructors": [
+        "Held",
+        "Produced"
+      ],
+      "variants": [
+        {
+          "name": "Held",
+          "fields": [],
+          "unit": false
+        },
+        {
+          "name": "Produced",
+          "fields": [
+            "open_",
+            "length"
+          ],
+          "unit": false
+        }
       ]
     },
     {

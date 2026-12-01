@@ -38,13 +38,6 @@ let types = "global::Xynolog.Types."
 let json name = Csharp_converter.json name
 let element = C.T (json "JsonElement")
 
-(* The vocabularies of a code of several vocabularies [form] is. *)
-let several_vocabularies (form : T.form) =
-  match form with
-  | T.Alias (T.Scalar (T.Code (_ :: _ :: _ as vocabularies))) ->
-      Some vocabularies
-  | _ -> None
-
 (* The type of the code of several vocabularies [name], which the error
    codes declare beside its vocabularies. *)
 let several_code name = C.T ("global::Xynolog.Errors." ^ name)
@@ -165,7 +158,7 @@ let referenced state (r : Decode.reference) =
 let rec plain state (form : T.form) =
   match form with
   | T.Alias (T.Named name)
-    when Option.is_some (several_vocabularies (state.find name).form) ->
+    when Option.is_some (T.several_vocabularies (state.find name).form) ->
       Some (several_code name)
   | T.Alias (T.Named name) -> plain state (state.find name).form
   | T.Alias T.Stream -> Some stream
@@ -228,7 +221,7 @@ and declare_named state name =
             ])
   | T.Map { key; value } when wired ->
       holding (fun () -> map_of state name "" key value (validated state name))
-  | form when Option.is_some (several_vocabularies form) -> several_code name
+  | form when Option.is_some (T.several_vocabularies form) -> several_code name
   | T.Alias (T.Scalar (T.Text _ | T.Integer _ | T.Number | T.Boolean))
     when wired ->
       holding (fun () -> Option.get (plain state d.form))
@@ -296,7 +289,7 @@ and type_of state owner property ((ty : T.ty), validated) =
   | T.Parameter p -> C.T p.name
   | T.Sdk_error -> sdk_error
   | T.Stream -> stream
-  | T.Source ->
+  | T.Source _ ->
       refuse "%s.%s: a source of bytes in place, which no schema names" owner
         property
   | T.Inline i -> in_place state owner property i validated
@@ -372,19 +365,21 @@ and declare state name ~wired ~parameters (form : T.form) composition validated
   | T.Empty { rest; _ } ->
       object_ state name ~wired ~parameters:[]
         ~attributes:(read_as "WireObject") [] rest validated
-  | T.Alias T.Source -> source name
+  | T.Alias (T.Source { held }) -> source name ~held
   | T.Map _ | T.Alias _ | T.Identifier _ | T.Json ->
       refuse "%s is not an object schema." name
 
-(* A source of bytes: a record of the function that opens them afresh, as a
-   stream, and their length where it is known. It is partial, so the SDK
-   adds its constructor from whole bytes. *)
-and source name =
-  [
+(* A source of bytes: produced, a record of the function that opens them
+   afresh, as a stream, and their length where it is known; and, where its
+   schema says the host may hold it, held, a file the SDK opens and reads
+   as it opens produced bytes. Of both kinds it is a closed record of the
+   two. It is partial, so the SDK adds its constructor from whole bytes. *)
+and source name ~held =
+  let produced ~modifiers ~name ~base =
     C.Type
       {
         attributes = [];
-        modifiers = [ Public; Sealed; Partial ];
+        modifiers;
         kind = Record;
         name;
         generics = [];
@@ -398,10 +393,64 @@ and source name =
               };
               { by = `Value; type_ = C.Nullable (T "long"); name = "Length" };
             ];
-        base = None;
+        base;
         body = None;
-      };
-  ]
+      }
+  in
+  if not held then
+    [ produced ~modifiers:[ Public; Sealed; Partial ] ~name ~base:None ]
+  else
+    [
+      C.Type
+        {
+          attributes = [];
+          modifiers = [ Public; Closed; Partial ];
+          kind = Record;
+          name;
+          generics = [];
+          params = None;
+          base = None;
+          body =
+            Some
+              ( Packed,
+                [
+                  C.Documented
+                    ( "Bytes the host holds, a file, which the SDK opens and \
+                       reads, from the first byte, each time they are sent. \
+                       Their length is the file's size when a sending opens \
+                       it.",
+                      C.Nested
+                        (Type
+                           {
+                             attributes = [];
+                             modifiers = [ Public; Sealed ];
+                             kind = Record;
+                             name = "Held";
+                             generics = [];
+                             params =
+                               Some
+                                 [
+                                   {
+                                     by = `Value;
+                                     type_ = C.T "global::System.IO.FileInfo";
+                                     name = "File";
+                                   };
+                                 ];
+                             base = Some (C.T name);
+                             body = None;
+                           }) );
+                  C.Documented
+                    ( "Bytes the SDK opens and reads, from the first byte, \
+                       each time they are sent: Open opens them afresh, and \
+                       whoever calls it disposes what it returns; Length is \
+                       how many bytes an opening reads, null where that is not \
+                       known.",
+                      C.Nested
+                        (produced ~modifiers:[ Public; Sealed ] ~name:"Produced"
+                           ~base:(Some (C.T name))) );
+                ] );
+        };
+    ]
 
 (* [name]'s validated [schema] with its allOf merged ([Normalize]). *)
 and merged state name schema =
@@ -817,7 +866,7 @@ let make ~ids ~(typings : T.t list) ~roots ~made =
             (fun name ->
               Option.map
                 (fun vocabularies -> (name, vocabularies))
-                (several_vocabularies (state.find name).form))
+                (T.several_vocabularies (state.find name).form))
             (List.sort String.compare
                (List.map (fun (name, _, _) -> name) roots));
         holders =

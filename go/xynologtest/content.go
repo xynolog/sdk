@@ -19,6 +19,7 @@ import (
 
 	xynolog "github.com/xynolog/sdk/go"
 	"github.com/xynolog/sdk/go/api"
+	"github.com/xynolog/sdk/go/internal/opening"
 )
 
 // ContentCall is one call made of the content transport: its operation, as
@@ -115,23 +116,30 @@ func read[T any](c *InMemoryContent, held map[api.ResourceId]T, what string, res
 	return value, nil
 }
 
-// PutBinary opens the upload's source once, stores its bytes under an id of
-// this double's making, test-content-<n>, and reports their size when the
-// source states it, that all of them were sent, and the resource made.
+// PutBinary opens the upload's source once, as the SDK's transport does,
+// stores its bytes under an id of this double's making, test-content-<n>, and
+// reports their size when the source states it, that all of them were sent,
+// and the resource made. A source that cannot be opened or read, or that
+// gives other than the length it states, fails the upload as the transport
+// fails it (xynolog.UploadSourceFailed), and what it opened is closed.
 func (c *InMemoryContent) PutBinary(_ context.Context, request api.PutBinaryRequest) *xynolog.Upload {
 	return xynolog.NewUpload(func(report func(api.UploadProgress)) (api.CreateResourceResponse, error) {
+		source, failed := opening.Of(request.File)
+		if failed != nil {
+			return api.CreateResourceResponse{}, xynolog.UploadSourceFailed(failed)
+		}
 		var total *int
-		if request.File.Length != nil {
-			total = new(int(*request.File.Length))
+		if source.Length != nil {
+			total = new(int(*source.Length))
 		}
 		var started api.UploadProgress
 		if err := started.From(api.UploadProgressStarted{Phase: api.UploadProgressStartedPhaseStarted, TotalBytes: total}); err != nil {
 			return api.CreateResourceResponse{}, err
 		}
 		report(started)
-		content, err := readSource(request.File)
-		if err != nil {
-			return api.CreateResourceResponse{}, err
+		content, failed := readSource(source)
+		if failed != nil {
+			return api.CreateResourceResponse{}, xynolog.UploadSourceFailed(failed)
 		}
 		var sent api.UploadProgress
 		if err := sent.From(api.UploadProgressProgress{Phase: api.UploadProgressProgressPhaseProgress, BytesUploaded: len(content), TotalBytes: total}); err != nil {
@@ -180,12 +188,25 @@ func (c *InMemoryContent) GetAnchoredText(_ context.Context, resource api.Resour
 	return read(c, c.anchored, "anchored text", resource)
 }
 
-// readSource is every byte one opening of source gives, the opening closed.
-func readSource(source api.ByteSource) ([]byte, error) {
-	opened, err := source.Open()
-	if err != nil {
-		return nil, err
+// readSource is every byte one opening of source gives, held to the length
+// it states, the opening closed.
+func readSource(source opening.Source) ([]byte, *opening.Failure) {
+	opened, failed := source.Open()
+	if failed != nil {
+		return nil, failed
 	}
 	defer opened.Close()
-	return io.ReadAll(opened)
+	reading := opening.HeldTo(opened, source.Length)
+	var content bytes.Buffer
+	buffer := make([]byte, 32<<10)
+	for {
+		n, ended, failed := reading.Next(buffer)
+		if failed != nil {
+			return nil, failed
+		}
+		content.Write(buffer[:n])
+		if ended {
+			return content.Bytes(), nil
+		}
+	}
 }

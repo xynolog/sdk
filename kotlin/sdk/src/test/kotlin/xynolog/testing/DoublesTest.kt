@@ -20,7 +20,9 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import org.junit.jupiter.api.io.TempDir
 import xynolog.ClientTiming
+import xynolog.Failing
 import xynolog.bus.OPERATIONS
 import xynolog.bus.Operations
 import xynolog.bus.request
@@ -43,6 +45,10 @@ import xynolog.types.UploadProgressProgress
 import xynolog.types.UploadProgressStarted
 import xynolog.types.of
 import xynolog.types.wireJson
+import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.Path
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.time.Duration.Companion.seconds
 
 private fun obj(vararg pairs: Pair<String, JsonElement>): JsonObject = JsonObject(mapOf(*pairs))
@@ -50,6 +56,8 @@ private fun obj(vararg pairs: Pair<String, JsonElement>): JsonObject = JsonObjec
 private fun text(value: String): JsonPrimitive = JsonPrimitive(value)
 
 private val RESOURCE = ResourceId("res-1")
+
+private val WORDS = "the words".toByteArray()
 
 /** A transport whose replies arrive on the test's clock. */
 private fun TestScope.faulty(channels: Collection<String>, schedule: List<FaultAction> = emptyList(), respond: Respond = REFUSE_UNSCRIPTED): FaultyTransport =
@@ -230,11 +238,24 @@ class DoublesTest {
     @Test
     fun contentInMemoryGivenASourceThatStatesNoLengthKeepsItsBytesAndReportsNoSize() = runTest(timeout = 10.seconds) {
         val content = InMemoryContent()
-        val unsized = ByteSource({ "the words".byteInputStream() }, null)
+        val unsized = ByteSource.Produced({ "the words".byteInputStream() }, null)
         val upload = content.putBinary(PutBinaryRequest(name = "a.txt", file = unsized, format = "text/plain", storageUri = "file://a.txt"))
         val made = upload.await().resourceId
         assertEquals(
             listOf(UploadProgressStarted(totalBytes = null), UploadProgressProgress(bytesUploaded = 9, totalBytes = null), UploadProgressFinished(resourceId = made)),
+            upload.progress.toList(),
+        )
+        assertEquals("the words", String(content.getBinary(made).data.value))
+    }
+
+    @Test
+    fun contentInMemoryGivenAHeldFileKeepsItsBytesAndReportsItsSize(@TempDir directory: Path) = runTest(timeout = 10.seconds) {
+        val file = Files.write(directory.resolve("a.txt"), "the words".toByteArray())
+        val content = InMemoryContent()
+        val upload = content.putBinary(PutBinaryRequest(name = "a.txt", file = ByteSource.Held(file), format = "text/plain", storageUri = "file://a.txt"))
+        val made = upload.await().resourceId
+        assertEquals(
+            listOf(UploadProgressStarted(totalBytes = 9), UploadProgressProgress(bytesUploaded = 9, totalBytes = 9), UploadProgressFinished(resourceId = made)),
             upload.progress.toList(),
         )
         assertEquals("the words", String(content.getBinary(made).data.value))
@@ -258,6 +279,68 @@ class DoublesTest {
         // Bytes nobody stored are not found, never read as none.
         assertEquals(TransportErrorCode.NotFound, assertThrows<TransportError> { content.getBinary(ResourceId("res-9")) }.reason)
         assertEquals(listOf(PutBinary::class, GetBinary::class, GetBinaryStream::class, GetAnnotations::class, GetBinary::class), content.calls.map { it::class })
+    }
+
+    /** What an upload of `source` to a content double failed with: an error of its source's, nothing recorded or stored and no resource said to be made. */
+    private suspend fun failedInMemory(source: ByteSource): TransportError {
+        val content = InMemoryContent()
+        val upload = content.putBinary(PutBinaryRequest(name = "a.txt", file = source, format = "text/plain", storageUri = "file://a.txt"))
+        val reports = upload.progress.toList()
+        val failed = assertThrows<TransportError> { upload.await() }
+        assertEquals(TransportErrorCode.Error, failed.reason)
+        assertEquals(emptyList<UploadProgressFinished>(), reports.filterIsInstance<UploadProgressFinished>())
+        assertEquals(emptyList<ContentCall>(), content.calls)
+        assertEquals(TransportErrorCode.NotFound, assertThrows<TransportError> { content.getBinary(ResourceId("test-content-1")) }.reason)
+        return failed
+    }
+
+    @Test
+    fun contentInMemoryGivenASourceThatCannotBeOpenedFailsAsAnErrorOfItsSourceWithItsCause() = runTest(timeout = 10.seconds) {
+        val refused = IOException("no such file")
+        val opened = AtomicInteger()
+        val failed = failedInMemory(
+            ByteSource.Produced(
+                {
+                    opened.incrementAndGet()
+                    throw refused
+                },
+                9,
+            ),
+        )
+        assertEquals("the upload's source could not be opened", failed.message)
+        assertSame(refused, failed.cause)
+        assertEquals(1, opened.get())
+    }
+
+    @Test
+    fun contentInMemoryGivenASourceThatFailsToBeReadFailsAsAnErrorOfItsSourceWithItsCauseAndClosesIt() = runTest(timeout = 10.seconds) {
+        val broken = IOException("the disk went away")
+        val failing = Failing(WORDS, broken, null)
+        val failed = failedInMemory(failing.source)
+        assertEquals("the upload's source could not be read", failed.message)
+        assertSame(broken, failed.cause)
+        assertEquals(1, failing.opened.get(), "how often the source was opened")
+        assertEquals(1, failing.closed.get(), "how often an opening was closed")
+    }
+
+    @Test
+    fun contentInMemoryGivenASourceThatGivesFewerBytesThanItStatesFailsAsAnErrorOfItsSourceAndClosesIt() = runTest(timeout = 10.seconds) {
+        val failing = Failing(WORDS, null, WORDS.size + 1L)
+        val failed = failedInMemory(failing.source)
+        assertEquals("the upload's source gave ${WORDS.size} bytes, not the ${WORDS.size + 1} it states", failed.message)
+        assertNull(failed.cause)
+        assertEquals(1, failing.opened.get(), "how often the source was opened")
+        assertEquals(1, failing.closed.get(), "how often an opening was closed")
+    }
+
+    @Test
+    fun contentInMemoryGivenASourceThatGivesMoreBytesThanItStatesFailsAsAnErrorOfItsSourceAndClosesIt() = runTest(timeout = 10.seconds) {
+        val failing = Failing(WORDS, null, WORDS.size - 1L)
+        val failed = failedInMemory(failing.source)
+        assertEquals("the upload's source gave more than the ${WORDS.size - 1} bytes it states", failed.message)
+        assertNull(failed.cause)
+        assertEquals(1, failing.opened.get(), "how often the source was opened")
+        assertEquals(1, failing.closed.get(), "how often an opening was closed")
     }
 
     @Test

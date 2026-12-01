@@ -11,6 +11,7 @@
 use crate::types::{DelegationFailureCode, FailureClass, JobId, RequestFailureCode};
 use serde_json::{Map, Value};
 use std::fmt;
+use std::sync::Arc;
 use std::time::Duration;
 
 include!("generated/error_codes.rs");
@@ -18,7 +19,7 @@ include!("generated/error_codes.rs");
 /// A transport's failure. A server that answered states a status, and the
 /// status decides the code; an exchange that ended with no answer has none,
 /// and whoever saw it end says which ending it was.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone)]
 pub struct TransportError {
     pub code: TransportErrorCode,
     /// The HTTP status, when a server stated one.
@@ -27,8 +28,26 @@ pub struct TransportError {
     /// The wait the refusal's `Retry-After` stated.
     pub retry_after: Option<Duration>,
     /// What an upload's source failed with, when its source failed and said
-    /// why.
-    pub cause: Option<Box<TransportError>>,
+    /// why: the `TransportError` a produced source's stream gave, or the
+    /// `std::io::Error` a held file was opened or read with.
+    pub cause: Option<Arc<dyn std::error::Error + Send + Sync>>,
+}
+
+/// Failures are equal when they say the same, and their causes are the one
+/// failure, or both are absent: a cause is shared by every copy of the
+/// failure it caused, and is no value to compare.
+impl PartialEq for TransportError {
+    fn eq(&self, other: &TransportError) -> bool {
+        self.code == other.code
+            && self.status == other.status
+            && self.message == other.message
+            && self.retry_after == other.retry_after
+            && match (&self.cause, &other.cause) {
+                (Some(cause), Some(other)) => Arc::ptr_eq(cause, other),
+                (None, None) => true,
+                (Some(_), None) | (None, Some(_)) => false,
+            }
+    }
 }
 
 impl TransportError {
@@ -61,16 +80,20 @@ impl TransportError {
         }
     }
 
-    /// An upload's source failed: a read of it failed, with `cause`, or it
-    /// gave other than the bytes it states. Its code is `error`, and it is
-    /// never sent again: a source that failed fails again.
-    pub fn of_source(failed: impl fmt::Display, cause: Option<TransportError>) -> TransportError {
+    /// An upload's source failed: it could not be opened or read, with
+    /// `cause`, or it gave other than the bytes it states. Its code is
+    /// `error`, and it is never sent again: a source that failed fails
+    /// again.
+    pub fn of_source(
+        failed: impl fmt::Display,
+        cause: Option<Arc<dyn std::error::Error + Send + Sync>>,
+    ) -> TransportError {
         TransportError {
             code: TransportErrorCode::Error,
             status: None,
             message: format!("the upload's source failed: {failed}"),
             retry_after: None,
-            cause: cause.map(Box::new),
+            cause,
         }
     }
 }
@@ -322,6 +345,25 @@ impl fmt::Display for XynologError {
 }
 
 impl std::error::Error for XynologError {}
+
+/// What a session says on its errors stream: one of its own, or a failure
+/// its transport met.
+#[derive(Debug, Clone, PartialEq)]
+pub enum SessionSaid {
+    Session(SessionError),
+    Transport(TransportError),
+}
+
+impl fmt::Display for SessionSaid {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            SessionSaid::Session(error) => error.fmt(f),
+            SessionSaid::Transport(error) => error.fmt(f),
+        }
+    }
+}
+
+impl std::error::Error for SessionSaid {}
 
 impl From<JobError> for XynologError {
     fn from(error: JobError) -> XynologError {

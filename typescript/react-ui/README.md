@@ -290,12 +290,23 @@ Comprehensive test utilities included:
 
 ```tsx
 import { renderWithProviders, screen } from '@xynolog/react-ui/test-utils';
+import { DEFAULT_CLIENT_TIMING, DEFAULT_TRANSPORT_TIMING } from '@xynolog/core';
+
+const timing = {
+  timing: DEFAULT_CLIENT_TIMING,
+  transportTiming: DEFAULT_TRANSPORT_TIMING,
+};
 
 it('should render component', () => {
-  renderWithProviders(<Toolbar context="simple" activePanel={null} />);
+  renderWithProviders(<Toolbar context="simple" activePanel={null} />, timing);
   expect(screen.getByLabelText('Toolbar.settings')).toBeInTheDocument();
 });
 ```
+
+`renderWithProviders`, `createTestXynologWrapper` and
+`createTestBrowserWithSignals` take the timing of the browser they build, as
+`@xynolog/sdk/testing`'s `createTestSession` does; `renderWithProviders`
+given a `browser` takes none.
 
 See [TESTING.md](https://github.com/xynolog/docs/blob/main/builder/react-ui/TESTING.md) for details.
 

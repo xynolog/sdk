@@ -22,7 +22,7 @@ where
 
 import Control.Concurrent.Async (race)
 import Control.Concurrent.STM
-import Control.Exception (Handler (..), SomeException, catches, finally, throwIO, toException, try)
+import Control.Exception (Handler (..), SomeException, catches, finally, throwIO, try)
 import Control.Monad (unless, when)
 import Data.Aeson (Value (..))
 import OpenTelemetry.Context.ThreadLocal.Propagation (tracedWithAsync)
@@ -53,7 +53,7 @@ data MarkStateUnit
       (State.StateValue (Maybe Motivation))
       (State.StateValue (Maybe JobProgress))
       (State.StateValue (Maybe Motivation))
-      (State.StateValue (Maybe SomeException))
+      (State.StateValue (Maybe Delegation.DelegationFailure))
       (State.StateValue (Maybe JobId))
 
 newMarkStateUnit :: Client.Client -> ResourceId -> RetryOptions -> IO MarkStateUnit
@@ -96,7 +96,7 @@ progressMotivation (MarkStateUnit _ _ _ _ _ _ _ value _ _) = value
 progress :: MarkStateUnit -> State.StateValue (Maybe JobProgress)
 progress (MarkStateUnit _ _ _ _ _ _ value _ _ _) = value
 
-failure :: MarkStateUnit -> State.StateValue (Maybe SomeException)
+failure :: MarkStateUnit -> State.StateValue (Maybe Delegation.DelegationFailure)
 failure (MarkStateUnit _ _ _ _ _ _ _ _ value _) = value
 
 jobId :: MarkStateUnit -> State.StateValue (Maybe JobId)
@@ -176,9 +176,9 @@ follow unit@(MarkStateUnit _ client resource clock _ _ _ _ _ _) params motivatio
         State.update (failure unit) (Just problem)
         unless cancelled (State.update (progress unit) Nothing >> State.update (progressMotivation unit) Nothing)
   work
-    `catches` [ Handler (\problem -> failed (toException problem) (Delegation.jobErrorCode problem == Code.JobCancelled)),
-                Handler (\problem -> failed (toException (problem :: BusRequestError)) False),
-                Handler (\problem -> failed (toException (problem :: TransportError)) False)
+    `catches` [ Handler (\problem -> failed (Delegation.DelegationFailureJob problem) (Delegation.jobErrorCode problem == Code.JobCancelled)),
+                Handler (\problem -> failed (Delegation.DelegationFailureBusRequest problem) False),
+                Handler (\problem -> failed (Delegation.DelegationFailureTransport problem) False)
               ]
   atomically $ do
     State.update (delegatingMotivation unit) Nothing

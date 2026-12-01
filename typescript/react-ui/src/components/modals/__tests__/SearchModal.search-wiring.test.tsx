@@ -14,6 +14,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { screen, fireEvent, waitFor } from '@testing-library/react';
 import { renderWithProviders } from '../../../test-utils';
+import { testTiming } from '../../../__tests__/test-timing';
 import '@testing-library/jest-dom';
 import { SearchModal } from '../SearchModal';
 import {
@@ -59,21 +60,24 @@ describe('SearchModal — search wiring', () => {
   });
 
   it('renders the search input when open', () => {
-    renderWithProviders(<SearchModal {...defaultProps} />);
+    renderWithProviders(<SearchModal {...defaultProps} />, testTiming);
     expect(
       screen.getByPlaceholderText('Search resources, entities...'),
     ).toBeInTheDocument();
   });
 
   it('does not render when closed', () => {
-    renderWithProviders(<SearchModal {...defaultProps} isOpen={false} />);
+    renderWithProviders(
+      <SearchModal {...defaultProps} isOpen={false} />,
+      testTiming,
+    );
     expect(
       screen.queryByPlaceholderText('Search resources, entities...'),
     ).not.toBeInTheDocument();
   });
 
   it('shows the start-typing hint when query is empty', () => {
-    renderWithProviders(<SearchModal {...defaultProps} />);
+    renderWithProviders(<SearchModal {...defaultProps} />, testTiming);
     expect(screen.getByText('Start typing to search...')).toBeInTheDocument();
   });
 
@@ -81,7 +85,7 @@ describe('SearchModal — search wiring', () => {
     // One integration check that the modal calls match.resources with the
     // limit and search shape it advertises. Pipeline mechanics (debounce,
     // empty-query gating) live in search-pipeline.test.ts.
-    renderWithProviders(<SearchModal {...defaultProps} />);
+    renderWithProviders(<SearchModal {...defaultProps} />, testTiming);
     const input = screen.getByPlaceholderText('Search resources, entities...');
 
     fireEvent.change(input, { target: { value: 'marathon' } });
@@ -96,7 +100,7 @@ describe('SearchModal — search wiring', () => {
   });
 
   it('renders results, each with its description, when the Observable emits a non-empty list', async () => {
-    renderWithProviders(<SearchModal {...defaultProps} />);
+    renderWithProviders(<SearchModal {...defaultProps} />, testTiming);
     const input = screen.getByPlaceholderText('Search resources, entities...');
     fireEvent.change(input, { target: { value: 'test' } });
 
@@ -119,7 +123,7 @@ describe('SearchModal — search wiring', () => {
   });
 
   it('shows the no-results message after an empty emission', async () => {
-    renderWithProviders(<SearchModal {...defaultProps} />);
+    renderWithProviders(<SearchModal {...defaultProps} />, testTiming);
     const input = screen.getByPlaceholderText('Search resources, entities...');
     fireEvent.change(input, { target: { value: 'xyz' } });
 
@@ -138,7 +142,7 @@ describe('SearchModal — search wiring', () => {
   });
 
   it('shows the searching state while the Observable has not emitted', async () => {
-    renderWithProviders(<SearchModal {...defaultProps} />);
+    renderWithProviders(<SearchModal {...defaultProps} />, testTiming);
     const input = screen.getByPlaceholderText('Search resources, entities...');
     fireEvent.change(input, { target: { value: 'foo' } });
 
@@ -160,6 +164,7 @@ describe('SearchModal — search wiring', () => {
         onClose={onClose}
         onNavigate={onNavigate}
       />,
+      testTiming,
     );
 
     const input = screen.getByPlaceholderText('Search resources, entities...');
@@ -186,6 +191,7 @@ describe('SearchModal — search wiring', () => {
     const onNavigate = vi.fn();
     renderWithProviders(
       <SearchModal {...defaultProps} onNavigate={onNavigate} />,
+      testTiming,
     );
 
     const input = screen.getByPlaceholderText('Search resources, entities...');
@@ -212,7 +218,7 @@ describe('SearchModal — search wiring', () => {
   });
 
   it('skips resources without an @id', async () => {
-    renderWithProviders(<SearchModal {...defaultProps} />);
+    renderWithProviders(<SearchModal {...defaultProps} />, testTiming);
     const input = screen.getByPlaceholderText('Search resources, entities...');
     fireEvent.change(input, { target: { value: 'q' } });
 

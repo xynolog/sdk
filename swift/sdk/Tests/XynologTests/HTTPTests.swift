@@ -82,6 +82,50 @@ private final class UploadEndpoint: ChannelInboundHandler {
     }
   }
 }
+/// Reads nothing of what each connection sends, from its acceptance until it is let go, so a
+/// sender fills what lies between them and waits. `held` is how many connections it holds.
+private final class HeldBack: Sendable {
+  let held = Watched(0)
+  private let channels = Mutex<[any NIOCore.Channel]>([])
+  func hold(_ channel: any NIOCore.Channel) {
+    channels.withLock { channels in
+      channels.append(channel)
+      _ = channel.setOption(ChannelOptions.autoRead, value: false)
+      held.set(channels.count)
+    }
+  }
+  func release() {
+    channels.withLock { channels in
+      for channel in channels { _ = channel.setOption(ChannelOptions.autoRead, value: true) }
+    }
+  }
+}
+/// Reads of each connection the request's head and the first 64 KiB of its body, then reads nothing
+/// more of it and never answers, so a sender fills what lies between them and waits. `stalled` is
+/// how many connections it has stopped reading.
+private final class Stalling: Sendable {
+  let stalled = Watched(0)
+  func stall(_ channel: any NIOCore.Channel) {
+    _ = channel.setOption(ChannelOptions.autoRead, value: false)
+    stalled.set(stalled.value + 1)
+  }
+}
+private final class StallingEndpoint: ChannelInboundHandler {
+  typealias InboundIn = HTTPServerRequestPart
+  let stalling: Stalling
+  var read = 0
+  var stalled = false
+  init(_ stalling: Stalling) { self.stalling = stalling }
+  func channelRead(context: ChannelHandlerContext, data: NIOAny) {
+    guard case .body(let chunk) = unwrapInboundIn(data) else { return }
+    read += chunk.readableBytes
+    // What the connection had read before it stopped still arrives here; it stalls once.
+    if read >= 64 * 1024, !stalled {
+      stalled = true
+      stalling.stall(context.channel)
+    }
+  }
+}
 /// What a test's gateway heard of each emit: its channel, and the `traceparent` it was sent in.
 private struct EmitArrival: Sendable, Equatable {
   let channel: String
@@ -127,16 +171,22 @@ private final class EmitEndpoint: ChannelInboundHandler {
     }
   }
 }
-/// What a test's gateway does with each connection: a fixed answer, an upload script, or taking
-/// emits.
+/// What a test's gateway does with each connection: a fixed answer, an upload script, read at
+/// once or held back, stalling, or taking emits.
 private enum Gateway: Sendable {
   case answering(Answer)
   case uploads(UploadScript)
+  case heldBack(UploadScript, HeldBack)
+  case stalling(Stalling)
   case emits(EmitLog)
+  func accepted(_ channel: any NIOCore.Channel) {
+    if case .heldBack(_, let held) = self { held.hold(channel) }
+  }
   func endpoint() -> any ChannelHandler {
     switch self {
     case .answering(let answer): return Endpoint(answer)
-    case .uploads(let script): return UploadEndpoint(script)
+    case .uploads(let script), .heldBack(let script, _): return UploadEndpoint(script)
+    case .stalling(let stalling): return StallingEndpoint(stalling)
     case .emits(let log): return EmitEndpoint(log)
     }
   }
@@ -144,13 +194,21 @@ private enum Gateway: Sendable {
 private func server<Value: Sendable>(
   _ gateway: Gateway, _ run: @Sendable (String, HTTPClient) async throws -> Value
 ) async throws -> Value {
-  let channel = try await ServerBootstrap(group: MultiThreadedEventLoopGroup.singleton)
+  var bootstrap = ServerBootstrap(group: MultiThreadedEventLoopGroup.singleton)
     .childChannelInitializer { channel in
       channel.eventLoop.makeCompletedFuture {
         try channel.pipeline.syncOperations.configureHTTPServerPipeline()
         try channel.pipeline.syncOperations.addHandler(gateway.endpoint())
+        gateway.accepted(channel)
       }
-    }.bind(host: "127.0.0.1", port: 0).get()
+    }
+  if case .stalling = gateway {
+    // A stalling gateway's connections take in at most 64 KiB it has not read, however much the
+    // host's kernel would otherwise allow. A connection takes its receive buffer from the
+    // listener's, set before it accepts, so the window it offers is that small from the start.
+    bootstrap = bootstrap.serverChannelOption(.socketOption(.so_rcvbuf), value: 64 * 1024)
+  }
+  let channel = try await bootstrap.bind(host: "127.0.0.1", port: 0).get()
   let port = try #require(channel.localAddress?.port)
   let http = HTTPClient(eventLoopGroupProvider: .singleton)
   do {
@@ -280,8 +338,9 @@ private let sampleUpload = PutBinaryRequest(
   storageUri: "file://uploads/sample.txt")
 private let sampleLength = Int64(sampleBytes.count)
 private struct SourceBroke: Error, Equatable {}
-/// A source that counts each opening and each opening released. Each opening gives `chunks`, then
-/// ends as `end` says, and states `length`.
+/// A source that counts each opening, each opening released, and the bytes its openings have
+/// given. Each opening gives `chunks`, one each time its reader asks, then ends as `end` says, and
+/// states `length`.
 private final class CountedSource: Sendable {
   enum End: Sendable {
     case finishing
@@ -289,24 +348,37 @@ private final class CountedSource: Sendable {
     /// Gives nothing more until it is released.
     case waiting
   }
+  /// One opening's chunks not yet given.
+  private final class Remaining: Sendable {
+    let chunks: Mutex<ArraySlice<Data>>
+    init(_ chunks: [Data]) { self.chunks = Mutex(chunks[...]) }
+  }
   let openings = Mutex(0)
   let released = Mutex(Set<Int>())
+  let given = Mutex(0)
   func source(_ chunks: [Data], then end: End, length: Int64?) -> ByteSource {
-    ByteSource(
+    .produced(
       open: { [self] in
         let opening = openings.withLock { count in
           count += 1
           return count
         }
+        let remaining = Remaining(chunks)
         let (stream, continuation) = AsyncThrowingStream<Data, any Error>.makeStream()
-        for chunk in chunks { continuation.yield(chunk) }
-        switch end {
-        case .finishing: continuation.finish()
-        case .failing: continuation.finish(throwing: SourceBroke())
-        case .waiting: break
-        }
         return Events(
           stream,
+          demand: { [self] in
+            guard let chunk = remaining.chunks.withLock({ $0.popFirst() }) else {
+              switch end {
+              case .finishing: continuation.finish()
+              case .failing: continuation.finish(throwing: SourceBroke())
+              case .waiting: break
+              }
+              return
+            }
+            given.withLock { $0 += chunk.count }
+            continuation.yield(chunk)
+          },
           stop: { [self] in
             _ = released.withLock { $0.insert(opening) }
             continuation.finish()
@@ -418,9 +490,12 @@ private func uploadSentOnceMore(after first: UploadReply, statingLength: Bool) a
 @Test(arguments: [true, false])
 func anEmptySourceReportsItsStartThenNoBytesSent(statingLength: Bool) async throws {
   let empty = ByteSource.bytes(Data())
+  guard case .produced(let open, _) = empty else {
+    throw SpecFailure.shape("Bytes held whole are a produced source")
+  }
   let (_, reported) = try await sent(
     [.answer(202, #"{"resourceId":"uploaded"}"#)],
-    from: statingLength ? empty : ByteSource(open: empty.open, length: nil))
+    from: statingLength ? empty : .produced(open: open, length: nil))
   let total = statingLength ? 0 : nil
   #expect(
     reported == [
@@ -489,6 +564,47 @@ func aSourceThatFailsEndsItsUploadUnsentAgainAndReleasesWhatItOpened(
   #expect(script.arrivals.value.isEmpty)
   #expect(counted.openedAndReleased == (1, [1]))
 }
+@Test func anUploadCancelledWhileItsConnectionIsStalledReleasesItsOpening() async throws {
+  let counted = CountedSource()
+  let stalling = Stalling()
+  try await server(.stalling(stalling)) { base, http in
+    let transport = HttpTransport(
+      baseUrl: base, httpClient: http, token: "token", channels: [], timing: TransportTiming())
+    defer { transport.dispose() }
+    let upload = transport.putBinary(
+      PutBinaryRequest(
+        name: sampleUpload.name,
+        file: counted.source(
+          stride(from: 0, to: heldBackBytes.count, by: 64 * 1024).map { start in
+            heldBackBytes[start..<min(start + 64 * 1024, heldBackBytes.count)]
+          }, then: .finishing, length: Int64(heldBackBytes.count)),
+        format: sampleUpload.format, storageUri: sampleUpload.storageUri))
+    let completing = Task { try await upload.completed() }
+    try await withinTestDeadline {
+      for await count in stalling.stalled where count == 1 { return }
+    }
+    // Stalled, the sending holds its opening, and its source gives no more than the connection
+    // takes: it is blocked on the connection, not done sending.
+    let given = try await withinTestDeadline {
+      var given = counted.given.withLock { $0 }
+      while true {
+        try await Task.sleep(for: .milliseconds(150))
+        let now = counted.given.withLock { $0 }
+        if now == given { return now }
+        given = now
+      }
+    }
+    #expect(given < heldBackBytes.count)
+    #expect(counted.openedAndReleased == (1, []))
+    completing.cancel()
+    do {
+      _ = try await withinTestDeadline { try await completing.value }
+      Issue.record("A cancelled upload succeeded")
+    } catch is CancellationError {}
+    // The gateway still holds the connection: the upload, not the connection, released it.
+    #expect(counted.openedAndReleased == (1, [1]))
+  }
+}
 @Test func aRequestOutsideATransportWaitsItsCallersDeadline() async throws {
   try await server(.answering(.noHeaders)) { base, http in
     let clock = TestClock()
@@ -503,6 +619,128 @@ func aSourceThatFailsEndsItsUploadUnsentAgainAndReleasesWhatItOpened(
       _ = try await withinTestDeadline { try await asking.value }
       Issue.record("An unanswered request succeeded")
     } catch let failure as TransportError { #expect(failure.reason == .unavailable) }
+  }
+}
+/// A file of `bytes`, removed once `run` is done with it.
+private func heldFile<Value>(_ bytes: Data, _ run: (URL) async throws -> Value) async throws
+  -> Value
+{
+  let url = FileManager.default.temporaryDirectory.appendingPathComponent(
+    "xynolog-held-" + UUID().uuidString)
+  try bytes.write(to: url)
+  defer { try? FileManager.default.removeItem(at: url) }
+  return try await run(url)
+}
+/// How many of this process's open files are the file at `url`.
+private func openings(of url: URL) throws -> Int {
+  guard let resolved = realpath(url.path, nil) else { throw SpecFailure.shape("\(url) is gone") }
+  let path = String(cString: resolved)
+  free(resolved)
+  #if os(Linux)
+    return try FileManager.default.contentsOfDirectory(atPath: "/proc/self/fd").filter {
+      (try? FileManager.default.destinationOfSymbolicLink(atPath: "/proc/self/fd/" + $0)) == path
+    }.count
+  #else
+    return try FileManager.default.contentsOfDirectory(atPath: "/dev/fd").filter { name in
+      guard let fd = Int32(name) else { return false }
+      var buffer = [CChar](repeating: 0, count: Int(MAXPATHLEN))
+      guard fcntl(fd, F_GETPATH, &buffer) != -1 else { return false }
+      let named = buffer.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }
+      return String(decoding: named, as: UTF8.self) == path
+    }.count
+  #endif
+}
+@Test func aHeldFileUploadsWithItsSizeAndIsReadFromItsFirstByteWhenSentOnceMore() async throws {
+  try await heldFile(sampleBytes) { url in
+    let (arrivals, reported) = try await sent(
+      [.unanswered, .answer(202, #"{"resourceId":"uploaded"}"#)], from: .held(url))
+    #expect(arrivals.count == 2)
+    #expect(arrivals.first == arrivals.last)
+    let arrival = try #require(arrivals.last)
+    #expect(arrival.body.range(of: sampleBytes) != nil)
+    #expect(arrival.length == String(arrival.body.count))
+    try expectReported(reported, size: sampleBytes.count, total: sampleBytes.count)
+    // What each sending opened, it closed.
+    #expect(try openings(of: url) == 0)
+  }
+}
+enum UnreadableFile: Sendable, CaseIterable { case missing, aDirectory, notAFileURL }
+@Test(arguments: UnreadableFile.allCases)
+func aHeldFileThatCannotBeReadEndsItsUploadUnsentAgain(_ file: UnreadableFile) async throws {
+  let directory = FileManager.default.temporaryDirectory
+  let url =
+    switch file {
+    case .missing: directory.appendingPathComponent("xynolog-missing-" + UUID().uuidString)
+    case .aDirectory: directory
+    case .notAFileURL: try #require(URL(string: "https://example.org/sample.txt"))
+    }
+  let (failure, told, arrivals) = try await failed(
+    [.answer(202, #"{"resourceId":"uploaded"}"#)], from: .held(url))
+  #expect(failure.reason == .error)
+  #expect(failure.description.hasPrefix("The upload's source failed: "))
+  #expect((failure.cause == nil) == (file == .notAFileURL))
+  #expect(told == ["\(failure)"])
+  #expect(arrivals.isEmpty)
+}
+/// Larger than what lies between a sender and a gateway that reads nothing of it.
+private let heldBackBytes = Data(repeating: 7, count: 32 * 1024 * 1024)
+/// An upload of a held file of `heldBackBytes` to a gateway that reads none of it until `act` has
+/// been done once the first of its bytes was sent: how it ended.
+private func heldBackUpload(
+  _ act: @escaping @Sendable (URL, Upload) throws -> Void
+) async throws -> (outcome: Result<CreateResourceResponse, any Error>, openings: Int) {
+  try await heldFile(heldBackBytes) { url in
+    let held = HeldBack()
+    let script = UploadScript([.answer(202, #"{"resourceId":"uploaded"}"#)])
+    let outcome: Result<CreateResourceResponse, any Error> = try await server(
+      .heldBack(script, held)
+    ) { base, http in
+      let transport = HttpTransport(
+        baseUrl: base, httpClient: http, token: "token", channels: [], timing: TransportTiming())
+      defer { transport.dispose() }
+      let upload = transport.putBinary(
+        PutBinaryRequest(
+          name: sampleUpload.name, file: .held(url), format: sampleUpload.format,
+          storageUri: sampleUpload.storageUri))
+      try await withinTestDeadline {
+        for try await report in upload {
+          if case .progress(let progress) = report, progress.bytesUploaded > 0 { break }
+        }
+        for await count in held.held where count == 1 { return }
+      }
+      // Mid-send, the sending holds the file open.
+      #expect(try openings(of: url) == 1)
+      try act(url, upload)
+      held.release()
+      do {
+        return .success(try await withinTestDeadline { try await upload.completed() })
+      } catch {
+        return .failure(error)
+      }
+    }
+    #expect(script.arrivals.value.isEmpty)
+    return (outcome, try openings(of: url))
+  }
+}
+@Test func aHeldFileWhoseSizeChangesMidSendFailsAsItsLengthAndIsClosed() async throws {
+  let (outcome, openings) = try await heldBackUpload { url, _ in
+    let writing = try FileHandle(forWritingTo: url)
+    try writing.truncate(atOffset: 0)
+    try writing.close()
+  }
+  #expect(openings == 0)
+  guard case .failure(let failure as TransportError) = outcome else {
+    throw SpecFailure.shape("A held file whose size changed mid-send was not refused")
+  }
+  #expect(failure.reason == .error)
+  #expect(failure.description.contains("bytes of the \(heldBackBytes.count) it states"))
+  #expect(failure.cause == nil)
+}
+@Test func aHeldFileCancelledMidBodyIsClosed() async throws {
+  let (outcome, openings) = try await heldBackUpload { _, upload in upload.dispose() }
+  #expect(openings == 0)
+  guard case .failure(let failure) = outcome, failure is CancellationError else {
+    throw SpecFailure.shape("A held file's upload cancelled mid-body did not end cancelled")
   }
 }
 @Test func anUploadAnsweredWithoutItsResourceFailsAndReportsNoneMade() async throws {

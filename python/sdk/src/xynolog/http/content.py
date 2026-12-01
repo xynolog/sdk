@@ -13,6 +13,7 @@ the telemetry table (`content.put`, `content.get`, `content.get_graph`,
 """
 
 import asyncio
+import os
 import uuid
 from collections.abc import AsyncGenerator, AsyncIterator, Callable
 from typing import Final, final, override
@@ -22,6 +23,7 @@ from pydantic import TypeAdapter
 
 from xynolog import telemetry
 from xynolog._bus_log import bus_log
+from xynolog._produced import SourceFailed, opening, produced, read, unsent
 from xynolog.errors import TransportError
 from xynolog.http._withheld import why_unanswered
 from xynolog.http.exchange import Exchange
@@ -40,12 +42,12 @@ from xynolog.transport import ContentTransport, Upload
 from xynolog.types import (
     Agent,
     AnchoredTextAnswer,
-    ByteSource,
     ByteStream,
     CreateResourceResponse,
     GetAnnotationsResponse,
     GetResourceResponse,
     OneOrMoreAgents,
+    ProducedBytes,
     PutBinaryRequest,
     ResourceRepresentation,
     ResourceRepresentationStream,
@@ -117,7 +119,7 @@ class _Form:
     form knows what the bytes are before it meets them; the others follow.
     """
 
-    def __init__(self, request: PutBinaryRequest) -> None:
+    def __init__(self, request: PutBinaryRequest, source: ProducedBytes) -> None:
         self.boundary: Final = f"xynolog-{uuid.uuid4().hex}"
         texts = form_of(request)
         before: list[str] = []
@@ -125,7 +127,7 @@ class _Form:
         named: str | None = None
         for name, field in ResourceUpload.model_fields.items():
             member = _quoted(field.alias or name)
-            if isinstance(getattr(request, name), ByteSource):
+            if isinstance(getattr(request, name), ProducedBytes | os.PathLike):
                 named = f'name="{member}"; filename="{_quoted(request.name)}"'
                 continue
             value = texts.get(name)
@@ -136,7 +138,7 @@ class _Form:
         if named is None:
             raise TypeError("the upload form has no member that holds its bytes")
         before.append(f"--{self.boundary}\r\nContent-Disposition: form-data; {named}\r\nContent-Type: {request.format}\r\n\r\n")
-        self.source: Final = request.file
+        self.source: Final = source
         self.before: Final = "".join(before).encode()
         self.after: Final = ("\r\n" + "".join(after) + f"--{self.boundary}--\r\n").encode()
         self.size: Final = None if self.source.length is None else len(self.before) + self.source.length + len(self.after)
@@ -176,27 +178,13 @@ class _Progress:
 
 
 @final
-class _SourceFailed(Exception):
-    """An upload's source that could not be opened or read, or gave other than the bytes it states: the upload ends, unsent.
-
-    It carries the source's own error as `error`, not as its cause: it is
-    raised from within the HTTP client, which need not keep a cause.
-    """
-
-    def __init__(self, why: str, error: Exception | None) -> None:
-        super().__init__(why)
-        self.why: Final = why
-        self.error: Final = error
-
-
-@final
 class _Sendings:
     """An upload's body, sent as often as it is sent: each sending opens its source afresh.
 
     Each piece of the bytes is reported as it is handed to the connection. An
     opening a sending left unread is closed when the next sending begins, and
     the last when the upload is over (`close`), however it ended. A source that
-    fails is `_SourceFailed`, whatever it raised: only what the connection
+    fails is `SourceFailed`, whatever it raised: only what the connection
     raises is the network's. An opening that fails to close is reported to
     `failed`, never raised: what the gateway answered, or what ended the
     sending, is the upload's outcome.
@@ -217,27 +205,13 @@ class _Sendings:
         for piece in _pieces(self._form.before):
             yield bytes(piece)
         source = self._form.source
-        try:
-            opened = self._opened = source.open()
-        except Exception as error:
-            raise _SourceFailed(f"could not be opened: {error!r}", error) from error
+        opened = self._opened = opening(source)
         sent = 0
-        while True:
-            try:
-                data = await anext(opened)
-            except StopAsyncIteration:
-                break
-            except Exception as error:
-                raise _SourceFailed(f"failed after {sent} bytes: {error!r}", error) from error
-            # Checked here, before the connection meets it: a body short of, or past, the length it states is the source's failure.
-            if source.length is not None and sent + len(data) > source.length:
-                raise _SourceFailed(f"gave more bytes than the {source.length} it states", None)
+        async for data in read(source, opened):
             for piece in _pieces(data):
                 sent += len(piece)
                 self._progress.sent(sent)
                 yield bytes(piece)
-        if source.length is not None and sent < source.length:
-            raise _SourceFailed(f"gave {sent} bytes of the {source.length} it states", None)
         self._progress.sent(sent)
         for piece in _pieces(self._form.after):
             yield bytes(piece)
@@ -290,13 +264,17 @@ class HttpContentTransport(ContentTransport):
         return Upload(start)
 
     async def _put(self, request: PutBinaryRequest, report: Callable[[UploadProgress], None]) -> CreateResourceResponse:
-        form = _Form(request)
-        sendings = _Sendings(form, _Progress(request.file.length, report), self._exchange.failed)
+        try:
+            source = await produced(request.file)
+        except SourceFailed as failed:
+            raise self._exchange.failed(unsent(_UPLOADING, failed)) from failed.error
+        form = _Form(request, source)
+        sendings = _Sendings(form, _Progress(source.length, report), self._exchange.failed)
         stated = {"name": request.name, "format": request.format, "storageUri": request.storage_uri}
-        bus_log("PUT", "content", stated if request.file.length is None else {**stated, "sizeBytes": request.file.length})
+        bus_log("PUT", "content", stated if source.length is None else {**stated, "sizeBytes": source.length})
         # A body whose length is stated says so; one whose length is not is sent in chunks, as it comes.
         length = {} if form.size is None else {"Content-Length": str(form.size)}
-        with telemetry.putting(request.format, request.file.length):
+        with telemetry.putting(request.format, source.length):
             # No deadline: how long an upload takes is how large the resource is.
             # Its key is made once: every attempt carries it, so the gateway knows each as the same upload,
             # and one that got no answer, or a status that promises recovery, is sent again as a read is.
@@ -313,10 +291,8 @@ class HttpContentTransport(ContentTransport):
                     content=sendings.body,
                     at_length=True,
                 )
-            except _SourceFailed as failed:
-                # Not the network's failure, so not sent again: the same source would fail the same way.
-                unsent = TransportError("error", f"{_UPLOADING} was not sent: its source {failed.why}")
-                raise self._exchange.failed(unsent) from failed.error
+            except SourceFailed as failed:
+                raise self._exchange.failed(unsent(_UPLOADING, failed)) from failed.error
             finally:
                 await sendings.close()
 

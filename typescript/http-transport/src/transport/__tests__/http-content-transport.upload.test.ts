@@ -14,7 +14,12 @@ import {
   type Server,
   type ServerResponse,
 } from 'node:http';
-import type { AddressInfo } from 'node:net';
+import {
+  createServer as createListener,
+  type AddressInfo,
+  type Server as Listener,
+  type Socket,
+} from 'node:net';
 import { afterEach, describe, expect, test } from 'vitest';
 import {
   BRIDGED_CHANNELS,
@@ -99,10 +104,52 @@ async function gateway(
   };
 }
 
+let listener: { server: Listener; sockets: Socket[] } | undefined;
+
+/**
+ * A gateway whose connection stalls: it reads an upload's head and the first
+ * 64 KiB of its body, says so through `stalled`, and then reads nothing more
+ * and never answers, so the client's writes to the socket block. It holds the
+ * connection until the test ends.
+ */
+async function stalling(): Promise<{ url: string; stalled: Promise<void> }> {
+  const sockets: Socket[] = [];
+  let stall: () => void;
+  const stalled = new Promise<void>((resolve) => {
+    stall = resolve;
+  });
+  const server = createListener((socket) => {
+    sockets.push(socket);
+    let taken = Buffer.alloc(0);
+    const take = (piece: Buffer): void => {
+      taken = Buffer.concat([taken, piece]);
+      const head = taken.indexOf('\r\n\r\n');
+      if (head === -1 || taken.length - (head + 4) < 64 * 1024) return;
+      socket.off('data', take);
+      socket.pause();
+      stall();
+    };
+    socket.on('data', take);
+  });
+  listener = { server, sockets };
+  await new Promise<void>((listening) =>
+    server.listen(0, '127.0.0.1', listening),
+  );
+  return {
+    url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
+    stalled,
+  };
+}
+
 afterEach(async () => {
   server?.closeAllConnections();
   await new Promise((closed) => server?.close(closed) ?? closed(undefined));
   server = undefined;
+  for (const socket of listener?.sockets ?? []) socket.destroy();
+  await new Promise(
+    (closed) => listener?.server.close(closed) ?? closed(undefined),
+  );
+  listener = undefined;
 });
 
 const TOKEN = accessToken('first');
@@ -140,14 +187,20 @@ const upload = (
 
 /**
  * A source the SDK opens, of `file`, stating `length` if given: each opening
- * gives it in pieces of 16 KiB, and `tally` counts the openings and how many
- * of them were released, read through or cancelled.
+ * gives it in pieces of 16 KiB, `tally` counts the openings and how many of
+ * them were released, read through or cancelled, and `given` how many bytes
+ * they have given in all.
  */
 function counted(
   file: Buffer,
   length?: number,
-): { source: ByteSource; tally: { opened: number; released: number } } {
+): {
+  source: ByteSource;
+  tally: { opened: number; released: number };
+  given: () => number;
+} {
   const tally = { opened: 0, released: 0 };
+  let givenInAll = 0;
   const open = (): ReadableStream<Uint8Array> => {
     tally.opened += 1;
     let given = 0;
@@ -160,6 +213,7 @@ function counted(
         }
         const piece = new Uint8Array(file.subarray(given, given + 16 * 1024));
         given += piece.byteLength;
+        givenInAll += piece.byteLength;
         controller.enqueue(piece);
       },
       cancel() {
@@ -170,6 +224,7 @@ function counted(
   return {
     source: length === undefined ? { open } : { open, length },
     tally,
+    given: () => givenInAll,
   };
 }
 
@@ -692,6 +747,36 @@ describe('an upload of a source the SDK opens, outside a browser', () => {
     await until('the opening to be released', () => tally.released === 1);
     expect(tally.opened).toBe(1);
     expect(received).toHaveLength(1);
+    expect(errors).toEqual([]);
+  });
+
+  test('an upload cancelled while its connection is stalled releases its opening', async () => {
+    const { url, stalled } = await stalling();
+    const { content, errors } = contentOf(url);
+    // More than the socket's buffers on both sides can take, so the
+    // connection's writes block with the source still open.
+    const file = Buffer.alloc(32 * 1024 * 1024);
+    const { source, tally, given } = counted(file, file.length);
+    const caller = new AbortController();
+
+    const settled = content
+      .putBinary(upload(file, source), { auth: TOKEN, signal: caller.signal })
+      .catch((error: unknown) => error);
+    await stalled;
+    // The source gives no more once the connection's writes block: what it
+    // gave holds for 200 ms, short of all of it.
+    for (let before = -1, waited = 0; given() !== before; waited += 200) {
+      if (waited > 5000) throw new Error('waited 5 s for the source to stop');
+      before = given();
+      await pause(200);
+    }
+    expect(given()).toBeLessThan(file.length);
+    expect(tally).toEqual({ opened: 1, released: 0 });
+    caller.abort();
+
+    expect(await settled).toBe(caller.signal.reason);
+    await until('the opening to be released', () => tally.released === 1);
+    expect(tally.opened).toBe(1);
     expect(errors).toEqual([]);
   });
 

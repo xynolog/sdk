@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { renderWithProviders } from '../../../test-utils';
+import { testTiming } from '../../../__tests__/test-timing';
 import type { SortableResourceTabProps } from '../../../types/collapsible-navigation';
 import type { LinkComponentProps } from '../../../contexts/RoutingContext';
 import type { Transform } from '@dnd-kit/utilities';
@@ -99,27 +100,39 @@ describe('SortableResourceTab', () => {
 
   describe('Rendering', () => {
     it('should render the resource name', () => {
-      renderWithProviders(<SortableResourceTab {...defaultProps} />);
+      renderWithProviders(
+        <SortableResourceTab {...defaultProps} />,
+        testTiming,
+      );
 
       expect(screen.getByText('Test Document')).toBeInTheDocument();
     });
 
     it('should render the resource icon', () => {
-      renderWithProviders(<SortableResourceTab {...defaultProps} />);
+      renderWithProviders(
+        <SortableResourceTab {...defaultProps} />,
+        testTiming,
+      );
 
       const icon = screen.getByText('\u{1F4C4}');
       expect(icon).toBeInTheDocument();
     });
 
     it('should render link with correct href', () => {
-      renderWithProviders(<SortableResourceTab {...defaultProps} />);
+      renderWithProviders(
+        <SortableResourceTab {...defaultProps} />,
+        testTiming,
+      );
 
       const link = screen.getByTitle('Test Document');
       expect(link).toHaveAttribute('href', '/resources/resource-1');
     });
 
     it('should render close button when not collapsed', () => {
-      renderWithProviders(<SortableResourceTab {...defaultProps} />);
+      renderWithProviders(
+        <SortableResourceTab {...defaultProps} />,
+        testTiming,
+      );
 
       const closeButton = screen.getByLabelText('Close Test Document');
       expect(closeButton).toBeInTheDocument();
@@ -128,6 +141,7 @@ describe('SortableResourceTab', () => {
     it('should not render close button when collapsed', () => {
       renderWithProviders(
         <SortableResourceTab {...defaultProps} isCollapsed={true} />,
+        testTiming,
       );
 
       expect(
@@ -138,6 +152,7 @@ describe('SortableResourceTab', () => {
     it('should not render resource name text when collapsed', () => {
       renderWithProviders(
         <SortableResourceTab {...defaultProps} isCollapsed={true} />,
+        testTiming,
       );
 
       expect(screen.queryByText('Test Document')).not.toBeInTheDocument();
@@ -146,6 +161,7 @@ describe('SortableResourceTab', () => {
     it('should render icon when collapsed', () => {
       renderWithProviders(
         <SortableResourceTab {...defaultProps} isCollapsed={true} />,
+        testTiming,
       );
 
       expect(screen.getByText('\u{1F4C4}')).toBeInTheDocument();
@@ -156,6 +172,7 @@ describe('SortableResourceTab', () => {
     it('should have active class when isActive is true', () => {
       const { container } = renderWithProviders(
         <SortableResourceTab {...defaultProps} isActive={true} />,
+        testTiming,
       );
 
       const tab = container.querySelector('.xynolog-resource-tab');
@@ -165,6 +182,7 @@ describe('SortableResourceTab', () => {
     it('should not have active class when isActive is false', () => {
       const { container } = renderWithProviders(
         <SortableResourceTab {...defaultProps} isActive={false} />,
+        testTiming,
       );
 
       const tab = container.querySelector('.xynolog-resource-tab');
@@ -174,6 +192,7 @@ describe('SortableResourceTab', () => {
     it('should set aria-selected based on isActive', () => {
       renderWithProviders(
         <SortableResourceTab {...defaultProps} isActive={true} />,
+        testTiming,
       );
 
       const tab = screen.getByRole('tab');
@@ -185,6 +204,7 @@ describe('SortableResourceTab', () => {
     it('should have dragging class when isDragging prop is true', () => {
       const { container } = renderWithProviders(
         <SortableResourceTab {...defaultProps} isDragging={true} />,
+        testTiming,
       );
 
       const tab = container.querySelector('.xynolog-resource-tab');
@@ -199,6 +219,7 @@ describe('SortableResourceTab', () => {
 
       const { container } = renderWithProviders(
         <SortableResourceTab {...defaultProps} />,
+        testTiming,
       );
 
       const tab = container.querySelector('.xynolog-resource-tab');
@@ -208,6 +229,7 @@ describe('SortableResourceTab', () => {
     it('should not have dragging class when not dragging', () => {
       const { container } = renderWithProviders(
         <SortableResourceTab {...defaultProps} isDragging={false} />,
+        testTiming,
       );
 
       const tab = container.querySelector('.xynolog-resource-tab');
@@ -220,6 +242,7 @@ describe('SortableResourceTab', () => {
       const onClose = vi.fn();
       renderWithProviders(
         <SortableResourceTab {...defaultProps} onClose={onClose} />,
+        testTiming,
       );
 
       const closeButton = screen.getByLabelText('Close Test Document');
@@ -235,6 +258,7 @@ describe('SortableResourceTab', () => {
           {...defaultProps}
           translations={{ closeResource: 'Fermer la ressource' }}
         />,
+        testTiming,
       );
 
       const closeButton = screen.getByTitle('Fermer la ressource');
@@ -261,6 +285,7 @@ describe('SortableResourceTab', () => {
       const onReorder = vi.fn();
       renderWithProviders(
         <SortableResourceTab {...defaultProps} onReorder={onReorder} />,
+        testTiming,
       );
 
       const tab = screen.getByRole('tab');
@@ -273,6 +298,7 @@ describe('SortableResourceTab', () => {
       const onReorder = vi.fn();
       renderWithProviders(
         <SortableResourceTab {...defaultProps} onReorder={onReorder} />,
+        testTiming,
       );
 
       const tab = screen.getByRole('tab');
@@ -285,6 +311,7 @@ describe('SortableResourceTab', () => {
       const onReorder = vi.fn();
       renderWithProviders(
         <SortableResourceTab {...defaultProps} onReorder={onReorder} />,
+        testTiming,
       );
 
       const tab = screen.getByRole('tab');
@@ -297,6 +324,7 @@ describe('SortableResourceTab', () => {
       const onReorder = vi.fn();
       renderWithProviders(
         <SortableResourceTab {...defaultProps} onReorder={onReorder} />,
+        testTiming,
       );
 
       const tab = screen.getByRole('tab');
@@ -308,6 +336,7 @@ describe('SortableResourceTab', () => {
     it('should not error when onReorder is not provided', () => {
       renderWithProviders(
         <SortableResourceTab {...defaultProps} onReorder={undefined} />,
+        testTiming,
       );
 
       const tab = screen.getByRole('tab');
@@ -319,7 +348,10 @@ describe('SortableResourceTab', () => {
 
   describe('Accessibility', () => {
     it('should have tab role', () => {
-      renderWithProviders(<SortableResourceTab {...defaultProps} />);
+      renderWithProviders(
+        <SortableResourceTab {...defaultProps} />,
+        testTiming,
+      );
 
       expect(screen.getByRole('tab')).toBeInTheDocument();
     });
@@ -327,6 +359,7 @@ describe('SortableResourceTab', () => {
     it('should have aria-label with position info', () => {
       renderWithProviders(
         <SortableResourceTab {...defaultProps} index={1} totalCount={5} />,
+        testTiming,
       );
 
       const tab = screen.getByRole('tab');
@@ -339,6 +372,7 @@ describe('SortableResourceTab', () => {
     it('should have aria-hidden on icon', () => {
       const { container } = renderWithProviders(
         <SortableResourceTab {...defaultProps} />,
+        testTiming,
       );
 
       const icon = container.querySelector('.xynolog-resource-tab__icon');
@@ -346,7 +380,10 @@ describe('SortableResourceTab', () => {
     });
 
     it('should have close button with aria-label', () => {
-      renderWithProviders(<SortableResourceTab {...defaultProps} />);
+      renderWithProviders(
+        <SortableResourceTab {...defaultProps} />,
+        testTiming,
+      );
 
       const closeButton = screen.getByLabelText('Close Test Document');
       expect(closeButton).toBeInTheDocument();
@@ -357,6 +394,7 @@ describe('SortableResourceTab', () => {
     it('should have base tab class', () => {
       const { container } = renderWithProviders(
         <SortableResourceTab {...defaultProps} />,
+        testTiming,
       );
 
       expect(
@@ -367,6 +405,7 @@ describe('SortableResourceTab', () => {
     it('should have proper link class', () => {
       const { container } = renderWithProviders(
         <SortableResourceTab {...defaultProps} />,
+        testTiming,
       );
 
       expect(
@@ -377,6 +416,7 @@ describe('SortableResourceTab', () => {
     it('should have proper icon class', () => {
       const { container } = renderWithProviders(
         <SortableResourceTab {...defaultProps} />,
+        testTiming,
       );
 
       expect(
@@ -387,6 +427,7 @@ describe('SortableResourceTab', () => {
     it('should have proper text class', () => {
       const { container } = renderWithProviders(
         <SortableResourceTab {...defaultProps} />,
+        testTiming,
       );
 
       expect(
@@ -397,6 +438,7 @@ describe('SortableResourceTab', () => {
     it('should have proper close button class', () => {
       const { container } = renderWithProviders(
         <SortableResourceTab {...defaultProps} />,
+        testTiming,
       );
 
       expect(
@@ -407,13 +449,19 @@ describe('SortableResourceTab', () => {
 
   describe('useSortable integration', () => {
     it('should call useSortable with resource id', () => {
-      renderWithProviders(<SortableResourceTab {...defaultProps} />);
+      renderWithProviders(
+        <SortableResourceTab {...defaultProps} />,
+        testTiming,
+      );
 
       expect(useSortable).toHaveBeenCalledWith({ id: 'resource-1' });
     });
 
     it('should pass setNodeRef to container', () => {
-      renderWithProviders(<SortableResourceTab {...defaultProps} />);
+      renderWithProviders(
+        <SortableResourceTab {...defaultProps} />,
+        testTiming,
+      );
 
       expect(mockSetNodeRef).toHaveBeenCalled();
     });

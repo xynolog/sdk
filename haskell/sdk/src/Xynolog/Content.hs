@@ -10,7 +10,7 @@ import Xynolog.Types
 
 -- Each opening reads the bytes afresh, from the first.
 bytesSource :: ByteString -> ByteSource
-bytesSource bytes = ByteSource (Just (fromIntegral (Bytes.length bytes))) $ \consume -> do
+bytesSource bytes = Produced (Just (fromIntegral (Bytes.length bytes))) $ \consume -> do
   remaining <- newIORef bytes
   consume (atomicModifyIORef' remaining (\value -> (Bytes.empty, value)))
 

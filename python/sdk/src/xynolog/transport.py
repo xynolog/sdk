@@ -23,12 +23,11 @@ from typing import Protocol, Self, final
 from pydantic import JsonValue
 
 from xynolog._connection_states import CONNECTION_STATE_MAY_BECOME
-from xynolog.errors import BusRequestError, XynologError
+from xynolog.errors import BusRequestError, TransportError
 from xynolog.events import Broadcast, Events
 from xynolog.identifiers import ResourceId
 from xynolog.types import (
     AnchoredTextAnswer,
-    ByteSource,
     ConnectionState,
     CreateResourceResponse,
     FrameRefusal,
@@ -36,6 +35,7 @@ from xynolog.types import (
     GetResourceResponse,
     HealthResponse,
     MediaTokenResponse,
+    ProducedBytes,
     ProtectedResourceMetadata,
     PutBinaryRequest,
     ResourceRepresentation,
@@ -307,7 +307,7 @@ class Transport(Protocol):
         """The connection's state: what it is, and what it becomes."""
         ...
 
-    def failures(self) -> Events[XynologError]:
+    def failures(self) -> Events[TransportError]:
         """The failures the transport meets.
 
         Everything a server refused, every request never answered, and every
@@ -344,13 +344,13 @@ class Transport(Protocol):
 # ── Content ─────────────────────────────────────────────────────────────
 
 
-def byte_source_of(data: bytes) -> ByteSource:
+def byte_source_of(data: bytes) -> ProducedBytes:
     """Bytes held whole, as an upload takes them: each opening gives all of them, and their length is stated."""
 
     async def opened() -> AsyncGenerator[bytes]:
         yield data
 
-    return ByteSource(open=opened, length=len(data))
+    return ProducedBytes(open=opened, length=len(data))
 
 
 @final
