@@ -3,9 +3,10 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd -P)"
 source "$ROOT/build-tools/container-runtime.sh"
+source "$ROOT/scripts/ocaml-opam-switch.sh"
+source "$ROOT/scripts/checkout-build-dir.sh"
 CACHE_ROOT="${XDG_CACHE_HOME:-$HOME/.cache}/xynolog-sdk"
 STATE_ROOT="$CACHE_ROOT/local"
-OPAM_VOLUME=xynolog-sdk-opam-5-5
 LANGUAGES=(typescript python rust go csharp haskell kotlin ocaml swift)
 
 remove_path() {
@@ -30,10 +31,10 @@ clean_language() {
     rust) cache_paths=("$STATE_ROOT/rust") ;;
     go) cache_paths=("$STATE_ROOT/go-proxy" "$STATE_ROOT/go-mod-cache" "$STATE_ROOT/go-build-cache") ;;
     csharp) cache_paths=("$STATE_ROOT/nuget" "$STATE_ROOT/nuget-cache") ;;
-    haskell) cache_paths=("$STATE_ROOT/haskell") ;;
+    haskell) cache_paths=("$STATE_ROOT/haskell" "$(checkout_build_dir "$ROOT" haskell-build)") ;;
     kotlin) cache_paths=("$STATE_ROOT/kotlin-maven" "$STATE_ROOT/gradle-cache") ;;
     ocaml) cache_paths=("$STATE_ROOT/opam-repo") ;;
-    swift) cache_paths=("$STATE_ROOT/swift" "$STATE_ROOT/swift-cache") ;;
+    swift) cache_paths=("$STATE_ROOT/swift" "$STATE_ROOT/swift-cache" "$(checkout_build_dir "$ROOT" swift-build)") ;;
     *) echo "Unknown SDK language: $language" >&2; return 2 ;;
   esac
 
@@ -53,7 +54,7 @@ clean_language() {
     remove_path "$path"
   done
   if [[ "$language" == ocaml ]]; then
-    remove_named_volume "$OPAM_VOLUME"
+    remove_named_volume "$OCAML_OPAM_SWITCH"
   fi
 }
 
@@ -71,7 +72,7 @@ clean_local_artifacts() {
   printf '==> Cleaning shared local artifact state and cached bundles\n'
   remove_path "$STATE_ROOT"
   remove_path "$CACHE_ROOT/bundles"
-  remove_named_volume "$OPAM_VOLUME"
+  remove_named_volume "$OCAML_OPAM_SWITCH"
 }
 
 clean_temporary_outputs() {

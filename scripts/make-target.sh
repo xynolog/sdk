@@ -6,6 +6,7 @@ source "$ROOT/build-tools/container-runtime.sh"
 source "$ROOT/scripts/require-protocol-pin.sh"
 source "$ROOT/scripts/ocaml-dune-cache.sh"
 source "$ROOT/scripts/generator-workspace.sh"
+source "$ROOT/scripts/checkout-build-dir.sh"
 
 usage() {
   echo 'Usage: make-target.sh test-<language>|haskell-dependencies|test-tooling' >&2
@@ -72,14 +73,31 @@ PYTHON_IMAGE=python:3.12-bookworm
 # checkout laid out as the checkout is, with the Protocol bundles built. The
 # repository's git directory is mounted where the host has it: a git
 # worktree's .git is a file naming its own git directory, which lies there.
+# Apple's container mounts a --volume whose target is its source, under a
+# .git, at another path, so the mount is given as --mount.
+#
+# A worktree's submodule names its git directory relative to where the
+# worktree lies on the host, which the copy does not, and its git directory
+# names the submodule's working tree the same way. So each submodule of the
+# copy is given a copy of its git directory, which names no working tree: git
+# then works in the copy as in the checkout, git status among it.
 COPY=/tmp/sdk
 GIT_DIRECTORY="$(git -C "$ROOT" rev-parse --path-format=absolute --git-common-dir)"
+SUBMODULE_GIT_DIRECTORIES=""
+while IFS=$'\t' read -r path git_directory; do
+  copied="$(printf %q "$COPY/$path/.git")"
+  SUBMODULE_GIT_DIRECTORIES+="rm -rf $copied
+cp -a $(printf %q "$git_directory") $copied
+sed -i '/^[[:space:]]*worktree = /d' $copied/config
+"
+done < <(git -C "$ROOT" submodule foreach --quiet --recursive 'printf "%s\t%s\n" "$displaypath" "$(git rev-parse --absolute-git-dir)"')
 in_container() {
   local image="$1" script="$2"
   shift 2
-  "$RUNTIME" run --rm --volume "$ROOT:/source:ro" --volume "$GIT_DIRECTORY:$GIT_DIRECTORY:ro" --workdir /tmp "$@" "$image" \
+  "$RUNTIME" run --rm --volume "$ROOT:/source:ro" \
+    --mount "type=bind,source=$GIT_DIRECTORY,target=$GIT_DIRECTORY,readonly" --workdir /tmp "$@" "$image" \
     bash -euc "cp -a /source $COPY
-$script"
+$SUBMODULE_GIT_DIRECTORIES$script"
 }
 
 # A language's tests measure their coverage, and its container writes each
@@ -254,10 +272,10 @@ case "${1:-}" in
   test-swift)
     # SwiftPM's build directory (the dependencies' checkouts and what every
     # build compiled of them, the refusals' canary build too) outlives the
-    # container. CI's tests job caches this directory, once the checks pass,
-    # as the runner's user; the container's root writes some of it readable
-    # by root alone.
-    swift_build="$HOME/.cache/xynolog/swift-build"
+    # container, one for each checkout (checkout-build-dir.sh). CI's tests
+    # job caches it, once the checks pass, as the runner's user; the
+    # container's root writes some of it readable by root alone.
+    swift_build="$(checkout_build_dir "$ROOT" swift-build)"
     mkdir -p "$swift_build"
     measure_coverage
     in_container "swift:$(sh "$ROOT/swift/scripts/swift-version.sh")" '
@@ -288,16 +306,16 @@ case "${1:-}" in
         cabal update
         bash run.sh --only-dependencies' --memory 4g --volume "$cabal_home:/cabal" --env CABAL_DIR=/cabal
     else
-      # The package's build directory outlives the container too, always
-      # mounted at one path: Cabal records where it was. GHC decides a
-      # module's recompilation by its source's hash, so a checkout's fresh
-      # mtimes recompile nothing unchanged. Cabal decides a C source's by
-      # its mtime against the object's, which an edit of a header it
-      # includes leaves alone, so the C sources are given fresh ones. CI's
-      # tests job caches this directory, once the checks pass, as the
-      # runner's user; GHC's coverage writes some of it readable by root
-      # alone.
-      haskell_build="$HOME/.cache/xynolog/haskell-build"
+      # The package's build directory outlives the container too, one for
+      # each checkout (checkout-build-dir.sh), always mounted at one path:
+      # Cabal records where it was. GHC decides a module's recompilation by
+      # its source's hash, so a checkout's fresh mtimes recompile nothing
+      # unchanged. Cabal decides a C source's by its mtime against the
+      # object's, which an edit of a header it includes leaves alone, so the
+      # C sources are given fresh ones. CI's tests job caches it, once the
+      # checks pass, as the runner's user; GHC's coverage writes some of it
+      # readable by root alone.
+      haskell_build="$(checkout_build_dir "$ROOT" haskell-build)"
       mkdir -p "$haskell_build"
       measure_coverage
       in_container xynolog-haskell-toolchain '
