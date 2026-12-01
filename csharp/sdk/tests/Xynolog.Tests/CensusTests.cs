@@ -95,8 +95,8 @@ public sealed class CensusTests
     }
 
     /// <summary>SEM005 lets the SDK read from the environment exactly the variables Protocol's
-    /// service-environment/variables.json marks <c>sdk</c>, and refuses every other it names: a census of the analyzer's
-    /// own list against the table, which fails when either changes alone.</summary>
+    /// service-environment/variables.json marks <c>sdk</c>, and refuses every other it names. The analyzer's list is
+    /// generated from the table (SdkEnvironmentVariables.g.cs); this holds SEM005 to each row of it.</summary>
     [Fact]
     public async Task OnlyTheVariablesAnSdkReadsMayBeReadFromTheEnvironment()
     {
