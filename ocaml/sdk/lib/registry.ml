@@ -87,6 +87,11 @@ let decode_session source =
 
 let encode_session session = json (Records.Stored_session.to_json session)
 
+(* The text of the access token [session] keeps. *)
+let access_of (session : Records.Stored_session.t) =
+  let (Records.Access_token.Access_token access) = session.access in
+  access
+
 let stored_session storage id =
   Option.bind (Storage.get storage (session_key id)) decode_session
 
@@ -438,7 +443,7 @@ let session_status browser key =
   match stored_session browser.config.storage key with
   | None -> Enums.Kb_session_status.Signed_out
   | Some session -> (
-      match Session.token_expiry session.access with
+      match Session.token_expiry (access_of session) with
       | Some expiry when expiry <= Clock.wall_now browser.config.clock ->
           Expired
       | _ -> Authenticated)
@@ -547,20 +552,26 @@ let kept_in storage id =
             match Option.bind stored decode_session with
             | None -> stored
             | Some current
-              when current.access <> read.access
+              when access_of current <> access_of read
                    || current.refresh <> read.refresh ->
-                kept := Some current.access;
+                kept := Some (access_of current);
                 stored
             | Some current ->
                 kept := Some access;
-                Some (encode_session { current with access; refresh }));
+                Some
+                  (encode_session
+                     {
+                       current with
+                       access = Records.Access_token.Access_token access;
+                       refresh;
+                     }));
         !kept);
     record_person_key =
       (fun ~access ~person_key ->
         let names = ref false in
         Storage.update storage key (fun stored ->
             match Option.bind stored decode_session with
-            | Some current when current.access = access -> (
+            | Some current when access_of current = access -> (
                 match current.person_key with
                 | Some named ->
                     names := named = person_key;
@@ -577,7 +588,7 @@ let kept_in storage id =
         let forgotten = ref None in
         Storage.update storage key (fun stored ->
             match Option.bind stored decode_session with
-            | Some current when current.access = holding ->
+            | Some current when access_of current = holding ->
                 forgotten := Some current;
                 None
             | _ -> stored);
@@ -589,9 +600,9 @@ let renew_kept kept ~clock ~timing ~http ~holding =
   | None -> Session.Refused
   | Some before
     when Kept_renewal.renewed_elsewhere ~now:(Clock.wall_now clock) ~holding
-           ~expiry:(Tokens.token_expiry before.access)
-           before.access ->
-      Session.Renewed before.access
+           ~expiry:(Tokens.token_expiry (access_of before))
+           (access_of before) ->
+      Session.Renewed (access_of before)
   | Some before ->
       (* An issuer that rotates refresh tokens spends the old one when it
          answers: the exchange and the write of what it brought run to their
@@ -607,8 +618,8 @@ let renew_kept kept ~clock ~timing ~http ~holding =
           let kept_now ~otherwise =
             match kept.held () with
             | None -> Session.Refused
-            | Some current when current.access <> before.access ->
-                Session.Renewed current.access
+            | Some current when access_of current <> access_of before ->
+                Session.Renewed (access_of current)
             | Some _ -> otherwise
           in
           match issued with
@@ -621,7 +632,7 @@ let renew_kept kept ~clock ~timing ~http ~holding =
               | Some access -> Session.Renewed access
               | None -> Session.Refused)
           | Error failure when Oauth.refresh_refused failure ->
-              kept.forget ~holding:before.access;
+              kept.forget ~holding:(access_of before);
               kept_now ~otherwise:Session.Refused
           | Error _ -> kept_now ~otherwise:Session.Unavailable)
 
@@ -631,7 +642,7 @@ let start_kept_session kept ~sw ~clock ~timing ~http =
     ~sw ~clock ~timing
     ~initial_token:
       (Option.map
-         (fun (session : Records.Stored_session.t) -> session.access)
+         (fun (session : Records.Stored_session.t) -> access_of session)
          (kept.held ()))
     ~renew:(renew_kept kept ~clock ~timing ~http)
     ()
@@ -829,7 +840,8 @@ let complete_sign_in browser ~http ~callback ~describe =
       description;
       session =
         {
-          Records.Stored_session.access = tokens.access_token;
+          Records.Stored_session.access =
+            Records.Access_token.Access_token tokens.access_token;
           refresh;
           client_id = Oauth_facts.browser;
           token_endpoint = pending.issuer.token;

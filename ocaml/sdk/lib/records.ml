@@ -190,64 +190,16 @@ module Tab_check = struct
     | Unknown -> write [ ("verdict", Some (json_string "unknown")) ]
 end
 
-module Stored_session = struct
-  type t = {
-    access : string;
-    refresh : string;
-    client_id : string;
-    token_endpoint : string;
-    revocation_endpoint : string option;
-    person_key : string option;
-  }
+module Access_token = struct
+  type t = Access_token of string
 
   let of_json : Yojson.Safe.t -> (t, Fault.t) result =
     let open Table_codec in
-    function
-    | `Assoc members ->
-        let* access = required string "access" members in
-        let* refresh = required string "refresh" members in
-        let* client_id = required string "clientId" members in
-        let* token_endpoint = required string "tokenEndpoint" members in
-        let* revocation_endpoint =
-          optional string "revocationEndpoint" members
-        in
-        let* person_key = optional string "personKey" members in
-        Ok
-          {
-            access;
-            refresh;
-            client_id;
-            token_endpoint;
-            revocation_endpoint;
-            person_key;
-          }
-    | _ -> malformed ""
+    fun json -> Result.map (fun value -> Access_token value) (string "" json)
 
   let to_json : t -> Yojson.Safe.t =
     let open Table_codec in
-    fun value ->
-      write
-        [
-          ("access", Some (json_string value.access));
-          ("refresh", Some (json_string value.refresh));
-          ("clientId", Some (json_string value.client_id));
-          ("tokenEndpoint", Some (json_string value.token_endpoint));
-          ( "revocationEndpoint",
-            Option.map json_string value.revocation_endpoint );
-          ("personKey", Option.map json_string value.person_key);
-        ]
-end
-
-module Last_event_ids = struct
-  type t = (string * string) list
-
-  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
-    let open Table_codec in
-    function `Assoc members -> map string members | _ -> malformed ""
-
-  let to_json : t -> Yojson.Safe.t =
-    let open Table_codec in
-    json_map json_string
+    fun (Access_token value) -> json_string value
 end
 
 module Begin_authorization_options = struct
@@ -1208,28 +1160,6 @@ module Reconciled_span = struct
           ]
 end
 
-module Resource_representation = struct
-  type t = { data : string; content_type : string }
-
-  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
-    let open Table_codec in
-    function
-    | `Assoc members ->
-        let* data = required string "data" members in
-        let* content_type = required string "contentType" members in
-        Ok { data; content_type }
-    | _ -> malformed ""
-
-  let to_json : t -> Yojson.Safe.t =
-    let open Table_codec in
-    fun value ->
-      write
-        [
-          ("data", Some (json_string value.data));
-          ("contentType", Some (json_string value.content_type));
-        ]
-end
-
 module Resource_search_filters = struct
   type t = {
     archived : bool option;
@@ -1482,48 +1412,126 @@ module Worker_vitals = struct
         ]
 end
 
-module Signed_in = struct
-  type t = {
-    endpoint : [ `KbEndpoint ] Models.t;
-    description : [ `KbDescription ] Models.t;
-    session : Stored_session.t;
-    kb_id : string option;
-    expected_did : string option;
-    expected_name : string option;
-  }
+module Binary = struct
+  type t = Binary of string
 
   let of_json : Yojson.Safe.t -> (t, Fault.t) result =
     let open Table_codec in
-    function
-    | `Assoc members ->
-        let* endpoint =
-          required (model Models.kb_endpoint) "endpoint" members
-        in
-        let* description =
-          required (model Models.kb_description) "description" members
-        in
-        let* session =
-          required (record Stored_session.of_json) "session" members
-        in
-        let* kb_id = optional string "kbId" members in
-        let* expected_did = optional string "expectedDid" members in
-        let* expected_name = optional string "expectedName" members in
-        Ok
-          { endpoint; description; session; kb_id; expected_did; expected_name }
-    | _ -> malformed ""
+    fun json -> Result.map (fun value -> Binary value) (string "" json)
 
   let to_json : t -> Yojson.Safe.t =
     let open Table_codec in
-    fun value ->
-      write
-        [
-          ("endpoint", Some (json_model value.endpoint));
-          ("description", Some (json_model value.description));
-          ("session", Some (Stored_session.to_json value.session));
-          ("kbId", Option.map json_string value.kb_id);
-          ("expectedDid", Option.map json_string value.expected_did);
-          ("expectedName", Option.map json_string value.expected_name);
-        ]
+    fun (Binary value) -> json_string value
+end
+
+module Content_format = struct
+  type t = Content_format of string
+
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
+    let open Table_codec in
+    fun json -> Result.map (fun value -> Content_format value) (string "" json)
+
+  let to_json : t -> Yojson.Safe.t =
+    let open Table_codec in
+    fun (Content_format value) -> json_string value
+end
+
+module Cursors_path = struct
+  type t = Cursors_path of string
+
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
+    let open Table_codec in
+    fun json -> Result.map (fun value -> Cursors_path value) (string "" json)
+
+  let to_json : t -> Yojson.Safe.t =
+    let open Table_codec in
+    fun (Cursors_path value) -> json_string value
+end
+
+module Ephemeral_event_id = struct
+  type t = Ephemeral_event_id of string
+
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
+    let open Table_codec in
+    fun json ->
+      Result.map (fun value -> Ephemeral_event_id value) (string "" json)
+
+  let to_json : t -> Yojson.Safe.t =
+    let open Table_codec in
+    fun (Ephemeral_event_id value) -> json_string value
+end
+
+module Http_status = struct
+  type t = Http_status of int
+
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
+    let open Table_codec in
+    fun json -> Result.map (fun value -> Http_status value) (int "" json)
+
+  let to_json : t -> Yojson.Safe.t =
+    let open Table_codec in
+    fun (Http_status value) -> json_int value
+end
+
+module Image = struct
+  type t = Image of string
+
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
+    let open Table_codec in
+    fun json -> Result.map (fun value -> Image value) (string "" json)
+
+  let to_json : t -> Yojson.Safe.t =
+    let open Table_codec in
+    fun (Image value) -> json_string value
+end
+
+module Kb_did = struct
+  type t = Kb_did of string
+
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
+    let open Table_codec in
+    fun json -> Result.map (fun value -> Kb_did value) (string "" json)
+
+  let to_json : t -> Yojson.Safe.t =
+    let open Table_codec in
+    fun (Kb_did value) -> json_string value
+end
+
+module Persisted_event_id = struct
+  type t = Persisted_event_id of string
+
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
+    let open Table_codec in
+    fun json ->
+      Result.map (fun value -> Persisted_event_id value) (string "" json)
+
+  let to_json : t -> Yojson.Safe.t =
+    let open Table_codec in
+    fun (Persisted_event_id value) -> json_string value
+end
+
+module Reply_event_id = struct
+  type t = Reply_event_id of string
+
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
+    let open Table_codec in
+    fun json -> Result.map (fun value -> Reply_event_id value) (string "" json)
+
+  let to_json : t -> Yojson.Safe.t =
+    let open Table_codec in
+    fun (Reply_event_id value) -> json_string value
+end
+
+module Run_instance = struct
+  type t = Run_instance of string
+
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
+    let open Table_codec in
+    fun json -> Result.map (fun value -> Run_instance value) (string "" json)
+
+  let to_json : t -> Yojson.Safe.t =
+    let open Table_codec in
+    fun (Run_instance value) -> json_string value
 end
 
 module Sign_in_outcome = struct
@@ -1545,6 +1553,54 @@ module Sign_in_outcome = struct
         [
           ("kb", Some (json_model value.kb));
           ("expected", Option.map Expected.to_json value.expected);
+        ]
+end
+
+module Stored_session = struct
+  type t = {
+    access : Access_token.t;
+    refresh : string;
+    client_id : string;
+    token_endpoint : string;
+    revocation_endpoint : string option;
+    person_key : string option;
+  }
+
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* access = required (record Access_token.of_json) "access" members in
+        let* refresh = required string "refresh" members in
+        let* client_id = required string "clientId" members in
+        let* token_endpoint = required string "tokenEndpoint" members in
+        let* revocation_endpoint =
+          optional string "revocationEndpoint" members
+        in
+        let* person_key = optional string "personKey" members in
+        Ok
+          {
+            access;
+            refresh;
+            client_id;
+            token_endpoint;
+            revocation_endpoint;
+            person_key;
+          }
+    | _ -> malformed ""
+
+  let to_json : t -> Yojson.Safe.t =
+    let open Table_codec in
+    fun value ->
+      write
+        [
+          ("access", Some (Access_token.to_json value.access));
+          ("refresh", Some (json_string value.refresh));
+          ("clientId", Some (json_string value.client_id));
+          ("tokenEndpoint", Some (json_string value.token_endpoint));
+          ( "revocationEndpoint",
+            Option.map json_string value.revocation_endpoint );
+          ("personKey", Option.map json_string value.person_key);
         ]
 end
 
@@ -1603,6 +1659,21 @@ module Pending_authorization = struct
           ("expectedDid", Option.map json_string value.expected_did);
           ("expectedName", Option.map json_string value.expected_name);
         ]
+end
+
+module Last_event_ids = struct
+  type t = Last_event_ids of (string * Persisted_event_id.t) list
+
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
+    let open Table_codec in
+    fun json ->
+      Result.map
+        (fun value -> Last_event_ids value)
+        ((assoc (record Persisted_event_id.of_json)) "" json)
+
+  let to_json : t -> Yojson.Safe.t =
+    let open Table_codec in
+    fun (Last_event_ids value) -> (json_map Persisted_event_id.to_json) value
 end
 
 module Delivered = struct
@@ -1716,15 +1787,19 @@ module Discovery_state = struct
 end
 
 module Engines_with_limits = struct
-  type t = Engine_with_limits.t list
+  type t = Engines_with_limits of Engine_with_limits.t list
 
   let of_json : Yojson.Safe.t -> (t, Fault.t) result =
     let open Table_codec in
-    list (record Engine_with_limits.of_json) ""
+    fun json ->
+      Result.map
+        (fun value -> Engines_with_limits value)
+        ((list (record Engine_with_limits.of_json)) "" json)
 
   let to_json : t -> Yojson.Safe.t =
     let open Table_codec in
-    json_list Engine_with_limits.to_json
+    fun (Engines_with_limits value) ->
+      (json_list Engine_with_limits.to_json) value
 end
 
 module Job_event = struct
@@ -1824,8 +1899,74 @@ module Put_binary_request = struct
   }
 end
 
+module Resource_representation = struct
+  type t = { data : Binary.t; content_type : string }
+
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* data = required (record Binary.of_json) "data" members in
+        let* content_type = required string "contentType" members in
+        Ok { data; content_type }
+    | _ -> malformed ""
+
+  let to_json : t -> Yojson.Safe.t =
+    let open Table_codec in
+    fun value ->
+      write
+        [
+          ("data", Some (Binary.to_json value.data));
+          ("contentType", Some (json_string value.content_type));
+        ]
+end
+
 module Resource_representation_stream = struct
   type t = { stream : Byte_stream.t; content_type : string }
+end
+
+module Signed_in = struct
+  type t = {
+    endpoint : [ `KbEndpoint ] Models.t;
+    description : [ `KbDescription ] Models.t;
+    session : Stored_session.t;
+    kb_id : string option;
+    expected_did : string option;
+    expected_name : string option;
+  }
+
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* endpoint =
+          required (model Models.kb_endpoint) "endpoint" members
+        in
+        let* description =
+          required (model Models.kb_description) "description" members
+        in
+        let* session =
+          required (record Stored_session.of_json) "session" members
+        in
+        let* kb_id = optional string "kbId" members in
+        let* expected_did = optional string "expectedDid" members in
+        let* expected_name = optional string "expectedName" members in
+        Ok
+          { endpoint; description; session; kb_id; expected_did; expected_name }
+    | _ -> malformed ""
+
+  let to_json : t -> Yojson.Safe.t =
+    let open Table_codec in
+    fun value ->
+      write
+        [
+          ("endpoint", Some (json_model value.endpoint));
+          ("description", Some (json_model value.description));
+          ("session", Some (Stored_session.to_json value.session));
+          ("kbId", Option.map json_string value.kb_id);
+          ("expectedDid", Option.map json_string value.expected_did);
+          ("expectedName", Option.map json_string value.expected_name);
+        ]
 end
 
 module Discovery_diff = struct
@@ -5174,7 +5315,7 @@ module Yield_clone_create_command = struct
     storage_uri : string;
     content_checksum : string;
     byte_size : int;
-    format : string;
+    format : Content_format.t;
     archive_original : bool option;
   }
 
@@ -5187,7 +5328,7 @@ module Yield_clone_create_command = struct
       storage_uri = required reader string "storageUri";
       content_checksum = required reader string "contentChecksum";
       byte_size = required reader int "byteSize";
-      format = required reader string "format";
+      format = required reader (tabled Content_format.of_json) "format";
       archive_original = maybe reader bool "archiveOriginal";
     }
 
@@ -5203,7 +5344,7 @@ module Yield_clone_create_command = struct
         ("storageUri", Some (json_string value.storage_uri));
         ("contentChecksum", Some (json_string value.content_checksum));
         ("byteSize", Some (json_int value.byte_size));
-        ("format", Some (json_string value.format));
+        ("format", Some ((json_tabled Content_format.to_json) value.format));
         ("archiveOriginal", Option.map json_bool value.archive_original);
       ]
 
@@ -5254,7 +5395,7 @@ module Yield_clone_persist_command = struct
     storage_uri : string;
     content_checksum : string;
     byte_size : int;
-    format : string;
+    format : Content_format.t;
     language : string option;
     entity_types : string list option;
     parent_resource_id : string;
@@ -5268,7 +5409,7 @@ module Yield_clone_persist_command = struct
       storage_uri = required reader string "storageUri";
       content_checksum = required reader string "contentChecksum";
       byte_size = required reader int "byteSize";
-      format = required reader string "format";
+      format = required reader (tabled Content_format.of_json) "format";
       language = maybe reader string "language";
       entity_types = maybe reader (list string) "entityTypes";
       parent_resource_id = required reader string "parentResourceId";
@@ -5285,7 +5426,7 @@ module Yield_clone_persist_command = struct
         ("storageUri", Some (json_string value.storage_uri));
         ("contentChecksum", Some (json_string value.content_checksum));
         ("byteSize", Some (json_int value.byte_size));
-        ("format", Some (json_string value.format));
+        ("format", Some ((json_tabled Content_format.to_json) value.format));
         ("language", Option.map json_string value.language);
         ("entityTypes", Option.map (json_list json_string) value.entity_types);
         ("parentResourceId", Some (json_string value.parent_resource_id));
@@ -5488,7 +5629,7 @@ end
 module Resource_upload = struct
   type t = {
     name : string;
-    file : string;
+    file : Binary.t;
     format : string;
     storage_uri : string;
     language : string option;
@@ -5507,7 +5648,7 @@ module Resource_upload = struct
     let reader = start fields in
     {
       name = required reader string "name";
-      file = required reader string "file";
+      file = required reader (tabled Binary.of_json) "file";
       format = required reader string "format";
       storage_uri = required reader string "storageUri";
       language = maybe reader string "language";
@@ -5529,7 +5670,7 @@ module Resource_upload = struct
     write
       [
         ("name", Some (json_string value.name));
-        ("file", Some (json_string value.file));
+        ("file", Some ((json_tabled Binary.to_json) value.file));
         ("format", Some (json_string value.format));
         ("storageUri", Some (json_string value.storage_uri));
         ("language", Option.map json_string value.language);
@@ -7263,12 +7404,12 @@ module Service_host_result = struct
 end
 
 module Service_run_result = struct
-  type t = { instance : string; exit_code : int; ran_ms : int }
+  type t = { instance : Run_instance.t; exit_code : int; ran_ms : int }
 
   let project fields =
     let reader = start fields in
     {
-      instance = required reader string "instance";
+      instance = required reader (tabled Run_instance.of_json) "instance";
       exit_code = required reader int "exitCode";
       ran_ms = required reader int "ranMs";
     }
@@ -7279,7 +7420,7 @@ module Service_run_result = struct
   let to_json (value : t) =
     write
       [
-        ("instance", Some (json_string value.instance));
+        ("instance", Some ((json_tabled Run_instance.to_json) value.instance));
         ("exitCode", Some (json_int value.exit_code));
         ("ranMs", Some (json_int value.ran_ms));
       ]
@@ -8001,13 +8142,13 @@ module Librarian_health = struct
       | _ -> None
   end
 
-  type t = { status : Status.t; kb : string; actors : Actors.t list }
+  type t = { status : Status.t; kb : Kb_did.t; actors : Actors.t list }
 
   let project fields =
     let reader = start fields in
     {
       status = required reader (enum Status.of_string) "status";
-      kb = required reader string "kb";
+      kb = required reader (tabled Kb_did.of_json) "kb";
       actors = required reader (list (enum Actors.of_string)) "actors";
     }
 
@@ -8018,7 +8159,7 @@ module Librarian_health = struct
     write
       [
         ("status", Some ((json_enum Status.to_string) value.status));
-        ("kb", Some (json_string value.kb));
+        ("kb", Some ((json_tabled Kb_did.to_json) value.kb));
         ("actors", Some ((json_list (json_enum Actors.to_string)) value.actors));
       ]
 
@@ -10166,32 +10307,32 @@ module Errors_codes_transport_codes_item_status_limit_refusals_item = struct
       | _ -> None
   end
 
-  type t = { status : int; code : Code.t }
+  type t = { status : Http_status.t; code : Code.t }
 
   let project fields =
     let reader = start fields in
     {
-      status = required reader int "status";
+      status = required reader (tabled Http_status.of_json) "status";
       code = required reader (enum Code.of_string) "code";
     }
 
   let to_json (value : t) =
     write
       [
-        ("status", Some (json_int value.status));
+        ("status", Some ((json_tabled Http_status.to_json) value.status));
         ("code", Some ((json_enum Code.to_string) value.code));
       ]
 end
 
 module Errors_codes_transport_codes_item_status_from = struct
-  type t = { code : string; docs : string; status_from : int }
+  type t = { code : string; docs : string; status_from : Http_status.t }
 
   let project fields =
     let reader = start fields in
     {
       code = required reader string "code";
       docs = required reader string "docs";
-      status_from = required reader int "statusFrom";
+      status_from = required reader (tabled Http_status.of_json) "statusFrom";
     }
 
   let to_json (value : t) =
@@ -10199,7 +10340,8 @@ module Errors_codes_transport_codes_item_status_from = struct
       [
         ("code", Some (json_string value.code));
         ("docs", Some (json_string value.docs));
-        ("statusFrom", Some (json_int value.status_from));
+        ( "statusFrom",
+          Some ((json_tabled Http_status.to_json) value.status_from) );
       ]
 end
 
@@ -12729,7 +12871,7 @@ end
 module Service_output = struct
   type t = {
     request_id : Request_id.t;
-    instance : string;
+    instance : Run_instance.t;
     stream : Enums.Output_stream.t;
     line : string;
   }
@@ -12738,7 +12880,7 @@ module Service_output = struct
     let reader = start fields in
     {
       request_id = required reader Request_id.read "requestId";
-      instance = required reader string "instance";
+      instance = required reader (tabled Run_instance.of_json) "instance";
       stream = required reader (enum Enums.Output_stream.of_string) "stream";
       line = required reader string "line";
     }
@@ -12750,7 +12892,7 @@ module Service_output = struct
     write
       [
         ("requestId", Some (Request_id.to_json value.request_id));
-        ("instance", Some (json_string value.instance));
+        ("instance", Some ((json_tabled Run_instance.to_json) value.instance));
         ("stream", Some ((json_enum Enums.Output_stream.to_string) value.stream));
         ("line", Some (json_string value.line));
       ]
@@ -12765,7 +12907,7 @@ module Service_run_params = struct
     target : Local_target.t;
     runtime : Enums.Runtime.t option;
     service : Enums.Run_service.t;
-    instance : string;
+    instance : Run_instance.t;
     document : string option;
     args : string list option;
     environment : (string * string) list;
@@ -12782,7 +12924,7 @@ module Service_run_params = struct
       target = required reader (record Local_target.project) "target";
       runtime = maybe reader (enum Enums.Runtime.of_string) "runtime";
       service = required reader (enum Enums.Run_service.of_string) "service";
-      instance = required reader string "instance";
+      instance = required reader (tabled Run_instance.of_json) "instance";
       document = maybe reader string "document";
       args = maybe reader (list string) "args";
       environment = required reader (map string) "environment";
@@ -12802,7 +12944,7 @@ module Service_run_params = struct
         ("target", Some (Local_target.to_json value.target));
         ("runtime", Option.map (json_enum Enums.Runtime.to_string) value.runtime);
         ("service", Some ((json_enum Enums.Run_service.to_string) value.service));
-        ("instance", Some (json_string value.instance));
+        ("instance", Some ((json_tabled Run_instance.to_json) value.instance));
         ("document", Option.map json_string value.document);
         ("args", Option.map (json_list json_string) value.args);
         ("environment", Some ((json_map json_string) value.environment));
@@ -12832,7 +12974,7 @@ module Service_signal_params = struct
     api_version : Enums.Api_version.t;
     target : Local_target.t;
     runtime : Enums.Runtime.t option;
-    instance : string;
+    instance : Run_instance.t;
     signal : Signal.t;
   }
 
@@ -12843,7 +12985,7 @@ module Service_signal_params = struct
         required reader (enum Enums.Api_version.of_string) "apiVersion";
       target = required reader (record Local_target.project) "target";
       runtime = maybe reader (enum Enums.Runtime.of_string) "runtime";
-      instance = required reader string "instance";
+      instance = required reader (tabled Run_instance.of_json) "instance";
       signal = required reader (enum Signal.of_string) "signal";
     }
 
@@ -12857,7 +12999,7 @@ module Service_signal_params = struct
           Some ((json_enum Enums.Api_version.to_string) value.api_version) );
         ("target", Some (Local_target.to_json value.target));
         ("runtime", Option.map (json_enum Enums.Runtime.to_string) value.runtime);
-        ("instance", Some (json_string value.instance));
+        ("instance", Some ((json_tabled Run_instance.to_json) value.instance));
         ("signal", Some ((json_enum Signal.to_string) value.signal));
       ]
 
@@ -12869,7 +13011,7 @@ end
 module Service_started = struct
   type t = {
     request_id : Request_id.t;
-    instance : string;
+    instance : Run_instance.t;
     container : string;
     document_path : string option;
     address : string;
@@ -12879,7 +13021,7 @@ module Service_started = struct
     let reader = start fields in
     {
       request_id = required reader Request_id.read "requestId";
-      instance = required reader string "instance";
+      instance = required reader (tabled Run_instance.of_json) "instance";
       container = required reader string "container";
       document_path = maybe reader string "documentPath";
       address = required reader string "address";
@@ -12892,7 +13034,7 @@ module Service_started = struct
     write
       [
         ("requestId", Some (Request_id.to_json value.request_id));
-        ("instance", Some (json_string value.instance));
+        ("instance", Some ((json_tabled Run_instance.to_json) value.instance));
         ("container", Some (json_string value.container));
         ("documentPath", Option.map json_string value.document_path);
         ("address", Some (json_string value.address));
@@ -15121,7 +15263,7 @@ module Errors_codes_transport_codes_item_status = struct
   type t = {
     code : string;
     docs : string;
-    status : int;
+    status : Http_status.t;
     limit_refusals :
       Errors_codes_transport_codes_item_status_limit_refusals_item.t list option;
   }
@@ -15131,7 +15273,7 @@ module Errors_codes_transport_codes_item_status = struct
     {
       code = required reader string "code";
       docs = required reader string "docs";
-      status = required reader int "status";
+      status = required reader (tabled Http_status.of_json) "status";
       limit_refusals =
         maybe reader
           (list
@@ -15146,7 +15288,7 @@ module Errors_codes_transport_codes_item_status = struct
       [
         ("code", Some (json_string value.code));
         ("docs", Some (json_string value.docs));
-        ("status", Some (json_int value.status));
+        ("status", Some ((json_tabled Http_status.to_json) value.status));
         ( "limitRefusals",
           Option.map
             (json_list
@@ -16933,7 +17075,7 @@ module Smelter_config = struct
     vectors : Vectors_config.t;
     chunking : Smelter_chunking.t;
     pdfs_at_once : int;
-    cursors_path : string;
+    cursors_path : Cursors_path.t;
     port : int;
     log_level : Enums.Log_level.t;
     log_format : Enums.Log_format.t;
@@ -16950,7 +17092,7 @@ module Smelter_config = struct
       vectors = required reader Vectors_config.read "vectors";
       chunking = required reader (record Smelter_chunking.project) "chunking";
       pdfs_at_once = required reader int "pdfsAtOnce";
-      cursors_path = required reader string "cursorsPath";
+      cursors_path = required reader (tabled Cursors_path.of_json) "cursorsPath";
       port = required reader int "port";
       log_level = required reader (enum Enums.Log_level.of_string) "logLevel";
       log_format = required reader (enum Enums.Log_format.of_string) "logFormat";
@@ -16970,7 +17112,8 @@ module Smelter_config = struct
         ("vectors", Some (Vectors_config.to_json value.vectors));
         ("chunking", Some (Smelter_chunking.to_json value.chunking));
         ("pdfsAtOnce", Some (json_int value.pdfs_at_once));
-        ("cursorsPath", Some (json_string value.cursors_path));
+        ( "cursorsPath",
+          Some ((json_tabled Cursors_path.to_json) value.cursors_path) );
         ("port", Some (json_int value.port));
         ( "logLevel",
           Some ((json_enum Enums.Log_level.to_string) value.log_level) );
@@ -16989,7 +17132,7 @@ module Weaver_config = struct
     identity : Service_identity.t;
     archivist : Service_address.t;
     graph : Graph_config.t;
-    cursors_path : string;
+    cursors_path : Cursors_path.t;
     port : int;
     log_level : Enums.Log_level.t;
     log_format : Enums.Log_format.t;
@@ -17003,7 +17146,7 @@ module Weaver_config = struct
       identity = required reader (record Service_identity.project) "identity";
       archivist = required reader (record Service_address.project) "archivist";
       graph = required reader Graph_config.read "graph";
-      cursors_path = required reader string "cursorsPath";
+      cursors_path = required reader (tabled Cursors_path.of_json) "cursorsPath";
       port = required reader int "port";
       log_level = required reader (enum Enums.Log_level.of_string) "logLevel";
       log_format = required reader (enum Enums.Log_format.of_string) "logFormat";
@@ -17020,7 +17163,8 @@ module Weaver_config = struct
         ("identity", Some (Service_identity.to_json value.identity));
         ("archivist", Some (Service_address.to_json value.archivist));
         ("graph", Some (Graph_config.to_json value.graph));
-        ("cursorsPath", Some (json_string value.cursors_path));
+        ( "cursorsPath",
+          Some ((json_tabled Cursors_path.to_json) value.cursors_path) );
         ("port", Some (json_int value.port));
         ( "logLevel",
           Some ((json_enum Enums.Log_level.to_string) value.log_level) );
@@ -17042,7 +17186,7 @@ module Weaver_health = struct
 
   type t = {
     status : Status.t;
-    kb : string;
+    kb : Kb_did.t;
     following : Follower_following.t;
     reconcile : Weaver_health_reconcile.t;
   }
@@ -17051,7 +17195,7 @@ module Weaver_health = struct
     let reader = start fields in
     {
       status = required reader (enum Status.of_string) "status";
-      kb = required reader string "kb";
+      kb = required reader (tabled Kb_did.of_json) "kb";
       following =
         required reader (record Follower_following.project) "following";
       reconcile =
@@ -17065,7 +17209,7 @@ module Weaver_health = struct
     write
       [
         ("status", Some ((json_enum Status.to_string) value.status));
-        ("kb", Some (json_string value.kb));
+        ("kb", Some ((json_tabled Kb_did.to_json) value.kb));
         ("following", Some (Follower_following.to_json value.following));
         ("reconcile", Some (Weaver_health_reconcile.to_json value.reconcile));
       ]
@@ -18067,12 +18211,12 @@ module Smelter_health_index = struct
 end
 
 module Browser_spec = struct
-  type t = { image : string; resources : Resources.t; port : int }
+  type t = { image : Image.t; resources : Resources.t; port : int }
 
   let project fields =
     let reader = start fields in
     {
-      image = required reader string "image";
+      image = required reader (tabled Image.of_json) "image";
       resources = required reader (record Resources.project) "resources";
       port = required reader int "port";
     }
@@ -18080,7 +18224,7 @@ module Browser_spec = struct
   let to_json (value : t) =
     write
       [
-        ("image", Some (json_string value.image));
+        ("image", Some ((json_tabled Image.to_json) value.image));
         ("resources", Some (Resources.to_json value.resources));
         ("port", Some (json_int value.port));
       ]
@@ -18091,7 +18235,7 @@ module Issuer_spec_database = struct
     type_ : string;
     name : string;
     user : string;
-    image : string option;
+    image : Image.t option;
     resources : Resources.t option;
     port : int option;
     external_ : Issuer_spec_database_external.t option;
@@ -18103,7 +18247,7 @@ module Issuer_spec_database = struct
       type_ = required reader string "type";
       name = required reader string "name";
       user = required reader string "user";
-      image = maybe reader string "image";
+      image = maybe reader (tabled Image.of_json) "image";
       resources = maybe reader (record Resources.project) "resources";
       port = maybe reader int "port";
       external_ =
@@ -18116,7 +18260,7 @@ module Issuer_spec_database = struct
         ("type", Some (json_string value.type_));
         ("name", Some (json_string value.name));
         ("user", Some (json_string value.user));
-        ("image", Option.map json_string value.image);
+        ("image", Option.map (json_tabled Image.to_json) value.image);
         ("resources", Option.map Resources.to_json value.resources);
         ("port", Option.map json_int value.port);
         ( "external",
@@ -18128,7 +18272,7 @@ module Knowledge_index_spec_graph = struct
   type t = {
     type_ : string;
     username : string;
-    image : string option;
+    image : Image.t option;
     resources : Resources.t option;
     external_ : Knowledge_index_spec_graph_external.t option;
   }
@@ -18138,7 +18282,7 @@ module Knowledge_index_spec_graph = struct
     {
       type_ = required reader string "type";
       username = required reader string "username";
-      image = maybe reader string "image";
+      image = maybe reader (tabled Image.of_json) "image";
       resources = maybe reader (record Resources.project) "resources";
       external_ =
         maybe reader
@@ -18151,7 +18295,7 @@ module Knowledge_index_spec_graph = struct
       [
         ("type", Some (json_string value.type_));
         ("username", Some (json_string value.username));
-        ("image", Option.map json_string value.image);
+        ("image", Option.map (json_tabled Image.to_json) value.image);
         ("resources", Option.map Resources.to_json value.resources);
         ( "external",
           Option.map Knowledge_index_spec_graph_external.to_json value.external_
@@ -18163,7 +18307,7 @@ module Knowledge_index_spec_vectors = struct
   type t = {
     type_ : string;
     shared : (string * Yojson.Raw.t) list option;
-    image : string option;
+    image : Image.t option;
     resources : Resources.t option;
     external_ : Knowledge_index_spec_vectors_external.t option;
   }
@@ -18173,7 +18317,7 @@ module Knowledge_index_spec_vectors = struct
     {
       type_ = required reader string "type";
       shared = maybe reader (map raw) "shared";
-      image = maybe reader string "image";
+      image = maybe reader (tabled Image.of_json) "image";
       resources = maybe reader (record Resources.project) "resources";
       external_ =
         maybe reader
@@ -18186,7 +18330,7 @@ module Knowledge_index_spec_vectors = struct
       [
         ("type", Some (json_string value.type_));
         ("shared", Option.map (json_map json_raw) value.shared);
-        ("image", Option.map json_string value.image);
+        ("image", Option.map (json_tabled Image.to_json) value.image);
         ("resources", Option.map Resources.to_json value.resources);
         ( "external",
           Option.map Knowledge_index_spec_vectors_external.to_json
@@ -18196,7 +18340,7 @@ end
 
 module Knowledge_index_spec_librarian = struct
   type t = {
-    image : string;
+    image : Image.t;
     resources : Resources.t;
     gather : Knowledge_index_spec_librarian_gather.t;
     search : Knowledge_index_spec_librarian_search.t;
@@ -18205,7 +18349,7 @@ module Knowledge_index_spec_librarian = struct
   let project fields =
     let reader = start fields in
     {
-      image = required reader string "image";
+      image = required reader (tabled Image.of_json) "image";
       resources = required reader (record Resources.project) "resources";
       gather =
         required reader
@@ -18220,7 +18364,7 @@ module Knowledge_index_spec_librarian = struct
   let to_json (value : t) =
     write
       [
-        ("image", Some (json_string value.image));
+        ("image", Some ((json_tabled Image.to_json) value.image));
         ("resources", Some (Resources.to_json value.resources));
         ( "gather",
           Some (Knowledge_index_spec_librarian_gather.to_json value.gather) );
@@ -18230,12 +18374,12 @@ module Knowledge_index_spec_librarian = struct
 end
 
 module Knowledge_index_spec_smelter = struct
-  type t = { image : string; resources : Resources.t; pdfs_at_once : int }
+  type t = { image : Image.t; resources : Resources.t; pdfs_at_once : int }
 
   let project fields =
     let reader = start fields in
     {
-      image = required reader string "image";
+      image = required reader (tabled Image.of_json) "image";
       resources = required reader (record Resources.project) "resources";
       pdfs_at_once = required reader int "pdfsAtOnce";
     }
@@ -18243,33 +18387,33 @@ module Knowledge_index_spec_smelter = struct
   let to_json (value : t) =
     write
       [
-        ("image", Some (json_string value.image));
+        ("image", Some ((json_tabled Image.to_json) value.image));
         ("resources", Some (Resources.to_json value.resources));
         ("pdfsAtOnce", Some (json_int value.pdfs_at_once));
       ]
 end
 
 module Knowledge_index_spec_weaver = struct
-  type t = { image : string; resources : Resources.t }
+  type t = { image : Image.t; resources : Resources.t }
 
   let project fields =
     let reader = start fields in
     {
-      image = required reader string "image";
+      image = required reader (tabled Image.of_json) "image";
       resources = required reader (record Resources.project) "resources";
     }
 
   let to_json (value : t) =
     write
       [
-        ("image", Some (json_string value.image));
+        ("image", Some ((json_tabled Image.to_json) value.image));
         ("resources", Some (Resources.to_json value.resources));
       ]
 end
 
 module Stack_knowledge_base_spec_gateway = struct
   type t = {
-    image : string;
+    image : Image.t;
     resources : Resources.t;
     port : int;
     public_url : string;
@@ -18278,7 +18422,7 @@ module Stack_knowledge_base_spec_gateway = struct
   let project fields =
     let reader = start fields in
     {
-      image = required reader string "image";
+      image = required reader (tabled Image.of_json) "image";
       resources = required reader (record Resources.project) "resources";
       port = required reader int "port";
       public_url = required reader string "publicURL";
@@ -18287,7 +18431,7 @@ module Stack_knowledge_base_spec_gateway = struct
   let to_json (value : t) =
     write
       [
-        ("image", Some (json_string value.image));
+        ("image", Some ((json_tabled Image.to_json) value.image));
         ("resources", Some (Resources.to_json value.resources));
         ("port", Some (json_int value.port));
         ("publicURL", Some (json_string value.public_url));
@@ -18295,26 +18439,26 @@ module Stack_knowledge_base_spec_gateway = struct
 end
 
 module Stack_knowledge_base_spec_dispatcher = struct
-  type t = { image : string; resources : Resources.t }
+  type t = { image : Image.t; resources : Resources.t }
 
   let project fields =
     let reader = start fields in
     {
-      image = required reader string "image";
+      image = required reader (tabled Image.of_json) "image";
       resources = required reader (record Resources.project) "resources";
     }
 
   let to_json (value : t) =
     write
       [
-        ("image", Some (json_string value.image));
+        ("image", Some ((json_tabled Image.to_json) value.image));
         ("resources", Some (Resources.to_json value.resources));
       ]
 end
 
 module Stack_knowledge_base_spec_archivist = struct
   type t = {
-    image : string;
+    image : Image.t;
     resources : Resources.t;
     address : Host_port.t option;
   }
@@ -18322,7 +18466,7 @@ module Stack_knowledge_base_spec_archivist = struct
   let project fields =
     let reader = start fields in
     {
-      image = required reader string "image";
+      image = required reader (tabled Image.of_json) "image";
       resources = required reader (record Resources.project) "resources";
       address = maybe reader (record Host_port.project) "address";
     }
@@ -18330,7 +18474,7 @@ module Stack_knowledge_base_spec_archivist = struct
   let to_json (value : t) =
     write
       [
-        ("image", Some (json_string value.image));
+        ("image", Some ((json_tabled Image.to_json) value.image));
         ("resources", Some (Resources.to_json value.resources));
         ("address", Option.map Host_port.to_json value.address);
       ]
@@ -18340,7 +18484,7 @@ module Stack_knowledge_base_spec_messaging = struct
   type t = {
     jobs : Stack_knowledge_base_spec_messaging_jobs.t;
     signal : Stack_knowledge_base_spec_messaging_signal.t;
-    image : string option;
+    image : Image.t option;
     resources : Resources.t option;
     external_ : Stack_knowledge_base_spec_messaging_external.t option;
   }
@@ -18356,7 +18500,7 @@ module Stack_knowledge_base_spec_messaging = struct
         required reader
           (record Stack_knowledge_base_spec_messaging_signal.project)
           "signal";
-      image = maybe reader string "image";
+      image = maybe reader (tabled Image.of_json) "image";
       resources = maybe reader (record Resources.project) "resources";
       external_ =
         maybe reader
@@ -18372,7 +18516,7 @@ module Stack_knowledge_base_spec_messaging = struct
         ( "signal",
           Some (Stack_knowledge_base_spec_messaging_signal.to_json value.signal)
         );
-        ("image", Option.map json_string value.image);
+        ("image", Option.map (json_tabled Image.to_json) value.image);
         ("resources", Option.map Resources.to_json value.resources);
         ( "external",
           Option.map Stack_knowledge_base_spec_messaging_external.to_json
@@ -18383,7 +18527,7 @@ end
 module Vector_store_spec = struct
   type t = {
     type_ : string;
-    image : string;
+    image : Image.t;
     resources : Resources.t;
     port : int;
   }
@@ -18392,7 +18536,7 @@ module Vector_store_spec = struct
     let reader = start fields in
     {
       type_ = required reader string "type";
-      image = required reader string "image";
+      image = required reader (tabled Image.of_json) "image";
       resources = required reader (record Resources.project) "resources";
       port = required reader int "port";
     }
@@ -18401,26 +18545,26 @@ module Vector_store_spec = struct
     write
       [
         ("type", Some (json_string value.type_));
-        ("image", Some (json_string value.image));
+        ("image", Some ((json_tabled Image.to_json) value.image));
         ("resources", Some (Resources.to_json value.resources));
         ("port", Some (json_int value.port));
       ]
 end
 
 module Worker_pool_spec_worker = struct
-  type t = { image : string; resources : Resources.t }
+  type t = { image : Image.t; resources : Resources.t }
 
   let project fields =
     let reader = start fields in
     {
-      image = required reader string "image";
+      image = required reader (tabled Image.of_json) "image";
       resources = required reader (record Resources.project) "resources";
     }
 
   let to_json (value : t) =
     write
       [
-        ("image", Some (json_string value.image));
+        ("image", Some ((json_tabled Image.to_json) value.image));
         ("resources", Some (Resources.to_json value.resources));
       ]
 end
@@ -19128,7 +19272,7 @@ end
 module Resource_cloned_payload = struct
   type t = {
     name : string;
-    format : string;
+    format : Content_format.t;
     content_checksum : string;
     content_byte_size : int option;
     storage_uri : string option;
@@ -19143,7 +19287,7 @@ module Resource_cloned_payload = struct
     let reader = start fields in
     {
       name = required reader string "name";
-      format = required reader string "format";
+      format = required reader (tabled Content_format.of_json) "format";
       content_checksum = required reader string "contentChecksum";
       content_byte_size = maybe reader int "contentByteSize";
       storage_uri = maybe reader string "storageUri";
@@ -19161,7 +19305,7 @@ module Resource_cloned_payload = struct
     write
       [
         ("name", Some (json_string value.name));
-        ("format", Some (json_string value.format));
+        ("format", Some ((json_tabled Content_format.to_json) value.format));
         ("contentChecksum", Some (json_string value.content_checksum));
         ("contentByteSize", Option.map json_int value.content_byte_size);
         ("storageUri", Option.map json_string value.storage_uri);
@@ -19181,7 +19325,7 @@ end
 module Resource_created_payload = struct
   type t = {
     name : string;
-    format : string;
+    format : Content_format.t;
     content_checksum : string;
     content_byte_size : int option;
     entity_types : string list option;
@@ -19200,7 +19344,7 @@ module Resource_created_payload = struct
     let reader = start fields in
     {
       name = required reader string "name";
-      format = required reader string "format";
+      format = required reader (tabled Content_format.of_json) "format";
       content_checksum = required reader string "contentChecksum";
       content_byte_size = maybe reader int "contentByteSize";
       entity_types = maybe reader (list string) "entityTypes";
@@ -19225,7 +19369,7 @@ module Resource_created_payload = struct
     write
       [
         ("name", Some (json_string value.name));
-        ("format", Some (json_string value.format));
+        ("format", Some ((json_tabled Content_format.to_json) value.format));
         ("contentChecksum", Some (json_string value.content_checksum));
         ("contentByteSize", Option.map json_int value.content_byte_size);
         ("entityTypes", Option.map (json_list json_string) value.entity_types);
@@ -19506,7 +19650,7 @@ module Yield_create_command = struct
     storage_uri : string;
     content_checksum : string;
     byte_size : int;
-    format : string;
+    format : Content_format.t;
     language : string option;
     entity_types : string list option;
     is_draft : bool option;
@@ -19525,7 +19669,7 @@ module Yield_create_command = struct
       storage_uri = required reader string "storageUri";
       content_checksum = required reader string "contentChecksum";
       byte_size = required reader int "byteSize";
-      format = required reader string "format";
+      format = required reader (tabled Content_format.of_json) "format";
       language = maybe reader string "language";
       entity_types = maybe reader (list string) "entityTypes";
       is_draft = maybe reader bool "isDraft";
@@ -19550,7 +19694,7 @@ module Yield_create_command = struct
         ("storageUri", Some (json_string value.storage_uri));
         ("contentChecksum", Some (json_string value.content_checksum));
         ("byteSize", Some (json_int value.byte_size));
-        ("format", Some (json_string value.format));
+        ("format", Some ((json_tabled Content_format.to_json) value.format));
         ("language", Option.map json_string value.language);
         ("entityTypes", Option.map (json_list json_string) value.entity_types);
         ("isDraft", Option.map json_bool value.is_draft);
@@ -20054,7 +20198,7 @@ module Smelter_health = struct
 
   type t = {
     status : Status.t;
-    kb : string;
+    kb : Kb_did.t;
     stream : Enums.Connection_state.t;
     following : Follower_following.t;
     events_processed : int;
@@ -20066,7 +20210,7 @@ module Smelter_health = struct
     let reader = start fields in
     {
       status = required reader (enum Status.of_string) "status";
-      kb = required reader string "kb";
+      kb = required reader (tabled Kb_did.of_json) "kb";
       stream = required reader (enum Enums.Connection_state.of_string) "stream";
       following =
         required reader (record Follower_following.project) "following";
@@ -20083,7 +20227,7 @@ module Smelter_health = struct
     write
       [
         ("status", Some ((json_enum Status.to_string) value.status));
-        ("kb", Some (json_string value.kb));
+        ("kb", Some ((json_tabled Kb_did.to_json) value.kb));
         ( "stream",
           Some ((json_enum Enums.Connection_state.to_string) value.stream) );
         ("following", Some (Follower_following.to_json value.following));
@@ -20879,7 +21023,7 @@ end
 module Issuer_spec = struct
   type t = {
     type_ : string;
-    image : string;
+    image : Image.t;
     resources : Resources.t;
     port : int;
     database : Issuer_spec_database.t;
@@ -20889,7 +21033,7 @@ module Issuer_spec = struct
     let reader = start fields in
     {
       type_ = required reader string "type";
-      image = required reader string "image";
+      image = required reader (tabled Image.of_json) "image";
       resources = required reader (record Resources.project) "resources";
       port = required reader int "port";
       database =
@@ -20900,7 +21044,7 @@ module Issuer_spec = struct
     write
       [
         ("type", Some (json_string value.type_));
-        ("image", Some (json_string value.image));
+        ("image", Some ((json_tabled Image.to_json) value.image));
         ("resources", Some (Resources.to_json value.resources));
         ("port", Some (json_int value.port));
         ("database", Some (Issuer_spec_database.to_json value.database));

@@ -436,6 +436,9 @@ and form =
       (** each member's value, the member named as the caller chooses *)
   | Items of base  (** each item of a list *)
   | Alias of base  (** a value of [base] alone *)
+  | Held of { constructor : string; base : base }
+      (** a type of its own that holds a value of [base], made by its one
+          [constructor] ([Typing.holds_another]) *)
   | Source of { held : bool }
       (** bytes opened afresh, as a stream, for each sending of them, and their
           length when it is stated, or, when [held], a file the host holds as
@@ -577,7 +580,28 @@ let tabled (typing : T.t) ~written ~enum_of ~rooted =
         (fun (p : T.parameter) -> String.uncapitalize_ascii p.name)
         declared.parameters
     in
+    let held base need =
+      {
+        module_;
+        parameters = [];
+        form = Held { constructor = module_; base };
+        needs = Option.to_list need;
+        wired;
+      }
+    in
     match declared.form with
+    | _ when T.holds_another typing title -> (
+        match declared.form with
+        | T.Map { value; _ } ->
+            let base, need =
+              base_of key "/additionalProperties" ~named:(module_ ^ "_value")
+                value
+            in
+            held (Map_base base) need
+        | T.Alias ((T.Scalar _ | T.List _) as ty) ->
+            let base, need = base_of key "" ~named:(module_ ^ "_item") ty in
+            held base need
+        | _ -> refuse "" "holds a value of another this writer does not hold")
     | T.Record { members = ms; _ } ->
         let fields, fixed, needs = members key "" ~owner:module_ ms in
         { module_; parameters; form = Fields { fields; fixed }; needs; wired }
@@ -711,7 +735,7 @@ let tabled (typing : T.t) ~written ~enum_of ~rooted =
                          f.json))
                 (parameters_of f.base))
             fields
-      | Map _ | Items _ | Alias _ | Source _ | Variants _ -> ())
+      | Map _ | Items _ | Alias _ | Held _ | Source _ | Variants _ -> ())
     (List.rev !stated @ derived);
   let derived = List.rev !stated @ derived in
   let rec after placed = function
@@ -760,10 +784,33 @@ let derive (spec : Spec.t) (typing : T.t) table =
         table
       @ List.filter_map
           (fun name ->
-            if is_record name then
+            if is_record name || T.holds_another typing name then
               Some (Roots.client_types ^ name ^ ".json", name)
             else None)
           (Definitions.client_types spec)
+    in
+    (* Each schema that holds a value of another and is no table record's:
+       a module of its own beside them. *)
+    let files =
+      List.map
+        (fun (name, reference) ->
+          (name, fst (Decode.resolve spec.ids reference)))
+        (Roots.all spec)
+    in
+    let written =
+      written
+      @ List.filter_map
+          (fun name ->
+            if
+              T.holds_another typing name
+              && not (List.exists (fun (_, title) -> title = name) written)
+            then
+              Some
+                ( Option.value (List.assoc_opt name files)
+                    ~default:"protocol/specs/src",
+                  name )
+            else None)
+          typing.names
     in
     let tabled_records = tabled typing ~written ~enum_of ~rooted in
     let tabled_module name =
@@ -1270,6 +1317,9 @@ let declaration t =
   | Items base ->
       O.type_declaration "t" O.Abstract ~manifest:(base_type (List_base base))
   | Alias base -> O.type_declaration "t" O.Abstract ~manifest:(base_type base)
+  | Held { constructor; base } ->
+      O.type_declaration "t"
+        (O.Variant [ O.constructor constructor ~args:[ base_type base ] ])
   | Source { held = false } -> O.type_declaration "t" (O.Record produced)
   | Source { held = true } ->
       O.type_declaration "t"
@@ -1350,6 +1400,16 @@ let files (entries, tabled) =
           members (O.call "map" [ base_reader base; O.ident "members" ])
       | Items base -> O.call "list" [ base_reader base; O.string "" ]
       | Alias base -> base_reader base
+      | Held { constructor; base } ->
+          O.fun_
+            [ O.Pattern.var "json" ]
+            (O.call "Result.map"
+               [
+                 O.fun_
+                   [ O.Pattern.var "value" ]
+                   (O.construct constructor ~arg:(O.ident "value"));
+                 O.apply (base_reader base) [ O.string ""; O.ident "json" ];
+               ])
       | Source _ -> no_json ()
       | Variants { property; variants } ->
           members
@@ -1439,6 +1499,13 @@ let files (entries, tabled) =
              | Map base -> O.call "json_map" [ base_writer base ]
              | Items base -> base_writer (List_base base)
              | Alias base -> base_writer base
+             | Held { constructor; base } ->
+                 O.fun_
+                   [
+                     O.Pattern.construct constructor
+                       ~arg:(O.Pattern.var "value");
+                   ]
+                   (O.apply (base_writer base) [ O.ident "value" ])
              | Source _ -> no_json ()
              | Variants { property; variants } ->
                  O.function_
