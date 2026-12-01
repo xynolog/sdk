@@ -19,7 +19,7 @@
 
 import { BehaviorSubject, type Observable } from 'rxjs';
 import { filter, map } from 'rxjs/operators';
-import type { TransportError } from './errors';
+import { TransportError } from './errors';
 import { KeptForFirstReader } from './kept-for-first-reader';
 import type { BaseUrl } from './branded-types';
 import { baseUrl as makeBaseUrl } from './branded-types';
@@ -60,7 +60,8 @@ export interface FaultyTransportConfig {
   /**
    * Synthesize the `response` value for a delivered reply. Return `undefined`
    * for a void ack (a reply that carries no `response`). Default:
-   * `refuseUnscriptedOperation`, which throws naming the operation.
+   * `refuseUnscriptedOperation`, which throws a `TransportError` naming the
+   * operation.
    */
   makeResponse?: (
     operation: BusOperationKey,
@@ -83,10 +84,11 @@ export interface FaultyTransportConfig {
  * `queueReply` or its own `makeResponse`.
  */
 export function refuseUnscriptedOperation(operation: string): never {
-  throw new Error(
+  throw new TransportError(
     `No response scripted for bus operation "${operation}". ` +
       `Script one with transport.queueReply('${operation}', <response>) ` +
       `or pass a makeResponse that handles it.`,
+    'error',
   );
 }
 

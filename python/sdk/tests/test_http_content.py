@@ -8,20 +8,20 @@ an upload does when it is read twice or abandoned.
 
 import asyncio
 import os
+import socket
 from collections.abc import AsyncGenerator, Callable
 from contextlib import aclosing
 from dataclasses import fields, replace
 from io import BufferedReader, FileIO
 from pathlib import Path
 from types import TracebackType
-from typing import Final, Literal, final, override
+from typing import Final, Literal, Self, final, override
 
 import httpx
 import pytest
 from aio import run, soon
 from gateway_server import NOT_FOUND, Answer, GatewayServer, Recording
 from pydantic import JsonValue, TypeAdapter
-from told import transport_error
 
 from xynolog.errors import TransportError, XynologError
 from xynolog.http import HttpTransport, TransportTiming
@@ -298,6 +298,133 @@ def test_an_upload_its_caller_cancels_while_its_source_is_being_sent_closes_the_
 
     run(scenario())
     assert (counted.opened, counted.closed) == (1, 1)
+
+
+# Larger than a connection's socket buffers can take in: its sending blocks on the wire.
+STALLED_FILE: Final = 32 * 1024 * 1024
+_STALLED_PIECE: Final = bytes(64 * 1024)
+
+
+@final
+class Openings:
+    """`STALLED_FILE` bytes, its length stated: it counts how often it is opened, how often an opening is released, and the bytes
+    it has given."""
+
+    def __init__(self) -> None:
+        self.opened = 0
+        self.released = 0
+        self.given = 0
+        self.all_released = asyncio.Event()
+        """Set whenever every opening has been released."""
+        self.source: ByteSource = ProducedBytes(open=self._open, length=STALLED_FILE)
+
+    def upload(self) -> PutBinaryRequest:
+        return PutBinaryRequest(name="n", file=self.source, format="image/png", storage_uri="file://n")
+
+    async def _open(self) -> AsyncGenerator[bytes]:
+        self.opened += 1
+        try:
+            for _ in range(STALLED_FILE // len(_STALLED_PIECE)):
+                self.given += len(_STALLED_PIECE)
+                yield _STALLED_PIECE
+        finally:
+            self.released += 1
+            if self.released == self.opened:
+                self.all_released.set()
+
+
+@final
+class Stalling:
+    """Held with `async with`: a gateway that reads an upload's head and the first 64 KiB of its body, and then reads nothing more
+    and never answers, for as long as it is held."""
+
+    def __init__(self) -> None:
+        self.stalled = asyncio.Event()
+        """Set once it has stopped reading an upload."""
+        self.port = 0
+        self._leaving = asyncio.Event()
+        self._connections: set[asyncio.StreamWriter] = set()
+        self._server: asyncio.Server | None = None
+
+    async def __aenter__(self) -> Self:
+        self._server = await asyncio.start_server(self._connection, "127.0.0.1", 0)
+        self.port = self._server.sockets[0].getsockname()[1]
+        return self
+
+    async def __aexit__(self, kind: type[BaseException] | None, error: BaseException | None, trace: TracebackType | None) -> None:
+        self._leaving.set()
+        if self._server is not None:
+            self._server.close()
+            for connection in list(self._connections):
+                connection.close()
+            await self._server.wait_closed()
+
+    async def _connection(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+        self._connections.add(writer)
+        # Pinned small: a buffer the kernel tunes for itself can grow to take in the whole upload.
+        writer.get_extra_info("socket").setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 64 * 1024)
+        try:
+            await reader.readuntil(b"\r\n\r\n")
+            await reader.readexactly(64 * 1024)
+            self.stalled.set()
+            await self._leaving.wait()
+        finally:
+            self._connections.discard(writer)
+
+
+@final
+class ToStalling(httpx.AsyncBaseTransport):
+    """Sends each request on as it is, but an upload, which it sends to the `Stalling` gateway on `port`."""
+
+    def __init__(self, port: int) -> None:
+        self._port = port
+        self._sending = httpx.AsyncHTTPTransport()
+
+    @override
+    async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
+        if (request.method, request.url.path) == ("POST", "/resources"):
+            request.url = request.url.copy_with(port=self._port)
+        return await self._sending.handle_async_request(request)
+
+    @override
+    async def aclose(self) -> None:
+        await self._sending.aclose()
+
+
+async def given_once_still(openings: Openings) -> int:
+    """The bytes `openings` has given, once that has not grown for 150 ms: its sending is blocked."""
+    given = -1
+    while given != openings.given:
+        given = openings.given
+        await asyncio.sleep(0.15)
+    return given
+
+
+def test_an_upload_cancelled_while_its_connection_is_stalled_releases_its_opening() -> None:
+    openings = Openings()
+
+    async def scenario() -> tuple[int, int]:
+        async with GatewayServer() as gateway, Stalling() as stalling, httpx.AsyncClient(transport=ToStalling(stalling.port)) as http:
+            transport = HttpTransport(gateway.origin, token=Variable[str | None]("t"), channels=("beckon:focus",), timing=QUICK, http=http)
+            async with transport:
+                upload = transport.content.put_binary(openings.upload())
+
+                async def created() -> ResourceId:
+                    return (await upload).resource_id
+
+                uploading = asyncio.ensure_future(created())
+                await soon(stalling.stalled.wait())
+                # Blocked on the socket, its buffers full: not done sending.
+                assert await soon(given_once_still(openings)) < STALLED_FILE
+                assert (openings.opened, openings.released) == (1, 0)
+                uploading.cancel()
+                with pytest.raises(asyncio.CancelledError):
+                    await soon(uploading)
+                # Released by the upload, while the gateway still holds its connection.
+                await soon(openings.all_released.wait())
+                return openings.opened, openings.released
+
+    assert run(scenario()) == (1, 1)
 
 
 @final
@@ -1032,7 +1159,7 @@ def test_a_request_safe_to_repeat_is_made_a_second_time_and_one_that_is_not_is_n
 
 
 def test_a_request_never_answered_fails_as_unavailable_at_its_deadline_and_is_not_made_again() -> None:
-    async def scenario() -> tuple[str, int | None, int, str, int, list[XynologError]]:
+    async def scenario() -> tuple[str, int | None, int, str, int, list[TransportError]]:
         async with GatewayServer() as gateway, transport_to(gateway) as transport:
             failures = transport.failures()
             gateway.scripted[("GET", "/api/health")] = [Answer(hold=True)]
@@ -1049,7 +1176,7 @@ def test_a_request_never_answered_fails_as_unavailable_at_its_deadline_and_is_no
     code, status, asked_once, unanswered, asked_twice, reported = run(scenario())
     assert (code, status, asked_once) == ("unavailable", None, 1)
     assert (unanswered, asked_twice) == ("unavailable", 2)
-    assert [error.code for error in map(transport_error, reported)] == ["unavailable", "unavailable"]
+    assert [error.code for error in reported] == ["unavailable", "unavailable"]
 
 
 def test_a_refusal_whose_body_never_ends_is_the_refusal_with_no_words_at_its_deadline() -> None:

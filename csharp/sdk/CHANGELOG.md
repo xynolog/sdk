@@ -61,6 +61,12 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** each error stream is typed to what it carries.
+  `HttpTransport.Errors` is `IAsyncEnumerable<TransportError>`. A session's
+  `Errors()` is `IAsyncEnumerable<ISessionSaid>`, a new interface that
+  `SessionError` and `TransportError` implement. The mark and yield state
+  units' `Failure` is `StateValue<IDelegationFailure?>`, and
+  `IDelegationFailure` states its `Message`.
 - **Breaking:** `Xynolog.Testing` builds no timing record of its own: a
   caller states it, as a real client and session take it.
   `TestSessionOptions(ClientTiming, TransportTiming, …)` takes both first and
@@ -441,6 +447,10 @@ the coming release's, and gathers its changes as they land.
   not there, or is no file, states no length, and cannot be opened: the
   upload ends with a `TransportError` of code `error`, the file's own
   exception its `InnerException`, and is not sent again.
+- A test cancels an upload while its connection is stalled, a gateway on a
+  socket having read the request's head and 64 KiB of a 32 MiB body and
+  nothing more, and holds that the upload releases its source's opening
+  within 5 s while the gateway still holds the connection.
 
 ### Removed
 

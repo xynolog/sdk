@@ -72,6 +72,10 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** the mark and yield state units' `failure` is
+  `StateValue (Maybe DelegationFailure)`, where it was
+  `Maybe SomeException`. `Xynolog.Delegation.DelegationFailure` is a job's
+  `JobError`, a `BusRequestError` or a `TransportError`.
 - **Breaking:** The types Protocol states in `client/types` are written by
   the one models writer, as every other SDK's, and `Xynolog.Types` exports
   each:
@@ -460,6 +464,10 @@ the coming release's, and gathers its changes as they land.
     `TransportError` of code `error`, its cause kept, and is not sent again.
   - An upload's `content.put` span learns the source's size inside the span,
     so an upload whose held file cannot be measured fails in its span.
+- A test cancels an upload while its connection is stalled, the gateway
+  having read the request's head and 64 KiB of a 32 MiB body and nothing
+  more, and holds that the upload releases its source's opening within 5 s
+  while the gateway still holds the connection.
 
 ### Removed
 

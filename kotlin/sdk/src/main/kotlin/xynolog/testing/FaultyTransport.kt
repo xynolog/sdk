@@ -18,7 +18,6 @@ import xynolog.channels.TRACE_FIELD
 import xynolog.channels.USER_FIELD
 import xynolog.errors.TransportError
 import xynolog.errors.TransportErrorCode
-import xynolog.errors.XynologError
 import xynolog.http.FrameHub
 import xynolog.identifiers.ResourceId
 import xynolog.telemetry.Telemetry
@@ -104,7 +103,7 @@ public class FaultyTransport @JvmOverloads constructor(
     private val hub = FrameHub()
     private val router = ReplyRouter(context)
     private val connection = Variable(ConnectionState.Open)
-    private val failing = Broadcast<XynologError>(keptForFirst = Timings.ERRORS_KEPT_FOR_FIRST_READER_COUNT)
+    private val failing = Broadcast<TransportError>(keptForFirst = Timings.ERRORS_KEPT_FOR_FIRST_READER_COUNT)
     private val arriving = CoroutineScope(context + SupervisorJob(context[Job]))
     private var refusing: Refuse? = null
 
@@ -124,7 +123,7 @@ public class FaultyTransport @JvmOverloads constructor(
     public fun refuseWhen(refuse: Refuse): Unit = synchronized(this) { refusing = refuse }
 
     /** Report a failure on the failure stream, as a transport does of a request the gateway refused. */
-    public fun fail(error: XynologError) {
+    public fun fail(error: TransportError) {
         failing.deliver(error)
     }
 
@@ -233,7 +232,7 @@ public class FaultyTransport @JvmOverloads constructor(
         }
     }
 
-    override fun failures(): Events<XynologError> = failing.listen()
+    override fun failures(): Events<TransportError> = failing.listen()
 
     override fun bridgeInto(bus: FrameSink): Unit = hub.bridge(bus)
 

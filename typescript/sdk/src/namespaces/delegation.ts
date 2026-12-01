@@ -10,7 +10,7 @@ import type {
   ResourceId,
   components,
 } from '@xynolog/core';
-import { TransportError } from '@xynolog/core';
+import { BusRequestError, TransportError } from '@xynolog/core';
 import { DelegationObservable, type JobCompletion } from '../awaitable';
 import { GenerationStallError } from './generation-stall';
 import {
@@ -19,6 +19,36 @@ import {
   JobFrames,
   JobStatusPoll,
 } from './job-status-poll';
+
+/**
+ * Why a delegated job's follower ended without its result: how the job ended
+ * (a `JobFailedError`, `JobCancelledError` or `GenerationStallError`), or why
+ * a request of the follower failed (a `BusRequestError` or a
+ * `TransportError`). Each carries its code as a `DelegationFailureCode`.
+ */
+export type DelegationFailure =
+  | JobFailedError
+  | JobCancelledError
+  | GenerationStallError
+  | BusRequestError
+  | TransportError;
+
+/**
+ * The failure a delegation's stream errored with. It errors with nothing
+ * else, and an error that is none of them is thrown: it is no follower's.
+ */
+export function delegationFailure(error: unknown): DelegationFailure {
+  if (
+    error instanceof JobFailedError ||
+    error instanceof JobCancelledError ||
+    error instanceof GenerationStallError ||
+    error instanceof BusRequestError ||
+    error instanceof TransportError
+  ) {
+    return error;
+  }
+  throw error;
+}
 
 /**
  * How a follower reads its job's completion as its verb's. A completion is

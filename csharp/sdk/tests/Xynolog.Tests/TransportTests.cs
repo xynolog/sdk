@@ -1,6 +1,8 @@
 using Xynolog.Protocol;
 using Xynolog.Errors;
+using System.Diagnostics;
 using System.Net;
+using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
 using System.Threading.Channels;
@@ -955,6 +957,36 @@ public sealed partial class TransportTests
         Assert.Equal((1, 1), (source.Opened, source.Released));
     }
 
+    [Fact]
+    public async Task AnUploadCancelledWhileItsConnectionIsStalledReleasesItsOpening()
+    {
+        var source = new CountedSource(StalledFile, sized: true);
+        using var gateway = new StallingGateway();
+        using var transport = new HttpTransport(gateway.Url, null, [], new TransportTiming(), timeProvider: new TestClock());
+        using var content = new HttpContentTransport(transport);
+        using var cancellation = new CancellationTokenSource();
+        var uploading = content.PutBinaryAsync(Upload(source.Source), cancellation: cancellation.Token);
+        await gateway.Stalled.WaitAsync(TimeSpan.FromSeconds(10));
+        // The source gives no more while the connection's write waits on a gateway that reads no more.
+        var waiting = Stopwatch.StartNew();
+        var still = Stopwatch.StartNew();
+        var given = source.Given;
+        while (still.Elapsed < TimeSpan.FromMilliseconds(200) && waiting.Elapsed < TimeSpan.FromSeconds(10))
+        {
+            await Task.Delay(20);
+            if (source.Given != given) (given, still) = (source.Given, Stopwatch.StartNew());
+        }
+        Assert.True(still.Elapsed >= TimeSpan.FromMilliseconds(200), $"the source still gives bytes: {source.Given}");
+        Assert.InRange(given, 1, StalledFile.LongLength - 1);
+        Assert.Equal((1, 0), (source.Opened, source.Released));
+        cancellation.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => uploading.WaitAsync(TimeSpan.FromSeconds(5)));
+        var releasing = Stopwatch.StartNew();
+        while (source.Released < source.Opened && releasing.Elapsed < TimeSpan.FromSeconds(5)) await Task.Delay(10);
+        Assert.Equal((1, 1), (source.Opened, source.Released));
+        Assert.True(gateway.Holding);
+    }
+
     [Theory]
     [InlineData("open")]
     [InlineData("read")]
@@ -1020,7 +1052,7 @@ public sealed partial class TransportTests
         Assert.Equal(1, calls);
         Assert.Equal((1, 1), (source.Opened, source.Released));
         Assert.True(await errors.MoveNextAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(10)));
-        var reported = Assert.IsType<TransportError>(errors.Current);
+        var reported = errors.Current;
         Assert.Equal(TransportErrorCode.Error, reported.Code);
         Assert.Contains("could not be released", reported.Message);
         Assert.Equal("The handle would not close.", Assert.IsType<IOException>(reported.InnerException).Message);
@@ -1380,7 +1412,62 @@ public sealed partial class TransportTests
         public override void SetLength(long value) => throw new NotSupportedException();
     }
 
-    /// <summary>A source of <paramref name="bytes"/> that counts each opening and each release of one. Each opening reads
+    /// <summary>More bytes than a connection's socket buffers take, so a gateway that stops reading stalls the sending.</summary>
+    private static readonly byte[] StalledFile = new byte[32 * 1024 * 1024];
+
+    /// <summary>A gateway on a socket of its own that reads one request's head and the first 64 KiB of its body, then
+    /// reads nothing more and never answers, holding the connection until it is disposed. Its receive buffer is held to
+    /// 64 KiB, so the host's buffers cannot take the whole of a stalled upload.</summary>
+    private sealed class StallingGateway : IDisposable
+    {
+        private const int BodyRead = 64 * 1024;
+        private readonly TcpListener listener = new(IPAddress.Loopback, 0);
+        private readonly TaskCompletionSource stalled = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private Socket? connection;
+        private int disposed;
+
+        internal StallingGateway()
+        {
+            listener.Server.ReceiveBufferSize = BodyRead;
+            listener.Start();
+            _ = ServeAsync();
+        }
+
+        internal string Url => $"http://127.0.0.1:{((IPEndPoint)listener.LocalEndpoint).Port}";
+        internal Task Stalled => stalled.Task;
+        internal bool Holding => Volatile.Read(ref disposed) == 0 && Volatile.Read(ref connection) is { Connected: true };
+
+        private async Task ServeAsync()
+        {
+            var accepted = await listener.AcceptSocketAsync();
+            Volatile.Write(ref connection, accepted);
+            var received = new List<byte>();
+            var buffer = new byte[BodyRead];
+            var head = -1;
+            while (head < 0 || received.Count - head < BodyRead)
+            {
+                var wanted = head < 0 ? buffer.Length : BodyRead - (received.Count - head);
+                var read = await accepted.ReceiveAsync(buffer.AsMemory(0, wanted));
+                if (read == 0) throw new InvalidOperationException("The upload ended before it stalled");
+                received.AddRange(buffer.AsSpan(0, read));
+                if (head < 0 && IndexOf(received, "\r\n\r\n"u8) is var end and >= 0) head = end + 4;
+            }
+            stalled.TrySetResult();
+        }
+
+        private static int IndexOf(List<byte> received, ReadOnlySpan<byte> sought) =>
+            System.Runtime.InteropServices.CollectionsMarshal.AsSpan(received).IndexOf(sought);
+
+        public void Dispose()
+        {
+            if (Interlocked.Exchange(ref disposed, 1) != 0) return;
+            listener.Stop();
+            Volatile.Read(ref connection)?.Dispose();
+        }
+    }
+
+    /// <summary>A source of <paramref name="bytes"/> that counts each opening, each release of one, and the bytes its
+    /// openings have given. Each opening reads
     /// forward only, so an opening read again is no opening afresh; one of a source that stalls waits, after its bytes,
     /// until its reader gives up.</summary>
     private sealed class CountedSource(byte[] bytes, bool sized, bool stall = false, bool failing = false, long? states = null, bool unreleasable = false)
@@ -1388,18 +1475,21 @@ public sealed partial class TransportTests
         private readonly TaskCompletionSource stalled = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private int opened;
         private int released;
+        private long given;
         internal int Opened => Volatile.Read(ref opened);
         internal int Released => Volatile.Read(ref released);
+        internal long Given => Interlocked.Read(ref given);
         internal Task Stalled => stalled.Task;
 
         internal ByteSource.Produced Source => new(() =>
         {
             Interlocked.Increment(ref opened);
-            return new ForwardOnly(bytes, stall ? stalled : null, failing, unreleasable, () => Interlocked.Increment(ref released));
+            return new ForwardOnly(bytes, stall ? stalled : null, failing, unreleasable, () => Interlocked.Increment(ref released),
+                count => Interlocked.Add(ref given, count));
         }, states ?? (sized ? bytes.LongLength : null));
     }
 
-    private sealed class ForwardOnly(byte[] bytes, TaskCompletionSource? stalled, bool failing, bool unreleasable, Action released) : Stream
+    private sealed class ForwardOnly(byte[] bytes, TaskCompletionSource? stalled, bool failing, bool unreleasable, Action released, Action<int> gave) : Stream
     {
         private int position;
         private int closed;
@@ -1415,6 +1505,7 @@ public sealed partial class TransportTests
             var count = Math.Min(buffer.Length, bytes.Length - position);
             bytes.AsSpan(position, count).CopyTo(buffer);
             position += count;
+            gave(count);
             return count;
         }
 
@@ -1495,7 +1586,7 @@ public sealed partial class TransportTests
         using var transport = new HttpTransport("http://unit.test", "old", ["beckon:focus"], new TransportTiming(), httpClient: client);
         await using var errors = transport.Errors().GetAsyncEnumerator();
         Assert.True(await errors.MoveNextAsync());
-        Assert.Equal("unauthorized", Coded.Of(errors.Current));
+        Assert.Equal("unauthorized", errors.Current.Code);
         Assert.Equal(ConnectionState.Unauthenticated, transport.State);
         transport.SetToken("new");
         await OpenAsync(transport);

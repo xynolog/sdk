@@ -55,7 +55,8 @@ use super::stored::{
 use super::xynolog_session::XynologSession;
 use super::{ACTIVE_KEY, LAST_VIEWED_RESOURCE_BY_KB_KEY, OPEN_RESOURCES_BY_KB_KEY};
 use crate::errors::{
-    BusRequestErrorCode, SessionError, TransportErrorCode, UnknownKbError, XynologError,
+    BusRequestErrorCode, SessionError, SessionSaid, TransportErrorCode, UnknownKbError,
+    XynologError,
 };
 use crate::event_bus::EventBus;
 use crate::kept_for_first_reader::KeptForFirstReader;
@@ -939,17 +940,16 @@ impl Inner {
                 // What was missed is not known, and is not acted on.
                 let Ok(said) = said else { continue };
                 match said {
-                    XynologError::Session(error) => {
+                    SessionSaid::Session(error) => {
                         if let Some(inner) = saying.upgrade() {
                             inner.failed(error);
                         }
                     }
-                    XynologError::Transport(failure) => {
+                    SessionSaid::Transport(failure) => {
                         if failure.code == TransportErrorCode::Forbidden {
                             signals.notify_permission_denied(Some(&failure.message));
                         }
                     }
-                    XynologError::Bus(_) | XynologError::Job(_) | XynologError::UnknownKb(_) => {}
                 }
             }
         })

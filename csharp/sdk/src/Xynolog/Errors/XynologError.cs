@@ -36,11 +36,23 @@ public interface IRequestFailure : ICodedError
     public RequestFailureCode RequestFailureCode { get; }
 }
 
-/// <summary>An error a delegated job's follower ends with, without the job's result.</summary>
+/// <summary>An error a delegated job's follower ends with, without the job's result: how the job ended (a
+/// <see cref="JobError"/>), or why a request of the follower failed (a <see cref="BusRequestError"/> or a
+/// <see cref="TransportError"/>).</summary>
 public interface IDelegationFailure : ICodedError
 {
     /// <summary>The error's code, as a code of a follower that ended without its result.</summary>
     public DelegationFailureCode DelegationFailureCode { get; }
+    /// <summary>What failed, as it is said.</summary>
+    public string Message { get; }
+}
+
+/// <summary>What a session says on its errors: one of its own (a <see cref="SessionError"/>), or a failure of its
+/// transport (a <see cref="TransportError"/>).</summary>
+public interface ISessionSaid : ICodedError
+{
+    /// <summary>What failed, as it is said.</summary>
+    public string Message { get; }
 }
 
 /// <summary>Thrown when a bus request is answered on its operation's failure channel, in that answer's own
@@ -65,7 +77,7 @@ public sealed class BusRequestError : XynologError, IRequestFailure, IDelegation
 
 /// <summary>Thrown when the gateway cannot be reached, does not answer in time, refuses a request, or answers with what
 /// the protocol does not allow.</summary>
-public sealed class TransportError : XynologError, IRequestFailure, IDelegationFailure
+public sealed class TransportError : XynologError, IRequestFailure, IDelegationFailure, ISessionSaid
 {
     /// <summary>A failure of <paramref name="code"/>, a code of <see cref="TransportErrorCode"/>.</summary>
     public TransportError(string code, string message, int? status = null, Exception? inner = null) : base(message, status, inner)
@@ -92,7 +104,7 @@ public sealed class SignInError(string code, string message, int? status = null,
 }
 
 /// <summary>Thrown when a session to a knowledge base cannot be opened or kept.</summary>
-public sealed class SessionError(string code, string message, Exception? inner = null) : XynologError(message, inner: inner), ICodedError
+public sealed class SessionError(string code, string message, Exception? inner = null) : XynologError(message, inner: inner), ISessionSaid
 {
     /// <summary>The failure's code, of <see cref="SessionErrorCode"/>.</summary>
     public string Code { get; } = code;

@@ -356,7 +356,7 @@ class XynologSession[T: Transport](StateUnit):
         self._validate: Final = validate
         self._on_auth_failed: Final = on_auth_failed
         self._said: Final = said
-        self._errors: Final = KeptForFirstReader[XynologError]()
+        self._errors: Final = KeptForFirstReader[SessionError | TransportError]()
         self._closing: Final = asyncio.Event()
         self._failures: Final = client.transport.failures()
         """What its transport fails at, as their first reader, relayed onto its errors from when it is made.
@@ -393,7 +393,7 @@ class XynologSession[T: Transport](StateUnit):
         """The state of the client's connection."""
         return self.client.transport.state
 
-    def errors(self) -> Events[XynologError]:
+    def errors(self) -> Events[SessionError | TransportError]:
         """The session's one stream of what went wrong: its own errors, each a `SessionError`, and its transport's failures, each said once.
 
         Each is said in the order it was met, the transport's within the
@@ -616,7 +616,7 @@ class XynologSession[T: Transport](StateUnit):
             self._on_auth_failed(told)
         self._failed(error)
 
-    def _failed(self, error: XynologError) -> None:
+    def _failed(self, error: SessionError | TransportError) -> None:
         """Say `error` on the session's errors, until they end: to every reader, or, while none has come, kept for the first."""
         if self._closing.is_set():
             return

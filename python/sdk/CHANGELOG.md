@@ -81,6 +81,12 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** each error stream is typed to what it carries. A
+  transport's `failures()` is `Events[TransportError]`, and the testing
+  transport's `fail` takes a `TransportError`; a session's `errors()` is
+  `Events[SessionError | TransportError]`; the mark and yield state units'
+  `failure` is a `xynolog.errors.DelegationFailure`, new: a `JobError`,
+  `BusRequestError` or `TransportError`, or `None`.
 - A test walks Protocol's conformance corpora (`sdk/wire`, `sdk/live` and
   `worker/cases`) with no gateway, as the Haskell, Kotlin, C#, Swift and
   OCaml tests do: every case is a `ConformanceCase`, and every payload a
@@ -456,6 +462,16 @@ the coming release's, and gathers its changes as they land.
   - `ProducedBytes` is the class that was `ByteSource`, unchanged;
     `byte_source_of` makes one. The testing double reads a held file as the
     transport does.
+
+### Fixed
+
+- `InMemoryContent.put_binary` fails a source as the HTTP transport does,
+  by the transport's own reading of it: a source that cannot be opened or
+  read, or that gives fewer or more bytes than the length it states, ends
+  the upload with a `TransportError` of code `error`, its cause the
+  source's own error, releases what it opened, and stores nothing. It
+  raised the source's error as it was, and stored whatever a source gave
+  whatever length it stated.
 
 ## 0.8.1
 

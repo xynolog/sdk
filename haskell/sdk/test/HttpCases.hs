@@ -473,6 +473,33 @@ httpCases root fixtures = do
           atomically (takeTMVar inBody)
           cancel stalledUpload
           openings "an upload cancelled mid-body" stalledOpened stalledReleased 1
+          -- An upload cancelled while its connection is stalled releases its opening: the peer reads the body's
+          -- first 64 KiB and then nothing more, holding the connection, so the sending blocks on the socket.
+          postControl peer "/test/config" (object ["uploadsStalled" .= (1 :: Int)])
+          blockedOpened <- newIORef 0
+          blockedReleased <- newIORef 0
+          popped <- newIORef (0 :: Int)
+          let block = Bytes.replicate 65536 120
+              stalledFile = Produced (Just (512 * fromIntegral (Bytes.length block))) $ \consume -> do
+                left <- newIORef (512 :: Int)
+                consume (atomicModifyIORef' left (\n -> (n - 1, if n > 0 then block else Bytes.empty)) <* atomicModifyIORef' popped (\n -> (n + 1, ())))
+              settled = do
+                before <- readIORef popped
+                threadDelay 100000
+                after <- readIORef popped
+                unless (before == after) settled
+              releasedAll = readIORef blockedReleased >>= \released -> unless (released == 1) (threadDelay 1000 >> releasedAll)
+          blockedUpload <- async (Content.putBinary contents Nothing metadata (counted blockedOpened blockedReleased stalledFile) (const (pure ())))
+          void (awaitState peer ((== 1) . count "stalled"))
+          settled
+          sentBlocks <- readIORef popped
+          openedAtStall <- readIORef blockedOpened
+          require ("an upload's connection did not stall before its source was sent: " ++ show sentBlocks ++ " blocks read over " ++ show openedAtStall ++ " openings") (sentBlocks < 512)
+          readIORef blockedOpened >>= require "an upload whose connection is stalled was not opened once" . (== 1)
+          readIORef blockedReleased >>= require "an upload whose connection is stalled was released before its cancel" . (== 0)
+          cancelled <- timeout 5000000 (cancel blockedUpload >> releasedAll)
+          require "an upload cancelled while its connection is stalled did not release its opening within 5 s" (cancelled == Just ())
+          openings "an upload cancelled while its connection is stalled" blockedOpened blockedReleased 1
           -- A held file states its size as the total, is read from its first byte each time it is sent, and is closed
           -- however its sending ends. GHC locks a file it has open, so one that opens for writing is closed.
           temporary <- getTemporaryDirectory

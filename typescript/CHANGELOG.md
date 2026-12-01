@@ -85,6 +85,12 @@ the coming release's, and gathers its changes as they land.
 - `@xynolog/sdk` exports what each public option is when its caller leaves
   it out (`BROWSE_FILES_DIR_PATH`, `GATHER_RESOURCE_DEPTH`,
   `MATCH_SEARCH_LIMIT`, …), generated from `client/option-defaults.json`.
+- `heldOf(source, signal, onReleaseFailure)` in `@xynolog/core`: a source
+  the SDK opens, read whole into a `Blob` and held to the length it states,
+  its opening released however the reading ends. `sourceFailure` and
+  `releaseFailure` are the `TransportError`s coded `error` that an upload's
+  source fails with and that releasing an opening of it fails with. The HTTP
+  transport and `inMemoryContent` read a source and fail it by them.
 
 ### Changed
 
@@ -93,6 +99,15 @@ the coming release's, and gathers its changes as they land.
   again, or the `expectedName` given, though it is empty, where an empty one
   was left out. `beginSignIn` keeps a `kbId`, `expectedDid` or
   `expectedName` that is `''`, where it dropped it.
+- **Breaking:** the mark and yield state units' `failure$` is
+  `Watched<DelegationFailure | null>`. `DelegationFailure`, now exported, is
+  a `JobFailedError`, `JobCancelledError`, `GenerationStallError`,
+  `BusRequestError` or `TransportError`, each carrying a
+  `DelegationFailureCode`. An error a delegation ends with that is none of
+  them is thrown, not wrapped in an `Error`.
+- **Breaking:** `refuseUnscriptedOperation`, the testing kit's answer to a
+  request nothing was scripted for, throws a `TransportError` with the code
+  `error`, as the Python and Go testing kits refuse one.
 - A test of `@xynolog/core` walks Protocol's conformance corpora
   (`sdk/wire`, `sdk/live` and `worker/cases`) with no gateway, as the
   Haskell, Kotlin, C#, Swift and OCaml tests do: every case is a
@@ -496,6 +511,16 @@ cachePersistence? })`, `GatherNamespace`, `MatchNamespace` and
 - `ResourceGatherOptions`, for `@xynolog/core`'s generated
   `GatherResourceOptions`. A gather state unit's `gatherAnnotation` takes
   the generated `GatherAnnotationOptions`.
+
+### Fixed
+
+- `@xynolog/sdk/testing`'s `inMemoryContent` reads a source it opens as the
+  HTTP transport reads one into a `Blob`, by `heldOf`: a source that cannot
+  be opened, fails as it is read, or gives other than the length it states
+  ends the upload with a `TransportError` coded `error`, whose `cause` is the
+  source's own failure, and what it opened is released; a release that fails
+  changes nothing of the upload. It held a source to no length, and failed
+  with the source's failure as it came.
 
 ## 0.8.1
 

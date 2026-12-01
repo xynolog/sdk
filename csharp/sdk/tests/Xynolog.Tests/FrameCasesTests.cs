@@ -74,7 +74,7 @@ public sealed partial class TransportTests
             await using var byType = deliveredOn == replies.Failure.Name ? new Reading<JsonElement>(PayloadsRead(wire.Frames(replies.Failure, cancellation: deadline.Token)))
                 : deliveredOn == gathered.Failure.Name ? new Reading<JsonElement>(PayloadsRead(wire.Frames(gathered.Failure, cancellation: deadline.Token)))
                 : null;
-            await using var failures = new Reading<XynologError>(transport.Errors(deadline.Token));
+            await using var failures = new Reading<TransportError>(transport.Errors(deadline.Token));
             Carry(server, "e-1", JsonSerializer.Serialize(frame));
             Carry(server, "e-2", NamesNoChannel);
             var received = Assert.IsType<ReceivedBusFrame>(await delivered.NextAsync());
@@ -120,7 +120,7 @@ public sealed partial class TransportTests
         await using var carried = new Reading<Carried>(transport.Frames(channel, deadline.Token));
         await using var typed = new Reading<Heard<BeckonFocusEvent>>(bus.Frames(BusChannels.BeckonFocus, cancellation: deadline.Token));
         await using var typedReply = replied ? new Reading<Heard<BrowseResourceResult>>(bus.Frames(BusChannels.BrowseResourceResult, cancellation: deadline.Token)) : null;
-        await using var told = new Reading<XynologError>(transport.Errors(deadline.Token));
+        await using var told = new Reading<TransportError>(transport.Errors(deadline.Token));
         Carry(server, "e-1", line ?? framed?.ToJsonString() ?? throw new InvalidOperationException("A case carries a frame or a line."));
         Carry(server, "e-2", NamesNoChannel);
         Carry(server, "e-3", FrameAfter);
@@ -206,10 +206,9 @@ public sealed partial class TransportTests
 
     /// <summary>That <paramref name="failure"/> is what the failure report is told of a line with
     /// <paramref name="fault"/>.</summary>
-    private static void AssertToldNoFrame(Fault fault, XynologError failure)
+    private static void AssertToldNoFrame(Fault fault, TransportError failure)
     {
-        var error = Assert.IsType<TransportError>(failure);
-        Assert.Equal((TransportErrorCode.Error, (int?)null, "the stream carried what is not a frame: " + fault.Said()), (error.Code, error.Status, error.Message));
+        Assert.Equal((TransportErrorCode.Error, (int?)null, "the stream carried what is not a frame: " + fault.Said()), (failure.Code, failure.Status, failure.Message));
     }
 
     /// <summary>A reading of <paramref name="source"/> begun at once, so it hears what is carried from now on.</summary>

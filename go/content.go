@@ -102,9 +102,9 @@ func NewUpload(work func(report func(api.UploadProgress)) (api.CreateResourceRes
 // Progress is what the upload reports, until it ends or the loop over it
 // stops: started with its size before any bytes are sent, progress each time
 // more has been sent, never less than it last said, and finished with the
-// resource made, once the gateway has answered. Its size is every byte sent
-// for it: over HTTP, the whole request. An upload that fails reports no
-// finished, and Wait gives its failure.
+// resource made, once the gateway has answered. What it counts is its
+// source's bytes, never the request around them. An upload that fails
+// reports no finished, and Wait gives its failure.
 func (u *Upload) Progress() iter.Seq[api.UploadProgress] {
 	return u.progress.All(nil, func() {})
 }
@@ -274,37 +274,32 @@ func (p *uploadProgress) sent(read int, ended bool) error {
 	return nil
 }
 
-// sending is one opening of an upload's source, handed to the connection a
-// chunk at a time, each reported to progress. It holds the source to the
-// length it states, which the SDK checks and does not leave to net/http.
+// sending is one opening of an upload's source, held to the length it
+// states, handed to the connection a chunk at a time, each reported to
+// progress. The SDK holds the source to its length and does not leave that
+// to net/http.
 //
 // The body it is part of is not one net/http can rewind, so net/http never
 // sends an upload again by itself, as it would a keyed request it could
 // rewind on a reused connection the server closed: the one resend is
 // exchange's.
 type sending struct {
-	opened   io.ReadCloser
-	length   *int64
-	read     int64
+	reading  *opening.Reading
 	progress *uploadProgress
 }
 
 func (s *sending) Read(buffer []byte) (int, error) {
-	n, err := s.opened.Read(buffer[:min(len(buffer), uploadChunk)])
-	s.read += int64(n)
-	ended := err == io.EOF
-	switch {
-	case err != nil && !ended:
-		return 0, &opening.Failure{Why: fmt.Sprintf("a read of it failed: %v", err), Cause: err}
-	case s.length != nil && s.read > *s.length:
-		return 0, &opening.Failure{Why: fmt.Sprintf("it gave more than the %d bytes it states", *s.length)}
-	case s.length != nil && ended && s.read < *s.length:
-		return 0, &opening.Failure{Why: fmt.Sprintf("it ended after %d of the %d bytes it states", s.read, *s.length)}
-	}
-	if failed := s.progress.sent(int(s.read), ended); failed != nil {
+	n, ended, failed := s.reading.Next(buffer[:min(len(buffer), uploadChunk)])
+	if failed != nil {
 		return 0, failed
 	}
-	return n, err
+	if failed := s.progress.sent(int(s.reading.Given()), ended); failed != nil {
+		return 0, failed
+	}
+	if ended {
+		return n, io.EOF
+	}
+	return n, nil
 }
 
 // release closes an opening of an upload's source, once. A close that fails
@@ -326,6 +321,14 @@ func (r *release) Close() error {
 	return nil
 }
 
+// UploadSourceFailed is the failure of an upload whose source failed: coded
+// error, with the source's own error as its cause. The SDK's content
+// transports, over HTTP and its test double, fail an upload's source with
+// it.
+func UploadSourceFailed(failed *opening.Failure) *TransportError {
+	return &TransportError{Code: api.TransportErrorCodeError, Message: fmt.Sprintf("%s %s: its source failed: %s", RouteUploadResource.Method, RouteUploadResource.Path, failed.Why), cause: failed.Cause}
+}
+
 // PutBinary uploads a resource. Every attempt carries the upload's one
 // Idempotency-Key, so an attempt answered with a status RetryRuleTransport
 // retries, or not answered at all, is sent once more, with the same key, bytes
@@ -341,7 +344,7 @@ func (c *HTTPContentTransport) PutBinary(ctx context.Context, putting api.PutBin
 		spec := request{method: RouteUploadResource.Method, path: RouteUploadResource.Path, authenticated: true, idempotencyKey: uuid.NewString()}
 		source, failed := opening.Of(putting.File)
 		if failed != nil {
-			return api.CreateResourceResponse{}, c.shared.failures.Report(sourceFailed(spec, failed))
+			return api.CreateResourceResponse{}, c.shared.failures.Report(UploadSourceFailed(failed))
 		}
 		logged := map[string]any{"name": putting.Name, "format": putting.Format, "storageUri": putting.StorageUri}
 		if source.Length != nil {
@@ -371,7 +374,7 @@ func (c *HTTPContentTransport) PutBinary(ctx context.Context, putting api.PutBin
 			if failed != nil {
 				return nil, 0, failed
 			}
-			sent := &sending{opened: opened, length: source.Length, progress: progress}
+			sent := &sending{reading: opening.HeldTo(opened, source.Length), progress: progress}
 			return struct {
 				io.Reader
 				io.Closer

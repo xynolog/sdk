@@ -38,7 +38,7 @@ from xynolog._reading import Reading
 from xynolog.bus import decoded
 from xynolog.channels import MARK_CREATE_ERROR, MARK_DELEGATE_TIMEOUT, MARK_REQUESTED, MARK_SUBMIT
 from xynolog.client import XynologClient
-from xynolog.errors import XynologError
+from xynolog.errors import BusRequestError, DelegationFailure, JobError, TransportError, XynologError
 from xynolog.events import Events
 from xynolog.identifiers import JobId, ResourceId
 from xynolog.namespaces.follow import Delegation
@@ -83,7 +83,7 @@ class MarkStateUnit(StateUnit):
         self._delegating: Final = Variable[Motivation | None](None)
         self._progress: Final = Variable[JobProgress | None](None)
         self._progress_motivation: Final = Variable[Motivation | None](None)
-        self._failure: Final = Variable[XynologError | None](None)
+        self._failure: Final = Variable[DelegationFailure | None](None)
         self._job_id: Final = Variable[JobId | None](None)
         self._tasks: Final = Tasks()
         self._disposed = False
@@ -111,7 +111,7 @@ class MarkStateUnit(StateUnit):
         return Reading(self._progress_motivation)
 
     @property
-    def failure(self) -> Watched[XynologError | None]:
+    def failure(self) -> Watched[DelegationFailure | None]:
         """Why the last delegated job ended without completing, until it is dismissed or the next job begins."""
         return Reading(self._failure)
 
@@ -225,7 +225,7 @@ class MarkStateUnit(StateUnit):
                     case JobEventFailed() | JobEventRefused() | JobEventComplete():
                         # An attempt that will be tried again, a frame refused, or the completion, which the end follows.
                         pass
-        except XynologError as error:
+        except (JobError, BusRequestError, TransportError) as error:
             # Why it ended is said before the end itself. A cancelled job's commits stand, and its display stays to say so.
             self._failure.set(error)
             if not cancelled(error):

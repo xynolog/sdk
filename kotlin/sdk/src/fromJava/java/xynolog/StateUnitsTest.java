@@ -23,6 +23,8 @@ import xynolog.cache.Cache;
 import xynolog.channels.ChannelsKt;
 import xynolog.errors.BusRequestError;
 import xynolog.errors.BusRequestErrorCode;
+import xynolog.errors.DelegationFailure;
+import xynolog.errors.SessionSaid;
 import xynolog.errors.XynologError;
 import xynolog.http.HttpContentTransport;
 import xynolog.http.HttpTransport;
@@ -277,7 +279,7 @@ final class StateUnitsTest {
             assertNull(mark.getFailure().getValue());
             assertNull(mark.getJobId().getValue());
 
-            Reading<Optional<XynologError>> yieldFailed = new Reading<>(yielding.getFailure().asPublisher());
+            Reading<Optional<DelegationFailure>> yieldFailed = new Reading<>(yielding.getFailure().asPublisher());
             assertEquals(Optional.empty(), yieldFailed.next());
             yielding.generate(GenerationJobParams.builder("A summary", "file://summary.md", context).build());
             assertTrue(yieldFailed.next().isPresent());
@@ -317,7 +319,7 @@ final class StateUnitsTest {
         assertNull(session.getUser().getValue());
         assertNotNull(session.getStreamState().getValue());
         assertNull(session.expiresAt());
-        try (Events<XynologError> errors = session.errors()) {
+        try (Events<SessionSaid> errors = session.errors()) {
             assertNotNull(errors.asPublisher());
         }
         // Nothing is kept to renew, so a refresh gives no token.

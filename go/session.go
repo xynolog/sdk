@@ -186,7 +186,7 @@ type Session struct {
 	renewedMu sync.Mutex
 	renewed   string
 	// failures is the session's errors (Errors).
-	failures *kept.Stream[Error]
+	failures *kept.Stream[SessionSaid]
 	// stopCarrying stops the transport's failures being said among the
 	// session's errors.
 	stopCarrying func()
@@ -215,13 +215,13 @@ func notRenewed(failure error) string {
 // it does on its own: Ready says when it is done. A zero config.Timing is
 // refused before anything is asked (session.construct-failed).
 func StartSession(ctx context.Context, config SessionConfig) (*Session, error) {
-	return startSession(ctx, config, kept.NewStream[Error](timing.ErrorsKeptForFirstReaderCount))
+	return startSession(ctx, config, kept.NewStream[SessionSaid](timing.ErrorsKeptForFirstReaderCount))
 }
 
 // startSession is StartSession, saying what goes wrong on failures: made
 // before the session, so that what keeps its sign-in can say there what it
 // meets while the session starts.
-func startSession(ctx context.Context, config SessionConfig, failures *kept.Stream[Error]) (*Session, error) {
+func startSession(ctx context.Context, config SessionConfig, failures *kept.Stream[SessionSaid]) (*Session, error) {
 	if err := config.Timing.Refused(); err != nil {
 		return nil, &SessionError{Code: api.SessionErrorCodeConstructFailed, Message: err.Error(), KbID: config.Kb.Id}
 	}
@@ -307,7 +307,7 @@ func (s *Session) StreamState() Watched[api.ConnectionState] {
 // the client's closing flush meets is said before it ends; what the client
 // meets once the session is closing is said nowhere. A refusal for want of a
 // valid token among them is the transport's to renew, not their reader's.
-func (s *Session) Errors() iter.Seq[Error] { return s.failures.Reported(nil) }
+func (s *Session) Errors() iter.Seq[SessionSaid] { return s.failures.Reported(nil) }
 
 // ExpiresAt is when the token the session holds expires; false when it holds
 // none, or the token names no time.

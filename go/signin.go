@@ -250,7 +250,7 @@ func SessionFromKept(ctx context.Context, config SessionFromKeptConfig) (session
 		Kb: config.Kb, Client: client, Kept: config.Kept, Token: token, HTTP: config.HTTP, Timing: config.TransportTiming, Random: config.Random,
 		Validate: config.Validate, OnAuthFailed: config.OnAuthFailed,
 	}, baseURL)
-	failures := kept.NewStream[Error](timing.ErrorsKeptForFirstReaderCount)
+	failures := kept.NewStream[SessionSaid](timing.ErrorsKeptForFirstReaderCount)
 	var keeps *keptFor
 	if keepsForAPerson {
 		keeps = &keptFor{SignInKept: config.Kept, storage: config.Storage, kbID: config.Kb.Id, client: client, transport: transport, failures: failures}
@@ -301,7 +301,7 @@ type keptFor struct {
 	transport *HTTPTransport
 	// failures is the session's errors: what stops the client keeping, and
 	// each write the storage refuses, are said there.
-	failures *kept.Stream[Error]
+	failures *kept.Stream[SessionSaid]
 
 	mu sync.Mutex
 	// keeping is where the client keeps the person's things: nil until it is

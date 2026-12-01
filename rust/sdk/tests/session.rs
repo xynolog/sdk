@@ -19,7 +19,8 @@ use tokio::sync::watch;
 use xynolog::channels::BRIDGED_CHANNELS;
 use xynolog::client::{ClientTiming, XynologClient};
 use xynolog::errors::{
-    SessionError, SessionErrorCode, SignInError, SignInErrorCode, TransportError, XynologError,
+    SessionError, SessionErrorCode, SessionSaid, SignInError, SignInErrorCode, TransportError,
+    XynologError,
 };
 use xynolog::session::{
     OpenedSession, SessionSignals, SignInKept, XynologSession, XynologSessionConfig, kept_in,
@@ -138,7 +139,7 @@ struct World {
     auth_failed: Arc<Mutex<Vec<String>>>,
     /// The errors stream of each session made here, taken before the
     /// session starts.
-    heard: Mutex<Vec<Events<XynologError>>>,
+    heard: Mutex<Vec<Events<SessionSaid>>>,
     /// What the sessions said of their own on it so far, in order.
     said: Mutex<Vec<SessionError>>,
 }
@@ -290,8 +291,8 @@ impl World {
                 Pin::new(&mut *errors).poll_next(&mut Context::from_waker(Waker::noop()))
             {
                 match item {
-                    Ok(XynologError::Session(error)) => said.push(error),
-                    Ok(_) => {}
+                    Ok(SessionSaid::Session(error)) => said.push(error),
+                    Ok(SessionSaid::Transport(_)) => {}
                     Err(missed) => panic!("a session's errors stream missed some: {missed}"),
                 }
             }

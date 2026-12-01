@@ -5,10 +5,10 @@ never answers with a value of its own making.
 """
 
 import asyncio
-from collections.abc import Mapping
+from collections.abc import AsyncGenerator, Mapping
 from contextlib import aclosing
 from pathlib import Path
-from typing import final, override
+from typing import Final, final, override
 
 import pytest
 from aio import pass_time, run, soon, turns
@@ -52,6 +52,7 @@ from xynolog.timing import ERRORS_KEPT_FOR_FIRST_READER_COUNT, TransportTiming
 from xynolog.transport import ContentTransport, Frame, FrameSink, GatewayOperations, Transport, byte_source_of
 from xynolog.types import (
     AnchoredTextAbsent,
+    ByteSource,
     CacheStatePending,
     CacheStateReady,
     Delivered,
@@ -63,6 +64,7 @@ from xynolog.types import (
     HttpEndpoint,
     KbTarget,
     MediaTokenResponse,
+    ProducedBytes,
     PutBinaryRequest,
     ResourceRepresentation,
     StatusResponse,
@@ -609,6 +611,76 @@ def test_content_in_memory_keeps_a_held_file_s_bytes_and_reports_its_size(tmp_pa
         assert await content.get_binary(created.resource_id) == ResourceRepresentation(data=b"some notes", content_type="text/plain")
 
     run(scenario())
+
+
+@final
+class FailingNotes:
+    """A source of `some notes` that fails as `how` says. It counts how often it is opened, and how often an opening is released."""
+
+    def __init__(self, how: str) -> None:
+        self._how = how
+        self.opened = 0
+        self.released = 0
+        self.error: Final[Exception | None] = {
+            "cannot be opened": OSError("the disk is gone"),
+            "a read fails": OSError("the disk is gone"),
+        }.get(how)
+        """What it raises, where it raises anything."""
+        stated = {"gives more than it states": 9, "gives fewer than it states": 11}
+        self.source: ByteSource = ProducedBytes(open=self._open, length=stated.get(how, 10))
+
+    def _open(self) -> AsyncGenerator[bytes]:
+        self.opened += 1
+        if self._how == "cannot be opened" and self.error is not None:
+            raise self.error
+        return self._read()
+
+    async def _read(self) -> AsyncGenerator[bytes]:
+        try:
+            yield b"some "
+            if self.error is not None:
+                raise self.error
+            yield b"notes"
+        finally:
+            self.released += 1
+
+
+@pytest.mark.parametrize("how", ["cannot be opened", "a read fails", "gives more than it states", "gives fewer than it states"])
+def test_content_in_memory_fails_an_upload_whose_source_fails_as_an_error_caused_by_it_releases_its_opening_and_stores_nothing(
+    how: str,
+) -> None:
+    failing = FailingNotes(how)
+
+    async def scenario() -> TransportError:
+        content = InMemoryContent()
+        with pytest.raises(TransportError) as failed:
+            await content.put_binary(
+                PutBinaryRequest(name="Notes", file=failing.source, format="text/plain", storage_uri="file://notes.txt")
+            )
+        assert content.calls == []
+        return failed.value
+
+    failed = run(scenario())
+    assert failed.code == "error"
+    assert failed.message.startswith("InMemoryContent: the upload of Notes was not sent: its source ")
+    assert failed.__cause__ is failing.error
+    assert failing.opened == 1
+    assert failing.released == (0 if how == "cannot be opened" else 1)
+
+
+def test_content_in_memory_fails_an_upload_of_a_held_file_that_cannot_be_found_as_an_error_caused_by_it(tmp_path: Path) -> None:
+    async def scenario() -> TransportError:
+        content = InMemoryContent()
+        with pytest.raises(TransportError) as failed:
+            await content.put_binary(
+                PutBinaryRequest(name="Notes", file=tmp_path / "gone.txt", format="text/plain", storage_uri="file://notes.txt")
+            )
+        return failed.value
+
+    failed = run(scenario())
+    assert failed.code == "error"
+    assert failed.message.startswith("InMemoryContent: the upload of Notes was not sent: its source could not be opened: ")
+    assert isinstance(failed.__cause__, FileNotFoundError)
 
 
 # ── The gateway's own operations ────────────────────────────────────────

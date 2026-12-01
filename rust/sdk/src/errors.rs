@@ -346,6 +346,25 @@ impl fmt::Display for XynologError {
 
 impl std::error::Error for XynologError {}
 
+/// What a session says on its errors stream: one of its own, or a failure
+/// its transport met.
+#[derive(Debug, Clone, PartialEq)]
+pub enum SessionSaid {
+    Session(SessionError),
+    Transport(TransportError),
+}
+
+impl fmt::Display for SessionSaid {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            SessionSaid::Session(error) => error.fmt(f),
+            SessionSaid::Transport(error) => error.fmt(f),
+        }
+    }
+}
+
+impl std::error::Error for SessionSaid {}
+
 impl From<JobError> for XynologError {
     fn from(error: JobError) -> XynologError {
         XynologError::Job(error)

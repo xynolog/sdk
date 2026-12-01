@@ -28,6 +28,7 @@ import xynolog.types.ProtectedResourceMetadata
 import xynolog.types.PutBinaryRequest
 import xynolog.types.ResourceRepresentation
 import xynolog.types.ResourceRepresentationStream
+import xynolog.types.SourceFailed
 import xynolog.types.StatusResponse
 import xynolog.types.UploadProgress
 import xynolog.types.UploadProgressFinished
@@ -103,22 +104,43 @@ public class InMemoryContent : ContentTransport {
         read()
     }
 
-    /** Its source read once, and stored under an id of this double's making, `test-content-<n>`: it reports its size where the source states one, that all of it was sent, and the resource made. */
+    /**
+     * Its source read once, as the HTTP transport reads it, and stored under
+     * an id of this double's making, `test-content-<n>`: it reports its size
+     * where the source states one, that all of it was sent, and the resource
+     * made. A source that cannot be opened or read, or gives other than the
+     * length it states, fails the upload as the transport's does, and nothing
+     * is stored or recorded. What it opened is closed; a close that fails
+     * changes nothing of the upload, and this double, with no error stream,
+     * reports it nowhere.
+     */
     override fun putBinary(request: PutBinaryRequest): Upload {
-        val stated = request.file.stated()
-        val bytes = request.file.opening().use { it.readAllBytes() }
-        val created = synchronized(this) {
-            val resourceId = ResourceId("test-content-${stored.size + 1}")
-            stored[resourceId] = ResourceRepresentation(data = Binary(bytes), contentType = request.format)
-            made += PutBinary(request)
-            CreateResourceResponse(resourceId = resourceId)
-        }
         val progress = Channel<UploadProgress>(3)
-        progress.trySend(UploadProgressStarted(totalBytes = stated))
-        progress.trySend(UploadProgressProgress(bytesUploaded = bytes.size.toLong(), totalBytes = stated))
-        progress.trySend(UploadProgressFinished(resourceId = created.resourceId))
-        progress.close()
-        return Upload(CompletableDeferred(created), Events(progress.consumeAsFlow()) { progress.close() })
+        val sending = CompletableDeferred<CreateResourceResponse>()
+        try {
+            val stated = request.file.stated()
+            progress.trySend(UploadProgressStarted(totalBytes = stated))
+            val opened = request.file.opening(stated)
+            val bytes = try {
+                opened.whole()
+            } finally {
+                opened.release {}
+            }
+            val created = synchronized(this) {
+                val resourceId = ResourceId("test-content-${stored.size + 1}")
+                stored[resourceId] = ResourceRepresentation(data = Binary(bytes), contentType = request.format)
+                made += PutBinary(request)
+                CreateResourceResponse(resourceId = resourceId)
+            }
+            progress.trySend(UploadProgressProgress(bytesUploaded = bytes.size.toLong(), totalBytes = stated))
+            progress.trySend(UploadProgressFinished(resourceId = created.resourceId))
+            sending.complete(created)
+        } catch (failed: SourceFailed) {
+            sending.completeExceptionally(failed.transportError())
+        } finally {
+            progress.close()
+        }
+        return Upload(sending, Events(progress.consumeAsFlow()) { progress.close() })
     }
 
     override suspend fun getBinary(resourceId: ResourceId): ResourceRepresentation = called(GetBinary(resourceId)) { stored[resourceId] ?: throw notFound("content", resourceId) }

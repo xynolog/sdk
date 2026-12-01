@@ -6,9 +6,8 @@
 # the OCaml toolchain's image.
 #
 # The bundles a build wrote are kept in a store outside the checkout, named by
-# a fingerprint of all the reader is built and run from: the pinned
-# Protocol's commit, the toolchain image's tag, and the generator's workspace
-# as its container is handed it. A later run with the same fingerprint copies
+# the generator workspace's fingerprint (generator-workspace.sh): of all the
+# reader is built and run from. A later run with the same fingerprint copies
 # them from the store, and builds no image and runs no container. CI's
 # bundles job caches the store (.github/actions/restore-protocol-bundles) and
 # hands it to the run's other jobs (.github/actions/fetch-protocol-bundles).
@@ -23,6 +22,7 @@ source "$ROOT/build-tools/container-runtime.sh"
 source "$ROOT/scripts/run-container-quietly.sh"
 source "$ROOT/scripts/require-protocol-pin.sh"
 source "$ROOT/scripts/ocaml-dune-cache.sh"
+source "$ROOT/scripts/generator-workspace.sh"
 
 usage() {
   echo 'Usage: bundle-protocol.sh [--store]' >&2
@@ -30,37 +30,8 @@ usage() {
 }
 (($# <= 1)) || usage
 
-# What the reader's container is handed of the generator's workspace, which
-# vendors the pinned Protocol through its protocol symlink.
-EXCLUDED=(_build .git)
-
 revision="$(require_protocol_pin "$ROOT")"
-key="$(python3 - "$ROOT/codegen" "$revision" "$(bash "$ROOT/build-tools/ocaml/toolchain-image.sh" --tag)" "${EXCLUDED[@]}" <<'PYTHON'
-import hashlib
-import os
-import sys
-
-workspace, revision, tag, *excluded = sys.argv[1:]
-digest = hashlib.sha256(f'{revision}\0{tag}\0'.encode())
-for directory, subdirectories, files in os.walk(workspace):
-    for name in sorted(subdirectories + files):
-        path = os.path.join(directory, name)
-        if name in excluded:
-            continue
-        relative = os.path.relpath(path, workspace)
-        if os.path.islink(path):
-            digest.update(f'link\0{relative}\0{os.readlink(path)}\0'.encode())
-        elif os.path.isfile(path):
-            with open(path, 'rb') as source:
-                digest.update(f'file\0{relative}\0{hashlib.sha256(source.read()).hexdigest()}\0'.encode())
-    # In name order: the order a directory lists its entries in is its file
-    # system's, and differs between two checkouts of one commit.
-    subdirectories[:] = sorted(name for name in subdirectories
-                               if name not in excluded and not os.path.islink(os.path.join(directory, name)))
-print(digest.hexdigest())
-PYTHON
-)"
-store="$HOME/.cache/xynolog/protocol-bundles/$key"
+store="$HOME/.cache/xynolog/protocol-bundles/$(generator_fingerprint "$ROOT")"
 
 case "${1:-}" in
   --store) echo "$store"; exit ;;
@@ -83,7 +54,7 @@ ocaml_dune_options codegen
 mkdir -p "$(dirname "$store")"
 staging="$(mktemp -d "$store.XXXXXX")"
 tar_excludes=()
-for name in "${EXCLUDED[@]}"; do tar_excludes+=("--exclude=$name"); done
+for name in "${GENERATOR_EXCLUDED[@]}"; do tar_excludes+=("--exclude=$name"); done
 # The reader writes only the bundles into specs/, so the copy holds none
 # before it runs: the store keeps exactly what it wrote.
 run_container_quietly "$RUNTIME" run --rm \

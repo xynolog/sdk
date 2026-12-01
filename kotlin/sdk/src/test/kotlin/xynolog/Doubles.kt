@@ -35,6 +35,7 @@ import xynolog.transport.Transport
 import xynolog.transport.Upload
 import xynolog.transport.Watched
 import xynolog.types.AnchoredTextAnswer
+import xynolog.types.ByteSource
 import xynolog.types.ConnectionState
 import xynolog.types.GetAnnotationsResponse
 import xynolog.types.GetResourceResponse
@@ -47,9 +48,12 @@ import xynolog.types.ResourceRepresentationStream
 import xynolog.types.StatusResponse
 import xynolog.types.UserResponse
 import xynolog.types.opening
+import xynolog.types.stated
+import java.io.InputStream
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicInteger
 
 /** What a call did: on which route, to what, with what. */
 internal data class Did(val route: String, val name: String, val sends: JsonObject)
@@ -109,7 +113,7 @@ internal class Recording :
 
     override fun subscribeToResource(resourceId: ResourceId): ResourceHold = ResourceHold {}
 
-    override fun failures(): Events<XynologError> = Broadcast<XynologError>().listen()
+    override fun failures(): Events<TransportError> = Broadcast<TransportError>().listen()
 
     override fun bridgeInto(bus: FrameSink) = Unit
 
@@ -152,7 +156,7 @@ internal class Recording :
             "putBinary",
             obj(
                 "name" to JsonPrimitive(request.name),
-                "content" to JsonPrimitive(request.file.opening().use { it.readAllBytes() }.toString(Charsets.UTF_8)),
+                "content" to JsonPrimitive(whole(request.file).toString(Charsets.UTF_8)),
                 "format" to JsonPrimitive(request.format),
                 "storageUri" to JsonPrimitive(request.storageUri),
                 *listOfNotNull(request.cloneToken?.let { "cloneToken" to JsonPrimitive(it) }, request.archiveOriginal?.let { "archiveOriginal" to JsonPrimitive(it) }).toTypedArray(),
@@ -180,6 +184,46 @@ internal class Recording :
     override suspend fun getAnchoredText(resourceId: ResourceId): AnchoredTextAnswer = asked("content", "getAnchoredText", resource(resourceId))
 
     override fun getAnchoredTextFuture(resourceId: ResourceId): CompletableFuture<AnchoredTextAnswer> = unasked()
+}
+
+/** A source that counts its openings and their closings, each opening reading `first` and then throwing `thrown`, or ending, with none, and stating `length`. */
+internal class Failing(private val first: ByteArray, private val thrown: Throwable?, length: Long?) {
+    val opened = AtomicInteger()
+    val closed = AtomicInteger()
+    val source = ByteSource.Produced(
+        {
+            opened.incrementAndGet()
+            object : InputStream() {
+                private var at = 0
+
+                override fun read(): Int = if (at < first.size) first[at++].toInt() and 0xFF else thrown?.let { throw it } ?: -1
+
+                override fun read(into: ByteArray, off: Int, len: Int): Int {
+                    if (len == 0) return 0
+                    if (at == first.size) return read()
+                    val n = minOf(len, first.size - at)
+                    first.copyInto(into, off, at, at + n)
+                    at += n
+                    return n
+                }
+
+                override fun close() {
+                    closed.incrementAndGet()
+                }
+            }
+        },
+        length,
+    )
+}
+
+/** Every byte of `source`, read as an upload reads it, and what was opened closed. */
+private fun whole(source: ByteSource): ByteArray {
+    val opened = source.opening(source.stated())
+    return try {
+        opened.whole()
+    } finally {
+        opened.release { throw it }
+    }
 }
 
 /** The code `error` carries, as a case states it, or none for a caller's mistake, which carries none. */

@@ -1,5 +1,6 @@
-// Package opening is how an upload's source is opened for each sending: the
-// one way the SDK's transport and its test double both read it.
+// Package opening is how an upload's source is opened for each sending and
+// read, held to the length it states: the one way the SDK's transport and its
+// test double both read it.
 package opening
 
 import (
@@ -83,4 +84,38 @@ func sizeOf(file *os.File) (int64, *Failure) {
 		return 0, &Failure{Why: fmt.Sprintf("its size cannot be read: %v", err), Cause: err}
 	}
 	return info.Size(), nil
+}
+
+// Reading is one opening of a source, held to the length the source states.
+type Reading struct {
+	opened io.Reader
+	length *int64
+	given  int64
+}
+
+// HeldTo is opened, an opening of a source, held to length, the length the
+// source states: nil holds it to none.
+func HeldTo(opened io.Reader, length *int64) *Reading {
+	return &Reading{opened: opened, length: length}
+}
+
+// Given is how many bytes the opening has given.
+func (r *Reading) Given() int64 { return r.given }
+
+// Next reads the opening's next bytes into buffer: how many, and whether the
+// opening has given its last. A read that fails, a byte past the length the
+// source states, or an end short of it fails as the source's.
+func (r *Reading) Next(buffer []byte) (n int, ended bool, failed *Failure) {
+	n, err := r.opened.Read(buffer)
+	r.given += int64(n)
+	ended = err == io.EOF
+	switch {
+	case err != nil && !ended:
+		return 0, false, &Failure{Why: fmt.Sprintf("a read of it failed: %v", err), Cause: err}
+	case r.length != nil && r.given > *r.length:
+		return 0, false, &Failure{Why: fmt.Sprintf("it gave more than the %d bytes it states", *r.length)}
+	case r.length != nil && ended && r.given < *r.length:
+		return 0, false, &Failure{Why: fmt.Sprintf("it ended after %d of the %d bytes it states", r.given, *r.length)}
+	}
+	return n, ended, nil
 }

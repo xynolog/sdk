@@ -972,7 +972,7 @@ class XynologBrowser:
             if reading is not None:
                 await reading
 
-    async def _read(self, errors: Events[XynologError], signals: SessionSignals) -> None:
+    async def _read(self, errors: Events[SessionError | TransportError], signals: SessionSignals) -> None:
         """Read a session's `errors`, as their first reader, until they end.
 
         Each of its own errors is said on the registry's. A refusal for lack
@@ -984,7 +984,7 @@ class XynologBrowser:
             async for error in errors:
                 if isinstance(error, SessionError):
                     self._failed(error)
-                elif isinstance(error, TransportError) and error.code == "forbidden":
+                elif error.code == "forbidden":
                     signals.notify_permission_denied(error.message)
 
     # ── What is shown ───────────────────────────────────────────────────

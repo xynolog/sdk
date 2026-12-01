@@ -49,7 +49,7 @@ from pydantic import JsonValue, TypeAdapter, ValidationError
 from xynolog import telemetry
 from xynolog.claims import JOB_CLAIM_CHANNELS, JOB_COMMIT_CHANNELS, Claims, HeldJob
 from xynolog.client import XynologClient
-from xynolog.errors import XynologError
+from xynolog.errors import TransportError
 from xynolog.events import Events
 from xynolog.http import HttpTransport
 from xynolog.identifiers import InvalidIdentifier, ResourceId
@@ -180,7 +180,7 @@ class Worker:
                 self._reported = state
                 say(ConformanceDriverLineState(state=state))
 
-    async def _failures(self, failures: Events[XynologError]) -> None:
+    async def _failures(self, failures: Events[TransportError]) -> None:
         async for error in failures:
             say(ConformanceDriverLineErrorStream(error=failure(error)))
 

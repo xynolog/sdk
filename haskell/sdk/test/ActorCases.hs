@@ -75,16 +75,33 @@ property name value = (name, toJSON <$> State.current value, State.watch value (
 failedProperty :: Text -> State.StateValue (Maybe SomeException) -> (Text, STM Value, IO Bool)
 failedProperty name value = (name, maybe Null errorValue <$> State.current value, State.watch value (fmap (const True) . Stream.toList_))
 
+delegationProperty :: Text -> State.StateValue (Maybe Delegation.DelegationFailure) -> (Text, STM Value, IO Bool)
+delegationProperty name value = (name, maybe Null delegationValue <$> State.current value, State.watch value (fmap (const True) . Stream.toList_))
+
 errorValue :: SomeException -> Value
 errorValue problem
-  | Just failed <- fromException problem :: Maybe BusRequestError = object ["code" .= Code.busRequestCode (busRequestErrorCode failed), "message" .= busRequestErrorMessage failed]
-  | Just failed <- fromException problem :: Maybe TransportError = object ["code" .= Code.transportCode (transportErrorCode failed), "message" .= transportErrorMessage failed]
-  | Just failed <- fromException problem :: Maybe Delegation.JobError =
-      Object
-        ( KM.fromList
-            ([("code", String (Code.jobCode (Delegation.jobErrorCode failed)))] ++ maybe [] (\message -> [("message", String message)]) (Delegation.jobErrorMessage failed))
-        )
+  | Just failed <- fromException problem = busRequestValue failed
+  | Just failed <- fromException problem = transportValue failed
+  | Just failed <- fromException problem = jobValue failed
   | otherwise = error "unexpected actor error type"
+
+delegationValue :: Delegation.DelegationFailure -> Value
+delegationValue (Delegation.DelegationFailureBusRequest failed) = busRequestValue failed
+delegationValue (Delegation.DelegationFailureTransport failed) = transportValue failed
+delegationValue (Delegation.DelegationFailureJob failed) = jobValue failed
+
+busRequestValue :: BusRequestError -> Value
+busRequestValue failed = object ["code" .= Code.busRequestCode (busRequestErrorCode failed), "message" .= busRequestErrorMessage failed]
+
+transportValue :: TransportError -> Value
+transportValue failed = object ["code" .= Code.transportCode (transportErrorCode failed), "message" .= transportErrorMessage failed]
+
+jobValue :: Delegation.JobError -> Value
+jobValue failed =
+  Object
+    ( KM.fromList
+        ([("code", String (Code.jobCode (Delegation.jobErrorCode failed)))] ++ maybe [] (\message -> [("message", String message)]) (Delegation.jobErrorMessage failed))
+    )
 
 unitOf :: [(Text, STM Value, IO Bool)] -> (Text -> Value -> IO ()) -> IO () -> Unit
 unitOf properties invoke close = Unit (Map.fromList [(name, value) | (name, value, _) <- properties]) (Map.fromList [(name, end) | (name, _, end) <- properties]) invoke close
@@ -131,7 +148,7 @@ makeUnit client time kind inputs = case kind of
     unit <- decode (member "locale" inputs) >>= Yield.newYieldStateUnit client
     pure
       ( unitOf
-          [property "isGenerating" (Yield.isGenerating unit), property "progress" (Yield.progress unit), property "outcome" (Yield.outcome unit), failedProperty "failure" (Yield.failure unit), property "jobId" (Yield.jobId unit)]
+          [property "isGenerating" (Yield.isGenerating unit), property "progress" (Yield.progress unit), property "outcome" (Yield.outcome unit), delegationProperty "failure" (Yield.failure unit), property "jobId" (Yield.jobId unit)]
           ( \name args -> case name of
               "generate" -> do params <- decode (member "params" args); deadline <- traverse decode (optional "stallDeadlineMs" args); Yield.generate unit params deadline
               "dismissProgress" -> atomically (Yield.dismissProgress unit)
@@ -148,7 +165,7 @@ makeUnit client time kind inputs = case kind of
             property "delegatingMotivation" (Mark.delegatingMotivation unit),
             property "progress" (Mark.progress unit),
             property "progressMotivation" (Mark.progressMotivation unit),
-            failedProperty "failure" (Mark.failure unit),
+            delegationProperty "failure" (Mark.failure unit),
             property "jobId" (Mark.jobId unit)
           ]
           ( \name args -> case name of
