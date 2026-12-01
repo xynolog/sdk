@@ -184,7 +184,7 @@ public value class UserId(
         private fun admits(value: String): Boolean {
             if (!value.startsWith("did:")) return false
             val rest = value.substring(4)
-            return rest.codePointCount(0, rest.length) >= 1 && rest.codePoints().allMatch { c -> !isWhitespace(c) }
+            return rest.codePointCount(0, rest.length) >= 1 && rest.codePoints().allMatch { c -> !(c in 0x0009..0x000D || c == 0x0020 || c == 0x00A0 || c == 0x1680 || c in 0x2000..0x200A || c in 0x2028..0x2029 || c == 0x202F || c == 0x205F || c == 0x3000 || c == 0xFEFF) }
         }
     }
 }

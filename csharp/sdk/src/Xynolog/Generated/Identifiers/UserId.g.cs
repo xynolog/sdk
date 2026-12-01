@@ -19,7 +19,7 @@ public readonly record struct UserId
 
     public static bool TryParse(string? text, out UserId parsed)
     {
-        if (text is not null && global::System.Text.RegularExpressions.Regex.IsMatch(text, "\\Adid:(?:\\S|\\u0085)+\\z", global::System.Text.RegularExpressions.RegexOptions.CultureInvariant) && text.IndexOf('\uFEFF') < 0)
+        if (text is not null && global::System.Text.RegularExpressions.Regex.IsMatch(text, "\\Adid:[^\\u0009-\\u000D\\u0020\\u00A0\\u1680\\u2000-\\u200A\\u2028-\\u2029\\u202F\\u205F\\u3000\\uFEFF]+\\z", global::System.Text.RegularExpressions.RegexOptions.CultureInvariant))
         {
             parsed = new UserId(text);
             return true;

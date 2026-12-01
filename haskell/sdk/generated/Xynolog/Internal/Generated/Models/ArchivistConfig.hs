@@ -41,6 +41,6 @@ data ArchivistConfigStaging = ArchivistConfigStaging
   }
   deriving (Eq, Show)
 
-instance FromJSON ArchivistConfigStaging where parseJSON = checked "ArchivistConfigStaging" $ withObject "ArchivistConfigStaging" (\fields -> ArchivistConfigStaging <$> (fields .: "flushMs") <*> (fields .: "maxWaitMs"))
+instance FromJSON ArchivistConfigStaging where parseJSON = withObject "ArchivistConfigStaging" (\fields -> ArchivistConfigStaging <$> (fields .: "flushMs") <*> (fields .: "maxWaitMs"))
 
 instance ToJSON ArchivistConfigStaging where toJSON value = Object (KM.fromList (concat [[("flushMs", toJSON (archivistConfigStagingFlushMs value))], [("maxWaitMs", toJSON (archivistConfigStagingMaxWaitMs value))]]))

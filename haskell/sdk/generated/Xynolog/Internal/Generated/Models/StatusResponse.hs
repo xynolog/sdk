@@ -31,6 +31,6 @@ data StatusResponseFeatures = StatusResponseFeatures
   }
   deriving (Eq, Show)
 
-instance FromJSON StatusResponseFeatures where parseJSON = checked "StatusResponseFeatures" $ withObject "StatusResponseFeatures" (\fields -> StatusResponseFeatures <$> (fields .: "semanticContent") <*> (fields .: "collaboration"))
+instance FromJSON StatusResponseFeatures where parseJSON = withObject "StatusResponseFeatures" (\fields -> StatusResponseFeatures <$> (fields .: "semanticContent") <*> (fields .: "collaboration"))
 
 instance ToJSON StatusResponseFeatures where toJSON value = Object (KM.fromList (concat [[("semanticContent", toJSON (statusResponseFeaturesSemanticContent value))], [("collaboration", toJSON (statusResponseFeaturesCollaboration value))]]))

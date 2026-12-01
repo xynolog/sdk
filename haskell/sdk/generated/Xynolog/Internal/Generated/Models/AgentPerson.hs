@@ -30,7 +30,7 @@ instance Held AgentPerson where heldAs _ = Component "AgentPerson"
 
 data AgentPersonType = AgentPersonTypePerson deriving (Eq, Show)
 
-instance FromJSON AgentPersonType where parseJSON = checked "AgentPersonType" $ \value -> if value == String "Person" then pure AgentPersonTypePerson else fail "unknown enumeration member"
+instance FromJSON AgentPersonType where parseJSON = \value -> if value == String "Person" then pure AgentPersonTypePerson else fail "unknown enumeration member"
 
 instance ToJSON AgentPersonType where toJSON AgentPersonTypePerson = String "Person"
 

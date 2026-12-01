@@ -11,7 +11,7 @@ import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data OneOrMoreStrings = OneOrMoreStringsText Text | OneOrMoreStringsList [Text] deriving (Eq, Show)
 
-instance FromJSON OneOrMoreStrings where parseJSON = checked "OneOrMoreStrings" $ \value -> readMember "OneOrMoreStrings" [([Signature {signatureKind = TextKind, signatureRequired = [], signatureAllowed = Nothing, signatureFixed = [], signaturePattern = Nothing, signatureValues = Nothing}], OneOrMoreStringsText <$> parseJSON value), ([Signature {signatureKind = ListKind, signatureRequired = [], signatureAllowed = Nothing, signatureFixed = [], signaturePattern = Nothing, signatureValues = Nothing}], OneOrMoreStringsList <$> parseJSON value)] value
+instance FromJSON OneOrMoreStrings where parseJSON = checked "OneOrMoreStrings" $ \value -> readMember "OneOrMoreStrings" [([Signature {signatureKind = TextKind, signatureRequired = [], signatureAllowed = Nothing, signatureFixed = [], signatureShape = Nothing, signatureValues = Nothing}], OneOrMoreStringsText <$> parseJSON value), ([Signature {signatureKind = ListKind, signatureRequired = [], signatureAllowed = Nothing, signatureFixed = [], signatureShape = Nothing, signatureValues = Nothing}], OneOrMoreStringsList <$> parseJSON value)] value
 
 instance ToJSON OneOrMoreStrings where
   toJSON (OneOrMoreStringsText value) = toJSON value

@@ -6,6 +6,7 @@ source "$ROOT/build-tools/container-runtime.sh"
 source "$ROOT/scripts/require-protocol-pin.sh"
 source "$ROOT/scripts/ocaml-dune-cache.sh"
 source "$ROOT/scripts/generator-workspace.sh"
+source "$ROOT/scripts/checkout-archive.sh"
 source "$ROOT/scripts/checkout-build-dir.sh"
 
 usage() {
@@ -70,11 +71,13 @@ require_protocol_pin "$ROOT" >/dev/null
 PYTHON_IMAGE=python:3.12-bookworm
 
 # Run a language's checks in its toolchain's container, on a copy of the
-# checkout laid out as the checkout is, with the Protocol bundles built. The
-# repository's git directory is mounted where the host has it: a git
-# worktree's .git is a file naming its own git directory, which lies there.
-# Apple's container mounts a --volume whose target is its source, under a
-# .git, at another path, so the mount is given as --mount.
+# checkout laid out as the checkout is, with the Protocol bundles built,
+# handed it on its standard input (checkout-archive.sh), which holds no .git.
+# The repository's git directory is mounted where the host has it, and the
+# copy's .git is a file naming the checkout's own git directory, which lies
+# there: a git worktree's under the repository's. Apple's container mounts a
+# --volume whose target is its source, under a .git, at another path, so the
+# mount is given as --mount.
 #
 # A worktree's submodule names its git directory relative to where the
 # worktree lies on the host, which the copy does not, and its git directory
@@ -83,6 +86,7 @@ PYTHON_IMAGE=python:3.12-bookworm
 # then works in the copy as in the checkout, git status among it.
 COPY=/tmp/sdk
 GIT_DIRECTORY="$(git -C "$ROOT" rev-parse --path-format=absolute --git-common-dir)"
+CHECKOUT_GIT_DIRECTORY="$(git -C "$ROOT" rev-parse --absolute-git-dir)"
 SUBMODULE_GIT_DIRECTORIES=""
 while IFS=$'\t' read -r path git_directory; do
   copied="$(printf %q "$COPY/$path/.git")"
@@ -94,9 +98,12 @@ done < <(git -C "$ROOT" submodule foreach --quiet --recursive 'printf "%s\t%s\n"
 in_container() {
   local image="$1" script="$2"
   shift 2
-  "$RUNTIME" run --rm --volume "$ROOT:/source:ro" \
-    --mount "type=bind,source=$GIT_DIRECTORY,target=$GIT_DIRECTORY,readonly" --workdir /tmp "$@" "$image" \
-    bash -euc "cp -a /source $COPY
+  checkout_archive "$ROOT" . |
+    "$RUNTIME" run --rm --interactive \
+      --mount "type=bind,source=$GIT_DIRECTORY,target=$GIT_DIRECTORY,readonly" --workdir /tmp "$@" "$image" \
+      bash -euc "mkdir $COPY
+tar -C $COPY -xf -
+echo $(printf %q "gitdir: $CHECKOUT_GIT_DIRECTORY") > $COPY/.git
 $SUBMODULE_GIT_DIRECTORIES$script"
 }
 
@@ -420,9 +427,7 @@ case "${1:-}" in
     else
       target=$work/sdk
       mkdir "$target"
-      tar -C "$ROOT" --exclude=.git --exclude=node_modules --exclude=dist --exclude=dist-newstyle \
-        --exclude=target --exclude=.gradle --exclude=build --exclude=obj --exclude=.build \
-        --exclude=_build --exclude=.venv -cf - . | tar -C "$target" -xf -
+      checkout_archive "$ROOT" . | tar -C "$target" -xf -
     fi
     if (($# == 2)); then
       # Linked statically, it runs in the Node step's image.
@@ -431,21 +436,25 @@ case "${1:-}" in
           set -o pipefail
           /generator/xynolog-codegen generate sdk /sdk | tee /work/written'
     else
-      "$RUNTIME" run --rm --volume "$target:/sdk" --volume "$work:/work" --workdir /tmp --memory 4g \
-        "${OCAML_DUNE_OPTIONS[@]}" xynolog-ocaml-toolchain bash -euc '
-          set -o pipefail
-          mkdir /tmp/sdk
-          cp -a /sdk/codegen /sdk/protocol /tmp/sdk/
-          cd /tmp/sdk/codegen
-          dune build ./bin/main.exe
-          dune exec -- xynolog-codegen generate sdk /sdk | tee /work/written'
+      checkout_archive "$target" codegen protocol |
+        "$RUNTIME" run --rm --interactive --volume "$target:/sdk" --volume "$work:/work" --workdir /tmp --memory 4g \
+          "${OCAML_DUNE_OPTIONS[@]}" xynolog-ocaml-toolchain bash -euc '
+            set -o pipefail
+            mkdir /tmp/sdk
+            tar -C /tmp/sdk -xf -
+            cd /tmp/sdk/codegen
+            dune build ./bin/main.exe
+            dune exec -- xynolog-codegen generate sdk /sdk | tee /work/written'
     fi
-    "$RUNTIME" run --rm --volume "$target:/sdk" --volume "$work:/work" --workdir /sdk node:26-bookworm bash -euc '
-      cd typescript
-      npm install --no-package-lock --ignore-scripts
-      cd ..
-      sed -n "s/^format //p" /work/written > /work/laid-out
-      xargs -r -a /work/laid-out typescript/node_modules/.bin/prettier --write --log-level warn'
+    # Prettier is installed in the container's copy of typescript/, not into
+    # the checkout it lays out.
+    checkout_archive "$target" typescript |
+      "$RUNTIME" run --rm --interactive --volume "$target:/sdk" --volume "$work:/work" --workdir /sdk node:26-bookworm bash -euc '
+        mkdir /tmp/sdk
+        tar -C /tmp/sdk -xf -
+        (cd /tmp/sdk/typescript && npm install --no-package-lock --ignore-scripts)
+        sed -n "s/^format //p" /work/written > /work/laid-out
+        xargs -r -a /work/laid-out /tmp/sdk/typescript/node_modules/.bin/prettier --write --log-level warn'
     if [[ "$1" == check-generated ]]; then
       [[ -s "$work/written" ]]
       drifted=0

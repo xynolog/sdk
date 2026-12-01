@@ -30,6 +30,6 @@ data ClientConnectionStatesStatesItem = ClientConnectionStatesStatesItem
   }
   deriving (Eq, Show)
 
-instance FromJSON ClientConnectionStatesStatesItem where parseJSON = checked "ClientConnectionStatesStatesItem" $ withObject "ClientConnectionStatesStatesItem" (\fields -> ClientConnectionStatesStatesItem <$> (fields .: "state") <*> (fields .: "meaning") <*> (fields .: "moves"))
+instance FromJSON ClientConnectionStatesStatesItem where parseJSON = withObject "ClientConnectionStatesStatesItem" (\fields -> ClientConnectionStatesStatesItem <$> (fields .: "state") <*> (fields .: "meaning") <*> (fields .: "moves"))
 
 instance ToJSON ClientConnectionStatesStatesItem where toJSON value = Object (KM.fromList (concat [[("state", toJSON (clientConnectionStatesStatesItemState value))], [("meaning", toJSON (clientConnectionStatesStatesItemMeaning value))], [("moves", toJSON (clientConnectionStatesStatesItemMoves value))]]))

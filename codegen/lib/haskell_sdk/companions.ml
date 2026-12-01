@@ -301,17 +301,17 @@ let union_members unions =
            let* members =
              Normalize.all
                (List.map
-                  (fun (b : Typing.branch) ->
+                  (fun (variant, signatures) ->
                     let* signed =
                       Normalize.all
                         (List.map
-                           (fun s ->
+                           (fun (signed : Models.signed) ->
                              Result.map
-                               (fun v -> H.Tuple [ Models.signature s; v ])
-                               (admitted ~union ~variant:b.variant s))
-                           b.signature)
+                               (fun v -> H.Tuple [ Models.signature signed; v ])
+                               (admitted ~union ~variant signed.signature))
+                           signatures)
                     in
-                    Ok (H.Tuple [ Str b.variant; List signed ]))
+                    Ok (H.Tuple [ Str variant; List signed ]))
                   members)
            in
            Ok (H.Tuple [ Str union; List members ]))

@@ -24,7 +24,7 @@ instance Held JobProgressCreatingTagAnnotations where heldAs _ = Component "JobP
 
 data JobProgressCreatingTagAnnotationsCode = JobProgressCreatingTagAnnotationsCodeCreatingTagAnnotations deriving (Eq, Show)
 
-instance FromJSON JobProgressCreatingTagAnnotationsCode where parseJSON = checked "JobProgressCreatingTagAnnotationsCode" $ \value -> if value == String "creating-tag-annotations" then pure JobProgressCreatingTagAnnotationsCodeCreatingTagAnnotations else fail "unknown enumeration member"
+instance FromJSON JobProgressCreatingTagAnnotationsCode where parseJSON = \value -> if value == String "creating-tag-annotations" then pure JobProgressCreatingTagAnnotationsCodeCreatingTagAnnotations else fail "unknown enumeration member"
 
 instance ToJSON JobProgressCreatingTagAnnotationsCode where toJSON JobProgressCreatingTagAnnotationsCodeCreatingTagAnnotations = String "creating-tag-annotations"
 

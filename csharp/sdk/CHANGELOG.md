@@ -89,6 +89,14 @@ the coming release's, and gathers its changes as they land.
     nothing. A sign-in stored for an id whose entry is gone is forgotten,
     and a sign-out revokes it, as `session/registry-cases.json`'s `forgets`
     states.
+- A kind of id's rule reads `\S` as the set of every code point but the
+  table's white space, ECMA-262's, where it took .NET's `\S` with NEL added
+  and refused a BOM apart.
+- The corpus walk reads each payload as the bus reads what it receives:
+  through the table, a stamp the schema does not name left out. The failure
+  whose code no client knows (`failure-codes.json`, `not-invented-yet`) is
+  read without its code, as every SDK's typed reader reads it and OCaml's
+  walk holds, where the walk listed it as a payload the type refuses.
 - **Breaking:** each error stream is typed to what it carries.
   `HttpTransport.Errors` is `IAsyncEnumerable<TransportError>`. A session's
   `Errors()` is `IAsyncEnumerable<ISessionSaid>`, a new interface that

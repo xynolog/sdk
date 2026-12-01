@@ -42,6 +42,31 @@ public sealed class GenerationTests
         }
     }
 
+    /// <summary>Every code point the spec's <c>\s</c> names: ECMA-262's white space and line terminators.</summary>
+    public static TheoryData<int> EcmaWhiteSpace =>
+    [
+        0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x20, 0xA0, 0x1680,
+        0x2000, 0x2001, 0x2002, 0x2003, 0x2004, 0x2005, 0x2006, 0x2007, 0x2008, 0x2009, 0x200A,
+        0x2028, 0x2029, 0x202F, 0x205F, 0x3000, 0xFEFF,
+    ];
+
+    [Theory]
+    [MemberData(nameof(EcmaWhiteSpace))]
+    public void AUserIdHoldsNoWhiteSpaceAsEcma262ReadsIt(int point) =>
+        Assert.Throws<FormatException>(() => Xynolog.Identifiers.UserId.Parse("did:web:a" + char.ConvertFromUtf32(point) + "b"));
+
+    [Theory]
+    [InlineData(0x1C)]
+    [InlineData(0x1F)]
+    [InlineData(0x85)]
+    [InlineData(0x180E)]
+    [InlineData(0x200B)]
+    public void AUserIdHoldsWhatEcma262ReadsAsNoWhiteSpace(int point)
+    {
+        var text = "did:web:a" + char.ConvertFromUtf32(point) + "b";
+        Assert.Equal(text, Xynolog.Identifiers.UserId.Parse(text).ToString());
+    }
+
     [Fact]
     public void AGeneratedCommandRoundTripsAndKeepsTypedIds()
     {

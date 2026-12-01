@@ -36,7 +36,7 @@ instance Held YieldJobCompleteCommand where heldAs _ = Component "YieldJobComple
 
 data YieldJobCompleteCommandJobType = YieldJobCompleteCommandJobTypeYield deriving (Eq, Show)
 
-instance FromJSON YieldJobCompleteCommandJobType where parseJSON = checked "YieldJobCompleteCommandJobType" $ \value -> if value == String "yield" then pure YieldJobCompleteCommandJobTypeYield else fail "unknown enumeration member"
+instance FromJSON YieldJobCompleteCommandJobType where parseJSON = \value -> if value == String "yield" then pure YieldJobCompleteCommandJobTypeYield else fail "unknown enumeration member"
 
 instance ToJSON YieldJobCompleteCommandJobType where toJSON YieldJobCompleteCommandJobTypeYield = String "yield"
 

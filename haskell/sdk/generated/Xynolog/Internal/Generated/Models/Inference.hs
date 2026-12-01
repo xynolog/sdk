@@ -32,7 +32,7 @@ instance Held Inference where heldAs _ = Component "Inference"
 
 data InferenceKind = InferenceKindInference deriving (Eq, Show)
 
-instance FromJSON InferenceKind where parseJSON = checked "InferenceKind" $ \value -> if value == String "Inference" then pure InferenceKindInference else fail "unknown enumeration member"
+instance FromJSON InferenceKind where parseJSON = \value -> if value == String "Inference" then pure InferenceKindInference else fail "unknown enumeration member"
 
 instance ToJSON InferenceKind where toJSON InferenceKindInference = String "Inference"
 
@@ -45,6 +45,6 @@ data InferenceSpec = InferenceSpec
   }
   deriving (Eq, Show)
 
-instance FromJSON InferenceSpec where parseJSON = checked "InferenceSpec" $ withObject "InferenceSpec" (\fields -> InferenceSpec <$> (fields .: "providers") <*> (fields .: "engines"))
+instance FromJSON InferenceSpec where parseJSON = withObject "InferenceSpec" (\fields -> InferenceSpec <$> (fields .: "providers") <*> (fields .: "engines"))
 
 instance ToJSON InferenceSpec where toJSON value = Object (KM.fromList (concat [[("providers", toJSON (inferenceSpecProviders value))], [("engines", toJSON (inferenceSpecEngines value))]]))

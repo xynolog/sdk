@@ -12,7 +12,7 @@ import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data KbEndpoint = KbEndpointHttpEndpoint HttpEndpoint | KbEndpointLocalEndpoint LocalEndpoint deriving (Eq, Show)
 
-instance FromJSON KbEndpoint where parseJSON = checked "KbEndpoint" $ \value -> readMember "KbEndpoint" [([Signature {signatureKind = ObjectKind, signatureRequired = ["kind", "host", "port", "protocol"], signatureAllowed = Nothing, signatureFixed = [("kind", [String "http"]), ("protocol", [String "http", String "https"])], signaturePattern = Nothing, signatureValues = Nothing}], KbEndpointHttpEndpoint <$> parseJSON value), ([Signature {signatureKind = ObjectKind, signatureRequired = ["kind", "kbId"], signatureAllowed = Nothing, signatureFixed = [("kind", [String "local"])], signaturePattern = Nothing, signatureValues = Nothing}], KbEndpointLocalEndpoint <$> parseJSON value)] value
+instance FromJSON KbEndpoint where parseJSON = checked "KbEndpoint" $ \value -> readMember "KbEndpoint" [([Signature {signatureKind = ObjectKind, signatureRequired = ["kind", "host", "port", "protocol"], signatureAllowed = Nothing, signatureFixed = [("kind", [String "http"]), ("protocol", [String "http", String "https"])], signatureShape = Nothing, signatureValues = Nothing}], KbEndpointHttpEndpoint <$> parseJSON value), ([Signature {signatureKind = ObjectKind, signatureRequired = ["kind", "kbId"], signatureAllowed = Nothing, signatureFixed = [("kind", [String "local"])], signatureShape = Nothing, signatureValues = Nothing}], KbEndpointLocalEndpoint <$> parseJSON value)] value
 
 instance ToJSON KbEndpoint where
   toJSON (KbEndpointHttpEndpoint value) = toJSON value

@@ -27,7 +27,7 @@ instance Held AgentOrganization where heldAs _ = Component "AgentOrganization"
 
 data AgentOrganizationType = AgentOrganizationTypeOrganization deriving (Eq, Show)
 
-instance FromJSON AgentOrganizationType where parseJSON = checked "AgentOrganizationType" $ \value -> if value == String "Organization" then pure AgentOrganizationTypeOrganization else fail "unknown enumeration member"
+instance FromJSON AgentOrganizationType where parseJSON = \value -> if value == String "Organization" then pure AgentOrganizationTypeOrganization else fail "unknown enumeration member"
 
 instance ToJSON AgentOrganizationType where toJSON AgentOrganizationTypeOrganization = String "Organization"
 

@@ -294,7 +294,49 @@ private func bodyDeadlineAsked(_ clock: AskedClock, at deadline: TestClock.Insta
     do {
       _ = try await withinTestDeadline { try await reading.value }
       Issue.record("An unfinished read succeeded")
-    } catch let failure as TransportError { #expect(failure.reason == .unavailable) }
+    } catch let failure as TransportError {
+      #expect(failure.reason == .unavailable)
+      #expect(failure.description.hasSuffix(" could not finish within 20ms"))
+    }
+  }
+}
+@Test func aRequestUnansweredByItsDeadlineSaysTheDeadline() async throws {
+  try await server(.answering(.noHeaders)) { base, http in
+    let clock = TestClock()
+    let transport = HttpTransport(
+      baseUrl: base, httpClient: http, token: "token", channels: [],
+      timing: TransportTiming(httpRequestTimeoutMs: 40), clock: clock)
+    defer { transport.dispose() }
+    let asking = Task { try await transport.getCurrentUser() }
+    try await sleeping(clock, until: clock.now.advanced(by: .milliseconds(40)))
+    clock.advance(by: .milliseconds(40))
+    do {
+      _ = try await withinTestDeadline { try await asking.value }
+      Issue.record("An unanswered request succeeded")
+    } catch let failure as TransportError {
+      #expect(failure.reason == .unavailable)
+      let route = GatewayRoute.getCurrentUser
+      #expect(failure.description == "\(route.method) \(route.path) got no answer within 40ms")
+    }
+  }
+}
+@Test func anIssuerRequestUnansweredByItsDeadlineSaysTheDeadline() async throws {
+  try await server(.answering(.noHeaders)) { base, http in
+    let clock = TestClock()
+    let asking = Task {
+      try await whoAmI(
+        baseUrl: base, token: "token", httpClient: http,
+        timing: TransportTiming(httpRequestTimeoutMs: 40), clock: clock)
+    }
+    try await sleeping(clock, until: clock.now.advanced(by: .milliseconds(40)))
+    clock.advance(by: .milliseconds(40))
+    do {
+      _ = try await withinTestDeadline { try await asking.value }
+      Issue.record("An unanswered request succeeded")
+    } catch let failure as TransportError {
+      #expect(failure.reason == .unavailable)
+      #expect(failure.description == "The gateway did not answer who the token is within 40ms")
+    }
   }
 }
 @Test func disposalCancelsInFlightGatewayOperations() async throws {

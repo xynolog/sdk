@@ -29,13 +29,13 @@ instance Held ConformanceCase where heldAs _ = Component "ConformanceCase"
 
 data ConformanceCaseTelemetry = ConformanceCaseTelemetryTrue deriving (Eq, Show)
 
-instance FromJSON ConformanceCaseTelemetry where parseJSON = checked "ConformanceCaseTelemetry" $ \value -> if value == Bool True then pure ConformanceCaseTelemetryTrue else fail "unknown enumeration member"
+instance FromJSON ConformanceCaseTelemetry where parseJSON = \value -> if value == Bool True then pure ConformanceCaseTelemetryTrue else fail "unknown enumeration member"
 
 instance ToJSON ConformanceCaseTelemetry where toJSON ConformanceCaseTelemetryTrue = Bool True
 
 data ConformanceCaseTier = ConformanceCaseTierFleet | ConformanceCaseTierParity deriving (Eq, Show)
 
-instance FromJSON ConformanceCaseTier where parseJSON = checked "ConformanceCaseTier" $ \value -> if value == String "fleet" then pure ConformanceCaseTierFleet else if value == String "parity" then pure ConformanceCaseTierParity else fail "unknown enumeration member"
+instance FromJSON ConformanceCaseTier where parseJSON = \value -> if value == String "fleet" then pure ConformanceCaseTierFleet else if value == String "parity" then pure ConformanceCaseTierParity else fail "unknown enumeration member"
 
 instance ToJSON ConformanceCaseTier where
   toJSON ConformanceCaseTierFleet = String "fleet"
@@ -47,7 +47,7 @@ conformanceCaseTierText ConformanceCaseTierParity = "parity"
 
 data GatewayConfigSignalType = GatewayConfigSignalTypeInProcess | GatewayConfigSignalTypeNats deriving (Eq, Show)
 
-instance FromJSON GatewayConfigSignalType where parseJSON = checked "GatewayConfigSignalType" $ \value -> if value == String "in-process" then pure GatewayConfigSignalTypeInProcess else if value == String "nats" then pure GatewayConfigSignalTypeNats else fail "unknown enumeration member"
+instance FromJSON GatewayConfigSignalType where parseJSON = \value -> if value == String "in-process" then pure GatewayConfigSignalTypeInProcess else if value == String "nats" then pure GatewayConfigSignalTypeNats else fail "unknown enumeration member"
 
 instance ToJSON GatewayConfigSignalType where
   toJSON GatewayConfigSignalTypeInProcess = String "in-process"

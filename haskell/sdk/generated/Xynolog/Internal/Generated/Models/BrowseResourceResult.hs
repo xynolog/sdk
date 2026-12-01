@@ -27,6 +27,6 @@ data BrowseResourceResultResponse = BrowseResourceResultResponse
   }
   deriving (Eq, Show)
 
-instance FromJSON BrowseResourceResultResponse where parseJSON = checked "BrowseResourceResultResponse" $ withObject "BrowseResourceResultResponse" (\fields -> BrowseResourceResultResponse <$> (fields .: "resource") <*> (fields .: "lastSequence"))
+instance FromJSON BrowseResourceResultResponse where parseJSON = withObject "BrowseResourceResultResponse" (\fields -> BrowseResourceResultResponse <$> (fields .: "resource") <*> (fields .: "lastSequence"))
 
 instance ToJSON BrowseResourceResultResponse where toJSON value = Object (KM.fromList (concat [[("resource", toJSON (browseResourceResultResponseResource value))], [("lastSequence", toJSON (browseResourceResultResponseLastSequence value))]]))

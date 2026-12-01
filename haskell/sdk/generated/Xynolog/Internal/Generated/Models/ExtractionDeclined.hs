@@ -25,7 +25,7 @@ instance Held ExtractionDeclined where heldAs _ = Component "ExtractionDeclined"
 
 data ExtractionDeclinedKind = ExtractionDeclinedKindDeclined deriving (Eq, Show)
 
-instance FromJSON ExtractionDeclinedKind where parseJSON = checked "ExtractionDeclinedKind" $ \value -> if value == String "declined" then pure ExtractionDeclinedKindDeclined else fail "unknown enumeration member"
+instance FromJSON ExtractionDeclinedKind where parseJSON = \value -> if value == String "declined" then pure ExtractionDeclinedKindDeclined else fail "unknown enumeration member"
 
 instance ToJSON ExtractionDeclinedKind where toJSON ExtractionDeclinedKindDeclined = String "declined"
 

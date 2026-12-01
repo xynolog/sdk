@@ -31,7 +31,7 @@ instance Held Issuer where heldAs _ = Component "Issuer"
 
 data IssuerKind = IssuerKindIssuer deriving (Eq, Show)
 
-instance FromJSON IssuerKind where parseJSON = checked "IssuerKind" $ \value -> if value == String "Issuer" then pure IssuerKindIssuer else fail "unknown enumeration member"
+instance FromJSON IssuerKind where parseJSON = \value -> if value == String "Issuer" then pure IssuerKindIssuer else fail "unknown enumeration member"
 
 instance ToJSON IssuerKind where toJSON IssuerKindIssuer = String "Issuer"
 
@@ -47,7 +47,7 @@ data IssuerSpec = IssuerSpec
   }
   deriving (Eq, Show)
 
-instance FromJSON IssuerSpec where parseJSON = checked "IssuerSpec" $ withObject "IssuerSpec" (\fields -> IssuerSpec <$> (fields .: "type") <*> (fields .: "image") <*> (fields .: "resources") <*> (fields .: "port") <*> (fields .: "database"))
+instance FromJSON IssuerSpec where parseJSON = withObject "IssuerSpec" (\fields -> IssuerSpec <$> (fields .: "type") <*> (fields .: "image") <*> (fields .: "resources") <*> (fields .: "port") <*> (fields .: "database"))
 
 instance ToJSON IssuerSpec where toJSON value = Object (KM.fromList (concat [[("type", toJSON (issuerSpecType value))], [("image", toJSON (issuerSpecImage value))], [("resources", toJSON (issuerSpecResources value))], [("port", toJSON (issuerSpecPort value))], [("database", toJSON (issuerSpecDatabase value))]]))
 
@@ -62,7 +62,7 @@ data IssuerSpecDatabase = IssuerSpecDatabase
   }
   deriving (Eq, Show)
 
-instance FromJSON IssuerSpecDatabase where parseJSON = checked "IssuerSpecDatabase" $ withObject "IssuerSpecDatabase" (\fields -> IssuerSpecDatabase <$> (fields .: "type") <*> (fields .: "name") <*> (fields .: "user") <*> optional fields "image" <*> optional fields "resources" <*> optional fields "port" <*> optional fields "external")
+instance FromJSON IssuerSpecDatabase where parseJSON = withObject "IssuerSpecDatabase" (\fields -> IssuerSpecDatabase <$> (fields .: "type") <*> (fields .: "name") <*> (fields .: "user") <*> optional fields "image" <*> optional fields "resources" <*> optional fields "port" <*> optional fields "external")
 
 instance ToJSON IssuerSpecDatabase where toJSON value = Object (KM.fromList (concat [[("type", toJSON (issuerSpecDatabaseType value))], [("name", toJSON (issuerSpecDatabaseName value))], [("user", toJSON (issuerSpecDatabaseUser value))], optionalPair "image" (issuerSpecDatabaseImage value), optionalPair "resources" (issuerSpecDatabaseResources value), optionalPair "port" (issuerSpecDatabasePort value), optionalPair "external" (issuerSpecDatabaseExternal value)]))
 
@@ -73,6 +73,6 @@ data IssuerSpecDatabaseExternal = IssuerSpecDatabaseExternal
   }
   deriving (Eq, Show)
 
-instance FromJSON IssuerSpecDatabaseExternal where parseJSON = checked "IssuerSpecDatabaseExternal" $ withObject "IssuerSpecDatabaseExternal" (\fields -> IssuerSpecDatabaseExternal <$> (fields .: "host") <*> (fields .: "port") <*> (fields .: "password"))
+instance FromJSON IssuerSpecDatabaseExternal where parseJSON = withObject "IssuerSpecDatabaseExternal" (\fields -> IssuerSpecDatabaseExternal <$> (fields .: "host") <*> (fields .: "port") <*> (fields .: "password"))
 
 instance ToJSON IssuerSpecDatabaseExternal where toJSON value = Object (KM.fromList (concat [[("host", toJSON (issuerSpecDatabaseExternalHost value))], [("port", toJSON (issuerSpecDatabaseExternalPort value))], [("password", toJSON (issuerSpecDatabaseExternalPassword value))]]))

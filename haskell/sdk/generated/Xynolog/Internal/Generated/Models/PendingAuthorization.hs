@@ -38,6 +38,6 @@ data PendingAuthorizationIssuer = PendingAuthorizationIssuer
   }
   deriving (Eq, Show)
 
-instance FromJSON PendingAuthorizationIssuer where parseJSON = checked "PendingAuthorizationIssuer" $ withObject "PendingAuthorizationIssuer" (\fields -> PendingAuthorizationIssuer <$> (fields .: "issuer") <*> (fields .: "authorization") <*> (fields .: "token") <*> optional fields "device" <*> optional fields "revocation")
+instance FromJSON PendingAuthorizationIssuer where parseJSON = withObject "PendingAuthorizationIssuer" (\fields -> PendingAuthorizationIssuer <$> (fields .: "issuer") <*> (fields .: "authorization") <*> (fields .: "token") <*> optional fields "device" <*> optional fields "revocation")
 
 instance ToJSON PendingAuthorizationIssuer where toJSON value = Object (KM.fromList (concat [[("issuer", toJSON (pendingAuthorizationIssuerIssuer value))], [("authorization", toJSON (pendingAuthorizationIssuerAuthorization value))], [("token", toJSON (pendingAuthorizationIssuerToken value))], optionalPair "device" (pendingAuthorizationIssuerDevice value), optionalPair "revocation" (pendingAuthorizationIssuerRevocation value)]))

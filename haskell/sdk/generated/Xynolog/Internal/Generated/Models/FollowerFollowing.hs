@@ -26,7 +26,7 @@ instance Held FollowerFollowing where heldAs _ = Component "FollowerFollowing"
 
 data FollowerFollowingSweep = FollowerFollowingSweepPending | FollowerFollowingSweepRunning | FollowerFollowingSweepDone | FollowerFollowingSweepDue deriving (Eq, Show)
 
-instance FromJSON FollowerFollowingSweep where parseJSON = checked "FollowerFollowingSweep" $ \value -> if value == String "pending" then pure FollowerFollowingSweepPending else if value == String "running" then pure FollowerFollowingSweepRunning else if value == String "done" then pure FollowerFollowingSweepDone else if value == String "due" then pure FollowerFollowingSweepDue else fail "unknown enumeration member"
+instance FromJSON FollowerFollowingSweep where parseJSON = \value -> if value == String "pending" then pure FollowerFollowingSweepPending else if value == String "running" then pure FollowerFollowingSweepRunning else if value == String "done" then pure FollowerFollowingSweepDone else if value == String "due" then pure FollowerFollowingSweepDue else fail "unknown enumeration member"
 
 instance ToJSON FollowerFollowingSweep where
   toJSON FollowerFollowingSweepPending = String "pending"

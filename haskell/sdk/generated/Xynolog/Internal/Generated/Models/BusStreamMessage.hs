@@ -12,7 +12,7 @@ import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data BusStreamMessage = BusStreamMessageBusEventMessage BusEventMessage | BusStreamMessageBusPingMessage BusPingMessage deriving (Eq, Show)
 
-instance FromJSON BusStreamMessage where parseJSON = checked "BusStreamMessage" $ \value -> readMember "BusStreamMessage" [([Signature {signatureKind = ObjectKind, signatureRequired = ["event", "id", "data"], signatureAllowed = Just ["event", "id", "data"], signatureFixed = [("event", [String "bus-event"])], signaturePattern = Nothing, signatureValues = Nothing}], BusStreamMessageBusEventMessage <$> parseJSON value), ([Signature {signatureKind = ObjectKind, signatureRequired = ["event", "data"], signatureAllowed = Just ["event", "data"], signatureFixed = [("event", [String "ping"])], signaturePattern = Nothing, signatureValues = Nothing}], BusStreamMessageBusPingMessage <$> parseJSON value)] value
+instance FromJSON BusStreamMessage where parseJSON = checked "BusStreamMessage" $ \value -> readMember "BusStreamMessage" [([Signature {signatureKind = ObjectKind, signatureRequired = ["event", "id", "data"], signatureAllowed = Just ["event", "id", "data"], signatureFixed = [("event", [String "bus-event"])], signatureShape = Nothing, signatureValues = Nothing}], BusStreamMessageBusEventMessage <$> parseJSON value), ([Signature {signatureKind = ObjectKind, signatureRequired = ["event", "data"], signatureAllowed = Just ["event", "data"], signatureFixed = [("event", [String "ping"])], signatureShape = Nothing, signatureValues = Nothing}], BusStreamMessageBusPingMessage <$> parseJSON value)] value
 
 instance ToJSON BusStreamMessage where
   toJSON (BusStreamMessageBusEventMessage value) = toJSON value

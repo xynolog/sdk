@@ -23,7 +23,7 @@ instance Held JobProgressLoading where heldAs _ = Component "JobProgressLoading"
 
 data JobProgressLoadingCode = JobProgressLoadingCodeLoading deriving (Eq, Show)
 
-instance FromJSON JobProgressLoadingCode where parseJSON = checked "JobProgressLoadingCode" $ \value -> if value == String "loading" then pure JobProgressLoadingCodeLoading else fail "unknown enumeration member"
+instance FromJSON JobProgressLoadingCode where parseJSON = \value -> if value == String "loading" then pure JobProgressLoadingCodeLoading else fail "unknown enumeration member"
 
 instance ToJSON JobProgressLoadingCode where toJSON JobProgressLoadingCodeLoading = String "loading"
 
