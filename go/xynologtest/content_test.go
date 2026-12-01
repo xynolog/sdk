@@ -82,6 +82,42 @@ func TestAHeldFileInMemoryIsStoredWholeAndLeftWhereItWas(t *testing.T) {
 	}
 }
 
+// A held file that cannot be sized, here one already closed, begins stating
+// no size and fails as the transport fails it, with nothing stored.
+func TestAHeldFileInMemoryThatCannotBeSizedBeginsStatingNoneAndFails(t *testing.T) {
+	file, err := os.Create(filepath.Join(t.TempDir(), "held"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := file.Close(); err != nil {
+		t.Fatal(err)
+	}
+	content := xynologtest.NewInMemoryContent()
+	upload := content.PutBinary(context.Background(), api.PutBinaryRequest{
+		Name: "Notes", File: api.HeldBytes{File: file}, Format: "text/plain", StorageUri: "file://held.txt",
+	})
+	var reports []any
+	for progress := range upload.Progress() {
+		member, err := progress.Member()
+		if err != nil {
+			t.Fatal(err)
+		}
+		reports = append(reports, member)
+	}
+	_, err = upload.Wait(context.Background())
+	var failed *xynolog.TransportError
+	if !errors.As(err, &failed) || failed.Code != api.TransportErrorCodeError || !errors.Is(failed, os.ErrClosed) {
+		t.Fatalf("the upload failed with %v, want the code %q, caused by the closed file", err, api.TransportErrorCodeError)
+	}
+	want := []any{api.UploadProgressStarted{Phase: api.UploadProgressStartedPhaseStarted}}
+	if !reflect.DeepEqual(reports, want) {
+		t.Errorf("the upload reported %+v, want %+v", reports, want)
+	}
+	if calls := content.Calls(); len(calls) != 0 {
+		t.Errorf("the double recorded %+v of an upload that failed", calls)
+	}
+}
+
 // releasing is an opening of a source that says on released that it was
 // closed.
 type releasing struct {

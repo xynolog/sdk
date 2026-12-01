@@ -321,6 +321,17 @@ func (r *release) Close() error {
 	return nil
 }
 
+// reportStarted reports that an upload began, of total bytes, nil when its
+// source states none.
+func reportStarted(report func(api.UploadProgress), total *int) error {
+	var started api.UploadProgress
+	if err := started.From(api.UploadProgressStarted{Phase: api.UploadProgressStartedPhaseStarted, TotalBytes: total}); err != nil {
+		return err
+	}
+	report(started)
+	return nil
+}
+
 // UploadSourceFailed is the failure of an upload whose source failed: coded
 // error, with the source's own error as its cause. The SDK's content
 // transports, over HTTP and its test double, fail an upload's source with
@@ -343,7 +354,14 @@ func (c *HTTPContentTransport) PutBinary(ctx context.Context, putting api.PutBin
 	return NewUpload(func(report func(api.UploadProgress)) (api.CreateResourceResponse, error) {
 		spec := request{method: RouteUploadResource.Method, path: RouteUploadResource.Path, authenticated: true, idempotencyKey: uuid.NewString()}
 		source, failed := opening.Of(putting.File)
+		ctx, span := uploading(ctx, putting.Format, source.Length)
+		defer span.End()
 		if failed != nil {
+			// A held file whose size cannot be read has none: the upload
+			// begins stating none, and ends with its source's failure.
+			if err := reportStarted(report, nil); err != nil {
+				return api.CreateResourceResponse{}, err
+			}
 			return api.CreateResourceResponse{}, c.shared.failures.Report(UploadSourceFailed(failed))
 		}
 		logged := map[string]any{"name": putting.Name, "format": putting.Format, "storageUri": putting.StorageUri}
@@ -351,8 +369,6 @@ func (c *HTTPContentTransport) PutBinary(ctx context.Context, putting api.PutBin
 			logged["sizeBytes"] = *source.Length
 		}
 		busLog(ctx, busPut, "content", logged, api.Envelope{})
-		ctx, span := uploading(ctx, putting.Format, source.Length)
-		defer span.End()
 		before, after, contentType, err := form(putting)
 		if err != nil {
 			return api.CreateResourceResponse{}, c.shared.failures.Report(transportErrorWithoutResponse(fmt.Sprintf("an upload that cannot be written: %v", err), api.TransportErrorCodeError))
@@ -364,11 +380,9 @@ func (c *HTTPContentTransport) PutBinary(ctx context.Context, putting api.PutBin
 			progress.total = new(int(*source.Length))
 			length = int64(len(before)) + *source.Length + int64(len(after))
 		}
-		var started api.UploadProgress
-		if err := started.From(api.UploadProgressStarted{Phase: api.UploadProgressStartedPhaseStarted, TotalBytes: progress.total}); err != nil {
+		if err := reportStarted(report, progress.total); err != nil {
 			return api.CreateResourceResponse{}, err
 		}
-		report(started)
 		spec.body = func() (io.ReadCloser, int64, *opening.Failure) {
 			opened, failed := source.Open()
 			if failed != nil {
