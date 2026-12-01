@@ -630,6 +630,12 @@ class ClaimLoop implements Holder {
   private phase: 'unread' | 'claiming' | 'stopped' = 'unread';
   private reader: Subscriber<HeldJob> | undefined;
   private subscriptions: Subscription[] = [];
+  /**
+   * The reading of each `job:claimed` that arrives, for the trace it arrived
+   * in. It outlives a stop while a claim is in flight, so a job its answer
+   * carries is failed in that trace too.
+   */
+  private arrivals: Subscription | null = null;
   private stallCheck: ReturnType<typeof setInterval> | undefined;
   private stopping: Promise<void> | undefined;
   private held: AnyHeldJob | null = null;
@@ -763,8 +769,11 @@ class ClaimLoop implements Holder {
           if (this.held !== null && request.jobId === this.held.jobId)
             this.held.signalCancellation();
         }),
-      // A reply that names no job is refused where the claim's answer is read (C9).
-      this.bus.frames('job:claimed').subscribe(({ payload: reply }) => {
+    );
+    // A reply that names no job is refused where the claim's answer is read (C9).
+    this.arrivals = this.bus
+      .frames('job:claimed')
+      .subscribe(({ payload: reply }) => {
         if (reply instanceof Refused) return;
         const response: unknown = reply.response;
         const metadata = isObject(response) ? response['metadata'] : undefined;
@@ -774,8 +783,7 @@ class ClaimLoop implements Holder {
           isString(metadata['id'])
         )
           this.arrivedIn.set(metadata['id'], getActiveTraceparent());
-      }),
-    );
+      });
 
     // The stream opening again is an edge into `open` after the first
     // observation. The first observation decides whether the first claim is
@@ -819,6 +827,7 @@ class ClaimLoop implements Holder {
           this.claimInFlight = false;
           this.arrivedIn.clear();
           if (this.phase !== 'claiming') {
+            this.endArrivals();
             // Answered after the worker stopped: the job is this worker's at the
             // dispatcher, and nobody here will run it.
             // In the trace its reply arrived in, as every message a job sends (T1).
@@ -945,6 +954,7 @@ class ClaimLoop implements Holder {
     this.phase = 'stopped';
     for (const subscription of this.subscriptions) subscription.unsubscribe();
     this.subscriptions = [];
+    if (!this.claimInFlight) this.endArrivals();
     if (this.stallCheck !== undefined) clearInterval(this.stallCheck);
     // A job held and not settled is failed, on a best-effort basis, and not
     // left for the dispatcher's sweep of running jobs. The failure states no
@@ -957,6 +967,11 @@ class ClaimLoop implements Holder {
     this.refused.end();
     this.stalled.end();
     this.reader?.complete();
+  }
+
+  private endArrivals(): void {
+    this.arrivals?.unsubscribe();
+    this.arrivals = null;
   }
 
   vitals(): WorkerVitals {

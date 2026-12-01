@@ -2322,6 +2322,20 @@ describe('job.claim — each job has a trace of its own', () => {
     r.subscription.unsubscribe();
   });
 
+  it('fails a job a claim is answered with after it stopped in the trace of the reply that carried it', async () => {
+    const r = readingTraces();
+    expect(h.claims()).toHaveLength(1);
+    await inTrace(trace(7), () => r.claims.stop());
+
+    inTrace(trace(1), () => h.grant(0, 'j1'));
+    await tick();
+
+    expect(
+      h.said().map((said) => ({ channel: said.channel, trace: said.trace })),
+    ).toEqual([{ channel: 'job:fail', trace: trace(1) }]);
+    r.subscription.unsubscribe();
+  });
+
   it('claims from no span of a job it failed, or cancelled', async () => {
     const r = readingTraces();
     h.grant(0, 'j1');
