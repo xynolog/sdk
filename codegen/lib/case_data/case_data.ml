@@ -79,7 +79,7 @@ let language : Coverage_sdk.t -> language option = function
           reference = (fun name -> "cases/" ^ name);
           table = Typescript.file;
           schema = Typescript.schema;
-          corpus = None;
+          corpus = Some Typescript.corpus;
         }
   | Python | Rust | Go | Csharp | Haskell | Kotlin | Swift -> None
 

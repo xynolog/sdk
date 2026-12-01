@@ -160,3 +160,42 @@ let schema ~path file json_value =
           body = [ T.const "schema" ~as_const:true (Json_rows json_value) ];
         };
   }
+
+(* The conformance corpus's [cases] (Places.corpus), at [path]: each case's
+   file, from Protocol's root, and its JSON as written. *)
+let corpus ~path (cases : Corpus.case list) =
+  {
+    Output.path;
+    text =
+      T.text
+        {
+          banner =
+            Banner.typescript_lines
+              ~authority:
+                (List.map
+                   (fun directory -> "protocol/" ^ directory)
+                   Places.corpus)
+              __FILE__;
+          body =
+            [
+              json_declaration;
+              T.type_alias "Case"
+                (T_object
+                   ( Rows,
+                     [
+                       T.member (Ident "file") (T_name "string");
+                       T.member (Ident "json") (T_name json);
+                     ] ));
+              T.const "cases" ~annotation:(T_array (T_name "Case"))
+                (Json_rows
+                   (`List
+                      (List.map
+                         (fun (case : Corpus.case) ->
+                           `Assoc
+                             [
+                               ("file", `String case.file); ("json", case.json);
+                             ])
+                         cases)));
+            ];
+        };
+  }
