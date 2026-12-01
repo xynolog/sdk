@@ -413,8 +413,11 @@ and declaration t ~modifiers ~parameters ~wire n (form : T.form) composition =
       ]
   | T.Empty { rest = T.Open; _ }, None -> alias (dictionary_of json_value)
   | T.Map { key; value }, None -> alias (map_of t n key value)
-  | T.Alias (T.Scalar (T.Code (_ :: _ :: _ as vocabularies))), None ->
-      [ several_vocabularies ~modifiers n vocabularies ]
+  | form, None when Option.is_some (T.several_vocabularies form) ->
+      [
+        several_vocabularies ~modifiers n
+          (Option.get (T.several_vocabularies form));
+      ]
   | T.Alias (T.Source { held }), None -> [ source t ~modifiers ~held n ]
   | T.Alias ty, None -> alias (type_of t n ty)
   | T.Empty { rest; _ }, None ->
