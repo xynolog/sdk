@@ -52,7 +52,6 @@ let own_names =
     invalid_identifier;
     schema_trait;
     "Rule";
-    "Admitted";
     "Signature";
     "Kind";
     "Literal";
@@ -124,14 +123,16 @@ let impl ?(generics = []) ?trait_ for_ items =
    stated number of times. Any other pattern is refused rather than link a
    regular-expression engine into every client for a few rules. *)
 module Rule = struct
-  type admitted = Not_whitespace | Of of (char * char) list
-
   type t = {
     prefix : string;
-    admitted : admitted;
+    admitted : (Uchar.t * Uchar.t) list;
+        (** The code points admitted after the prefix, as ranges: [\S] is
+            every one but Ecma_classes.white_space, ECMA-262's. *)
     least : int;
     most : int option;
   }
+
+  let point c = Uchar.of_char c
 
   let set text =
     if
@@ -144,8 +145,8 @@ module Rule = struct
       let rec go at acc =
         if at >= n then Some (List.rev acc)
         else if at + 2 < n && text.[at + 1] = '-' then
-          go (at + 3) ((text.[at], text.[at + 2]) :: acc)
-        else go (at + 1) ((text.[at], text.[at]) :: acc)
+          go (at + 3) ((point text.[at], point text.[at + 2]) :: acc)
+        else go (at + 1) ((point text.[at], point text.[at]) :: acc)
       in
       go 0 []
 
@@ -170,12 +171,16 @@ module Rule = struct
     else
       let* admitted, times =
         if String.starts_with ~prefix:"\\S" rest then
-          Some (Not_whitespace, String.sub rest 2 (String.length rest - 2))
+          Some
+            ( List.map
+                (fun (low, high) -> (Uchar.of_int low, Uchar.of_int high))
+                (Ecma_classes.complement Ecma_classes.white_space),
+              String.sub rest 2 (String.length rest - 2) )
         else if String.starts_with ~prefix:"[" rest then
           let* close = String.index_opt rest ']' in
           let* chars = set (String.sub rest 1 (close - 1)) in
           Some
-            ( Of chars,
+            ( chars,
               String.sub rest (close + 1) (String.length rest - close - 1) )
         else None
       in
@@ -213,18 +218,11 @@ module Rule = struct
         [
           ("prefix", R.Str r.prefix);
           ( "admitted",
-            match r.admitted with
-            | Not_whitespace -> path [ "Admitted"; "NotWhitespace" ]
-            | Of ranges ->
-                R.Call
-                  ( path [ "Admitted"; "Of" ],
-                    [
-                      R.Ref_of
-                        (R.Array
-                           (List.map
-                              (fun (a, b) -> R.Tuple [ R.Char a; R.Char b ])
-                              ranges));
-                    ] ) );
+            R.Ref_of
+              (R.Array
+                 (List.map
+                    (fun (a, b) -> R.Tuple [ R.Char a; R.Char b ])
+                    r.admitted)) );
           ("least", R.Int r.least);
           ( "most",
             match r.most with

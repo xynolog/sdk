@@ -55,6 +55,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- A kind of id's rule reads `\S` from the table's white space, ECMA-262's,
+  generated where it called a hand-written list that leaned on the JVM's
+  Unicode version.
 - The corpus walk reads each payload as the bus reads what it receives:
   through the table, a stamp the schema does not name left out. The failure
   whose code no client knows (`failure-codes.json`, `not-invented-yet`) is

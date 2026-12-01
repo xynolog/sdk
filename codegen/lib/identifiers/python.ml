@@ -1,6 +1,7 @@
 (* The kinds of id as the Python SDK declares them
    (python/sdk/src/xynolog/identifiers.py): a str subclass for each, made only
-   through the kind's rule, which Python asks of the whole text. What the
+   through the kind's rule, which Python asks of the whole text, spelling
+   [\S] as the spec's ECMAScript reads it, which [re] does not. What the
    kinds share is the SDK's own (python/sdk/src/xynolog/_identifier.py). *)
 
 module P = Python_syntax
@@ -25,7 +26,15 @@ let kind (k : Table.kind) =
           P.assign "_RULE"
             ~annotation:
               (class_var (P.sub "re.Pattern" [ P.item (P.Name "str") ]))
-            ~value:(P.call "re.compile" [ P.item (P.Str k.whole) ]);
+            ~value:
+              (P.call "re.compile"
+                 [
+                   P.item
+                     (P.Str
+                        (Table.spelled
+                           ~point:(Printf.sprintf "\\u%04x")
+                           k.whole));
+                 ]);
         ];
     }
 

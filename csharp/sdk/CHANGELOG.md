@@ -61,6 +61,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- A kind of id's rule reads `\S` as the set of every code point but the
+  table's white space, ECMA-262's, where it took .NET's `\S` with NEL added
+  and refused a BOM apart.
 - The corpus walk reads each payload as the bus reads what it receives:
   through the table, a stamp the schema does not name left out. The failure
   whose code no client knows (`failure-codes.json`, `not-invented-yet`) is

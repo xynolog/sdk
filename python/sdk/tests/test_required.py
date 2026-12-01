@@ -16,7 +16,6 @@ from xynolog.types import (
     GenerationJobParams,
     Inference,
     JobStartCommand,
-    JobStatusResult,
     Metadata,
     RunInstance,
     Target,
@@ -55,17 +54,6 @@ def test_a_text_that_is_no_json_and_a_value_its_decoder_refuses_are_malformed_an
         (JobStartCommand, b'{"resourceId":"r1","jobId":"job-1","jobType":"mark","attempt":9223372036854775808.0}'),
         # A number is any number: pydantic takes no int as a float that a float cannot hold.
         (BrowseResourcesResult, b'{"response":{"resources":[],"offset":0,"limit":10,"total":1' + b"0" * 400 + b"}}"),
-        # A user id's pattern is `^did:\S+$`, whose `\s` the table reads as ECMA-262 does and the id's own rule as Python's
-        # `re` does, which takes U+001C to U+001F and U+0085 for white space too.
-        *(
-            (
-                JobStatusResult,
-                b'{"response":{"jobId":"job-1","type":"mark","status":"complete","userId":"did:web:a'
-                + space
-                + b'b","created":"2026-01-01T00:00:00.000Z","result":{}}}',
-            )
-            for space in (b"\\u001c", b"\\u001f", b"\\u0085")
-        ),
     ],
 )
 def test_a_value_the_table_passes_that_its_generated_decoder_refuses_is_malformed(declared: type[WireModel], text: bytes) -> None:

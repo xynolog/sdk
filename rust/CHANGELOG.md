@@ -80,6 +80,10 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- A kind of id's rule reads `\S` as the spec's ECMAScript does, every code
+  point but ECMA-262's white space, as the table reads it and the other SDKs
+  do: a `UserId` holds U+0085 and refuses U+FEFF, which Rust's
+  `char::is_whitespace` read the other way about.
 - **Breaking:** a session's `errors()` is `Events<SessionSaid>`, a new enum
   of `Session(SessionError)` and `Transport(TransportError)`, where it was
   `Events<XynologError>`.

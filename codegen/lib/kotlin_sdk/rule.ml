@@ -40,6 +40,20 @@ let set text =
     | [] -> None
     | first :: rest -> Some (List.fold_left either first rest)
 
+(* Whether [c] is ECMA-262's white space (Ecma_classes.white_space), which
+   the spec's [\S] is every code point but. *)
+let white_space =
+  let hex n = K.Hex (Printf.sprintf "%04X" n) in
+  match
+    List.map
+      (fun (low, high) ->
+        if low = high then K.Binary (K.Name "c", K.Eq, hex low)
+        else K.Binary (K.Name "c", K.In, K.Binary (hex low, K.Range, hex high)))
+      Ecma_classes.white_space
+  with
+  | [] -> refuse "Ecma_classes.white_space names no code point"
+  | first :: rest -> List.fold_left either first rest
+
 let of_pattern kind pattern =
   let cannot () =
     refuse "%s: a pattern the generator cannot write as a check: %s" kind
@@ -63,7 +77,7 @@ let of_pattern kind pattern =
   let after k = String.sub rest k (String.length rest - k) in
   let admitted, times =
     if String.starts_with ~prefix:"\\S" rest then
-      (K.Not (K.call (K.Name "isWhitespace") [ K.Name "c" ]), after 2)
+      (K.Not white_space, after 2)
     else
       match (rest.[0], String.index_opt rest ']') with
       | '[', Some close -> (

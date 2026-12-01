@@ -81,16 +81,19 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- A kind of id's rule reads `\S` as the spec's ECMAScript does, every code
+  point but ECMA-262's white space, as the table reads it and the other SDKs
+  do: a `UserId` holds U+001C to U+001F and U+0085, which Python's `re` reads
+  as white space and the rule refused.
 - A request to the issuer, or to the gateway for whom a token names, that
   `http_request_timeout_ms` ends says so: `The issuer did not answer within
   30000ms`, `OIDC discovery for … got no answer within 30000ms`, as the
   gateway's requests and the other SDKs say it, where it said
   `TimeoutError()`. `why_unanswered` is given the HTTP library's errors alone.
-- Tests hold three values the table passes that a generated decoder refuses,
+- Tests hold two values the table passes that a generated decoder refuses,
   which `required.decoded_as` says as malformed: an integer member holding an
   integral number beyond 64 bits (`1e300`), a number member holding an
-  integer no float holds, and a `UserId` holding U+001C to U+001F or U+0085,
-  which the table's `\S` (ECMA-262's) takes and Python's `re` does not.
+  integer no float holds.
 - **Breaking:** each error stream is typed to what it carries. A
   transport's `failures()` is `Events[TransportError]`, and the testing
   transport's `fail` takes a `TransportError`; a session's `errors()` is

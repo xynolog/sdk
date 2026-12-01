@@ -70,6 +70,12 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- A request to the issuer, or to the gateway for its resource metadata or
+  whom a token names, that gets no answer says why: `The issuer did not answer
+  within 30000ms`, `OIDC discovery did not answer: …`, as the other SDKs say
+  it, where it said only that it did not answer.
+- A kind of id's rule reads `\S` from the table's white space, ECMA-262's,
+  generated where the generator held its own list of it.
 - A request the SDK's own deadline ends says the deadline, as the other SDKs
   do: `GET /api/users/me got no answer within 30000ms`, where it said
   `got no answer: RequestDeadline()`. An answer's body not read by then says

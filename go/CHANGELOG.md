@@ -67,6 +67,10 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- A kind of id's rule reads `\S` as the spec's ECMAScript does, every code
+  point but ECMA-262's white space, as the table reads it and the other SDKs
+  do: a `UserId` refuses U+000B, U+00A0, U+1680, U+2000 to U+200A, U+2028,
+  U+2029, U+202F, U+205F, U+3000 and U+FEFF, which RE2's ASCII `\s` took.
 - **Breaking:** a session's `Errors()` is `iter.Seq[SessionSaid]`, a new
   sealed interface that only `*SessionError` and `*TransportError`
   implement, where it was `iter.Seq[Error]`.
