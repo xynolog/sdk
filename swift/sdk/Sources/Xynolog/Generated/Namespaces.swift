@@ -77,8 +77,8 @@ public protocol BindNamespaceProtocol: Sendable {
 /// Assembling the context a model is given, and what refers to a resource.
 public protocol GatherNamespaceProtocol: Sendable {
   func annotation(
-    resourceId: ResourceId, annotationId: AnnotationId, options: GatherAnnotationOptions?)
-    -> Running<GatherAnnotationComplete>
+    resourceId: ResourceId, annotationId: AnnotationId, options: GatherAnnotationOptions?
+  ) -> Running<GatherAnnotationComplete>
   func resource(_ resourceId: ResourceId, options: GatherResourceOptions?) async throws
     -> GatheredContext
   func referencedBy(_ resourceId: ResourceId) -> Cached<[GetReferencedByResponseReferencedByItem]>
@@ -97,7 +97,8 @@ extension GatherNamespaceProtocol {
 public protocol MatchNamespaceProtocol: Sendable {
   func search(
     resourceId: ResourceId, referenceId: AnnotationId, context: GatheredContext,
-    options: MatchSearchOptions?) -> Running<MatchSearchResult>
+    options: MatchSearchOptions?
+  ) -> Running<MatchSearchResult>
   func requestSearch(input: MatchSearchRequest, correlationId: String) throws
   func resources(_ search: String, filters: ResourceSearchFilters?) -> Cached<
     MatchResourcesResponse
@@ -154,8 +155,8 @@ public protocol JobNamespaceProtocol: Sendable {
   func fail() -> Typed<JobFailCommand>
   func status(_ jobId: JobId) async throws -> JobStatusResponse
   func pollUntilComplete(
-    _ jobId: JobId, options: JobPollOptions?, onStatus: (@Sendable (JobStatusResponse) -> Void)?)
-    async throws -> JobStatusResponse
+    _ jobId: JobId, options: JobPollOptions?, onStatus: (@Sendable (JobStatusResponse) -> Void)?
+  ) async throws -> JobStatusResponse
   func cancel(_ jobId: JobId) async throws -> Bool
   func claim(_ options: ClaimOptions) -> Claims
 }
