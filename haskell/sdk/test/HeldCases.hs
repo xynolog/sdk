@@ -148,11 +148,15 @@ answerClaim rigValue carrier running identity kind retries budget sent = do
     )
 
 acquire :: Map.Map Text Value -> Rig -> IO (Worker.HeldJob MarkJobResult)
-acquire fixtures rigValue@(Rig worker _ _ _ _) = do
+acquire fixtures rigValue = acquireIn fixtures rigValue Nothing
+
+-- | A mark job the worker holds, its claim's reply carried in the trace given.
+acquireIn :: Map.Map Text Value -> Rig -> Maybe TraceCarrier -> IO (Worker.HeldJob MarkJobResult)
+acquireIn fixtures rigValue@(Rig worker _ _ _ _) carrier = do
   reader <- async (Worker.next worker)
   asked <- outgoing rigValue (channelName JobClaim)
   running <- record fixtures
-  reply rigValue asked JobClaimed (JobClaimedResult running)
+  replyIn rigValue carrier asked JobClaimed (JobClaimedResult running)
   answer <- wait reader
   case answer of { Just (Worker.HeldMark job) -> pure job; _ -> ioError (userError "claim did not hand over a typed mark job") }
 
@@ -173,6 +177,7 @@ heldCases fixtures = do
           >> commits fixtures
           >> failedSettle fixtures
           >> stopping fixtures
+          >> stoppingInTrace fixtures
           >> idleAndStalled fixtures
           >> yieldJob fixtures
           >> malformedParams fixtures
@@ -387,10 +392,10 @@ yieldJob fixtures = do
         pure ()
       _ -> ioError (userError "yield job was not handed over with its own result type")
 
--- | A job whose params are not its job type's is failed at once, in the trace its claim's reply arrived in, said by its
--- first fault, never handed out, and the worker claims again (WORKER-CONTRACT R3).
-malformedParams :: Map.Map Text Value -> IO ()
-malformedParams fixtures = do
+-- | The fixture trace carrier, and whether a context is the trace it names, for as long as action runs under a host's
+-- propagator that reads it.
+withCarriedTrace :: Map.Map Text Value -> (TraceCarrier -> (Context.Context -> Bool) -> IO ()) -> IO ()
+withCarriedTrace fixtures action = do
   carriedKey <- Context.newKey "carried trace"
   carrier <- fixture fixtures "TraceCarrier"
   let carrierPairs = case toJSON (carrier :: TraceCarrier) of
@@ -401,7 +406,21 @@ malformedParams fixtures = do
   require "the trace carrier fixture names no field" (not (null carrierPairs))
   bracket Propagator.getGlobalTextMapPropagator Propagator.setGlobalTextMapPropagator $ \_ -> do
     Propagator.setGlobalTextMapPropagator propagator
-    malformedParamsIn fixtures carrier (\context -> Context.lookup carriedKey context == Just carrierPairs)
+    action carrier (\context -> Context.lookup carriedKey context == Just carrierPairs)
+
+-- | A job held when the worker stops is failed in its own trace, the one its claim's reply arrived in, not in that of
+-- whoever stopped the worker (WORKER-CONTRACT T1).
+stoppingInTrace :: Map.Map Text Value -> IO ()
+stoppingInTrace fixtures = withCarriedTrace fixtures $ \carrier inCarriedTrace -> rig fixtures $ \rigValue@(Rig worker _ _ _ _) -> do
+  _ <- acquireIn fixtures rigValue (Just carrier)
+  Worker.stop worker
+  (_, context) <- outgoingIn rigValue (channelName JobFail)
+  require "a job held when the worker stopped was not failed in its own trace" (inCarriedTrace context)
+
+-- | A job whose params are not its job type's is failed at once, in the trace its claim's reply arrived in, said by its
+-- first fault, never handed out, and the worker claims again (WORKER-CONTRACT R3).
+malformedParams :: Map.Map Text Value -> IO ()
+malformedParams fixtures = withCarriedTrace fixtures (malformedParamsIn fixtures)
 
 malformedParamsIn :: Map.Map Text Value -> TraceCarrier -> (Context.Context -> Bool) -> IO ()
 malformedParamsIn fixtures carrier inCarriedTrace = rig fixtures $ \rigValue@(Rig worker _ sent _ _) -> do
