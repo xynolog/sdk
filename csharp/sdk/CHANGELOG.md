@@ -64,6 +64,16 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- `XynologBrowser` follows what another context writes to its storage as
+  protocol#140 states it (`session/registry-cases.json`, `writtenElsewhere`,
+  `openWrittenElsewhere` and `viewedWrittenElsewhere`). When a sign-in is
+  stored elsewhere for the active knowledge base while it holds no session
+  of it, it opens one over that sign-in; it ended a session whose sign-in
+  was deleted elsewhere, and opened none. It holds what is open and last
+  viewed in each knowledge base, and text written elsewhere that does not
+  read as what its key keeps, or the key's deletion, leaves that as it is,
+  where it showed none open and none viewed. Another context's sign-ins of
+  knowledge bases not active, and its `activeKey`, change nothing it holds.
 - The SDK takes protocol#137.
   - The bytes constructor is `ByteSources.ByteSourceOf(bytes)`, the one name
     `client/surface.json`'s `byteSource` module gives it in every SDK. No

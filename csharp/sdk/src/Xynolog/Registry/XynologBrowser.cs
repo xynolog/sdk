@@ -43,6 +43,8 @@ public sealed class XynologBrowser : IAsyncDisposable
     private readonly IDisposable? subscription;
     private readonly Channel<string> storageChanges = Channel.CreateUnbounded<string>();
     private BrowserState state;
+    private IReadOnlyDictionary<string, IReadOnlyList<OpenResource>> openByKb;
+    private IReadOnlyDictionary<string, ResourceId> lastViewedByKb;
     private Activation? requested;
     private Task transition = Task.CompletedTask;
     private LiveSession? live;
@@ -70,6 +72,8 @@ public sealed class XynologBrowser : IAsyncDisposable
             active = kbs.Any(kb => kb.Id == previous) ? previous : kbs.FirstOrDefault()?.Id;
             return active;
         });
+        openByKb = OpenByKbIn(Storage.Get(OpenResourcesByKbKey)) ?? [];
+        lastViewedByKb = Read<Dictionary<string, ResourceId>>(Storage.Get(LastViewedResourceByKbKey)) ?? [];
         state = new BrowserState(kbs, active, null, null, false, [], null, null);
         states.Publish(state);
         subscription = Storage.Subscribe(OnStored);
@@ -289,7 +293,7 @@ public sealed class XynologBrowser : IAsyncDisposable
         {
             RequireOpen();
             if (live is not { } session) return;
-            UpdateMap<ResourceId>(LastViewedResourceByKbKey, map => map[session.KbId] = resource);
+            lastViewedByKb = UpdateMap(LastViewedResourceByKbKey, Read<Dictionary<string, ResourceId>>, map => map[session.KbId] = resource);
             Project();
         }
     }
@@ -451,7 +455,7 @@ public sealed class XynologBrowser : IAsyncDisposable
                     current.Signals.NotifyKbIdentityConflict(new KbIdentityConflict { ExpectedDid = expected.Did, ObservedDid = conflict.ObservedDid });
                 return;
             }
-            waiting = ReadTabs(current.KbId).Select(tab => tab.Id).Distinct().ToArray();
+            waiting = openByKb.TryGetValue(current.KbId, out var open) ? open.Select(tab => tab.Id).Distinct().ToArray() : [];
         }
 
         var checks = new System.Collections.Concurrent.ConcurrentDictionary<ResourceId, TabCheck>();
@@ -510,25 +514,35 @@ public sealed class XynologBrowser : IAsyncDisposable
         }
     }
 
+    // A tab change is made to what storage holds, as one step, so that a change another context made is kept; what it
+    // commits is what the registry then holds.
     private void ChangeTabs(string id, Func<IReadOnlyList<OpenResource>, IReadOnlyList<OpenResource>> change) =>
-        UpdateMap<IReadOnlyList<OpenResource>>(OpenResourcesByKbKey, map => map[id] = change(map.GetValueOrDefault(id) ?? []));
+        openByKb = UpdateMap(OpenResourcesByKbKey, OpenByKbIn, map => map[id] = change(map.GetValueOrDefault(id) ?? []));
 
     private void ForgetTabs(string id)
     {
-        UpdateMap<IReadOnlyList<OpenResource>>(OpenResourcesByKbKey, map => map.Remove(id));
-        UpdateMap<ResourceId>(LastViewedResourceByKbKey, map => map.Remove(id));
+        openByKb = UpdateMap(OpenResourcesByKbKey, OpenByKbIn, map => map.Remove(id));
+        lastViewedByKb = UpdateMap(LastViewedResourceByKbKey, Read<Dictionary<string, ResourceId>>, map => map.Remove(id));
     }
 
-    private void UpdateMap<T>(string key, Action<Dictionary<string, T>> change) =>
+    private Dictionary<string, T> UpdateMap<T>(string key, Func<string?, Dictionary<string, T>?> read, Action<Dictionary<string, T>> change)
+    {
+        Dictionary<string, T>? committed = null;
         Storage.Update(key, json =>
         {
-            var map = Read<Dictionary<string, T>>(json) ?? [];
+            var map = read(json) ?? [];
             change(map);
+            committed = map;
             return Write(map);
         });
+        return committed ?? throw new InvalidOperationException("Storage did not apply the update of " + key + ".");
+    }
 
-    private IReadOnlyList<OpenResource> ReadTabs(string id) =>
-        Read<Dictionary<string, OpenResource[]>>(Storage.Get(OpenResourcesByKbKey))?.GetValueOrDefault(id) ?? [];
+    // What is open in each knowledge base, or null for text that does not read as that: each entry a list of open
+    // resources.
+    private static Dictionary<string, IReadOnlyList<OpenResource>>? OpenByKbIn(string? json) =>
+        Read<Dictionary<string, IReadOnlyList<OpenResource>>>(json) is { } open && open.Values.All(tabs => tabs is not null && tabs.All(tab => tab is not null))
+            ? open : null;
 
     private void OnStored(string key, string? value)
     {
@@ -536,6 +550,12 @@ public sealed class XynologBrowser : IAsyncDisposable
             storageChanges.Writer.TryWrite(key);
     }
 
+    /// <summary>
+    /// Follows what other contexts write to the storage, save which knowledge base is active, which is this registry's
+    /// own (protocol/specs/src/session/registry-cases.json, WRITTEN ELSEWHERE). Each key is answered by what storage
+    /// holds when it is handled, not by the value written, so the order another context wrote its keys in decides
+    /// nothing. What does not read as what its key keeps, and a deletion, leave what the registry holds as it is.
+    /// </summary>
     private async Task WatchStorageAsync()
     {
         await foreach (var key in Spawning.ReadAll(storageChanges.Reader, lifetime.Token).ConfigureAwait(Spawning.Captures))
@@ -545,23 +565,20 @@ public sealed class XynologBrowser : IAsyncDisposable
                 lock (gate)
                 {
                     if (closing) return;
-                    if (key == KnowledgeBasesKey)
+                    if (key == KnowledgeBasesKey) KnowledgeBasesWrittenElsewhere();
+                    else if (key == OpenResourcesByKbKey)
                     {
-                        var kbs = LoadKnowledgeBases(Storage);
-                        Publish(state with { Kbs = kbs });
-                        if (state.ActiveKbId is { } active && !kbs.Any(kb => kb.Id == active))
-                        {
-                            _ = Select(kbs.FirstOrDefault()?.Id, replace: false, background: true, default);
-                            continue;
-                        }
+                        if (OpenByKbIn(Storage.Get(key)) is not { } open) continue;
+                        openByKb = open;
+                        Project();
                     }
-                    if (KbOfSessionKey(key) is { } signedOut && state.ActiveKbId == signedOut &&
-                        StoredSession(Storage, signedOut) is null && (live is not null || requested is not null))
+                    else if (key == LastViewedResourceByKbKey)
                     {
-                        _ = Select(signedOut, replace: true, background: true, default, openSession: false);
-                        continue;
+                        if (Read<Dictionary<string, ResourceId>>(Storage.Get(key)) is not { } viewed) continue;
+                        lastViewedByKb = viewed;
+                        Project();
                     }
-                    Project();
+                    else if (state.ActiveKbId is { } active && key == SessionKey(active)) ActiveSignInWrittenElsewhere(active);
                 }
             }
             catch (Exception error)
@@ -569,6 +586,31 @@ public sealed class XynologBrowser : IAsyncDisposable
                 errors.Publish(new SessionError(SessionErrorCode.AuthFailed, "Could not read a storage change.", error));
             }
         }
+    }
+
+    // The knowledge bases another context wrote are held as they are, and nothing is written back. When the active one is
+    // gone, the first left is activated, or none, as a removal here does; its sign-in and what was open in it the other
+    // context forgot.
+    private void KnowledgeBasesWrittenElsewhere()
+    {
+        var kbs = LoadKnowledgeBases(Storage);
+        Publish(state with { Kbs = kbs });
+        if (state.ActiveKbId is { } active && !kbs.Any(kb => kb.Id == active))
+            _ = Select(kbs.FirstOrDefault()?.Id, replace: false, background: true, default);
+    }
+
+    // Deleted elsewhere, the active knowledge base's sign-in ends its session, and it stays active with none, as a
+    // sign-out here leaves it; what was kept for its person the other context forgot. Stored elsewhere while no session
+    // of it is held or being opened, a session is opened over it. Written anew under a session, the session goes on: its
+    // client follows its own sign-in.
+    private void ActiveSignInWrittenElsewhere(string id)
+    {
+        var opening = requested is { OpenSession: true };
+        if (Storage.Get(SessionKey(id)) is null)
+        {
+            if (live is not null || opening) _ = Select(id, replace: true, background: true, default, openSession: false);
+        }
+        else if (live is null && !opening) _ = Select(id, replace: true, background: true, default);
     }
 
     private void ChangeKbs(Func<IReadOnlyList<KnowledgeBase>, IReadOnlyList<KnowledgeBase>> change)
@@ -585,13 +627,12 @@ public sealed class XynologBrowser : IAsyncDisposable
     private void Project()
     {
         var active = live;
-        var viewed = active is null ? null : Read<Dictionary<string, ResourceId>>(Storage.Get(LastViewedResourceByKbKey));
         Publish(state with
         {
             ActiveSession = active?.Opened,
             ActiveSignals = active?.Signals,
-            OpenResources = active is null ? [] : Registry.OpenResources.SortOpenResources(ReadTabs(active.KbId)),
-            LastViewedResource = active is not null && viewed is not null && viewed.TryGetValue(active.KbId, out var last) ? last : null,
+            OpenResources = active is not null && openByKb.TryGetValue(active.KbId, out var open) ? Registry.OpenResources.SortOpenResources(open) : [],
+            LastViewedResource = active is not null && lastViewedByKb.TryGetValue(active.KbId, out var last) ? last : null,
         });
     }
 

@@ -246,6 +246,184 @@ public sealed partial class TransportTests
         static IEnumerable<string> Ids(JsonElement ids) => ids.EnumerateArray().Select(id => Assert.IsType<string>(id.GetString()));
     }
 
+    /// <summary>A registry made over storage holding the row's entries, sign-ins and active id, its session of the active
+    /// one open when a sign-in is stored for it, and then another context writing what the row says: once the registry
+    /// has done what it does in answer, it holds the entries, the active one and the session the row says, and keeps
+    /// under activeKey only an activation of its own.</summary>
+    [Fact]
+    public async Task WhatAnotherContextWritesIsFollowedAsItsTableStates()
+    {
+        using var table = ReadSpec("session/registry-cases.json");
+        var rows = table.RootElement.GetProperty("writtenElsewhere").EnumerateArray().ToArray();
+        Assert.NotEmpty(rows);
+        foreach (var row in rows)
+        {
+            var why = Text(row, "why");
+            var registered = IdsOf(row, "registered");
+            var stored = IdsOf(row, "stored");
+            var active = row.GetProperty("active").GetString();
+            var registeredThen = IdsOf(row, "registeredThen");
+            var storedThen = IdsOf(row, "storedThen");
+            var activeThen = row.GetProperty("activeThen").GetString();
+            var store = new SharedStorage();
+            var there = store.Context();
+            RegistryStorage.SaveKnowledgeBases(store, registered.Select(id => RegistryKb(id, id + ".test")).ToArray());
+            foreach (var id in stored) RegistryStorage.StoreSession(store, id, RegistryTokens() with { Refresh = id });
+            if (active is not null) store.Set(RegistryStorage.ActiveKey, active);
+            var factory = new RegistryFactory((options, _) => Task.FromResult(OpenRegistrySession(options.Kb)));
+            await using var browser = new XynologBrowser(new XynologBrowserConfig(store, factory));
+            using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            if (active is not null)
+            {
+                await browser.SetActiveKbAsync(active, deadline.Token);
+                // Its session has read the knowledge base, and records nothing more of it.
+                await ReachedAsync(browser, state => state.Kbs.Single(kb => kb.Id == active).LastRead is not null, why, deadline.Token);
+                // A registry opens a session at its start whether or not a sign-in is stored, and its own sign-out leaves it
+                // active with none.
+                if (!stored.Contains(active)) await browser.SignOutAsync(active, deadline.Token);
+            }
+            Assert.True(browser.State.ActiveKbId == active, why + ": " + browser.State.ActiveKbId + " is active before");
+            var before = browser.State.ActiveSession;
+            Assert.True((before is not null) == (active is not null && stored.Contains(active)), why + ": a session is held before");
+
+            foreach (var id in stored.Except(storedThen)) there.Delete(RegistryStorage.SessionKey(id));
+            foreach (var id in storedThen.Except(stored))
+                there.Set(RegistryStorage.SessionKey(id), RegistryStorage.Write(RegistryTokens() with { Refresh = id }));
+            if (!registeredThen.SequenceEqual(registered))
+                there.Set(RegistryStorage.KnowledgeBasesKey, RegistryStorage.Write(registeredThen.Select(id => RegistryKb(id, id + ".test")).ToArray()));
+            if (activeThen != active) WriteElsewhere(there, RegistryStorage.ActiveKey, activeThen);
+            foreach (var id in IdsOf(row, "rewritten"))
+                there.Set(RegistryStorage.SessionKey(id), RegistryStorage.Write(RegistryTokens() with { Refresh = id + " anew" }));
+
+            var registeredAfter = IdsOf(row, "registeredAfter");
+            var activeAfter = row.GetProperty("activeAfter").GetString();
+            var sessionAfter = row.GetProperty("sessionAfter").GetBoolean();
+            var after = await SettledAsync(browser, there, registeredThen, state => !state.SessionActivating &&
+                registeredAfter.SequenceEqual(state.Kbs.Select(kb => kb.Id)) && state.ActiveKbId == activeAfter &&
+                (state.ActiveSession is not null) == sessionAfter, why, deadline.Token);
+            if (before is not null && activeAfter == active && sessionAfter)
+                Assert.True(ReferenceEquals(before, after.ActiveSession), why + ": its session did not go on");
+            var keptActive = activeAfter != active ? activeAfter : activeThen;
+            Assert.True(store.Get(RegistryStorage.ActiveKey) == keptActive, why + ": " + store.Get(RegistryStorage.ActiveKey) + " is kept active");
+        }
+    }
+
+    /// <summary>A registry over kb-a, signed in to and active with the row's resources open, and then another context
+    /// writing what is open, or deleting it: the registry shows what the row says.</summary>
+    [Fact]
+    public async Task WhatIsOpenWrittenElsewhereIsShownAsItsTableStates()
+    {
+        using var table = ReadSpec("session/registry-cases.json");
+        var rows = table.RootElement.GetProperty("openWrittenElsewhere").EnumerateArray().ToArray();
+        Assert.NotEmpty(rows);
+        foreach (var row in rows)
+        {
+            var why = Text(row, "why");
+            var open = row.GetProperty("open");
+            var store = SignedInTo(RegistryStorage.OpenResourcesByKbKey, open);
+            var there = store.Context();
+            await using var browser = new XynologBrowser(new XynologBrowserConfig(store, CheckingFactory()));
+            using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            await browser.SetActiveKbAsync("kb-a", deadline.Token);
+            // The check of what is open has ended once each resource has the name its knowledge base gives it, its id: it
+            // writes what is open no more.
+            var opened = open.EnumerateArray().Select(resource => Text(resource, "id")).ToArray();
+            await ReachedAsync(browser, state => opened.SequenceEqual(state.OpenResources.Select(tab => tab.Name)), why, deadline.Token);
+
+            WriteElsewhere(there, RegistryStorage.OpenResourcesByKbKey, row.GetProperty("written").GetString());
+
+            var shown = IdsOf(row, "shown");
+            var after = await SettledAsync(browser, there, ["kb-a"], _ => true, why, deadline.Token);
+            var showing = after.OpenResources.Select(tab => tab.Id.Value).ToArray();
+            Assert.True(shown.SequenceEqual(showing), why + ": the registry shows " + string.Join(", ", showing));
+        }
+    }
+
+    /// <summary>A registry over kb-a, signed in to and active with the row's resource last viewed, and then another
+    /// context writing what was last viewed, or deleting it: the registry holds what the row says.</summary>
+    [Fact]
+    public async Task WhatWasViewedWrittenElsewhereIsHeldAsItsTableStates()
+    {
+        using var table = ReadSpec("session/registry-cases.json");
+        var rows = table.RootElement.GetProperty("viewedWrittenElsewhere").EnumerateArray().ToArray();
+        Assert.NotEmpty(rows);
+        foreach (var row in rows)
+        {
+            var why = Text(row, "why");
+            var store = SignedInTo(RegistryStorage.LastViewedResourceByKbKey, row.GetProperty("viewed"));
+            var there = store.Context();
+            await using var browser = new XynologBrowser(new XynologBrowserConfig(store, CheckingFactory()));
+            using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            await browser.SetActiveKbAsync("kb-a", deadline.Token);
+            Assert.True(browser.State.LastViewedResource?.Value == Text(row, "viewed"), why + ": " + browser.State.LastViewedResource + " is held before");
+
+            WriteElsewhere(there, RegistryStorage.LastViewedResourceByKbKey, row.GetProperty("written").GetString());
+
+            var after = await SettledAsync(browser, there, ["kb-a"], _ => true, why, deadline.Token);
+            var viewedAfter = row.GetProperty("viewedAfter").GetString();
+            Assert.True(after.LastViewedResource?.Value == viewedAfter, why + ": " + after.LastViewedResource + " is held as last viewed");
+        }
+    }
+
+    private static string[] IdsOf(JsonElement row, string member) =>
+        row.GetProperty(member).EnumerateArray().Select(id => Assert.IsType<string>(id.GetString())).ToArray();
+
+    /// <summary>Storage holding kb-a registered, signed in to and active, and <paramref name="key"/> holding
+    /// <paramref name="kept"/> for it.</summary>
+    private static SharedStorage SignedInTo(string key, JsonElement kept)
+    {
+        var store = new SharedStorage();
+        RegistryStorage.SaveKnowledgeBases(store, [RegistryKb("kb-a", "kb-a.test")]);
+        RegistryStorage.StoreSession(store, "kb-a", RegistryTokens());
+        store.Set(RegistryStorage.ActiveKey, "kb-a");
+        store.Set(key, RegistryStorage.Write(new Dictionary<string, JsonElement> { ["kb-a"] = kept }));
+        return store;
+    }
+
+    /// <summary>Sessions whose knowledge base describes itself as its entry and each resource as ready, named by its
+    /// id.</summary>
+    private static RegistryFactory CheckingFactory()
+    {
+        var answers = JsonSerializer.SerializeToElement(new { kb = "itself", resources = new Dictionary<string, string> { ["res-a"] = "ready", ["res-b"] = "ready" } });
+        return new RegistryFactory((options, _) => Task.FromResult(OpenCaseSession(options.Kb, answers, new ConcurrentDictionary<string, bool>())));
+    }
+
+    /// <summary>Another context writing <paramref name="written"/> under <paramref name="key"/>, or deleting it for
+    /// null.</summary>
+    private static void WriteElsewhere(SharedStorage there, string key, string? written)
+    {
+        if (written is null) there.Delete(key);
+        else there.Set(key, written);
+    }
+
+    /// <summary>
+    /// The registry's state once another context has written <paramref name="registered"/>'s entries again, each at an
+    /// address of its own, after all it wrote before, and the registry holds them there and is as
+    /// <paramref name="reached"/> says. The registry handles the keys it follows in the order they were written, so by
+    /// then it has handled all that came before, and a row that changes nothing cannot pass before it is heard.
+    /// </summary>
+    private static async Task<BrowserState> SettledAsync(XynologBrowser browser, SharedStorage there, string[] registered,
+        Func<BrowserState, bool> reached, string why, CancellationToken deadline)
+    {
+        var settled = Required<KbEndpoint>(JsonSerializer.SerializeToElement(new { kind = "http", protocol = "https", host = "settled.test", port = 443 }));
+        there.Set(RegistryStorage.KnowledgeBasesKey,
+            RegistryStorage.Write(registered.Select(id => RegistryKb(id, id + ".test") with { Endpoint = settled }).ToArray()));
+        return await ReachedAsync(browser, state => state.Kbs.All(kb => kb.Endpoint == settled) && reached(state), why, deadline);
+    }
+
+    private static async Task<BrowserState> ReachedAsync(XynologBrowser browser, Func<BrowserState, bool> reached, string why, CancellationToken deadline)
+    {
+        try
+        {
+            await foreach (var state in browser.States(deadline))
+                if (reached(state)) return state;
+        }
+        catch (OperationCanceledException) when (deadline.IsCancellationRequested) { }
+        var held = browser.State;
+        throw new TimeoutException(why + ": the registry holds " + string.Join(", ", held.Kbs.Select(kb => kb.Id)) + ", " + (held.ActiveKbId ?? "none")
+            + " active, " + (held.ActiveSession is null ? "no" : "a") + " session" + (held.SessionActivating ? " being opened" : ""));
+    }
+
     public static IEnumerable<object[]> OpenResourceCases()
     {
         using var table = ReadSpec("session/open-resource-cases.json");
