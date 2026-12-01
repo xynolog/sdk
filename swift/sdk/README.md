@@ -46,8 +46,7 @@ func generate(
 ) async throws -> YieldJobCompleteCommand {
   let context = try await client.gather.resource(resource)
   let run = try client.yield.delegate(
-    params: GenerationJobParams(
-      title: "Summary", storageUri: "file://summary.md", context: context))
+    GenerationJobParams(title: "Summary", storageUri: "file://summary.md", context: context))
   return try await run.completed()
 }
 ```

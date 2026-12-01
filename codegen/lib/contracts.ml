@@ -1108,11 +1108,13 @@ let surface_method t sdk namespace method_ =
            ("rust/sdk/src/namespaces/" ^ rust_module namespace ^ ".rs"))
         [ Text.snake method_ ]
   | Swift ->
-      members ~keyword:"public " ~stops:[ '('; '<'; ':'; '=' ]
-        (t.checkout
-           ("swift/sdk/Sources/Xynolog/Namespaces/" ^ pascal namespace
-          ^ "Namespace.swift"))
-        [ method_ ]
+      declares
+        (block
+           ~opening:
+             ("\npublic protocol " ^ Surface.Swift.protocol_name namespace ^ ":")
+           ~closing:"\n}"
+           (t.generated Surface.Swift.path))
+        ("\n  func ", "(") method_
   | Kotlin ->
       members ~keyword:"public " ~stops:[ '('; '<'; ':'; '=' ]
         (t.checkout

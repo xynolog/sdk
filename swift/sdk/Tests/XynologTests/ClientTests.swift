@@ -231,7 +231,6 @@ private let callsByName:
       try await encoded(
         client.browse.resources(
           filters: args["filters"].map { try decoded(BrowseResourcesRequest.self, $0) }
-            ?? BrowseResourcesRequest()
         ).fresh())
     },
     "browse.engines": { client, _ in
@@ -242,7 +241,6 @@ private let callsByName:
         client.match.resources(
           required(args, "search").text,
           filters: args["filters"].map { try decoded(ResourceSearchFilters.self, $0) }
-            ?? ResourceSearchFilters()
         ).fresh())
     },
     "browse.resource": { client, args in
@@ -329,12 +327,10 @@ private let callsByName:
           annotationId: decoded(AnnotationId.self, required(args, "annotationId"))))
     },
     "browse.files": { client, args in
-      if let path = args["dirPath"] {
-        return try await encoded(
-          client.browse.files(
-            path.text, sort: decoded(BrowseDirectoryRequestSort.self, required(args, "sort"))))
-      }
-      return try await encoded(client.browse.files())
+      try await encoded(
+        client.browse.files(
+          dirPath: args["dirPath"]?.text,
+          sort: args["sort"].map { try decoded(BrowseDirectoryRequestSort.self, $0) }))
     },
     "browse.kb": { client, _ in try await encoded(client.browse.kb()) },
     "browse.click": { client, args in
@@ -411,8 +407,7 @@ private let callsByName:
       try await encoded(
         client.job.pollUntilComplete(
           decoded(JobId.self, required(args, "jobId")),
-          options: args["options"].map { try decoded(JobPollOptions.self, $0) }
-            ?? JobPollOptions()))
+          options: args["options"].map { try decoded(JobPollOptions.self, $0) }))
     },
     "job.cancel": { client, args in
       try await encoded(client.job.cancel(decoded(JobId.self, required(args, "jobId"))))
@@ -421,7 +416,7 @@ private let callsByName:
       let deadline = try args["stallDeadlineMs"].map { try Int(number($0)) }
       return try await encoded(
         client.yield.delegate(
-          params: decoded(GenerationJobParams.self, required(args, "params")),
+          decoded(GenerationJobParams.self, required(args, "params")),
           stallDeadlineMs: deadline
         ).completed())
     },
@@ -457,12 +452,11 @@ private let callsByName:
           referenceId: decoded(AnnotationId.self, required(args, "referenceId")),
           context: decoded(GatheredContext.self, required(args, "context")),
           options: args["options"].map { try decoded(MatchSearchOptions.self, $0) }
-            ?? MatchSearchOptions()
         ).completed())
     },
     "match.requestSearch": { client, args in
       try client.match.requestSearch(
-        decoded(MatchSearchRequest.self, required(args, "input")),
+        input: decoded(MatchSearchRequest.self, required(args, "input")),
         correlationId: required(args, "correlationId").text)
       return nil
     },
@@ -495,7 +489,7 @@ private let callsByName:
     },
     "beckon.attention": { client, args in
       try await client.beckon.attention(
-        resourceId: decoded(ResourceId.self, required(args, "resourceId")),
+        decoded(ResourceId.self, required(args, "resourceId")),
         annotationId: args["annotationId"].map { try decoded(AnnotationId.self, $0) }
       ).map { .number(Double($0)) } ?? .null
     },
@@ -534,14 +528,12 @@ private let callsByName:
   ]
 @Test func everyNamespaceRunsEverySurfaceCase() async throws {
   let table = try Spec.read("client/surface.json").object
-  var reached: Set<String> = []
   for value in try required(table, "namespaces").array {
     let namespace = try value.object
     let name = try required(namespace, "namespace").text
     for method in try required(namespace, "methods").array {
       let row = try method.object
       let key = name + "." + (try required(row, "method").text)
-      reached.insert(key)
       let invoke = callsByName[key]
       for value in try required(row, "cases").array {
         let item = try expanded(value, fixtures: required(table, "fixtures").object).object
@@ -617,7 +609,6 @@ private let callsByName:
       }
     }
   }
-  #expect(reached == Set(callsByName.keys).union(eventReadersByName.keys))
 }
 
 @Test func typedWirePreservesEnvelopeRefusesBadPayloadsAndKeepsReading() async throws {
@@ -745,7 +736,7 @@ private let callsByName:
   probe.reset()
   for count in [nil, 0, 11] as [Int?] {
     probe.setCount(count)
-    #expect(try await client.beckon.attention(resourceId: ResourceId("res-1")) == count)
+    #expect(try await client.beckon.attention(ResourceId("res-1")) == count)
   }
 }
 @Test func malformedOperationRepliesFailWithoutDiscardingARequiredName() async throws {

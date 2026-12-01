@@ -108,6 +108,7 @@ let encoding_func layout stmts =
          name = "encode";
          generics = [];
          params = [ encoder_param ];
+         async = false;
          throws = true;
          result = None;
          body = { S.layout; stmts };
@@ -1642,6 +1643,7 @@ and identifier n pattern =
                     name = "parse";
                     generics = [];
                     params = [ value_param ];
+                    async = false;
                     throws = false;
                     result = Some (S.Optional self_type);
                     body =
@@ -1670,6 +1672,7 @@ and identifier n pattern =
                           default = None;
                         };
                       ];
+                    async = false;
                     throws = false;
                     result = Some (S.Named "Bool");
                     body =
@@ -1697,6 +1700,7 @@ and identifier n pattern =
                           default = None;
                         };
                       ];
+                    async = false;
                     throws = false;
                     result = None;
                     body =

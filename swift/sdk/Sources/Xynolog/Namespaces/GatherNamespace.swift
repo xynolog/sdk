@@ -1,15 +1,15 @@
-public struct GatherNamespace: Sendable {
+struct GatherNamespace: GatherNamespaceProtocol {
   let wire: Bus
   let lifetime: Lifetime
   let live: LiveQueries
 
-  public func referencedBy(_ resourceId: ResourceId) -> Cached<
+  func referencedBy(_ resourceId: ResourceId) -> Cached<
     [GetReferencedByResponseReferencedByItem]
   > {
     live.referencedBy.observe(resourceId)
   }
-  public func annotation(
-    resourceId: ResourceId, annotationId: AnnotationId, options: GatherAnnotationOptions? = nil
+  func annotation(
+    resourceId: ResourceId, annotationId: AnnotationId, options: GatherAnnotationOptions?
   ) -> Running<GatherAnnotationComplete> {
     let request = GatherAnnotationRequest(
       annotationId: annotationId, resourceId: resourceId, options: options)
@@ -17,7 +17,7 @@ public struct GatherNamespace: Sendable {
       try await wire.request(Operations.gatherRequested, request)
     }
   }
-  public func resource(_ resourceId: ResourceId, options: GatherResourceOptions? = nil) async throws
+  func resource(_ resourceId: ResourceId, options: GatherResourceOptions?) async throws
     -> GatheredContext
   {
     let excluded = options?.excludeEntityTypes.flatMap { $0.isEmpty ? nil : $0 }

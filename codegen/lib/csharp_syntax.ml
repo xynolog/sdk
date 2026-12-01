@@ -544,10 +544,7 @@ and braced ~depth body =
   @ [ indent depth ^ "}" ]
 
 let param_text { by; type_; name } =
-  (match by with
-  | `Value | `Optional _ -> ""
-  | `Ref -> "ref "
-  | `Out -> "out ")
+  (match by with `Value | `Optional _ -> "" | `Ref -> "ref " | `Out -> "out ")
   ^ type_text type_ ^ " " ^ checked name
   ^
   match by with

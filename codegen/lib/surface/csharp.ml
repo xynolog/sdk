@@ -120,7 +120,8 @@ let file (spec : Spec.t) (methods : M.method_ list) =
            match p.by with
            | `Optional _ -> true
            | _ when optional ->
-               refuse "%s: %s.%s takes %s after a parameter a caller need not give"
+               refuse
+                 "%s: %s.%s takes %s after a parameter a caller need not give"
                  Methods.file m.namespace m.name p.name
            | _ -> optional)
          false taken);
@@ -128,7 +129,8 @@ let file (spec : Spec.t) (methods : M.method_ list) =
       match m.shape with
       | Promise | Count -> (Text.pascal m.name ^ "Async", true)
       | Upload | Events -> (Text.pascal m.name, true)
-      | Signal | Cache | Stream | Delegation | Claims -> (Text.pascal m.name, false)
+      | Signal | Cache | Stream | Delegation | Claims ->
+          (Text.pascal m.name, false)
     in
     C.Method
       {

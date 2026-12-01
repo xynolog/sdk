@@ -176,6 +176,7 @@ let client_secret_form (m : Model.t) =
                  default = None;
                })
              filled;
+         async = false;
          throws = false;
          result =
            Some (S.Array_of (S.Tuple_of [ S.Named "String"; S.Named "String" ]));

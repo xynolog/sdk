@@ -98,7 +98,7 @@ private func loaded(
 ) async throws -> [String: JSONValue] {
   let client = try await keepingClient(over: storage, keys: keys)
   defer { client.dispose() }
-  let live = client.browse.live
+  let live = client.live
   var held: [String: JSONValue] = [:]
   switch query {
   case .resource:
@@ -239,7 +239,7 @@ private final class RefusingFirstWrite: SessionStorage {
     let query = try caseQuery(row)
     let storage = MemorySessionStorage()
     let client = try await keepingClient(over: storage, keys: keys)
-    try await holdAll(row, query, in: client.browse.live, keys: keys)
+    try await holdAll(row, query, in: client.live, keys: keys)
     client.dispose()
     let text = try #require(storage.get(keys.document(query)), "\(name): a document is written")
     try expectWritten(text, row, name)
@@ -254,7 +254,7 @@ private final class RefusingFirstWrite: SessionStorage {
     let storage = RefusingFirstWrite(keys.document(query))
     let clock = TestClock()
     let client = try await keepingClient(over: storage, keys: keys, clock: clock)
-    try await holdAll(row, query, in: client.browse.live, keys: keys)
+    try await holdAll(row, query, in: client.live, keys: keys)
     try await withinTestDeadline {
       while !storage.refused {
         clock.advance(by: .milliseconds(Timings.saveDebounceMs))
