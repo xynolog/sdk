@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { renderWithProviders } from '../../../test-utils';
+import { testTiming } from '../../../__tests__/test-timing';
 import { SimpleNavigation } from '../SimpleNavigation';
 import type { SimpleNavigationItem } from '../SimpleNavigation';
 import type { LinkComponentProps } from '../../../contexts/RoutingContext';
@@ -54,7 +55,7 @@ const defaultProps = {
 describe('SimpleNavigation', () => {
   describe('title visibility', () => {
     it('renders title when not collapsed', () => {
-      renderWithProviders(<SimpleNavigation {...defaultProps} />);
+      renderWithProviders(<SimpleNavigation {...defaultProps} />, testTiming);
 
       expect(screen.getByText('Administration')).toBeInTheDocument();
     });
@@ -62,6 +63,7 @@ describe('SimpleNavigation', () => {
     it('hides title when collapsed', () => {
       renderWithProviders(
         <SimpleNavigation {...defaultProps} isCollapsed={true} />,
+        testTiming,
       );
 
       expect(screen.queryByText('Administration')).not.toBeInTheDocument();
@@ -70,14 +72,14 @@ describe('SimpleNavigation', () => {
 
   describe('navigation items', () => {
     it('renders navigation items', () => {
-      renderWithProviders(<SimpleNavigation {...defaultProps} />);
+      renderWithProviders(<SimpleNavigation {...defaultProps} />, testTiming);
 
       expect(screen.getByText('Dashboard')).toBeInTheDocument();
       expect(screen.getByText('Users')).toBeInTheDocument();
     });
 
     it('marks active item with aria-current="page"', () => {
-      renderWithProviders(<SimpleNavigation {...defaultProps} />);
+      renderWithProviders(<SimpleNavigation {...defaultProps} />, testTiming);
 
       const dashboardLink = screen.getByText('Dashboard').closest('a');
       expect(dashboardLink).toHaveAttribute('aria-current', 'page');
@@ -87,7 +89,7 @@ describe('SimpleNavigation', () => {
     });
 
     it('shows item text when not collapsed', () => {
-      renderWithProviders(<SimpleNavigation {...defaultProps} />);
+      renderWithProviders(<SimpleNavigation {...defaultProps} />, testTiming);
 
       expect(screen.getByText('Dashboard')).toBeInTheDocument();
       expect(screen.getByText('Users')).toBeInTheDocument();
@@ -96,6 +98,7 @@ describe('SimpleNavigation', () => {
     it('shows only icons when collapsed', () => {
       renderWithProviders(
         <SimpleNavigation {...defaultProps} isCollapsed={true} />,
+        testTiming,
       );
 
       // Text spans should not be present in collapsed mode
@@ -114,7 +117,7 @@ describe('SimpleNavigation', () => {
 
       const { browser } = renderWithProviders(
         <SimpleNavigation {...defaultProps} />,
-        { returnShellBus: true },
+        { ...testTiming, returnShellBus: true },
       );
 
       const subscription = browser!
@@ -132,6 +135,7 @@ describe('SimpleNavigation', () => {
     it('shows expand label when collapsed', () => {
       renderWithProviders(
         <SimpleNavigation {...defaultProps} isCollapsed={true} />,
+        testTiming,
       );
 
       expect(screen.getByLabelText('Expand sidebar')).toBeInTheDocument();
@@ -151,6 +155,7 @@ describe('SimpleNavigation', () => {
           {...defaultProps}
           dropdownContent={dropdownContent}
         />,
+        testTiming,
       );
 
       // Dropdown should not be visible initially
@@ -175,6 +180,7 @@ describe('SimpleNavigation', () => {
           {...defaultProps}
           dropdownContent={dropdownContent}
         />,
+        testTiming,
       );
 
       // Open dropdown

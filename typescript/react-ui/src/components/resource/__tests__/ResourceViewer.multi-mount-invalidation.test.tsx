@@ -35,6 +35,7 @@ import {
   renderInEnglish,
   englishTranslationManager,
 } from '../../../test-utils';
+import { testTiming } from '../../../__tests__/test-timing';
 import { ResourceViewer } from '../ResourceViewer';
 
 const TEST_USER = 'did:web:test:users:test' as UserId;
@@ -86,7 +87,7 @@ const annotations = {
 };
 
 function mountTwoViewers() {
-  const wrapper = createTestXynologWrapper();
+  const wrapper = createTestXynologWrapper(testTiming);
   const spy = vi.spyOn(wrapper.client.browse, 'invalidateAnnotationList');
   renderInEnglish(
     <>

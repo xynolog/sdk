@@ -13,10 +13,11 @@
 import { describe, it, expect } from 'vitest';
 import { firstValueFrom, timer } from 'rxjs';
 import { createTestXynologWrapper } from '../test-utils';
+import { testTiming } from './test-timing';
 
 describe('test-utils composition', () => {
   it('a live query over the wrapper client settles without touching the network', async () => {
-    const { client } = createTestXynologWrapper();
+    const { client } = createTestXynologWrapper(testTiming);
 
     let settled = 'pending';
     const querySub = client.browse.tagSchemas().subscribe({

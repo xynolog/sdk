@@ -8,6 +8,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import '@testing-library/jest-dom';
 import { screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { renderWithProviders } from '../../../test-utils';
+import { testTiming } from '../../../__tests__/test-timing';
 import { SearchModal } from '../SearchModal';
 import {
   buildResource,
@@ -40,6 +41,7 @@ async function openWith(...names: string[]) {
       onNavigate={onNavigate}
       translations={searchTranslations}
     />,
+    testTiming,
   );
   const input = screen.getByPlaceholderText(searchTranslations.placeholder);
   fireEvent.change(input, { target: { value: 'doc' } });

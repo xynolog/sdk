@@ -14,6 +14,7 @@ import {
   renderWithProviders,
   createTestXynologWrapper,
 } from '../../../../test-utils';
+import { testTiming } from '../../../../__tests__/test-timing';
 import { HighlightPanel } from '../HighlightPanel';
 import {
   createMarkStateUnit,
@@ -61,7 +62,7 @@ describe('HighlightPanel — arrival order is invisible; list order is document 
   let mark: MarkStateUnit;
   beforeEach(() => {
     vi.clearAllMocks();
-    ({ session } = createTestXynologWrapper());
+    ({ session } = createTestXynologWrapper(testTiming));
     mark = createMarkStateUnit(session.client, resourceId('res-1'));
   });
   afterEach(() => {
@@ -86,6 +87,7 @@ describe('HighlightPanel — arrival order is invisible; list order is document 
         progress={null}
         annotateMode={true}
       />,
+      testTiming,
     );
 
     expect(renderedQuotes()).toEqual(['alpha', 'beta', 'gamma']);
@@ -105,6 +107,7 @@ describe('HighlightPanel — arrival order is invisible; list order is document 
         progress={null}
         annotateMode={true}
       />,
+      testTiming,
     );
     expect(renderedQuotes()).toEqual(['omega']);
 

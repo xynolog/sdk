@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { EventBus } from '@xynolog/core';
 import { useOutcomeToasts } from '../useOutcomeToasts';
 import { createTestXynologWrapper } from '../../test-utils';
+import { testTiming } from '../../__tests__/test-timing';
 import type { ReactNode } from 'react';
 import { resourceId } from '@xynolog/core';
 
@@ -33,7 +34,7 @@ vi.mock('../../components/Toast', () => ({
 const RID = 'res-1';
 
 function setup(): { eventBus: EventBus } {
-  const { XynologWrapper, eventBus } = createTestXynologWrapper();
+  const { XynologWrapper, eventBus } = createTestXynologWrapper(testTiming);
   const wrapper = ({ children }: { children: ReactNode }) => (
     <XynologWrapper>{children}</XynologWrapper>
   );

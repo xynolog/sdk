@@ -14,6 +14,7 @@ import {
   type XynologSession,
 } from '@xynolog/sdk';
 import { createTestXynologWrapper } from '../../../../test-utils';
+import { testTiming } from '../../../../__tests__/test-timing';
 
 import type { Annotation, AnnotationId } from '@xynolog/core';
 
@@ -192,7 +193,8 @@ describe('AssessmentPanel Component', () => {
   beforeEach(() => {
     vi.clearAllMocks();
 
-    ({ session, eventBus, XynologWrapper } = createTestXynologWrapper());
+    ({ session, eventBus, XynologWrapper } =
+      createTestXynologWrapper(testTiming));
     mark = createMarkStateUnit(session.client, resourceId('res-1'));
 
     // Mock scrollIntoView for jsdom
