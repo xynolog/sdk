@@ -18,6 +18,7 @@ import {
   renderInEnglish,
   englishTranslationManager,
 } from '../../../test-utils';
+import { testTiming } from '../../../__tests__/test-timing';
 import { BrowseView } from '../BrowseView';
 
 /** A heading, a blank line and a paragraph with bold words. 49 code points; its "words" are at 42 to 47, and at 44 to 49 in the string. */
@@ -54,7 +55,7 @@ function mount(
   mimeType: string,
   highlights: Annotation[],
 ): HTMLElement {
-  const { session } = createTestXynologWrapper();
+  const { session } = createTestXynologWrapper(testTiming);
   return renderInEnglish(
     <BrowseView
       translationManager={englishTranslationManager}

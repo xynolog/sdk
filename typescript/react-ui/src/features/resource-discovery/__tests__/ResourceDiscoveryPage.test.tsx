@@ -10,6 +10,7 @@ import { screen, fireEvent } from '@testing-library/react';
 import { ResourceDiscoveryPage } from '../components/ResourceDiscoveryPage';
 import type { ResourceDiscoveryPageProps } from '../components/ResourceDiscoveryPage';
 import { createTestXynologWrapper, renderInEnglish } from '../../../test-utils';
+import { testTiming } from '../../../__tests__/test-timing';
 import type { ToolbarPanelsProps } from '../../../components/Toolbar';
 import { resourceId } from '@xynolog/core';
 import type { ResourceDescriptor } from '@xynolog/core';
@@ -76,7 +77,7 @@ const createMockProps = (
 
 // Helper to render with XynologProvider (gives components access to session.emit)
 const renderWithProviders = (ui: React.ReactElement) => {
-  const { XynologWrapper } = createTestXynologWrapper();
+  const { XynologWrapper } = createTestXynologWrapper(testTiming);
   return renderInEnglish(<XynologWrapper>{ui}</XynologWrapper>);
 };
 

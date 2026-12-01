@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { screen, fireEvent } from '@testing-library/react';
 import { renderInEnglish, renderWithProviders } from '../../../test-utils';
+import { testTiming } from '../../../__tests__/test-timing';
 import '@testing-library/jest-dom';
 import { KeyboardShortcutsHelpModal } from '../KeyboardShortcutsHelpModal';
 
@@ -17,13 +18,17 @@ describe('KeyboardShortcutsHelpModal', () => {
   };
 
   it('renders modal title when open', () => {
-    renderWithProviders(<KeyboardShortcutsHelpModal {...defaultProps} />);
+    renderWithProviders(
+      <KeyboardShortcutsHelpModal {...defaultProps} />,
+      testTiming,
+    );
     expect(screen.getByText('KeyboardShortcuts.title')).toBeInTheDocument();
   });
 
   it('does not render content when closed', () => {
     renderWithProviders(
       <KeyboardShortcutsHelpModal {...defaultProps} isOpen={false} />,
+      testTiming,
     );
     expect(
       screen.queryByText('KeyboardShortcuts.title'),
@@ -31,7 +36,10 @@ describe('KeyboardShortcutsHelpModal', () => {
   });
 
   it('renders all shortcut groups', () => {
-    renderWithProviders(<KeyboardShortcutsHelpModal {...defaultProps} />);
+    renderWithProviders(
+      <KeyboardShortcutsHelpModal {...defaultProps} />,
+      testTiming,
+    );
     expect(
       screen.getByText('KeyboardShortcuts.navigationTitle'),
     ).toBeInTheDocument();
@@ -53,7 +61,10 @@ describe('KeyboardShortcutsHelpModal', () => {
   });
 
   it('renders keyboard shortcut descriptions', () => {
-    renderWithProviders(<KeyboardShortcutsHelpModal {...defaultProps} />);
+    renderWithProviders(
+      <KeyboardShortcutsHelpModal {...defaultProps} />,
+      testTiming,
+    );
     expect(
       screen.getByText('KeyboardShortcuts.navOpenSearch'),
     ).toBeInTheDocument();
@@ -71,13 +82,19 @@ describe('KeyboardShortcutsHelpModal', () => {
   });
 
   it('renders kbd elements for shortcuts', () => {
-    renderWithProviders(<KeyboardShortcutsHelpModal {...defaultProps} />);
+    renderWithProviders(
+      <KeyboardShortcutsHelpModal {...defaultProps} />,
+      testTiming,
+    );
     const kbdElements = document.querySelectorAll('kbd.xynolog-shortcuts__key');
     expect(kbdElements.length).toBeGreaterThan(0);
   });
 
   it('renders close button with aria-label', () => {
-    renderWithProviders(<KeyboardShortcutsHelpModal {...defaultProps} />);
+    renderWithProviders(
+      <KeyboardShortcutsHelpModal {...defaultProps} />,
+      testTiming,
+    );
     expect(
       screen.getByLabelText('KeyboardShortcuts.closeDialog'),
     ).toBeInTheDocument();
@@ -87,13 +104,17 @@ describe('KeyboardShortcutsHelpModal', () => {
     const onClose = vi.fn();
     renderWithProviders(
       <KeyboardShortcutsHelpModal isOpen={true} onClose={onClose} />,
+      testTiming,
     );
     fireEvent.click(screen.getByLabelText('KeyboardShortcuts.closeDialog'));
     expect(onClose).toHaveBeenCalled();
   });
 
   it('renders footer close button', () => {
-    renderWithProviders(<KeyboardShortcutsHelpModal {...defaultProps} />);
+    renderWithProviders(
+      <KeyboardShortcutsHelpModal {...defaultProps} />,
+      testTiming,
+    );
     expect(screen.getByText('KeyboardShortcuts.close')).toBeInTheDocument();
   });
 
@@ -101,13 +122,17 @@ describe('KeyboardShortcutsHelpModal', () => {
     const onClose = vi.fn();
     renderWithProviders(
       <KeyboardShortcutsHelpModal isOpen={true} onClose={onClose} />,
+      testTiming,
     );
     fireEvent.click(screen.getByText('KeyboardShortcuts.close'));
     expect(onClose).toHaveBeenCalled();
   });
 
   it('renders platform note for non-Mac', () => {
-    renderWithProviders(<KeyboardShortcutsHelpModal {...defaultProps} />);
+    renderWithProviders(
+      <KeyboardShortcutsHelpModal {...defaultProps} />,
+      testTiming,
+    );
     expect(
       screen.getByText('KeyboardShortcuts.windowsNote'),
     ).toBeInTheDocument();

@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { renderWithProviders } from '../../../test-utils';
+import { testTiming } from '../../../__tests__/test-timing';
 import {
   SelectedTextDisplay,
   EntityTypeBadges,
@@ -17,13 +18,16 @@ vi.mock(
 
 describe('SelectedTextDisplay', () => {
   it('should render the selected text with quotes', () => {
-    renderWithProviders(<SelectedTextDisplay exact="hello world" />);
+    renderWithProviders(
+      <SelectedTextDisplay exact="hello world" />,
+      testTiming,
+    );
 
     expect(screen.getByText(/"hello world"/)).toBeInTheDocument();
   });
 
   it('should render the label', () => {
-    renderWithProviders(<SelectedTextDisplay exact="test" />);
+    renderWithProviders(<SelectedTextDisplay exact="test" />, testTiming);
 
     expect(screen.getByText('Selected text:')).toBeInTheDocument();
   });
@@ -31,6 +35,7 @@ describe('SelectedTextDisplay', () => {
   it('should have proper container class', () => {
     const { container } = renderWithProviders(
       <SelectedTextDisplay exact="test" />,
+      testTiming,
     );
 
     expect(
@@ -41,6 +46,7 @@ describe('SelectedTextDisplay', () => {
   it('should have proper label class', () => {
     const { container } = renderWithProviders(
       <SelectedTextDisplay exact="test" />,
+      testTiming,
     );
 
     expect(
@@ -51,6 +57,7 @@ describe('SelectedTextDisplay', () => {
   it('should have proper content class', () => {
     const { container } = renderWithProviders(
       <SelectedTextDisplay exact="test" />,
+      testTiming,
     );
 
     expect(
@@ -59,7 +66,7 @@ describe('SelectedTextDisplay', () => {
   });
 
   it('should handle empty string', () => {
-    renderWithProviders(<SelectedTextDisplay exact="" />);
+    renderWithProviders(<SelectedTextDisplay exact="" />, testTiming);
 
     expect(screen.getByText('Selected text:')).toBeInTheDocument();
   });
@@ -67,6 +74,7 @@ describe('SelectedTextDisplay', () => {
   it('should handle special characters in text', () => {
     renderWithProviders(
       <SelectedTextDisplay exact="<script>alert('xss')</script>" />,
+      testTiming,
     );
 
     expect(screen.getByText('Selected text:')).toBeInTheDocument();
@@ -75,7 +83,7 @@ describe('SelectedTextDisplay', () => {
 
 describe('EntityTypeBadges', () => {
   it('should render a single entity type badge', () => {
-    renderWithProviders(<EntityTypeBadges entityTypes="Person" />);
+    renderWithProviders(<EntityTypeBadges entityTypes="Person" />, testTiming);
 
     expect(screen.getByText('Person')).toBeInTheDocument();
   });
@@ -83,6 +91,7 @@ describe('EntityTypeBadges', () => {
   it('should render multiple comma-separated entity types as badges', () => {
     renderWithProviders(
       <EntityTypeBadges entityTypes="Person,Organization,Place" />,
+      testTiming,
     );
 
     expect(screen.getByText('Person')).toBeInTheDocument();
@@ -93,6 +102,7 @@ describe('EntityTypeBadges', () => {
   it('should trim whitespace from entity types', () => {
     renderWithProviders(
       <EntityTypeBadges entityTypes="Person , Organization , Place" />,
+      testTiming,
     );
 
     expect(screen.getByText('Person')).toBeInTheDocument();
@@ -103,6 +113,7 @@ describe('EntityTypeBadges', () => {
   it('should return null for empty string', () => {
     const { container } = renderWithProviders(
       <EntityTypeBadges entityTypes="" />,
+      testTiming,
     );
 
     expect(
@@ -113,6 +124,7 @@ describe('EntityTypeBadges', () => {
   it('should have proper container class', () => {
     const { container } = renderWithProviders(
       <EntityTypeBadges entityTypes="Person" />,
+      testTiming,
     );
 
     expect(
@@ -123,6 +135,7 @@ describe('EntityTypeBadges', () => {
   it('should have proper badge class on each badge', () => {
     const { container } = renderWithProviders(
       <EntityTypeBadges entityTypes="Person,Organization" />,
+      testTiming,
     );
 
     const badges = container.querySelectorAll(
@@ -136,6 +149,7 @@ describe('PopupHeader', () => {
   it('should render the title', () => {
     renderWithProviders(
       <PopupHeader title="Annotation Details" onClose={vi.fn()} />,
+      testTiming,
     );
 
     expect(screen.getByText('Annotation Details')).toBeInTheDocument();
@@ -148,6 +162,7 @@ describe('PopupHeader', () => {
         selectedText="highlighted text"
         onClose={vi.fn()}
       />,
+      testTiming,
     );
 
     expect(screen.getByText(/highlighted text/)).toBeInTheDocument();
@@ -156,6 +171,7 @@ describe('PopupHeader', () => {
   it('should not render selected text subtitle when not provided', () => {
     const { container } = renderWithProviders(
       <PopupHeader title="Details" onClose={vi.fn()} />,
+      testTiming,
     );
 
     expect(
@@ -164,7 +180,10 @@ describe('PopupHeader', () => {
   });
 
   it('should render close button', () => {
-    renderWithProviders(<PopupHeader title="Details" onClose={vi.fn()} />);
+    renderWithProviders(
+      <PopupHeader title="Details" onClose={vi.fn()} />,
+      testTiming,
+    );
 
     const closeButton = screen.getByRole('button');
     expect(closeButton).toBeInTheDocument();
@@ -172,7 +191,10 @@ describe('PopupHeader', () => {
 
   it('should call onClose when close button is clicked', () => {
     const onClose = vi.fn();
-    renderWithProviders(<PopupHeader title="Details" onClose={onClose} />);
+    renderWithProviders(
+      <PopupHeader title="Details" onClose={onClose} />,
+      testTiming,
+    );
 
     const closeButton = screen.getByRole('button');
     fireEvent.click(closeButton);
@@ -183,6 +205,7 @@ describe('PopupHeader', () => {
   it('should have proper header class', () => {
     const { container } = renderWithProviders(
       <PopupHeader title="Details" onClose={vi.fn()} />,
+      testTiming,
     );
 
     expect(
@@ -193,6 +216,7 @@ describe('PopupHeader', () => {
   it('should have proper title class', () => {
     const { container } = renderWithProviders(
       <PopupHeader title="Details" onClose={vi.fn()} />,
+      testTiming,
     );
 
     expect(
@@ -203,6 +227,7 @@ describe('PopupHeader', () => {
   it('should have proper close button class', () => {
     const { container } = renderWithProviders(
       <PopupHeader title="Details" onClose={vi.fn()} />,
+      testTiming,
     );
 
     expect(
@@ -223,6 +248,7 @@ describe('PopupContainer', () => {
       <PopupContainer {...defaultProps}>
         <div>Popup content</div>
       </PopupContainer>,
+      testTiming,
     );
 
     expect(screen.getByText('Popup content')).toBeInTheDocument();
@@ -233,6 +259,7 @@ describe('PopupContainer', () => {
       <PopupContainer {...defaultProps} isOpen={false}>
         <div>Popup content</div>
       </PopupContainer>,
+      testTiming,
     );
 
     expect(screen.queryByText('Popup content')).not.toBeInTheDocument();
@@ -243,6 +270,7 @@ describe('PopupContainer', () => {
       <PopupContainer {...defaultProps}>
         <div>Content</div>
       </PopupContainer>,
+      testTiming,
     );
 
     expect(screen.getByRole('dialog')).toBeInTheDocument();
@@ -253,6 +281,7 @@ describe('PopupContainer', () => {
       <PopupContainer {...defaultProps}>
         <div>Content</div>
       </PopupContainer>,
+      testTiming,
     );
 
     expect(
@@ -265,6 +294,7 @@ describe('PopupContainer', () => {
       <PopupContainer {...defaultProps}>
         <div>Content</div>
       </PopupContainer>,
+      testTiming,
     );
 
     const panel = container.querySelector('.xynolog-popup-panel');
@@ -276,6 +306,7 @@ describe('PopupContainer', () => {
       <PopupContainer {...defaultProps} wide>
         <div>Content</div>
       </PopupContainer>,
+      testTiming,
     );
 
     const panel = container.querySelector('.xynolog-popup-panel');
@@ -287,6 +318,7 @@ describe('PopupContainer', () => {
       <PopupContainer {...defaultProps}>
         <div>Content</div>
       </PopupContainer>,
+      testTiming,
     );
 
     const panel = container.querySelector(

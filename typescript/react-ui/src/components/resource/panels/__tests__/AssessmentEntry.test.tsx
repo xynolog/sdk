@@ -5,6 +5,7 @@ import {
   renderWithProviders,
   createTestXynologWrapper,
 } from '../../../../test-utils';
+import { testTiming } from '../../../../__tests__/test-timing';
 import userEvent from '@testing-library/user-event';
 
 import type { Annotation, AnnotationId, EventBus } from '@xynolog/core';
@@ -68,7 +69,7 @@ describe('AssessmentEntry', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    ({ session, eventBus } = createTestXynologWrapper());
+    ({ session, eventBus } = createTestXynologWrapper(testTiming));
     mockGetAnnotationExactText.mockReturnValue('Selected passage text');
   });
 
@@ -76,6 +77,7 @@ describe('AssessmentEntry', () => {
     it('should render the selected text in quotes', () => {
       renderWithProviders(
         <AssessmentEntry {...defaultProps} session={session} />,
+        testTiming,
       );
 
       expect(screen.getByText(/Selected passage text/)).toBeInTheDocument();
@@ -84,6 +86,7 @@ describe('AssessmentEntry', () => {
     it('should render the assessment body text', () => {
       renderWithProviders(
         <AssessmentEntry {...defaultProps} session={session} />,
+        testTiming,
       );
 
       expect(
@@ -105,6 +108,7 @@ describe('AssessmentEntry', () => {
           isFocused={false}
           session={session}
         />,
+        testTiming,
       );
 
       expect(screen.getByText('Direct body assessment')).toBeInTheDocument();
@@ -124,6 +128,7 @@ describe('AssessmentEntry', () => {
           isFocused={false}
           session={session}
         />,
+        testTiming,
       );
 
       expect(screen.getByText('Array body assessment')).toBeInTheDocument();
@@ -135,6 +140,7 @@ describe('AssessmentEntry', () => {
 
       renderWithProviders(
         <AssessmentEntry {...defaultProps} session={session} />,
+        testTiming,
       );
 
       expect(
@@ -146,6 +152,7 @@ describe('AssessmentEntry', () => {
     it('should show creator name', () => {
       renderWithProviders(
         <AssessmentEntry {...defaultProps} session={session} />,
+        testTiming,
       );
 
       expect(screen.getByText(/reviewer@example.com/)).toBeInTheDocument();
@@ -161,6 +168,7 @@ describe('AssessmentEntry', () => {
           isFocused={false}
           session={session}
         />,
+        testTiming,
       );
 
       const metadata = container.querySelector(
@@ -180,6 +188,7 @@ describe('AssessmentEntry', () => {
           isFocused={false}
           session={session}
         />,
+        testTiming,
       );
 
       // Body section should not render
@@ -193,6 +202,7 @@ describe('AssessmentEntry', () => {
 
       const { container } = renderWithProviders(
         <AssessmentEntry {...defaultProps} session={session} />,
+        testTiming,
       );
 
       expect(
@@ -211,6 +221,7 @@ describe('AssessmentEntry', () => {
           isFocused={false}
           session={session}
         />,
+        testTiming,
       );
 
       expect(screen.getByText(/just now/)).toBeInTheDocument();
@@ -223,6 +234,7 @@ describe('AssessmentEntry', () => {
 
       const { container } = renderWithProviders(
         <AssessmentEntry {...defaultProps} session={session} />,
+        testTiming,
       );
 
       const subscription = eventBus.on('browse:click').subscribe(clickHandler);
@@ -246,6 +258,7 @@ describe('AssessmentEntry', () => {
           session={session}
           isHovered={true}
         />,
+        testTiming,
       );
 
       const entry = container.firstChild as HTMLElement;
@@ -259,6 +272,7 @@ describe('AssessmentEntry', () => {
           session={session}
           isHovered={false}
         />,
+        testTiming,
       );
 
       const entry = container.firstChild as HTMLElement;
@@ -274,6 +288,7 @@ describe('AssessmentEntry', () => {
           session={session}
           isFocused={true}
         />,
+        testTiming,
       );
 
       const entry = container.firstChild as HTMLElement;
@@ -283,6 +298,7 @@ describe('AssessmentEntry', () => {
     it('should set data-type to assessment', () => {
       const { container } = renderWithProviders(
         <AssessmentEntry {...defaultProps} session={session} />,
+        testTiming,
       );
 
       const entry = container.firstChild as HTMLElement;

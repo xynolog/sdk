@@ -18,6 +18,7 @@ import type {
 } from '@xynolog/sdk';
 import { ResourceInfoPanel } from '../ResourceInfoPanel';
 import { createTestXynologWrapper } from '../../../../test-utils';
+import { testTiming } from '../../../../__tests__/test-timing';
 
 // Mock TranslationContext
 vi.mock('../../../../contexts/TranslationContext', () => ({
@@ -114,7 +115,7 @@ const renderWithEventBus = (
   tracker?: ReturnType<typeof createEventTracker>,
 ) => {
   const { XynologWrapper, eventBus, client, session } =
-    createTestXynologWrapper();
+    createTestXynologWrapper(testTiming);
   if (tracker) tracker._attach(eventBus, client);
   const Wrapper = ({ children }: { children: React.ReactNode }) => (
     <XynologWrapper>{children}</XynologWrapper>
@@ -668,7 +669,8 @@ describe('ResourceInfoPanel Component', () => {
       // The id is wire identity, not presentation. Once `browse.resource`
       // serves the source's descriptor, the link wears its name — the raw
       // hash only survives while the descriptor is unresolved (pin below).
-      const { XynologWrapper, session, client } = createTestXynologWrapper();
+      const { XynologWrapper, session, client } =
+        createTestXynologWrapper(testTiming);
       vi.spyOn(client.browse, 'resource').mockReturnValue(
         new BehaviorSubject<CacheState<ResourceDescriptor>>({
           status: 'ready',

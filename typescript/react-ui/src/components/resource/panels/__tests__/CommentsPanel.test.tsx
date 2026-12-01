@@ -13,6 +13,7 @@ import {
   type XynologSession,
 } from '@xynolog/sdk';
 import { createTestXynologWrapper } from '../../../../test-utils';
+import { testTiming } from '../../../../__tests__/test-timing';
 
 import type { Annotation, AnnotationId } from '@xynolog/core';
 
@@ -54,7 +55,8 @@ let eventBus: EventBus;
 let XynologWrapper: React.ComponentType<{ children: React.ReactNode }>;
 
 beforeEach(() => {
-  ({ session, eventBus, XynologWrapper } = createTestXynologWrapper());
+  ({ session, eventBus, XynologWrapper } =
+    createTestXynologWrapper(testTiming));
   mark = createMarkStateUnit(session.client, resourceId('res-1'));
 });
 
