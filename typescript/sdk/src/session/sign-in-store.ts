@@ -22,6 +22,7 @@
  */
 
 import {
+  accessToken,
   OWNER_ONLY_DIRECTORY_MODE,
   OWNER_ONLY_FILE_MODE,
   SCRIPT_CLIENT_ID,
@@ -143,7 +144,7 @@ function heldOf(member: unknown): StoredSession | null {
   )
     return null;
   return {
-    access: member.token,
+    access: accessToken(member.token),
     refresh: member.refreshToken,
     clientId: SCRIPT_CLIENT_ID,
     tokenEndpoint: member.tokenEndpoint,

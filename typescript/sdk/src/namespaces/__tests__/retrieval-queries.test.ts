@@ -15,6 +15,7 @@ import {
   type Observable,
 } from 'rxjs';
 import {
+  contentFormat,
   EventBus,
   resourceId,
   DEFAULT_CLIENT_TIMING,
@@ -128,7 +129,7 @@ function created(rId: ResourceId): StoredEvent<EventOfType<'yield:created'>> {
     timestamp: '2026-01-01T00:00:00Z',
     payload: {
       name: `Imported ${rId}`,
-      format: 'text/plain',
+      format: contentFormat('text/plain'),
       contentChecksum: 'sha256-test',
     },
     metadata: { sequenceNumber: 1 } as EventMetadata,

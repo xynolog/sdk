@@ -33,6 +33,7 @@ import type {
 import type { CachePersistence } from './cache-persister';
 import {
   BRIDGED_CHANNELS,
+  binary,
   heldOf,
   lengthOf,
   resourceId as makeResourceId,
@@ -104,7 +105,7 @@ export function inMemoryContent(): IContentTransport {
       );
       const rId = makeResourceId(`test-content-${++seq}`);
       store.set(rId as string, {
-        data,
+        data: binary(data),
         contentType: String(request.format),
       });
       return { resourceId: rId };

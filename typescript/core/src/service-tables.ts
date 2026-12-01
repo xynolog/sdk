@@ -5,6 +5,8 @@
 
 import type { tables } from './types';
 
+import { httpStatus } from './held-kinds';
+
 /** protocol/specs/src/archivist/default-entity-types.json, as `ArchivistDefaultEntityTypes` types it. */
 export const ARCHIVIST_DEFAULT_ENTITY_TYPES: tables['ArchivistDefaultEntityTypes'] =
   {
@@ -341,7 +343,7 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
     },
   ],
   unauthorized: {
-    status: 401,
+    status: httpStatus(401),
     error: 'unauthorized',
     presented: 'Bearer error="invalid_token"',
     absent: 'Bearer',
@@ -351,7 +353,7 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
       name: 'stream-listing-failed',
       method: 'GET',
       route: '/events',
-      status: 500,
+      status: httpStatus(500),
       situation: "A listing of the log's streams that failed.",
       error: 'stream listing failed',
     },
@@ -359,7 +361,7 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
       name: 'events-bad-request',
       method: 'GET',
       route: '/events/{resourceId}',
-      status: 400,
+      status: httpStatus(400),
       situation:
         'A `fromSequence` that is not an integer of at least 1 in decimal digits, or an id that is not one.',
       error:
@@ -369,7 +371,7 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
       name: 'event-read-failed',
       method: 'GET',
       route: '/events/{resourceId}',
-      status: 500,
+      status: httpStatus(500),
       situation: 'A read of the stream that failed.',
       error: 'event read failed',
     },
@@ -377,7 +379,7 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
       name: 'content-read-failed',
       method: 'GET',
       route: '/resources/{id}/content',
-      status: 500,
+      status: httpStatus(500),
       situation: 'A file missing from the working tree.',
       error: 'content read failed',
     },
@@ -385,7 +387,7 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
       name: 'content-no-resource',
       method: 'GET',
       route: '/resources/{id}/content',
-      status: 404,
+      status: httpStatus(404),
       code: 'resource',
       situation: "No view of the resource: `{id}` is the path's id.",
       error: 'Resource not found: {id}',
@@ -394,7 +396,7 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
       name: 'content-no-representation',
       method: 'GET',
       route: '/resources/{id}/content',
-      status: 404,
+      status: httpStatus(404),
       code: 'representation',
       situation: "A view with no storage URI: `{id}` is the path's id.",
       error: 'Resource representation not found: no storageUri for {id}',
@@ -403,7 +405,7 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
       name: 'jsonld-not-found',
       method: 'GET',
       route: '/resources/{id}/jsonld',
-      status: 404,
+      status: httpStatus(404),
       situation: 'A resource with no events.',
       error: 'Resource not found',
     },
@@ -411,7 +413,7 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
       name: 'annotations-not-found',
       method: 'GET',
       route: '/resources/{id}/annotations',
-      status: 404,
+      status: httpStatus(404),
       situation: 'No view of the resource, or an id that is not one.',
       error: 'Resource not found',
     },
@@ -419,7 +421,7 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
       name: 'anchored-text-read-failed',
       method: 'GET',
       route: '/resources/{id}/anchored-text',
-      status: 500,
+      status: httpStatus(500),
       situation: 'A read of the store that failed.',
       error: 'anchored-text read failed',
     },
@@ -427,7 +429,7 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
       name: 'anchored-text-not-a-write',
       method: 'PUT',
       route: '/resources/{id}/anchored-text',
-      status: 400,
+      status: httpStatus(400),
       situation:
         'A body that is not an AnchoredTextWrite: `{why}` is why, which varies.',
       error: 'The body is no AnchoredTextWrite: {why}',
@@ -436,7 +438,7 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
       name: 'anchored-text-write-not-found',
       method: 'PUT',
       route: '/resources/{id}/anchored-text',
-      status: 404,
+      status: httpStatus(404),
       situation: 'No view of the resource, or an id that is not one.',
       error: 'Resource not found',
     },
@@ -444,7 +446,7 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
       name: 'anchored-text-stored-not-found',
       method: 'GET',
       route: '/resources/{id}/anchored-text/stored',
-      status: 404,
+      status: httpStatus(404),
       situation: 'No view of the resource, or an id that is not one.',
       error: 'Resource not found',
     },
@@ -452,7 +454,7 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
       name: 'anchored-text-no-entry',
       method: 'GET',
       route: '/resources/{id}/anchored-text/stored',
-      status: 404,
+      status: httpStatus(404),
       situation:
         "No entry stored for the resource's content under the stamp stated.",
       error: 'No entry is stored for this content',
@@ -461,7 +463,7 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
       name: 'upload-unattributed',
       method: 'POST',
       route: '/resources',
-      status: 400,
+      status: httpStatus(400),
       situation: 'An upload without `Xynolog-Principal`.',
       error:
         'Xynolog-Principal is required: the record attributes every resource to someone',
@@ -470,7 +472,7 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
       name: 'upload-not-multipart',
       method: 'POST',
       route: '/resources',
-      status: 400,
+      status: httpStatus(400),
       situation: 'A body that is not `multipart/form-data`.',
       error: 'The body is not multipart/form-data',
     },
@@ -478,7 +480,7 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
       name: 'upload-unsupported-media',
       method: 'POST',
       route: '/resources',
-      status: 400,
+      status: httpStatus(400),
       situation:
         'A `format` whose media type is not one Xynolog knows: `{type}` is the media type.',
       error: 'Unsupported media type: {type}',
@@ -487,7 +489,7 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
       name: 'upload-key-reused',
       method: 'POST',
       route: '/resources',
-      status: 422,
+      status: httpStatus(422),
       situation:
         "An `Idempotency-Key` whose resource was recorded from other fields or other bytes, a copy's key sent with no clone token, or a new resource's sent with one.",
       error:
@@ -497,7 +499,7 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
       name: 'upload-refused',
       method: 'POST',
       route: '/resources',
-      status: 500,
+      status: httpStatus(500),
       situation:
         "A record that is refused: `{refusal}` is the refusal's message, as `refusals` states it for `yield:create`, or `yield:clone-create` with a clone token.",
       error: '{refusal}',
@@ -654,7 +656,7 @@ export const GATEWAY_MESSAGES: tables['GatewayMessages'] = {
   messages: [
     {
       name: 'no-credential',
-      status: 401,
+      status: httpStatus(401),
       situation:
         'A protected operation, asked with no credential: no `Authorization` header, a scheme that is not `Bearer`, a `Bearer` with no token, or a media token anywhere it is not accepted.',
       error: 'Unauthorized',
@@ -662,20 +664,20 @@ export const GATEWAY_MESSAGES: tables['GatewayMessages'] = {
     },
     {
       name: 'refused-token',
-      status: 401,
+      status: httpStatus(401),
       situation: 'A bearer token the gateway does not accept.',
       error: 'Invalid token',
     },
     {
       name: 'refused-media-token',
-      status: 401,
+      status: httpStatus(401),
       situation:
         'A media token `GET /api/resources/{id}` does not accept: expired, of another knowledge base, of another resource, or not one.',
       error: 'Invalid media token',
     },
     {
       name: 'refusal-rate',
-      status: 429,
+      status: httpStatus(429),
       code: 'refusal-rate',
       situation:
         'Any of the 401s above, once the refusals its holder has had have used their allowance.',
@@ -684,27 +686,27 @@ export const GATEWAY_MESSAGES: tables['GatewayMessages'] = {
     },
     {
       name: 'not-json',
-      status: 400,
+      status: httpStatus(400),
       situation: 'An operation whose body is JSON, given one that is not.',
       error: 'The body is not JSON',
     },
     {
       name: 'no-idempotency-key',
-      status: 400,
+      status: httpStatus(400),
       situation:
         'An operation that requires an `Idempotency-Key`, asked without one.',
       error: 'The request carries no Idempotency-Key',
     },
     {
       name: 'idempotency-key-not-text',
-      status: 400,
+      status: httpStatus(400),
       situation:
         'An `Idempotency-Key` with a character that is not visible ASCII.',
       error: 'The Idempotency-Key is not text: only visible ASCII characters',
     },
     {
       name: 'idempotency-key-length',
-      status: 400,
+      status: httpStatus(400),
       situation:
         "An `Idempotency-Key` shorter or longer than its parameter allows: `{minLength}` and `{maxLength}` are its schema's.",
       error:
@@ -712,69 +714,69 @@ export const GATEWAY_MESSAGES: tables['GatewayMessages'] = {
     },
     {
       name: 'unknown-channel',
-      status: 400,
+      status: httpStatus(400),
       situation:
         'An emit on a channel the bus registry does not register: `{channel}` is the one it named.',
       error: 'Unknown channel: {channel}',
     },
     {
       name: 'invalid-payload',
-      status: 400,
+      status: httpStatus(400),
       situation:
         "An emit whose payload its channel's schema refuses: `{channel}` is the channel, and `{problems}` each refusal, as `<the member's JSON Pointer, or root>: <the refusal>`, joined by `; `.",
       error: 'Invalid payload for {channel}: {problems}',
     },
     {
       name: 'correlation-without-client',
-      status: 400,
+      status: httpStatus(400),
       situation:
         'An emit that carries a `correlationId` and no `clientId`: `{channel}` is its channel.',
       error: 'clientId is required to emit {channel} with a correlationId',
     },
     {
       name: 'no-subscription',
-      status: 400,
+      status: httpStatus(400),
       situation: 'A subscription with no global channel and no scoped entry.',
       error: 'At least one global channel or scoped entry is required',
     },
     {
       name: 'duplicate-scope',
-      status: 400,
+      status: httpStatus(400),
       situation:
         'A subscription whose `scoped` names one scope twice: `{scope}` is that scope.',
       error: 'duplicate scope "{scope}" in matrix',
     },
     {
       name: 'not-found',
-      status: 404,
+      status: httpStatus(404),
       situation:
         'A path the gateway does not serve, or a method a path it serves does not take.',
       error: 'Not found',
     },
     {
       name: 'resource-not-found',
-      status: 404,
+      status: httpStatus(404),
       situation:
         'A resource the knowledge base does not hold: an `{id}` that is no ResourceId, one the Archivist holds no view of, or one whose bytes the Archivist answers it does not hold the resource of.',
       error: 'Resource not found',
     },
     {
       name: 'representation-not-found',
-      status: 404,
+      status: httpStatus(404),
       situation:
         'A resource the knowledge base holds, whose bytes the Archivist answers it does not hold.',
       error: 'Resource representation not found',
     },
     {
       name: 'correlation-claimed',
-      status: 409,
+      status: httpStatus(409),
       situation:
         'An emit whose `correlationId` another client has claimed: `{correlationId}` is it.',
       error: 'correlationId {correlationId} is already claimed',
     },
     {
       name: 'too-large',
-      status: 413,
+      status: httpStatus(413),
       situation:
         "A body larger than its operation's `maxBodyBytes`, which `{maxBodyBytes}` is.",
       error:
@@ -782,7 +784,7 @@ export const GATEWAY_MESSAGES: tables['GatewayMessages'] = {
     },
     {
       name: 'idempotency-key-reused',
-      status: 422,
+      status: httpStatus(422),
       code: 'unprocessable',
       situation:
         'An emit sent again under its `Idempotency-Key` with another body.',
@@ -790,14 +792,14 @@ export const GATEWAY_MESSAGES: tables['GatewayMessages'] = {
     },
     {
       name: 'emit-rate',
-      status: 429,
+      status: httpStatus(429),
       code: 'emit-rate',
       situation: "An emit past its principal's emit-rate bucket.",
       error: "This principal's emits have used its bucket",
     },
     {
       name: 'unanswered-requests',
-      status: 429,
+      status: httpStatus(429),
       code: 'unanswered-requests',
       situation:
         "A request on the bus past its client's unanswered requests: `{max}` is the most it may hold.",
@@ -805,34 +807,34 @@ export const GATEWAY_MESSAGES: tables['GatewayMessages'] = {
     },
     {
       name: 'streams',
-      status: 429,
+      status: httpStatus(429),
       code: 'streams',
       situation: 'A subscription past the streams its principal may hold.',
       error: 'This principal holds as many streams as it may',
     },
     {
       name: 'internal',
-      status: 500,
+      status: httpStatus(500),
       situation: "A fault of the gateway's own; its log says what.",
       error: 'Internal server error',
     },
     {
       name: 'content-store-unavailable',
-      status: 503,
+      status: httpStatus(503),
       situation:
         'A read or an upload the Archivist did not answer as its API states: it could not be reached, it did not answer in time, it refused the gateway, or it answered what its API does not; or the gateway could not get its own service token to ask it with.',
       error: 'Content store unavailable',
     },
     {
       name: 'plane-unavailable',
-      status: 503,
+      status: httpStatus(503),
       situation:
         "An emit, or anything that reads or writes a table the replicas share, while the signal plane's broker is not connected.",
       error: 'The signal plane is unavailable: its broker is not connected',
     },
     {
       name: 'capacity',
-      status: 503,
+      status: httpStatus(503),
       code: 'capacity',
       situation: 'A subscription past the queued bytes the gateway can hold.',
       error: 'The gateway holds as many queued bytes as it can',
@@ -899,7 +901,7 @@ export const GATEWAY_RESPONSE_HEADERS: tables['GatewayResponseHeaders'] = {
   requestId: 'X-Request-ID',
   absent: ['Access-Control-Allow-Credentials'],
   preflight: {
-    status: 204,
+    status: httpStatus(204),
     headers: [
       {
         name: 'Access-Control-Allow-Methods',

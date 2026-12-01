@@ -60,7 +60,6 @@ export type JobType = components['schemas']['JobType'];
 export type EngineEntry = components['schemas']['EngineEntry'];
 
 export type EngineWithLimits = records['EngineWithLimits'];
-export type EnginesWithLimits = records['EnginesWithLimits'];
 
 /** A resource's bytes, whole, with the media type they were answered with. */
 export type ResourceRepresentation = records['ResourceRepresentation'];
@@ -116,7 +115,6 @@ export type KbIdentityConflict = records['KbIdentityConflict'];
 export type SessionEndReason = records['SessionEndReason'];
 export type StoredSession = records['StoredSession'];
 export type PendingAuthorization = records['PendingAuthorization'];
-export type LastEventIds = records['LastEventIds'];
 
 /**
  * The client types (protocol/specs/src/client/types) a client holds beside the

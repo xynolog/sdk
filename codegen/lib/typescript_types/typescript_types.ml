@@ -277,6 +277,67 @@ let record name = T.T_index (T_name "records", T_str name)
    schema only such tables reach. *)
 let table name = T.T_index (T_name "tables", T_str name)
 
+let held_kinds_path = "typescript/core/src/held-kinds.ts"
+
+(* The types that hold a value of another ([Typing.holds_another]), each as
+   types.ts names it ([named]) and the one constructor that makes it of the
+   value it holds, unchecked, as every SDK makes one: a value is held to its
+   schema where it is read. What they share is the SDK's own
+   (typescript/core/src/held-kind.ts). *)
+let held_kinds_text ~typing named =
+  let names = names ~typing named in
+  let kind name =
+    let d = typing.find name in
+    let held = form_of ~names d.form d.composition in
+    [
+      T.type_alias name ~about:(about d.description) (named name);
+      T.const (Table_modules.held_constructor name)
+        ~about:
+          [
+            Doc
+              (Printf.sprintf
+                 "`value` held as the type `%s`, unchecked: a value is held to its schema \
+                  where it is read."
+                 name);
+          ]
+        (Call (Instantiate (Name "heldKind", [ T_name name; held ]), []));
+    ]
+  in
+  let held =
+    List.filter
+      (Typing.holds_another typing)
+      (List.sort String.compare typing.names)
+  in
+  let body = List.concat_map kind held in
+  if names.met <> [] then
+    Definitions.refuse
+      "a type that holds a value of another holds one written in place (%s)"
+      (String.concat ", " names.met);
+  let written = T.text { banner = []; body } in
+  let read root =
+    let needle = root ^ "[" in
+    let n = String.length needle and w = String.length written in
+    let rec at i = i + n <= w && (String.sub written i n = needle || at (i + 1)) in
+    at 0
+  in
+  T.text
+    {
+      banner =
+        Banner.typescript_lines
+          ~authority:
+            [ "the schemas of protocol/specs/src that hold a value of another" ]
+          __FILE__;
+      body =
+        T.Adjacent
+          [
+            T.import ~type_only:true
+              (List.filter read [ "components"; "records"; "tables" ])
+              "./types";
+            T.import [ "heldKind" ] "./held-kind";
+          ]
+        :: body;
+    }
+
 (* The tables the SDK carries as values ([Roots.carried_tables]). Each
    table's schema is a record, named as its file is ([Places.schema_of]). *)
 let text (spec : Spec.t) =
@@ -315,6 +376,7 @@ let text (spec : Spec.t) =
     else if List.mem name table_names then table name
     else T.schema name
   in
+  let held_kinds = held_kinds_text ~typing named in
   let names = names ~typing named in
   let declare name =
     let d = typing.find name in
@@ -390,7 +452,7 @@ let text (spec : Spec.t) =
         };
     ]
   in
-  T.text
+  ( T.text
     {
       banner =
         Banner.typescript_lines
@@ -415,7 +477,8 @@ let text (spec : Spec.t) =
                   "./error-codes";
               ])
         @ interfaces @ declarations @ aliases names;
-    }
+    },
+    held_kinds )
 
 (* The launcher's control API as the TypeScript SDK reads it
    (typescript/core/src/control-methods.ts, from
@@ -564,10 +627,11 @@ let control_text (spec : Spec.t) =
 
 let files ~root (spec : Spec.t) =
   match (text spec, control_text spec) with
-  | text, control ->
+  | (text, held_kinds), control ->
       Result.map
         (fun tables ->
           { Output.path; text }
+          :: { Output.path = held_kinds_path; text = held_kinds }
           :: { Output.path = control_path; text = control }
           :: tables)
         (Table_modules.files ~root spec)

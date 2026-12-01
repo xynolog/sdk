@@ -26,7 +26,11 @@ import type {
   ResourceRepresentation,
   ResourceRepresentationStream,
 } from '@xynolog/core';
-import { BusRequestError, LIMITS_OPERATIONS } from '@xynolog/core';
+import {
+  BusRequestError,
+  LIMITS_OPERATIONS,
+  enginesWithLimits,
+} from '@xynolog/core';
 import {
   PERSISTED_QUERIES,
   WHOLE_KEY,
@@ -86,14 +90,16 @@ function joinLimits(
   engines: EngineEntry[],
   reported: EngineLimits[],
 ): EnginesWithLimits {
-  return engines.map((entry) => {
-    const report = reported.find(
-      (r) =>
-        r.engine.provider === entry.engine.provider &&
-        r.engine.model === entry.engine.model,
-    );
-    return report ? { ...entry, limits: report.limits } : entry;
-  });
+  return enginesWithLimits(
+    engines.map((entry) => {
+      const report = reported.find(
+        (r) =>
+          r.engine.provider === entry.engine.provider &&
+          r.engine.model === entry.engine.model,
+      );
+      return report ? { ...entry, limits: report.limits } : entry;
+    }),
+  );
 }
 
 export class BrowseNamespace implements IBrowseNamespace {

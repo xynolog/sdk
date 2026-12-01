@@ -308,7 +308,7 @@ export class XynologSession implements StateUnit {
       !isJwtExpired(stored.access) &&
       this.#heldToken$.getValue() === null
     ) {
-      this.#heldToken$.next(accessToken(stored.access));
+      this.#heldToken$.next(stored.access);
     }
     const initialToken = this.#heldToken$.getValue();
     // An expired token found stored is not sent, but it is the one the
@@ -392,7 +392,7 @@ export class XynologSession implements StateUnit {
     for (;;) {
       if (this.disposed) return;
       try {
-        const data = await validate(accessToken(token));
+        const data = await validate(token);
         if (this.disposed) return;
         this.#heldUser$.next(data);
         return;
@@ -459,11 +459,10 @@ export class XynologSession implements StateUnit {
   }
 
   /** Hold `token`: the transport sends it from now on, and a renewal is handed it. */
-  private hold(token: string): AccessToken {
-    const held = accessToken(token);
+  private hold(token: AccessToken): AccessToken {
     this.#heldLast = token;
-    this.#heldToken$.next(held);
-    return held;
+    this.#heldToken$.next(token);
+    return token;
   }
 
   /**
@@ -485,16 +484,17 @@ export class XynologSession implements StateUnit {
    * happened.
    */
   private async tryRefresh(): Promise<{
-    token: string | null;
+    token: AccessToken | null;
     failure?: string;
     refused: boolean;
   }> {
     if (!this.doRefresh) return { token: null, refused: false };
     try {
+      const token = await this.doRefresh(
+        this.#heldToken$.getValue() ?? this.#heldLast,
+      );
       return {
-        token: await this.doRefresh(
-          this.#heldToken$.getValue() ?? this.#heldLast,
-        ),
+        token: token === null ? null : accessToken(token),
         refused: false,
       };
     } catch (err) {

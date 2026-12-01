@@ -8,6 +8,7 @@ import { describe, it, expect, afterEach, vi } from 'vitest';
 import { BehaviorSubject } from 'rxjs';
 import type { AccessToken } from '@xynolog/core';
 import {
+  accessToken,
   SignInError,
   DEFAULT_TRANSPORT_TIMING,
   DEFAULT_CLIENT_TIMING,
@@ -121,7 +122,7 @@ describe('session — the SDK agrees with the shared table', () => {
           : issued(0);
     if (stored !== null) {
       setStoredSession(storage, KB.id, {
-        access: stored,
+        access: accessToken(stored),
         refresh: 'a-refresh-token',
         clientId: 'xynolog-browser',
         tokenEndpoint: 'https://issuer.test/token',
@@ -238,7 +239,7 @@ describe('session — the SDK agrees with the shared table', () => {
       tokenOf({ iat: now, exp: now + 3600, n });
     const storage = new InMemorySessionStorage();
     setStoredSession(storage, KB.id, {
-      access: issued(0),
+      access: accessToken(issued(0)),
       refresh: 'a-refresh-token',
       clientId: 'xynolog-browser',
       tokenEndpoint: 'https://issuer.test/token',
@@ -292,7 +293,7 @@ describe('session — the SDK agrees with the shared table', () => {
         const renewed = issued(renewals);
         setStoredSession(storage, KB.id, {
           ...getStoredSession(storage, KB.id)!,
-          access: renewed,
+          access: accessToken(renewed),
         });
         return renewed;
       },
@@ -368,7 +369,7 @@ describe('session — the SDK agrees with the shared table', () => {
       tokenOf({ iat: now, exp: now + 3600, n });
     const storage = new InMemorySessionStorage();
     setStoredSession(storage, KB.id, {
-      access: issued(0),
+      access: accessToken(issued(0)),
       refresh: 'a-refresh-token',
       clientId: 'xynolog-browser',
       tokenEndpoint: 'https://issuer.test/token',

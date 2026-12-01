@@ -14,19 +14,47 @@ export type * from './types';
 export type {
   // OpenAPI types
   Motivation,
-  ContentFormat,
-  // Authentication & tokens
-  AccessToken,
   // System identifiers
   EntityType,
   BaseUrl,
 } from './branded-types';
 export {
   // Helper functions
-  accessToken,
   entityType,
   baseUrl,
 } from './branded-types';
+
+// The types that hold a value of another, generated from the spec
+export type {
+  AccessToken,
+  Binary,
+  ContentFormat,
+  CursorsPath,
+  EnginesWithLimits,
+  EphemeralEventId,
+  HttpStatus,
+  Image,
+  KbDid,
+  LastEventIds,
+  PersistedEventId,
+  ReplyEventId,
+  RunInstance,
+} from './held-kinds';
+export {
+  accessToken,
+  binary,
+  contentFormat,
+  cursorsPath,
+  enginesWithLimits,
+  ephemeralEventId,
+  httpStatus,
+  image,
+  kbDid,
+  lastEventIds,
+  persistedEventId,
+  replyEventId,
+  runInstance,
+} from './held-kinds';
 
 // The kinds of id, generated from the spec
 export type { ResourceId, AnnotationId, JobId, UserId } from './identifiers';
@@ -103,7 +131,6 @@ export type {
   JobType,
   EngineEntry,
   EngineWithLimits,
-  EnginesWithLimits,
   ResourceRepresentation,
   KbDescription,
   DiscoveryDocument,
@@ -130,7 +157,6 @@ export type {
   SessionEndReason,
   StoredSession,
   PendingAuthorization,
-  LastEventIds,
   AnchorMethod,
   MatchQuality,
   FrameRefusalReason,

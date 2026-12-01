@@ -633,7 +633,7 @@ async function renewal(given: Given | undefined, held: Held): Promise<Subject> {
   let renewals = 0;
   const storage = new InMemorySessionStorage();
   setStoredSession(storage, KB.id, {
-    access: token(lifetime, 0),
+    access: accessToken(token(lifetime, 0)),
     refresh: 'a-refresh-token',
     clientId: 'xynolog-cli',
     tokenEndpoint: `${ISSUER}/token`,

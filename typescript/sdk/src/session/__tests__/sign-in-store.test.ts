@@ -14,6 +14,7 @@
 
 import { describe, it, expect, afterEach } from 'vitest';
 import {
+  accessToken,
   BROWSER_CLIENT_ID,
   SCRIPT_CLIENT_ID,
   SIGN_IN_STORE_FILE,
@@ -166,7 +167,7 @@ class Tokens {
 
 function scriptSession(access: string, refresh: string): StoredSession {
   return {
-    access,
+    access: accessToken(access),
     refresh,
     clientId: SCRIPT_CLIENT_ID,
     tokenEndpoint: TOKEN_ENDPOINT,

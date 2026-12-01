@@ -30,12 +30,13 @@ import {
   isPlace,
   isResourceId,
   isString,
+  lastEventIds,
+  persistedEventId,
 } from '@xynolog/core';
 import type {
   AnnotationId,
   CachePer,
   CacheValues,
-  LastEventIds,
   PersistedQuery,
   ResourceId,
 } from '@xynolog/core';
@@ -275,7 +276,11 @@ export function coupledLastEventId(
   const flush = (): void => {
     if (pending.size === 0 || (!sealed && atRest !== null && !atRest())) return;
     const merged = new Map([...readStored(), ...pending]);
-    const places: LastEventIds = Object.fromEntries(merged);
+    const places = lastEventIds(
+      Object.fromEntries(
+        [...merged].map(([scope, id]) => [scope, persistedEventId(id)]),
+      ),
+    );
     storage.set(lastEventIdKey, JSON.stringify(places));
     pending.clear();
   };
