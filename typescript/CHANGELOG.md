@@ -98,6 +98,13 @@ the coming release's, and gathers its changes as they land.
   caller resolved. A test client waited `DEFAULT_CLIENT_TIMING` and a test
   session `DEFAULT_TRANSPORT_TIMING` whatever its test meant, the last
   testing kit of the nine to build a record of its own.
+- **Breaking:** `@xynolog/react-ui/test-utils`' `renderWithProviders`,
+  `createTestXynologWrapper` and `createTestBrowserWithSignals` take the
+  `timing` and `transportTiming` of the browser they build, required, as
+  `createTestSession` does (`TestTiming`). `renderWithProviders` given a
+  `browser` takes none, since that browser waits its own. Each built its
+  browser on `DEFAULT_CLIENT_TIMING` and `DEFAULT_TRANSPORT_TIMING` whatever
+  its test meant.
 - A service account's token (`ServiceToken`) is renewed by the schedule a
   session keeps: half its lifetime before it expires, at most
   `REFRESH_BEFORE_EXP_MS`. Its own `exp` and `iat` say how long it lives, or

@@ -473,9 +473,13 @@ Test components with providers:
 ```tsx
 import { renderWithProviders } from '@xynolog/react-ui/test-utils';
 import { screen } from '@testing-library/react';
+import { DEFAULT_CLIENT_TIMING, DEFAULT_TRANSPORT_TIMING } from '@xynolog/core';
 
 it('renders the document toolbar inside the providers', () => {
-  renderWithProviders(<Toolbar context="document" activePanel={null} />);
+  renderWithProviders(<Toolbar context="document" activePanel={null} />, {
+    timing: DEFAULT_CLIENT_TIMING,
+    transportTiming: DEFAULT_TRANSPORT_TIMING,
+  });
   // The default test translation manager renders keys as `Namespace.key`
   expect(screen.getByLabelText('Toolbar.history')).toBeTruthy();
 });

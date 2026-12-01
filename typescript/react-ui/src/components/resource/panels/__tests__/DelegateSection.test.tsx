@@ -18,6 +18,7 @@ import {
   renderWithProviders,
   createTestXynologWrapper,
 } from '../../../../test-utils';
+import { testTiming } from '../../../../__tests__/test-timing';
 import userEvent from '@testing-library/user-event';
 import { resourceId } from '@xynolog/core';
 import {
@@ -94,7 +95,7 @@ describe('DelegateSection', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    ({ session } = createTestXynologWrapper());
+    ({ session } = createTestXynologWrapper(testTiming));
     mark = createMarkStateUnit(session.client, resourceId('res-1'));
     // Clear localStorage
     if (typeof window !== 'undefined') {
@@ -120,6 +121,7 @@ describe('DelegateSection', () => {
             percentage: 30,
           }}
         />,
+        testTiming,
       );
 
       expect(screen.getByText('Annotating...')).toBeInTheDocument();
@@ -138,6 +140,7 @@ describe('DelegateSection', () => {
             percentage: 0,
           }}
         />,
+        testTiming,
       );
 
       // Check for icon and status text
@@ -167,6 +170,7 @@ describe('DelegateSection', () => {
             ],
           }}
         />,
+        testTiming,
       );
 
       expect(screen.getByTestId('xynolog-delegate-params')).toBeInTheDocument();
@@ -194,6 +198,7 @@ describe('DelegateSection', () => {
             percentage: 0,
           }}
         />,
+        testTiming,
       );
 
       // Form should not be visible
@@ -216,6 +221,7 @@ describe('DelegateSection', () => {
           isDelegating={false}
           progress={null}
         />,
+        testTiming,
       );
 
       // Form should be visible
@@ -238,6 +244,7 @@ describe('DelegateSection', () => {
           isDelegating={false}
           progress={undefined}
         />,
+        testTiming,
       );
 
       // Form should be visible
@@ -267,6 +274,7 @@ describe('DelegateSection', () => {
             percentage: 100,
           }}
         />,
+        testTiming,
       );
 
       // Progress should still be visible, with the translated terminal copy
@@ -290,6 +298,7 @@ describe('DelegateSection', () => {
           isDelegating={false}
           progress={null}
         />,
+        testTiming,
       );
 
       expect(screen.getByText('Annotate Highlights')).toBeInTheDocument();
@@ -306,6 +315,7 @@ describe('DelegateSection', () => {
           isDelegating={false}
           progress={null}
         />,
+        testTiming,
       );
 
       expect(screen.getByText('Annotate Assessments')).toBeInTheDocument();
@@ -322,6 +332,7 @@ describe('DelegateSection', () => {
           isDelegating={false}
           progress={null}
         />,
+        testTiming,
       );
 
       expect(screen.getByText('Annotate Comments')).toBeInTheDocument();
@@ -338,6 +349,7 @@ describe('DelegateSection', () => {
           isDelegating={false}
           progress={null}
         />,
+        testTiming,
       );
 
       expect(screen.getByText('Scholarly')).toBeInTheDocument();
@@ -355,6 +367,7 @@ describe('DelegateSection', () => {
           isDelegating={false}
           progress={null}
         />,
+        testTiming,
       );
 
       expect(screen.getByText('Analytical')).toBeInTheDocument();
@@ -372,6 +385,7 @@ describe('DelegateSection', () => {
           isDelegating={false}
           progress={null}
         />,
+        testTiming,
       );
 
       expect(screen.queryByText('Scholarly')).not.toBeInTheDocument();
@@ -396,6 +410,7 @@ describe('DelegateSection', () => {
           isDelegating={false}
           progress={null}
         />,
+        testTiming,
       );
 
       const annotateButton = screen.getByRole('button', {
@@ -424,6 +439,7 @@ describe('DelegateSection', () => {
           isDelegating={false}
           progress={null}
         />,
+        testTiming,
       );
 
       const annotateButton = screen.getByRole('button', {
@@ -452,6 +468,7 @@ describe('DelegateSection', () => {
           isDelegating={false}
           progress={null}
         />,
+        testTiming,
       );
 
       const annotateButton = screen.getByRole('button', {
@@ -480,6 +497,7 @@ describe('DelegateSection', () => {
           isDelegating={false}
           progress={null}
         />,
+        testTiming,
       );
 
       const textarea = screen.getByPlaceholderText(
@@ -512,6 +530,7 @@ describe('DelegateSection', () => {
           isDelegating={false}
           progress={null}
         />,
+        testTiming,
       );
 
       const collapseButton = screen.getByRole('button', {
@@ -536,6 +555,7 @@ describe('DelegateSection', () => {
           isDelegating={false}
           progress={null}
         />,
+        testTiming,
       );
 
       const collapseButton = screen.getByRole('button', {
@@ -562,6 +582,7 @@ describe('DelegateSection', () => {
           isDelegating={false}
           progress={null}
         />,
+        testTiming,
       );
 
       const collapseButton = screen.getByRole('button', {
@@ -591,6 +612,7 @@ describe('DelegateSection', () => {
             percentage: 0,
           }}
         />,
+        testTiming,
       );
 
       // Renders the progress section with the translated status line — the
@@ -613,6 +635,7 @@ describe('DelegateSection', () => {
             requestParams: [],
           }}
         />,
+        testTiming,
       );
 
       expect(

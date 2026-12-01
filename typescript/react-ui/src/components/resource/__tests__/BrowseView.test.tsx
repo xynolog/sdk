@@ -9,6 +9,7 @@ import {
   renderInEnglish,
   englishTranslationManager,
 } from '../../../test-utils';
+import { testTiming } from '../../../__tests__/test-timing';
 
 import type { Annotation, AnnotationId } from '@xynolog/core';
 import { Refused, annotationId, resourceId } from '@xynolog/core';
@@ -148,7 +149,7 @@ const renderWithProviders = (
   component: React.ReactElement<React.ComponentProps<typeof BrowseView>>,
   options: { sparkleAnnotationIds?: Set<string> } = {},
 ) => {
-  const { XynologWrapper, client } = createTestXynologWrapper();
+  const { XynologWrapper, client } = createTestXynologWrapper(testTiming);
   const Wrapper = ({ children }: { children: React.ReactNode }) => (
     <XynologWrapper>{children}</XynologWrapper>
   );
@@ -166,7 +167,8 @@ const renderWithEventTracking = (
   tracker: ReturnType<typeof createEventTracker>,
   options: { sparkleAnnotationIds?: Set<string> } = {},
 ) => {
-  const { XynologWrapper, eventBus, client } = createTestXynologWrapper();
+  const { XynologWrapper, eventBus, client } =
+    createTestXynologWrapper(testTiming);
   tracker._attach(eventBus);
   const Wrapper = ({ children }: { children: React.ReactNode }) => (
     <XynologWrapper>{children}</XynologWrapper>
@@ -728,7 +730,8 @@ describe('BrowseView Component', () => {
         tags: [],
       };
 
-      const { XynologWrapper, eventBus, client } = createTestXynologWrapper();
+      const { XynologWrapper, eventBus, client } =
+        createTestXynologWrapper(testTiming);
       eventBus.on('beckon:hover').subscribe((payload) => {
         eventTracker.push({
           event: 'beckon:hover',
@@ -844,7 +847,7 @@ describe('BrowseView Component', () => {
 // ─────────────────────────────────────────────────────────────────────
 describe('BrowseView — beckon:focus is guarded by resourceId', () => {
   it('ignores a focus aimed at a different resource, honours one that matches', () => {
-    const { session, client } = createTestXynologWrapper();
+    const { session, client } = createTestXynologWrapper(testTiming);
     const { container } = render(
       <BrowseView
         translationManager={englishTranslationManager}
@@ -877,7 +880,7 @@ describe('BrowseView — beckon:focus is guarded by resourceId', () => {
   });
 
   it('scrolls its content to the top on a focus naming this resource and no annotation, and on no other', () => {
-    const { session, client } = createTestXynologWrapper();
+    const { session, client } = createTestXynologWrapper(testTiming);
     const { container } = render(
       <BrowseView
         translationManager={englishTranslationManager}

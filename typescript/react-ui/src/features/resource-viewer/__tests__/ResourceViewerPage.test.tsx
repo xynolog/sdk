@@ -14,6 +14,7 @@ import { ToastProvider } from '../../../components/Toast';
 import { ThemeProvider } from '../../../contexts/ThemeContext';
 import { LineNumbersProvider } from '../../../contexts/LineNumbersContext';
 import { createTestXynologWrapper, renderInEnglish } from '../../../test-utils';
+import { testTiming } from '../../../__tests__/test-timing';
 import type { LinkComponentProps } from '../../../contexts/RoutingContext';
 import type { ToolbarPanelsProps } from '../../../components/Toolbar';
 import type { AnnotationHistory } from '../../../components/resource/AnnotationHistory';
@@ -228,7 +229,7 @@ const createMockProps = (
 
 // Test wrapper to provide all required providers
 const renderWithProviders = (ui: React.ReactElement) => {
-  const { XynologWrapper } = createTestXynologWrapper();
+  const { XynologWrapper } = createTestXynologWrapper(testTiming);
   return renderInEnglish(
     <ThemeProvider>
       <LineNumbersProvider>

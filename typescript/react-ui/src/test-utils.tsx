@@ -22,12 +22,12 @@ import {
   type XynologSession,
   type SessionEndReason,
 } from '@xynolog/sdk';
-import { createTestSession, stubGateway } from '@xynolog/sdk/testing';
 import {
-  EventBus,
-  DEFAULT_CLIENT_TIMING,
-  DEFAULT_TRANSPORT_TIMING,
-} from '@xynolog/core';
+  createTestSession,
+  stubGateway,
+  type TestSessionOptions,
+} from '@xynolog/sdk/testing';
+import { EventBus } from '@xynolog/core';
 import { TranslationProvider } from './contexts/TranslationContext';
 import { LineNumbersProvider } from './contexts/LineNumbersContext';
 import { ToastProvider } from './components/Toast';
@@ -57,13 +57,22 @@ afterEach(async () => {
 });
 
 /**
+ * The records a test browser's client and session wait, as a real browser's
+ * caller resolves them: `createTestSession`'s own two.
+ */
+export type TestTiming = Pick<TestSessionOptions, 'timing' | 'transportTiming'>;
+
+/**
  * A real `XynologBrowser` for tests, carrying a real `XynologSession` whose
  * client speaks to in-memory transports. Nothing here is impersonated, so a
  * test spying on `BindNamespace.prototype.body` — or reading
  * `browser.activeSession$` — sees the production surface.
  */
 
-function createTestBrowser(): XynologBrowser {
+function createTestBrowser({
+  timing,
+  transportTiming,
+}: TestTiming): XynologBrowser {
   // A REAL `XynologBrowser` over real in-memory transports — not a
   // look-alike. `XynologBrowserConfig` is only `{storage, sessionFactory}`
   // and the class is transport-agnostic by design ("every HTTP-vs-local
@@ -74,16 +83,16 @@ function createTestBrowser(): XynologBrowser {
   // default — so a unit that reaches something the test never scripted fails
   // saying which one.
   const { session, client, storage } = createTestSession({
-    timing: DEFAULT_CLIENT_TIMING,
-    transportTiming: DEFAULT_TRANSPORT_TIMING,
+    timing,
+    transportTiming,
     gateway: stubGateway(),
   });
   liveTestClients.push(client);
   const browser = new XynologBrowser({
     storage,
     sessionFactory: () => session,
-    clientTiming: DEFAULT_CLIENT_TIMING,
-    transportTiming: DEFAULT_TRANSPORT_TIMING,
+    clientTiming: timing,
+    transportTiming,
   });
   liveTestBrowsers.push(browser);
   // The browser populates these only by driving a real sign-in; tests want a
@@ -137,13 +146,20 @@ export function renderInEnglish(
 }
 
 /**
- * Options for renderWithProviders
+ * Options for renderWithProviders: the browser the providers carry, or the
+ * timing of the one they build. A browser given already waits its own.
  */
-export interface TestProvidersOptions {
+export type TestProvidersOptions = {
   translationManager?: TranslationManager;
-  /** Inject a specific XynologBrowser (e.g. one seeded with a kbs list). */
-  browser?: XynologBrowser;
-}
+} & (
+  | {
+      /** Inject a specific XynologBrowser (e.g. one seeded with a kbs list). */
+      browser: XynologBrowser;
+      timing?: never;
+      transportTiming?: never;
+    }
+  | (TestTiming & { browser?: never })
+);
 
 /**
  * Test access to the client's local bus. Production code uses typed
@@ -156,21 +172,21 @@ function busOf(client: XynologClient): EventBus {
   return client.bus;
 }
 
-export interface RenderWithProvidersOptions
-  extends TestProvidersOptions, Omit<RenderOptions, 'wrapper'> {
-  /**
-   * If true, returns the session (client) EventBus — session-scoped
-   * channels (mark:*, beckon:*, gather:*, match:*, bind:*, yield:*,
-   * browse:click, browse:resource-open, browse:entity-type-clicked).
-   */
-  returnEventBus?: boolean;
-  /**
-   * If true, returns the `XynologBrowser` itself, whose `stream(channel)`
-   * reads the app-scoped channels — panel:*, shell:*, tabs:*, nav:*,
-   * settings:*. (Its bus is private; `stream` is the published reader.)
-   */
-  returnShellBus?: boolean;
-}
+export type RenderWithProvidersOptions = TestProvidersOptions &
+  Omit<RenderOptions, 'wrapper'> & {
+    /**
+     * If true, returns the session (client) EventBus — session-scoped
+     * channels (mark:*, beckon:*, gather:*, match:*, bind:*, yield:*,
+     * browse:click, browse:resource-open, browse:entity-type-clicked).
+     */
+    returnEventBus?: boolean;
+    /**
+     * If true, returns the `XynologBrowser` itself, whose `stream(channel)`
+     * reads the app-scoped channels — panel:*, shell:*, tabs:*, nav:*,
+     * settings:*. (Its bus is private; `stream` is the published reader.)
+     */
+    returnShellBus?: boolean;
+  };
 
 export interface RenderWithProvidersResult extends RenderResult {
   /** Session-scoped bus (from the client inside the browser). */
@@ -183,17 +199,24 @@ export interface RenderWithProvidersResult extends RenderResult {
 
 export function renderWithProviders(
   ui: ReactElement,
-  options?: RenderWithProvidersOptions,
+  options: RenderWithProvidersOptions,
 ): RenderWithProvidersResult {
+  // The browser and its timing are named only to keep them out of what
+  // reaches `render`.
   const {
     translationManager = defaultMocks.translationManager,
-    browser,
+    browser: _browser,
+    timing: _timing,
+    transportTiming: _transportTiming,
     returnEventBus = false,
     returnShellBus = false,
     ...renderOptions
-  } = options || {};
+  } = options;
 
-  const testBrowser = browser ?? createTestBrowser();
+  const testBrowser =
+    options.browser === undefined
+      ? createTestBrowser(options)
+      : options.browser;
   const testSession = testBrowser.activeSession$.getValue();
   const client = testSession?.client;
 
@@ -223,7 +246,7 @@ export function renderWithProviders(
  * `eventBus` is the bus backing the session's client — the same
  * instance the client's namespace methods emit on.
  */
-export function createTestXynologWrapper(): {
+export function createTestXynologWrapper(timing: TestTiming): {
   XynologWrapper: React.ComponentType<{ children: React.ReactNode }>;
   /** Session-scoped bus (from the client). */
   eventBus: EventBus;
@@ -234,7 +257,7 @@ export function createTestXynologWrapper(): {
   /** The session — pass as the `session` prop to provider-free components. */
   session: XynologSession;
 } {
-  const testBrowser = createTestBrowser();
+  const testBrowser = createTestBrowser(timing);
   const testSession = testBrowser.activeSession$.getValue()!;
   const client = testSession.client;
   const XynologWrapper = ({ children }: { children: React.ReactNode }) => (
@@ -268,36 +291,36 @@ export function createMockTranslationManager(
  * without driving a real session through its state machine.
  */
 export function createTestBrowserWithSignals(
-  overrides: {
+  options: TestTiming & {
     /** Raise permission-denied with this detail: the gateway's own words, or null when it gave none. */
     permissionDenied?: { detail: string | null };
     /** Raise session-ended with this reason. */
     sessionEnded?: { reason: SessionEndReason };
     acknowledgePermissionDenied?: () => void;
     acknowledgeSessionEnded?: () => void;
-  } = {},
+  },
 ): XynologBrowser {
-  const browser = createTestBrowser();
+  const browser = createTestBrowser(options);
   const signals = browser.activeSignals$.getValue()!;
 
   // Raise the signals the modals read, through the methods production calls.
-  if (overrides.permissionDenied !== undefined) {
-    signals.notifyPermissionDenied(overrides.permissionDenied.detail);
+  if (options.permissionDenied !== undefined) {
+    signals.notifyPermissionDenied(options.permissionDenied.detail);
   }
-  if (overrides.sessionEnded !== undefined) {
-    signals.notifySessionEnded(overrides.sessionEnded.reason);
+  if (options.sessionEnded !== undefined) {
+    signals.notifySessionEnded(options.sessionEnded.reason);
   }
 
   // Spies on the REAL methods, not replacements for them: a test asserting
   // "the modal acknowledged" is asserting about the method production calls.
-  if (overrides.acknowledgePermissionDenied) {
+  if (options.acknowledgePermissionDenied) {
     vi.spyOn(signals, 'acknowledgePermissionDenied').mockImplementation(
-      overrides.acknowledgePermissionDenied,
+      options.acknowledgePermissionDenied,
     );
   }
-  if (overrides.acknowledgeSessionEnded) {
+  if (options.acknowledgeSessionEnded) {
     vi.spyOn(signals, 'acknowledgeSessionEnded').mockImplementation(
-      overrides.acknowledgeSessionEnded,
+      options.acknowledgeSessionEnded,
     );
   }
 
