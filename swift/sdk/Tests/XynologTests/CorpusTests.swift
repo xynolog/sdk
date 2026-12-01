@@ -168,8 +168,8 @@ private enum TurnedAway: Equatable {
           Issue.record("\(stated): \(sent) is said to be refused, and was read as a \(schema)")
           continue
         }
-        let readWithout: Set<String>
-        if case .readWithout(let paths)? = expected { readWithout = paths } else { readWithout = [] }
+        var readWithout: Set<String> = []
+        if case .readWithout(let paths)? = expected { readWithout = paths }
         #expect(Set(leftOut(sent, asRead)) == readWithout, "\(stated): \(sent) read as \(asRead)")
         held += 1
         do {

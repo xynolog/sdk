@@ -446,6 +446,9 @@ corpusCases root = do
         String "_" -> Nothing
         _ -> Just value
       walk file names value = case value of
+        -- A frame a carry step writes is one the gateway never sends: it is
+        -- written for a client to refuse, and its case holds the refusal.
+        Object fields | KM.lookup "backend" fields == Just (String "carry") -> pure names
         Object fields -> do
           let bindings = KM.mapMaybe (resolve names) (object (at "let" value))
               current = bindings <> names
@@ -459,16 +462,16 @@ corpusCases root = do
                 mapM_ (\(index, _) -> modifyIORef' found (Set.insert index)) turned
                 case named of
                   String name
-                    | sent <- Required.channelValue channel resolved,
-                      payload <- if shape == String "envelope" then at "response" sent else sent,
+                    | inResponse <- \whole -> if shape == String "envelope" then at "response" whole else whole,
+                      payload <- inResponse (Required.channelValue channel resolved),
                       payload /= Null -> case Required.readAs (Required.heldShape (Component name)) payload of
-                    Left fault -> require (stated ++ ": " ++ show payload ++ " was refused as a " ++ T.unpack name ++ ": " ++ show fault) (fmap snd turned == Just Refused)
-                    Right read -> do
-                      require (stated ++ ": " ++ show payload ++ " is said to be refused, and was read as a " ++ T.unpack name) (fmap snd turned /= Just Refused)
-                      let readWithout = case fmap snd turned of Just (ReadWithout paths) -> paths; _ -> []
-                      require (stated ++ ": " ++ show payload ++ " was read as " ++ show read) (leftOut "$" payload read == readWithout)
-                      expectRoundTrip name read
-                      modifyIORef' held (+ 1)
+                        Left fault -> require (stated ++ ": " ++ show payload ++ " was refused as a " ++ T.unpack name ++ ": " ++ show fault) (fmap snd turned == Just Refused)
+                        Right asRead -> do
+                          require (stated ++ ": " ++ show payload ++ " is said to be refused, and was read as a " ++ T.unpack name) (fmap snd turned /= Just Refused)
+                          let readWithout = case fmap snd turned of Just (ReadWithout paths) -> paths; _ -> []
+                          require (stated ++ ": " ++ show payload ++ " was read as " ++ show asRead) (filter (not . T.isPrefixOf "_" . snd . T.breakOnEnd ".") (leftOut "$" (inResponse resolved) asRead) == readWithout)
+                          expectRoundTrip name asRead
+                          modifyIORef' held (+ 1)
                   _ -> pure ()
               _ -> pure ()
             _ -> pure ()

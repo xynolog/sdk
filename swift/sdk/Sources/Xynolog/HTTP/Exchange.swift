@@ -121,7 +121,8 @@ extension HttpTransport {
         if !(error is RequestDeadline), try await resend.afterNoAnswer() { continue }
         let failure = TransportError(
           .unavailable,
-          "\(method) \(path) got no answer\(unanswered(error, within: timing.httpRequestTimeoutMs))")
+          "\(method) \(path) got no answer"
+            + unanswered(error, within: timing.httpRequestTimeoutMs))
         failureEvents.yield(failure)
         throw failure
       }
