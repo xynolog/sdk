@@ -47,6 +47,7 @@ from xynolog.testing import FaultyTransport, InMemoryContent, StubGateway, creat
 from xynolog.timing import ClientTiming, TransportTiming
 from xynolog.transport import Frame
 from xynolog.types import (
+    AccessToken,
     ClaimOptions,
     ClaimRefusal,
     DiscoveredKB,
@@ -599,7 +600,9 @@ async def renewal(given: JsonObject, held: AsyncExitStack) -> Subject:
         return ALICE
 
     kept = MemorySignIn(
-        StoredSession(access=token(lifetime, 0), refresh="a-refresh-token", client_id="xynolog-cli", token_endpoint=f"{ISSUER}/token")
+        StoredSession(
+            access=AccessToken(token(lifetime, 0)), refresh="a-refresh-token", client_id="xynolog-cli", token_endpoint=f"{ISSUER}/token"
+        )
     )
     session = XynologSession(
         kb=KB,

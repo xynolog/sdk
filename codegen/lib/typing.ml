@@ -1123,3 +1123,17 @@ let several_vocabularies (form : form) =
   match form with
   | Alias (Scalar (Code (_ :: _ :: _ as vocabularies))) -> Some vocabularies
   | _ -> None
+
+(* Whether the schema [name] holds a value of another type: its value is a
+   text, a number, a boolean, bytes, a list or a map, and is JSON. Each SDK
+   declares it as a type of its own, so its Required walk holds a value of
+   it to its own schema. A schema stated in place holds none: it has no
+   schema of its own to be held to. *)
+let holds_another (t : t) name =
+  List.mem name t.names
+  &&
+  let d = t.find name in
+  d.parameters = []
+  && Option.is_none (several_vocabularies d.form)
+  && has_wire_form t (Named name)
+  && match d.form with Alias (Scalar _ | List _) | Map _ -> true | _ -> false

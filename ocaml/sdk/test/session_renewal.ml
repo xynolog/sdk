@@ -316,7 +316,7 @@ let kept_renewal_runs_to_its_end () =
   in
   let credential : Records.Stored_session.t =
     {
-      access = "original";
+      access = Records.Access_token.Access_token "original";
       refresh = "refresh";
       client_id = "browser";
       token_endpoint = "https://issuer.example/token";
@@ -429,7 +429,7 @@ let lifecycle ~stored ~refusal ~gateway ~issuer ~asks ~renewals ~ends
   let kept = Registry.kept_in storage "kb" in
   let credential : Records.Stored_session.t =
     {
-      access = original;
+      access = Records.Access_token.Access_token original;
       refresh = "refresh";
       client_id = "browser";
       token_endpoint = "https://issuer.example/token";
@@ -479,7 +479,8 @@ let lifecycle ~stored ~refusal ~gateway ~issuer ~asks ~renewals ~ends
       ~sw ~clock
       ~initial_token:
         (Option.map
-           (fun (session : Records.Stored_session.t) -> session.access)
+           (fun ({ access = Records.Access_token.Access_token access; _ } :
+                  Records.Stored_session.t) -> access)
            (kept.held ()))
       ~renew:(fun ~holding ->
         handed := holding :: !handed;

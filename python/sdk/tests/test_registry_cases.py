@@ -27,7 +27,7 @@ from xynolog.storage_keys import session_key
 from xynolog.stored import ACTIVE_KEY, KNOWLEDGE_BASES_KEY, LAST_VIEWED_RESOURCE_BY_KB_KEY, OPEN_RESOURCES_BY_KB_KEY
 from xynolog.testing import ScriptedSessions, SharedStorage
 from xynolog.timing import ClientTiming, TransportTiming
-from xynolog.types import HttpEndpoint, KbEndpoint, KnowledgeBase, OpenResource, StoredSession, UserResponse
+from xynolog.types import AccessToken, HttpEndpoint, KbEndpoint, KnowledgeBase, OpenResource, StoredSession, UserResponse
 from xynolog.watched import reached
 
 
@@ -163,7 +163,10 @@ def test_activating_a_knowledge_base_is_as_the_shared_table_states(case: Activat
 def signed_in(kb_id: str) -> StoredSession:
     """A sign-in to `kb_id` whose token is good for an hour."""
     return StoredSession(
-        access=token(3600, 1), refresh=f"refresh-{kb_id}", client_id="xynolog-browser", token_endpoint="https://issuer.test/token"
+        access=AccessToken(token(3600, 1)),
+        refresh=f"refresh-{kb_id}",
+        client_id="xynolog-browser",
+        token_endpoint="https://issuer.test/token",
     )
 
 

@@ -18,10 +18,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BehaviorSubject } from 'rxjs';
 import {
   BRIDGED_CHANNELS,
-  accessToken,
+  AccessToken,
   baseUrl,
   resourceId,
-  type AccessToken,
   type XynologError,
   DEFAULT_TRANSPORT_TIMING,
 } from '@xynolog/core';
@@ -32,7 +31,7 @@ import { HttpTransport, currentUserOf } from '../http-transport';
 const CARRIED =
   'eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJpYXQiOjE4MDAwMDAwMDAsIm4iOjd9.InNpZ25hdHVyZSI';
 /** The same token with a line break inside it: no header's value. */
-const BROKEN = accessToken(`${CARRIED.slice(0, 24)}\n${CARRIED.slice(24)}`);
+const BROKEN = AccessToken(`${CARRIED.slice(0, 24)}\n${CARRIED.slice(24)}`);
 const GATEWAY = baseUrl('http://gateway.test');
 /** An address that carries a credential: the runtime makes no request of one. */
 const CREDENTIALED = baseUrl(`http://user:${CARRIED}@gateway.test`);
@@ -177,7 +176,7 @@ describe('a request of a token that is no header value', () => {
 
   it('handed back by a refresher after a refusal: it is no fresh credential, and the refusal is the answer', async () => {
     const transport = transportWith(
-      accessToken('a-token-the-gateway-refuses'),
+      AccessToken('a-token-the-gateway-refuses'),
       GATEWAY,
       { tokenRefresher: async () => BROKEN },
     );
@@ -201,7 +200,7 @@ describe('a request of an address that carries a credential', () => {
   it.each(REQUESTS)(
     '%s got no answer: it says the kind of error, and none of the address',
     async (request, asking) => {
-      const transport = transportWith(accessToken('a-token'), CREDENTIALED);
+      const transport = transportWith(AccessToken('a-token'), CREDENTIALED);
 
       const failure: unknown = await asking(
         transport,
@@ -223,7 +222,7 @@ describe('a request of an address that carries a credential', () => {
       .then(() =>
         currentUserOf(
           CREDENTIALED,
-          accessToken('a-token'),
+          AccessToken('a-token'),
           DEFAULT_TRANSPORT_TIMING,
         ),
       )

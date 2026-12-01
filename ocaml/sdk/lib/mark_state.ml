@@ -29,13 +29,16 @@ let progress t = fst t.progress
 let progress_motivation t = fst t.motivation
 let failure t = fst t.failure
 let job_id t = fst t.job_id
-let text value = `String value
-let source t = text (Identifiers.Resource_id.to_string t.resource)
+let source t = Identifiers.Resource_id.to_string t.resource
 
-let publish t channel fields =
-  match B.decode channel (Yojson.Safe.to_string (`Assoc fields)) with
+let publish t channel payload =
+  match B.decode channel (Yojson.Raw.to_string payload) with
   | Ok value -> Client.publish t.client channel value
   | Error _ -> ()
+
+let create_error t message =
+  publish t B.Channels.mark_create_error
+    (Records.Resource_error_event.to_json { resource_id = source t; message })
 
 let make client ~resource =
   let t =
@@ -58,24 +61,22 @@ let make client ~resource =
   let listen channel accept =
     Client.on_channel client channel (fun value ->
         let body = Yojson.Safe.from_string (B.encode value) in
-        if J.member "source" body = source t then accept body)
+        if J.member "source" body = `String (source t) then accept value)
   in
   let request =
-    listen B.Channels.mark_requested (fun body ->
+    listen B.Channels.mark_requested (fun value ->
         set t.pending
-          (Some (Result.get_ok (Records.Pending_annotation.of_json body))))
+          (Some
+             (Result.get_ok
+                (Records.Pending_annotation.of_json
+                   (Yojson.Safe.from_string (B.encode value))))))
   in
   let submit =
-    listen B.Channels.mark_submit (fun body ->
-        let fields =
-          [
-            ("body", J.member "body" body);
-            ("motivation", J.member "motivation" body);
-            ( "target",
-              `Assoc
-                [ ("source", source t); ("selector", J.member "selector" body) ]
-            );
-          ]
+    listen B.Channels.mark_submit (fun value ->
+        let submitted =
+          Records.Mark_submit_event.of_model
+            (Result.get_ok
+               (Models.decode Models.mark_submit_event (B.encode value)))
         in
         let pending = State_value.get (fst t.pending) in
         State_task.replace t.submission ~sw:(Client.switch client)
@@ -85,11 +86,22 @@ let make client ~resource =
                 let operation = B.Operations.mark_create_request in
                 match
                   B.decode (B.request operation)
-                    (Yojson.Safe.to_string
-                       (`Assoc
-                          [
-                            ("resourceId", source t); ("request", `Assoc fields);
-                          ]))
+                    (Yojson.Raw.to_string
+                       (Records.Mark_create_request.to_json
+                          {
+                            resource_id = source t;
+                            request =
+                              {
+                                motivation = submitted.motivation;
+                                target =
+                                  {
+                                    type_ = None;
+                                    source = source t;
+                                    selector = Some submitted.selector;
+                                  };
+                                body = submitted.body;
+                              };
+                          }))
                 with
                 | Error _ -> Error "Annotation submission failed"
                 | Ok payload ->
@@ -104,15 +116,8 @@ let make client ~resource =
                   if State_value.get (fst t.pending) == pending then
                     set t.pending None
               | Ok (Subscription.Failure payload) ->
-                  let message =
-                    Yojson.Safe.from_string (B.encode payload)
-                    |> J.member "message"
-                  in
-                  publish t B.Channels.mark_create_error
-                    [ ("resourceId", source t); ("message", message) ]
-              | Error message ->
-                  publish t B.Channels.mark_create_error
-                    [ ("resourceId", source t); ("message", text message) ]))
+                  create_error t (snd (Request_outcome.read_failure payload))
+              | Error message -> create_error t message))
   in
   t.unlisten <-
     (fun () ->
@@ -147,10 +152,11 @@ let request_delegate t params =
             if State_value.get (fst t.progress) = None then
               set t.progress (Some (`Assoc [ ("percentage", `Int 0) ]));
             Option.iter
-              (fun value ->
+              (fun motivation ->
                 publish t B.Channels.mark_delegate_timeout
-                  [ ("resourceId", source t); ("motivation", text value) ])
-              motivation))
+                  (Records.Mark_delegate_timeout_event.to_json
+                     { resource_id = source t; motivation }))
+              (Option.bind motivation Enums.Motivation.of_string)))
     in
     arm ();
     t.release <-

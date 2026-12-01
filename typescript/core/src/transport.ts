@@ -30,7 +30,8 @@ import type {
   components,
 } from './types';
 import type { ConnectionState, ResourceRepresentation } from './payload-types';
-import type { AccessToken, BaseUrl } from './branded-types';
+import type { BaseUrl } from './branded-types';
+import type { AccessToken } from './held-kinds';
 import type { ResourceId } from './identifiers';
 import type { EventMap } from './bus-protocol';
 import type { BusEnvelope, BusFrame } from './event-bus';

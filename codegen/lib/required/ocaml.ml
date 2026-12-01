@@ -1,7 +1,8 @@
 (* What each component requires, as the OCaml SDK holds it: each shape built
    as a Schema_shape value (ocaml/sdk/lib/schema_shapes.ml), with its keywords
    in the order the table states them, and a descriptor per component
-   (ocaml/sdk/lib/models.ml). *)
+   (ocaml/sdk/lib/models.ml), each also found by the name Protocol gives its
+   schema ([of_name]). *)
 
 module O = Ocaml_syntax
 
@@ -131,6 +132,16 @@ let decode_error =
       O.constructor "Invalid_payload" ~args:[ O.type_ "Fault.t" ];
     ]
 
+(* A descriptor of any schema, as [of_name] finds one by its name. *)
+let packed =
+  O.type_declaration "packed"
+    (O.Variant
+       [
+         O.constructor "Descriptor"
+           ~args:[ descriptor schema ]
+           ~result:(O.type_ "packed");
+       ])
+
 let files shapes =
   let names = List.map fst shapes in
   (* Each shape is built by a function of its own: built in the module's
@@ -159,6 +170,10 @@ let files shapes =
       O.type_spec
         (O.type_declaration "descriptor" ~params:[ "schema" ] Abstract);
       O.type_spec (O.type_declaration "decode_error" decode_error);
+      O.type_spec packed;
+      O.val_ "of_name"
+        (O.arrow (O.type_ "string")
+           (O.type_ "option" ~args:[ O.type_ "packed" ]));
       O.val_ "decode"
         (O.arrow (descriptor schema)
            (O.arrow (O.type_ "string")
@@ -187,6 +202,15 @@ let files shapes =
         (O.type_declaration "decode_error"
            ~manifest:(O.type_ "Schema_codec.error")
            decode_error);
+      O.type_item packed;
+      O.let_ "of_name"
+        (O.fun_
+           [ O.Pattern.var "name" ]
+           (O.if_
+              (O.call "Hashtbl.mem"
+                 [ O.ident "Schema_codec.shapes"; O.ident "name" ])
+              (O.some (O.construct "Descriptor" ~arg:(O.ident "name")))
+              O.none));
       O.let_ "decode"
         (O.fun_
            [ O.Pattern.var "name" ]
