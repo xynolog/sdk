@@ -842,7 +842,7 @@ func TestAJobWhoseParametersDoNotEncodeIsItsFollowersFailureAndNothingIsSent(t *
 	params.Temperature = &unencodable
 	for name, ended := range map[string]error{
 		"mark":  waitedWithin(t, waiting(c.Mark.Delegate(resourceOf(t, "res-1"), api.MarkJobParams{})), time.Second).err,
-		"yield": waitedWithin(t, waiting(c.Yield.Delegate(params, 0)), time.Second).err,
+		"yield": waitedWithin(t, waiting(c.Yield.Delegate(params, nil)), time.Second).err,
 	} {
 		var refused *xynolog.TransportError
 		if !errors.As(ended, &refused) || refused.Code != api.TransportErrorCodeError {
