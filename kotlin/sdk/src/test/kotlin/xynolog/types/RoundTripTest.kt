@@ -1,6 +1,7 @@
 package xynolog.types
 
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.descriptors.elementNames
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -14,21 +15,24 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import xynolog.Spec
+import xynolog.bus.readOf
+import xynolog.bus.said
 import xynolog.sameJson
 import kotlin.io.path.readText
 
 /**
  * A client hands on what it was sent: every payload the three conformance
- * corpora state, decoded as the type its channel's schema is and written back,
- * is the JSON it was. What a payload states is resolved as the suite resolves
+ * corpora state, read as the type its channel's schema is and written back,
+ * is the JSON it was read as. What a payload states is resolved as the suite resolves
  * it (protocol/conformance/sdk/README.md, Values): `$var` is a value the suite
  * binds before a case begins or a `let` step binds, and `$join` the text its
  * parts make. A payload that captures what only a run tells (an unbound
  * `$var`, or `_`) states nothing to compare, and is passed over. So is a frame
  * a `carry` step writes: the gateway never sends it, it is written for a client
- * to refuse, and its case holds the refusal. A member that a gateway stamps
- * (its name begins with `_`) and the schema does not name is ignored as it is
- * read, and so is left out as it is written.
+ * to refuse, and its case holds the refusal. A payload is read as its channel
+ * reads what it receives: a member that a gateway stamps (its name begins with
+ * `_`) and the schema does not name left out, held to the table (a member that
+ * holds a text none of those its shape recognizes left out), and decoded.
  */
 class RoundTripTest {
     private val corpora = listOf("sdk/wire", "sdk/live", "worker").map { Spec.conformance.resolve(it) }
@@ -38,14 +42,19 @@ class RoundTripTest {
         listOf("r1", "r2", "r3", "a1", "a2").associateWith { JsonPrimitive(it) } +
             listOf("client", "participant").associateWith { JsonPrimitive("did:web:example.org:users:$it") }
 
-    /** Payloads the corpus sends to see a client refuse them, each with why. Each must still be refused. */
-    private val refused: Map<Pair<String, String>, String> = mapOf(
+    /** What a payload the corpus states to see a client turn it away is read as: refused, or read without the members at `paths`. */
+    private sealed interface TurnedAway
+    private data object Refused : TurnedAway
+    private data class ReadWithout(val paths: Set<String>) : TurnedAway
+
+    /** Each payload the corpus states to see a client turn it away, in the file it is in, with why. Each must be found, and be read as it says. */
+    private val turnedAway: Map<Pair<String, String>, Pair<TurnedAway, String>> = mapOf(
         ("failure-codes.json" to """{"message":"a code from the future","code":"not-invented-yet"}""") to
-            "a failure's code no client knows, which the case expects every client to reject",
+            (ReadWithout(setOf("$.code")) to "a failure's code no client knows, which a reader leaves out: the request is rejected (errors/codes.json, busRequest's unrecognizedFailure)"),
         ("failure-codes.json" to """{"code":"not-found"}""") to
-            "a failure with no words, which the case expects every client to refuse",
+            (Refused to "a failure with no words, which the case expects every client to refuse"),
         ("malformed-reply.json" to """{"response":{"status":"running","params":{"resourceId":"r1"}}}""") to
-            "a reply missing what its schema requires, which the case expects a client to refuse",
+            (Refused to "a reply missing what its schema requires, which the case expects a client to refuse"),
     )
 
     /** Each channel's payload schema, and where in a frame's payload a value of it is. */
@@ -90,7 +99,7 @@ class RoundTripTest {
         }
     }
 
-    /** The members of `read` that `written` leaves out, by path: none, or stamps alone. */
+    /** The members of `read` that `written` leaves out, by path. */
     private fun leftOut(read: JsonElement, written: JsonElement, path: String = "$"): List<String> = when {
         read is JsonObject && written is JsonObject ->
             read.flatMap { (key, value) -> written[key]?.let { leftOut(value, it, "$path.$key") } ?: listOf("$path.$key") }
@@ -98,48 +107,49 @@ class RoundTripTest {
         else -> emptyList()
     }
 
-    /** `value` without the members at `paths`. */
-    private fun without(value: JsonElement, paths: Set<String>, path: String = "$"): JsonElement = when (value) {
-        is JsonObject -> JsonObject(value.filterKeys { "$path.$it" !in paths }.mapValues { (key, member) -> without(member, paths, "$path.$key") })
-        is JsonArray -> JsonArray(value.mapIndexed { index, member -> without(member, paths, "$path[$index]") })
-        else -> value
+    /** `payload` without each member a gateway stamps that `type`'s schema does not name. */
+    private fun unstamped(type: KSerializer<Any>, payload: JsonElement): JsonElement {
+        val named = type.descriptor.elementNames.toSet()
+        return if (payload is JsonObject) JsonObject(payload.filterKeys { !it.startsWith("_") || it in named }) else payload
     }
 
     @Test
     fun everyPayloadTheCorporaStateIsWrittenBackAsItWasRead() {
         val failed = mutableListOf<String>()
-        val stillRefused = mutableSetOf<Pair<String, String>>()
+        val found = mutableSetOf<Pair<String, String>>()
         var held = 0
         for (file in corpora.flatMap(Spec::jsonFiles)) {
-            val found = mutableListOf<Pair<String, JsonElement?>>()
-            frames(Json.parseToJsonElement(file.readText()), bound.toMutableMap(), found)
-            for ((channel, payload) in found) {
+            val stated = mutableListOf<Pair<String, JsonElement?>>()
+            frames(Json.parseToJsonElement(file.readText()), bound.toMutableMap(), stated)
+            for ((channel, payload) in stated) {
                 val (schema, at) = payloads[channel] ?: continue
-                val read = payload?.let(at) ?: continue
+                val sent = payload?.let(at) ?: continue
                 val type: KSerializer<Any> = serializer(Class.forName("xynolog.types.$schema"))
-                val key = file.fileName.toString() to read.toString()
-                val written = runCatching { wireJson.encodeToJsonElement(type, wireJson.decodeFromJsonElement(type, read)) }
-                if (key in refused) {
-                    if (written.isSuccess) failed += "${key.first} $channel: $read is said to be refused, and was read as a $schema" else stillRefused += key
+                val key = file.fileName.toString() to sent.toString()
+                val turned = turnedAway[key]?.first
+                if (turned != null) found += key
+                val asRead = readOf(type.descriptor, unstamped(type, sent))
+                val fault = asRead.fault
+                if (fault != null) {
+                    if (turned != Refused) failed += "${key.first} $channel: $sent was refused as a $schema: ${fault.said()}"
                     continue
                 }
+                if (turned == Refused) {
+                    failed += "${key.first} $channel: $sent is said to be refused, and was read as a $schema"
+                    continue
+                }
+                val dropped = leftOut(sent, asRead.value).filterNot { it.substringAfterLast('.').startsWith("_") }.toSet()
+                val expected = (turned as? ReadWithout)?.paths.orEmpty()
+                if (dropped != expected) failed += "${key.first} $channel: $sent was read without $dropped, where it is read without $expected"
                 held += 1
-                written.fold(
-                    { back ->
-                        val stamps = leftOut(read, back).toSet()
-                        val unstamped = stamps.filterNot { it.substringAfterLast('.').startsWith("_") }
-                        if (unstamped.isNotEmpty()) {
-                            failed += "${file.fileName} $channel: $read lost $unstamped, written back as $back"
-                        } else if (!sameJson(without(read, stamps), back)) {
-                            failed += "${file.fileName} $channel: $read was written back as $back"
-                        }
-                    },
-                    { failed += "${file.fileName} $channel: $read was not read as a $schema: ${it.message?.lineSequence()?.first()}" },
+                runCatching { wireJson.encodeToJsonElement(type, wireJson.decodeFromJsonElement(type, asRead.value)) }.fold(
+                    { back -> if (!sameJson(asRead.value, back)) failed += "${key.first} $channel: ${asRead.value} was written back as $back" },
+                    { failed += "${key.first} $channel: ${asRead.value} was not decoded as a $schema: ${it.message?.lineSequence()?.first()}" },
                 )
             }
         }
         assertEquals(emptyList<String>(), failed)
-        assertEquals(refused.keys, stillRefused, "a payload said to be refused was not found in the corpora")
+        assertEquals(turnedAway.keys, found, "a payload said to be turned away was not found in the corpora")
         assertTrue(held >= 150, "the corpora gave $held payloads: the walk is reading the wrong thing")
     }
 }

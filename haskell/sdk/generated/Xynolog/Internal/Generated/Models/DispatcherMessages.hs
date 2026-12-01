@@ -18,7 +18,7 @@ data DispatcherMessages = DispatcherMessages
   }
   deriving (Eq, Show)
 
-instance FromJSON DispatcherMessages where parseJSON = checked "DispatcherMessages" $ withObject "DispatcherMessages" (\fields -> DispatcherMessages <$> (fields .: "$comment") <*> (fields .: "refusals") <*> (fields .: "errors"))
+instance FromJSON DispatcherMessages where parseJSON = withObject "DispatcherMessages" (\fields -> DispatcherMessages <$> (fields .: "$comment") <*> (fields .: "refusals") <*> (fields .: "errors"))
 
 instance ToJSON DispatcherMessages where toJSON value = Object (KM.fromList (concat [[("$comment", toJSON (dispatcherMessagesComment value))], [("refusals", toJSON (dispatcherMessagesRefusals value))], [("errors", toJSON (dispatcherMessagesErrors value))]]))
 
@@ -30,7 +30,7 @@ data DispatcherMessagesErrorsItem = DispatcherMessagesErrorsItem
   }
   deriving (Eq, Show)
 
-instance FromJSON DispatcherMessagesErrorsItem where parseJSON = checked "DispatcherMessagesErrorsItem" $ withObject "DispatcherMessagesErrorsItem" (\fields -> DispatcherMessagesErrorsItem <$> (fields .: "name") <*> (fields .: "situation") <*> (fields .: "error") <*> (fields .: "failureClass"))
+instance FromJSON DispatcherMessagesErrorsItem where parseJSON = withObject "DispatcherMessagesErrorsItem" (\fields -> DispatcherMessagesErrorsItem <$> (fields .: "name") <*> (fields .: "situation") <*> (fields .: "error") <*> (fields .: "failureClass"))
 
 instance ToJSON DispatcherMessagesErrorsItem where toJSON value = Object (KM.fromList (concat [[("name", toJSON (dispatcherMessagesErrorsItemName value))], [("situation", toJSON (dispatcherMessagesErrorsItemSituation value))], [("error", toJSON (dispatcherMessagesErrorsItemError value))], [("failureClass", toJSON (dispatcherMessagesErrorsItemFailureClass value))]]))
 
@@ -43,6 +43,6 @@ data DispatcherMessagesRefusalsItem = DispatcherMessagesRefusalsItem
   }
   deriving (Eq, Show)
 
-instance FromJSON DispatcherMessagesRefusalsItem where parseJSON = checked "DispatcherMessagesRefusalsItem" $ withObject "DispatcherMessagesRefusalsItem" (\fields -> DispatcherMessagesRefusalsItem <$> (fields .: "name") <*> (fields .: "operation") <*> optional fields "code" <*> (fields .: "situation") <*> (fields .: "message"))
+instance FromJSON DispatcherMessagesRefusalsItem where parseJSON = withObject "DispatcherMessagesRefusalsItem" (\fields -> DispatcherMessagesRefusalsItem <$> (fields .: "name") <*> (fields .: "operation") <*> optional fields "code" <*> (fields .: "situation") <*> (fields .: "message"))
 
 instance ToJSON DispatcherMessagesRefusalsItem where toJSON value = Object (KM.fromList (concat [[("name", toJSON (dispatcherMessagesRefusalsItemName value))], [("operation", toJSON (dispatcherMessagesRefusalsItemOperation value))], optionalPair "code" (dispatcherMessagesRefusalsItemCode value), [("situation", toJSON (dispatcherMessagesRefusalsItemSituation value))], [("message", toJSON (dispatcherMessagesRefusalsItemMessage value))]]))

@@ -24,6 +24,6 @@ instance Held DiscoveryDocument where heldAs _ = Component "DiscoveryDocument"
 
 data DiscoveryDocumentVersion = DiscoveryDocumentVersion1 deriving (Eq, Show)
 
-instance FromJSON DiscoveryDocumentVersion where parseJSON = checked "DiscoveryDocumentVersion" $ \value -> if value == Number (read "1.0") then pure DiscoveryDocumentVersion1 else fail "unknown enumeration member"
+instance FromJSON DiscoveryDocumentVersion where parseJSON = \value -> if value == Number (read "1.0") then pure DiscoveryDocumentVersion1 else fail "unknown enumeration member"
 
 instance ToJSON DiscoveryDocumentVersion where toJSON DiscoveryDocumentVersion1 = Number (read "1.0")

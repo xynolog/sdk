@@ -27,7 +27,7 @@ instance Held BindBodyOperation where heldAs _ = Component "BindBodyOperation"
 
 data BindBodyOperationOp = BindBodyOperationOpAdd | BindBodyOperationOpRemove | BindBodyOperationOpReplace deriving (Eq, Show)
 
-instance FromJSON BindBodyOperationOp where parseJSON = checked "BindBodyOperationOp" $ \value -> if value == String "add" then pure BindBodyOperationOpAdd else if value == String "remove" then pure BindBodyOperationOpRemove else if value == String "replace" then pure BindBodyOperationOpReplace else fail "unknown enumeration member"
+instance FromJSON BindBodyOperationOp where parseJSON = \value -> if value == String "add" then pure BindBodyOperationOpAdd else if value == String "remove" then pure BindBodyOperationOpRemove else if value == String "replace" then pure BindBodyOperationOpReplace else fail "unknown enumeration member"
 
 instance ToJSON BindBodyOperationOp where
   toJSON BindBodyOperationOpAdd = String "add"

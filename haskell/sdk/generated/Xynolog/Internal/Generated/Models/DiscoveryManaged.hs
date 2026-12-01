@@ -25,7 +25,7 @@ instance Held DiscoveryManaged where heldAs _ = Component "DiscoveryManaged"
 
 data DiscoveryManagedKind = DiscoveryManagedKindManaged deriving (Eq, Show)
 
-instance FromJSON DiscoveryManagedKind where parseJSON = checked "DiscoveryManagedKind" $ \value -> if value == String "managed" then pure DiscoveryManagedKindManaged else fail "unknown enumeration member"
+instance FromJSON DiscoveryManagedKind where parseJSON = \value -> if value == String "managed" then pure DiscoveryManagedKindManaged else fail "unknown enumeration member"
 
 instance ToJSON DiscoveryManagedKind where toJSON DiscoveryManagedKindManaged = String "managed"
 

@@ -41,7 +41,7 @@ import Control.Concurrent.MVar
 import Control.Concurrent.STM
 import Control.Exception (Exception, Handler (..), SomeException, bracket, catch, catches, mask, onException, throwIO, try)
 import Control.Monad (unless, void, when)
-import Data.Aeson (FromJSON, Result (..), ToJSON, Value (String), eitherDecodeStrict', encode, fromJSON, toJSON)
+import Data.Aeson (FromJSON, Result (..), ToJSON, Value, eitherDecodeStrict', encode, fromJSON, toJSON)
 import Data.ByteString qualified as Bytes
 import Data.ByteString.Char8 qualified as Char8
 import Data.CaseInsensitive qualified as CI
@@ -62,11 +62,9 @@ import Xynolog.ErrorCodes qualified as Code
 import Xynolog.Errors
 import Xynolog.Http.Routes
 import Xynolog.Internal.BusLog qualified as BusLog
-import Xynolog.Internal.Generated.Schemas (schemas)
 import Xynolog.Internal.Lifetime qualified as Lifetime
 import Xynolog.Internal.Required qualified as Required
 import Xynolog.Internal.RetryPolicy (repeatableMethod)
-import Xynolog.Internal.Schema (validateNamed)
 import Xynolog.Internal.Telemetry qualified as Telemetry
 import Xynolog.Internal.Transport qualified as Transport
 import Xynolog.Retry qualified as Retry
@@ -291,9 +289,7 @@ exchange ::
 exchange http route resource body key override headers consume = do
   requiredHeaders <- case (routeRequiredHeaders route, key) of
     ([], Nothing) -> pure []
-    ([(name, named)], Just value) -> case validateNamed schemas named (String value) of
-      Right () -> pure [(CI.mk name, encodeUtf8 value)]
-      Left _ -> throwIO (HttpFailure (TransportError Code.TransportBadRequest "Invalid HTTP key header" Nothing Nothing) False)
+    ([(name, _)], Just value) -> pure [(CI.mk name, encodeUtf8 value)]
     _ -> throwIO (HttpFailure (TransportError Code.TransportBadRequest "HTTP required headers were not supplied" Nothing Nothing) False)
   renewed <- newTVarIO False
   let attempt retries = do

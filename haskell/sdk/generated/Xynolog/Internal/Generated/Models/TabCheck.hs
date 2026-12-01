@@ -13,7 +13,7 @@ import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data TabCheck = TabCheckGone TabCheckGone | TabCheckReady TabCheckReady | TabCheckUnknown TabCheckUnknown deriving (Eq, Show)
 
-instance FromJSON TabCheck where parseJSON = checked "TabCheck" $ \value -> readMember "TabCheck" [([Signature {signatureKind = ObjectKind, signatureRequired = ["verdict"], signatureAllowed = Just ["verdict"], signatureFixed = [("verdict", [String "gone"])], signaturePattern = Nothing, signatureValues = Nothing}], TabCheckGone <$> parseJSON value), ([Signature {signatureKind = ObjectKind, signatureRequired = ["verdict", "name"], signatureAllowed = Just ["verdict", "name", "mediaType"], signatureFixed = [("verdict", [String "ready"])], signaturePattern = Nothing, signatureValues = Nothing}], TabCheckReady <$> parseJSON value), ([Signature {signatureKind = ObjectKind, signatureRequired = ["verdict"], signatureAllowed = Just ["verdict"], signatureFixed = [("verdict", [String "unknown"])], signaturePattern = Nothing, signatureValues = Nothing}], TabCheckUnknown <$> parseJSON value)] value
+instance FromJSON TabCheck where parseJSON = checked "TabCheck" $ \value -> readMember "TabCheck" [([Signature {signatureKind = ObjectKind, signatureRequired = ["verdict"], signatureAllowed = Just ["verdict"], signatureFixed = [("verdict", [String "gone"])], signatureShape = Nothing, signatureValues = Nothing}], TabCheckGone <$> parseJSON value), ([Signature {signatureKind = ObjectKind, signatureRequired = ["verdict", "name"], signatureAllowed = Just ["verdict", "name", "mediaType"], signatureFixed = [("verdict", [String "ready"])], signatureShape = Nothing, signatureValues = Nothing}], TabCheckReady <$> parseJSON value), ([Signature {signatureKind = ObjectKind, signatureRequired = ["verdict"], signatureAllowed = Just ["verdict"], signatureFixed = [("verdict", [String "unknown"])], signatureShape = Nothing, signatureValues = Nothing}], TabCheckUnknown <$> parseJSON value)] value
 
 instance ToJSON TabCheck where
   toJSON (TabCheckGone value) = toJSON value
@@ -27,7 +27,7 @@ data TabCheckGone = MkTabCheckGone
   }
   deriving (Eq, Show)
 
-instance FromJSON TabCheckGone where parseJSON = checked "TabCheckGone" $ withObject "TabCheckGone" (\fields -> MkTabCheckGone <$> (fields .: "verdict"))
+instance FromJSON TabCheckGone where parseJSON = withObject "TabCheckGone" (\fields -> MkTabCheckGone <$> (fields .: "verdict"))
 
 instance ToJSON TabCheckGone where toJSON value = Object (KM.fromList (concat [[("verdict", toJSON (tabCheckGoneVerdict value))]]))
 
@@ -38,7 +38,7 @@ data TabCheckReady = MkTabCheckReady
   }
   deriving (Eq, Show)
 
-instance FromJSON TabCheckReady where parseJSON = checked "TabCheckReady" $ withObject "TabCheckReady" (\fields -> MkTabCheckReady <$> (fields .: "verdict") <*> (fields .: "name") <*> optional fields "mediaType")
+instance FromJSON TabCheckReady where parseJSON = withObject "TabCheckReady" (\fields -> MkTabCheckReady <$> (fields .: "verdict") <*> (fields .: "name") <*> optional fields "mediaType")
 
 instance ToJSON TabCheckReady where toJSON value = Object (KM.fromList (concat [[("verdict", toJSON (tabCheckReadyVerdict value))], [("name", toJSON (tabCheckReadyName value))], optionalPair "mediaType" (tabCheckReadyMediaType value)]))
 
@@ -47,6 +47,6 @@ data TabCheckUnknown = MkTabCheckUnknown
   }
   deriving (Eq, Show)
 
-instance FromJSON TabCheckUnknown where parseJSON = checked "TabCheckUnknown" $ withObject "TabCheckUnknown" (\fields -> MkTabCheckUnknown <$> (fields .: "verdict"))
+instance FromJSON TabCheckUnknown where parseJSON = withObject "TabCheckUnknown" (\fields -> MkTabCheckUnknown <$> (fields .: "verdict"))
 
 instance ToJSON TabCheckUnknown where toJSON value = Object (KM.fromList (concat [[("verdict", toJSON (tabCheckUnknownVerdict value))]]))

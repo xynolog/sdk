@@ -30,13 +30,13 @@ data ControlCliCommandsValue = ControlCliCommandsValue
   }
   deriving (Eq, Show)
 
-instance FromJSON ControlCliCommandsValue where parseJSON = checked "ControlCliCommandsValue" $ withObject "ControlCliCommandsValue" (\fields -> ControlCliCommandsValue <$> (fields .: "parser") <*> (fields .: "method") <*> optional fields "positionals" <*> (fields .: "flags"))
+instance FromJSON ControlCliCommandsValue where parseJSON = withObject "ControlCliCommandsValue" (\fields -> ControlCliCommandsValue <$> (fields .: "parser") <*> (fields .: "method") <*> optional fields "positionals" <*> (fields .: "flags"))
 
 instance ToJSON ControlCliCommandsValue where toJSON value = Object (KM.fromList (concat [[("parser", toJSON (controlCliCommandsValueParser value))], [("method", toJSON (controlCliCommandsValueMethod value))], optionalPair "positionals" (controlCliCommandsValuePositionals value), [("flags", toJSON (controlCliCommandsValueFlags value))]]))
 
 data ControlCliCommandsValueFlagsValue = ControlCliCommandsValueFlagsValueFields ControlCliCommandsValueFlagsValueFields | ControlCliCommandsValueFlagsValueMethod ControlCliCommandsValueFlagsValueMethod | ControlCliCommandsValueFlagsValueCliOnly ControlCliCommandsValueFlagsValueCliOnly deriving (Eq, Show)
 
-instance FromJSON ControlCliCommandsValueFlagsValue where parseJSON = checked "ControlCliCommandsValueFlagsValue" $ \value -> readMember "ControlCliCommandsValueFlagsValue" [([Signature {signatureKind = ObjectKind, signatureRequired = ["fields"], signatureAllowed = Just ["fields", "notes"], signatureFixed = [], signaturePattern = Nothing, signatureValues = Nothing}], ControlCliCommandsValueFlagsValueFields <$> parseJSON value), ([Signature {signatureKind = ObjectKind, signatureRequired = ["method"], signatureAllowed = Just ["method"], signatureFixed = [], signaturePattern = Nothing, signatureValues = Nothing}], ControlCliCommandsValueFlagsValueMethod <$> parseJSON value), ([Signature {signatureKind = ObjectKind, signatureRequired = ["cliOnly"], signatureAllowed = Just ["cliOnly"], signatureFixed = [], signaturePattern = Nothing, signatureValues = Nothing}], ControlCliCommandsValueFlagsValueCliOnly <$> parseJSON value)] value
+instance FromJSON ControlCliCommandsValueFlagsValue where parseJSON = \value -> readMember "ControlCliCommandsValueFlagsValue" [([Signature {signatureKind = ObjectKind, signatureRequired = ["fields"], signatureAllowed = Just ["fields", "notes"], signatureFixed = [], signatureShape = Nothing, signatureValues = Nothing}], ControlCliCommandsValueFlagsValueFields <$> parseJSON value), ([Signature {signatureKind = ObjectKind, signatureRequired = ["method"], signatureAllowed = Just ["method"], signatureFixed = [], signatureShape = Nothing, signatureValues = Nothing}], ControlCliCommandsValueFlagsValueMethod <$> parseJSON value), ([Signature {signatureKind = ObjectKind, signatureRequired = ["cliOnly"], signatureAllowed = Just ["cliOnly"], signatureFixed = [], signatureShape = Nothing, signatureValues = Nothing}], ControlCliCommandsValueFlagsValueCliOnly <$> parseJSON value)] value
 
 instance ToJSON ControlCliCommandsValueFlagsValue where
   toJSON (ControlCliCommandsValueFlagsValueFields value) = toJSON value
@@ -48,7 +48,7 @@ data ControlCliCommandsValueFlagsValueCliOnly = MkControlCliCommandsValueFlagsVa
   }
   deriving (Eq, Show)
 
-instance FromJSON ControlCliCommandsValueFlagsValueCliOnly where parseJSON = checked "ControlCliCommandsValueFlagsValueCliOnly" $ withObject "ControlCliCommandsValueFlagsValueCliOnly" (\fields -> MkControlCliCommandsValueFlagsValueCliOnly <$> (fields .: "cliOnly"))
+instance FromJSON ControlCliCommandsValueFlagsValueCliOnly where parseJSON = withObject "ControlCliCommandsValueFlagsValueCliOnly" (\fields -> MkControlCliCommandsValueFlagsValueCliOnly <$> (fields .: "cliOnly"))
 
 instance ToJSON ControlCliCommandsValueFlagsValueCliOnly where toJSON value = Object (KM.fromList (concat [[("cliOnly", toJSON (controlCliCommandsValueFlagsValueCliOnlyCliOnly value))]]))
 
@@ -58,7 +58,7 @@ data ControlCliCommandsValueFlagsValueFields = MkControlCliCommandsValueFlagsVal
   }
   deriving (Eq, Show)
 
-instance FromJSON ControlCliCommandsValueFlagsValueFields where parseJSON = checked "ControlCliCommandsValueFlagsValueFields" $ withObject "ControlCliCommandsValueFlagsValueFields" (\fields -> MkControlCliCommandsValueFlagsValueFields <$> (fields .: "fields") <*> optional fields "notes")
+instance FromJSON ControlCliCommandsValueFlagsValueFields where parseJSON = withObject "ControlCliCommandsValueFlagsValueFields" (\fields -> MkControlCliCommandsValueFlagsValueFields <$> (fields .: "fields") <*> optional fields "notes")
 
 instance ToJSON ControlCliCommandsValueFlagsValueFields where toJSON value = Object (KM.fromList (concat [[("fields", toJSON (controlCliCommandsValueFlagsValueFieldsFields value))], optionalPair "notes" (controlCliCommandsValueFlagsValueFieldsNotes value)]))
 
@@ -67,13 +67,13 @@ data ControlCliCommandsValueFlagsValueMethod = MkControlCliCommandsValueFlagsVal
   }
   deriving (Eq, Show)
 
-instance FromJSON ControlCliCommandsValueFlagsValueMethod where parseJSON = checked "ControlCliCommandsValueFlagsValueMethod" $ withObject "ControlCliCommandsValueFlagsValueMethod" (\fields -> MkControlCliCommandsValueFlagsValueMethod <$> (fields .: "method"))
+instance FromJSON ControlCliCommandsValueFlagsValueMethod where parseJSON = withObject "ControlCliCommandsValueFlagsValueMethod" (\fields -> MkControlCliCommandsValueFlagsValueMethod <$> (fields .: "method"))
 
 instance ToJSON ControlCliCommandsValueFlagsValueMethod where toJSON value = Object (KM.fromList (concat [[("method", toJSON (controlCliCommandsValueFlagsValueMethodMethod value))]]))
 
 data ControlCliCommandsValuePositionalsItem = ControlCliCommandsValuePositionalsItemFields ControlCliCommandsValuePositionalsItemFields | ControlCliCommandsValuePositionalsItemCliOnly ControlCliCommandsValuePositionalsItemCliOnly deriving (Eq, Show)
 
-instance FromJSON ControlCliCommandsValuePositionalsItem where parseJSON = checked "ControlCliCommandsValuePositionalsItem" $ \value -> readMember "ControlCliCommandsValuePositionalsItem" [([Signature {signatureKind = ObjectKind, signatureRequired = ["name", "fields"], signatureAllowed = Just ["name", "fields"], signatureFixed = [], signaturePattern = Nothing, signatureValues = Nothing}], ControlCliCommandsValuePositionalsItemFields <$> parseJSON value), ([Signature {signatureKind = ObjectKind, signatureRequired = ["name", "cliOnly"], signatureAllowed = Just ["name", "cliOnly"], signatureFixed = [], signaturePattern = Nothing, signatureValues = Nothing}], ControlCliCommandsValuePositionalsItemCliOnly <$> parseJSON value)] value
+instance FromJSON ControlCliCommandsValuePositionalsItem where parseJSON = \value -> readMember "ControlCliCommandsValuePositionalsItem" [([Signature {signatureKind = ObjectKind, signatureRequired = ["name", "fields"], signatureAllowed = Just ["name", "fields"], signatureFixed = [], signatureShape = Nothing, signatureValues = Nothing}], ControlCliCommandsValuePositionalsItemFields <$> parseJSON value), ([Signature {signatureKind = ObjectKind, signatureRequired = ["name", "cliOnly"], signatureAllowed = Just ["name", "cliOnly"], signatureFixed = [], signatureShape = Nothing, signatureValues = Nothing}], ControlCliCommandsValuePositionalsItemCliOnly <$> parseJSON value)] value
 
 instance ToJSON ControlCliCommandsValuePositionalsItem where
   toJSON (ControlCliCommandsValuePositionalsItemFields value) = toJSON value
@@ -85,7 +85,7 @@ data ControlCliCommandsValuePositionalsItemCliOnly = MkControlCliCommandsValuePo
   }
   deriving (Eq, Show)
 
-instance FromJSON ControlCliCommandsValuePositionalsItemCliOnly where parseJSON = checked "ControlCliCommandsValuePositionalsItemCliOnly" $ withObject "ControlCliCommandsValuePositionalsItemCliOnly" (\fields -> MkControlCliCommandsValuePositionalsItemCliOnly <$> (fields .: "name") <*> (fields .: "cliOnly"))
+instance FromJSON ControlCliCommandsValuePositionalsItemCliOnly where parseJSON = withObject "ControlCliCommandsValuePositionalsItemCliOnly" (\fields -> MkControlCliCommandsValuePositionalsItemCliOnly <$> (fields .: "name") <*> (fields .: "cliOnly"))
 
 instance ToJSON ControlCliCommandsValuePositionalsItemCliOnly where toJSON value = Object (KM.fromList (concat [[("name", toJSON (controlCliCommandsValuePositionalsItemCliOnlyName value))], [("cliOnly", toJSON (controlCliCommandsValuePositionalsItemCliOnlyCliOnly value))]]))
 
@@ -95,6 +95,6 @@ data ControlCliCommandsValuePositionalsItemFields = MkControlCliCommandsValuePos
   }
   deriving (Eq, Show)
 
-instance FromJSON ControlCliCommandsValuePositionalsItemFields where parseJSON = checked "ControlCliCommandsValuePositionalsItemFields" $ withObject "ControlCliCommandsValuePositionalsItemFields" (\fields -> MkControlCliCommandsValuePositionalsItemFields <$> (fields .: "name") <*> (fields .: "fields"))
+instance FromJSON ControlCliCommandsValuePositionalsItemFields where parseJSON = withObject "ControlCliCommandsValuePositionalsItemFields" (\fields -> MkControlCliCommandsValuePositionalsItemFields <$> (fields .: "name") <*> (fields .: "fields"))
 
 instance ToJSON ControlCliCommandsValuePositionalsItemFields where toJSON value = Object (KM.fromList (concat [[("name", toJSON (controlCliCommandsValuePositionalsItemFieldsName value))], [("fields", toJSON (controlCliCommandsValuePositionalsItemFieldsFields value))]]))

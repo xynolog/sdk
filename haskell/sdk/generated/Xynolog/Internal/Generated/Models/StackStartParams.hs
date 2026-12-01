@@ -39,7 +39,7 @@ instance Held StackStartParams where heldAs _ = Component "StackStartParams"
 
 data StackStartParamsOllamaCache = StackStartParamsOllamaCacheHost | StackStartParamsOllamaCacheVolume deriving (Eq, Show)
 
-instance FromJSON StackStartParamsOllamaCache where parseJSON = checked "StackStartParamsOllamaCache" $ \value -> if value == String "host" then pure StackStartParamsOllamaCacheHost else if value == String "volume" then pure StackStartParamsOllamaCacheVolume else fail "unknown enumeration member"
+instance FromJSON StackStartParamsOllamaCache where parseJSON = \value -> if value == String "host" then pure StackStartParamsOllamaCacheHost else if value == String "volume" then pure StackStartParamsOllamaCacheVolume else fail "unknown enumeration member"
 
 instance ToJSON StackStartParamsOllamaCache where
   toJSON StackStartParamsOllamaCacheHost = String "host"

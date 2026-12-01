@@ -30,7 +30,7 @@ data SessionOauthClientsItem = SessionOauthClientsItem
   }
   deriving (Eq, Show)
 
-instance FromJSON SessionOauthClientsItem where parseJSON = checked "SessionOauthClientsItem" $ withObject "SessionOauthClientsItem" (\fields -> SessionOauthClientsItem <$> (fields .: "name") <*> (fields .: "id") <*> (fields .: "docs"))
+instance FromJSON SessionOauthClientsItem where parseJSON = withObject "SessionOauthClientsItem" (\fields -> SessionOauthClientsItem <$> (fields .: "name") <*> (fields .: "id") <*> (fields .: "docs"))
 
 instance ToJSON SessionOauthClientsItem where toJSON value = Object (KM.fromList (concat [[("name", toJSON (sessionOauthClientsItemName value))], [("id", toJSON (sessionOauthClientsItemId value))], [("docs", toJSON (sessionOauthClientsItemDocs value))]]))
 
@@ -40,6 +40,6 @@ data SessionOauthScopes = SessionOauthScopes
   }
   deriving (Eq, Show)
 
-instance FromJSON SessionOauthScopes where parseJSON = checked "SessionOauthScopes" $ withObject "SessionOauthScopes" (\fields -> SessionOauthScopes <$> (fields .: "value") <*> (fields .: "docs"))
+instance FromJSON SessionOauthScopes where parseJSON = withObject "SessionOauthScopes" (\fields -> SessionOauthScopes <$> (fields .: "value") <*> (fields .: "docs"))
 
 instance ToJSON SessionOauthScopes where toJSON value = Object (KM.fromList (concat [[("value", toJSON (sessionOauthScopesValue value))], [("docs", toJSON (sessionOauthScopesDocs value))]]))

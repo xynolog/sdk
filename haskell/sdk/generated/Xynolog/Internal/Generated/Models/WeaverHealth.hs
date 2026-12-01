@@ -33,13 +33,13 @@ data WeaverHealthReconcile = WeaverHealthReconcile
   }
   deriving (Eq, Show)
 
-instance FromJSON WeaverHealthReconcile where parseJSON = checked "WeaverHealthReconcile" $ withObject "WeaverHealthReconcile" (\fields -> WeaverHealthReconcile <$> (fields .: "phase") <*> optional fields "summary" <*> optional fields "error")
+instance FromJSON WeaverHealthReconcile where parseJSON = withObject "WeaverHealthReconcile" (\fields -> WeaverHealthReconcile <$> (fields .: "phase") <*> optional fields "summary" <*> optional fields "error")
 
 instance ToJSON WeaverHealthReconcile where toJSON value = Object (KM.fromList (concat [[("phase", toJSON (weaverHealthReconcilePhase value))], optionalPair "summary" (weaverHealthReconcileSummary value), optionalPair "error" (weaverHealthReconcileError value)]))
 
 data WeaverHealthReconcilePhase = WeaverHealthReconcilePhasePending | WeaverHealthReconcilePhaseRunning | WeaverHealthReconcilePhaseDone | WeaverHealthReconcilePhaseFailed deriving (Eq, Show)
 
-instance FromJSON WeaverHealthReconcilePhase where parseJSON = checked "WeaverHealthReconcilePhase" $ \value -> if value == String "pending" then pure WeaverHealthReconcilePhasePending else if value == String "running" then pure WeaverHealthReconcilePhaseRunning else if value == String "done" then pure WeaverHealthReconcilePhaseDone else if value == String "failed" then pure WeaverHealthReconcilePhaseFailed else fail "unknown enumeration member"
+instance FromJSON WeaverHealthReconcilePhase where parseJSON = \value -> if value == String "pending" then pure WeaverHealthReconcilePhasePending else if value == String "running" then pure WeaverHealthReconcilePhaseRunning else if value == String "done" then pure WeaverHealthReconcilePhaseDone else if value == String "failed" then pure WeaverHealthReconcilePhaseFailed else fail "unknown enumeration member"
 
 instance ToJSON WeaverHealthReconcilePhase where
   toJSON WeaverHealthReconcilePhasePending = String "pending"
@@ -62,13 +62,13 @@ data WeaverHealthReconcileSummary = WeaverHealthReconcileSummary
   }
   deriving (Eq, Show)
 
-instance FromJSON WeaverHealthReconcileSummary where parseJSON = checked "WeaverHealthReconcileSummary" $ withObject "WeaverHealthReconcileSummary" (\fields -> WeaverHealthReconcileSummary <$> (fields .: "resourcesChecked") <*> (fields .: "divergent") <*> (fields .: "healed") <*> (fields .: "healFailures") <*> (fields .: "orphaned"))
+instance FromJSON WeaverHealthReconcileSummary where parseJSON = withObject "WeaverHealthReconcileSummary" (\fields -> WeaverHealthReconcileSummary <$> (fields .: "resourcesChecked") <*> (fields .: "divergent") <*> (fields .: "healed") <*> (fields .: "healFailures") <*> (fields .: "orphaned"))
 
 instance ToJSON WeaverHealthReconcileSummary where toJSON value = Object (KM.fromList (concat [[("resourcesChecked", toJSON (weaverHealthReconcileSummaryResourcesChecked value))], [("divergent", toJSON (weaverHealthReconcileSummaryDivergent value))], [("healed", toJSON (weaverHealthReconcileSummaryHealed value))], [("healFailures", toJSON (weaverHealthReconcileSummaryHealFailures value))], [("orphaned", toJSON (weaverHealthReconcileSummaryOrphaned value))]]))
 
 data WeaverHealthStatus = WeaverHealthStatusOk deriving (Eq, Show)
 
-instance FromJSON WeaverHealthStatus where parseJSON = checked "WeaverHealthStatus" $ \value -> if value == String "ok" then pure WeaverHealthStatusOk else fail "unknown enumeration member"
+instance FromJSON WeaverHealthStatus where parseJSON = \value -> if value == String "ok" then pure WeaverHealthStatusOk else fail "unknown enumeration member"
 
 instance ToJSON WeaverHealthStatus where toJSON WeaverHealthStatusOk = String "ok"
 

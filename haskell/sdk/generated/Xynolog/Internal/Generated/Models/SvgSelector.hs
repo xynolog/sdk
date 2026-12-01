@@ -24,7 +24,7 @@ instance Held SvgSelector where heldAs _ = Component "SvgSelector"
 
 data SvgSelectorType = SvgSelectorTypeSvgSelector deriving (Eq, Show)
 
-instance FromJSON SvgSelectorType where parseJSON = checked "SvgSelectorType" $ \value -> if value == String "SvgSelector" then pure SvgSelectorTypeSvgSelector else fail "unknown enumeration member"
+instance FromJSON SvgSelectorType where parseJSON = \value -> if value == String "SvgSelector" then pure SvgSelectorTypeSvgSelector else fail "unknown enumeration member"
 
 instance ToJSON SvgSelectorType where toJSON SvgSelectorTypeSvgSelector = String "SvgSelector"
 

@@ -31,7 +31,7 @@ data ContextualSummaryResponseContext = ContextualSummaryResponseContext
   }
   deriving (Eq, Show)
 
-instance FromJSON ContextualSummaryResponseContext where parseJSON = checked "ContextualSummaryResponseContext" $ withObject "ContextualSummaryResponseContext" (\fields -> ContextualSummaryResponseContext <$> optional fields "before" <*> (fields .: "selected") <*> optional fields "after")
+instance FromJSON ContextualSummaryResponseContext where parseJSON = withObject "ContextualSummaryResponseContext" (\fields -> ContextualSummaryResponseContext <$> optional fields "before" <*> (fields .: "selected") <*> optional fields "after")
 
 instance ToJSON ContextualSummaryResponseContext where toJSON value = Object (KM.fromList (concat [optionalPair "before" (contextualSummaryResponseContextBefore value), [("selected", toJSON (contextualSummaryResponseContextSelected value))], optionalPair "after" (contextualSummaryResponseContextAfter value)]))
 
@@ -42,6 +42,6 @@ data ContextualSummaryResponseRelevantFields = ContextualSummaryResponseRelevant
   }
   deriving (Eq, Show)
 
-instance FromJSON ContextualSummaryResponseRelevantFields where parseJSON = checked "ContextualSummaryResponseRelevantFields" $ withObject "ContextualSummaryResponseRelevantFields" (\fields -> ContextualSummaryResponseRelevantFields <$> (fields .: "resourceId") <*> (fields .: "resourceName") <*> (fields .: "entityTypes"))
+instance FromJSON ContextualSummaryResponseRelevantFields where parseJSON = withObject "ContextualSummaryResponseRelevantFields" (\fields -> ContextualSummaryResponseRelevantFields <$> (fields .: "resourceId") <*> (fields .: "resourceName") <*> (fields .: "entityTypes"))
 
 instance ToJSON ContextualSummaryResponseRelevantFields where toJSON value = Object (KM.fromList (concat [[("resourceId", toJSON (contextualSummaryResponseRelevantFieldsResourceId value))], [("resourceName", toJSON (contextualSummaryResponseRelevantFieldsResourceName value))], [("entityTypes", toJSON (contextualSummaryResponseRelevantFieldsEntityTypes value))]]))

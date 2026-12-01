@@ -9,6 +9,26 @@ namespace Xynolog.Tests;
 
 public sealed class RoundTripTests
 {
+    /// <summary>What a payload the corpus states to see a client turn it away is read as: refused, or read without the
+    /// members at <c>ReadWithout</c>'s paths, a code it does not recognize, which a reader leaves out.</summary>
+    private sealed record TurnedAway(string File, string Payload, string[]? ReadWithout, string Why);
+
+    /// <summary>Each payload the corpus states to see a client turn it away, in the file it is in. Each must be found,
+    /// and be read as it says.</summary>
+    private static readonly TurnedAway[] TurnedAwayPayloads =
+    [
+        new("failure-codes.json", "{\"message\":\"a code from the future\",\"code\":\"not-invented-yet\"}", ["$.code"],
+            "a failure's code no client knows: the request is rejected (errors/codes.json, busRequest's unrecognizedFailure), and the failure is its channel's"),
+        new("failure-codes.json", "{\"code\":\"not-found\"}", null,
+            "a failure with no words, which the case expects every client to refuse"),
+        new("malformed-reply.json", "{\"response\":{\"status\":\"running\",\"params\":{\"resourceId\":\"r1\"}}}", null,
+            "a reply missing what its schema requires, which the case expects a client to refuse"),
+    ];
+
+    /// <summary>Every payload the corpora state is read as its channel reads what it receives: a member a gateway stamps
+    /// (its name begins <c>_</c>) that the schema does not declare left out, held to the table (a member that holds a
+    /// text none of those its shape recognizes left out), and decoded; and what it decodes is written back as it was
+    /// read.</summary>
     [Fact]
     public void EveryResolvedCorpusPayloadRoundTrips()
     {
@@ -19,7 +39,7 @@ public sealed class RoundTripTests
             .ToDictionary(channel => channel.GetProperty("channel").GetString() ?? throw new InvalidOperationException("Unnamed channel"), channel => channel.Clone());
         var failures = new List<string>();
         var held = 0;
-        var refused = 0;
+        var found = new HashSet<TurnedAway>();
         foreach (var corpus in new[] { "sdk/wire", "sdk/live", "worker" })
         {
             foreach (var file in Directory.GetFiles(Path.Combine(root, "corpus", corpus), "*.json", SearchOption.AllDirectories))
@@ -45,44 +65,56 @@ public sealed class RoundTripTests
                     {
                         continue;
                     }
-                    var schema = channel.GetProperty(shape == "storedEvent" ? "payload" : "schema").GetString();
+                    var schema = channel.GetProperty(shape == "storedEvent" ? "payload" : "schema").GetString()
+                        ?? throw new InvalidOperationException(frame.Channel + " names no schema");
                     var type = Assembly.Load("Xynolog").GetType("Xynolog.Types." + schema);
                     Assert.NotNull(type);
-                    var expectedRefusal = Path.GetFileName(file) == "failure-codes.json" && payload["code"]?.ToString() == "not-invented-yet" ||
-                        Path.GetFileName(file) == "failure-codes.json" && JsonNode.DeepEquals(payload, JsonNode.Parse("{\"code\":\"not-found\"}")) ||
-                        Path.GetFileName(file) == "malformed-reply.json" && JsonNode.DeepEquals(payload, JsonNode.Parse("{\"response\":{\"status\":\"running\",\"params\":{\"resourceId\":\"r1\"}}}"));
+                    var stated = Path.GetFileName(file) + " " + frame.Channel;
+                    var turned = TurnedAwayPayloads.SingleOrDefault(entry =>
+                        entry.File == Path.GetFileName(file) && JsonNode.DeepEquals(frame.Payload, JsonNode.Parse(entry.Payload)));
+                    if (turned is not null)
+                    {
+                        found.Add(turned);
+                    }
+                    var sent = Unstamped(schema, payload);
+                    if (Required.FaultOf(schema, JsonSerializer.SerializeToElement(sent), out var element) is { } fault)
+                    {
+                        if (turned is null || turned.ReadWithout is not null)
+                        {
+                            failures.Add(stated + ": " + sent.ToJsonString() + " was refused as a " + schema + ": " + fault.Said());
+                        }
+                        continue;
+                    }
+                    if (turned is { ReadWithout: null })
+                    {
+                        failures.Add(stated + ": " + sent.ToJsonString() + " is said to be refused, and was read as a " + schema);
+                        continue;
+                    }
+                    var read = JsonNode.Parse(element.GetRawText()) ?? throw new InvalidOperationException(stated + " read as null");
+                    var dropped = LeftOut(sent, read, "$").Order(StringComparer.Ordinal).ToArray();
+                    var readWithout = turned?.ReadWithout ?? [];
+                    if (!dropped.SequenceEqual(readWithout))
+                    {
+                        failures.Add(stated + ": " + sent.ToJsonString() + " was read without [" + string.Join(", ", dropped) + "]");
+                    }
+                    held++;
                     try
                     {
-                        var value = JsonSerializer.Deserialize(payload, type);
-                        var back = JsonSerializer.SerializeToNode(value, type);
-                        if (expectedRefusal)
+                        var back = JsonSerializer.SerializeToNode(JsonSerializer.Deserialize(element, type), type);
+                        if (!JsonNode.DeepEquals(read, back))
                         {
-                            failures.Add(Path.GetFileName(file) + ": malformed payload accepted");
-                            continue;
-                        }
-                        held++;
-                        RemoveMissingStamps(payload, back);
-                        if (!JsonNode.DeepEquals(payload, back))
-                        {
-                            failures.Add(Path.GetFileName(file) + " " + schema + ": " + payload + " became " + back);
+                            failures.Add(stated + " " + schema + ": " + read.ToJsonString() + " became " + back);
                         }
                     }
                     catch (JsonException error)
                     {
-                        if (expectedRefusal)
-                        {
-                            refused++;
-                        }
-                        else
-                        {
-                            failures.Add(Path.GetFileName(file) + " " + schema + ": " + error.Message);
-                        }
+                        failures.Add(stated + " " + schema + ": " + error.Message);
                     }
                 }
             }
         }
         Assert.True(failures.Count == 0, string.Join("\n", failures));
-        Assert.Equal(3, refused);
+        Assert.Equal(TurnedAwayPayloads.Length, found.Count);
         Assert.True(held >= 150, "Only " + held + " corpus payloads were checked");
     }
 
@@ -132,33 +164,31 @@ public sealed class RoundTripTests
         Assert.True(written > 15, written + " unset models written");
     }
 
-    private static void RemoveMissingStamps(JsonNode read, JsonNode? written)
+    /// <summary><paramref name="payload"/> without each member a gateway stamps that <paramref name="schema"/> does not
+    /// declare, as a bus leaves it out before it reads a payload.</summary>
+    private static JsonNode Unstamped(string schema, JsonNode payload)
     {
-        if (read is JsonObject source && written is JsonObject target)
+        var copy = payload.DeepClone();
+        if (copy is JsonObject members)
         {
-            foreach (var pair in source.ToArray())
+            foreach (var name in members.Select(member => member.Key).Where(name => name.StartsWith('_') && !WireJson.Declares(schema, name)).ToArray())
             {
-                if (!target.ContainsKey(pair.Key) && pair.Key.StartsWith('_'))
-                {
-                    source.Remove(pair.Key);
-                }
-                else if (pair.Value is JsonNode value)
-                {
-                    RemoveMissingStamps(value, target[pair.Key]);
-                }
+                members.Remove(name);
             }
         }
-        else if (read is JsonArray sourceArray && written is JsonArray targetArray && sourceArray.Count == targetArray.Count)
-        {
-            for (var index = 0; index < sourceArray.Count; index++)
-            {
-                if (sourceArray[index] is JsonNode value)
-                {
-                    RemoveMissingStamps(value, targetArray[index]);
-                }
-            }
-        }
+        return copy;
     }
+
+    /// <summary>The members of <paramref name="read"/> that <paramref name="written"/> leaves out, by path.</summary>
+    private static IEnumerable<string> LeftOut(JsonNode? read, JsonNode? written, string path) => (read, written) switch
+    {
+        (JsonObject before, JsonObject after) => before.SelectMany(member => after.ContainsKey(member.Key)
+            ? LeftOut(member.Value, after[member.Key], path + "." + member.Key)
+            : [path + "." + member.Key]),
+        (JsonArray before, JsonArray after) when before.Count == after.Count =>
+            before.SelectMany((item, index) => LeftOut(item, after[index], path + "[" + index + "]")),
+        _ => [],
+    };
 
     private static IEnumerable<(string Channel, JsonNode? Payload)> Frames(JsonNode? node, Dictionary<string, JsonNode?> names)
     {

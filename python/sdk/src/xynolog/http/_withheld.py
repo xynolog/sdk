@@ -7,8 +7,10 @@ words of whatever read it, and none is raised from that reader's own failure.
 
 The HTTP library's account of an error is told when the error is the
 connection's: the far end was not reached, the socket or TLS beneath the
-exchange broke, or time ran out. Its words are then the operating system's and
-the TLS library's, and whoever runs the process needs them.
+exchange broke, or the library's own time ran out. Its words are then the
+operating system's and the TLS library's, and whoever runs the process needs
+them. A deadline of this package's own is no error of the library's: a request
+it ends is said to have got no answer within its deadline.
 
 It is withheld for every other kind. A request or an answer that is not HTTP
 is quoted by the parser that refused it, a header of the request and a line of
@@ -24,10 +26,10 @@ from typing import Final
 import httpx
 
 # The kinds of error that are the connection's. Nothing that raises one has read a request or an answer as HTTP.
-_OF_THE_CONNECTION: Final = (TimeoutError, httpx.NetworkError, httpx.TimeoutException)
+_OF_THE_CONNECTION: Final = (httpx.NetworkError, httpx.TimeoutException)
 
 
-def why_unanswered(error: TimeoutError | httpx.HTTPError) -> str:
+def why_unanswered(error: httpx.HTTPError) -> str:
     """Why a request got no answer, as its failure says it: the error's kind, and its words when it is the connection's.
 
     The failure that says it is raised `from None`: `error` is printed with

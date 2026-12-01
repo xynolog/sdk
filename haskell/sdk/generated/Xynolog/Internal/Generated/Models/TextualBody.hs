@@ -28,7 +28,7 @@ instance Held TextualBody where heldAs _ = Component "TextualBody"
 
 data TextualBodyType = TextualBodyTypeTextualBody deriving (Eq, Show)
 
-instance FromJSON TextualBodyType where parseJSON = checked "TextualBodyType" $ \value -> if value == String "TextualBody" then pure TextualBodyTypeTextualBody else fail "unknown enumeration member"
+instance FromJSON TextualBodyType where parseJSON = \value -> if value == String "TextualBody" then pure TextualBodyTypeTextualBody else fail "unknown enumeration member"
 
 instance ToJSON TextualBodyType where toJSON TextualBodyTypeTextualBody = String "TextualBody"
 

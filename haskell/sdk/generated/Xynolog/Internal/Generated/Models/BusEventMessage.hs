@@ -29,7 +29,7 @@ instance Held BusEventMessage where heldAs _ = Component "BusEventMessage"
 
 data BusEventMessageEvent = BusEventMessageEventBusEvent deriving (Eq, Show)
 
-instance FromJSON BusEventMessageEvent where parseJSON = checked "BusEventMessageEvent" $ \value -> if value == String "bus-event" then pure BusEventMessageEventBusEvent else fail "unknown enumeration member"
+instance FromJSON BusEventMessageEvent where parseJSON = \value -> if value == String "bus-event" then pure BusEventMessageEventBusEvent else fail "unknown enumeration member"
 
 instance ToJSON BusEventMessageEvent where toJSON BusEventMessageEventBusEvent = String "bus-event"
 
@@ -38,7 +38,7 @@ busEventMessageEventText BusEventMessageEventBusEvent = "bus-event"
 
 data BusEventMessageId = BusEventMessageIdPersistedEventId PersistedEventId | BusEventMessageIdReplyEventId ReplyEventId | BusEventMessageIdEphemeralEventId EphemeralEventId deriving (Eq, Show)
 
-instance FromJSON BusEventMessageId where parseJSON = checked "BusEventMessageId" $ \value -> readMember "BusEventMessageId" [([Signature {signatureKind = TextKind, signatureRequired = [], signatureAllowed = Nothing, signatureFixed = [], signaturePattern = Just "^p-.+-[0-9]+$", signatureValues = Nothing}], BusEventMessageIdPersistedEventId <$> parseJSON value), ([Signature {signatureKind = TextKind, signatureRequired = [], signatureAllowed = Nothing, signatureFixed = [], signaturePattern = Just "^e-[^:]+:[^:]+:.+$", signatureValues = Nothing}], BusEventMessageIdReplyEventId <$> parseJSON value), ([Signature {signatureKind = TextKind, signatureRequired = [], signatureAllowed = Nothing, signatureFixed = [], signaturePattern = Just "^e-[^:]+$", signatureValues = Nothing}], BusEventMessageIdEphemeralEventId <$> parseJSON value)] value
+instance FromJSON BusEventMessageId where parseJSON = \value -> readMember "BusEventMessageId" [([Signature {signatureKind = TextKind, signatureRequired = [], signatureAllowed = Nothing, signatureFixed = [], signatureShape = Just "PersistedEventId", signatureValues = Nothing}], BusEventMessageIdPersistedEventId <$> parseJSON value), ([Signature {signatureKind = TextKind, signatureRequired = [], signatureAllowed = Nothing, signatureFixed = [], signatureShape = Just "ReplyEventId", signatureValues = Nothing}], BusEventMessageIdReplyEventId <$> parseJSON value), ([Signature {signatureKind = TextKind, signatureRequired = [], signatureAllowed = Nothing, signatureFixed = [], signatureShape = Just "EphemeralEventId", signatureValues = Nothing}], BusEventMessageIdEphemeralEventId <$> parseJSON value)] value
 
 instance ToJSON BusEventMessageId where
   toJSON (BusEventMessageIdPersistedEventId value) = toJSON value

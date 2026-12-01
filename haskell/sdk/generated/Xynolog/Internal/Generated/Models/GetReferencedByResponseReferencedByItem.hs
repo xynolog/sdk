@@ -31,7 +31,7 @@ data GetReferencedByResponseReferencedByItemTarget = GetReferencedByResponseRefe
   }
   deriving (Eq, Show)
 
-instance FromJSON GetReferencedByResponseReferencedByItemTarget where parseJSON = checked "GetReferencedByResponseReferencedByItemTarget" $ withObject "GetReferencedByResponseReferencedByItemTarget" (\fields -> GetReferencedByResponseReferencedByItemTarget <$> (fields .: "source") <*> (fields .: "selector"))
+instance FromJSON GetReferencedByResponseReferencedByItemTarget where parseJSON = withObject "GetReferencedByResponseReferencedByItemTarget" (\fields -> GetReferencedByResponseReferencedByItemTarget <$> (fields .: "source") <*> (fields .: "selector"))
 
 instance ToJSON GetReferencedByResponseReferencedByItemTarget where toJSON value = Object (KM.fromList (concat [[("source", toJSON (getReferencedByResponseReferencedByItemTargetSource value))], [("selector", toJSON (getReferencedByResponseReferencedByItemTargetSelector value))]]))
 
@@ -40,6 +40,6 @@ data GetReferencedByResponseReferencedByItemTargetSelector = GetReferencedByResp
   }
   deriving (Eq, Show)
 
-instance FromJSON GetReferencedByResponseReferencedByItemTargetSelector where parseJSON = checked "GetReferencedByResponseReferencedByItemTargetSelector" $ withObject "GetReferencedByResponseReferencedByItemTargetSelector" (\fields -> GetReferencedByResponseReferencedByItemTargetSelector <$> (fields .: "exact"))
+instance FromJSON GetReferencedByResponseReferencedByItemTargetSelector where parseJSON = withObject "GetReferencedByResponseReferencedByItemTargetSelector" (\fields -> GetReferencedByResponseReferencedByItemTargetSelector <$> (fields .: "exact"))
 
 instance ToJSON GetReferencedByResponseReferencedByItemTargetSelector where toJSON value = Object (KM.fromList (concat [[("exact", toJSON (getReferencedByResponseReferencedByItemTargetSelectorExact value))]]))

@@ -33,7 +33,7 @@ instance Held StackKnowledgeBase where heldAs _ = Component "StackKnowledgeBase"
 
 data StackKnowledgeBaseKind = StackKnowledgeBaseKindKnowledgeBase deriving (Eq, Show)
 
-instance FromJSON StackKnowledgeBaseKind where parseJSON = checked "StackKnowledgeBaseKind" $ \value -> if value == String "KnowledgeBase" then pure StackKnowledgeBaseKindKnowledgeBase else fail "unknown enumeration member"
+instance FromJSON StackKnowledgeBaseKind where parseJSON = \value -> if value == String "KnowledgeBase" then pure StackKnowledgeBaseKindKnowledgeBase else fail "unknown enumeration member"
 
 instance ToJSON StackKnowledgeBaseKind where toJSON StackKnowledgeBaseKindKnowledgeBase = String "KnowledgeBase"
 
@@ -50,7 +50,7 @@ data StackKnowledgeBaseSpec = StackKnowledgeBaseSpec
   }
   deriving (Eq, Show)
 
-instance FromJSON StackKnowledgeBaseSpec where parseJSON = checked "StackKnowledgeBaseSpec" $ withObject "StackKnowledgeBaseSpec" (\fields -> StackKnowledgeBaseSpec <$> (fields .: "logLevel") <*> (fields .: "gateway") <*> (fields .: "dispatcher") <*> (fields .: "archivist") <*> (fields .: "messaging") <*> (fields .: "issuer"))
+instance FromJSON StackKnowledgeBaseSpec where parseJSON = withObject "StackKnowledgeBaseSpec" (\fields -> StackKnowledgeBaseSpec <$> (fields .: "logLevel") <*> (fields .: "gateway") <*> (fields .: "dispatcher") <*> (fields .: "archivist") <*> (fields .: "messaging") <*> (fields .: "issuer"))
 
 instance ToJSON StackKnowledgeBaseSpec where toJSON value = Object (KM.fromList (concat [[("logLevel", toJSON (stackKnowledgeBaseSpecLogLevel value))], [("gateway", toJSON (stackKnowledgeBaseSpecGateway value))], [("dispatcher", toJSON (stackKnowledgeBaseSpecDispatcher value))], [("archivist", toJSON (stackKnowledgeBaseSpecArchivist value))], [("messaging", toJSON (stackKnowledgeBaseSpecMessaging value))], [("issuer", toJSON (stackKnowledgeBaseSpecIssuer value))]]))
 
@@ -61,7 +61,7 @@ data StackKnowledgeBaseSpecArchivist = StackKnowledgeBaseSpecArchivist
   }
   deriving (Eq, Show)
 
-instance FromJSON StackKnowledgeBaseSpecArchivist where parseJSON = checked "StackKnowledgeBaseSpecArchivist" $ withObject "StackKnowledgeBaseSpecArchivist" (\fields -> StackKnowledgeBaseSpecArchivist <$> (fields .: "image") <*> (fields .: "resources") <*> optional fields "address")
+instance FromJSON StackKnowledgeBaseSpecArchivist where parseJSON = withObject "StackKnowledgeBaseSpecArchivist" (\fields -> StackKnowledgeBaseSpecArchivist <$> (fields .: "image") <*> (fields .: "resources") <*> optional fields "address")
 
 instance ToJSON StackKnowledgeBaseSpecArchivist where toJSON value = Object (KM.fromList (concat [[("image", toJSON (stackKnowledgeBaseSpecArchivistImage value))], [("resources", toJSON (stackKnowledgeBaseSpecArchivistResources value))], optionalPair "address" (stackKnowledgeBaseSpecArchivistAddress value)]))
 
@@ -71,7 +71,7 @@ data StackKnowledgeBaseSpecDispatcher = StackKnowledgeBaseSpecDispatcher
   }
   deriving (Eq, Show)
 
-instance FromJSON StackKnowledgeBaseSpecDispatcher where parseJSON = checked "StackKnowledgeBaseSpecDispatcher" $ withObject "StackKnowledgeBaseSpecDispatcher" (\fields -> StackKnowledgeBaseSpecDispatcher <$> (fields .: "image") <*> (fields .: "resources"))
+instance FromJSON StackKnowledgeBaseSpecDispatcher where parseJSON = withObject "StackKnowledgeBaseSpecDispatcher" (\fields -> StackKnowledgeBaseSpecDispatcher <$> (fields .: "image") <*> (fields .: "resources"))
 
 instance ToJSON StackKnowledgeBaseSpecDispatcher where toJSON value = Object (KM.fromList (concat [[("image", toJSON (stackKnowledgeBaseSpecDispatcherImage value))], [("resources", toJSON (stackKnowledgeBaseSpecDispatcherResources value))]]))
 
@@ -83,7 +83,7 @@ data StackKnowledgeBaseSpecGateway = StackKnowledgeBaseSpecGateway
   }
   deriving (Eq, Show)
 
-instance FromJSON StackKnowledgeBaseSpecGateway where parseJSON = checked "StackKnowledgeBaseSpecGateway" $ withObject "StackKnowledgeBaseSpecGateway" (\fields -> StackKnowledgeBaseSpecGateway <$> (fields .: "image") <*> (fields .: "resources") <*> (fields .: "port") <*> (fields .: "publicURL"))
+instance FromJSON StackKnowledgeBaseSpecGateway where parseJSON = withObject "StackKnowledgeBaseSpecGateway" (\fields -> StackKnowledgeBaseSpecGateway <$> (fields .: "image") <*> (fields .: "resources") <*> (fields .: "port") <*> (fields .: "publicURL"))
 
 instance ToJSON StackKnowledgeBaseSpecGateway where toJSON value = Object (KM.fromList (concat [[("image", toJSON (stackKnowledgeBaseSpecGatewayImage value))], [("resources", toJSON (stackKnowledgeBaseSpecGatewayResources value))], [("port", toJSON (stackKnowledgeBaseSpecGatewayPort value))], [("publicURL", toJSON (stackKnowledgeBaseSpecGatewayPublicURL value))]]))
 
@@ -94,7 +94,7 @@ data StackKnowledgeBaseSpecIssuer = StackKnowledgeBaseSpecIssuer
   }
   deriving (Eq, Show)
 
-instance FromJSON StackKnowledgeBaseSpecIssuer where parseJSON = checked "StackKnowledgeBaseSpecIssuer" $ withObject "StackKnowledgeBaseSpecIssuer" (\fields -> StackKnowledgeBaseSpecIssuer <$> optional fields "shared" <*> optional fields "external" <*> (fields .: "subjectClaim"))
+instance FromJSON StackKnowledgeBaseSpecIssuer where parseJSON = withObject "StackKnowledgeBaseSpecIssuer" (\fields -> StackKnowledgeBaseSpecIssuer <$> optional fields "shared" <*> optional fields "external" <*> (fields .: "subjectClaim"))
 
 instance ToJSON StackKnowledgeBaseSpecIssuer where toJSON value = Object (KM.fromList (concat [optionalPair "shared" (stackKnowledgeBaseSpecIssuerShared value), optionalPair "external" (stackKnowledgeBaseSpecIssuerExternal value), [("subjectClaim", toJSON (stackKnowledgeBaseSpecIssuerSubjectClaim value))]]))
 
@@ -104,7 +104,7 @@ data StackKnowledgeBaseSpecIssuerExternal = StackKnowledgeBaseSpecIssuerExternal
   }
   deriving (Eq, Show)
 
-instance FromJSON StackKnowledgeBaseSpecIssuerExternal where parseJSON = checked "StackKnowledgeBaseSpecIssuerExternal" $ withObject "StackKnowledgeBaseSpecIssuerExternal" (\fields -> StackKnowledgeBaseSpecIssuerExternal <$> (fields .: "type") <*> (fields .: "url"))
+instance FromJSON StackKnowledgeBaseSpecIssuerExternal where parseJSON = withObject "StackKnowledgeBaseSpecIssuerExternal" (\fields -> StackKnowledgeBaseSpecIssuerExternal <$> (fields .: "type") <*> (fields .: "url"))
 
 instance ToJSON StackKnowledgeBaseSpecIssuerExternal where toJSON value = Object (KM.fromList (concat [[("type", toJSON (stackKnowledgeBaseSpecIssuerExternalType value))], [("url", toJSON (stackKnowledgeBaseSpecIssuerExternalUrl value))]]))
 
@@ -113,6 +113,6 @@ data StackKnowledgeBaseSpecIssuerShared = StackKnowledgeBaseSpecIssuerShared
   }
   deriving (Eq, Show)
 
-instance FromJSON StackKnowledgeBaseSpecIssuerShared where parseJSON = checked "StackKnowledgeBaseSpecIssuerShared" $ withObject "StackKnowledgeBaseSpecIssuerShared" (\fields -> StackKnowledgeBaseSpecIssuerShared <$> (fields .: "accessTokenLifespan"))
+instance FromJSON StackKnowledgeBaseSpecIssuerShared where parseJSON = withObject "StackKnowledgeBaseSpecIssuerShared" (\fields -> StackKnowledgeBaseSpecIssuerShared <$> (fields .: "accessTokenLifespan"))
 
 instance ToJSON StackKnowledgeBaseSpecIssuerShared where toJSON value = Object (KM.fromList (concat [[("accessTokenLifespan", toJSON (stackKnowledgeBaseSpecIssuerSharedAccessTokenLifespan value))]]))

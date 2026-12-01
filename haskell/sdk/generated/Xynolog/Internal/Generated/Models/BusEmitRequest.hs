@@ -31,6 +31,6 @@ data BusEmitRequestPayload = BusEmitRequestPayload
   }
   deriving (Eq, Show)
 
-instance FromJSON BusEmitRequestPayload where parseJSON = checked "BusEmitRequestPayload" $ withObject "BusEmitRequestPayload" (\fields -> BusEmitRequestPayload <$> traverse parseJSON (withoutFields [] fields))
+instance FromJSON BusEmitRequestPayload where parseJSON = withObject "BusEmitRequestPayload" (\fields -> BusEmitRequestPayload <$> traverse parseJSON (withoutFields [] fields))
 
 instance ToJSON BusEmitRequestPayload where toJSON value = Object (KM.fromList (concat []) <> fmap toJSON (withoutFields [] (busEmitRequestPayloadAdditionalProperties value)))

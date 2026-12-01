@@ -12,7 +12,7 @@ import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data VectorsConfig = VectorsConfigQdrantVectorsConfig QdrantVectorsConfig | VectorsConfigMemoryVectorsConfig MemoryVectorsConfig deriving (Eq, Show)
 
-instance FromJSON VectorsConfig where parseJSON = checked "VectorsConfig" $ \value -> readMember "VectorsConfig" [([Signature {signatureKind = ObjectKind, signatureRequired = ["type", "host", "port", "tokenEnv"], signatureAllowed = Just ["type", "host", "port", "tokenEnv"], signatureFixed = [("type", [String "qdrant"])], signaturePattern = Nothing, signatureValues = Nothing}], VectorsConfigQdrantVectorsConfig <$> parseJSON value), ([Signature {signatureKind = ObjectKind, signatureRequired = ["type"], signatureAllowed = Just ["type"], signatureFixed = [("type", [String "memory"])], signaturePattern = Nothing, signatureValues = Nothing}], VectorsConfigMemoryVectorsConfig <$> parseJSON value)] value
+instance FromJSON VectorsConfig where parseJSON = checked "VectorsConfig" $ \value -> readMember "VectorsConfig" [([Signature {signatureKind = ObjectKind, signatureRequired = ["type", "host", "port", "tokenEnv"], signatureAllowed = Just ["type", "host", "port", "tokenEnv"], signatureFixed = [("type", [String "qdrant"])], signatureShape = Nothing, signatureValues = Nothing}], VectorsConfigQdrantVectorsConfig <$> parseJSON value), ([Signature {signatureKind = ObjectKind, signatureRequired = ["type"], signatureAllowed = Just ["type"], signatureFixed = [("type", [String "memory"])], signatureShape = Nothing, signatureValues = Nothing}], VectorsConfigMemoryVectorsConfig <$> parseJSON value)] value
 
 instance ToJSON VectorsConfig where
   toJSON (VectorsConfigQdrantVectorsConfig value) = toJSON value
