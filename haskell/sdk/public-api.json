@@ -686,7 +686,7 @@
     "src/Xynolog/Mark.hs": "f2cd4de450254a26941f02f53a240125b9af150b6272220dd3bc89f8f861270a",
     "src/Xynolog/Match.hs": "2948b5d3a433a1f529758a6f6937ced30c64ddc5aa48ee567091df69bf017bab",
     "src/Xynolog/MediaTypes.hs": "5c8d2ee7fba09ff13a885846879d12d765e10a55dee585698dab06b1da7e539a",
-    "src/Xynolog/Registry.hs": "fca47be9b26be964335e8dd88bab839eec5086bf2690b7e3535809e627fa5706",
+    "src/Xynolog/Registry.hs": "afa303339db1f84df8d1f9b37b8fd16a3688b050947535fbf9cad554091cabde",
     "src/Xynolog/Registry/Factory.hs": "8bf3fd9f5bd774c9d4005f3ed9a0c6c3556b92cd4a2d06ea9fca7bba604103e9",
     "src/Xynolog/Registry/Identity.hs": "31416f329ceccccf4788b0346f0948a0dbe0ba1cbe0cda571e2ec663ef7c206c",
     "src/Xynolog/Registry/Resources.hs": "a41e917cfde7f72f5f5fb58b287df75d3a294338013bd7647df374a4926849ff",
