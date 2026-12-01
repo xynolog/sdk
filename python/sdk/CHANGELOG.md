@@ -86,6 +86,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- A service account's client secret form posts the grant the generated
+  `ClientSecretFormGrantType` names, where it spelled `client_credentials`
+  by hand.
 - **Breaking:** each schema that holds a text, a number, a list or a map is
   a type of its own in `xynolog.types`, a `NewType` of what it holds, as the
   Go, Rust, Kotlin, Swift, Haskell and C# SDKs declare it: `AccessToken`,

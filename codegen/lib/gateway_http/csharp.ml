@@ -121,8 +121,25 @@ let client_secret_form (m : Model.t) =
                        (C.Keyed
                           (List.map
                              (function
-                               | Model.Fixed { name; value } ->
-                                   (C.Str name, C.Str value)
+                               | Model.Fixed { name; value; type_ } ->
+                                   let enum =
+                                     "global::Xynolog.Types." ^ type_
+                                   in
+                                   ( C.Str name,
+                                     C.Call
+                                       ( C.Static
+                                           ( C.Generic
+                                               ( "global::Xynolog.Serialization.WireEnumConverter",
+                                                 [ C.T enum ] ),
+                                             "Wire" ),
+                                         [],
+                                         [
+                                           C.Arg
+                                             (C.Member
+                                                ( C.Name enum,
+                                                  Csharp_sdk.Models
+                                                  .enum_constant value ));
+                                         ] ) )
                                | Filled name -> (C.Str name, C.Name (param name)))
                              m.client_secret_form));
                  });

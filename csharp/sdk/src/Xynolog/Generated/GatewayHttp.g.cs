@@ -84,7 +84,7 @@ internal static class GatewayForms
 {
     internal static Dictionary<string, string> ClientSecret(string clientId, string clientSecret) => new()
     {
-        ["grant_type"] = "client_credentials",
+        ["grant_type"] = global::Xynolog.Serialization.WireEnumConverter<global::Xynolog.Types.ClientSecretFormGrantType>.Wire(global::Xynolog.Types.ClientSecretFormGrantType.ClientCredentials),
         ["client_id"] = clientId,
         ["client_secret"] = clientSecret,
     };

@@ -86,8 +86,15 @@ let client_secret_form (m : Model.t) =
       m.client_secret_form
   in
   let value = function
-    | Model.Fixed { name; value } ->
-        G.element ~key:(G.Quoted name) (G.inline [ G.item (G.Quoted value) ])
+    | Model.Fixed { name; value; type_ } ->
+        G.element ~key:(G.Quoted name)
+          (G.inline
+             [
+               G.item
+                 (G.Call
+                    ( G.Name "string",
+                      [ G.Name ("api." ^ type_ ^ Naming.variant value) ] ));
+             ])
     | Filled name ->
         G.element ~key:(G.Quoted name)
           (G.inline [ G.item (G.Name (param name)) ])
@@ -118,7 +125,7 @@ let file (m : Model.t) =
                paths; DO NOT EDIT.\n\n\
                Regenerate: make generate (codegen/lib/gateway_http/go.ml)";
           package = "xynolog";
-          imports = [ [ "net/url" ] ];
+          imports = [ [ "net/url" ]; [ "github.com/xynolog/sdk/go/api" ] ];
           decls =
             [
               G.Type

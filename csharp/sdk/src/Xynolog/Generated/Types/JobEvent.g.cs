@@ -8,9 +8,34 @@ namespace Xynolog.Types;
 public closed record JobEvent<C>
 {
     internal static readonly global::Xynolog.Serialization.Signature[][] Members = [[new(global::Xynolog.Serialization.Kind.Object, ["kind", "data"], ["kind", "data"], [new("kind", [new global::Xynolog.Serialization.Literal.Text("created")])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["kind", "data"], ["kind", "data"], [new("kind", [new global::Xynolog.Serialization.Literal.Text("progress")])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["kind", "data"], ["kind", "data"], [new("kind", [new global::Xynolog.Serialization.Literal.Text("failed")])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["kind", "data"], ["kind", "data"], [new("kind", [new global::Xynolog.Serialization.Literal.Text("refused")])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["kind", "data"], ["kind", "data"], [new("kind", [new global::Xynolog.Serialization.Literal.Text("complete")])], null)]];
-    public sealed record Created(global::Xynolog.Types.JobEventCreated Value) : JobEvent<C>;
-    public sealed record Progress(global::Xynolog.Types.JobEventProgress Value) : JobEvent<C>;
-    public sealed record Failed(global::Xynolog.Types.JobEventFailed Value) : JobEvent<C>;
-    public sealed record Refused(global::Xynolog.Types.JobEventRefused Value) : JobEvent<C>;
-    public sealed record Complete(global::Xynolog.Types.JobEventComplete<C> Value) : JobEvent<C>;
+    [global::Xynolog.Serialization.WireObject]
+    public sealed record Created : JobEvent<C>
+    {
+        [global::Xynolog.Serialization.Wire("kind")] public global::Xynolog.Types.JobEventCreatedKind Kind => global::Xynolog.Types.JobEventCreatedKind.Created;
+        [global::Xynolog.Serialization.Wire("data")] public required global::Xynolog.Types.JobCreatedResultResponse Data { get; init; }
+    }
+    [global::Xynolog.Serialization.WireObject]
+    public sealed record Progress : JobEvent<C>
+    {
+        [global::Xynolog.Serialization.Wire("kind")] public global::Xynolog.Types.JobEventProgressKind Kind => global::Xynolog.Types.JobEventProgressKind.Progress;
+        [global::Xynolog.Serialization.Wire("data")] public required global::Xynolog.Types.JobProgress Data { get; init; }
+    }
+    [global::Xynolog.Serialization.WireObject]
+    public sealed record Failed : JobEvent<C>
+    {
+        [global::Xynolog.Serialization.Wire("kind")] public global::Xynolog.Types.JobEventFailedKind Kind => global::Xynolog.Types.JobEventFailedKind.Failed;
+        [global::Xynolog.Serialization.Wire("data")] public required global::Xynolog.Types.JobFailCommand Data { get; init; }
+    }
+    [global::Xynolog.Serialization.WireObject]
+    public sealed record Refused : JobEvent<C>
+    {
+        [global::Xynolog.Serialization.Wire("kind")] public global::Xynolog.Types.JobEventRefusedKind Kind => global::Xynolog.Types.JobEventRefusedKind.Refused;
+        [global::Xynolog.Serialization.Wire("data")] public required global::Xynolog.Types.JobEventRefusedData Data { get; init; }
+    }
+    [global::Xynolog.Serialization.WireObject]
+    public sealed record Complete : JobEvent<C>
+    {
+        [global::Xynolog.Serialization.Wire("kind")] public global::Xynolog.Types.JobEventCompleteKind Kind => global::Xynolog.Types.JobEventCompleteKind.Complete;
+        [global::Xynolog.Serialization.Wire("data")] public required C Data { get; init; }
+    }
 }

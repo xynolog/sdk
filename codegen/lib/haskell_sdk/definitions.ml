@@ -115,7 +115,9 @@ let titled ids records (r : Decode.reference) =
     | None ->
         raise (Unresolved ("reference into a table not read: " ^ r.target))
 
-let derive (spec : Spec.t) ~client_types ~http ~envelopes =
+(* [headers] are validated by name and never typed: the routes hold a
+   required header's value to its schema, and no caller constructs one. *)
+let derive (spec : Spec.t) ~client_types ~http ~headers ~envelopes =
   let* roots = components spec in
   let components = List.map (fun (name, (typed, _)) -> (name, typed)) roots in
   (* What is derived from a root's shape is validated as that shape: a root
@@ -183,15 +185,19 @@ let derive (spec : Spec.t) ~client_types ~http ~envelopes =
     [ ("ResourceUploadMetadata", metadata) ] @ stored @ http @ envelopes
   in
   let* () =
-    match List.find_opt (fun (n, _) -> List.mem_assoc n components) derived with
+    match
+      List.find_opt
+        (fun (n, _) -> List.mem_assoc n components)
+        (derived @ headers)
+    with
     | Some (n, _) -> Error ("a derived schema's name is owned by OpenAPI: " ^ n)
     | None -> Ok ()
   in
   let all = components @ derived in
-  let names = List.map fst all in
+  let names = List.map fst (all @ headers) in
   let* () =
     if List.length (List.sort_uniq String.compare names) <> List.length names
-    then Error "two schemas the models type share a name"
+    then Error "two schemas the models type or validate share a name"
     else Ok ()
   in
   let canonical_each =
@@ -200,4 +206,5 @@ let derive (spec : Spec.t) ~client_types ~http ~envelopes =
   Ok
     ( List.sort (fun (a, _) (b, _) -> String.compare a b) (canonical_each all),
       canonical_each
-        (List.map (fun (name, (_, validated)) -> (name, validated)) roots) )
+        (List.map (fun (name, (_, validated)) -> (name, validated)) roots
+        @ headers) )

@@ -20,9 +20,12 @@ type route = {
 }
 
 (* A member of the client secret form: one the form fixes, as the grant, or
-   one the account fills, as its client id and secret. *)
+   one the account fills, as its client id and secret. A fixed one's word is
+   its [value] of the enumeration [Typing] declares it as, [type_]
+   ([ClientSecretFormGrantType]), which each writer names as its SDK's
+   types do. *)
 type form_member =
-  | Fixed of { name : string; value : string }
+  | Fixed of { name : string; value : string; type_ : string }
   | Filled of string
 
 (* A member of an upload, and whether every upload sends it. *)
@@ -183,20 +186,24 @@ let described s = List.filter (fun k -> k <> "description") (Schema.keywords s)
    word it states, or a string the account fills, whose bounds and pattern
    no reader reads. Its grant is to be [grant], the client assertion's
    (client-assertion-cases.json's grantType), which every SDK posts beside
-   the same form's. *)
-let form_member ~grant (name, schema) =
+   the same form's. A fixed one is of the enumeration [declared] says
+   [Typing] declares it as. *)
+let form_member ~grant ~declared (name, schema) =
   let refused message =
     Error [ refusal secret_form ("/properties/" ^ Decode.escape name) message ]
   in
   match schema with
   | Schema.Schema
       ({ type_ = Some [ String ]; enum = Some [ String_literal value ]; _ } as l)
-    when described l = [ "type"; "enum" ] ->
+    when described l = [ "type"; "enum" ] -> (
       if name = "grant_type" && value <> grant then
         refused
           (Printf.sprintf "states the grant %s, not the client assertion's, %s"
              value grant)
-      else Ok (Fixed { name; value })
+      else
+        match declared name with
+        | Some type_ -> Ok (Fixed { name; value; type_ })
+        | None -> refused "is no enumeration in place Typing declares")
   | Schema.Schema ({ type_ = Some [ String ]; enum = None; _ } as l)
     when List.for_all
            (fun k -> List.mem k [ "type"; "minLength"; "maxLength"; "pattern" ])
@@ -208,6 +215,24 @@ let form_member ~grant (name, schema) =
    not know is refused. *)
 let client_secret_form (spec : Spec.t) =
   let grant = spec.tables.session_client_assertion_cases.grant_type in
+  let members =
+    match
+      ((Typing.of_spec spec ~tables:[]).find (Definitions.stem secret_form))
+        .form
+    with
+    | Typing.Record { members; _ } -> members
+    | _ -> []
+  in
+  let declared name =
+    List.find_map
+      (fun (m : Typing.member) ->
+        match m.ty with
+        | Typing.Inline { name = type_; form = Typing.Enum _; _ }
+          when m.wire = name ->
+            Some type_
+        | _ -> None)
+      members
+  in
   match List.assoc_opt secret_form spec.schemas with
   | Some (Schema.Schema ({ properties = Some properties; _ } as s))
     when s.type_ = Some [ Object ]
@@ -230,7 +255,7 @@ let client_secret_form (spec : Spec.t) =
           (fun r -> not (List.mem_assoc r properties))
           (Option.value s.required ~default:[])
       with
-      | [] -> each (form_member ~grant) properties
+      | [] -> each (form_member ~grant ~declared) properties
       | unstated ->
           Error
             (List.map

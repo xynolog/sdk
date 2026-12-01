@@ -70,7 +70,7 @@ import Xynolog.ErrorCodes qualified as Errors
 import Xynolog.Internal.Codec (Kind (..), Signature (..), admittedBy, readMember)
 import Xynolog.Internal.Generated.ChannelRoundTrip (channelMetadata, operationMetadata, roundTripChannel)
 import Xynolog.Internal.Generated.ErrorRoundTrip (roundTripError)
-import Xynolog.Internal.Generated.RoundTrip (enumerationCases, roundTrip, unionMembers)
+import Xynolog.Internal.Generated.RoundTrip (enumerationCases, headerSchemas, roundTrip, unionMembers)
 import Xynolog.Internal.Generated.Schemas (schemas)
 import Xynolog.Internal.Generated.ServiceEnvironmentValues (serviceEnvironmentValues)
 import Xynolog.Internal.Generated.TimingValues (timingValues)
@@ -272,7 +272,10 @@ schemaCases root = do
   files <- listDirectory (root </> "protocol/specs/src/components/schemas")
   forM_ [T.pack (takeBaseName file) | file <- files, ".json" `isSuffixOf` file] $ \name ->
     require ("missing generated schema: " ++ T.unpack name) (Map.member name schemas)
-  forM_ (Map.toAscList schemas) $ \(name, definition) -> do
+  -- A header's schema validates a route's header; no type holds it.
+  forM_ headerSchemas $ \name ->
+    require ("missing header schema: " ++ T.unpack name) (Map.member name schemas)
+  forM_ (Map.toAscList (Map.withoutKeys schemas (Set.fromList headerSchemas))) $ \(name, definition) -> do
     either (ioError . userError . ((T.unpack name ++ ": ") ++)) pure (checkSchema schemas definition)
     value <- either (ioError . userError . ((T.unpack name ++ ": ") ++)) pure (sample 0 definition)
     expectRoundTrip name value
