@@ -136,13 +136,15 @@ public sealed class XynologBrowser : IAsyncDisposable
     }
 
     /// <summary>Unregisters a knowledge base and forgets its sign-in and open resources; when it was active, the first one
-    /// left becomes active.</summary>
+    /// left becomes active. A sign-in stored for an id the registry holds no entry of is forgotten too; any other id is
+    /// refused with an <see cref="UnknownKbError"/>, changing nothing.</summary>
     public Task RemoveKbAsync(string kbId, CancellationToken cancellation = default)
     {
         cancellation.ThrowIfCancellationRequested();
         lock (gate)
         {
             RequireOpen();
+            RequireForgettable(kbId);
             var forgotten = SwapStoredSession(Storage, kbId, null);
             ForgetTabs(kbId);
             ChangeKbs(items => items.Where(kb => kb.Id != kbId).ToArray());
@@ -209,13 +211,15 @@ public sealed class XynologBrowser : IAsyncDisposable
     }
 
     /// <summary>Forgets a knowledge base's sign-in and closes its session, revoking the sign-in at its issuer in the
-    /// background.</summary>
+    /// background. A sign-in stored for an id the registry holds no entry of is forgotten and revoked too; any other id
+    /// is refused with an <see cref="UnknownKbError"/>, changing nothing.</summary>
     public Task SignOutAsync(string kbId, CancellationToken cancellation = default)
     {
         cancellation.ThrowIfCancellationRequested();
         lock (gate)
         {
             RequireOpen();
+            RequireForgettable(kbId);
             var removed = SwapStoredSession(Storage, kbId, null);
             if (removed is { } stored)
                 _ = RunOwned(async () =>
@@ -673,6 +677,13 @@ public sealed class XynologBrowser : IAsyncDisposable
     private void RequireKb(string id)
     {
         if (!state.Kbs.Any(kb => kb.Id == id)) throw new UnknownKbError(id);
+    }
+
+    // A sign-in stored for an id with no entry, as another context's removal or a write cut short leaves one, is still
+    // forgotten: whatever its key holds, read or not, so no credential stays stored for want of an entry.
+    private void RequireForgettable(string id)
+    {
+        if (Storage.Get(SessionKey(id)) is null) RequireKb(id);
     }
 
     private KbRead ReadNow(KbDescription description) =>

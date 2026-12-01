@@ -69,7 +69,7 @@ import Data.Aeson.KeyMap qualified as KM
 import Data.ByteString.Lazy qualified as Lazy
 import Data.List (find)
 import Data.Map.Strict qualified as Map
-import Data.Maybe (fromMaybe, isJust)
+import Data.Maybe (fromMaybe, isJust, isNothing)
 import Data.Scientific (Scientific)
 import Data.Text (Text)
 import Data.Text qualified as Text
@@ -469,9 +469,22 @@ signedIn owner completed = Lifetime.run (lifetime owner) $ do
       pure existing {knowledgeBaseLabel = kbDescriptionName (signedInDescription completed), knowledgeBaseLastRead = Just reading}
   pure (SignInOutcome {signInOutcomeExpected = expected, signInOutcomeKb = landed})
 
+-- | A registry forgets a knowledge base it holds an entry of, or one a
+-- sign-in is stored for though it holds no entry of it, as another context's
+-- removal or a write cut short can leave one, so that no credential stays
+-- stored for want of an entry. An id with neither names nothing: it is
+-- refused, before anything the registry holds or keeps changes.
+takeForgotten :: XynologBrowser -> Text -> IO (Maybe StoredSession)
+takeForgotten owner key = do
+  entries <- atomically (State.current (registered owner))
+  unless (any ((== key) . knowledgeBaseId) entries) $ do
+    stored <- Storage.get (storage owner) (Kept.sessionKey key)
+    when (isNothing stored) (throwIO (UnknownKbError key))
+  Kept.takeStoredSession (storage owner) key
+
 signOut :: XynologBrowser -> Text -> IO ()
 signOut owner key = Lifetime.run (lifetime owner) $ do
-  grant <- Kept.takeStoredSession (storage owner) key
+  grant <- takeForgotten owner key
   forM_ grant (spawn owner . revokeSession (registryFactory (configuration owner)))
   atomically $ do
     current <- State.current (selected owner)
@@ -489,7 +502,7 @@ changeDocument owner key transform = do
 
 removeKb :: XynologBrowser -> Text -> IO ()
 removeKb owner key = Lifetime.run (lifetime owner) $ do
-  grant <- Kept.takeStoredSession (storage owner) key
+  grant <- takeForgotten owner key
   opens <- changeDocument owner openResourcesByKbKey (KM.delete (Key.fromText key))
   lastSeen <- changeDocument owner lastViewedResourceByKbKey (KM.delete (Key.fromText key))
   entries <- writeKbs owner (filter ((/= key) . knowledgeBaseId))

@@ -385,9 +385,10 @@ public static class RunWorker
 Browse reads resource text, bytes, streams, graphs, anchored text, history, and
 knowledge base metadata. Dispose a representation stream when finished with it.
 `Yield.Resource` starts an upload immediately. Its bytes are a `ByteSource` of either kind:
-`ByteSource.Held`, a `FileInfo` the SDK opens and reads, whose length is the file's size when a
-sending opens it; or `ByteSource.Produced`, a function that opens them afresh as a `Stream`, and
-their length when it is known. `ByteSource.FromBytes` makes a produced one of bytes held whole.
+`ByteSource.Held`, a `FileInfo` the SDK opens and reads, whose length is the file's size when the
+upload begins, one length for every sending of it; or `ByteSource.Produced`, a function that opens
+them afresh as a `Stream`, and their length when it is known. `ByteSources.ByteSourceOf` makes a
+produced one of bytes held whole.
 Each sending of the upload, the one sent again included, opens the source once and disposes what it
 opened. A source that states no length is sent with no `Content-Length`. A source that cannot be
 opened or read, or that
@@ -408,6 +409,9 @@ and `HttpSessionFactory` take a `TimeProvider` and a `Random` for the sign-ins a
 sessions they make. `MemoryStorage`
 lasts for the process. A shared store implements atomic `Update` and sends
 `Subscribe` notifications for writes from other contexts.
+`SignOutAsync` and `RemoveKbAsync` forget a knowledge base the registry holds an entry of, or one
+a sign-in is stored for though its entry is gone, so no credential stays stored for want of an
+entry. Any other id fails with `UnknownKbError`, as `SetActiveKbAsync` does, and changes nothing.
 
 Use [browser redirect sign-in](#signing-in-with-a-browser-redirect) to add a signed-in knowledge base.
 

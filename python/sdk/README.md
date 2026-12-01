@@ -1076,8 +1076,10 @@ async def store(transport: HttpTransport, page: bytes) -> ResourceId:
 
 - **An upload's bytes are a `ByteSource`**: a file the host holds, by its
   path (an `os.PathLike[str]`, such as a `pathlib.Path`), or
-  `ProducedBytes`. A file's length is its size when the upload begins, and
-  each sending opens it afresh, reads it a piece at a time, and closes it.
+  `ProducedBytes`. A file's length is its size when the upload begins, the
+  one length of every sending, and each sending opens it afresh, reads it a
+  piece at a time, and closes it: one that finds the file another size fails
+  the upload.
   `ProducedBytes` is its `open`, which opens the bytes afresh for each
   sending, and its `length`, or `None` where it is not known.
   `byte_source_of` makes one of bytes held whole. Bytes of your own making

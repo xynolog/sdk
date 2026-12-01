@@ -434,7 +434,7 @@ the coming release's, and gathers its changes as they land.
     `Xynolog.Types.ByteSource`, generated from Protocol's
     `client/types/ByteSource.json`, is what `Content.putBinary` and
     `Yield.resource` take: `byteSourceLength`, when it is known, and
-    `byteSourceOpen`, which opens the bytes afresh. `Content.bytesSource`
+    `byteSourceOpen`, which opens the bytes afresh. `Content.byteSourceOf`
     makes one of whole bytes. A source that states no length is sent chunked,
     with no `Content-Length`; its progress states no total and reaches every
     byte by the time the upload resolves. Every sending opens the source
@@ -456,14 +456,34 @@ the coming release's, and gathers its changes as they land.
   - **Breaking:** `ByteSource` is now one of two kinds. `Held FilePath` is a
     file the host holds. `Produced` is the bytes a caller opens, with today's
     `byteSourceLength` and `byteSourceOpen`, so a source built with the
-    `ByteSource` constructor is built with `Produced`. `Content.bytesSource`
+    `ByteSource` constructor is built with `Produced`. `Content.byteSourceOf`
     still makes a produced one. The SDK opens a held file for each sending and
-    closes it however the sending ends. Its length is its size when the
-    sending opens it, so a file that then grows or shrinks fails as a length
+    closes it however the sending ends. Its length is the size it has when the
+    upload begins, so a file that then grows or shrinks fails as a length
     mismatch. A file that cannot be opened or read fails the upload as a
     `TransportError` of code `error`, its cause kept, and is not sent again.
   - An upload's `content.put` span learns the source's size inside the span,
     so an upload whose held file cannot be measured fails in its span.
+- Protocol is pinned at protocol#137:
+  - The bytes constructor is `Content.byteSourceOf`, the name Protocol's
+    surface gives it in every SDK. It makes a produced source that states
+    the bytes' length. No release had another name for it.
+  - A held file's length is the size it has when its upload begins, which
+    `UploadStarted` and every `UploadProgress` state. A sending that finds
+    the file another size, a resend after an unanswered send among them,
+    fails the upload as a `TransportError` of code `error`, reported on
+    `Transport.errors`, whose message begins `Upload source failed:` and
+    names both sizes, and the file is not sent again. No release sent a
+    held file otherwise.
+  - **Breaking:** `Registry.signOut` and `Registry.removeKb` refuse an id the
+    registry holds no entry of and no sign-in is stored for with
+    `Xynolog.Errors.UnknownKbError`, which names it, and change nothing the
+    registry holds or keeps, as `setActiveKb` does. A sign-in stored for an id
+    with no entry, as another context's removal can leave one, is forgotten
+    and revoked as any is. Both used to accept any id.
+  - The conformance driver runs `upload-held`, which writes its bytes to a
+    file of its own directory and uploads it as `Held`, and `resize-held`,
+    which puts other bytes in its place.
 - A test cancels an upload while its connection is stalled, the gateway
   having read the request's head and 64 KiB of a 32 MiB body and nothing
   more, and holds that the upload releases its source's opening within 5 s

@@ -134,7 +134,7 @@ final class WireTest {
         assertEquals("the bytes", new String(sized.getOpen().invoke().readAllBytes(), UTF_8));
         ByteSource.Produced unsized = new ByteSource.Produced(() -> new ByteArrayInputStream(new byte[0]), null);
         assertNull(unsized.getLength());
-        ByteSource whole = ByteSources.of(ByteSource.Companion, "the bytes".getBytes(UTF_8));
+        ByteSource whole = ByteSources.byteSourceOf("the bytes".getBytes(UTF_8));
         assertInstanceOf(ByteSource.Produced.class, whole);
     }
 
@@ -143,7 +143,7 @@ final class WireTest {
         try (Gateway gateway = new Gateway();
                 HttpTransport transport = new HttpTransport(gateway.origin(), StateFlowKt.<String>MutableStateFlow(null), ChannelsKt.getBRIDGED_CHANNELS(), new TransportTiming());
                 HttpContentTransport content = new HttpContentTransport(transport)) {
-            ByteSource file = ByteSources.of(ByteSource.Companion, "the bytes".getBytes(UTF_8));
+            ByteSource file = ByteSources.byteSourceOf("the bytes".getBytes(UTF_8));
             PutBinaryRequest request = PutBinaryRequest.builder("Notes", file, "text/plain", "file://notes.txt")
                     .language("en")
                     .entityTypes(List.of("Concept"))

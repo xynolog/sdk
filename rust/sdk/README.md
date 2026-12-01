@@ -120,12 +120,12 @@ the protocol has one.
 
 `paper` is a `ByteSource`, the bytes the upload sends, of either of two
 kinds. `ByteSource::Held(path)` is a file: the SDK opens it for each sending
-of the upload, reads it from the first byte, and states its size then as its
-length, so a file larger than memory is sent as it is read.
-`ByteSource::Produced { open, length }` is what opens the bytes afresh for
-each sending, stating their length when it is known; one whose length nobody
-knows is sent with none stated. `ByteSource::from_bytes` makes a produced one
-of bytes held whole.
+of the upload and reads it from the first byte, so a file larger than memory
+is sent as it is read. Its length is the size it has when the upload begins;
+a sending that finds it another size fails the upload. `ByteSource::Produced
+{ open, length }` is what opens the bytes afresh for each sending, stating
+their length when it is known; one whose length nobody knows is sent with
+none stated. `byte_source_of` makes a produced one of bytes held whole.
 
 Both resources, and every annotation the model made, are in the knowledge
 base for the next participant, person or agent, to read and build on.

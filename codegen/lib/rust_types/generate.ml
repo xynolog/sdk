@@ -595,8 +595,7 @@ and source st name ~held doc =
                   [
                     "Bytes the host holds: the file at this path, which the \
                      SDK opens and reads, from the first byte, each time they \
-                     are sent. Their length is its size when a sending opens \
-                     it.";
+                     are sent. Their length is its size as the upload begins.";
                   ]
                 ~body:(R.Tuple_fields [ R.named "std::path::PathBuf" ])
                 "Held";

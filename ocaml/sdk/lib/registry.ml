@@ -37,6 +37,8 @@ type xynolog_browser = {
   mutable closed : bool;
 }
 
+type forget_error = Unknown_kb of { kb_id : string }
+
 type activation_error =
   | Unknown_kb of { kb_id : string }
   | Unavailable of Client.session_error
@@ -443,18 +445,31 @@ let session_status browser key =
           Expired
       | _ -> Authenticated)
 
+(* A knowledge base is forgotten when the registry holds an entry of it or a
+   sign-in is stored for it: a removal or a write cut short can leave one, so
+   that no credential stays stored for want of an entry. *)
+let forgettable browser key : (unit, forget_error) result =
+  if
+    List.exists (fun kb -> id kb = key) (knowledge_bases browser)
+    || Option.is_some (Storage.get browser.config.storage (session_key key))
+  then Ok ()
+  else Error (Unknown_kb { kb_id = key })
+
 let sign_out browser key =
   let storage = browser.config.storage in
   let forgotten =
     locked browser (fun () ->
-        browser.generation <- ref ();
-        let forgotten = swap_stored_session storage key None in
-        (* It stays the active one, with no session, until another is made
-           active or a sign-in brings one up. *)
-        if active_id browser = Some key then disconnect browser;
-        forgotten)
+        Result.map
+          (fun () ->
+            browser.generation <- ref ();
+            let forgotten = swap_stored_session storage key None in
+            (* It stays the active one, with no session, until another is made
+               active or a sign-in brings one up. *)
+            if active_id browser = Some key then disconnect browser;
+            forgotten)
+          (forgettable browser key))
   in
-  forget_kept storage key forgotten
+  Result.map (forget_kept storage key) forgotten
 
 let by_kb browser key =
   match Storage.get browser.config.storage key with
@@ -504,25 +519,28 @@ let remove browser key =
   let storage = browser.config.storage in
   let forgotten =
     locked browser (fun () ->
-        browser.generation <- ref ();
-        let forgotten = swap_stored_session storage key None in
-        List.iter
-          (fun document ->
-            if List.mem_assoc key (by_kb browser document) then
-              set_by_kb browser document key None)
-          [ open_resources_by_kb_key; last_viewed_resource_by_kb_key ];
-        let rest =
-          List.filter (fun kb -> id kb <> key) (knowledge_bases browser)
-        in
-        save_knowledge_bases storage rest;
-        if active_id browser = Some key then (
-          (match rest with
-          | next :: _ -> Storage.set storage active_key (id next)
-          | [] -> Storage.delete storage active_key);
-          disconnect browser);
-        forgotten)
+        Result.map
+          (fun () ->
+            browser.generation <- ref ();
+            let forgotten = swap_stored_session storage key None in
+            List.iter
+              (fun document ->
+                if List.mem_assoc key (by_kb browser document) then
+                  set_by_kb browser document key None)
+              [ open_resources_by_kb_key; last_viewed_resource_by_kb_key ];
+            let rest =
+              List.filter (fun kb -> id kb <> key) (knowledge_bases browser)
+            in
+            save_knowledge_bases storage rest;
+            if active_id browser = Some key then (
+              (match rest with
+              | next :: _ -> Storage.set storage active_key (id next)
+              | [] -> Storage.delete storage active_key);
+              disconnect browser);
+            forgotten)
+          (forgettable browser key))
   in
-  forget_kept storage key forgotten
+  Result.map (forget_kept storage key) forgotten
 
 let pending_authorization_key = Registry_facts.pending_authorization_key
 

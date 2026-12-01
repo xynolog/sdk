@@ -10,7 +10,7 @@ import java.io.InputStream
 import java.nio.file.Files
 
 /** A source of `bytes`, held whole: each opening reads them all, and states their length. */
-public fun ByteSource.Companion.of(bytes: ByteArray): ByteSource.Produced = ByteSource.Produced({ ByteArrayInputStream(bytes) }, bytes.size.toLong())
+public fun byteSourceOf(bytes: ByteArray): ByteSource.Produced = ByteSource.Produced({ ByteArrayInputStream(bytes) }, bytes.size.toLong())
 
 /** How many of a source's bytes an upload reads at a time. */
 internal const val PIECE_BYTES = 64 * 1024

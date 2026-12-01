@@ -140,11 +140,13 @@ def test_the_wire_driver_answers_each_operation_once_and_disposes_of_its_transpo
             {"id": 10, "op": "abandon", "request": 12},
             {"id": 11, "op": "put"},
             {"id": 12, "op": "sync"},
+            {"id": 13, "op": "resize-held", "file": "never-held", "bytes": ""},
+            {"id": 14, "op": "upload-held", "file": "../outside", "bytes": ""},
         ],
     )
     assert said[0] == {"ready": True}
     answers = {line["id"]: {name: value for name, value in line.items() if name != "id"} for line in said if "id" in line}
-    assert sorted(answers, key=str) == sorted(range(1, 13), key=str)
+    assert sorted(answers, key=str) == sorted(range(1, 15), key=str)
     assert answers[1] == {"unsupported": True}
     assert answers[2] == {"ok": None}
     assert answers[3] == {"misuse": "no transport is open"}
@@ -163,6 +165,8 @@ def test_the_wire_driver_answers_each_operation_once_and_disposes_of_its_transpo
     assert answers[10] == {"misuse": "no such request is unsettled"}
     assert answers[11] == {"misuse": "name must be a string"}
     assert answers[12] == {"ok": None}
+    assert answers[13] == {"misuse": "no upload-held wrote a file 'never-held'"}
+    assert answers[14] == {"misuse": "file is not a name: '../outside'"}
     # Nothing answers at that address: the stream is a state, never a failure, and every state is one of the contract's.
     states = [line["state"] for line in said if "state" in line]
     assert states[0] == "initial"

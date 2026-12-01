@@ -48,6 +48,7 @@ import {
   isJwtExpired,
   loadKnowledgeBases,
   saveKnowledgeBases,
+  sessionKey,
   setStoredSession,
   swapStoredSession,
   takeStoredSession,
@@ -492,7 +493,14 @@ export class XynologBrowser {
     return { kb, ...(expected ? { expected } : {}) };
   }
 
+  /**
+   * Remove a KB: its entry, its saved sign-in, with what was kept for the
+   * person it named, and what was open in it. A sign-in stored for an id the
+   * registry holds no entry of is removed too; an id with neither is refused
+   * with `UnknownKbError`, and nothing it holds or keeps changes.
+   */
   removeKb(id: string): void {
+    this.refuseUnknown(id);
     this.forgetSignIn(id);
     // Removal of the connection is the one deliberate act that forgets the
     // working set.
@@ -698,10 +706,13 @@ export class XynologBrowser {
    * Sign out of a KB: forget its saved sign-in, with what was kept for the
    * person it named, and, best-effort, revoke the refresh token at the issuer
    * that issued it. If the KB is active, its session + signals are disposed
-   * and null is emitted for both.
+   * and null is emitted for both. Its entry stays. A sign-in stored for an id
+   * the registry holds no entry of is signed out of too; an id with neither
+   * is refused with `UnknownKbError`, and nothing it holds or keeps changes.
    */
   async signOut(id: string): Promise<void> {
     if (this.disposed) return;
+    this.refuseUnknown(id);
     const stored = this.forgetSignIn(id);
     if (stored?.revocationEndpoint) {
       // The local act is the sign-out; an unreachable issuer must not trap
@@ -1098,6 +1109,16 @@ export class XynologBrowser {
   private refuseUnregistered(id: string): void {
     if (!this.kbs$.getValue().some((kb) => kb.id === id))
       throw new UnknownKbError(id);
+  }
+
+  /**
+   * Refuse `id` with `UnknownKbError` when the registry holds no entry of it
+   * and no sign-in is stored for it: what signs out of it or removes it
+   * forgets either, and so a sign-in another context's removal, or a write
+   * cut short, left stored with no entry is forgotten too.
+   */
+  private refuseUnknown(id: string): void {
+    if (this.storage.get(sessionKey(id)) === null) this.refuseUnregistered(id);
   }
 
   /** Keep which KB is active, then show it. A write the storage refuses throws, and shows nothing. */

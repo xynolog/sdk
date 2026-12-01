@@ -12,12 +12,12 @@ use crate::timing::{
 };
 use crate::transport::{ContentTransport, Upload};
 use crate::types::ResourceId;
-use crate::types::{ByteSource, Envelope, PutBinaryRequest};
 use crate::types::{
     CloneResourceWithTokenResponse, CreateFromTokenOptions, CreateResourceResponse,
     GatheredContextFocus, GenerationJobParams, ResourceDescriptor, YieldCloneResourceRequest,
     YieldCloneTokenRequest, YieldJobCompleteCommand, YieldJobCreateCommand,
 };
+use crate::types::{Envelope, PutBinaryRequest, byte_source_of};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -116,7 +116,7 @@ impl YieldNamespace {
                 archive_original: options.archive_original,
                 ..PutBinaryRequest::new(
                     options.name,
-                    ByteSource::from_bytes(options.content),
+                    byte_source_of(options.content),
                     format.media_type,
                     storage_uri,
                 )

@@ -97,7 +97,8 @@ the coming release's, and gathers its changes as they land.
 
 - `Registry.remove`: forgets a knowledge base, its entry, its stored sign-in,
   what was open in it and the resource last viewed there, and closes its
-  session when it is active, as the other SDKs' registries do.
+  session when it is active, as the other SDKs' registries do. It is
+  `(unit, Registry.forget_error) result`, refusing as `sign_out` does.
 - `Registry.http_session_factory` keeps for the person the gateway names, as
   Protocol's `session/persisted-cases.json` states and the other SDKs do: the
   stored sign-in records their `personKey` once the gateway names them, the
@@ -110,6 +111,25 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- Protocol is pinned at protocol#137:
+  - The bytes constructor is `Byte_source.byte_source_of`, Protocol's
+    `byteSource.byteSourceOf` (`client/surface.json`'s `modules`) as OCaml
+    spells a function. No release had another name for it.
+  - An upload of a held file has one length, the size it has when the
+    upload begins: `Started`, every `Progress` and every sending's
+    Content-Length state it. A sending that opens the file at another size
+    fails the upload as `Error`, saying both sizes, reported on the error
+    stream and not sent again. No release sent a held file otherwise.
+  - The conformance driver runs `upload-held`, an upload of a file it writes
+    and holds, and `resize-held`, which rewrites that file.
+  - **Breaking:** `Registry.sign_out` and `Registry.remove` are
+    `(unit, Registry.forget_error) result`, where `sign_out` was `unit`; no
+    release had `remove` otherwise. An id the registry holds no entry of,
+    with no sign-in stored for it, is refused as `Unknown_kb { kb_id }`,
+    naming it, as an activation of it is, and nothing the registry holds or
+    keeps changes, where it overtook an activation in flight. A sign-in
+    stored for an id with no entry is forgotten as any stored sign-in is; the
+    registry revokes none (`session/registry-cases.json`'s `forgets`).
 - `Registry.record_sign_in` lands a sign-in on the first entry at the address
   whose did the knowledge base reported, as the other SDKs do, where it chose
   the entry `kb_id` named among them. What the person named is reported back,
@@ -125,17 +145,15 @@ the coming release's, and gathers its changes as they land.
   - **Breaking:** `Records.Byte_source.t` is two kinds of an upload's bytes.
     `Held of Eio.Fs.dir_ty Eio.Path.t` is a file the host holds: each sending
     opens it with `Eio.Path.open_in` on a switch of the sending's own, which
-    closes it however the sending ends, and states its size as it opens it as
-    the bytes' length. `Produced of { open_; length }` is the record
-    `Byte_source.t` was, and `Byte_source.of_string` is one. Either reaches
-    `call` as the same stream of bytes. A held file that cannot be opened or
-    read, or reads more or fewer bytes than its size when it was opened,
+    closes it however the sending ends. `Produced of { open_; length }` is
+    the record `Byte_source.t` was, and `Byte_source.byte_source_of` makes
+    one. Either reaches `call` as the same stream of bytes. A held file that
+    cannot be opened or read, or reads more or fewer bytes than its length,
     fails the upload as a source does: `Error`, its cause kept, not sent
     again.
   - An upload of a held file states its size as it starts, in `Started`
-    and the span's `content.size_bytes`, and each sending its size as that
-    sending opens it. One whose size cannot be read fails as a file that
-    cannot be opened, before it starts.
+    and the span's `content.size_bytes`. One whose size cannot be read fails
+    as a file that cannot be opened, before it starts.
 - A test cancels an upload while its connection is stalled, the gateway
   having read the request's head and 64 KiB of a 32 MiB body and nothing
   more, and holds that the upload releases its source's opening within 5 s
@@ -207,7 +225,7 @@ the coming release's, and gathers its changes as they land.
     stream, and `length`, their length when it is stated.
     `Records.Put_binary_request.t`'s `file` is one, so `Yield.resource` and
     `Http_wire.put` take no string, and `Put_binary_request` has no
-    `of_json` or `to_json`. `Byte_source.of_string` is a source of whole
+    `of_json` or `to_json`. `Byte_source.byte_source_of` is a source of whole
     bytes. Each sending of an upload, its resend and the one after a renewed
     credential among them, opens its source afresh and releases that opening
     (closing it, where it can be closed) when the sending ends, answered,

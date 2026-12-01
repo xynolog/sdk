@@ -462,7 +462,7 @@ and source t ~modifiers ~held n =
                      "Bytes the host holds, as the file at a file URL: the SDK \
                       reads them, from the first";
                      "byte, each time they are sent. Their length is the \
-                      file's size when a sending opens it.";
+                      file's size as the upload begins.";
                    ]
                  "held"
                  (S.Associated [ (None, S.Named "URL") ]);

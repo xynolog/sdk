@@ -164,7 +164,10 @@ private class Live(val opened: OpenedSession, val signals: SessionSignals, val r
  * nothing. `sessionActivating` is true while one is under way. It activates
  * only a knowledge base it holds an entry of: any other id is refused with an
  * `UnknownKbError`, and nothing it holds or keeps changes, since only a
- * sign-in adds an entry.
+ * sign-in adds an entry. It signs out of, or removes, a knowledge base it
+ * holds an entry of or one a sign-in is stored for, as another context's
+ * removal or a write cut short can leave one; any other id is refused the
+ * same way.
  *
  * Look up by address, verify by did. A sign-in lands on the entry, among those
  * at the address, whose did is the one the knowledge base reported, or on a
@@ -301,9 +304,13 @@ public class XynologBrowser(config: XynologBrowserConfig) : AutoCloseable {
      * forgetting a saved sign-in does, what a client kept there for the person
      * the sign-in named is deleted: after the session closed, so nothing it
      * wrote as it closed is left. If it was active, the first of the others
-     * becomes active.
+     * becomes active. A sign-in stored for an id it holds no entry of is
+     * forgotten too, so no credential stays stored for want of an entry.
+     * Throws `UnknownKbError` for an id it holds no entry of and no sign-in is
+     * stored for, and changes nothing: the id names nothing to forget.
      */
     public suspend fun removeKb(kbId: String) {
+        forgettable(kbId)
         val wasActive = activeKbIdHeld.value == kbId
         val rest = replaceSignIn(storage, kbId, null) {
             forgetOpenOf(kbId)
@@ -405,10 +412,15 @@ public class XynologBrowser(config: XynologBrowserConfig) : AutoCloseable {
      * session is closed. Then, as forgetting a saved sign-in does, what a
      * client kept there for the person the sign-in named, its queries and its
      * stream's places, is deleted: after the session closed, so nothing it
-     * wrote as it closed is left.
+     * wrote as it closed is left. The entry stays. A sign-in stored for an id
+     * it holds no entry of is forgotten and revoked too, so no credential
+     * stays stored for want of an entry. Throws `UnknownKbError` for an id it
+     * holds no entry of and no sign-in is stored for, and changes nothing: the
+     * id names nothing to forget.
      */
     public suspend fun signOut(kbId: String) {
         if (closing) return
+        forgettable(kbId)
         replaceSignIn(storage, kbId, null) { stored ->
             // The sign-out is the local act: an issuer that cannot be reached does not keep anyone in a session they asked to end.
             if (stored != null) scope.launch { factory.revoke(stored) }
@@ -522,6 +534,11 @@ public class XynologBrowser(config: XynologBrowserConfig) : AutoCloseable {
     /** Refuse an id the registry holds no entry of: an id is all it is given, and an entry is an address and a session, which only a sign-in brings. */
     private fun held(kbId: String) {
         if (kbsHeld.value.none { it.id == kbId }) throw UnknownKbError(kbId)
+    }
+
+    /** Refuse an id the registry holds no entry of and no sign-in is stored for: forgetting it would forget nothing, so the call is its caller's mistake. */
+    private fun forgettable(kbId: String) {
+        if (kbsHeld.value.none { it.id == kbId } && storage.get(sessionKey(kbId)) == null) throw UnknownKbError(kbId)
     }
 
     private fun putKbs(kbs: List<KnowledgeBase>) {

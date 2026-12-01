@@ -143,7 +143,7 @@ the coming release's, and gathers its changes as they land.
     that gives them afresh, from the first byte, and their `Length` when it is
     known; and `api.HeldBytes`, a file the host holds.
     `api.PutBinaryRequest.File` is one, where it was `[]byte`;
-    `api.BytesSource(b)` is `b` as `api.ProducedBytes`, each opening reading
+    `api.ByteSourceOf(b)` is `b` as `api.ProducedBytes`, each opening reading
     `b` from its first byte, its `Length` `len(b)`. Each sending opens the
     source again, a resend and the one after a renewed credential too, and
     closes the opening, made, refused or abandoned. One whose source states no
@@ -167,6 +167,21 @@ the coming release's, and gathers its changes as they land.
   size, fails as a length mismatch. A file whose size or bytes cannot be read
   (one already closed, or opened only for writing) ends the upload with a
   `*TransportError` coded `error`, its cause kept, not sent again.
+- The SDK takes protocol#137. A held file states one length for its whole
+  upload, its size as the upload begins, as #136 made it: every progress
+  total is that size, and a sending that finds the file another size fails
+  the upload, unsent; no release sent a held file otherwise. The bytes
+  constructor is `api.ByteSourceOf`, the name `client/surface.json` gives
+  it; no release had another name for it. The wire driver answers
+  `upload-held`, an `*os.File` it writes and keeps in a directory of its
+  own, and `resize-held`, which rewrites that file in place. One change is
+  breaking:
+  - **Breaking:** `registry.XynologBrowser.SignOut` and `RemoveKb` refuse an
+    id the registry holds no entry of and no sign-in is stored for with a
+    `*registry.UnknownKbError` naming it, and change nothing it holds or
+    keeps, where each returned as if it had forgotten it. A sign-in stored
+    for an id the registry holds no entry of is forgotten as any is, and a
+    sign-out revokes it.
 - **Breaking:** A claimed job whose params are not its job type's is
   never run: `MarkJobParams` for `mark`, `GenerationJobParams` for `yield`,
   with the dispatcher's `resourceId` and `schema` left out. `Claims` fails
