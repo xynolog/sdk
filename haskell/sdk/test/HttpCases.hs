@@ -534,14 +534,18 @@ httpCases root fixtures = do
               closedFile what = writable >>= require (what ++ " left its file open") . either (const False) (const True)
               sizedUploads = filter ((== Just (Bool True)) . field "sized") . values "uploads"
               wholeFile value = case field "parts" value of Just (Object fields) -> KM.lookup "file" fields == Just (String heldText); _ -> False
+              -- A held file that cannot be opened has no size: its upload begins stating none, and fails.
               uploadFails what held said = do
-                outcome <- timeout 10000000 (try (Content.putBinary contents Nothing metadata held (const (pure ()))))
+                heard <- newIORef []
+                outcome <- timeout 10000000 (try (Content.putBinary contents Nothing metadata held (\value -> modifyIORef' heard (++ [value]))))
                 problem <- case outcome of
                   Just (Left problem) -> pure problem
                   _ -> ioError (userError (what ++ " was uploaded or retried"))
                 require
                   (what ++ " did not end as the source's error, its cause kept: " ++ show problem)
                   (transportErrorCode problem == Code.TransportError && httpStatus problem == Nothing && Text.isPrefixOf "Upload source failed: " (transportErrorMessage problem) && Text.isInfixOf said (transportErrorMessage problem))
+                beginning <- readIORef heard
+                require (what ++ " did not begin stating no size: " ++ show beginning) (beginning == [uploadStarted Nothing])
                 pure problem
           Bytes.hPut heldHandle (encodeUtf8 heldText) >> hClose heldHandle
           heldProgress <- newIORef []

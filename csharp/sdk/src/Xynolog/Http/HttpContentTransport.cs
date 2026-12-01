@@ -58,16 +58,15 @@ public sealed class HttpContentTransport(HttpTransport transport) : IDisposable
     {
         using var linked = Link(cancellation);
         cancellation = linked.Token;
-        var stated = Sending.Of(request.File);
+        using var activity = SdkTelemetry.Start(TelemetrySpans.ContentPut, new ActivityTagsCollection { { TelemetryKeys.ContentFormat, request.Format } });
+        using var stated = Begin(request.File, progress);
         var put = new JsonObject { ["name"] = request.Name, ["format"] = request.Format, ["storageUri"] = request.StorageUri };
-        var tags = new ActivityTagsCollection { { TelemetryKeys.ContentFormat, request.Format } };
         if (stated.Length is long size)
         {
             put["sizeBytes"] = size;
-            tags.Add(TelemetryKeys.ContentSizeBytes, size);
+            activity?.SetTag(TelemetryKeys.ContentSizeBytes, size);
         }
         BusLog.Line(BusOp.Put, Channel, null, null, JsonSerializer.SerializeToElement(put));
-        using var activity = SdkTelemetry.Start(TelemetrySpans.ContentPut, tags);
         progress?.Report(new UploadProgress.Started(new UploadProgressStarted { TotalBytes = stated.Length }));
         // An upload sent again reports nothing less than it has: its progress is the most any sending of it has sent.
         long? most = null;
@@ -79,11 +78,9 @@ public sealed class HttpContentTransport(HttpTransport transport) : IDisposable
         }
         using var response = await transport.ExchangeAsync(GatewayRoute.UploadResource.Method, GatewayRoute.UploadResource.Path, () =>
         {
-            stated.Unchanged(request.File);
             var form = new MultipartFormDataContent();
             foreach (var (field, value) in Fields(request)) form.Add(new StringContent(value), field);
-            var file = new SourceContent(stated, Sent, failure => transport.Report(new TransportError(TransportErrorCode.Error,
-                GatewayRoute.UploadResource.Path + ": the upload's source could not be released", inner: failure)));
+            var file = new SourceContent(stated, stated.Open(), Sent);
             file.Headers.ContentType = new MediaTypeHeaderValue(request.Format);
             form.Add(file, UploadField.File, request.Name);
             return form;
@@ -91,6 +88,22 @@ public sealed class HttpContentTransport(HttpTransport transport) : IDisposable
         var created = await transport.ReplyAsync<CreateResourceResponse>(response, GatewayRoute.UploadResource.Path, cancellation).ConfigureAwait(Spawning.Captures);
         progress?.Report(new UploadProgress.Finished(new UploadProgressFinished { ResourceId = created.ResourceId }));
         return created;
+    }
+
+    /// <summary>The upload's bytes, as its sendings read them. A held file that cannot be opened has no size: the upload
+    /// begins stating none, and ends with its source's failure.</summary>
+    private Sending Begin(ByteSource source, IProgress<UploadProgress>? progress)
+    {
+        try
+        {
+            return Sending.Of(source, failure => transport.Report(new TransportError(TransportErrorCode.Error,
+                GatewayRoute.UploadResource.Path + ": the upload's source could not be released", inner: failure)));
+        }
+        catch (SourceFailure unopened)
+        {
+            progress?.Report(new UploadProgress.Started(new UploadProgressStarted()));
+            throw transport.Report(new TransportError(TransportErrorCode.Error, GatewayRoute.UploadResource.Path + ": " + unopened.Message, inner: unopened.InnerException));
+        }
     }
 
     /// <summary>Each member of <paramref name="request"/> but its bytes, under its own name, in the order the form states
@@ -195,51 +208,90 @@ public sealed class HttpContentTransport(HttpTransport transport) : IDisposable
     private static string PathOf(GatewayRoute route, ResourceId resource) => route.Path.Replace("{id}", Uri.EscapeDataString(resource.Value), StringComparison.Ordinal);
 
     /// <summary>What every sending of an upload reads: how it opens the bytes, and the one length the upload states of
-    /// them. A held file states its size as the upload begins, and is opened for reading alone, leaving it to others to
-    /// write: one written to as it is sent gives other than that length.</summary>
-    private sealed record Sending(Func<Stream> Open, long? Length)
+    /// them. A held file is opened as the upload begins, and states the size of that opening, which the first sending
+    /// reads; each later sending opens it afresh, and one that finds it another size fails before it is sent. It is
+    /// opened for reading alone, leaving it to others to write: one written to as it is sent gives other than that
+    /// length. What a sending opened it releases; a release that fails is told to <c>unreleased</c>, and the sending
+    /// ends as it would have: after a 2xx the upload has its resource, and on a failure that failure stands.</summary>
+    private sealed class Sending(Func<Stream> open, long? length, Stream? first, Action<Exception> unreleased) : IDisposable
     {
-        internal static Sending Of(ByteSource source) => source switch
+        private Stream? unread = first;
+
+        internal long? Length => length;
+
+        internal static Sending Of(ByteSource source, Action<Exception> unreleased) => source switch
         {
-            ByteSource.Produced produced => new(produced.Open, produced.Length),
-            ByteSource.Held held => Held(new FileInfo(held.File.FullName)),
+            ByteSource.Produced produced => new(produced.Open, produced.Length, null, unreleased),
+            ByteSource.Held held => Held(new FileInfo(held.File.FullName), unreleased),
         };
 
-        /// <summary>Fails a sending, before any of it goes, whose held file is now another size than the upload
-        /// states.</summary>
-        internal void Unchanged(ByteSource source)
+        /// <summary>An opening of the bytes for one sending. One that cannot be made fails as a
+        /// <see cref="SourceFailure"/>.</summary>
+        internal Stream Open() => Interlocked.Exchange(ref unread, null) ?? Opened(open);
+
+        internal void Release(Stream opened) => Released(opened, unreleased);
+
+        /// <summary>Releases the held file's first opening when no sending read it.</summary>
+        public void Dispose()
         {
-            if (Of(source).Length is long now && Length is long length && now != length)
-                throw new SourceFailure($"is {now} bytes, not the {length} it states", null);
+            if (Interlocked.Exchange(ref unread, null) is { } left) Release(left);
         }
 
-        private static Sending Held(FileInfo file) => new(
-            () => file.Open(new FileStreamOptions
-            {
-                Mode = FileMode.Open,
-                Access = FileAccess.Read,
-                Share = FileShare.ReadWrite | FileShare.Delete,
-                Options = FileOptions.Asynchronous | FileOptions.SequentialScan,
-            }),
-            Size(file));
-
-        // A link's size is the size of the file it leads to. A file that is not there, that is no file, or that is a link
-        // that cannot be followed or may not be read states no length, and its opening fails for what it is.
-        private static long? Size(FileInfo file)
+        private static Sending Held(FileInfo file, Action<Exception> unreleased)
         {
-            FileSystemInfo? target;
-            try { target = file.ResolveLinkTarget(returnFinalTarget: true); }
-            catch (Exception unfollowed) when (unfollowed is IOException or UnauthorizedAccessException) { return null; }
-            return (target ?? file) is FileInfo { Exists: true } found ? found.Length : null;
+            var first = Opened(() => OpenRead(file));
+            var size = Measured(first, unreleased);
+            return new(() => Sized(OpenRead(file), size, unreleased), size, first, unreleased);
+        }
+
+        private static FileStream OpenRead(FileInfo file) => file.Open(new FileStreamOptions
+        {
+            Mode = FileMode.Open,
+            Access = FileAccess.Read,
+            Share = FileShare.ReadWrite | FileShare.Delete,
+            Options = FileOptions.Asynchronous | FileOptions.SequentialScan,
+        });
+
+        private static FileStream Sized(FileStream opened, long size, Action<Exception> unreleased)
+        {
+            var found = Measured(opened, unreleased);
+            if (found == size) return opened;
+            Released(opened, unreleased);
+            throw new SourceFailure($"is {found} bytes, not the {size} it states", null);
+        }
+
+        private static long Measured(Stream opened, Action<Exception> unreleased)
+        {
+            try { return opened.Length; }
+            catch (Exception error)
+            {
+                Released(opened, unreleased);
+                throw new SourceFailure("could not be measured", error);
+            }
+        }
+
+        private static Stream Opened(Func<Stream> open)
+        {
+            try { return open(); }
+            catch (Exception error) when (error is not SourceFailure) { throw new SourceFailure("could not be opened", error); }
+        }
+
+        private static void Released(Stream opened, Action<Exception> unreleased)
+        {
+            try { opened.Dispose(); }
+            catch (Exception failure) { unreleased(failure); }
         }
     }
 
-    /// <summary>An upload's bytes, which each sending opens afresh and releases however the sending ends, stating their
-    /// length only where the sending does. A source that cannot be opened or read, or that gives other than the length it
-    /// states, fails the sending as a <see cref="SourceFailure"/>. A release that fails is told to
-    /// <paramref name="unreleased"/> and never changes how the sending ends.</summary>
-    private sealed class SourceContent(Sending source, Action<long> sent, Action<Exception> unreleased) : HttpContent
+    /// <summary>An upload's bytes, for one sending: <paramref name="opened"/>, the opening it was made with, and an
+    /// opening afresh for each time it is sent again. It states their length only where the sending does, and releases
+    /// each opening however its sending ends, and the one it was made with when it is disposed unsent. A source that
+    /// cannot be opened or read, or that gives other than the length it states, fails the sending as a
+    /// <see cref="SourceFailure"/>.</summary>
+    private sealed class SourceContent(Sending source, Stream opened, Action<long> sent) : HttpContent
     {
+        private Stream? unread = opened;
+
         protected override bool TryComputeLength(out long length)
         {
             length = source.Length ?? 0;
@@ -250,7 +302,7 @@ public sealed class HttpContentTransport(HttpTransport transport) : IDisposable
 
         protected override async Task SerializeToStreamAsync(Stream stream, TransportContext? context, CancellationToken cancellationToken)
         {
-            var opened = Open(source);
+            var opened = Interlocked.Exchange(ref unread, null) ?? source.Open();
             try
             {
                 var buffer = new byte[65536];
@@ -266,14 +318,7 @@ public sealed class HttpContentTransport(HttpTransport transport) : IDisposable
                 // An empty source reports that none of it has gone, so every upload's last report is all of its bytes.
                 sent(count);
             }
-            finally { Release(opened); }
-        }
-
-        // The sending ends as it would have: after a 2xx the upload has its resource, and on a failure that failure stands.
-        private void Release(Stream opened)
-        {
-            try { opened.Dispose(); }
-            catch (Exception failure) { unreleased(failure); }
+            finally { source.Release(opened); }
         }
 
         private static async Task<int> ReadAsync(Stream opened, byte[] buffer, CancellationToken cancellation)
@@ -285,10 +330,10 @@ public sealed class HttpContentTransport(HttpTransport transport) : IDisposable
             }
         }
 
-        private static Stream Open(Sending source)
+        protected override void Dispose(bool disposing)
         {
-            try { return source.Open(); }
-            catch (Exception error) { throw new SourceFailure("could not be opened", error); }
+            if (disposing && Interlocked.Exchange(ref unread, null) is { } left) source.Release(left);
+            base.Dispose(disposing);
         }
     }
 

@@ -1078,7 +1078,8 @@ public sealed partial class TransportTests
             case "read": Assert.Equal("The disk went away.", Assert.IsType<IOException>(error.InnerException).Message); break;
             default: Assert.Null(error.InnerException); break;
         }
-        Assert.Equal(1, calls);
+        // A source is opened before its sending is made: one that cannot be opened is not sent.
+        Assert.Equal(failure == "open" ? 0 : 1, calls);
         if (source is not null) Assert.Equal((1, 1), (source.Opened, source.Released));
         Assert.True(await errors.MoveNextAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(10)));
         Assert.Same(error, errors.Current);
@@ -1260,7 +1261,7 @@ public sealed partial class TransportTests
             Assert.Contains("the upload's source could not be opened", error.Message);
             if (what == "missing") Assert.IsType<FileNotFoundException>(error.InnerException);
             else Assert.IsType<UnauthorizedAccessException>(error.InnerException);
-            Assert.Equal(1, calls);
+            Assert.Equal(0, calls);
             Assert.Null(Assert.IsType<UploadProgress.Started>(Assert.Single(progress.Values)).Value.TotalBytes);
             Assert.True(await errors.MoveNextAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(10)));
             Assert.Same(error, errors.Current);

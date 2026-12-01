@@ -253,15 +253,11 @@ impl ContentTransport for HttpContentTransport {
         let (progress, reports) = mpsc::unbounded_channel();
         let reported = Arc::new(Mutex::new(None));
         let sending = async move {
-            // The first sending's opening, whose length is the upload's.
-            let first = request
-                .file
-                .open()
-                .await
-                .map_err(|failed| shared.failed(failed))?;
-            let size = first.length;
-            let first = Mutex::new(Some(first));
-            let lent = Lent::default();
+            // The first sending's opening, whose length is the upload's. A
+            // held file that cannot be opened has none: the upload begins
+            // stating none, and ends with its source's failure.
+            let first = request.file.open().await;
+            let size = first.as_ref().ok().and_then(|opened| opened.length);
             let mut logged = json!({
                 "name": request.name,
                 "format": request.format,
@@ -279,50 +275,60 @@ impl ContentTransport for HttpContentTransport {
                 ..UploadProgressStarted::new()
             }));
             let key = idempotency_key();
-            let (form, first, key, progress, reported, lent) =
-                (&form, &first, &key, &progress, &reported, &lent);
-            xynolog_telemetry::content_put(
-                &request.format,
-                size,
-                shared.answer_at_length(
-                    method_of(&UPLOAD_RESOURCE),
-                    UPLOAD_RESOURCE.path,
-                    true,
-                    move |builder| async move {
-                        let taken = locked(first).take();
-                        let opened = match taken {
-                            Some(opened) => opened,
-                            None => {
-                                let opened = form.file.open().await?;
-                                if let (Some(now), Some(stated)) = (opened.length, size)
-                                    && now != stated
-                                {
-                                    return Err(TransportError::of_source(
-                                        format!("it is {now} bytes, not the {stated} it states"),
-                                        None,
-                                    ));
+            let lent = Lent::default();
+            xynolog_telemetry::content_put(&request.format, size, async {
+                let first = Mutex::new(Some(first.map_err(|failed| shared.failed(failed))?));
+                let (form, first, key, progress, reported, lent) =
+                    (&form, &first, &key, &progress, &reported, &lent);
+                shared
+                    .answer_at_length(
+                        method_of(&UPLOAD_RESOURCE),
+                        UPLOAD_RESOURCE.path,
+                        true,
+                        move |builder| async move {
+                            let taken = locked(first).take();
+                            let opened = match taken {
+                                Some(opened) => opened,
+                                None => {
+                                    let opened = form.file.open().await?;
+                                    if let (Some(now), Some(stated)) = (opened.length, size)
+                                        && now != stated
+                                    {
+                                        return Err(TransportError::of_source(
+                                            format!(
+                                                "it is {now} bytes, not the {stated} it states"
+                                            ),
+                                            None,
+                                        ));
+                                    }
+                                    opened
                                 }
-                                opened
-                            }
-                        };
-                        let builder = match UPLOAD_RESOURCE.sends {
-                            Some(media) => builder.header(
-                                reqwest::header::CONTENT_TYPE,
-                                format!("{media}; boundary={}", form.boundary),
-                            ),
-                            None => builder,
-                        };
-                        // With no length, the body is sent chunked.
-                        let builder = match form.len(&opened) {
-                            Some(length) => builder.header(reqwest::header::CONTENT_LENGTH, length),
-                            None => builder,
-                        };
-                        Ok(builder
-                            .header(IDEMPOTENCY_KEY, key.as_str())
-                            .body(form.body(lent.lend(opened), progress.clone(), reported.clone())))
-                    },
-                ),
-            )
+                            };
+                            let builder = match UPLOAD_RESOURCE.sends {
+                                Some(media) => builder.header(
+                                    reqwest::header::CONTENT_TYPE,
+                                    format!("{media}; boundary={}", form.boundary),
+                                ),
+                                None => builder,
+                            };
+                            // With no length, the body is sent chunked.
+                            let builder = match form.len(&opened) {
+                                Some(length) => {
+                                    builder.header(reqwest::header::CONTENT_LENGTH, length)
+                                }
+                                None => builder,
+                            };
+                            Ok(builder
+                                .header(IDEMPOTENCY_KEY, key.as_str())
+                                .body(form.body(
+                                    lent.lend(opened),
+                                    progress.clone(),
+                                    reported.clone(),
+                                )))
+                        },
+                    )
+                    .await
+            })
             .await
         };
         Upload::new(reports, Box::pin(sending))

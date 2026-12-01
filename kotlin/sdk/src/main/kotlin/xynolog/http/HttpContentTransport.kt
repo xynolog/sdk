@@ -46,7 +46,6 @@ import xynolog.types.UploadProgressFinished
 import xynolog.types.UploadProgressProgress
 import xynolog.types.UploadProgressStarted
 import xynolog.types.opening
-import xynolog.types.stated
 import xynolog.types.wireJson
 import java.io.IOException
 import java.net.http.HttpRequest
@@ -54,6 +53,7 @@ import java.nio.ByteBuffer
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Flow
+import java.util.concurrent.atomic.AtomicReference
 
 /** Where the route reads a resource: its `{id}`, the id as it is, which the rule an id is held to keeps a segment. */
 private fun GatewayRoute.pathOf(resourceId: ResourceId): String = path.replace("{id}", resourceId.value)
@@ -62,7 +62,7 @@ private fun GatewayRoute.pathOf(resourceId: ResourceId): String = path.replace("
 private fun quoted(text: String): String = text.replace("\"", "%22").replace("\r", "%0D").replace("\n", "%0A")
 
 /** An upload's body, as [UPLOAD_RESOURCE] sends it: each field under its own name, in the order the spec's form states them, and the bytes as the part [UploadField.File]. */
-private class Form(request: PutBinaryRequest) {
+private class Form(request: PutBinaryRequest, private val unreleased: (Throwable) -> Unit) {
     val boundary = "xynolog-${UUID.randomUUID().toString().replace("-", "")}"
     private val file: ByteSource = request.file
     private val before: ByteArray
@@ -105,36 +105,43 @@ private class Form(request: PutBinaryRequest) {
         this.after = "\r\n$after--$boundary--\r\n".toByteArray()
     }
 
-    /**
-     * How many bytes the source states an opening reads, as it states it now:
-     * a held file's size, measured each time it is asked.
-     */
-    private fun stated(): Long? = try {
-        file.stated()
-    } catch (failed: SourceFailed) {
-        throw kept(failed)
-    }
-
     /** The one length of the whole upload, null where its source states none: a held file's size as the upload begins. */
     private var length: Long? = null
 
-    /** Begin the upload: measure the one length it has, and give it. */
-    fun begin(): Long? = stated().also { length = it }
+    /** The opening the next sending reads, made before that sending is: none once one has taken it. */
+    private val unread = AtomicReference<Opening?>(null)
+
+    /**
+     * Begin the upload, and give the one length it has: what produced bytes
+     * state, or the size of a held file's first opening, which its first
+     * sending reads. A held file that cannot be opened has none, and has
+     * failed: the upload ends with it.
+     */
+    fun begin(): Long? {
+        length = when (file) {
+            is ByteSource.Produced -> file.length
+            is ByteSource.Held -> try {
+                file.opening().also { unread.set(it) }.stated
+            } catch (failed: SourceFailed) {
+                kept(failed)
+                null
+            }
+        }
+        return length
+    }
 
     /**
      * The body, a piece at a time, its source opened afresh each time it is
-     * sent and closed once it is sent, refused or given up. Its length is the
-     * upload's; with none, the body is sent chunked. A source that failed, or
-     * a held file of another size than the upload's as this sending begins,
-     * throws its failure, and nothing is sent. `sent` is told how many of the
-     * source's bytes have been taken to be sent, of how many it states: a body
-     * sent again counts from its first byte again. `unreleased` is told how
-     * closing an opening failed: that never changes how the upload ends.
+     * sent, before it is, and closed once it is sent, refused or given up.
+     * Its length is the upload's; with none, the body is sent chunked. A
+     * source that failed, or a held file opened at another size than the
+     * upload's, throws its failure, and nothing is sent. `sent` is told how
+     * many of the source's bytes have been taken to be sent, of how many it
+     * states: a body sent again counts from its first byte again.
      */
-    fun publisher(sent: (Long, Long?) -> Unit, unreleased: (Throwable) -> Unit): HttpRequest.BodyPublisher {
+    fun publisher(sent: (Long, Long?) -> Unit): HttpRequest.BodyPublisher {
         failure?.let { throw it }
-        val now = stated()
-        if (now != length) throw kept(SourceFailed("the upload's source is $now bytes, not the $length it states", null))
+        if (unread.get() == null) unread.set(open())
         val stated = length
         val pieces = Flow.Publisher<ByteBuffer> { subscriber ->
             // A source that failed is not opened again: the upload ends with it.
@@ -144,15 +151,32 @@ private class Form(request: PutBinaryRequest) {
                 return@Publisher
             }
             val opened = try {
-                file.opening(stated)
+                unread.getAndSet(null) ?: open()
             } catch (failed: SourceFailed) {
                 subscriber.onSubscribe(Unopened)
-                subscriber.onError(kept(failed))
+                subscriber.onError(failed)
                 return@Publisher
             }
-            subscriber.onSubscribe(Sending(opened, stated, subscriber, sent, unreleased))
+            subscriber.onSubscribe(Sending(opened, stated, subscriber, sent))
         }
         return if (stated == null) HttpRequest.BodyPublishers.fromPublisher(pieces) else HttpRequest.BodyPublishers.fromPublisher(pieces, before.size + stated + after.size)
+    }
+
+    /** Close the opening no sending took, if one is left. */
+    fun close() {
+        unread.getAndSet(null)?.release(unreleased)
+    }
+
+    /** An opening of the source for one sending, which states the upload's length or has failed. */
+    private fun open(): Opening {
+        val opened = try {
+            file.opening()
+        } catch (failed: SourceFailed) {
+            throw kept(failed)
+        }
+        if (opened.stated == length) return opened
+        opened.release(unreleased)
+        throw kept(SourceFailed("the upload's source is ${opened.stated} bytes, not the $length it states", null))
     }
 
     /** How the source failed, once it has: the upload ends with it, never sent again. */
@@ -176,7 +200,6 @@ private class Form(request: PutBinaryRequest) {
         private val stated: Long?,
         private val subscriber: Flow.Subscriber<in ByteBuffer>,
         private val sent: (Long, Long?) -> Unit,
-        private val unreleased: (Throwable) -> Unit,
     ) : Flow.Subscription {
         private var beforeAt = 0
         private var fileRead = false
@@ -257,7 +280,12 @@ public class HttpContentTransport(private val transport: HttpTransport) : Conten
     private val scope = CoroutineScope(transport.context + SupervisorJob(transport.context[Job]))
 
     override fun putBinary(request: PutBinaryRequest): Upload {
-        val form = Form(request)
+        // A source that could not be closed is reported, and the upload ends as its sending does.
+        val unreleased = { error: Throwable ->
+            exchange.failed(TransportError(TransportErrorCode.Error, "the upload's source could not be closed").apply { initCause(error) })
+            Unit
+        }
+        val form = Form(request, unreleased)
         // The upload's own name, the same on every attempt at it.
         val key = UUID.randomUUID().toString()
         val progress = Channel<UploadProgress>(Channel.UNLIMITED)
@@ -271,11 +299,6 @@ public class HttpContentTransport(private val transport: HttpTransport) : Conten
                 }
             }
         }
-        // A source that could not be closed is reported, and the upload ends as its sending does.
-        val unreleased = { error: Throwable ->
-            exchange.failed(TransportError(TransportErrorCode.Error, "the upload's source could not be closed").apply { initCause(error) })
-            Unit
-        }
         val sending = scope.async(callersTrace()) {
             try {
                 val length = form.begin()
@@ -288,13 +311,15 @@ public class HttpContentTransport(private val transport: HttpTransport) : Conten
                 }
                 BusLog.line(BusOp.Put, "content", JsonObject(described), null, null)
                 val created = Telemetry.putting(request.format, length) {
+                    // A held file that could not be opened ends the upload here, in its span, having begun stating no length.
+                    form.failure?.let { throw it }
                     // No deadline: how long an upload takes is how large the resource is.
                     exchange.answer(
                         CreateResourceResponse.serializer(),
                         UPLOAD_RESOURCE.method,
                         UPLOAD_RESOURCE.path,
                         headers = mapOf("Content-Type" to "$UPLOAD_RESOURCE_SENDS; boundary=${form.boundary}", IDEMPOTENCY_KEY to key),
-                        body = { form.publisher(report, unreleased) },
+                        body = { form.publisher(report) },
                         atLength = true,
                     )
                 }
@@ -305,6 +330,7 @@ public class HttpContentTransport(private val transport: HttpTransport) : Conten
                 val failed = form.failure ?: throw failure
                 throw exchange.failed(failed.transportError())
             } finally {
+                form.close()
                 progress.close()
             }
         }

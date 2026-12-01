@@ -4,7 +4,7 @@
 module Xynolog.Internal.HttpContent (newContent) where
 
 import Control.Concurrent.STM
-import Control.Exception (Exception, IOException, SomeAsyncException, SomeException (..), bracket_, catch, displayException, fromException, throwIO, toException, try)
+import Control.Exception (Exception, IOException, SomeAsyncException, SomeException (..), bracket, bracket_, catch, displayException, finally, fromException, throwIO, toException, try)
 import Control.Monad (unless, when)
 import Control.Monad.IO.Class (liftIO)
 import Data.Aeson (Value (..), encode, object, toJSON, (.=))
@@ -20,13 +20,12 @@ import Data.Text qualified as Text
 import Data.Text.Encoding (decodeUtf8With, encodeUtf8)
 import Data.Text.Encoding.Error (lenientDecode)
 import Data.UUID.Types qualified as UUID
-import Network.HTTP.Client (GivesPopper, RequestBody (..), brConsume, brRead, responseBody, responseHeaders)
+import Network.HTTP.Client (RequestBody (..), brConsume, brRead, responseBody, responseHeaders)
 import Numeric (showHex)
 import OpenTelemetry.Attributes (toAttribute)
 import OpenTelemetry.Trace.Core qualified as Trace
 import Streaming.Prelude qualified as Stream
-import System.Directory (getFileSize)
-import System.IO (IOMode (ReadMode), withBinaryFile)
+import System.IO (IOMode (ReadMode), hClose, hFileSize, openBinaryFile)
 import Xynolog.Content qualified as Content
 import Xynolog.ErrorCodes qualified as Code
 import Xynolog.Errors
@@ -72,7 +71,22 @@ newContent http = do
             bracket_ (pure ()) (atomically (writeTVar active False)) (consume (decodeUtf8With lenientDecode media) chunks)
       upload override metadata source progress = owned $ report http $ do
         BusLog.content (logger http) BusOpPut (toJSON metadata)
-        Telemetry.withUpload (resourceUploadMetadataFormat metadata) (statedLength source) $ \stated -> do
+        -- The opening of a held file the next sending reads, made before its request is: none once a sending has taken it.
+        unread <- newIORef Nothing
+        let taken = atomicModifyIORef' unread (\handle -> (Nothing, handle))
+            release handle = hClose handle `catch` \(problem :: IOException) -> Transport.reportFailure (transport http) (sourceFailed ("its release failed: " <> described (toException problem)))
+            -- A held file, opened for the next sending, and the size of the file it opened.
+            measured path = do
+              handle <- taken >>= maybe (openBinaryFile path ReadMode `catch` heldFailed) pure
+              size <- hFileSize handle `catch` \problem -> release handle >> heldFailed problem
+              writeIORef unread (Just handle)
+              pure (fromInteger size :: Int64)
+            -- A held file's length is the size of its first opening. One that cannot be opened has none: its upload
+            -- begins stating none, and ends with its failure.
+            stating = case source of
+              Produced {byteSourceLength = stated} -> pure stated
+              Held path -> (Just <$> measured path) `catch` \(failed :: TransportError) -> progress (UploadProgressStarted (MkUploadProgressStarted UploadProgressStartedPhaseStarted Nothing)) >> throwIO failed
+        (`finally` (taken >>= mapM_ release)) $ Telemetry.withUpload (resourceUploadMetadataFormat metadata) stating $ \stated -> do
           _ <- checked metadata
           when
             (maybe False (< 0) stated)
@@ -149,11 +163,12 @@ newContent http = do
                 Produced {byteSourceLength = Just size, byteSourceOpen = opening} -> sized size opening
                 -- One upload has one length: the size its file had when the upload began.
                 Held path -> do
-                  size <- heldSize path
-                  unless
-                    (stated == Just size)
-                    (throwIO (sourceFailed ("it is " <> Text.pack (show size) <> " bytes, not the " <> foldMap (Text.pack . show) stated <> " it states")))
-                  sized size (fromFile path)
+                  size <- measured path
+                  unless (stated == Just size) $ do
+                    taken >>= mapM_ release
+                    throwIO (sourceFailed ("it is " <> Text.pack (show size) <> " bytes, not the " <> foldMap (Text.pack . show) stated <> " it states"))
+                  -- The sending reads the opening made for it, or, made again, a fresh one.
+                  sized size (\consume -> bracket (taken >>= maybe (openBinaryFile path ReadMode) pure) hClose (\handle -> consume (Bytes.hGetSome handle 65536)))
           let uploadRoute = UploadResource :: HttpRoute ResourceUpload CreateResourceResponse
           media <- case routeRequestMediaType uploadRoute of
             Just value | value == "multipart/form-data" -> pure value
@@ -176,17 +191,8 @@ newContent http = do
         Content.dispose = Lifetime.close life
       }
 
--- | The length a source states: a held file's is its size when its upload begins.
-statedLength :: ByteSource -> IO (Maybe Int64)
-statedLength (Produced {byteSourceLength = stated}) = pure stated
-statedLength (Held path) = Just <$> heldSize path
-
-heldSize :: FilePath -> IO Int64
-heldSize path = (fromInteger <$> getFileSize path) `catch` \(problem :: IOException) -> throwIO (sourceFailed (described (toException problem)))
-
--- | A held file, opened for one sending and closed however it ends.
-fromFile :: FilePath -> GivesPopper ()
-fromFile path consume = withBinaryFile path ReadMode (\handle -> consume (Bytes.hGetSome handle 65536))
+heldFailed :: IOException -> IO result
+heldFailed problem = throwIO (sourceFailed (described (toException problem)))
 
 -- | A source that fails ends its upload: it could not be opened or read, or
 -- gave other than the length it states. It is not the network's failure, so
