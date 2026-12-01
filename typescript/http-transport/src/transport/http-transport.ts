@@ -268,6 +268,18 @@ const RETRY: RetryOptions = {
       : undefined,
 };
 
+/**
+ * How the ask of who a token is is made a second time: once, after
+ * `REQUEST_RETRY_PAUSE_MS`, only when it got no answer at all. A status is an
+ * answer, a 503 among them, so none is asked again: the `transport` rule's
+ * status retries are not the ask's (session/cases.json, `startup`).
+ */
+const ASKED_AGAIN_ON_NO_ANSWER: RetryOptions = {
+  limit: 1,
+  statusCodes: [],
+  delay: () => REQUEST_RETRY_PAUSE_MS,
+};
+
 const withoutTrailingSlash = (baseUrl: BaseUrl): BaseUrl =>
   (baseUrl.endsWith('/') ? baseUrl.slice(0, -1) : baseUrl) as BaseUrl;
 
@@ -278,6 +290,8 @@ const CURRENT_USER = gatewayRoutes.getCurrentUser;
  * holds nothing else. There is no transport behind it, so no stream is
  * opened for it, and nothing renews the token: a refusal is the answer. A
  * session asks this of a credential it found stored, before it trusts it.
+ * One that got no answer is sent once more, and the two are one ask; one
+ * answered with any status is not (`ASKED_AGAIN_ON_NO_ANSWER`).
  * The request has `timing`'s `httpRequestTimeoutMs`, and is sent with
  * `fetch`, or the runtime's own.
  */
@@ -295,7 +309,7 @@ export function currentUserOf(
       await ky.get(`${withoutTrailingSlash(baseUrl)}${CURRENT_USER.path}`, {
         headers: { Authorization: `Bearer ${token}` },
         timeout: timing.httpRequestTimeoutMs,
-        retry: RETRY,
+        retry: ASKED_AGAIN_ON_NO_ANSWER,
         fetch: fetchOf(fetch),
         hooks: {
           beforeError: [

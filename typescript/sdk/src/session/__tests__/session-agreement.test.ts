@@ -12,8 +12,9 @@ import {
   SignInError,
   DEFAULT_TRANSPORT_TIMING,
   DEFAULT_CLIENT_TIMING,
+  baseUrl,
 } from '@xynolog/core';
-import { APIError } from '../../client';
+import { currentUserOf } from '@xynolog/http-transport';
 import { createTestClient } from '../../testing';
 import { httpKb } from '../knowledge-base';
 import { XynologSession, type UserInfo } from '../xynolog-session';
@@ -28,6 +29,7 @@ import {
 import { refreshDelayMs, userId } from '@xynolog/core';
 import {
   table,
+  type GatewayItem,
   type RefusalItem,
   type StartupItem,
   type Then,
@@ -94,6 +96,54 @@ describe('session — the SDK agrees with the shared table', () => {
   /** Who the gateway says a token is when it accepts the `n`th ask of a case: told apart from every other answer. */
   const answering = (n: number): UserInfo => ({ ...ALICE, name: `Alice ${n}` });
 
+  /**
+   * The gateway a session asks who its token is, over HTTP, answering the
+   * `n`th request it receives as `script` says: `accepts` with who the token
+   * is (`answered`, until then `signedIn`), `refuses` with a 401, and
+   * `unreachable` with a 503, an answer, so that no ask is sent again.
+   * `received` counts the requests where the gateway receives them, never
+   * the calls the session makes. The script's last answer repeats, so past
+   * `most` requests it answers a 503, which refuses nothing, and the
+   * runner's count fails the case.
+   */
+  const gatewayOf = (
+    script: GatewayItem[],
+    most: number,
+    signedIn: UserInfo | null,
+  ) => {
+    const gateway = {
+      received: 0,
+      answered: signedIn,
+      validate: (token: AccessToken) =>
+        currentUserOf(
+          baseUrl('http://localhost:4000'),
+          token,
+          DEFAULT_TRANSPORT_TIMING,
+          receive,
+        ),
+    };
+    const json = (status: number, body: object): Response =>
+      new Response(JSON.stringify(body), {
+        status,
+        headers: { 'content-type': 'application/json' },
+      });
+    async function receive(): Promise<Response> {
+      gateway.received += 1;
+      if (gateway.received > most)
+        return json(503, { error: 'the gateway is asked too often' });
+      switch (answer(script, gateway.received - 1)) {
+        case 'accepts':
+          gateway.answered = answering(gateway.received - 1);
+          return json(200, gateway.answered);
+        case 'refuses':
+          return json(401, { error: 'the token is not one it accepts' });
+        case 'unreachable':
+          return json(503, { error: 'the gateway is unavailable' });
+      }
+    }
+    return gateway;
+  };
+
   /** What a renewal the issuer does not make throws: its refusal, with its status, or no answer, with none. */
   const notRenewed = (said: 'refuses' | 'unreachable'): SignInError =>
     said === 'refuses'
@@ -129,11 +179,10 @@ describe('session — the SDK agrees with the shared table', () => {
       });
     }
 
-    let asks = 0;
+    const gateway = gatewayOf(c.gateway, (thenOf(c) ?? c).asks, null);
     let renewals = 0;
     /** The token each renewal is handed. */
     const handed: (string | null)[] = [];
-    let answered: UserInfo | null = null;
     const told: SessionEndReason[] = [];
     const token$ = new BehaviorSubject<AccessToken | null>(null);
     const session = new XynologSession({
@@ -141,36 +190,7 @@ describe('session — the SDK agrees with the shared table', () => {
       kept: keptIn(storage, KB.id),
       client: createTestClient({ timing: DEFAULT_CLIENT_TIMING }).client,
       token$,
-      validate: async () => {
-        asks += 1;
-        // The script's last answer repeats, so a session that asks without
-        // end is stopped here, by an answer that is no refusal.
-        if (asks > (thenOf(c) ?? c).asks)
-          throw new Error(`the gateway was asked ${asks} times`);
-        switch (answer(c.gateway, asks - 1)) {
-          case 'accepts':
-            answered = answering(asks - 1);
-            return answered;
-          case 'refuses':
-            throw APIError.fromStatus(
-              'HTTP 401',
-              401,
-              'Unauthorized',
-              undefined,
-              undefined,
-            );
-          case 'unreachable':
-            // No usable answer, given as the table says a runner gives it: a
-            // 503, an answer, so that no ask is sent again.
-            throw APIError.fromStatus(
-              'HTTP 503',
-              503,
-              'Service Unavailable',
-              undefined,
-              undefined,
-            );
-        }
-      },
+      validate: gateway.validate,
       refresh: async (holding) => {
         handed.push(holding);
         renewals += 1;
@@ -188,7 +208,10 @@ describe('session — the SDK agrees with the shared table', () => {
     session.errors$.subscribe((error) => errors.push(error.code));
     await session.ready;
 
-    expect({ asks, renewals }).toEqual({ asks: c.asks, renewals: c.renewals });
+    expect({ asks: gateway.received, renewals }).toEqual({
+      asks: c.asks,
+      renewals: c.renewals,
+    });
     const [token, user] = [token$.getValue(), session.user$.getValue()];
     expect(
       token === null
@@ -197,7 +220,7 @@ describe('session — the SDK agrees with the shared table', () => {
           ? 'unconfirmed'
           : 'signed-in',
     ).toBe(c.ends);
-    if (c.ends === 'signed-in') expect(user).toEqual(answered);
+    if (c.ends === 'signed-in') expect(user).toEqual(gateway.answered);
     expect(told).toEqual(c.told === null ? [] : [c.told]);
     expect(errors).toEqual(c.error === null ? [] : [c.error]);
     expect(getStoredSession(storage, KB.id) !== null).toBe(c.kept);
@@ -210,7 +233,7 @@ describe('session — the SDK agrees with the shared table', () => {
       await vi.advanceTimersByTimeAsync(
         (DEFAULT_TRANSPORT_TIMING.reconnectMs * 6) / 5,
       );
-      expect({ asks, renewals }).toEqual({
+      expect({ asks: gateway.received, renewals }).toEqual({
         asks: later.asks,
         renewals: later.renewals,
       });
@@ -222,10 +245,11 @@ describe('session — the SDK agrees with the shared table', () => {
             ? 'unconfirmed'
             : 'signed-in',
       ).toBe(later.ends);
-      if (later.ends === 'signed-in') expect(signedIn).toEqual(answered);
+      if (later.ends === 'signed-in')
+        expect(signedIn).toEqual(gateway.answered);
     } else if (c.ends === 'signed-out') {
       await vi.advanceTimersByTimeAsync(2 * 60 * 60 * 1000);
-      expect({ asks, renewals }).toEqual({
+      expect({ asks: gateway.received, renewals }).toEqual({
         asks: c.asks,
         renewals: c.renewals,
       });
@@ -251,11 +275,10 @@ describe('session — the SDK agrees with the shared table', () => {
     });
 
     let started = false;
-    let asks = 0;
+    const gateway = gatewayOf(c.gateway, (thenOf(c) ?? c).asks, ALICE);
     let renewals = 0;
     /** The token each renewal is handed. */
     const handed: (string | null)[] = [];
-    let answered: UserInfo = ALICE;
     const told: SessionEndReason[] = [];
     const token$ = new BehaviorSubject<AccessToken | null>(null);
     const session = new XynologSession({
@@ -263,36 +286,8 @@ describe('session — the SDK agrees with the shared table', () => {
       kept: keptIn(storage, KB.id),
       client: createTestClient({ timing: DEFAULT_CLIENT_TIMING }).client,
       token$,
-      validate: async () => {
-        // The session starts signed in: the gateway accepts the stored token.
-        if (!started) return ALICE;
-        asks += 1;
-        if (asks > (thenOf(c) ?? c).asks)
-          throw new Error(`the gateway was asked ${asks} times`);
-        switch (answer(c.gateway, asks - 1)) {
-          case 'accepts':
-            answered = answering(asks - 1);
-            return answered;
-          case 'refuses':
-            throw APIError.fromStatus(
-              'HTTP 401',
-              401,
-              'Unauthorized',
-              undefined,
-              undefined,
-            );
-          case 'unreachable':
-            // No usable answer, given as the table says a runner gives it: a
-            // 503, an answer, so that no ask is sent again.
-            throw APIError.fromStatus(
-              'HTTP 503',
-              503,
-              'Service Unavailable',
-              undefined,
-              undefined,
-            );
-        }
-      },
+      // The session starts signed in: the gateway accepts the stored token.
+      validate: async (token) => (started ? gateway.validate(token) : ALICE),
       refresh: async (holding) => {
         handed.push(holding);
         renewals += 1;
@@ -323,7 +318,10 @@ describe('session — the SDK agrees with the shared table', () => {
       c.refused === 'held' ? token$.getValue() : issued(-1),
     );
 
-    expect({ asks, renewals }).toEqual({ asks: c.asks, renewals: c.renewals });
+    expect({ asks: gateway.received, renewals }).toEqual({
+      asks: c.asks,
+      renewals: c.renewals,
+    });
     expect(given !== null).toBe(c.given);
     if (c.given) expect(given).toBe(token$.getValue());
     const [token, user] = [token$.getValue(), session.user$.getValue()];
@@ -334,7 +332,7 @@ describe('session — the SDK agrees with the shared table', () => {
           ? 'unconfirmed'
           : 'signed-in',
     ).toBe(c.ends);
-    if (c.ends === 'signed-in') expect(user).toEqual(answered);
+    if (c.ends === 'signed-in') expect(user).toEqual(gateway.answered);
     expect(told).toEqual(c.told === null ? [] : [c.told]);
     expect(errors).toEqual(c.error === null ? [] : [c.error]);
     expect(getStoredSession(storage, KB.id) !== null).toBe(c.kept);
@@ -345,7 +343,7 @@ describe('session — the SDK agrees with the shared table', () => {
       await vi.advanceTimersByTimeAsync(
         (DEFAULT_TRANSPORT_TIMING.reconnectMs * 6) / 5,
       );
-      expect({ asks, renewals }).toEqual({
+      expect({ asks: gateway.received, renewals }).toEqual({
         asks: later.asks,
         renewals: later.renewals,
       });
@@ -357,10 +355,11 @@ describe('session — the SDK agrees with the shared table', () => {
             ? 'unconfirmed'
             : 'signed-in',
       ).toBe(later.ends);
-      if (later.ends === 'signed-in') expect(signedIn).toEqual(answered);
+      if (later.ends === 'signed-in')
+        expect(signedIn).toEqual(gateway.answered);
     } else if (c.ends === 'signed-out') {
       await vi.advanceTimersByTimeAsync(2 * 60 * 60 * 1000);
-      expect({ asks, renewals }).toEqual({
+      expect({ asks: gateway.received, renewals }).toEqual({
         asks: c.asks,
         renewals: c.renewals,
       });

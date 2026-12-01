@@ -581,6 +581,20 @@ cachePersistence? })`, `GatherNamespace`, `MatchNamespace` and
 
 ### Removed
 
+- **Breaking:** `@xynolog/observability/node` reads no `OTEL_*` variable
+  itself, as no other Xynolog SDK does; they are OpenTelemetry's SDK's to
+  read. `initObservabilityNode` installs spans and metrics exported over
+  OTLP/HTTP whenever it is called, and the exporters read where to from the
+  standard `OTEL_EXPORTER_OTLP_*` variables: a process with nowhere to export
+  to does not call it. Gone: its reading of `OTEL_SDK_DISABLED`,
+  `OTEL_SERVICE_NAME`, `OTEL_TRACES_SAMPLER` and `OTEL_TRACES_SAMPLER_ARG`
+  (the sampler is `sdk-trace`'s default, parent-based and always on),
+  `OTEL_METRIC_EXPORT_INTERVAL` (metrics export at `sdk-metrics`' default
+  interval) and `OTEL_METRICS_EXPORTER`, the console exporters
+  `OTEL_CONSOLE_EXPORTER` chose, which is no standard variable, and
+  `metricsExporterKind`. A program that wants them all read sets up
+  `@opentelemetry/sdk-node` itself.
+
 - **Breaking:** the namespaces' last aliases, for the generated types they
   named: `GatherAnnotationComplete`, `ReferencedByEntry`
   (`GetReferencedByResponseReferencedByItem`), `AnnotationHistoryResponse`
@@ -622,6 +636,10 @@ cachePersistence? })`, `GatherNamespace`, `MatchNamespace` and
 - A registry asks the issuer to revoke a removed knowledge base's refresh
   token, as it does on a sign-out (RFC 7009), in the background and as a best
   effort. A removal revoked nothing.
+- `currentUserOf`, a session's ask of who its token is, is sent once more
+  only when it got no answer. An answer of any status, a 503 among them, is
+  not asked again (`session/cases.json`, `startup`); it was, once, for the
+  statuses the `transport` retry rule tries again.
 - `@xynolog/sdk/testing`'s `inMemoryContent` reads a source it opens as the
   HTTP transport reads one into a `Blob`, by `heldOf`: a source that cannot
   be opened, fails as it is read, or gives other than the length it states
