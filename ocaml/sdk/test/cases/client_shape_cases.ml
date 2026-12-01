@@ -467,6 +467,64 @@ let table : t =
              }
               : shape_refused)
            : cases_item);
+         (Shape_accepted
+            ({
+               why =
+                 "a page of resources counts what matches, where it begins and \
+                  how many it holds, each a whole number: a page of none from \
+                  the start is read";
+               schema = "ListResourcesResponse";
+               value =
+                 `Assoc
+                   [
+                     ("resources", `List []);
+                     ("total", `Int 0);
+                     ("offset", `Int 0);
+                     ("limit", `Int 50);
+                   ];
+             }
+              : shape_accepted)
+           : cases_item);
+         (Shape_refused
+            ({
+               why =
+                 "a total is a count, and a count is no number with a \
+                  fractional part: the total is malformed";
+               schema = "ListResourcesResponse";
+               value =
+                 `Assoc
+                   [
+                     ("resources", `List []);
+                     ("total", `Float 0.5);
+                     ("offset", `Int 0);
+                     ("limit", `Int 50);
+                   ];
+               refused = true;
+               member = "total";
+               reason = (Malformed : frame_refusal_reason);
+             }
+              : shape_refused)
+           : cases_item);
+         (Shape_refused
+            ({
+               why =
+                 "a page holds at least one resource: a limit of none is \
+                  malformed";
+               schema = "ListResourcesResponse";
+               value =
+                 `Assoc
+                   [
+                     ("resources", `List []);
+                     ("total", `Int 0);
+                     ("offset", `Int 0);
+                     ("limit", `Int 0);
+                   ];
+               refused = true;
+               member = "limit";
+               reason = (Malformed : frame_refusal_reason);
+             }
+              : shape_refused)
+           : cases_item);
        ];
    }
     : t)

@@ -6,13 +6,12 @@ module Xynolog.Internal.Generated.Models.InferenceLimits (InferenceLimits (..)) 
 
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
-import Data.Scientific (Scientific)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data InferenceLimits = InferenceLimits
-  { inferenceLimitsContextTokens :: Scientific,
-    inferenceLimitsMaxOutputTokens :: Scientific,
+  { inferenceLimitsContextTokens :: Integer,
+    inferenceLimitsMaxOutputTokens :: Integer,
     inferenceLimitsAcceptsTemperature :: Maybe Bool
   }
   deriving (Eq, Show)

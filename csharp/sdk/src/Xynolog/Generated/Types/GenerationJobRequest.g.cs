@@ -14,7 +14,7 @@ public sealed record GenerationJobRequest
     [global::Xynolog.Serialization.Wire("language")] public string? Language { get; init; }
     [global::Xynolog.Serialization.Wire("sourceLanguage")] public string? SourceLanguage { get; init; }
     [global::Xynolog.Serialization.Wire("temperature")] public double? Temperature { get; init; }
-    [global::Xynolog.Serialization.Wire("maxTokens")] public double? MaxTokens { get; init; }
+    [global::Xynolog.Serialization.Wire("maxTokens")] public long? MaxTokens { get; init; }
     [global::Xynolog.Serialization.Wire("outputMediaType")] public global::Xynolog.Types.SupportedMediaType? OutputMediaType { get; init; }
     [global::Xynolog.Serialization.Wire("task")] public string? Task { get; init; }
     [global::Xynolog.Serialization.Wire("structure")] public string? Structure { get; init; }

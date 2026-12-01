@@ -6,16 +6,15 @@ module Xynolog.Internal.Generated.Models.ListResourcesResponse (ListResourcesRes
 
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
-import Data.Scientific (Scientific)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.ResourceDescriptor
 import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data ListResourcesResponse = ListResourcesResponse
   { listResourcesResponseResources :: [ResourceDescriptor],
-    listResourcesResponseTotal :: Scientific,
-    listResourcesResponseOffset :: Scientific,
-    listResourcesResponseLimit :: Scientific
+    listResourcesResponseTotal :: Integer,
+    listResourcesResponseOffset :: Integer,
+    listResourcesResponseLimit :: Integer
   }
   deriving (Eq, Show)
 

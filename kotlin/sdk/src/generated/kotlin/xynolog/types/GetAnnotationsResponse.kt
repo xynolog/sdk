@@ -12,14 +12,14 @@ import kotlinx.serialization.json.JsonIgnoreUnknownKeys
 public data class GetAnnotationsResponse(
     public val annotations: kotlin.collections.List<Annotation>,
     /** Total number of annotations */
-    public val total: Double,
+    public val total: Long,
     /** Motivation filter applied (if any) */
     public val motivation: Motivation? = null,
 ) {
     /** How Java makes a `GetAnnotationsResponse`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */
     public class Builder internal constructor(
         private val annotations: kotlin.collections.List<Annotation>,
-        private val total: Double,
+        private val total: Long,
     ) {
         private var motivation: Motivation? = null
 
@@ -31,6 +31,6 @@ public data class GetAnnotationsResponse(
     public companion object {
         /** A builder of a `GetAnnotationsResponse` that states these, and what its setters add. */
         @JvmStatic
-        public fun builder(annotations: kotlin.collections.List<Annotation>, total: Double): Builder = Builder(annotations, total)
+        public fun builder(annotations: kotlin.collections.List<Annotation>, total: Long): Builder = Builder(annotations, total)
     }
 }

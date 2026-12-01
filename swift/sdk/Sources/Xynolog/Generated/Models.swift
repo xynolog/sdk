@@ -11199,7 +11199,7 @@ public struct GenerationJobParams: Codable, Sendable, Hashable {
   public var language: String?
   public var sourceLanguage: String?
   public var temperature: Double?
-  public var maxTokens: Double?
+  public var maxTokens: Int?
   public var outputMediaType: SupportedMediaType?
   public var task: String?
   public var structure: String?
@@ -11208,7 +11208,7 @@ public struct GenerationJobParams: Codable, Sendable, Hashable {
   public init(
     title: String, storageUri: String, prompt: String? = nil, entityTypes: [String]? = nil,
     language: String? = nil, sourceLanguage: String? = nil, temperature: Double? = nil,
-    maxTokens: Double? = nil, outputMediaType: SupportedMediaType? = nil, task: String? = nil,
+    maxTokens: Int? = nil, outputMediaType: SupportedMediaType? = nil, task: String? = nil,
     structure: String? = nil, cite: Bool? = nil, context: GatheredContext
   ) {
     self.title = title
@@ -11271,7 +11271,7 @@ public struct GenerationJobRequest: Codable, Sendable, Hashable {
   public var language: String?
   public var sourceLanguage: String?
   public var temperature: Double?
-  public var maxTokens: Double?
+  public var maxTokens: Int?
   public var outputMediaType: SupportedMediaType?
   public var task: String?
   public var structure: String?
@@ -11279,7 +11279,7 @@ public struct GenerationJobRequest: Codable, Sendable, Hashable {
   public init(
     title: String, storageUri: String, prompt: String? = nil, entityTypes: [String]? = nil,
     language: String? = nil, sourceLanguage: String? = nil, temperature: Double? = nil,
-    maxTokens: Double? = nil, outputMediaType: SupportedMediaType? = nil, task: String? = nil,
+    maxTokens: Int? = nil, outputMediaType: SupportedMediaType? = nil, task: String? = nil,
     structure: String? = nil, cite: Bool? = nil
   ) {
     self.title = title
@@ -11333,11 +11333,11 @@ extension GenerationJobRequest: Held {
 
 public struct GetAnnotationHistoryResponse: Codable, Sendable, Hashable {
   public var events: [AttributedEvent]
-  public var total: Double
+  public var total: Int
   public var annotationId: AnnotationId
   public var resourceId: ResourceId
   public init(
-    events: [AttributedEvent], total: Double, annotationId: AnnotationId, resourceId: ResourceId
+    events: [AttributedEvent], total: Int, annotationId: AnnotationId, resourceId: ResourceId
   ) {
     self.events = events
     self.total = total
@@ -11395,9 +11395,9 @@ extension GetAnnotationResponse: Held {
 
 public struct GetAnnotationsResponse: Codable, Sendable, Hashable {
   public var annotations: [Annotation]
-  public var total: Double
+  public var total: Int
   public var motivation: Motivation?
-  public init(annotations: [Annotation], total: Double, motivation: Motivation? = nil) {
+  public init(annotations: [Annotation], total: Int, motivation: Motivation? = nil) {
     self.annotations = annotations
     self.total = total
     self.motivation = motivation
@@ -11441,9 +11441,9 @@ extension GetEntityTypesResponse: Held {
 
 public struct GetEventsResponse: Codable, Sendable, Hashable {
   public var events: [AttributedEvent]
-  public var total: Double
+  public var total: Int
   public var resourceId: ResourceId
-  public init(events: [AttributedEvent], total: Double, resourceId: ResourceId) {
+  public init(events: [AttributedEvent], total: Int, resourceId: ResourceId) {
     self.events = events
     self.total = total
     self.resourceId = resourceId
@@ -12479,10 +12479,10 @@ public enum InferenceKind: String, Codable, Sendable, CaseIterable {
 }
 
 public struct InferenceLimits: Codable, Sendable, Hashable {
-  public var contextTokens: Double
-  public var maxOutputTokens: Double
+  public var contextTokens: Int
+  public var maxOutputTokens: Int
   public var acceptsTemperature: Bool?
-  public init(contextTokens: Double, maxOutputTokens: Double, acceptsTemperature: Bool? = nil) {
+  public init(contextTokens: Int, maxOutputTokens: Int, acceptsTemperature: Bool? = nil) {
     self.contextTokens = contextTokens
     self.maxOutputTokens = maxOutputTokens
     self.acceptsTemperature = acceptsTemperature
@@ -16469,10 +16469,10 @@ public enum LinkingJobParamsMotivation: String, Codable, Sendable, CaseIterable 
 
 public struct ListResourcesResponse: Codable, Sendable, Hashable {
   public var resources: [ResourceDescriptor]
-  public var total: Double
-  public var offset: Double
-  public var limit: Double
-  public init(resources: [ResourceDescriptor], total: Double, offset: Double, limit: Double) {
+  public var total: Int
+  public var offset: Int
+  public var limit: Int
+  public init(resources: [ResourceDescriptor], total: Int, offset: Int, limit: Int) {
     self.resources = resources
     self.total = total
     self.offset = offset
@@ -32613,7 +32613,8 @@ internal let requiredSchemas: [String: Shape] = {
     members: [
       "cite": Shape(kinds: [.boolean]),
       "entityTypes": Shape(kinds: [.array], items: Shape(kinds: [.string])),
-      "language": Shape(kinds: [.string]), "maxTokens": Shape(kinds: [.number]),
+      "language": Shape(kinds: [.string]),
+      "maxTokens": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
       "outputMediaType": Shape(ref: "SupportedMediaType"), "prompt": Shape(kinds: [.string]),
       "sourceLanguage": Shape(kinds: [.string]),
       "storageUri": Shape(kinds: [.string], minLength: 1), "structure": Shape(kinds: [.string]),
@@ -32625,7 +32626,8 @@ internal let requiredSchemas: [String: Shape] = {
     members: [
       "annotationId": Shape(ref: "AnnotationId"),
       "events": Shape(kinds: [.array], items: Shape(ref: "AttributedEvent")),
-      "resourceId": Shape(ref: "ResourceId"), "total": Shape(kinds: [.number]),
+      "resourceId": Shape(ref: "ResourceId"),
+      "total": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
     ])
   shapes["GetAnnotationResponse"] = Shape(
     kinds: [.object], required: ["annotation", "resource", "resolvedResource"],
@@ -32640,7 +32642,8 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object], required: ["annotations", "total"],
     members: [
       "annotations": Shape(kinds: [.array], items: Shape(ref: "Annotation")),
-      "motivation": Shape(ref: "Motivation"), "total": Shape(kinds: [.number]),
+      "motivation": Shape(ref: "Motivation"),
+      "total": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
     ])
   shapes["GetEntityTypesResponse"] = Shape(
     kinds: [.object], required: ["entityTypes"],
@@ -32649,7 +32652,8 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object], required: ["events", "total", "resourceId"],
     members: [
       "events": Shape(kinds: [.array], items: Shape(ref: "AttributedEvent")),
-      "resourceId": Shape(ref: "ResourceId"), "total": Shape(kinds: [.number]),
+      "resourceId": Shape(ref: "ResourceId"),
+      "total": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
     ])
   shapes["GetReferencedByResponse"] = Shape(
     kinds: [.object], required: ["referencedBy"],
@@ -32915,8 +32919,9 @@ internal let requiredSchemas: [String: Shape] = {
   shapes["InferenceLimits"] = Shape(
     kinds: [.object], required: ["contextTokens", "maxOutputTokens"],
     members: [
-      "acceptsTemperature": Shape(kinds: [.boolean]), "contextTokens": Shape(kinds: [.number]),
-      "maxOutputTokens": Shape(kinds: [.number]),
+      "acceptsTemperature": Shape(kinds: [.boolean]),
+      "contextTokens": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
+      "maxOutputTokens": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
     ])
   shapes["InferenceLimitsRequest"] = Shape(kinds: [.object])
   shapes["InferenceLimitsResult"] = Shape(
@@ -33727,9 +33732,10 @@ internal let requiredSchemas: [String: Shape] = {
   shapes["ListResourcesResponse"] = Shape(
     kinds: [.object], required: ["resources", "total", "offset", "limit"],
     members: [
-      "limit": Shape(kinds: [.number]), "offset": Shape(kinds: [.number]),
+      "limit": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
+      "offset": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
       "resources": Shape(kinds: [.array], items: Shape(ref: "ResourceDescriptor")),
-      "total": Shape(kinds: [.number]),
+      "total": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
     ])
   shapes["LocalEndpoint"] = Shape(
     kinds: [.object], required: ["kind", "kbId"],

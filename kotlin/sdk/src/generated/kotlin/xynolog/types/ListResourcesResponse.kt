@@ -11,16 +11,16 @@ import kotlinx.serialization.json.JsonIgnoreUnknownKeys
 @JsonIgnoreUnknownKeys
 public data class ListResourcesResponse(
     public val resources: kotlin.collections.List<ResourceDescriptor>,
-    public val total: Double,
-    public val offset: Double,
-    public val limit: Double,
+    public val total: Long,
+    public val offset: Long,
+    public val limit: Long,
 ) {
     /** How Java makes a `ListResourcesResponse`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */
     public class Builder internal constructor(
         private val resources: kotlin.collections.List<ResourceDescriptor>,
-        private val total: Double,
-        private val offset: Double,
-        private val limit: Double,
+        private val total: Long,
+        private val offset: Long,
+        private val limit: Long,
     ) {
         public fun build(): ListResourcesResponse = ListResourcesResponse(resources = resources, total = total, offset = offset, limit = limit)
     }
@@ -28,6 +28,6 @@ public data class ListResourcesResponse(
     public companion object {
         /** A builder of a `ListResourcesResponse` that states these, and what its setters add. */
         @JvmStatic
-        public fun builder(resources: kotlin.collections.List<ResourceDescriptor>, total: Double, offset: Double, limit: Double): Builder = Builder(resources, total, offset, limit)
+        public fun builder(resources: kotlin.collections.List<ResourceDescriptor>, total: Long, offset: Long, limit: Long): Builder = Builder(resources, total, offset, limit)
     }
 }

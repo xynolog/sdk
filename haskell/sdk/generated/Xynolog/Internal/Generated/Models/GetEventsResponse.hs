@@ -6,7 +6,6 @@ module Xynolog.Internal.Generated.Models.GetEventsResponse (GetEventsResponse (.
 
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
-import Data.Scientific (Scientific)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.AttributedEvent
 import Xynolog.Internal.Generated.Models.ResourceId
@@ -14,7 +13,7 @@ import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data GetEventsResponse = GetEventsResponse
   { getEventsResponseEvents :: [AttributedEvent],
-    getEventsResponseTotal :: Scientific,
+    getEventsResponseTotal :: Integer,
     getEventsResponseResourceId :: ResourceId
   }
   deriving (Eq, Show)

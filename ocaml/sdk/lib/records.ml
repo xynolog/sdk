@@ -3423,16 +3423,16 @@ end
 
 module Inference_limits = struct
   type t = {
-    context_tokens : float;
-    max_output_tokens : float;
+    context_tokens : int;
+    max_output_tokens : int;
     accepts_temperature : bool option;
   }
 
   let project fields =
     let reader = start fields in
     {
-      context_tokens = required reader float "contextTokens";
-      max_output_tokens = required reader float "maxOutputTokens";
+      context_tokens = required reader int "contextTokens";
+      max_output_tokens = required reader int "maxOutputTokens";
       accepts_temperature = maybe reader bool "acceptsTemperature";
     }
 
@@ -3442,8 +3442,8 @@ module Inference_limits = struct
   let to_json (value : t) =
     write
       [
-        ("contextTokens", Some (json_float value.context_tokens));
-        ("maxOutputTokens", Some (json_float value.max_output_tokens));
+        ("contextTokens", Some (json_int value.context_tokens));
+        ("maxOutputTokens", Some (json_int value.max_output_tokens));
         ("acceptsTemperature", Option.map json_bool value.accepts_temperature);
       ]
 
@@ -6014,7 +6014,7 @@ module Generation_job_request = struct
     language : string option;
     source_language : string option;
     temperature : float option;
-    max_tokens : float option;
+    max_tokens : int option;
     output_media_type : Enums.Supported_media_type.t option;
     task : string option;
     structure : string option;
@@ -6031,7 +6031,7 @@ module Generation_job_request = struct
       language = maybe reader string "language";
       source_language = maybe reader string "sourceLanguage";
       temperature = maybe reader float "temperature";
-      max_tokens = maybe reader float "maxTokens";
+      max_tokens = maybe reader int "maxTokens";
       output_media_type =
         maybe reader
           (enum Enums.Supported_media_type.of_string)
@@ -6054,7 +6054,7 @@ module Generation_job_request = struct
         ("language", Option.map json_string value.language);
         ("sourceLanguage", Option.map json_string value.source_language);
         ("temperature", Option.map json_float value.temperature);
-        ("maxTokens", Option.map json_float value.max_tokens);
+        ("maxTokens", Option.map json_int value.max_tokens);
         ( "outputMediaType",
           Option.map
             (json_enum Enums.Supported_media_type.to_string)
@@ -19084,7 +19084,7 @@ end
 module Get_annotation_history_response = struct
   type t = {
     events : Attributed_event.t list;
-    total : float;
+    total : int;
     annotation_id : string;
     resource_id : string;
   }
@@ -19093,7 +19093,7 @@ module Get_annotation_history_response = struct
     let reader = start fields in
     {
       events = required reader (list (record Attributed_event.project)) "events";
-      total = required reader float "total";
+      total = required reader int "total";
       annotation_id = required reader string "annotationId";
       resource_id = required reader string "resourceId";
     }
@@ -19105,7 +19105,7 @@ module Get_annotation_history_response = struct
     write
       [
         ("events", Some ((json_list Attributed_event.to_json) value.events));
-        ("total", Some (json_float value.total));
+        ("total", Some (json_int value.total));
         ("annotationId", Some (json_string value.annotation_id));
         ("resourceId", Some (json_string value.resource_id));
       ]
@@ -19118,7 +19118,7 @@ end
 module Get_events_response = struct
   type t = {
     events : Attributed_event.t list;
-    total : float;
+    total : int;
     resource_id : string;
   }
 
@@ -19126,7 +19126,7 @@ module Get_events_response = struct
     let reader = start fields in
     {
       events = required reader (list (record Attributed_event.project)) "events";
-      total = required reader float "total";
+      total = required reader int "total";
       resource_id = required reader string "resourceId";
     }
 
@@ -19137,7 +19137,7 @@ module Get_events_response = struct
     write
       [
         ("events", Some ((json_list Attributed_event.to_json) value.events));
-        ("total", Some (json_float value.total));
+        ("total", Some (json_int value.total));
         ("resourceId", Some (json_string value.resource_id));
       ]
 
@@ -21662,9 +21662,9 @@ end
 module List_resources_response = struct
   type t = {
     resources : Resource_descriptor.t list;
-    total : float;
-    offset : float;
-    limit : float;
+    total : int;
+    offset : int;
+    limit : int;
   }
 
   let project fields =
@@ -21672,9 +21672,9 @@ module List_resources_response = struct
     {
       resources =
         required reader (list (record Resource_descriptor.project)) "resources";
-      total = required reader float "total";
-      offset = required reader float "offset";
-      limit = required reader float "limit";
+      total = required reader int "total";
+      offset = required reader int "offset";
+      limit = required reader int "limit";
     }
 
   let of_model (model : [ `ListResourcesResponse ] Models.t) =
@@ -21685,9 +21685,9 @@ module List_resources_response = struct
       [
         ( "resources",
           Some ((json_list Resource_descriptor.to_json) value.resources) );
-        ("total", Some (json_float value.total));
-        ("offset", Some (json_float value.offset));
-        ("limit", Some (json_float value.limit));
+        ("total", Some (json_int value.total));
+        ("offset", Some (json_int value.offset));
+        ("limit", Some (json_int value.limit));
       ]
 
   let to_model value =
@@ -23381,7 +23381,7 @@ end
 module Get_annotations_response = struct
   type t = {
     annotations : Annotation.t list;
-    total : float;
+    total : int;
     motivation : Enums.Motivation.t option;
   }
 
@@ -23390,7 +23390,7 @@ module Get_annotations_response = struct
     {
       annotations =
         required reader (list (record Annotation.project)) "annotations";
-      total = required reader float "total";
+      total = required reader int "total";
       motivation = maybe reader (enum Enums.Motivation.of_string) "motivation";
     }
 
@@ -23401,7 +23401,7 @@ module Get_annotations_response = struct
     write
       [
         ("annotations", Some ((json_list Annotation.to_json) value.annotations));
-        ("total", Some (json_float value.total));
+        ("total", Some (json_int value.total));
         ( "motivation",
           Option.map (json_enum Enums.Motivation.to_string) value.motivation );
       ]
@@ -24068,7 +24068,7 @@ module Generation_job_params = struct
     language : string option;
     source_language : string option;
     temperature : float option;
-    max_tokens : float option;
+    max_tokens : int option;
     output_media_type : Enums.Supported_media_type.t option;
     task : string option;
     structure : string option;
@@ -24086,7 +24086,7 @@ module Generation_job_params = struct
       language = maybe reader string "language";
       source_language = maybe reader string "sourceLanguage";
       temperature = maybe reader float "temperature";
-      max_tokens = maybe reader float "maxTokens";
+      max_tokens = maybe reader int "maxTokens";
       output_media_type =
         maybe reader
           (enum Enums.Supported_media_type.of_string)
@@ -24110,7 +24110,7 @@ module Generation_job_params = struct
         ("language", Option.map json_string value.language);
         ("sourceLanguage", Option.map json_string value.source_language);
         ("temperature", Option.map json_float value.temperature);
-        ("maxTokens", Option.map json_float value.max_tokens);
+        ("maxTokens", Option.map json_int value.max_tokens);
         ( "outputMediaType",
           Option.map
             (json_enum Enums.Supported_media_type.to_string)
