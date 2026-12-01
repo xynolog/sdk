@@ -94,12 +94,17 @@ let table : t =
         `Idempotency-Key` or its method is one of `idempotentMethods`, and \
         nothing with no status: a request whose connection failed is the \
         transport's to send again, not this rule's \
-        (contract/TRANSPORT-CONTRACT.md). `refresh` retries one of `statuses`, \
-        one at or above `statusFrom`, and, as `noResponse` says, an exchange \
-        the issuer did not answer. `follow` is asked only about the code a \
-        job's follower's ask for the job's status failed with, and asks it \
-        again at its next poll when the code is one of `codes`. No rule \
-        retries 401: a refused credential is renewed before any rule is asked.";
+        (contract/TRANSPORT-CONTRACT.md). A session's ask of who its token is, \
+        which `validate` makes, is no request this rule is asked about: it is \
+        sent again only for want of an answer, and never after a status, 503 \
+        among them (contract/TRANSPORT-CONTRACT.md \194\167 Failures; \
+        specs/src/session/cases.json, `startup`). `refresh` retries one of \
+        `statuses`, one at or above `statusFrom`, and, as `noResponse` says, \
+        an exchange the issuer did not answer. `follow` is asked only about \
+        the code a job's follower's ask for the job's status failed with, and \
+        asks it again at its next poll when the code is one of `codes`. No \
+        rule retries 401: a refused credential is renewed before any rule is \
+        asked.";
      boot = ({ statuses = [ 429; 503; 504 ] } : boot);
      job = ({ statuses = [ 408; 429 ]; status_from = 500 } : job);
      transport =
