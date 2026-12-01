@@ -57,7 +57,7 @@ jobs:
       - uses: actions/checkout@v7.0.1
 
       - if: matrix.language == 'go'
-        uses: actions/setup-go@v7.0.0
+        uses: actions/setup-go@v7.1.0
         with:
           go-version-file: ${{ fromJSON(matrix.go-modules)[0] }}/go.mod
           cache: false
@@ -118,7 +118,7 @@ jobs:
           path: swift/sdk/.build
           key: ${{ steps.swift-dependencies.outputs.cache-primary-key }}
 
-      - uses: github/codeql-action/init@v4.39.3
+      - uses: github/codeql-action/init@v4.39.4
         with:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.build-mode }}
@@ -163,6 +163,6 @@ jobs:
             (cd "$module" && go build ./...)
           done
 
-      - uses: github/codeql-action/analyze@v4.39.3
+      - uses: github/codeql-action/analyze@v4.39.4
         with:
           category: /sdk:${{ matrix.sdk }}/language:${{ matrix.language }}
