@@ -228,6 +228,20 @@ class SessionFromKeptTest {
     }
 
     @Test
+    fun anAskOfWhoTheTokenAnsweredWithA503IsAnsweredAndTheGatewayIsAskedOnce() = runBlocking {
+        Realm().use { realm ->
+            // Asked again, the gateway would say who the token is: a 503 is an answer all the same, so it is not.
+            realm.script("/api/users/me", Said(503, buildJsonObject { put("error", "the gateway is unavailable") }), Said(200, alice))
+            val kept = MemorySignIn(StoredSession(AccessToken(tokenFor("access-1")), "refresh-1", SCRIPT_CLIENT_ID, "${realm.origin}/token", null, null))
+            sessionFromKept(kb(realm), kept, ClientTiming(), TransportTiming()).use { opened ->
+                assertNull(opened.session.user.value)
+                assertEquals(1, realm.of("/api/users/me").size)
+                assertEquals(emptyList<Asked>(), realm.of("/token"))
+            }
+        }
+    }
+
+    @Test
     fun aSessionGivenItsCallersClientAsksTheGatewayAndTheIssuerWithIt() = runBlocking {
         Realm().use { realm ->
             val renewed = tokenFor("access-2")

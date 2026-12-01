@@ -120,7 +120,8 @@ internal fun said(body: ByteArray?): String? {
  * credential is refused is made again at once, once its refresher has given
  * a token other than the one refused. Otherwise it is made a second time, its
  * headers the same and its body made afresh, when that is worth it and safe
- * (the `transport` retry rule). A request whose
+ * (the `transport` retry rule): after no answer, and after a status that rule
+ * retries when the exchange `retriesStatuses`. A request whose
  * answer has not begun by its deadline fails as one that got no answer, and is
  * not made again. Every failure is reported on the transport's error stream as
  * it is raised to its caller.
@@ -132,6 +133,7 @@ internal class Exchange(
     private val refresher: TokenRefresher?,
     private val failures: Broadcast<TransportError>,
     private val deadlineMs: Long,
+    private val retriesStatuses: Boolean,
     private val closing: () -> Boolean,
 ) {
     /** Report a failure on the error stream, and hand it back for its caller. */
@@ -216,7 +218,7 @@ internal class Exchange(
                 }
                 throw failed(refused)
             }
-            if (!retried && !closing() && TRANSPORT.retryable(RetryFacts(status, method, keyed))) {
+            if (retriesStatuses && !retried && !closing() && TRANSPORT.retryable(RetryFacts(status, method, keyed))) {
                 retried = true
                 delay(maxOf(Timings.REQUEST_RETRY_PAUSE_MS, stated ?: 0))
                 continue

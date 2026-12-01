@@ -539,6 +539,11 @@ the coming release's, and gathers its changes as they land.
 - A worker's `job:fail` for a job it holds when its claims stop is sent in
   the job's trace, as every other message of the job is (WORKER-CONTRACT
   T1). It was sent in the trace of whoever called `stop`.
+- A session's ask of who its token is that the gateway answers with a
+  status, a 503 included, is not sent again: any status is its answer. Only
+  an ask that got no answer (its connection failed or closed before any
+  response) is sent once more. It was sent again on every status the
+  `transport` retry rule retries.
 
 ## 0.8.1
 
