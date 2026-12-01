@@ -86,6 +86,20 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- A held job whose claim's reply arrived in no trace has one of its own,
+  begun for it alone as its reply is read (Protocol's WORKER-CONTRACT T1):
+  `job.trace` is always a `TraceCarrier`, where it was `None` for such a job.
+  Every message the SDK sends for a job on its own, a failure for params
+  that are not its job type's, and the failure a worker that stops while it
+  holds the job sends, is sent in the job's trace, whatever span the caller
+  is in.
+- The bus log's `LINGER` line says the `lingerNote` of Protocol's
+  `service-telemetry/log-lines.json`, where the SDK wrote the note by hand,
+  and a test holds each operation a line names to the table's `ops`.
+- The corpus walk reads how a payload is turned away from the case itself,
+  the `turnedAway` of a backend's `emit` step, as `ConformanceStepBackend`
+  reads it: `refused`, or read without the members it names. Its hand table
+  of turned-away payloads is gone.
 - A service account's client secret form posts the grant the generated
   `ClientSecretFormGrantType` names, where it spelled `client_credentials`
   by hand.
@@ -112,10 +126,10 @@ the coming release's, and gathers its changes as they land.
   30000ms`, `OIDC discovery for … got no answer within 30000ms`, as the
   gateway's requests and the other SDKs say it, where it said
   `TimeoutError()`. `why_unanswered` is given the HTTP library's errors alone.
-- Tests hold two values the table passes that a generated decoder refuses,
-  which `required.decoded_as` says as malformed: an integer member holding an
-  integral number beyond 64 bits (`1e300`), a number member holding an
-  integer no float holds.
+- A test holds a value the table passes that a generated decoder refuses,
+  which `required.decoded_as` says as malformed: a number member holding an
+  integer no float holds. An integer beyond 2^53−1 (`1e300`) the table
+  refuses itself, by the `maximum` Protocol states of every integer.
 - **Breaking:** each error stream is typed to what it carries. A
   transport's `failures()` is `Events[TransportError]`, and the testing
   transport's `fail` takes a `TransportError`; a session's `errors()` is
@@ -528,6 +542,15 @@ the coming release's, and gathers its changes as they land.
 
 ### Fixed
 
+- Removing a knowledge base revokes the sign-in it forgets at its issuer, as
+  signing out does (RFC 7009, at the sign-in's `revocation_endpoint`, where
+  it states one), in the background: forgetting waits on no issuer, and one
+  that refuses or does not answer changes nothing the registry holds or
+  keeps. It forgot the sign-in and told nobody.
+- An event that carries an annotation a resource's annotation list lacks
+  adds one to the list's `total` as it adds the annotation at its end, so
+  what a client keeps of the list counts what it lists; one that replaces an
+  annotation keeps the total. The total stayed what the list was fetched with.
 - `InMemoryContent.put_binary` fails a source as the HTTP transport does,
   by the transport's own reading of it: a source that cannot be opened or
   read, or that gives fewer or more bytes than the length it states, ends

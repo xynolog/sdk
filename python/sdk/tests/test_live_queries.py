@@ -26,6 +26,7 @@ from kb import (
     event,
     knowing,
     knowing_content,
+    recorded,
     refuse,
     refusing,
     silent,
@@ -45,6 +46,7 @@ from xynolog.stored import KEPT_QUERIES, KeptQuery
 from xynolog.testing import DropReply, FaultyTransport, SharedStorage, StubGateway, create_test_client, refuse_unscripted_operation
 from xynolog.testing.liveness import LivenessScenario, LivenessSpec, assert_liveness_axioms
 from xynolog.timing import SAVE_DEBOUNCE_MS
+from xynolog.transport import Frame
 from xynolog.types import CacheState, CacheStateFailed, CacheStatePending, CacheStateReady, EnginesWithLimits
 
 type Client = XynologClient[FaultyTransport]
@@ -370,6 +372,41 @@ def test_a_client_keeps_its_small_queries_and_the_next_client_shows_them_at_once
             other, _ = world(CachePersistence(storage=storage, kb_id=kb_id, person_key=person))
             async with other, other.browse.resource(RESOURCE) as live:
                 assert await soon(anext(live)) == CacheStatePending(status="pending")
+
+    run(scenario())
+
+
+def test_an_annotation_an_event_adds_to_a_list_adds_one_to_its_total_and_one_it_replaces_keeps_the_total() -> None:
+    # The list's whole value is what a client keeps of it, so the kept document is where its total is read.
+    async def scenario() -> None:
+        storage = MemoryStorage()
+        client, transport = world(CachePersistence(storage=storage, kb_id="kb", person_key=ALICE))
+
+        async def kept() -> JsonValue:
+            await pass_time(SAVE_DEBOUNCE_MS / 1000 + 0.02, step=0.01)
+            document = storage.get(cache_key("kb", ALICE, "annotations"))
+            assert document is not None
+            entries = _DOCUMENT.validate_json(document)["entries"]
+            assert isinstance(entries, list)
+            (entry,) = entries
+            assert isinstance(entry, list)
+            return entry[1]
+
+        async with client, client.browse.annotations(RESOURCE) as listed:
+            while not isinstance(await soon(anext(listed)), CacheStateReady):
+                pass
+            assert await kept() == {"annotations": [annotation(ANNOTATION, RESOURCE)], "total": 1}
+
+            added = recorded("mark:body-updated", RESOURCE, {"annotationId": "ann-new"})
+            added["annotation"] = annotation("ann-new", RESOURCE)
+            transport.deliver(Frame(channel="mark:body-updated", payload=added, scope=RESOURCE))
+            await soon(anext(listed))
+            assert await kept() == {"annotations": [annotation(ANNOTATION, RESOURCE), annotation("ann-new", RESOURCE)], "total": 2}
+
+            transport.deliver(event("mark:body-updated", "enriched"))
+            await soon(anext(listed))
+            replaced = annotation(ANNOTATION, RESOURCE, modified="2026-10-06T01:00:00.000Z")
+            assert await kept() == {"annotations": [replaced, annotation("ann-new", RESOURCE)], "total": 2}
 
     run(scenario())
 

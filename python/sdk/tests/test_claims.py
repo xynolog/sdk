@@ -21,7 +21,8 @@ from opentelemetry import context as otel_context
 from opentelemetry import trace as otel_trace
 from opentelemetry.trace import NonRecordingSpan, SpanContext, TraceFlags
 from pydantic import BaseModel, Field, JsonValue, TypeAdapter
-from spec import SPEC, JsonObject, objects, read, text
+from spec import CONFORMANCE, SPEC, JsonObject, objects, read, text
+from test_corpus_payloads import BOUND, resolved
 
 from xynolog import telemetry
 from xynolog.claims import (
@@ -812,6 +813,32 @@ def test_a_yield_job_focused_on_an_annotation_is_anchored_to_it_and_says_so() ->
     run(scenario())
 
 
+def test_an_anchored_job_names_its_annotation_on_its_start_its_progress_and_its_failure_as_the_conformance_case_says() -> None:
+    # protocol/conformance/worker/cases/anchored-job.json, its job and what it is to send, as the case states them.
+    case = read(CONFORMANCE / "worker/cases/anchored-job.json")
+    names: dict[str, JsonValue] = dict(BOUND)
+    sends: dict[str, JsonValue] = {}
+    for step in objects(case["steps"], "steps"):
+        if isinstance(bindings := step.get("let"), dict):
+            names.update({name: resolved(bound, names) for name, bound in bindings.items()})
+        if isinstance(body := step.get("body"), dict) and body.get("channel") in ("job:start", "job:report-progress", "job:fail"):
+            sends[text(body["channel"], "channel")] = resolved(body["payload"], names)
+    (job,) = objects([names["job"]], "job")
+
+    async def scenario() -> None:
+        w = World(channels=WORKER)
+        w.offered.append(job)
+        async with w.client.job.claim(ClaimOptions(accepts=EVERYTHING)) as claims:
+            held_job = await held(claims)
+            await held_job.start()
+            await held_job.progress(JobProgress(percentage=40))
+            await held_job.fail("the model timed out", JobFailure(failure_class="transient"))
+        assert dict(w.said()) == sends
+        await w.over()
+
+    run(scenario())
+
+
 def test_a_failure_says_whether_it_will_be_retried_and_a_cancel_says_only_what_its_command_names() -> None:
     async def scenario() -> None:
         w = World(channels=WORKER)
@@ -1442,10 +1469,35 @@ def test_the_first_claim_and_one_an_announcement_wakes_are_made_in_no_trace_what
     run(scenario())
 
 
-def test_a_held_job_states_the_trace_its_reply_arrived_in_and_none_when_it_arrived_in_none() -> None:
+def test_a_job_whose_reply_arrived_in_no_trace_is_sent_in_one_of_its_own_each_failure_the_sdk_makes_for_it() -> None:
+    async def scenario() -> None:
+        w = World(channels=WORKER)
+        w.offered.extend(
+            [running("job-1", params={"motivation": "highlighting", "density": "many"}), running("job-2", params=highlighting())]
+        )
+        # A worker that stops from inside a span of its own.
+        with in_span(9):
+            async with w.client.job.claim(ClaimOptions(accepts=EVERYTHING)) as claims:
+                job = await held(claims)
+                assert job.job_id == "job-2"
+        failures = {text(frame.payload["jobId"], "jobId"): frame.trace for frame in w.transport.emitted if frame.channel == "job:fail"}
+        assert sorted(failures) == ["job-1", "job-2"]
+        traces = {job_id: None if trace is None else trace_of(trace) for job_id, trace in failures.items()}
+        # R3's failure, in the trace begun for job-1; the stop's, in job-2's own, not the span the worker stopped in.
+        assert None not in traces.values(), "a job's message was sent in no trace"
+        assert traces["job-1"] != traces["job-2"]
+        assert traces["job-2"] == trace_of(job.trace)
+        assert "9" * 32 not in traces.values()
+        assert w.claimed_in == [None, None], "and no claim is in either"
+        await w.over()
+
+    run(scenario())
+
+
+def test_a_held_job_states_the_trace_its_reply_arrived_in_and_one_of_its_own_when_it_arrived_in_none() -> None:
     async def scenario() -> None:
         # The first claim's own answer is lost on the wire, and the test answers it by hand.
-        w = World(channels=WORKER, wire=[DropReply(), Deliver(), Deliver()])
+        w = World(channels=WORKER, wire=[DropReply(), Deliver(), Deliver(), Deliver()])
         arrived_in = TraceCarrier(traceparent="00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01", tracestate="vendor=value")
         async with w.client.job.claim(ClaimOptions(accepts=EVERYTHING)) as claims:
             reading = asyncio.ensure_future(held(claims))
@@ -1466,11 +1518,23 @@ def test_a_held_job_states_the_trace_its_reply_arrived_in_and_none_when_it_arriv
             with in_span(7):
                 await finish(first)
             second = await held(claims)
-            assert second.trace is None, "its reply arrived in no trace: it is not in that of the job settled before it"
+            w.offered.append(running("job-3", params=highlighting()))
             await finish(second)
+            third = await held(claims)
+            # Its reply arrived in no trace: it is in one begun for it alone, not that of the job settled before it.
+            begun = [trace_of(job.trace) for job in (second, third)]
+            assert trace_of(arrived_in) not in begun
+            assert "7" * 32 not in begun, "nor in the span the job before it was settled in"
+            assert len(set(begun)) == 2, "each job whose reply arrived in no trace has one of its own"
+            await finish(third)
         await w.over()
 
     run(scenario())
+
+
+def trace_of(trace: TraceCarrier) -> str:
+    """The id of the trace `trace` names."""
+    return trace.traceparent.split("-")[1]
 
 
 def started() -> str | None:
@@ -1511,11 +1575,11 @@ def test_a_job_held_with_async_with_runs_its_block_in_the_trace_its_reply_arrive
                 assert started() == "0af7651916cd43dd8448eb211c80319c", "to the end of its block"
             assert started() != "0af7651916cd43dd8448eb211c80319c", "a span started after the block is not in the job's trace"
 
-            # A job whose reply arrived in no trace enters none: its block runs in whatever its reader was in.
+            # A job whose reply arrived in no trace enters the one begun for it, whatever its reader was in.
             second = await held(claims)
             with in_span(5):
                 async with second as job:
-                    assert started() == "5" * 32
+                    assert started() == trace_of(second.trace)
                     await finish(job)
                 assert started() == "5" * 32
             await turns()

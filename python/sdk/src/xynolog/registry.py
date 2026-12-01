@@ -19,7 +19,11 @@ only a sign-in adds an entry. It signs out of and removes a knowledge base it
 holds an entry of, or one a sign-in is stored for though it holds no entry of
 it, as another context's removal or a write cut short can leave one: that
 sign-in is forgotten as any is, so no credential stays stored for want of an
-entry. Any other id is refused as activation refuses it.
+entry. Any other id is refused as activation refuses it. Each sign-in a
+sign-out or a removal forgets is revoked at its issuer (RFC 7009, at its
+`revocation_endpoint`, where it states one), in the background and as a best
+effort: forgetting waits on no issuer, and one that refuses or does not answer
+changes nothing the registry holds or keeps.
 
 **Look up by address, verify by did.** A sign-in lands on the entry, among
 those at the address, whose did is the one the knowledge base reported, or on
@@ -408,7 +412,7 @@ class SessionFactory(Protocol):
     async def revoke(self, stored: StoredSession) -> None:
         """Tell whoever issued a stored session that it has been forgotten, so its refresh token is good for nothing.
 
-        Best effort: the sign-out has happened whether or not the issuer hears of it.
+        Best effort: the sign-out or removal has happened whether or not the issuer hears of it.
         """
         ...
 
@@ -602,16 +606,21 @@ class XynologBrowser:
     async def remove_kb(self, kb_id: str) -> None:
         """Forget a knowledge base: its entry, its saved sign-in, what was open in it and where the person was.
 
-        If it was active, its session is closed and the first of the others
-        becomes active. Then, as forgetting a saved sign-in does, what its
-        client kept for the person the sign-in named is deleted: after the
-        close, so what the client wrote as it closed goes too.
+        The issuer of the saved sign-in is told, as a sign-out tells it, so its
+        refresh token is good for nothing. If it was active, its session is
+        closed and the first of the others becomes active. Then, as forgetting
+        a saved sign-in does, what its client kept for the person the sign-in
+        named is deleted: after the close, so what the client wrote as it
+        closed goes too.
 
         Raises `UnknownKbError` for an id the registry holds no entry of and
         no sign-in is stored for, and changes nothing.
         """
         self._forgettable(kb_id)
-        with _replacing(self._storage, kb_id, None):
+        with _replacing(self._storage, kb_id, None) as stored:
+            if stored is not None:
+                # As a sign-out does: forgetting waits on no issuer.
+                self._spawn(self._factory.revoke(stored))
             self._forget_open_of(kb_id)
             rest = tuple(kb for kb in self._kbs.value if kb.id != kb_id)
             self._put_kbs(rest)

@@ -27,12 +27,10 @@ from opentelemetry import trace as otel_trace
 from opentelemetry.context import Context
 from opentelemetry.trace import Span, SpanKind
 from protocol import (
-    CLIENT_ROWS,
     TRANSPORT_ROWS,
     Arguments,
     Misuse,
     Operation,
-    client_timing,
     count,
     exporting,
     failure,
@@ -54,6 +52,7 @@ from xynolog.events import Events
 from xynolog.http import HttpTransport
 from xynolog.identifiers import InvalidIdentifier, ResourceId
 from xynolog.model import stated, written
+from xynolog.timing import ClientTiming
 from xynolog.transport import ConnectionState, ResourceHold
 from xynolog.types import (
     Annotation,
@@ -187,8 +186,9 @@ class Worker:
     async def open(self, _: int, args: Arguments) -> JsonValue:
         if self._client is not None:
             raise Misuse("a transport is already open")
-        timed = timing_of(args, TRANSPORT_ROWS, CLIENT_ROWS, _CLAIM_WAITS)
-        wire, timing = transport_timing(timed), client_timing(timed)
+        # A worker case overrides only the transport's rows and the claim's waits (client/timing.json).
+        timed = timing_of(args, TRANSPORT_ROWS, _CLAIM_WAITS)
+        wire = transport_timing(timed)
         self._waits = {name: count(timed, name) for name in timed if name in _CLAIM_WAITS}
         commits = args.get("commits", False)
         if not isinstance(commits, bool):
@@ -198,7 +198,8 @@ class Worker:
         channels = [*JOB_CLAIM_CHANNELS, *JOB_COMMIT_CHANNELS] if commits else list(JOB_CLAIM_CHANNELS)
         transport = HttpTransport(text(args, "baseUrl"), token=Variable[str | None](text(args, "token")), channels=channels, timing=wire)
         self._transport = await self._held.enter_async_context(transport)
-        self._client = await self._held.enter_async_context(XynologClient(transport, transport.content, transport, timing=timing))
+        client = XynologClient(transport, transport.content, transport, timing=ClientTiming())
+        self._client = await self._held.enter_async_context(client)
         self._reporters.create_task(self._states(transport))
         self._reporters.create_task(self._failures(transport.failures()))
         return None
