@@ -833,7 +833,12 @@ async def pick_up_where_i_was(storage: SessionStorage, sessions: SessionFactory)
 - **Another context's writes are heard.** Each change to what is open is made
   against what the storage holds, as one step (`SessionStorage.update`), and
   a storage that hears what another window or process writes
-  (`SessionStorage.subscribe`) has the registry show it.
+  (`SessionStorage.subscribe`) has the registry follow it, save which
+  knowledge base is active, which is each registry's own: it holds the
+  knowledge bases the storage holds, activating the first left when the
+  active one is removed; it ends the active session when its sign-in is
+  deleted, and opens one when a sign-in is stored for it; and it shows what
+  is open and was last viewed.
 
 `xynolog.discovery` reads the document a launcher publishes of the knowledge
 bases it manages: whole or not at all, a launcher that is not there told from
