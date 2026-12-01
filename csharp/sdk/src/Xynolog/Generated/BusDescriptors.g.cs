@@ -10,6 +10,29 @@ public static class BusChannels
     internal static global::System.Collections.Generic.IReadOnlyList<string> Scoped { get; } = ["mark:body-updated", "yield:representation-added", "yield:representation-removed", "mark:added", "mark:removed", "mark:entity-tag-added", "mark:entity-tag-removed", "mark:archived", "mark:unarchived", "job:started", "job:assigned", "job:completed", "job:failed"];
     internal static global::System.Collections.Generic.IReadOnlyList<string> Everyone { get; } = ["job:report-progress", "job:complete", "job:fail", "smelt:settled", "frame:entity-type-added", "frame:tag-schema-added", "yield:created", "yield:updated", "yield:cloned", "yield:moved", "beckon:focus", "beckon:sparkle", "bus:resume-gap", "browse:resource-open", "browse:resource-viewed", "session:joined", "session:left", "browse:click"];
     internal static global::System.Collections.Generic.IReadOnlyList<string> Recorded { get; } = ["yield:created", "yield:cloned", "yield:updated", "yield:moved", "yield:representation-added", "yield:representation-removed", "mark:added", "mark:removed", "mark:body-updated", "mark:entity-tag-added", "mark:entity-tag-removed", "mark:archived", "mark:unarchived", "frame:entity-type-added", "frame:tag-schema-added", "principal:profiled", "job:started", "job:assigned", "job:completed", "job:failed"];
+    public static global::System.Collections.Generic.IReadOnlyDictionary<string, string> PersistedEventPayloads { get; } = new global::System.Collections.Generic.Dictionary<string, string>(global::System.StringComparer.Ordinal)
+    {
+        ["yield:created"] = "ResourceCreatedPayload",
+        ["yield:cloned"] = "ResourceClonedPayload",
+        ["yield:updated"] = "ResourceUpdatedPayload",
+        ["yield:moved"] = "ResourceMovedPayload",
+        ["yield:representation-added"] = "RepresentationAddedPayload",
+        ["yield:representation-removed"] = "RepresentationRemovedPayload",
+        ["mark:added"] = "AnnotationAddedPayload",
+        ["mark:removed"] = "AnnotationRemovedPayload",
+        ["mark:body-updated"] = "AnnotationBodyUpdatedPayload",
+        ["mark:entity-tag-added"] = "EntityTagChangedPayload",
+        ["mark:entity-tag-removed"] = "EntityTagChangedPayload",
+        ["mark:archived"] = "ResourceArchivedPayload",
+        ["mark:unarchived"] = "ResourceUnarchivedPayload",
+        ["frame:entity-type-added"] = "EntityTypeAddedPayload",
+        ["frame:tag-schema-added"] = "TagSchemaAddedPayload",
+        ["principal:profiled"] = "PrincipalProfiledPayload",
+        ["job:started"] = "JobStartedPayload",
+        ["job:assigned"] = "JobAssignedPayload",
+        ["job:completed"] = "JobCompletedPayload",
+        ["job:failed"] = "JobFailedPayload",
+    };
     public static BusChannel<StoredEventResponse> YieldCreated { get; } = new("yield:created", false);
     public static BusChannel<StoredEventResponse> YieldCloned { get; } = new("yield:cloned", false);
     public static BusChannel<StoredEventResponse> YieldUpdated { get; } = new("yield:updated", false);

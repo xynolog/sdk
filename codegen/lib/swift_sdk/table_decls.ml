@@ -1072,6 +1072,19 @@ let channels models ~shapes (registry : Tables.Bus_registry.t) =
           [ "public" ] "resourceScopedChannels" None (strings scoped);
         constant [ "public" ] "persistedEventTypes" None
           (strings (List.rev !stored_events));
+        constant
+          ~doc:
+            [
+              "Each event of the record, by its type, and the component schema \
+               of the payload it carries.";
+            ]
+          [ "public" ] "persistedEventPayloads"
+          (Some (M.dictionary_of M.string_type))
+          (S.Dictionary
+             ( S.Lines,
+               List.map
+                 (fun (event, payload) -> (S.String event, S.String payload))
+                 (Bus.Registry.persisted_payloads registry) ));
         shape_table "requiredSchemas"
           (List.map (fun (n, s) -> (n, shape_literal s)) shapes);
         shape_table "requiredPayloadShapes" !payload_shapes;

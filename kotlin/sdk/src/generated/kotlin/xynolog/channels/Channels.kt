@@ -712,3 +712,28 @@ public val RESOURCE_SCOPED_CHANNELS: List<String> = listOf("mark:body-updated", 
 
 /** The type of every event of the record. */
 internal val PERSISTED: List<String> = listOf("yield:created", "yield:cloned", "yield:updated", "yield:moved", "yield:representation-added", "yield:representation-removed", "mark:added", "mark:removed", "mark:body-updated", "mark:entity-tag-added", "mark:entity-tag-removed", "mark:archived", "mark:unarchived", "frame:entity-type-added", "frame:tag-schema-added", "principal:profiled", "job:started", "job:assigned", "job:completed", "job:failed")
+
+/** Each event of the record, by its type, and the component schema of the payload it carries. */
+@Generated
+public val PERSISTED_EVENT_PAYLOADS: Map<String, String> = mapOf(
+    "yield:created" to "ResourceCreatedPayload",
+    "yield:cloned" to "ResourceClonedPayload",
+    "yield:updated" to "ResourceUpdatedPayload",
+    "yield:moved" to "ResourceMovedPayload",
+    "yield:representation-added" to "RepresentationAddedPayload",
+    "yield:representation-removed" to "RepresentationRemovedPayload",
+    "mark:added" to "AnnotationAddedPayload",
+    "mark:removed" to "AnnotationRemovedPayload",
+    "mark:body-updated" to "AnnotationBodyUpdatedPayload",
+    "mark:entity-tag-added" to "EntityTagChangedPayload",
+    "mark:entity-tag-removed" to "EntityTagChangedPayload",
+    "mark:archived" to "ResourceArchivedPayload",
+    "mark:unarchived" to "ResourceUnarchivedPayload",
+    "frame:entity-type-added" to "EntityTypeAddedPayload",
+    "frame:tag-schema-added" to "TagSchemaAddedPayload",
+    "principal:profiled" to "PrincipalProfiledPayload",
+    "job:started" to "JobStartedPayload",
+    "job:assigned" to "JobAssignedPayload",
+    "job:completed" to "JobCompletedPayload",
+    "job:failed" to "JobFailedPayload",
+)

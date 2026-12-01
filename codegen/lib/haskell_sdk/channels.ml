@@ -243,6 +243,18 @@ let channels_file ~banner t ~limits =
         t.channels
         (fun c -> Str c.payload);
       H.value "persistedEventTypes" (T_list (t_name "Text")) (texts events);
+      H.value
+        ~about:
+          [
+            "Each event of the record, by its type, and the component schema \
+             of the payload it carries.";
+          ]
+        "persistedEventPayloads"
+        (T_list (T_tuple [ t_name "Text"; t_name "Text" ]))
+        (H.List
+           (List.map
+              (fun (event, payload) -> H.Tuple [ H.Str event; H.Str payload ])
+              (Bus.Registry.persisted_payloads registry)));
       dispatch "channelIsScoped"
         (T_fun (any_channel, t_name "Bool"))
         t.channels

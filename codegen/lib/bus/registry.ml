@@ -91,6 +91,16 @@ let is_recorded : R.channels_item -> bool = function
   | Stored_event _ -> true
   | _ -> false
 
+(* Each event of the record, by its type, and the component schema of the
+   payload it carries, in the registry's order. *)
+let persisted_payloads (reg : R.t) =
+  List.filter_map
+    (fun (c : R.channels_item) ->
+      match c with
+      | Stored_event { event; payload; _ } -> Some (event, payload)
+      | _ -> None)
+    reg.channels
+
 let validate_of : R.channels_item -> string option = function
   | Schema { validate; _ } -> validate
   | _ -> None

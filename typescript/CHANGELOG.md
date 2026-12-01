@@ -8,6 +8,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `@xynolog/core` exports `PERSISTED_EVENT_PAYLOADS`: each persisted event
+  type and the component schema of the payload it carries, as the other
+  SDKs offer a recorded event's payload by its channel.
 - A live query's `invalidate()`: its key is out of date, and the cache asks
   the service again at once, keeping what it holds visible until the answer
   comes (`client.browse.annotations(id).invalidate()`).
