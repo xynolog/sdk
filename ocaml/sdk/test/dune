@@ -11,7 +11,7 @@
 (test
  (name substrate)
  (modules substrate)
- (libraries xynolog eio_main cohttp-eio tls-eio yojson zarith decimal alcotest))
+ (libraries xynolog eio_main eio.unix unix cohttp-eio tls-eio yojson zarith decimal alcotest))
 
 (test
  (name identifiers)

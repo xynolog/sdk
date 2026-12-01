@@ -187,14 +187,20 @@ const upload = (
 
 /**
  * A source the SDK opens, of `file`, stating `length` if given: each opening
- * gives it in pieces of 16 KiB, and `tally` counts the openings and how many
- * of them were released, read through or cancelled.
+ * gives it in pieces of 16 KiB, `tally` counts the openings and how many of
+ * them were released, read through or cancelled, and `given` how many bytes
+ * they have given in all.
  */
 function counted(
   file: Buffer,
   length?: number,
-): { source: ByteSource; tally: { opened: number; released: number } } {
+): {
+  source: ByteSource;
+  tally: { opened: number; released: number };
+  given: () => number;
+} {
   const tally = { opened: 0, released: 0 };
+  let givenInAll = 0;
   const open = (): ReadableStream<Uint8Array> => {
     tally.opened += 1;
     let given = 0;
@@ -207,6 +213,7 @@ function counted(
         }
         const piece = new Uint8Array(file.subarray(given, given + 16 * 1024));
         given += piece.byteLength;
+        givenInAll += piece.byteLength;
         controller.enqueue(piece);
       },
       cancel() {
@@ -217,6 +224,7 @@ function counted(
   return {
     source: length === undefined ? { open } : { open, length },
     tally,
+    given: () => givenInAll,
   };
 }
 
@@ -748,14 +756,21 @@ describe('an upload of a source the SDK opens, outside a browser', () => {
     // More than the socket's buffers on both sides can take, so the
     // connection's writes block with the source still open.
     const file = Buffer.alloc(32 * 1024 * 1024);
-    const { source, tally } = counted(file, file.length);
+    const { source, tally, given } = counted(file, file.length);
     const caller = new AbortController();
 
     const settled = content
       .putBinary(upload(file, source), { auth: TOKEN, signal: caller.signal })
       .catch((error: unknown) => error);
     await stalled;
-    await pause(200);
+    // The source gives no more once the connection's writes block: what it
+    // gave holds for 200 ms, short of all of it.
+    for (let before = -1, waited = 0; given() !== before; waited += 200) {
+      if (waited > 5000) throw new Error('waited 5 s for the source to stop');
+      before = given();
+      await pause(200);
+    }
+    expect(given()).toBeLessThan(file.length);
     expect(tally).toEqual({ opened: 1, released: 0 });
     caller.abort();
 

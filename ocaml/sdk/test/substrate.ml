@@ -134,6 +134,10 @@ let on_cohttp ~serve f =
   let socket =
     Eio.Net.listen ~sw ~backlog:4 net (`Tcp (Eio.Net.Ipaddr.V4.loopback, 0))
   in
+  (* The gateway's receive buffer is pinned small, so the kernel cannot take
+     in a body the gateway stops reading: the client's write blocks. *)
+  Eio_unix.Fd.use_exn "receive buffer" (Eio_unix.Net.fd socket) (fun fd ->
+      Unix.setsockopt_int fd Unix.SO_RCVBUF 65536);
   let port =
     match Eio.Net.listening_addr socket with
     | `Tcp (_, port) -> port
@@ -357,7 +361,9 @@ let dropped_upload () =
    then reads nothing more and never answers until the test ends, so the
    upload's socket write blocks on a source too big for the socket's buffers:
    cancelled then, the upload releases its opening while the gateway still
-   holds the connection. *)
+   holds the connection. cohttp-eio copies the body into its write buffer
+   without waiting for the socket, so the source is read through before the
+   write blocks; its opening is held all the same until the sending ends. *)
 let stalled_upload_cancelled () =
   let bytes = String.make (32 * 1024 * 1024) 'x' in
   let opened = ref 0 and released = ref 0 in

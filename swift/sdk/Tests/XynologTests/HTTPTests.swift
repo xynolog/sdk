@@ -194,14 +194,21 @@ private enum Gateway: Sendable {
 private func server<Value: Sendable>(
   _ gateway: Gateway, _ run: @Sendable (String, HTTPClient) async throws -> Value
 ) async throws -> Value {
-  let channel = try await ServerBootstrap(group: MultiThreadedEventLoopGroup.singleton)
+  var bootstrap = ServerBootstrap(group: MultiThreadedEventLoopGroup.singleton)
     .childChannelInitializer { channel in
       channel.eventLoop.makeCompletedFuture {
         try channel.pipeline.syncOperations.configureHTTPServerPipeline()
         try channel.pipeline.syncOperations.addHandler(gateway.endpoint())
         gateway.accepted(channel)
       }
-    }.bind(host: "127.0.0.1", port: 0).get()
+    }
+  if case .stalling = gateway {
+    // A stalling gateway's connections take in at most 64 KiB it has not read, however much the
+    // host's kernel would otherwise allow. A connection takes its receive buffer from the
+    // listener's, set before it accepts, so the window it offers is that small from the start.
+    bootstrap = bootstrap.serverChannelOption(.socketOption(.so_rcvbuf), value: 64 * 1024)
+  }
+  let channel = try await bootstrap.bind(host: "127.0.0.1", port: 0).get()
   let port = try #require(channel.localAddress?.port)
   let http = HTTPClient(eventLoopGroupProvider: .singleton)
   do {
@@ -308,8 +315,9 @@ private let sampleUpload = PutBinaryRequest(
   storageUri: "file://uploads/sample.txt")
 private let sampleLength = Int64(sampleBytes.count)
 private struct SourceBroke: Error, Equatable {}
-/// A source that counts each opening and each opening released. Each opening gives `chunks`, then
-/// ends as `end` says, and states `length`.
+/// A source that counts each opening, each opening released, and the bytes its openings have
+/// given. Each opening gives `chunks`, one each time its reader asks, then ends as `end` says, and
+/// states `length`.
 private final class CountedSource: Sendable {
   enum End: Sendable {
     case finishing
@@ -317,8 +325,14 @@ private final class CountedSource: Sendable {
     /// Gives nothing more until it is released.
     case waiting
   }
+  /// One opening's chunks not yet given.
+  private final class Remaining: Sendable {
+    let chunks: Mutex<ArraySlice<Data>>
+    init(_ chunks: [Data]) { self.chunks = Mutex(chunks[...]) }
+  }
   let openings = Mutex(0)
   let released = Mutex(Set<Int>())
+  let given = Mutex(0)
   func source(_ chunks: [Data], then end: End, length: Int64?) -> ByteSource {
     .produced(
       open: { [self] in
@@ -326,15 +340,22 @@ private final class CountedSource: Sendable {
           count += 1
           return count
         }
+        let remaining = Remaining(chunks)
         let (stream, continuation) = AsyncThrowingStream<Data, any Error>.makeStream()
-        for chunk in chunks { continuation.yield(chunk) }
-        switch end {
-        case .finishing: continuation.finish()
-        case .failing: continuation.finish(throwing: SourceBroke())
-        case .waiting: break
-        }
         return Events(
           stream,
+          demand: { [self] in
+            guard let chunk = remaining.chunks.withLock({ $0.popFirst() }) else {
+              switch end {
+              case .finishing: continuation.finish()
+              case .failing: continuation.finish(throwing: SourceBroke())
+              case .waiting: break
+              }
+              return
+            }
+            given.withLock { $0 += chunk.count }
+            continuation.yield(chunk)
+          },
           stop: { [self] in
             _ = released.withLock { $0.insert(opening) }
             continuation.finish()
@@ -531,13 +552,26 @@ func aSourceThatFailsEndsItsUploadUnsentAgainAndReleasesWhatItOpened(
       PutBinaryRequest(
         name: sampleUpload.name,
         file: counted.source(
-          [heldBackBytes], then: .finishing, length: Int64(heldBackBytes.count)),
+          stride(from: 0, to: heldBackBytes.count, by: 64 * 1024).map { start in
+            heldBackBytes[start..<min(start + 64 * 1024, heldBackBytes.count)]
+          }, then: .finishing, length: Int64(heldBackBytes.count)),
         format: sampleUpload.format, storageUri: sampleUpload.storageUri))
     let completing = Task { try await upload.completed() }
     try await withinTestDeadline {
       for await count in stalling.stalled where count == 1 { return }
     }
-    // Stalled, the sending holds its opening.
+    // Stalled, the sending holds its opening, and its source gives no more than the connection
+    // takes: it is blocked on the connection, not done sending.
+    let given = try await withinTestDeadline {
+      var given = counted.given.withLock { $0 }
+      while true {
+        try await Task.sleep(for: .milliseconds(150))
+        let now = counted.given.withLock { $0 }
+        if now == given { return now }
+        given = now
+      }
+    }
+    #expect(given < heldBackBytes.count)
     #expect(counted.openedAndReleased == (1, []))
     completing.cancel()
     do {

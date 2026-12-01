@@ -140,10 +140,16 @@ private class UploadGateway(vararg replies: UploadReply) : AutoCloseable {
 /**
  * A gateway whose connection stalls: it reads an upload's head and the first
  * [PIECE] bytes of its body, says it has, and then reads nothing more and
- * answers nothing, holding the connection open until it is closed.
+ * answers nothing, holding the connection open until it is closed. Its
+ * connection's receive buffer is one piece, so the kernel cannot take in the
+ * rest of a large upload in its place.
  */
 private class StallingGateway : AutoCloseable {
-    private val listening = ServerSocket(0, 1, InetAddress.getLoopbackAddress())
+    private val listening = ServerSocket().apply {
+        // Set before it listens, so the connection it accepts has it.
+        receiveBufferSize = PIECE
+        bind(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 1)
+    }
     private val closing = CountDownLatch(1)
     val stalled = CountDownLatch(1)
     val origin: String = "http://127.0.0.1:${listening.localPort}"
@@ -212,14 +218,19 @@ private fun openings(file: Path): Int {
     }
 }
 
-/** A source of `bytes` that counts how often it was opened, and how often what it opened was closed. */
+/** A source of `bytes` that counts how often it was opened, how many bytes its openings gave, and how often what it opened was closed. */
 private class Counted(private val bytes: ByteArray, stated: Boolean) {
     val opened = AtomicInteger()
+    val given = AtomicLong()
     val closed = AtomicInteger()
     val source = ByteSource.Produced(
         {
             opened.incrementAndGet()
             object : FilterInputStream(ByteArrayInputStream(bytes)) {
+                override fun read(): Int = super.read().also { if (it >= 0) given.incrementAndGet() }
+
+                override fun read(into: ByteArray, off: Int, len: Int): Int = super.read(into, off, len).also { if (it > 0) given.addAndGet(it.toLong()) }
+
                 override fun close() {
                     closed.incrementAndGet()
                     super.close()
@@ -520,6 +531,16 @@ class HttpContentTransportTest {
                 HttpContentTransport(transport).use { content ->
                     val upload = content.putBinary(request.copy(file = counted.source))
                     assertTrue(gateway.stalled.await(10, TimeUnit.SECONDS), "the gateway never read the upload's first piece")
+                    // Blocked writing to the socket: the source gives nothing more for a while, short of all it states.
+                    val given = withTimeout(10_000) {
+                        var last = -1L
+                        while (counted.given.get() != last) {
+                            last = counted.given.get()
+                            delay(200)
+                        }
+                        last
+                    }
+                    assertTrue(given < STALLED_FILE, "the source gave all $given of its bytes: the upload was not blocked on the socket")
                     assertEquals(1, counted.opened.get(), "how often the source was opened")
                     assertEquals(0, counted.closed.get(), "closed before it was cancelled")
                     upload.close()

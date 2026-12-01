@@ -1061,6 +1061,11 @@ func stalledConnection(t *testing.T) (url string, began <-chan struct{}) {
 			return
 		}
 		defer connection.Close()
+		// A receive buffer the kernel cannot grow, so the socket cannot take
+		// the whole body while the gateway reads none of it.
+		if err := connection.(*net.TCPConn).SetReadBuffer(64 << 10); err != nil {
+			return
+		}
 		read := bufio.NewReader(connection)
 		for {
 			line, err := read.ReadString('\n')
