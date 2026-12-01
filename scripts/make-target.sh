@@ -281,11 +281,14 @@ case "${1:-}" in
     # build compiled of them, the refusals' canary build too) outlives the
     # container, one for each checkout (checkout-build-dir.sh). CI's tests
     # job caches it, once the checks pass, as the runner's user; the
-    # container's root writes some of it readable by root alone.
+    # container's root writes some of it readable by root alone. Git refuses
+    # to fetch into checkouts the cache restored as the runner's user, so a
+    # bumped dependency could not be updated without trusting them.
     swift_build="$(checkout_build_dir "$ROOT" swift-build)"
     mkdir -p "$swift_build"
     measure_coverage
     in_container "swift:$(sh "$ROOT/swift/scripts/swift-version.sh")" '
+      git config --global --add safe.directory "/swift-build/*"
       cd /tmp/sdk/swift/sdk
       rm -rf .build
       ln -s /swift-build .build
