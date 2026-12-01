@@ -201,7 +201,7 @@ writes:
   model Protocol's reader derives from its schema
   (`Xynolog_protocol_model`), each schema they read, as its JSON, and the
   conformance corpus, for tests that walk it with no gateway, as each case's
-  file and JSON (`Conformance_corpus`), in the SDK's test tree: the OCaml
+  file and JSON (the module `conformance_corpus`), in the SDK's test tree: the OCaml
   SDK's `test/cases`, the `Protocol_cases` library, and, for each TypeScript package whose tests read it,
   `src/__tests__/cases` of that package, whose `rootDir` its `src/` is. A
   row the model does not describe is refused by its JSON
@@ -429,4 +429,6 @@ run every group of this repository (`xynolog-codegen generate sdk`).
 into the checkout, a TypeScript file as it prints it, and Prettier then lays
 those out, at the version `typescript/package.json` pins. check-generated
 does the same in a copy of the checkout and fails when a file the generator
-names differs from the committed one.
+names differs from the committed one. Each builds the generator, unless
+`scripts/make-target.sh` is handed a directory that holds one, as
+`make codegen` writes it: CI's generated job runs the codegen job's.

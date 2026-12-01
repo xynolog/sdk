@@ -81,6 +81,12 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- A test walks Protocol's conformance corpora (`sdk/wire`, `sdk/live` and
+  `worker/cases`) with no gateway, as the Haskell, Kotlin, C#, Swift and
+  OCaml tests do: every case is a `ConformanceCase`, and every payload a
+  frame states is read as a typed read of its channel reads it and written
+  back as it was, a recorded event's as its channel's `event_payload`. A
+  failure whose code no client knows is read without its code.
 - **Breaking:** `CacheStatePending`, `CacheStateReady` and `CacheStateFailed`
   state their `status` as the one word each is, in place, as each tagged
   union's members do, and `CacheState` names `status` as its discriminator.
@@ -450,6 +456,16 @@ the coming release's, and gathers its changes as they land.
   - `ProducedBytes` is the class that was `ByteSource`, unchanged;
     `byte_source_of` makes one. The testing double reads a held file as the
     transport does.
+
+### Fixed
+
+- `InMemoryContent.put_binary` fails a source as the HTTP transport does,
+  by the transport's own reading of it: a source that cannot be opened or
+  read, or that gives fewer or more bytes than the length it states, ends
+  the upload with a `TransportError` of code `error`, its cause the
+  source's own error, releases what it opened, and stores nothing. It
+  raised the source's error as it was, and stored whatever a source gave
+  whatever length it stated.
 
 ## 0.8.1
 

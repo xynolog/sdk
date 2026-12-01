@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""The key bundle-protocol.sh keeps the Protocol bundles under.
+"""The fingerprint of the generator's workspace (generator-workspace.sh).
 
-A fingerprint of all the reader is built and run from: the pinned Protocol's
-commit, the toolchain image's tag, and the generator's workspace as its
+Of all the Protocol bundles and the generator's binary are built from: the
+pinned Protocol's commit, the toolchain image's tag, and the workspace as a
 container is handed it, every entry of it but those named excluded.
 
-    protocol-bundles-key.py WORKSPACE REVISION TAG [EXCLUDED ...]
+    generator-fingerprint.py WORKSPACE REVISION TAG [EXCLUDED ...]
 """
 
 import hashlib
@@ -37,7 +37,7 @@ def key(workspace: str, revision: str, tag: str, excluded: list[str]) -> str:
 
 def main() -> None:
     if len(sys.argv) < 4:
-        raise SystemExit("Usage: protocol-bundles-key.py WORKSPACE REVISION TAG [EXCLUDED ...]")
+        raise SystemExit("Usage: generator-fingerprint.py WORKSPACE REVISION TAG [EXCLUDED ...]")
     workspace, revision, tag, *excluded = sys.argv[1:]
     print(key(workspace, revision, tag, excluded))
 

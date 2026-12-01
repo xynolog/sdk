@@ -2,34 +2,96 @@
 
 A held file is read a piece at a time, each read in a thread of its own: it
 is never held whole, and the loop never waits on the disk.
+
+A source that cannot be opened or read, or that gives other than the length
+it states, is `SourceFailed`, whatever it raised; the upload it was given to
+ends `unsent`. Every content transport reads a source so, the HTTP one and the
+in-memory double alike.
 """
 
 import asyncio
 import os
 from collections.abc import AsyncGenerator
-from typing import Final
+from typing import Final, final
 
-from xynolog.types import ByteSource, ProducedBytes
+from xynolog.errors import TransportError
+from xynolog.types import ByteSource, ByteStream, ProducedBytes
 
-__all__ = ["produced"]
+__all__ = ["SourceFailed", "opening", "produced", "read", "unsent"]
 
 # How much of a held file one read takes.
 _READ_BYTES: Final = 64 * 1024
 
 
+@final
+class SourceFailed(Exception):
+    """An upload's source that could not be opened or read, or gave other than the bytes it states: the upload ends, unsent.
+
+    It carries the source's own error as `error`, not as its cause: it is
+    raised from within an HTTP client, which need not keep a cause.
+    """
+
+    def __init__(self, why: str, error: Exception | None) -> None:
+        super().__init__(why)
+        self.why: Final = why
+        self.error: Final = error
+
+
+def unsent(uploading: str, failed: SourceFailed) -> TransportError:
+    """`uploading`, ended unsent by its source: `error`, raised from `failed.error`, the source's own error.
+
+    Not the network's failure, so not sent again: the same source would fail
+    the same way.
+    """
+    return TransportError("error", f"{uploading} was not sent: its source {failed.why}")
+
+
 async def produced(source: ByteSource) -> ProducedBytes:
     """`source` as bytes the SDK opens. A held file's length is its size now, and each opening reads it afresh, from its first byte.
 
-    A file that cannot be found raises here. One that then reads other than
+    A file that cannot be found fails here. One that then reads other than
     that size gives other than the length it states, as any source can.
     """
     if isinstance(source, ProducedBytes):
         return source
-    size = (await asyncio.to_thread(os.stat, source)).st_size
-    return ProducedBytes(open=lambda: _read(source), length=size)
+    try:
+        size = (await asyncio.to_thread(os.stat, source)).st_size
+    except Exception as error:
+        raise SourceFailed(f"could not be opened: {error!r}", error) from error
+    return ProducedBytes(open=lambda: _held(source), length=size)
 
 
-async def _read(path: os.PathLike[str]) -> AsyncGenerator[bytes]:
+def opening(source: ProducedBytes) -> ByteStream:
+    """An opening of `source`, which its opener closes however its reading ends."""
+    try:
+        return source.open()
+    except Exception as error:
+        raise SourceFailed(f"could not be opened: {error!r}", error) from error
+
+
+async def read(source: ProducedBytes, opened: ByteStream) -> AsyncGenerator[bytes]:
+    """What `opened`, an opening of `source`, gives, held to the length `source` states.
+
+    A piece that would take it past that length fails before it is given, so
+    nothing past it is ever sent.
+    """
+    given = 0
+    while True:
+        try:
+            data = await anext(opened)
+        except StopAsyncIteration:
+            break
+        except Exception as error:
+            raise SourceFailed(f"failed after {given} bytes: {error!r}", error) from error
+        if source.length is not None and given + len(data) > source.length:
+            raise SourceFailed(f"gave more bytes than the {source.length} it states", None)
+        given += len(data)
+        yield data
+    if source.length is not None and given < source.length:
+        raise SourceFailed(f"gave {given} bytes of the {source.length} it states", None)
+
+
+async def _held(path: os.PathLike[str]) -> AsyncGenerator[bytes]:
     """The bytes of the file at `path`: opened when they are first asked for, and closed however the reading ends."""
     file = await asyncio.to_thread(open, path, "rb")
     try:

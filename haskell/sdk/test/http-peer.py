@@ -21,6 +21,7 @@ class State(TypedDict):
     disconnected: int
     bodyClosed: int
     headersClosed: int
+    stalled: int
 
 
 class Controls(TypedDict):
@@ -29,6 +30,7 @@ class Controls(TypedDict):
     uploadStatuses: list[int]
     uploadsUnanswered: int
     uploadsCut: int
+    uploadsStalled: int
     emitStatuses: list[int]
     subscribeFailures: list[int]
     subscribeRetryAfter: str
@@ -48,11 +50,12 @@ for path, item in spec["paths"].items():
             routes[operation["operationId"]] = (method.upper(), path)
 operations = {row["request"]: row for row in registry["operations"]}
 channels = {row["channel"]: row for row in registry["channels"]}
-state: State = {"requests": [], "subscriptions": [], "uploads": [], "disconnected": 0, "bodyClosed": 0, "headersClosed": 0}
+state: State = {"requests": [], "subscriptions": [], "uploads": [], "disconnected": 0, "bodyClosed": 0, "headersClosed": 0, "stalled": 0}
 controls: Controls = {
     "uploadStatuses": [],
     "uploadsUnanswered": 0,
     "uploadsCut": 0,
+    "uploadsStalled": 0,
     "emitStatuses": [],
     "subscribeFailures": [],
     "subscribeRetryAfter": "0",
@@ -117,10 +120,23 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 cut = controls["uploadsCut"] > 0
                 if cut:
                     controls["uploadsCut"] -= 1
+                stall = not cut and controls["uploadsStalled"] > 0
+                if stall:
+                    controls["uploadsStalled"] -= 1
             if cut:
                 # Read the first byte of the body and close with the rest unread, so the client's sending fails.
                 self.rfile.read(1)
                 self.close_connection = True
+                return
+            if stall:
+                # Read the first 64 KiB of the body, then nothing more and never answer, holding the connection
+                # until the peer stops, so the client's sending blocks on its socket. The receive buffer is set
+                # small, which stops the kernel growing it: grown, it can hold the whole body the test sends.
+                self.connection.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 65536)
+                self.rfile.read(65536)
+                with gate:
+                    state["stalled"] += 1
+                threading.Event().wait()
                 return
         body = self.read_body()
         if body is None:

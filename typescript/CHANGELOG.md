@@ -85,9 +85,25 @@ the coming release's, and gathers its changes as they land.
 - `@xynolog/sdk` exports what each public option is when its caller leaves
   it out (`BROWSE_FILES_DIR_PATH`, `GATHER_RESOURCE_DEPTH`,
   `MATCH_SEARCH_LIMIT`, …), generated from `client/option-defaults.json`.
+- `heldOf(source, signal, onReleaseFailure)` in `@xynolog/core`: a source
+  the SDK opens, read whole into a `Blob` and held to the length it states,
+  its opening released however the reading ends. `sourceFailure` and
+  `releaseFailure` are the `TransportError`s coded `error` that an upload's
+  source fails with and that releasing an opening of it fails with. The HTTP
+  transport and `inMemoryContent` read a source and fail it by them.
 
 ### Changed
 
+- A test of `@xynolog/core` walks Protocol's conformance corpora
+  (`sdk/wire`, `sdk/live` and `worker/cases`) with no gateway, as the
+  Haskell, Kotlin, C#, Swift and OCaml tests do: every case is a
+  `ConformanceCase`, and every payload a frame states is read as a client
+  reads what its transport delivers (`asDeclared`) and written back as it
+  was, a recorded event's as the schema of its payload. A failure whose code
+  no client knows is read without its code. The corpus reaches it as data
+  the generator writes, `cases/conformance_corpus`, and the schema of each
+  recorded event's payload is a value, `PERSISTED_EVENT_PAYLOADS`, from which
+  the persisted-event catalog's types derive.
 - The SDK takes protocol#136. `ByteSource`'s `Blob` is now generated from
   Protocol, which says every SDK takes an upload's bytes held by its host as
   well as produced, rather than written into the generator by hand. The type
@@ -250,7 +266,7 @@ the coming release's, and gathers its changes as they land.
   `client/types/FrameRefusal.json`, where `@xynolog/core` declared a
   `FrameRefusal` class of its own. A transport and a typed read deliver it,
   in place of a frame, as a `Refused`, which holds it as `refusal`: a reader
-  tells one apart with `instanceof Refused` or by its `status`, and reads
+  tells one apart with `instanceof Refused`, and reads
   `refused.refusal.member` where it read `refusal.member`. Its `channel` is a
   `string`, as Protocol states it, where it was a `keyof EventMap`. A refusal
   is made as `new Refused({ channel, member, reason, payload })`. A refusal
@@ -481,6 +497,16 @@ cachePersistence? })`, `GatherNamespace`, `MatchNamespace` and
 - `ResourceGatherOptions`, for `@xynolog/core`'s generated
   `GatherResourceOptions`. A gather state unit's `gatherAnnotation` takes
   the generated `GatherAnnotationOptions`.
+
+### Fixed
+
+- `@xynolog/sdk/testing`'s `inMemoryContent` reads a source it opens as the
+  HTTP transport reads one into a `Blob`, by `heldOf`: a source that cannot
+  be opened, fails as it is read, or gives other than the length it states
+  ends the upload with a `TransportError` coded `error`, whose `cause` is the
+  source's own failure, and what it opened is released; a release that fails
+  changes nothing of the upload. It held a source to no length, and failed
+  with the source's failure as it came.
 
 ## 0.8.1
 

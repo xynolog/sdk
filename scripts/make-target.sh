@@ -5,22 +5,30 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd -P)"
 source "$ROOT/build-tools/container-runtime.sh"
 source "$ROOT/scripts/require-protocol-pin.sh"
 source "$ROOT/scripts/ocaml-dune-cache.sh"
+source "$ROOT/scripts/generator-workspace.sh"
 
 usage() {
-  echo 'Usage: make-target.sh test-<language>|haskell-dependencies|test-codegen|test-tooling|generate|check-generated|codegen-binary DIRECTORY' >&2
+  echo 'Usage: make-target.sh test-<language>|haskell-dependencies|test-tooling' >&2
+  echo '       make-target.sh test-codegen|generate|check-generated [DIRECTORY]' >&2
+  echo '       make-target.sh codegen-binary DIRECTORY' >&2
   echo '       make-target.sh --ocaml-toolchain TARGET' >&2
+  echo '       make-target.sh --generator-fingerprint' >&2
   exit 2
 }
 
-# What a target builds on of the OCaml toolchain. OCAML_WORKSPACE: the dune
-# workspace whose locked packages its own toolchain containers build, so whose
-# cache they mount; none when it runs none. READS_BUNDLES: whether it reads the
-# Protocol bundles, which bundle-protocol.sh writes, or copies from its store.
+# What a run of a target, with its arguments, builds on of the OCaml
+# toolchain. OCAML_WORKSPACE: the dune workspace whose locked packages its own
+# toolchain containers build, so whose cache they mount; none when it runs
+# none. READS_BUNDLES: whether it reads the Protocol bundles, which
+# bundle-protocol.sh writes, or copies from its store.
 ocaml_toolchain_use() {
   case "$1" in
     test-typescript|test-python|test-rust|test-csharp|test-kotlin)
       OCAML_WORKSPACE=none READS_BUNDLES=true ;;
-    generate|check-generated) OCAML_WORKSPACE=codegen READS_BUNDLES=true ;;
+    # Handed a directory that holds the generator's binary, it builds none.
+    generate|check-generated)
+      if (($# == 2)); then OCAML_WORKSPACE=none; else OCAML_WORKSPACE=codegen; fi
+      READS_BUNDLES=true ;;
     test-codegen|codegen-binary) OCAML_WORKSPACE=codegen READS_BUNDLES=false ;;
     test-ocaml) OCAML_WORKSPACE=ocaml/sdk READS_BUNDLES=false ;;
     test-go|test-swift|test-haskell|haskell-dependencies|test-tooling)
@@ -40,10 +48,21 @@ if [[ "${1:-}" == --ocaml-toolchain ]]; then
   printf 'workspace=%s\n' "$OCAML_WORKSPACE"
   exit
 fi
-ocaml_toolchain_use "${1:-}"
-if [[ "$1" == codegen-binary ]]; then
-  (($# == 2)) || usage
+# --generator-fingerprint prints, as a line CI adds to a step's outputs, the
+# fingerprint of the workspace codegen-binary builds the generator from
+# (generator-workspace.sh). CI's codegen job hands the binary to the generated
+# job under it (.github/actions/fetch-generator).
+if [[ "${1:-}" == --generator-fingerprint ]]; then
+  (($# == 1)) || usage
+  fingerprint="$(generator_fingerprint "$ROOT")"
+  printf 'fingerprint=%s\n' "$fingerprint"
+  exit
 fi
+ocaml_toolchain_use "$@"
+case "$1" in
+  codegen-binary) (($# == 2)) || usage ;;
+  test-codegen|generate|check-generated) (($# <= 2)) || usage ;;
+esac
 
 RUNTIME="$(detect_container_runtime)"
 require_protocol_pin "$ROOT" >/dev/null
@@ -179,6 +198,11 @@ case "${1:-}" in
     coverage_reports rust lcov rust
     ;;
   test-go)
+    # Go's module cache (the modules the SDK and its conformance drivers
+    # fetch) outlives the container. CI's tests job caches this directory,
+    # once the checks pass; Go writes it readable by every user.
+    go_modules="$HOME/.cache/xynolog/go-modules"
+    mkdir -p "$go_modules"
     measure_coverage
     in_container "golang:$(sh "$ROOT/go/scripts/go-toolchain.sh")-bookworm" '
       cd /tmp/sdk/go
@@ -188,7 +212,7 @@ case "${1:-}" in
       # The conformance drivers are a module of their own, which ./... stops at.
       (cd conformance && go vet ./...)
       go test -race -coverprofile=/coverage/coverage.txt -covermode=atomic ./...' --memory 4g \
-      --volume "$COVERAGE:/coverage"
+      --volume "$go_modules:/go/pkg/mod" --volume "$COVERAGE:/coverage"
     coverage_reports go go go
     ;;
   test-csharp)
@@ -308,33 +332,52 @@ case "${1:-}" in
       dune build @conformance' --memory 4g "${OCAML_DUNE_OPTIONS[@]}" --volume "$COVERAGE:/coverage"
     coverage_reports ocaml coveralls ocaml/sdk
     ;;
-  test-codegen)
-    # The pinned Protocol reads through its reader, and Swift's table values
-    # are its own. Every case
-    # table is run by a named test of each SDK, or absent from it for a
-    # reason, and every surface item an SDK lacks is one Protocol has, with a
-    # reason. Every sdk path the pinned Protocol names is one this checkout
-    # has, each base module a generated one imports stays below it, and every
-    # SDK declares every item of every contract Protocol states, each schema
-    # of which Typing gives a form, reading every keyword Protocol states, and
-    # the OCaml SDK holds as raw JSON only what Typing gives no type. The
-    # pinned opam overlay is what the pinned opam repositories derive.
-    in_container xynolog-ocaml-toolchain '
-      python3 /tmp/sdk/build-tools/ocaml/opam-overlay.py check
-      cd /tmp/sdk/codegen
-      dune build @all @opam
-      dune build @fmt
-      dune runtest
-      dune exec -- ./test/census.exe ../protocol/specs/src
-      dune exec -- ./test/coverage_census.exe ..
-      dune exec -- ./test/cli_groups.exe ..
-      dune exec -- ./test/images_groups.exe ..
-      dune exec -- xynolog-codegen read ..
-      dune exec -- ./test/boundary_census.exe ..
-      dune exec -- ./test/contracts_census.exe ..
-      dune exec -- ./test/typing_census.exe ..
-      dune exec -- ./test/ocaml_raw_census.exe ..
-      dune exec -- ./test/protocol_paths_census.exe .. ../protocol' --memory 4g "${OCAML_DUNE_OPTIONS[@]}"
+  test-codegen|codegen-binary)
+    if [[ "$1" == test-codegen ]]; then
+      # The pinned Protocol reads through its reader, and Swift's table values
+      # are its own. Every case table is run by a named test of each SDK, or
+      # absent from it for a reason, and every surface item an SDK lacks is
+      # one Protocol has, with a reason. Every sdk path the pinned Protocol
+      # names is one this checkout has, each base module a generated one
+      # imports stays below it, and every SDK declares every item of every
+      # contract Protocol states, each schema of which Typing gives a form,
+      # reading every keyword Protocol states, and the OCaml SDK holds as raw
+      # JSON only what Typing gives no type. The pinned opam overlay is what
+      # the pinned opam repositories derive.
+      build='
+        python3 /tmp/sdk/build-tools/ocaml/opam-overlay.py check
+        cd /tmp/sdk/codegen
+        dune build @all @opam
+        dune build @fmt
+        dune runtest
+        dune exec -- ./test/census.exe ../protocol/specs/src
+        dune exec -- ./test/coverage_census.exe ..
+        dune exec -- ./test/cli_groups.exe ..
+        dune exec -- ./test/images_groups.exe ..
+        dune exec -- xynolog-codegen read ..
+        dune exec -- ./test/boundary_census.exe ..
+        dune exec -- ./test/contracts_census.exe ..
+        dune exec -- ./test/typing_census.exe ..
+        dune exec -- ./test/ocaml_raw_census.exe ..
+        dune exec -- ./test/protocol_paths_census.exe .. ../protocol'
+    else
+      build='
+        cd /tmp/sdk/codegen
+        dune build ./bin/main.exe'
+    fi
+    # Handed a directory, either writes the generator it built there, as
+    # xynolog-codegen: the generator as the SDK bundle carries it, for another
+    # repository to run against its own checkout, linked statically, so it
+    # runs in any Linux container. test-codegen writes the one it tested, so
+    # CI's codegen job bundles and hands on that one, building no other.
+    if (($# == 2)); then
+      mkdir -p "$2"
+      in_container xynolog-ocaml-toolchain "$build
+        install -m 0755 _build/default/bin/main.exe /artifacts/xynolog-codegen" \
+        --volume "$(cd "$2" && pwd -P):/artifacts" --memory 4g "${OCAML_DUNE_OPTIONS[@]}"
+    else
+      in_container xynolog-ocaml-toolchain "$build" --memory 4g "${OCAML_DUNE_OPTIONS[@]}"
+    fi
     ;;
   generate|check-generated)
     # The OCaml generator writes each of its groups' files, a TypeScript one as
@@ -342,7 +385,13 @@ case "${1:-}" in
     # writes into the checkout and builds xynolog-codegen in a copy of
     # codegen/, never in the checkout; check-generated runs the same into a
     # copy of the checkout, and fails when a file the generator names differs
-    # from the committed one.
+    # from the committed one. Handed a directory, either runs the
+    # xynolog-codegen in it, as test-codegen or codegen-binary writes it,
+    # building none: CI's generated job runs the one its codegen job tested.
+    if (($# == 2)); then
+      generator="$(cd "$2" && pwd -P)"
+      [[ -x "$generator/xynolog-codegen" ]] || { echo "make-target.sh: $2 holds no executable xynolog-codegen" >&2; exit 1; }
+    fi
     work=$(mktemp -d)
     # The containers write into it as their own users, root among them, so a
     # container empties it.
@@ -357,14 +406,22 @@ case "${1:-}" in
         --exclude=target --exclude=.gradle --exclude=build --exclude=obj --exclude=.build \
         --exclude=_build --exclude=.venv -cf - . | tar -C "$target" -xf -
     fi
-    "$RUNTIME" run --rm --volume "$target:/sdk" --volume "$work:/work" --workdir /tmp --memory 4g \
-      "${OCAML_DUNE_OPTIONS[@]}" xynolog-ocaml-toolchain bash -euc '
-        set -o pipefail
-        mkdir /tmp/sdk
-        cp -a /sdk/codegen /sdk/protocol /tmp/sdk/
-        cd /tmp/sdk/codegen
-        dune build ./bin/main.exe
-        dune exec -- xynolog-codegen generate sdk /sdk | tee /work/written'
+    if (($# == 2)); then
+      # Linked statically, it runs in the Node step's image.
+      "$RUNTIME" run --rm --volume "$target:/sdk" --volume "$work:/work" --volume "$generator:/generator:ro" \
+        --workdir /tmp --memory 4g node:26-bookworm bash -euc '
+          set -o pipefail
+          /generator/xynolog-codegen generate sdk /sdk | tee /work/written'
+    else
+      "$RUNTIME" run --rm --volume "$target:/sdk" --volume "$work:/work" --workdir /tmp --memory 4g \
+        "${OCAML_DUNE_OPTIONS[@]}" xynolog-ocaml-toolchain bash -euc '
+          set -o pipefail
+          mkdir /tmp/sdk
+          cp -a /sdk/codegen /sdk/protocol /tmp/sdk/
+          cd /tmp/sdk/codegen
+          dune build ./bin/main.exe
+          dune exec -- xynolog-codegen generate sdk /sdk | tee /work/written'
+    fi
     "$RUNTIME" run --rm --volume "$target:/sdk" --volume "$work:/work" --workdir /sdk node:26-bookworm bash -euc '
       cd typescript
       npm install --no-package-lock --ignore-scripts
@@ -388,18 +445,6 @@ case "${1:-}" in
         exit 1
       fi
     fi
-    ;;
-  codegen-binary)
-    # The generator as the SDK bundle carries it, for another repository to
-    # run against its own checkout: built in the toolchain's container, and
-    # linked statically, so it runs in any Linux container. It is written to
-    # the directory given, as xynolog-codegen.
-    mkdir -p "$2"
-    in_container xynolog-ocaml-toolchain '
-      cd /tmp/sdk/codegen
-      dune build ./bin/main.exe
-      install -m 0755 _build/default/bin/main.exe /artifacts/xynolog-codegen' \
-      --volume "$(cd "$2" && pwd -P):/artifacts" --memory 4g "${OCAML_DUNE_OPTIONS[@]}"
     ;;
   *)
     usage

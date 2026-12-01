@@ -1,11 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import {
-  annotationId,
-  resourceId,
-  DEFAULT_CLIENT_TIMING,
-  DEFAULT_TRANSPORT_TIMING,
-  type Annotation,
-} from '@xynolog/core';
+import { annotationId, resourceId, type Annotation } from '@xynolog/core';
+import { testTiming } from '../../__tests__/test-timing';
 import type { XynologSession } from '@xynolog/sdk';
 import { createTestSession } from '@xynolog/sdk/testing';
 import {
@@ -50,8 +45,7 @@ afterEach(() => {
 /** A real session, and spies on the two browse verbs the handlers send. */
 function makeSession() {
   const { session, client } = createTestSession({
-    timing: DEFAULT_CLIENT_TIMING,
-    transportTiming: DEFAULT_TRANSPORT_TIMING,
+    ...testTiming,
   });
   sessions.push(session);
   const click = vi.spyOn(client.browse, 'click').mockImplementation(() => {});

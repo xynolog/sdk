@@ -1,11 +1,13 @@
 package xynolog_test
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"errors"
 	"io"
 	"io/fs"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -1035,4 +1037,123 @@ func TestAnUploadOfNoSourceEndsUnsent(t *testing.T) {
 			}
 		})
 	}
+}
+
+// stalledFile is more bytes than a connection takes while its gateway reads
+// none of them: a sending is still reading its source when it stalls.
+const stalledFile = 32 << 20
+
+// stalledConnection is a gateway on a bare TCP listener that reads an
+// upload's head and the first 64 KiB of its body, says so on began, then
+// reads nothing more and answers nothing until t ends: the body it holds
+// back stays where the client is writing it.
+func stalledConnection(t *testing.T) (url string, began <-chan struct{}) {
+	t.Helper()
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ended := make(chan struct{})
+	reading := make(chan struct{}, 1)
+	go func() {
+		connection, err := listener.Accept()
+		if err != nil {
+			return
+		}
+		defer connection.Close()
+		// A receive buffer the kernel cannot grow, so the socket cannot take
+		// the whole body while the gateway reads none of it.
+		if err := connection.(*net.TCPConn).SetReadBuffer(64 << 10); err != nil {
+			return
+		}
+		read := bufio.NewReader(connection)
+		for {
+			line, err := read.ReadString('\n')
+			if err != nil {
+				return
+			}
+			if line == "\r\n" {
+				break
+			}
+		}
+		if _, err := io.ReadFull(read, make([]byte, 64<<10)); err != nil {
+			return
+		}
+		reading <- struct{}{}
+		<-ended
+	}()
+	t.Cleanup(func() {
+		close(ended)
+		_ = listener.Close()
+	})
+	return "http://" + listener.Addr().String(), reading
+}
+
+// givenCount is a reader that counts the bytes it gives in given.
+type givenCount struct {
+	io.Reader
+	given *atomic.Int64
+}
+
+func (g *givenCount) Read(buffer []byte) (int, error) {
+	n, err := g.Reader.Read(buffer)
+	g.given.Add(int64(n))
+	return n, err
+}
+
+// An upload cancelled while its connection is stalled mid-body, the gateway
+// reading no more of it, releases its source's opening while the gateway
+// still holds the connection.
+func TestAnUploadCancelledWhileItsConnectionIsStalledReleasesItsOpening(t *testing.T) {
+	url, began := stalledConnection(t)
+	var counted countedSource
+	var given atomic.Int64
+	request := anUpload()
+	source := counted.source(make([]byte, stalledFile), true)
+	opening := source.Open
+	source.Open = func() (io.ReadCloser, error) {
+		opened, err := opening()
+		if err != nil {
+			return nil, err
+		}
+		return struct {
+			io.Reader
+			io.Closer
+		}{&givenCount{Reader: opened, given: &given}, opened}, nil
+	}
+	request.File = source
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	upload := uploaderTo(t, url).PutBinary(ctx, request)
+	select {
+	case <-began:
+	case <-time.After(10 * time.Second):
+		t.Fatal("the upload never arrived")
+	}
+	// The connection is stalled once the source has given no more for a
+	// while, short of all it holds: a write of it is blocked.
+	for last := int64(-1); ; {
+		time.Sleep(200 * time.Millisecond)
+		now := given.Load()
+		if now == last {
+			break
+		}
+		last = now
+	}
+	if now := given.Load(); now >= stalledFile {
+		t.Fatalf("the source gave all %d of its bytes, so the connection never stalled", now)
+	} else {
+		t.Logf("the connection stalled after the source gave %d of its %d bytes", now, stalledFile)
+	}
+	counted.mu.Lock()
+	opened, closed := counted.opened, counted.closed
+	counted.mu.Unlock()
+	if opened != 1 || closed != 0 {
+		t.Fatalf("the stalled upload's source was opened %d times and closed %d times, want once and never", opened, closed)
+	}
+	cancel()
+	if _, err := waitFor(t, upload); !errors.Is(err, context.Canceled) {
+		t.Errorf("the cancelled upload failed with %v, want its caller's cancellation", err)
+	}
+	counted.releasedAll(t, 1)
 }

@@ -1,0 +1,28 @@
+name: Fetch the generator
+description: >-
+  Download the generator's binary the codegen job built for this run, so this
+  job builds no generator. The artifact is named by the fingerprint of the
+  workspace the binary is built from (scripts/generator-workspace.sh): a job
+  whose fingerprint is not the codegen job's finds no artifact and fails,
+  rather than building the generator itself.
+outputs:
+  path:
+    description: The directory that holds xynolog-codegen
+    value: ${{ steps.generator.outputs.path }}
+runs:
+  using: composite
+  steps:
+    - id: generator
+      shell: bash
+      run: |
+        bash scripts/make-target.sh --generator-fingerprint >> "$GITHUB_OUTPUT"
+        echo "path=$RUNNER_TEMP/generator" >> "$GITHUB_OUTPUT"
+    - uses: actions/download-artifact@v8
+      with:
+        name: xynolog-codegen-${{ steps.generator.outputs.fingerprint }}
+        path: ${{ steps.generator.outputs.path }}
+    # An artifact keeps no file's mode.
+    - shell: bash
+      env:
+        GENERATOR: ${{ steps.generator.outputs.path }}/xynolog-codegen
+      run: chmod +x "$GENERATOR"

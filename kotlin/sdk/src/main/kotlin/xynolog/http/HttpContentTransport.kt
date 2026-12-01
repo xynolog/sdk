@@ -34,10 +34,13 @@ import xynolog.types.CreateResourceResponse
 import xynolog.types.GetAnnotationsResponse
 import xynolog.types.GetResourceResponse
 import xynolog.types.OneOrMoreAgents
+import xynolog.types.Opening
+import xynolog.types.PIECE_BYTES
 import xynolog.types.PutBinaryRequest
 import xynolog.types.ResourceRepresentation
 import xynolog.types.ResourceRepresentationStream
 import xynolog.types.ResourceUpload
+import xynolog.types.SourceFailed
 import xynolog.types.UploadProgress
 import xynolog.types.UploadProgressFinished
 import xynolog.types.UploadProgressProgress
@@ -46,15 +49,11 @@ import xynolog.types.opening
 import xynolog.types.stated
 import xynolog.types.wireJson
 import java.io.IOException
-import java.io.InputStream
 import java.net.http.HttpRequest
 import java.nio.ByteBuffer
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Flow
-
-/** The pieces an upload's body is sent in. */
-private const val PIECE_BYTES = 64 * 1024
 
 /** Where the route reads a resource: its `{id}`, the id as it is, which the rule an id is held to keeps a segment. */
 private fun GatewayRoute.pathOf(resourceId: ResourceId): String = path.replace("{id}", resourceId.value)
@@ -108,13 +107,12 @@ private class Form(request: PutBinaryRequest) {
 
     /**
      * How many bytes the source states an opening reads, as it states it now:
-     * a held file's size, measured afresh for each sending. A held file that
-     * cannot be measured has failed, as one that cannot be opened has.
+     * a held file's size, measured afresh for each sending.
      */
     fun stated(): Long? = try {
         file.stated()
-    } catch (error: Throwable) {
-        throw sourceFailed("could not be opened", error)
+    } catch (failed: SourceFailed) {
+        throw kept(failed)
     }
 
     /**
@@ -141,10 +139,10 @@ private class Form(request: PutBinaryRequest) {
                 return@Publisher
             }
             val opened = try {
-                file.opening()
-            } catch (error: Throwable) {
+                file.opening(stated)
+            } catch (failed: SourceFailed) {
                 subscriber.onSubscribe(Unopened)
-                subscriber.onError(sourceFailed("could not be opened", error))
+                subscriber.onError(kept(failed))
                 return@Publisher
             }
             subscriber.onSubscribe(Sending(opened, stated, subscriber, sent, unreleased))
@@ -157,7 +155,8 @@ private class Form(request: PutBinaryRequest) {
     var failure: SourceFailed? = null
         private set
 
-    private fun sourceFailed(how: String, cause: Throwable?): SourceFailed = (failure ?: SourceFailed("the upload's source $how", cause).also { failure = it })
+    /** The source's first failure, which every later one is taken as. */
+    private fun kept(failed: SourceFailed): SourceFailed = failure ?: failed.also { failure = it }
 
     /** A source that could not be opened: there is nothing to send, or to close. */
     private object Unopened : Flow.Subscription {
@@ -168,14 +167,13 @@ private class Form(request: PutBinaryRequest) {
 
     /** One sending of the body: the part before the bytes, the `stated` bytes as `opened` reads them, and the part after. */
     private inner class Sending(
-        private val opened: InputStream,
+        private val opened: Opening,
         private val stated: Long?,
         private val subscriber: Flow.Subscriber<in ByteBuffer>,
         private val sent: (Long, Long?) -> Unit,
         private val unreleased: (Throwable) -> Unit,
     ) : Flow.Subscription {
         private var beforeAt = 0
-        private var read = 0L
         private var fileRead = false
         private var ofTheSource = false
         private var afterAt = 0
@@ -193,7 +191,7 @@ private class Form(request: PutBinaryRequest) {
                         return
                     }
                     subscriber.onNext(piece)
-                    if (ofTheSource) sent(read, stated)
+                    if (ofTheSource) sent(opened.read, stated)
                     left--
                 }
             } catch (failed: SourceFailed) {
@@ -208,20 +206,17 @@ private class Form(request: PutBinaryRequest) {
             if (beforeAt < before.size) return piece(before, beforeAt).also { beforeAt += it.remaining() }
             if (!fileRead) {
                 val bytes = try {
-                    opened.readNBytes(PIECE_BYTES)
-                } catch (error: Throwable) {
-                    throw sourceFailed("could not be read", error)
+                    opened.next()
+                } catch (failed: SourceFailed) {
+                    throw kept(failed)
                 }
-                if (bytes.isNotEmpty()) {
-                    read += bytes.size
-                    if (stated != null && read > stated) throw sourceFailed("gave more than the $stated bytes it states", null)
+                if (bytes != null) {
                     ofTheSource = true
                     return ByteBuffer.wrap(bytes)
                 }
-                if (stated != null && read != stated) throw sourceFailed("gave $read bytes, not the $stated it states", null)
                 fileRead = true
                 // Said once its bytes are all read, so a source of none says all of it, none, was sent.
-                sent(read, stated)
+                sent(opened.read, stated)
             }
             if (afterAt < after.size) return piece(after, afterAt).also { afterAt += it.remaining() }
             return null
@@ -238,17 +233,10 @@ private class Form(request: PutBinaryRequest) {
         private fun release() {
             if (done) return
             done = true
-            try {
-                opened.close()
-            } catch (error: Throwable) {
-                unreleased(error)
-            }
+            opened.release(unreleased)
         }
     }
 }
-
-/** A source of an upload's bytes that failed: it could not be opened or read, or gave other than the length it states. */
-private class SourceFailed(val why: String, cause: Throwable?) : RuntimeException(why, cause)
 
 /** What a read asks, as its bus log line shows it: the resource, and which of its parts when not its bytes whole. */
 private fun asked(resourceId: ResourceId, part: String?): JsonObject = JsonObject(
@@ -310,7 +298,7 @@ public class HttpContentTransport(private val transport: HttpTransport) : Conten
             } catch (failure: Throwable) {
                 // A source that failed ends the upload as an error of its own, whatever the send failed with.
                 val failed = form.failure ?: throw failure
-                throw exchange.failed(TransportError(TransportErrorCode.Error, failed.why).apply { failed.cause?.let { initCause(it) } })
+                throw exchange.failed(failed.transportError())
             } finally {
                 progress.close()
             }
