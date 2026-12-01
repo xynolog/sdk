@@ -31,6 +31,104 @@ Pointer of the value refused; nothing is defaulted.
   none decides itself. `Inherited` is which schema states each property it
   merges, so a writer names a type for the schema that states it.
 
+## From a Protocol row to generated language code
+
+The generator does not translate one language's syntax tree into another's.
+It has three steps:
+
+1. Protocol's reader turns the JSON into typed OCaml values. The `Tables`
+   module for a table is derived at build time from that table's Protocol
+   schema, so a channel row is a `Tables.Bus_registry.channels_item`, not an
+   unexamined JSON object.
+2. A group validates and derives the shared meaning the SDKs need. This is
+   where rules that are not expressible in the JSON schema are checked and
+   where related Protocol entries are combined.
+3. Each language writer maps that shared meaning into its own syntax
+   representation (`Go_syntax`, `Kotlin_syntax`, and so on). Its printer
+   writes the generated source. The syntax modules cover the constructs the
+   generator emits; they are not full parsers or grammars for those languages.
+
+For example, Protocol's `bus/registry.json` says that `job:claimed` has shape
+`schema`, carries `JobClaimedResult`, and has no `validate` schema. The reader
+represents that row with its `Schema` constructor. `Bus.Registry` then reduces
+the payload shape to a language-neutral value:
+
+```ocaml
+type carried = Component of string | Response of string | Nothing
+
+let carried : R.channels_item -> carried = function
+  | Schema { schema; _ } -> Component schema
+  | Envelope { schema; _ } -> Response schema
+  | Stored_event { enriched; _ } ->
+      Component (stored_event_component ~enriched:(enriched = Some true))
+  | Void _ | Empty _ -> Nothing
+```
+
+Here `R` is `Tables.Bus_registry`. Thus the `job:claimed` row becomes
+`Component "JobClaimedResult"`. This is a shared semantic model, not Go or
+Kotlin syntax.
+
+The Go writer maps that shared value to Go types. A component becomes
+`api.JobClaimedResult`; because this channel has no `validate` schema, its
+kind is `Of`. The writer builds a Go AST for the generic type and channel
+literal:
+
+```ocaml
+let type_of = function
+  | Component schema -> G.Named ("api." ^ schema)
+  | Response schema -> G.Generic ("Response", [ G.Named ("api." ^ schema) ])
+  | Nothing -> G.Named "Empty"
+
+let value bus channel =
+  let payload_type = type_of (Registry.carried channel) in
+  G.Generic (kind bus channel, [ payload_type ])
+
+G.inline ~of_:(value bus channel) (quoted [ Registry.name channel ])
+```
+
+The generated Go declaration is:
+
+```go
+JobClaimed = Of[api.JobClaimedResult]{"job:claimed"}
+```
+
+Kotlin has a different mapping. Its writer records the Kotlin type, the
+serializer expression, and the imports needed for the carried component, then
+builds a `Channel<T>` property:
+
+```ocaml
+| Component name ->
+    {
+      type_ = K.Type name;
+      serializer = serializer_of name;
+      components = [ name ];
+      own = [];
+    }
+```
+
+```ocaml
+K.property
+  ~type_:(K.Generic ("Channel", [ carried.type_ ]))
+  ~value:(K.Same_line
+    (K.call (K.Name "Channel")
+      [ K.Str (Registry.name channel); carried.serializer; stamps ]))
+  (constant (Registry.name channel))
+```
+
+That prints as:
+
+```kotlin
+public val JOB_CLAIMED: Channel<JobClaimedResult> =
+    Channel("job:claimed", JobClaimedResult.serializer(), emptySet())
+```
+
+The relevant implementations are [`Bus.Registry`](lib/bus/registry.ml),
+[`Bus.Go`](lib/bus/go.ml), and [`Bus.Kotlin`](lib/bus/kotlin.ml). The language
+ASTs and printers are in `lib/*_syntax.ml`. Other groups use the same overall
+pattern: for example, `gateway-http` derives HTTP operation facts from
+OpenAPI, while `option-defaults` checks a default against the option's
+declared type before writing a language-specific constant.
+
 ## The groups
 
 A group writes one subject's files, in every language it has, from the
