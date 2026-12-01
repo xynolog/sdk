@@ -98,7 +98,7 @@ public class HttpTransport @JvmOverloads constructor(
 
     @Volatile
     private var closing = false
-    internal val exchange = Exchange(this.baseUrl, http, token, refresher, failureStream, timing.httpRequestTimeoutMs) { closing }
+    internal val exchange = Exchange(this.baseUrl, http, token, refresher, failureStream, timing.httpRequestTimeoutMs, retriesStatuses = true) { closing }
     private val stream = Stream(this.baseUrl, http, token, refresher, clientId, channels, timing, hub, router, failureStream, scope, bookmarks, clock, random)
     private val holds = mutableMapOf<String, Int>()
 

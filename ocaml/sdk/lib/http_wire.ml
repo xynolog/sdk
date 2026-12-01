@@ -303,7 +303,9 @@ let health t = json_get t ~auth:false Gateway_http.get_health
 let status t = json_get t Gateway_http.get_status
 let current_user t = json_get t Gateway_http.get_current_user
 
-let check_user t token =
+(* One [GET /api/users/me] for [token]: its answer, or [`Lost] when its
+   connection failed or closed before any response came. *)
+let ask_user t token =
   try
     let meth, path = Gateway_http.get_current_user in
     let check () =
@@ -327,23 +329,36 @@ let check_user t token =
                 cause = None;
               })
     in
-    Fiber.first check (fun () ->
-        sleep t (float t.timing.http_request_timeout_ms);
-        Error
-          {
-            code = Error_codes.Transport.Unavailable;
-            status = None;
-            message = unanswered;
-            cause = None;
-          })
-  with Eio.Io _ | End_of_file ->
-    Error
-      {
-        code = Error_codes.Transport.Unavailable;
-        status = None;
-        message = unreachable;
-        cause = None;
-      }
+    `Answered
+      (Fiber.first check (fun () ->
+           sleep t (float t.timing.http_request_timeout_ms);
+           Error
+             {
+               code = Error_codes.Transport.Unavailable;
+               status = None;
+               message = unanswered;
+               cause = None;
+             }))
+  with Eio.Io _ | End_of_file -> `Lost
+
+let lost =
+  Error
+    {
+      code = Error_codes.Transport.Unavailable;
+      status = None;
+      message = unreachable;
+      cause = None;
+    }
+
+let check_user t token =
+  match ask_user t token with
+  | `Answered answer -> answer
+  | `Lost -> (
+      sleep t (float Client_timing.request_retry_pause_ms);
+      match ask_user t token with `Answered answer -> answer | `Lost -> lost)
+
+let check_user_once t token =
+  match ask_user t token with `Answered answer -> answer | `Lost -> lost
 
 let protected_resource_metadata t =
   json_get t ~auth:false Gateway_http.get_protected_resource_metadata

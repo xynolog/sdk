@@ -136,6 +136,7 @@ let derived =
                        {
                          type_ = Integer;
                          minimum = Some 0;
+                         maximum = Some 9007199254740991;
                          format = None;
                          description = "d";
                        });

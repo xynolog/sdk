@@ -56,14 +56,18 @@ func (r *renewing) renew(ctx context.Context, once func(context.Context) (string
 	return r.token, r.err
 }
 
-// asking is a way to ask the gateway at baseURL who a token is: one request,
-// by a transport that opens no stream and renews nothing, so a refusal is the
-// answer.
+// asking is a way to ask the gateway at baseURL who a token is, by a
+// transport that opens no stream and renews nothing. The ask is a read: one
+// that got no answer is sent once more, and the two are one ask. Any answer,
+// a refusal or a status the transport rule would try again, is the gateway's
+// word, and is not asked again.
 func asking(baseURL string, client *http.Client, transportTiming TransportTiming, random *rand.Rand) func(context.Context, string) (api.UserResponse, error) {
 	return func(ctx context.Context, token string) (api.UserResponse, error) {
 		asker := NewHTTPTransport(HTTPTransportConfig{BaseURL: baseURL, Token: NewVariable(token), HTTP: client, Timing: transportTiming, Random: random})
 		defer asker.Close()
-		return asker.GetCurrentUser(ctx)
+		ask := asker.operation(RouteGetCurrentUser, true)
+		ask.everyAnswerFinal = true
+		return answer[api.UserResponse](ctx, asker.shared, ask)
 	}
 }
 

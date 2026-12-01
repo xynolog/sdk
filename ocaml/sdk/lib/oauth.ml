@@ -388,7 +388,7 @@ let service_key ~clock ~timing http
             ])
   | _ -> invalid_arg "A key rsa_key_of_pem read is not an RSA key"
 
-let revoke_script ~clock ~timing http ~revocation_endpoint ~refresh_token =
+let revoke ~clock ~timing http ~revocation_endpoint ~client_id ~refresh_token =
   let code = Error_codes.Sign_in.Exchange in
   let* url = required code (endpoint revocation_endpoint) in
   let* status, _ =
@@ -398,7 +398,7 @@ let revoke_script ~clock ~timing http ~revocation_endpoint ~refresh_token =
         url;
         form =
           [
-            ("client_id", Oauth_facts.script);
+            ("client_id", client_id);
             ("token_type_hint", "refresh_token");
             ("token", refresh_token);
           ];

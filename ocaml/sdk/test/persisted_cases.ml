@@ -416,6 +416,8 @@ let forget_by_registry ~sw ~clock storage (row : T.forget_item) =
         storage;
         clock;
         transport_timing = Client_timing.transport_defaults;
+        http = (fun _ -> Alcotest.fail (row.why ^ ": the issuer was asked"));
+        sw;
         fresh_id = fresh_ids ();
         factory = standing_in ~sw ~clock transport;
       }

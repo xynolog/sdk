@@ -137,6 +137,22 @@ private suspend fun until(what: String, seen: () -> Boolean) {
     kotlinx.coroutines.withTimeoutOrNull(10_000) { while (!seen()) delay(10) } ?: throw AssertionError("$what did not happen")
 }
 
+/** One way a registry forgets KB_A's sign-in, and what it holds and keeps after, whatever its issuer said of the revocation. */
+private class Forget(val by: String, val of: suspend (XynologBrowser) -> Unit, private val kbsAfter: List<String>, private val activeAfter: String?) {
+    fun holds(browser: XynologBrowser, storage: SessionStorage) {
+        assertNull(storedSession(storage, KB_A), by)
+        assertEquals(kbsAfter, browser.kbs.value.map { it.id }, by)
+        assertEquals(activeAfter, browser.activeKbId.value, by)
+        assertNull(browser.activeSession.value, by)
+    }
+}
+
+/** A sign-out leaves the entry active with no session; a removal takes the entry, and none is active. */
+private val FORGETS = listOf(
+    Forget("signOut", { it.signOut(KB_A) }, listOf(KB_A), KB_A),
+    Forget("removal", { it.removeKb(KB_A) }, emptyList(), null),
+)
+
 /** What an address asks: each name once. */
 private fun asked(address: String): Map<String, String> =
     URI(address).rawQuery.split('&').associate { pair -> pair.split('=', limit = 2).let { URLDecoder.decode(it[0], Charsets.UTF_8) to URLDecoder.decode(it[1], Charsets.UTF_8) } }
@@ -219,6 +235,77 @@ class RegistryHttpTest {
                 )
                 assertNull(storedSession(storage, KB_A))
                 assertNull(browser.activeSession.value)
+            }
+        }
+    }
+
+    @Test
+    fun removingAKnowledgeBaseRevokesTheRefreshTokenAtItsIssuer() = runBlocking {
+        Realm().use { realm ->
+            Behind(realm)
+            realm.knowsAlice()
+            realm.script("/revoke", Said(200, JsonObject(emptyMap())))
+            val storage = MemoryStorage()
+            saveKnowledgeBases(storage, listOf(realm.registered()))
+            storeSession(storage, KB_A, realm.kept(tokenFor("access"), "r1"))
+
+            browserOver(storage).use { browser ->
+                live(browser)
+                browser.removeKb(KB_A)
+                until("the issuer was told") { realm.of("/revoke").isNotEmpty() }
+                assertEquals(
+                    mapOf("token" to "r1", "token_type_hint" to "refresh_token", "client_id" to "xynolog-browser"),
+                    realm.of("/revoke").single().form,
+                )
+                assertNull(storedSession(storage, KB_A))
+                assertEquals(emptyList<KnowledgeBase>(), browser.kbs.value)
+            }
+        }
+    }
+
+    @Test
+    fun aSignInThatStatesNoRevocationEndpointIsForgottenAndRevokedNowhere() = runBlocking {
+        for (forget in FORGETS) {
+            Realm().use { realm ->
+                Behind(realm)
+                realm.knowsAlice()
+                val storage = MemoryStorage()
+                saveKnowledgeBases(storage, listOf(realm.registered()))
+                storeSession(storage, KB_A, realm.kept(tokenFor("access"), "r1").copy(revocationEndpoint = null))
+
+                browserOver(storage).use { browser ->
+                    live(browser)
+                    forget.of(browser)
+                    forget.holds(browser, storage)
+                    delay(300)
+                    assertEquals(emptyList<Asked>(), realm.of("/revoke"), forget.by)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun anIssuerThatRefusesTheRevocationOrNeverAnswersItChangesNothingTheForgettingDoesAndDoesNotDelayIt() = runBlocking {
+        for (forget in FORGETS) {
+            for (silent in listOf(false, true)) {
+                Realm().use { realm ->
+                    Behind(realm)
+                    realm.knowsAlice()
+                    if (silent) realm.hold("/revoke") else realm.script("/revoke", Said(500, buildJsonObject { put("error", "server_error") }))
+                    val storage = MemoryStorage()
+                    saveKnowledgeBases(storage, listOf(realm.registered()))
+                    storeSession(storage, KB_A, realm.kept(tokenFor("access"), "r1"))
+
+                    browserOver(storage).use { browser ->
+                        live(browser)
+                        // Far less than the issuer's request deadline, which a silent issuer runs out.
+                        withTimeout(5_000) { forget.of(browser) }
+                        until("the issuer was asked") { realm.of("/revoke").isNotEmpty() }
+                        // A refusal has been answered by now, and a silence is still one.
+                        delay(300)
+                        forget.holds(browser, storage)
+                    }
+                }
             }
         }
     }

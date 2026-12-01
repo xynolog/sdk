@@ -46,9 +46,11 @@
  * with is handed to its reader in the trace its reply arrived in, which is
  * the claim's own once the dispatcher has answered in it: so the span a
  * worker opens around a job, and every message the job sends, continue the
- * trace that began with its claim. The held job states that trace too
- * (`trace`), as a value, for what is done for the job where the hand-over
- * does not reach.
+ * trace that began with its claim. A reply that arrived in no trace has one
+ * begun for its job as it is read, which is no claim's and no other job's, so
+ * every message the job sends is in a trace all the same. The held job
+ * states its trace too (`trace`), as a value, for what is done for the job
+ * where the hand-over does not reach.
  */
 
 import { Observable, type Subscriber, type Subscription } from 'rxjs';
@@ -89,6 +91,7 @@ import type {
   components,
 } from '@xynolog/core';
 import {
+  beginTrace,
   getActiveTraceparent,
   withTraceparent,
   withoutTrace,
@@ -179,9 +182,11 @@ interface Held<T extends JobType, R> extends Readonly<
   readonly annotationId: AnnotationId | undefined;
   /**
    * The trace the job is run in: the W3C carrier of the trace its reply
-   * arrived in, or undefined for a reply that arrived in none. The job is
-   * handed to its reader in that trace already. This is the same trace as a
-   * value, for what is done for the job where that hand-over does not reach.
+   * arrived in, or, for a reply that arrived in none, of a trace of its own
+   * begun as the reply was read (WORKER-CONTRACT T1); undefined only in a
+   * process that has set up no OpenTelemetry. The job is handed to its
+   * reader in that trace already. This is the same trace as a value, for
+   * what is done for the job where that hand-over does not reach.
    */
   readonly trace: TraceCarrier | undefined;
   /** Aborted when a cancellation names this job. The work stops where it can, and the worker says `cancel`. */
@@ -647,10 +652,11 @@ class ClaimLoop implements Holder {
   private wakePending = false;
   /**
    * The trace each `job:claimed` that arrived during the claim in flight
-   * arrived in, by the job it names. A frame is delivered inside the span of
-   * its arrival, and the claim's answer is read after it, where that span is
-   * no longer active: so the trace is kept here, at the delivery, for the
-   * job that is held from the answer. By the job, because every worker's
+   * arrived in, by the job it names, or one begun for it there when it
+   * arrived in none. A frame is delivered inside the span of its arrival,
+   * and the claim's answer is read after it, where that span is no longer
+   * active: so the trace is kept here, at the delivery, for the job that is
+   * held from the answer. By the job, because every worker's
    * reply reaches a stream that names the channel, and a job is claimed by
    * one.
    */
@@ -782,7 +788,10 @@ class ClaimLoop implements Holder {
           isObject(metadata) &&
           isString(metadata['id'])
         )
-          this.arrivedIn.set(metadata['id'], getActiveTraceparent());
+          this.arrivedIn.set(
+            metadata['id'],
+            getActiveTraceparent() ?? beginTrace(),
+          );
       });
 
     // The stream opening again is an edge into `open` after the first

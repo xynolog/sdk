@@ -15,6 +15,7 @@ it brought. What is nobody's to continue is done `untraced`, and begins a
 trace of its own.
 """
 
+import random
 from collections.abc import Generator, Mapping
 from contextlib import AbstractContextManager, contextmanager
 from typing import Final, assert_never
@@ -46,6 +47,7 @@ from xynolog.types import TraceCarrier
 
 __all__ = [
     "active",
+    "begun",
     "continuing",
     "emitting",
     "getting",
@@ -113,6 +115,25 @@ def _carrier(trace: TraceCarrier) -> dict[str, str]:
     if trace.tracestate is not None:
         carrier["tracestate"] = trace.tracestate
     return carrier
+
+
+def _nonzero_bits(count: int) -> int:
+    """`count` random bits that are not all zero: an id W3C Trace Context does not read as none."""
+    while True:
+        drawn = random.getrandbits(count)
+        if drawn:
+            return drawn
+
+
+def begun() -> TraceCarrier:
+    """A trace of its own, begun here, whatever the process has set up: for work that must be in one when what it was handed brought none.
+
+    Its ids are drawn at random, as OpenTelemetry's own are, and it is sampled,
+    as a trace a span of no parent begins is under OpenTelemetry's default
+    sampler. A worker's held job whose reply arrived in no trace is in one of
+    these (WORKER-CONTRACT T1).
+    """
+    return TraceCarrier(traceparent=f"00-{_nonzero_bits(128):032x}-{_nonzero_bits(64):016x}-01")
 
 
 @contextmanager

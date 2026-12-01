@@ -9,14 +9,20 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.TestFactory
 import xynolog.ClientTiming
+import xynolog.Spec
 import xynolog.channels.CHANNEL_NAMES
 import xynolog.channels.Channel
 import xynolog.channels.Channels
@@ -24,10 +30,12 @@ import xynolog.channels.ScopedChannel
 import xynolog.channels.TRACE_FIELD
 import xynolog.errors.BusRequestError
 import xynolog.errors.BusRequestErrorCode
+import xynolog.errors.DelegationFailure
 import xynolog.errors.TransportError
 import xynolog.errors.TransportErrorCode
 import xynolog.identifiers.ResourceId
 import xynolog.identifiers.UserId
+import xynolog.sameJson
 import xynolog.transport.Broadcast
 import xynolog.transport.Carried
 import xynolog.transport.Events
@@ -43,6 +51,11 @@ import xynolog.transport.Watched
 import xynolog.types.AnchoredTextAnswer
 import xynolog.types.BrowseProfilesRequest
 import xynolog.types.BusPingMessage
+import xynolog.types.ConformanceCase
+import xynolog.types.ConformanceStepBackend
+import xynolog.types.ConformanceStepBackendBackend
+import xynolog.types.ConformanceStepDriver
+import xynolog.types.ConformanceStepSettles
 import xynolog.types.ConnectionState
 import xynolog.types.Delivered
 import xynolog.types.EmptyObject
@@ -55,6 +68,7 @@ import xynolog.types.JobCompleteCommand
 import xynolog.types.TraceCarrier
 import xynolog.types.wireJson
 import java.util.concurrent.CompletableFuture
+import kotlin.io.path.readText
 
 private fun json(text: String): JsonObject = Json.parseToJsonElement(text).jsonObject
 
@@ -442,6 +456,43 @@ class BusTest {
         val wire = Wire(replyChannelsFor(ADD).toSet())
         wire.answer = { sent -> wire.deliver(Frame("frame:entity-type-add-ok", json("""{"_userId":"$ALICE"}"""), sent.correlationId)) }
         assertEquals(json("""{"_userId":"$ALICE"}"""), request(wire, OPERATIONS.getValue("frame:add-entity-type"), json("""{"tag":"Person"}"""), 5_000))
+    }
+
+    /** `value` with each `$var` the suite binds before a case begins put in: each such value a case's requests name is its own name. */
+    private fun bound(value: JsonElement): JsonElement = when (value) {
+        is JsonObject -> value["\$var"] ?: JsonObject(value.mapValues { bound(it.value) })
+        is JsonArray -> JsonArray(value.map(::bound))
+        else -> value
+    }
+
+    // Each request a wire case makes and the backend answers with an emit, settled as the case says, run as the wire
+    // driver's `request` runs it (conformance/sdk/wire: failure-codes, and job-cancel-outcomes, which only the harness
+    // runs against the driver).
+    @TestFactory
+    fun aRequestAnsweredOnTheBusSettlesAsTheWireCasesSay(): List<DynamicTest> = listOf("failure-codes", "job-cancel-outcomes").flatMap { name ->
+        val steps = wireJson.decodeFromString(ConformanceCase.serializer(), Spec.conformance.resolve("sdk/wire/$name.json").readText()).steps
+        steps.withIndex().filter { (_, step) -> step is ConformanceStepDriver && step.driver == "request" }.map { (at, step) ->
+            val asked = step as ConformanceStepDriver
+            val with = checkNotNull(asked.with)
+            val answer = checkNotNull(steps.drop(at).filterIsInstance<ConformanceStepBackend>().first { it.backend == ConformanceStepBackendBackend.Emit }.with)
+            val settles = steps.filterIsInstance<ConformanceStepSettles>().single { it.settles == asked.`as` }
+            DynamicTest.dynamicTest("$name ${asked.`as`}") {
+                val operation = OPERATIONS.getValue(with.getValue("operation").jsonPrimitive.content)
+                val wire = Wire(replyChannelsFor(operation).toSet())
+                wire.answer = { sent -> wire.deliver(Frame(answer.getValue("channel").jsonPrimitive.content, bound(answer.getValue("payload")).jsonObject, sent.correlationId)) }
+                val settled = runCatching { runBlocking { request(wire, operation, bound(with.getValue("payload")).jsonObject, 5_000) } }
+                settles.returns?.let { returns ->
+                    val result = settled.getOrThrow()
+                    // What the wire driver answers: the result's `response`, when it has one.
+                    val answered = result["response"]?.let { JsonObject(mapOf("response" to it)) } ?: JsonObject(emptyMap())
+                    assertTrue(sameJson(returns, answered), "$answered")
+                }
+                settles.fails?.let { fails ->
+                    val failed = settled.exceptionOrNull() as? DelegationFailure ?: throw AssertionError("settled as $settled")
+                    assertEquals(fails.jsonObject.getValue("code").jsonPrimitive.content, failed.code)
+                }
+            }
+        }
     }
 
     @Test

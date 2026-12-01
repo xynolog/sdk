@@ -11,6 +11,8 @@ public data class ClientOptionDefaultsDefaultsItemSchemaDateTime(
     public val type: ClientOptionDefaultsDefaultsItemSchemaDateTimeType,
     /** The least an integer may be. */
     public val minimum: Long? = null,
+    /** The most an integer may be. */
+    public val maximum: Long? = null,
     /** The string's format, where it has one: `date-time` is an RFC 3339 time. */
     public val format: ClientOptionDefaultsDefaultsItemSchemaDateTimeFormat? = null,
     /** What the value is. */
@@ -22,12 +24,14 @@ public data class ClientOptionDefaultsDefaultsItemSchemaDateTime(
         private val description: String,
     ) {
         private var minimum: Long? = null
+        private var maximum: Long? = null
         private var format: ClientOptionDefaultsDefaultsItemSchemaDateTimeFormat? = null
 
         public fun minimum(minimum: Long?): Builder = apply { this.minimum = minimum }
+        public fun maximum(maximum: Long?): Builder = apply { this.maximum = maximum }
         public fun format(format: ClientOptionDefaultsDefaultsItemSchemaDateTimeFormat?): Builder = apply { this.format = format }
 
-        public fun build(): ClientOptionDefaultsDefaultsItemSchemaDateTime = ClientOptionDefaultsDefaultsItemSchemaDateTime(type = type, minimum = minimum, format = format, description = description)
+        public fun build(): ClientOptionDefaultsDefaultsItemSchemaDateTime = ClientOptionDefaultsDefaultsItemSchemaDateTime(type = type, minimum = minimum, maximum = maximum, format = format, description = description)
     }
 
     public companion object {

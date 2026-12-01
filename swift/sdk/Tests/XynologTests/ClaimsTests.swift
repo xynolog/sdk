@@ -52,12 +52,14 @@ private final class Answers: Sendable {
 }
 
 // WORKER-CONTRACT R3 and T1: a claimed job whose params are not its job type's is failed at once,
-// in the trace its claim's reply arrived in, and the worker claims again.
+// in the trace its claim's reply arrived in, and the worker claims again; the job it holds next
+// states the trace its own reply arrived in.
 @Test func aJobWhoseParamsAreNotItsJobTypesIsFailedInTheTraceItsReplyArrivedIn() async throws {
   let probe = ProbeTransport(channels: jobClaimChannels)
   let answers = Answers()
-  probe.answerIn(
-    TraceCarrier(traceparent: "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01"))
+  let replyTrace = TraceCarrier(
+    traceparent: "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01")
+  probe.answerIn(replyTrace)
   probe.handle { _, _ in
     if answers.next() == 1 {
       return try jobClaimedFixture(
@@ -77,9 +79,11 @@ private final class Answers: Sendable {
   let claims = client.job.claim(ClaimOptions(accepts: accepts))
   let reading = Task {
     var jobs = claims.makeAsyncIterator()
-    return await jobs.next()?.jobId
+    return await jobs.next()
   }
-  #expect(try await withinTestDeadline { await reading.value }?.value == "job-2")
+  let held = try #require(try await withinTestDeadline { await reading.value })
+  #expect(held.jobId.value == "job-2")
+  #expect(held.trace == replyTrace, "the held job states the trace its reply arrived in")
   let failed = probe.traces.filter { $0.channel == Channels.jobFail.name }
   #expect(failed.count == 1, "\(failed)")
   #expect(

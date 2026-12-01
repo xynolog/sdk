@@ -15,9 +15,10 @@ let integer member = function
       with Invalid_argument _ -> malformed member)
   | _ -> malformed member
 
-let integer_at_least minimum member json =
+let integer_between least most member json =
   let* value = integer member json in
-  if Z.geq value (Z.of_int minimum) then Ok value else malformed member
+  if Z.geq value (Z.of_int least) && Z.leq value (Z.of_int most) then Ok value
+  else malformed member
 
 let required reader read member =
   match List.assoc_opt member reader with

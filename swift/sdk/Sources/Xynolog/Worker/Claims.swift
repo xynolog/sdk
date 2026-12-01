@@ -326,8 +326,7 @@ public actor Claims: AsyncSequence {
         retryCount: metadata.retryCount, maxRetries: metadata.maxRetries,
         failureClass: failureClass))
     let span = jobSpan(jobId: metadata.id, jobType: metadata.type, trace: trace)
-    try? await sayAsJob(
-      Channels.jobFail, failed, over: transport, in: carried(traceCarrier(span)))
+    try? await sayAsJob(Channels.jobFail, failed, over: transport, in: jobTrace(span))
     span.end()
     pull()
   }

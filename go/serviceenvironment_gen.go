@@ -67,8 +67,10 @@ const (
 	ServiceEnvironmentVariableOtelBspScheduleDelay ServiceEnvironmentVariable = "OTEL_BSP_SCHEDULE_DELAY"
 
 	// ServiceEnvironmentVariableXynologBusLog: Any non-empty value writes one
-	// `[bus <op>] <channel> …` line to the service's output for each frame it
-	// sends, accepts, receives or delivers, and each content read.
+	// `[bus <op>] <channel> …` line to the process's output for each frame it
+	// sends, accepts, receives or delivers, and each content read: a service's,
+	// and any other process an SDK runs in, a client's or a script's
+	// (contract/EVENT-BUS.md § Wire format: the bus log).
 	ServiceEnvironmentVariableXynologBusLog ServiceEnvironmentVariable = "XYNOLOG_BUS_LOG"
 
 	// ServiceEnvironmentVariableSuperviseEvents: The supervisor's events log,

@@ -38,9 +38,9 @@ type SessionFactory interface {
 	// at once.
 	Session(ctx context.Context, options SessionFactoryOptions) (session *xynolog.Session, end func(), err error)
 	// Revoke tells whoever issued a stored session that it has been
-	// forgotten, so its refresh token is good for nothing. Best effort: the
-	// sign-out has happened whether or not the issuer hears of it, and the
-	// registry does not wait for it.
+	// forgotten, by a sign-out or a removal, so its refresh token is good for
+	// nothing. Best effort: the forgetting has happened whether or not the
+	// issuer hears of it, and the registry does not wait for it.
 	Revoke(ctx context.Context, stored api.StoredSession)
 }
 
@@ -86,6 +86,6 @@ func (f HttpSessionFactory) Revoke(ctx context.Context, stored api.StoredSession
 	if stored.RevocationEndpoint == nil {
 		return
 	}
-	// Best effort, as the interface says: the sign-out stands either way.
+	// Best effort, as the interface says: the forgetting stands either way.
 	_ = xynolog.Issuer{HTTP: f.HTTP, Timing: f.TransportTiming, Random: f.Random}.Revoke(ctx, *stored.RevocationEndpoint, stored.ClientId, stored.Refresh)
 }

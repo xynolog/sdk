@@ -33,7 +33,7 @@ let sign_in ~sw ~clock ~timing ~issuer ~http ~client_id ~proof ~key ~call () =
       (* One request, as the grant is one: starting a sign-in again is the
          service's (WORKER-SERVICE R3). *)
       let identify () =
-        match Http_wire.check_user http initial.access_token with
+        match Http_wire.check_user_once http initial.access_token with
         | Error failure -> Error (Gateway failure)
         | Ok body -> (
             match Models.decode Models.user_response body with

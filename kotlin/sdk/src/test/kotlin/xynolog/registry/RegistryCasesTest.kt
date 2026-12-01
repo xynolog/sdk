@@ -169,14 +169,11 @@ class RegistryCasesTest {
                     val after = case.getValue("activeAfter").jsonPrimitive.contentOrNull
                     assertEquals(after, browser.activeKbId.value)
                     assertEquals(after, storage.get(ACTIVE_KEY), "what it keeps under activeKey")
-                    // A sign-out tells the issuer of the sign-in it forgot, an entry's or not.
-                    if (by == "signOut" && forgets in stored) {
-                        eventually("the issuer was told") { sessions.revoked.isNotEmpty() }
-                        assertEquals(listOf("r-$forgets"), sessions.revoked.map { it.refresh })
-                    } else {
-                        settle()
-                        assertEquals(emptyList<Any>(), sessions.revoked)
-                    }
+                    // Each sign-in the row forgets, by a sign-out or a removal, an entry's or not, is revoked at its issuer.
+                    val revoked = (stored - ids("storedAfter").toSet()).map { "r-$it" }
+                    if (revoked.isNotEmpty()) eventually("the issuer was told") { sessions.revoked.size >= revoked.size }
+                    settle()
+                    assertEquals(revoked, sessions.revoked.map { it.refresh })
                 }
             }
         }

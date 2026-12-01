@@ -1078,6 +1078,20 @@ async fn signing_out_forgets_the_tokens_closes_the_session_and_has_the_issuer_to
     assert_eq!(world.factory.sessions.revoked().len(), 1);
 }
 
+#[tokio::test(start_paused = true)]
+async fn removing_a_knowledge_base_has_the_issuer_of_its_sign_in_told_as_signing_out_does() {
+    let world = World::with(&[kb_a(), kb_b()]);
+    let before = stored_session(world.storage.as_ref(), A).expect("a stored session");
+    let browser = world.browser();
+    live(&browser).await;
+
+    browser.remove_kb(A).await.expect("removed");
+    settle().await;
+
+    assert!(stored_session(world.storage.as_ref(), A).is_none());
+    assert_eq!(world.factory.sessions.revoked(), [before]);
+}
+
 // ── What is open ────────────────────────────────────────────────────────
 
 #[tokio::test(start_paused = true)]

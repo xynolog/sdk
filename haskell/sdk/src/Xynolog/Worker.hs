@@ -59,7 +59,7 @@ import Xynolog.Internal.Bus qualified as Bus
 import Xynolog.Internal.Generated.HeldJob
 import Xynolog.Internal.Generated.JobParamsSchema (jobTypeParamsSchema)
 import Xynolog.Internal.Required (faultOf, faultSaid, undecoded)
-import Xynolog.Internal.Telemetry (inTrace)
+import Xynolog.Internal.Telemetry (freshTrace, inTrace)
 import Xynolog.JobFilter (jobMatchesFilter)
 import Xynolog.StateValue qualified as State
 import Xynolog.Timing qualified as Timing
@@ -89,7 +89,7 @@ data HeldJob result = HeldJob
     heldBudget :: JobMetadata,
     heldAnchor :: Maybe AnnotationId,
     heldCompletion :: Completion result,
-    heldTrace :: Maybe TraceCarrier,
+    heldTrace :: TraceCarrier,
     heldState :: TVar JobPhase,
     heldCancelled :: TVar Bool,
     heldDurability :: TVar (Maybe DurabilityEvidence),
@@ -185,7 +185,9 @@ anchorOf kind sent = case kind of
       Nothing -> case fromJSON callers of Success value -> Right value; Error _ -> Left (notIts undecoded)
     notIts fault = "the params of a `" <> jobTypeText kind <> "` job are not `" <> paramsSchema <> "`'s: " <> faultSaid fault
 
-trace :: HeldJob result -> Maybe TraceCarrier
+-- | The trace the job is in: the one its claim's reply carried, or, where it
+-- carried none, one begun afresh as the reply was read (WORKER-CONTRACT T1).
+trace :: HeldJob result -> TraceCarrier
 trace = heldTrace
 
 cancelled :: HeldJob result -> STM Bool
@@ -368,15 +370,16 @@ claimLoop claims = forever $ mask $ \restore -> do
     Right delivered -> do
       let running = jobClaimedResultResponse (Bus.deliveredPayload delivered)
           metadata = jobRunningMetadata running
+      carrier <- maybe (restore freshTrace) pure (Bus.deliveredTrace delivered)
       -- Params that are not the job type's are wrong at every attempt: the job
-      -- is failed at once, in the trace its reply arrived in, never handed
-      -- out, and the worker claims again (R3).
+      -- is failed at once, in its trace, never handed out, and the worker
+      -- claims again (R3).
       case anchorOf (jobMetadataType metadata) (jobRunningParams running) of
         Left message -> do
           let failure = Just FailureClassDeterministic
           void
             $ restore
-            $ inTrace (Bus.deliveredTrace delivered)
+            $ inTrace carrier
             $ trySync
             $ Bus.emit
               (wire claims)
@@ -385,12 +388,12 @@ claimLoop claims = forever $ mask $ \restore -> do
               NoScope
               Nothing
           atomically (wakeIdle claims)
-        Right anchor -> hold claims restore delivered running anchor
+        Right anchor -> hold claims restore carrier running anchor
 
 -- | Hold the job a claim was answered with, as its job type's, anchored as
--- its params say.
-hold :: Claims -> (forall a. IO a -> IO a) -> Bus.Delivered JobClaimedResult -> JobRunning -> Maybe AnnotationId -> IO ()
-hold claims restore delivered running anchor = do
+-- its params say, in its trace.
+hold :: Claims -> (forall a. IO a -> IO a) -> TraceCarrier -> JobRunning -> Maybe AnnotationId -> IO ()
+hold claims restore carrier running anchor = do
   let metadata = jobRunningMetadata running
       record =
         HeldJobRecord
@@ -408,7 +411,7 @@ hold claims restore delivered running anchor = do
   durability <- newTVarIO Nothing
   gate <- newMVar ()
   let make :: Completion result -> HeldJob result
-      make completion = HeldJob claims record metadata anchor completion (Bus.deliveredTrace delivered) state cancellationCell durability gate
+      make completion = HeldJob claims record metadata anchor completion carrier state cancellationCell durability gate
       job = case heldJobRecordJobType record of
         JobTypeMark -> HeldMark (make MarkCompletion)
         JobTypeYield -> HeldYield (make YieldCompletion)

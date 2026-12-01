@@ -117,8 +117,9 @@ let retry_budget value =
   | Ok budget -> Xynolog.Records.Retry_budget.of_model budget
   | Error _ -> raise (Misuse "invalid retry budget")
 
-(* Only a worker holds claim options, and a wire driver holds no client: a name
-   that nothing the mode builds holds is misuse. *)
+(* Every mode holds the transport's rows, a worker the members of
+   ClaimOptions, and a live driver the client's (conformance/worker/README.md,
+   conformance/sdk/README.md): a name the mode does not hold is misuse. *)
 let read_timing mode settings =
   let rows =
     match settings with
@@ -136,7 +137,7 @@ let read_timing mode settings =
   let defaults = Xynolog.Client_timing.client_defaults in
   let client : Xynolog.Client_timing.client =
     let time name default =
-      Option.value (row (mode <> Wire) J.to_int name) ~default
+      Option.value (row (mode = Live) J.to_int name) ~default
     in
     {
       bus_request_timeout_ms =
@@ -674,7 +675,7 @@ let run mode env =
   in
   let settle action =
     let job = job () in
-    Xynolog.Telemetry.around ?trace:(W.trace job) telemetry
+    Xynolog.Telemetry.around ~trace:(W.trace job) telemetry
       ~clock:(get_client ()).clock
       ("worker.run", Xynolog.Telemetry.Consumer)
       [ ("job.id", Xynolog.Telemetry.String (W.id job)) ]

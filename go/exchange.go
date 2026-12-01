@@ -41,6 +41,10 @@ type request struct {
 	// deadline bounds the wait for the answer to begin; zero waits for as
 	// long as it takes, as an upload does.
 	deadline time.Duration
+	// everyAnswerFinal is whether each answer, whatever its status, is the
+	// gateway's word, as each answer to a session's ask of who its token is
+	// is: the request is made again only when it got no answer.
+	everyAnswerFinal bool
 }
 
 // answered is a response whose answer has begun, and what lets its body be
@@ -62,8 +66,9 @@ func unanswered(method, path string, deadline time.Duration) *TransportError {
 // a second time when that is worth it and safe (RetryRuleTransport): a status
 // that promises recovery, or no answer at all, on a method that cannot cause a
 // second effect or a request that carries an Idempotency-Key, with the same
-// key and a body made afresh. A failure is reported on the error stream as it
-// is returned; a request its caller abandoned reports nothing.
+// key and a body made afresh; a request whose every answer is final is made
+// again only for want of an answer. A failure is reported on the error stream
+// as it is returned; a request its caller abandoned reports nothing.
 //
 // An attempt whose answer has not begun by the deadline fails as one that got
 // no answer, and is not made again: the gateway has the request, and may yet
@@ -168,7 +173,7 @@ func (s *transportShared) exchange(ctx context.Context, spec request) (answered,
 					continue
 				}
 			}
-		} else if status := response.StatusCode; !retried && RetryRuleTransport.Retryable(RetryFacts{Status: &status, Method: &spec.method, Keyed: keyed}) {
+		} else if status := response.StatusCode; !retried && !spec.everyAnswerFinal && RetryRuleTransport.Retryable(RetryFacts{Status: &status, Method: &spec.method, Keyed: keyed}) {
 			retried = true
 			if !pause(ctx, max(timing.RequestRetryPause, wait)) {
 				return answered{}, ctx.Err()

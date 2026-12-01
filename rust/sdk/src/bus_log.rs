@@ -16,7 +16,9 @@ use serde_json::Value;
 use std::io::Write;
 use std::sync::OnceLock;
 
+use crate::service_tables::service_telemetry_log_lines;
 use crate::trace::active_trace_id;
+use crate::types::ServiceTelemetryLogLinesBus;
 
 static ENABLED: OnceLock<bool> = OnceLock::new();
 
@@ -68,10 +70,33 @@ fn write(line: String) {
     let _ = writeln!(stderr, "{line}");
 }
 
-/// A line about a channel that is not a frame: `[bus <op>] <channel> <note>`.
-pub fn bus_note(op: &str, channel: &str, note: &str) {
+/// The op a frame delivered on a retired connection is written under a second
+/// time: one of the table's `ops`, as a test holds.
+const LINGER: &str = "LINGER";
+
+/// What the table says the bus log writes
+/// (protocol/specs/src/service-telemetry/log-lines.json, `bus`). Its text is
+/// the crate's own, so a table that does not read is a defect of the build.
+fn bus_lines() -> &'static ServiceTelemetryLogLinesBus {
+    static BUS: OnceLock<ServiceTelemetryLogLinesBus> = OnceLock::new();
+    BUS.get_or_init(|| {
+        service_telemetry_log_lines()
+            .unwrap_or_else(|error| {
+                panic!("service-telemetry/log-lines.json does not read as ServiceTelemetryLogLines: {error}")
+            })
+            .bus
+    })
+}
+
+/// The second line of a frame a connection a handoff retired delivered, after
+/// the line of its receipt: its channel and the table's `lingerNote`, and
+/// nothing else.
+pub fn bus_lingered(channel: &str) {
     if enabled() {
-        write(format!("[bus {op}] {channel} {note}"));
+        write(format!(
+            "[bus {LINGER}] {channel} {}",
+            bus_lines().linger_note
+        ));
     }
 }
 
@@ -227,6 +252,18 @@ mod tests {
         assert_eq!(shown_of("no-frame:text", &json!("token")), json!("token"));
         assert_eq!(shown_of("no-frame:number", &json!(7)), json!(7));
         assert_eq!(shown_of("no-frame:null", &Value::Null), Value::Null);
+    }
+
+    #[test]
+    fn a_frame_delivered_on_a_retired_connection_is_written_again_under_the_tables_op_and_note() {
+        capturing();
+        let bus = service_telemetry_log_lines().expect("the table").bus;
+        assert!(bus.ops.iter().any(|op| op == LINGER), "{:?}", bus.ops);
+        bus_lingered("lingered:channel");
+        assert_eq!(
+            line_under("[bus LINGER] lingered:channel"),
+            format!("[bus LINGER] lingered:channel {}", bus.linger_note)
+        );
     }
 
     #[test]

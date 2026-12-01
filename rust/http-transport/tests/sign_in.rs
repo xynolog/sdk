@@ -124,6 +124,10 @@ struct Staged {
     refused_on_the_bus: Mutex<Vec<String>>,
     /// The tokens it was asked about, in order.
     asked_who: Mutex<Vec<String>>,
+    /// The status it answers each time it is asked who a token is, in
+    /// order, the last repeating: 200 names the token, as it does when none
+    /// is scripted.
+    who_statuses: Mutex<Vec<u16>>,
     /// What it accepts a request for and never answers: `who`, `metadata`,
     /// `issuer`, `token`, `revoke`, `document`, `content`.
     silent: Mutex<HashSet<&'static str>>,
@@ -259,8 +263,25 @@ const ALICE: &str = "did:web:example.org:users:alice";
 
 async fn me(State(staged): State<Arc<Staged>>, headers: HeaderMap) -> Response {
     let token = bearer(&headers);
-    staged.asked_who.lock().unwrap().push(token.clone());
+    let asked = {
+        let mut asked_who = staged.asked_who.lock().unwrap();
+        asked_who.push(token.clone());
+        asked_who.len()
+    };
     staged.held("who").await;
+    let scripted = {
+        let statuses = staged.who_statuses.lock().unwrap();
+        statuses
+            .get(asked.min(statuses.len()).saturating_sub(1))
+            .copied()
+    };
+    match scripted {
+        None | Some(200) => {}
+        Some(401) => return StatusCode::UNAUTHORIZED.into_response(),
+        Some(status) => {
+            return json_answer(status, json!({ "message": "the gateway cannot say" }));
+        }
+    }
     let trailing = *staged.trails_off.lock().unwrap();
     if let Some(status) = trailing {
         let begun = tokio_stream::once(Ok::<Bytes, std::convert::Infallible>(Bytes::from_static(
@@ -494,6 +515,7 @@ impl World {
             refuses_everyone: Mutex::default(),
             refused_on_the_bus: Mutex::default(),
             asked_who: Mutex::default(),
+            who_statuses: Mutex::default(),
             silent: Mutex::default(),
             unsilenced: tokio::sync::Notify::new(),
             trails_off: Mutex::default(),
@@ -2627,6 +2649,99 @@ async fn signing_out_of_a_registry_revokes_the_refresh_token_at_its_issuer() {
     browser.close().await.expect("closed");
 }
 
+#[tokio::test]
+async fn removing_a_knowledge_base_from_a_registry_revokes_its_refresh_token_at_its_issuer() {
+    let world = World::start().await;
+    let storage = Arc::new(InMemorySessionStorage::new());
+    save_knowledge_bases(storage.as_ref(), &[registered(&world, "kb-a", DID_A)]).expect("stored");
+    store_session(storage.as_ref(), "kb-a", &world.stored(&jwt(3600, 1), "r1")).expect("stored");
+    let browser = browser(&world, storage.clone());
+    live(&browser).await;
+
+    browser.remove_kb("kb-a").await.expect("removed");
+    until("the issuer is told", || {
+        !world.staged.revoke_forms.lock().unwrap().is_empty()
+    })
+    .await;
+
+    assert_eq!(world.staged.revoke_forms.lock().unwrap()[0]["token"], "r1");
+    assert_eq!(stored_session(storage.as_ref(), "kb-a"), None);
+    browser.close().await.expect("closed");
+}
+
+/// A registry forgets a sign-in whatever its issuer answers, and waits on
+/// none: a sign-in that states no revocation endpoint is forgotten without a
+/// word to its issuer, and an issuer that refuses, or never answers, changes
+/// nothing a sign-out or a removal forgets, and holds up neither
+/// (protocol/specs/src/client/surface.json, the registry module).
+#[tokio::test]
+async fn a_registry_forgets_a_sign_in_whatever_its_issuer_answers_and_waits_on_no_issuer() {
+    let world = World::start().await;
+    let storage = Arc::new(InMemorySessionStorage::new());
+    let ids = ["kb-a", "kb-b", "kb-c"];
+    let entries: Vec<KnowledgeBase> = ids
+        .iter()
+        .map(|id| registered(&world, id, &format!("did:web:example.org:{id}")))
+        .collect();
+    save_knowledge_bases(storage.as_ref(), &entries).expect("stored");
+    for (n, id) in ids.into_iter().enumerate() {
+        let stored = world.stored(&jwt(3600, n as u64 + 1), &format!("r-{id}"));
+        let stored = match id {
+            "kb-a" => StoredSession {
+                revocation_endpoint: None,
+                ..stored
+            },
+            _ => stored,
+        };
+        store_session(storage.as_ref(), id, &stored).expect("stored");
+    }
+    let browser = browser(&world, storage.clone());
+    live(&browser).await;
+    let forms = || world.staged.revoke_forms.lock().unwrap().clone();
+    // Each forgetting is over well before an issuer's answer could be
+    // given up on.
+    let promptly = Duration::from_secs(2);
+
+    // No endpoint, no revocation.
+    tokio::time::timeout(promptly, browser.sign_out("kb-a"))
+        .await
+        .expect("forgotten at once")
+        .expect("signed out");
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    assert!(forms().is_empty(), "{:?}", forms());
+    assert_eq!(stored_session(storage.as_ref(), "kb-a"), None);
+
+    // An issuer that refuses.
+    *world.staged.revoke_status.lock().unwrap() = 503;
+    tokio::time::timeout(promptly, browser.sign_out("kb-b"))
+        .await
+        .expect("forgotten at once")
+        .expect("signed out");
+    until("the issuer is asked", || forms().len() == 1).await;
+    assert_eq!(forms()[0]["token"], "r-kb-b");
+    assert_eq!(stored_session(storage.as_ref(), "kb-b"), None);
+
+    // An issuer that never answers.
+    world.never_answers("revoke");
+    tokio::time::timeout(promptly, browser.remove_kb("kb-c"))
+        .await
+        .expect("forgotten at once")
+        .expect("removed");
+    until("the issuer is asked", || forms().len() == 2).await;
+    assert_eq!(forms()[1]["token"], "r-kb-c");
+    assert_eq!(stored_session(storage.as_ref(), "kb-c"), None);
+    let held: Vec<String> = browser
+        .kbs()
+        .borrow()
+        .iter()
+        .map(|kb| kb.id.clone())
+        .collect();
+    assert_eq!(held, ["kb-a", "kb-b"]);
+
+    world.answers_from_now_on("revoke");
+    browser.close().await.expect("closed");
+}
+
 /// Begin a sign-in through the registry and give the callback URL the
 /// issuer would send the person back to.
 async fn sent_back(
@@ -3650,6 +3765,281 @@ async fn a_gateway_operation_that_is_never_answered_fails_at_the_deadline_and_is
         "GET /api/users/me got no answer within 30000ms"
     );
     client.close().await;
+}
+
+/// A session asks the gateway who the token it finds stored is. The ask is
+/// a read: one whose connection closed before any answer is sent exactly
+/// once more, and the two are one ask (protocol/specs/src/session/cases.json
+/// `startup`). The stand-in speaks HTTP/1.1 by hand, so that it can close a
+/// connection without answering, and answers anything else 404.
+#[tokio::test]
+async fn a_who_am_i_ask_whose_connection_closed_before_any_answer_is_sent_once_more_as_one_ask() {
+    use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
+    let _ = rustls::crypto::ring::default_provider().install_default();
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let asked = Arc::new(Mutex::new(Vec::<String>::new()));
+    let serving = tokio::spawn({
+        let asked = asked.clone();
+        async move {
+            while let Ok((connection, _)) = listener.accept().await {
+                let mut connection = BufReader::new(connection);
+                let mut request = String::new();
+                let mut line = String::new();
+                while connection.read_line(&mut line).await.unwrap_or(0) > 0 {
+                    if line.trim_end().is_empty() {
+                        break;
+                    }
+                    if request.is_empty() {
+                        request = line.trim_end().to_owned();
+                    }
+                    line.clear();
+                }
+                if !request.starts_with(&format!("GET {} ", GET_CURRENT_USER.path)) {
+                    let _ = connection
+                        .write_all(b"HTTP/1.1 404 Not Found\r\ncontent-length: 0\r\nconnection: close\r\n\r\n")
+                        .await;
+                    continue;
+                }
+                let first = {
+                    let mut asked = asked.lock().unwrap();
+                    asked.push(request);
+                    asked.len() == 1
+                };
+                if first {
+                    // Closed with no answer at all.
+                    continue;
+                }
+                let body = json!({
+                    "did": ALICE, "email": "alice@example.org",
+                    "name": "Alice", "image": null, "domain": "example.org",
+                })
+                .to_string();
+                let answer = format!(
+                    "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+                let _ = connection.write_all(answer.as_bytes()).await;
+            }
+        }
+    });
+    let kept = Arc::new(MemorySignIn::new());
+    kept.keep(StoredSession {
+        access: AccessToken(jwt(3600, 1)),
+        refresh: "r1".to_owned(),
+        client_id: "xynolog-browser".to_owned(),
+        token_endpoint: format!("http://127.0.0.1:{port}/token"),
+        revocation_endpoint: None,
+        person_key: None,
+    })
+    .await
+    .expect("kept");
+
+    let opened = session_from_kept(SessionFromKept {
+        kb: KbTarget::http(
+            "a-script",
+            "KB A",
+            "127.0.0.1",
+            port,
+            HttpEndpointProtocol::Http,
+        ),
+        kept,
+        validate: Some(true),
+        storage: None,
+        on_auth_failed: None,
+        http: reqwest::Client::new(),
+        client_timing: ClientTiming::default(),
+        transport_timing: TransportTiming::default(),
+        random: None,
+    })
+    .await
+    .expect("a session");
+
+    let who = opened.session().user().borrow().clone();
+    assert_eq!(
+        who.map(|who| who.did.as_str().to_owned()),
+        Some(ALICE.to_owned())
+    );
+    assert_eq!(
+        asked.lock().unwrap().len(),
+        2,
+        "the ask is sent once, and once more"
+    );
+    opened.close().await;
+    serving.abort();
+}
+
+/// What a session over HTTP does with the credential it finds stored, as
+/// protocol/specs/src/session/cases.json `startup` states it for every SDK:
+/// each row scripts the gateway and the issuer, and the gateway counts the
+/// requests it is sent, never the calls the session makes. `unreachable` is
+/// a 503 from the gateway, an answer, so no ask is sent again; from the
+/// issuer it is a 503 on every attempt of the renewal's retry budget.
+#[tokio::test(start_paused = true)]
+async fn a_session_starts_as_each_startup_row_states_counted_where_the_gateway_and_issuer_are_asked()
+ {
+    let table: Value = serde_json::from_str(include_str!(
+        "../../../protocol/specs/src/session/cases.json"
+    ))
+    .expect("the table is JSON");
+    let rows = table["startup"].as_array().expect("startup rows");
+    assert!(!rows.is_empty(), "the table has no startup row");
+    // The `n`th answer of a script whose last answer repeats.
+    let answer = |script: &Value, n: usize| -> String {
+        let script = script.as_array().expect("a script");
+        script[n.min(script.len() - 1)]
+            .as_str()
+            .expect("an answer")
+            .to_owned()
+    };
+    let count = |of: &Value, key: &str| of[key].as_u64().expect("a count") as usize;
+
+    for row in rows {
+        let why = row["why"].as_str().expect("why");
+        let (asks, renewals) = (count(row, "asks"), count(row, "renewals"));
+        let later = row.get("then");
+        let answered_renewals = later.map_or(renewals, |later| count(later, "renewals"));
+        // The requests the issuer is sent for the first `renewals` renewals.
+        let issuer_requests = |renewals: usize| -> usize {
+            (0..renewals)
+                .map(|n| match answer(&row["issuer"], n).as_str() {
+                    "unreachable" => REFRESH_RETRY.attempts as usize,
+                    _ => 1,
+                })
+                .sum()
+        };
+
+        let world = World::on_a_quick_clock().await;
+        *world.staged.who_statuses.lock().unwrap() = row["gateway"]
+            .as_array()
+            .expect("the gateway's script")
+            .iter()
+            .map(|said| match said.as_str().expect("an answer") {
+                "accepts" => 200,
+                "refuses" => 401,
+                "unreachable" => 503,
+                other => panic!("{why}: the gateway {other}"),
+            })
+            .collect();
+        // One renewal more than the row allows is answered too, so that a
+        // session that renews too often is counted; past it the issuer
+        // refuses.
+        for n in 0..=answered_renewals {
+            match answer(&row["issuer"], n).as_str() {
+                "renews" => world.answers([granted(&jwt(3600, n as u64 + 1), Some("r"))]),
+                "refuses" => world.answers([(400, json!({ "error": "invalid_grant" }))]),
+                "unreachable" => {
+                    world.answers((0..REFRESH_RETRY.attempts).map(|_| (503, Value::Null)))
+                }
+                other => panic!("{why}: the issuer {other}"),
+            }
+        }
+        let kept = match row["stored"].as_str().expect("stored") {
+            "none" => Arc::new(MemorySignIn::new()),
+            "unexpired" => kept_holding(&world, &jwt(3600, 0)).await,
+            "expired" => {
+                let now = SystemTime::now()
+                    .duration_since(UNIX_EPOCH)
+                    .expect("after the epoch")
+                    .as_secs() as i64;
+                let expired = format!(
+                    "{}.{}.sig",
+                    URL_SAFE_NO_PAD.encode(r#"{"alg":"none"}"#),
+                    URL_SAFE_NO_PAD
+                        .encode(json!({ "n": 0, "iat": now - 600, "exp": now - 300 }).to_string())
+                );
+                kept_holding(&world, &expired).await
+            }
+            other => panic!("{why}: a stored token that is {other}"),
+        };
+        let told: Arc<Mutex<Vec<SessionEndReason>>> = Arc::default();
+        let telling = told.clone();
+
+        let opened = ends(session_from_kept(SessionFromKept {
+            on_auth_failed: Some(Arc::new(move |reason| {
+                telling.lock().unwrap().push(reason);
+            })),
+            ..from_kept(&world, kept.clone())
+        }))
+        .await
+        .expect("a session");
+        let session = opened.session();
+        let mut said = Said::by(session);
+        let stood = || match (
+            session.token().borrow().is_some(),
+            session.user().borrow().clone(),
+        ) {
+            (false, _) => "signed-out",
+            (true, None) => "unconfirmed",
+            (true, Some(who)) => {
+                assert_eq!(who.did.as_str(), ALICE, "{why}: who the gateway said");
+                "signed-in"
+            }
+        };
+        let asked = || {
+            (
+                world.staged.asked_who.lock().unwrap().len(),
+                world.token_forms().len(),
+            )
+        };
+
+        assert_eq!(
+            asked(),
+            (asks, issuer_requests(renewals)),
+            "{why}: the requests the gateway and the issuer were sent"
+        );
+        assert_eq!(stood(), row["ends"].as_str().expect("ends"), "{why}");
+        let told: Vec<&str> = told
+            .lock()
+            .unwrap()
+            .iter()
+            .map(|reason| reason.as_str())
+            .collect();
+        let stated: Vec<&str> = row["told"].as_str().into_iter().collect();
+        assert_eq!(told, stated, "{why}: why the session ended");
+        let reported: Vec<&str> = said
+            .so_far()
+            .iter()
+            .map(|error| error.code.as_str())
+            .collect();
+        let error: Vec<&str> = row["error"].as_str().into_iter().collect();
+        assert_eq!(reported, error, "{why}: the error reported");
+        assert_eq!(
+            held_by(kept.as_ref()).await.is_some(),
+            row["kept"].as_bool().expect("kept"),
+            "{why}: whether the sign-in is still kept"
+        );
+
+        // A session that ended signed out and kept what is stored renews it
+        // once more when the reconnect wait has passed; one that kept
+        // nothing asks nobody anything afterwards, however long it is held.
+        if let Some(later) = later {
+            // Past the latest its renewal on the backoff falls due, and
+            // short of the earliest a second can: the renewal has begun,
+            // and the attempts of its retry budget may still be under way.
+            tokio::time::sleep(TransportTiming::default().reconnect * 6 / 5).await;
+            let (asked_who, renewing) = asked();
+            assert_eq!(
+                asked_who,
+                count(later, "asks"),
+                "{why}: the asks sent once the reconnect wait passed"
+            );
+            assert!(
+                (issuer_requests(answered_renewals - 1) + 1..=issuer_requests(answered_renewals))
+                    .contains(&renewing),
+                "{why}: {renewing} requests to the issuer once the reconnect wait passed, for {answered_renewals} renewals"
+            );
+            assert_eq!(stood(), later["ends"].as_str().expect("ends"), "{why}");
+        } else if row["ends"] == "signed-out" {
+            tokio::time::sleep(Duration::from_secs(2 * 60 * 60)).await;
+            assert_eq!(
+                asked(),
+                (asks, issuer_requests(renewals)),
+                "{why}: the requests sent once the session was over"
+            );
+        }
+        opened.close().await;
+    }
 }
 
 #[tokio::test(start_paused = true)]

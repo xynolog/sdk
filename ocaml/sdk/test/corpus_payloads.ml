@@ -12,7 +12,11 @@
    frame a `carry` step writes: the gateway never sends it, it is written for
    a client to refuse, and its case holds the refusal. A member that a gateway
    stamps (its name begins with `_`) and the schema does not name is left out
-   as it is read. *)
+   as it is read. A backend step that marks its payload `turnedAway`
+   (protocol/conformance/sdk/README.md) is read as the mark says: `refused`,
+   not read; `readWithout`, read and written back without the members named,
+   each by the names of the members it is within and its own, joined by dots;
+   and every payload no step marks is read whole. *)
 
 module B = Xynolog.Bus_registry
 
@@ -22,45 +26,6 @@ let bound =
   @ List.map
       (fun name -> (name, `String ("did:web:example.org:users:" ^ name)))
       [ "client"; "participant" ]
-
-(* What a payload the corpus states to see a client turn it away is read as:
-   refused, or read and written back without the members at the paths named,
-   a code it does not recognize, which a reader leaves out. *)
-type turned_away = Refused | Read_without of string list
-
-(* Each payload the corpus states to see a client turn it away, in the file
-   it is in, with why: each must be found, and be read as it says. *)
-let turned_away : (string * Yojson.Safe.t * turned_away * string) list =
-  [
-    ( "failure-codes.json",
-      `Assoc
-        [
-          ("message", `String "a code from the future");
-          ("code", `String "not-invented-yet");
-        ],
-      Read_without [ "$.code" ],
-      "a failure's code no client knows: the request is rejected \
-       (errors/codes.json, busRequest's unrecognizedFailure), and the failure \
-       is its channel's" );
-    ( "failure-codes.json",
-      `Assoc [ ("code", `String "not-found") ],
-      Refused,
-      "a failure with no words, which the case expects every client to refuse"
-    );
-    ( "malformed-reply.json",
-      `Assoc
-        [
-          ( "response",
-            `Assoc
-              [
-                ("status", `String "running");
-                ("params", `Assoc [ ("resourceId", `String "r1") ]);
-              ] );
-        ],
-      Refused,
-      "a reply missing what its schema requires, which the case expects a \
-       client to refuse" );
-  ]
 
 (* [value] with what it states resolved by [names], or None when part of it
    is known only to a run. *)
@@ -102,35 +67,65 @@ let rec resolved names (value : Yojson.Safe.t) : Yojson.Safe.t option =
   | `String "_" -> None
   | value -> Some value
 
-(* Every frame [value] states, each its channel and its payload as resolved,
-   with the names bound by its `let` steps so far, in the case's order. *)
-let frames value =
+module Step = Xynolog.Records.Conformance_step
+module Backend_step = Xynolog.Records.Conformance_step_backend
+module Turned_away = Xynolog.Records.Conformance_step_backend_turned_away
+
+let safe raw = Yojson.Safe.from_string (Yojson.Raw.to_string raw)
+
+(* Every frame [case] states, each its channel, its payload as resolved with
+   the names bound by its `let` steps so far, and the mark of the backend step
+   that states it, in the case's order. *)
+let frames file (case : Yojson.Safe.t) =
+  let steps =
+    match
+      Xynolog.Models.decode Xynolog.Models.conformance_case
+        (Yojson.Safe.to_string case)
+    with
+    | Ok case -> (Xynolog.Records.Conformance_case.of_model case).steps
+    | Error _ -> Alcotest.failf "%s is no ConformanceCase" file
+  in
   let names = ref bound and found = ref [] in
-  let rec walk : Yojson.Safe.t -> unit = function
-    | `Assoc members
-      when List.assoc_opt "backend" members = Some (`String "carry") ->
-        ()
+  let rec walk marked : Yojson.Safe.t -> unit = function
     | `Assoc members ->
-        (match List.assoc_opt "let" members with
-        | Some (`Assoc bindings) ->
-            List.iter
-              (fun (name, value) ->
-                Option.iter
-                  (fun value -> names := (name, value) :: !names)
-                  (resolved !names value))
-              bindings
-        | _ -> ());
         (match
            (List.assoc_opt "channel" members, List.assoc_opt "payload" members)
          with
         | Some (`String channel), Some payload ->
-            found := (channel, resolved !names payload) :: !found
+            found := (channel, resolved !names payload, marked) :: !found
         | _ -> ());
-        List.iter (fun (_, member) -> walk member) members
-    | `List items -> List.iter walk items
+        List.iter (fun (_, member) -> walk marked member) members
+    | `List items -> List.iter (walk marked) items
     | _ -> ()
   in
-  walk value;
+  List.iter
+    (fun (step : Step.t) ->
+      match step with
+      | Backend { backend = Backend_step.Backend.Carry; _ } -> ()
+      | Backend { with_; turned_away; _ } ->
+          let before = List.length !found in
+          Option.iter
+            (fun with_ ->
+              walk turned_away
+                (`Assoc
+                   (List.map (fun (name, value) -> (name, safe value)) with_)))
+            with_;
+          if Option.is_some turned_away && List.length !found <> before + 1 then
+            Alcotest.failf
+              "%s: a backend step marks what it turns away, and states not one \
+               payload"
+              file
+      | Let { let_ } ->
+          List.iter
+            (fun (name, value) ->
+              let value = safe value in
+              Option.iter
+                (fun value -> names := (name, value) :: !names)
+                (resolved !names value);
+              walk None value)
+            let_
+      | step -> walk None (safe (Step.to_json step)))
+    steps;
   List.rev !found
 
 (* [value] with every object's members in order of their names. *)
@@ -141,14 +136,14 @@ let rec sorted : Yojson.Safe.t -> Yojson.Safe.t = function
   | `List items -> `List (List.map sorted items)
   | value -> value
 
-(* The members of [read] that [written] leaves out, each its path and its
-   name. *)
+(* The members of [read] that [written] leaves out, each its path, the names
+   of the members it is within and its own joined by dots, and its name. *)
 let rec left_out path (read : Yojson.Safe.t) (written : Yojson.Safe.t) =
   match (read, written) with
   | `Assoc read, `Assoc written ->
       List.concat_map
         (fun (key, value) ->
-          let path = path ^ "." ^ key in
+          let path = if path = "" then key else path ^ "." ^ key in
           match List.assoc_opt key written with
           | Some back -> left_out path value back
           | None -> [ (path, key) ])
@@ -220,52 +215,49 @@ let cases () =
 
 let payloads () =
   let failed = ref []
-  and found = ref []
   and held = ref 0
-  and recorded = ref 0 in
+  and recorded = ref 0
+  and refused = ref 0
+  and read_without = ref 0 in
   let fail fmt = Printf.ksprintf (fun line -> failed := line :: !failed) fmt in
   List.iter
     (fun (file, case) ->
-      let base = Filename.basename file in
       List.iter
-        (fun (name, payload) ->
+        (fun (name, payload, marked) ->
           match (channel name, payload) with
           | None, _ -> fail "%s: %s is no channel of the registry" file name
           | Some _, None -> ()
           | Some channel, Some payload -> (
               let shown = Yojson.Safe.to_string payload in
-              let said =
-                List.find_opt
-                  (fun (file, turned, _, _) ->
-                    (file, sorted turned) = (base, sorted payload))
-                  turned_away
-              in
-              Option.iter (fun said -> found := said :: !found) said;
-              match (read_back channel payload, said) with
-              | Ok back, Some (_, _, Refused, _) ->
-                  fail "%s %s: %s is said to be refused, and was read as %s"
-                    file name shown
+              match (read_back channel payload, marked) with
+              | Ok back, Some (Turned_away.Text "refused") ->
+                  fail "%s %s: %s is marked refused, and was read as %s" file
+                    name shown
                     (Yojson.Safe.to_string back)
-              | Error _, Some (_, _, Refused, _) -> ()
-              | Ok back, Some (_, _, Read_without paths, _) ->
+              | Error _, Some (Turned_away.Text "refused") -> incr refused
+              | _, Some (Turned_away.Text mark) ->
+                  fail "%s %s: %s is marked %s, which is no mark" file name
+                    shown mark
+              | Ok back, Some (Turned_away.Object { read_without = paths }) ->
+                  incr read_without;
                   if
-                    List.map fst (left_out "$" payload back) <> paths
+                    List.map fst (left_out "" payload back) <> paths
                     || sorted (without payload back) <> sorted back
                   then
                     fail
-                      "%s %s: %s is said to be read without %s, and was \
-                       written back as %s"
+                      "%s %s: %s is marked read without %s, and was written \
+                       back as %s"
                       file name shown (String.concat ", " paths)
                       (Yojson.Safe.to_string back)
-              | Error why, Some (_, _, Read_without _, _) ->
-                  fail "%s %s: %s is said to be read, and was not: %s" file name
+              | Error why, Some (Turned_away.Object _) ->
+                  fail "%s %s: %s is marked read, and was not: %s" file name
                     shown why
               | Error why, None ->
                   fail "%s %s: %s was not read: %s" file name shown why
               | Ok back, None ->
                   incr held;
                   if recorded_event channel then incr recorded;
-                  let left = left_out "$" payload back in
+                  let left = left_out "" payload back in
                   let unstamped =
                     List.filter
                       (fun (_, key) -> not (String.starts_with ~prefix:"_" key))
@@ -278,25 +270,19 @@ let payloads () =
                   else if sorted (without payload back) <> sorted back then
                     fail "%s %s: %s was written back as %s" file name shown
                       (Yojson.Safe.to_string back)))
-        (frames case))
+        (frames file case))
     Protocol_cases.Conformance_corpus.cases;
   Alcotest.(check (list string))
     "every payload as it was read" [] (List.rev !failed);
-  Alcotest.(check (list string))
-    "every payload said to be turned away is in the corpus"
-    (List.map (fun (_, _, _, why) -> why) turned_away)
-    (List.filter_map
-       (fun ((_, _, _, why) as said) ->
-         if List.memq said !found then Some why else None)
-       turned_away);
-  if !held < 150 || !recorded = 0 then
+  if !held < 150 || !recorded = 0 || !refused = 0 || !read_without = 0 then
     Alcotest.failf
-      "the corpus gave %d payloads, %d of them recorded: the walk is reading \
-       the wrong thing"
-      !held !recorded;
+      "the corpus gave %d payloads, %d of them recorded, %d marked refused and \
+       %d marked read without members: the walk is reading the wrong thing"
+      !held !recorded !refused !read_without;
   Printf.printf
-    "%d payloads written back as they were read, %d of them recorded\n" !held
-    !recorded
+    "%d payloads written back as they were read, %d of them recorded; %d \
+     refused and %d read without members, as marked\n"
+    !held !recorded !refused !read_without
 
 let () =
   Alcotest.run "corpus_payloads"

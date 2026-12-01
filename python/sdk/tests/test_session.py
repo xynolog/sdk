@@ -10,9 +10,11 @@ How a token is held, the table's other half, is `test_session_tables.py`'s.
 import asyncio
 import time
 from collections import deque
-from collections.abc import AsyncIterable, Sequence
+from collections.abc import AsyncGenerator, AsyncIterable, Sequence
+from contextlib import asynccontextmanager
 from typing import Final, final, override
 
+import httpx
 import pytest
 from aio import Heard, pass_time, run, soon, turns
 from spec import SPEC, JsonObject, objects, read, strings, text
@@ -20,11 +22,13 @@ from tokens import expired, jwt, token
 
 from xynolog.errors import BusRequestError, SessionError, SignInError, TransportError, XynologError
 from xynolog.events import Broadcast, Events
+from xynolog.http.gateway_http import GET_CURRENT_USER
+from xynolog.http.transport import HttpTransport
 from xynolog.session import MemorySignIn, Refresh, Validate, XynologSession
 from xynolog.testing import FaultyTransport, create_test_client
 from xynolog.testing.axioms import AxiomSubject, Fresh, assert_state_unit_axioms
 from xynolog.timing import ERRORS_KEPT_FOR_FIRST_READER_COUNT, MAX_RECONNECT_MS, ClientTiming, TransportTiming
-from xynolog.types import AccessToken, HttpEndpoint, KbTarget, SessionEndReason, StoredSession, UserResponse
+from xynolog.types import AccessToken, ErrorResponse, HttpEndpoint, KbTarget, SessionEndReason, StoredSession, UserResponse
 from xynolog.watched import Variable
 
 TABLE = read(SPEC / "session/cases.json")
@@ -96,6 +100,37 @@ class World:
             raise answer
         self.answered = answer
         return answer
+
+    def answer(self, request: httpx.Request) -> httpx.Response:
+        """The gateway's answer to one request of who a token is: `validations` said over HTTP, a failure by its status."""
+        assert (request.method, request.url.path) == (GET_CURRENT_USER.method, GET_CURRENT_USER.path)
+        self.validated.append(request.headers["Authorization"].removeprefix("Bearer "))
+        said = self.validations.popleft() if self.validations else alice()
+        if isinstance(said, UserResponse):
+            self.answered = said
+            return httpx.Response(200, content=said.model_dump_json())
+        assert said.status is not None, f"a gateway answers with a status, not {said!r}"
+        return httpx.Response(said.status, content=ErrorResponse(error=said.message).model_dump_json(exclude_none=True))
+
+    @asynccontextmanager
+    async def at_the_gateway(self) -> AsyncGenerator[Validate]:
+        """A session's ask of who its token is, `HttpTransport.ask_who_its_token_is`, of a gateway that answers as `answer` does.
+
+        Each ask is counted as the gateway receives it.
+        """
+        async with httpx.AsyncClient(transport=httpx.MockTransport(self.answer), trust_env=False) as http:
+
+            async def ask(token: str) -> UserResponse:
+                # Unopened, as a session's own ask is: no stream, only the one request.
+                asking = HttpTransport(
+                    "http://gateway.test", token=Variable[str | None](token), channels=(), timing=TransportTiming(), http=http
+                )
+                try:
+                    return await asking.ask_who_its_token_is()
+                finally:
+                    await asking.close()
+
+            yield ask
 
     def session(
         self, *, refresh: Refresh | None, validate: Validate | None, said: Events[SessionError] | None = None
@@ -259,7 +294,7 @@ def test_a_session_starts_as_the_table_states(row: JsonObject) -> None:
     )
 
     async def scenario() -> None:
-        async with world.its_session() as session:
+        async with world.at_the_gateway() as validate, world.session(refresh=world.refresh, validate=validate) as session:
             await soon(session.ready())
             # The token found stored, though it has expired.
             await is_as_stated(row, world, session, 0, kept)
@@ -279,7 +314,7 @@ def test_a_refused_session_renews_and_asks_as_the_table_states(row: JsonObject) 
     )
 
     async def scenario() -> None:
-        async with world.its_session() as session:
+        async with world.at_the_gateway() as validate, world.session(refresh=world.refresh, validate=validate) as session:
             await soon(session.ready())
             assert ends(session) == "signed-in"
             # The gateway refused a token: its transport asks the session to refresh, and tells it which.

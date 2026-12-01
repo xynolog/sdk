@@ -232,6 +232,69 @@ public sealed partial class TransportTests
         Assert.False(await told.WaitAsync(deadline.Token), "none is a refusal");
     }
 
+    // worker/job-trace-traceless (WORKER-CONTRACT T1): a job whose reply carried no trace has one of its own all the same,
+    // begun as the reply is read: the failure the SDK sends for params not its job type's is in it, a held job states it
+    // and every message the job sends is in it though the code sending it is in no trace, and it is no claim's and no
+    // other job's.
+    [Fact]
+    public async Task AJobHandedOverInNoTraceHasATraceOfItsOwn()
+    {
+        using var server = new Handler();
+        using var http = new HttpClient(server);
+        using var transport = new HttpTransport("http://unit.test", "token", WorkerRules.JobClaimChannels, new TransportTiming(), httpClient: http);
+        using var client = new XynologClient(transport, new ClientTiming());
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        await OpenAsync(transport);
+        var filters = Required<JobFilter[]>(JsonSerializer.SerializeToElement(new object[] { new { jobType = "mark", @params = new { motivation = "highlighting" } }, new { jobType = "yield" } }));
+        var worker = client.Job.Claim(new ClaimOptions { Accepts = filters });
+        var next = worker.NextAsync(deadline.Token);
+        var claimTraces = new List<string?>();
+        async Task<(JsonElement Body, string? Trace)> SentAsync()
+        {
+            var (body, _) = await server.Emits.Reader.ReadAsync(deadline.Token);
+            return (body, await server.EmitTraces.Reader.ReadAsync(deadline.Token));
+        }
+        static string? TraceOf(string? traceparent) => traceparent?.Split('-')[1];
+
+        var untitled = Members(GenerationParameters());
+        untitled.Remove("title");
+        var (first, firstTrace) = await SentAsync();
+        claimTraces.Add(TraceOf(firstTrace));
+        Reply(server, first, BusOperations.JobClaim.Result.Name, new JobClaimedResult { Response = RunningJob("job-1", JobType.Yield, 0, untitled) });
+        var (failed, failedTrace) = await SentAsync();
+        Assert.Equal(BusChannels.JobFail.Name, Text(failed, "channel"));
+        var malformedTrace = TraceOf(failedTrace) ?? throw new InvalidOperationException("The SDK's job:fail was sent under no trace");
+
+        var (second, secondTrace) = await SentAsync();
+        Assert.Equal(BusOperations.JobClaim.Request.Name, Text(second, "channel"));
+        claimTraces.Add(TraceOf(secondTrace));
+        Reply(server, second, BusOperations.JobClaim.Result.Name, new JobClaimedResult
+        {
+            Response = RunningJob("job-2", JobType.Mark, 0, new JsonObject { ["motivation"] = "highlighting" }),
+        });
+        var job = Assert.IsType<HeldMarkJob>(await next);
+        Assert.NotEqual(default, job.Trace);
+        var held = job.Trace.TraceId.ToHexString();
+        await job.StartAsync(deadline.Token);
+        var (started, startedTrace) = await SentAsync();
+        Assert.Equal(BusChannels.JobStart.Name, Text(started, "channel"));
+        Assert.Equal(held, TraceOf(startedTrace));
+        await job.CompleteAsync(new MarkJobResult.MarkJobDone(new MarkJobDone { Found = 9, Persisted = 7 }), deadline.Token);
+        var (completed, completedTrace) = await SentAsync();
+        Assert.Equal(BusChannels.JobComplete.Name, Text(completed, "channel"));
+        Assert.Equal(held, TraceOf(completedTrace));
+
+        var (third, thirdTrace) = await SentAsync();
+        Assert.Equal(BusOperations.JobClaim.Request.Name, Text(third, "channel"));
+        claimTraces.Add(TraceOf(thirdTrace));
+        Reply(server, third, BusOperations.JobClaim.Failure.Name, new { message = "No work", code = "none-pending" });
+        await worker.StopAsync().WaitAsync(deadline.Token);
+
+        Assert.NotEqual(malformedTrace, held);
+        Assert.DoesNotContain(malformedTrace, claimTraces);
+        Assert.DoesNotContain(held, claimTraces);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

@@ -280,6 +280,62 @@ private func entityTypesReply(_ types: [String]) throws -> [String: JSONValue] {
   }
 }
 
+// CACHE-SEMANTICS B13b, client/refresh.json: an annotation written into a resource's list that
+// the list lacks is added at its end and its total grows by one; one the list holds replaces it
+// where it is, and the total stays.
+@Test func anAnnotationWrittenIntoTheListCountsInItsTotalOnlyWhenItIsAdded() async throws {
+  let transport = ProbeTransport(channels: bridgedChannels)
+  let resource = try ResourceId("document")
+  let original = Annotation(
+    id: try AnnotationId("held"), motivation: .highlighting, target: .resourceId(resource),
+    created: "2026-11-04T00:00:00Z")
+  let added = Annotation(
+    id: try AnnotationId("added"), motivation: .highlighting, target: .resourceId(resource),
+    created: "2026-11-04T00:00:00Z")
+  let updated = Annotation(
+    id: original.id, motivation: .commenting, target: original.target, created: original.created)
+  transport.setAnnotations([original])
+  let client = try await XynologClient(transport: transport, timing: ClientTiming())
+  defer { client.dispose() }
+  let channel = Channels.markBodyUpdated.name
+  @Sendable func written(_ annotation: Annotation, sequence: Int) throws {
+    let event = try EnrichedResourceEvent(
+      id: "e-\(sequence)", type: channel, timestamp: "2026-11-04T00:01:00Z",
+      userId: UserId("did:web:kb.test:users:person"), resourceId: resource, version: 1,
+      payload: wirePayload(
+        AnnotationBodyUpdatedPayload(annotationId: annotation.id, operations: [])),
+      metadata: EventMetadata(sequenceNumber: sequence), annotation: annotation)
+    transport.deliver(
+      .frame(ReceivedFrame(channel: channel, payload: try wirePayload(event), scope: resource)))
+  }
+
+  try await withinTestDeadline {
+    let whole = client.live.annotations.observe(resource)
+    _ = try await whole.fresh()
+    var reader = whole.makeAsyncIterator()
+    guard case .ready(let fetched)? = await reader.next() else {
+      Issue.record("The list should be held")
+      return
+    }
+    #expect(fetched.annotations == [original])
+    #expect(fetched.total == 1)
+    try written(added, sequence: 1)
+    guard case .ready(let appended)? = await reader.next() else {
+      Issue.record("An annotation the list lacks should be written into it")
+      return
+    }
+    #expect(appended.annotations == [original, added])
+    #expect(appended.total == 2)
+    try written(updated, sequence: 2)
+    guard case .ready(let replaced)? = await reader.next() else {
+      Issue.record("An annotation the list holds should be written into it")
+      return
+    }
+    #expect(replaced.annotations == [updated, added])
+    #expect(replaced.total == 2)
+  }
+}
+
 @Test(arguments: [false, true])
 func annotationRemovalSurvivesAnEarlierInFlightRead(confirmedByReply: Bool) async throws {
   let transport = ProbeTransport(channels: bridgedChannels)

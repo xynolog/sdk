@@ -94,6 +94,26 @@ public sealed class CensusTests
         Assert.Empty(diagnostics);
     }
 
+    /// <summary>SEM005 lets the SDK read from the environment exactly the variables Protocol's
+    /// service-environment/variables.json marks <c>sdk</c>, and refuses every other it names: a census of the analyzer's
+    /// own list against the table, which fails when either changes alone.</summary>
+    [Fact]
+    public async Task OnlyTheVariablesAnSdkReadsMayBeReadFromTheEnvironment()
+    {
+        using var table = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "specs/service-environment/variables.json")));
+        var rows = table.RootElement.GetProperty("variables").EnumerateArray().ToArray();
+        Assert.NotEmpty(rows);
+        foreach (var row in rows)
+        {
+            var name = row.GetProperty("name").GetString() ?? throw new InvalidOperationException("A variable has no name");
+            var tree = CSharpSyntaxTree.ParseText("#nullable enable\npublic static class Example { public static string? Read() => System.Environment.GetEnvironmentVariable(\"" + name + "\"); }");
+            var compilation = CSharpCompilation.Create("Example", [tree], Framework, new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+            var diagnostics = await compilation.WithAnalyzers(ImmutableArray.Create<DiagnosticAnalyzer>(new CensusAnalyzer())).GetAnalyzerDiagnosticsAsync();
+            Assert.True(row.GetProperty("sdk").GetBoolean() == diagnostics.All(diagnostic => diagnostic.Id != "SEM005"),
+                name + (row.GetProperty("sdk").GetBoolean() ? " is read by an SDK, and SEM005 refuses it" : " is read by no SDK, and SEM005 lets it be read"));
+        }
+    }
+
     /// <summary>The SDK's seam as it stands; a compilation that declares it is held to SEM008.</summary>
     private static readonly SyntaxTree Seam =
         CSharpSyntaxTree.ParseText(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "seam", "Spawning.cs")));

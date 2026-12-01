@@ -139,9 +139,10 @@ public sealed class XynologBrowser : IAsyncDisposable
         return added;
     }
 
-    /// <summary>Unregisters a knowledge base and forgets its sign-in and open resources; when it was active, the first one
-    /// left becomes active. A sign-in stored for an id the registry holds no entry of is forgotten too; any other id is
-    /// refused with an <see cref="UnknownKbError"/>, changing nothing.</summary>
+    /// <summary>Unregisters a knowledge base and forgets its sign-in and open resources, revoking the sign-in at its issuer
+    /// in the background; when it was active, the first one left becomes active. A sign-in stored for an id the registry
+    /// holds no entry of is forgotten and revoked too; any other id is refused with an <see cref="UnknownKbError"/>,
+    /// changing nothing.</summary>
     public Task RemoveKbAsync(string kbId, CancellationToken cancellation = default)
     {
         cancellation.ThrowIfCancellationRequested();
@@ -150,6 +151,7 @@ public sealed class XynologBrowser : IAsyncDisposable
             RequireOpen();
             RequireForgettable(kbId);
             var forgotten = SwapStoredSession(Storage, kbId, null);
+            RevokeForgotten(forgotten);
             ForgetTabs(kbId);
             ChangeKbs(items => items.Where(kb => kb.Id != kbId).ToArray());
             return ForgetAfterClosing(kbId, forgotten,
@@ -225,16 +227,23 @@ public sealed class XynologBrowser : IAsyncDisposable
             RequireOpen();
             RequireForgettable(kbId);
             var removed = SwapStoredSession(Storage, kbId, null);
-            if (removed is { } stored)
-                _ = RunOwned(async () =>
-                {
-                    try { await factory.RevokeAsync(stored, lifetime.Token).ConfigureAwait(Spawning.Captures); }
-                    catch (SignInError) { /* Revocation is best effort after local sign-out. */ }
-                }, background: true);
+            RevokeForgotten(removed);
             Publish(state);
             return ForgetAfterClosing(kbId, removed,
                 forget => Select(kbId, replace: true, background: false, cancellation, openSession: false, forget: forget));
         }
+    }
+
+    // A sign-in a sign-out or a removal forgets is revoked at its issuer in the background, as a best effort: forgetting
+    // waits on no issuer, and one that refuses or does not answer changes nothing held or kept.
+    private void RevokeForgotten(StoredSession? forgotten)
+    {
+        if (forgotten is { } stored)
+            _ = RunOwned(async () =>
+            {
+                try { await factory.RevokeAsync(stored, lifetime.Token).ConfigureAwait(Spawning.Captures); }
+                catch (SignInError) { /* Revocation is best effort once the sign-in is forgotten. */ }
+            }, background: true);
     }
 
     // A new sign-in replaces the stored one at once, and forgets the person that one named once the knowledge base's

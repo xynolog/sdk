@@ -237,6 +237,41 @@ let cases =
           (Text_patterns.admitted "^[^\x00-\x7f]$"));
     case "a pattern of a form it does not read proves nothing" (fun () ->
         check "lookahead" false (Text_patterns.disjoint "^(?=a)" "^b$"));
+    case "a text of one value is the union's text, which the table holds"
+      (fun () ->
+        match
+          (declared "U"
+             [
+               ( "U",
+                 union
+                   [
+                     {|{"type": "string", "const": "refused"}|};
+                     object_ [ "readWithout" ]
+                       [ ("readWithout", {|{"type": "array"}|}) ]
+                       closed;
+                   ] );
+             ])
+            .form
+        with
+        | Typing.Union { branches = [ text; _ ]; _ } ->
+            Alcotest.(check string) "variant" "Text" text.variant;
+            check "admits only text" true (Typing.admits_only_text text)
+        | _ -> Alcotest.fail "U is no union of two branches");
+    case "a schema of a text or an integer bounds the integer alone" (fun () ->
+        match
+          (declared "U"
+             [
+               ( "U",
+                 {|{"type": ["string", "integer"], "maximum": 9007199254740991}|}
+               );
+             ])
+            .form
+        with
+        | Typing.Union { branches; _ } ->
+            Alcotest.(check (list string))
+              "variants" [ "Text"; "Integer" ]
+              (List.map (fun (b : Typing.branch) -> b.variant) branches)
+        | _ -> Alcotest.fail "U is no union");
   ]
 
 let () = Alcotest.run "typing" [ ("typing", cases); ("generics", generics) ]
