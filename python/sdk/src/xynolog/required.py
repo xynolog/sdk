@@ -30,7 +30,7 @@ from xynolog._required_table import SCHEMAS
 from xynolog.model import Empty, Response, WireModel
 from xynolog.types import Fault
 
-__all__ = ["UNDECODED", "Bounds", "as_read", "bounds_of", "fault_of", "read_as", "reader_of", "said", "within"]
+__all__ = ["UNDECODED", "Bounds", "as_read", "bounds_of", "decoded_as", "fault_of", "read_as", "reader_of", "said", "within"]
 
 type _Kind = Literal["object", "array", "string", "integer", "number", "boolean", "null"]
 
@@ -406,6 +406,15 @@ def read_as[T](declared: object, text: str | bytes, decode: Callable[[JsonValue]
         value = _JSON.validate_json(text)
     except ValidationError:
         return UNDECODED
+    return decoded_as(declared, value, decode)
+
+
+def decoded_as[T](declared: object, value: JsonValue, decode: Callable[[JsonValue], T]) -> T | Fault:
+    """`value` read as a `declared` and decoded by `decode`, or the first fault that keeps it from being one.
+
+    `decode` is given the value as it is read (`as_read`). A value `decode`
+    refuses with no fault the table states is malformed.
+    """
     read = as_read(declared, value)
     if isinstance(read, Fault):
         return read

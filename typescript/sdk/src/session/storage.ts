@@ -21,10 +21,12 @@ import {
   PERSISTED_QUERIES,
   SESSION_KEY_PREFIX,
   STORAGE_KEY,
+  base64url,
   faultOf,
   isObject,
   isString,
   jwtPayload,
+  sha256,
   uuidV4,
 } from '@xynolog/core';
 
@@ -37,7 +39,6 @@ import type {
 } from '@xynolog/core';
 import type { SessionStorage } from './session-storage';
 import type { SignInKept } from './sign-in-kept';
-import { sha256 } from './sha256';
 
 /** The two claims scheduling depends on. Absent or unreadable reads as null. */
 function parseJwtClaims(token: string): { exp?: number; iat?: number } | null {
@@ -61,16 +62,6 @@ export function kbOfSessionKey(key: string): string | null {
   return key.startsWith(SESSION_KEY_PREFIX)
     ? key.slice(SESSION_KEY_PREFIX.length)
     : null;
-}
-
-/** Unpadded base64url (RFC 4648 §5). */
-export function base64url(bytes: Uint8Array): string {
-  let binary = '';
-  for (const b of bytes) binary += String.fromCharCode(b);
-  return btoa(binary)
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_')
-    .replace(/=+$/, '');
 }
 
 /**

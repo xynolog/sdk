@@ -74,6 +74,8 @@ function createTestBrowser(): XynologBrowser {
   // default — so a unit that reaches something the test never scripted fails
   // saying which one.
   const { session, client, storage } = createTestSession({
+    timing: DEFAULT_CLIENT_TIMING,
+    transportTiming: DEFAULT_TRANSPORT_TIMING,
     gateway: stubGateway(),
   });
   liveTestClients.push(client);

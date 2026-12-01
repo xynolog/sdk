@@ -7,7 +7,11 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { BehaviorSubject } from 'rxjs';
 import type { AccessToken } from '@xynolog/core';
-import { SignInError, DEFAULT_TRANSPORT_TIMING } from '@xynolog/core';
+import {
+  SignInError,
+  DEFAULT_TRANSPORT_TIMING,
+  DEFAULT_CLIENT_TIMING,
+} from '@xynolog/core';
 import { APIError } from '../../client';
 import { createTestClient } from '../../testing';
 import { httpKb } from '../knowledge-base';
@@ -134,7 +138,7 @@ describe('session — the SDK agrees with the shared table', () => {
     const session = new XynologSession({
       kb: KB,
       kept: keptIn(storage, KB.id),
-      client: createTestClient().client,
+      client: createTestClient({ timing: DEFAULT_CLIENT_TIMING }).client,
       token$,
       validate: async () => {
         asks += 1;
@@ -251,7 +255,7 @@ describe('session — the SDK agrees with the shared table', () => {
     const session = new XynologSession({
       kb: KB,
       kept: keptIn(storage, KB.id),
-      client: createTestClient().client,
+      client: createTestClient({ timing: DEFAULT_CLIENT_TIMING }).client,
       token$,
       validate: async () => {
         // The session starts signed in: the gateway accepts the stored token.
@@ -374,7 +378,7 @@ describe('session — the SDK agrees with the shared table', () => {
     const session = new XynologSession({
       kb: KB,
       kept: keptIn(storage, KB.id),
-      client: createTestClient().client,
+      client: createTestClient({ timing: DEFAULT_CLIENT_TIMING }).client,
       token$: new BehaviorSubject<AccessToken | null>(null),
       validate: async () => {
         asks += 1;

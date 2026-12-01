@@ -7,7 +7,7 @@ module Xynolog.Internal.Generated.JobParamsSchema (jobTypeParamsSchema) where
 import Data.Text (Text)
 import Xynolog.Types (JobType (..))
 
--- | The schema a job\'s params are, by its job type (WORKER-CONTRACT R3).
+-- | The schema a job's params are, by its job type (WORKER-CONTRACT R3).
 jobTypeParamsSchema :: JobType -> Text
 jobTypeParamsSchema JobTypeMark = "MarkJobParams"
 jobTypeParamsSchema JobTypeYield = "GenerationJobParams"

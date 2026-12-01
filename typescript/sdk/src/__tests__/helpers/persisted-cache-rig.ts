@@ -9,7 +9,12 @@
  * types: its document write is what can flush a noted place.
  */
 
-import { resourceId, type ResourceId, type components } from '@xynolog/core';
+import {
+  resourceId,
+  DEFAULT_CLIENT_TIMING,
+  type ResourceId,
+  type components,
+} from '@xynolog/core';
 import { coupledLastEventId } from '../../cache-persister';
 import { cacheKey, lastEventIdKey, personKey } from '../../session/storage';
 import type { InMemorySessionStorage } from '../../session/session-storage';
@@ -71,6 +76,7 @@ export function buildRig(
   const resolvers: Array<(c: Content) => void> = [];
   let bAnswers = 0;
   const { client } = createTestClient({
+    timing: DEFAULT_CLIENT_TIMING,
     content: {
       ...inMemoryContent(),
       getAnnotations: () =>

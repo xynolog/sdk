@@ -266,10 +266,10 @@ let cases =
                ])));
     case
       "a doc comment's prose is written as Haddock reads it literally: its \
-       markup escaped, as Ormolu keeps it"
+       markup escaped, as Ormolu keeps it, and an apostrophe as it is"
       (writes
-         "-- | The job\\'s \\`kind\\`, \\<x> \\@y\\@ \\/z\\/ \\\"q\\\" a\\_b \
-          \\#c\\# \\&d \\$e \\\\f &#91;g].\n\
+         "-- | The job's \\`kind\\`, \\<x> \\@y\\@ \\/z\\/ \\\"q\\\" a\\_b \
+          \\#c\\# \\&d \\$e \\\\f &#91;g] \\'h' \\'M.h''.\n\
           -- \\* not a list\n\
           -- \\- not a list\n\
           -- \\> not code\n\
@@ -282,7 +282,8 @@ let cases =
             (H.data "N"
                ~about:
                  [
-                   "The job's `kind`, <x> @y@ /z/ \"q\" a_b #c# &d $e \\f [g].";
+                   "The job's `kind`, <x> @y@ /z/ \"q\" a_b #c# &d $e \\f [g] \
+                    'h' 'M.h''.";
                    "* not a list";
                    "- not a list";
                    "> not code";

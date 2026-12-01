@@ -347,15 +347,33 @@ and argument ~depth = function
 (* A line of prose as Haddock reads it literally. Haddock takes these
    characters as markup wherever they stand, and a backslash before one as
    the character itself; [ opens a link, and a backslash before it opens
-   mathematics, so it is written as the character it refers to. *)
+   mathematics, so it is written as the character it refers to. A quote is
+   markup only where it opens an identifier in quotes, ['name'], so one is
+   escaped only where the run of identifier characters after it holds
+   another: an apostrophe, as in [query's], is written as it is. *)
 let haddock_text line =
-  let b = Buffer.create (String.length line) in
-  String.iter
-    (function
-      | ('\\' | '/' | '\'' | '`' | '"' | '@' | '<' | '$' | '#' | '&' | '_') as c
-        ->
+  let n = String.length line in
+  let identifier = function
+    | 'A' .. 'Z' | 'a' .. 'z' | '0' .. '9' | '_' | '\'' | '.' -> true
+    | _ -> false
+  in
+  let rec closed j =
+    j < n && identifier line.[j] && (line.[j] = '\'' || closed (j + 1))
+  in
+  let opens i =
+    i + 1 < n
+    && (match line.[i + 1] with
+      | 'A' .. 'Z' | 'a' .. 'z' | '_' -> true
+      | _ -> false)
+    && closed (i + 1)
+  in
+  let b = Buffer.create n in
+  String.iteri
+    (fun i -> function
+      | ('\\' | '/' | '`' | '"' | '@' | '<' | '$' | '#' | '&' | '_') as c ->
           Buffer.add_char b '\\';
           Buffer.add_char b c
+      | '\'' when opens i -> Buffer.add_string b "\\'"
       | '[' -> Buffer.add_string b "&#91;"
       | c -> Buffer.add_char b c)
     line;

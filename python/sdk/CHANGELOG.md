@@ -72,9 +72,21 @@ the coming release's, and gathers its changes as they land.
   `control/rpc-codes.json` and `errors/codes.json`.
 - `xynolog.discovery.DISCOVERY_URL_PATH`, where a launcher's discovery
   document is, generated from `client/surface.json`.
+- `xynolog.required.decoded_as`: a value read as its schema and decoded,
+  or the first fault that keeps it from being one, a value its decoder
+  refuses with no fault the table states being malformed. `read_as`, a
+  claimed job's params, a bus frame, a bus request's failure and a
+  delegated job's completion learned from its status are read through it,
+  where each decided that alone.
 
 ### Changed
 
+- **Breaking:** `CacheStatePending`, `CacheStateReady` and `CacheStateFailed`
+  state their `status` as the one word each is, in place, as each tagged
+  union's members do, and `CacheState` names `status` as its discriminator.
+  `CacheStatePendingStatus`, `CacheStateReadyStatus` and
+  `CacheStateFailedStatus` are gone: Kotlin and Go name no type for a
+  state's word either.
 - **Breaking:** the testing kit builds no timing record of its own: it takes
   the caller's, as the real client and session do. `create_test_client`
   requires `timing` (a `ClientTiming`); `create_test_session` requires

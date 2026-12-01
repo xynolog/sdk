@@ -2,11 +2,27 @@
    shape it can state, and each shape it refuses. *)
 
 open Xynolog_codegen
-module M = Client_types.Model
+module G = Gateway_http.Model
 module T = Tables.Client_testing
 
 let case name test = Alcotest.test_case name `Quick test
-let member ?(required = true) name held = { M.name; held; required }
+
+let schema text =
+  match
+    Decode.run ~file:G.secret_form (Yojson.Safe.from_string text) Schema.decode
+  with
+  | Ok (s, _) -> s
+  | Error _ -> Alcotest.fail "no schema"
+
+let model client_secret_form =
+  {
+    G.routes = [];
+    headers = [];
+    upload_fields = [];
+    client_secret_form;
+    bus_frame = [];
+    api_keys = [];
+  }
 
 let refused = function
   | Ok _ -> Alcotest.fail "wrote what it should refuse"
@@ -64,11 +80,15 @@ let kit_records =
 
 let cases =
   [
-    case "a secret proof whose grant is not the client assertion's is refused"
+    case "a secret form whose grant is not the client assertion's is refused"
       (fun () ->
         refused
-          (Client_types.service_proof ~grant_type:"client_credentials"
-             [ member "grant_type" (Word [ "password" ]) ]));
+          (G.form_member ~grant:"client_credentials"
+             ("grant_type", schema {|{"type":"string","enum":["password"]}|})));
+    case
+      "a secret proof of a member the account fills but no argument is refused"
+      (fun () ->
+        refused (Gateway_http.Haskell.file (model [ G.Filled "password" ])));
     case "the kit's records are typed member for member" (fun () ->
         match Testing.Haskell.file (table ~records:kit_records) with
         | Ok file ->

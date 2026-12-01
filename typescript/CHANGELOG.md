@@ -8,6 +8,10 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `base64url` and `sha256` in `@xynolog/core`: unpadded base64url (RFC 4648
+  section 5) and SHA-256 (FIPS 180-4). `@xynolog/sdk`'s session layer makes
+  a person's key and a sign-in's PKCE values with them, where it kept a
+  second copy of each.
 - `membersOf` in `@xynolog/core`: the names of the members a schema states,
   read from the generated table.
 - `JobEventKind`, Protocol's kinds of a delegation's event. Each `JobEvent`
@@ -88,6 +92,12 @@ the coming release's, and gathers its changes as they land.
   Protocol, which says every SDK takes an upload's bytes held by its host as
   well as produced, rather than written into the generator by hand. The type
   is unchanged.
+- **Breaking:** `@xynolog/sdk/testing`'s `createTestClient` takes its
+  `timing`, required, and `createTestSession` its `timing` and
+  `transportTiming`, as a real client and session take the records their
+  caller resolved. A test client waited `DEFAULT_CLIENT_TIMING` and a test
+  session `DEFAULT_TRANSPORT_TIMING` whatever its test meant, the last
+  testing kit of the nine to build a record of its own.
 - A service account's token (`ServiceToken`) is renewed by the schedule a
   session keeps: half its lifetime before it expires, at most
   `REFRESH_BEFORE_EXP_MS`. Its own `exp` and `iat` say how long it lives, or
@@ -428,8 +438,8 @@ the coming release's, and gathers its changes as they land.
     `busRequestTimeoutMs`. `FrameNamespace`, `BindNamespace` and
     `BeckonNamespace` take the wire where they took the transport;
     `MarkNamespace(wire, bus, timing)`, `YieldNamespace(wire, bus, content,
-    timing)`, `BrowseNamespace(transport, wire, bus, content, { timing,
-    cachePersistence? })`, `GatherNamespace`, `MatchNamespace` and
+timing)`, `BrowseNamespace(transport, wire, bus, content, { timing,
+cachePersistence? })`, `GatherNamespace`, `MatchNamespace` and
     `JobNamespace(transport, wire, bus, timing)` take it with the client's
     whole record; `ClaimsObservable(bus, wire, options)` takes the job
     namespace's wire.

@@ -53,7 +53,7 @@ from xynolog.identifiers import JobId, ResourceId
 from xynolog.model import WireModel, written
 from xynolog.namespaces.links import Links
 from xynolog.operations import JOB_CANCEL_REQUESTED, JOB_CREATE, JOB_STATUS_REQUESTED
-from xynolog.required import UNDECODED, as_read, said
+from xynolog.required import decoded_as, said
 from xynolog.retry import FOLLOW, RetryFacts
 from xynolog.running import Running
 from xynolog.transport import Frame
@@ -154,16 +154,10 @@ def _learned[C: JobCompleteCommand](completion: type[C], delegated: JobType, sta
     # A job completed without a result is stored with an empty one: an object that holds nothing.
     if not (status.result is None or isinstance(status.result, JobStoredResultEmpty)):
         stated["result"] = written(status.result)
-    read = as_read(completion, stated)
-    if isinstance(read, Fault):
-        fault = read
-    else:
-        try:
-            return TypeAdapter(completion).validate_python(read)
-        except ValidationError:
-            fault = UNDECODED
-    # Raised from nothing: the decoder's failure shows the result, and what a failure is raised from is printed with it.
-    raise TransportError("error", f"The status of job {status.job_id} is not a completed {delegated} job's: {said(fault)}")
+    completed = decoded_as(completion, stated, TypeAdapter(completion).validate_python)
+    if isinstance(completed, Fault):
+        raise TransportError("error", f"The status of job {status.job_id} is not a completed {delegated} job's: {said(completed)}")
+    return completed
 
 
 def follow[C: JobCompleteCommand](

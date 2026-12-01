@@ -8,6 +8,12 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `Xynolog.Registry` exports `personKey`, the key of the person a did names,
+  that a person's kept caches are held under: what a client built by hand
+  keeps them for, as every other SDK exports it. The live conformance driver
+  keeps under the person key of `did:web:conformance.example:users:driver`,
+  as the other drivers do, where it kept under `"conformance"`.
+- `CacheState` derives `Show`.
 - Each constructor of `DiscoveryAbsentReason` carries what it means as its
   Haddock comment, from Protocol's `client/discovery-absent.json`, as the
   other SDKs' do.

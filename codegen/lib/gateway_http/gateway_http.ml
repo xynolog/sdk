@@ -1,7 +1,8 @@
 (* The gateway HTTP group: what the gateway's HTTP surface states that an
    SDK's transport says (protocol/specs/src/openapi.json, its paths and
-   schemas), for each SDK that does not generate its transport. Model reads
-   it once; each writes its language's file. *)
+   schemas), for each SDK that does not generate its transport, and the
+   client secret form Haskell's transport posts. Model reads it once; each
+   writes its language's file. *)
 
 module Model = Model
 module Typescript = Typescript
@@ -11,21 +12,24 @@ module Python = Python
 module Swift = Swift
 module Kotlin = Kotlin
 module Csharp = Csharp
+module Haskell = Haskell
 module Ocaml = Ocaml
 
 let files ~root:_ (spec : Spec.t) =
-  Result.map
-    (fun m ->
-      [
-        Typescript.file m;
-        Rust.file m;
-        Rust.archivist spec;
-        Go.file m;
-        Python.file m;
-        Swift.file spec m;
-        Kotlin.file m;
-        Csharp.file m;
-        Ocaml.file m;
-        Ocaml.archivist spec;
-      ])
-    (Model.derive spec)
+  Result.bind (Model.derive spec) (fun m ->
+      Result.map
+        (fun haskell ->
+          [
+            Typescript.file m;
+            Rust.file m;
+            Rust.archivist spec;
+            Go.file m;
+            Python.file m;
+            Swift.file spec m;
+            Kotlin.file m;
+            Csharp.file m;
+            haskell;
+            Ocaml.file m;
+            Ocaml.archivist spec;
+          ])
+        (Haskell.file m))

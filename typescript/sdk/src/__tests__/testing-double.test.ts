@@ -11,8 +11,9 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
   BusRequestError,
-  resourceId,
   DEFAULT_CLIENT_TIMING,
+  DEFAULT_TRANSPORT_TIMING,
+  resourceId,
 } from '@xynolog/core';
 import { createTestClient, createTestSession } from '../testing';
 
@@ -65,6 +66,7 @@ describe('createTestClient', () => {
 
   it('delivers a scripted reply through the real cache when the wire is healthy', async () => {
     const { client, transport } = createTestClient({
+      timing: DEFAULT_CLIENT_TIMING,
       transport: {
         makeResponse: (op) =>
           op === 'browse:entity-types-requested'
@@ -93,7 +95,9 @@ describe('createTestClient', () => {
   });
 
   it('refuses a read of an anchored text no test gave it, and asks nothing of the bus', async () => {
-    const { client, transport } = createTestClient();
+    const { client, transport } = createTestClient({
+      timing: DEFAULT_CLIENT_TIMING,
+    });
 
     await expect(
       client.browse.resourceAnchoredText(resourceId('res-1')),
@@ -107,7 +111,10 @@ describe('createTestClient', () => {
 
 describe('createTestSession', () => {
   it('wires a REAL XynologSession over the same scriptable transport', async () => {
-    const { session, client, transport, storage } = createTestSession();
+    const { session, client, transport, storage } = createTestSession({
+      timing: DEFAULT_CLIENT_TIMING,
+      transportTiming: DEFAULT_TRANSPORT_TIMING,
+    });
 
     // Real session, real client, same transport instance — one scripting
     // surface end to end.

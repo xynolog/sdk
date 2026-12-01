@@ -6,4 +6,4 @@ module Xynolog.Internal.Generated.Models.CacheState (CacheState (..)) where
 
 import Control.Exception (SomeException)
 
-data CacheState v = CacheStatePending | CacheStateReady v | CacheStateFailed SomeException deriving (Functor)
+data CacheState v = CacheStatePending | CacheStateReady v | CacheStateFailed SomeException deriving (Show, Functor)

@@ -56,8 +56,12 @@ vi.mock('../../../hooks/useResourceContent', () => ({
 // (used by useMediaToken) wired, rejecting by name rather than reaching out.
 const { stubBrowser, stubClient } = vi.hoisted(() => {
   const { BehaviorSubject } = require('rxjs');
+  const { DEFAULT_CLIENT_TIMING } = require('@xynolog/core');
   const { createTestClient, stubGateway } = require('@xynolog/sdk/testing');
-  const { client } = createTestClient({ gateway: stubGateway() });
+  const { client } = createTestClient({
+    gateway: stubGateway(),
+    timing: DEFAULT_CLIENT_TIMING,
+  });
   const stubActiveSession$ = new BehaviorSubject({ client });
   const stubOpenResources$ = new BehaviorSubject([]);
   const stubBrowser = {

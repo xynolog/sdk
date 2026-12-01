@@ -21,6 +21,7 @@ This architecture leverages RxJS EventBus for event routing, eliminates callback
 **Responsibility**: Manage Server-Sent Events (SSE) connections with EventBus-native streams.
 
 **Rules**:
+
 - ✅ Opens and manages SSE connections
 - ✅ Bus events automatically bridge into the local EventBus (no callbacks)
 - ✅ Handles reconnection and gap detection
@@ -41,9 +42,9 @@ explicit `subscribeToResource` call.
 ```typescript
 // The live queries typescript/react-ui/src/features/resource-viewer/state/resource-viewer-page-state-unit.ts
 // tracks, each through trackList, which exposes it as a ListState (value$, loading$, error$):
-const annotations = client.browse.annotations(resourceId);     // CacheObservable<Annotation[]>
-const events = client.browse.events(resourceId);               // CacheObservable<AttributedEvent[]>
-const referencedBy = client.gather.referencedBy(resourceId);   // CacheObservable<ReferencedByEntry[]>
+const annotations = client.browse.annotations(resourceId); // CacheObservable<Annotation[]>
+const events = client.browse.events(resourceId); // CacheObservable<AttributedEvent[]>
+const referencedBy = client.gather.referencedBy(resourceId); // CacheObservable<ReferencedByEntry[]>
 // Subscribing to any of these (from Layer 2 / Layer 3) keeps the resource
 // scope live; dropping the last subscriber releases it on teardown.
 ```
@@ -55,6 +56,7 @@ channel in the local EventBus. Application code never calls
 `subscribeToResource` itself; it just observes the live queries.
 
 **Key Architecture Points**:
+
 - One ActorStateUnit per client — one SSE connection to `/bus/subscribe`
 - Resource-scoped channels added/removed automatically as the resource's `browse.*` live queries gain/lose subscribers
 - Events auto-bridge to the local EventBus for layer 2 consumption
@@ -67,6 +69,7 @@ channel in the local EventBus. Application code never calls
 **Responsibility**: Orchestrate operations and manage React state.
 
 **Rules**:
+
 - ✅ Reads state-unit observables with `useObservable` (and subscribes to bus events with `useEventSubscriptions`)
 - ✅ Returns data/state objects
 - ❌ NO direct `eventBus.on(...).subscribe()` calls (use `useObservable` / `useEventSubscriptions`)
@@ -94,7 +97,8 @@ internally; the hook is pure read-through.
 // (In ResourceViewerPage these are read inline via useObservable; the same
 // values can be packaged into a hook.) Called as useMarkDelegate(stateUnit?.mark).
 export function useMarkDelegate(mark: MarkStateUnit | undefined) {
-  const delegatingMotivation = useObservable(mark?.delegatingMotivation$) ?? null;
+  const delegatingMotivation =
+    useObservable(mark?.delegatingMotivation$) ?? null;
   const progress = useObservable(mark?.progress$) ?? null;
 
   // Return data only (no JSX)
@@ -115,13 +119,15 @@ export function useDelegateToasts(resourceId: ResourceId) {
       if (event.resourceId === resourceId) showSuccess('Annotation complete');
     },
     'job:fail': (event) => {
-      if (event.resourceId === resourceId) showError(event.error ?? 'Annotation failed');
+      if (event.resourceId === resourceId)
+        showError(event.error ?? 'Annotation failed');
     },
   });
 }
 ```
 
 **Key Points**:
+
 - Reads state-unit observables with `useObservable` (state lives in the state unit, not `useState`)
 - Uses `useEventSubscriptions` for bus side effects, with automatic cleanup
 - Returns plain data objects
@@ -134,6 +140,7 @@ export function useDelegateToasts(resourceId: ResourceId) {
 **Responsibility**: Render UI and handle user interactions.
 
 **Rules**:
+
 - ✅ Reads state from hooks / state-unit observables
 - ✅ Triggers operations via `session.client.*` and the state units it is handed (e.g. the mark unit's `requestDelegate(...)`)
 - ✅ Renders JSX
@@ -145,7 +152,12 @@ export function useDelegateToasts(resourceId: ResourceId) {
 
 ```tsx
 // typescript/react-ui/src/features/resource-viewer/components/ResourceViewerPage.tsx, condensed
-export function ResourceViewerPage({ rUri, locale, Link, routes }: ResourceViewerPageProps) {
+export function ResourceViewerPage({
+  rUri,
+  locale,
+  Link,
+  routes,
+}: ResourceViewerPageProps) {
   const browser = useXynolog();
   const session = useObservable(browser.activeSession$);
 
@@ -154,14 +166,18 @@ export function ResourceViewerPage({ rUri, locale, Link, routes }: ResourceViewe
   // the page state unit re-exposes it as stateUnit.browse.
   const browseStateUnit = useShellStateUnit();
   const stateUnit = useSessionStateUnit(session ?? undefined, (s) =>
-    createResourceViewerPageStateUnit(s, rUri, locale, browseStateUnit));
+    createResourceViewerPageStateUnit(s, rUri, locale, browseStateUnit),
+  );
 
   // Layer 2: read state-unit observables with useObservable
   const annotations = useObservable(stateUnit?.annotations.value$) ?? [];
-  const pendingAnnotation = useObservable(stateUnit?.mark.pendingAnnotation$) ?? null;
-  const delegatingMotivation = useObservable(stateUnit?.mark.delegatingMotivation$) ?? null;
+  const pendingAnnotation =
+    useObservable(stateUnit?.mark.pendingAnnotation$) ?? null;
+  const delegatingMotivation =
+    useObservable(stateUnit?.mark.delegatingMotivation$) ?? null;
   const progress = useObservable(stateUnit?.mark.progress$) ?? null;
-  const progressMotivation = useObservable(stateUnit?.mark.progressMotivation$) ?? null;
+  const progressMotivation =
+    useObservable(stateUnit?.mark.progressMotivation$) ?? null;
   const delegatedJobId = useObservable(stateUnit?.mark.jobId$) ?? null;
   const delegationFailure = useObservable(stateUnit?.mark.failure$) ?? null;
   const activePanel = useObservable(stateUnit?.browse.activePanel$) ?? null;
@@ -268,7 +284,8 @@ State lives in the state unit; hooks/components read it with `useObservable`:
 ```typescript
 // ✅ CORRECT: read the mark state unit's observables
 export function useMarkDelegate(mark: MarkStateUnit | undefined) {
-  const delegatingMotivation = useObservable(mark?.delegatingMotivation$) ?? null;
+  const delegatingMotivation =
+    useObservable(mark?.delegatingMotivation$) ?? null;
   const progress = useObservable(mark?.progress$) ?? null;
   return { delegatingMotivation, progress };
 }
@@ -281,7 +298,9 @@ export function useMarkDelegateFromBus() {
   useEffect(() => {
     // Don't do this — the mark state unit already tracks this off the
     // unified job channels; just read delegatingMotivation$.
-    const sub = session?.client.bus.on('job:report-progress').subscribe(/* ... */);
+    const sub = session?.client.bus
+      .on('job:report-progress')
+      .subscribe(/* ... */);
     return () => sub?.unsubscribe();
   }, [session]);
 
@@ -299,8 +318,13 @@ export function useDelegateToasts(resourceId: ResourceId) {
   const { showSuccess, showError } = useToast();
 
   useEventSubscriptions({
-    'job:complete': (e) => { if (e.resourceId === resourceId) showSuccess('Annotation complete'); },
-    'job:fail': (e) => { if (e.resourceId === resourceId) showError(e.error ?? 'Annotation failed'); },
+    'job:complete': (e) => {
+      if (e.resourceId === resourceId) showSuccess('Annotation complete');
+    },
+    'job:fail': (e) => {
+      if (e.resourceId === resourceId)
+        showError(e.error ?? 'Annotation failed');
+    },
   });
 }
 ```
@@ -366,10 +390,11 @@ Test the mark state unit's observables directly, over the SDK's test client
 (a real `XynologClient` on a scriptable in-memory transport):
 
 ```typescript
+import { DEFAULT_CLIENT_TIMING } from '@xynolog/core';
 import { createTestClient } from '@xynolog/sdk/testing';
 
 it('sets delegatingMotivation$ on a delegate request', () => {
-  const { client } = createTestClient();
+  const { client } = createTestClient({ timing: DEFAULT_CLIENT_TIMING });
   const mark = createMarkStateUnit(client, resourceId);
   const motivations: (Motivation | null)[] = [];
   mark.delegatingMotivation$.subscribe((m) => motivations.push(m));
@@ -387,12 +412,15 @@ it('sets delegatingMotivation$ on a delegate request', () => {
 Test that a hook reads state-unit observables:
 
 ```typescript
+import { DEFAULT_CLIENT_TIMING } from '@xynolog/core';
 import { createTestClient } from '@xynolog/sdk/testing';
 
 it('reflects the mark state unit in React state', () => {
-  const { client } = createTestClient();
+  const { client } = createTestClient({ timing: DEFAULT_CLIENT_TIMING });
   const mark = createMarkStateUnit(client, resourceId);
-  const { result } = renderHook(() => useObservable(mark.delegatingMotivation$));
+  const { result } = renderHook(() =>
+    useObservable(mark.delegatingMotivation$),
+  );
 
   // Drive the state unit's observable
   act(() => {
@@ -411,14 +439,20 @@ Test UI rendering and operation triggering. The panels take the session and the
 resource's mark unit as props, so a test hands them real ones:
 
 ```tsx
+import { DEFAULT_CLIENT_TIMING, DEFAULT_TRANSPORT_TIMING } from '@xynolog/core';
 import { createTestSession } from '@xynolog/sdk/testing';
 import { screen } from '@testing-library/react';
 import { renderInEnglish } from '@xynolog/react-ui/test-utils';
 
 it('asks the mark unit to delegate when Annotate is clicked', () => {
-  const { session } = createTestSession();
+  const { session } = createTestSession({
+    timing: DEFAULT_CLIENT_TIMING,
+    transportTiming: DEFAULT_TRANSPORT_TIMING,
+  });
   const mark = createMarkStateUnit(session.client, resourceId);
-  const requestDelegate = vi.spyOn(mark, 'requestDelegate').mockImplementation(() => {});
+  const requestDelegate = vi
+    .spyOn(mark, 'requestDelegate')
+    .mockImplementation(() => {});
 
   renderInEnglish(
     <ReferencesPanel
@@ -443,10 +477,12 @@ it('asks the mark unit to delegate when Annotate is clicked', () => {
   fireEvent.click(screen.getByTitle('Annotate'));
 
   // Verify the mark unit was asked
-  expect(requestDelegate).toHaveBeenCalledWith(expect.objectContaining({
-    motivation: 'linking',
-    entityTypes: ['Person', 'Organization'],
-  }));
+  expect(requestDelegate).toHaveBeenCalledWith(
+    expect.objectContaining({
+      motivation: 'linking',
+      entityTypes: ['Person', 'Organization'],
+    }),
+  );
   mark.dispose();
 });
 ```

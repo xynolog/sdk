@@ -22,7 +22,7 @@ data ControlNotification params = ControlNotification
   }
   deriving (Eq, Show)
 
--- | What the launcher is: its version, the API versions it speaks, the runtimes it detects. It reads none of the machine\'s state.
+-- | What the launcher is: its version, the API versions it speaks, the runtimes it detects. It reads none of the machine's state.
 launcherAbout :: ControlMethod AboutParams AboutResult
 launcherAbout = ControlMethod {controlMethodName = "launcher.about", controlMethodExclusive = False, controlMethodSends = []}
 
@@ -38,7 +38,7 @@ rootsInit = ControlMethod {controlMethodName = "roots.init", controlMethodExclus
 rootsForget :: ControlMethod RootsForgetParams RootsForgetResult
 rootsForget = ControlMethod {controlMethodName = "roots.forget", controlMethodExclusive = True, controlMethodSends = []}
 
--- | Each knowledge base\'s stack, and the services they share: xynolog status.
+-- | Each knowledge base's stack, and the services they share: xynolog status.
 statusSnapshot :: ControlMethod StatusSnapshotParams StatusSnapshotResult
 statusSnapshot = ControlMethod {controlMethodName = "status.snapshot", controlMethodExclusive = True, controlMethodSends = []}
 
@@ -50,23 +50,23 @@ stackStart = ControlMethod {controlMethodName = "stack.start", controlMethodExcl
 stackStop :: ControlMethod StackStopParams StackStopResult
 stackStop = ControlMethod {controlMethodName = "stack.stop", controlMethodExclusive = True, controlMethodSends = []}
 
--- | Sign in at the issuer a stack\'s knowledge base trusts, by the device grant, and keep the session in the launcher\'s store: xynolog login. Exclusive while it finds the stack; the wait for the person is not.
+-- | Sign in at the issuer a stack's knowledge base trusts, by the device grant, and keep the session in the launcher's store: xynolog login. Exclusive while it finds the stack; the wait for the person is not.
 authLogin :: ControlMethod AuthLoginParams AuthLoginResult
 authLogin = ControlMethod {controlMethodName = "auth.login", controlMethodExclusive = True, controlMethodSends = ["notifications/userAction"]}
 
--- | End the launcher\'s session for a stack: xynolog logout.
+-- | End the launcher's session for a stack: xynolog logout.
 authLogout :: ControlMethod AuthLogoutParams AuthLogoutResult
 authLogout = ControlMethod {controlMethodName = "auth.logout", controlMethodExclusive = True, controlMethodSends = []}
 
--- | Create an account in a local knowledge base\'s launcher-managed Keycloak realm: xynolog useradd. A supplied password is secret request data and is never narrated or persisted; a generated password is returned once in the result.
+-- | Create an account in a local knowledge base's launcher-managed Keycloak realm: xynolog useradd. A supplied password is secret request data and is never narrated or persisted; a generated password is returned once in the result.
 identityUseradd :: ControlMethod IdentityUseraddParams IdentityUseraddResult
 identityUseradd = ControlMethod {controlMethodName = "identity.useradd", controlMethodExclusive = True, controlMethodSends = []}
 
--- | List accounts in one local knowledge base\'s launcher-managed Keycloak realm. Passwords and tokens are never returned.
+-- | List accounts in one local knowledge base's launcher-managed Keycloak realm. Passwords and tokens are never returned.
 identityUsersList :: ControlMethod IdentityUsersListParams IdentityUsersListResult
 identityUsersList = ControlMethod {controlMethodName = "identity.users.list", controlMethodExclusive = True, controlMethodSends = []}
 
--- | Follow a stack\'s service logs until the client cancels or every source ends: xynolog logs. Exclusive while it finds the containers; the follow is not.
+-- | Follow a stack's service logs until the client cancels or every source ends: xynolog logs. Exclusive while it finds the containers; the follow is not.
 logsFollow :: ControlMethod LogsFollowParams LogsFollowResult
 logsFollow = ControlMethod {controlMethodName = "logs.follow", controlMethodExclusive = True, controlMethodSends = ["notifications/log"]}
 
@@ -90,15 +90,15 @@ settingsUnset = ControlMethod {controlMethodName = "settings.unset", controlMeth
 settingsPath :: ControlMethod SettingsPathParams SettingsPathResult
 settingsPath = ControlMethod {controlMethodName = "settings.path", controlMethodExclusive = True, controlMethodSends = []}
 
--- | Where this machine and a run\'s instance meet under a runtime: the host address an instance\'s ports are published on and its dials of this machine go to. A caller asks it before it writes an instance\'s document.
+-- | Where this machine and a run's instance meet under a runtime: the host address an instance's ports are published on and its dials of this machine go to. A caller asks it before it writes an instance's document.
 serviceHost :: ControlMethod ServiceHostParams ServiceHostResult
 serviceHost = ControlMethod {controlMethodName = "service.host", controlMethodExclusive = False, controlMethodSends = []}
 
--- | Run one instance of a knowledge base\'s own service once, from the image its stack documents name, unsupervised, on the caller\'s document, arguments, environment and mounts, and answer when it exits: xynolog run. Exclusive until its container runs; the wait for its exit is not.
+-- | Run one instance of a knowledge base's own service once, from the image its stack documents name, unsupervised, on the caller's document, arguments, environment and mounts, and answer when it exits: xynolog run. Exclusive until its container runs; the wait for its exit is not.
 serviceRun :: ControlMethod ServiceRunParams ServiceRunResult
 serviceRun = ControlMethod {controlMethodName = "service.run", controlMethodExclusive = True, controlMethodSends = ["notifications/serviceStarted", "notifications/serviceOutput"]}
 
--- | Send a run\'s instance SIGTERM, then SIGKILL if it outlives 15 seconds, or SIGKILL at once: xynolog signal.
+-- | Send a run's instance SIGTERM, then SIGKILL if it outlives 15 seconds, or SIGKILL at once: xynolog signal.
 serviceSignal :: ControlMethod ServiceSignalParams ServiceSignalResult
 serviceSignal = ControlMethod {controlMethodName = "service.signal", controlMethodExclusive = False, controlMethodSends = []}
 
@@ -114,11 +114,11 @@ notificationsUserAction = ControlNotification {controlNotificationName = "notifi
 notificationsLog :: ControlNotification LogRecord
 notificationsLog = ControlNotification {controlNotificationName = "notifications/log", controlNotificationFrom = ControlSenderLauncher}
 
--- | A run\'s instance is running.
+-- | A run's instance is running.
 notificationsServiceStarted :: ControlNotification ServiceStarted
 notificationsServiceStarted = ControlNotification {controlNotificationName = "notifications/serviceStarted", controlNotificationFrom = ControlSenderLauncher}
 
--- | A line a run\'s instance wrote.
+-- | A line a run's instance wrote.
 notificationsServiceOutput :: ControlNotification ServiceOutput
 notificationsServiceOutput = ControlNotification {controlNotificationName = "notifications/serviceOutput", controlNotificationFrom = ControlSenderLauncher}
 
