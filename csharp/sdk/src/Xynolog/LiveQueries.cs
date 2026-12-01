@@ -163,6 +163,8 @@ internal sealed class LiveQueries : IDisposable
                 if (all || matches(pair.Key, subject)) pair.Value.Refresh();
         };
 
+    // An annotation the list holds is replaced where it is; one it lacks is added at its end, and the total the gateway
+    // answered with grows by one, so that it stays the list's count.
     private void WriteAnnotations(Subject subject)
     {
         if (subject.Resource is not { } resource || subject.Written is not { } written) return;
@@ -170,9 +172,13 @@ internal sealed class LiveQueries : IDisposable
         {
             var values = answer.Annotations.ToList();
             var index = values.FindIndex(item => item.Id == written.Id);
-            if (index < 0) values.Add(written);
-            else values[index] = written;
-            return answer with { Annotations = values.ToArray() };
+            if (index >= 0)
+            {
+                values[index] = written;
+                return answer with { Annotations = values.ToArray() };
+            }
+            values.Add(written);
+            return answer with { Annotations = values.ToArray(), Total = answer.Total + 1 };
         });
     }
 

@@ -26,10 +26,21 @@ public static class Gateway
 
     /// <summary>Asks the gateway at <paramref name="origin"/> who <paramref name="token"/> signs in as, once, without
     /// retrying, within <paramref name="timing"/>'s httpRequestTimeoutMs.</summary>
-    public static async Task<UserResponse> GetCurrentUserAsync(string origin, string token, TransportTiming timing,
-        HttpClient? httpClient = null, TimeProvider? timeProvider = null, CancellationToken cancellation = default)
+    public static Task<UserResponse> GetCurrentUserAsync(string origin, string token, TransportTiming timing,
+        HttpClient? httpClient = null, TimeProvider? timeProvider = null, CancellationToken cancellation = default) =>
+        AskAsync(origin, token, timing, httpClient, timeProvider, Resend.Never, cancellation);
+
+    /// <summary>A session's ask of the gateway at <paramref name="origin"/> who <paramref name="token"/> signs in as, a
+    /// read: one that got no answer is sent once more, after requestRetryPauseMs, and the two are one ask; any answer,
+    /// a refusal or a failure of the gateway's, is its word, and not asked again.</summary>
+    internal static Task<UserResponse> SessionAskAsync(string origin, string token, TransportTiming timing,
+        HttpClient? httpClient, TimeProvider? timeProvider, CancellationToken cancellation) =>
+        AskAsync(origin, token, timing, httpClient, timeProvider, Resend.Unanswered, cancellation);
+
+    private static async Task<UserResponse> AskAsync(string origin, string token, TransportTiming timing,
+        HttpClient? httpClient, TimeProvider? timeProvider, Resend resend, CancellationToken cancellation)
     {
         using var transport = new HttpTransport(origin, token, [], timing, httpClient: httpClient, timeProvider: timeProvider);
-        return await transport.AnswerAsync<UserResponse>(GatewayRoute.GetCurrentUser.Method, GatewayRoute.GetCurrentUser.Path, cancellation: cancellation, retry: false).ConfigureAwait(Spawning.Captures);
+        return await transport.AnswerAsync<UserResponse>(GatewayRoute.GetCurrentUser.Method, GatewayRoute.GetCurrentUser.Path, cancellation: cancellation, resend: resend).ConfigureAwait(Spawning.Captures);
     }
 }
