@@ -10,6 +10,8 @@ public protocol HeldJob: Sendable {
   var record: HeldJobRecord { get }
   var attempt: Int { get }
   var annotationId: AnnotationId? { get }
+  /// The trace its claim's reply arrived in, or, when that reply carried none, the fresh one the
+  /// SDK began for the job as it read the reply (WORKER-CONTRACT T1).
   var trace: TraceCarrier? { get }
   var cancelled: Watched<Bool> { get }
   var settled: Bool { get async }
@@ -36,7 +38,8 @@ public protocol HeldYieldJob: HeldJob {
 }
 
 /// A claimed job's span, `job:<jobType>`, a child of the trace its claim's reply arrived in: every
-/// message the job sends is sent in it (WORKER-CONTRACT T1).
+/// message the job sends is sent in it (WORKER-CONTRACT T1). A reply that carried no trace leaves
+/// the job a fresh trace of its own, begun here: never the trace of whatever span is active.
 func jobSpan(jobId: JobId, jobType: JobType, trace: TraceCarrier?) -> any Span {
   let builder = OpenTelemetry.instance.tracerProvider.get(instrumentationName: "Xynolog")
     .spanBuilder(spanName: "job:\(jobType.rawValue)")
@@ -46,6 +49,8 @@ func jobSpan(jobId: JobId, jobType: JobType, trace: TraceCarrier?) -> any Span {
       carrier: propagated(trace), getter: TraceMap())
   {
     builder.setParent(parent)
+  } else {
+    builder.setNoParent()
   }
   return builder.startSpan()
 }
@@ -94,13 +99,14 @@ actor HeldWork<Result: Sendable>: WorkerLease {
       unitCursors: metadata.unitCursors ?? [:], retryCount: metadata.retryCount,
       maxRetries: metadata.maxRetries)
     self.annotationId = annotationId
-    self.trace = trace
     self.transport = transport
     self.owner = owner
     self.options = options
     self.clock = clock
     let span = jobSpan(jobId: metadata.id, jobType: metadata.type, trace: trace)
     workingTrace = carried(traceCarrier(span))
+    // A job whose reply carried no trace states the fresh one its span began.
+    self.trace = trace ?? workingTrace
     self.span = Mutex(span)
   }
 

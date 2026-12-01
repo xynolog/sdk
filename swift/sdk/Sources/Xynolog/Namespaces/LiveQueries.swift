@@ -242,6 +242,7 @@ struct LiveQueries: Sendable {
           current.annotations[index] = value
         } else {
           current.annotations.append(value)
+          current.total += 1
         }
         return current
       }

@@ -251,32 +251,47 @@ public func signOut(
   }
   try await kept.forget()
 }
-/// One request, with no transport or automatic credential renewal.
+/// Who the gateway says `token` is: a session's ask, with no transport or automatic credential
+/// renewal. It is a read: sent once more when it got no answer, and never after an answer, whatever
+/// its status (TRANSPORT-CONTRACT § Failures; session/cases.json `startup`).
 public func whoAmI(
   baseUrl: String, token: String, httpClient: HTTPClient, timing: TransportTiming,
   clock: any Clock<Duration> = ContinuousClock()
 ) async throws -> UserResponse {
-  let response: HTTPClientResponse
-  let data: Data
-  do {
-    (response, data) = try await issuerRequest(
-      baseUrl + GatewayRoute.getCurrentUser.path, http: httpClient, timing: timing, clock: clock,
-      bearer: token)
-  } catch {
-    if Task.isCancelled { throw CancellationError() }
-    throw TransportError(
-      .unavailable,
-      "The gateway did not answer who the token is"
-        + unanswered(error, within: timing.httpRequestTimeoutMs))
-  }
-  let status = Int(response.status.code)
-  guard (200..<300).contains(status) else {
-    let body = try? JSONDecoder().decode(ErrorResponse.self, from: data)
-    throw TransportError(
-      transportErrorCode(for: status, limit: body?.code), "The gateway refused the credential",
-      status: status)
-  }
-  do { return try JSONDecoder().decode(UserResponse.self, from: data) } catch {
-    throw TransportError(.error, "The gateway answered an invalid user", status: status)
+  try await askWhoIs(
+    token, baseUrl: baseUrl, http: httpClient, timing: timing, clock: clock,
+    resend: OneResend(method: "GET", keyed: false, clock: clock))
+}
+/// Who the gateway says `token` is, asked once more after no answer where `resend` allows it.
+func askWhoIs(
+  _ token: String, baseUrl: String, http httpClient: HTTPClient, timing: TransportTiming,
+  clock: any Clock<Duration>, resend: OneResend?
+) async throws -> UserResponse {
+  var resend = resend
+  while true {
+    let response: HTTPClientResponse
+    let data: Data
+    do {
+      (response, data) = try await issuerRequest(
+        baseUrl + GatewayRoute.getCurrentUser.path, http: httpClient, timing: timing, clock: clock,
+        bearer: token)
+    } catch {
+      if Task.isCancelled { throw CancellationError() }
+      if !(error is RequestDeadline), try await resend?.afterNoAnswer() == true { continue }
+      throw TransportError(
+        .unavailable,
+        "The gateway did not answer who the token is"
+          + unanswered(error, within: timing.httpRequestTimeoutMs))
+    }
+    let status = Int(response.status.code)
+    guard (200..<300).contains(status) else {
+      let body = try? JSONDecoder().decode(ErrorResponse.self, from: data)
+      throw TransportError(
+        transportErrorCode(for: status, limit: body?.code), "The gateway refused the credential",
+        status: status)
+    }
+    do { return try JSONDecoder().decode(UserResponse.self, from: data) } catch {
+      throw TransportError(.error, "The gateway answered an invalid user", status: status)
+    }
   }
 }
