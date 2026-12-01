@@ -52,7 +52,7 @@ class YieldNamespace:
         """Upload bytes as a new resource: the upload's progress, and the resource created."""
         return self._content.put_binary(data)
 
-    def delegate(self, params: GenerationJobParams, *, stall_deadline_ms: int | None = None) -> Delegation[YieldJobCompleteCommand]:
+    def delegate(self, params: GenerationJobParams, stall_deadline_ms: int | None = None) -> Delegation[YieldJobCompleteCommand]:
         """Delegate the making of a resource from a gathered context, as a `yield` job: its progress and its completion.
 
         The context's focus says what the job is about, so the job names no

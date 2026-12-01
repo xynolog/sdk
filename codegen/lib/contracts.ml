@@ -1090,11 +1090,13 @@ let surface_method t sdk namespace method_ =
         [ ("\n  ", ":"); ("\n  readonly ", "$:") ]
         method_
   | Python ->
+      (* The generated module's last protocol ends the file: the class
+         after it is the one the search adds. *)
       any
-        (t.checkout
-           ("python/sdk/src/xynolog/namespaces/"
-           ^ Surface.Python.python namespace
-           ^ ".py"))
+        (block
+           ~opening:("\nclass " ^ pascal namespace ^ "Namespace(Protocol):")
+           ~closing:"\nclass "
+           (t.generated Surface.Python_namespaces.path ^ "\nclass "))
         [ ("\n    def ", "("); ("\n    async def ", "(") ]
         (Surface.Python.python method_)
   | Rust ->

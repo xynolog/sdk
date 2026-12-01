@@ -109,7 +109,20 @@ let file ~kinds (typing : Typing.t) methods =
           P.items arguments )
     in
     let def ~params ~returns body =
-      P.Def { name = stem; params; returns; doc = None; body }
+      P.Def
+        {
+          is_async = false;
+          name = stem;
+          self = false;
+          params =
+            List.map
+              (fun (param, type_) -> { P.param; type_; default = None })
+              params;
+          keyword_only = [];
+          returns;
+          doc = None;
+          body;
+        }
     in
     let calling = [ ("client", P.Name "Client"); ("args", P.Name "Args") ] in
     let awaited =

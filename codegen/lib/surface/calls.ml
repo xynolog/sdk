@@ -11,7 +11,11 @@ let files ~root:_ (spec : Spec.t) =
         (fun (k : Tables.Identifiers_kinds.kinds_item) -> k.schema)
         spec.tables.identifiers_kinds.kinds
     in
-    [ Typescript.file spec methods; Python.file ~kinds typing methods ]
+    [
+      Typescript.file spec methods;
+      Python_namespaces.file ~kinds typing spec methods;
+      Python.file ~kinds typing methods;
+    ]
   with
   | files -> Ok files
   | exception Definitions.Refused message ->
