@@ -32,6 +32,7 @@ package state
 // on being counted past it.
 
 import (
+	"fmt"
 	"time"
 
 	xynolog "github.com/xynolog/sdk/go"
@@ -51,7 +52,7 @@ type MarkStateUnit struct {
 	delegating         *xynolog.Variable[api.Motivation]
 	progress           *xynolog.Variable[*api.JobProgress]
 	progressMotivation *xynolog.Variable[api.Motivation]
-	failure            *xynolog.Variable[error]
+	failure            *xynolog.Variable[xynolog.DelegationFailure]
 	jobID              *xynolog.Variable[api.JobId]
 }
 
@@ -68,7 +69,7 @@ func NewMarkStateUnit(client *xynolog.Client, resourceID api.ResourceId) *MarkSt
 		delegating:         xynolog.NewVariable[api.Motivation](""),
 		progress:           xynolog.NewVariable[*api.JobProgress](nil),
 		progressMotivation: xynolog.NewVariable[api.Motivation](""),
-		failure:            xynolog.NewVariable[error](nil),
+		failure:            xynolog.NewVariable[xynolog.DelegationFailure](nil),
 		jobID:              xynolog.NewVariable(api.JobId{}),
 	}
 	// One reader of every signal it hears, taken now, so what is said from here on is acted on in the order it was said.
@@ -100,7 +101,9 @@ func (u *MarkStateUnit) ProgressMotivation() xynolog.Watched[api.Motivation] {
 
 // Failure is why the last delegated job ended without completing, until it
 // is dismissed or the next job begins.
-func (u *MarkStateUnit) Failure() xynolog.Watched[error] { return u.failure.Reading() }
+func (u *MarkStateUnit) Failure() xynolog.Watched[xynolog.DelegationFailure] {
+	return u.failure.Reading()
+}
 
 // JobId is the delegated job's id, from the queue's answer to its creation
 // to its end: what Job.Cancel names.
@@ -128,12 +131,14 @@ func (u *MarkStateUnit) RequestDelegate(params api.MarkJobParams) {
 	u.delegating.Set(motivation)
 	u.progress.Set(nil)
 	u.progressMotivation.Set(motivation)
-	u.failure.Set(err)
-	u.jobID.Set(api.JobId{})
 	if err != nil {
 		// Parameters that state no motivation the union maps are no job's: none is delegated, and why is held.
+		u.failure.Set(&xynolog.TransportError{Code: api.TransportErrorCodeError, Message: fmt.Sprintf("mark job parameters that state no motivation of theirs: %v", err)})
+		u.jobID.Set(api.JobId{})
 		return
 	}
+	u.failure.Set(nil)
+	u.jobID.Set(api.JobId{})
 	before, answered := u.nextRun()
 	go u.follow(u.client.Mark.Delegate(u.resourceID, params), motivation, before, answered)
 }
@@ -204,8 +209,8 @@ func (u *MarkStateUnit) create(submission api.MarkSubmitEvent) {
 
 // jobHeard is what a delegated job said, or how it ended.
 type jobHeard struct {
-	event api.JobEvent[api.MarkJobCompleteCommand]
-	err   error
+	event   api.JobEvent[api.MarkJobCompleteCommand]
+	failure xynolog.DelegationFailure
 }
 
 // follow follows a delegated job to its end, once its turn comes.
@@ -220,9 +225,9 @@ func (u *MarkStateUnit) follow(run *xynolog.Delegation[api.MarkJobCompleteComman
 	heard := make(chan jobHeard)
 	go func() {
 		defer close(heard)
-		for event, err := range run.Events(u.alive) {
+		for event, failure := range run.Events(u.alive) {
 			select {
-			case heard <- jobHeard{event, err}:
+			case heard <- jobHeard{event, failure}:
 			case <-u.alive.Done():
 				// Closed while the job runs: the reading stops, and the delegation is abandoned.
 				return
@@ -272,10 +277,10 @@ func (u *MarkStateUnit) follow(run *xynolog.Delegation[api.MarkJobCompleteComman
 				progress := event.Data
 				u.progress.Set(&progress)
 			}
-			if said.err != nil {
+			if said.failure != nil {
 				// Why it ended is said before the end itself. A cancelled job's commits stand, and its display stays to say so.
-				u.failure.Set(said.err)
-				if !cancelled(said.err) {
+				u.failure.Set(said.failure)
+				if !cancelled(said.failure) {
 					u.progress.Set(nil)
 					u.progressMotivation.Set("")
 				}

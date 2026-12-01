@@ -493,12 +493,9 @@ func (l *live) unobserve(args protocol.Arguments) error {
 // completion.
 func following[C api.JobCompleteCommandMember](observer string, job *xynolog.Delegation[C], done func()) {
 	defer done()
-	for event, err := range job.Events(context.Background()) {
-		if err != nil {
-			var refused xynolog.Error
-			if errors.As(err, &refused) {
-				emission(observer, failed(err))
-			}
+	for event, failure := range job.Events(context.Background()) {
+		if failure != nil {
+			emission(observer, failed(failure))
 			break
 		}
 		emission(observer, ready(event))

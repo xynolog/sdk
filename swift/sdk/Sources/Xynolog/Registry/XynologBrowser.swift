@@ -36,7 +36,7 @@ public actor XynologBrowser {
   public nonisolated let identityToken = Watched<String?>(nil)
   public nonisolated let bus = EventBus()
 
-  private nonisolated let failures = Broadcast<any Error>(keepingForFirst: true)
+  private nonisolated let failures = Broadcast<SessionError>(keepingForFirst: true)
   nonisolated let clock: any Clock<Duration>
   nonisolated let random: RandomSource
   private let factory: any SessionFactory
@@ -87,10 +87,11 @@ public actor XynologBrowser {
     activate()
   }
 
-  /// What went wrong: each of its sessions' own errors, and its own. The first listener is given
-  /// first the latest `Timings.errorsKeptForFirstReaderCount` said before it listened; one who
-  /// comes after they have ended, nothing.
-  public nonisolated func errors() -> Events<any Error> { failures.listen() }
+  /// What went wrong: each of its sessions' own errors, each session it could not build, and each
+  /// change of its storage it could not read. The first listener is given first the latest
+  /// `Timings.errorsKeptForFirstReaderCount` said before it listened; one who comes after they have
+  /// ended, nothing.
+  public nonisolated func errors() -> Events<SessionError> { failures.listen() }
   public nonisolated func setIdentityToken(_ value: String?) { identityToken.set(value) }
 
   private func requireOpen() throws {
@@ -158,12 +159,22 @@ public actor XynologBrowser {
           activate()
         }
       }
-    } catch { record(error) }
+    } catch {
+      record(
+        SessionError(
+          .sessionAuthFailed, "Could not read a storage change: \(error)",
+          kbId: kbOfSessionKey(key)))
+    }
   }
 
-  private func record(_ error: any Error) {
-    if firstFailure == nil { firstFailure = error }
+  private func record(_ error: SessionError) {
+    workFailed(error)
     failures.yield(error)
+  }
+
+  /// Keeps `error`, which its own work failed with, for its close to raise when it is the first.
+  private func workFailed(_ error: any Error) {
+    if firstFailure == nil { firstFailure = error }
   }
 
   private func writeActive(_ id: String?) throws {
@@ -355,7 +366,7 @@ public actor XynologBrowser {
     do {
       guard try storedSession(storage, kbId: id) != nil else { return }
     } catch {
-      record(error)
+      record(SessionError(.sessionConstructFailed, String(describing: error), kbId: id))
       return
     }
 
@@ -441,7 +452,7 @@ public actor XynologBrowser {
         try await checkResources(opened)
       }
     } catch {
-      if !Task.isCancelled { record(error) }
+      if !Task.isCancelled { workFailed(error) }
     }
   }
 
