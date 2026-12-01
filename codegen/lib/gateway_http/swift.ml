@@ -190,8 +190,17 @@ let client_secret_form (m : Model.t) =
                          ( S.Inline,
                            List.map
                              (function
-                               | Model.Fixed { name; value } ->
-                                   S.Tuple [ S.String name; S.String value ]
+                               | Model.Fixed { name; value; type_ } ->
+                                   S.Tuple
+                                     [
+                                       S.String name;
+                                       S.Member
+                                         ( S.Member
+                                             ( S.Name type_,
+                                               Swift_sdk.Models.enum_case value
+                                             ),
+                                           "rawValue" );
+                                     ]
                                | Filled name ->
                                    S.Tuple
                                      [ S.String name; S.Name (param name) ])

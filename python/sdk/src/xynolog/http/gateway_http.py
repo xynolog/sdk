@@ -10,6 +10,8 @@ secret form.
 from dataclasses import dataclass
 from typing import Final, final
 
+from xynolog.types import ClientSecretFormGrantType
+
 __all__ = [
     "BUS_FRAME_CHANNEL",
     "BUS_FRAME_CORRELATION_ID",
@@ -148,8 +150,9 @@ BUS_FRAME_SCOPE: Final = "scope"
 
 def client_secret_form(client_id: str, client_secret: str) -> list[tuple[str, str]]:
     """The form a service account posts with a client secret, each member by its name, in the schema's order."""
+    grant_type: ClientSecretFormGrantType = "client_credentials"
     return [
-        ("grant_type", "client_credentials"),
+        ("grant_type", grant_type),
         ("client_id", client_id),
         ("client_secret", client_secret),
     ]

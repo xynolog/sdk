@@ -3,6 +3,8 @@
 
 package xynolog.http
 
+import xynolog.types.ClientSecretFormGrantType
+
 /** An operation of the gateway: its method, and its path, a `{name}` for each parameter, which the caller fills. */
 internal data class GatewayRoute(val method: String, val path: String)
 
@@ -101,4 +103,4 @@ internal const val BUS_FRAME_PAYLOAD = "payload"
 internal const val BUS_FRAME_SCOPE = "scope"
 
 /** The form a service account posts with a client secret, each member by its name, in the schema's order. */
-internal fun clientSecretForm(clientId: String, clientSecret: String): List<Pair<String, String>> = listOf("grant_type" to "client_credentials", "client_id" to clientId, "client_secret" to clientSecret)
+internal fun clientSecretForm(clientId: String, clientSecret: String): List<Pair<String, String>> = listOf("grant_type" to ClientSecretFormGrantType.ClientCredentials.value, "client_id" to clientId, "client_secret" to clientSecret)
