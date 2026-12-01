@@ -1101,7 +1101,8 @@ let surface_method t sdk namespace method_ =
            ~opening:("\npub trait " ^ pascal namespace ^ "Namespace {")
            ~closing:"\n}"
            (t.generated Surface.Rust.path))
-        ("\n    fn ", "(") (Rust_syntax.snake method_)
+        ("\n    fn ", "(")
+        (Rust_syntax.snake method_)
   | Swift ->
       members ~keyword:"public " ~stops:[ '('; '<'; ':'; '=' ]
         (t.checkout

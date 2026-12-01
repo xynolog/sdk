@@ -944,7 +944,9 @@ and identifier name pattern doc =
                  ]
                ~vis:Pub "new"
                ~params:
-                 [ R.Param ("value", R.Impl_of [ generic "Into" [ string_ty ] ]) ]
+                 [
+                   R.Param ("value", R.Impl_of [ generic "Into" [ string_ty ] ]);
+                 ]
                ~ret:result
                [
                  R.Let ("value", R.Method (R.p "value", "into", []));

@@ -156,8 +156,7 @@ type ty =
   | Fn_trait of ty list * ty option
       (** A closure trait, of its parameters and what it returns:
           [Fn(A, B) -> R], or [Fn(A)] returning nothing. *)
-  | Fn_mut_trait of ty list * ty option
-      (** [FnMut], as [Fn_trait] is [Fn]. *)
+  | Fn_mut_trait of ty list * ty option  (** [FnMut], as [Fn_trait] is [Fn]. *)
   | Binding of string * ty
       (** A trait's associated type, as a generic argument: [Output = T]. *)
   | Assoc of string list  (** [Self::Payload], [D::Error] *)

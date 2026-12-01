@@ -50,8 +50,7 @@ let ty name = R.Named ([ name ], [])
 let generic name args = R.Named ([ name ], args)
 
 let future output =
-  R.Impl_of
-    [ generic "Future" [ R.Binding ("Output", output) ]; ty "Send" ]
+  R.Impl_of [ generic "Future" [ R.Binding ("Output", output) ]; ty "Send" ]
 
 let result value = generic "Result" [ value; ty "XynologError" ]
 
@@ -194,9 +193,9 @@ let file ~kinds ~held (spec : Spec.t) (methods : M.method_ list) =
            else
              Some
                ((match List.assoc_opt name wrappers with
-                | Some home -> home
-                | None when List.mem name markers -> [ "crate"; "channels" ]
-                | None -> [ "crate"; "types" ])
+                  | Some home -> home
+                  | None when List.mem name markers -> [ "crate"; "channels" ]
+                  | None -> [ "crate"; "types" ])
                @ [ name ]))
          used)
   in

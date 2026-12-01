@@ -54,6 +54,81 @@ let cases =
       |> writes
            "pub type Opens = Arc<dyn Fn(u8) -> Bytes + Send>;\n\
             pub type Runs = Box<dyn Fn()>;\n");
+    case
+      "a trait declares its methods, each signature as rustfmt lays it out, a \
+       reference to several bounds in parentheses"
+      (file
+         [
+           R.Use [ "crate"; "types"; "JobId" ];
+           R.Blank;
+           R.Trait
+             {
+               doc = [ "Jobs." ];
+               vis = Pub;
+               name = "JobNamespace";
+               fns =
+                 [
+                   R.fn_ "cancel"
+                     ~params:
+                       [
+                         R.Self_ref;
+                         R.Param ("job_id", R.Ref (None, R.named "JobId"));
+                       ]
+                     ~ret:
+                       (R.Impl_of
+                          [
+                            R.named
+                              ~args:[ R.Binding ("Output", R.named "bool") ]
+                              "Future";
+                            R.named "Send";
+                          ])
+                     [];
+                   R.fn_ "poll"
+                     ~params:
+                       [
+                         R.Self_ref;
+                         R.Param
+                           ( "on_status",
+                             R.named
+                               ~args:
+                                 [
+                                   R.Mut_ref
+                                     (R.Dyn
+                                        [
+                                          R.Fn_mut_trait
+                                            ( [ R.Ref (None, R.named "JobId") ],
+                                              None );
+                                          R.named "Send";
+                                        ]);
+                                 ]
+                               "Option" );
+                       ]
+                     [];
+                 ];
+             };
+         ]
+      |> writes
+           "use crate::types::JobId;\n\n\
+            /// Jobs.\n\
+            pub trait JobNamespace {\n\
+           \    fn cancel(&self, job_id: &JobId) -> impl Future<Output = bool> \
+            + Send;\n\
+           \    fn poll(&self, on_status: Option<&mut (dyn FnMut(&JobId) + \
+            Send)>);\n\
+            }\n");
+    case "a declared method's body is none"
+      (refuses
+         (file
+            [
+              R.Trait
+                {
+                  doc = [];
+                  vis = Pub;
+                  name = "T";
+                  fns =
+                    [ R.fn_ "f" ~params:[ R.Self_ref ] [ R.Tail (R.Int 1) ] ];
+                };
+            ]));
     case "a keyword is written raw" (writes "r#type" (expr (R.Path [ "type" ])));
     case "a path keyword is no name"
       (refuses (expr (R.Struct ([ "P" ], [ ("self", R.Int 1) ], None))));
@@ -237,7 +312,7 @@ let cases =
                           R.Param
                             ( n,
                               R.Impl_of
-                                (R.named ~args:[ R.named "String" ] "Into") ))
+                                [ R.named ~args:[ R.named "String" ] "Into" ] ))
                         [ "token"; "obtained_at"; "issuer" ])
                    ~ret:(R.named "Self")
                    [ R.Tail (R.call "Self::new" []) ]);
