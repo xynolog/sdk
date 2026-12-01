@@ -30,9 +30,7 @@ def key(workspace: str, revision: str, tag: str, excluded: list[str]) -> str:
         # In name order: the order a directory lists its entries in is its file
         # system's, and differs between two checkouts of one commit.
         subdirectories[:] = sorted(
-            name
-            for name in subdirectories
-            if name not in excluded and not os.path.islink(os.path.join(directory, name))
+            name for name in subdirectories if name not in excluded and not os.path.islink(os.path.join(directory, name))
         )
     return digest.hexdigest()
 
