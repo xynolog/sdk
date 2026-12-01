@@ -500,6 +500,10 @@ the coming release's, and gathers its changes as they land.
     a sign-out revokes it at its issuer. Before, either accepted any id.
   - The conformance driver adds `upload-held`, which uploads a file it
     writes as a held source, and `resize-held`, which rewrites that file.
+- **Breaking:** `HeldJob.trace` is a `TraceCarrier`, never null (WORKER-CONTRACT
+  T1). A job whose claim's reply arrived in no trace, as it does when no
+  OpenTelemetry propagator is installed, states a fresh trace of its own.
+  Before, it stated none.
 
 ### Removed
 

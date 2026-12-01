@@ -6,6 +6,7 @@ import io.opentelemetry.api.GlobalOpenTelemetry
 import io.opentelemetry.api.trace.Span
 import io.opentelemetry.api.trace.SpanContext
 import io.opentelemetry.api.trace.TraceFlags
+import io.opentelemetry.api.trace.TraceId
 import io.opentelemetry.api.trace.TraceState
 import io.opentelemetry.api.trace.propagation.W3CTraceContextPropagator
 import io.opentelemetry.context.propagation.ContextPropagators
@@ -852,19 +853,24 @@ class ClaimsTest {
     // Traces (T1).
 
     @Test
-    fun aClaimIsMadeInNoTraceAndAHeldJobStatesTheTraceItsReplyArrivedIn() = runTest(timeout = LIMIT) {
+    fun aClaimIsMadeInNoTraceAndAJobWhoseReplyArrivedInNoneStatesAFreshTraceOfItsOwn() = runTest(timeout = LIMIT) {
         val w = World(this, WORKER)
         w.desk.offered += running("job-1")
         val claims = w.client.job.claim(ClaimOptions(EVERYTHING))
         // The claims are read in a span, as a worker's code may read them.
         val job = inSpan('a') { async(callersTrace()) { claims.next() } }.await()!!
         assertEquals(listOf<String?>(null), w.desk.claimedIn, "the first claim is made in no trace, whatever span the claims are read in")
-        assertNull(job.trace, "a reply that arrived in no trace")
+        // No propagator is installed, so the reply arrived in no trace: the job's is begun for it, not the reader's span's.
+        val first = job.trace.traceparent.split('-')
+        assertTrue(first.size == 4 && TraceId.isValid(first[1]) && first[1] != "a".repeat(32), "a fresh trace: ${job.trace}")
         w.desk.offered += running("job-2")
         // The settle runs inside the job's span, as a worker's does; the claim it makes is in no trace.
         inSpan('b') { launch(callersTrace()) { finish(job) } }
         runCurrent()
         assertEquals(listOf<String?>(null, null), w.desk.claimedIn)
+        val second = held(claims)
+        assertTrue(second.trace.traceparent.split('-')[1] != first[1], "each job's trace is its own: ${second.trace}")
+        finish(second)
         claims.stop()
         w.over()
     }

@@ -162,14 +162,11 @@ public final class WorkerDriver {
 
     /** Hold `handed`, and open the span it is run in: in the trace the job states. */
     private synchronized void hold(HeldJob handed) {
-        Context parent = Context.root();
         TraceCarrier trace = handed.getTrace();
-        if (trace != null) {
-            Map<String, String> carrier = new HashMap<>();
-            carrier.put("traceparent", trace.getTraceparent());
-            if (trace.getTracestate() != null) carrier.put("tracestate", trace.getTracestate());
-            parent = GlobalOpenTelemetry.getPropagators().getTextMapPropagator().extract(Context.root(), carrier, CARRIED);
-        }
+        Map<String, String> carrier = new HashMap<>();
+        carrier.put("traceparent", trace.getTraceparent());
+        if (trace.getTracestate() != null) carrier.put("tracestate", trace.getTracestate());
+        Context parent = GlobalOpenTelemetry.getPropagators().getTextMapPropagator().extract(Context.root(), carrier, CARRIED);
         span = GlobalOpenTelemetry.getTracer("xynolog-conformance-driver")
                 .spanBuilder("job:" + handed.getJobType().getValue())
                 .setParent(parent)
