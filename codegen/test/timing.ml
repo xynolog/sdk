@@ -225,7 +225,7 @@ let rules =
          ]);
     case "a backoff that starts at its ceiling is accepted" (fun () ->
         Alcotest.(check int)
-          "entries" 1
+          "entries" 2
           (List.length
              (derived (table [ entry "refreshRetry" (budget 1 4000 4000) ]))));
   ]
@@ -273,6 +273,9 @@ const SeenEventIdsCount = 512
 
 // HoverDelay is hoverDelayMs: Hovered.
 const HoverDelay = 150 * time.Millisecond
+
+// JobClaimTimeout is jobClaimTimeoutMs: Claimed.
+const JobClaimTimeout = 10000 * time.Millisecond
 |}
 
 let go_records =
@@ -350,6 +353,7 @@ from xynolog.types import RetryBudget
 __all__ = [
     "ClientTiming",
     "HOVER_DELAY_MS",
+    "JOB_CLAIM_TIMEOUT_MS",
     "REFRESH_RETRY",
     "SEEN_EVENT_IDS_COUNT",
     "TIMING_NAMES",
@@ -367,6 +371,9 @@ SEEN_EVENT_IDS_COUNT: Final = 512
 # Hovered.
 HOVER_DELAY_MS: Final = 150
 
+# Claimed.
+JOB_CLAIM_TIMEOUT_MS: Final = 10000
+
 # Every entry's name, as the table states it.
 TIMING_NAMES: Final[tuple[str, ...]] = (
     "lingerMs",
@@ -375,6 +382,7 @@ TIMING_NAMES: Final[tuple[str, ...]] = (
     "seenEventIdsCount",
     "jobSilenceMs",
     "hoverDelayMs",
+    "jobClaimTimeoutMs",
 )
 
 
@@ -414,6 +422,9 @@ export const SEEN_EVENT_IDS_COUNT = 512;
 
 /** Hovered. */
 export const HOVER_DELAY_MS = 150;
+
+/** Claimed. */
+export const JOB_CLAIM_TIMEOUT_MS = 10000;
 
 /** What a caller may set of the timing a client keeps: each member is the entry of protocol/specs/src/client/timing.json that its name says, and has the table's value unless the caller states another. */
 export interface ClientTiming {

@@ -29,8 +29,10 @@ func setting<Holder>(
       continue
     }
     switch member {
-    case let member as WritableKeyPath<Holder, Int>: holder[keyPath: member] = try rows.amount(name)
-    case let member as WritableKeyPath<Holder, Int?>: holder[keyPath: member] = try rows.amount(name)
+    case let member as WritableKeyPath<Holder, Int>:
+      holder[keyPath: member] = try rows.amount(name)
+    case let member as WritableKeyPath<Holder, Int?>:
+      holder[keyPath: member] = try rows.amount(name)
     case let member as WritableKeyPath<Holder, RetryBudget>:
       let budget = try rows.object(name)
       holder[keyPath: member] = RetryBudget(
