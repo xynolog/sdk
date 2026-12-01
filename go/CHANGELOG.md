@@ -67,6 +67,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- Every live test states its B19 window, a millisecond where it owes a
+  refetch at once. None is raised to a millisecond behind its back, as a
+  test that stated none was.
 - `registry.NewXynologBrowser` takes its activation of the stored active
   knowledge base's turn before it returns, as the other SDKs' registries do.
   A `SetActiveKb` asked for right after it waits behind that activation and

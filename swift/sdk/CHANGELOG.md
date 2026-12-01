@@ -86,6 +86,21 @@ the coming release's, and gathers its changes as they land.
     `UnknownKbError`, which names it, and change nothing it holds or keeps.
     A sign-in stored for an id it holds no entry of is forgotten, and a
     sign-out revokes it, as any other is. Both accepted every id.
+- **Breaking:** `Transport` carries a request's and an emit's trace. A custom
+  transport implements `emit(channel:payload:scope:correlationId:trace:)`
+  and `request(operation:payload:trace:enqueued:)`:
+  - `trace` is the trace the frame is sent in, or `nil` for none;
+  - `request` gives the reply's `ReceivedFrame`, with the trace it arrived
+    in, where it gave the payload alone;
+  - `enqueued` is told once the request is handed to the wire.
+  The bus sends in the trace of the caller's active span, as its
+  `traceparent` and `tracestate`: a propagator that writes no `traceparent`
+  sends in none, where `HttpTransport` parented on the active span. A
+  worker sends a claim in none, and a held job's messages and commits, and
+  the failure of a job whose params are not its job type's, in the job's
+  trace, over any transport: only `HttpTransport` carried a trace before.
+  `HttpTransport.emit` states each argument, where `scope` and
+  `correlationId` defaulted to `nil`.
 - **Breaking:** Protocol is pinned at protocol#136, and `ByteSource` is an
   enum of two kinds: `.held(URL)`, a file the host holds, at a file URL, and
   `.produced(open:length:)`, the source of 0.8.2's protocol#134 entry below.

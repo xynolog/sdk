@@ -259,7 +259,7 @@ public actor Claims: AsyncSequence {
       do {
         let frame = try await resultOf(
           Operations.jobClaim.request.name, wirePayload(command), over: transport,
-          timeoutMs: options.claimTimeoutMs, clock: clock, parent: [:])
+          timeoutMs: options.claimTimeoutMs, clock: clock, trace: nil, enqueued: nil)
         let claimed = Operations.jobClaim.result
         let answer: JobClaimedResult
         do throws(Fault) {
@@ -326,7 +326,8 @@ public actor Claims: AsyncSequence {
         retryCount: metadata.retryCount, maxRetries: metadata.maxRetries,
         failureClass: failureClass))
     let span = jobSpan(jobId: metadata.id, jobType: metadata.type, trace: trace)
-    try? await sayAsJob(Channels.jobFail, failed, over: transport, in: traceCarrier(span))
+    try? await sayAsJob(
+      Channels.jobFail, failed, over: transport, in: carried(traceCarrier(span)))
     span.end()
     pull()
   }

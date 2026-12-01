@@ -427,7 +427,8 @@ private func unansweredEmit(_ given: [String: JSONValue], _ clock: TestClock) as
   let gateway = try await Gateway.open(.holds, unanswered: [emitPath], clock: clock)
   let emitting = Task {
     try await gateway.transport.emit(
-      channel: Channels.beckonHover.name, payload: ["annotationId": .string("ann-1")])
+      channel: Channels.beckonHover.name, payload: ["annotationId": .string("ann-1")], scope: nil,
+      correlationId: nil, trace: nil)
   }
   return Subject(
     counted: { gateway.ledger.asked(emitPath) }, activity: { gateway.ledger.events },

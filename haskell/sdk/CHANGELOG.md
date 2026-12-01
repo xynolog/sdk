@@ -516,6 +516,13 @@ the coming release's, and gathers its changes as they land.
   `DiscoveryAbsentNotFound`, …, `discoveryAbsentCode` and
   `parseDiscoveryAbsentCode`.
 
+### Fixed
+
+- A job a worker holds when `Xynolog.Worker.stop` stops it is failed in the
+  job's own trace, the one its claim's reply arrived in (WORKER-CONTRACT
+  T1), where it was failed in none. A job a claim is answered with as the
+  worker stops is failed in its own trace too.
+
 ## 0.8.1
 
 ### Added
