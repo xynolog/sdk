@@ -61,6 +61,11 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- The corpus walk reads each payload as the bus reads what it receives:
+  through the table, a stamp the schema does not name left out. The failure
+  whose code no client knows (`failure-codes.json`, `not-invented-yet`) is
+  read without its code, as every SDK's typed reader reads it and OCaml's
+  walk holds, where the walk listed it as a payload the type refuses.
 - **Breaking:** `Xynolog.Testing` builds no timing record of its own: a
   caller states it, as a real client and session take it.
   `TestSessionOptions(ClientTiming, TransportTiming, …)` takes both first and

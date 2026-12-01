@@ -72,6 +72,14 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- The corpus walk reads each payload as the bus reads what it receives:
+  through the table (`Xynolog.Internal.Required`), a stamp the channel does
+  not declare left out, where it held each to the JSON Schema validator. The
+  failure whose code no client knows (`failure-codes.json`,
+  `not-invented-yet`) is read without its code, as every SDK's typed reader
+  reads it and OCaml's walk holds, where the walk counted it as a
+  schema-invalid refusal. Each payload the corpus turns away is listed, and
+  must be found.
 - **Breaking:** The types Protocol states in `client/types` are written by
   the one models writer, as every other SDK's, and `Xynolog.Types` exports
   each:

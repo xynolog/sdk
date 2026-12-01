@@ -63,22 +63,33 @@ private func frames(
   default: break
   }
 }
-private func withoutDroppedStamps(_ input: JSONValue, _ back: JSONValue) throws -> JSONValue {
-  switch (input, back) {
+/// The members of `read` that `written` leaves out, by path.
+private func leftOut(_ read: JSONValue, _ written: JSONValue, at path: String = "$") -> [String] {
+  switch (read, written) {
   case (.object(let before), .object(let after)):
-    var result: [String: JSONValue] = [:]
-    for (key, value) in before {
-      if let written = after[key] {
-        result[key] = try withoutDroppedStamps(value, written)
-      } else if !key.hasPrefix("_") {
-        throw SpecFailure.shape("model lost \(key)")
-      }
+    return before.keys.sorted().flatMap { key -> [String] in
+      guard let kept = after[key], let value = before[key] else { return ["\(path).\(key)"] }
+      return leftOut(value, kept, at: "\(path).\(key)")
     }
-    return .object(result)
   case (.array(let before), .array(let after)) where before.count == after.count:
-    return .array(try zip(before, after).map { try withoutDroppedStamps($0, $1) })
-  default: return input
+    return before.indices.flatMap { leftOut(before[$0], after[$0], at: "\(path)[\($0)]") }
+  default: return []
   }
+}
+/// `value` without each member a gateway stamps (its name begins `_`) that `schema` does not name,
+/// as a bus leaves it out before it reads a payload.
+private func unstamped(_ value: JSONValue, _ schema: String) throws -> JSONValue {
+  guard let shape = requiredSchemas[schema] else {
+    throw SpecFailure.shape("\(schema) is no schema of the table")
+  }
+  guard case .object(let members) = value else { return value }
+  return .object(members.filter { !$0.key.hasPrefix("_") || shape.members?[$0.key] != nil })
+}
+/// What a payload the corpus states to see a client turn it away is read as: refused, or read
+/// without the members at the paths named, a code it does not recognize, which a reader leaves out.
+private enum TurnedAway: Equatable {
+  case refused
+  case readWithout(Set<String>)
 }
 
 @Test func corpusPayloadsRoundTripThroughGeneratedModels() throws {
@@ -96,23 +107,30 @@ private func withoutDroppedStamps(_ input: JSONValue, _ back: JSONValue) throws 
     default: throw SpecFailure.shape("unknown channel shape \(shape)")
     }
   }
-  // These corpus payloads intentionally violate their schemas; each must remain refused.
-  let refusals: [(String, JSONValue)] = [
+  // Each payload the corpus states to see a client turn it away, in the file it is in, and what it
+  // is read as. Each must be found, and be read as it says.
+  let turnedAway: [(file: String, payload: JSONValue, read: TurnedAway)] = [
+    // A failure's code no client knows: the request is rejected (errors/codes.json, busRequest's
+    // unrecognizedFailure), and the failure is its channel's.
     (
       "failure-codes.json",
-      .object(["message": .string("a code from the future"), "code": .string("not-invented-yet")])
+      .object(["message": .string("a code from the future"), "code": .string("not-invented-yet")]),
+      .readWithout(["$.code"])
     ),
-    ("failure-codes.json", .object(["code": .string("not-found")])),
+    // A failure with no words, which the case expects every client to refuse.
+    ("failure-codes.json", .object(["code": .string("not-found")]), .refused),
+    // A reply missing what its schema requires, which the case expects a client to refuse.
     (
       "malformed-reply.json",
       .object([
         "response": .object([
           "status": .string("running"), "params": .object(["resourceId": .string("r1")]),
         ])
-      ])
+      ]),
+      .refused
     ),
   ]
-  var refused: Set<String> = []
+  var turned: Set<Int> = []
   var held = 0
   for directory in [
     "protocol/conformance/sdk/wire", "protocol/conformance/sdk/live", "protocol/conformance/worker",
@@ -128,6 +146,7 @@ private func withoutDroppedStamps(_ input: JSONValue, _ back: JSONValue) throws 
       try frames(value, names: &names, found: &found)
       for (channel, payload) in found {
         guard let (schema, enveloped) = payloads[channel] else { continue }
+        let stated = "\(file.lastPathComponent) \(channel)"
         let input: JSONValue
         if enveloped {
           guard let response = try payload.object["response"] else { continue }
@@ -135,20 +154,31 @@ private func withoutDroppedStamps(_ input: JSONValue, _ back: JSONValue) throws 
         } else {
           input = payload
         }
-        if refusals.contains(where: { $0.0 == file.lastPathComponent && $0.1 == payload }) {
-          #expect(throws: (any Error).self) { try roundTripModel(schema, input) }
-          refused.insert(file.lastPathComponent)
+        let index = turnedAway.firstIndex {
+          $0.file == file.lastPathComponent && $0.payload == payload
+        }
+        if let index { turned.insert(index) }
+        let expected = index.map { turnedAway[$0].read }
+        let sent = try unstamped(input, schema)
+        guard let asRead = read(sent, as: Shape(ref: schema)) else {
+          #expect(expected == .refused, "\(stated): \(sent) was refused as a \(schema)")
           continue
         }
+        if expected == .refused {
+          Issue.record("\(stated): \(sent) is said to be refused, and was read as a \(schema)")
+          continue
+        }
+        let readWithout: Set<String>
+        if case .readWithout(let paths)? = expected { readWithout = paths } else { readWithout = [] }
+        #expect(Set(leftOut(sent, asRead)) == readWithout, "\(stated): \(sent) read as \(asRead)")
         held += 1
         do {
-          let back = try roundTripModel(schema, input)
-          #expect(
-            try withoutDroppedStamps(input, back) == back, "\(file.lastPathComponent) \(channel)")
-        } catch { Issue.record("\(file.lastPathComponent) \(channel) as \(schema): \(error)") }
+          let back = try roundTripModel(schema, asRead)
+          #expect(back == asRead, "\(stated): \(asRead) was written back as \(back)")
+        } catch { Issue.record("\(stated) as \(schema): \(error)") }
       }
     }
   }
-  #expect(refused == Set(refusals.map(\.0)))
+  #expect(turned == Set(turnedAway.indices), "a payload said to be turned away was not found")
   #expect(held >= 150, "corpus walk checked only \(held) payloads")
 }

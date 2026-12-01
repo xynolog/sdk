@@ -70,6 +70,18 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- A request the SDK's own deadline ends says the deadline, as the other SDKs
+  do: `GET /api/users/me got no answer within 30000ms`, where it said
+  `got no answer: RequestDeadline()`. An answer's body not read by then says
+  `got no answer within …ms` (it said `answered invalid …: RequestDeadline()`),
+  a resource's bytes `could not finish within …ms`, an emit
+  `/bus/emit got no answer within …ms`, and an HTTP discovery read
+  `the document was not served within …ms`.
+- The corpus walk reads each payload as the bus reads what it receives:
+  through the table, a stamp the schema does not name left out. The failure
+  whose code no client knows (`failure-codes.json`, `not-invented-yet`) is
+  read without its code, as every SDK's typed reader reads it and OCaml's
+  walk holds, where the walk listed it as a payload the type refuses.
 - **Breaking:** the testing kit builds no timing record of its own.
   `TestSessionOptions` takes the caller's `clientTiming` and
   `transportTiming`, with no default, as `HttpSessionFactory` does, and
