@@ -265,7 +265,7 @@ the coming release's, and gathers its changes as they land.
   `client/types/FrameRefusal.json`, where `@xynolog/core` declared a
   `FrameRefusal` class of its own. A transport and a typed read deliver it,
   in place of a frame, as a `Refused`, which holds it as `refusal`: a reader
-  tells one apart with `instanceof Refused` or by its `status`, and reads
+  tells one apart with `instanceof Refused`, and reads
   `refused.refusal.member` where it read `refusal.member`. Its `channel` is a
   `string`, as Protocol states it, where it was a `keyof EventMap`. A refusal
   is made as `new Refused({ channel, member, reason, payload })`. A refusal

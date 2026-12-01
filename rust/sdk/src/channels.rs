@@ -91,3 +91,6 @@ pub struct Response<T> {
 pub struct Empty {}
 
 include!("generated/channels.rs");
+
+#[cfg(test)]
+mod corpus_payloads;
