@@ -371,7 +371,9 @@ extension HttpTransport: ContentTransport {
           logged["sizeBytes"] = .number(Double(length))
         }
         progress.yield(.started(UploadProgressStarted(totalBytes: total)))
-        BusLog.line("PUT", channel: "content", payload: logged, scope: nil, correlationID: nil)
+        BusLog.line(
+          .put, channel: "content", payload: logged, scope: nil, correlationID: nil,
+          traceID: upload.context.traceId.hexString)
       }
       let report: @Sendable (Int) -> Void = { sent in
         let newer = highWater.withLock { previous in
@@ -447,8 +449,8 @@ extension HttpTransport: ContentTransport {
       let read = StreamingReadTrace(resource)
       do {
         BusLog.line(
-          "GET", channel: "content", payload: ["resourceId": .string(resource.value)], scope: nil,
-          correlationID: nil)
+          .get, channel: "content", payload: ["resourceId": .string(resource.value)], scope: nil,
+          correlationID: nil, traceID: read.traceID)
         let exchange = try await owner.begin(
           method: GatewayRoute.getResourceRepresentation.method,
           path: GatewayRoute.getResourceRepresentation.path(for: resource), trace: read.headers())
@@ -466,8 +468,8 @@ extension HttpTransport: ContentTransport {
         .contentGet, attributes: [attributeResourceId: .string(resource.value)])
       defer { read.end() }
       BusLog.line(
-        "GET", channel: "content", payload: ["resourceId": .string(resource.value)], scope: nil,
-        correlationID: nil)
+        .get, channel: "content", payload: ["resourceId": .string(resource.value)], scope: nil,
+        correlationID: nil, traceID: read.context.traceId.hexString)
       let exchange = try await owner.begin(
         method: GatewayRoute.getResourceRepresentation.method,
         path: GatewayRoute.getResourceRepresentation.path(for: resource), trace: traceCarrier(read))
