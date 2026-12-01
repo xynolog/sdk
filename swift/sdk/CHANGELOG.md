@@ -77,10 +77,12 @@ the coming release's, and gathers its changes as they land.
   - `request` gives the reply's `ReceivedFrame`, with the trace it arrived
     in, where it gave the payload alone;
   - `enqueued` is told once the request is handed to the wire.
-  The bus sends in the trace of the caller's active span. A worker sends a
-  claim in none, and a held job's messages and commits, and the failure of
-  a job whose params are not its job type's, in the job's trace, over any
-  transport: only `HttpTransport` carried a trace before.
+  The bus sends in the trace of the caller's active span, as its
+  `traceparent` and `tracestate`: a propagator that writes no `traceparent`
+  sends in none, where `HttpTransport` parented on the active span. A
+  worker sends a claim in none, and a held job's messages and commits, and
+  the failure of a job whose params are not its job type's, in the job's
+  trace, over any transport: only `HttpTransport` carried a trace before.
   `HttpTransport.emit` states each argument, where `scope` and
   `correlationId` defaulted to `nil`.
 - **Breaking:** Protocol is pinned at protocol#136, and `ByteSource` is an
