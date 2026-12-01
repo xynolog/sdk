@@ -188,8 +188,8 @@ fn renewing_kept(
     })
 }
 
-/// Ask the gateway who `token` is: one request, by a caller that holds
-/// nothing else. No stream is opened for it, nothing is emitted, and nothing
+/// Ask the gateway who `token` is: one ask, by a caller that holds nothing
+/// else, sent once more only when it got no answer at all. No stream is opened for it, nothing is emitted, and nothing
 /// renews the token: a refusal is the answer. So nothing backs off, and no
 /// jitter is drawn.
 fn asking_the_gateway(
@@ -207,7 +207,7 @@ fn asking_the_gateway(
             timing: timing.clone(),
             random: None,
         });
-        Box::pin(async move { Ok(asking.current_user().await?) })
+        Box::pin(async move { Ok(asking.whose_token().await?) })
     })
 }
 

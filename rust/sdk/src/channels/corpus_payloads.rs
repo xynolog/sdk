@@ -14,9 +14,15 @@
 //! frame a `carry` step writes: the gateway never sends it, it is written for
 //! a client to refuse, and its case holds the refusal. A member that a
 //! gateway stamps (its name begins with `_`) and the type does not name is
-//! left out as it is read.
+//! left out as it is read. A payload a client turns away is one an `emit`
+//! step marks so (`turnedAway`, read off the generated `ConformanceStep`):
+//! refused, or read without the members it names; every other is read whole.
 
 use super::{Channel, Recorded};
+use crate::types::{
+    ConformanceCase, ConformanceStep, ConformanceStepBackendBackend,
+    ConformanceStepBackendTurnedAway,
+};
 use serde::Serialize;
 use serde_json::{Map, Value};
 use std::path::{Path, PathBuf};
@@ -55,39 +61,6 @@ where
         .map_err(|error| error.to_string())?;
     serde_json::to_value(read).map_err(|error| error.to_string())
 }
-
-/// What a payload the corpus states to see a client turn it away is read
-/// as: refused, or read and written back without the members at the ways
-/// named, a code it does not recognize, which a reader leaves out
-/// (`crate::bus::held_to`).
-enum TurnedAway {
-    Refused,
-    ReadWithout(&'static [&'static str]),
-}
-
-/// Each payload the corpus states to see a client turn it away, in the file
-/// it is in, with why: each must be found, and be read as it says.
-const TURNED_AWAY: &[(&str, &str, TurnedAway, &str)] = &[
-    (
-        "failure-codes.json",
-        r#"{"message":"a code from the future","code":"not-invented-yet"}"#,
-        TurnedAway::ReadWithout(&["$.code"]),
-        "a failure's code no client knows: the request is rejected (errors/codes.json, \
-         busRequest's unrecognizedFailure), and the failure is its channel's",
-    ),
-    (
-        "failure-codes.json",
-        r#"{"code":"not-found"}"#,
-        TurnedAway::Refused,
-        "a failure with no words, which the case expects every client to refuse",
-    ),
-    (
-        "malformed-reply.json",
-        r#"{"response":{"status":"running","params":{"resourceId":"r1"}}}"#,
-        TurnedAway::Refused,
-        "a reply missing what its schema requires, which the case expects a client to refuse",
-    ),
-];
 
 /// The values the suite binds before every case begins.
 fn bound() -> Map<String, Value> {
@@ -158,39 +131,75 @@ fn stated(names: &Map<String, Value>, value: &Value) -> Option<Value> {
     }
 }
 
-/// A channel a case names, and the payload it states as resolved: `None`
-/// when part of it is known only to a run.
-type Stated = (String, Option<Value>);
+/// A channel a case names, the payload it states as resolved (`None` when
+/// part of it is known only to a run), and what its step says a client does
+/// with a payload it turns away.
+type Stated = (
+    String,
+    Option<Value>,
+    Option<ConformanceStepBackendTurnedAway>,
+);
 
-/// Each frame `value` states, onto `found`, with the names bound by its
-/// `let` steps so far onto `names`, in the case's order. An object's
-/// members are walked in the order of their names: only a list orders
-/// steps.
-fn frames(value: &Value, names: &mut Map<String, Value>, found: &mut Vec<Stated>) {
-    match value {
-        Value::Object(members) => {
-            if members.get("backend") == Some(&Value::from("carry")) {
-                return;
-            }
-            if let Some(Value::Object(bindings)) = members.get("let") {
-                for name in keys(bindings) {
-                    if let Some(value) = stated(names, &bindings[name.as_str()]) {
+/// Each frame `case` states, onto `found`, in the case's order: `steps` is
+/// the case as written, step by step. Each payload is resolved by the names
+/// bound so far, the suite's and its `let` steps'. A frame a `carry` step
+/// writes is passed over.
+fn stated_frames(case: &ConformanceCase, steps: &[Value], found: &mut Vec<Stated>) {
+    assert_eq!(
+        case.steps.len(),
+        steps.len(),
+        "a case read is the case written"
+    );
+    let mut names = bound();
+    for (step, written) in case.steps.iter().zip(steps) {
+        let turned_away = match step {
+            ConformanceStep::Let(bindings) => {
+                for (name, value) in &bindings.r#let {
+                    if let Some(value) = stated(&names, value) {
                         names.insert(name.clone(), value);
                     }
                 }
+                None
             }
+            ConformanceStep::Backend(backend)
+                if backend.backend == ConformanceStepBackendBackend::Carry =>
+            {
+                continue;
+            }
+            ConformanceStep::Backend(backend) => backend.turned_away.as_ref(),
+            _ => None,
+        };
+        frames(written, &names, turned_away, found);
+    }
+}
+
+/// Each frame `value` states, onto `found`, resolved by `names`, with
+/// `turned_away`, what its step says of it. An object's members are walked
+/// in the order of their names: only a list orders steps.
+fn frames(
+    value: &Value,
+    names: &Map<String, Value>,
+    turned_away: Option<&ConformanceStepBackendTurnedAway>,
+    found: &mut Vec<Stated>,
+) {
+    match value {
+        Value::Object(members) => {
             let channel = members.get("channel");
             let payload = members.get("payload");
             if let (Some(Value::String(channel)), Some(payload)) = (channel, payload) {
-                found.push((channel.clone(), stated(names, payload)));
+                found.push((
+                    channel.clone(),
+                    stated(names, payload),
+                    turned_away.cloned(),
+                ));
             }
             for key in keys(members) {
-                frames(&members[key.as_str()], names, found);
+                frames(&members[key.as_str()], names, turned_away, found);
             }
         }
         Value::Array(items) => {
             for item in items {
-                frames(item, names, found);
+                frames(item, names, turned_away, found);
             }
         }
         _ => {}
@@ -230,12 +239,18 @@ fn same(a: &Value, b: &Value) -> bool {
 }
 
 /// The members of `read` that `written` leaves out, each its way and its
-/// name, onto `left`.
+/// name, onto `left`. A way is the names of the members it is within and its
+/// own, joined by dots, as a `turnedAway` names it; an item of a list is
+/// named by its place.
 fn left_out(path: &str, read: &Value, written: &Value, left: &mut Vec<(String, String)>) {
     match (read, written) {
         (Value::Object(read), Value::Object(written)) => {
             for key in keys(read) {
-                let path = format!("{path}.{key}");
+                let path = if path.is_empty() {
+                    key.clone()
+                } else {
+                    format!("{path}.{key}")
+                };
                 match written.get(key) {
                     Some(back) => left_out(&path, &read[key.as_str()], back, left),
                     None => left.push((path, key.clone())),
@@ -255,7 +270,7 @@ fn left_out(path: &str, read: &Value, written: &Value, left: &mut Vec<(String, S
 /// `stamps`, the stamps a gateway puts on a payload among them.
 fn ways(read: &Value, written: &Value, stamps: bool) -> Vec<String> {
     let mut left = Vec::new();
-    left_out("$", read, written, &mut left);
+    left_out("", read, written, &mut left);
     let mut ways = Vec::new();
     for (way, name) in left {
         if stamps || !name.starts_with('_') {
@@ -310,29 +325,32 @@ fn files(directory: &Path, found: &mut Vec<PathBuf>) {
 }
 
 /// What reading a payload the corpus states shows: `None` when it was read
-/// as it says, else the failure. `said` is what the corpus states the
-/// payload to see a client do with it, when it is turned away.
+/// as it says, else the failure. `said` is what its step says a client does
+/// with it, when it is turned away.
 fn failure(
     payload: &Value,
     read: Result<Value, String>,
-    said: Option<&TurnedAway>,
+    said: Option<&ConformanceStepBackendTurnedAway>,
 ) -> Option<String> {
     match (read, said) {
-        (Ok(back), Some(TurnedAway::Refused)) => Some(format!(
+        (_, Some(ConformanceStepBackendTurnedAway::Text(word))) if word != "refused" => Some(
+            format!("{payload} is said to be turned away as {word:?}, which no walk reads"),
+        ),
+        (Ok(back), Some(ConformanceStepBackendTurnedAway::Text(_))) => Some(format!(
             "{payload} is said to be refused, and was read as {back}"
         )),
-        (Err(_), Some(TurnedAway::Refused)) => None,
-        (Ok(back), Some(TurnedAway::ReadWithout(read_without))) => {
+        (Err(_), Some(ConformanceStepBackendTurnedAway::Text(_))) => None,
+        (Ok(back), Some(ConformanceStepBackendTurnedAway::Object(unread))) => {
             let left = ways(payload, &back, true);
-            if left == *read_without && same(&without(payload, &back), &back) {
+            if left == unread.read_without && same(&without(payload, &back), &back) {
                 return None;
             }
             Some(format!(
-                "{payload} is said to be read without {read_without:?}, \
-                 and was written back as {back}"
+                "{payload} is said to be read without {:?}, and was written back as {back}",
+                unread.read_without
             ))
         }
-        (Err(why), Some(TurnedAway::ReadWithout(_))) => {
+        (Err(why), Some(ConformanceStepBackendTurnedAway::Object(_))) => {
             Some(format!("{payload} is said to be read, and was not: {why}"))
         }
         (Err(why), None) => Some(format!("{payload} was not read: {why}")),
@@ -351,15 +369,10 @@ fn failure(
 
 #[test]
 fn every_payload_the_corpora_state_is_written_back_as_it_was_read() {
-    let mut said = Vec::new();
-    for (_, payload, _, _) in TURNED_AWAY {
-        let payload = serde_json::from_str::<Value>(payload);
-        said.push(payload.expect("a payload said is JSON"));
-    }
-    let mut found = vec![false; TURNED_AWAY.len()];
     let mut failed = Vec::new();
     let mut held = 0;
     let mut recorded = 0;
+    let mut turned_away = 0;
     let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
     let conformance = manifest.join("../../protocol/conformance");
     let mut paths = Vec::new();
@@ -370,12 +383,15 @@ fn every_payload_the_corpora_state_is_written_back_as_it_was_read() {
         let shown = path.display();
         let text = std::fs::read_to_string(&path);
         let text = text.unwrap_or_else(|error| panic!("{shown}: {error}"));
-        let case = serde_json::from_str::<Value>(&text);
+        let written = serde_json::from_str::<Value>(&text);
+        let written = written.unwrap_or_else(|error| panic!("{shown}: {error}"));
+        let case = serde_json::from_value::<ConformanceCase>(written.clone());
         let case = case.unwrap_or_else(|error| panic!("{shown}: {error}"));
-        let file = path.file_name().and_then(|name| name.to_str());
+        let steps = written["steps"].as_array();
+        let steps = steps.unwrap_or_else(|| panic!("{shown}: a case has steps"));
         let mut framed = Vec::new();
-        frames(&case, &mut bound(), &mut framed);
-        for (channel, payload) in framed {
+        stated_frames(&case, steps, &mut framed);
+        for (channel, payload, said) in framed {
             let Some((_, reader)) = READERS.iter().find(|(name, _)| *name == channel) else {
                 failed.push(format!("{shown}: {channel} is no channel of the registry"));
                 continue;
@@ -383,40 +399,25 @@ fn every_payload_the_corpora_state_is_written_back_as_it_was_read() {
             let Some(payload) = payload else {
                 continue;
             };
-            let mut away = None;
-            for (i, (named, _, turned, _)) in TURNED_AWAY.iter().enumerate() {
-                if file == Some(*named) && same(&said[i], &payload) {
-                    found[i] = true;
-                    away = Some(turned);
-                }
-            }
             let (Reader::Frame(read) | Reader::Event(read)) = reader;
             let outcome = read(payload.clone());
-            if away.is_none() && outcome.is_ok() {
+            if said.is_some() {
+                turned_away += 1;
+            } else if outcome.is_ok() {
                 held += 1;
                 if matches!(reader, Reader::Event(_)) {
                     recorded += 1;
                 }
             }
-            if let Some(failure) = failure(&payload, outcome, away) {
+            if let Some(failure) = failure(&payload, outcome, said.as_ref()) {
                 failed.push(format!("{shown} {channel}: {failure}"));
             }
         }
     }
     assert_eq!(failed, Vec::<String>::new(), "every payload as it was read");
-    let mut missing = Vec::new();
-    for (i, (_, _, _, why)) in TURNED_AWAY.iter().enumerate() {
-        if !found[i] {
-            missing.push(*why);
-        }
-    }
-    assert_eq!(
-        missing,
-        Vec::<&str>::new(),
-        "a payload said to be turned away is not in the corpus"
-    );
     assert!(
-        held >= 150 && recorded > 0,
-        "the corpus gave {held} payloads, {recorded} recorded: the walk reads the wrong thing"
+        held >= 150 && recorded > 0 && turned_away > 0,
+        "the corpus gave {held} payloads, {recorded} recorded, {turned_away} turned away: \
+         the walk reads the wrong thing"
     );
 }
