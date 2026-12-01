@@ -155,7 +155,9 @@ let client_secret_form (m : Model.t) =
                            R.Str name;
                            R.Method
                              ( R.Path
-                                 [ "crate"; "types"; type_; Naming.variant value ],
+                                 [
+                                   "crate"; "types"; type_; Naming.variant value;
+                                 ],
                                "as_str",
                                [] );
                          ]

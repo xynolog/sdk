@@ -195,12 +195,12 @@ let form_member ~grant ~declared (name, schema) =
   match schema with
   | Schema.Schema
       ({ type_ = Some [ String ]; enum = Some [ String_literal value ]; _ } as l)
-    when described l = [ "type"; "enum" ] ->
+    when described l = [ "type"; "enum" ] -> (
       if name = "grant_type" && value <> grant then
         refused
           (Printf.sprintf "states the grant %s, not the client assertion's, %s"
              value grant)
-      else (
+      else
         match declared name with
         | Some type_ -> Ok (Fixed { name; value; type_ })
         | None -> refused "is no enumeration in place Typing declares")

@@ -48,7 +48,9 @@ let upload_fields (m : Model.t) =
    record names its one value ([Records.stated_enum]):
    [Records.Client_secret_form.Grant_type.(to_string Grant_type)]. *)
 let fixed_word ~member value =
-  let stated_in = String.capitalize_ascii (Ocaml_sdk.Records.field_name member) in
+  let stated_in =
+    String.capitalize_ascii (Ocaml_sdk.Records.field_name member)
+  in
   let module_ =
     "Records."
     ^ Ocaml_sdk.Enums.module_name (Definitions.stem Model.secret_form)
@@ -58,7 +60,8 @@ let fixed_word ~member value =
     Ocaml_sdk.Records.stated_enum stated_in [ Schema.String_literal value ] None
   with
   | Some { variants = [ (constructor, _, _) ]; _ } ->
-      O.call (module_ ^ ".to_string") [ O.construct (module_ ^ "." ^ constructor) ]
+      O.call (module_ ^ ".to_string")
+        [ O.construct (module_ ^ "." ^ constructor) ]
   | _ ->
       Definitions.refuse "%s: the client secret form's %s is no one word" value
         member

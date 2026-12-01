@@ -77,21 +77,21 @@ let client_secret_form (m : Model.t) =
             | Filled _ -> None)
           m.client_secret_form
         @ [
-          P.Return
-            (P.List
-               (P.items ~magic:true
-                  (List.map
-                     (function
-                       | Model.Fixed { name; _ } ->
-                           P.item
-                             (P.tuple
-                                [ P.item (P.Str name); P.item (P.Name name) ])
-                       | Filled name ->
-                           P.item
-                             (P.tuple
-                                [ P.item (P.Str name); P.item (P.Name name) ]))
-                     m.client_secret_form)));
-        ];
+            P.Return
+              (P.List
+                 (P.items ~magic:true
+                    (List.map
+                       (function
+                         | Model.Fixed { name; _ } ->
+                             P.item
+                               (P.tuple
+                                  [ P.item (P.Str name); P.item (P.Name name) ])
+                         | Filled name ->
+                             P.item
+                               (P.tuple
+                                  [ P.item (P.Str name); P.item (P.Name name) ]))
+                       m.client_secret_form)));
+          ];
     }
 
 let file (m : Model.t) =
