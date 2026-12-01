@@ -528,8 +528,8 @@ and declaration st name ~parameters ~wire (form : T.form) doc =
          generated"
         name
   | T.Identifier { pattern } -> identifier name pattern doc
-  | T.Alias (T.Scalar (T.Code (_ :: _ :: _ as vocabularies))) ->
-      several_codes name vocabularies doc
+  | form when Option.is_some (T.several_vocabularies form) ->
+      several_codes name (Option.get (T.several_vocabularies form)) doc
   | T.Alias ((T.Scalar _ | T.List _ | T.Stream) as held) ->
       holding (type_of st name held)
   | T.Alias (T.Source { held }) -> source st name ~held doc
