@@ -179,6 +179,11 @@ case "${1:-}" in
     coverage_reports rust lcov rust
     ;;
   test-go)
+    # Go's module cache (the modules the SDK and its conformance drivers
+    # fetch) outlives the container. CI's tests job caches this directory,
+    # once the checks pass; Go writes it readable by every user.
+    go_modules="$HOME/.cache/xynolog/go-modules"
+    mkdir -p "$go_modules"
     measure_coverage
     in_container "golang:$(sh "$ROOT/go/scripts/go-toolchain.sh")-bookworm" '
       cd /tmp/sdk/go
@@ -188,7 +193,7 @@ case "${1:-}" in
       # The conformance drivers are a module of their own, which ./... stops at.
       (cd conformance && go vet ./...)
       go test -race -coverprofile=/coverage/coverage.txt -covermode=atomic ./...' --memory 4g \
-      --volume "$COVERAGE:/coverage"
+      --volume "$go_modules:/go/pkg/mod" --volume "$COVERAGE:/coverage"
     coverage_reports go go go
     ;;
   test-csharp)

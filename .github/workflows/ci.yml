@@ -309,6 +309,21 @@ jobs:
         if: matrix.language == 'kotlin'
         uses: ./.github/actions/restore-kotlin-gradle-home
 
+      # The Go target keeps Go's module cache here (scripts/make-target.sh):
+      # the modules the SDK and its conformance drivers fetch from
+      # proxy.golang.org. The artifact's container keeps a cache of its own,
+      # of the modules it fetches. It is saved only after checks that pass,
+      # as Gradle's home is.
+      - name: Restore Go's module cache
+        id: go-modules
+        if: matrix.language == 'go'
+        uses: actions/cache/restore@v6.1.0
+        with:
+          path: ~/.cache/xynolog/go-modules
+          key: ${{ runner.os }}-${{ runner.arch }}-go-test-modules-${{ hashFiles('go/go.sum', 'go/conformance/go.sum') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-go-test-modules-
+
       # The Swift target keeps SwiftPM's build directory here
       # (scripts/make-target.sh). Each toolchain has caches of its own: one
       # compiler's modules are no use to another. Each state of the generated
@@ -384,6 +399,13 @@ jobs:
         with:
           path: ${{ steps.gradle.outputs.path }}
           key: ${{ steps.gradle.outputs.cache-primary-key }}
+
+      - name: Save Go's module cache
+        if: github.event_name == 'push' && matrix.language == 'go' && steps.checks.outcome == 'success' && steps.go-modules.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6.1.0
+        with:
+          path: ~/.cache/xynolog/go-modules
+          key: ${{ steps.go-modules.outputs.cache-primary-key }}
 
       - name: Save SwiftPM's checkouts and built dependencies
         if: github.event_name == 'push' && matrix.language == 'swift' && steps.checks.outcome == 'success' && steps.swift.outputs.cache-hit != 'true'
