@@ -111,6 +111,23 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** a registry follows what another context writes to its
+  storage, through the storage's `subscribe`, save which knowledge base is
+  active, as protocol#140 states it (`session/registry-cases.json`,
+  `writtenElsewhere`). `Registry.active_id` is the one the registry holds:
+  what was kept under `active_key` when it was made, then each it makes
+  active, where it read `active_key` at each call and so followed another
+  context's write of it. When the active one is removed elsewhere, the
+  registry makes the first left active, or none, and activates it; when the
+  active one's sign-in is deleted elsewhere, its session ends and it stays
+  active with none; and when a sign-in is stored elsewhere for the active one
+  while it holds no session and makes none, it activates it. The sign-ins of
+  the others change nothing it holds. `Registry.open_resources` and
+  `Registry.last_viewed` give what the registry holds, read as it is made
+  and as another context writes it, where they read storage at each call and
+  raised `Invalid_argument` for text that is no object by knowledge base:
+  such text, and a deletion, leave what it holds as it is. `Registry.close`
+  stops following.
 - Protocol is pinned at protocol#137:
   - The bytes constructor is `Byte_source.byte_source_of`, Protocol's
     `byteSource.byteSourceOf` (`client/surface.json`'s `modules`) as OCaml
