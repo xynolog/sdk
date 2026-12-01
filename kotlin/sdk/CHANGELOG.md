@@ -55,6 +55,20 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- `XynologBrowser` follows what another context writes to its storage, as
+  protocol#140 states it (`session/registry-cases.json`, `writtenElsewhere`):
+  it holds the knowledge bases the storage holds, writing none of them back;
+  when the active one is removed elsewhere it activates the first left, or
+  none; when the active one's sign-in is deleted elsewhere its session ends
+  and it stays active with none; and when a sign-in is stored elsewhere for
+  the active one while it holds no session, it brings one up. Another
+  context's `activeKey`, and the sign-ins of knowledge bases not active,
+  change nothing it holds. What is open and what was last viewed, written
+  elsewhere as text that does not read as what the key keeps, leave what it
+  holds as it is, where before they emptied it. It followed only what is
+  open and last viewed. `sessionActivating` is true from the moment the
+  registry is made with an active knowledge base, not from when its first
+  activation begins to run.
 - `Bookmarks`' KDoc and the README say how Java reads the places a
   `Bookmarks` keeps: `load` gives the value class `LastEventIds`, so Java
   can neither call it through the interface nor implement it. Java hands an
