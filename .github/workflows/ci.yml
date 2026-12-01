@@ -78,9 +78,62 @@ jobs:
           echo "Building: $selected"
           echo "languages=$selected" >> "$GITHUB_OUTPUT"
 
+  # The Protocol bundles, built once for the run. Every job that reads them
+  # fetches them from here, so none builds the reader, nor fetches its locked
+  # packages, itself. A fingerprint main saved restores them; any other
+  # builds them on the OCaml toolchain's image, and a push to main saves
+  # them.
+  bundles:
+    name: The pinned Protocol's bundles, built once for the run's other jobs
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out source and pinned Protocol
+        uses: actions/checkout@v7.0.1
+        with:
+          submodules: recursive
+
+      - name: Restore the Protocol bundles
+        id: protocol-bundles
+        uses: ./.github/actions/restore-protocol-bundles
+
+      # The codegen job saves the image.
+      - name: Restore the OCaml toolchain's image
+        if: steps.protocol-bundles.outputs.cache-hit != 'true'
+        uses: ./.github/actions/restore-ocaml-toolchain-image
+
+      # The reader is built in the generator's workspace. The codegen job
+      # saves its cache.
+      - name: Restore dune's build of the generator's locked packages
+        if: steps.protocol-bundles.outputs.cache-hit != 'true'
+        uses: ./.github/actions/restore-ocaml-dune-cache
+        with:
+          workspace: codegen
+
+      - name: Build the Protocol bundles, or copy them from the restored store
+        id: build
+        run: bash scripts/bundle-protocol.sh
+
+      - name: Save the Protocol bundles
+        if: github.event_name == 'push' && steps.build.outcome == 'success' && steps.protocol-bundles.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6.1.0
+        with:
+          path: ${{ steps.protocol-bundles.outputs.path }}
+          key: ${{ steps.protocol-bundles.outputs.cache-primary-key }}
+
+      # Named by the fingerprint, which fetch-protocol-bundles names it by.
+      - name: Hand the Protocol bundles to the run's other jobs
+        uses: actions/upload-artifact@v7
+        with:
+          name: protocol-bundles-${{ steps.protocol-bundles.outputs.fingerprint }}
+          path: ${{ steps.protocol-bundles.outputs.path }}
+          if-no-files-found: error
+          retention-days: 1
+
   artifacts:
     name: ${{ matrix.language }} SDK artifacts from pinned Protocol
-    needs: checks
+    needs: [checks, bundles]
     if: needs.checks.outputs.languages != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -96,38 +149,42 @@ jobs:
         with:
           submodules: recursive
 
-      # The toolchain's image and the generator's dune cache are here for the
-      # Protocol bundles alone, which some artifacts never read.
       - name: Whether the language's artifact reads the Protocol bundles
         id: bundles
         run: |
           reads="$(bash scripts/reads-protocol-bundles.sh "$LANGUAGE")"
           echo "reads=$reads" >> "$GITHUB_OUTPUT"
 
-      # Restored, the bundles are copied rather than built, and neither the
-      # image nor the dune cache is needed. The codegen job saves them.
-      - name: Restore the Protocol bundles
-        id: protocol-bundles
+      - name: Fetch the Protocol bundles
         if: steps.bundles.outputs.reads == 'true'
-        uses: ./.github/actions/restore-protocol-bundles
+        uses: ./.github/actions/fetch-protocol-bundles
 
-      - name: Restore the OCaml toolchain's image
-        if: steps.bundles.outputs.reads == 'true' && steps.protocol-bundles.outputs.cache-hit != 'true'
-        uses: ./.github/actions/restore-ocaml-toolchain-image
-
-      # The Protocol bundles are written in the generator's workspace. The
-      # codegen job saves its cache.
-      - name: Restore dune's build of the generator's locked packages
-        if: steps.bundles.outputs.reads == 'true' && steps.protocol-bundles.outputs.cache-hit != 'true'
-        uses: ./.github/actions/restore-ocaml-dune-cache
+      # The Go artifact's container keeps Go's module cache here
+      # (scripts/publish-other-local.sh): the modules the SDK and its
+      # packager fetch from proxy.golang.org. It is saved once the artifact
+      # verifies.
+      - name: Restore Go's module cache
+        id: go-modules
+        if: matrix.language == 'go'
+        uses: actions/cache/restore@v6.1.0
         with:
-          workspace: codegen
+          path: ~/.cache/xynolog-sdk/local/go-mod-cache
+          key: ${{ runner.os }}-${{ runner.arch }}-go-modules-${{ hashFiles('go/go.sum', 'scripts/go-module-zip/go.sum') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-go-modules-
 
       - name: Build and verify the language's bundle
         id: bundle
         run: |
           make "$LANGUAGE"
           SDK_ARTIFACTS="$(python3 scripts/create-artifact-bundle.py --path "$LANGUAGE")" make verify-artifacts
+
+      - name: Save Go's module cache
+        if: github.event_name == 'push' && matrix.language == 'go' && steps.bundle.outcome == 'success' && steps.go-modules.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6.1.0
+        with:
+          path: ~/.cache/xynolog-sdk/local/go-mod-cache
+          key: ${{ steps.go-modules.outputs.cache-primary-key }}
 
       # A pull request's Haskell clean room starts from the store of the last
       # one a push to main ran, which started empty. A push to main and the
@@ -169,7 +226,7 @@ jobs:
 
   tests:
     name: ${{ matrix.language }} SDK tests and checks
-    needs: checks
+    needs: [checks, bundles]
     if: needs.checks.outputs.languages != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -271,16 +328,12 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-${{ runner.arch }}-swift-${{ hashFiles('swift/sdk/.swift-version') }}-${{ hashFiles('swift/sdk/**/Generated/**') }}-
 
-      # Restored, the bundles are copied rather than built. The codegen job
-      # saves them.
-      - name: Restore the Protocol bundles
-        uses: ./.github/actions/restore-protocol-bundles
+      - name: Fetch the Protocol bundles
+        uses: ./.github/actions/fetch-protocol-bundles
 
       # The target says which dune workspace a run of it builds, if any
       # (scripts/make-target.sh): OCaml's tests build the SDK's, and save its
-      # cache once they pass, and the languages that read the Protocol
-      # bundles the generator's, when the bundles were not restored. Go's,
-      # Swift's and Haskell's run no toolchain container.
+      # cache once they pass. The others run no toolchain container.
       - name: Ask the target which dune workspace it builds
         id: toolchain
         run: bash scripts/make-target.sh --ocaml-toolchain "test-$LANGUAGE" >> "$GITHUB_OUTPUT"
@@ -405,7 +458,7 @@ jobs:
 
   generated:
     name: Generated files are what their generators write
-    needs: checks
+    needs: [checks, bundles]
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -423,16 +476,15 @@ jobs:
         with:
           workspace: codegen
 
-      # The codegen job saves the Protocol bundles.
-      - name: Restore the Protocol bundles
-        uses: ./.github/actions/restore-protocol-bundles
+      - name: Fetch the Protocol bundles
+        uses: ./.github/actions/fetch-protocol-bundles
 
       - name: Check every generation group
         run: make check-generated
 
   codegen:
     name: The generator's model reads every file of the pinned Protocol, and every sdk path it names is here
-    needs: checks
+    needs: [checks, bundles]
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -482,24 +534,13 @@ jobs:
           path: ${{ steps.image.outputs.path }}
           key: ${{ steps.image.outputs.cache-primary-key }}
 
-      # make codegen writes the Protocol bundles: this job saves them, once
-      # the bundle verifies, when it built them.
-      - name: Restore the Protocol bundles
-        id: protocol-bundles
-        uses: ./.github/actions/restore-protocol-bundles
+      - name: Fetch the Protocol bundles
+        uses: ./.github/actions/fetch-protocol-bundles
 
       - name: The bundle carries the generator
-        id: bundle
         run: |
           make codegen
           SDK_ARTIFACTS="$(python3 scripts/create-artifact-bundle.py --path codegen)" make verify-artifacts
-
-      - name: Save the Protocol bundles
-        if: github.event_name == 'push' && steps.bundle.outcome == 'success' && steps.protocol-bundles.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v6.1.0
-        with:
-          path: ${{ steps.protocol-bundles.outputs.path }}
-          key: ${{ steps.protocol-bundles.outputs.cache-primary-key }}
 
   tooling:
     name: The repository's own scripts and configs are typechecked and linted
@@ -561,7 +602,7 @@ jobs:
   gate:
     name: CI Gate
     if: always()
-    needs: [dco, labels, checks, artifacts, tests, generated, codegen, tooling, advisories, crates]
+    needs: [dco, labels, checks, bundles, artifacts, tests, generated, codegen, tooling, advisories, crates]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1

@@ -9,14 +9,13 @@
 # a fingerprint of all the reader is built and run from: the pinned
 # Protocol's commit, the toolchain image's tag, and the generator's workspace
 # as its container is handed it. A later run with the same fingerprint copies
-# them from the store, and builds no image and runs no container. CI caches
-# the store (.github/actions/restore-protocol-bundles).
+# them from the store, and builds no image and runs no container. CI's
+# bundles job caches the store (.github/actions/restore-protocol-bundles) and
+# hands it to the run's other jobs (.github/actions/fetch-protocol-bundles).
 #
 #   bundle-protocol.sh            write the bundles
 #   bundle-protocol.sh --store    print the store's directory, the fingerprint
 #                                 its name
-#   bundle-protocol.sh --builds   print the dune workspace a run builds: none
-#                                 when the store holds the bundles
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd -P)"
@@ -26,7 +25,7 @@ source "$ROOT/scripts/require-protocol-pin.sh"
 source "$ROOT/scripts/ocaml-dune-cache.sh"
 
 usage() {
-  echo 'Usage: bundle-protocol.sh [--store | --builds]' >&2
+  echo 'Usage: bundle-protocol.sh [--store]' >&2
   exit 2
 }
 (($# <= 1)) || usage
@@ -54,8 +53,10 @@ for directory, subdirectories, files in os.walk(workspace):
         elif os.path.isfile(path):
             with open(path, 'rb') as source:
                 digest.update(f'file\0{relative}\0{hashlib.sha256(source.read()).hexdigest()}\0'.encode())
-    subdirectories[:] = [name for name in subdirectories
-                         if name not in excluded and not os.path.islink(os.path.join(directory, name))]
+    # In name order: the order a directory lists its entries in is its file
+    # system's, and differs between two checkouts of one commit.
+    subdirectories[:] = sorted(name for name in subdirectories
+                               if name not in excluded and not os.path.islink(os.path.join(directory, name)))
 print(digest.hexdigest())
 PYTHON
 )"
@@ -63,7 +64,6 @@ store="$HOME/.cache/xynolog/protocol-bundles/$key"
 
 case "${1:-}" in
   --store) echo "$store"; exit ;;
-  --builds) if [[ -d "$store" ]]; then echo none; else echo codegen; fi; exit ;;
   '') ;;
   *) usage ;;
 esac
