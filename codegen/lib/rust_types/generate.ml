@@ -126,8 +126,8 @@ module Rule = struct
   type t = {
     prefix : string;
     admitted : (Uchar.t * Uchar.t) list;
-        (** The code points admitted after the prefix, as ranges: [\S] is
-            every one but Ecma_classes.white_space, ECMA-262's. *)
+        (** The code points admitted after the prefix, as ranges: [\S] is every
+            one but Ecma_classes.white_space, ECMA-262's. *)
     least : int;
     most : int option;
   }
@@ -180,8 +180,7 @@ module Rule = struct
           let* close = String.index_opt rest ']' in
           let* chars = set (String.sub rest 1 (close - 1)) in
           Some
-            ( chars,
-              String.sub rest (close + 1) (String.length rest - close - 1) )
+            (chars, String.sub rest (close + 1) (String.length rest - close - 1))
         else None
       in
       let* least, most =

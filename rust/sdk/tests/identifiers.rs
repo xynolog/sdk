@@ -113,9 +113,15 @@ const ECMA_WHITE_SPACE: [u32; 25] = [
 fn a_user_id_holds_white_space_as_ecma_262_reads_it() {
     let with = |point: u32| format!("did:web:a{}b", char::from_u32(point).expect("a code point"));
     for point in ECMA_WHITE_SPACE {
-        assert!(with(point).parse::<UserId>().is_err(), "a UserId takes U+{point:04X}");
+        assert!(
+            with(point).parse::<UserId>().is_err(),
+            "a UserId takes U+{point:04X}"
+        );
     }
     for point in [0x1C, 0x1F, 0x85, 0x180E, 0x200B] {
-        assert!(with(point).parse::<UserId>().is_ok(), "a UserId refuses U+{point:04X}");
+        assert!(
+            with(point).parse::<UserId>().is_ok(),
+            "a UserId refuses U+{point:04X}"
+        );
     }
 }

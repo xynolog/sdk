@@ -31,9 +31,7 @@ let kind (k : Table.kind) =
                  [
                    P.item
                      (P.Str
-                        (Table.spelled
-                           ~point:(Printf.sprintf "\\u%04x")
-                           k.whole));
+                        (Table.spelled ~point:(Printf.sprintf "\\u%04x") k.whole));
                  ]);
         ];
     }

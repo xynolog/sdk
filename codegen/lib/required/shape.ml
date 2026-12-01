@@ -196,9 +196,11 @@ let terms_of pattern =
   let escaped i =
     match at i with
     | Some c when c = Char.code 's' -> Ecma_classes.white_space
-    | Some c when c = Char.code 'S' -> Ecma_classes.complement Ecma_classes.white_space
+    | Some c when c = Char.code 'S' ->
+        Ecma_classes.complement Ecma_classes.white_space
     | Some c when c = Char.code 'd' -> Ecma_classes.digits
-    | Some c when c = Char.code 'D' -> Ecma_classes.complement Ecma_classes.digits
+    | Some c when c = Char.code 'D' ->
+        Ecma_classes.complement Ecma_classes.digits
     | Some c when c = Char.code 'w' -> Ecma_classes.word
     | Some c when c = Char.code 'W' -> Ecma_classes.complement Ecma_classes.word
     | Some c when among "\\^$.|?*+()[]{}/:-" i -> single c
@@ -282,8 +284,11 @@ let terms_of pattern =
               | c when c = Char.code '[' ->
                   let negated = is '^' (i + 1) in
                   let i, ranges = set (if negated then i + 2 else i + 1) [] in
-                  (i, if negated then Ecma_classes.complement ranges else Ecma_classes.merged ranges)
-              | c when c = Char.code '.' -> (i + 1, Ecma_classes.complement Ecma_classes.line_terminators)
+                  ( i,
+                    if negated then Ecma_classes.complement ranges
+                    else Ecma_classes.merged ranges )
+              | c when c = Char.code '.' ->
+                  (i + 1, Ecma_classes.complement Ecma_classes.line_terminators)
               | c when c = Char.code '\\' -> (i + 2, escaped (i + 1))
               | _ when among "^$?*+{}]" i -> raise Unspellable
               | c -> (i + 1, single c)
@@ -302,7 +307,9 @@ let terms_of pattern =
   if i < length then raise Unspellable;
   (* A pattern is searched for anywhere in a text: an end it does not anchor
      is a step of any code points, as many as there are. *)
-  let anywhere = Step { of_ = [ (0, Ecma_classes.last) ]; min = 0; max = None } in
+  let anywhere =
+    Step { of_ = [ (0, Ecma_classes.last) ]; min = 0; max = None }
+  in
   let terms =
     match either with
     | [ one ] -> one

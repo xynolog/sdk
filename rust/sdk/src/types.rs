@@ -526,8 +526,10 @@ impl Rule {
         let count = value.chars().count();
         count >= self.least
             && self.most.is_none_or(|most| count <= most)
-            && value
-                .chars()
-                .all(|c| self.admitted.iter().any(|&(low, high)| (low..=high).contains(&c)))
+            && value.chars().all(|c| {
+                self.admitted
+                    .iter()
+                    .any(|&(low, high)| (low..=high).contains(&c))
+            })
     }
 }

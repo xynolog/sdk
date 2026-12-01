@@ -76,8 +76,7 @@ let of_pattern kind pattern =
   let rest = String.sub body set_at (String.length body - set_at) in
   let after k = String.sub rest k (String.length rest - k) in
   let admitted, times =
-    if String.starts_with ~prefix:"\\S" rest then
-      (K.Not white_space, after 2)
+    if String.starts_with ~prefix:"\\S" rest then (K.Not white_space, after 2)
     else
       match (rest.[0], String.index_opt rest ']') with
       | '[', Some close -> (

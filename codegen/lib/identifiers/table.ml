@@ -101,7 +101,9 @@ let derive (spec : Spec.t) =
                _;
              }) ->
           if anchored pattern then
-            match terms_of (String.sub pattern 1 (String.length pattern - 2)) with
+            match
+              terms_of (String.sub pattern 1 (String.length pattern - 2))
+            with
             | Some whole -> Ok { name = k.schema; description; pattern; whole }
             | None ->
                 refuse
