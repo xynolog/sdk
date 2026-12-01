@@ -13,9 +13,16 @@ import {
   BusRequestError,
   DEFAULT_CLIENT_TIMING,
   DEFAULT_TRANSPORT_TIMING,
+  TransportError,
   resourceId,
+  type ByteSource,
+  type PutBinaryRequest,
 } from '@xynolog/core';
-import { createTestClient, createTestSession } from '../testing';
+import {
+  createTestClient,
+  createTestSession,
+  inMemoryContent,
+} from '../testing';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -129,5 +136,123 @@ describe('createTestSession', () => {
 
     client.dispose();
     session.dispose();
+  });
+});
+
+describe('inMemoryContent', () => {
+  const upload = (file: ByteSource): PutBinaryRequest => ({
+    name: 'Every byte',
+    file,
+    format: 'image/png',
+    storageUri: 'file://uploads/every-byte.png',
+    language: 'en',
+  });
+
+  /**
+   * A source the double opens, of `size` bytes, stating `length`: `tally`
+   * counts its openings and how many of them were released, read through or
+   * cancelled.
+   */
+  const counted = (
+    size: number,
+    length: number,
+  ): { source: ByteSource; tally: { opened: number; released: number } } => {
+    const tally = { opened: 0, released: 0 };
+    const open = (): ReadableStream<Uint8Array> => {
+      tally.opened += 1;
+      let given = false;
+      return new ReadableStream<Uint8Array>({
+        pull(controller) {
+          if (given) {
+            tally.released += 1;
+            controller.close();
+            return;
+          }
+          given = true;
+          controller.enqueue(new Uint8Array(size));
+        },
+        cancel() {
+          tally.released += 1;
+        },
+      });
+    };
+    return { source: { open, length }, tally };
+  };
+
+  /** A source the double opens that fails as `fails` says. */
+  const failing = (
+    fails: 'opened' | 'read',
+  ): { source: ByteSource; opened: () => number } => {
+    let opened = 0;
+    return {
+      source: {
+        open: () => {
+          opened += 1;
+          if (fails === 'opened') throw new Error('the disk went away');
+          let given = false;
+          return new ReadableStream<Uint8Array>({
+            pull(controller) {
+              if (given) {
+                controller.error(new Error('the disk went away'));
+                return;
+              }
+              given = true;
+              controller.enqueue(new Uint8Array(1024));
+            },
+          });
+        },
+        length: 2048,
+      },
+      opened: () => opened,
+    };
+  };
+
+  for (const fails of ['opened', 'read'] as const) {
+    it(`fails a source that cannot be ${fails} with a TransportError coded error, its cause the source's own`, async () => {
+      const { source, opened } = failing(fails);
+
+      const failure = await inMemoryContent()
+        .putBinary(upload(source))
+        .catch((error: unknown) => error);
+
+      expect(failure).toBeInstanceOf(TransportError);
+      expect(failure).toMatchObject({
+        code: 'error',
+        message: "the upload's source could not be read: the disk went away",
+      });
+      expect((failure as Error).cause).toEqual(new Error('the disk went away'));
+      expect(opened()).toBe(1);
+    });
+  }
+
+  for (const [gives, states, cause] of [
+    [1024, 1025, 'it gave 1024 bytes, and states 1025'],
+    [1024, 1023, 'it gave more bytes than the 1023 it states'],
+  ] as const) {
+    it(`fails a source that gives ${gives} bytes and states ${states} with a TransportError coded error, and releases its opening`, async () => {
+      const { source, tally } = counted(gives, states);
+
+      const failure = await inMemoryContent()
+        .putBinary(upload(source))
+        .catch((error: unknown) => error);
+
+      expect(failure).toBeInstanceOf(TransportError);
+      expect(failure).toMatchObject({
+        code: 'error',
+        message: `the upload's source could not be read: ${cause}`,
+      });
+      expect((failure as Error).cause).toEqual(new Error(cause));
+      expect(tally).toEqual({ opened: 1, released: 1 });
+    });
+  }
+
+  it('stores a source read through to the length it states, and releases its opening', async () => {
+    const { source, tally } = counted(1024, 1024);
+    const content = inMemoryContent();
+
+    const { resourceId: stored } = await content.putBinary(upload(source));
+
+    expect((await content.getBinary(stored)).data.size).toBe(1024);
+    expect(tally).toEqual({ opened: 1, released: 1 });
   });
 });

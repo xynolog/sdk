@@ -31,7 +31,7 @@ type request struct {
 	authenticated bool
 	// body opens the request's body afresh for each attempt, with its length,
 	// or -1 where that is not known; nil for none. The attempt closes it. A
-	// body whose source fails ends the request, unretried.
+	// body whose source, an upload's, fails ends the request, unretried.
 	body        func() (io.ReadCloser, int64, *opening.Failure)
 	contentType string
 	// idempotencyKey is the Idempotency-Key every attempt carries, made once
@@ -90,7 +90,7 @@ func (s *transportShared) exchange(ctx context.Context, spec request) (answered,
 			var failed *opening.Failure
 			if body, length, failed = spec.body(); failed != nil {
 				cancel()
-				return answered{}, s.failures.Report(sourceFailed(spec, failed))
+				return answered{}, s.failures.Report(UploadSourceFailed(failed))
 			}
 		}
 		made, err := http.NewRequestWithContext(attempt, spec.method, s.baseURL+spec.path, body)
@@ -130,7 +130,7 @@ func (s *transportShared) exchange(ctx context.Context, spec request) (answered,
 			case ctx.Err() != nil:
 				return answered{}, ctx.Err()
 			case errors.As(err, &failed):
-				return answered{}, s.failures.Report(sourceFailed(spec, failed))
+				return answered{}, s.failures.Report(UploadSourceFailed(failed))
 			case timedOut.Load():
 				return answered{}, s.failures.Report(unanswered(spec.method, spec.path, spec.deadline))
 			case !retried && repeatable:
@@ -180,12 +180,6 @@ func (s *transportShared) exchange(ctx context.Context, spec request) (answered,
 		}
 		return answered{}, s.failures.Report(refused)
 	}
-}
-
-// sourceFailed is the failure of a request whose body's source failed, with
-// the source's own error as its cause.
-func sourceFailed(spec request, failed *opening.Failure) *TransportError {
-	return &TransportError{Code: api.TransportErrorCodeError, Message: fmt.Sprintf("%s %s: its source failed: %s", spec.method, spec.path, failed.Why), cause: failed.Cause}
 }
 
 // refusalMessage is what a refusal says: the gateway's words, or its status

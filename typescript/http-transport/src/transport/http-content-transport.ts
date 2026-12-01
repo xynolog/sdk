@@ -70,8 +70,11 @@ import {
   busLog,
   gatewayHeaders,
   gatewayRoutes,
+  heldOf,
   lengthOf,
   openSource,
+  releaseFailure,
+  sourceFailure,
   uuidV4,
 } from '@xynolog/core';
 import {
@@ -485,35 +488,6 @@ const progressOf = (
     : { bytesUploaded, totalBytes: length };
 
 /**
- * What an upload's source failed with: it could not be opened, a read of it
- * failed, or it gave other than the length it states. Its own failure, not
- * the network's, so the upload ends with it, sent no more, and it is reported
- * as any failure of the transport is. It carries what the source failed with
- * as its cause.
- */
-function sourceFailure(cause: unknown): TransportError {
-  return new TransportError(
-    `the upload's source could not be read: ${cause instanceof Error ? cause.message : String(cause)}`,
-    'error',
-    undefined,
-    { cause },
-  );
-}
-
-/**
- * What releasing an opening of an upload's source failed with, carried as its
- * cause. Reported, and never the upload's outcome.
- */
-function releaseFailure(cause: unknown): TransportError {
-  return new TransportError(
-    `the upload's source could not be released: ${cause instanceof Error ? cause.message : String(cause)}`,
-    'error',
-    undefined,
-    { cause },
-  );
-}
-
-/**
  * One sending's body, outside a browser: the form's bytes before the file,
  * the source opened afresh and handed to the connection a piece at a time,
  * and the form's bytes after. A piece is reported when the connection asks
@@ -725,70 +699,6 @@ async function uploadViaFetch(
 }
 
 /**
- * A produced source as a `Blob`, which is what `XMLHttpRequest` sends: opened
- * afresh and read whole, since no browser sends a streamed body with its
- * progress. The opening is released however the reading ends: read through,
- * failed, or cancelled by `signal`, which rejects with its reason. A release
- * that fails is told to `onReleaseFailure`, and the reading ends as it would
- * have.
- */
-async function heldOf(
-  source: Exclude<ByteSource, Blob>,
-  { length, signal, onReleaseFailure }: Sending,
-): Promise<Blob> {
-  if (signal?.aborted) throw signal.reason;
-  let reader: ReadableStreamDefaultReader<Uint8Array>;
-  try {
-    reader = source.open().getReader();
-  } catch (error) {
-    throw sourceFailure(error);
-  }
-  let released: Promise<void> | undefined;
-  const release = (reason: unknown): Promise<void> =>
-    (released ??= reader.cancel(reason).catch((error: unknown) => {
-      onReleaseFailure(releaseFailure(error));
-    }));
-  const cancelled = (): void => void release(signal?.reason);
-  signal?.addEventListener('abort', cancelled, { once: true });
-  const pieces: Uint8Array<ArrayBuffer>[] = [];
-  let given = 0;
-  try {
-    for (;;) {
-      let read: ReadableStreamReadResult<Uint8Array>;
-      try {
-        read = await reader.read();
-      } catch (error) {
-        // Its stream failed: nothing of it is left to release.
-        released ??= Promise.resolve();
-        if (signal?.aborted) throw signal.reason;
-        throw sourceFailure(error);
-      }
-      if (signal?.aborted) throw signal.reason;
-      if (read.done) {
-        const file = new Blob(pieces);
-        if (length !== undefined && file.size !== length)
-          throw sourceFailure(
-            new Error(`it gave ${file.size} bytes, and states ${length}`),
-          );
-        return file;
-      }
-      given += read.value.byteLength;
-      if (length !== undefined && given > length)
-        throw sourceFailure(
-          new Error(`it gave more bytes than the ${length} it states`),
-        );
-      // A `Blob` takes bytes of an `ArrayBuffer` of their own.
-      pieces.push(new Uint8Array(read.value));
-    }
-  } catch (error) {
-    await release(error);
-    throw error;
-  } finally {
-    signal?.removeEventListener('abort', cancelled);
-  }
-}
-
-/**
  * One sending in a browser page: a POST through `XMLHttpRequest`, for its
  * `upload.onprogress`, the only count of bytes sent every browser has. Its
  * body is a `Blob` of the form's bytes around the source's, which the browser
@@ -799,9 +709,11 @@ async function heldOf(
  * signal's reason, and `onFailure` is not told of it.
  */
 function uploadViaXhr(sending: Sending): Promise<{ resourceId: ResourceId }> {
-  const { source, onFailure } = sending;
+  const { source, signal, onFailure, onReleaseFailure } = sending;
   if (source instanceof Blob) return sentViaXhr(sending, source);
-  return heldOf(source, sending).then(
+  // A produced source is read whole into a `Blob` for each sending, since no
+  // browser sends a streamed body with its progress.
+  return heldOf(source, signal, onReleaseFailure).then(
     (file) => sentViaXhr(sending, file),
     (error: unknown) => {
       // The source's own failure; a cancel is its caller's, and not told.

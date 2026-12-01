@@ -100,6 +100,32 @@ private final class HeldBack: Sendable {
     }
   }
 }
+/// Reads of each connection the request's head and the first 64 KiB of its body, then reads nothing
+/// more of it and never answers, so a sender fills what lies between them and waits. `stalled` is
+/// how many connections it has stopped reading.
+private final class Stalling: Sendable {
+  let stalled = Watched(0)
+  func stall(_ channel: any NIOCore.Channel) {
+    _ = channel.setOption(ChannelOptions.autoRead, value: false)
+    stalled.set(stalled.value + 1)
+  }
+}
+private final class StallingEndpoint: ChannelInboundHandler {
+  typealias InboundIn = HTTPServerRequestPart
+  let stalling: Stalling
+  var read = 0
+  var stalled = false
+  init(_ stalling: Stalling) { self.stalling = stalling }
+  func channelRead(context: ChannelHandlerContext, data: NIOAny) {
+    guard case .body(let chunk) = unwrapInboundIn(data) else { return }
+    read += chunk.readableBytes
+    // What the connection had read before it stopped still arrives here; it stalls once.
+    if read >= 64 * 1024, !stalled {
+      stalled = true
+      stalling.stall(context.channel)
+    }
+  }
+}
 /// What a test's gateway heard of each emit: its channel, and the `traceparent` it was sent in.
 private struct EmitArrival: Sendable, Equatable {
   let channel: String
@@ -146,11 +172,12 @@ private final class EmitEndpoint: ChannelInboundHandler {
   }
 }
 /// What a test's gateway does with each connection: a fixed answer, an upload script, read at
-/// once or held back, or taking emits.
+/// once or held back, stalling, or taking emits.
 private enum Gateway: Sendable {
   case answering(Answer)
   case uploads(UploadScript)
   case heldBack(UploadScript, HeldBack)
+  case stalling(Stalling)
   case emits(EmitLog)
   func accepted(_ channel: any NIOCore.Channel) {
     if case .heldBack(_, let held) = self { held.hold(channel) }
@@ -159,6 +186,7 @@ private enum Gateway: Sendable {
     switch self {
     case .answering(let answer): return Endpoint(answer)
     case .uploads(let script), .heldBack(let script, _): return UploadEndpoint(script)
+    case .stalling(let stalling): return StallingEndpoint(stalling)
     case .emits(let log): return EmitEndpoint(log)
     }
   }
@@ -491,6 +519,34 @@ func aSourceThatFailsEndsItsUploadUnsentAgainAndReleasesWhatItOpened(
   }
   #expect(script.arrivals.value.isEmpty)
   #expect(counted.openedAndReleased == (1, [1]))
+}
+@Test func anUploadCancelledWhileItsConnectionIsStalledReleasesItsOpening() async throws {
+  let counted = CountedSource()
+  let stalling = Stalling()
+  try await server(.stalling(stalling)) { base, http in
+    let transport = HttpTransport(
+      baseUrl: base, httpClient: http, token: "token", channels: [], timing: TransportTiming())
+    defer { transport.dispose() }
+    let upload = transport.putBinary(
+      PutBinaryRequest(
+        name: sampleUpload.name,
+        file: counted.source(
+          [heldBackBytes], then: .finishing, length: Int64(heldBackBytes.count)),
+        format: sampleUpload.format, storageUri: sampleUpload.storageUri))
+    let completing = Task { try await upload.completed() }
+    try await withinTestDeadline {
+      for await count in stalling.stalled where count == 1 { return }
+    }
+    // Stalled, the sending holds its opening.
+    #expect(counted.openedAndReleased == (1, []))
+    completing.cancel()
+    do {
+      _ = try await withinTestDeadline { try await completing.value }
+      Issue.record("A cancelled upload succeeded")
+    } catch is CancellationError {}
+    // The gateway still holds the connection: the upload, not the connection, released it.
+    #expect(counted.openedAndReleased == (1, [1]))
+  }
 }
 @Test func aRequestOutsideATransportWaitsItsCallersDeadline() async throws {
   try await server(.answering(.noHeaders)) { base, http in

@@ -57,6 +57,13 @@ the coming release's, and gathers its changes as they land.
 - `api.Fault.String()`: what every SDK says of a fault, as a refused frame's
   error says it (``it has no `member` ``, ``its `member` is malformed``, or
   `it is malformed`).
+- `xynolog.UploadSourceFailed`, the `*TransportError` coded `error` that an
+  upload whose source failed ends with, the source's own error its cause.
+  `HTTPContentTransport` and `xynologtest.InMemoryContent` both fail a source
+  with it, and both hold it to the length it states by the same reading: a
+  source that cannot be opened, whose read fails, or that gives more or fewer
+  bytes than its `Length` fails the double's upload as it fails one over HTTP,
+  and the double closes what it opened.
 
 ### Changed
 
@@ -113,31 +120,31 @@ the coming release's, and gathers its changes as they land.
     `api.BrowseDirectoryResultResponse` states, is gone from Protocol and from
     `api`. `Browse.Files` gives the latter, as it did.
   - **Breaking:** an upload's bytes are an `api.ByteSource`, generated from
-    Protocol: an `Open` that gives them afresh, from the first byte, and
-    their `Length` when it is known. `api.PutBinaryRequest.File` is one, where
-    it was `[]byte`; `api.BytesSource(b)` is bytes held whole. Each sending
-    opens the source again, a resend and the one after a renewed credential
-    too, and closes the opening, made, refused or abandoned. One whose source
-    states no length is sent with no `Content-Length`, chunked; its progress
-    states no `TotalBytes`, and its span and bus log line no size. Progress
-    counts the source's bytes, where it counted the whole multipart body, and
-    an empty source reports a 0. A source that cannot be opened, whose read
-    fails, or that gives more or fewer bytes than its `Length` ends the upload
-    with a `*TransportError` coded `error`, not retried, where a failed read
-    was retried and then `unavailable`; `errors.Is` finds the source's own
-    error under it. An opening whose `Close` fails changes nothing of the
-    upload: the failure is reported to `HTTPTransport.Failures` as a
-    `*TransportError` coded `error`, its cause kept, and never returned. The
-    wire driver answers `upload-unsized`.
-- **Breaking:** The SDK takes protocol#136: `api.ByteSource` is a sealed
-  interface of two kinds, where it was a struct. `api.HeldBytes{File}` is an
-  `*os.File` the host holds, whose length is its size; `api.ProducedBytes`
-  is the struct `ByteSource` was, an `Open` and a `Length`, and
-  `api.BytesSource(b)` is one. Each sending reads a held file from its first
-  byte with `ReadAt`, through an `io.SectionReader`, so the file's offset
-  never moves, and never closes it. Its size is taken from `Stat` as the
-  upload begins, for its `TotalBytes`, and again as each sending opens it: a
-  file that is then another size, or gives more or fewer bytes than that
+    Protocol, a sealed interface of two kinds: `api.ProducedBytes`, an `Open`
+    that gives them afresh, from the first byte, and their `Length` when it is
+    known; and `api.HeldBytes`, a file the host holds.
+    `api.PutBinaryRequest.File` is one, where it was `[]byte`;
+    `api.BytesSource(b)` is `b` as `api.ProducedBytes`, each opening reading
+    `b` from its first byte, its `Length` `len(b)`. Each sending opens the
+    source again, a resend and the one after a renewed credential too, and
+    closes the opening, made, refused or abandoned. One whose source states no
+    length is sent with no `Content-Length`, chunked; its progress states no
+    `TotalBytes`, and its span and bus log line no size. Progress counts the
+    source's bytes, where it counted the whole multipart body, and an empty
+    source reports a 0. A source that cannot be opened, whose read fails, or
+    that gives more or fewer bytes than its `Length` ends the upload with a
+    `*TransportError` coded `error`, not retried, where a failed read was
+    retried and then `unavailable`; `errors.Is` finds the source's own error
+    under it. An opening whose `Close` fails changes nothing of the upload:
+    the failure is reported to `HTTPTransport.Failures` as a `*TransportError`
+    coded `error`, its cause kept, and never returned. The wire driver answers
+    `upload-unsized`.
+- The SDK takes protocol#136: `api.HeldBytes{File}` is an `*os.File` the host
+  holds, whose length is its size. Each sending reads a held file from its
+  first byte with `ReadAt`, through an `io.SectionReader`, so the file's
+  offset never moves, and never closes it. Its size is taken from `Stat` as
+  the upload begins, for its `TotalBytes`, and again as each sending opens it:
+  a file that is then another size, or gives more or fewer bytes than that
   size, fails as a length mismatch. A file whose size or bytes cannot be read
   (one already closed, or opened only for writing) ends the upload with a
   `*TransportError` coded `error`, its cause kept, not sent again.

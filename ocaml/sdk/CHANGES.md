@@ -125,6 +125,13 @@ the coming release's, and gathers its changes as they land.
     and the span's `content.size_bytes`, and each sending its size as that
     sending opens it. One whose size cannot be read fails as a file that
     cannot be opened, before it starts.
+- A test cancels an upload while its connection is stalled, the gateway
+  having read the request's head and 64 KiB of a 32 MiB body and nothing
+  more, and holds that the upload releases its source's opening within 5 s
+  while the gateway still holds the connection: cohttp-eio writes the body in
+  a fiber it forks on the sending's switch, which ends before the opening is
+  released. The conformance driver and the surface test read the upload a
+  JSON object asks for with one reader.
 - A test walks Protocol's conformance corpora (`sdk/wire`, `sdk/live` and
   `worker/cases`) with no gateway, as the Haskell, Kotlin, C# and Swift
   tests do: every case is a `ConformanceCase`, and every payload a frame

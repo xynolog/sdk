@@ -433,6 +433,16 @@ the coming release's, and gathers its changes as they land.
   and nullable, so a model's optional property is a nullable type, absent when
   null.
 
+### Fixed
+
+- `InMemoryContent`'s `putBinary` fails a source as `HttpContentTransport`
+  does, by the same reading: a source that cannot be opened or read, or that
+  gives other than the length it states, ends the upload as a `TransportError`
+  of code `error`, the source's own error as its cause, and nothing is stored
+  or recorded. What it opened is closed however the upload ends. It threw the
+  source's error from `putBinary` itself, and kept a source that gave other
+  than the length it states.
+
 ## 0.8.1
 
 ### Added

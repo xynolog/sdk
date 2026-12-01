@@ -33,6 +33,7 @@ import type {
 import type { CachePersistence } from './cache-persister';
 import {
   BRIDGED_CHANNELS,
+  heldOf,
   lengthOf,
   resourceId as makeResourceId,
 } from '@xynolog/core';
@@ -69,7 +70,12 @@ export {
 /**
  * Minimal in-memory `IContentTransport`. Stores what `putBinary` receives: a
  * `Blob` as it is, and a source it opens opened once and read through, and
- * reports all of its bytes as sent, once;
+ * reports all of its bytes as sent, once. It reads a source as the HTTP
+ * transport reads one into a `Blob` (`heldOf`), so a source that cannot be
+ * opened, fails as it is read, or gives other than the length it states ends
+ * the upload with a `TransportError` coded `error`, its cause the source's
+ * own, and what it opened is released. A release that fails changes nothing
+ * of the upload;
  * `getBinary` throws on unknown ids the way a real transport 404s, so a
  * test that forgets to seed content fails loudly instead of returning
  * fabricated bytes. `getAnchoredText` and `getAnnotations` throw for every
@@ -88,7 +94,8 @@ export function inMemoryContent(): IContentTransport {
       const data =
         request.file instanceof Blob
           ? request.file
-          : await new Response(request.file.open()).blob();
+          : // A release that fails changes nothing of the upload, and this double has no error stream to report it on.
+            await heldOf(request.file, options?.signal, () => {});
       const length = lengthOf(request.file);
       options?.onProgress?.(
         length === undefined
