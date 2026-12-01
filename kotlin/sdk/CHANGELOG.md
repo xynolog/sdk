@@ -55,6 +55,14 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** each error stream is typed to what it carries. A
+  transport's `failures()` is `Events<TransportError>`, and
+  `FaultyTransport.fail` takes a `TransportError`. A session's `errors()` is
+  `Events<SessionSaid>`, a new sealed interface that `SessionError` and
+  `TransportError` implement. The mark and yield state units' `failure` is
+  `Watched<DelegationFailure?>`, a new sealed interface that `JobError`,
+  `BusRequestError` and `TransportError` implement, with the
+  `DelegationFailureCode` each carries as its `reason`.
 - **Breaking:** the testing kit builds no default timing record: it takes
   the caller's, as the client and its sessions do. `TestClient` takes its
   `ClientTiming` first, with no default; `TestSessionOptions` takes its

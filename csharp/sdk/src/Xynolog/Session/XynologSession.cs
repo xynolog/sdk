@@ -61,7 +61,7 @@ public sealed class XynologSession : IStateUnit
         if (kb.Endpoint is not KbEndpoint.HttpEndpoint(var endpoint))
             throw new SessionError(SessionErrorCode.ConstructFailed, "A session from a kept sign-in requires an HTTP endpoint.");
         var held = await kept.HeldAsync(cancellation).ConfigureAwait(Spawning.Captures);
-        var errors = new Broadcast<XynologError>(keptForFirst: XynologError.KeptForFirstReader);
+        var errors = new Broadcast<ISessionSaid>(keptForFirst: XynologError.KeptForFirstReader);
         var persistence = storage is null ? null : new CachePersistence(storage, kb.Id, kept, errors.Publish);
         if (persistence is not null && held is { PersonKey: { } named }) persistence.Attach(named);
         var credentials = new KeptSession(endpoint, kept, transportTiming, httpClient, timeProvider, random, errors, validate,
@@ -121,7 +121,7 @@ public sealed class XynologSession : IStateUnit
     /// (protocol/specs/src/client/timing.json) are kept for the first reader, in the order said. It ends when the session
     /// ends.
     /// </summary>
-    public IAsyncEnumerable<XynologError> Errors(CancellationToken cancellation = default) => kept.Errors(cancellation);
+    public IAsyncEnumerable<ISessionSaid> Errors(CancellationToken cancellation = default) => kept.Errors(cancellation);
 
     /// <summary>Waits until the session has read its kept sign-in, renewed an expired token and, unless told not to, asked
     /// the gateway who the token is.</summary>

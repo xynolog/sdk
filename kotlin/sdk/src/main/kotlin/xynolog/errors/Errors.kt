@@ -23,17 +23,46 @@ public sealed class XynologError(
     public open val retryAfterMs: Long? get() = null
 }
 
+/**
+ * Why a delegated job's follower ended without its result: how the job ended
+ * (a `JobError`), or why a request of the follower failed (a
+ * `BusRequestError` or a `TransportError`).
+ */
+public sealed interface DelegationFailure {
+    /** Why, as a code of a follower that ended without its result. */
+    public val reason: DelegationFailureCode
+
+    /** The code, as every SDK spells it. */
+    public val code: String
+
+    /** What failed, as it is said. */
+    public val message: String
+}
+
+/**
+ * What a session says on its errors: one of its own (a `SessionError`), or a
+ * failure of its transport (a `TransportError`).
+ */
+public sealed interface SessionSaid {
+    /** The code, as every SDK spells it. */
+    public val code: String
+
+    /** What failed, as it is said. */
+    public val message: String
+}
+
 /** What a transport failed: a request a server refused, or one none answered. */
 public class TransportError(
     /** Why, as a code of the transport's vocabulary. */
-    public val reason: TransportErrorCode,
+    override val reason: TransportErrorCode,
     message: String,
     /** The HTTP status a server answered, when one did. */
     public val status: Int? = null,
     override val retryAfterMs: Long? = null,
-) : XynologError(message) {
-    /** The code, as every SDK spells it. */
-    public val code: String get() = reason.code
+) : XynologError(message),
+    DelegationFailure,
+    SessionSaid {
+    override val code: String get() = reason.code
 
     internal companion object {
         /** A server's refusal, under the code its status fails with. */
@@ -48,13 +77,13 @@ public class TransportError(
 /** Why a bus request did not resolve. */
 public class BusRequestError(
     /** Why, as a code of the bus request's vocabulary. */
-    public val reason: BusRequestErrorCode,
+    override val reason: BusRequestErrorCode,
     message: String,
     /** The payload of the failure frame the request was answered with, as its channel's reader reads it, when it was answered with one. */
     public val failure: JsonObject? = null,
-) : XynologError(message) {
-    /** The code, as every SDK spells it. */
-    public val code: String get() = reason.code
+) : XynologError(message),
+    DelegationFailure {
+    override val code: String get() = reason.code
 
     internal companion object {
         /**
@@ -108,24 +137,24 @@ public class SessionError(
     message: String,
     /** The knowledge base whose session it is. */
     public val kbId: String,
-) : XynologError(message) {
-    /** The code, as every SDK spells it. */
-    public val code: String get() = reason.code
+) : XynologError(message),
+    SessionSaid {
+    override val code: String get() = reason.code
 }
 
 /** A followed job that ended without its result: it failed, was cancelled, or stalled. */
 public class JobError @JvmExposeBoxed constructor(
     /** Why, as a code of the job vocabulary. */
-    public val reason: JobErrorCode,
+    override val reason: JobErrorCode,
     message: String,
     /** The job, when its creation was answered. */
     @get:JvmExposeBoxed
     public val jobId: JobId?,
     /** What kind of failure its worker said it was, when it said: a provider that would not answer, or a job that broke. */
     public val failureClass: FailureClass?,
-) : XynologError(message) {
-    /** The code, as every SDK spells it. */
-    public val code: String get() = reason.code
+) : XynologError(message),
+    DelegationFailure {
+    override val code: String get() = reason.code
 }
 
 /**

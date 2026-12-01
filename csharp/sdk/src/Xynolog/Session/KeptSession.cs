@@ -25,7 +25,7 @@ internal sealed class KeptSession : IDisposable, IAsyncDisposable
     private readonly SemaphoreSlim operations = new(1, 1);
     private readonly object gate = new();
     private readonly Broadcast<SessionState> states = new(replayLatest: true);
-    private readonly Broadcast<XynologError> errors;
+    private readonly Broadcast<ISessionSaid> errors;
     private readonly Channel<bool> changed = Channel.CreateUnbounded<bool>();
     private readonly Task ready;
     private Task<string?>? renewal;
@@ -52,7 +52,7 @@ internal sealed class KeptSession : IDisposable, IAsyncDisposable
     /// <paramref name="timing"/>, and a renewal that got no answer is retried on its reconnectMs backoff.
     /// </summary>
     internal KeptSession(HttpEndpoint endpoint, ISignInKept kept, TransportTiming timing, HttpClient? httpClient, TimeProvider? timeProvider,
-        Random? random, Broadcast<XynologError> errors, bool validates, Func<string, UserResponse, CancellationToken, Task> answered,
+        Random? random, Broadcast<ISessionSaid> errors, bool validates, Func<string, UserResponse, CancellationToken, Task> answered,
         Action<SessionEndReason>? onAuthFailed)
     {
         string origin;
@@ -99,11 +99,12 @@ internal sealed class KeptSession : IDisposable, IAsyncDisposable
 
     public SessionState State => Volatile.Read(ref state);
     public IAsyncEnumerable<SessionState> States(CancellationToken cancellation = default) => states.Observe(cancellation);
-    public IAsyncEnumerable<XynologError> Errors(CancellationToken cancellation = default) => errors.Observe(cancellation);
+    public IAsyncEnumerable<ISessionSaid> Errors(CancellationToken cancellation = default) => errors.Observe(cancellation);
     public Task ReadyAsync(CancellationToken cancellation = default) => Spawning.WaitAsync(ready, cancellation);
 
-    /// <summary>Says <paramref name="error"/>, a failure of the transport the session's token is sent by, on its errors.</summary>
-    internal void Say(XynologError error) => errors.Publish(error);
+    /// <summary>Says <paramref name="error"/> on its errors: a failure of the transport the session's token is sent by, as
+    /// its relay hands it, or one of the session's own.</summary>
+    internal void Say(ISessionSaid error) => errors.Publish(error);
 
     /// <summary>
     /// The gateway refused <paramref name="refused"/>: the token renewed, or the one held for a token already replaced.

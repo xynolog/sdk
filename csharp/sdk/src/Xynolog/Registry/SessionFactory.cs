@@ -72,7 +72,7 @@ public sealed class HttpSessionFactory(ClientTiming clientTiming, TransportTimin
     {
         if (options.Kb.Endpoint is not KbEndpoint.HttpEndpoint(var endpoint))
             throw new SessionError(SessionErrorCode.ConstructFailed, "This factory requires an HTTP endpoint.");
-        var errors = new Broadcast<XynologError>(keptForFirst: XynologError.KeptForFirstReader);
+        var errors = new Broadcast<ISessionSaid>(keptForFirst: XynologError.KeptForFirstReader);
         // The client writes only while the sign-in stored beside it names its person, read through what holds it there.
         var persistence = new CachePersistence(options.Storage, options.Kb.Id, RegistryStorage.KeptIn(options.Storage, options.Kb.Id), errors.Publish);
         var signIn = RegistryStorage.KeptFor(persistence);

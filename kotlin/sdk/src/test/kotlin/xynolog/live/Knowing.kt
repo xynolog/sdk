@@ -29,7 +29,7 @@ import xynolog.cache.CacheQuery
 import xynolog.cache.CacheRefreshTrigger
 import xynolog.cache.CacheRefreshWhen
 import xynolog.cache.Cached
-import xynolog.errors.XynologError
+import xynolog.errors.TransportError
 import xynolog.identifiers.AnnotationId
 import xynolog.identifiers.ResourceId
 import xynolog.storage.CachePersistence
@@ -208,7 +208,7 @@ internal class Kb(private val answered: Boolean = true) : Transport {
         return ResourceHold { holds.merge(resourceId, -1, Int::plus) }
     }
 
-    override fun failures(): Events<XynologError> = Broadcast<XynologError>().listen()
+    override fun failures(): Events<TransportError> = Broadcast<TransportError>().listen()
 
     override fun bridgeInto(bus: FrameSink) {
         sink = bus

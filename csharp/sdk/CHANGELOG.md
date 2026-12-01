@@ -61,6 +61,12 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** each error stream is typed to what it carries.
+  `HttpTransport.Errors` is `IAsyncEnumerable<TransportError>`. A session's
+  `Errors()` is `IAsyncEnumerable<ISessionSaid>`, a new interface that
+  `SessionError` and `TransportError` implement. The mark and yield state
+  units' `Failure` is `StateValue<IDelegationFailure?>`, and
+  `IDelegationFailure` states its `Message`.
 - **Breaking:** `Xynolog.Testing` builds no timing record of its own: a
   caller states it, as a real client and session take it.
   `TestSessionOptions(ClientTiming, TransportTiming, …)` takes both first and

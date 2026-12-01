@@ -22,7 +22,7 @@ import pytest
 from aio import run, soon
 
 from xynolog._kept_for_first_reader import KeptForFirstReader
-from xynolog.errors import XynologError
+from xynolog.errors import TransportError
 from xynolog.http.stream import Stream
 from xynolog.timing import TransportTiming
 from xynolog.transport import FrameHub, ReplyRouter
@@ -83,7 +83,7 @@ def test_a_stream_that_is_stopped_ends_a_connection_whose_first_cancellation_was
                 timing=QUICK,
                 hub=FrameHub(),
                 router=ReplyRouter(),
-                failures=KeptForFirstReader[XynologError](),
+                failures=KeptForFirstReader[TransportError](),
                 bookmarks=None,
             )
             running = asyncio.ensure_future(stream.run())

@@ -80,6 +80,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** a session's `errors()` is `Events<SessionSaid>`, a new enum
+  of `Session(SessionError)` and `Transport(TransportError)`, where it was
+  `Events<XynologError>`.
 - **Breaking:** The testing kit builds no timing record of its own: a caller
   states it, as a real client and session take it. `TestClientOptions` and
   `TestSessionOptions` no longer implement `Default`:

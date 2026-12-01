@@ -20,6 +20,7 @@ import xynolog.TransportTiming
 import xynolog.XynologClient
 import xynolog.errors.SessionError
 import xynolog.errors.SessionErrorCode
+import xynolog.errors.SessionSaid
 import xynolog.errors.SignInError
 import xynolog.errors.SignInErrorCode
 import xynolog.errors.TransportError
@@ -111,7 +112,7 @@ public class XynologSession internal constructor(
     private val unanswered = MutableStateFlow(false)
 
     // What the session says, its own errors and its transport's failures in the order met: the latest `errorsKeptForFirstReaderCount` kept for its first reader until someone reads it.
-    private val saying = Broadcast<XynologError>(keptForFirst = Timings.ERRORS_KEPT_FOR_FIRST_READER_COUNT)
+    private val saying = Broadcast<SessionSaid>(keptForFirst = Timings.ERRORS_KEPT_FOR_FIRST_READER_COUNT)
 
     // The transport's failures, from when the session is made until its errors end.
     private val carried = client.transport.failures()
@@ -154,7 +155,7 @@ public class XynologSession internal constructor(
      * so what its closing flush meets is said before they end. What the
      * client meets once its session has ended is said nowhere.
      */
-    public fun errors(): Events<XynologError> = saying.listen()
+    public fun errors(): Events<SessionSaid> = saying.listen()
 
     /** Say `error` on the session's errors, from the coroutine that met it. */
     internal fun say(error: SessionError) {

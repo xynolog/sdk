@@ -28,7 +28,7 @@ public sealed partial class HttpTransport : IDisposable
     private readonly CancellationTokenSource lifetime = new();
     private readonly Channel<Change> changed = Channel.CreateUnbounded<Change>();
     private readonly Broadcast<ConnectionState> states = new(replayLatest: true);
-    private readonly Broadcast<XynologError> failures = new(keptForFirst: XynologError.KeptForFirstReader);
+    private readonly Broadcast<TransportError> failures = new(keptForFirst: XynologError.KeptForFirstReader);
     private readonly List<FrameView> listeners = [];
     private readonly List<EventBus> buses = [];
     private readonly Dictionary<string, Pending> pending = [];
@@ -89,11 +89,11 @@ public sealed partial class HttpTransport : IDisposable
     public IAsyncEnumerable<ConnectionState> States(CancellationToken cancellation = default) => states.Observe(cancellation);
     /// <summary>The transport's failures. Of those it meets before anyone reads them, the latest
     /// errorsKeptForFirstReaderCount (protocol/specs/src/client/timing.json) are kept for the first reader.</summary>
-    public IAsyncEnumerable<XynologError> Errors(CancellationToken cancellation = default) => failures.Observe(cancellation);
+    public IAsyncEnumerable<TransportError> Errors(CancellationToken cancellation = default) => failures.Observe(cancellation);
 
     /// <summary>Hands <paramref name="to"/> each failure as the transport meets it, a reader of <see cref="Errors"/> as any
     /// other is, until the relay is disposed or the transport closes.</summary>
-    internal IDisposable RelayFailures(Action<XynologError> to) => failures.Relay(to);
+    internal IDisposable RelayFailures(Action<TransportError> to) => failures.Relay(to);
 
     /// <summary>Replaces the credential the transport sends; a stream that is not open, or one whose credential is
     /// taken away, is opened again.</summary>

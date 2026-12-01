@@ -26,7 +26,6 @@ import xynolog.errors.BusRequestError
 import xynolog.errors.BusRequestErrorCode
 import xynolog.errors.TransportError
 import xynolog.errors.TransportErrorCode
-import xynolog.errors.XynologError
 import xynolog.identifiers.ResourceId
 import xynolog.identifiers.UserId
 import xynolog.transport.Broadcast
@@ -110,7 +109,7 @@ private class Wire(private val subscribed: Set<String>) : Transport {
         return ResourceHold { synchronized(holds) { holds[resourceId] = holds.getValue(resourceId) - 1 } }
     }
 
-    override fun failures(): Events<XynologError> = Broadcast<XynologError>().listen()
+    override fun failures(): Events<TransportError> = Broadcast<TransportError>().listen()
 
     override fun bridgeInto(bus: FrameSink): Unit = throw UnsupportedOperationException("nothing here bridges")
 

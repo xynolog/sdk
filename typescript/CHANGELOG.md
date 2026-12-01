@@ -88,6 +88,15 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** the mark and yield state units' `failure$` is
+  `Watched<DelegationFailure | null>`. `DelegationFailure`, now exported, is
+  a `JobFailedError`, `JobCancelledError`, `GenerationStallError`,
+  `BusRequestError` or `TransportError`, each carrying a
+  `DelegationFailureCode`. An error a delegation ends with that is none of
+  them is thrown, not wrapped in an `Error`.
+- **Breaking:** `refuseUnscriptedOperation`, the testing kit's answer to a
+  request nothing was scripted for, throws a `TransportError` with the code
+  `error`, as the Python and Go testing kits refuse one.
 - The SDK takes protocol#136. `ByteSource`'s `Blob` is now generated from
   Protocol, which says every SDK takes an upload's bytes held by its host as
   well as produced, rather than written into the generator by hand. The type

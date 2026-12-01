@@ -31,7 +31,7 @@ import xynolog.TransportTiming
 import xynolog.cache.PERSISTED_QUERIES
 import xynolog.errors.SessionError
 import xynolog.errors.SessionErrorCode
-import xynolog.errors.XynologError
+import xynolog.errors.SessionSaid
 import xynolog.identifiers.ResourceId
 import xynolog.live.RESOURCE
 import xynolog.live.recorded
@@ -367,7 +367,7 @@ class SessionFromKeptTest {
             val uncaught = CopyOnWriteArrayList<Throwable>()
             val context = Dispatchers.Default + CoroutineExceptionHandler { _, thrown -> uncaught += thrown }
             val opened = sessionFromKept(kb(realm), kept, ClientTiming(), TransportTiming(), storage = storage, context = context)
-            val said = CopyOnWriteArrayList<XynologError>()
+            val said = CopyOnWriteArrayList<SessionSaid>()
             val errors = opened.session.errors()
             val listening = launch(Dispatchers.Unconfined) { errors.collect { said += it } }
             val refusal = "the storage refuses the write of ${KEPT_FOR_ALICE.first}"
@@ -403,7 +403,7 @@ class SessionFromKeptTest {
             val storage = RefusingTheFirstWriteOf(MemoryStorage(), KEPT_FOR_ALICE.first)
             val kept = MemorySignIn(StoredSession(AccessToken(tokenFor("access-1")), "refresh-1", SCRIPT_CLIENT_ID, "${realm.origin}/token", null, ALICE_KEY))
             val opened = sessionFromKept(kb(realm), kept, ClientTiming(), TransportTiming(), storage = storage)
-            val said = CopyOnWriteArrayList<XynologError>()
+            val said = CopyOnWriteArrayList<SessionSaid>()
             val errors = opened.session.errors()
             val listening = launch(Dispatchers.Unconfined) { errors.collect { said += it } }
             opened.use {

@@ -3,7 +3,10 @@ package xynolog.state
 import xynolog.Delegation
 import xynolog.StateUnit
 import xynolog.XynologClient
-import xynolog.errors.XynologError
+import xynolog.errors.BusRequestError
+import xynolog.errors.DelegationFailure
+import xynolog.errors.JobError
+import xynolog.errors.TransportError
 import xynolog.identifiers.JobId
 import xynolog.transport.Variable
 import xynolog.transport.Watched
@@ -27,7 +30,7 @@ public class YieldStateUnit(private val client: XynologClient, private val local
     private val generating = Variable(false)
     private val progressing = Variable<JobProgress?>(null)
     private val produced = Variable<YieldJobDone?>(null)
-    private val failing = Variable<XynologError?>(null)
+    private val failing = Variable<DelegationFailure?>(null)
     private val job = Variable<JobId?>(null)
     private val tasks = Tasks(client.links.scope.coroutineContext)
 
@@ -44,7 +47,7 @@ public class YieldStateUnit(private val client: XynologClient, private val local
     public val outcome: Watched<YieldJobDone?> = produced.reading()
 
     /** Why the last run ended without a result: it failed, stalled or was cancelled. None while one runs, after one that completed, and once dismissed. */
-    public val failure: Watched<XynologError?> = failing.reading()
+    public val failure: Watched<DelegationFailure?> = failing.reading()
 
     /** The generation job's id, from the queue's answer to its creation to its end: what `client.job.cancel` names. */
     public val jobId: Watched<JobId?> = job.reading()
@@ -90,13 +93,21 @@ public class YieldStateUnit(private val client: XynologClient, private val local
                     is JobEvent.Failed, is JobEvent.Refused -> Unit
                 }
             }
-        } catch (failure: XynologError) {
-            // Why it ended is said before the end itself. A cancelled run's progress stays.
-            failing.set(failure)
-            if (!cancelled(failure)) progressing.set(null)
+        } catch (failure: JobError) {
+            failed(failure)
+        } catch (failure: BusRequestError) {
+            failed(failure)
+        } catch (failure: TransportError) {
+            failed(failure)
         }
         generating.set(false)
         if (created != null && job.value == created) job.set(null)
+    }
+
+    /** Why the run ended is said before the end itself. A cancelled run's progress stays. */
+    private fun failed(failure: DelegationFailure) {
+        failing.set(failure)
+        if (!cancelled(failure)) progressing.set(null)
     }
 
     /** Stop following: the run under way is abandoned, and every state ends. */

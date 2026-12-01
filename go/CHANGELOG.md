@@ -60,6 +60,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** a session's `Errors()` is `iter.Seq[SessionSaid]`, a new
+  sealed interface that only `*SessionError` and `*TransportError`
+  implement, where it was `iter.Seq[Error]`.
 - **Breaking:** A frame's routing is the generated `api.Envelope`, and
   `xynolog.Envelope`, which restated it by hand, is gone. A correlation id or
   a scope a frame does not carry is nil, where it was the empty string and

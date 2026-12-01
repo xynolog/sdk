@@ -31,6 +31,7 @@ import xynolog.errors.BusRequestError
 import xynolog.errors.BusRequestErrorCode
 import xynolog.errors.SessionError
 import xynolog.errors.SessionErrorCode
+import xynolog.errors.SessionSaid
 import xynolog.errors.TransportError
 import xynolog.errors.TransportErrorCode
 import xynolog.errors.UnknownKbError
@@ -625,12 +626,11 @@ public class XynologBrowser(config: XynologBrowserConfig) : AutoCloseable {
      * of a valid token among them: the transport that met it renews the token
      * it sent.
      */
-    private suspend fun route(heard: Events<XynologError>, signals: SessionSignals) = heard.use {
+    private suspend fun route(heard: Events<SessionSaid>, signals: SessionSignals) = heard.use {
         it.collect { error ->
-            when {
-                error is SessionError -> failed(error)
-                error is TransportError && error.reason == TransportErrorCode.Forbidden -> signals.notifyPermissionDenied(error.message)
-                else -> Unit
+            when (error) {
+                is SessionError -> failed(error)
+                is TransportError -> if (error.reason == TransportErrorCode.Forbidden) signals.notifyPermissionDenied(error.message)
             }
         }
     }

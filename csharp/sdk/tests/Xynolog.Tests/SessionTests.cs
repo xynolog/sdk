@@ -40,7 +40,7 @@ public sealed class SessionTests
             TokenEndpoint = "https://issuer.example/token",
         });
         var endpoint = JsonSerializer.Deserialize<HttpEndpoint>("{\"kind\":\"http\",\"host\":\"kb.example\",\"port\":443,\"protocol\":\"https\"}") ?? throw new InvalidOperationException("No endpoint");
-        using (var session = new KeptSession(endpoint, kept, new TransportTiming(), client, clock, new ZeroRandom(), new Broadcast<XynologError>(keptForFirst: XynologError.KeptForFirstReader), validates: true,
+        using (var session = new KeptSession(endpoint, kept, new TransportTiming(), client, clock, new ZeroRandom(), new Broadcast<ISessionSaid>(keptForFirst: XynologError.KeptForFirstReader), validates: true,
             static (_, _, _) => Task.CompletedTask, onAuthFailed: null))
         {
             await session.ReadyAsync();
@@ -62,7 +62,7 @@ public sealed class SessionTests
         var error = Assert.Throws<SessionError>(() =>
         {
             using var session = new KeptSession(endpoint, new MemorySignIn(), new TransportTiming(), null, new TestClock(), new ZeroRandom(),
-                new Broadcast<XynologError>(keptForFirst: XynologError.KeptForFirstReader), validates: true, static (_, _, _) => Task.CompletedTask, onAuthFailed: null);
+                new Broadcast<ISessionSaid>(keptForFirst: XynologError.KeptForFirstReader), validates: true, static (_, _, _) => Task.CompletedTask, onAuthFailed: null);
         });
         Assert.Equal("session.construct-failed", error.Code);
     }
@@ -209,8 +209,8 @@ public sealed class SessionTests
         Assert.Null(await session.RefreshAsync(session.State.Token, deadline.Token));
         await using var errors = session.Errors(deadline.Token).GetAsyncEnumerator();
         Assert.True(await errors.MoveNextAsync());
-        Assert.Equal("session.refresh-exhausted", Coded.Of(errors.Current));
-        Assert.Same(failure, errors.Current.InnerException);
+        Assert.Equal("session.refresh-exhausted", errors.Current.Code);
+        Assert.Same(failure, Assert.IsType<SessionError>(errors.Current).InnerException);
         Assert.Equal(original, await kept.HeldAsync(deadline.Token));
     }
 
@@ -225,11 +225,11 @@ public sealed class SessionTests
             clock, new ZeroRandom(), onAuthFailed: null);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await session.ReadyAsync(deadline.Token);
-        var said = Enumerable.Range(0, most + 3).Select<int, XynologError>(at => new TransportError(TransportErrorCode.Error, $"failure {at}")).ToArray();
+        var said = Enumerable.Range(0, most + 3).Select(at => new TransportError(TransportErrorCode.Error, $"failure {at}")).ToArray();
         foreach (var error in said) session.Say(error);
         await using var errors = session.Errors(deadline.Token).GetAsyncEnumerator();
         Assert.True(await errors.MoveNextAsync(), "the first reader heard nothing");
-        var heard = new List<XynologError> { errors.Current };
+        var heard = new List<ISessionSaid> { errors.Current };
         // Ending the session ends its errors once what they hold is read, so the reading below stops at the last kept.
         session.Dispose();
         while (await errors.MoveNextAsync()) heard.Add(errors.Current);
@@ -275,7 +275,7 @@ public sealed class SessionTests
         await session.ReadyAsync(deadline.Token);
         Assert.Null(await session.RefreshAsync(session.State.Token, deadline.Token));
         Assert.True(await errors.MoveNextAsync(), "the session's end was not said");
-        Assert.Equal("session.refresh-exhausted", Coded.Of(errors.Current));
+        Assert.Equal("session.refresh-exhausted", errors.Current.Code);
         Assert.Equal([SessionEndReason.Expired], ended.ToArray());
         Assert.Equal(new Session.SessionState(null, null), session.State);
         Assert.Null(await kept.HeldAsync(deadline.Token));
@@ -330,16 +330,16 @@ public sealed class SessionTests
         await using var errors = session.Errors(deadline.Token).GetAsyncEnumerator();
         await session.ReadyAsync(deadline.Token);
         Assert.True(await errors.MoveNextAsync(), "the start's renewal with no answer was not said");
-        Assert.Equal("session.auth-failed", Coded.Of(errors.Current));
-        Assert.Same(kept.Failure, errors.Current.InnerException);
+        Assert.Equal("session.auth-failed", errors.Current.Code);
+        Assert.Same(kept.Failure, Assert.IsType<SessionError>(errors.Current).InnerException);
         Assert.Null(session.State.Token);
         foreach (var wait in Backoff().Take(2))
         {
             await clock.WaitForAsync(wait);
             clock.Advance(wait);
             Assert.True(await errors.MoveNextAsync(), "a renewal on the backoff was not said");
-            Assert.Equal("session.refresh-exhausted", Coded.Of(errors.Current));
-            Assert.Same(kept.Failure, errors.Current.InnerException);
+            Assert.Equal("session.refresh-exhausted", errors.Current.Code);
+            Assert.Same(kept.Failure, Assert.IsType<SessionError>(errors.Current).InnerException);
         }
         Assert.Equal(stored, await signIn.HeldAsync(deadline.Token));
     }
@@ -365,14 +365,14 @@ public sealed class SessionTests
         await clock.WaitForAsync(due);
         clock.Advance(due);
         Assert.True(await errors.MoveNextAsync(), "the scheduled renewal with no answer was not said");
-        Assert.Equal("session.refresh-exhausted", Coded.Of(errors.Current));
-        Assert.Same(kept.Failure, errors.Current.InnerException);
+        Assert.Equal("session.refresh-exhausted", errors.Current.Code);
+        Assert.Same(kept.Failure, Assert.IsType<SessionError>(errors.Current).InnerException);
         foreach (var wait in Backoff().Take(2))
         {
             await clock.WaitForAsync(wait);
             clock.Advance(wait);
             Assert.True(await errors.MoveNextAsync(), "a renewal on the backoff was not said");
-            Assert.Equal("session.refresh-exhausted", Coded.Of(errors.Current));
+            Assert.Equal("session.refresh-exhausted", errors.Current.Code);
         }
         Assert.Equal(stored, await signIn.HeldAsync(deadline.Token));
     }
@@ -405,7 +405,7 @@ public sealed class SessionTests
         Assert.Equal(refused, session.State.Token);
         Assert.Null(await session.RefreshAsync(refused, deadline.Token));
         Assert.True(await errors.MoveNextAsync(), "the renewal with no answer was not said");
-        Assert.Equal("session.refresh-exhausted", Coded.Of(errors.Current));
+        Assert.Equal("session.refresh-exhausted", errors.Current.Code);
         var wait = Backoff().First();
         await clock.WaitForAsync(wait);
         clock.Advance(wait);
@@ -499,7 +499,7 @@ public sealed class SessionTests
             SessionEndReason[] reasons = told.ValueKind == JsonValueKind.Null ? [] : [told.Deserialize<SessionEndReason>()];
             Assert.Equal(reasons, ended.ToArray());
             if (row.GetProperty("error").ValueKind != JsonValueKind.Null)
-                Assert.Equal(row.GetProperty("error").GetString(), Coded.Of(await errorRead.WaitAsync(TimeSpan.FromSeconds(10)) ?? throw new InvalidOperationException("the session said no error")));
+                Assert.Equal(row.GetProperty("error").GetString(), (await errorRead.WaitAsync(TimeSpan.FromSeconds(10)) ?? throw new InvalidOperationException("the session said no error")).Code);
             else Assert.False(errorRead.IsCompleted);
             if (row.TryGetProperty("then", out var next))
             {
@@ -516,7 +516,7 @@ public sealed class SessionTests
 
     /// <summary>The first error <paramref name="errors"/> says, or null if it ends having said none. The read is taken at
     /// once, and the stream's enumerator is the read's own, so whoever ends the stream ends the read.</summary>
-    private static async Task<XynologError?> FirstSaidAsync(IAsyncEnumerable<XynologError> errors)
+    private static async Task<ISessionSaid?> FirstSaidAsync(IAsyncEnumerable<ISessionSaid> errors)
     {
         await foreach (var error in errors) return error;
         return null;

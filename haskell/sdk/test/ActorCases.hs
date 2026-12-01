@@ -4,7 +4,7 @@
 module ActorCases (actorCases) where
 
 import Control.Concurrent.STM
-import Control.Exception (SomeException, bracket, finally, fromException, throwIO)
+import Control.Exception (bracket, finally, throwIO)
 import Control.Monad (forM_, unless, when)
 import ControlledTime qualified as Time
 import Data.Aeson (FromJSON, Result (..), ToJSON, Value (..), eitherDecodeStrict', fromJSON, object, toJSON, (.=))
@@ -72,19 +72,17 @@ data Unit = Unit (Map.Map Text (STM Value)) (Map.Map Text (IO Bool)) (Text -> Va
 property :: (ToJSON value) => Text -> State.StateValue value -> (Text, STM Value, IO Bool)
 property name value = (name, toJSON <$> State.current value, State.watch value (fmap (const True) . Stream.toList_))
 
-failedProperty :: Text -> State.StateValue (Maybe SomeException) -> (Text, STM Value, IO Bool)
+failedProperty :: Text -> State.StateValue (Maybe Delegation.DelegationFailure) -> (Text, STM Value, IO Bool)
 failedProperty name value = (name, maybe Null errorValue <$> State.current value, State.watch value (fmap (const True) . Stream.toList_))
 
-errorValue :: SomeException -> Value
-errorValue problem
-  | Just failed <- fromException problem :: Maybe BusRequestError = object ["code" .= Code.busRequestCode (busRequestErrorCode failed), "message" .= busRequestErrorMessage failed]
-  | Just failed <- fromException problem :: Maybe TransportError = object ["code" .= Code.transportCode (transportErrorCode failed), "message" .= transportErrorMessage failed]
-  | Just failed <- fromException problem :: Maybe Delegation.JobError =
-      Object
-        ( KM.fromList
-            ([("code", String (Code.jobCode (Delegation.jobErrorCode failed)))] ++ maybe [] (\message -> [("message", String message)]) (Delegation.jobErrorMessage failed))
-        )
-  | otherwise = error "unexpected actor error type"
+errorValue :: Delegation.DelegationFailure -> Value
+errorValue (Delegation.DelegationFailureBusRequest failed) = object ["code" .= Code.busRequestCode (busRequestErrorCode failed), "message" .= busRequestErrorMessage failed]
+errorValue (Delegation.DelegationFailureTransport failed) = object ["code" .= Code.transportCode (transportErrorCode failed), "message" .= transportErrorMessage failed]
+errorValue (Delegation.DelegationFailureJob failed) =
+  Object
+    ( KM.fromList
+        ([("code", String (Code.jobCode (Delegation.jobErrorCode failed)))] ++ maybe [] (\message -> [("message", String message)]) (Delegation.jobErrorMessage failed))
+    )
 
 unitOf :: [(Text, STM Value, IO Bool)] -> (Text -> Value -> IO ()) -> IO () -> Unit
 unitOf properties invoke close = Unit (Map.fromList [(name, value) | (name, value, _) <- properties]) (Map.fromList [(name, end) | (name, _, end) <- properties]) invoke close
