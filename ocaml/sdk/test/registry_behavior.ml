@@ -732,7 +732,7 @@ let sign_in () =
   assert (id (sign 4011 "one.example" "different-address") = "kb-2");
   assert (id (sign 4010 "other.example" "different-identity") = "kb-3");
   assert ((Option.get (R.stored_session storage "kb-1")).access = "new");
-  R.sign_out browser "kb-3";
+  Result.get_ok (R.sign_out browser "kb-3");
   assert (
     R.active_id browser = Some "kb-3" && R.stored_session storage "kb-3" = None);
   assert (
@@ -2422,6 +2422,27 @@ let registry_closed_activation () =
   | _ -> Alcotest.fail "an activation after the registry closed was not over");
   Alcotest.(check bool) "a session built after the close" false !built
 
+(* An entry of registry-cases.json's, each id at one address with a did of its
+   own. *)
+let case_did id = "did:web:kb.example.org:" ^ id
+
+let case_kb id =
+  decode Models.knowledge_base
+    (`Assoc
+       [
+         ("id", text id);
+         ("label", text id);
+         ("did", text (case_did id));
+         ( "endpoint",
+           `Assoc
+             [
+               ("kind", text "http");
+               ("host", text "kb.example.org");
+               ("port", `Int 443);
+               ("protocol", text "https");
+             ] );
+       ])
+
 (* session/registry-cases.json's activations: an id the registry holds an
    entry of is activated and kept as the active one; any other is refused,
    naming it, and nothing the registry holds or keeps changes. *)
@@ -2430,27 +2451,9 @@ let registry_activation (row : Registry_cases.activations_item) () =
   Switch.run @@ fun sw ->
   let _, clock = mock_clock () in
   let why = row.why in
-  let did id = "did:web:kb.example.org:" ^ id in
-  let kb id =
-    decode Models.knowledge_base
-      (`Assoc
-         [
-           ("id", text id);
-           ("label", text id);
-           ("did", text (did id));
-           ( "endpoint",
-             `Assoc
-               [
-                 ("kind", text "http");
-                 ("host", text "kb.example.org");
-                 ("port", `Int 443);
-                 ("protocol", text "https");
-               ] );
-         ])
-  in
   let values = Hashtbl.create 4 in
   let storage = Table_storage.make values in
-  R.save_knowledge_bases storage (List.map kb row.registered);
+  R.save_knowledge_bases storage (List.map case_kb row.registered);
   Option.iter (Storage.set storage R.active_key) row.active;
   let kept = List.sort compare (List.of_seq (Hashtbl.to_seq values)) in
   let built = ref [] in
@@ -2462,7 +2465,7 @@ let registry_activation (row : Registry_cases.activations_item) () =
       ( session,
         {
           errors_identity with
-          did = Result.get_ok (Identifiers.User_id.of_string (did id));
+          did = Result.get_ok (Identifiers.User_id.of_string (case_did id));
         } )
   in
   let browser =
@@ -2503,6 +2506,75 @@ let registry_activation (row : Registry_cases.activations_item) () =
   List.iter
     (fun session -> Client.await_closed (State_units.Session.client session))
     !built
+
+(* session/registry-cases.json's forgets: a sign-out or a removal forgets an
+   id the registry holds an entry of or a sign-in is stored for, a sign-out
+   leaving the entry and a removal taking it; any other is refused, naming it,
+   and nothing the registry holds or keeps changes. The registry revokes no
+   sign-in it forgets, so there is no revocation to see. *)
+let registry_forget (row : Registry_cases.forgets_item) () =
+  Eio_mock.Backend.run @@ fun () ->
+  let _, clock = mock_clock () in
+  let why = row.why in
+  let values = Hashtbl.create 4 in
+  let storage = Table_storage.make values in
+  R.save_knowledge_bases storage (List.map case_kb row.registered);
+  List.iter
+    (fun id ->
+      R.store_session storage id
+        {
+          access = "access-" ^ id;
+          refresh = "refresh";
+          client_id = "script";
+          token_endpoint = "https://issuer.example/token";
+          revocation_endpoint = None;
+          person_key = None;
+        })
+    row.stored;
+  Option.iter (Storage.set storage R.active_key) row.active;
+  let kept () = List.sort compare (List.of_seq (Hashtbl.to_seq values)) in
+  let before = kept () in
+  let browser =
+    R.new_xynolog_browser
+      {
+        storage;
+        clock;
+        transport_timing = Client_timing.transport_defaults;
+        fresh_id = (fun () -> "kb-fresh");
+        factory = (fun _ -> Alcotest.fail (why ^ ": a session was built"));
+      }
+  in
+  let forget =
+    match row.by with Sign_out -> R.sign_out | Removal -> R.remove
+  in
+  (match (forget browser row.forgets, row.refused) with
+  | Ok (), false -> ()
+  | Error (R.Unknown_kb { kb_id }), true ->
+      Alcotest.(check string) (why ^ ": the id refused") row.forgets kb_id
+  | Ok (), true -> Alcotest.fail (why ^ ": the id was forgotten")
+  | Error _, false -> Alcotest.fail (why ^ ": the id was refused"));
+  Alcotest.(check (list string))
+    (why ^ ": the knowledge bases held")
+    row.registered_after
+    (List.map
+       (fun held -> (Records.Knowledge_base.of_model held).id)
+       (R.knowledge_bases browser));
+  Alcotest.(check (list string))
+    (why ^ ": the sign-ins stored")
+    (List.sort compare row.stored_after)
+    (List.sort compare
+       (List.filter_map
+          (fun (key, _) -> R.kb_of_session_key key)
+          (List.of_seq (Hashtbl.to_seq values))));
+  Alcotest.(check (option string))
+    (why ^ ": the active id after")
+    row.active_after (R.active_id browser);
+  if row.refused then
+    Alcotest.(check bool)
+      (why ^ ": what the registry keeps is as it was")
+      true
+      (kept () = before);
+  R.close browser
 
 let refusal index = "refusal " ^ string_of_int index
 
@@ -2858,4 +2930,11 @@ let () =
           (fun (row : Registry_cases.activations_item) ->
             Alcotest.test_case row.why `Quick (registry_activation row))
           Registry_cases.table.activations );
+      ( "registry forgets",
+        List.map
+          (fun (row : Registry_cases.forgets_item) ->
+            Alcotest.test_case
+              (Registry_cases.by_value row.by ^ ": " ^ row.why)
+              `Quick (registry_forget row))
+          Registry_cases.table.forgets );
     ]

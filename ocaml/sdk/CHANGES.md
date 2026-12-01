@@ -97,7 +97,8 @@ the coming release's, and gathers its changes as they land.
 
 - `Registry.remove`: forgets a knowledge base, its entry, its stored sign-in,
   what was open in it and the resource last viewed there, and closes its
-  session when it is active, as the other SDKs' registries do.
+  session when it is active, as the other SDKs' registries do. It is
+  `(unit, Registry.forget_error) result`, refusing as `sign_out` does.
 - `Registry.http_session_factory` keeps for the person the gateway names, as
   Protocol's `session/persisted-cases.json` states and the other SDKs do: the
   stored sign-in records their `personKey` once the gateway names them, the
@@ -121,6 +122,14 @@ the coming release's, and gathers its changes as they land.
     stream and not sent again. No release sent a held file otherwise.
   - The conformance driver runs `upload-held`, an upload of a file it writes
     and holds, and `resize-held`, which rewrites that file.
+  - **Breaking:** `Registry.sign_out` and `Registry.remove` are
+    `(unit, Registry.forget_error) result`, where `sign_out` was `unit`; no
+    release had `remove` otherwise. An id the registry holds no entry of,
+    with no sign-in stored for it, is refused as `Unknown_kb { kb_id }`,
+    naming it, as an activation of it is, and nothing the registry holds or
+    keeps changes, where it overtook an activation in flight. A sign-in
+    stored for an id with no entry is forgotten as any stored sign-in is; the
+    registry revokes none (`session/registry-cases.json`'s `forgets`).
 - `Registry.record_sign_in` lands a sign-in on the first entry at the address
   whose did the knowledge base reported, as the other SDKs do, where it chose
   the entry `kb_id` named among them. What the person named is reported back,

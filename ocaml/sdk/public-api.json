@@ -220,8 +220,8 @@
     "lib/records.mli": "49ca1d5ccbd24612ef7df965a1ae722621ff9db20d29fe614cd88122e3198c2c",
     "lib/redirect_sign_in.ml": "df84e85252e72cddc032e0841aa58bc3a0efc253dfa2c942102272bf77bfeb1f",
     "lib/refusals.ml": "ff036b40da6d39862eaee1c8e0d2c1e6fcab52df71f4b987331c15bbc85f52c1",
-    "lib/registry.ml": "d4ee0968ac17637c86afcbdd1904f578ddb00d298e183e787a380c86ed770549",
-    "lib/registry.mli": "4d73e04868fe034b3e8b3d378e4fed03765227bd9ae752fb5f25340654f60563",
+    "lib/registry.ml": "7069c24f696cd5ef33f37f339900fae2315986203cb9390f704a35f0e493d8e8",
+    "lib/registry.mli": "c89736eb4e74256dc5ac664e30263ada6306bc35e66d7bd614ede75e9f73a872",
     "lib/registry_facts.ml": "c50d0adbf3eed8e39d53eeb455bc8ce522ca077a891f1a707b05be459c3d66e3",
     "lib/request_failure.ml": "c36adbb738a447df869eadc4498aa8f65015b948b82a71c806847243c0f4f44a",
     "lib/request_failure.mli": "eb31027842be1e89beff3c69e9d5cae587b032ffd7fe6f73ffd8eabef8bd3a7d",
@@ -41355,6 +41355,24 @@
     },
     {
       "kind": "type",
+      "path": "Xynolog.Registry.forget_error",
+      "declaration": "type forget_error = Unknown_kb of { kb_id : string; }",
+      "representation": "variant",
+      "constructors": [
+        "Unknown_kb"
+      ],
+      "variants": [
+        {
+          "name": "Unknown_kb",
+          "fields": [
+            "kb_id"
+          ],
+          "unit": false
+        }
+      ]
+    },
+    {
+      "kind": "type",
       "path": "Xynolog.Registry.activation_error",
       "declaration": "type activation_error =\n    Unknown_kb of { kb_id : string; }\n  | Unavailable of Xynolog__.Client.session_error\n  | Identity_conflict of string\n  | Superseded",
       "representation": "variant",
@@ -41464,12 +41482,12 @@
     {
       "kind": "value",
       "path": "Xynolog.Registry.sign_out",
-      "declaration": "val sign_out : xynolog_browser -> string -> unit"
+      "declaration": "val sign_out : xynolog_browser -> string -> (unit, forget_error) result"
     },
     {
       "kind": "value",
       "path": "Xynolog.Registry.remove",
-      "declaration": "val remove : xynolog_browser -> string -> unit"
+      "declaration": "val remove : xynolog_browser -> string -> (unit, forget_error) result"
     },
     {
       "kind": "value",
