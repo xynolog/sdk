@@ -53,8 +53,10 @@ for directory, subdirectories, files in os.walk(workspace):
         elif os.path.isfile(path):
             with open(path, 'rb') as source:
                 digest.update(f'file\0{relative}\0{hashlib.sha256(source.read()).hexdigest()}\0'.encode())
-    # In name order: the order a directory lists its entries in is its file
-    # system's, and differs between two checkouts of one commit.
+    # In name order: the order a directory lists its entries in is chosen by
+    # the file system, and differs between two checkouts of one commit. This
+    # Python is inside a command substitution, where macOS bash 3.2 reads an
+    # apostrophe, even in a comment, as an open quote.
     subdirectories[:] = sorted(name for name in subdirectories
                                if name not in excluded and not os.path.islink(os.path.join(directory, name)))
 print(digest.hexdigest())
