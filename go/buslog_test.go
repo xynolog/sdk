@@ -1,19 +1,29 @@
 package xynolog
 
 // What a bus log shows of a payload, held to protocol/specs/src/bus/log-cases.json: the
-// table every bus log runs. A runner compares values, never text.
+// table every bus log runs. A runner compares values, never text. And what a
+// line is, held to protocol/specs/src/service-telemetry/log-lines.json's `bus`.
 
 import (
+	"bufio"
 	"context"
 	"encoding/json"
+	"fmt"
+	"maps"
+	"net/http"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"reflect"
+	"regexp"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
+	"time"
 
 	"github.com/xynolog/sdk/go/api"
+	"github.com/xynolog/sdk/go/bus"
 	"github.com/xynolog/sdk/go/servicetables"
 	"go.opentelemetry.io/otel/trace"
 )
@@ -52,23 +62,6 @@ func TestTheValueOfAMemberUnderEachNameOfTheTableIsWithheld(t *testing.T) {
 	}
 }
 
-// notAClients is the table's op no client writes: SSE is the gateway's, for a
-// frame its stream route sends.
-const notAClients = "SSE"
-
-func TestTheOpsALineSaysAreTheTablesAndNoneIsLeftOut(t *testing.T) {
-	ops := servicetables.ServiceTelemetryLogLines.Bus.Ops
-	said := []string{notAClients}
-	for _, op := range []busOp{busEmit, busRecv, busPut, busGet, busLinger} {
-		said = append(said, string(op))
-	}
-	slices.Sort(said)
-	tables := slices.Sorted(slices.Values(ops))
-	if !slices.Equal(said, tables) {
-		t.Errorf("the lines say %v and the client writes no %s; the table's ops are %v", said, notAClients, tables)
-	}
-}
-
 func TestEveryPayloadOfTheTableIsShownAsTheTableSays(t *testing.T) {
 	table := readBusLogTable(t)
 	carrying := 0
@@ -97,7 +90,41 @@ func TestAnArrayIsReadByTheSameRuleAndAnythingElseIsShownAsItIs(t *testing.T) {
 	}
 }
 
-func TestALineSaysItsChannelScopeCorrelationAndTraceAndThenThePayload(t *testing.T) {
+// aPartsPlaceholder is the one placeholder a part's text holds.
+var aPartsPlaceholder = regexp.MustCompile(`\{(\w+)\}`)
+
+// tablesHead is the table's head of a line of op on channel.
+func tablesHead(op busOp, channel string) string {
+	return strings.NewReplacer("{op}", string(op), "{channel}", channel).Replace(servicetables.ServiceTelemetryLogLines.Bus.Line)
+}
+
+// partsLine is what the table says follows a line's head when the parts named
+// in valued have those values: each of the table's parts in its order, its
+// placeholder replaced by the first of its characters. A part of the table
+// that valued does not name is one this test, and busPartValue, have not been
+// told of.
+func partsLine(t *testing.T, valued map[string]string) string {
+	t.Helper()
+	var parts strings.Builder
+	for _, row := range servicetables.ServiceTelemetryLogLines.Bus.Parts {
+		placeholders := aPartsPlaceholder.FindAllStringSubmatch(row.Text, -1)
+		if len(placeholders) != 1 {
+			t.Fatalf("the part %q holds %d placeholders", row.Text, len(placeholders))
+		}
+		name := placeholders[0][1]
+		value, named := valued[name]
+		if !named {
+			continue
+		}
+		if row.Characters != nil {
+			value = value[:min(*row.Characters, len(value))]
+		}
+		parts.WriteString(strings.Replace(row.Text, placeholders[0][0], value, 1))
+	}
+	return parts.String()
+}
+
+func TestALineIsTheTablesHeadThenEachPartWithAValueInTheTablesOrderThenThePayload(t *testing.T) {
 	scope, err := api.ParseResourceId("res-1")
 	if err != nil {
 		t.Fatal(err)
@@ -107,12 +134,22 @@ func TestALineSaysItsChannelScopeCorrelationAndTraceAndThenThePayload(t *testing
 		t.Fatal(err)
 	}
 	within := trace.ContextWithSpanContext(context.Background(), trace.NewSpanContext(trace.SpanContextConfig{TraceID: traceID, SpanID: trace.SpanID{1}}))
-	payload := map[string]any{"resourceId": "res-1", "token": "a-credential", "note": "<a> & <b>"}
 	correlationID := "a89a670a-1111-2222"
-	line := busLine(within, busEmit, "mark:create-request", payload, api.Envelope{CorrelationId: &correlationID, Scope: &scope})
-	tag := "[bus EMIT] mark:create-request scope=res-1 cid=a89a670a trace=8f3ca4ed "
+	every := map[string]string{"scope": scope.String(), "correlationId": correlationID, "traceId": traceID.String()}
+	head := tablesHead(busOpEmit, "mark:create-request")
+	payload := map[string]any{"resourceId": "res-1", "token": "a-credential", "note": "<a> & <b>"}
+
+	// Every part the table names has a value, and the line says each: a part
+	// the table grows by fails here until busPartValue and every give it one.
+	tag := head + partsLine(t, every) + " "
+	for _, row := range servicetables.ServiceTelemetryLogLines.Bus.Parts {
+		if _, named := every[aPartsPlaceholder.FindStringSubmatch(row.Text)[1]]; !named {
+			t.Fatalf("the table's part %q is given no value here", row.Text)
+		}
+	}
+	line := busLine(within, busOpEmit, "mark:create-request", payload, api.Envelope{CorrelationId: &correlationID, Scope: &scope})
 	if !strings.HasPrefix(line, tag) {
-		t.Fatalf("the line is %q", line)
+		t.Fatalf("the line is %q, want it to begin %q", line, tag)
 	}
 	var written any
 	if err := json.Unmarshal([]byte(line[len(tag):]), &written); err != nil {
@@ -124,9 +161,152 @@ func TestALineSaysItsChannelScopeCorrelationAndTraceAndThenThePayload(t *testing
 	if strings.Contains(line, `\u003c`) {
 		t.Errorf("the line escapes what JSON need not: %q", line)
 	}
-	// With no scope, no correlation and no trace, the line says none of them.
-	bare := busLine(context.Background(), busGet, "content", map[string]any{"resourceId": "res-1"}, api.Envelope{})
-	if bare != `[bus GET] content {"resourceId":"res-1"}` {
-		t.Errorf("the line is %q", bare)
+
+	// A part with no value is left out, and the others are said as before.
+	for _, absent := range []struct {
+		name     string
+		ctx      context.Context
+		envelope api.Envelope
+	}{
+		{"scope", within, api.Envelope{CorrelationId: &correlationID}},
+		{"correlationId", within, api.Envelope{Scope: &scope}},
+		{"traceId", context.Background(), api.Envelope{CorrelationId: &correlationID, Scope: &scope}},
+	} {
+		rest := maps.Clone(every)
+		delete(rest, absent.name)
+		line := busLine(absent.ctx, busOpEmit, "mark:create-request", payload, absent.envelope)
+		if tag := head + partsLine(t, rest) + " "; !strings.HasPrefix(line, tag) {
+			t.Errorf("with no %s the line is %q, want it to begin %q", absent.name, line, tag)
+		}
+	}
+
+	// With no part, the line is its head and its payload.
+	bare := busLine(context.Background(), busOpGet, "content", map[string]any{"resourceId": "res-1"}, api.Envelope{})
+	if want := tablesHead(busOpGet, "content") + ` {"resourceId":"res-1"}`; bare != want {
+		t.Errorf("the line is %q, want %q", bare, want)
+	}
+}
+
+// A frame a connection a handoff retired delivers is written as any frame
+// received is, and then once more as LINGER: the table's head and its
+// lingerNote. The bus log is written only where XYNOLOG_BUS_LOG was set when
+// the process first asked, so a test process without it runs this test again
+// in one with it.
+func TestAFrameARetiredConnectionDeliversIsWrittenAsReceivedAndThenAsLingered(t *testing.T) {
+	if !busLogged() {
+		again := exec.Command(os.Args[0], "-test.run=^"+t.Name()+"$", "-test.count=1")
+		again.Env = append(os.Environ(), string(ServiceEnvironmentVariableXynologBusLog)+"=1")
+		if said, err := again.CombinedOutput(); err != nil {
+			t.Fatalf("with the bus log written, the test failed: %v\n%s", err, said)
+		}
+		return
+	}
+	lines := busLogLines(t)
+
+	gateway := newRecordingGateway(t)
+	timing := DefaultTransportTiming()
+	timing.Reconnect = 10 * time.Millisecond
+	timing.LazyRemove = 10 * time.Millisecond
+	// The retired connection is read for longer than the test runs.
+	timing.Linger = time.Minute
+	// The stream names the channel globally, so that it opens before the
+	// scope is subscribed to.
+	transport := NewHTTPTransport(HTTPTransportConfig{
+		BaseURL:  gateway.URL,
+		Token:    NewVariable("t"),
+		Channels: []bus.Channel{bus.MarkAdded.Channel()},
+		HTTP:     &http.Client{Transport: &http.Transport{}},
+		Timing:   timing,
+	})
+	defer transport.Close()
+	frames, err := transport.Frames(context.Background(), bus.MarkAdded.Channel())
+	if err != nil {
+		t.Fatal(err)
+	}
+	heard := make(chan string, 2)
+	go func() {
+		for frame := range frames {
+			heard <- string(frame.Payload)
+		}
+	}()
+	hear := func(want string) {
+		t.Helper()
+		select {
+		case got := <-heard:
+			if got != want {
+				t.Fatalf("heard %s, want %s", got, want)
+			}
+		case <-time.After(10 * time.Second):
+			t.Fatalf("%s is not heard", want)
+		}
+	}
+	streams := func() []chan string {
+		gateway.mu.Lock()
+		defer gateway.mu.Unlock()
+		return slices.Clone(gateway.streams)
+	}
+	until(t, "the stream to open", func() bool { return transport.State().Value() == api.ConnectionStateOpen && len(streams()) == 1 })
+	// A handoff: the stream opens again for the scope, and the first
+	// connection is retired.
+	defer transport.SubscribeToResource(mustResource(t, "res-1"))()
+	until(t, "a subscription of the scope", func() bool { _, ok := gateway.asked(1); return ok })
+	// A frame heard on the new connection is one read after it opened, and so
+	// after the first was retired.
+	gateway.send("e-1", map[string]any{"channel": "mark:added", "payload": map[string]any{"annotationId": "on-the-new"}, "scope": "res-1"})
+	hear(`{"annotationId":"on-the-new"}`)
+	retired, err := json.Marshal(map[string]any{"channel": "mark:added", "payload": map[string]any{"annotationId": "on-the-retired"}, "scope": "res-1"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	streams()[0] <- fmt.Sprintf("event: bus-event\nid: e-2\ndata: %s\n\n", retired)
+	hear(`{"annotationId":"on-the-retired"}`)
+
+	received := func(annotation string) string {
+		return tablesHead(busOpRecv, "mark:added") + partsLine(t, map[string]string{"scope": "res-1"}) + ` {"annotationId":"` + annotation + `"}`
+	}
+	lingered := tablesHead(busOpLinger, "mark:added") + " " + servicetables.ServiceTelemetryLogLines.Bus.LingerNote
+	want := []string{received("on-the-new"), received("on-the-retired"), lingered}
+	var written []string
+	until(t, "the lines of both frames", func() bool {
+		written = lines()
+		return len(written) >= len(want)
+	})
+	if !slices.Equal(written, want) {
+		t.Errorf("the bus log wrote\n%s\nwant\n%s", strings.Join(written, "\n"), strings.Join(want, "\n"))
+	}
+}
+
+// busLogLines is what the bus log writes from here to the end of the test,
+// line by line: standard error, which is read as the lines so far.
+func busLogLines(t *testing.T) func() []string {
+	t.Helper()
+	reader, writer, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	was := os.Stderr
+	os.Stderr = writer
+	var mu sync.Mutex
+	var written []string
+	read := make(chan struct{})
+	go func() {
+		defer close(read)
+		lines := bufio.NewScanner(reader)
+		for lines.Scan() {
+			mu.Lock()
+			written = append(written, lines.Text())
+			mu.Unlock()
+		}
+	}()
+	t.Cleanup(func() {
+		os.Stderr = was
+		_ = writer.Close()
+		<-read
+		_ = reader.Close()
+	})
+	return func() []string {
+		mu.Lock()
+		defer mu.Unlock()
+		return slices.Clone(written)
 	}
 }
