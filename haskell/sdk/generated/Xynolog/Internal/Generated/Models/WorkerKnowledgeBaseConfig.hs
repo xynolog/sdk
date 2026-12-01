@@ -31,6 +31,6 @@ data WorkerKnowledgeBaseConfigIdentity = WorkerKnowledgeBaseConfigIdentity
   }
   deriving (Eq, Show)
 
-instance FromJSON WorkerKnowledgeBaseConfigIdentity where parseJSON = checked "WorkerKnowledgeBaseConfigIdentity" $ withObject "WorkerKnowledgeBaseConfigIdentity" (\fields -> WorkerKnowledgeBaseConfigIdentity <$> (fields .: "issuer") <*> (fields .: "clientId"))
+instance FromJSON WorkerKnowledgeBaseConfigIdentity where parseJSON = withObject "WorkerKnowledgeBaseConfigIdentity" (\fields -> WorkerKnowledgeBaseConfigIdentity <$> (fields .: "issuer") <*> (fields .: "clientId"))
 
 instance ToJSON WorkerKnowledgeBaseConfigIdentity where toJSON value = Object (KM.fromList (concat [[("issuer", toJSON (workerKnowledgeBaseConfigIdentityIssuer value))], [("clientId", toJSON (workerKnowledgeBaseConfigIdentityClientId value))]]))

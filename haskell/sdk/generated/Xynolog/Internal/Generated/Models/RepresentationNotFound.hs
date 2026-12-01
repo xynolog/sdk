@@ -26,7 +26,7 @@ instance Held RepresentationNotFound where heldAs _ = Component "RepresentationN
 
 data RepresentationNotFoundCode = RepresentationNotFoundCodeResource | RepresentationNotFoundCodeRepresentation deriving (Eq, Show)
 
-instance FromJSON RepresentationNotFoundCode where parseJSON = checked "RepresentationNotFoundCode" $ \value -> if value == String "resource" then pure RepresentationNotFoundCodeResource else if value == String "representation" then pure RepresentationNotFoundCodeRepresentation else fail "unknown enumeration member"
+instance FromJSON RepresentationNotFoundCode where parseJSON = \value -> if value == String "resource" then pure RepresentationNotFoundCodeResource else if value == String "representation" then pure RepresentationNotFoundCodeRepresentation else fail "unknown enumeration member"
 
 instance ToJSON RepresentationNotFoundCode where
   toJSON RepresentationNotFoundCodeResource = String "resource"

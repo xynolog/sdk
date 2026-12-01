@@ -30,6 +30,6 @@ data BusFramePayload = BusFramePayload
   }
   deriving (Eq, Show)
 
-instance FromJSON BusFramePayload where parseJSON = checked "BusFramePayload" $ withObject "BusFramePayload" (\fields -> BusFramePayload <$> traverse parseJSON (withoutFields [] fields))
+instance FromJSON BusFramePayload where parseJSON = withObject "BusFramePayload" (\fields -> BusFramePayload <$> traverse parseJSON (withoutFields [] fields))
 
 instance ToJSON BusFramePayload where toJSON value = Object (KM.fromList (concat []) <> fmap toJSON (withoutFields [] (busFramePayloadAdditionalProperties value)))

@@ -43,7 +43,7 @@ instance Held Representation where heldAs _ = Component "Representation"
 
 data RepresentationRel = RepresentationRelOriginal | RepresentationRelThumbnail | RepresentationRelPreview | RepresentationRelOptimized | RepresentationRelDerived | RepresentationRelOther deriving (Eq, Show)
 
-instance FromJSON RepresentationRel where parseJSON = checked "RepresentationRel" $ \value -> if value == String "original" then pure RepresentationRelOriginal else if value == String "thumbnail" then pure RepresentationRelThumbnail else if value == String "preview" then pure RepresentationRelPreview else if value == String "optimized" then pure RepresentationRelOptimized else if value == String "derived" then pure RepresentationRelDerived else if value == String "other" then pure RepresentationRelOther else fail "unknown enumeration member"
+instance FromJSON RepresentationRel where parseJSON = \value -> if value == String "original" then pure RepresentationRelOriginal else if value == String "thumbnail" then pure RepresentationRelThumbnail else if value == String "preview" then pure RepresentationRelPreview else if value == String "optimized" then pure RepresentationRelOptimized else if value == String "derived" then pure RepresentationRelDerived else if value == String "other" then pure RepresentationRelOther else fail "unknown enumeration member"
 
 instance ToJSON RepresentationRel where
   toJSON RepresentationRelOriginal = String "original"

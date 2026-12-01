@@ -46,6 +46,6 @@ data YieldCreateCommandGeneratedFrom = YieldCreateCommandGeneratedFrom
   }
   deriving (Eq, Show)
 
-instance FromJSON YieldCreateCommandGeneratedFrom where parseJSON = checked "YieldCreateCommandGeneratedFrom" $ withObject "YieldCreateCommandGeneratedFrom" (\fields -> YieldCreateCommandGeneratedFrom <$> optional fields "resourceId" <*> optional fields "annotationId")
+instance FromJSON YieldCreateCommandGeneratedFrom where parseJSON = withObject "YieldCreateCommandGeneratedFrom" (\fields -> YieldCreateCommandGeneratedFrom <$> optional fields "resourceId" <*> optional fields "annotationId")
 
 instance ToJSON YieldCreateCommandGeneratedFrom where toJSON value = Object (KM.fromList (concat [optionalPair "resourceId" (yieldCreateCommandGeneratedFromResourceId value), optionalPair "annotationId" (yieldCreateCommandGeneratedFromAnnotationId value)]))

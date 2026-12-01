@@ -40,7 +40,7 @@ instance Held Annotation where heldAs _ = Component "Annotation"
 
 data AnnotationContext = AnnotationContextHttpWwwW3OrgNsAnnoJsonld deriving (Eq, Show)
 
-instance FromJSON AnnotationContext where parseJSON = checked "AnnotationContext" $ \value -> if value == String "http://www.w3.org/ns/anno.jsonld" then pure AnnotationContextHttpWwwW3OrgNsAnnoJsonld else fail "unknown enumeration member"
+instance FromJSON AnnotationContext where parseJSON = \value -> if value == String "http://www.w3.org/ns/anno.jsonld" then pure AnnotationContextHttpWwwW3OrgNsAnnoJsonld else fail "unknown enumeration member"
 
 instance ToJSON AnnotationContext where toJSON AnnotationContextHttpWwwW3OrgNsAnnoJsonld = String "http://www.w3.org/ns/anno.jsonld"
 
@@ -49,7 +49,7 @@ annotationContextText AnnotationContextHttpWwwW3OrgNsAnnoJsonld = "http://www.w3
 
 data AnnotationTargetValue = AnnotationTargetValueResourceId ResourceId | AnnotationTargetValueAnnotationTarget AnnotationTarget deriving (Eq, Show)
 
-instance FromJSON AnnotationTargetValue where parseJSON = checked "AnnotationTargetValue" $ \value -> readMember "AnnotationTargetValue" [([Signature {signatureKind = TextKind, signatureRequired = [], signatureAllowed = Nothing, signatureFixed = [], signaturePattern = Just "^[A-Za-z0-9_-]{1,128}$", signatureValues = Nothing}], AnnotationTargetValueResourceId <$> parseJSON value), ([Signature {signatureKind = ObjectKind, signatureRequired = ["source"], signatureAllowed = Nothing, signatureFixed = [("type", [String "SpecificResource"])], signaturePattern = Nothing, signatureValues = Nothing}], AnnotationTargetValueAnnotationTarget <$> parseJSON value)] value
+instance FromJSON AnnotationTargetValue where parseJSON = \value -> readMember "AnnotationTargetValue" [([Signature {signatureKind = TextKind, signatureRequired = [], signatureAllowed = Nothing, signatureFixed = [], signatureShape = Just "ResourceId", signatureValues = Nothing}], AnnotationTargetValueResourceId <$> parseJSON value), ([Signature {signatureKind = ObjectKind, signatureRequired = ["source"], signatureAllowed = Nothing, signatureFixed = [("type", [String "SpecificResource"])], signatureShape = Nothing, signatureValues = Nothing}], AnnotationTargetValueAnnotationTarget <$> parseJSON value)] value
 
 instance ToJSON AnnotationTargetValue where
   toJSON (AnnotationTargetValueResourceId value) = toJSON value
@@ -57,7 +57,7 @@ instance ToJSON AnnotationTargetValue where
 
 data AnnotationType = AnnotationTypeAnnotation deriving (Eq, Show)
 
-instance FromJSON AnnotationType where parseJSON = checked "AnnotationType" $ \value -> if value == String "Annotation" then pure AnnotationTypeAnnotation else fail "unknown enumeration member"
+instance FromJSON AnnotationType where parseJSON = \value -> if value == String "Annotation" then pure AnnotationTypeAnnotation else fail "unknown enumeration member"
 
 instance ToJSON AnnotationType where toJSON AnnotationTypeAnnotation = String "Annotation"
 

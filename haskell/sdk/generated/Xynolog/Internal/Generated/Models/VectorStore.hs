@@ -30,7 +30,7 @@ instance Held VectorStore where heldAs _ = Component "VectorStore"
 
 data VectorStoreKind = VectorStoreKindVectorStore deriving (Eq, Show)
 
-instance FromJSON VectorStoreKind where parseJSON = checked "VectorStoreKind" $ \value -> if value == String "VectorStore" then pure VectorStoreKindVectorStore else fail "unknown enumeration member"
+instance FromJSON VectorStoreKind where parseJSON = \value -> if value == String "VectorStore" then pure VectorStoreKindVectorStore else fail "unknown enumeration member"
 
 instance ToJSON VectorStoreKind where toJSON VectorStoreKindVectorStore = String "VectorStore"
 
@@ -45,6 +45,6 @@ data VectorStoreSpec = VectorStoreSpec
   }
   deriving (Eq, Show)
 
-instance FromJSON VectorStoreSpec where parseJSON = checked "VectorStoreSpec" $ withObject "VectorStoreSpec" (\fields -> VectorStoreSpec <$> (fields .: "type") <*> (fields .: "image") <*> (fields .: "resources") <*> (fields .: "port"))
+instance FromJSON VectorStoreSpec where parseJSON = withObject "VectorStoreSpec" (\fields -> VectorStoreSpec <$> (fields .: "type") <*> (fields .: "image") <*> (fields .: "resources") <*> (fields .: "port"))
 
 instance ToJSON VectorStoreSpec where toJSON value = Object (KM.fromList (concat [[("type", toJSON (vectorStoreSpecType value))], [("image", toJSON (vectorStoreSpecImage value))], [("resources", toJSON (vectorStoreSpecResources value))], [("port", toJSON (vectorStoreSpecPort value))]]))

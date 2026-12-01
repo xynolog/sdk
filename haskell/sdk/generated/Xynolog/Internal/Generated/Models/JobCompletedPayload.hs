@@ -40,6 +40,6 @@ data JobCompletedPayloadResult = JobCompletedPayloadResult
   }
   deriving (Eq, Show)
 
-instance FromJSON JobCompletedPayloadResult where parseJSON = checked "JobCompletedPayloadResult" $ withObject "JobCompletedPayloadResult" (\fields -> JobCompletedPayloadResult <$> traverse parseJSON (withoutFields [] fields))
+instance FromJSON JobCompletedPayloadResult where parseJSON = withObject "JobCompletedPayloadResult" (\fields -> JobCompletedPayloadResult <$> traverse parseJSON (withoutFields [] fields))
 
 instance ToJSON JobCompletedPayloadResult where toJSON value = Object (KM.fromList (concat []) <> fmap toJSON (withoutFields [] (jobCompletedPayloadResultAdditionalProperties value)))

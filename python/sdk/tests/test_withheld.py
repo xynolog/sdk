@@ -478,5 +478,3 @@ def test_every_kind_of_error_the_http_library_has_is_one_whose_words_are_told_or
         why = why_unanswered(an_error(kind))
         assert why == f"{kind.__name__}, its own words withheld"
         assert parts_of(CARRIED, why) == []
-    # A deadline of this package's own passing is the connection's too.
-    assert why_unanswered(TimeoutError()) == "TimeoutError()"

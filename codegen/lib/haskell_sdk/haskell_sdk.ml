@@ -144,8 +144,9 @@ let files ~root (spec : Spec.t) =
              ~held:(List.map fst derivation.shapes)
              definitions))
   in
-  (* A required header's value is held by its route, to its schema
-     (Http.hs's [exchange]), not by the Required table. *)
+  (* A required header's value is no value the SDK reads, and the Required
+     table states no shape of it: the one the SDK sends, the gateway's
+     Idempotency-Key, is its own new id, which no SDK holds to its schema. *)
   let headers =
     List.concat_map
       (fun (r : Http.route) -> List.map snd r.headers)

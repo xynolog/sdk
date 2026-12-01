@@ -179,7 +179,10 @@ class ServiceToken:
         try:
             async with _within(self._timing):
                 response = await http.get(url)
-        except (TimeoutError, httpx.HTTPError) as error:
+        except TimeoutError:
+            within = self._timing.http_request_timeout_ms
+            raise SignInError("discovery", f"OIDC discovery for {issuer} got no answer within {within}ms") from None
+        except httpx.HTTPError as error:
             raise SignInError("discovery", f"OIDC discovery for {issuer} got no answer: {why_unanswered(error)}") from None
         status = response.status_code
         if not response.is_success:
@@ -380,7 +383,9 @@ class AgentToken:
         try:
             async with issuer_client(http=self._http) as http, _within(self._timing):
                 response = await http.request(GET_CURRENT_USER.method, url, headers={"Authorization": f"Bearer {token}"})
-        except (TimeoutError, httpx.HTTPError) as error:
+        except TimeoutError:
+            raise TransportError.without_response(f"{url} got no answer within {self._timing.http_request_timeout_ms}ms") from None
+        except httpx.HTTPError as error:
             raise TransportError.without_response(f"{url} got no answer: {why_unanswered(error)}") from None
         status = response.status_code
         if not response.is_success:

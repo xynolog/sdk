@@ -40,12 +40,12 @@ data AnchoredTextExtractedEntryLinesItem = AnchoredTextExtractedEntryLinesItem
   }
   deriving (Eq, Show)
 
-instance FromJSON AnchoredTextExtractedEntryLinesItem where parseJSON = checked "AnchoredTextExtractedEntryLinesItem" $ withObject "AnchoredTextExtractedEntryLinesItem" (\fields -> AnchoredTextExtractedEntryLinesItem <$> (fields .: "p") <*> (fields .: "y") <*> (fields .: "h") <*> (fields .: "words"))
+instance FromJSON AnchoredTextExtractedEntryLinesItem where parseJSON = withObject "AnchoredTextExtractedEntryLinesItem" (\fields -> AnchoredTextExtractedEntryLinesItem <$> (fields .: "p") <*> (fields .: "y") <*> (fields .: "h") <*> (fields .: "words"))
 
 instance ToJSON AnchoredTextExtractedEntryLinesItem where toJSON value = Object (KM.fromList (concat [[("p", toJSON (anchoredTextExtractedEntryLinesItemP value))], [("y", toJSON (anchoredTextExtractedEntryLinesItemY value))], [("h", toJSON (anchoredTextExtractedEntryLinesItemH value))], [("words", toJSON (anchoredTextExtractedEntryLinesItemWords value))]]))
 
 data AnchoredTextExtractedEntryV = AnchoredTextExtractedEntryV3 deriving (Eq, Show)
 
-instance FromJSON AnchoredTextExtractedEntryV where parseJSON = checked "AnchoredTextExtractedEntryV" $ \value -> if value == Number (read "3.0") then pure AnchoredTextExtractedEntryV3 else fail "unknown enumeration member"
+instance FromJSON AnchoredTextExtractedEntryV where parseJSON = \value -> if value == Number (read "3.0") then pure AnchoredTextExtractedEntryV3 else fail "unknown enumeration member"
 
 instance ToJSON AnchoredTextExtractedEntryV where toJSON AnchoredTextExtractedEntryV3 = Number (read "3.0")

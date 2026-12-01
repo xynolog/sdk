@@ -31,7 +31,7 @@ instance Held WorkerPool where heldAs _ = Component "WorkerPool"
 
 data WorkerPoolKind = WorkerPoolKindWorkerPool deriving (Eq, Show)
 
-instance FromJSON WorkerPoolKind where parseJSON = checked "WorkerPoolKind" $ \value -> if value == String "WorkerPool" then pure WorkerPoolKindWorkerPool else fail "unknown enumeration member"
+instance FromJSON WorkerPoolKind where parseJSON = \value -> if value == String "WorkerPool" then pure WorkerPoolKindWorkerPool else fail "unknown enumeration member"
 
 instance ToJSON WorkerPoolKind where toJSON WorkerPoolKindWorkerPool = String "WorkerPool"
 
@@ -44,7 +44,7 @@ data WorkerPoolSpec = WorkerPoolSpec
   }
   deriving (Eq, Show)
 
-instance FromJSON WorkerPoolSpec where parseJSON = checked "WorkerPoolSpec" $ withObject "WorkerPoolSpec" (\fields -> WorkerPoolSpec <$> (fields .: "logLevel") <*> (fields .: "worker"))
+instance FromJSON WorkerPoolSpec where parseJSON = withObject "WorkerPoolSpec" (\fields -> WorkerPoolSpec <$> (fields .: "logLevel") <*> (fields .: "worker"))
 
 instance ToJSON WorkerPoolSpec where toJSON value = Object (KM.fromList (concat [[("logLevel", toJSON (workerPoolSpecLogLevel value))], [("worker", toJSON (workerPoolSpecWorker value))]]))
 
@@ -54,6 +54,6 @@ data WorkerPoolSpecWorker = WorkerPoolSpecWorker
   }
   deriving (Eq, Show)
 
-instance FromJSON WorkerPoolSpecWorker where parseJSON = checked "WorkerPoolSpecWorker" $ withObject "WorkerPoolSpecWorker" (\fields -> WorkerPoolSpecWorker <$> (fields .: "image") <*> (fields .: "resources"))
+instance FromJSON WorkerPoolSpecWorker where parseJSON = withObject "WorkerPoolSpecWorker" (\fields -> WorkerPoolSpecWorker <$> (fields .: "image") <*> (fields .: "resources"))
 
 instance ToJSON WorkerPoolSpecWorker where toJSON value = Object (KM.fromList (concat [[("image", toJSON (workerPoolSpecWorkerImage value))], [("resources", toJSON (workerPoolSpecWorkerResources value))]]))

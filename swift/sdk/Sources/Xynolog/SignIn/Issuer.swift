@@ -4,6 +4,10 @@ import Foundation
 struct IssuerAnswer: Sendable {
   let status: Int
   let body: [String: JSONValue]?
+  init(_ response: HTTPClientResponse, _ data: Data) {
+    status = Int(response.status.code)
+    body = try? JSONDecoder().decode([String: JSONValue].self, from: data)
+  }
   func text(_ key: String) -> String? {
     guard case .string(let value) = body?[key] else { return nil }
     return value
@@ -43,12 +47,12 @@ func issuerAnswer(
   do {
     let (response, data) = try await issuerRequest(
       url, http: http, timing: timing, clock: clock, form: form)
-    return IssuerAnswer(
-      status: Int(response.status.code),
-      body: (try? JSONDecoder().decode([String: JSONValue].self, from: data)))
+    return IssuerAnswer(response, data)
   } catch {
     if Task.isCancelled { throw CancellationError() }
-    throw SignInError(.exchange, "The issuer did not answer")
+    throw SignInError(
+      .exchange,
+      "The issuer did not answer" + unanswered(error, within: timing.httpRequestTimeoutMs))
   }
 }
 func refreshAtIssuer(
@@ -118,12 +122,15 @@ func oidcConfiguration(
   _ issuer: String, http: HTTPClient, timing: TransportTiming, clock: any Clock<Duration>
 ) async throws -> IssuerAnswer {
   do {
-    return try await issuerAnswer(
+    let (response, data) = try await issuerRequest(
       issuer.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
         + "/.well-known/openid-configuration", http: http, timing: timing, clock: clock)
+    return IssuerAnswer(response, data)
   } catch {
     if Task.isCancelled { throw CancellationError() }
-    throw SignInError(.discovery, "OIDC discovery did not answer")
+    throw SignInError(
+      .discovery,
+      "OIDC discovery did not answer" + unanswered(error, within: timing.httpRequestTimeoutMs))
   }
 }
 func discoverIssuer(
@@ -144,7 +151,10 @@ func discoverIssuer(
     metadata = try JSONDecoder().decode(ProtectedResourceMetadata.self, from: data)
   } catch let failure as SignInError { throw failure } catch {
     if Task.isCancelled { throw CancellationError() }
-    throw SignInError(.discovery, "The gateway did not answer resource metadata")
+    throw SignInError(
+      .discovery,
+      "The gateway did not answer resource metadata"
+        + unanswered(error, within: timing.httpRequestTimeoutMs))
   }
   guard let issuer = metadata.authorizationServers.first else {
     throw SignInError(.noIssuer, "The knowledge base trusts no external issuer")
@@ -254,7 +264,10 @@ public func whoAmI(
       bearer: token)
   } catch {
     if Task.isCancelled { throw CancellationError() }
-    throw TransportError(.unavailable, "The gateway did not answer who the token is")
+    throw TransportError(
+      .unavailable,
+      "The gateway did not answer who the token is"
+        + unanswered(error, within: timing.httpRequestTimeoutMs))
   }
   let status = Int(response.status.code)
   guard (200..<300).contains(status) else {

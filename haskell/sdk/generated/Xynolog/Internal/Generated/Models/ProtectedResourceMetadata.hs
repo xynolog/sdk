@@ -26,7 +26,7 @@ instance Held ProtectedResourceMetadata where heldAs _ = Component "ProtectedRes
 
 data ProtectedResourceMetadataBearerMethodsSupportedItem = ProtectedResourceMetadataBearerMethodsSupportedItemHeader deriving (Eq, Show)
 
-instance FromJSON ProtectedResourceMetadataBearerMethodsSupportedItem where parseJSON = checked "ProtectedResourceMetadataBearerMethodsSupportedItem" $ \value -> if value == String "header" then pure ProtectedResourceMetadataBearerMethodsSupportedItemHeader else fail "unknown enumeration member"
+instance FromJSON ProtectedResourceMetadataBearerMethodsSupportedItem where parseJSON = \value -> if value == String "header" then pure ProtectedResourceMetadataBearerMethodsSupportedItemHeader else fail "unknown enumeration member"
 
 instance ToJSON ProtectedResourceMetadataBearerMethodsSupportedItem where toJSON ProtectedResourceMetadataBearerMethodsSupportedItemHeader = String "header"
 

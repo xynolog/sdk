@@ -30,7 +30,7 @@ instance Held GraphAnnotationNode where heldAs _ = Component "GraphAnnotationNod
 
 data GraphAnnotationNodeType = GraphAnnotationNodeTypeAnnotation deriving (Eq, Show)
 
-instance FromJSON GraphAnnotationNodeType where parseJSON = checked "GraphAnnotationNodeType" $ \value -> if value == String "annotation" then pure GraphAnnotationNodeTypeAnnotation else fail "unknown enumeration member"
+instance FromJSON GraphAnnotationNodeType where parseJSON = \value -> if value == String "annotation" then pure GraphAnnotationNodeTypeAnnotation else fail "unknown enumeration member"
 
 instance ToJSON GraphAnnotationNodeType where toJSON GraphAnnotationNodeTypeAnnotation = String "annotation"
 

@@ -32,7 +32,7 @@ data SdkTelemetryTelemetryMetricsItem = SdkTelemetryTelemetryMetricsItem
   }
   deriving (Eq, Show)
 
-instance FromJSON SdkTelemetryTelemetryMetricsItem where parseJSON = checked "SdkTelemetryTelemetryMetricsItem" $ withObject "SdkTelemetryTelemetryMetricsItem" (\fields -> SdkTelemetryTelemetryMetricsItem <$> (fields .: "name") <*> (fields .: "transport") <*> (fields .: "instrument") <*> (fields .: "meaning") <*> (fields .: "attributes"))
+instance FromJSON SdkTelemetryTelemetryMetricsItem where parseJSON = withObject "SdkTelemetryTelemetryMetricsItem" (\fields -> SdkTelemetryTelemetryMetricsItem <$> (fields .: "name") <*> (fields .: "transport") <*> (fields .: "instrument") <*> (fields .: "meaning") <*> (fields .: "attributes"))
 
 instance ToJSON SdkTelemetryTelemetryMetricsItem where toJSON value = Object (KM.fromList (concat [[("name", toJSON (sdkTelemetryTelemetryMetricsItemName value))], [("transport", toJSON (sdkTelemetryTelemetryMetricsItemTransport value))], [("instrument", toJSON (sdkTelemetryTelemetryMetricsItemInstrument value))], [("meaning", toJSON (sdkTelemetryTelemetryMetricsItemMeaning value))], [("attributes", toJSON (sdkTelemetryTelemetryMetricsItemAttributes value))]]))
 
@@ -43,13 +43,13 @@ data SdkTelemetryTelemetryMetricsItemAttributesItem = SdkTelemetryTelemetryMetri
   }
   deriving (Eq, Show)
 
-instance FromJSON SdkTelemetryTelemetryMetricsItemAttributesItem where parseJSON = checked "SdkTelemetryTelemetryMetricsItemAttributesItem" $ withObject "SdkTelemetryTelemetryMetricsItemAttributesItem" (\fields -> SdkTelemetryTelemetryMetricsItemAttributesItem <$> (fields .: "key") <*> optional fields "only" <*> optional fields "values")
+instance FromJSON SdkTelemetryTelemetryMetricsItemAttributesItem where parseJSON = withObject "SdkTelemetryTelemetryMetricsItemAttributesItem" (\fields -> SdkTelemetryTelemetryMetricsItemAttributesItem <$> (fields .: "key") <*> optional fields "only" <*> optional fields "values")
 
 instance ToJSON SdkTelemetryTelemetryMetricsItemAttributesItem where toJSON value = Object (KM.fromList (concat [[("key", toJSON (sdkTelemetryTelemetryMetricsItemAttributesItemKey value))], optionalPair "only" (sdkTelemetryTelemetryMetricsItemAttributesItemOnly value), optionalPair "values" (sdkTelemetryTelemetryMetricsItemAttributesItemValues value)]))
 
 data SdkTelemetryTelemetryMetricsItemAttributesItemValuesItem = SdkTelemetryTelemetryMetricsItemAttributesItemValuesItemText Text | SdkTelemetryTelemetryMetricsItemAttributesItemValuesItemBoolean Bool deriving (Eq, Show)
 
-instance FromJSON SdkTelemetryTelemetryMetricsItemAttributesItemValuesItem where parseJSON = checked "SdkTelemetryTelemetryMetricsItemAttributesItemValuesItem" $ \value -> readMember "SdkTelemetryTelemetryMetricsItemAttributesItemValuesItem" [([Signature {signatureKind = TextKind, signatureRequired = [], signatureAllowed = Nothing, signatureFixed = [], signaturePattern = Nothing, signatureValues = Nothing}], SdkTelemetryTelemetryMetricsItemAttributesItemValuesItemText <$> parseJSON value), ([Signature {signatureKind = BooleanKind, signatureRequired = [], signatureAllowed = Nothing, signatureFixed = [], signaturePattern = Nothing, signatureValues = Nothing}], SdkTelemetryTelemetryMetricsItemAttributesItemValuesItemBoolean <$> parseJSON value)] value
+instance FromJSON SdkTelemetryTelemetryMetricsItemAttributesItemValuesItem where parseJSON = \value -> readMember "SdkTelemetryTelemetryMetricsItemAttributesItemValuesItem" [([Signature {signatureKind = TextKind, signatureRequired = [], signatureAllowed = Nothing, signatureFixed = [], signatureShape = Nothing, signatureValues = Nothing}], SdkTelemetryTelemetryMetricsItemAttributesItemValuesItemText <$> parseJSON value), ([Signature {signatureKind = BooleanKind, signatureRequired = [], signatureAllowed = Nothing, signatureFixed = [], signatureShape = Nothing, signatureValues = Nothing}], SdkTelemetryTelemetryMetricsItemAttributesItemValuesItemBoolean <$> parseJSON value)] value
 
 instance ToJSON SdkTelemetryTelemetryMetricsItemAttributesItemValuesItem where
   toJSON (SdkTelemetryTelemetryMetricsItemAttributesItemValuesItemText value) = toJSON value
@@ -64,7 +64,7 @@ data SdkTelemetryTelemetrySpansItem = SdkTelemetryTelemetrySpansItem
   }
   deriving (Eq, Show)
 
-instance FromJSON SdkTelemetryTelemetrySpansItem where parseJSON = checked "SdkTelemetryTelemetrySpansItem" $ withObject "SdkTelemetryTelemetrySpansItem" (\fields -> SdkTelemetryTelemetrySpansItem <$> (fields .: "name") <*> (fields .: "transport") <*> (fields .: "kind") <*> (fields .: "meaning") <*> (fields .: "attributes"))
+instance FromJSON SdkTelemetryTelemetrySpansItem where parseJSON = withObject "SdkTelemetryTelemetrySpansItem" (\fields -> SdkTelemetryTelemetrySpansItem <$> (fields .: "name") <*> (fields .: "transport") <*> (fields .: "kind") <*> (fields .: "meaning") <*> (fields .: "attributes"))
 
 instance ToJSON SdkTelemetryTelemetrySpansItem where toJSON value = Object (KM.fromList (concat [[("name", toJSON (sdkTelemetryTelemetrySpansItemName value))], [("transport", toJSON (sdkTelemetryTelemetrySpansItemTransport value))], [("kind", toJSON (sdkTelemetryTelemetrySpansItemKind value))], [("meaning", toJSON (sdkTelemetryTelemetrySpansItemMeaning value))], [("attributes", toJSON (sdkTelemetryTelemetrySpansItemAttributes value))]]))
 
@@ -75,13 +75,13 @@ data SdkTelemetryTelemetrySpansItemAttributesItem = SdkTelemetryTelemetrySpansIt
   }
   deriving (Eq, Show)
 
-instance FromJSON SdkTelemetryTelemetrySpansItemAttributesItem where parseJSON = checked "SdkTelemetryTelemetrySpansItemAttributesItem" $ withObject "SdkTelemetryTelemetrySpansItemAttributesItem" (\fields -> SdkTelemetryTelemetrySpansItemAttributesItem <$> (fields .: "key") <*> optional fields "only" <*> optional fields "values")
+instance FromJSON SdkTelemetryTelemetrySpansItemAttributesItem where parseJSON = withObject "SdkTelemetryTelemetrySpansItemAttributesItem" (\fields -> SdkTelemetryTelemetrySpansItemAttributesItem <$> (fields .: "key") <*> optional fields "only" <*> optional fields "values")
 
 instance ToJSON SdkTelemetryTelemetrySpansItemAttributesItem where toJSON value = Object (KM.fromList (concat [[("key", toJSON (sdkTelemetryTelemetrySpansItemAttributesItemKey value))], optionalPair "only" (sdkTelemetryTelemetrySpansItemAttributesItemOnly value), optionalPair "values" (sdkTelemetryTelemetrySpansItemAttributesItemValues value)]))
 
 data SdkTelemetryTelemetrySpansItemAttributesItemValuesItem = SdkTelemetryTelemetrySpansItemAttributesItemValuesItemText Text | SdkTelemetryTelemetrySpansItemAttributesItemValuesItemBoolean Bool deriving (Eq, Show)
 
-instance FromJSON SdkTelemetryTelemetrySpansItemAttributesItemValuesItem where parseJSON = checked "SdkTelemetryTelemetrySpansItemAttributesItemValuesItem" $ \value -> readMember "SdkTelemetryTelemetrySpansItemAttributesItemValuesItem" [([Signature {signatureKind = TextKind, signatureRequired = [], signatureAllowed = Nothing, signatureFixed = [], signaturePattern = Nothing, signatureValues = Nothing}], SdkTelemetryTelemetrySpansItemAttributesItemValuesItemText <$> parseJSON value), ([Signature {signatureKind = BooleanKind, signatureRequired = [], signatureAllowed = Nothing, signatureFixed = [], signaturePattern = Nothing, signatureValues = Nothing}], SdkTelemetryTelemetrySpansItemAttributesItemValuesItemBoolean <$> parseJSON value)] value
+instance FromJSON SdkTelemetryTelemetrySpansItemAttributesItemValuesItem where parseJSON = \value -> readMember "SdkTelemetryTelemetrySpansItemAttributesItemValuesItem" [([Signature {signatureKind = TextKind, signatureRequired = [], signatureAllowed = Nothing, signatureFixed = [], signatureShape = Nothing, signatureValues = Nothing}], SdkTelemetryTelemetrySpansItemAttributesItemValuesItemText <$> parseJSON value), ([Signature {signatureKind = BooleanKind, signatureRequired = [], signatureAllowed = Nothing, signatureFixed = [], signatureShape = Nothing, signatureValues = Nothing}], SdkTelemetryTelemetrySpansItemAttributesItemValuesItemBoolean <$> parseJSON value)] value
 
 instance ToJSON SdkTelemetryTelemetrySpansItemAttributesItemValuesItem where
   toJSON (SdkTelemetryTelemetrySpansItemAttributesItemValuesItemText value) = toJSON value
@@ -89,7 +89,7 @@ instance ToJSON SdkTelemetryTelemetrySpansItemAttributesItemValuesItem where
 
 data SdkTelemetryTelemetrySpansItemTransport = SdkTelemetryTelemetrySpansItemTransportBus | SdkTelemetryTelemetrySpansItemTransportContent deriving (Eq, Show)
 
-instance FromJSON SdkTelemetryTelemetrySpansItemTransport where parseJSON = checked "SdkTelemetryTelemetrySpansItemTransport" $ \value -> if value == String "bus" then pure SdkTelemetryTelemetrySpansItemTransportBus else if value == String "content" then pure SdkTelemetryTelemetrySpansItemTransportContent else fail "unknown enumeration member"
+instance FromJSON SdkTelemetryTelemetrySpansItemTransport where parseJSON = \value -> if value == String "bus" then pure SdkTelemetryTelemetrySpansItemTransportBus else if value == String "content" then pure SdkTelemetryTelemetrySpansItemTransportContent else fail "unknown enumeration member"
 
 instance ToJSON SdkTelemetryTelemetrySpansItemTransport where
   toJSON SdkTelemetryTelemetrySpansItemTransportBus = String "bus"
@@ -101,7 +101,7 @@ sdkTelemetryTelemetrySpansItemTransportText SdkTelemetryTelemetrySpansItemTransp
 
 data ServiceTelemetryTelemetryMetricsItemInstrument = ServiceTelemetryTelemetryMetricsItemInstrumentCounter | ServiceTelemetryTelemetryMetricsItemInstrumentUpDownCounter | ServiceTelemetryTelemetryMetricsItemInstrumentGauge | ServiceTelemetryTelemetryMetricsItemInstrumentHistogram deriving (Eq, Show)
 
-instance FromJSON ServiceTelemetryTelemetryMetricsItemInstrument where parseJSON = checked "ServiceTelemetryTelemetryMetricsItemInstrument" $ \value -> if value == String "counter" then pure ServiceTelemetryTelemetryMetricsItemInstrumentCounter else if value == String "up-down counter" then pure ServiceTelemetryTelemetryMetricsItemInstrumentUpDownCounter else if value == String "gauge" then pure ServiceTelemetryTelemetryMetricsItemInstrumentGauge else if value == String "histogram" then pure ServiceTelemetryTelemetryMetricsItemInstrumentHistogram else fail "unknown enumeration member"
+instance FromJSON ServiceTelemetryTelemetryMetricsItemInstrument where parseJSON = \value -> if value == String "counter" then pure ServiceTelemetryTelemetryMetricsItemInstrumentCounter else if value == String "up-down counter" then pure ServiceTelemetryTelemetryMetricsItemInstrumentUpDownCounter else if value == String "gauge" then pure ServiceTelemetryTelemetryMetricsItemInstrumentGauge else if value == String "histogram" then pure ServiceTelemetryTelemetryMetricsItemInstrumentHistogram else fail "unknown enumeration member"
 
 instance ToJSON ServiceTelemetryTelemetryMetricsItemInstrument where
   toJSON ServiceTelemetryTelemetryMetricsItemInstrumentCounter = String "counter"
@@ -117,7 +117,7 @@ serviceTelemetryTelemetryMetricsItemInstrumentText ServiceTelemetryTelemetryMetr
 
 data ServiceTelemetryTelemetrySpansItemKind = ServiceTelemetryTelemetrySpansItemKindClient | ServiceTelemetryTelemetrySpansItemKindConsumer | ServiceTelemetryTelemetrySpansItemKindInternal | ServiceTelemetryTelemetrySpansItemKindProducer | ServiceTelemetryTelemetrySpansItemKindServer deriving (Eq, Show)
 
-instance FromJSON ServiceTelemetryTelemetrySpansItemKind where parseJSON = checked "ServiceTelemetryTelemetrySpansItemKind" $ \value -> if value == String "client" then pure ServiceTelemetryTelemetrySpansItemKindClient else if value == String "consumer" then pure ServiceTelemetryTelemetrySpansItemKindConsumer else if value == String "internal" then pure ServiceTelemetryTelemetrySpansItemKindInternal else if value == String "producer" then pure ServiceTelemetryTelemetrySpansItemKindProducer else if value == String "server" then pure ServiceTelemetryTelemetrySpansItemKindServer else fail "unknown enumeration member"
+instance FromJSON ServiceTelemetryTelemetrySpansItemKind where parseJSON = \value -> if value == String "client" then pure ServiceTelemetryTelemetrySpansItemKindClient else if value == String "consumer" then pure ServiceTelemetryTelemetrySpansItemKindConsumer else if value == String "internal" then pure ServiceTelemetryTelemetrySpansItemKindInternal else if value == String "producer" then pure ServiceTelemetryTelemetrySpansItemKindProducer else if value == String "server" then pure ServiceTelemetryTelemetrySpansItemKindServer else fail "unknown enumeration member"
 
 instance ToJSON ServiceTelemetryTelemetrySpansItemKind where
   toJSON ServiceTelemetryTelemetrySpansItemKindClient = String "client"
