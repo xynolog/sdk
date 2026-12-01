@@ -38,7 +38,6 @@ let parsed specs file =
 (* The constructor of the type [name] that holds a value of another
    (typescript/core/src/held-kinds.ts). *)
 let held_constructor = Identifiers.Go.lower
-
 let key name = if T.identifier name then T.Ident name else T.Quoted name
 
 (* [json], a value of [ty]: one of a type that holds a value of another
@@ -90,8 +89,8 @@ and typed_form typing made file (form : Typing.form) json =
   | Typing.Alias ty, _ -> typed typing made file ty json
   | _ ->
       Definitions.refuse
-        "%s holds a type that holds a value of another where this writer \
-         does not write one"
+        "%s holds a type that holds a value of another where this writer does \
+         not write one"
         file
 
 let value typing made specs table =

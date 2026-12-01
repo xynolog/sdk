@@ -24,37 +24,8 @@ export {
   baseUrl,
 } from './branded-types';
 
-// The types that hold a value of another, generated from the spec
-export type {
-  AccessToken,
-  Binary,
-  ContentFormat,
-  CursorsPath,
-  EnginesWithLimits,
-  EphemeralEventId,
-  HttpStatus,
-  Image,
-  KbDid,
-  LastEventIds,
-  PersistedEventId,
-  ReplyEventId,
-  RunInstance,
-} from './held-kinds';
-export {
-  accessToken,
-  binary,
-  contentFormat,
-  cursorsPath,
-  enginesWithLimits,
-  ephemeralEventId,
-  httpStatus,
-  image,
-  kbDid,
-  lastEventIds,
-  persistedEventId,
-  replyEventId,
-  runInstance,
-} from './held-kinds';
+// The types that hold a value of another, each with its constructor
+export * from './held-kinds';
 
 // The kinds of id, generated from the spec
 export type { ResourceId, AnnotationId, JobId, UserId } from './identifiers';

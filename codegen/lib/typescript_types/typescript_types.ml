@@ -276,7 +276,6 @@ let record name = T.T_index (T_name "records", T_str name)
 (* [tables[name]]: the type of a table the SDK carries as a value, or of a
    schema only such tables reach. *)
 let table name = T.T_index (T_name "tables", T_str name)
-
 let held_kinds_path = "typescript/core/src/held-kinds.ts"
 
 (* The types that hold a value of another ([Typing.holds_another]), each as
@@ -291,13 +290,14 @@ let held_kinds_text ~typing named =
     let held = form_of ~names d.form d.composition in
     [
       T.type_alias name ~about:(about d.description) (named name);
-      T.const (Table_modules.held_constructor name)
+      T.const
+        (Table_modules.held_constructor name)
         ~about:
           [
             Doc
               (Printf.sprintf
-                 "`value` held as the type `%s`, unchecked: a value is held to its schema \
-                  where it is read."
+                 "`value` held as the type `%s`, unchecked: a value is held to \
+                  its schema where it is read."
                  name);
           ]
         (Call (Instantiate (Name "heldKind", [ T_name name; held ]), []));
@@ -317,7 +317,9 @@ let held_kinds_text ~typing named =
   let read root =
     let needle = root ^ "[" in
     let n = String.length needle and w = String.length written in
-    let rec at i = i + n <= w && (String.sub written i n = needle || at (i + 1)) in
+    let rec at i =
+      i + n <= w && (String.sub written i n = needle || at (i + 1))
+    in
     at 0
   in
   T.text
@@ -453,31 +455,31 @@ let text (spec : Spec.t) =
     ]
   in
   ( T.text
-    {
-      banner =
-        Banner.typescript_lines
-          ~authority:
-            [
-              "the component schemas of protocol/specs/src/openapi.json";
-              "the records Protocol states in its tables \
-               (codegen/lib/table_records.ml)";
-              "the client types it names, of protocol/specs/src/client/types";
-              "the schemas of the tables it carries as values \
-               (codegen/lib/typescript_types/table_modules.ml)";
-              "protocol/specs/src/identifiers/kinds.json, for the brands";
-            ]
-          __FILE__;
-      body =
-        (match Typing.codes typing with
-          | [] -> []
-          | vocabularies ->
+      {
+        banner =
+          Banner.typescript_lines
+            ~authority:
               [
-                T.import ~type_only:true
-                  (List.map (fun v -> fst (Code_names.named v)) vocabularies)
-                  "./error-codes";
-              ])
-        @ interfaces @ declarations @ aliases names;
-    },
+                "the component schemas of protocol/specs/src/openapi.json";
+                "the records Protocol states in its tables \
+                 (codegen/lib/table_records.ml)";
+                "the client types it names, of protocol/specs/src/client/types";
+                "the schemas of the tables it carries as values \
+                 (codegen/lib/typescript_types/table_modules.ml)";
+                "protocol/specs/src/identifiers/kinds.json, for the brands";
+              ]
+            __FILE__;
+        body =
+          (match Typing.codes typing with
+            | [] -> []
+            | vocabularies ->
+                [
+                  T.import ~type_only:true
+                    (List.map (fun v -> fst (Code_names.named v)) vocabularies)
+                    "./error-codes";
+                ])
+          @ interfaces @ declarations @ aliases names;
+      },
     held_kinds )
 
 (* The launcher's control API as the TypeScript SDK reads it

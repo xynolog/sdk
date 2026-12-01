@@ -14,7 +14,7 @@ let writing ?(identifiers = []) schemas root =
   let names = Typescript_types.names ~typing Typescript_syntax.schema in
   let text =
     Typescript_syntax.type_ ~depth:0
-      (Typescript_types.declared ~names (typing.find root))
+      (Typescript_types.declared ~typing ~names (typing.find root))
   in
   ( text,
     List.map
@@ -30,8 +30,20 @@ let equal expected actual = Alcotest.(check string) "written" expected actual
 
 let cases =
   [
+    case "a schema that holds a text is a type of its own" (fun () ->
+        equal "string & { readonly __brand: 'H' }"
+          (written [ ("H", {|{"type": "string"}|}) ] "H"));
+    case "a schema that holds a list is a type of its own" (fun () ->
+        equal "components['schemas']['A'][] & { readonly __brand: 'H' }"
+          (written
+             [
+               ("H", {|{"type": "array", "items": {"$ref": "A.json"}}|});
+               ("A", {|{"type": "string"}|});
+             ]
+             "H"));
     case "a type that may be null a list holds is parenthesized" (fun () ->
-        equal "(components['schemas']['A'] | null)[]"
+        equal
+          "(components['schemas']['A'] | null)[] & { readonly __brand: 'S' }"
           (one
              {|{"type": "array", "items": {"anyOf": [{"$ref": "A.json"}, {"type": "null"}]}}|}));
     case "a union in place is an alias of the name Typing gives it" (fun () ->
@@ -80,7 +92,9 @@ let cases =
           "} & { [key: string]: unknown }");
     case "a map whose members' names are a kind is a record of that kind"
       (fun () ->
-        equal "Record<components['schemas']['K'], number>"
+        equal
+          "Record<components['schemas']['K'], number> & { readonly __brand: \
+           'S' }"
           (written
              [
                ( "S",
@@ -90,7 +104,7 @@ let cases =
              ]
              "S"));
     case "an object of a schema's members is an index signature" (fun () ->
-        equal "{ [key: string]: number }"
+        equal "{ [key: string]: number } & { readonly __brand: 'S' }"
           (one
              {|{"type": "object", "additionalProperties": {"type": "integer"}}|}));
     case "an enum of numbers or booleans is a union of their literals"
