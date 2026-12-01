@@ -160,3 +160,24 @@ func TestAWireTypeDecodesItsIdsThroughTheRule(t *testing.T) {
 		t.Error("a request naming a/b is read, though a/b is no resource's id")
 	}
 }
+
+// ecmaWhiteSpace is every code point the spec's `\s` names: ECMA-262's white
+// space and line terminators.
+var ecmaWhiteSpace = []rune{
+	0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x20, 0xA0, 0x1680,
+	0x2000, 0x2001, 0x2002, 0x2003, 0x2004, 0x2005, 0x2006, 0x2007, 0x2008, 0x2009, 0x200A,
+	0x2028, 0x2029, 0x202F, 0x205F, 0x3000, 0xFEFF,
+}
+
+func TestUserIDHoldsWhiteSpaceAsECMA262ReadsIt(t *testing.T) {
+	for _, point := range ecmaWhiteSpace {
+		if _, err := api.ParseUserId("did:web:a" + string(point) + "b"); err == nil {
+			t.Errorf("a UserId takes U+%04X, which ECMA-262 reads as white space", point)
+		}
+	}
+	for _, point := range []rune{0x1C, 0x1F, 0x85, 0x180E, 0x200B} {
+		if _, err := api.ParseUserId("did:web:a" + string(point) + "b"); err != nil {
+			t.Errorf("a UserId refuses U+%04X, which ECMA-262 reads as no white space: %v", point, err)
+		}
+	}
+}

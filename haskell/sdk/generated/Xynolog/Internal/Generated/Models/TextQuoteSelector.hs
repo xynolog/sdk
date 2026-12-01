@@ -26,7 +26,7 @@ instance Held TextQuoteSelector where heldAs _ = Component "TextQuoteSelector"
 
 data TextQuoteSelectorType = TextQuoteSelectorTypeTextQuoteSelector deriving (Eq, Show)
 
-instance FromJSON TextQuoteSelectorType where parseJSON = checked "TextQuoteSelectorType" $ \value -> if value == String "TextQuoteSelector" then pure TextQuoteSelectorTypeTextQuoteSelector else fail "unknown enumeration member"
+instance FromJSON TextQuoteSelectorType where parseJSON = \value -> if value == String "TextQuoteSelector" then pure TextQuoteSelectorTypeTextQuoteSelector else fail "unknown enumeration member"
 
 instance ToJSON TextQuoteSelectorType where toJSON TextQuoteSelectorTypeTextQuoteSelector = String "TextQuoteSelector"
 

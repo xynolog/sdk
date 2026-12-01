@@ -7,7 +7,6 @@ module Xynolog.Internal.Generated.Models.SmelterMessages (SmelterMessages (..), 
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
-import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.LogLevel
 
 data SmelterMessages = SmelterMessages
@@ -17,7 +16,7 @@ data SmelterMessages = SmelterMessages
   }
   deriving (Eq, Show)
 
-instance FromJSON SmelterMessages where parseJSON = checked "SmelterMessages" $ withObject "SmelterMessages" (\fields -> SmelterMessages <$> (fields .: "$comment") <*> (fields .: "refusals") <*> (fields .: "logged"))
+instance FromJSON SmelterMessages where parseJSON = withObject "SmelterMessages" (\fields -> SmelterMessages <$> (fields .: "$comment") <*> (fields .: "refusals") <*> (fields .: "logged"))
 
 instance ToJSON SmelterMessages where toJSON value = Object (KM.fromList (concat [[("$comment", toJSON (smelterMessagesComment value))], [("refusals", toJSON (smelterMessagesRefusals value))], [("logged", toJSON (smelterMessagesLogged value))]]))
 
@@ -31,7 +30,7 @@ data SmelterMessagesLoggedItem = SmelterMessagesLoggedItem
   }
   deriving (Eq, Show)
 
-instance FromJSON SmelterMessagesLoggedItem where parseJSON = checked "SmelterMessagesLoggedItem" $ withObject "SmelterMessagesLoggedItem" (\fields -> SmelterMessagesLoggedItem <$> (fields .: "name") <*> (fields .: "level") <*> (fields .: "situation") <*> (fields .: "message") <*> (fields .: "fields") <*> (fields .: "carries"))
+instance FromJSON SmelterMessagesLoggedItem where parseJSON = withObject "SmelterMessagesLoggedItem" (\fields -> SmelterMessagesLoggedItem <$> (fields .: "name") <*> (fields .: "level") <*> (fields .: "situation") <*> (fields .: "message") <*> (fields .: "fields") <*> (fields .: "carries"))
 
 instance ToJSON SmelterMessagesLoggedItem where toJSON value = Object (KM.fromList (concat [[("name", toJSON (smelterMessagesLoggedItemName value))], [("level", toJSON (smelterMessagesLoggedItemLevel value))], [("situation", toJSON (smelterMessagesLoggedItemSituation value))], [("message", toJSON (smelterMessagesLoggedItemMessage value))], [("fields", toJSON (smelterMessagesLoggedItemFields value))], [("carries", toJSON (smelterMessagesLoggedItemCarries value))]]))
 
@@ -43,6 +42,6 @@ data SmelterMessagesRefusalsItem = SmelterMessagesRefusalsItem
   }
   deriving (Eq, Show)
 
-instance FromJSON SmelterMessagesRefusalsItem where parseJSON = checked "SmelterMessagesRefusalsItem" $ withObject "SmelterMessagesRefusalsItem" (\fields -> SmelterMessagesRefusalsItem <$> (fields .: "name") <*> (fields .: "operation") <*> (fields .: "situation") <*> (fields .: "message"))
+instance FromJSON SmelterMessagesRefusalsItem where parseJSON = withObject "SmelterMessagesRefusalsItem" (\fields -> SmelterMessagesRefusalsItem <$> (fields .: "name") <*> (fields .: "operation") <*> (fields .: "situation") <*> (fields .: "message"))
 
 instance ToJSON SmelterMessagesRefusalsItem where toJSON value = Object (KM.fromList (concat [[("name", toJSON (smelterMessagesRefusalsItemName value))], [("operation", toJSON (smelterMessagesRefusalsItemOperation value))], [("situation", toJSON (smelterMessagesRefusalsItemSituation value))], [("message", toJSON (smelterMessagesRefusalsItemMessage value))]]))

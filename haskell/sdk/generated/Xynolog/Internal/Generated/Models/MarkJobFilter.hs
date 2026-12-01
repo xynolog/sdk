@@ -25,7 +25,7 @@ instance Held MarkJobFilter where heldAs _ = Component "MarkJobFilter"
 
 data MarkJobFilterJobType = MarkJobFilterJobTypeMark deriving (Eq, Show)
 
-instance FromJSON MarkJobFilterJobType where parseJSON = checked "MarkJobFilterJobType" $ \value -> if value == String "mark" then pure MarkJobFilterJobTypeMark else fail "unknown enumeration member"
+instance FromJSON MarkJobFilterJobType where parseJSON = \value -> if value == String "mark" then pure MarkJobFilterJobTypeMark else fail "unknown enumeration member"
 
 instance ToJSON MarkJobFilterJobType where toJSON MarkJobFilterJobTypeMark = String "mark"
 
@@ -37,6 +37,6 @@ data MarkJobFilterParams = MarkJobFilterParams
   }
   deriving (Eq, Show)
 
-instance FromJSON MarkJobFilterParams where parseJSON = checked "MarkJobFilterParams" $ withObject "MarkJobFilterParams" (\fields -> MarkJobFilterParams <$> (fields .: "motivation"))
+instance FromJSON MarkJobFilterParams where parseJSON = withObject "MarkJobFilterParams" (\fields -> MarkJobFilterParams <$> (fields .: "motivation"))
 
 instance ToJSON MarkJobFilterParams where toJSON value = Object (KM.fromList (concat [[("motivation", toJSON (markJobFilterParamsMotivation value))]]))

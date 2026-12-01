@@ -25,7 +25,7 @@ instance Held SettingsPathParams where heldAs _ = Component "SettingsPathParams"
 
 data SettingsPathParamsDocument = SettingsPathParamsDocumentBrowser | SettingsPathParamsDocumentWorker | SettingsPathParamsDocumentIssuer | SettingsPathParamsDocumentVectors deriving (Eq, Show)
 
-instance FromJSON SettingsPathParamsDocument where parseJSON = checked "SettingsPathParamsDocument" $ \value -> if value == String "browser" then pure SettingsPathParamsDocumentBrowser else if value == String "worker" then pure SettingsPathParamsDocumentWorker else if value == String "issuer" then pure SettingsPathParamsDocumentIssuer else if value == String "vectors" then pure SettingsPathParamsDocumentVectors else fail "unknown enumeration member"
+instance FromJSON SettingsPathParamsDocument where parseJSON = \value -> if value == String "browser" then pure SettingsPathParamsDocumentBrowser else if value == String "worker" then pure SettingsPathParamsDocumentWorker else if value == String "issuer" then pure SettingsPathParamsDocumentIssuer else if value == String "vectors" then pure SettingsPathParamsDocumentVectors else fail "unknown enumeration member"
 
 instance ToJSON SettingsPathParamsDocument where
   toJSON SettingsPathParamsDocumentBrowser = String "browser"

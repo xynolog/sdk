@@ -25699,10 +25699,9 @@ public struct UserId: Identifier {
     let scalars = value.unicodeScalars.dropFirst(4)
     guard scalars.count >= 1,
       scalars.allSatisfy({ c in
-        !(c.value == 9 || c.value == 10 || c.value == 11 || c.value == 12 || c.value == 13
-          || c.value == 32 || c.value == 160 || c.value == 5760 || (8192...8202).contains(c.value)
-          || c.value == 8232 || c.value == 8233 || c.value == 8239 || c.value == 8287
-          || c.value == 12288 || c.value == 65279)
+        !((9...13).contains(c.value) || c.value == 32 || c.value == 160 || c.value == 5760
+          || (8192...8202).contains(c.value) || (8232...8233).contains(c.value) || c.value == 8239
+          || c.value == 8287 || c.value == 12288 || c.value == 65279)
       })
     else { throw InvalidIdentifier(kind: "UserId", pattern: "^did:\\S+$", value: value) }
     self.value = value

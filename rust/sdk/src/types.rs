@@ -510,17 +510,11 @@ impl std::error::Error for InvalidIdentifier {}
 /// regular-expression engine into every client for a few rules.
 struct Rule {
     prefix: &'static str,
-    admitted: Admitted,
+    /// The characters admitted after the prefix, as ranges: a single
+    /// character is a range of one.
+    admitted: &'static [(char, char)],
     least: usize,
     most: Option<usize>,
-}
-
-/// The characters a rule admits after its prefix.
-enum Admitted {
-    /// `\S`: any but whitespace.
-    NotWhitespace,
-    /// A set, as its ranges: a single character is a range of one.
-    Of(&'static [(char, char)]),
 }
 
 impl Rule {
@@ -532,9 +526,10 @@ impl Rule {
         let count = value.chars().count();
         count >= self.least
             && self.most.is_none_or(|most| count <= most)
-            && value.chars().all(|c| match self.admitted {
-                Admitted::NotWhitespace => !c.is_whitespace(),
-                Admitted::Of(ranges) => ranges.iter().any(|&(low, high)| (low..=high).contains(&c)),
+            && value.chars().all(|c| {
+                self.admitted
+                    .iter()
+                    .any(|&(low, high)| (low..=high).contains(&c))
             })
     }
 }

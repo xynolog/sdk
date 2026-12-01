@@ -119,7 +119,10 @@ extension HttpTransport {
       } catch {
         if Task.isCancelled || lifetime.ended { throw CancellationError() }
         if !(error is RequestDeadline), try await resend.afterNoAnswer() { continue }
-        let failure = TransportError(.unavailable, "\(method) \(path) got no answer: \(error)")
+        let failure = TransportError(
+          .unavailable,
+          "\(method) \(path) got no answer"
+            + unanswered(error, within: timing.httpRequestTimeoutMs))
         failureEvents.yield(failure)
         throw failure
       }
@@ -154,9 +157,11 @@ extension HttpTransport {
       return try JSONDecoder().decode(type, from: data)
     } catch {
       if Task.isCancelled || lifetime.ended { throw CancellationError() }
-      let failure = TransportError(
-        error is RequestDeadline ? .unavailable : .error,
-        "\(method) \(path) answered invalid \(type): \(error)")
+      let failure =
+        error is RequestDeadline
+        ? TransportError(
+          .unavailable, "\(method) \(path) got no answer within \(timing.httpRequestTimeoutMs)ms")
+        : TransportError(.error, "\(method) \(path) answered invalid \(type): \(error)")
       failureEvents.yield(failure)
       throw failure
     }
@@ -276,7 +281,9 @@ extension HttpTransport {
       } catch let error as TransportError { failure = error } catch {
         if Task.isCancelled || lifetime.ended { throw CancellationError() }
         failure = TransportError(
-          .unavailable, "\(GatewayRoute.emitOnBus.path) got no answer: \(error)")
+          .unavailable,
+          "\(GatewayRoute.emitOnBus.path) got no answer"
+            + unanswered(error, within: Timings.emitTimeoutMs))
       }
       if failure.reason == .unauthorized {
         if !renewed {

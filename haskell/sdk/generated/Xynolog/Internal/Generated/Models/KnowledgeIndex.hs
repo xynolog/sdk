@@ -34,7 +34,7 @@ instance Held KnowledgeIndex where heldAs _ = Component "KnowledgeIndex"
 
 data KnowledgeIndexKind = KnowledgeIndexKindKnowledgeIndex deriving (Eq, Show)
 
-instance FromJSON KnowledgeIndexKind where parseJSON = checked "KnowledgeIndexKind" $ \value -> if value == String "KnowledgeIndex" then pure KnowledgeIndexKindKnowledgeIndex else fail "unknown enumeration member"
+instance FromJSON KnowledgeIndexKind where parseJSON = \value -> if value == String "KnowledgeIndex" then pure KnowledgeIndexKindKnowledgeIndex else fail "unknown enumeration member"
 
 instance ToJSON KnowledgeIndexKind where toJSON KnowledgeIndexKindKnowledgeIndex = String "KnowledgeIndex"
 
@@ -53,7 +53,7 @@ data KnowledgeIndexSpec = KnowledgeIndexSpec
   }
   deriving (Eq, Show)
 
-instance FromJSON KnowledgeIndexSpec where parseJSON = checked "KnowledgeIndexSpec" $ withObject "KnowledgeIndexSpec" (\fields -> KnowledgeIndexSpec <$> (fields .: "knowledgeBase") <*> (fields .: "logLevel") <*> (fields .: "graph") <*> (fields .: "vectors") <*> (fields .: "embedding") <*> (fields .: "librarian") <*> (fields .: "smelter") <*> (fields .: "weaver"))
+instance FromJSON KnowledgeIndexSpec where parseJSON = withObject "KnowledgeIndexSpec" (\fields -> KnowledgeIndexSpec <$> (fields .: "knowledgeBase") <*> (fields .: "logLevel") <*> (fields .: "graph") <*> (fields .: "vectors") <*> (fields .: "embedding") <*> (fields .: "librarian") <*> (fields .: "smelter") <*> (fields .: "weaver"))
 
 instance ToJSON KnowledgeIndexSpec where toJSON value = Object (KM.fromList (concat [[("knowledgeBase", toJSON (knowledgeIndexSpecKnowledgeBase value))], [("logLevel", toJSON (knowledgeIndexSpecLogLevel value))], [("graph", toJSON (knowledgeIndexSpecGraph value))], [("vectors", toJSON (knowledgeIndexSpecVectors value))], [("embedding", toJSON (knowledgeIndexSpecEmbedding value))], [("librarian", toJSON (knowledgeIndexSpecLibrarian value))], [("smelter", toJSON (knowledgeIndexSpecSmelter value))], [("weaver", toJSON (knowledgeIndexSpecWeaver value))]]))
 
@@ -66,7 +66,7 @@ data KnowledgeIndexSpecEmbedding = KnowledgeIndexSpecEmbedding
   }
   deriving (Eq, Show)
 
-instance FromJSON KnowledgeIndexSpecEmbedding where parseJSON = checked "KnowledgeIndexSpecEmbedding" $ withObject "KnowledgeIndexSpecEmbedding" (\fields -> KnowledgeIndexSpecEmbedding <$> (fields .: "type") <*> (fields .: "model") <*> (fields .: "chunking") <*> optional fields "endpoint" <*> optional fields "apiKey")
+instance FromJSON KnowledgeIndexSpecEmbedding where parseJSON = withObject "KnowledgeIndexSpecEmbedding" (\fields -> KnowledgeIndexSpecEmbedding <$> (fields .: "type") <*> (fields .: "model") <*> (fields .: "chunking") <*> optional fields "endpoint" <*> optional fields "apiKey")
 
 instance ToJSON KnowledgeIndexSpecEmbedding where toJSON value = Object (KM.fromList (concat [[("type", toJSON (knowledgeIndexSpecEmbeddingType value))], [("model", toJSON (knowledgeIndexSpecEmbeddingModel value))], [("chunking", toJSON (knowledgeIndexSpecEmbeddingChunking value))], optionalPair "endpoint" (knowledgeIndexSpecEmbeddingEndpoint value), optionalPair "apiKey" (knowledgeIndexSpecEmbeddingApiKey value)]))
 
@@ -76,7 +76,7 @@ data KnowledgeIndexSpecEmbeddingChunking = KnowledgeIndexSpecEmbeddingChunking
   }
   deriving (Eq, Show)
 
-instance FromJSON KnowledgeIndexSpecEmbeddingChunking where parseJSON = checked "KnowledgeIndexSpecEmbeddingChunking" $ withObject "KnowledgeIndexSpecEmbeddingChunking" (\fields -> KnowledgeIndexSpecEmbeddingChunking <$> (fields .: "chunkSize") <*> (fields .: "overlap"))
+instance FromJSON KnowledgeIndexSpecEmbeddingChunking where parseJSON = withObject "KnowledgeIndexSpecEmbeddingChunking" (\fields -> KnowledgeIndexSpecEmbeddingChunking <$> (fields .: "chunkSize") <*> (fields .: "overlap"))
 
 instance ToJSON KnowledgeIndexSpecEmbeddingChunking where toJSON value = Object (KM.fromList (concat [[("chunkSize", toJSON (knowledgeIndexSpecEmbeddingChunkingChunkSize value))], [("overlap", toJSON (knowledgeIndexSpecEmbeddingChunkingOverlap value))]]))
 
@@ -88,7 +88,7 @@ data KnowledgeIndexSpecLibrarian = KnowledgeIndexSpecLibrarian
   }
   deriving (Eq, Show)
 
-instance FromJSON KnowledgeIndexSpecLibrarian where parseJSON = checked "KnowledgeIndexSpecLibrarian" $ withObject "KnowledgeIndexSpecLibrarian" (\fields -> KnowledgeIndexSpecLibrarian <$> (fields .: "image") <*> (fields .: "resources") <*> (fields .: "gather") <*> (fields .: "search"))
+instance FromJSON KnowledgeIndexSpecLibrarian where parseJSON = withObject "KnowledgeIndexSpecLibrarian" (\fields -> KnowledgeIndexSpecLibrarian <$> (fields .: "image") <*> (fields .: "resources") <*> (fields .: "gather") <*> (fields .: "search"))
 
 instance ToJSON KnowledgeIndexSpecLibrarian where toJSON value = Object (KM.fromList (concat [[("image", toJSON (knowledgeIndexSpecLibrarianImage value))], [("resources", toJSON (knowledgeIndexSpecLibrarianResources value))], [("gather", toJSON (knowledgeIndexSpecLibrarianGather value))], [("search", toJSON (knowledgeIndexSpecLibrarianSearch value))]]))
 
@@ -97,7 +97,7 @@ data KnowledgeIndexSpecLibrarianGather = KnowledgeIndexSpecLibrarianGather
   }
   deriving (Eq, Show)
 
-instance FromJSON KnowledgeIndexSpecLibrarianGather where parseJSON = checked "KnowledgeIndexSpecLibrarianGather" $ withObject "KnowledgeIndexSpecLibrarianGather" (\fields -> KnowledgeIndexSpecLibrarianGather <$> (fields .: "settleTimeoutMs"))
+instance FromJSON KnowledgeIndexSpecLibrarianGather where parseJSON = withObject "KnowledgeIndexSpecLibrarianGather" (\fields -> KnowledgeIndexSpecLibrarianGather <$> (fields .: "settleTimeoutMs"))
 
 instance ToJSON KnowledgeIndexSpecLibrarianGather where toJSON value = Object (KM.fromList (concat [[("settleTimeoutMs", toJSON (knowledgeIndexSpecLibrarianGatherSettleTimeoutMs value))]]))
 
@@ -106,7 +106,7 @@ data KnowledgeIndexSpecLibrarianSearch = KnowledgeIndexSpecLibrarianSearch
   }
   deriving (Eq, Show)
 
-instance FromJSON KnowledgeIndexSpecLibrarianSearch where parseJSON = checked "KnowledgeIndexSpecLibrarianSearch" $ withObject "KnowledgeIndexSpecLibrarianSearch" (\fields -> KnowledgeIndexSpecLibrarianSearch <$> (fields .: "semanticFloor"))
+instance FromJSON KnowledgeIndexSpecLibrarianSearch where parseJSON = withObject "KnowledgeIndexSpecLibrarianSearch" (\fields -> KnowledgeIndexSpecLibrarianSearch <$> (fields .: "semanticFloor"))
 
 instance ToJSON KnowledgeIndexSpecLibrarianSearch where toJSON value = Object (KM.fromList (concat [[("semanticFloor", toJSON (knowledgeIndexSpecLibrarianSearchSemanticFloor value))]]))
 
@@ -117,7 +117,7 @@ data KnowledgeIndexSpecSmelter = KnowledgeIndexSpecSmelter
   }
   deriving (Eq, Show)
 
-instance FromJSON KnowledgeIndexSpecSmelter where parseJSON = checked "KnowledgeIndexSpecSmelter" $ withObject "KnowledgeIndexSpecSmelter" (\fields -> KnowledgeIndexSpecSmelter <$> (fields .: "image") <*> (fields .: "resources") <*> (fields .: "pdfsAtOnce"))
+instance FromJSON KnowledgeIndexSpecSmelter where parseJSON = withObject "KnowledgeIndexSpecSmelter" (\fields -> KnowledgeIndexSpecSmelter <$> (fields .: "image") <*> (fields .: "resources") <*> (fields .: "pdfsAtOnce"))
 
 instance ToJSON KnowledgeIndexSpecSmelter where toJSON value = Object (KM.fromList (concat [[("image", toJSON (knowledgeIndexSpecSmelterImage value))], [("resources", toJSON (knowledgeIndexSpecSmelterResources value))], [("pdfsAtOnce", toJSON (knowledgeIndexSpecSmelterPdfsAtOnce value))]]))
 
@@ -130,7 +130,7 @@ data KnowledgeIndexSpecVectors = KnowledgeIndexSpecVectors
   }
   deriving (Eq, Show)
 
-instance FromJSON KnowledgeIndexSpecVectors where parseJSON = checked "KnowledgeIndexSpecVectors" $ withObject "KnowledgeIndexSpecVectors" (\fields -> KnowledgeIndexSpecVectors <$> (fields .: "type") <*> optional fields "shared" <*> optional fields "image" <*> optional fields "resources" <*> optional fields "external")
+instance FromJSON KnowledgeIndexSpecVectors where parseJSON = withObject "KnowledgeIndexSpecVectors" (\fields -> KnowledgeIndexSpecVectors <$> (fields .: "type") <*> optional fields "shared" <*> optional fields "image" <*> optional fields "resources" <*> optional fields "external")
 
 instance ToJSON KnowledgeIndexSpecVectors where toJSON value = Object (KM.fromList (concat [[("type", toJSON (knowledgeIndexSpecVectorsType value))], optionalPair "shared" (knowledgeIndexSpecVectorsShared value), optionalPair "image" (knowledgeIndexSpecVectorsImage value), optionalPair "resources" (knowledgeIndexSpecVectorsResources value), optionalPair "external" (knowledgeIndexSpecVectorsExternal value)]))
 
@@ -142,13 +142,13 @@ data KnowledgeIndexSpecVectorsExternal = KnowledgeIndexSpecVectorsExternal
   }
   deriving (Eq, Show)
 
-instance FromJSON KnowledgeIndexSpecVectorsExternal where parseJSON = checked "KnowledgeIndexSpecVectorsExternal" $ withObject "KnowledgeIndexSpecVectorsExternal" (\fields -> KnowledgeIndexSpecVectorsExternal <$> (fields .: "host") <*> (fields .: "port") <*> (fields .: "smelterToken") <*> (fields .: "librarianToken"))
+instance FromJSON KnowledgeIndexSpecVectorsExternal where parseJSON = withObject "KnowledgeIndexSpecVectorsExternal" (\fields -> KnowledgeIndexSpecVectorsExternal <$> (fields .: "host") <*> (fields .: "port") <*> (fields .: "smelterToken") <*> (fields .: "librarianToken"))
 
 instance ToJSON KnowledgeIndexSpecVectorsExternal where toJSON value = Object (KM.fromList (concat [[("host", toJSON (knowledgeIndexSpecVectorsExternalHost value))], [("port", toJSON (knowledgeIndexSpecVectorsExternalPort value))], [("smelterToken", toJSON (knowledgeIndexSpecVectorsExternalSmelterToken value))], [("librarianToken", toJSON (knowledgeIndexSpecVectorsExternalLibrarianToken value))]]))
 
 data KnowledgeIndexSpecVectorsShared = KnowledgeIndexSpecVectorsShared deriving (Eq, Show)
 
-instance FromJSON KnowledgeIndexSpecVectorsShared where parseJSON = checked "KnowledgeIndexSpecVectorsShared" $ withObject "KnowledgeIndexSpecVectorsShared" (\_ -> pure KnowledgeIndexSpecVectorsShared)
+instance FromJSON KnowledgeIndexSpecVectorsShared where parseJSON = withObject "KnowledgeIndexSpecVectorsShared" (\_ -> pure KnowledgeIndexSpecVectorsShared)
 
 instance ToJSON KnowledgeIndexSpecVectorsShared where toJSON _ = Object (KM.fromList (concat []))
 
@@ -158,6 +158,6 @@ data KnowledgeIndexSpecWeaver = KnowledgeIndexSpecWeaver
   }
   deriving (Eq, Show)
 
-instance FromJSON KnowledgeIndexSpecWeaver where parseJSON = checked "KnowledgeIndexSpecWeaver" $ withObject "KnowledgeIndexSpecWeaver" (\fields -> KnowledgeIndexSpecWeaver <$> (fields .: "image") <*> (fields .: "resources"))
+instance FromJSON KnowledgeIndexSpecWeaver where parseJSON = withObject "KnowledgeIndexSpecWeaver" (\fields -> KnowledgeIndexSpecWeaver <$> (fields .: "image") <*> (fields .: "resources"))
 
 instance ToJSON KnowledgeIndexSpecWeaver where toJSON value = Object (KM.fromList (concat [[("image", toJSON (knowledgeIndexSpecWeaverImage value))], [("resources", toJSON (knowledgeIndexSpecWeaverResources value))]]))

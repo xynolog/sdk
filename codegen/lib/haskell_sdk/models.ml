@@ -2,8 +2,8 @@
    schema the SDK reads or writes, each in the module of its strongly
    connected component of references, so a module imports only those it
    needs and none imports back. What each schema and member is, is its
-   declaration in [Typing], made of the SDK's definitions; the schema itself
-   is kept beside it, as the SDK validates a value against it.
+   declaration in [Typing], made of the SDK's definitions; a value of a
+   schema the Required table holds is held to the table as it is read.
 
    Haskell's own choices are this writer's rules, and where they are not
    [Typing]'s they are [Deviations]. A type is named as [Typing] names it,
@@ -24,8 +24,8 @@
    what opens it afresh, http-client's [GivesPopper ()]; one the host may
    hold is either that record, [Produced], or a file's path, [Held]. A type
    of no wire form ([Typing.has_wire_form]) has no FromJSON or ToJSON,
-   derives nothing a stream has not, and is no schema the SDK validates
-   against. *)
+   derives nothing a stream has not, and is no schema the SDK holds a value
+   to. *)
 
 module H = Haskell_syntax
 module T = Typing
@@ -61,6 +61,11 @@ let literal_value : Schema.literal -> H.expr = function
 
 type declaration = { owner : string; decls : H.decl list }
 
+(* A union member's signature, and the schema of the Required table a text
+   it admits is of where it states a pattern: the member's own. No SDK reads
+   a pattern but as the table states it. *)
+type signed = { signature : T.signature; shape : string option }
+
 type state = {
   mutable definitions : Schema.t Named.t;
   mutable declarations : declaration option Named.t;
@@ -82,8 +87,8 @@ type state = {
       (** Every enumeration declared, and its values. *)
   mutable union_members : Names.t;
       (** The types written in place as a union's members. *)
-  mutable unions : (string * T.branch list) list;
-      (** Every union declared, and its members. *)
+  mutable unions : (string * (string * signed list) list) list;
+      (** Every union declared, and each member's variant and signatures. *)
   typing : T.t;
 }
 
@@ -138,11 +143,17 @@ let applied name = function
   | [] -> H.T_name name
   | params -> H.T_apply (name, List.map (fun p -> H.T_name p) params)
 
-let instance_from ?(params = []) name body =
+(* A FromJSON of [name] that reads with [body]: a value of a schema the
+   Required table holds, [held], held to it first, as Codec's [checked]
+   holds it; any other's, as every SDK reads it, only decoded. *)
+let instance_from ~held ?(params = []) name body =
   H.instance
     ~context:(List.map (fun p -> ("FromJSON", p)) params)
     "FromJSON" (applied name params)
-    [ H.method_ "parseJSON" (Dollar (checked name, body)) ]
+    [
+      H.method_ "parseJSON"
+        (if Names.mem name held then Dollar (checked name, body) else body);
+    ]
 
 let to_json ?(params = []) clauses name =
   H.instance
@@ -191,7 +202,7 @@ let words values =
 (* An enumeration, each constructor with what it means where a table says
    ([docs]), ordered and read and written as a map's keys where it is a map's
    [key]. *)
-let enumeration name values ~docs ~key =
+let enumeration ~held name values ~docs ~key =
   let members =
     List.map
       (fun (v : Schema.literal) -> (constructor name v, literal_value v))
@@ -266,7 +277,7 @@ let enumeration name values ~docs ~key =
                        ~some:(fun docs -> [ List.nth docs i ])
                        docs))
               constructors);
-         instance_from name (Lambda ("value", chain));
+         instance_from ~held name (Lambda ("value", chain));
          to_json
            (List.map
               (fun (constructor, value) ->
@@ -287,9 +298,27 @@ let kind : T.kind -> string = function
   | Null_kind -> "NullKind"
   | Any_kind -> "AnyKind"
 
+(* The signatures of [union]'s member [b], each [signed]; a pattern of a
+   member that is no schema the table holds, [held], is refused. *)
+let signed held union (b : T.branch) =
+  List.fold_right
+    (fun (s : T.signature) found ->
+      let* found = found in
+      match (s.pattern, b.ty) with
+      | None, _ -> Ok ({ signature = s; shape = None } :: found)
+      | Some _, Named name when Names.mem name held ->
+          Ok ({ signature = s; shape = Some name } :: found)
+      | Some pattern, _ ->
+          Error
+            (Printf.sprintf
+               "%s: its member %s states the pattern %s, of no schema the \
+                Required table holds"
+               union b.variant pattern))
+    b.signature (Ok [])
+
 (* What a union's member admits, as [Xynolog.Internal.Codec.Signature] holds
    it. *)
-let signature (s : T.signature) =
+let signature { signature = s; shape } =
   let keys names = H.List (List.map (fun n -> H.Str n) names) in
   let values vs = H.List (List.map literal_value vs) in
   let maybe f = function
@@ -307,13 +336,13 @@ let signature (s : T.signature) =
             (List.map
                (fun (name, vs) -> H.Tuple [ Str name; values vs ])
                s.fixed) );
-        ("signaturePattern", maybe (fun p -> H.Str p) s.pattern);
+        ("signatureShape", maybe (fun n -> H.Str n) shape);
         ("signatureValues", maybe values s.values);
       ] )
 
 (* A union's type, a constructor of each member's type, read as the member
    whose signatures admit the value. *)
-let union_decls name members =
+let union_decls ~held name members =
   let member (constructor, _, signatures) =
     H.Tuple
       [
@@ -327,7 +356,7 @@ let union_decls name members =
     [
       H.data name ~deriving:[ "Eq"; "Show" ]
         (List.map (fun (c, t, _) -> H.constructor c ~fields:[ t ]) members);
-      instance_from name
+      instance_from ~held name
         (Lambda
            ( "value",
              Apply
@@ -349,7 +378,7 @@ let union_decls name members =
    keys. Its
    instances read and write the value with [read] and [write]: aeson's own,
    or Codec's base64 of bytes, which aeson has no JSON of. *)
-let newtype_decls name ~constructor ~read ~write value_type opaque ~key =
+let newtype_decls ~held name ~constructor ~read ~write value_type opaque ~key =
   let accessor = lower name ^ "Value" in
   let maker = "mk" ^ name in
   let newtype =
@@ -367,7 +396,7 @@ let newtype_decls name ~constructor ~read ~write value_type opaque ~key =
   in
   let instances =
     [
-      instance_from name
+      instance_from ~held name
         (Lambda
            ( "value",
              Infix
@@ -445,7 +474,8 @@ let newtype_decls name ~constructor ~read ~write value_type opaque ~key =
 
 (* A record of [members], each its field, type, parser and encoder, and the
    members of an open object beside them. *)
-let object_decls name ~params ~constructor ~open_ ~names ~extra_type members =
+let object_decls ~held name ~params ~constructor ~open_ ~names ~extra_type
+    members =
   let extras = lower name ^ "AdditionalProperties" in
   let without held = H.Apply (Name "withoutFields", [ names; held ]) in
   let fields =
@@ -507,7 +537,7 @@ let object_decls name ~params ~constructor ~open_ ~names ~extra_type members =
   Ok
     [
       declaration;
-      instance_from ~params name
+      instance_from ~held ~params name
         (Apply (Name "withObject", [ Str name; reader ]));
       to_json ~params
         [
@@ -537,7 +567,7 @@ let scalar_of : T.scalar -> H.type_ = function
    constructor of each vocabulary's code, which converts one to it, and read
    and written as the code's text, as each vocabulary's own type is
    ([Error_codes.Haskell]). No two vocabularies share a code. *)
-let several_codes name vocabularies =
+let several_codes ~held name vocabularies =
   let module E = Error_codes.Haskell in
   let constructor member = name ^ E.words member in
   let text = lower name and parse = "parse" ^ name in
@@ -592,7 +622,7 @@ let several_codes name vocabularies =
             };
           ];
       };
-    instance_from name
+    instance_from ~held name
       (Apply
          ( Name "withText",
            [
@@ -799,7 +829,8 @@ and declare state name original ~parameters (form : T.form) =
                ~error:(fun _ -> false)
                (normalize state original) ->
           state.enumerations <- (name, values) :: state.enumerations;
-          enumeration name values ~docs ~key:(Names.mem name state.keys)
+          enumeration ~held:state.held name values ~docs
+            ~key:(Names.mem name state.keys)
       | Union u -> union state name original u
       (* Deviations: an object that names no member and says nothing of
          others holds whatever members it is given. *)
@@ -821,12 +852,15 @@ and declare state name original ~parameters (form : T.form) =
       | Json -> newtype state name (H.T_name "Value")
       | Alias (Scalar (Text { binary = true; _ } as bytes)) ->
           holds state name;
-          newtype_decls name ~constructor:(constructed state name)
-            ~read:"base64Bytes" ~write:"base64Value" (scalar_of bytes)
+          newtype_decls ~held:state.held name
+            ~constructor:(constructed state name) ~read:"base64Bytes"
+            ~write:"base64Value" (scalar_of bytes)
             (Names.mem name state.identifiers)
             ~key:(Names.mem name state.keys)
       | form when Option.is_some (T.several_vocabularies form) ->
-          Ok (several_codes name (Option.get (T.several_vocabularies form)))
+          Ok
+            (several_codes ~held:state.held name
+               (Option.get (T.several_vocabularies form)))
       | Alias (Source { held }) ->
           let produced =
             [
@@ -916,11 +950,17 @@ and union state name original (u : T.union) =
                state.union_members <- Names.add i.name state.union_members
            | _ -> ());
            let* t = type_of state name part b.ty in
-           Ok ((name ^ b.variant, t, b.signature) :: found))
+           let* signatures = signed state.held name b in
+           Ok ((name ^ b.variant, t, signatures) :: found))
          (Ok []) parts u.branches)
   in
-  state.unions <- (name, u.branches) :: state.unions;
-  union_decls name members
+  state.unions <-
+    ( name,
+      List.map2
+        (fun (b : T.branch) (_, _, signatures) -> (b.variant, signatures))
+        u.branches members )
+    :: state.unions;
+  union_decls ~held:state.held name members
 
 (* A generic union its [tag] tells apart, each member an object in place: a
    constructor of each, the union's name and the member's variant, holding
@@ -989,7 +1029,8 @@ and tagged state name original (u : T.union) (tag : T.tag) ~params =
                   (Ok [])
                   (List.mapi (fun i m -> (i, m)) members))
            in
-           Ok ((name ^ b.variant, word, fields, b.signature) :: found))
+           let* signatures = signed state.held name b in
+           Ok ((name ^ b.variant, word, fields, signatures) :: found))
          (Ok [])
          (List.combine (List.combine parts u.branches) tag.values))
   in
@@ -1054,7 +1095,13 @@ and tagged state name original (u : T.union) (tag : T.tag) ~params =
             ] );
     }
   in
-  if wired state name then state.unions <- (name, u.branches) :: state.unions;
+  if wired state name then
+    state.unions <-
+      ( name,
+        List.map2
+          (fun (b : T.branch) (_, _, _, signatures) -> (b.variant, signatures))
+          u.branches rows )
+      :: state.unions;
   Ok
     [
       H.data name ~params
@@ -1067,7 +1114,7 @@ and tagged state name original (u : T.union) (tag : T.tag) ~params =
              H.constructor constructor
                ~fields:(List.map (fun (_, (t, _, _)) -> t) fields))
            rows);
-      instance_from ~params name
+      instance_from ~held:state.held ~params name
         (Lambda
            ( "value",
              Apply
@@ -1099,8 +1146,8 @@ and constructed state name =
 
 and newtype state name value_type =
   holds state name;
-  newtype_decls name ~constructor:(constructed state name) ~read:"parseJSON"
-    ~write:"toJSON" value_type
+  newtype_decls ~held:state.held name ~constructor:(constructed state name)
+    ~read:"parseJSON" ~write:"toJSON" value_type
     (Names.mem name state.identifiers)
     ~key:(Names.mem name state.keys)
 
@@ -1148,8 +1195,8 @@ and object_ state name original (members : T.member list) (rest : T.rest)
         type_of state name additional value
     | Closed | Unstated | Open -> Ok (H.T_name "Value")
   in
-  object_decls name ~params ~constructor:(constructed state name) ~open_ ~names
-    ~extra_type fields
+  object_decls ~held:state.held name ~params
+    ~constructor:(constructed state name) ~open_ ~names ~extra_type fields
 
 (* The type [typing] writes in place for member [key] of record [record]. *)
 let member_type (typing : T.t) record key =
@@ -1207,8 +1254,9 @@ type t = {
   typing : T.t;
   enumerations : (string * Schema.literal list) list;
       (** Every enumeration declared, and its values, by name. *)
-  unions : (string * T.branch list) list;
-      (** Every union declared, and its members, by name. *)
+  unions : (string * (string * signed list) list) list;
+      (** Every union declared, and each member's variant and signatures, by
+          name. *)
   holders : string list;
       (** The wired types declared of their own to hold a value of another, but
           the kinds of id, by name. *)

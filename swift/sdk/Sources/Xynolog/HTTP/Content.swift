@@ -485,7 +485,8 @@ extension HttpTransport: ContentTransport {
         let failure = TransportError(
           .unavailable,
           "\(GatewayRoute.getResourceRepresentation.method) "
-            + "\(GatewayRoute.getResourceRepresentation.path(for: resource)) could not finish: \(error)"
+            + "\(GatewayRoute.getResourceRepresentation.path(for: resource)) could not finish"
+            + unanswered(error, within: owner.timing.httpRequestTimeoutMs)
         )
         owner.failureEvents.yield(failure)
         throw failure

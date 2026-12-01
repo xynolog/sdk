@@ -46,6 +46,6 @@ data ResourceCreatedPayloadGeneratedFrom = ResourceCreatedPayloadGeneratedFrom
   }
   deriving (Eq, Show)
 
-instance FromJSON ResourceCreatedPayloadGeneratedFrom where parseJSON = checked "ResourceCreatedPayloadGeneratedFrom" $ withObject "ResourceCreatedPayloadGeneratedFrom" (\fields -> ResourceCreatedPayloadGeneratedFrom <$> (fields .: "resourceId") <*> optional fields "annotationId")
+instance FromJSON ResourceCreatedPayloadGeneratedFrom where parseJSON = withObject "ResourceCreatedPayloadGeneratedFrom" (\fields -> ResourceCreatedPayloadGeneratedFrom <$> (fields .: "resourceId") <*> optional fields "annotationId")
 
 instance ToJSON ResourceCreatedPayloadGeneratedFrom where toJSON value = Object (KM.fromList (concat [[("resourceId", toJSON (resourceCreatedPayloadGeneratedFromResourceId value))], optionalPair "annotationId" (resourceCreatedPayloadGeneratedFromAnnotationId value)]))

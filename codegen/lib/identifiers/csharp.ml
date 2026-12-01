@@ -1,60 +1,30 @@
 (* Each kind of id as a C# value of its own, in Xynolog.Identifiers: text
    no code can make but through Parse or TryParse, which hold it to the
-   kind's rule. .NET reads [\s] with NEL and without the BOM, where the
-   spec's patterns are ECMAScript's, which read it the other way about; so
-   [\S] admits NEL, and a rule that reads it refuses a BOM. *)
+   kind's rule, which spells [\S] as the spec's ECMAScript reads it, which
+   .NET does not. *)
 
 module C = Csharp_syntax
 
 let directory = "csharp/sdk/src/Xynolog/Generated/Identifiers"
 let regex name = "global::System.Text.RegularExpressions." ^ name
 
-(* [text] with each [from] replaced by [by]. *)
-let replaced ~from ~by text =
-  let n = String.length from in
-  let b = Buffer.create (String.length text) in
-  let rec go i =
-    if i > String.length text - n then
-      Buffer.add_string b (String.sub text i (String.length text - i))
-    else if String.sub text i n = from then (
-      Buffer.add_string b by;
-      go (i + n))
-    else (
-      Buffer.add_char b text.[i];
-      go (i + 1))
-  in
-  go 0;
-  Buffer.contents b
-
-let reads_white_space (kind : Table.kind) =
-  replaced ~from:"\\S" ~by:"" kind.whole <> kind.whole
-
 (* Whether [text] is an id of [kind]. *)
 let admits (kind : Table.kind) =
-  let matches =
-    C.Call
-      ( Name (regex "Regex.IsMatch"),
-        [],
-        [
-          Arg (Name "text");
-          Arg
-            (Str
-               ("\\A"
-               ^ replaced ~from:"\\S" ~by:"(?:\\S|\\u0085)" kind.whole
-               ^ "\\z"));
-          Arg (Name (regex "RegexOptions.CultureInvariant"));
-        ] )
-  in
-  let checked = C.Binary (Is_not_null (Name "text"), And, matches) in
-  if reads_white_space kind then
-    C.Binary
-      ( checked,
-        And,
-        C.Binary
-          ( C.Call (Member (Name "text", "IndexOf"), [], [ Arg (Char 0xFEFF) ]),
-            Lt,
-            Int 0 ) )
-  else checked
+  C.Binary
+    ( Is_not_null (Name "text"),
+      And,
+      C.Call
+        ( Name (regex "Regex.IsMatch"),
+          [],
+          [
+            Arg (Name "text");
+            Arg
+              (Str
+                 ("\\A"
+                 ^ Table.spelled ~point:(Printf.sprintf "\\u%04X") kind.whole
+                 ^ "\\z"));
+            Arg (Name (regex "RegexOptions.CultureInvariant"));
+          ] ) )
 
 let refused name = C.Str ("The value is not a " ^ name ^ ".")
 

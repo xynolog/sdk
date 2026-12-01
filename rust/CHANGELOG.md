@@ -83,6 +83,10 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- A kind of id's rule reads `\S` as the spec's ECMAScript does, every code
+  point but ECMA-262's white space, as the table reads it and the other SDKs
+  do: a `UserId` holds U+0085 and refuses U+FEFF, which Rust's
+  `char::is_whitespace` read the other way about.
 - `XynologBrowser::signed_in` reports an empty name believed as `""`, as the
   other SDKs do: `expected.name` is the label of the entry signed in to
   again, or the `expected_name` given, though it is empty, where an empty one

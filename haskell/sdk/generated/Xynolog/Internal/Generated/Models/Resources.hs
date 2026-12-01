@@ -26,6 +26,6 @@ data ResourcesLimits = ResourcesLimits
   }
   deriving (Eq, Show)
 
-instance FromJSON ResourcesLimits where parseJSON = checked "ResourcesLimits" $ withObject "ResourcesLimits" (\fields -> ResourcesLimits <$> (fields .: "memory"))
+instance FromJSON ResourcesLimits where parseJSON = withObject "ResourcesLimits" (\fields -> ResourcesLimits <$> (fields .: "memory"))
 
 instance ToJSON ResourcesLimits where toJSON value = Object (KM.fromList (concat [[("memory", toJSON (resourcesLimitsMemory value))]]))

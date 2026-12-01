@@ -507,6 +507,10 @@ cachePersistence? })`, `GatherNamespace`, `MatchNamespace` and
     where it took what differed from the table; left out, it is
     `DEFAULT_CLIENT_TIMING`. `createTestSession` builds its session over
     `DEFAULT_TRANSPORT_TIMING`.
+- The tests of a held job's stall read the stall check's clock as the test
+  moves it, not the machine's. On a loaded machine 15 ms between a job's
+  progress reports could outlast the 40 ms threshold, and a job that kept
+  reporting was reported stalled.
 
 ### Removed
 

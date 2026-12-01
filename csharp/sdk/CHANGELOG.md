@@ -79,6 +79,14 @@ the coming release's, and gathers its changes as they land.
     nothing. A sign-in stored for an id whose entry is gone is forgotten,
     and a sign-out revokes it, as `session/registry-cases.json`'s `forgets`
     states.
+- A kind of id's rule reads `\S` as the set of every code point but the
+  table's white space, ECMA-262's, where it took .NET's `\S` with NEL added
+  and refused a BOM apart.
+- The corpus walk reads each payload as the bus reads what it receives:
+  through the table, a stamp the schema does not name left out. The failure
+  whose code no client knows (`failure-codes.json`, `not-invented-yet`) is
+  read without its code, as every SDK's typed reader reads it and OCaml's
+  walk holds, where the walk listed it as a payload the type refuses.
 - **Breaking:** each error stream is typed to what it carries.
   `HttpTransport.Errors` is `IAsyncEnumerable<TransportError>`. A session's
   `Errors()` is `IAsyncEnumerable<ISessionSaid>`, a new interface that
@@ -469,6 +477,12 @@ the coming release's, and gathers its changes as they land.
   socket having read the request's head and 64 KiB of a 32 MiB body and
   nothing more, and holds that the upload releases its source's opening
   within 5 s while the gateway still holds the connection.
+- The clock cases play on one thread, as the state cases do, and a settle
+  ends once nothing the case made ready is left to run. It ended after 20 ms
+  of wall-clock time in which no timer changed, so on a loaded machine a pass
+  could move the clock before the SDK set its next timer, and a case failed
+  with a count one short (`invalidationWindow`, `jobPollTimeout`, an agent's
+  sign-in). Their gateway ends a request nobody answers on the case's thread.
 
 ### Removed
 

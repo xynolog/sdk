@@ -31,6 +31,6 @@ data ControlRpcCodesCodesItem = ControlRpcCodesCodesItem
   }
   deriving (Eq, Show)
 
-instance FromJSON ControlRpcCodesCodesItem where parseJSON = checked "ControlRpcCodesCodesItem" $ withObject "ControlRpcCodesCodesItem" (\fields -> ControlRpcCodesCodesItem <$> (fields .: "number") <*> (fields .: "name") <*> (fields .: "docs") <*> optional fields "data")
+instance FromJSON ControlRpcCodesCodesItem where parseJSON = withObject "ControlRpcCodesCodesItem" (\fields -> ControlRpcCodesCodesItem <$> (fields .: "number") <*> (fields .: "name") <*> (fields .: "docs") <*> optional fields "data")
 
 instance ToJSON ControlRpcCodesCodesItem where toJSON value = Object (KM.fromList (concat [[("number", toJSON (controlRpcCodesCodesItemNumber value))], [("name", toJSON (controlRpcCodesCodesItemName value))], [("docs", toJSON (controlRpcCodesCodesItemDocs value))], optionalPair "data" (controlRpcCodesCodesItemData value)]))

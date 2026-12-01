@@ -182,7 +182,9 @@ async def discover_issuer(base_url: str, *, timing: TransportTiming, http: httpx
     try:
         async with issuer_client(http=http) as client, _within(timing):
             response = await client.get(url, headers={"Accept": "application/json"})
-    except (TimeoutError, httpx.HTTPError) as error:
+    except TimeoutError:
+        raise SignInError("discovery", f"Issuer {issuer}: discovery was not answered within {timing.http_request_timeout_ms}ms") from None
+    except httpx.HTTPError as error:
         raise SignInError("discovery", f"Issuer {issuer}: discovery was not answered: {why_unanswered(error)}") from None
     status = response.status_code
     if not response.is_success:
@@ -227,7 +229,9 @@ async def post_form(
                 content=_form(form),
                 headers={"Content-Type": "application/x-www-form-urlencoded", "Accept": "application/json"},
             )
-    except (TimeoutError, httpx.HTTPError) as error:
+    except TimeoutError:
+        raise SignInError("exchange", f"The issuer did not answer within {timing.http_request_timeout_ms}ms") from None
+    except httpx.HTTPError as error:
         raise SignInError("exchange", f"The issuer did not answer: {why_unanswered(error)}") from None
     return response.status_code, object_in(response.content)
 

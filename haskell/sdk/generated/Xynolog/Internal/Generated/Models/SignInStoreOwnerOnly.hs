@@ -31,7 +31,7 @@ data SignInStoreOwnerOnlyDirectoryAccessList = SignInStoreOwnerOnlyDirectoryAcce
   }
   deriving (Eq, Show)
 
-instance FromJSON SignInStoreOwnerOnlyDirectoryAccessList where parseJSON = checked "SignInStoreOwnerOnlyDirectoryAccessList" $ withObject "SignInStoreOwnerOnlyDirectoryAccessList" (\fields -> SignInStoreOwnerOnlyDirectoryAccessList <$> (fields .: "value") <*> (fields .: "docs"))
+instance FromJSON SignInStoreOwnerOnlyDirectoryAccessList where parseJSON = withObject "SignInStoreOwnerOnlyDirectoryAccessList" (\fields -> SignInStoreOwnerOnlyDirectoryAccessList <$> (fields .: "value") <*> (fields .: "docs"))
 
 instance ToJSON SignInStoreOwnerOnlyDirectoryAccessList where toJSON value = Object (KM.fromList (concat [[("value", toJSON (signInStoreOwnerOnlyDirectoryAccessListValue value))], [("docs", toJSON (signInStoreOwnerOnlyDirectoryAccessListDocs value))]]))
 
@@ -41,6 +41,6 @@ data SignInStoreOwnerOnlyDirectoryMode = SignInStoreOwnerOnlyDirectoryMode
   }
   deriving (Eq, Show)
 
-instance FromJSON SignInStoreOwnerOnlyDirectoryMode where parseJSON = checked "SignInStoreOwnerOnlyDirectoryMode" $ withObject "SignInStoreOwnerOnlyDirectoryMode" (\fields -> SignInStoreOwnerOnlyDirectoryMode <$> (fields .: "value") <*> (fields .: "docs"))
+instance FromJSON SignInStoreOwnerOnlyDirectoryMode where parseJSON = withObject "SignInStoreOwnerOnlyDirectoryMode" (\fields -> SignInStoreOwnerOnlyDirectoryMode <$> (fields .: "value") <*> (fields .: "docs"))
 
 instance ToJSON SignInStoreOwnerOnlyDirectoryMode where toJSON value = Object (KM.fromList (concat [[("value", toJSON (signInStoreOwnerOnlyDirectoryModeValue value))], [("docs", toJSON (signInStoreOwnerOnlyDirectoryModeDocs value))]]))
