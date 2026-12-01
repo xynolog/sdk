@@ -14,7 +14,7 @@ import kotlinx.serialization.json.JsonObject
 import xynolog.Timings
 import xynolog.TransportTiming
 import xynolog.bus.BusLog
-import xynolog.bus.Logged
+import xynolog.bus.BusOp
 import xynolog.bus.faultIn
 import xynolog.channels.RESOURCE_SCOPED_CHANNELS
 import xynolog.errors.TransportError
@@ -111,7 +111,7 @@ public class HttpTransport @JvmOverloads constructor(
     // ── the bus ──────────────────────────────────────────────────────────
 
     override suspend fun emit(channel: String, payload: JsonObject, scope: ResourceId?, correlationId: String?): Long? {
-        BusLog.line(Logged.EMIT, channel, payload, scope, correlationId)
+        BusLog.line(BusOp.Emit, channel, payload, scope, correlationId)
         return Telemetry.emitting(channel, scope) { sent(channel, payload, scope, correlationId) }
     }
 
