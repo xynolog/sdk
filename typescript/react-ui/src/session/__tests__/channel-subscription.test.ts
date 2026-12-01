@@ -9,12 +9,12 @@
 import { describe, it, expect, vi } from 'vitest';
 import { createTestClient } from '@xynolog/sdk/testing';
 import { subscribeChannel } from '../channel-subscription';
-import { DEFAULT_CLIENT_TIMING } from '@xynolog/core';
+import { testTiming } from '../../__tests__/test-timing';
 
 describe('a channel read by name', () => {
   it('reads a channel of no scope as it comes, and holds no scope for it', () => {
     const { client, transport } = createTestClient({
-      timing: DEFAULT_CLIENT_TIMING,
+      timing: testTiming.timing,
     });
     const held = vi.spyOn(transport, 'subscribeToResource');
     const seen: string[] = [];
@@ -32,7 +32,7 @@ describe('a channel read by name', () => {
 
   it('refuses a scoped channel: it is read on the wire, for its resource', () => {
     const { client, transport } = createTestClient({
-      timing: DEFAULT_CLIENT_TIMING,
+      timing: testTiming.timing,
     });
     const held = vi.spyOn(transport, 'subscribeToResource');
 

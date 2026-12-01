@@ -1,7 +1,7 @@
 /**
- * The timing react-ui's tests give the browsers test-utils builds: the records
- * protocol/specs/src/client/timing.json gives. A test that means other timing
- * gives its own.
+ * The timing react-ui's tests give every client, session and browser they
+ * make: the records protocol/specs/src/client/timing.json gives. A test that
+ * means other timing gives its own.
  */
 
 import { DEFAULT_CLIENT_TIMING, DEFAULT_TRANSPORT_TIMING } from '@xynolog/core';
