@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -691,8 +692,8 @@ func TestASessionFromAKeptSignInAsksWhoItsTokenIsUnlessToldNotTo(t *testing.T) {
 // and the two are one ask (contract/TRANSPORT-CONTRACT.md § Failures;
 // specs/src/session/cases.json, startup). Any answer is the gateway's word, a
 // 503 too, though the transport rule tries a 503 again: it is not asked
-// again. Counted as the gateway counts them, over connections that are never
-// reused, so that nothing but the SDK sends a request again.
+// again. Counted as the gateway counts them, over a connection a first answer
+// left open, where net/http would send a GET again by itself.
 func TestASessionsAskOfWhoItsTokenIsIsSentOnceMoreOnlyWhenItGotNoAnswer(t *testing.T) {
 	for _, row := range []struct {
 		why                     string
@@ -709,10 +710,17 @@ func TestASessionsAskOfWhoItsTokenIsIsSentOnceMoreOnlyWhenItGotNoAnswer(t *testi
 			s := newStack(t)
 			s.set(func() { s.unanswered, s.unavailable = row.unanswered, row.unavailable })
 			_, entry := keptAt(t, s, 1)
+			client := &http.Client{Transport: &http.Transport{}}
+			warm, err := client.Get(s.gateway.URL + "/.well-known/oauth-protected-resource")
+			if err != nil {
+				t.Fatal(err)
+			}
+			_, _ = io.Copy(io.Discard, warm.Body)
+			_ = warm.Body.Close()
 			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 			defer cancel()
 			session, end, err := SessionFromKept(ctx, SessionFromKeptConfig{
-				Kb: gatewayTarget(t, "local", s.gateway.URL), Kept: entry, HTTP: &http.Client{Transport: &http.Transport{DisableKeepAlives: true}},
+				Kb: gatewayTarget(t, "local", s.gateway.URL), Kept: entry, HTTP: client,
 				ClientTiming: DefaultClientTiming(), TransportTiming: quickTiming(),
 			})
 			if err != nil {

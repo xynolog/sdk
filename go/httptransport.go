@@ -338,6 +338,7 @@ func (s *transportShared) emitOnce(ctx context.Context, token, key string, body 
 	request.Header.Set("Authorization", "Bearer "+token)
 	request.Header.Set(HeaderIdempotencyKey, key)
 	carryTrace(ctx, request.Header)
+	unreplayable(request)
 	response, err := s.http.Do(request)
 	if err != nil {
 		if ctx.Err() != nil {

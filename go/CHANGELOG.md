@@ -602,6 +602,13 @@ the coming release's, and gathers its changes as they land.
 - `discovery.DiscoveryInterval` is a constant, where it was a variable.
 - `JWTBearer` and `AssertionLifetimeSeconds` are generated from Protocol's
   `session/client-assertion-cases.json`. Their values are unchanged.
+- A request to the gateway that got no answer reaches it only as often as the
+  SDK sends it. `net/http` sent a GET, and a request that carries an
+  `Idempotency-Key`, again by itself when a connection it reused closed
+  before any answer, so a read, a session's ask of who its token is, an
+  agent's naming request and an emit reached the gateway once more than
+  Protocol counts. Each is now made with a body `net/http` cannot make again;
+  a GET's is empty and sent as none.
 
 ## 0.8.1
 

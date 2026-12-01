@@ -119,6 +119,7 @@ func (s *transportShared) exchange(ctx context.Context, spec request) (answered,
 			made.Header.Set("Authorization", "Bearer "+token)
 		}
 		carryTrace(ctx, made.Header)
+		unreplayable(made)
 		response, err := s.http.Do(made)
 		// The answer has begun, or there is none: the deadline is spent either
 		// way, and must not cut a body being read.
@@ -207,6 +208,27 @@ func pause(ctx context.Context, wait time.Duration) bool {
 		return true
 	}
 }
+
+// unreplayable keeps net/http from sending made again by itself. net/http
+// sends a request again when a connection it reused closes before any answer,
+// if the request is a GET, HEAD, OPTIONS or TRACE or carries an
+// Idempotency-Key, and has no body or can make its body again (GetBody). The
+// SDK decides every resend to the gateway (TRANSPORT-CONTRACT § Failures), so
+// made cannot make its body again, and one with no body has an empty one,
+// which net/http sends a GET with as none.
+func unreplayable(made *http.Request) {
+	made.GetBody = nil
+	if made.Body == nil {
+		made.Body = emptyBody{}
+	}
+}
+
+// emptyBody is a body with nothing in it, which net/http cannot make again.
+type emptyBody struct{}
+
+func (emptyBody) Read([]byte) (int, error) { return 0, io.EOF }
+
+func (emptyBody) Close() error { return nil }
 
 // answer is exchange, its answer read as the JSON the operation answers, the
 // reading bounded by the same deadline. An answer that is not that JSON, or
