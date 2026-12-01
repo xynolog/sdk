@@ -1484,11 +1484,13 @@ let generate ~banner ~ids ~sources ~referred ~identifiers ~value_docs ~held
         let body = List.concat_map (fun (d : declaration) -> d.decls) owned in
         {
           H.banner;
+          (* Ormolu puts an extension that turns one off after those that
+             turn one on. *)
           extensions =
-            (if List.exists H.partial_selectors body then
-               [ "NoFieldSelectors" ]
-             else [])
-            @ [ "OverloadedStrings" ];
+            ([ "OverloadedStrings" ]
+            @
+            if List.exists H.partial_selectors body then [ "NoFieldSelectors" ]
+            else []);
           name;
           imports = imports body dependencies;
           body;
