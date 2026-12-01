@@ -42,6 +42,7 @@ from xynolog.transport import ContentTransport, Upload
 from xynolog.types import (
     Agent,
     AnchoredTextAnswer,
+    Binary,
     ByteStream,
     CreateResourceResponse,
     GetAnnotationsResponse,
@@ -308,7 +309,7 @@ class HttpContentTransport(ContentTransport):
                 raise self._exchange.failed(_interrupted(resource_id, error)) from None
             finally:
                 await response.aclose()
-            return ResourceRepresentation(data=data, content_type=_content_type(response))
+            return ResourceRepresentation(data=Binary(data), content_type=_content_type(response))
 
     @override
     async def get_binary_stream(self, resource_id: ResourceId) -> ResourceRepresentationStream:

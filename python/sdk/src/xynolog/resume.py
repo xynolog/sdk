@@ -36,7 +36,7 @@ from pydantic import JsonValue, TypeAdapter, ValidationError
 from xynolog.identifiers import ResourceId
 from xynolog.required import fault_of
 from xynolog.storage import SessionStorage
-from xynolog.types import LastEventIds
+from xynolog.types import LastEventIds, PersistedEventId
 
 __all__ = ["CoupledBookmarks", "is_place"]
 
@@ -110,7 +110,7 @@ class CoupledBookmarks:
     def __init__(self, storage: SessionStorage, key: str) -> None:
         self._storage: Final = storage
         self._key: Final = key
-        self._pending: LastEventIds = {}
+        self._pending: dict[ResourceId, PersistedEventId] = {}
         """The places reached and not yet written."""
         self._at_rest: Callable[[], bool] | None = None
         """Whether the client the places are coupled to is at rest: with none, every write of a cache carries what is remembered."""
@@ -123,18 +123,18 @@ class CoupledBookmarks:
         """The places kept, by scope."""
         stored = self._storage.get(self._key)
         if stored is None:
-            return {}
+            return LastEventIds({})
         try:
             places = _JSON.validate_json(stored)
         except ValidationError:
-            return {}
-        kept: LastEventIds = {}
+            return LastEventIds({})
+        kept: dict[ResourceId, PersistedEventId] = {}
         if isinstance(places, dict):
             for scope, place in places.items():
                 pair: JsonValue = {scope: place}
                 if fault_of(LastEventIds, pair) is None:
                     kept.update(_PLACES.validate_python(pair))
-        return kept
+        return LastEventIds(kept)
 
     def save(self, scope: ResourceId, event_id: str) -> None:
         """A place was reached in `scope`. Remembered, and written with a later write of a cache.
@@ -143,7 +143,7 @@ class CoupledBookmarks:
         kept; nor is a place reached once the coupled client's close has begun.
         """
         if is_place(scope, event_id) and not self._sealed:
-            self._pending[scope] = event_id
+            self._pending[scope] = PersistedEventId(event_id)
 
     def couple_to(self, client: _Coupled) -> None:
         """Write places only while `client` is at rest, and once its close has begun, only those reached before, if it was at rest then.
@@ -168,4 +168,4 @@ class CoupledBookmarks:
         if not self._pending or (not self._sealed and self._at_rest is not None and not self._at_rest()):
             return
         reached, self._pending = self._pending, {}
-        self._storage.set(self._key, _PLACES.dump_json({**self.load(), **reached}).decode())
+        self._storage.set(self._key, _PLACES.dump_json(LastEventIds({**self.load(), **reached})).decode())

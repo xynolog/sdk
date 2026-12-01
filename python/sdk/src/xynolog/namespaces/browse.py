@@ -60,7 +60,9 @@ __all__ = ["BrowseNamespace"]
 def _joined(engines: list[EngineEntry], reported: list[EngineLimits]) -> EnginesWithLimits:
     """The engines with each reported engine's limits on its entries."""
     by_engine = {each.engine: each.limits for each in reversed(reported)}
-    return [stated(EngineWithLimits(engine=entry.engine, jobs=entry.jobs, limits=by_engine.get(entry.engine))) for entry in engines]
+    return EnginesWithLimits(
+        [stated(EngineWithLimits(engine=entry.engine, jobs=entry.jobs, limits=by_engine.get(entry.engine))) for entry in engines]
+    )
 
 
 def _listed(answer: GetAnnotationsResponse) -> list[Annotation]:

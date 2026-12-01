@@ -634,7 +634,7 @@ class XynologSession[T: Transport](StateUnit):
         if kept is None:
             return
         just_issued = is_token_expired(kept.access, now=time.time())
-        token = kept.access
+        token: str = kept.access
         if just_issued:
             # Handed the token found kept, which has expired: the session does not send it, but it is the one renewed.
             renewed, failure = await self._try_refresh(token)

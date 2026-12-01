@@ -53,6 +53,7 @@ from xynolog.testing import FaultyTransport, ScriptedSessions, SharedStorage
 from xynolog.timing import ClientTiming, TransportTiming
 from xynolog.transport import Transport
 from xynolog.types import (
+    AccessToken,
     Expected,
     HttpEndpoint,
     KbDescription,
@@ -194,7 +195,7 @@ def kb_of_b() -> KnowledgeBase:
 
 def tokens(refresh: str, person: str | None = None) -> StoredSession:
     return StoredSession(
-        access=token(3600, 1),
+        access=AccessToken(token(3600, 1)),
         refresh=refresh,
         client_id="xynolog-browser",
         token_endpoint="https://issuer.test/token",
@@ -418,7 +419,9 @@ def test_a_renewal_is_kept_against_what_is_stored_then() -> None:
     async def scenario() -> None:
         storage = MemoryStorage()
         kept = kept_in(storage, KB_A)
-        read = StoredSession(access="a1", refresh="r1", client_id="xynolog-browser", token_endpoint="https://issuer.test/token")
+        read = StoredSession(
+            access=AccessToken("a1"), refresh="r1", client_id="xynolog-browser", token_endpoint="https://issuer.test/token"
+        )
 
         # A renewal of nothing stored is not kept, and writes nothing.
         assert await kept.renewed(read, "a2", "r2") is None
@@ -463,12 +466,14 @@ def test_a_new_sign_in_kept_in_a_registrys_storage_forgets_what_was_kept_for_the
 
         # Over a sign-in that names nobody, no entry is known to be anyone's: none is deleted.
         store_session(storage, KB_A, tokens("r"))
-        await kept.keep(StoredSession(access="a1", refresh="r1", client_id="xynolog-browser", token_endpoint="https://issuer.test/token"))
+        await kept.keep(
+            StoredSession(access=AccessToken("a1"), refresh="r1", client_id="xynolog-browser", token_endpoint="https://issuer.test/token")
+        )
         assert held_now() == {key: f"kept under {key}" for key in (*theirs, *others)}
 
         # Over one that names jo, every entry of jo's on the knowledge base goes, and no other person's, nor jo's on another.
         store_session(storage, KB_A, tokens("r", JO))
-        new = StoredSession(access="b1", refresh="s1", client_id="xynolog-browser", token_endpoint="https://issuer.test/token")
+        new = StoredSession(access=AccessToken("b1"), refresh="s1", client_id="xynolog-browser", token_endpoint="https://issuer.test/token")
         await kept.keep(new)
         assert held_now() == {**dict.fromkeys(theirs), **{key: f"kept under {key}" for key in others}}
         # The new sign-in is the one kept, and names nobody until a gateway names its person.
@@ -487,7 +492,9 @@ def kept_where(where: str) -> tuple[SignInKept, MemoryStorage]:
 def test_the_person_the_gateway_named_is_recorded_on_the_sign_in_it_was_asked_about_and_on_no_other(where: str) -> None:
     async def scenario() -> None:
         kept, storage = kept_where(where)
-        signed_in = StoredSession(access="a1", refresh="r1", client_id="xynolog-browser", token_endpoint="https://issuer.test/token")
+        signed_in = StoredSession(
+            access=AccessToken("a1"), refresh="r1", client_id="xynolog-browser", token_endpoint="https://issuer.test/token"
+        )
 
         # Nothing kept: nobody is recorded.
         assert not await kept.record_person_key("a1", JO)
@@ -504,7 +511,7 @@ def test_the_person_the_gateway_named_is_recorded_on_the_sign_in_it_was_asked_ab
         held = await kept.held()
         assert held is not None
         assert held == StoredSession(
-            access="a1", refresh="r1", client_id="xynolog-browser", token_endpoint="https://issuer.test/token", person_key=JO
+            access=AccessToken("a1"), refresh="r1", client_id="xynolog-browser", token_endpoint="https://issuer.test/token", person_key=JO
         )
         if where == "kept_in":
             assert written_session(storage)["personKey"] == JO
@@ -517,7 +524,9 @@ def test_the_person_the_gateway_named_is_recorded_on_the_sign_in_it_was_asked_ab
         assert held.person_key == JO
 
         # A sign-in kept in its place is a new one: it names nobody until a gateway names its person.
-        await kept.keep(StoredSession(access="b1", refresh="s1", client_id="xynolog-browser", token_endpoint="https://issuer.test/token"))
+        await kept.keep(
+            StoredSession(access=AccessToken("b1"), refresh="s1", client_id="xynolog-browser", token_endpoint="https://issuer.test/token")
+        )
         held = await kept.held()
         assert held is not None
         assert held.person_key is None

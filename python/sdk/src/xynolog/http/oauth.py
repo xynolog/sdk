@@ -55,6 +55,7 @@ from xynolog.storage import SessionStorage
 from xynolog.stored import PENDING_AUTHORIZATION_KEY
 from xynolog.timing import DEVICE_POLL_FLOOR_MS, DEVICE_POLL_MS, DEVICE_SLOW_DOWN_MS, REFRESH_RETRY, TransportTiming
 from xynolog.types import (
+    AccessToken,
     BeginAuthorizationOptions,
     DeviceCode,
     Fault,
@@ -102,7 +103,7 @@ def stored_session_of(client_id: str, issuer: PendingAuthorizationIssuer, tokens
     `SCRIPT_CLIENT_ID`.
     """
     return StoredSession(
-        access=tokens.access,
+        access=AccessToken(tokens.access),
         refresh=tokens.refresh,
         client_id=client_id,
         token_endpoint=issuer.token,
