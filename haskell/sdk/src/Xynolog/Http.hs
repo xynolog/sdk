@@ -37,6 +37,7 @@ newHttpTransport options = do
       operations =
         GatewayOperations
           { getCurrentUser = \override -> Internal.json http GetCurrentUser Nothing override empty,
+            getCurrentUserOnce = Internal.jsonOnce http GetCurrentUser,
             getMediaToken = \resource -> Internal.json http CreateMediaToken Nothing Nothing (MediaTokenRequest resource),
             getProtectedResourceMetadata = Internal.json http GetProtectedResourceMetadata Nothing Nothing empty,
             healthCheck = Internal.json http GetHealth Nothing Nothing empty,

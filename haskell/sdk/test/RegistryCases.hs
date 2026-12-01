@@ -2,11 +2,11 @@
 
 module RegistryCases (registryCases) where
 
-import Control.Concurrent.STM (atomically, modifyTVar', newTVarIO, readTVar)
+import Control.Concurrent.STM (atomically, modifyTVar', newTVarIO, readTVar, readTVarIO)
 import Control.Exception (bracket, throwIO, try)
 import Control.Monad (filterM, forM_, unless, when)
 import ControlledTime qualified as Time
-import Data.Aeson (FromJSON, Result (..), Value (..), eitherDecodeStrict', encode, fromJSON, toJSON)
+import Data.Aeson (FromJSON, Result (..), Value (..), eitherDecodeStrict', encode, fromJSON, object, toJSON, (.=))
 import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KM
 import Data.ByteString qualified as Bytes
@@ -17,10 +17,12 @@ import Data.Maybe (isJust)
 import Data.Set qualified as Set
 import Data.Text (Text)
 import Data.Text qualified as Text
-import Data.Text.Encoding (decodeUtf8)
+import Data.Text.Encoding (decodeUtf8, encodeUtf8)
+import IssuerCases (form, jsonReply, route, streamingPeer)
 import Network.HTTP.Client (defaultManagerSettings, noProxy)
 import SessionCases (jwt)
 import System.FilePath ((</>))
+import System.Timeout (timeout)
 import Xynolog.Bus qualified as Bus
 import Xynolog.Content qualified as Content
 import Xynolog.ErrorCodes qualified as Code
@@ -75,6 +77,7 @@ registryCases root fixtures = do
   case member "forgets" table of
     Array rows -> forM_ (toList rows) (forgetCase fixtures)
     _ -> ioError (userError "Registry authority has no forgets")
+  revocationCases fixtures
   case member "writtenElsewhere" table of
     Array rows -> forM_ (toList rows) (writtenElsewhereCase fixtures)
     _ -> ioError (userError "Registry authority has no writes elsewhere")
@@ -157,8 +160,9 @@ activationCase fixtures row = do
 -- | A registry over storage that holds an entry of each id a row registers, a
 -- sign-in stored for each id it stores, and the id it holds active, asked to
 -- sign out of or remove the row's id: refused, with the id named, or not, and
--- what it holds and keeps after. Its sessions are never built, and a sign-in
--- it forgets is revoked by nothing, which no row asks about.
+-- what it holds and keeps after. Its sessions are never built, and each
+-- sign-in it forgets, an id of the row's stored that is not of its storedAfter,
+-- is handed to its factory to revoke.
 forgetCase :: Map.Map Text Value -> Value -> IO ()
 forgetCase fixtures row = do
   why <- decode (member "why" row) :: IO Text
@@ -176,12 +180,13 @@ forgetCase fixtures row = do
   grant <- fixture fixtures "StoredSession"
   time <- Time.newTime
   storage <- Storage.newMemoryStorage
+  revoked <- newTVarIO []
   pool <- Http.newHttpClient noProxy defaultManagerSettings
   let entries ids = [kb {knowledgeBaseId = identity} | identity <- ids]
       retrying = Retry.RetryOptions (Time.now time) (Time.waitUntil time) (pure 0)
       http = Http.HttpOptions "http://unused.test:1" pool (pure Nothing) (const (pure Nothing)) retrying Settings.protocolTransportTiming (ioError (userError "no id is minted")) Set.empty (pure Map.empty) (\_ _ -> pure ())
       unbuilt options = throwIO (SessionError Code.SessionConstructFailed "no session is built" (knowledgeBaseId (Factory.sessionFactoryOptionsKb options)))
-      config = Browser.XynologBrowserConfig storage (Factory.SessionFactory unbuilt (const (pure ()))) http Settings.protocolClientTiming (pure 1800000000)
+      config = Browser.XynologBrowserConfig storage (Factory.SessionFactory unbuilt (\held -> atomically (modifyTVar' revoked (<> [held])))) http Settings.protocolClientTiming (pure 1800000000)
       storedIds = filterM (fmap isJust . Stored.storedSession storage) (Set.toAscList (Set.fromList (forgets : registered <> stored)))
   Stored.saveKnowledgeBases storage (entries registered)
   forM_ stored (\identity -> Stored.storeSession storage identity grant)
@@ -201,6 +206,48 @@ forgetCase fixtures row = do
     require (says "the registry keeps sign-ins stored for other ids") . (== storedAfter) =<< storedIds
     require (says "the registry holds another active knowledge base") . (== activeAfter) =<< atomically (State.current (Browser.activeKbId browser))
     require (says "the registry keeps another active knowledge base") . (== activeAfter) =<< Storage.get storage Stored.activeKey
+    require (says "the registry revoked other sign-ins than those it forgot") . (== [grant | identity <- stored, identity `notElem` storedAfter]) =<< readTVarIO revoked
+
+-- | A registry over HTTP signs out of, or removes, a knowledge base whose
+-- sign-in names a revocation endpoint, at an issuer that answers, refuses, or
+-- never answers; or one whose sign-in names none. It holds no entry of it, so
+-- that no session is opened, as another context's removal can leave one. Each forgetting revokes the
+-- sign-in's refresh token at the endpoint it names (RFC 7009), and none where
+-- it names none; it returns without waiting on the issuer, and what it leaves
+-- held and kept is the same whatever the issuer does.
+revocationCases :: Map.Map Text Value -> IO ()
+revocationCases fixtures = do
+  grant <- fixture fixtures "StoredSession"
+  forM_ [("signOut", Browser.signOut), ("removal", Browser.removeKb)] $ \(by, forget) ->
+    forM_ [Just "/revoke", Just "/refuse", Just "/silent", Nothing] $ \endpoint -> do
+      let forgotten = "kb-forgotten"
+          says label = label ++ ": " ++ by ++ " with the revocation endpoint " ++ show endpoint
+          held = grant {storedSessionRefresh = "refresh-to-revoke", storedSessionRevocationEndpoint = ("http://issuer.test" <>) <$> endpoint}
+      time <- Time.newTime
+      asked <- newTVarIO []
+      pool <- streamingPeer $ \request write _ -> do
+        atomically (modifyTVar' asked (<> [(route request, [(name, value) | (name, Just value) <- form request])]))
+        case route request of
+          "/revoke" -> atomically (write (jsonReply 200 (object [])))
+          "/refuse" -> atomically (write (jsonReply 400 (object ["error" .= String "invalid_request"])))
+          _ -> pure ()
+      storage <- Storage.newMemoryStorage
+      let http = Http.HttpOptions "http://unused.test:1" pool (pure Nothing) (const (pure Nothing)) (Retry.RetryOptions (Time.now time) (Time.waitUntil time) (pure 0)) Settings.protocolTransportTiming (ioError (userError "no id is minted")) Set.empty (pure Map.empty) (\_ _ -> pure ())
+          config = Browser.XynologBrowserConfig storage (Factory.newHttpSessionFactory http Settings.protocolClientTiming (pure 1800000000)) http Settings.protocolClientTiming (pure 1800000000)
+      Stored.storeSession storage forgotten held
+      bracket (Browser.newXynologBrowser config) Browser.dispose $ \browser -> do
+        Time.settle
+        forgetting <- timeout 5000000 (forget browser forgotten)
+        require (says "the forgetting waited on the issuer") (forgetting == Just ())
+        Time.settle
+        require (says "the forgetting kept the sign-in") . (== Nothing) =<< Stored.storedSession storage forgotten
+        require (says "the forgetting kept an entry") . null =<< Stored.loadKnowledgeBases storage
+        require (says "the forgetting holds an entry") . null =<< atomically (State.current (Browser.kbs browser))
+        require (says "the forgetting made a knowledge base active") . (== Nothing) =<< atomically (State.current (Browser.activeKbId browser))
+        require (says "the forgetting did not revoke the sign-in's refresh token where, and only where, it names an endpoint")
+          . (== [(encodeUtf8 path, "refresh-to-revoke") | path <- toList endpoint])
+          . map (\(path, fields) -> (path, maybe "" id (lookup "token" fields)))
+          =<< readTVarIO asked
 
 -- | A registry over @store@ whose sessions are real, over scripted carriers
 -- that answer no request: what an activation asks of the knowledge base and of

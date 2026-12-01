@@ -11,6 +11,7 @@ module Xynolog.Internal.Http
     transport,
     spawn,
     json,
+    jsonOnce,
     exchange,
     currentToken,
     renew,
@@ -337,12 +338,14 @@ exchange http route resource body key override headers consume = do
                       if replacement /= Nothing then attempt retries else throwIO problem
                 Nothing -> throwIO problem
               else
-                if override == Nothing
-                  && (case route of EmitOnBus -> False; _ -> True)
+                -- A request that got no answer is sent once more, whoever's token it carries; one
+                -- answered is sent again by the transport rule only with the transport's own token, so
+                -- a caller holding its token hears the gateway's answer.
+                if (case route of EmitOnBus -> False; _ -> True)
                   && retries == (0 :: Int)
                   && not (expired problem)
                   && transportErrorCode problemError /= Code.TransportUnauthorized
-                  && ( Retry.retryable Retry.Transport (httpStatus problemError) (Just (decodeUtf8With lenientDecode (routeMethod route))) (key /= Nothing) Nothing
+                  && ( (override == Nothing && Retry.retryable Retry.Transport (httpStatus problemError) (Just (decodeUtf8With lenientDecode (routeMethod route))) (key /= Nothing) Nothing)
                          || (httpStatus problemError == Nothing && (key /= Nothing || repeatableMethod (decodeUtf8With lenientDecode (routeMethod route))))
                      )
                   then do
@@ -413,6 +416,18 @@ json :: (ToJSON requestBodyType, FromJSON answer) => Http -> HttpRoute requestBo
 json http route resource override payload = report http $ exchange http route resource (jsonBody route payload) Nothing override [] $ \response -> do
   bytes <- Bytes.concat <$> brConsume (responseBody response)
   readAnswer route bytes
+
+-- | One request carrying the token given, as an agent's naming request is
+-- (contract/TRANSPORT-HTTP.md § An agent's sign-in): not sent again for want
+-- of an answer, and its token neither renewed nor quarantined when refused.
+jsonOnce :: (FromJSON answer) => Http -> HttpRoute () answer -> Text -> IO answer
+jsonOnce http route token = report http $ do
+  asked <- request http route Nothing (Just token) (RequestBodyBS Bytes.empty)
+  deadline http (Settings.httpRequestTimeoutMs (httpTiming (options http))) $
+    bracket (open http asked) responseClose $ \response ->
+      if statusCode (responseStatus response) == routeStatus route
+        then Bytes.concat <$> brConsume (responseBody response) >>= readAnswer route
+        else refusal http response >>= throwIO
 
 readAnswer :: (FromJSON answer) => HttpRoute request answer -> Bytes.ByteString -> IO answer
 readAnswer route bytes = do
