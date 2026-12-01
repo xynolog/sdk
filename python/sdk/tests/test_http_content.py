@@ -703,15 +703,22 @@ def test_a_held_file_that_cannot_be_opened_fails_as_an_error_caused_by_it_is_rep
 ) -> None:
     path = tmp_path / "missing.png" if held == "missing" else tmp_path
 
-    async def scenario() -> tuple[TransportError, list[XynologError]]:
+    async def scenario() -> tuple[TransportError, list[UploadProgress], list[XynologError]]:
         async with GatewayServer() as gateway:
             async with transport_to(gateway) as transport:
                 failures = transport.failures()
+                upload = transport.content.put_binary(held_upload(path))
+                reports = [progress async for progress in upload]
                 with pytest.raises(TransportError) as failed:
-                    await soon(transport.content.put_binary(held_upload(path)))
-            return failed.value, [error async for error in failures]
+                    await soon(upload)
+            return failed.value, reports, [error async for error in failures]
 
-    failed, reported = run(scenario())
+    failed, reports, reported = run(scenario())
+    (started,) = reports
+    assert isinstance(started, UploadProgressStarted)
+    # A missing file has no size: its upload begins stating none.
+    if held == "missing":
+        assert started.total_bytes is None
     assert failed.code == "error"
     assert failed.message.startswith("POST /resources was not sent: its source ")
     assert isinstance(failed.__cause__, FileNotFoundError if held == "missing" else IsADirectoryError)

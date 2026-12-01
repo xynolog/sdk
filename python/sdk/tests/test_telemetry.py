@@ -9,6 +9,7 @@ travels by the propagator the process is configured with, or not at all.
 
 import re
 from contextlib import aclosing
+from pathlib import Path
 
 import pytest
 from aio import run, soon
@@ -24,9 +25,19 @@ from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanE
 from opentelemetry.trace import SpanKind
 
 from xynolog import telemetry
+from xynolog.errors import TransportError
 from xynolog.http import HttpTransport
 from xynolog.identifiers import ResourceId
-from xynolog.telemetry_table import BUS_RECV, METRICS, SPANS, SpanKindName, SpanRow
+from xynolog.telemetry_table import (
+    ATTR_CONTENT_FORMAT,
+    ATTR_CONTENT_SIZE_BYTES,
+    BUS_RECV,
+    CONTENT_PUT,
+    METRICS,
+    SPANS,
+    SpanKindName,
+    SpanRow,
+)
 from xynolog.timing import TransportTiming
 from xynolog.transport import Frame, byte_source_of
 from xynolog.types import PutBinaryRequest, TraceCarrier
@@ -148,6 +159,30 @@ def test_what_is_exported_is_what_the_table_lists(exported: tuple[InMemorySpanEx
     assert sent.context is not None
     assert carried is not None
     assert carried.split("-")[1:3] == [f"{sent.context.trace_id:032x}", f"{sent.context.span_id:016x}"]
+
+
+def test_an_upload_of_a_held_file_that_cannot_be_opened_is_in_its_span_with_no_size(
+    exported: tuple[InMemorySpanExporter, InMemoryMetricReader], tmp_path: Path
+) -> None:
+    exporter, _ = exported
+    exporter.clear()
+
+    async def scenario() -> None:
+        async with (
+            GatewayServer() as gateway,
+            HttpTransport(
+                gateway.origin, token=Variable[str | None]("t"), channels=("beckon:focus",), timing=TransportTiming()
+            ) as transport,
+        ):
+            missing = PutBinaryRequest(name="n", file=tmp_path / "missing.png", format="image/png", storage_uri="file://n")
+            with pytest.raises(TransportError):
+                await soon(transport.content.put_binary(missing))
+
+    run(scenario())
+    (upload,) = of(CONTENT_PUT, exporter.get_finished_spans())
+    attributes = upload.attributes or {}
+    assert attributes.get(ATTR_CONTENT_FORMAT) == "image/png"
+    assert ATTR_CONTENT_SIZE_BYTES not in attributes
 
 
 def test_a_frame_whose_trace_the_table_refuses_arrives_in_none_of_it_and_without_it(

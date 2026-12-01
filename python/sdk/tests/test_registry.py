@@ -817,6 +817,64 @@ def test_an_activation_overtaken_while_it_waited_its_turn_builds_no_session() ->
     run(scenario())
 
 
+@final
+class RemovingAsItCloses(SessionFactory):
+    """Sessions as `sessions` builds them. Once armed, the next one closed removes its knowledge base from the registry as it closes."""
+
+    def __init__(self, sessions: ScriptedSessions) -> None:
+        self.sessions: Final = sessions
+        self.browser: Final[asyncio.Future[XynologBrowser]] = asyncio.get_running_loop().create_future()
+        self.armed = False
+        self.removal: asyncio.Task[None] | None = None
+
+    @override
+    @asynccontextmanager
+    async def session(self, options: SessionFactoryOptions) -> AsyncGenerator[XynologSession[FaultyTransport]]:
+        async with self.sessions.session(options) as session:
+            yield session
+            if self.armed:
+                self.armed = False
+                # The removal runs as far as it can before the close goes on: it waits for the turn this close holds.
+                self.removal = asyncio.create_task((await self.browser).remove_kb(options.kb.id))
+                await turns()
+
+    @override
+    async def revoke(self, stored: StoredSession) -> None:
+        await self.sessions.revoke(stored)
+
+
+def test_an_activation_whose_knowledge_base_is_removed_while_it_closes_the_session_left_live_does_nothing() -> None:
+    async def scenario() -> None:
+        world = World().with_(kb_of_a(), kb_of_b())
+        factory = RemovingAsItCloses(world.factory.sessions)
+        browser = XynologBrowser(XynologBrowserConfig(storage=world.storage, session_factory=factory))
+        factory.browser.set_result(browser)
+        async with browser:
+            await live(browser)
+            world.factory.sessions.answers_after(0.5)
+
+            # B is asked for twice: the second waits its turn while the first brings B's session up and leaves it live.
+            first = asyncio.create_task(browser.set_active_kb(KB_B))
+            await soon(built(world, KB_B))
+            again = asyncio.create_task(browser.set_active_kb(KB_B))
+            await turns()
+            # The second closes the session the first left live, and B is removed while it does.
+            factory.armed = True
+            await hurried(asyncio.gather(first, again))
+            assert factory.removal is not None
+            await hurried(factory.removal)
+
+            # The second activation found B gone and built nothing; A, the one left, took over.
+            assert [each.id for each in kbs_of(browser)] == [KB_A]
+            assert active_of(browser) == KB_A
+            assert session_of(browser) == KB_A
+            assert not activating(browser)
+            assert len(world.factory.sessions.transports(KB_B)) == 1
+            assert closed(world.factory.sessions.transports(KB_B)[0])
+
+    run(scenario())
+
+
 def test_a_session_that_comes_up_after_its_knowledge_base_stopped_being_active_is_never_shown() -> None:
     async def scenario() -> None:
         world = World().with_(kb_of_a(), kb_of_b())

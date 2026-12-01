@@ -127,13 +127,15 @@ impl ContentTransport for InMemoryContent {
         Upload::new(
             reported,
             Box::pin(async move {
-                let opened = request.file.open().await?;
-                let total_bytes = opened.length;
+                // A held file that cannot be opened has no length: the upload
+                // begins stating none, and ends with its source's failure.
+                let opened = request.file.open().await;
+                let total_bytes = opened.as_ref().ok().and_then(|opened| opened.length);
                 let _ = progress.send(UploadProgress::Started(UploadProgressStarted {
                     total_bytes,
                     ..UploadProgressStarted::new()
                 }));
-                let bytes = read_whole(opened).await?;
+                let bytes = read_whole(opened?).await?;
                 let resource_id = {
                     let mut stored = locked(&inner.stored);
                     let resource_id: ResourceId =

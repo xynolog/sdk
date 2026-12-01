@@ -492,7 +492,10 @@ the coming release's, and gathers its changes as they land.
     however the sending ends.
   - A file that cannot be found or opened ends the upload with a
     `TransportError` of code `error`, its cause the error that said so, and
-    it is not sent again. A file whose size changes as it is sent gives
+    it is not sent again. One that cannot be found has no size: its upload
+    reports `started` with no `total_bytes`, in a `content.put` span with no
+    `content.size_bytes`, before it fails, over the transport and the
+    testing double alike. A file whose size changes as it is sent gives
     other than its length, and fails as any such source does.
   - `ProducedBytes` is the class that was `ByteSource`, unchanged;
     `byte_source_of` makes one. The testing double reads a held file as the
@@ -541,6 +544,11 @@ the coming release's, and gathers its changes as they land.
   looking under way: still delegating or generating, its id and its progress
   held. It now ends as a failed job does, its progress cleared, with no
   `failure`, and the error is raised on from the unit's task.
+- `XynologBrowser` asks whether an activation was overtaken after its last
+  wait, the close of a session left live, and takes a knowledge base whose
+  entry is gone by then as overtaken: one removed during that close builds
+  no session, and the activation the removal began takes over. A test
+  removes one there.
 
 ## 0.8.1
 

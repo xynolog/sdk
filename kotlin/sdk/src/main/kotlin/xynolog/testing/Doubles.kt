@@ -36,7 +36,6 @@ import xynolog.types.UploadProgressProgress
 import xynolog.types.UploadProgressStarted
 import xynolog.types.UserResponse
 import xynolog.types.opening
-import xynolog.types.stated
 import java.util.concurrent.CompletableFuture
 
 /** One call made of `InMemoryContent`. */
@@ -118,9 +117,15 @@ public class InMemoryContent : ContentTransport {
         val progress = Channel<UploadProgress>(3)
         val sending = CompletableDeferred<CreateResourceResponse>()
         try {
-            val stated = request.file.stated()
+            val opened = try {
+                request.file.opening()
+            } catch (failed: SourceFailed) {
+                // A held file that cannot be opened has no size: the upload begins stating none, and ends with its failure.
+                progress.trySend(UploadProgressStarted(totalBytes = null))
+                throw failed
+            }
+            val stated = opened.stated
             progress.trySend(UploadProgressStarted(totalBytes = stated))
-            val opened = request.file.opening(stated)
             val bytes = try {
                 opened.whole()
             } finally {

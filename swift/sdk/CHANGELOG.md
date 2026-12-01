@@ -176,7 +176,9 @@ the coming release's, and gathers its changes as they land.
   close that fails changes nothing of the upload, and is told to the
   transport's failure listeners as `.error`. An upload reports `started`
   once its first sending has opened its source, so a held file's size is its
-  total.
+  total. A held file that cannot be opened has no size: its upload reports
+  `started` with no `totalBytes`, in a `content.put` span with no
+  `content.size_bytes`, then its failure.
 - **Breaking:** the testing kit builds no timing record of its own.
   `TestSessionOptions` takes the caller's `clientTiming` and
   `transportTiming`, with no default, as `HttpSessionFactory` does, and

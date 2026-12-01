@@ -469,16 +469,20 @@ the coming release's, and gathers its changes as they land.
     `ByteSource.Held(path)` is a file the host holds, a `java.nio.file.Path`.
     `ByteSource.Produced(open, length)` has the form every `ByteSource` had,
     and Java builds both with `new`. `byteSourceOf(bytes)` gives a
-    `Produced`. The SDK opens a held file afresh for each sending and closes
-    what it opened, sent, refused or given up. The file's stated length is
-    the size it has when the upload begins, so a file that then reads more
+    `Produced`. The SDK opens a held file afresh for each sending, before
+    the sending is made, and closes what it opened, sent, refused or given
+    up. The file's stated length is the size of its opening as the upload
+    begins, which the first sending reads, so a file that then reads more
     or fewer bytes fails as a length other than stated. A held file that
     cannot be found, opened or read ends the upload as a produced source
     that cannot does: a `TransportError` of code `error`, with its cause,
-    reported and never sent again. Its progress counts its bytes, of its
-    size. Every upload's `started` progress is reported once its upload has
-    begun, not as `putBinary` returns, since a held file's size is measured
-    there. The `InMemoryContent` double reads a held file too.
+    reported and never sent again. One that cannot be opened reports
+    `started` with no `totalBytes`, in a `content.put` span with no
+    `content.size_bytes`, before it fails. Its progress counts its bytes, of
+    its size. Every upload's `started` progress is reported once its upload
+    has begun, not as `putBinary` returns, since a held file is opened
+    there. The `InMemoryContent` double reads a held file too, as the
+    transport does.
 - Protocol is pinned at protocol#137:
   - The bytes constructor is the top-level
     `xynolog.types.byteSourceOf(bytes)`, Protocol's `byteSource` module's
