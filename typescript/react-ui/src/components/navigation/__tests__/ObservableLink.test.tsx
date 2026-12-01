@@ -2,12 +2,14 @@ import { describe, it, expect, vi } from 'vitest';
 import { screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { renderWithProviders } from '../../../test-utils';
+import { testTiming } from '../../../__tests__/test-timing';
 import { ObservableLink } from '../ObservableLink';
 
 describe('ObservableLink', () => {
   it('renders anchor with href', () => {
     renderWithProviders(
       <ObservableLink href="/discover">Discover</ObservableLink>,
+      testTiming,
     );
 
     const link = screen.getByRole('link', { name: 'Discover' });
@@ -19,6 +21,7 @@ describe('ObservableLink', () => {
       <ObservableLink href="/test">
         <span data-testid="child">Click me</span>
       </ObservableLink>,
+      testTiming,
     );
 
     expect(screen.getByTestId('child')).toBeInTheDocument();
@@ -32,7 +35,7 @@ describe('ObservableLink', () => {
       <ObservableLink href="/discover" label="Discover">
         Discover Resources
       </ObservableLink>,
-      { returnShellBus: true },
+      { ...testTiming, returnShellBus: true },
     );
 
     const subscription = browser!.stream('nav:link-clicked').subscribe(handler);
@@ -55,6 +58,7 @@ describe('ObservableLink', () => {
       <ObservableLink href="/test" onClick={onClick}>
         Click
       </ObservableLink>,
+      testTiming,
     );
 
     const link = screen.getByRole('link');
@@ -74,6 +78,7 @@ describe('ObservableLink', () => {
       >
         External
       </ObservableLink>,
+      testTiming,
     );
 
     const link = screen.getByTestId('my-link');

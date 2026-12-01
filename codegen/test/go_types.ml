@@ -147,8 +147,8 @@ let cases =
            \treturn Failure(code)\n\
            }");
     case
-      "a source of bytes is a struct of what opens them afresh and their length"
-      (fun () ->
+      "a source of bytes alone is a struct of what opens them afresh and their \
+       length" (fun () ->
         let code =
           generated
             [
@@ -161,6 +161,29 @@ let cases =
         has code "type Source struct {";
         has code "\tOpen func() (io.ReadCloser, error)";
         has code "\tLength *int64";
+        lacks code "os.File";
+        lacks code "json:");
+    case
+      "a source of bytes its host may hold is an interface of a held file and \
+       produced bytes" (fun () ->
+        let code =
+          generated
+            [
+              ( "Source",
+                {|{"type": "string", "format": "binary", "x-xynolog-source": true, "x-xynolog-held": true}|}
+              );
+            ]
+            "Source"
+        in
+        has code "type Source interface {\n\tmemberOfSource()\n}";
+        has code "type HeldBytes struct {\n";
+        has code "\tFile *os.File";
+        has code "type ProducedBytes struct {";
+        has code "\tOpen func() (io.ReadCloser, error)";
+        has code "\tLength *int64";
+        has code "func (HeldBytes) memberOfSource() {}";
+        has code "func (ProducedBytes) memberOfSource() {}";
+        lacks code "Discriminator";
         lacks code "json:");
     case "a union embeds union, and each member has its marker" (fun () ->
         let code = generated (shapes [ "Circle"; "Square" ]) "Shape" in

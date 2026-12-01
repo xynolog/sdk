@@ -443,6 +443,19 @@ the coming release's, and gathers its changes as they land.
   - The conformance driver takes `upload-unsized`: `upload`, its bytes a
     source that states no length.
   - `BrowsePanelOpenEvent` carries an optional `anchor_rect`.
+- **Breaking:** the SDK takes protocol#136: `xynolog.types.ByteSource` is
+  either kind of an upload's bytes, `os.PathLike[str] | ProducedBytes`.
+  - A held file is its path, an `os.PathLike[str]` such as a
+    `pathlib.Path`. Its length is its size when the upload begins, and each
+    sending opens it afresh, reads it from its first byte, and closes it
+    however the sending ends.
+  - A file that cannot be found or opened ends the upload with a
+    `TransportError` of code `error`, its cause the error that said so, and
+    it is not sent again. A file whose size changes as it is sent gives
+    other than its length, and fails as any such source does.
+  - `ProducedBytes` is the class that was `ByteSource`, unchanged;
+    `byte_source_of` makes one. The testing double reads a held file as the
+    transport does.
 
 ## 0.8.1
 

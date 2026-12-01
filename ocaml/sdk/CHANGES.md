@@ -110,6 +110,21 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- Protocol is pinned at protocol#136:
+  - **Breaking:** `Records.Byte_source.t` is two kinds of an upload's bytes.
+    `Held of Eio.Fs.dir_ty Eio.Path.t` is a file the host holds: each sending
+    opens it with `Eio.Path.open_in` on a switch of the sending's own, which
+    closes it however the sending ends, and states its size as it opens it as
+    the bytes' length. `Produced of { open_; length }` is the record
+    `Byte_source.t` was, and `Byte_source.of_string` is one. Either reaches
+    `call` as the same stream of bytes. A held file that cannot be opened or
+    read, or reads more or fewer bytes than its size when it was opened,
+    fails the upload as a source does: `Error`, its cause kept, not sent
+    again.
+  - An upload of a held file states its size as it starts, in `Started`
+    and the span's `content.size_bytes`, and each sending its size as that
+    sending opens it. One whose size cannot be read fails as a file that
+    cannot be opened, before it starts.
 - A test walks Protocol's conformance corpora (`sdk/wire`, `sdk/live` and
   `worker/cases`) with no gateway, as the Haskell, Kotlin, C# and Swift
   tests do: every case is a `ConformanceCase`, and every payload a frame

@@ -7,6 +7,7 @@ never answers with a value of its own making.
 import asyncio
 from collections.abc import Mapping
 from contextlib import aclosing
+from pathlib import Path
 from typing import final, override
 
 import pytest
@@ -588,6 +589,24 @@ def test_content_in_memory_keeps_what_it_is_given_gives_it_back_and_refuses_what
             GetBinary(ResourceId("test-content-2")),
             PutBinary(put, b"some notes"),
         ]
+
+    run(scenario())
+
+
+def test_content_in_memory_keeps_a_held_file_s_bytes_and_reports_its_size(tmp_path: Path) -> None:
+    held = tmp_path / "notes.txt"
+    held.write_bytes(b"some notes")
+
+    async def scenario() -> None:
+        content = InMemoryContent()
+        upload = content.put_binary(PutBinaryRequest(name="Notes", file=held, format="text/plain", storage_uri="file://notes.txt"))
+        reports = [progress async for progress in upload]
+        created = await upload
+        assert reports[:2] == [
+            UploadProgressStarted(phase="started", total_bytes=10),
+            UploadProgressProgress(phase="progress", bytes_uploaded=10, total_bytes=10),
+        ]
+        assert await content.get_binary(created.resource_id) == ResourceRepresentation(data=b"some notes", content_type="text/plain")
 
     run(scenario())
 

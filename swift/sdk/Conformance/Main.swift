@@ -317,8 +317,10 @@ private actor Driver {
       }
       // `upload-unsized` gives the same bytes, opened afresh each time they are asked for, and
       // states no length.
-      let held = ByteSource.bytes(data)
-      let file = op == "upload-unsized" ? ByteSource(open: held.open, length: nil) : held
+      guard case .produced(let open, let length) = ByteSource.bytes(data) else {
+        preconditionFailure("Bytes held whole are a produced source")
+      }
+      let file = ByteSource.produced(open: open, length: op == "upload-unsized" ? nil : length)
       let request = PutBinaryRequest(
         name: try args.text("name"), file: file, format: try args.text("format"),
         storageUri: try args.text("storageUri"), language: try args.optionalText("language"),

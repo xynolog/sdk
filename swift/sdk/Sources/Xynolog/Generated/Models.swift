@@ -3831,13 +3831,14 @@ public struct BusSubscribeRequestScopedItem: Codable, Sendable, Hashable {
   }
 }
 
-public struct ByteSource: Sendable {
-  public var `open`: @Sendable () -> Events<Data>
-  public var length: Int64?
-  public init(`open`: @escaping @Sendable () -> Events<Data>, length: Int64?) {
-    self.`open` = `open`
-    self.length = length
-  }
+public enum ByteSource: Sendable {
+  /// Bytes the host holds, as the file at a file URL: the SDK reads them, from the first
+  /// byte, each time they are sent. Their length is the file's size when a sending opens it.
+  case held(URL)
+  /// Bytes the SDK opens and reads, from the first byte, each time they are sent: `open`
+  /// opens them afresh, and whoever calls it releases what it returns; `length` is how many
+  /// bytes an opening reads, nil where that is not known.
+  case produced(`open`: @Sendable () -> Events<Data>, length: Int64?)
 }
 
 public typealias ByteStream = Events<Data>

@@ -138,13 +138,22 @@ let cases =
           (one
              {|{"type": "object", "properties": {"a": {"type": "string", "format": "binary"}, "b": {"type": "string"}}}|}));
     case
-      "a source of bytes is a Blob, or what opens them afresh and their length"
+      "a source of bytes its host may hold is a Blob, or what opens them \
+       afresh and their length" (fun () ->
+        let text =
+          one
+            {|{"type": "string", "format": "binary", "x-xynolog-source": true, "x-xynolog-held": true}|}
+        in
+        has text "| Blob";
+        has text "open: () => ReadableStream<Uint8Array>;";
+        has text "length?: number;");
+    case "a source of bytes alone is what opens them afresh and their length"
       (fun () ->
         let text =
           one
             {|{"type": "string", "format": "binary", "x-xynolog-source": true}|}
         in
-        has text "| Blob";
+        lacks text "Blob";
         has text "open: () => ReadableStream<Uint8Array>;";
         has text "length?: number;");
     case "a schema that states nothing is unknown" (fun () ->

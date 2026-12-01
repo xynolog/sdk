@@ -5,6 +5,7 @@ import {
   renderWithProviders,
   createTestXynologWrapper,
 } from '../../../../test-utils';
+import { testTiming } from '../../../../__tests__/test-timing';
 import userEvent from '@testing-library/user-event';
 import type { XynologSession } from '@xynolog/sdk';
 
@@ -64,13 +65,14 @@ describe('HighlightEntry', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockGetAnnotationExactText.mockReturnValue('This is the highlighted text');
-    ({ session, eventBus } = createTestXynologWrapper());
+    ({ session, eventBus } = createTestXynologWrapper(testTiming));
   });
 
   describe('Rendering', () => {
     it('should render the selected text in quotes', () => {
       renderWithProviders(
         <HighlightEntry {...defaultProps} session={session} />,
+        testTiming,
       );
 
       expect(
@@ -84,6 +86,7 @@ describe('HighlightEntry', () => {
 
       renderWithProviders(
         <HighlightEntry {...defaultProps} session={session} />,
+        testTiming,
       );
 
       // Should show first 200 chars followed by ellipsis
@@ -99,6 +102,7 @@ describe('HighlightEntry', () => {
 
       const { container } = renderWithProviders(
         <HighlightEntry {...defaultProps} session={session} />,
+        testTiming,
       );
 
       const quote = container.querySelector('.xynolog-annotation-entry__quote');
@@ -109,6 +113,7 @@ describe('HighlightEntry', () => {
     it('should show creator name', () => {
       renderWithProviders(
         <HighlightEntry {...defaultProps} session={session} />,
+        testTiming,
       );
 
       expect(screen.getByText(/alice@example.com/)).toBeInTheDocument();
@@ -124,6 +129,7 @@ describe('HighlightEntry', () => {
           isFocused={false}
           session={session}
         />,
+        testTiming,
       );
 
       const metadata = container.querySelector(
@@ -144,6 +150,7 @@ describe('HighlightEntry', () => {
           isFocused={false}
           session={session}
         />,
+        testTiming,
       );
 
       expect(screen.getByText(/just now/)).toBeInTheDocument();
@@ -154,6 +161,7 @@ describe('HighlightEntry', () => {
 
       const { container } = renderWithProviders(
         <HighlightEntry {...defaultProps} session={session} />,
+        testTiming,
       );
 
       expect(
@@ -171,6 +179,7 @@ describe('HighlightEntry', () => {
       // wrapper renderWithProviders creates internally.
       const { container } = renderWithProviders(
         <HighlightEntry {...defaultProps} session={session} />,
+        testTiming,
       );
 
       const subscription = eventBus.on('browse:click').subscribe(clickHandler);
@@ -190,6 +199,7 @@ describe('HighlightEntry', () => {
     it('should apply pulse class when isHovered is true', () => {
       const { container } = renderWithProviders(
         <HighlightEntry {...defaultProps} isHovered={true} session={session} />,
+        testTiming,
       );
 
       const entry = container.firstChild as HTMLElement;
@@ -203,6 +213,7 @@ describe('HighlightEntry', () => {
           isHovered={false}
           session={session}
         />,
+        testTiming,
       );
 
       const entry = container.firstChild as HTMLElement;
@@ -214,6 +225,7 @@ describe('HighlightEntry', () => {
     it('should set data-focused to true when focused', () => {
       const { container } = renderWithProviders(
         <HighlightEntry {...defaultProps} isFocused={true} session={session} />,
+        testTiming,
       );
 
       const entry = container.firstChild as HTMLElement;
@@ -227,6 +239,7 @@ describe('HighlightEntry', () => {
           isFocused={false}
           session={session}
         />,
+        testTiming,
       );
 
       const entry = container.firstChild as HTMLElement;

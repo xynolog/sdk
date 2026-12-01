@@ -5,11 +5,15 @@ import (
 	"context"
 	"errors"
 	"io"
+	"io/fs"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -135,8 +139,8 @@ type countedSource struct {
 
 // source is content, opened afresh each time it is asked, stating its length
 // when sized.
-func (c *countedSource) source(content []byte, sized bool) api.ByteSource {
-	source := api.ByteSource{Open: func() (io.ReadCloser, error) {
+func (c *countedSource) source(content []byte, sized bool) api.ProducedBytes {
+	source := api.ProducedBytes{Open: func() (io.ReadCloser, error) {
 		c.mu.Lock()
 		defer c.mu.Unlock()
 		c.opened++
@@ -219,7 +223,12 @@ func hold(arrived chan<- struct{}) func(http.ResponseWriter, *http.Request) {
 
 // uploader is content over a transport to gateway.
 func uploader(t *testing.T, gateway *uploadGateway) *xynolog.HTTPContentTransport {
-	transport := xynolog.NewHTTPTransport(xynolog.HTTPTransportConfig{BaseURL: gateway.URL, Token: xynolog.NewVariable("a-token"), HTTP: &http.Client{Transport: &http.Transport{}}, Timing: xynolog.DefaultTransportTiming()})
+	return uploaderTo(t, gateway.URL)
+}
+
+// uploaderTo is content over a transport to the gateway at url.
+func uploaderTo(t *testing.T, url string) *xynolog.HTTPContentTransport {
+	transport := xynolog.NewHTTPTransport(xynolog.HTTPTransportConfig{BaseURL: url, Token: xynolog.NewVariable("a-token"), HTTP: &http.Client{Transport: &http.Transport{}}, Timing: xynolog.DefaultTransportTiming()})
 	t.Cleanup(transport.Close)
 	return xynolog.NewHTTPContentTransport(transport)
 }
@@ -550,9 +559,9 @@ func TestAnUploadWhoseSourceFailsToReadEndsUnretried(t *testing.T) {
 			gone := errors.New("the disk is gone")
 			var counted countedSource
 			request := anUpload()
-			request.File = counted.source(nil, sized)
-			read := request.File.Open
-			request.File.Open = func() (io.ReadCloser, error) {
+			source := counted.source(nil, sized)
+			read := source.Open
+			source.Open = func() (io.ReadCloser, error) {
 				opened, err := read()
 				if err != nil {
 					return nil, err
@@ -562,7 +571,8 @@ func TestAnUploadWhoseSourceFailsToReadEndsUnretried(t *testing.T) {
 					io.Closer
 				}{failingSource{given: bytes.NewReader(bytes.Repeat([]byte("x"), 100000)), failure: gone}, opened}, nil
 			}
-			request.File.Length = map[bool]*int64{true: new(int64(200000)), false: nil}[sized]
+			source.Length = map[bool]*int64{true: new(int64(200000)), false: nil}[sized]
+			request.File = source
 			_, err := waitFor(t, uploader(t, gateway).PutBinary(context.Background(), request))
 			if failed := failedOnce(t, gateway, &counted, err); !errors.Is(failed, gone) {
 				t.Errorf("the failure %v does not carry the source's own error", failed)
@@ -583,8 +593,9 @@ func TestAnUploadWhoseSourceBreaksItsLengthEndsUnretried(t *testing.T) {
 			gateway := newUploadGateway(t)
 			var counted countedSource
 			request := anUpload()
-			request.File = counted.source(bytes.Repeat([]byte("y"), c.gives), true)
-			request.File.Length = new(c.states)
+			source := counted.source(bytes.Repeat([]byte("y"), c.gives), true)
+			source.Length = new(c.states)
+			request.File = source
 			_, err := waitFor(t, uploader(t, gateway).PutBinary(context.Background(), request))
 			failedOnce(t, gateway, &counted, err)
 		})
@@ -597,7 +608,7 @@ func TestAnUploadWhoseSourceCannotBeOpenedEndsUnsent(t *testing.T) {
 	gateway := newUploadGateway(t)
 	gone := errors.New("the file is gone")
 	request := anUpload()
-	request.File = api.ByteSource{Open: func() (io.ReadCloser, error) { return nil, gone }}
+	request.File = api.ProducedBytes{Open: func() (io.ReadCloser, error) { return nil, gone }}
 	_, err := waitFor(t, uploader(t, gateway).PutBinary(context.Background(), request))
 	if failed := failedOnce(t, gateway, nil, err); !errors.Is(failed, gone) {
 		t.Errorf("the failure %v does not carry the source's own error", failed)
@@ -658,9 +669,9 @@ func TestAnUploadAbandonedMidBodyClosesItsSource(t *testing.T) {
 			const size = 4 << 20
 			var counted countedSource
 			request := anUpload()
-			request.File = counted.source(nil, sized)
-			opening := request.File.Open
-			request.File.Open = func() (io.ReadCloser, error) {
+			source := counted.source(nil, sized)
+			opening := source.Open
+			source.Open = func() (io.ReadCloser, error) {
 				opened, err := opening()
 				if err != nil {
 					return nil, err
@@ -671,8 +682,9 @@ func TestAnUploadAbandonedMidBodyClosesItsSource(t *testing.T) {
 				}{&slowSource{left: size}, opened}, nil
 			}
 			if sized {
-				request.File.Length = new(int64(size))
+				source.Length = new(int64(size))
 			}
+			request.File = source
 			ctx, abandon := context.WithCancel(context.Background())
 			defer abandon()
 			upload := uploader(t, newUploadGateway(t, create)).PutBinary(ctx, request)
@@ -711,7 +723,7 @@ func TestAReleaseThatFailsAfterTheResourceIsMadeIsReportedAndTheUploadResolves(t
 	defer stop()
 	stuck := errors.New("the handle will not close")
 	request := anUpload()
-	request.File = api.ByteSource{Open: func() (io.ReadCloser, error) {
+	request.File = api.ProducedBytes{Open: func() (io.ReadCloser, error) {
 		return unreleasable{Reader: bytes.NewReader([]byte("made")), failure: stuck}, nil
 	}, Length: new(int64(4))}
 	created, err := waitFor(t, xynolog.NewHTTPContentTransport(transport).PutBinary(context.Background(), request))
@@ -725,5 +737,302 @@ func TestAReleaseThatFailsAfterTheResourceIsMadeIsReportedAndTheUploadResolves(t
 		}
 	case <-time.After(5 * time.Second):
 		t.Fatal("the release's failure was never reported")
+	}
+}
+
+// heldFile is content in a file of t's own, opened for reading with its
+// offset at offset and closed when t ends, and the file's path.
+func heldFile(t *testing.T, content []byte, offset int64) (*os.File, string) {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "held")
+	if err := os.WriteFile(path, content, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	file, err := os.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = file.Close() })
+	if _, err := file.Seek(offset, io.SeekStart); err != nil {
+		t.Fatal(err)
+	}
+	return file, path
+}
+
+// leftAsItWas fails t unless the caller's file is still open, its offset
+// still at.
+func leftAsItWas(t *testing.T, file *os.File, at int64) {
+	t.Helper()
+	if _, err := file.Stat(); err != nil {
+		t.Fatalf("the caller's file is no longer open: %v", err)
+	}
+	if now, err := file.Seek(0, io.SeekCurrent); err != nil || now != at {
+		t.Errorf("the caller's file is at offset %d (%v), want %d, where its caller left it", now, err, at)
+	}
+}
+
+// stallAfter is how much of an upload a stallingGateway takes before it
+// stalls: far less than a large held file, and the buffers between it and
+// the SDK, hold.
+const stallAfter = 1 << 20
+
+// largeHeld is more bytes than a stallingGateway and the buffers before it
+// take before the SDK has to wait to send more.
+func largeHeld() []byte { return bytes.Repeat([]byte("0123456789abcdef"), 2<<20) }
+
+// stallingGateway takes the first stallAfter bytes of an upload, says on
+// reading that it has, then does what its then does. It counts the uploads
+// that arrive.
+type stallingGateway struct {
+	*httptest.Server
+	reading chan struct{}
+	arrived atomic.Int32
+}
+
+func newStallingGateway(t *testing.T, then func(http.ResponseWriter, *http.Request)) *stallingGateway {
+	g := &stallingGateway{reading: make(chan struct{}, 1)}
+	g.Server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		g.arrived.Add(1)
+		if _, err := io.ReadFull(r.Body, make([]byte, stallAfter)); err != nil {
+			return
+		}
+		select {
+		case g.reading <- struct{}{}:
+		default:
+		}
+		then(w, r)
+	}))
+	t.Cleanup(g.Close)
+	return g
+}
+
+// stalled waits until the gateway has taken the first of an upload.
+func (g *stallingGateway) stalled(t *testing.T) {
+	t.Helper()
+	select {
+	case <-g.reading:
+	case <-time.After(10 * time.Second):
+		t.Fatal("the upload never arrived")
+	}
+}
+
+// A held file is sent whole, from its first byte wherever its caller left
+// its offset, with its size as the length the upload states and reports.
+// Sent once more, it is read again from its first byte.
+func TestAHeldFileIsSentWholeWithItsSizeAndReadAgainWhenSentOnceMore(t *testing.T) {
+	gateway := newUploadGateway(t, hangUp(t), create)
+	content := bytes.Repeat([]byte("held whole "), 20000)
+	file, _ := heldFile(t, content, 7)
+	request := anUpload()
+	request.File = api.HeldBytes{File: file}
+	upload := uploader(t, gateway).PutBinary(context.Background(), request)
+	reports := reported(t, upload)
+	if _, err := waitFor(t, upload); err != nil {
+		t.Fatalf("the held file's upload failed: %v", err)
+	}
+	sentTwiceWithOneKey(t, gateway)
+	_, bodies := gateway.sent()
+	for i, body := range bodies {
+		if !bytes.Contains(body, content) {
+			t.Errorf("sending %d does not carry every byte of the file, from its first", i+1)
+		}
+	}
+	for i, length := range gateway.stated() {
+		if length == -1 {
+			t.Errorf("sending %d stated no length, though the file has a size", i+1)
+		}
+	}
+	total := len(content)
+	if started, ok := reports[0].(api.UploadProgressStarted); !ok || started.TotalBytes == nil || *started.TotalBytes != total {
+		t.Errorf("the upload began by reporting %+v, want the file's size, %d", reports[0], total)
+	}
+	if sent, ok := reports[len(reports)-2].(api.UploadProgressProgress); !ok || sent.BytesUploaded != total || sent.TotalBytes == nil || *sent.TotalBytes != total {
+		t.Errorf("the upload last reported %+v, want all %d bytes of the file sent", reports[len(reports)-2], total)
+	}
+	leftAsItWas(t, file, 7)
+}
+
+// A held file whose size or bytes cannot be read ends the upload under the
+// code error, not retried, with the file's own error as its cause: one
+// already closed cannot be sized, so is never sent; one opened only for
+// writing is sized, then cannot be read.
+func TestAHeldFileThatCannotBeReadEndsTheUploadUnretried(t *testing.T) {
+	t.Run("closed", func(t *testing.T) {
+		gateway := newUploadGateway(t)
+		file, _ := heldFile(t, []byte("closed"), 0)
+		if err := file.Close(); err != nil {
+			t.Fatal(err)
+		}
+		request := anUpload()
+		request.File = api.HeldBytes{File: file}
+		_, err := waitFor(t, uploader(t, gateway).PutBinary(context.Background(), request))
+		if failed := failedOnce(t, gateway, nil, err); !errors.Is(failed, os.ErrClosed) {
+			t.Errorf("the failure %v does not carry the file's own error", failed)
+		}
+		if begun := gateway.begun(); begun != 0 {
+			t.Errorf("the upload was begun %d times, want never", begun)
+		}
+	})
+	t.Run("write-only", func(t *testing.T) {
+		gateway := newUploadGateway(t)
+		_, path := heldFile(t, []byte("written, never read"), 0)
+		file, err := os.OpenFile(path, os.O_WRONLY, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = file.Close() })
+		if _, err := file.Seek(3, io.SeekStart); err != nil {
+			t.Fatal(err)
+		}
+		request := anUpload()
+		request.File = api.HeldBytes{File: file}
+		_, err = waitFor(t, uploader(t, gateway).PutBinary(context.Background(), request))
+		var unread *fs.PathError
+		if failed := failedOnce(t, gateway, nil, err); !errors.As(failed, &unread) {
+			t.Errorf("the failure %v does not carry the file's own error", failed)
+		}
+		leftAsItWas(t, file, 3)
+	})
+}
+
+// A held file whose size changes while it is sent gives other than the size
+// the upload states, and ends the upload under the code error, not retried.
+func TestAHeldFileWhoseSizeChangesWhileItIsSentFailsAsALengthMismatch(t *testing.T) {
+	for _, c := range []struct {
+		name   string
+		change func(path string) error
+	}{
+		{"grows", func(path string) error {
+			file, err := os.OpenFile(path, os.O_WRONLY|os.O_APPEND, 0)
+			if err != nil {
+				return err
+			}
+			defer file.Close()
+			_, err = file.Write([]byte("more"))
+			return err
+		}},
+		{"shrinks", func(path string) error { return os.Truncate(path, stallAfter) }},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			changed := make(chan struct{})
+			gateway := newStallingGateway(t, func(w http.ResponseWriter, r *http.Request) {
+				select {
+				case <-changed:
+				case <-r.Context().Done():
+					return
+				}
+				_, _ = io.Copy(io.Discard, r.Body)
+				create(w, r)
+			})
+			file, path := heldFile(t, largeHeld(), 7)
+			request := anUpload()
+			request.File = api.HeldBytes{File: file}
+			upload := uploaderTo(t, gateway.URL).PutBinary(context.Background(), request)
+			gateway.stalled(t)
+			if err := c.change(path); err != nil {
+				t.Fatal(err)
+			}
+			close(changed)
+			_, err := waitFor(t, upload)
+			var failed *xynolog.TransportError
+			if !errors.As(err, &failed) || failed.Code != api.TransportErrorCodeError || !strings.Contains(failed.Message, "bytes it states") {
+				t.Fatalf("the upload failed with %v, want the code %q, its source broke its length", err, api.TransportErrorCodeError)
+			}
+			if arrived := gateway.arrived.Load(); arrived != 1 {
+				t.Errorf("the upload arrived %d times, want once: a source that fails is not retried", arrived)
+			}
+			leftAsItWas(t, file, 7)
+		})
+	}
+}
+
+// A held file whose size differs, as a sending opens it, from its size as
+// the upload began gives other than the length the upload states: the upload
+// ends under the code error, and is not sent with the new size.
+func TestAHeldFileThatChangesSizeBeforeItIsSentOnceMoreEndsTheUpload(t *testing.T) {
+	file, path := heldFile(t, []byte("sent once"), 2)
+	grow := func(w http.ResponseWriter, r *http.Request) {
+		appended, err := os.OpenFile(path, os.O_WRONLY|os.O_APPEND, 0)
+		if err != nil {
+			t.Errorf("the file cannot be grown: %v", err)
+		} else {
+			_, _ = appended.Write([]byte(", then grown"))
+			_ = appended.Close()
+		}
+		hangUp(t)(w, r)
+	}
+	gateway := newUploadGateway(t, grow)
+	request := anUpload()
+	request.File = api.HeldBytes{File: file}
+	_, err := waitFor(t, uploader(t, gateway).PutBinary(context.Background(), request))
+	failed := failedOnce(t, gateway, nil, err)
+	if !strings.Contains(failed.Message, "bytes, not the") {
+		t.Errorf("the upload failed with %q, want its source's size other than it states", failed.Message)
+	}
+	leftAsItWas(t, file, 2)
+}
+
+// The SDK never closes a held file nor moves its offset: its caller's file
+// is open, where its caller left it, after an upload that is made, refused,
+// or abandoned while its body is sent.
+func TestACallersHeldFileIsLeftOpenWhereItWas(t *testing.T) {
+	for _, c := range []struct {
+		name   string
+		answer func(http.ResponseWriter, *http.Request)
+		made   bool
+	}{{"made", create, true}, {"refused", refuse(http.StatusBadRequest), false}} {
+		t.Run(c.name, func(t *testing.T) {
+			file, _ := heldFile(t, []byte("left where it was"), 5)
+			request := anUpload()
+			request.File = api.HeldBytes{File: file}
+			if _, err := waitFor(t, uploader(t, newUploadGateway(t, c.answer)).PutBinary(context.Background(), request)); (err == nil) != c.made {
+				t.Fatalf("the upload ended with %v", err)
+			}
+			leftAsItWas(t, file, 5)
+		})
+	}
+	t.Run("abandoned mid-body", func(t *testing.T) {
+		// A handler that has not read its whole body is never told its
+		// connection closed: it reads the rest once the upload is abandoned,
+		// and so finds the connection gone.
+		abandoned := make(chan struct{})
+		gateway := newStallingGateway(t, func(_ http.ResponseWriter, r *http.Request) {
+			<-abandoned
+			_, _ = io.Copy(io.Discard, r.Body)
+		})
+		file, _ := heldFile(t, largeHeld(), 5)
+		request := anUpload()
+		request.File = api.HeldBytes{File: file}
+		ctx, abandon := context.WithCancel(context.Background())
+		defer abandon()
+		upload := uploaderTo(t, gateway.URL).PutBinary(ctx, request)
+		gateway.stalled(t)
+		abandon()
+		_, err := waitFor(t, upload)
+		close(abandoned)
+		if !errors.Is(err, context.Canceled) {
+			t.Errorf("the abandoned upload failed with %v, want its caller's cancellation", err)
+		}
+		leftAsItWas(t, file, 5)
+	})
+}
+
+// An upload whose source is no source of either kind, or a held one with no
+// file, ends under the code error, unsent.
+func TestAnUploadOfNoSourceEndsUnsent(t *testing.T) {
+	for _, c := range []struct {
+		name   string
+		source api.ByteSource
+	}{{"none", nil}, {"held, no file", api.HeldBytes{}}, {"a pointer to held bytes", &api.HeldBytes{}}} {
+		t.Run(c.name, func(t *testing.T) {
+			gateway := newUploadGateway(t)
+			request := anUpload()
+			request.File = c.source
+			_, err := waitFor(t, uploader(t, gateway).PutBinary(context.Background(), request))
+			failedOnce(t, gateway, nil, err)
+			if begun := gateway.begun(); begun != 0 {
+				t.Errorf("the upload was begun %d times, want never", begun)
+			}
+		})
 	}
 }
