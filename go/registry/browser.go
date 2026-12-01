@@ -164,7 +164,15 @@ func NewXynologBrowser(config XynologBrowserConfig) (*XynologBrowser, error) {
 		b.stopListening = stopListening
 	}
 	if active != "" {
-		b.spawn(func() error { return b.setActiveKb(active) })
+		// Its turn is taken before the registry is handed back, so an
+		// activation its caller asks for next waits behind it, and overtakes
+		// it: what that caller made active is never put back.
+		b.takeTurn()
+		b.spawn(func() error {
+			defer b.passTurn()
+			b.activateInTurn(active)
+			return nil
+		})
 	}
 	return b, nil
 }
@@ -781,23 +789,40 @@ func (b *XynologBrowser) setActiveKb(id string) error {
 	}
 	taken := b.takeSession()
 
-	b.activating(1)
-	defer b.activating(-1)
-	b.turn <- struct{}{}
-	defer func() { <-b.turn }()
+	b.takeTurn()
+	defer b.passTurn()
 	if taken != nil {
 		taken.close()
 	}
-	if !b.closed.Load() && b.activeKbID.Value() == id {
-		// One left live by whoever had the turn before.
-		if left := b.takeSession(); left != nil {
-			left.close()
-		}
-		if id != "" {
-			b.activate(id)
-		}
-	}
+	b.activateInTurn(id)
 	return nil
+}
+
+// takeTurn waits for the one activation running to end, and says one is under
+// way while it waits and until passTurn.
+func (b *XynologBrowser) takeTurn() {
+	b.activating(1)
+	b.turn <- struct{}{}
+}
+
+func (b *XynologBrowser) passTurn() {
+	<-b.turn
+	b.activating(-1)
+}
+
+// activateInTurn brings id's session up, unless an activation asked for since
+// overtook it.
+func (b *XynologBrowser) activateInTurn(id string) {
+	if b.closed.Load() || b.activeKbID.Value() != id {
+		return
+	}
+	// One left live by whoever had the turn before.
+	if left := b.takeSession(); left != nil {
+		left.close()
+	}
+	if id != "" {
+		b.activate(id)
+	}
 }
 
 func (b *XynologBrowser) activating(change int) {

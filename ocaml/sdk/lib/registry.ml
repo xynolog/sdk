@@ -298,19 +298,25 @@ let record_sign_in browser (signed : Records.Signed_in.t) =
       let key, replaced, outcome =
         locked browser (fun () ->
             let values = knowledge_bases browser in
-            let verified =
+            let at_address =
               List.filter
-                (fun kb ->
-                  same_place (endpoint kb) signed.endpoint
-                  && did kb = Identifiers.User_id.to_string identity.did)
+                (fun kb -> same_place (endpoint kb) signed.endpoint)
                 values
             in
+            (* The address, the entry signed in to again and the row clicked
+               say what the person believed, and are reported back, never acted
+               on: the did the knowledge base reports decides the entry. An
+               address with several entries singles out no belief of its own. *)
+            let believed =
+              match (signed.kb_id, at_address) with
+              | Some key, _ -> List.find_opt (fun kb -> id kb = key) values
+              | None, [ only ] -> Some only
+              | None, _ -> None
+            in
             let prior =
-              match
-                List.find_opt (fun kb -> Some (id kb) = signed.kb_id) verified
-              with
-              | Some _ as match_ -> match_
-              | None -> List.nth_opt verified 0
+              List.find_opt
+                (fun kb -> did kb = Identifiers.User_id.to_string identity.did)
+                at_address
             in
             let key =
               match prior with
@@ -334,10 +340,13 @@ let record_sign_in browser (signed : Records.Signed_in.t) =
             browser.generation <- ref ();
             disconnect browser;
             let expected =
-              Option.map
-                (fun did ->
-                  { Records.Expected.did; name = signed.expected_name })
-                signed.expected_did
+              match (signed.expected_did, believed) with
+              | Some did, _ ->
+                  Some { Records.Expected.did; name = signed.expected_name }
+              | None, Some kb ->
+                  let entry = Records.Knowledge_base.of_model kb in
+                  Some { did = entry.did; name = Some entry.label }
+              | None, None -> None
             in
             (key, replaced, { Records.Sign_in_outcome.kb; expected }))
       in

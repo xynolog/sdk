@@ -60,6 +60,11 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- `registry.NewXynologBrowser` takes its activation of the stored active
+  knowledge base's turn before it returns, as the other SDKs' registries do.
+  A `SetActiveKb` asked for right after it waits behind that activation and
+  overtakes it, where the constructor's activation could run late and put the
+  old id back as the active one.
 - **Breaking:** A frame's routing is the generated `api.Envelope`, and
   `xynolog.Envelope`, which restated it by hand, is gone. A correlation id or
   a scope a frame does not carry is nil, where it was the empty string and

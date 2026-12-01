@@ -110,6 +110,12 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- `Registry.record_sign_in` lands a sign-in on the first entry at the address
+  whose did the knowledge base reported, as the other SDKs do, where it chose
+  the entry `kb_id` named among them. What the person named is reported back,
+  never acted on. With no `expected_did`, `expected` is the did and label of
+  the entry `kb_id` names, or, with no `kb_id`, of the one entry at the
+  address, where it was absent.
 - Protocol is pinned at protocol#136:
   - **Breaking:** `Records.Byte_source.t` is two kinds of an upload's bytes.
     `Held of Eio.Fs.dir_ty Eio.Path.t` is a file the host holds: each sending

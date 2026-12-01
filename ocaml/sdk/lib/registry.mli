@@ -59,10 +59,13 @@ val record_sign_in :
   Records.Signed_in.t ->
   (Records.Sign_in_outcome.t, sign_in_error) result
 (** Keeps the sign-in in place of the one stored, and makes its knowledge base
-    the active one, closing the active session. A new sign-in names nobody until
-    its gateway names them, so then every key of the person the replaced one
-    named is deleted (protocol/specs/src/session/persisted-cases.json,
-    [forget]). *)
+    the active one, closing the active session. It lands on the first entry at
+    the address whose did the knowledge base reported, or on a new one. What the
+    person believed is reported as [expected], never acted on: [expected_did],
+    else the entry [kb_id] names, else the one entry at the address. A new
+    sign-in names nobody until its gateway names them, so then every key of the
+    person the replaced one named is deleted
+    (protocol/specs/src/session/persisted-cases.json, [forget]). *)
 
 val describe_connection :
   Client.t -> (Records.Connection_identity.t, Error_codes.Kb_identity.t) result
