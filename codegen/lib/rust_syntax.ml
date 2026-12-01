@@ -167,6 +167,8 @@ type expr =
   | Char of char
   | Path of string list
   | Qualified of ty * ty * string list  (** [<T as U>::name] *)
+  | Instance of string list * ty list
+      (** A generic function's instance: [path::<T, U>]. *)
   | Wild
   | Call of expr * expr list
   | Macro of string * expr list  (** [name!(args)] *)
@@ -587,6 +589,11 @@ and lay_out e shape =
       atom
         (Printf.sprintf "<%s as %s>::%s" (type_text t) (type_text trait_)
            (path segments))
+        shape
+  | Instance (segments, types) ->
+      atom
+        (Printf.sprintf "%s::<%s>" (path segments)
+           (String.concat ", " (List.map type_text types)))
         shape
   | Wild -> atom "_" shape
   | Call (callee, args) ->

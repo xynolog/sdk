@@ -60,6 +60,14 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- A test walks Protocol's conformance corpora (`sdk/wire`, `sdk/live` and
+  `worker/cases`) with no gateway, as the Haskell, Kotlin, C#, Swift and
+  OCaml tests do: every payload a frame states is read as every typed read of
+  its channel reads it and written back as it was, and a recorded event's
+  payload as its event's own. Which type each channel is read as is the
+  generated `channel_readers_gen_test.go`'s, from the registry. A failure
+  whose code no client knows (`failure-codes.json`, `asked6`) is read with
+  its code left out, as TypeScript and OCaml read it.
 - **Breaking:** A frame's routing is the generated `api.Envelope`, and
   `xynolog.Envelope`, which restated it by hand, is gone. A correlation id or
   a scope a frame does not carry is nil, where it was the empty string and

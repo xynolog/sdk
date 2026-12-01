@@ -2,13 +2,15 @@
    state (rust/sdk/src/bus.rs), and the channels (rust/sdk/src/channels.rs):
    which a client hears globally and which a resource's scope carries, the
    trace's field, a type per channel naming its payload's, each operation's
-   request tied to its replies, and what each channel's payload must be. *)
+   request tied to its replies, and what each channel's payload must be; and
+   every channel's reader of what it carries, for the corpus walk. *)
 
 module R = Rust_syntax
 module Reg = Tables.Bus_registry
 
 let operations_path = "rust/sdk/src/generated/operations.rs"
 let channels_path = "rust/sdk/src/generated/channels.rs"
+let readers_path = "rust/sdk/src/generated/channel_readers.rs"
 let header = Banner.lines ~from_:"protocol/specs/src/bus/registry.json"
 let strings names = R.Ref_of (R.Array (List.map (fun n -> R.Str n) names))
 let str_slice = R.Ref (None, R.Slice R.str_ty)
@@ -472,7 +474,61 @@ let channels (bus : Registry.t) component =
               ]);
       }
 
+(* Every channel's reader of what it carries, by the channel's name, in the
+   registry's order, which the corpus walk
+   (rust/sdk/src/channels/corpus_payloads.rs) includes and declares the
+   readers of: a channel of the record reads the event a `record` step
+   states, as its event's own payload, and every other a frame's payload, as
+   its type. *)
+let readers (bus : Registry.t) =
+  {
+    Output.path = readers_path;
+    text =
+      R.text ~header:(header __FILE__)
+        [
+          R.Const
+            {
+              doc =
+                [
+                  "Every channel's reader of what it carries, by the channel's \
+                   name.";
+                ];
+              attrs = [];
+              vis = Private;
+              name = "READERS";
+              ty =
+                R.Ref (None, R.Slice (R.Tuple_of [ R.str_ty; R.named "Reader" ]));
+              value =
+                R.Ref_of
+                  (R.Array
+                     (List.map
+                        (fun (c : Reg.channels_item) ->
+                          R.Tuple
+                            [
+                              R.Str (Registry.name c);
+                              (let variant, reader =
+                                 if Registry.is_recorded c then
+                                   ("Event", "event")
+                                 else ("Frame", "frame")
+                               in
+                               R.Call
+                                 ( R.p ("Reader::" ^ variant),
+                                   [
+                                     R.Instance
+                                       ( [ reader ],
+                                         [
+                                           R.named
+                                             ("crate::channels::"
+                                             ^ marker (Registry.name c));
+                                         ] );
+                                   ] ));
+                            ])
+                        bus.registry.channels));
+            };
+        ];
+  }
+
 let files bus component =
   Result.map
-    (fun channels -> [ operations bus; channels ])
+    (fun channels -> [ operations bus; channels; readers bus ])
     (channels bus component)
