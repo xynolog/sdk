@@ -1114,3 +1114,12 @@ let codes (t : t) =
            (leaves (t.find name))
          |> List.concat)
        t.names)
+
+(* The vocabularies a schema of [form] is a code of, where it is a code of
+   several: a type of its own, named after the schema, which each SDK's
+   error codes declare beside its vocabularies' types. A code of one
+   vocabulary is that vocabulary's type, and no code of several. *)
+let several_vocabularies (form : form) =
+  match form with
+  | Alias (Scalar (Code (_ :: _ :: _ as vocabularies))) -> Some vocabularies
+  | _ -> None
