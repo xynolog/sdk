@@ -1121,9 +1121,10 @@ let surface_method t sdk namespace method_ =
         [ method_ ]
   | Csharp ->
       members ~keyword:"public " ~stops:[ '('; '{'; '=' ]
-        (t.checkout
-           ("csharp/sdk/src/Xynolog/Namespaces/" ^ pascal namespace
-          ^ "Namespace.cs"))
+        (block
+           ~opening:("public interface I" ^ pascal namespace ^ "Namespace\n")
+           ~closing:"\n}"
+           (t.generated Surface.Csharp.path))
         [ pascal method_; pascal method_ ^ "Async" ]
   | Haskell ->
       declares

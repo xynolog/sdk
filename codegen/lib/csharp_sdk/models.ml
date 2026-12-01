@@ -797,6 +797,9 @@ type t = {
           against it, in the order each was named. *)
   member_type : string -> string -> string option;
       (** The model of its own a member of a model is made as. *)
+  held : (string * string) option -> T.ty -> C.type_;
+      (** The type of a value of a type where it is stated: [owner]'s member
+          [part], or alone. One the models declare no type of is refused. *)
   several_codes : (string * string list) list;
       (** Each code of several vocabularies among the schemas the models are
           made from, with its vocabularies, by name. *)
@@ -861,6 +864,23 @@ let make ~ids ~(typings : T.t list) ~roots ~made =
           (fun owner property ->
             Hashtbl.find_opt state.inlined
               (owner ^ "." ^ field_name owner property));
+        held =
+          (fun at ty ->
+            let declared = Hashtbl.length state.written in
+            let type_ =
+              try
+                match at with
+                | Some (owner, part) ->
+                    type_of state owner part
+                      (ty, property_of part (validated state owner))
+                | None -> type_of state "" "" (ty, Schema.Schema Schema.empty)
+              with Refused message -> Definitions.refuse "%s" message
+            in
+            if Hashtbl.length state.written <> declared then
+              Definitions.refuse
+                "a value of a type the C# models declare none of: %s"
+                (C.type_text type_);
+            type_);
         several_codes =
           List.filter_map
             (fun name ->

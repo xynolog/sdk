@@ -7,7 +7,7 @@ using Xynolog.Types;
 namespace Xynolog.Namespaces;
 
 /// <summary>Reads: live queries, one-shot reads, and this viewer's own signals.</summary>
-public sealed class BrowseNamespace
+internal sealed class BrowseNamespace : IBrowseNamespace
 {
     private readonly Bus wire;
     private readonly EventBus bus;
@@ -45,7 +45,7 @@ public sealed class BrowseNamespace
     /// <summary>A live query of the tag schemas the knowledge base's vocabulary holds.</summary>
     public Cached<IReadOnlyList<TagSchema>> TagSchemas() => live.TagSchemas;
     /// <summary>A live query of the engines the knowledge base runs jobs with, and their limits.</summary>
-    public Cached<IReadOnlyList<EngineWithLimits>> Engines() => live.EnginesWithLimits;
+    public Cached<EnginesWithLimits> Engines() => live.EnginesWithLimits;
     /// <summary>A live query of the events recorded against the resource.</summary>
     public Cached<IReadOnlyList<AttributedEvent>> Events(ResourceId resourceId) => live.Events.Observe(resourceId);
 
@@ -84,10 +84,12 @@ public sealed class BrowseNamespace
             new BrowseAnnotationHistoryRequest { ResourceId = resourceId, AnnotationId = annotationId },
             cancellation: cancellation).ConfigureAwait(Spawning.Captures)).Response;
 
-    /// <summary>Lists a directory of the knowledge base's working tree, in the order asked for.</summary>
-    public async Task<BrowseDirectoryResultResponse> FilesAsync(string dirPath = OptionDefaults.BrowseFilesDirPath, BrowseDirectoryRequestSort sort = OptionDefaults.BrowseFilesSort,
+    /// <summary>Lists a directory of the knowledge base's working tree, in the order asked for: the root, and by name, where
+    /// either is left out.</summary>
+    public async Task<BrowseDirectoryResultResponse> FilesAsync(string? dirPath = null, BrowseDirectoryRequestSort? sort = null,
         CancellationToken cancellation = default) =>
-        (await wire.RequestAsync(BusOperations.BrowseDirectoryRequested, new BrowseDirectoryRequest { Path = dirPath, Sort = sort },
+        (await wire.RequestAsync(BusOperations.BrowseDirectoryRequested,
+            new BrowseDirectoryRequest { Path = dirPath ?? OptionDefaults.BrowseFilesDirPath, Sort = sort ?? OptionDefaults.BrowseFilesSort },
             cancellation: cancellation).ConfigureAwait(Spawning.Captures)).Response;
 
     /// <summary>Asks the knowledge base for its name and domain.</summary>

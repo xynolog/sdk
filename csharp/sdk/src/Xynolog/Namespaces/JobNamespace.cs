@@ -8,7 +8,7 @@ namespace Xynolog.Namespaces;
 
 /// <summary>Jobs: their lifecycle as it is announced, their status, their cancellation, and, for a worker, the claiming of
 /// them.</summary>
-public sealed class JobNamespace
+internal sealed class JobNamespace : IJobNamespace
 {
     private readonly Bus wire;
     private readonly EventBus bus;

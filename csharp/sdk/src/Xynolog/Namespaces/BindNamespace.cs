@@ -4,7 +4,7 @@ using Xynolog.Types;
 namespace Xynolog.Namespaces;
 
 /// <summary>Linking a reference to what it refers to.</summary>
-public sealed class BindNamespace
+internal sealed class BindNamespace : IBindNamespace
 {
     private readonly Bus wire;
     private readonly EventBus bus;

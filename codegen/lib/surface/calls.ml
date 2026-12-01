@@ -14,6 +14,7 @@ let files ~root:_ (spec : Spec.t) =
     [
       Typescript.file spec methods;
       Go.file spec methods;
+      Csharp.file spec methods;
       Python_namespaces.file ~kinds typing spec methods;
       Python.file ~kinds typing methods;
     ]

@@ -4,7 +4,7 @@ using Xynolog.Types;
 namespace Xynolog.Namespaces;
 
 /// <summary>What the knowledge base says about itself.</summary>
-public sealed class SystemNamespace
+internal sealed class SystemNamespace : ISystemNamespace
 {
     private readonly HttpTransport transport;
 
