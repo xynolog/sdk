@@ -1,19 +1,4 @@
-module Xynolog.Auth (AuthNamespace, newAuth, me, mediaToken, protectedResourceMetadata) where
+module Xynolog.Auth (AuthNamespace, AuthNamespaceMe, AuthNamespaceMediaToken, AuthNamespaceProtectedResourceMetadata, newAuth, me, mediaToken, protectedResourceMetadata) where
 
-import Data.Text (Text)
-import Xynolog.Gateway
-import Xynolog.Types
-
-data AuthNamespace = AuthNamespace GatewayOperations
-
-newAuth :: GatewayOperations -> AuthNamespace
-newAuth = AuthNamespace
-
-me :: AuthNamespace -> Maybe Text -> IO UserResponse
-me (AuthNamespace gateway) = getCurrentUser gateway
-
-mediaToken :: AuthNamespace -> ResourceId -> IO MediaTokenResponse
-mediaToken (AuthNamespace gateway) = getMediaToken gateway
-
-protectedResourceMetadata :: AuthNamespace -> IO ProtectedResourceMetadata
-protectedResourceMetadata (AuthNamespace gateway) = getProtectedResourceMetadata gateway
+import Xynolog.Internal.Auth
+import Xynolog.Internal.Generated.Namespaces (AuthNamespaceMe, AuthNamespaceMediaToken, AuthNamespaceProtectedResourceMetadata)

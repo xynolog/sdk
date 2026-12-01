@@ -45,12 +45,12 @@ import Data.Text (Text)
 import Data.Text qualified as Text
 import Streaming (Of, Stream)
 import Streaming.Prelude qualified as Stream
-import Xynolog.Auth qualified as Auth
 import Xynolog.Client qualified as Client
 import Xynolog.ErrorCodes qualified as Code
 import Xynolog.Errors
 import Xynolog.Gateway qualified as Gateway
 import Xynolog.Http qualified as Http
+import Xynolog.Internal.Auth qualified as Auth
 import Xynolog.Internal.Broadcast qualified as Broadcast
 import Xynolog.Internal.Generated.OptionDefaults qualified as Option
 import Xynolog.Internal.Issuer qualified as Issuer
@@ -391,7 +391,7 @@ overKept options =
 askGateway :: Text -> Client.Client -> Text -> IO (Maybe UserResponse)
 askGateway kbId owned access = case Client.auth owned of
   Nothing -> throwIO (SessionError Code.SessionConstructFailed "The session's client has no HTTP identity operation" kbId)
-  Just auth -> Just <$> Auth.me auth (Just access)
+  Just auth -> Just <$> Auth.meHolding auth access
 
 openKept :: Http.HttpOptions -> Settings.ClientTiming -> Maybe Storage.SessionStorage -> SessionOptions -> Maybe Text -> IO OpenedSession
 openKept http timing storage options initial = do

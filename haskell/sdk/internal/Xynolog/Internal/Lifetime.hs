@@ -1,6 +1,6 @@
 {-# LANGUAGE OverloadedStrings #-}
 
-module Xynolog.Internal.Lifetime (Lifetime, newLifetime, start, run, close, isClosed) where
+module Xynolog.Internal.Lifetime (Lifetime, newLifetime, start, run, close, isClosed, ensureOpen) where
 
 import Control.Concurrent (ThreadId, myThreadId)
 import Control.Concurrent.Async (Async, AsyncCancelled (..), asyncThreadId, cancel, mapConcurrently_, race)
@@ -21,14 +21,19 @@ newLifetime message = atomically $ Lifetime <$> newTVar False <*> newTVar 0 <*> 
 isClosed :: Lifetime -> STM Bool
 isClosed (Lifetime closed _ _ _ _) = readTVar closed
 
+-- | Refuses, as closed, what a closed lifetime is asked to hold.
+ensureOpen :: Lifetime -> STM ()
+ensureOpen lifetime = do
+  over <- isClosed lifetime
+  when over (throwSTM (closedError lifetime))
+
 closedError :: Lifetime -> BusRequestError
 closedError (Lifetime _ _ _ _ message) = BusRequestError BusRequestClosed message Nothing
 
 start :: Lifetime -> IO result -> IO (Async result)
 start lifetime@(Lifetime _ counter children _ _) action = mask $ \restore -> do
   key <- atomically $ do
-    over <- isClosed lifetime
-    when over (throwSTM (closedError lifetime))
+    ensureOpen lifetime
     key <- readTVar counter
     writeTVar counter (key + 1)
     pure key
@@ -54,8 +59,7 @@ run lifetime@(Lifetime _ counter children _ _) action = mask $ \restore -> do
   completed <- newEmptyTMVarIO
   inherited <- propagateContext (try action)
   key <- atomically $ do
-    over <- isClosed lifetime
-    when over (throwSTM (closedError lifetime))
+    ensureOpen lifetime
     key <- readTVar counter
     writeTVar counter (key + 1)
     modifyTVar' children (Map.insert key (caller, atomically (readTMVar completed)))

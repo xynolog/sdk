@@ -7,7 +7,6 @@ import Control.Concurrent.STM
 import Control.Exception (Handler (..), catches, finally)
 import Control.Monad (unless, void, when)
 import Control.Monad.IO.Class (liftIO)
-import Data.Scientific (Scientific)
 import Data.Text (Text)
 import Data.Text qualified as Text
 import Streaming.Prelude qualified as Stream
@@ -58,7 +57,7 @@ failure (YieldStateUnit _ _ _ _ _ _ value _) = value
 jobId :: YieldStateUnit -> State.StateValue (Maybe JobId)
 jobId (YieldStateUnit _ _ _ _ _ _ _ value) = value
 
-generate :: YieldStateUnit -> GenerationJobParams -> Maybe Scientific -> IO ()
+generate :: YieldStateUnit -> GenerationJobParams -> Maybe Integer -> IO ()
 generate unit@(YieldStateUnit tasks client locale _ _ _ _ _) params deadline = do
   accepted <- atomically $ do
     over <- Tasks.closed tasks

@@ -36,7 +36,7 @@ where
 import Control.Concurrent.Async (mapConcurrently_)
 import Control.Concurrent.STM
 import Control.Exception (SomeAsyncException, SomeException, catch, fromException, throwIO)
-import Control.Monad (void)
+import Control.Monad (forever, void)
 import Data.Aeson (FromJSON (..), ToJSON (..))
 import Data.List (find)
 import Data.Maybe (fromMaybe)
@@ -52,6 +52,7 @@ import Xynolog.Internal.CacheDocument (Whole (..))
 import Xynolog.Internal.Coupled qualified as Coupled
 import Xynolog.Internal.Generated.CachePersistence qualified as Persisted
 import Xynolog.Internal.Generated.CacheRefresh qualified as Fact
+import Xynolog.Internal.Generated.Namespaces
 import Xynolog.Internal.Generated.OptionDefaults qualified as Option
 import Xynolog.Internal.Lifetime qualified as Lifetime
 import Xynolog.Internal.Local qualified as Local
@@ -69,7 +70,8 @@ instance ToJSON AnnotationKey where toJSON (AnnotationKey _ identity) = toJSON i
 
 data BrowseNamespace = BrowseNamespace
   { signalLifetime :: Lifetime.Lifetime,
-    carrier :: Transport.Transport,
+    -- | The resources viewed, each yet to be reported on the wire.
+    viewed :: TQueue ResourceId,
     wire :: Bus.Bus,
     local :: LocalBus.EventBus,
     content :: Content.ContentTransport,
@@ -120,29 +122,31 @@ newBrowse bus signals carrier contents clock = do
       (\identity -> getEventsResponseEvents . browseEventsResultResponse <$> ask BrowseEventsRequestedOperation (BrowseEventsRequest {browseEventsRequestLimit = Nothing, browseEventsRequestResourceId = identity, browseEventsRequestType = Nothing, browseEventsRequestUserId = Nothing}))
       scoped
   life <- Lifetime.newLifetime "browse is disposed"
-  pure (BrowseNamespace life carrier bus signals contents descriptors pages lists details vocabulary schemas models limits history)
+  views <- newTQueueIO
+  void (Lifetime.start life (forever (atomically (readTQueue views) >>= reportViewed bus carrier)))
+  pure (BrowseNamespace life views bus signals contents descriptors pages lists details vocabulary schemas models limits history)
 
-resource :: BrowseNamespace -> ResourceId -> Cache.Query ResourceDescriptor
+resource :: BrowseNamespace -> BrowseNamespaceResource
 resource namespace = Cache.query (resourceCache namespace)
 
-resources :: BrowseNamespace -> Maybe BrowseResourcesRequest -> Cache.Query ListResourcesResponse
+resources :: BrowseNamespace -> BrowseNamespaceResources
 resources namespace options = Cache.query (resourcesCache namespace) chosen
   where
     chosen = fromMaybe (BrowseResourcesRequest {browseResourcesRequestArchived = Nothing, browseResourcesRequestEntityType = Nothing, browseResourcesRequestLimit = Nothing, browseResourcesRequestOffset = Nothing}) options
 
-annotations :: BrowseNamespace -> ResourceId -> Cache.Query [Annotation]
+annotations :: BrowseNamespace -> BrowseNamespaceAnnotations
 annotations namespace identity = getAnnotationsResponseAnnotations <$> Cache.query (annotationsCache namespace) identity
 
-annotation :: BrowseNamespace -> ResourceId -> AnnotationId -> Cache.Query Annotation
+annotation :: BrowseNamespace -> BrowseNamespaceAnnotation
 annotation namespace identity mark = Cache.query (annotationCache namespace) (AnnotationKey identity mark)
 
-entityTypes :: BrowseNamespace -> Cache.Query [Text]
+entityTypes :: BrowseNamespace -> BrowseNamespaceEntityTypes
 entityTypes namespace = Cache.query (entityTypesCache namespace) Whole
 
-tagSchemas :: BrowseNamespace -> Cache.Query [TagSchema]
+tagSchemas :: BrowseNamespace -> BrowseNamespaceTagSchemas
 tagSchemas namespace = Cache.query (tagSchemasCache namespace) Whole
 
-engines :: BrowseNamespace -> Cache.Query EnginesWithLimits
+engines :: BrowseNamespace -> BrowseNamespaceEngines
 engines namespace =
   EnginesWithLimits <$> case reports of
     [] -> error "the derived inference-limits operation set is empty"
@@ -167,37 +171,37 @@ engines namespace =
       | entry <- entries
       ]
 
-events :: BrowseNamespace -> ResourceId -> Cache.Query [AttributedEvent]
+events :: BrowseNamespace -> BrowseNamespaceEvents
 events namespace = Cache.query (eventsCache namespace)
 
-resourceContent :: BrowseNamespace -> ResourceId -> IO Text
+resourceContent :: BrowseNamespace -> BrowseNamespaceResourceContent
 resourceContent namespace identity = do
   binary <- Content.getBinary (content namespace) Nothing identity
   Resources.decodeRepresentation (binaryValue (resourceRepresentationData binary)) (resourceRepresentationContentType binary)
 
-resourceGraph :: BrowseNamespace -> ResourceId -> IO GetResourceResponse
+resourceGraph :: BrowseNamespace -> BrowseNamespaceResourceGraph
 resourceGraph namespace identity = Content.getResourceGraph (content namespace) Nothing identity
 
-resourceAnchoredText :: BrowseNamespace -> ResourceId -> IO AnchoredTextAnswer
+resourceAnchoredText :: BrowseNamespace -> BrowseNamespaceResourceAnchoredText
 resourceAnchoredText namespace identity = Content.getAnchoredText (content namespace) Nothing identity
 
-resourceRepresentation :: BrowseNamespace -> ResourceId -> IO ResourceRepresentation
+resourceRepresentation :: BrowseNamespace -> BrowseNamespaceResourceRepresentation
 resourceRepresentation namespace identity = Content.getBinary (content namespace) Nothing identity
 
-resourceRepresentationStream :: BrowseNamespace -> ResourceId -> (ResourceRepresentationStream -> IO result) -> IO result
+resourceRepresentationStream :: BrowseNamespace -> BrowseNamespaceResourceRepresentationStream result
 resourceRepresentationStream namespace identity consume = Content.getBinaryStream (content namespace) Nothing identity consume
 
-resourceEvents :: BrowseNamespace -> ResourceId -> IO [AttributedEvent]
+resourceEvents :: BrowseNamespace -> BrowseNamespaceResourceEvents
 resourceEvents namespace identity =
   getEventsResponseEvents . browseEventsResultResponse
     <$> Bus.request (wire namespace) BrowseEventsRequestedOperation (BrowseEventsRequest {browseEventsRequestLimit = Nothing, browseEventsRequestResourceId = identity, browseEventsRequestType = Nothing, browseEventsRequestUserId = Nothing}) Nothing
 
-annotationHistory :: BrowseNamespace -> ResourceId -> AnnotationId -> IO GetAnnotationHistoryResponse
+annotationHistory :: BrowseNamespace -> BrowseNamespaceAnnotationHistory
 annotationHistory namespace identity mark =
   browseAnnotationHistoryResultResponse
     <$> Bus.request (wire namespace) BrowseAnnotationHistoryRequestedOperation (BrowseAnnotationHistoryRequest {browseAnnotationHistoryRequestAnnotationId = mark, browseAnnotationHistoryRequestResourceId = identity}) Nothing
 
-files :: BrowseNamespace -> Maybe Text -> Maybe BrowseDirectoryRequestSort -> IO BrowseDirectoryResultResponse
+files :: BrowseNamespace -> BrowseNamespaceFiles
 files namespace path sort =
   browseDirectoryResultResponse
     <$> Bus.request
@@ -206,32 +210,37 @@ files namespace path sort =
       (BrowseDirectoryRequest (fromMaybe Option.browseFilesDirPath path) (Just (fromMaybe Option.browseFilesSort sort)))
       Nothing
 
-kb :: BrowseNamespace -> IO KbDescription
+kb :: BrowseNamespace -> BrowseNamespaceKb
 kb namespace = browseKbResultResponse <$> Bus.request (wire namespace) BrowseKbRequestedOperation (BrowseKbRequest mempty) Nothing
 
 -- | Open an annotation for this viewer, and where it is on this viewer's
 -- screen when that is known.
-click :: BrowseNamespace -> AnnotationId -> Maybe AnchorRect -> STM ()
+click :: BrowseNamespace -> BrowseNamespaceClick
 click namespace identity anchorRect = Local.signal (local namespace) BrowseClick (BrowseClickEvent {browseClickEventAnchorRect = anchorRect, browseClickEventAnnotationId = identity}) NoScope
 
-openResource :: BrowseNamespace -> ResourceId -> STM ()
+openResource :: BrowseNamespace -> BrowseNamespaceOpenResource
 openResource namespace identity = Local.signal (local namespace) BrowseResourceOpen (BrowseResourceOpenEvent identity) NoScope
 
-resourceViewed :: BrowseNamespace -> ResourceId -> IO ()
-resourceViewed namespace identity =
-  void
-    $ Lifetime.start (signalLifetime namespace)
-    $ void (Bus.emit (wire namespace) BrowseResourceViewed (BrowseResourceViewedEvent identity) NoScope Nothing)
-      `catch` ( \(problem :: SomeException) -> case fromException problem :: Maybe SomeAsyncException of
-                  Just _ -> throwIO problem
-                  Nothing ->
-                    LocalBus.reportFailure
-                      (carrier namespace)
-                      ( fromMaybe
-                          (TransportError Code.TransportError "resource-viewed report failed" Nothing Nothing)
-                          (fromException problem)
-                      )
-              )
+-- | Report that this viewer opened a resource: on the wire, in the order
+-- viewed, once the transaction commits.
+resourceViewed :: BrowseNamespace -> BrowseNamespaceResourceViewed
+resourceViewed namespace identity = do
+  Lifetime.ensureOpen (signalLifetime namespace)
+  writeTQueue (viewed namespace) identity
+
+reportViewed :: Bus.Bus -> Transport.Transport -> ResourceId -> IO ()
+reportViewed bus carrier identity =
+  void (Bus.emit bus BrowseResourceViewed (BrowseResourceViewedEvent identity) NoScope Nothing)
+    `catch` ( \(problem :: SomeException) -> case fromException problem :: Maybe SomeAsyncException of
+                Just _ -> throwIO problem
+                Nothing ->
+                  LocalBus.reportFailure
+                    carrier
+                    ( fromMaybe
+                        (TransportError Code.TransportError "resource-viewed report failed" Nothing Nothing)
+                        (fromException problem)
+                    )
+            )
 
 -- | The persisted queries keep their values in @persistence@ from now on,
 -- each beginning with what it kept, and every save writes the places noted.
