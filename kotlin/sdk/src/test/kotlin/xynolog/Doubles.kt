@@ -48,7 +48,6 @@ import xynolog.types.ResourceRepresentationStream
 import xynolog.types.StatusResponse
 import xynolog.types.UserResponse
 import xynolog.types.opening
-import xynolog.types.stated
 import java.io.InputStream
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
@@ -218,7 +217,7 @@ internal class Failing(private val first: ByteArray, private val thrown: Throwab
 
 /** Every byte of `source`, read as an upload reads it, and what was opened closed. */
 private fun whole(source: ByteSource): ByteArray {
-    val opened = source.opening(source.stated())
+    val opened = source.opening()
     return try {
         opened.whole()
     } finally {

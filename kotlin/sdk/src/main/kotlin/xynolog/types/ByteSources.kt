@@ -7,7 +7,9 @@ import xynolog.errors.TransportErrorCode
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
-import java.nio.file.Files
+import java.nio.channels.Channels
+import java.nio.channels.FileChannel
+import java.nio.file.StandardOpenOption
 
 /** A source of `bytes`, held whole: each opening reads them all, and states their length. */
 public fun byteSourceOf(bytes: ByteArray): ByteSource.Produced = ByteSource.Produced({ ByteArrayInputStream(bytes) }, bytes.size.toLong())
@@ -27,34 +29,33 @@ internal class SourceFailed(val why: String, cause: Throwable?) : RuntimeExcepti
 private fun failed(how: String, cause: Throwable?): SourceFailed = SourceFailed("the upload's source $how", cause)
 
 /**
- * How many bytes an opening reads, as the source states it now: a held
- * file's size, or what produced bytes state, null where they state none. A
- * held file that cannot be measured has failed, as one that cannot be opened has.
+ * Opens the bytes afresh, at the first byte, whichever kind they are: whoever
+ * opens them releases them. A held file's opening states the size of the file
+ * it opened, produced bytes' what they state. One that cannot be opened, or
+ * whose size cannot be read, has failed.
  */
-internal fun ByteSource.stated(): Long? = try {
-    when (this) {
-        is ByteSource.Held -> Files.size(path)
-        is ByteSource.Produced -> length
+internal fun ByteSource.opening(): Opening = when (this) {
+    is ByteSource.Held -> {
+        val channel = opened { FileChannel.open(path, StandardOpenOption.READ) }
+        val size = try {
+            channel.size()
+        } catch (error: Throwable) {
+            channel.close()
+            throw failed("could not be measured", error)
+        }
+        Opening(Channels.newInputStream(channel), size)
     }
+    is ByteSource.Produced -> Opening(opened(open), length)
+}
+
+private fun <T> opened(open: () -> T): T = try {
+    open()
 } catch (error: Throwable) {
     throw failed("could not be opened", error)
 }
 
-/** Opens the bytes afresh, at the first byte, whichever kind they are, held to `stated`: whoever opens them releases them. */
-internal fun ByteSource.opening(stated: Long?): Opening = Opening(
-    try {
-        when (this) {
-            is ByteSource.Held -> Files.newInputStream(path)
-            is ByteSource.Produced -> open()
-        }
-    } catch (error: Throwable) {
-        throw failed("could not be opened", error)
-    },
-    stated,
-)
-
 /** One opening of a source, read a piece at a time and held to the length it states. */
-internal class Opening(private val opened: InputStream, private val stated: Long?) {
+internal class Opening(private val opened: InputStream, val stated: Long?) {
     /** How many of its bytes have been read. */
     var read = 0L
         private set

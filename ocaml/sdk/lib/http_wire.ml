@@ -580,30 +580,44 @@ let open_source ~sw ~length (source : Records.Byte_source.t) =
   opening
 
 (* The length an upload's [source] states, the one it has throughout: a held
-   file's size as the upload starts. A file whose size cannot be read fails
-   the source. *)
-let starting_length t (source : Records.Byte_source.t) =
+   file's size as the upload starts, read from the file it opens. A file that
+   cannot be opened fails the source. *)
+let starting_length (source : Records.Byte_source.t) =
   match source with
   | Produced { length; _ } -> length
   | Held path -> (
-      match Eio.Path.stat ~follow:true path with
-      | stat -> Some (Optint.Int63.to_int stat.size)
+      match
+        Switch.run (fun sw -> Eio.File.size (Eio.Path.open_in ~sw path))
+      with
+      | size -> Some (Optint.Int63.to_int size)
       | exception (Eio.Cancel.Cancelled _ as cancelled) -> raise cancelled
       | exception cause ->
-          fail_with t (source_failure "could not be opened" (Some cause)))
+          raise (Source_failed ("could not be opened", Some cause)))
 
 (* Each sending of an upload opens its source afresh, and reports how much of
    it has gone, never less than it last said: with the length the upload
    states when it has one, and with none when it does not, when it is sent
    with no Content-Length. *)
 let put t (request : Records.Put_binary_request.t) ~on_progress =
-  let length = starting_length t request.file in
   let fields = upload_parts request in
   if Bus_log.active () then
     Bus_log.write "PUT" ~channel:"content"
       (`Assoc (List.map (fun (key, value) -> (key, `String value)) fields));
-  let attrs =
+  let format =
     (Telemetry_facts.attr_content_format, Telemetry.String request.format)
+  in
+  let length =
+    match starting_length request.file with
+    | length -> length
+    | exception Source_failed (how, cause) ->
+        (* A held file that cannot be opened has no size: its upload begins
+           stating none, and ends with its source's failure. *)
+        around t Telemetry_facts.content_put [ format ] (fun () ->
+            on_progress (Records.Upload_progress.Started { total_bytes = None });
+            fail_with t (source_failure how cause))
+  in
+  let attrs =
+    format
     :: Option.to_list
          (Option.map
             (fun length ->

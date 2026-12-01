@@ -47,20 +47,27 @@ def unsent(uploading: str, failed: SourceFailed) -> TransportError:
 
 
 async def produced(source: ByteSource) -> ProducedBytes:
-    """`source` as bytes the SDK opens. A held file's length is its size now, and each opening reads it afresh, from its first byte.
+    """`source` as bytes the SDK opens. A held file's length is the size of the file opened now; each opening reads it afresh.
 
-    One upload has one length: the size the file has as it begins. A file
-    that cannot be found fails here. An opening that finds the file another
+    Each opening reads it from its first byte. One upload has one length:
+    the size the file has as it begins. A file that cannot be opened fails
+    here, a directory among them. An opening that finds the file another
     size fails before it gives a byte, and one that then reads other than
     that size gives other than the length it states, as any source can.
     """
     if isinstance(source, ProducedBytes):
         return source
     try:
-        size = (await asyncio.to_thread(os.stat, source)).st_size
+        size = await asyncio.to_thread(_size_of, source)
     except Exception as error:
         raise SourceFailed(f"could not be opened: {error!r}", error) from error
     return ProducedBytes(open=lambda: _held(source, size), length=size)
+
+
+def _size_of(path: os.PathLike[str]) -> int:
+    """The size of the file at `path`, read from the file opened, and closed again."""
+    with open(path, "rb") as file:
+        return os.fstat(file.fileno()).st_size
 
 
 def opening(source: ProducedBytes) -> ByteStream:
