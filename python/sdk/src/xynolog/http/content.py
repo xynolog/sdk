@@ -23,7 +23,7 @@ from pydantic import TypeAdapter
 
 from xynolog import telemetry
 from xynolog._bus_log import bus_log
-from xynolog._produced import produced
+from xynolog._produced import SourceFailed, opening, produced, read, unsent
 from xynolog.errors import TransportError
 from xynolog.http._withheld import why_unanswered
 from xynolog.http.exchange import Exchange
@@ -178,27 +178,13 @@ class _Progress:
 
 
 @final
-class _SourceFailed(Exception):
-    """An upload's source that could not be opened or read, or gave other than the bytes it states: the upload ends, unsent.
-
-    It carries the source's own error as `error`, not as its cause: it is
-    raised from within the HTTP client, which need not keep a cause.
-    """
-
-    def __init__(self, why: str, error: Exception | None) -> None:
-        super().__init__(why)
-        self.why: Final = why
-        self.error: Final = error
-
-
-@final
 class _Sendings:
     """An upload's body, sent as often as it is sent: each sending opens its source afresh.
 
     Each piece of the bytes is reported as it is handed to the connection. An
     opening a sending left unread is closed when the next sending begins, and
     the last when the upload is over (`close`), however it ended. A source that
-    fails is `_SourceFailed`, whatever it raised: only what the connection
+    fails is `SourceFailed`, whatever it raised: only what the connection
     raises is the network's. An opening that fails to close is reported to
     `failed`, never raised: what the gateway answered, or what ended the
     sending, is the upload's outcome.
@@ -219,27 +205,13 @@ class _Sendings:
         for piece in _pieces(self._form.before):
             yield bytes(piece)
         source = self._form.source
-        try:
-            opened = self._opened = source.open()
-        except Exception as error:
-            raise _SourceFailed(f"could not be opened: {error!r}", error) from error
+        opened = self._opened = opening(source)
         sent = 0
-        while True:
-            try:
-                data = await anext(opened)
-            except StopAsyncIteration:
-                break
-            except Exception as error:
-                raise _SourceFailed(f"failed after {sent} bytes: {error!r}", error) from error
-            # Checked here, before the connection meets it: a body short of, or past, the length it states is the source's failure.
-            if source.length is not None and sent + len(data) > source.length:
-                raise _SourceFailed(f"gave more bytes than the {source.length} it states", None)
+        async for data in read(source, opened):
             for piece in _pieces(data):
                 sent += len(piece)
                 self._progress.sent(sent)
                 yield bytes(piece)
-        if source.length is not None and sent < source.length:
-            raise _SourceFailed(f"gave {sent} bytes of the {source.length} it states", None)
         self._progress.sent(sent)
         for piece in _pieces(self._form.after):
             yield bytes(piece)
@@ -294,9 +266,8 @@ class HttpContentTransport(ContentTransport):
     async def _put(self, request: PutBinaryRequest, report: Callable[[UploadProgress], None]) -> CreateResourceResponse:
         try:
             source = await produced(request.file)
-        except Exception as error:
-            unsent = TransportError("error", f"{_UPLOADING} was not sent: its source could not be opened: {error!r}")
-            raise self._exchange.failed(unsent) from error
+        except SourceFailed as failed:
+            raise self._exchange.failed(unsent(_UPLOADING, failed)) from failed.error
         form = _Form(request, source)
         sendings = _Sendings(form, _Progress(source.length, report), self._exchange.failed)
         stated = {"name": request.name, "format": request.format, "storageUri": request.storage_uri}
@@ -320,10 +291,8 @@ class HttpContentTransport(ContentTransport):
                     content=sendings.body,
                     at_length=True,
                 )
-            except _SourceFailed as failed:
-                # Not the network's failure, so not sent again: the same source would fail the same way.
-                unsent = TransportError("error", f"{_UPLOADING} was not sent: its source {failed.why}")
-                raise self._exchange.failed(unsent) from failed.error
+            except SourceFailed as failed:
+                raise self._exchange.failed(unsent(_UPLOADING, failed)) from failed.error
             finally:
                 await sendings.close()
 

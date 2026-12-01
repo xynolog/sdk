@@ -457,6 +457,16 @@ the coming release's, and gathers its changes as they land.
     `byte_source_of` makes one. The testing double reads a held file as the
     transport does.
 
+### Fixed
+
+- `InMemoryContent.put_binary` fails a source as the HTTP transport does,
+  by the transport's own reading of it: a source that cannot be opened or
+  read, or that gives fewer or more bytes than the length it states, ends
+  the upload with a `TransportError` of code `error`, its cause the
+  source's own error, releases what it opened, and stores nothing. It
+  raised the source's error as it was, and stored whatever a source gave
+  whatever length it stated.
+
 ## 0.8.1
 
 ### Changed

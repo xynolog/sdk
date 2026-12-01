@@ -479,7 +479,9 @@ the coming release's, and gathers its changes as they land.
     length it sends no `Content-Length`, the body goes chunked, and progress
     states no `total_bytes`. `testing::ContentCall`'s `PutBinary` is
     `{ request, bytes }`, the bytes the double read from the source, and it
-    no longer derives `PartialEq`.
+    no longer derives `PartialEq`. The double fails a source as the HTTP
+    transport does, with the same `TransportError`, keeps nothing and records
+    no call of it, and releases what it opened.
   - **Breaking:** an upload's progress counts its source's bytes, never the
     multipart form around them. `total_bytes` is the source's length, and the
     last report is all of the source. An empty source reports its start and
