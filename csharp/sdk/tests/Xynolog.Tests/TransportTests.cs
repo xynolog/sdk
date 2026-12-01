@@ -1838,7 +1838,7 @@ public sealed partial class TransportTests
         }
     }
 
-    private static async Task OpenAsync(HttpTransport transport)
+    internal static async Task OpenAsync(HttpTransport transport)
     {
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await foreach (var state in transport.States(deadline.Token))
@@ -1848,7 +1848,7 @@ public sealed partial class TransportTests
         throw new InvalidOperationException("Transport ended before opening");
     }
 
-    private sealed class Handler : HttpMessageHandler
+    internal sealed class Handler : HttpMessageHandler
     {
         internal ByteStream Stream { get; private set; } = new();
         internal Channel<JsonElement> Subscriptions { get; } = Channel.CreateUnbounded<JsonElement>();
@@ -1893,7 +1893,7 @@ public sealed partial class TransportTests
 
 
 
-    private sealed class ByteStream : Stream
+    internal sealed class ByteStream : Stream
     {
         private readonly Channel<byte[]> chunks = Channel.CreateUnbounded<byte[]>();
         private byte[] current = [];

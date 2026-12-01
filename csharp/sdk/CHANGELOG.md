@@ -515,6 +515,17 @@ the coming release's, and gathers its changes as they land.
   could move the clock before the SDK set its next timer, and a case failed
   with a count one short (`invalidationWindow`, `jobPollTimeout`, an agent's
   sign-in). Their gateway ends a request nobody answers on the case's thread.
+- The bus log writes its lines in the form every Xynolog SDK writes,
+  `service-telemetry/log-lines.json`'s `bus`: the table's `line` as the head
+  (`[bus EMIT] beckon:focus`), its op the generated `BusOp`; then each of the
+  table's `parts`, in its order and cut to its `characters`, where there is
+  one: the frame's scope, its correlation id and the active trace's id; then
+  the payload, as it showed it. A line was its op, its channel and its
+  payload. It writes a `PUT` line for an upload and a `GET` line for each read
+  of content, on the channel `content`, and a frame a connection a handoff
+  retired delivers, read for `lingerMs` after its replacement opened, is
+  written as received and then once more as `LINGER` with the table's
+  `lingerNote`. Each line is written before the span of what it says starts.
 
 ### Removed
 

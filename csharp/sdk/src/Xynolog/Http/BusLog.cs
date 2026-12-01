@@ -1,14 +1,29 @@
 using Xynolog.Protocol;
+using System.Diagnostics;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Xynolog.Identifiers;
+using Xynolog.Serialization;
+using Xynolog.Services;
+using Xynolog.Types;
 
 namespace Xynolog.Http;
 
+/// <summary>The bus log: with XYNOLOG_BUS_LOG set, a line on standard error for each frame the transport sends or
+/// receives, each read of content and each upload, in the one form every Xynolog SDK writes
+/// (protocol/specs/src/service-telemetry/log-lines.json, <c>bus</c>).</summary>
 internal static class BusLog
 {
     private static readonly JsonDocument Table = JsonDocument.Parse(ProtocolTables.Log);
     private static readonly HashSet<string> Names = Table.RootElement.GetProperty("names").EnumerateArray()
         .Select(name => name.GetString() ?? throw new InvalidOperationException("Null withheld name")).ToHashSet(StringComparer.Ordinal);
+    private static readonly ServiceTelemetryLogLinesBus Bus = ServiceTables.ServiceTelemetryLogLines.Bus;
+
+    /// <summary>Each of the table's parts, in its order, with the one part whose placeholder its text holds.</summary>
+    private static readonly (ServiceTelemetryLogLinesBusPartsItem Row, BusPart Part)[] Parts = Bus.Parts
+        .Select(row => (row, Enum.GetValues<BusPart>().Single(part => row.Text.Contains(Placeholder(part), StringComparison.Ordinal))))
+        .ToArray();
 
     internal static JsonNode? Shown(JsonNode? payload)
     {
@@ -22,9 +37,47 @@ internal static class BusLog
         return payload?.DeepClone();
     }
 
-    internal static void Line(string direction, string channel, JsonElement payload)
+    /// <summary>Writes the line of one frame sent or received on <paramref name="channel"/>, or of one read or upload of
+    /// content, when the bus log is written.</summary>
+    internal static void Line(BusOp op, string channel, ResourceId? scope, string? correlationId, JsonElement payload)
     {
-        if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable(global::Xynolog.Services.ServiceEnvironmentVariable.XynologBusLog)))
-            Console.Error.WriteLine($"{direction} {channel} {JsonSerializer.Serialize(Shown(JsonNode.Parse(payload.GetRawText())))}");
+        if (Written) Console.Error.WriteLine(Text(op, channel, scope, correlationId, payload));
     }
+
+    /// <summary>Writes, when the bus log is written, the line of a frame a connection a handoff retired delivered on
+    /// <paramref name="channel"/>, after the line of its receipt.</summary>
+    internal static void Lingered(string channel)
+    {
+        if (Written) Console.Error.WriteLine(LingerText(channel));
+    }
+
+    /// <summary>The line of one frame or content operation, written in the active trace.</summary>
+    internal static string Text(BusOp op, string channel, ResourceId? scope, string? correlationId, JsonElement payload)
+    {
+        var line = new StringBuilder(Head(op, channel));
+        foreach (var (row, part) in Parts)
+        {
+            var value = part switch
+            {
+                BusPart.Scope => scope?.Value,
+                BusPart.CorrelationId => correlationId,
+                BusPart.TraceId => Activity.Current?.TraceId.ToHexString(),
+            };
+            if (string.IsNullOrEmpty(value)) continue;
+            var shown = row.Characters is long characters ? value[..(int)Math.Min(characters, value.Length)] : value;
+            line.Append(row.Text.Replace(Placeholder(part), shown, StringComparison.Ordinal));
+        }
+        return line.Append(' ').Append(JsonSerializer.Serialize(Shown(JsonNode.Parse(payload.GetRawText())))).ToString();
+    }
+
+    /// <summary>The line of a frame a retired connection delivered: its head, and the table's note.</summary>
+    internal static string LingerText(string channel) => Head(BusOp.Linger, channel) + " " + Bus.LingerNote;
+
+    private static bool Written => !string.IsNullOrEmpty(Environment.GetEnvironmentVariable(ServiceEnvironmentVariable.XynologBusLog));
+
+    private static string Head(BusOp op, string channel) => Bus.Line
+        .Replace("{op}", WireEnumConverter<BusOp>.Wire(op), StringComparison.Ordinal)
+        .Replace("{channel}", channel, StringComparison.Ordinal);
+
+    private static string Placeholder(BusPart part) => "{" + WireEnumConverter<BusPart>.Wire(part) + "}";
 }
