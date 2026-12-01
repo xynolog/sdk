@@ -2,9 +2,9 @@
 
 module RegistryCases (registryCases) where
 
-import Control.Concurrent.STM (atomically)
+import Control.Concurrent.STM (atomically, modifyTVar', newTVarIO, readTVar)
 import Control.Exception (bracket, throwIO, try)
-import Control.Monad (filterM, forM_, unless)
+import Control.Monad (filterM, forM_, unless, when)
 import ControlledTime qualified as Time
 import Data.Aeson (FromJSON, Result (..), Value (..), eitherDecodeStrict', encode, fromJSON, toJSON)
 import Data.Aeson.Key qualified as Key
@@ -16,9 +16,13 @@ import Data.Map.Strict qualified as Map
 import Data.Maybe (isJust)
 import Data.Set qualified as Set
 import Data.Text (Text)
+import Data.Text qualified as Text
 import Data.Text.Encoding (decodeUtf8)
 import Network.HTTP.Client (defaultManagerSettings, noProxy)
+import SessionCases (jwt)
 import System.FilePath ((</>))
+import Xynolog.Bus qualified as Bus
+import Xynolog.Content qualified as Content
 import Xynolog.ErrorCodes qualified as Code
 import Xynolog.Errors (SessionError (..), UnknownKbError (..))
 import Xynolog.Http qualified as Http
@@ -30,6 +34,9 @@ import Xynolog.Registry.Stored qualified as Stored
 import Xynolog.Retry qualified as Retry
 import Xynolog.SessionStorage qualified as Storage
 import Xynolog.StateValue qualified as State
+import Xynolog.Testing.Sessions qualified as Sessions
+import Xynolog.Testing.Storage qualified as Shared
+import Xynolog.Testing.Transport qualified as Faulty
 import Xynolog.Timing.Settings qualified as Settings
 import Xynolog.Types
 
@@ -68,6 +75,15 @@ registryCases root fixtures = do
   case member "forgets" table of
     Array rows -> forM_ (toList rows) (forgetCase fixtures)
     _ -> ioError (userError "Registry authority has no forgets")
+  case member "writtenElsewhere" table of
+    Array rows -> forM_ (toList rows) (writtenElsewhereCase fixtures)
+    _ -> ioError (userError "Registry authority has no writes elsewhere")
+  case member "openWrittenElsewhere" table of
+    Array rows -> forM_ (toList rows) (openWrittenElsewhereCase fixtures)
+    _ -> ioError (userError "Registry authority has no open resources written elsewhere")
+  case member "viewedWrittenElsewhere" table of
+    Array rows -> forM_ (toList rows) (viewedWrittenElsewhereCase fixtures)
+    _ -> ioError (userError "Registry authority has no last viewed written elsewhere")
   storage <- Storage.newMemoryStorage
   kb <- fixture fixtures "KnowledgeBase"
   let value = case toJSON kb of
@@ -93,7 +109,7 @@ registryCases root fixtures = do
   require
     "resource checks lost unknown/unseen tabs, or failed to refresh an affirmed one"
     (Resources.applyTabChecks [one, two, three] checks == [one {openResourceName = "new"}, two])
-  putStrLn "PASS every registry whole-origin case, open-resource order, activation and forgetting, projected stored entries and open-resource verdicts"
+  putStrLn "PASS every registry whole-origin case, open-resource order, activation and forgetting, write elsewhere, projected stored entries and open-resource verdicts"
 
 -- | A registry holding the entries a row registers, with the one it holds
 -- active, asked to activate the row's id: refused, with the id named, or
@@ -185,3 +201,160 @@ forgetCase fixtures row = do
     require (says "the registry keeps sign-ins stored for other ids") . (== storedAfter) =<< storedIds
     require (says "the registry holds another active knowledge base") . (== activeAfter) =<< atomically (State.current (Browser.activeKbId browser))
     require (says "the registry keeps another active knowledge base") . (== activeAfter) =<< Storage.get storage Stored.activeKey
+
+-- | A registry over @store@ whose sessions are real, over scripted carriers
+-- that answer no request: what an activation asks of the knowledge base and of
+-- the resources open in it goes unanswered, which leaves them as they are.
+scriptedOver :: Map.Map Text Value -> Storage.SessionStorage -> IO Browser.XynologBrowserConfig
+scriptedOver fixtures store = do
+  time <- Time.newTime
+  ids <- newTVarIO (0 :: Integer)
+  let fresh = atomically (modifyTVar' ids (+ 1) >> readTVar ids)
+      clock = Retry.RetryOptions (Time.now time) (Time.waitUntil time) (pure 0)
+      busOptions = Bus.BusOptions (Time.now time) (Time.waitUntil time) (Text.pack . show <$> fresh)
+      unread :: IO result
+      unread = ioError (userError "a registry case read content")
+      contents _ =
+        pure
+          ( Content.ContentTransport
+              (\_ _ _ _ -> unread)
+              (\_ _ -> unread)
+              (\_ _ _ -> unread)
+              (\_ _ -> unread)
+              (\_ _ -> unread)
+              (\_ _ -> unread)
+              (pure ()),
+            Nothing
+          )
+  scripted <-
+    Sessions.newScriptedSessions
+      clock
+      busOptions
+      Settings.protocolClientTiming
+      Settings.protocolTransportTiming
+      (pure 1800000000)
+      (\_ name payload -> Faulty.refuseUnscriptedOperation name payload)
+      contents
+  fixture fixtures "UserResponse" >>= Sessions.saysWho scripted . Just
+  pool <- Http.newHttpClient noProxy defaultManagerSettings
+  let http = Http.HttpOptions "http://unused.test:1" pool (pure Nothing) (const (pure Nothing)) clock Settings.protocolTransportTiming (ioError (userError "no id is minted")) Set.empty (pure Map.empty) (\_ _ -> pure ())
+  pure (Browser.XynologBrowserConfig store (Sessions.factory scripted) http Settings.protocolClientTiming (pure 1800000000))
+
+-- | A sign-in stored for @identity@, its token unexpired and naming nobody,
+-- as a sign-in to it writes one; @serial@ tells one apart from another.
+signInOf :: StoredSession -> Integer -> Text -> StoredSession
+signInOf grant serial identity =
+  grant {storedSessionAccess = AccessToken (jwt 3600 serial), storedSessionPersonKey = Nothing, storedSessionRefresh = "refresh-" <> identity}
+
+-- | A registry over storage another context shares, which holds an entry of
+-- each id a row registers, a sign-in stored for each id it stores, and the id
+-- it holds active, with its session of that one open exactly when a sign-in is
+-- stored for it; the other context then writes what the row says, and what the
+-- registry holds and keeps after. The shared storage tells the registry each
+-- write as it is made, so once the work it started in answer has settled, it
+-- has done what it does.
+writtenElsewhereCase :: Map.Map Text Value -> Value -> IO ()
+writtenElsewhereCase fixtures row = do
+  why <- decode (member "why" row) :: IO Text
+  let says label = label ++ ": " ++ show why
+  registered <- decode (member "registered" row) :: IO [Text]
+  stored <- decode (member "stored" row) :: IO [Text]
+  active <- decode (member "active" row) :: IO (Maybe Text)
+  registeredThen <- decode (member "registeredThen" row) :: IO [Text]
+  storedThen <- decode (member "storedThen" row) :: IO [Text]
+  activeThen <- decode (member "activeThen" row) :: IO (Maybe Text)
+  rewritten <- decode (member "rewritten" row) :: IO [Text]
+  registeredAfter <- decode (member "registeredAfter" row) :: IO [Text]
+  activeAfter <- decode (member "activeAfter" row) :: IO (Maybe Text)
+  sessionAfter <- decode (member "sessionAfter" row)
+  kb <- fixture fixtures "KnowledgeBase"
+  grant <- fixture fixtures "StoredSession"
+  shared <- Shared.newSharedStorage
+  there <- Shared.storage <$> Shared.context shared
+  let here = Shared.storage shared
+      entries ids = [kb {knowledgeBaseId = identity} | identity <- ids]
+  Stored.saveKnowledgeBases here (entries registered)
+  forM_ stored (\identity -> Stored.storeSession here identity (signInOf grant 1 identity))
+  forM_ active (Storage.set here Stored.activeKey)
+  config <- scriptedOver fixtures here
+  bracket (Browser.newXynologBrowser config) Browser.dispose $ \browser -> do
+    Time.settle
+    -- A registry opens a session of the one active at its start whether or
+    -- not a sign-in is stored for it; its own sign-out leaves it active with
+    -- none.
+    forM_ active (\identity -> unless (identity `elem` stored) (Browser.signOut browser identity))
+    Time.settle
+    require (says "the registry did not start with the row's active knowledge base") . (== active) =<< atomically (State.current (Browser.activeKbId browser))
+    require (says "the registry did not start with a session exactly when the active one's sign-in is stored") . (== maybe False (`elem` stored) active) . isJust
+      =<< atomically (State.current (Browser.activeSession browser))
+    forM_ stored (\identity -> unless (identity `elem` storedThen) (Storage.delete there (Stored.sessionKey identity)))
+    forM_ storedThen (\identity -> unless (identity `elem` stored) (Stored.storeSession there identity (signInOf grant 2 identity)))
+    when (registeredThen /= registered) (Stored.saveKnowledgeBases there (entries registeredThen))
+    when (activeThen /= active) (maybe (Storage.delete there Stored.activeKey) (Storage.set there Stored.activeKey) activeThen)
+    forM_ rewritten (\identity -> Stored.storeSession there identity (signInOf grant 3 identity))
+    Time.settle
+    require (says "the registry is still activating") . not =<< atomically (State.current (Browser.sessionActivating browser))
+    require (says "the registry holds other knowledge bases") . (== registeredAfter) . map knowledgeBaseId =<< atomically (State.current (Browser.kbs browser))
+    require (says "the registry holds another active knowledge base") . (== activeAfter) =<< atomically (State.current (Browser.activeKbId browser))
+    require (says "the registry holds a session where the table holds none, or none where it holds one") . (== sessionAfter) . isJust
+      =<< atomically (State.current (Browser.activeSession browser))
+    -- It keeps under activeKey only an activation of its own: another
+    -- context's write of it stays.
+    require (says "the registry keeps another active knowledge base") . (== (if activeAfter /= active then activeAfter else activeThen))
+      =<< Storage.get here Stored.activeKey
+
+-- | A registry over storage another context shares, kb-a registered, signed
+-- in to and active, and @key@ holding @kept@ for kb-a, given its registry once
+-- its session is open, and the other context.
+signedInTo :: Map.Map Text Value -> Text -> Value -> (Browser.XynologBrowser -> Storage.SessionStorage -> IO ()) -> IO ()
+signedInTo fixtures key kept use = do
+  kb <- fixture fixtures "KnowledgeBase"
+  grant <- fixture fixtures "StoredSession"
+  shared <- Shared.newSharedStorage
+  there <- Shared.storage <$> Shared.context shared
+  let here = Shared.storage shared
+  Stored.saveKnowledgeBases here [kb {knowledgeBaseId = "kb-a"}]
+  Stored.storeSession here "kb-a" (signInOf grant 1 "kb-a")
+  Storage.set here Stored.activeKey "kb-a"
+  Storage.set here key (decodeUtf8 (Lazy.toStrict (encode (Object (KM.singleton "kb-a" kept)))))
+  config <- scriptedOver fixtures here
+  bracket (Browser.newXynologBrowser config) Browser.dispose $ \browser -> do
+    Time.settle
+    require "the registry opened no session of kb-a" . isJust =<< atomically (State.current (Browser.activeSession browser))
+    use browser there
+
+-- | Another context writing @written@ under @key@, or deleting it for none.
+writeElsewhere :: Storage.SessionStorage -> Text -> Maybe Text -> IO ()
+writeElsewhere there key = maybe (Storage.delete there key) (Storage.set there key)
+
+-- | What the registry shows open in kb-a once another context writes what
+-- the row says under @openResourcesByKbKey@.
+openWrittenElsewhereCase :: Map.Map Text Value -> Value -> IO ()
+openWrittenElsewhereCase fixtures row = do
+  why <- decode (member "why" row) :: IO Text
+  let says label = label ++ ": " ++ show why
+  open <- decode (member "open" row) :: IO [OpenResource]
+  written <- decode (member "written" row) :: IO (Maybe Text)
+  shown <- decode (member "shown" row) :: IO [Text]
+  let showing browser = map (resourceIdValue . openResourceId) <$> atomically (State.current (Browser.openResources browser))
+  signedInTo fixtures Stored.openResourcesByKbKey (member "open" row) $ \browser there -> do
+    require (says "the registry does not show what is open in kb-a") . (== map (resourceIdValue . openResourceId) open) =<< showing browser
+    writeElsewhere there Stored.openResourcesByKbKey written
+    Time.settle
+    require (says "the registry shows other resources open") . (== shown) =<< showing browser
+
+-- | What the registry holds as last viewed in kb-a once another context
+-- writes what the row says under @lastViewedResourceByKbKey@.
+viewedWrittenElsewhereCase :: Map.Map Text Value -> Value -> IO ()
+viewedWrittenElsewhereCase fixtures row = do
+  why <- decode (member "why" row) :: IO Text
+  let says label = label ++ ": " ++ show why
+  viewed <- decode (member "viewed" row) :: IO Text
+  written <- decode (member "written" row) :: IO (Maybe Text)
+  viewedAfter <- decode (member "viewedAfter" row) :: IO (Maybe Text)
+  let holding browser = fmap resourceIdValue <$> atomically (State.current (Browser.lastViewedResource browser))
+  signedInTo fixtures Stored.lastViewedResourceByKbKey (member "viewed" row) $ \browser there -> do
+    require (says "the registry does not hold what was last viewed in kb-a") . (== Just viewed) =<< holding browser
+    writeElsewhere there Stored.lastViewedResourceByKbKey written
+    Time.settle
+    require (says "the registry holds another resource as last viewed") . (== viewedAfter) =<< holding browser

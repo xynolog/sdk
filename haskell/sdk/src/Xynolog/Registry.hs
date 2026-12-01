@@ -69,7 +69,7 @@ import Data.Aeson.KeyMap qualified as KM
 import Data.ByteString.Lazy qualified as Lazy
 import Data.List (find)
 import Data.Map.Strict qualified as Map
-import Data.Maybe (fromMaybe, isJust, isNothing)
+import Data.Maybe (fromMaybe, isJust, isNothing, listToMaybe)
 import Data.Scientific (Scientific)
 import Data.Text (Text)
 import Data.Text qualified as Text
@@ -638,17 +638,61 @@ validateOpened owner version session = do
       latest <- readTVarIO (revision owner)
       when (latest == version) (changeOpenOf owner (Session.id session) (`applyTabChecks` checks))
 
+-- | What another context writes to the storage is followed, save which
+-- knowledge base is active, which is this registry's own
+-- (protocol/specs/src/session/registry-cases.json, WRITTEN ELSEWHERE).
 writtenElsewhere :: XynologBrowser -> Text -> Maybe Text -> IO ()
 writtenElsewhere owner key raw = do
   stopped <- atomically (Lifetime.isClosed (lifetime owner))
-  unless stopped $
-    if key == openResourcesByKbKey || key == lastViewedResourceByKbKey
-      then forM_ (document raw) $ \values -> atomically $ do
-        writeTVar (if key == openResourcesByKbKey then openByKb owner else viewedByKb owner) values
-        project owner
-      else case kbOfSessionKey key of
-        Just _ -> atomically (State.current (registered owner) >>= State.update (registered owner))
-        Nothing -> pure ()
+  unless stopped $ case kbOfSessionKey key of
+    Just signedInTo -> signInWrittenElsewhere owner signedInTo raw
+    Nothing
+      | key == knowledgeBasesKey -> knowledgeBasesWrittenElsewhere owner
+      | key == openResourcesByKbKey || key == lastViewedResourceByKbKey ->
+          -- What does not read as what the key keeps, and a deletion, leave what is held as it is.
+          forM_ (raw >>= document . Just) $ \values -> atomically $ do
+            writeTVar (if key == openResourcesByKbKey then openByKb owner else viewedByKb owner) values
+            project owner
+      | otherwise -> pure ()
+
+-- | Another context wrote the knowledge bases: the registry holds what
+-- storage holds, writing nothing back. When the active one is gone from them,
+-- the first left is activated, or none, as a removal here does; its sign-in
+-- and what was open in it the other context forgot.
+knowledgeBasesWrittenElsewhere :: XynologBrowser -> IO ()
+knowledgeBasesWrittenElsewhere owner = do
+  entries <- loadKnowledgeBases (storage owner)
+  replacement <- atomically $ do
+    State.update (registered owner) entries
+    current <- State.current (selected owner)
+    pure $ case current of
+      Just key | not (any ((== key) . knowledgeBaseId) entries) -> Just (knowledgeBaseId <$> listToMaybe entries)
+      _ -> Nothing
+  forM_ replacement (spawn owner . setActiveKb owner)
+
+-- | Another context wrote the sign-in of @key@, which changes nothing unless
+-- @key@ is active. Deleted, its session ends and it stays active with none,
+-- as a sign-out here leaves it; what was kept for its person the other
+-- context forgot. Stored while no session of it is held or being made, a
+-- session is opened over it. Written anew under a session, the session goes
+-- on: its client follows its own sign-in.
+signInWrittenElsewhere :: XynologBrowser -> Text -> Maybe Text -> IO ()
+signInWrittenElsewhere owner key raw = do
+  answer <- atomically $ do
+    current <- State.current (selected owner)
+    held <- readTVar (live owner)
+    making <- State.current (activating owner)
+    entries <- State.current (registered owner)
+    case raw of
+      _ | current /= Just key -> pure Nothing
+      Nothing -> do
+        modifyTVar' (revision owner) (+ 1)
+        void (takeLive owner)
+        pure (Just (withMVar (activation owner) (const (drainRetired owner))))
+      Just _
+        | isNothing held && not making && any ((== key) . knowledgeBaseId) entries -> pure (Just (setActiveKb owner (Just key)))
+        | otherwise -> pure Nothing
+  forM_ answer (spawn owner)
 
 beginSignIn :: XynologBrowser -> BeginAuthorizationOptions -> IO Text
 beginSignIn owner options = Lifetime.run (lifetime owner) $ Issuer.beginAuthorization (issuer owner) options (storage owner)
