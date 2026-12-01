@@ -88,6 +88,16 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- A test of `@xynolog/core` walks Protocol's conformance corpora
+  (`sdk/wire`, `sdk/live` and `worker/cases`) with no gateway, as the
+  Haskell, Kotlin, C#, Swift and OCaml tests do: every case is a
+  `ConformanceCase`, and every payload a frame states is read as a client
+  reads what its transport delivers (`asDeclared`) and written back as it
+  was, a recorded event's as the schema of its payload. A failure whose code
+  no client knows is read without its code. The corpus reaches it as data
+  the generator writes, `cases/conformance_corpus`, and the schema of each
+  recorded event's payload is a value, `PERSISTED_EVENT_PAYLOADS`, from which
+  the persisted-event catalog's types derive.
 - **Breaking:** `@xynolog/sdk/testing`'s `createTestClient` takes its
   `timing`, required, and `createTestSession` its `timing` and
   `transportTiming`, as a real client and session take the records their

@@ -201,7 +201,7 @@ writes:
   model Protocol's reader derives from its schema
   (`Xynolog_protocol_model`), each schema they read, as its JSON, and the
   conformance corpus, for tests that walk it with no gateway, as each case's
-  file and JSON (`Conformance_corpus`), in the SDK's test tree: the OCaml
+  file and JSON (the module `conformance_corpus`), in the SDK's test tree: the OCaml
   SDK's `test/cases`, the `Protocol_cases` library, and, for each TypeScript package whose tests read it,
   `src/__tests__/cases` of that package, whose `rootDir` its `src/` is. A
   row the model does not describe is refused by its JSON
