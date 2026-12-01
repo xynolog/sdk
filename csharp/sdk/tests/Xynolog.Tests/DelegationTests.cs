@@ -45,16 +45,16 @@ public sealed partial class TransportTests
             await Assert.ThrowsAsync<InvalidOperationException>(() => delegation.CompleteAsync(deadline.Token));
 
             Assert.True(await reader.MoveNextAsync());
-            Assert.Equal(DelegatedJob, Assert.IsType<JobEvent<T>.Created>(reader.Current).Value.Data.JobId);
+            Assert.Equal(DelegatedJob, Assert.IsType<JobEvent<T>.Created>(reader.Current).Data.JobId);
             Assert.True(await reader.MoveNextAsync());
-            Assert.Equal(10, Assert.IsType<JobEvent<T>.Progress>(reader.Current).Value.Data.Percentage);
+            Assert.Equal(10, Assert.IsType<JobEvent<T>.Progress>(reader.Current).Data.Percentage);
             Assert.True(await reader.MoveNextAsync());
-            Assert.Equal("retry", Assert.IsType<JobEvent<T>.Failed>(reader.Current).Value.Data.Error);
+            Assert.Equal("retry", Assert.IsType<JobEvent<T>.Failed>(reader.Current).Data.Error);
             Assert.True(await reader.MoveNextAsync());
-            Assert.Equal(20, Assert.IsType<JobEvent<T>.Progress>(reader.Current).Value.Data.Percentage);
+            Assert.Equal(20, Assert.IsType<JobEvent<T>.Progress>(reader.Current).Data.Percentage);
             Assert.True(await reader.MoveNextAsync());
             Assert.True(JsonElement.DeepEquals(JsonSerializer.SerializeToElement(complete),
-                JsonSerializer.SerializeToElement(Assert.IsType<JobEvent<T>.Complete>(reader.Current).Value.Data)));
+                JsonSerializer.SerializeToElement(Assert.IsType<JobEvent<T>.Complete>(reader.Current).Data)));
             Assert.False(await reader.MoveNextAsync());
 
             var (body, _) = await server.Emits.Reader.ReadAsync(deadline.Token);
@@ -327,16 +327,16 @@ public sealed partial class TransportTests
         await using var reader = client.Mark.Delegate(DelegatedResource, Highlighting()).GetAsyncEnumerator(deadline.Token);
 
         Assert.True(await reader.MoveNextAsync());
-        Assert.Equal(DelegatedJob, Assert.IsType<JobEvent<MarkJobCompleteCommand>.Created>(reader.Current).Value.Data.JobId);
+        Assert.Equal(DelegatedJob, Assert.IsType<JobEvent<MarkJobCompleteCommand>.Created>(reader.Current).Data.JobId);
         // A refused frame names no job: the one that came before the job had its id is reported once it has one.
         Assert.True(await reader.MoveNextAsync());
-        Assert.Equal(new JobEvent<MarkJobCompleteCommand>.Refused(new JobEventRefused { Data = new JobEventRefusedData { Channel = BusChannels.JobReportProgress.Name, Member = "payload.jobId", Reason = FrameRefusalReason.Lacks } }), reader.Current);
+        Assert.Equal(new JobEvent<MarkJobCompleteCommand>.Refused { Data = new JobEventRefusedData { Channel = BusChannels.JobReportProgress.Name, Member = "payload.jobId", Reason = FrameRefusalReason.Lacks } }, reader.Current);
         Assert.True(await reader.MoveNextAsync());
-        Assert.Equal(new JobEvent<MarkJobCompleteCommand>.Refused(new JobEventRefused { Data = new JobEventRefusedData { Channel = BusChannels.JobComplete.Name, Member = "payload.jobType", Reason = FrameRefusalReason.Malformed } }), reader.Current);
+        Assert.Equal(new JobEvent<MarkJobCompleteCommand>.Refused { Data = new JobEventRefusedData { Channel = BusChannels.JobComplete.Name, Member = "payload.jobType", Reason = FrameRefusalReason.Malformed } }, reader.Current);
         Assert.True(await reader.MoveNextAsync());
-        Assert.Equal(30, Assert.IsType<JobEvent<MarkJobCompleteCommand>.Progress>(reader.Current).Value.Data.Percentage);
+        Assert.Equal(30, Assert.IsType<JobEvent<MarkJobCompleteCommand>.Progress>(reader.Current).Data.Percentage);
         Assert.True(await reader.MoveNextAsync());
-        Assert.Equal(DelegatedJob, Assert.IsType<JobEvent<MarkJobCompleteCommand>.Complete>(reader.Current).Value.Data.JobId);
+        Assert.Equal(DelegatedJob, Assert.IsType<JobEvent<MarkJobCompleteCommand>.Complete>(reader.Current).Data.JobId);
         Assert.False(await reader.MoveNextAsync());
     }
 
@@ -359,7 +359,7 @@ public sealed partial class TransportTests
         clock.Advance(JobSilence - TimeSpan.FromMilliseconds(1));
         PushRawFrame(server, BusChannels.JobComplete.Name, new { resourceId = "res-1", jobType = "mark" });
         Assert.True(await reader.MoveNextAsync());
-        Assert.Equal(new JobEvent<MarkJobCompleteCommand>.Refused(new JobEventRefused { Data = new JobEventRefusedData { Channel = BusChannels.JobComplete.Name, Member = "payload.jobId", Reason = FrameRefusalReason.Lacks } }), reader.Current);
+        Assert.Equal(new JobEvent<MarkJobCompleteCommand>.Refused { Data = new JobEventRefusedData { Channel = BusChannels.JobComplete.Name, Member = "payload.jobId", Reason = FrameRefusalReason.Lacks } }, reader.Current);
 
         // The refusal is not taken for the end, nor for word of the job: what is left of its silence is waited out.
         await clock.WaitForAsync(TimeSpan.FromMilliseconds(1));
@@ -367,7 +367,7 @@ public sealed partial class TransportTests
         var status = await ReadJobRequestAsync(server, BusOperations.JobStatusRequested.Request.Name, deadline.Token);
         Reply(server, status, BusOperations.JobStatusRequested.Result.Name, JobStatus(DelegatedJob, JobStatusResponseStatus.Complete));
         Assert.True(await reader.MoveNextAsync());
-        Assert.Equal(DelegatedJob, Assert.IsType<JobEvent<MarkJobCompleteCommand>.Complete>(reader.Current).Value.Data.JobId);
+        Assert.Equal(DelegatedJob, Assert.IsType<JobEvent<MarkJobCompleteCommand>.Complete>(reader.Current).Data.JobId);
         Assert.False(await reader.MoveNextAsync());
     }
 
