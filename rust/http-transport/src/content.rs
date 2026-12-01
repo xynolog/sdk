@@ -26,7 +26,7 @@ use futures::{StreamExt, TryStreamExt};
 use serde_json::json;
 use std::sync::{Arc, Mutex};
 use tokio::sync::mpsc;
-use xynolog::bus_log::bus_log;
+use xynolog::bus_log::{BusOp, bus_log};
 use xynolog::errors::{TransportError, TransportErrorCode};
 use xynolog::gateway_http::{
     GET_RESOURCE_ANCHORED_TEXT, GET_RESOURCE_ANNOTATIONS, GET_RESOURCE_JSON_LD,
@@ -270,7 +270,7 @@ impl ContentTransport for HttpContentTransport {
             if let Some(size) = size {
                 logged["sizeBytes"] = json!(size);
             }
-            bus_log("PUT", "content", &logged, None, None);
+            bus_log(BusOp::Put, "content", &logged, None, None);
             let form = Form::of(&request);
             // Once, before the first sending: one that repeats it does not
             // start the upload again.
@@ -334,7 +334,7 @@ impl ContentTransport for HttpContentTransport {
     ) -> BoxFuture<'a, Result<ResourceRepresentation, TransportError>> {
         Box::pin(async move {
             bus_log(
-                "GET",
+                BusOp::Get,
                 "content",
                 &json!({ "resourceId": resource_id }),
                 None,
@@ -362,7 +362,7 @@ impl ContentTransport for HttpContentTransport {
     ) -> BoxFuture<'a, Result<ResourceRepresentationStream, TransportError>> {
         Box::pin(async move {
             bus_log(
-                "GET",
+                BusOp::Get,
                 "content",
                 &json!({ "resourceId": resource_id, "stream": true }),
                 None,
@@ -391,7 +391,7 @@ impl ContentTransport for HttpContentTransport {
     ) -> BoxFuture<'a, Result<GetResourceResponse, TransportError>> {
         Box::pin(async move {
             bus_log(
-                "GET",
+                BusOp::Get,
                 "content",
                 &json!({ "resourceId": resource_id, "graph": true }),
                 None,
@@ -416,7 +416,7 @@ impl ContentTransport for HttpContentTransport {
     ) -> BoxFuture<'a, Result<GetAnnotationsResponse, TransportError>> {
         Box::pin(async move {
             bus_log(
-                "GET",
+                BusOp::Get,
                 "content",
                 &json!({ "resourceId": resource_id, "annotations": true }),
                 None,
@@ -441,7 +441,7 @@ impl ContentTransport for HttpContentTransport {
     ) -> BoxFuture<'a, Result<AnchoredTextAnswer, TransportError>> {
         Box::pin(async move {
             bus_log(
-                "GET",
+                BusOp::Get,
                 "content",
                 &json!({ "resourceId": resource_id, "anchoredText": true }),
                 None,
