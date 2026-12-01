@@ -18,29 +18,28 @@ import xynolog.types.MatchSearchResult
 import xynolog.types.ResourceSearchFilters
 
 /** Searching: for what a reference could refer to, and for resources by text. */
-public class MatchNamespace internal constructor(private val links: Links, private val live: Live) {
+public class MatchNamespaceImpl internal constructor(private val links: Links, private val live: Live) : MatchNamespace {
     /** Candidates for a reference, given its gathered context: `OptionDefaults.MATCH_SEARCH_LIMIT` when `options` states no limit, scored as the service decides when it does not say how. */
-    @JvmOverloads
     @JvmExposeBoxed
-    public fun search(
+    override fun search(
         resourceId: ResourceId,
         referenceId: AnnotationId,
         context: GatheredContext,
-        options: MatchSearchOptions = MatchSearchOptions(),
+        options: MatchSearchOptions?,
     ): Running<MatchSearchResult> {
         val request = MatchSearchRequest(
             resourceId = resourceId,
             referenceId = referenceId,
             context = context,
-            limit = options.limit ?: OptionDefaults.MATCH_SEARCH_LIMIT,
-            useSemanticScoring = options.useSemanticScoring,
+            limit = options?.limit ?: OptionDefaults.MATCH_SEARCH_LIMIT,
+            useSemanticScoring = options?.useSemanticScoring,
         )
         return Running(links.scope) { links.request(Operations.MATCH_SEARCH_REQUESTED, request) }
     }
 
     /** Signal: a search is wanted. The client's own state runs it, and answers under `correlationId`. */
-    public fun requestSearch(request: MatchSearchRequest, correlationId: String): Unit =
-        links.signal(Operations.MATCH_SEARCH_REQUESTED.request, request, correlationId)
+    override fun requestSearch(input: MatchSearchRequest, correlationId: String): Unit =
+        links.signal(Operations.MATCH_SEARCH_REQUESTED.request, input, correlationId)
 
     /**
      * The resources a text search finds, among those the filters admit: the
@@ -48,14 +47,13 @@ public class MatchNamespace internal constructor(private val links: Links, priva
      * the service's own when they state none. A live query, kept true by the
      * same events as `browse.resources` and no others.
      */
-    @JvmOverloads
-    public fun resources(search: String, filters: ResourceSearchFilters = ResourceSearchFilters()): Cached<MatchResourcesResponse> {
+    override fun resources(search: String, filters: ResourceSearchFilters?): Cached<MatchResourcesResponse> {
         val request = MatchResourcesRequest(
             search = search,
-            archived = filters.archived,
-            entityType = filters.entityType,
-            offset = filters.offset,
-            limit = filters.limit,
+            archived = filters?.archived,
+            entityType = filters?.entityType,
+            offset = filters?.offset,
+            limit = filters?.limit,
         )
         return live.query(Keyed(live.matchedResources, request, { it }))
     }

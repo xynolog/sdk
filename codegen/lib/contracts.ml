@@ -1116,11 +1116,13 @@ let surface_method t sdk namespace method_ =
            (t.generated Surface.Swift.path))
         ("\n  func ", "(") method_
   | Kotlin ->
-      members ~keyword:"public " ~stops:[ '('; '<'; ':'; '=' ]
-        (t.checkout
-           ("kotlin/sdk/src/main/kotlin/xynolog/namespaces/" ^ pascal namespace
-          ^ "Namespace.kt"))
-        [ method_ ]
+      any
+        (block
+           ~opening:("\npublic interface " ^ pascal namespace ^ "Namespace {")
+           ~closing:"\n}"
+           (t.generated Surface.Kotlin.path))
+        [ ("\n    public fun ", "("); ("\n    public suspend fun ", "(") ]
+        method_
   | Csharp ->
       members ~keyword:"public " ~stops:[ '('; '{'; '=' ]
         (block
