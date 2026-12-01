@@ -76,6 +76,8 @@ public class YieldStateUnit(private val client: XynologClient, private val local
     private suspend fun follow(run: Delegation<YieldJobCompleteCommand>) {
         // This job's id. At the job's end it is let go only while it is still the one held: a run begun later replaces it.
         var created: JobId? = null
+        // Whether the run's progress stays once it has ended: a completed run's does, and a cancelled one's.
+        var kept = false
         try {
             run.collect { event ->
                 when (event) {
@@ -93,21 +95,25 @@ public class YieldStateUnit(private val client: XynologClient, private val local
                     is JobEvent.Failed, is JobEvent.Refused -> Unit
                 }
             }
+            kept = true
         } catch (failure: JobError) {
-            failed(failure)
+            kept = failed(failure)
         } catch (failure: BusRequestError) {
-            failed(failure)
+            kept = failed(failure)
         } catch (failure: TransportError) {
-            failed(failure)
+            kept = failed(failure)
+        } finally {
+            // An error that is no follower's is thrown on, and the run is ended all the same, as one that failed is.
+            if (!kept) progressing.set(null)
+            generating.set(false)
+            if (created != null && job.value == created) job.set(null)
         }
-        generating.set(false)
-        if (created != null && job.value == created) job.set(null)
     }
 
-    /** Why the run ended is said before the end itself. A cancelled run's progress stays. */
-    private fun failed(failure: DelegationFailure) {
+    /** Why the run ended is said before the end itself. Whether its progress stays: a cancelled run's does. */
+    private fun failed(failure: DelegationFailure): Boolean {
         failing.set(failure)
-        if (!cancelled(failure)) progressing.set(null)
+        return cancelled(failure)
     }
 
     /** Stop following: the run under way is abandoned, and every state ends. */

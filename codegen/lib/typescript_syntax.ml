@@ -51,8 +51,9 @@ type type_ =
   | T_array of type_  (** [t[]] *)
   | T_readonly of type_
   | T_predicate of string * type_  (** [name is t]: what a guard returns. *)
-  | T_function of (string * type_) list * type_
-      (** [(name: t, ...) => r]: what a callback a type holds is. *)
+  | T_function of fn_param list * type_
+      (** [(name: t, name?: t, ...) => r]: what a callback a type holds is, or a
+          method an interface states. *)
   | T_mapped of {
       layout : layout;
       readonly : bool;
@@ -70,6 +71,7 @@ type type_ =
     }
 
 and case = { case_about : comment list; case : type_ }
+and fn_param = { fn_name : string; fn_optional : bool; fn_type : type_ }
 
 and member = {
   about : comment list;
@@ -186,6 +188,10 @@ let member ?(about = []) ?(readonly = false) ?(optional = false)
   { about; readonly; key; optional; type_; member_trailing = trailing }
 
 let case ?(about = []) case = { case_about = about; case }
+
+let fn_param ?(optional = false) name type_ =
+  { fn_name = name; fn_optional = optional; fn_type = type_ }
+
 let array values = Array (List.map element values)
 let strings texts = array (List.map (fun t -> Str t) texts)
 let rows entries = Object { layout = Rows; entries }
@@ -351,7 +357,10 @@ let rec type_ ~depth = function
       "("
       ^ String.concat ", "
           (List.map
-             (fun (name, t) -> checked name ^ ": " ^ type_ ~depth t)
+             (fun { fn_name; fn_optional; fn_type } ->
+               checked fn_name
+               ^ (if fn_optional then "?" else "")
+               ^ ": " ^ type_ ~depth fn_type)
              params)
       ^ ") => " ^ type_ ~depth returns
   | T_mapped { layout; readonly; key; in_; value } -> (

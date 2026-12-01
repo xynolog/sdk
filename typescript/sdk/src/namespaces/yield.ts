@@ -21,7 +21,7 @@ import {
 } from '../awaitable';
 import { delegated, type DelegatedVerb } from './delegation';
 import { deriveStallDeadlineMs } from './generation-stall';
-import type { YieldNamespace as IYieldNamespace } from './types';
+import type { YieldNamespace } from './surface';
 
 import type {
   CreateFromTokenOptions,
@@ -52,7 +52,7 @@ const YIELD: DelegatedVerb<YieldJobCompletion> = {
   },
 };
 
-export class YieldNamespace implements IYieldNamespace {
+export class Yield implements YieldNamespace {
   constructor(
     private readonly wire: Bus,
     private readonly bus: EventBus,

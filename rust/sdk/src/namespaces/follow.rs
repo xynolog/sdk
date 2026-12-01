@@ -45,8 +45,8 @@ use crate::channels::{
 };
 use crate::client::Links;
 use crate::errors::{
-    BusRequestError, BusRequestErrorCode, JobError, JobErrorCode, TransportError,
-    TransportErrorCode, XynologError,
+    BusRequestError, BusRequestErrorCode, DelegationFailure, JobError, JobErrorCode,
+    RequestFailure, TransportError, TransportErrorCode,
 };
 use crate::required::{Held, read_as};
 use crate::retry::{FOLLOW, RetryFacts};
@@ -73,8 +73,9 @@ impl<C> From<C> for JobEvent<C> {
 /// A job another party does. Read as a stream it gives the job's events, the
 /// completion last; awaited it gives the completion. `C` is the completion of
 /// the job's verb: `MarkJobCompleteCommand` from `mark.delegate`,
-/// `YieldJobCompleteCommand` from `yield_.delegate`.
-pub type Delegation<C> = Running<JobEvent<C>, C>;
+/// `YieldJobCompleteCommand` from `yield_.delegate`. A job that does not
+/// complete fails with a `DelegationFailure` where its completion would be.
+pub type Delegation<C> = Running<JobEvent<C>, DelegationFailure, C>;
 
 /// A verb's completion, read from the two places a follower learns of one.
 /// Each reading is through the generated type, so what is not this verb's
@@ -176,14 +177,14 @@ impl Heard {
 }
 
 enum Step {
-    Created(Result<JobCreatedResult, XynologError>),
+    Created(Result<JobCreatedResult, RequestFailure>),
     Heard(Heard),
     /// The reader fell behind: some frames were missed.
     Missed,
     /// The client's bus ended.
     Ended,
     AskDue,
-    Status(Result<JobStatusResponse, XynologError>),
+    Status(Result<JobStatusResponse, RequestFailure>),
     Stalled,
 }
 
@@ -211,7 +212,11 @@ fn heard<T>(item: Option<Result<T, StreamError>>, of: impl FnOnce(T) -> Heard) -
     }
 }
 
-fn failed(job_id: &JobId, message: String, failure_class: Option<FailureClass>) -> XynologError {
+fn failed(
+    job_id: &JobId,
+    message: String,
+    failure_class: Option<FailureClass>,
+) -> DelegationFailure {
     JobError {
         code: JobErrorCode::Failed,
         job_id: Some(job_id.clone()),
@@ -223,7 +228,7 @@ fn failed(job_id: &JobId, message: String, failure_class: Option<FailureClass>) 
 
 /// The knowledge base said the job completed, and what it said is not a
 /// completion of the verb that was delegated. Nothing says the job failed.
-fn not_the_verbs(job_id: &JobId, said_in: &str) -> XynologError {
+fn not_the_verbs(job_id: &JobId, said_in: &str) -> DelegationFailure {
     TransportError::without_response(
         format!("{said_in} of job {job_id} is not a completion of the verb that was delegated"),
         TransportErrorCode::Error,
@@ -235,7 +240,7 @@ async fn followed<C: Completion>(
     links: Links,
     following: Following,
     reporter: Reporter<JobEvent<C>>,
-) -> Result<C, XynologError> {
+) -> Result<C, DelegationFailure> {
     let Following {
         create,
         resource_id,
@@ -245,12 +250,12 @@ async fn followed<C: Completion>(
     let mut complete = links.own.stream::<JobComplete>();
     let mut fail = links.own.stream::<JobFail>();
 
-    let mut creating: Option<BoxFuture<'_, Result<JobCreatedResult, XynologError>>> =
-        Some(Box::pin(links.request::<JobCreate>(&create)));
+    let mut creating: Option<BoxFuture<'_, Result<JobCreatedResult, RequestFailure>>> =
+        Some(Box::pin(links.wire.request::<JobCreate>(&create, None)));
     let mut job_id: Option<JobId> = None;
     let mut held: Vec<Heard> = Vec::new();
     let mut ask_at: Option<Instant> = None;
-    let mut asking: Option<BoxFuture<'static, Result<JobStatusResponse, XynologError>>> = None;
+    let mut asking: Option<BoxFuture<'static, Result<JobStatusResponse, RequestFailure>>> = None;
     let mut stall_at = stall.map(|within| Instant::now() + within);
 
     loop {
@@ -302,7 +307,8 @@ async fn followed<C: Completion>(
                     };
                     asking = Some(Box::pin(async move {
                         Ok(links
-                            .request::<JobStatusRequested>(&request)
+                            .wire
+                            .request::<JobStatusRequested>(&request, None)
                             .await?
                             .response)
                     }));
@@ -311,11 +317,11 @@ async fn followed<C: Completion>(
             Step::Status(Err(failure)) => {
                 asking = None;
                 let facts = RetryFacts {
-                    code: failure.request_failure_code(),
+                    code: Some(failure.code()),
                     ..RetryFacts::default()
                 };
                 if !FOLLOW.retryable(&facts) {
-                    return Err(failure);
+                    return Err(failure.into());
                 }
             }
             Step::Status(Ok(status)) => {

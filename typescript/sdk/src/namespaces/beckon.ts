@@ -1,7 +1,7 @@
 import type { AnnotationId, Bus, EventBus, ResourceId } from '@xynolog/core';
-import type { BeckonNamespace as IBeckonNamespace } from './types';
+import type { BeckonNamespace } from './surface';
 
-export class BeckonNamespace implements IBeckonNamespace {
+export class Beckon implements BeckonNamespace {
   constructor(
     private readonly wire: Bus,
     private readonly bus: EventBus,

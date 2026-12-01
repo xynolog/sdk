@@ -64,6 +64,8 @@ the coming release's, and gathers its changes as they land.
   source that cannot be opened, whose read fails, or that gives more or fewer
   bytes than its `Length` fails the double's upload as it fails one over HTTP,
   and the double closes what it opened.
+- `bus.Operation.Replies()`: an operation's replies, as `bus.Operations`
+  holds them by its request channel.
 
 ### Changed
 
@@ -91,6 +93,28 @@ the coming release's, and gathers its changes as they land.
 - **Breaking:** a session's `Errors()` is `iter.Seq[SessionSaid]`, a new
   sealed interface that only `*SessionError` and `*TransportError`
   implement, where it was `iter.Seq[Error]`.
+- **Breaking:** `DelegationFailure` is sealed: only `*JobError`,
+  `*BusRequestError` and `*TransportError` implement it, and
+  `RequestFailure` is one. A `Delegation`'s `Events` is
+  `iter.Seq2[api.JobEvent[C], DelegationFailure]`, where it was
+  `iter.Seq2[api.JobEvent[C], error]`: a job that does not complete gives
+  its `DelegationFailure` where the completion would have been, and a
+  context done first ends it with neither. Ranging over a delegation already
+  waited for or ranged over panics. `Wait` gives a `DelegationFailure`, or
+  the context's error when it was done first.
+- **Breaking:** the mark and yield state units' `Failure()` is
+  `Watched[DelegationFailure]`, where it was `Watched[error]`. Mark job
+  parameters that state no motivation of theirs are held there as a
+  `*TransportError` coded `error`.
+- A mark or yield job whose parameters do not encode, a payload that does
+  not encode or is no JSON object, and an emit its transport fails with an
+  error of its own each fail as a `*TransportError` coded `error`, the last
+  carrying the transport's error. Each was the plain error the encoding or
+  the transport gave.
+- A test holds `DelegationFailure` and `RequestFailure` to the vocabularies
+  Protocol's `DelegationFailureCode` and `RequestFailureCode` are made of:
+  each vocabulary is carried by exactly one type that implements the union,
+  with its every code, so a vocabulary either side gains or loses fails it.
 - A test walks Protocol's conformance corpora (`sdk/wire`, `sdk/live` and
   `worker/cases`) with no gateway, as the Haskell, Kotlin, C#, Swift and
   OCaml tests do: every payload a frame states is read as every typed read of

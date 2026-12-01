@@ -47,7 +47,7 @@ use crate::channels::{
     Channel, Request, Scoped, USER_FIELD, Unscoped, payload_shape, payload_stamps,
 };
 use crate::errors::{
-    BusRequestError, BusRequestErrorCode, TransportError, TransportErrorCode, XynologError,
+    BusRequestError, BusRequestErrorCode, RequestFailure, TransportError, TransportErrorCode,
 };
 use crate::required::fault_of;
 use crate::timing::ClientTiming;
@@ -149,7 +149,7 @@ pub async fn request(
     operation: &Operation,
     payload: Map<String, Value>,
     within: Duration,
-) -> Result<Option<Value>, XynologError> {
+) -> Result<Option<Value>, RequestFailure> {
     let mut result = result_of(transport, operation, payload, within).await?;
     Ok(result.bus_frame.payload.remove("response"))
 }
@@ -163,7 +163,7 @@ pub(crate) async fn result_of(
     operation: &Operation,
     payload: Map<String, Value>,
     within: Duration,
-) -> Result<Frame, XynologError> {
+) -> Result<Frame, RequestFailure> {
     let deadline = Instant::now() + within;
     for channel in [operation.result, operation.failure] {
         if !transport.is_subscribed(channel) {
@@ -220,7 +220,7 @@ pub(crate) async fn result_of(
             scope: None,
         };
         transport.emit(operation.request, payload, envelope).await?;
-        Ok::<_, XynologError>(pending.frame().await)
+        Ok::<_, RequestFailure>(pending.frame().await)
     };
     // The whole request is under its deadline: the wait for the stream,
     // the emit with its retries and the waits between them, and the wait
@@ -258,7 +258,7 @@ pub(crate) async fn result_of(
 /// failure channel, as it is read (`held_to`): under the code its own code
 /// becomes, in its own words. A failure with a fault as its channel's is
 /// refused, as a result with one is.
-fn answered(channel: &str, failure: Map<String, Value>) -> XynologError {
+fn answered(channel: &str, failure: Map<String, Value>) -> RequestFailure {
     let fault = match held_to(channel, failure) {
         Err(fault) => fault,
         Ok(read) => match serde_json::from_value::<CommandError>(read.clone()) {
@@ -512,7 +512,7 @@ impl Bus {
         &self,
         payload: &R::Payload,
         within: Option<Duration>,
-    ) -> Result<<R::Result as Channel>::Payload, XynologError> {
+    ) -> Result<<R::Result as Channel>::Payload, RequestFailure> {
         let within = within.unwrap_or(self.timing.bus_request_timeout);
         Ok(self.result::<R>(payload, within).await?.payload)
     }
@@ -525,7 +525,7 @@ impl Bus {
         &self,
         payload: &R::Payload,
         within: Duration,
-    ) -> Result<Delivered<<R::Result as Channel>::Payload>, XynologError> {
+    ) -> Result<Delivered<<R::Result as Channel>::Payload>, RequestFailure> {
         let result = result_of(
             &*self.transport,
             &Operation::of::<R>(),

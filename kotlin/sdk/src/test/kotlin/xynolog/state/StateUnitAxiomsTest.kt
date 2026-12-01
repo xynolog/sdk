@@ -39,7 +39,7 @@ import kotlin.random.Random
 private val ANNOTATION = AnnotationId("ann-1")
 private val RESOURCE = ResourceId("res-1")
 
-private val GENERATION = GenerationJobParams(
+internal val GENERATION = GenerationJobParams(
     title = "A title",
     storageUri = "file://generated.md",
     context = wireJson.decodeFromString(

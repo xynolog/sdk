@@ -9,7 +9,7 @@
  * at each composition boundary so that a failure points to the
  * specific seam, not the whole integration stack.
  *
- * Layer-2 tests (this file): BrowseNamespace composes Cache + bus.
+ * Layer-2 tests (this file): Browse composes Cache + bus.
  * The seam test here is "entityTypes() survives arbitrary downstream
  * bus events a user session might generate". A failure would confirm
  * Theory C (some handler overwrites the value).
@@ -31,7 +31,7 @@ import type {
   StoredEvent,
   UserId,
 } from '@xynolog/core';
-import type { BrowseNamespace } from '../browse';
+import type { BrowseNamespace } from '../surface';
 import { createTestClient, refuseUnscriptedOperation } from '../../testing';
 import { isReady, readyValue } from '../../cache';
 
@@ -173,7 +173,7 @@ function firstDefined<T>(
   );
 }
 
-describe('entity types — Layer 2 (BrowseNamespace + Cache)', () => {
+describe('entity types — Layer 2 (Browse + Cache)', () => {
   const RID = makeResourceId('res-1');
 
   it('entityTypes() emits the 9-string array after a successful fetch', async () => {
@@ -247,7 +247,7 @@ describe('entity types — Layer 2 (BrowseNamespace + Cache)', () => {
       .entityTypes()
       .subscribe((s) => emissions.push(readyValue(s)));
     try {
-      browse.invalidateEntityTypes();
+      browse.entityTypes().invalidate();
       await flush();
       await flush();
 
@@ -262,11 +262,11 @@ describe('entity types — Layer 2 (BrowseNamespace + Cache)', () => {
 });
 
 /**
- * Layer-3 test: real BrowseNamespace + real state-unit pipe.
+ * Layer-3 test: real Browse + real state-unit pipe.
  *
  * The existing resource-viewer-page-state-unit tests stub `client.browse` with
  * a BehaviorSubject, so they never exercise the Cache → state-unit pipe under
- * realistic bus conditions. This test uses the real BrowseNamespace
+ * realistic bus conditions. This test uses the real Browse
  * with a mock actor — closer to production wiring.
  */
 describe('entity types — Layer 3 (state-unit pipe over real cache)', () => {
@@ -286,7 +286,7 @@ describe('entity types — Layer 3 (state-unit pipe over real cache)', () => {
     expect(val).toEqual(NINE_TYPES);
   });
 
-  it('vm.entityTypes$ is stable across BrowseNamespace re-subscribe (B4)', async () => {
+  it('vm.entityTypes$ is stable across Browse re-subscribe (B4)', async () => {
     const { browse } = createHarness();
     const obs1 = browse.entityTypes();
     const obs2 = browse.entityTypes();

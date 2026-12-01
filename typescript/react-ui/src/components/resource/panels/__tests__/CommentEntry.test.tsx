@@ -9,7 +9,6 @@ import { testTiming } from '../../../../__tests__/test-timing';
 import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom';
 import { CommentEntry } from '../CommentEntry';
-import { BindNamespace } from '@xynolog/sdk';
 import type { XynologSession } from '@xynolog/sdk';
 
 import type { Annotation, AnnotationId, EventBus } from '@xynolog/core';
@@ -543,7 +542,7 @@ describe('CommentEntry Component', () => {
 
     it('saves an edit as the replace of the comment body item it was made from', async () => {
       const bindSpy = vi
-        .spyOn(BindNamespace.prototype, 'body')
+        .spyOn(session.client.bind, 'body')
         .mockResolvedValue(undefined);
       renderWithProviders(
         <CommentEntry session={session} {...defaultProps} />,
@@ -582,7 +581,7 @@ describe('CommentEntry Component', () => {
 
     it('keeps the editor open with the edit when the save is refused, and says why', async () => {
       const bindSpy = vi
-        .spyOn(BindNamespace.prototype, 'body')
+        .spyOn(session.client.bind, 'body')
         .mockRejectedValue(new Error('the annotation is gone'));
       renderWithProviders(
         <CommentEntry session={session} {...defaultProps} />,
@@ -605,7 +604,7 @@ describe('CommentEntry Component', () => {
 
     it('closes without sending anything when the text is unchanged', async () => {
       const bindSpy = vi
-        .spyOn(BindNamespace.prototype, 'body')
+        .spyOn(session.client.bind, 'body')
         .mockResolvedValue(undefined);
       renderWithProviders(
         <CommentEntry session={session} {...defaultProps} />,

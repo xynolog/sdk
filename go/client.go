@@ -189,10 +189,21 @@ func (l *links) within(ctx context.Context) (inner context.Context, stop func())
 // closedUnder is err as its caller hears it: work that ended because the
 // client closed, while its caller still waited, failed as closed.
 func (l *links) closedUnder(caller context.Context, err error) error {
-	if errors.Is(err, context.Canceled) && l.life.Err() != nil && caller.Err() == nil {
-		return &BusRequestError{Code: api.BusRequestErrorCodeClosed, Message: "The client closed before the operation ended"}
+	if errors.Is(err, context.Canceled) {
+		if closed := l.closedBefore(caller); closed != nil {
+			return closed
+		}
 	}
 	return err
+}
+
+// closedBefore is the failure of work its caller still waited for when the
+// client closed; nil when the client is open, or the caller is done.
+func (l *links) closedBefore(caller context.Context) *BusRequestError {
+	if l.life.Err() != nil && caller.Err() == nil {
+		return &BusRequestError{Code: api.BusRequestErrorCodeClosed, Message: "The client closed before the operation ended"}
+	}
+	return nil
 }
 
 // close ends the client's life and waits for the work it started.

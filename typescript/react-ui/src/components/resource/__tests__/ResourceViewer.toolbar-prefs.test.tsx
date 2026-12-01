@@ -66,7 +66,7 @@ const annotations = {
  */
 function sessionDouble() {
   const client = {
-    browse: { click: vi.fn(), invalidateAnnotationList: vi.fn() },
+    browse: { click: vi.fn() },
     beckon: { hover: vi.fn() },
     mark: { delete: vi.fn(), request: vi.fn() },
   };
