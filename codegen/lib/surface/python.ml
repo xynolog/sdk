@@ -78,7 +78,7 @@ let file ~kinds (typing : Typing.t) methods =
       List.concat_map
         (fun (p : M.parameter) ->
           match p.taken with
-          | M.Callback -> []
+          | M.Callback _ -> []
           | M.Value v ->
               keyword p.name
                 (P.call

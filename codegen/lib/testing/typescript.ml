@@ -43,7 +43,8 @@ let member_types =
     ( "LivenessSpec",
       [
         ( "setup",
-          ( S.T_function ([ ("transport", T_name "FaultyTransport") ], scenario),
+          ( S.T_function
+              ([ S.fn_param "transport" (T_name "FaultyTransport") ], scenario),
             false ) );
         ("timeoutMs", (T_name "number", false));
         ("retryBudget", (T_name "number", true));
@@ -54,7 +55,10 @@ let member_types =
             true ) );
         ( "makeResponse",
           ( T_function
-              ( [ ("operation", T_name "string"); ("payload", payload) ],
+              ( [
+                  S.fn_param "operation" (T_name "string");
+                  S.fn_param "payload" payload;
+                ],
                 T_name "unknown" ),
             true ) );
       ] );

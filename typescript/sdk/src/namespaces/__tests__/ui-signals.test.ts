@@ -15,12 +15,12 @@ import {
   Bus,
 } from '@xynolog/core';
 import type { EventMap } from '@xynolog/core';
-import { BeckonNamespace } from '../beckon';
-import { BindNamespace } from '../bind';
-import { BrowseNamespace } from '../browse';
-import { MarkNamespace } from '../mark';
-import { MatchNamespace } from '../match';
-import { YieldNamespace } from '../yield';
+import { Beckon } from '../beckon';
+import { Bind } from '../bind';
+import { Browse } from '../browse';
+import { Mark } from '../mark';
+import { Match } from '../match';
+import { Yield } from '../yield';
 import type { ITransport, IContentTransport } from '@xynolog/core';
 import {
   inMemoryTransport,
@@ -75,7 +75,7 @@ describe('UI signal wrappers', () => {
     it('emits beckon:hover with the given annotationId (local bus)', () => {
       const bus = new EventBus();
       const spy = busSpy(bus, 'beckon:hover');
-      const beckon = new BeckonNamespace(
+      const beckon = new Beckon(
         new Bus(makeMockTransport(), DEFAULT_CLIENT_TIMING),
         bus,
       );
@@ -90,7 +90,7 @@ describe('UI signal wrappers', () => {
     it('emits beckon:hover with null on unhover', () => {
       const bus = new EventBus();
       const spy = busSpy(bus, 'beckon:hover');
-      const beckon = new BeckonNamespace(
+      const beckon = new Beckon(
         new Bus(makeMockTransport(), DEFAULT_CLIENT_TIMING),
         bus,
       );
@@ -108,7 +108,7 @@ describe('UI signal wrappers', () => {
       const bus = new EventBus();
       const spy = busSpy(bus, 'browse:click');
       const transport = makeMockTransport();
-      const browse = new BrowseNamespace(
+      const browse = new Browse(
         transport,
         new Bus(transport, DEFAULT_CLIENT_TIMING),
         bus,
@@ -138,7 +138,7 @@ describe('UI signal wrappers', () => {
       const bus = new EventBus();
       const spy = busSpy(bus, 'browse:resource-open');
       const transport = makeMockTransport();
-      const browse = new BrowseNamespace(
+      const browse = new Browse(
         transport,
         new Bus(transport, DEFAULT_CLIENT_TIMING),
         bus,
@@ -166,7 +166,7 @@ describe('UI signal wrappers', () => {
       // (transport.emit) is the wire path.
       const bus = new EventBus();
       const transport = makeMockTransport();
-      const browse = new BrowseNamespace(
+      const browse = new Browse(
         transport,
         new Bus(transport, DEFAULT_CLIENT_TIMING),
         bus,
@@ -191,7 +191,7 @@ describe('UI signal wrappers', () => {
     it('emits mark:requested with selector and motivation (local bus)', () => {
       const bus = new EventBus();
       const spy = busSpy(bus, 'mark:requested');
-      const mark = new MarkNamespace(
+      const mark = new Mark(
         new Bus(makeMockTransport(), DEFAULT_CLIENT_TIMING),
         bus,
         DEFAULT_CLIENT_TIMING,
@@ -217,10 +217,7 @@ describe('UI signal wrappers', () => {
       const bus = new EventBus();
       const spy = busSpy(bus, 'beckon:sparkle');
       const transport = makeMockTransport();
-      const beckon = new BeckonNamespace(
-        new Bus(transport, DEFAULT_CLIENT_TIMING),
-        bus,
-      );
+      const beckon = new Beckon(new Bus(transport, DEFAULT_CLIENT_TIMING), bus);
 
       beckon.sparkle(AID);
 
@@ -243,10 +240,7 @@ describe('UI signal wrappers', () => {
       const localSpy = busSpy(bus, 'browse:resource-open');
       const transport = makeMockTransport();
       (transport.emit as ReturnType<typeof vi.fn>).mockResolvedValue(3);
-      const beckon = new BeckonNamespace(
-        new Bus(transport, DEFAULT_CLIENT_TIMING),
-        bus,
-      );
+      const beckon = new Beckon(new Bus(transport, DEFAULT_CLIENT_TIMING), bus);
 
       await expect(beckon.openResource(RID)).resolves.toBe(3);
 
@@ -269,10 +263,7 @@ describe('UI signal wrappers', () => {
       const localSpy = busSpy(bus, 'browse:click');
       const transport = makeMockTransport();
       (transport.emit as ReturnType<typeof vi.fn>).mockResolvedValue(4);
-      const beckon = new BeckonNamespace(
-        new Bus(transport, DEFAULT_CLIENT_TIMING),
-        bus,
-      );
+      const beckon = new Beckon(new Bus(transport, DEFAULT_CLIENT_TIMING), bus);
 
       await expect(beckon.click(AID)).resolves.toBe(4);
 
@@ -296,10 +287,7 @@ describe('UI signal wrappers', () => {
       const localSpy = busSpy(bus, 'beckon:sparkle');
       const transport = makeMockTransport();
       (transport.emit as ReturnType<typeof vi.fn>).mockResolvedValue(2);
-      const beckon = new BeckonNamespace(
-        new Bus(transport, DEFAULT_CLIENT_TIMING),
-        bus,
-      );
+      const beckon = new Beckon(new Bus(transport, DEFAULT_CLIENT_TIMING), bus);
 
       await expect(beckon.sparkleAll(AID)).resolves.toBe(2);
 
@@ -319,10 +307,7 @@ describe('UI signal wrappers', () => {
       const bus = new EventBus();
       const transport = makeMockTransport();
       (transport.emit as ReturnType<typeof vi.fn>).mockResolvedValue(4);
-      const beckon = new BeckonNamespace(
-        new Bus(transport, DEFAULT_CLIENT_TIMING),
-        bus,
-      );
+      const beckon = new Beckon(new Bus(transport, DEFAULT_CLIENT_TIMING), bus);
 
       await expect(beckon.attention(RID, AID)).resolves.toBe(4);
 
@@ -341,7 +326,7 @@ describe('UI signal wrappers', () => {
     it('emits bind:initiate with the given command payload (local bus)', () => {
       const bus = new EventBus();
       const spy = busSpy(bus, 'bind:initiate');
-      const bind = new BindNamespace(
+      const bind = new Bind(
         new Bus(makeMockTransport(), DEFAULT_CLIENT_TIMING),
         bus,
       );
@@ -365,7 +350,7 @@ describe('UI signal wrappers', () => {
       // through this wrapper, never raw `client.bus.emit` (audit-raw-bus.sh).
       const bus = new EventBus();
       const spy = busSpy(bus, 'bind:body-error');
-      const bind = new BindNamespace(
+      const bind = new Bind(
         new Bus(makeMockTransport(), DEFAULT_CLIENT_TIMING),
         bus,
       );
@@ -381,7 +366,7 @@ describe('UI signal wrappers', () => {
     it('emits yield:clone with no payload (local bus)', () => {
       const bus = new EventBus();
       const spy = busSpy(bus, 'yield:clone');
-      const yieldNs = new YieldNamespace(
+      const yieldNs = new Yield(
         new Bus(makeMockTransport(), DEFAULT_CLIENT_TIMING),
         bus,
         makeMockContent(),
@@ -399,7 +384,7 @@ describe('UI signal wrappers', () => {
       const bus = new EventBus();
       const spy = busSpy(bus, 'match:search-requested');
       const matchTransport = makeMockTransport();
-      const match = new MatchNamespace(
+      const match = new Match(
         matchTransport,
         new Bus(matchTransport, DEFAULT_CLIENT_TIMING),
         bus,
@@ -427,7 +412,7 @@ describe('UI signal wrappers', () => {
     it('emits mark:submit with the given payload (local bus)', () => {
       const bus = new EventBus();
       const spy = busSpy(bus, 'mark:submit');
-      const mark = new MarkNamespace(
+      const mark = new Mark(
         new Bus(makeMockTransport(), DEFAULT_CLIENT_TIMING),
         bus,
         DEFAULT_CLIENT_TIMING,

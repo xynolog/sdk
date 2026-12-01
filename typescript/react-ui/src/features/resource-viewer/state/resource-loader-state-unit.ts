@@ -78,7 +78,7 @@ export function createResourceLoaderStateUnit(
     invalidate: () => {
       if (disposed) return;
       error$.next(null);
-      client.browse.invalidateResourceDetail(resourceId);
+      client.browse.resource(resourceId).invalidate();
       attach();
     },
     dispose: () => {

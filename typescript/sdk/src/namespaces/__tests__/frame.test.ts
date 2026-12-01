@@ -1,5 +1,5 @@
 /**
- * FrameNamespace — schema-layer flow tests.
+ * Frame — schema-layer flow tests.
  *
  * Frame is the eighth flow's surface. Two writes:
  * `frame:add-entity-type` (vocabulary) and `frame:add-tag-schema`
@@ -14,7 +14,7 @@
  */
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { FrameNamespace } from '../frame';
+import { Frame } from '../frame';
 import { EventBus, DEFAULT_CLIENT_TIMING, Bus } from '@xynolog/core';
 import type { EventMap, ITransport, TagSchema } from '@xynolog/core';
 import { inMemoryTransport } from '../../__tests__/helpers/in-memory-transport';
@@ -79,14 +79,14 @@ function createMockTransport(opts: { fail?: boolean } = {}): {
   return { transport, emitSpy };
 }
 
-describe('FrameNamespace', () => {
-  let frame: FrameNamespace;
+describe('Frame', () => {
+  let frame: Frame;
   let emitSpy: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
     const mock = createMockTransport();
     emitSpy = mock.emitSpy;
-    frame = new FrameNamespace(new Bus(mock.transport, DEFAULT_CLIENT_TIMING));
+    frame = new Frame(new Bus(mock.transport, DEFAULT_CLIENT_TIMING));
   });
 
   it('addEntityType() emits frame:add-entity-type with the tag (+ a correlationId) and resolves on the ok reply', async () => {
@@ -129,9 +129,7 @@ describe('FrameNamespace', () => {
 
   it('REJECTS when the gateway replies *-add-failed — a remote add-failure is not silently dropped', async () => {
     const { transport } = createMockTransport({ fail: true });
-    const failing = new FrameNamespace(
-      new Bus(transport, DEFAULT_CLIENT_TIMING),
-    );
+    const failing = new Frame(new Bus(transport, DEFAULT_CLIENT_TIMING));
     await expect(failing.addEntityType('Person')).rejects.toThrow(
       /gateway add failed/,
     );

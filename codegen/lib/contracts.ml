@@ -1086,14 +1086,8 @@ let surface_method t sdk namespace method_ =
         (block
            ~opening:("export interface " ^ pascal namespace ^ "Namespace")
            ~closing:"\n}"
-           (t.checkout "typescript/sdk/src/namespaces/types.ts"))
-        [
-          ("\n  ", "(");
-          ("\n  ", "<");
-          ("get ", "$()");
-          ("\n  readonly ", ":");
-          ("\n  readonly ", "$:");
-        ]
+           (t.generated Surface.Typescript.path))
+        [ ("\n  ", ":"); ("\n  readonly ", "$:") ]
         method_
   | Python ->
       any

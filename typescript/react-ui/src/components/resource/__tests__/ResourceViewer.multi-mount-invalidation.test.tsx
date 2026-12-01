@@ -5,13 +5,13 @@
  * message" pattern — 40–60 concurrent in the surveyed consumer), a mark
  * event must cost ONE invalidation, of the right resource's list — not N.
  *
- * The invalidation belongs to the sdk: `BrowseNamespace.subscribeToEvents`
- * already invalidates payload-keyed on mark:added/mark:removed and patches
+ * The invalidation belongs to the sdk: its browse namespace already
+ * invalidates payload-keyed on mark:added/mark:removed and patches
  * mark:body-updated in place. `ResourceViewer` therefore subscribes to NO
  * mark:* channels at all — a viewer-side handler was pure duplication, and
  * unfiltered it was an O(N) refetch amplification. This suite pins the
  * system behavior over the real client with two mounted viewers:
- * exactly one list invalidation per mark event, zero for body updates.
+ * exactly one list refetch per mark event, zero for body updates.
  *
  * The host that feeds each viewer its `annotations` observes each resource's
  * list, as it does here: the sdk refreshes only what its cache holds
@@ -35,6 +35,7 @@ import {
   renderInEnglish,
   englishTranslationManager,
 } from '../../../test-utils';
+import { inMemoryContent } from '@xynolog/sdk/testing';
 import { testTiming } from '../../../__tests__/test-timing';
 import { ResourceViewer } from '../ResourceViewer';
 
@@ -86,9 +87,14 @@ const annotations = {
   tags: [],
 };
 
-function mountTwoViewers() {
-  const wrapper = createTestXynologWrapper(testTiming);
-  const spy = vi.spyOn(wrapper.client.browse, 'invalidateAnnotationList');
+async function mountTwoViewers() {
+  // Each list answers empty, so each holds a value and an invalidation of
+  // one is one refetch of it.
+  const content = inMemoryContent();
+  const fetches = vi
+    .spyOn(content, 'getAnnotations')
+    .mockResolvedValue({ annotations: [], total: 0 });
+  const wrapper = createTestXynologWrapper({ ...testTiming, content });
   renderInEnglish(
     <>
       <ResourceViewer
@@ -111,27 +117,28 @@ function mountTwoViewers() {
   );
   for (const id of ['res-A', 'res-B'])
     wrapper.client.browse.annotations(makeResourceId(id)).subscribe(() => {});
-  spy.mockClear(); // only the event-driven invalidations count
-  return { ...wrapper, spy };
+  await flush();
+  fetches.mockClear(); // only the event-driven refetches count
+  return { ...wrapper, fetches };
 }
 
 const flush = () => act(() => new Promise<void>((r) => setTimeout(r, 0)));
 
 describe('ResourceViewer — multi-mount invalidation is per-resource and O(1), not O(N)', () => {
   it("a mark:added for res-A costs exactly ONE invalidation — res-A's, from the sdk", async () => {
-    const { eventBus, spy } = mountTwoViewers();
+    const { eventBus, fetches } = await mountTwoViewers();
 
     act(() => {
       eventBus.emit('mark:added', fakeMarkAdded('res-A'));
     });
 
-    await waitFor(() => expect(spy).toHaveBeenCalledWith('res-A'));
-    expect(spy).not.toHaveBeenCalledWith('res-B');
-    expect(spy).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(fetches).toHaveBeenCalledWith('res-A'));
+    expect(fetches).not.toHaveBeenCalledWith('res-B');
+    expect(fetches).toHaveBeenCalledTimes(1);
   });
 
   it("a mark:removed for res-B costs exactly ONE invalidation — res-B's", async () => {
-    const { eventBus, spy } = mountTwoViewers();
+    const { eventBus, fetches } = await mountTwoViewers();
 
     act(() => {
       eventBus.emit('mark:removed', {
@@ -146,13 +153,13 @@ describe('ResourceViewer — multi-mount invalidation is per-resource and O(1), 
       });
     });
 
-    await waitFor(() => expect(spy).toHaveBeenCalledWith('res-B'));
-    expect(spy).not.toHaveBeenCalledWith('res-A');
-    expect(spy).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(fetches).toHaveBeenCalledWith('res-B'));
+    expect(fetches).not.toHaveBeenCalledWith('res-A');
+    expect(fetches).toHaveBeenCalledTimes(1);
   });
 
   it('a mark:body-updated costs ZERO list invalidations — the sdk patches in place', async () => {
-    const { eventBus, spy } = mountTwoViewers();
+    const { eventBus, fetches } = await mountTwoViewers();
 
     act(() => {
       eventBus.emit('mark:body-updated', {
@@ -162,6 +169,6 @@ describe('ResourceViewer — multi-mount invalidation is per-resource and O(1), 
     });
     await flush();
 
-    expect(spy).not.toHaveBeenCalled();
+    expect(fetches).not.toHaveBeenCalled();
   });
 });

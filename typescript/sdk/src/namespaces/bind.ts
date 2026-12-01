@@ -1,14 +1,14 @@
 import type {
   ResourceId,
   AnnotationId,
-  BodyOperation,
   Bus,
   EventBus,
   EventMap,
+  components,
 } from '@xynolog/core';
-import type { BindNamespace as IBindNamespace } from './types';
+import type { BindNamespace } from './surface';
 
-export class BindNamespace implements IBindNamespace {
+export class Bind implements BindNamespace {
   constructor(
     private readonly wire: Bus,
     private readonly bus: EventBus,
@@ -17,7 +17,7 @@ export class BindNamespace implements IBindNamespace {
   async body(
     resourceId: ResourceId,
     annotationId: AnnotationId,
-    operations: BodyOperation[],
+    operations: components['schemas']['BindBodyOperation'][],
   ): Promise<void> {
     // Confirmed write: the bind handler forwards to mark:update-body, matches the
     // persisted outcome by correlationId, and replies on bind:body-updated /

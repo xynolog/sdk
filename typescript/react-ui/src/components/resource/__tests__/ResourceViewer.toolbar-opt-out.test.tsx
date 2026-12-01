@@ -65,7 +65,7 @@ const annotations = {
 
 function fakeSession() {
   const client = {
-    browse: { click: vi.fn(), invalidateAnnotationList: vi.fn() },
+    browse: { click: vi.fn() },
     beckon: { hover: vi.fn() },
     mark: { request: vi.fn(), delete: vi.fn() },
   };

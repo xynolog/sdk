@@ -58,7 +58,7 @@ import type {
   MatchNamespace,
   SystemNamespace,
   YieldNamespace,
-} from '../namespaces/types';
+} from '../namespaces/surface';
 import {
   table,
   type Json,
