@@ -24,13 +24,14 @@ instance ToJSON ServiceTelemetryLogLines where toJSON value = Object (KM.fromLis
 data ServiceTelemetryLogLinesBus = ServiceTelemetryLogLinesBus
   { serviceTelemetryLogLinesBusLine :: Text,
     serviceTelemetryLogLinesBusParts :: [ServiceTelemetryLogLinesBusPartsItem],
-    serviceTelemetryLogLinesBusOps :: [Text]
+    serviceTelemetryLogLinesBusOps :: [Text],
+    serviceTelemetryLogLinesBusLingerNote :: Text
   }
   deriving (Eq, Show)
 
-instance FromJSON ServiceTelemetryLogLinesBus where parseJSON = withObject "ServiceTelemetryLogLinesBus" (\fields -> ServiceTelemetryLogLinesBus <$> (fields .: "line") <*> (fields .: "parts") <*> (fields .: "ops"))
+instance FromJSON ServiceTelemetryLogLinesBus where parseJSON = withObject "ServiceTelemetryLogLinesBus" (\fields -> ServiceTelemetryLogLinesBus <$> (fields .: "line") <*> (fields .: "parts") <*> (fields .: "ops") <*> (fields .: "lingerNote"))
 
-instance ToJSON ServiceTelemetryLogLinesBus where toJSON value = Object (KM.fromList (concat [[("line", toJSON (serviceTelemetryLogLinesBusLine value))], [("parts", toJSON (serviceTelemetryLogLinesBusParts value))], [("ops", toJSON (serviceTelemetryLogLinesBusOps value))]]))
+instance ToJSON ServiceTelemetryLogLinesBus where toJSON value = Object (KM.fromList (concat [[("line", toJSON (serviceTelemetryLogLinesBusLine value))], [("parts", toJSON (serviceTelemetryLogLinesBusParts value))], [("ops", toJSON (serviceTelemetryLogLinesBusOps value))], [("lingerNote", toJSON (serviceTelemetryLogLinesBusLingerNote value))]]))
 
 data ServiceTelemetryLogLinesBusPartsItem = ServiceTelemetryLogLinesBusPartsItem
   { serviceTelemetryLogLinesBusPartsItemPart :: Text,

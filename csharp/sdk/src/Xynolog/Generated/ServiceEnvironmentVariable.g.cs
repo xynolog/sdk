@@ -38,7 +38,7 @@ public static class ServiceEnvironmentVariable
     /// <summary>Milliseconds a finished span waits to be exported in a batch; 5000 when unset.</summary>
     public const string OtelBspScheduleDelay = "OTEL_BSP_SCHEDULE_DELAY";
 
-    /// <summary>Any non-empty value writes one `[bus &lt;op&gt;] &lt;channel&gt; …` line to the service's output for each frame it sends, accepts, receives or delivers, and each content read.</summary>
+    /// <summary>Any non-empty value writes one `[bus &lt;op&gt;] &lt;channel&gt; …` line to the process's output for each frame it sends, accepts, receives or delivers, and each content read: a service's, and any other process an SDK runs in, a client's or a script's (contract/EVENT-BUS.md § Wire format: the bus log).</summary>
     public const string XynologBusLog = "XYNOLOG_BUS_LOG";
 
     /// <summary>The supervisor's events log, one `starting &lt;SUPERVISE_NAME&gt;` line per life of the process. With SUPERVISE_NAME, the service reports `xynolog.process.restarts` from it: its lives, less one. Without either, the metric does not exist.</summary>

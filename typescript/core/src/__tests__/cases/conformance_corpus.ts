@@ -2827,6 +2827,9 @@ export const cases: Case[] = [
               code: 'not-invented-yet',
             },
           },
+          turnedAway: {
+            readWithout: ['code'],
+          },
         },
         {
           settles: 'asked6',
@@ -2876,6 +2879,7 @@ export const cases: Case[] = [
               code: 'not-found',
             },
           },
+          turnedAway: 'refused',
         },
         {
           settles: 'asked7',
@@ -3012,6 +3016,142 @@ export const cases: Case[] = [
           },
           answer: {
             $var: 'media',
+          },
+        },
+      ],
+    },
+  },
+  {
+    file: 'conformance/sdk/wire/job-cancel-outcomes.json',
+    json: {
+      about:
+        "a cancellation the dispatcher did not act on resolves with `cancelled: false`, as one it acted on resolves with true; one the dispatcher's store failed, answered with its message and no code, is rejected",
+      source:
+        'contract/JOBS.md § job:cancel-requested; specs/src/errors/codes.json busRequest',
+      steps: [
+        {
+          backend: 'listen',
+          with: {
+            channels: ['job:cancel-requested'],
+          },
+        },
+        {
+          driver: 'open',
+          with: {
+            channels: ['job:cancel-failed', 'job:cancel-ok'],
+            timing: {
+              reconnectMs: 50,
+              lazyRemoveMs: 50,
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/subscribe',
+          status: 200,
+          body: {
+            clientId: {
+              $var: 'clientId',
+            },
+            global: ['job:cancel-failed', 'job:cancel-ok'],
+            scoped: [],
+            pendingReplies: [],
+          },
+        },
+        {
+          state: 'open',
+        },
+        {
+          driver: 'request',
+          with: {
+            operation: 'job:cancel-requested',
+            payload: {
+              jobId: 'job-1',
+            },
+            timeoutMs: 10000,
+          },
+          as: 'declined',
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:cancel-requested',
+            payload: {
+              jobId: 'job-1',
+            },
+            correlationId: {
+              $var: 'cid1',
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          backend: 'emit',
+          with: {
+            channel: 'job:cancel-ok',
+            correlationId: {
+              $var: 'cid1',
+            },
+            payload: {
+              response: {
+                cancelled: false,
+              },
+            },
+          },
+        },
+        {
+          settles: 'declined',
+          returns: {
+            response: {
+              cancelled: false,
+            },
+          },
+        },
+        {
+          driver: 'request',
+          with: {
+            operation: 'job:cancel-requested',
+            payload: {
+              jobId: 'job-2',
+            },
+            timeoutMs: 10000,
+          },
+          as: 'failed',
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:cancel-requested',
+            payload: {
+              jobId: 'job-2',
+            },
+            correlationId: {
+              $var: 'cid2',
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          backend: 'emit',
+          with: {
+            channel: 'job:cancel-failed',
+            correlationId: {
+              $var: 'cid2',
+            },
+            payload: {
+              message: 'the job store is unavailable',
+            },
+          },
+        },
+        {
+          settles: 'failed',
+          fails: {
+            code: 'bus.rejected',
           },
         },
       ],
@@ -6828,6 +6968,245 @@ export const cases: Case[] = [
         },
         {
           quiet: 300,
+        },
+      ],
+    },
+  },
+  {
+    file: 'conformance/sdk/live/body-updated-appends.json',
+    json: {
+      about:
+        "an event that carries an annotation a resource's annotation list lacks adds it at the list's end, and the list's total grows by one; one that carries an annotation the list holds replaces it where it is, and the total stays",
+      source:
+        'contract/CACHE-SEMANTICS.md B13b; specs/src/client/refresh.json mark:body-updated',
+      tier: 'parity',
+      steps: [
+        {
+          let: {
+            original: {
+              '@context': 'http://www.w3.org/ns/anno.jsonld',
+              type: 'Annotation',
+              id: {
+                $var: 'a1',
+              },
+              motivation: 'highlighting',
+              target: {
+                source: {
+                  $var: 'r1',
+                },
+              },
+              created: '2026-01-01T00:00:00.000Z',
+            },
+            updated: {
+              '@context': 'http://www.w3.org/ns/anno.jsonld',
+              type: 'Annotation',
+              id: {
+                $var: 'a1',
+              },
+              motivation: 'commenting',
+              target: {
+                source: {
+                  $var: 'r1',
+                },
+              },
+              created: '2026-01-01T00:00:00.000Z',
+            },
+            added: {
+              '@context': 'http://www.w3.org/ns/anno.jsonld',
+              type: 'Annotation',
+              id: {
+                $var: 'a2',
+              },
+              motivation: 'highlighting',
+              target: {
+                source: {
+                  $var: 'r1',
+                },
+              },
+              created: '2026-01-01T00:00:00.000Z',
+            },
+          },
+        },
+        {
+          backend: 'listen',
+          with: {
+            channels: [
+              'browse:resource-requested',
+              'browse:annotation-requested',
+              'browse:events-requested',
+              'gather:referenced-by-requested',
+              'browse:resources-requested',
+              'browse:entity-types-requested',
+              'browse:tag-schemas-requested',
+            ],
+          },
+        },
+        {
+          backend: 'annotations',
+          with: {
+            resource: {
+              $var: 'r1',
+            },
+            annotations: {
+              annotations: [
+                {
+                  $var: 'original',
+                },
+              ],
+              total: 1,
+            },
+          },
+        },
+        {
+          driver: 'open',
+          with: {
+            timing: {
+              busRequestTimeoutMs: 5000,
+              invalidationWindowMs: 100,
+              reconnectMs: 50,
+              lazyRemoveMs: 50,
+              lingerMs: 50,
+            },
+          },
+        },
+        {
+          state: 'open',
+        },
+        {
+          observe: {
+            query: 'annotations',
+            resource: {
+              $var: 'r1',
+            },
+          },
+          as: 'marks',
+        },
+        {
+          fetch: 'GET /resources/{id}/annotations',
+          params: {
+            id: {
+              $var: 'r1',
+            },
+          },
+        },
+        {
+          reaches: 'marks',
+          state: {
+            status: 'ready',
+            value: {
+              annotations: [
+                {
+                  $var: 'original',
+                },
+              ],
+              total: 1,
+            },
+          },
+        },
+        {
+          scopes: [
+            {
+              $var: 'r1',
+            },
+          ],
+        },
+        {
+          backend: 'record',
+          with: {
+            resource: {
+              $var: 'r1',
+            },
+            channel: 'mark:body-updated',
+            sequence: 1,
+            live: true,
+            payload: {
+              annotationId: {
+                $var: 'a2',
+              },
+              operations: [],
+            },
+            enriched: {
+              annotation: {
+                $var: 'added',
+              },
+            },
+          },
+        },
+        {
+          reaches: 'marks',
+          state: {
+            status: 'ready',
+            value: {
+              annotations: [
+                {
+                  $var: 'original',
+                },
+                {
+                  $var: 'added',
+                },
+              ],
+              total: 2,
+            },
+          },
+        },
+        {
+          backend: 'record',
+          with: {
+            resource: {
+              $var: 'r1',
+            },
+            channel: 'mark:body-updated',
+            sequence: 2,
+            live: true,
+            payload: {
+              annotationId: {
+                $var: 'a1',
+              },
+              operations: [],
+            },
+            enriched: {
+              annotation: {
+                $var: 'updated',
+              },
+            },
+          },
+        },
+        {
+          reaches: 'marks',
+          state: {
+            status: 'ready',
+            value: {
+              annotations: [
+                {
+                  $var: 'updated',
+                },
+                {
+                  $var: 'added',
+                },
+              ],
+              total: 2,
+            },
+          },
+        },
+        {
+          quiet: 300,
+        },
+        {
+          holds: 'marks',
+          state: {
+            status: 'ready',
+            value: {
+              annotations: [
+                {
+                  $var: 'updated',
+                },
+                {
+                  $var: 'added',
+                },
+              ],
+              total: 2,
+            },
+          },
         },
       ],
     },
@@ -10859,14 +11238,17 @@ export const cases: Case[] = [
           reaches: 'marks',
           state: {
             status: 'ready',
-            value: [
-              {
-                $var: 'updated',
-              },
-              {
-                $var: 'added',
-              },
-            ],
+            value: {
+              annotations: [
+                {
+                  $var: 'updated',
+                },
+                {
+                  $var: 'added',
+                },
+              ],
+              total: 2,
+            },
           },
         },
         {
@@ -10876,14 +11258,17 @@ export const cases: Case[] = [
           holds: 'marks',
           state: {
             status: 'ready',
-            value: [
-              {
-                $var: 'updated',
-              },
-              {
-                $var: 'added',
-              },
-            ],
+            value: {
+              annotations: [
+                {
+                  $var: 'updated',
+                },
+                {
+                  $var: 'added',
+                },
+              ],
+              total: 2,
+            },
           },
         },
       ],
@@ -12196,6 +12581,305 @@ export const cases: Case[] = [
               created: '2026-01-01T00:00:00.000Z',
             },
           },
+        },
+      ],
+    },
+  },
+  {
+    file: 'conformance/worker/cases/anchored-job.json',
+    json: {
+      about:
+        'a job anchored to an annotation, a yield job whose context is focused on one, names that annotation as annotationId on each lifecycle message it sends: its job:start, its progress and its settling',
+      source: 'contract/WORKER-CONTRACT.md § The lifecycle',
+      steps: [
+        {
+          let: {
+            accepts: [
+              {
+                jobType: 'yield',
+              },
+            ],
+          },
+        },
+        {
+          let: {
+            anchor: {
+              '@context': 'http://www.w3.org/ns/anno.jsonld',
+              type: 'Annotation',
+              id: 'ann-7',
+              motivation: 'linking',
+              target: {
+                source: {
+                  $var: 'r1',
+                },
+                selector: {
+                  type: 'TextQuoteSelector',
+                  exact: 'the words the reference is on',
+                },
+              },
+              created: '2026-01-01T00:00:00.000Z',
+            },
+          },
+        },
+        {
+          let: {
+            params: {
+              resourceId: {
+                $var: 'r1',
+              },
+              title: 'The reference, written out',
+              storageUri: 'file://generated/anchored.md',
+              context: {
+                focus: {
+                  kind: 'annotation',
+                  annotation: {
+                    $var: 'anchor',
+                  },
+                  sourceResource: {
+                    '@context': 'https://schema.org/',
+                    '@id': {
+                      $var: 'r1',
+                    },
+                    name: 'one',
+                    representations: [],
+                  },
+                },
+                graph: {
+                  nodes: [],
+                  edges: [],
+                },
+                metadata: {},
+              },
+            },
+          },
+        },
+        {
+          let: {
+            job: {
+              status: 'running',
+              metadata: {
+                id: 'job-1',
+                type: 'yield',
+                userId: {
+                  $var: 'client',
+                },
+                created: '2026-01-01T00:00:00.000Z',
+                retryCount: 0,
+                maxRetries: 3,
+              },
+              params: {
+                $var: 'params',
+              },
+              startedAt: '2026-01-01T00:00:01.000Z',
+              progress: {},
+            },
+          },
+        },
+        {
+          backend: 'listen',
+          with: {
+            channels: ['job:claim'],
+          },
+        },
+        {
+          driver: 'open',
+          with: {
+            timing: {
+              reconnectMs: 50,
+              lazyRemoveMs: 50,
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/subscribe',
+          status: 200,
+          body: {
+            clientId: {
+              $var: 'clientId',
+            },
+            global: [
+              'job:cancel-requested',
+              'job:claim-failed',
+              'job:claimed',
+              'job:queued',
+            ],
+            scoped: [],
+            pendingReplies: [],
+          },
+        },
+        {
+          state: 'open',
+        },
+        {
+          driver: 'claim',
+          with: {
+            accepts: {
+              $var: 'accepts',
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:claim',
+            payload: {
+              accepts: {
+                $var: 'accepts',
+              },
+            },
+            correlationId: {
+              $var: 'c1',
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          backend: 'emit',
+          with: {
+            channel: 'job:claimed',
+            correlationId: {
+              $var: 'c1',
+            },
+            payload: {
+              response: {
+                $var: 'job',
+              },
+            },
+          },
+        },
+        {
+          claimed: {
+            jobId: 'job-1',
+            jobType: 'yield',
+            resourceId: {
+              $var: 'r1',
+            },
+            params: {
+              $var: 'params',
+            },
+            completedUnits: [],
+            unitCursors: {},
+            retryCount: 0,
+            maxRetries: 3,
+          },
+        },
+        {
+          driver: 'start',
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:start',
+            payload: {
+              resourceId: {
+                $var: 'r1',
+              },
+              jobId: 'job-1',
+              jobType: 'yield',
+              annotationId: 'ann-7',
+              attempt: 1,
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'progress',
+          with: {
+            percentage: 40,
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:report-progress',
+            payload: {
+              resourceId: {
+                $var: 'r1',
+              },
+              jobId: 'job-1',
+              jobType: 'yield',
+              annotationId: 'ann-7',
+              attempt: 1,
+              percentage: 40,
+              progress: {
+                percentage: 40,
+                annotationId: 'ann-7',
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'fail',
+          with: {
+            error: 'the model timed out',
+            failureClass: 'transient',
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:fail',
+            payload: {
+              resourceId: {
+                $var: 'r1',
+              },
+              jobId: 'job-1',
+              jobType: 'yield',
+              annotationId: 'ann-7',
+              attempt: 1,
+              error: 'the model timed out',
+              failureClass: 'transient',
+              willRetry: true,
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:claim',
+            payload: {
+              accepts: {
+                $var: 'accepts',
+              },
+            },
+            correlationId: {
+              $var: 'c2',
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          backend: 'emit',
+          with: {
+            channel: 'job:claim-failed',
+            correlationId: {
+              $var: 'c2',
+            },
+            payload: {
+              message: 'No pending job matches',
+              code: 'none-pending',
+            },
+          },
+        },
+        {
+          quiet: 200,
         },
       ],
     },
@@ -16356,6 +17040,338 @@ export const cases: Case[] = [
     },
   },
   {
+    file: 'conformance/worker/cases/job-trace-traceless.json',
+    json: {
+      about:
+        "a job whose reply carried no trace has a trace of its own all the same: every message it sends, the job:fail the SDK makes for params that are not its job type's among them, is sent in one trace, which is no claim's and no other job's",
+      source: 'contract/WORKER-CONTRACT.md § Traces',
+      telemetry: true,
+      steps: [
+        {
+          let: {
+            accepts: [
+              {
+                jobType: 'mark',
+                params: {
+                  motivation: 'highlighting',
+                },
+              },
+              {
+                jobType: 'yield',
+              },
+            ],
+          },
+        },
+        {
+          let: {
+            untitled: {
+              status: 'running',
+              metadata: {
+                id: 'job-1',
+                type: 'yield',
+                userId: {
+                  $var: 'client',
+                },
+                created: '2026-01-01T00:00:00.000Z',
+                retryCount: 0,
+                maxRetries: 3,
+              },
+              params: {
+                resourceId: {
+                  $var: 'r1',
+                },
+                storageUri: 'file://generated/one.md',
+                context: {
+                  focus: {
+                    kind: 'resource',
+                    resource: {
+                      '@context': 'https://schema.org/',
+                      '@id': {
+                        $var: 'r1',
+                      },
+                      name: 'one',
+                      representations: [],
+                    },
+                  },
+                  graph: {
+                    nodes: [],
+                    edges: [],
+                  },
+                  metadata: {},
+                },
+              },
+              startedAt: '2026-01-01T00:00:01.000Z',
+              progress: {},
+            },
+          },
+        },
+        {
+          let: {
+            job2: {
+              status: 'running',
+              metadata: {
+                id: 'job-2',
+                type: 'mark',
+                userId: {
+                  $var: 'client',
+                },
+                created: '2026-01-01T00:00:00.000Z',
+                retryCount: 0,
+                maxRetries: 3,
+              },
+              params: {
+                resourceId: {
+                  $var: 'r2',
+                },
+                motivation: 'highlighting',
+              },
+              startedAt: '2026-01-01T00:00:01.000Z',
+              progress: {},
+            },
+          },
+        },
+        {
+          backend: 'listen',
+          with: {
+            channels: ['job:claim'],
+          },
+        },
+        {
+          driver: 'open',
+          with: {
+            timing: {
+              reconnectMs: 50,
+              lazyRemoveMs: 50,
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/subscribe',
+          status: 200,
+          body: {
+            clientId: {
+              $var: 'clientId',
+            },
+            global: [
+              'job:cancel-requested',
+              'job:claim-failed',
+              'job:claimed',
+              'job:queued',
+            ],
+            scoped: [],
+            pendingReplies: [],
+          },
+        },
+        {
+          state: 'open',
+        },
+        {
+          driver: 'claim',
+          with: {
+            accepts: {
+              $var: 'accepts',
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:claim',
+            payload: {
+              accepts: {
+                $var: 'accepts',
+              },
+            },
+            correlationId: {
+              $var: 'c1',
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          backend: 'carry',
+          with: {
+            frame: {
+              channel: 'job:claimed',
+              correlationId: {
+                $var: 'c1',
+              },
+              payload: {
+                response: {
+                  $var: 'untitled',
+                },
+              },
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:fail',
+            payload: {
+              resourceId: {
+                $var: 'r1',
+              },
+              jobId: 'job-1',
+              jobType: 'yield',
+              attempt: 1,
+              error:
+                "the params of a `yield` job are not `GenerationJobParams`'s: it has no `title`",
+              failureClass: 'deterministic',
+              willRetry: false,
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:claim',
+            payload: {
+              accepts: {
+                $var: 'accepts',
+              },
+            },
+            correlationId: {
+              $var: 'c2',
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          backend: 'carry',
+          with: {
+            frame: {
+              channel: 'job:claimed',
+              correlationId: {
+                $var: 'c2',
+              },
+              payload: {
+                response: {
+                  $var: 'job2',
+                },
+              },
+            },
+          },
+        },
+        {
+          claimed: {
+            jobId: 'job-2',
+            jobType: 'mark',
+            resourceId: {
+              $var: 'r2',
+            },
+            params: {
+              resourceId: {
+                $var: 'r2',
+              },
+              motivation: 'highlighting',
+            },
+            completedUnits: [],
+            unitCursors: {},
+            retryCount: 0,
+            maxRetries: 3,
+          },
+        },
+        {
+          driver: 'start',
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:start',
+            payload: {
+              resourceId: {
+                $var: 'r2',
+              },
+              jobId: 'job-2',
+              jobType: 'mark',
+              attempt: 1,
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'complete',
+          with: {
+            result: {
+              found: 9,
+              persisted: 7,
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:complete',
+            payload: {
+              resourceId: {
+                $var: 'r2',
+              },
+              jobId: 'job-2',
+              jobType: 'mark',
+              attempt: 1,
+              result: {
+                found: 9,
+                persisted: 7,
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:claim',
+            payload: {
+              accepts: {
+                $var: 'accepts',
+              },
+            },
+            correlationId: {
+              $var: 'c3',
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          backend: 'emit',
+          with: {
+            channel: 'job:claim-failed',
+            correlationId: {
+              $var: 'c3',
+            },
+            payload: {
+              message: 'No pending job matches',
+              code: 'none-pending',
+            },
+          },
+        },
+        {
+          quiet: 200,
+        },
+      ],
+    },
+  },
+  {
     file: 'conformance/worker/cases/job-trace.json',
     json: {
       about:
@@ -17394,6 +18410,7 @@ export const cases: Case[] = [
               },
             },
           },
+          turnedAway: 'refused',
         },
         {
           refused: {},

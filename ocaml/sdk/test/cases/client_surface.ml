@@ -231,6 +231,7 @@ let type__json v = `String (type__value v)
 type scalar = {
   type_ : type_;
   minimum : int option;
+  maximum : int option;
   format : string option;
   description : string;
 }
@@ -241,6 +242,7 @@ let scalar_json (r : scalar) =
        [
          Option.Some ("type", type__json r.type_);
          Option.map (fun v -> ("minimum", (fun n -> `Int n) v)) r.minimum;
+         Option.map (fun v -> ("maximum", (fun n -> `Int n) v)) r.maximum;
          Option.map (fun v -> ("format", (fun s -> `String s) v)) r.format;
          Option.Some ("description", (fun s -> `String s) r.description);
        ])
@@ -1799,6 +1801,7 @@ let table : t =
                           ({
                              type_ = (String : type_);
                              minimum = None;
+                             maximum = None;
                              format = None;
                              description =
                                "The resource's text: its bytes decoded as \
@@ -4313,6 +4316,7 @@ let table : t =
                                     ({
                                        type_ = (Integer : type_);
                                        minimum = Some 0;
+                                       maximum = Some 9007199254740991;
                                        format = None;
                                        description =
                                          "How long the followed generation may \
@@ -6175,6 +6179,7 @@ let table : t =
                                   ({
                                      type_ = (Boolean : type_);
                                      minimum = None;
+                                     maximum = None;
                                      format = None;
                                      description =
                                        "Whether the job has settled: \
@@ -6782,6 +6787,7 @@ let table : t =
                                   ({
                                      type_ = (Boolean : type_);
                                      minimum = None;
+                                     maximum = None;
                                      format = None;
                                      description =
                                        "Whether a generation is on its way.";
@@ -6907,6 +6913,8 @@ let table : t =
                                                    ({
                                                       type_ = (Integer : type_);
                                                       minimum = Some 0;
+                                                      maximum =
+                                                        Some 9007199254740991;
                                                       format = None;
                                                       description =
                                                         "How long the followed \
@@ -7025,6 +7033,7 @@ let table : t =
                                   ({
                                      type_ = (Boolean : type_);
                                      minimum = None;
+                                     maximum = None;
                                      format = None;
                                      description =
                                        "Whether an annotation's gather is on \
@@ -7103,6 +7112,7 @@ let table : t =
                                   ({
                                      type_ = (Boolean : type_);
                                      minimum = None;
+                                     maximum = None;
                                      format = None;
                                      description =
                                        "Whether a resource's gather is on its \
@@ -7500,6 +7510,7 @@ let table : t =
                                   ({
                                      type_ = (String : type_);
                                      minimum = None;
+                                     maximum = None;
                                      format = None;
                                      description = "The query as last set.";
                                    }
@@ -7561,6 +7572,7 @@ let table : t =
                                                    ({
                                                       type_ = (String : type_);
                                                       minimum = None;
+                                                      maximum = None;
                                                       format = None;
                                                       description = "The query.";
                                                     }
@@ -8080,6 +8092,7 @@ let table : t =
                                          ({
                                             type_ = (Boolean : type_);
                                             minimum = None;
+                                            maximum = None;
                                             format = None;
                                             description =
                                               "Whether anything has asked for \
@@ -8344,6 +8357,7 @@ let table : t =
                                          ({
                                             type_ = (Boolean : type_);
                                             minimum = None;
+                                            maximum = None;
                                             format = None;
                                             description =
                                               "Whether the cache's content may \
@@ -8443,6 +8457,7 @@ let table : t =
                                   ({
                                      type_ = (String : type_);
                                      minimum = None;
+                                     maximum = None;
                                      format = None;
                                      description =
                                        "The session's own id: a session made \
@@ -8578,6 +8593,7 @@ let table : t =
                                   ({
                                      type_ = (String : type_);
                                      minimum = None;
+                                     maximum = None;
                                      format = Some "date-time";
                                      description =
                                        "When the session's token stops \
@@ -8775,6 +8791,7 @@ let table : t =
                                        ({
                                           type_ = (Integer : type_);
                                           minimum = Some 0;
+                                          maximum = Some 9007199254740991;
                                           format = None;
                                           description =
                                             "How many subscribers the emit \
@@ -9048,6 +9065,8 @@ let table : t =
                                                  ({
                                                     type_ = (Integer : type_);
                                                     minimum = Some 1;
+                                                    maximum =
+                                                      Some 9007199254740991;
                                                     format = None;
                                                     description =
                                                       "How long the request \
@@ -9606,24 +9625,31 @@ let table : t =
                for, and refuses any other id in the same way \
                (session/registry-cases.json's `forgets`): a sign-in whose \
                entry is gone is forgotten all the same, so no credential stays \
-               stored for want of an entry. What another context writes to its \
-               storage it hears and follows, save the active knowledge base, \
-               which is its own: it holds the knowledge bases storage holds, \
-               ends the active session whose sign-in another context forgot, \
-               opens one over a sign-in another context stored for the active \
-               knowledge base, and shows what is open and was last viewed as \
-               another context leaves it (session/registry-cases.json's \
-               `writtenElsewhere`, `openWrittenElsewhere` and \
-               `viewedWrittenElsewhere`). The registry is the one reader of \
-               each session's errors, from the first thing the session said: \
-               each of the session's own it says on its own errors; a refusal \
-               for lack of permission is said through the session's signals; a \
-               refusal for want of a valid token, and a failure of its \
-               transport for any other reason, it does nothing with. It renews \
-               no session: the transport that met such a refusal renews the \
-               token it sent (contract/TRANSPORT-CONTRACT.md \194\167 A \
-               refused credential). A factory reads none of them, so a session \
-               built by a factory a host writes is read the same way.";
+               stored for want of an entry. Each sign-in it forgets, by a \
+               sign-out or a removal, it also revokes at the issuer that \
+               issued it (RFC 7009, at the stored sign-in's \
+               `revocationEndpoint`, where it states one), in the background \
+               and as a best effort: forgetting waits on no issuer, and an \
+               issuer that refuses or does not answer changes nothing it holds \
+               or keeps, the token then staying valid there until it expires. \
+               What another context writes to its storage it hears and \
+               follows, save the active knowledge base, which is its own: it \
+               holds the knowledge bases storage holds, ends the active \
+               session whose sign-in another context forgot, opens one over a \
+               sign-in another context stored for the active knowledge base, \
+               and shows what is open and was last viewed as another context \
+               leaves it (session/registry-cases.json's `writtenElsewhere`, \
+               `openWrittenElsewhere` and `viewedWrittenElsewhere`). The \
+               registry is the one reader of each session's errors, from the \
+               first thing the session said: each of the session's own it says \
+               on its own errors; a refusal for lack of permission is said \
+               through the session's signals; a refusal for want of a valid \
+               token, and a failure of its transport for any other reason, it \
+               does nothing with. It renews no session: the transport that met \
+               such a refusal renews the token it sent \
+               (contract/TRANSPORT-CONTRACT.md \194\167 A refused credential). \
+               A factory reads none of them, so a session built by a factory a \
+               host writes is read the same way.";
             members =
               [
                 (Type
@@ -10164,8 +10190,11 @@ let table : t =
                opens a session over it, renews it at the issuer, and signs out \
                of it. A session opened over one asks the gateway who its token \
                is unless it is told not to (`validate`, true when it is left \
-               out). Its client keeps for the person the kept sign-in names \
-               from the start, whether or not it asks \
+               out). That ask is a read: one that got no answer is sent once \
+               more, as contract/TRANSPORT-CONTRACT.md \194\167 Failures says \
+               of every read, and not again (specs/src/session/cases.json, \
+               `startup`). Its client keeps for the person the kept sign-in \
+               names from the start, whether or not it asks \
                (specs/src/session/persisted-cases.json, `startup`); asking is \
                how it learns the person when the sign-in names nobody yet, and \
                a session that does not ask then keeps for nobody. \

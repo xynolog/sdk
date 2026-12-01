@@ -9672,6 +9672,8 @@ export type ServiceEnvironmentVariablesVariablesItem = {
   services: ServiceTelemetryTelemetrySpansItemServicesItem[];
   /** What reads it: the service's own code, or the OpenTelemetry SDK. */
   readBy: ServiceEnvironmentVariablesVariablesItemReadBy;
+  /** Whether every Xynolog SDK reads it, in every process it runs in. */
+  sdk: boolean;
   /** What sets it where the launcher runs the service. */
   providedBy: ServiceEnvironmentVariablesVariablesItemProvidedBy;
   /** Whether the service refuses to start without it. */
@@ -9721,6 +9723,8 @@ export type ServiceTelemetryLogLinesBus = {
   parts: ServiceTelemetryLogLinesBusPartsItem[];
   /** Each operation a line names. */
   ops: string[];
+  /** What a LINGER line says after its channel. */
+  lingerNote: string;
 };
 
 export type ServiceTelemetryLogLinesBusPartsItem = {
@@ -10497,6 +10501,8 @@ export type ClientOptionDefaultsDefaultsItemSchemaDateTime = {
   type: ClientOptionDefaultsDefaultsItemSchemaDateTimeType;
   /** The least an integer may be. */
   minimum?: number;
+  /** The most an integer may be. */
+  maximum?: number;
   /** The string's format, where it has one: `date-time` is an RFC 3339 time. */
   format?: 'date-time';
   /** What the value is. */
@@ -11138,6 +11144,12 @@ export type ConformanceStepBackend = {
   backend: ConformanceStepBackendBackend;
   /** The directive's arguments. */
   with?: { [key: string]: unknown };
+  /**
+   * On an `emit` alone: its payload is one a client turns away, and how
+   * (conformance/sdk/README.md, "Backend directives"). Every corpus walk reads
+   * it, and reads every other payload whole.
+   */
+  turnedAway?: ConformanceStepBackendTurnedAway;
 };
 
 /** The directive. */
@@ -11161,6 +11173,23 @@ export type ConformanceStepBackendBackend =
   | 'down'
   | 'up'
   | 'archivist';
+
+/**
+ * On an `emit` alone: its payload is one a client turns away, and how
+ * (conformance/sdk/README.md, "Backend directives"). Every corpus walk reads
+ * it, and reads every other payload whole.
+ */
+export type ConformanceStepBackendTurnedAway =
+  string | ConformanceStepBackendTurnedAwayObject;
+
+export type ConformanceStepBackendTurnedAwayObject = {
+  /**
+   * The members a client reads the payload without, each named by the names of
+   * the members it is within and its own joined by dots: what it holds there is
+   * no value it recognizes, which a reader leaves out.
+   */
+  readWithout: string[];
+};
 
 /** The client puts nothing more on the wire for this many milliseconds. */
 export type ConformanceStepQuiet = {
