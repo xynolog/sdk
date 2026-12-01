@@ -457,22 +457,26 @@ export class XynologBrowser {
       samePlace(kb.endpoint, pending.target),
     );
     // An address with several entries singles out no belief of its own.
-    const believed = pending.kbId
-      ? kbs.find((kb) => kb.id === pending.kbId)
-      : atAddress.length === 1
-        ? atAddress[0]
-        : undefined;
-    const expected = pending.expectedDid
-      ? {
-          did: pending.expectedDid,
-          ...(pending.expectedName ? { name: pending.expectedName } : {}),
-        }
-      : believed
+    const believed =
+      pending.kbId !== undefined
+        ? kbs.find((kb) => kb.id === pending.kbId)
+        : atAddress.length === 1
+          ? atAddress[0]
+          : undefined;
+    const expected =
+      pending.expectedDid !== undefined
         ? {
-            did: believed.did,
-            ...(believed.label ? { name: believed.label } : {}),
+            did: pending.expectedDid,
+            ...(pending.expectedName !== undefined
+              ? { name: pending.expectedName }
+              : {}),
           }
-        : undefined;
+        : believed
+          ? {
+              did: believed.did,
+              name: believed.label,
+            }
+          : undefined;
 
     const answered = atAddress.find((kb) => kb.did === identity.did);
     if (answered) {
