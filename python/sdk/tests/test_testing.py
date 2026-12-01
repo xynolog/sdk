@@ -71,6 +71,7 @@ from xynolog.types import (
     ResourceRepresentation,
     StatusResponse,
     StoredSession,
+    UploadProgress,
     UploadProgressFinished,
     UploadProgressProgress,
     UploadProgressStarted,
@@ -674,19 +675,24 @@ def test_content_in_memory_fails_an_upload_whose_source_fails_as_an_error_caused
     assert failing.released == (0 if how == "cannot be opened" else 1)
 
 
-def test_content_in_memory_fails_an_upload_of_a_held_file_that_cannot_be_found_as_an_error_caused_by_it(tmp_path: Path) -> None:
-    async def scenario() -> TransportError:
-        content = InMemoryContent()
-        with pytest.raises(TransportError) as failed:
-            await content.put_binary(
-                PutBinaryRequest(name="Notes", file=tmp_path / "gone.txt", format="text/plain", storage_uri="file://notes.txt")
-            )
-        return failed.value
+@pytest.mark.parametrize("held", ["missing", "a directory"])
+def test_content_in_memory_fails_an_upload_of_a_held_file_that_cannot_be_opened_as_an_error_caused_by_it(tmp_path: Path, held: str) -> None:
+    path = tmp_path / "gone.txt" if held == "missing" else tmp_path
 
-    failed = run(scenario())
+    async def scenario() -> tuple[TransportError, list[UploadProgress]]:
+        content = InMemoryContent()
+        upload = content.put_binary(PutBinaryRequest(name="Notes", file=path, format="text/plain", storage_uri="file://notes.txt"))
+        reports = [progress async for progress in upload]
+        with pytest.raises(TransportError) as failed:
+            await upload
+        return failed.value, reports
+
+    failed, reports = run(scenario())
+    # A file that cannot be opened has no size: its upload begins stating none.
+    assert reports == [UploadProgressStarted(phase="started")]
     assert failed.code == "error"
     assert failed.message.startswith("InMemoryContent: the upload of Notes was not sent: its source could not be opened: ")
-    assert isinstance(failed.__cause__, FileNotFoundError)
+    assert isinstance(failed.__cause__, FileNotFoundError if held == "missing" else IsADirectoryError)
 
 
 # ── The gateway's own operations ────────────────────────────────────────
