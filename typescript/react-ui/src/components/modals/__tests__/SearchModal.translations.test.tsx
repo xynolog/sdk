@@ -9,6 +9,7 @@ import { describe, it, expect, vi } from 'vitest';
 import '@testing-library/jest-dom';
 import { screen } from '@testing-library/react';
 import { renderWithProviders } from '../../../test-utils';
+import { testTiming } from '../../../__tests__/test-timing';
 import { SearchModal } from '../SearchModal';
 
 vi.mock('@headlessui/react', () => ({
@@ -42,6 +43,7 @@ function open() {
       onNavigate={vi.fn()}
       translations={translations}
     />,
+    testTiming,
   );
 }
 

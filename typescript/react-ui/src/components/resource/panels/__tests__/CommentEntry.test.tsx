@@ -5,6 +5,7 @@ import {
   renderWithProviders,
   createTestXynologWrapper,
 } from '../../../../test-utils';
+import { testTiming } from '../../../../__tests__/test-timing';
 import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom';
 import { CommentEntry } from '../CommentEntry';
@@ -132,7 +133,7 @@ describe('CommentEntry Component', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    ({ session, eventBus } = createTestXynologWrapper());
+    ({ session, eventBus } = createTestXynologWrapper(testTiming));
     mockGetCommentText.mockReturnValue('This is a test comment');
     mockGetAnnotationExactText.mockReturnValue('This is th');
 
@@ -146,7 +147,10 @@ describe('CommentEntry Component', () => {
 
   describe('Rendering', () => {
     it('should render comment with text and metadata', () => {
-      renderWithProviders(<CommentEntry session={session} {...defaultProps} />);
+      renderWithProviders(
+        <CommentEntry session={session} {...defaultProps} />,
+        testTiming,
+      );
 
       expect(screen.getByText('This is a test comment')).toBeInTheDocument();
       expect(screen.getByText(/user@example.com/)).toBeInTheDocument();
@@ -155,6 +159,7 @@ describe('CommentEntry Component', () => {
     it('should render selected text quote', () => {
       const { container } = renderWithProviders(
         <CommentEntry session={session} {...defaultProps} />,
+        testTiming,
       );
 
       const quote = container.querySelector('.xynolog-annotation-entry__quote');
@@ -166,7 +171,10 @@ describe('CommentEntry Component', () => {
       const longText = 'A'.repeat(150);
       mockGetAnnotationExactText.mockReturnValue(longText);
 
-      renderWithProviders(<CommentEntry session={session} {...defaultProps} />);
+      renderWithProviders(
+        <CommentEntry session={session} {...defaultProps} />,
+        testTiming,
+      );
 
       expect(
         screen.getByText(new RegExp(`"${'A'.repeat(100)}`)),
@@ -181,13 +189,17 @@ describe('CommentEntry Component', () => {
           {...defaultProps}
           comment={mockCommentStates.withCreatorObject}
         />,
+        testTiming,
       );
 
       expect(screen.getByText(/John Doe/)).toBeInTheDocument();
     });
 
     it('should handle creator as object with name', () => {
-      renderWithProviders(<CommentEntry session={session} {...defaultProps} />);
+      renderWithProviders(
+        <CommentEntry session={session} {...defaultProps} />,
+        testTiming,
+      );
 
       expect(screen.getByText(/user@example.com/)).toBeInTheDocument();
     });
@@ -202,6 +214,7 @@ describe('CommentEntry Component', () => {
           {...defaultProps}
           comment={commentWithoutCreator}
         />,
+        testTiming,
       );
 
       const metadata = container.querySelector(
@@ -218,6 +231,7 @@ describe('CommentEntry Component', () => {
           {...defaultProps}
           comment={mockCommentStates.recentComment}
         />,
+        testTiming,
       );
 
       expect(
@@ -232,6 +246,7 @@ describe('CommentEntry Component', () => {
           {...defaultProps}
           comment={mockCommentStates.oldComment}
         />,
+        testTiming,
       );
 
       expect(screen.getByText(/days? ago|\d+\/\d+\/\d+/)).toBeInTheDocument();
@@ -242,6 +257,7 @@ describe('CommentEntry Component', () => {
     it('should apply focus styles when focused', () => {
       const { container } = renderWithProviders(
         <CommentEntry session={session} {...defaultProps} isFocused={true} />,
+        testTiming,
       );
 
       const commentDiv = container.querySelector('.xynolog-annotation-entry');
@@ -252,6 +268,7 @@ describe('CommentEntry Component', () => {
     it('should not apply focus styles when not focused', () => {
       const { container } = renderWithProviders(
         <CommentEntry session={session} {...defaultProps} isFocused={false} />,
+        testTiming,
       );
 
       const commentDiv = container.querySelector('.xynolog-skeleton-outline');
@@ -264,6 +281,7 @@ describe('CommentEntry Component', () => {
 
       const { rerender } = renderWithProviders(
         <CommentEntry session={session} {...defaultProps} isFocused={false} />,
+        testTiming,
       );
 
       // Clear any initial calls
@@ -289,6 +307,7 @@ describe('CommentEntry Component', () => {
 
       const { container } = renderWithProviders(
         <CommentEntry session={session} {...defaultProps} />,
+        testTiming,
       );
 
       // Subscribe to actual event on real event bus
@@ -308,6 +327,7 @@ describe('CommentEntry Component', () => {
     it('should be clickable with cursor-pointer class', () => {
       const { container } = renderWithProviders(
         <CommentEntry session={session} {...defaultProps} />,
+        testTiming,
       );
 
       const commentDiv = container.firstChild as HTMLElement;
@@ -322,6 +342,7 @@ describe('CommentEntry Component', () => {
 
       const { container } = renderWithProviders(
         <CommentEntry session={session} {...defaultProps} />,
+        testTiming,
       );
 
       // Subscribe to actual event
@@ -349,6 +370,7 @@ describe('CommentEntry Component', () => {
 
       const { container } = renderWithProviders(
         <CommentEntry session={session} {...defaultProps} />,
+        testTiming,
       );
 
       // Subscribe to actual event
@@ -374,6 +396,7 @@ describe('CommentEntry Component', () => {
 
       const { container } = renderWithProviders(
         <CommentEntry session={session} {...defaultProps} />,
+        testTiming,
       );
 
       const subscription = eventBus.on('beckon:hover').subscribe(hoverHandler);
@@ -396,6 +419,7 @@ describe('CommentEntry Component', () => {
     it('should handle hover events without errors', () => {
       const { container } = renderWithProviders(
         <CommentEntry session={session} {...defaultProps} />,
+        testTiming,
       );
 
       const commentDiv = container.firstChild as HTMLElement;
@@ -409,19 +433,28 @@ describe('CommentEntry Component', () => {
 
   describe('Edit Functionality', () => {
     it('should show edit button', () => {
-      renderWithProviders(<CommentEntry session={session} {...defaultProps} />);
+      renderWithProviders(
+        <CommentEntry session={session} {...defaultProps} />,
+        testTiming,
+      );
 
       expect(screen.getByText('Edit')).toBeInTheDocument();
     });
 
     it('offers no edit without a session to save it through', () => {
-      renderWithProviders(<CommentEntry session={null} {...defaultProps} />);
+      renderWithProviders(
+        <CommentEntry session={null} {...defaultProps} />,
+        testTiming,
+      );
 
       expect(screen.queryByText('Edit')).not.toBeInTheDocument();
     });
 
     it('should enter edit mode when edit button is clicked', async () => {
-      renderWithProviders(<CommentEntry session={session} {...defaultProps} />);
+      renderWithProviders(
+        <CommentEntry session={session} {...defaultProps} />,
+        testTiming,
+      );
 
       const editButton = screen.getByText('Edit');
       await userEvent.click(editButton);
@@ -434,7 +467,10 @@ describe('CommentEntry Component', () => {
     });
 
     it('should show save and cancel buttons in edit mode', async () => {
-      renderWithProviders(<CommentEntry session={session} {...defaultProps} />);
+      renderWithProviders(
+        <CommentEntry session={session} {...defaultProps} />,
+        testTiming,
+      );
 
       const editButton = screen.getByText('Edit');
       await userEvent.click(editButton);
@@ -446,7 +482,10 @@ describe('CommentEntry Component', () => {
 
     it('should stop event propagation when clicking textarea in edit mode', async () => {
       const clickHandler = vi.fn();
-      renderWithProviders(<CommentEntry session={session} {...defaultProps} />);
+      renderWithProviders(
+        <CommentEntry session={session} {...defaultProps} />,
+        testTiming,
+      );
 
       const subscription = eventBus.on('browse:click').subscribe(clickHandler);
 
@@ -465,7 +504,10 @@ describe('CommentEntry Component', () => {
     });
 
     it('should update text in textarea', async () => {
-      renderWithProviders(<CommentEntry session={session} {...defaultProps} />);
+      renderWithProviders(
+        <CommentEntry session={session} {...defaultProps} />,
+        testTiming,
+      );
 
       await userEvent.click(screen.getByText('Edit'));
       const textarea = screen.getByRole('textbox');
@@ -477,7 +519,10 @@ describe('CommentEntry Component', () => {
     });
 
     it('should show character count in edit mode', async () => {
-      renderWithProviders(<CommentEntry session={session} {...defaultProps} />);
+      renderWithProviders(
+        <CommentEntry session={session} {...defaultProps} />,
+        testTiming,
+      );
 
       await userEvent.click(screen.getByText('Edit'));
 
@@ -485,7 +530,10 @@ describe('CommentEntry Component', () => {
     });
 
     it('should enforce max length of 2000 characters', async () => {
-      renderWithProviders(<CommentEntry session={session} {...defaultProps} />);
+      renderWithProviders(
+        <CommentEntry session={session} {...defaultProps} />,
+        testTiming,
+      );
 
       await userEvent.click(screen.getByText('Edit'));
       const textarea = screen.getByRole('textbox') as HTMLTextAreaElement;
@@ -497,7 +545,10 @@ describe('CommentEntry Component', () => {
       const bindSpy = vi
         .spyOn(BindNamespace.prototype, 'body')
         .mockResolvedValue(undefined);
-      renderWithProviders(<CommentEntry session={session} {...defaultProps} />);
+      renderWithProviders(
+        <CommentEntry session={session} {...defaultProps} />,
+        testTiming,
+      );
 
       await userEvent.click(screen.getByText('Edit'));
       const textarea = screen.getByRole('textbox');
@@ -533,7 +584,10 @@ describe('CommentEntry Component', () => {
       const bindSpy = vi
         .spyOn(BindNamespace.prototype, 'body')
         .mockRejectedValue(new Error('the annotation is gone'));
-      renderWithProviders(<CommentEntry session={session} {...defaultProps} />);
+      renderWithProviders(
+        <CommentEntry session={session} {...defaultProps} />,
+        testTiming,
+      );
 
       await userEvent.click(screen.getByText('Edit'));
       const textarea = screen.getByRole('textbox');
@@ -553,7 +607,10 @@ describe('CommentEntry Component', () => {
       const bindSpy = vi
         .spyOn(BindNamespace.prototype, 'body')
         .mockResolvedValue(undefined);
-      renderWithProviders(<CommentEntry session={session} {...defaultProps} />);
+      renderWithProviders(
+        <CommentEntry session={session} {...defaultProps} />,
+        testTiming,
+      );
 
       await userEvent.click(screen.getByText('Edit'));
       await userEvent.click(screen.getByText('Save'));
@@ -566,7 +623,10 @@ describe('CommentEntry Component', () => {
     });
 
     it('should discard changes when cancel is clicked', async () => {
-      renderWithProviders(<CommentEntry session={session} {...defaultProps} />);
+      renderWithProviders(
+        <CommentEntry session={session} {...defaultProps} />,
+        testTiming,
+      );
 
       await userEvent.click(screen.getByText('Edit'));
       const textarea = screen.getByRole('textbox');
@@ -582,7 +642,10 @@ describe('CommentEntry Component', () => {
 
     it('should not emit any update when cancel is clicked', async () => {
       const clickHandler = vi.fn();
-      renderWithProviders(<CommentEntry session={session} {...defaultProps} />);
+      renderWithProviders(
+        <CommentEntry session={session} {...defaultProps} />,
+        testTiming,
+      );
 
       const subscription = eventBus.on('browse:click').subscribe(clickHandler);
 
@@ -602,6 +665,7 @@ describe('CommentEntry Component', () => {
     it('should have proper border and padding styles', () => {
       const { container } = renderWithProviders(
         <CommentEntry session={session} {...defaultProps} />,
+        testTiming,
       );
 
       const commentDiv = container.firstChild as HTMLElement;
@@ -611,6 +675,7 @@ describe('CommentEntry Component', () => {
     it('should have hover styles when not focused', () => {
       const { container } = renderWithProviders(
         <CommentEntry session={session} {...defaultProps} />,
+        testTiming,
       );
 
       const commentDiv = container.firstChild as HTMLElement;
@@ -621,6 +686,7 @@ describe('CommentEntry Component', () => {
     it('should support dark mode classes', () => {
       const { container } = renderWithProviders(
         <CommentEntry session={session} {...defaultProps} />,
+        testTiming,
       );
 
       const commentDiv = container.firstChild as HTMLElement;
@@ -631,6 +697,7 @@ describe('CommentEntry Component', () => {
       mockGetCommentText.mockReturnValue('Line 1\nLine 2\nLine 3');
       const { container } = renderWithProviders(
         <CommentEntry session={session} {...defaultProps} />,
+        testTiming,
       );
 
       // Look for the comment text in the annotation entry
@@ -646,6 +713,7 @@ describe('CommentEntry Component', () => {
       mockGetCommentText.mockReturnValue('');
       const { container } = renderWithProviders(
         <CommentEntry session={session} {...defaultProps} />,
+        testTiming,
       );
 
       // Check that the annotation entry exists even with empty text
@@ -659,6 +727,7 @@ describe('CommentEntry Component', () => {
       expect(() => {
         renderWithProviders(
           <CommentEntry session={session} {...defaultProps} />,
+          testTiming,
         );
       }).not.toThrow();
     });
@@ -674,6 +743,7 @@ describe('CommentEntry Component', () => {
             {...defaultProps}
             comment={commentWithoutTimestamp}
           />,
+          testTiming,
         );
       }).not.toThrow();
     });
@@ -691,6 +761,7 @@ describe('CommentEntry Component', () => {
           {...defaultProps}
           comment={mockCommentStates.withLongText}
         />,
+        testTiming,
       );
 
       // Use a more flexible matcher for long text
@@ -704,7 +775,10 @@ describe('CommentEntry Component', () => {
     });
 
     it('should handle rapid edit/cancel cycles', async () => {
-      renderWithProviders(<CommentEntry session={session} {...defaultProps} />);
+      renderWithProviders(
+        <CommentEntry session={session} {...defaultProps} />,
+        testTiming,
+      );
 
       for (let i = 0; i < 3; i++) {
         await userEvent.click(screen.getByText('Edit'));
@@ -718,7 +792,10 @@ describe('CommentEntry Component', () => {
 
   describe('Accessibility', () => {
     it('should have proper ARIA attributes for textarea', async () => {
-      renderWithProviders(<CommentEntry session={session} {...defaultProps} />);
+      renderWithProviders(
+        <CommentEntry session={session} {...defaultProps} />,
+        testTiming,
+      );
 
       await userEvent.click(screen.getByText('Edit'));
       const textarea = screen.getByRole('textbox');
@@ -727,7 +804,10 @@ describe('CommentEntry Component', () => {
     });
 
     it('should be keyboard navigable', async () => {
-      renderWithProviders(<CommentEntry session={session} {...defaultProps} />);
+      renderWithProviders(
+        <CommentEntry session={session} {...defaultProps} />,
+        testTiming,
+      );
 
       const editButton = screen.getByText('Edit');
       editButton.focus();
@@ -736,7 +816,10 @@ describe('CommentEntry Component', () => {
     });
 
     it('should support keyboard interaction for save/cancel', async () => {
-      renderWithProviders(<CommentEntry session={session} {...defaultProps} />);
+      renderWithProviders(
+        <CommentEntry session={session} {...defaultProps} />,
+        testTiming,
+      );
 
       await userEvent.click(screen.getByText('Edit'));
 

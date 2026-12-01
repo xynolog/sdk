@@ -8,6 +8,7 @@ import {
   renderWithProviders,
   createTestXynologWrapper,
 } from '../../../../test-utils';
+import { testTiming } from '../../../../__tests__/test-timing';
 import userEvent from '@testing-library/user-event';
 import type { TagSchema } from '@xynolog/core';
 
@@ -85,8 +86,8 @@ describe('TagEntry', () => {
   const renderTagEntry = (
     element: ReactElement<{ session: XynologSession | null }>,
   ) => {
-    const { session } = createTestXynologWrapper();
-    return renderWithProviders(cloneElement(element, { session }));
+    const { session } = createTestXynologWrapper(testTiming);
+    return renderWithProviders(cloneElement(element, { session }), testTiming);
   };
 
   beforeEach(() => {
@@ -145,7 +146,8 @@ describe('TagEntry', () => {
       // Stub the cache to resolve immediately with the test schema —
       // exercises the rendering path without round-tripping through the
       // transport's HTTP plumbing.
-      const { XynologWrapper, client, session } = createTestXynologWrapper();
+      const { XynologWrapper, client, session } =
+        createTestXynologWrapper(testTiming);
       vi.spyOn(client.browse, 'tagSchemas').mockReturnValue(
         CacheObservable.from(
           of({ status: 'ready' as const, value: [NER_SCHEMA] }),
@@ -163,7 +165,8 @@ describe('TagEntry', () => {
 
       // Stub the cache to resolve to an empty list — the schema lookup
       // misses, the schema-name `<span>` is not rendered.
-      const { XynologWrapper, client, session } = createTestXynologWrapper();
+      const { XynologWrapper, client, session } =
+        createTestXynologWrapper(testTiming);
       vi.spyOn(client.browse, 'tagSchemas').mockReturnValue(
         CacheObservable.from(of({ status: 'ready' as const, value: [] })),
       );
@@ -192,11 +195,12 @@ describe('TagEntry', () => {
 
       // The session prop is the only session the provider-free component
       // sees — subscribe on the SAME factory's bus that backs it.
-      const { session, eventBus } = createTestXynologWrapper();
+      const { session, eventBus } = createTestXynologWrapper(testTiming);
       const subscription = eventBus.on('browse:click').subscribe(clickHandler);
 
       const { container } = renderWithProviders(
         <TagEntry {...defaultProps} session={session} />,
+        testTiming,
       );
 
       const entry = container.firstChild as HTMLElement;

@@ -20,6 +20,7 @@ import {
 } from '@xynolog/core';
 import type { TagEntry } from '../TagEntry';
 import { createTestXynologWrapper } from '../../../../test-utils';
+import { testTiming } from '../../../../__tests__/test-timing';
 
 import type { Annotation, AnnotationId } from '@xynolog/core';
 
@@ -100,7 +101,7 @@ const renderWithEventBus = (
   tracker?: ReturnType<typeof createEventTracker>,
 ) => {
   const { XynologWrapper, eventBus, client, session } =
-    createTestXynologWrapper();
+    createTestXynologWrapper(testTiming);
   const mark = createMarkStateUnit(client, resourceId('res-1'));
   markUnits.push(mark);
   vi.spyOn(client.browse, 'tagSchemas').mockReturnValue(
@@ -129,7 +130,8 @@ const renderWithEventBus = (
 const renderWithEmptyRegistry = (
   component: React.ReactElement<SessionProps>,
 ) => {
-  const { XynologWrapper, client, session } = createTestXynologWrapper();
+  const { XynologWrapper, client, session } =
+    createTestXynologWrapper(testTiming);
   const mark = createMarkStateUnit(client, resourceId('res-1'));
   markUnits.push(mark);
   vi.spyOn(client.browse, 'tagSchemas').mockReturnValue(

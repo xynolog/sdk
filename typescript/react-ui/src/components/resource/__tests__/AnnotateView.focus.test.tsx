@@ -14,6 +14,7 @@ import {
   renderInEnglish,
   englishTranslationManager,
 } from '../../../test-utils';
+import { testTiming } from '../../../__tests__/test-timing';
 
 const scrollSpy = vi.hoisted(() => vi.fn());
 vi.mock('../../../lib/scroll-utils', () => ({
@@ -47,7 +48,7 @@ describe('AnnotateView — beckon:focus scrolls the content', () => {
   });
 
   it('scrolls to the annotation when the session emits beckon:focus', () => {
-    const { session, client } = createTestXynologWrapper();
+    const { session, client } = createTestXynologWrapper(testTiming);
 
     renderInEnglish(
       <AnnotateView
@@ -87,7 +88,7 @@ describe('AnnotateView — beckon:focus is guarded by resourceId', () => {
   });
 
   const renderAt = (resourceUri: string) => {
-    const { session, client } = createTestXynologWrapper();
+    const { session, client } = createTestXynologWrapper(testTiming);
     const { container } = renderInEnglish(
       <AnnotateView
         translationManager={englishTranslationManager}

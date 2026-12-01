@@ -10,6 +10,7 @@ import '@testing-library/jest-dom';
 import { screen, fireEvent, waitFor } from '@testing-library/react';
 import { axe, toHaveNoViolations } from 'jest-axe';
 import { renderWithProviders } from '../../../test-utils';
+import { testTiming } from '../../../__tests__/test-timing';
 import { SearchModal } from '../SearchModal';
 import {
   buildResource,
@@ -36,6 +37,7 @@ function open() {
       onNavigate={vi.fn()}
       translations={searchTranslations}
     />,
+    testTiming,
   );
   return screen.getByRole('textbox', { name: searchTranslations.title });
 }

@@ -14,6 +14,7 @@ import type { ResourceComposePageProps } from '../components/ResourceComposePage
 import type { CodeMirrorRenderer } from '../../../components/CodeMirrorRenderer';
 import type { ToolbarPanelsProps } from '../../../components/Toolbar';
 import { createTestXynologWrapper } from '../../../test-utils';
+import { testTiming } from '../../../__tests__/test-timing';
 import { LineNumbersProvider } from '../../../contexts/LineNumbersContext';
 
 // Mock CodeMirrorRenderer to avoid CodeMirror dependencies
@@ -93,7 +94,7 @@ const createMockProps = (
 // Helper to render with a session-capable tree (provides the event bus the
 // component reaches for via useXynolog/useObservable).
 const renderWithProviders = (ui: React.ReactElement) => {
-  const { XynologWrapper } = createTestXynologWrapper();
+  const { XynologWrapper } = createTestXynologWrapper(testTiming);
   return render(
     <LineNumbersProvider>
       <XynologWrapper>{ui}</XynologWrapper>

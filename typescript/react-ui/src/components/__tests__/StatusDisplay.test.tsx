@@ -3,6 +3,7 @@ import { screen, waitFor } from '@testing-library/react';
 import { BehaviorSubject } from 'rxjs';
 import '@testing-library/jest-dom';
 import { renderWithProviders } from '../../test-utils';
+import { testTiming } from '../../__tests__/test-timing';
 import { StatusDisplay } from '../StatusDisplay';
 
 let mockGetStatus: ReturnType<typeof vi.fn>;
@@ -37,6 +38,7 @@ describe('StatusDisplay', () => {
 
     renderWithProviders(
       <StatusDisplay isFullyAuthenticated={false} isAuthenticated={false} />,
+      testTiming,
     );
 
     expect(screen.getByText(/Authentication required/)).toBeInTheDocument();
@@ -51,6 +53,7 @@ describe('StatusDisplay', () => {
         isAuthenticated={true}
         hasValidGatewayToken={true}
       />,
+      testTiming,
     );
 
     await waitFor(() => {
@@ -68,6 +71,7 @@ describe('StatusDisplay', () => {
         isAuthenticated={true}
         hasValidGatewayToken={true}
       />,
+      testTiming,
     );
 
     await waitFor(() => {
@@ -84,6 +88,7 @@ describe('StatusDisplay', () => {
         isAuthenticated={true}
         hasValidGatewayToken={true}
       />,
+      testTiming,
     );
 
     await waitFor(() => {
@@ -102,6 +107,7 @@ describe('StatusDisplay', () => {
         isAuthenticated={true}
         hasValidGatewayToken={false}
       />,
+      testTiming,
     );
 
     expect(
@@ -114,6 +120,7 @@ describe('StatusDisplay', () => {
 
     renderWithProviders(
       <StatusDisplay isFullyAuthenticated={false} isAuthenticated={false} />,
+      testTiming,
     );
 
     expect(screen.getByRole('status')).toBeInTheDocument();
@@ -124,6 +131,7 @@ describe('StatusDisplay', () => {
 
     renderWithProviders(
       <StatusDisplay isFullyAuthenticated={false} isAuthenticated={false} />,
+      testTiming,
     );
 
     const status = screen.getByRole('status');
@@ -135,6 +143,7 @@ describe('StatusDisplay', () => {
 
     renderWithProviders(
       <StatusDisplay isFullyAuthenticated={false} isAuthenticated={false} />,
+      testTiming,
     );
 
     expect(
@@ -151,6 +160,7 @@ describe('StatusDisplay', () => {
         isAuthenticated={true}
         hasValidGatewayToken={true}
       />,
+      testTiming,
     );
 
     await waitFor(() => {
@@ -169,6 +179,7 @@ describe('StatusDisplay', () => {
         isAuthenticated={true}
         hasValidGatewayToken={true}
       />,
+      testTiming,
     );
 
     await waitFor(() => {

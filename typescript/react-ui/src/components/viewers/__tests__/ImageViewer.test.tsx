@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { renderWithProviders } from '../../../test-utils';
+import { testTiming } from '../../../__tests__/test-timing';
 import { ImageViewer } from '../ImageViewer';
 
 describe('ImageViewer', () => {
@@ -12,7 +13,7 @@ describe('ImageViewer', () => {
   };
 
   it('should render an img element with the provided src', () => {
-    renderWithProviders(<ImageViewer {...defaultProps} />);
+    renderWithProviders(<ImageViewer {...defaultProps} />, testTiming);
 
     const img = screen.getByRole('img');
     expect(img).toHaveAttribute('src', defaultProps.imageUrl);
@@ -29,6 +30,7 @@ describe('ImageViewer', () => {
   it('should use custom alt text when provided', () => {
     renderWithProviders(
       <ImageViewer {...defaultProps} alt="A beautiful diagram" />,
+      testTiming,
     );
 
     const img = screen.getByRole('img');
@@ -38,6 +40,7 @@ describe('ImageViewer', () => {
   it('should render with correct class names', () => {
     const { container } = renderWithProviders(
       <ImageViewer {...defaultProps} />,
+      testTiming,
     );
 
     expect(
@@ -49,7 +52,7 @@ describe('ImageViewer', () => {
   });
 
   it('should set imageRendering style to auto', () => {
-    renderWithProviders(<ImageViewer {...defaultProps} />);
+    renderWithProviders(<ImageViewer {...defaultProps} />, testTiming);
 
     const img = screen.getByRole('img');
     expect(img).toHaveStyle({ imageRendering: 'auto' });
