@@ -173,6 +173,24 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-${{ runner.arch }}-go-modules-
 
+      # The OCaml artifact's opam switch, the SDK's dependencies installed in
+      # it (scripts/ocaml-opam-switch.sh): restored, they are only checked.
+      # It is saved once the artifact verifies.
+      - name: Restore the OCaml artifact's opam switch
+        id: opam-switch
+        if: matrix.language == 'ocaml'
+        uses: actions/cache/restore@v6.1.0
+        with:
+          path: ~/.cache/xynolog-sdk/opam-switch
+          key: ${{ runner.os }}-${{ runner.arch }}-ocaml-opam-switch-${{ hashFiles('build-tools/ocaml/toolchain.json', 'ocaml/sdk/xynolog.opam') }}
+
+      - name: Load the OCaml artifact's opam switch
+        if: steps.opam-switch.outputs.cache-hit == 'true'
+        run: |
+          source build-tools/container-runtime.sh
+          source scripts/ocaml-opam-switch.sh
+          ocaml_opam_switch_import "$(detect_container_runtime)" ~/.cache/xynolog-sdk/opam-switch
+
       - name: Build and verify the language's bundle
         id: bundle
         run: |
@@ -185,6 +203,20 @@ jobs:
         with:
           path: ~/.cache/xynolog-sdk/local/go-mod-cache
           key: ${{ steps.go-modules.outputs.cache-primary-key }}
+
+      - name: Archive the OCaml artifact's opam switch
+        if: github.event_name == 'push' && matrix.language == 'ocaml' && steps.bundle.outcome == 'success' && steps.opam-switch.outputs.cache-hit != 'true'
+        run: |
+          source build-tools/container-runtime.sh
+          source scripts/ocaml-opam-switch.sh
+          ocaml_opam_switch_export "$(detect_container_runtime)" ~/.cache/xynolog-sdk/opam-switch
+
+      - name: Save the OCaml artifact's opam switch
+        if: github.event_name == 'push' && matrix.language == 'ocaml' && steps.bundle.outcome == 'success' && steps.opam-switch.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6.1.0
+        with:
+          path: ~/.cache/xynolog-sdk/opam-switch
+          key: ${{ steps.opam-switch.outputs.cache-primary-key }}
 
       # A pull request's Haskell clean room starts from the store of the last
       # one a push to main ran, which started empty. A push to main and the
@@ -242,6 +274,16 @@ jobs:
         with:
           submodules: recursive
 
+      # The directories the Swift and Haskell targets keep their packages'
+      # builds in, this checkout's (scripts/checkout-build-dir.sh).
+      - name: The checkout's build directories
+        id: build-dirs
+        if: matrix.language == 'swift' || matrix.language == 'haskell'
+        run: |
+          source scripts/checkout-build-dir.sh
+          echo "swift=$(checkout_build_dir "$(pwd -P)" swift-build)" >> "$GITHUB_OUTPUT"
+          echo "haskell=$(checkout_build_dir "$(pwd -P)" haskell-build)" >> "$GITHUB_OUTPUT"
+
       # Restored, the image is loaded rather than built. This job saves it,
       # once every dependency is built in it, when it had to build it. Its
       # digest, of what the image is built from, keys the caches built in it.
@@ -286,7 +328,7 @@ jobs:
           path: ${{ steps.haskell-image.outputs.path }}
           key: ${{ steps.haskell-image.outputs.cache-primary-key }}
 
-      # The Haskell target keeps the package's build directory here
+      # The Haskell target keeps the package's build directory there
       # (scripts/make-target.sh). Each state of the package's sources has a
       # build of its own; the nearest earlier one with the same toolchain,
       # dependencies and package description is restored, and GHC recompiles
@@ -297,7 +339,7 @@ jobs:
         if: matrix.language == 'haskell'
         uses: actions/cache/restore@v6.1.0
         with:
-          path: ~/.cache/xynolog/haskell-build
+          path: ${{ steps.build-dirs.outputs.haskell }}
           key: ${{ runner.os }}-${{ runner.arch }}-haskell-build-${{ steps.haskell-image.outputs.digest }}-${{ hashFiles('haskell/sdk/cabal.project', 'haskell/sdk/cabal.project.freeze', 'haskell/sdk/xynolog.cabal') }}-${{ hashFiles('haskell/sdk/**') }}
           restore-keys: |
             ${{ runner.os }}-${{ runner.arch }}-haskell-build-${{ steps.haskell-image.outputs.digest }}-${{ hashFiles('haskell/sdk/cabal.project', 'haskell/sdk/cabal.project.freeze', 'haskell/sdk/xynolog.cabal') }}-
@@ -324,7 +366,7 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-${{ runner.arch }}-go-test-modules-
 
-      # The Swift target keeps SwiftPM's build directory here
+      # The Swift target keeps SwiftPM's build directory there
       # (scripts/make-target.sh). Each toolchain has caches of its own: one
       # compiler's modules are no use to another. Each state of the generated
       # sources has caches of its own too: a build restored across a change
@@ -338,7 +380,7 @@ jobs:
         if: matrix.language == 'swift'
         uses: actions/cache/restore@v6.1.0
         with:
-          path: ~/.cache/xynolog/swift-build
+          path: ${{ steps.build-dirs.outputs.swift }}
           key: ${{ runner.os }}-${{ runner.arch }}-swift-${{ hashFiles('swift/sdk/.swift-version') }}-${{ hashFiles('swift/sdk/**/Generated/**') }}-${{ hashFiles('swift/sdk/**') }}
           restore-keys: |
             ${{ runner.os }}-${{ runner.arch }}-swift-${{ hashFiles('swift/sdk/.swift-version') }}-${{ hashFiles('swift/sdk/**/Generated/**') }}-
@@ -390,7 +432,7 @@ jobs:
         if: github.event_name == 'push' && matrix.language == 'haskell' && steps.checks.outcome == 'success' && steps.haskell-build.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6.1.0
         with:
-          path: ~/.cache/xynolog/haskell-build
+          path: ${{ steps.build-dirs.outputs.haskell }}
           key: ${{ steps.haskell-build.outputs.cache-primary-key }}
 
       - name: Save Gradle's distribution, plugins and dependencies
@@ -411,7 +453,7 @@ jobs:
         if: github.event_name == 'push' && matrix.language == 'swift' && steps.checks.outcome == 'success' && steps.swift.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6.1.0
         with:
-          path: ~/.cache/xynolog/swift-build
+          path: ${{ steps.build-dirs.outputs.swift }}
           key: ${{ steps.swift.outputs.cache-primary-key }}
 
       - name: Save dune's build of the OCaml SDK's locked packages
