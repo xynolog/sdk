@@ -110,6 +110,18 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** each schema that holds a text, a number, a list or a map is
+  a type of its own in `Records`, as the Go, Rust, Kotlin, Swift, Haskell and
+  C# SDKs declare it: a module whose `t` is one constructor of the value it
+  holds, read and written by its `of_json` and `to_json`. They are
+  `Access_token`, `Binary`, `Content_format`, `Cursors_path`,
+  `Engines_with_limits`, `Ephemeral_event_id`, `Http_status`, `Image`,
+  `Kb_did`, `Last_event_ids`, `Persisted_event_id`, `Reply_event_id` and
+  `Run_instance`. A record's member of one is that type, where it was its
+  text or raw JSON: `Stored_session.access` is an `Access_token.t` and
+  `Resource_upload.file` a `Binary.t`, where each was a `string`;
+  `Last_event_ids.t` and `Engines_with_limits.t` are each a constructor of
+  the list they were.
 - `Registry.record_sign_in` lands a sign-in on the first entry at the address
   whose did the knowledge base reported, as the other SDKs do, where it chose
   the entry `kb_id` named among them. What the person named is reported back,

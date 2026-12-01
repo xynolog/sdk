@@ -94,6 +94,20 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** each schema that holds a text, a number, a list or a map is
+  a type of its own, as the Go, Rust, Kotlin, Swift, Haskell and C# SDKs
+  declare it, made by its one constructor in `@xynolog/core`, unchecked:
+  `AccessToken` (`accessToken`), `Binary` (`binary`), `ContentFormat`
+  (`contentFormat`), `CursorsPath` (`cursorsPath`), `EnginesWithLimits`
+  (`enginesWithLimits`), `EphemeralEventId` (`ephemeralEventId`),
+  `HttpStatus` (`httpStatus`), `Image` (`image`), `KbDid` (`kbDid`),
+  `LastEventIds` (`lastEventIds`), `PersistedEventId` (`persistedEventId`),
+  `ReplyEventId` (`replyEventId`) and `RunInstance` (`runInstance`), where
+  `ContentFormat`, `CursorsPath`, `EphemeralEventId`, `PersistedEventId` and
+  `ReplyEventId` were each its text. `StoredSession`'s `access` is an
+  `AccessToken`, and `ResourceUpload`'s `file` a `Binary`, where each was a
+  `string`. The service tables and `RETRY_RULES` hold each status as an
+  `HttpStatus`.
 - `XynologBrowser.completeSignIn` reports an empty name believed as `''`,
   as the other SDKs do: `expected.name` is the label of the entry signed in to
   again, or the `expectedName` given, though it is empty, where an empty one
