@@ -4,6 +4,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd -P)"
 source "$ROOT/build-tools/container-runtime.sh"
 source "$ROOT/scripts/run-container-quietly.sh"
 source "$ROOT/scripts/require-protocol-pin.sh"
+source "$ROOT/scripts/ocaml-opam-switch.sh"
 RUNTIME="$(detect_container_runtime)"
 STATE_ROOT="${XDG_CACHE_HOME:-$HOME/.cache}/xynolog-sdk/local"
 PROTOCOL="$ROOT/protocol"
@@ -14,7 +15,6 @@ case "$LANGUAGE" in
 esac
 PROTOCOL_REVISION="$(require_protocol_pin "$ROOT")"
 mkdir -p "$STATE_ROOT"/{go-proxy,nuget,nuget-cache,haskell,kotlin-maven,gradle-cache,opam-repo,swift,swift-cache,go-mod-cache,go-build-cache}
-OPAM_VOLUME=xynolog-sdk-opam-5-5
 # The version this build gives a language's packages: the release's, or a
 # development version. Each container is handed its own.
 version_of() { python3 "$ROOT/scripts/sdk_version.py" "$1"; }
@@ -113,23 +113,23 @@ fi
 if [[ "$LANGUAGE" == all || "$LANGUAGE" == ocaml ]]; then
 echo 'Building and archiving the OCaml SDK in an OCaml container…'
 ocaml_package_version="$(version_of ocaml)"
-ocaml_image="$(python3 "$ROOT/build-tools/ocaml/check-toolchain.py" --base-image)"
+ocaml_image="$(ocaml_opam_switch_image)"
 opam_archive_uri="file://$STATE_ROOT/opam-repo/repo/archives/xynolog.$ocaml_package_version.tar.gz"
 opam_archive_uri="${opam_archive_uri// /%20}"
-if ! "$RUNTIME" volume inspect "$OPAM_VOLUME" >/dev/null 2>&1; then
-  "$RUNTIME" volume create "$OPAM_VOLUME" >/dev/null
+if ! "$RUNTIME" volume inspect "$OCAML_OPAM_SWITCH" >/dev/null 2>&1; then
+  "$RUNTIME" volume create "$OCAML_OPAM_SWITCH" >/dev/null
 fi
-if ! run_container_quietly "$RUNTIME" run --rm --volume "$OPAM_VOLUME:/cache" \
+if ! run_container_quietly "$RUNTIME" run --rm --volume "$OCAML_OPAM_SWITCH:/cache" \
   "$ocaml_image" bash -euc 'test -s /cache/config'; then
   echo 'Seeding the pinned OCaml switch cache…'
-  run_container_quietly "$RUNTIME" run --rm --user 0:0 --volume "$OPAM_VOLUME:/cache" \
+  run_container_quietly "$RUNTIME" run --rm --user 0:0 --volume "$OCAML_OPAM_SWITCH:/cache" \
     "$ocaml_image" bash -euc 'cp -R /home/opam/.opam/. /cache/ && chown -R opam:opam /cache'
 fi
 # The OCaml image runs as its opam user, who writes the repository here.
 chmod 0777 "$STATE_ROOT/opam-repo"
 run_container_quietly "$RUNTIME" run --rm --memory 4g --volume "$ROOT/ocaml/sdk:/source:ro" \
   --volume "$STATE_ROOT/opam-repo:/out" \
-  --volume "$OPAM_VOLUME:/home/opam/.opam" \
+  --volume "$OCAML_OPAM_SWITCH:/home/opam/.opam" \
   --env "XYNOLOG_SDK_VERSION=$ocaml_package_version" --env "XYNOLOG_OPAM_ARCHIVE_URI=$opam_archive_uri" \
   --workdir /tmp \
   "$ocaml_image" bash -euc '

@@ -50,20 +50,14 @@ func jobSpan(jobId: JobId, jobType: JobType, trace: TraceCarrier?) -> any Span {
   return builder.startSpan()
 }
 
-/// Say `payload` on `channel`, a job's message, over `transport` in the job's trace `parent`.
+/// Say `payload` on `channel`, a job's message, over `transport` in the job's trace `trace`.
 func sayAsJob<Payload>(
   _ channel: Channel<Payload>, _ payload: Payload, over transport: any Transport,
-  in parent: [String: String]
+  in trace: TraceCarrier?
 ) async throws {
-  let payload = try wirePayload(payload)
-  if let http = transport as? HttpTransport {
-    let emission = await http.enqueueEmission(
-      channel: channel.name, payload: payload, correlationId: nil, parent: parent)
-    _ = try await http.awaitEmission(emission)
-  } else {
-    _ = try await transport.emit(
-      channel: channel.name, payload: payload, scope: nil, correlationId: nil)
-  }
+  _ = try await transport.emit(
+    channel: channel.name, payload: wirePayload(payload), scope: nil, correlationId: nil,
+    trace: trace)
 }
 
 protocol WorkerLease: HeldJob, AnyObject {
@@ -83,7 +77,7 @@ actor HeldWork<Result: Sendable>: WorkerLease {
   private let options: ClaimOptions
   private let clock: any Clock<Duration>
   private let span: Mutex<(any Span)?>
-  private let workingTrace: [String: String]
+  private let workingTrace: TraceCarrier?
   private var begun = false
   private var operating = false
   private var waiters: [CheckedContinuation<Void, Never>] = []
@@ -106,7 +100,7 @@ actor HeldWork<Result: Sendable>: WorkerLease {
     self.options = options
     self.clock = clock
     let span = jobSpan(jobId: metadata.id, jobType: metadata.type, trace: trace)
-    workingTrace = traceCarrier(span)
+    workingTrace = carried(traceCarrier(span))
     self.span = Mutex(span)
   }
 
@@ -203,14 +197,16 @@ actor HeldWork<Result: Sendable>: WorkerLease {
         Operations.markCommit.request.name,
         wirePayload(
           MarkCommitCommand(jobId: record.jobId, resourceId: resourceId, annotations: annotations)),
-        over: transport, timeoutMs: options.commitTimeoutMs, clock: clock, parent: workingTrace)
+        over: transport, timeoutMs: options.commitTimeoutMs, clock: clock, trace: workingTrace,
+        enqueued: nil)
       observed(.acknowledged)
     } catch let timeout as BusRequestError where timeout.reason == .busTimeout {
       do {
         _ = try await resultOf(
           Operations.browseAnnotationRequested.request.name,
           wirePayload(BrowseAnnotationRequest(resourceId: resourceId, annotationId: last.id)),
-          over: transport, timeoutMs: options.commitTimeoutMs, clock: clock, parent: workingTrace)
+          over: transport, timeoutMs: options.commitTimeoutMs, clock: clock, trace: workingTrace,
+          enqueued: nil)
         observed(.probeConfirmed)
       } catch {
         let reason = (error as? BusRequestError)?.reason

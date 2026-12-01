@@ -49,6 +49,17 @@ func propagated(_ carried: TraceCarrier) -> [String: String] {
   }
 }
 
+/// The trace the propagator's `fields` carry, as the wire states one: its `traceparent` and
+/// `tracestate`, or none when it wrote no `traceparent`, as each SDK reads a trace to carry.
+func carried(_ fields: [String: String]) -> TraceCarrier? {
+  fields["traceparent"].map { TraceCarrier(traceparent: $0, tracestate: fields["tracestate"]) }
+}
+
+/// The trace of the span its caller is in, as the wire carries one: none when no span is active.
+func activeTrace() -> TraceCarrier? {
+  OpenTelemetry.instance.contextProvider.activeSpan.flatMap { carried(traceCarrier($0)) }
+}
+
 func traceCarrier(_ span: any Span) -> [String: String] {
   var fields: [String: String] = [:]
   OpenTelemetry.instance.propagators.textMapPropagator.inject(

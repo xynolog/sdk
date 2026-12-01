@@ -55,6 +55,11 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- `Bookmarks`' KDoc and the README say how Java reads the places a
+  `Bookmarks` keeps: `load` gives the value class `LastEventIds`, so Java
+  can neither call it through the interface nor implement it. Java hands an
+  `HttpTransport` a `CoupledBookmarks`, and reads them through
+  `CoupledBookmarks.load`.
 - **Breaking:** each error stream is typed to what it carries. A
   transport's `failures()` is `Events<TransportError>`, and
   `FaultyTransport.fail` takes a `TransportError`. A session's `errors()` is
