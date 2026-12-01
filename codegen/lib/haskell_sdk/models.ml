@@ -45,9 +45,23 @@ let constructor enumeration : Schema.literal -> string = function
   | Bool_literal b -> enumeration ^ if b then "True" else "False"
 
 (* A number as Haskell's Scientific shows it: a whole number below ten
-   million with ".0" after it. *)
+   million with ".0" after it, and a larger one, up to 2^53, by its first
+   digit, ".", its other digits but the zeros that end them (or "0"), "e"
+   and its exponent. *)
 let scientific n =
   if Float.is_integer n && Float.abs n < 1e7 then Printf.sprintf "%.0f.0" n
+  else if Float.is_integer n && Float.abs n <= 9007199254740992. then (
+    let digits = Printf.sprintf "%.0f" (Float.abs n) in
+    let last = ref (String.length digits - 1) in
+    while !last > 0 && digits.[!last] = '0' do
+      decr last
+    done;
+    let rest = String.sub digits 1 !last in
+    Printf.sprintf "%s%c.%se%d"
+      (if n < 0. then "-" else "")
+      digits.[0]
+      (if rest = "" then "0" else rest)
+      (String.length digits - 1))
   else invalid_arg (Printf.sprintf "Models: no rule shows the number %g" n)
 
 let literal_value : Schema.literal -> H.expr = function

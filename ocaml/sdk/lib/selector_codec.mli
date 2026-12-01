@@ -8,8 +8,8 @@ val start : (string * Yojson.Safe.t) list -> t
 val ( let* ) : ('a, 'e) result -> ('a -> ('b, 'e) result) -> ('b, 'e) result
 val malformed : string -> ('a, Fault.t) result
 val string : string -> Yojson.Safe.t -> (string, Fault.t) result
-val integer : string -> Yojson.Safe.t -> (Z.t, Fault.t) result
-val integer_at_least : int -> string -> Yojson.Safe.t -> (Z.t, Fault.t) result
+val integer_between :
+  int -> int -> string -> Yojson.Safe.t -> (Z.t, Fault.t) result
 
 val required :
   t ->
