@@ -1,10 +1,11 @@
 (* Whether an SDK declares a member of the client surface's [modules]
-   (specs/src/client/surface.json), by the name its language gives it: a
-   [function] spelled by the language's convention, a [reader] as a function
-   but [get] and its name in TypeScript, a [type] as the table spells it, a
-   [constant] in capitals with underscores but in Go as a function and in
-   Swift as the table spells it, and a member's [named] in place of the rule
-   for the SDK it names. A member counts as declared where a public
+   (specs/src/client/surface.json), by the name its language gives it, as
+   the surface's $comment states: a [function] spelled by the language's
+   convention, a [reader] as a function but [get] and its name in
+   TypeScript, a [type] as the table spells it, a [constant] in capitals with
+   underscores but as a function in Go and C#, as the table spells it in
+   Swift and Haskell and in lowercase with underscores in OCaml, and a
+   member's [named] in place of the rule for the SDK it names. A member counts as declared where a public
    declaration in the SDK's own sources names it, wherever the SDK keeps it;
    a test's, an example's or a conformance driver's never counts. *)
 
@@ -26,12 +27,10 @@ let spelled sdk kind member =
   | (Reader | Function), (Go | Csharp) -> pascal member
   | Type, Ocaml -> Text.snake member
   | Type, _ -> member
-  | Constant, Go -> pascal member
-  | Constant, Swift -> member
-  | Constant, Haskell -> member
+  | Constant, (Go | Csharp) -> pascal member
+  | Constant, (Swift | Haskell) -> member
   | Constant, Ocaml -> Text.snake member
-  | Constant, (Typescript | Python | Rust | Kotlin | Csharp) ->
-      Text.upper_snake member
+  | Constant, (Typescript | Python | Rust | Kotlin) -> Text.upper_snake member
 
 (* The names a declaration may give the member: C# names a function that
    is awaited with [Async] after it. *)

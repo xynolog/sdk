@@ -1050,8 +1050,9 @@ let table : t =
         matched by its `kind`: a `function` is spelled by each language's \
         convention, a `reader` as a function but `get` and its name in \
         TypeScript, a `type` as the table spells it, and a `constant` in \
-        capitals with underscores but in Go, as a function, and in Swift, as \
-        the table spells it. `named` gives an SDK's own name where the rule \
+        capitals with underscores, but as a function is in Go and C#, as the \
+        table spells it in Swift and Haskell, and in lowercase with \
+        underscores in OCaml. `named` gives an SDK's own name where the rule \
         does not, and is stale once it is not so. `clock` is what a caller \
         controls of an SDK's time and chance: the clock every wait keeps, and \
         the random source every jitter draws, one row each. For every SDK a \
@@ -9478,7 +9479,11 @@ let table : t =
                      : modules_item_members_item_function)
                   : modules_item_members_item);
                 (Function
-                   ({ member = "renewalDelay"; kind = "function"; named = None }
+                   ({
+                      member = "renewalDelay";
+                      kind = "function";
+                      named = Some [ ("typescript", "renewalDelayMs") ];
+                    }
                      : modules_item_members_item_function)
                   : modules_item_members_item);
                 (Function
@@ -9991,7 +9996,7 @@ let table : t =
                    ({
                       member = "BeginAuthorizationOptions";
                       kind = "type";
-                      named = Some [ ("rust", "BeginAuthorization") ];
+                      named = None;
                       fields_named = None;
                       fields = None;
                     }
@@ -10104,24 +10109,14 @@ let table : t =
                    ({
                       member = "System";
                       kind = "type";
-                      named =
-                        Some
-                          [
-                            ("kotlin", "Platform");
-                            ("swift", "Platform");
-                            ("ocaml", "platform");
-                          ];
+                      named = None;
                       fields_named = None;
                       fields = None;
                     }
                      : modules_item_members_item_type)
                   : modules_item_members_item);
                 (Function
-                   ({
-                      member = "thisSystem";
-                      kind = "function";
-                      named = Some [ ("kotlin", "thisPlatform") ];
-                    }
+                   ({ member = "thisSystem"; kind = "function"; named = None }
                      : modules_item_members_item_function)
                   : modules_item_members_item);
                 (Constant
@@ -10233,7 +10228,7 @@ let table : t =
                    ({
                       member = "discoveryInterval";
                       kind = "constant";
-                      named = None;
+                      named = Some [ ("python", "DISCOVERY_INTERVAL_MS") ];
                       names = None;
                       value = None;
                     }
@@ -10243,7 +10238,7 @@ let table : t =
                    ({
                       member = "discoveryUrlPath";
                       kind = "constant";
-                      named = None;
+                      named = Some [ ("go", "DiscoveryURLPath") ];
                       names = None;
                       value = Some (`String "/discovery/kbs.json");
                     }
@@ -10389,7 +10384,7 @@ let table : t =
                    ({
                       member = "LivenessSpec";
                       kind = "type";
-                      named = Some [ ("typescript", "LivenessAxiomSpec") ];
+                      named = None;
                       fields_named = None;
                       fields = None;
                     }
