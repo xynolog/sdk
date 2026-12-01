@@ -24,6 +24,11 @@ struct Call: Equatable, Sendable {
   let name: String
   let payload: [String: JSONValue]
 }
+
+struct EmittedTrace: Equatable, Sendable {
+  let channel: String
+  let trace: TraceCarrier?
+}
 /// A transport given its global channels, as a real one is: it delivers those, and a
 /// resource-scoped frame only while its scope is held, and refuses a read or a request of another.
 final class ProbeTransport: Transport, GatewayOperations, Sendable {
@@ -36,6 +41,8 @@ final class ProbeTransport: Transport, GatewayOperations, Sendable {
   private let failureEvents = Broadcast<TransportError>(keepingForFirst: true)
   private struct State: Sendable {
     var calls: [Call] = []
+    var traces: [EmittedTrace] = []
+    var replyTrace: TraceCarrier?
     var count: Int? = 7
     var onFrames: (@Sendable () -> Void)?
     var frameEnds = 0
@@ -47,6 +54,8 @@ final class ProbeTransport: Transport, GatewayOperations, Sendable {
   }
   private let storage = Mutex(State())
   var calls: [Call] { storage.withLock { $0.calls } }
+  /// Each emit's channel, and the trace it was sent in.
+  var traces: [EmittedTrace] { storage.withLock { $0.traces } }
   /// How many reads, emits and requests came from a task that does not prefer the bound executor.
   var strays: Int { storage.withLock { $0.strays } }
   private func noteStray() {
@@ -64,6 +73,8 @@ final class ProbeTransport: Transport, GatewayOperations, Sendable {
   func reset() { storage.withLock { $0.calls = [] } }
   func setCount(_ count: Int?) { storage.withLock { $0.count = count } }
   func setFailure(_ failure: BusRequestError?) { storage.withLock { $0.failure = failure } }
+  /// Each reply from now on arrives in `trace`, as a gateway's stream carries a reply's trace.
+  func answerIn(_ trace: TraceCarrier?) { storage.withLock { $0.replyTrace = trace } }
   func deliver(_ carried: Carried) {
     if subscription.carries(carried) { hub.yield(carried) }
   }
@@ -81,28 +92,36 @@ final class ProbeTransport: Transport, GatewayOperations, Sendable {
     subscription.hold(resource)
   }
   func emit(
-    channel: String, payload: [String: JSONValue], scope: ResourceId?, correlationId: String?
+    channel: String, payload: [String: JSONValue], scope: ResourceId?, correlationId: String?,
+    trace: TraceCarrier?
   ) async throws -> Int? {
     noteStray()
     let count = storage.withLock {
       $0.calls.append(Call(via: "emit", name: channel, payload: payload))
+      $0.traces.append(EmittedTrace(channel: channel, trace: trace))
       return $0.count
     }
     emitted.set(true)
     return count
   }
-  func request(operation: String, payload: [String: JSONValue]) async throws
-    -> [String: JSONValue]
-  {
+  func request(
+    operation: String, payload: [String: JSONValue], trace: TraceCarrier?,
+    enqueued: (@Sendable () -> Void)?
+  ) async throws -> ReceivedFrame {
     noteStray()
     if let channel = subscription.unanswered(operation) { throw unsubscribed(channel) }
-    let handler = try storage.withLock { state in
+    guard let result = replyChannelsFor([operation]).first else {
+      throw SpecFailure.shape("Unknown operation: \(operation)")
+    }
+    let (handler, replyTrace) = try storage.withLock { state in
       state.calls.append(Call(via: "request", name: operation, payload: payload))
       if let failure = state.failure { throw failure }
-      return state.handler
+      return (state.handler, state.replyTrace)
     }
+    enqueued?()
     guard let handler else { throw SpecFailure.shape("Unscripted request: \(operation)") }
-    return try await handler(operation, payload)
+    return ReceivedFrame(
+      channel: result, payload: try await handler(operation, payload), trace: replyTrace)
   }
   func dispose() {
     storage.withLock { $0.disposals += 1 }
