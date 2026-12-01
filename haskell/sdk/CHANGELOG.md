@@ -480,6 +480,10 @@ the coming release's, and gathers its changes as they land.
   - The conformance driver runs `upload-held`, which writes its bytes to a
     file of its own directory and uploads it as `Held`, and `resize-held`,
     which puts other bytes in its place.
+- A test cancels an upload while its connection is stalled, the gateway
+  having read the request's head and 64 KiB of a 32 MiB body and nothing
+  more, and holds that the upload releases its source's opening within 5 s
+  while the gateway still holds the connection.
 
 ### Removed
 

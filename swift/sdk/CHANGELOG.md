@@ -404,6 +404,10 @@ the coming release's, and gathers its changes as they land.
   entry the cache never kept. `StoredSession.access` is an `AccessToken`,
   `ResourceRepresentation.data` a `Binary`, `browse.engines()` gives an `EnginesWithLimits`, and the stream
   places a `LastEventIds` holds are `PersistedEventId`s.
+- A test cancels an upload while its connection is stalled, the gateway
+  having read the request's head and 64 KiB of a 32 MiB body and nothing
+  more, and holds that the upload releases its source's opening while the
+  gateway still holds the connection.
 
 ### Fixed
 

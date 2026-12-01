@@ -11,7 +11,7 @@
 (test
  (name substrate)
  (modules substrate)
- (libraries xynolog eio_main cohttp-eio tls-eio yojson zarith decimal alcotest))
+ (libraries xynolog eio_main eio.unix unix cohttp-eio tls-eio yojson zarith decimal alcotest))
 
 (test
  (name identifiers)
@@ -68,10 +68,16 @@
   mirage-crypto-rng.unix)
  (deps ../probes/peer-key.pem))
 
+; The upload a JSON object asks for, which the conformance driver reads too.
+(library
+ (name upload_request)
+ (modules upload_request)
+ (libraries xynolog yojson))
+
 (test
  (name surface_behavior)
  (modules surface_behavior surface_dispatch)
- (libraries protocol_cases xynolog served_body eio.mock yojson alcotest))
+ (libraries protocol_cases xynolog served_body upload_request eio.mock yojson alcotest))
 
 (test
  (name persisted_cases)

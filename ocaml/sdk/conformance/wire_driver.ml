@@ -56,39 +56,6 @@ let resource_of_name value =
   | Ok value -> value
   | Error _ -> raise (Misuse "invalid resource ID")
 
-(* The id of [value], as [of_string] reads it. *)
-let identifier of_string value =
-  match of_string (J.to_string value) with
-  | Ok id -> id
-  | Error _ -> raise (Misuse "invalid argument")
-
-(* The upload [input] asks for, with [file] its bytes: PutBinaryRequest has no
-   JSON of its own, its file being a source. *)
-let upload_of input ~file : Xynolog.Records.Put_binary_request.t =
-  let module I = Xynolog.Identifiers in
-  {
-    name = string "name" input;
-    file;
-    format = string "format" input;
-    storage_uri = string "storageUri" input;
-    language = optional J.to_string "language" input;
-    entity_types =
-      optional
-        (fun types -> List.map J.to_string (J.to_list types))
-        "entityTypes" input;
-    source_annotation_id =
-      optional (identifier I.Annotation_id.of_string) "sourceAnnotationId" input;
-    source_resource_id =
-      optional (identifier I.Resource_id.of_string) "sourceResourceId" input;
-    generation_prompt = optional J.to_string "generationPrompt" input;
-    generator =
-      optional (model Xynolog.Models.one_or_more_agents) "generator" input;
-    job_id = optional (identifier I.Job_id.of_string) "jobId" input;
-    is_draft = optional J.to_bool "isDraft" input;
-    clone_token = optional J.to_string "cloneToken" input;
-    archive_original = optional J.to_bool "archiveOriginal" input;
-  }
-
 let state = Xynolog.Enums.Connection_state.to_string
 
 let error ?status code : Xynolog.Records.Conformance_failure.t =
@@ -938,7 +905,7 @@ let run mode env =
           | "upload-held" -> Held (hold (string "file" input) bytes)
           | _ -> Xynolog.Byte_source.byte_source_of bytes
         in
-        let request = upload_of input ~file in
+        let request = Upload_request.of_json input ~file in
         (* The driver protocol reports the bytes sent: the upload's start and
            its end are its answer's. *)
         let on_progress : Xynolog.Records.Upload_progress.t -> unit = function

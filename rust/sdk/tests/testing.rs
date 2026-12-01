@@ -640,6 +640,127 @@ async fn an_upload_to_the_content_double_reports_its_size_its_bytes_and_the_reso
     );
 }
 
+/// An opening of a source given `pieces`, counted released when it is
+/// dropped.
+struct Counted {
+    pieces: std::vec::IntoIter<Result<bytes::Bytes, TransportError>>,
+    released: Arc<std::sync::atomic::AtomicUsize>,
+}
+
+impl Stream for Counted {
+    type Item = Result<bytes::Bytes, TransportError>;
+
+    fn poll_next(mut self: Pin<&mut Self>, _: &mut Context<'_>) -> Poll<Option<Self::Item>> {
+        Poll::Ready(self.pieces.next())
+    }
+}
+
+impl Drop for Counted {
+    fn drop(&mut self) {
+        self.released
+            .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    }
+}
+
+/// A source stating `length` whose every opening gives `pieces`, and how
+/// many of its openings were released.
+fn counted(
+    length: Option<u64>,
+    pieces: Vec<Result<bytes::Bytes, TransportError>>,
+) -> (ByteSource, Arc<std::sync::atomic::AtomicUsize>) {
+    let released = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let source = ByteSource::Produced {
+        open: Arc::new({
+            let released = released.clone();
+            move || {
+                Box::pin(Counted {
+                    pieces: pieces.clone().into_iter(),
+                    released: released.clone(),
+                })
+            }
+        }),
+        length,
+    };
+    (source, released)
+}
+
+/// An upload to the content double whose source cannot be opened or read,
+/// or gives other than the length it states, fails as it does over the
+/// wire: `error`, the source's own failure its cause, and nothing kept. What
+/// it opened is released.
+#[tokio::test]
+async fn an_upload_to_the_content_double_fails_as_its_source_fails() {
+    let piece = || Ok(bytes::Bytes::from_static(b"some notes"));
+    let disk_failed = || {
+        TransportError::without_response(
+            "the disk failed",
+            xynolog::errors::TransportErrorCode::Error,
+        )
+    };
+    let failing = [
+        (
+            "read",
+            counted(Some(10), vec![piece(), Err(disk_failed())]),
+            Some("the disk failed"),
+        ),
+        ("short", counted(Some(11), vec![piece()]), None),
+        ("long", counted(Some(9), vec![piece()]), None),
+    ];
+    for (case, (source, released), cause) in failing {
+        let content = InMemoryContent::new();
+        let failed = content
+            .put_binary(PutBinaryRequest::new(
+                "Notes",
+                source,
+                "text/plain",
+                "file://notes.txt",
+            ))
+            .await
+            .expect_err(case);
+
+        assert_eq!(
+            failed.code,
+            xynolog::errors::TransportErrorCode::Error,
+            "{case}"
+        );
+        assert!(
+            failed.message.starts_with("the upload's source failed: "),
+            "{case}: {}",
+            failed.message
+        );
+        assert_eq!(
+            failed.cause.map(|cause| cause.to_string()).as_deref(),
+            cause,
+            "{case}"
+        );
+        assert_eq!(
+            released.load(std::sync::atomic::Ordering::SeqCst),
+            1,
+            "{case}"
+        );
+        assert!(content.calls().is_empty(), "{case}");
+    }
+
+    let content = InMemoryContent::new();
+    let unopened = content
+        .put_binary(PutBinaryRequest::new(
+            "Notes",
+            ByteSource::Held(std::env::temp_dir().join("xynolog-no-such-file")),
+            "text/plain",
+            "file://notes.txt",
+        ))
+        .await
+        .expect_err("the file is not there");
+    assert_eq!(unopened.code, xynolog::errors::TransportErrorCode::Error);
+    assert!(
+        unopened.cause.is_some_and(|cause| cause
+            .downcast_ref::<std::io::Error>()
+            .is_some_and(|cause| cause.kind() == std::io::ErrorKind::NotFound)),
+        "the cause is the file's own failure"
+    );
+    assert!(content.calls().is_empty());
+}
+
 // ── A transport's failures ──────────────────────────────────────────────
 
 fn nth_failure(n: usize) -> TransportError {

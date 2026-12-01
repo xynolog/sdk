@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+import xynolog.Failing
 import xynolog.Timings
 import xynolog.TransportTiming
 import xynolog.errors.TransportError
@@ -29,12 +30,15 @@ import xynolog.types.UploadProgressFinished
 import xynolog.types.UploadProgressProgress
 import xynolog.types.UploadProgressStarted
 import xynolog.types.byteSourceOf
+import java.io.BufferedInputStream
 import java.io.ByteArrayInputStream
 import java.io.FilterInputStream
 import java.io.IOException
 import java.io.InputStream
 import java.net.InetAddress
 import java.net.InetSocketAddress
+import java.net.ServerSocket
+import java.net.Socket
 import java.nio.file.Files
 import java.nio.file.NoSuchFileException
 import java.nio.file.Path
@@ -43,6 +47,7 @@ import java.util.concurrent.ConcurrentLinkedDeque
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 
@@ -139,6 +144,57 @@ private class UploadGateway(vararg replies: UploadReply) : AutoCloseable {
     }
 }
 
+/**
+ * A gateway whose connection stalls: it reads an upload's head and the first
+ * [PIECE] bytes of its body, says it has, and then reads nothing more and
+ * answers nothing, holding the connection open until it is closed. Its
+ * connection's receive buffer is one piece, so the kernel cannot take in the
+ * rest of a large upload in its place.
+ */
+private class StallingGateway : AutoCloseable {
+    private val listening = ServerSocket().apply {
+        // Set before it listens, so the connection it accepts has it.
+        receiveBufferSize = PIECE
+        bind(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 1)
+    }
+    private val closing = CountDownLatch(1)
+    val stalled = CountDownLatch(1)
+    val origin: String = "http://127.0.0.1:${listening.localPort}"
+
+    @Volatile
+    private var accepted: Socket? = null
+    private val holding = Thread {
+        listening.accept().also { accepted = it }.use { connection ->
+            val arriving = BufferedInputStream(connection.getInputStream())
+            var ending = 0
+            while (ending < 4) {
+                val byte = arriving.read()
+                check(byte >= 0) { "the connection ended before its head did" }
+                ending = when (byte) {
+                    HEAD_END[ending].toInt() -> ending + 1
+                    HEAD_END[0].toInt() -> 1
+                    else -> 0
+                }
+            }
+            check(arriving.readNBytes(PIECE).size == PIECE) { "the connection ended before its body's first piece did" }
+            stalled.countDown()
+            closing.await()
+        }
+    }.apply { start() }
+
+    /** Closes the connection, wherever its reading had got to: one the test gave up on before the gateway stalled is not waited for. */
+    override fun close() {
+        closing.countDown()
+        listening.close()
+        accepted?.close()
+        holding.join()
+    }
+
+    private companion object {
+        val HEAD_END = "\r\n\r\n".toByteArray()
+    }
+}
+
 private const val CREATED = """{"resourceId":"res-2"}"""
 
 private val words = "the words".toByteArray()
@@ -150,6 +206,9 @@ private val request = PutBinaryRequest(name = "a.txt", file = byteSourceOf(words
 
 /** More bytes than the gateway's connection holds unread: a held file this large is still being read while the gateway reads none of it. */
 private const val UNHELD = 24 * 1024 * 1024
+
+/** More bytes than the socket buffers between an upload and a stalled gateway swallow: an upload of them is still sending when the gateway stops reading. */
+private const val STALLED_FILE = 32 * 1024 * 1024
 
 /** `size` bytes, no two pieces alike, written to `file`: a held file of them. */
 private fun heldFile(file: Path, size: Int): Pair<ByteSource.Held, ByteArray> {
@@ -166,14 +225,19 @@ private fun openings(file: Path): Int {
     }
 }
 
-/** A source of `bytes` that counts how often it was opened, and how often what it opened was closed. */
+/** A source of `bytes` that counts how often it was opened, how many bytes its openings gave, and how often what it opened was closed. */
 private class Counted(private val bytes: ByteArray, stated: Boolean) {
     val opened = AtomicInteger()
+    val given = AtomicLong()
     val closed = AtomicInteger()
     val source = ByteSource.Produced(
         {
             opened.incrementAndGet()
             object : FilterInputStream(ByteArrayInputStream(bytes)) {
+                override fun read(): Int = super.read().also { if (it >= 0) given.incrementAndGet() }
+
+                override fun read(into: ByteArray, off: Int, len: Int): Int = super.read(into, off, len).also { if (it > 0) given.addAndGet(it.toLong()) }
+
                 override fun close() {
                     closed.incrementAndGet()
                     super.close()
@@ -188,36 +252,6 @@ private class Counted(private val bytes: ByteArray, stated: Boolean) {
         assertEquals(times, opened.get(), "how often the source was opened")
         assertEquals(times, closed.get(), "how often an opening was closed")
     }
-}
-
-/** A source that counts its openings and their closings, each opening reading `first` and then throwing `thrown`, or ending, with none, and stating `length`. */
-private class Failing(private val first: ByteArray, private val thrown: Throwable?, length: Long?) {
-    val opened = AtomicInteger()
-    val closed = AtomicInteger()
-    val source = ByteSource.Produced(
-        {
-            opened.incrementAndGet()
-            object : InputStream() {
-                private var at = 0
-
-                override fun read(): Int = if (at < first.size) first[at++].toInt() and 0xFF else thrown?.let { throw it } ?: -1
-
-                override fun read(into: ByteArray, off: Int, len: Int): Int {
-                    if (len == 0) return 0
-                    if (at == first.size) return read()
-                    val n = minOf(len, first.size - at)
-                    first.copyInto(into, off, at, at + n)
-                    at += n
-                    return n
-                }
-
-                override fun close() {
-                    closed.incrementAndGet()
-                }
-            }
-        },
-        length,
-    )
 }
 
 /** A source of `bytes` that states their length, each opening of which fails, with `thrown`, to be closed. */
@@ -491,6 +525,38 @@ class HttpContentTransportTest {
                     }
                     assertEquals(1, endless.opened.get())
                     assertEquals(1, endless.closed.get())
+                }
+            }
+        }
+    }
+
+    @Test
+    fun anUploadCancelledWhileItsConnectionIsStalledReleasesItsOpening() = runBlocking {
+        val counted = Counted(ByteArray(STALLED_FILE), stated = true)
+        StallingGateway().use { gateway ->
+            HttpTransport(gateway.origin, MutableStateFlow("token"), emptyList(), TransportTiming()).use { transport ->
+                HttpContentTransport(transport).use { content ->
+                    val upload = content.putBinary(request.copy(file = counted.source))
+                    assertTrue(gateway.stalled.await(10, TimeUnit.SECONDS), "the gateway never read the upload's first piece")
+                    // Blocked writing to the socket: the source gives nothing more for a while, short of all it states.
+                    val given = withTimeout(10_000) {
+                        var last = -1L
+                        while (counted.given.get() != last) {
+                            last = counted.given.get()
+                            delay(200)
+                        }
+                        last
+                    }
+                    assertTrue(given < STALLED_FILE, "the source gave all $given of its bytes: the upload was not blocked on the socket")
+                    assertEquals(1, counted.opened.get(), "how often the source was opened")
+                    assertEquals(0, counted.closed.get(), "closed before it was cancelled")
+                    upload.close()
+                    assertThrows(CancellationException::class.java) { runBlocking { upload.await() } }
+                    // Released while the gateway still holds the connection, so by the upload, not by the connection's end.
+                    withTimeout(5_000) {
+                        while (counted.closed.get() < 1) delay(5)
+                    }
+                    counted.openedAndClosed(1)
                 }
             }
         }

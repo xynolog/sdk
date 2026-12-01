@@ -3,12 +3,15 @@ package xynologtest_test
 import (
 	"bytes"
 	"context"
+	"errors"
 	"io"
 	"os"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 
+	xynolog "github.com/xynolog/sdk/go"
 	"github.com/xynolog/sdk/go/api"
 	"github.com/xynolog/sdk/go/xynologtest"
 )
@@ -76,5 +79,74 @@ func TestAHeldFileInMemoryIsStoredWholeAndLeftWhereItWas(t *testing.T) {
 	}
 	if at, err := file.Seek(0, io.SeekCurrent); err != nil || at != 4 {
 		t.Errorf("the caller's file is at offset %d (%v), want 4, where its caller left it", at, err)
+	}
+}
+
+// releasing is an opening of a source that says on released that it was
+// closed.
+type releasing struct {
+	io.Reader
+	released *int
+}
+
+func (r releasing) Close() error {
+	*r.released++
+	return nil
+}
+
+// brokenRead gives nothing, failing with failure.
+type brokenRead struct{ failure error }
+
+func (b brokenRead) Read([]byte) (int, error) { return 0, b.failure }
+
+// A source that cannot be opened, whose read fails, or that gives fewer or
+// more bytes than the length it states fails the upload as the SDK's
+// transport fails it: a *TransportError coded error, the source's own error
+// its cause, what it opened closed, and nothing stored.
+func TestAnUploadInMemoryWhoseSourceFailsFailsAsTheTransportFailsIt(t *testing.T) {
+	unopened := errors.New("the file is gone")
+	unread := errors.New("the disk is gone")
+	for _, c := range []struct {
+		name   string
+		opens  func() (io.Reader, error)
+		states int64
+		// cause is the failure's cause: nil for a length the source did not
+		// keep to.
+		cause  error
+		opened int
+	}{
+		{"cannot be opened", func() (io.Reader, error) { return nil, unopened }, 5, unopened, 0},
+		{"read fails", func() (io.Reader, error) { return brokenRead{unread}, nil }, 5, unread, 1},
+		{"fewer", func() (io.Reader, error) { return bytes.NewReader([]byte("few")), nil }, 5, nil, 1},
+		{"more", func() (io.Reader, error) { return bytes.NewReader([]byte("too many")), nil }, 5, nil, 1},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			opened, released := 0, 0
+			source := api.ProducedBytes{Open: func() (io.ReadCloser, error) {
+				read, err := c.opens()
+				if err != nil {
+					return nil, err
+				}
+				opened++
+				return releasing{Reader: read, released: &released}, nil
+			}, Length: new(c.states)}
+			content := xynologtest.NewInMemoryContent()
+			_, err := content.PutBinary(context.Background(), api.PutBinaryRequest{
+				Name: "Notes", File: source, Format: "text/plain", StorageUri: "file://notes.txt",
+			}).Wait(context.Background())
+			var failed *xynolog.TransportError
+			if !errors.As(err, &failed) || failed.Code != api.TransportErrorCodeError || !strings.Contains(failed.Message, "its source failed") {
+				t.Fatalf("the upload failed with %v, want the code %q, its source failed", err, api.TransportErrorCodeError)
+			}
+			if cause := errors.Unwrap(failed); cause != c.cause {
+				t.Errorf("the failure's cause is %v, want %v", cause, c.cause)
+			}
+			if opened != c.opened || released != c.opened {
+				t.Errorf("the source was opened %d times and closed %d times, want %d of each", opened, released, c.opened)
+			}
+			if calls := content.Calls(); len(calls) != 0 {
+				t.Errorf("the double recorded %+v of an upload that failed", calls)
+			}
+		})
 	}
 }

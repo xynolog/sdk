@@ -478,9 +478,12 @@ jobs:
           plugins: noop
           fail_ci_if_error: true
 
+  # The generator runs as the codegen job built it, linked statically, so this
+  # job builds no generator, nor fetches its locked packages, and runs no
+  # OCaml toolchain container.
   generated:
     name: Generated files are what their generators write
-    needs: [checks, bundles]
+    needs: [checks, bundles, codegen]
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -489,24 +492,21 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Restore the OCaml toolchain's image
-        uses: ./.github/actions/restore-ocaml-toolchain-image
-
-      # The codegen job saves the generator workspace's cache.
-      - name: Restore dune's build of the generator's locked packages
-        uses: ./.github/actions/restore-ocaml-dune-cache
-        with:
-          workspace: codegen
-
       - name: Fetch the Protocol bundles
         uses: ./.github/actions/fetch-protocol-bundles
 
+      - name: Fetch the generator
+        id: generator
+        uses: ./.github/actions/fetch-generator
+
       - name: Check every generation group
-        run: make check-generated
+        env:
+          GENERATOR: ${{ steps.generator.outputs.path }}
+        run: bash scripts/make-target.sh check-generated "$GENERATOR"
 
   codegen:
     name: The generator's model reads every file of the pinned Protocol, and every sdk path it names is here
-    needs: [checks, bundles]
+    needs: checks
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -529,9 +529,13 @@ jobs:
         with:
           workspace: codegen
 
-      - name: Build, format-check and test the generator
+      # The generator its tests ran is the one the bundle carries and the
+      # generated job runs, written where make codegen writes it
+      # (publish-local.sh's local state), so the job builds the workspace
+      # once.
+      - name: Build, format-check and test the generator, and keep the one tested
         id: tests
-        run: make test-codegen
+        run: bash scripts/make-target.sh test-codegen ~/.cache/xynolog-sdk/local/codegen
 
       - name: Save dune's build of the generator's locked packages
         if: github.event_name == 'push' && steps.tests.outcome == 'success' && steps.dune.outputs.cache-hit != 'true'
@@ -556,13 +560,23 @@ jobs:
           path: ${{ steps.image.outputs.path }}
           key: ${{ steps.image.outputs.cache-primary-key }}
 
-      - name: Fetch the Protocol bundles
-        uses: ./.github/actions/fetch-protocol-bundles
-
       - name: The bundle carries the generator
         run: |
-          make codegen
+          python3 scripts/create-artifact-bundle.py codegen
           SDK_ARTIFACTS="$(python3 scripts/create-artifact-bundle.py --path codegen)" make verify-artifacts
+
+      - name: Name the generator by the workspace it is built from
+        id: generator
+        run: bash scripts/make-target.sh --generator-fingerprint >> "$GITHUB_OUTPUT"
+
+      # Named by the fingerprint, which fetch-generator names it by.
+      - name: Hand the generator to the generated job
+        uses: actions/upload-artifact@v7
+        with:
+          name: xynolog-codegen-${{ steps.generator.outputs.fingerprint }}
+          path: ~/.cache/xynolog-sdk/local/codegen/xynolog-codegen
+          if-no-files-found: error
+          retention-days: 1
 
   tooling:
     name: The repository's own scripts and configs are typechecked and linted

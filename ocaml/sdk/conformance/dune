@@ -1,7 +1,7 @@
 (executable
  (name wire_driver)
  (modules wire_driver otlp)
- (libraries xynolog eio_main cohttp-eio yojson uri cstruct base64))
+ (libraries xynolog upload_request eio_main cohttp-eio yojson uri cstruct base64))
 
 ; The driver's smoke run is conformance, which sdk's CI runs (make test-ocaml),
 ; so it is no part of the package's @runtest.
