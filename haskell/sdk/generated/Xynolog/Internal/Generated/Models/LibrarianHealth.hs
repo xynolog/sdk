@@ -26,7 +26,7 @@ instance Held LibrarianHealth where heldAs _ = Component "LibrarianHealth"
 
 data LibrarianHealthActorsItem = LibrarianHealthActorsItemMatcher | LibrarianHealthActorsItemGatherer deriving (Eq, Show)
 
-instance FromJSON LibrarianHealthActorsItem where parseJSON = checked "LibrarianHealthActorsItem" $ \value -> if value == String "matcher" then pure LibrarianHealthActorsItemMatcher else if value == String "gatherer" then pure LibrarianHealthActorsItemGatherer else fail "unknown enumeration member"
+instance FromJSON LibrarianHealthActorsItem where parseJSON = \value -> if value == String "matcher" then pure LibrarianHealthActorsItemMatcher else if value == String "gatherer" then pure LibrarianHealthActorsItemGatherer else fail "unknown enumeration member"
 
 instance ToJSON LibrarianHealthActorsItem where
   toJSON LibrarianHealthActorsItemMatcher = String "matcher"
@@ -38,7 +38,7 @@ librarianHealthActorsItemText LibrarianHealthActorsItemGatherer = "gatherer"
 
 data LibrarianHealthStatus = LibrarianHealthStatusOk deriving (Eq, Show)
 
-instance FromJSON LibrarianHealthStatus where parseJSON = checked "LibrarianHealthStatus" $ \value -> if value == String "ok" then pure LibrarianHealthStatusOk else fail "unknown enumeration member"
+instance FromJSON LibrarianHealthStatus where parseJSON = \value -> if value == String "ok" then pure LibrarianHealthStatusOk else fail "unknown enumeration member"
 
 instance ToJSON LibrarianHealthStatus where toJSON LibrarianHealthStatusOk = String "ok"
 

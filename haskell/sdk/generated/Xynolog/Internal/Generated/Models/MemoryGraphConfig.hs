@@ -23,7 +23,7 @@ instance Held MemoryGraphConfig where heldAs _ = Component "MemoryGraphConfig"
 
 data MemoryGraphConfigType = MemoryGraphConfigTypeMemory deriving (Eq, Show)
 
-instance FromJSON MemoryGraphConfigType where parseJSON = checked "MemoryGraphConfigType" $ \value -> if value == String "memory" then pure MemoryGraphConfigTypeMemory else fail "unknown enumeration member"
+instance FromJSON MemoryGraphConfigType where parseJSON = \value -> if value == String "memory" then pure MemoryGraphConfigTypeMemory else fail "unknown enumeration member"
 
 instance ToJSON MemoryGraphConfigType where toJSON MemoryGraphConfigTypeMemory = String "memory"
 

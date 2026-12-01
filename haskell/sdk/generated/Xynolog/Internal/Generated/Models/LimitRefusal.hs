@@ -26,7 +26,7 @@ instance Held LimitRefusal where heldAs _ = Component "LimitRefusal"
 
 data LimitRefusalCode = LimitRefusalCodeStreams | LimitRefusalCodeEmitRate | LimitRefusalCodeUnansweredRequests | LimitRefusalCodeCapacity | LimitRefusalCodeRefusalRate deriving (Eq, Show)
 
-instance FromJSON LimitRefusalCode where parseJSON = checked "LimitRefusalCode" $ \value -> if value == String "streams" then pure LimitRefusalCodeStreams else if value == String "emit-rate" then pure LimitRefusalCodeEmitRate else if value == String "unanswered-requests" then pure LimitRefusalCodeUnansweredRequests else if value == String "capacity" then pure LimitRefusalCodeCapacity else if value == String "refusal-rate" then pure LimitRefusalCodeRefusalRate else fail "unknown enumeration member"
+instance FromJSON LimitRefusalCode where parseJSON = \value -> if value == String "streams" then pure LimitRefusalCodeStreams else if value == String "emit-rate" then pure LimitRefusalCodeEmitRate else if value == String "unanswered-requests" then pure LimitRefusalCodeUnansweredRequests else if value == String "capacity" then pure LimitRefusalCodeCapacity else if value == String "refusal-rate" then pure LimitRefusalCodeRefusalRate else fail "unknown enumeration member"
 
 instance ToJSON LimitRefusalCode where
   toJSON LimitRefusalCodeStreams = String "streams"

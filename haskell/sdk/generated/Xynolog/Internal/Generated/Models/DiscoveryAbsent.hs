@@ -26,7 +26,7 @@ instance Held DiscoveryAbsent where heldAs _ = Component "DiscoveryAbsent"
 
 data DiscoveryAbsentKind = DiscoveryAbsentKindAbsent deriving (Eq, Show)
 
-instance FromJSON DiscoveryAbsentKind where parseJSON = checked "DiscoveryAbsentKind" $ \value -> if value == String "absent" then pure DiscoveryAbsentKindAbsent else fail "unknown enumeration member"
+instance FromJSON DiscoveryAbsentKind where parseJSON = \value -> if value == String "absent" then pure DiscoveryAbsentKindAbsent else fail "unknown enumeration member"
 
 instance ToJSON DiscoveryAbsentKind where toJSON DiscoveryAbsentKindAbsent = String "absent"
 

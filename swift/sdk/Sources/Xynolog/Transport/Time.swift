@@ -8,6 +8,12 @@ package func dateTime(_ date: Date) -> String {
 
 struct RequestDeadline: Error {}
 
+/// How a sentence about a request that got no answer ends: the deadline of `milliseconds` it was
+/// not answered within, where `error` is that deadline passing, or else what kept it from an answer.
+func unanswered(_ error: any Error, within milliseconds: Int) -> String {
+  error is RequestDeadline ? " within \(milliseconds)ms" : ": \(error)"
+}
+
 /// `operation`, ended by RequestDeadline once `duration` has passed on `clock`.
 func within<Value: Sendable>(
   _ duration: Duration, on clock: any Clock<Duration>,

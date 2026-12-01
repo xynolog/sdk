@@ -1007,7 +1007,7 @@ impl AnnotationId {
     /// The pattern as the rule `new` holds a value to.
     const RULE: Rule = Rule {
         prefix: "",
-        admitted: Admitted::Of(&[('A', 'Z'), ('a', 'z'), ('0', '9'), ('_', '_'), ('-', '-')]),
+        admitted: &[('A', 'Z'), ('a', 'z'), ('0', '9'), ('_', '_'), ('-', '-')],
         least: 1,
         most: Some(128),
     };
@@ -12429,7 +12429,7 @@ impl JobId {
     /// The pattern as the rule `new` holds a value to.
     const RULE: Rule = Rule {
         prefix: "",
-        admitted: Admitted::Of(&[('A', 'Z'), ('a', 'z'), ('0', '9'), ('_', '_'), ('-', '-')]),
+        admitted: &[('A', 'Z'), ('a', 'z'), ('0', '9'), ('_', '_'), ('-', '-')],
         least: 1,
         most: Some(128),
     };
@@ -18674,7 +18674,7 @@ impl ResourceId {
     /// The pattern as the rule `new` holds a value to.
     const RULE: Rule = Rule {
         prefix: "",
-        admitted: Admitted::Of(&[('A', 'Z'), ('a', 'z'), ('0', '9'), ('_', '_'), ('-', '-')]),
+        admitted: &[('A', 'Z'), ('a', 'z'), ('0', '9'), ('_', '_'), ('-', '-')],
         least: 1,
         most: Some(128),
     };
@@ -24141,7 +24141,19 @@ impl UserId {
     /// The pattern as the rule `new` holds a value to.
     const RULE: Rule = Rule {
         prefix: "did:",
-        admitted: Admitted::NotWhitespace,
+        admitted: &[
+            ('\u{0}', '\u{8}'),
+            ('\u{e}', '\u{1f}'),
+            ('!', '\u{9f}'),
+            ('\u{a1}', '\u{167f}'),
+            ('\u{1681}', '\u{1fff}'),
+            ('\u{200b}', '\u{2027}'),
+            ('\u{202a}', '\u{202e}'),
+            ('\u{2030}', '\u{205e}'),
+            ('\u{2060}', '\u{2fff}'),
+            ('\u{3001}', '\u{fefe}'),
+            ('\u{ff00}', '\u{10ffff}'),
+        ],
         least: 1,
         most: None,
     };

@@ -39,7 +39,7 @@ data DispatcherConfigQueue = DispatcherConfigQueue
   }
   deriving (Eq, Show)
 
-instance FromJSON DispatcherConfigQueue where parseJSON = checked "DispatcherConfigQueue" $ withObject "DispatcherConfigQueue" (\fields -> DispatcherConfigQueue <$> (fields .: "servers") <*> optional fields "userEnv" <*> optional fields "passwordEnv")
+instance FromJSON DispatcherConfigQueue where parseJSON = withObject "DispatcherConfigQueue" (\fields -> DispatcherConfigQueue <$> (fields .: "servers") <*> optional fields "userEnv" <*> optional fields "passwordEnv")
 
 instance ToJSON DispatcherConfigQueue where toJSON value = Object (KM.fromList (concat [[("servers", toJSON (dispatcherConfigQueueServers value))], optionalPair "userEnv" (dispatcherConfigQueueUserEnv value), optionalPair "passwordEnv" (dispatcherConfigQueuePasswordEnv value)]))
 
@@ -54,6 +54,6 @@ data DispatcherConfigTiming = DispatcherConfigTiming
   }
   deriving (Eq, Show)
 
-instance FromJSON DispatcherConfigTiming where parseJSON = checked "DispatcherConfigTiming" $ withObject "DispatcherConfigTiming" (\fields -> DispatcherConfigTiming <$> (fields .: "tickMs") <*> (fields .: "staleRunningMs") <*> (fields .: "ackWaitMs") <*> (fields .: "retentionMs") <*> (fields .: "retentionSweepMs") <*> (fields .: "progressWriteIntervalMs") <*> (fields .: "bootDeadlineMs"))
+instance FromJSON DispatcherConfigTiming where parseJSON = withObject "DispatcherConfigTiming" (\fields -> DispatcherConfigTiming <$> (fields .: "tickMs") <*> (fields .: "staleRunningMs") <*> (fields .: "ackWaitMs") <*> (fields .: "retentionMs") <*> (fields .: "retentionSweepMs") <*> (fields .: "progressWriteIntervalMs") <*> (fields .: "bootDeadlineMs"))
 
 instance ToJSON DispatcherConfigTiming where toJSON value = Object (KM.fromList (concat [[("tickMs", toJSON (dispatcherConfigTimingTickMs value))], [("staleRunningMs", toJSON (dispatcherConfigTimingStaleRunningMs value))], [("ackWaitMs", toJSON (dispatcherConfigTimingAckWaitMs value))], [("retentionMs", toJSON (dispatcherConfigTimingRetentionMs value))], [("retentionSweepMs", toJSON (dispatcherConfigTimingRetentionSweepMs value))], [("progressWriteIntervalMs", toJSON (dispatcherConfigTimingProgressWriteIntervalMs value))], [("bootDeadlineMs", toJSON (dispatcherConfigTimingBootDeadlineMs value))]]))

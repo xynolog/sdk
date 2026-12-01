@@ -38,7 +38,7 @@ data ErrorsCodesBusRequest = ErrorsCodesBusRequest
   }
   deriving (Eq, Show)
 
-instance FromJSON ErrorsCodesBusRequest where parseJSON = checked "ErrorsCodesBusRequest" $ withObject "ErrorsCodesBusRequest" (\fields -> ErrorsCodesBusRequest <$> (fields .: "docs") <*> (fields .: "unrecognizedFailure") <*> (fields .: "codes"))
+instance FromJSON ErrorsCodesBusRequest where parseJSON = withObject "ErrorsCodesBusRequest" (\fields -> ErrorsCodesBusRequest <$> (fields .: "docs") <*> (fields .: "unrecognizedFailure") <*> (fields .: "codes"))
 
 instance ToJSON ErrorsCodesBusRequest where toJSON value = Object (KM.fromList (concat [[("docs", toJSON (errorsCodesBusRequestDocs value))], [("unrecognizedFailure", toJSON (errorsCodesBusRequestUnrecognizedFailure value))], [("codes", toJSON (errorsCodesBusRequestCodes value))]]))
 
@@ -49,7 +49,7 @@ data ErrorsCodesBusRequestCodesItem = ErrorsCodesBusRequestCodesItem
   }
   deriving (Eq, Show)
 
-instance FromJSON ErrorsCodesBusRequestCodesItem where parseJSON = checked "ErrorsCodesBusRequestCodesItem" $ withObject "ErrorsCodesBusRequestCodesItem" (\fields -> ErrorsCodesBusRequestCodesItem <$> (fields .: "code") <*> (fields .: "docs") <*> optional fields "wire")
+instance FromJSON ErrorsCodesBusRequestCodesItem where parseJSON = withObject "ErrorsCodesBusRequestCodesItem" (\fields -> ErrorsCodesBusRequestCodesItem <$> (fields .: "code") <*> (fields .: "docs") <*> optional fields "wire")
 
 instance ToJSON ErrorsCodesBusRequestCodesItem where toJSON value = Object (KM.fromList (concat [[("code", toJSON (errorsCodesBusRequestCodesItemCode value))], [("docs", toJSON (errorsCodesBusRequestCodesItemDocs value))], optionalPair "wire" (errorsCodesBusRequestCodesItemWire value)]))
 
@@ -59,7 +59,7 @@ data ErrorsCodesControl = ErrorsCodesControl
   }
   deriving (Eq, Show)
 
-instance FromJSON ErrorsCodesControl where parseJSON = checked "ErrorsCodesControl" $ withObject "ErrorsCodesControl" (\fields -> ErrorsCodesControl <$> (fields .: "docs") <*> (fields .: "codes"))
+instance FromJSON ErrorsCodesControl where parseJSON = withObject "ErrorsCodesControl" (\fields -> ErrorsCodesControl <$> (fields .: "docs") <*> (fields .: "codes"))
 
 instance ToJSON ErrorsCodesControl where toJSON value = Object (KM.fromList (concat [[("docs", toJSON (errorsCodesControlDocs value))], [("codes", toJSON (errorsCodesControlCodes value))]]))
 
@@ -71,7 +71,7 @@ data ErrorsCodesControlCodesItem = ErrorsCodesControlCodesItem
   }
   deriving (Eq, Show)
 
-instance FromJSON ErrorsCodesControlCodesItem where parseJSON = checked "ErrorsCodesControlCodesItem" $ withObject "ErrorsCodesControlCodesItem" (\fields -> ErrorsCodesControlCodesItem <$> (fields .: "code") <*> (fields .: "docs") <*> (fields .: "rpc") <*> (fields .: "retryable"))
+instance FromJSON ErrorsCodesControlCodesItem where parseJSON = withObject "ErrorsCodesControlCodesItem" (\fields -> ErrorsCodesControlCodesItem <$> (fields .: "code") <*> (fields .: "docs") <*> (fields .: "rpc") <*> (fields .: "retryable"))
 
 instance ToJSON ErrorsCodesControlCodesItem where toJSON value = Object (KM.fromList (concat [[("code", toJSON (errorsCodesControlCodesItemCode value))], [("docs", toJSON (errorsCodesControlCodesItemDocs value))], [("rpc", toJSON (errorsCodesControlCodesItemRpc value))], [("retryable", toJSON (errorsCodesControlCodesItemRetryable value))]]))
 
@@ -81,7 +81,7 @@ data ErrorsCodesJob = ErrorsCodesJob
   }
   deriving (Eq, Show)
 
-instance FromJSON ErrorsCodesJob where parseJSON = checked "ErrorsCodesJob" $ withObject "ErrorsCodesJob" (\fields -> ErrorsCodesJob <$> (fields .: "docs") <*> (fields .: "codes"))
+instance FromJSON ErrorsCodesJob where parseJSON = withObject "ErrorsCodesJob" (\fields -> ErrorsCodesJob <$> (fields .: "docs") <*> (fields .: "codes"))
 
 instance ToJSON ErrorsCodesJob where toJSON value = Object (KM.fromList (concat [[("docs", toJSON (errorsCodesJobDocs value))], [("codes", toJSON (errorsCodesJobCodes value))]]))
 
@@ -91,7 +91,7 @@ data ErrorsCodesJobCodesItem = ErrorsCodesJobCodesItem
   }
   deriving (Eq, Show)
 
-instance FromJSON ErrorsCodesJobCodesItem where parseJSON = checked "ErrorsCodesJobCodesItem" $ withObject "ErrorsCodesJobCodesItem" (\fields -> ErrorsCodesJobCodesItem <$> (fields .: "code") <*> (fields .: "docs"))
+instance FromJSON ErrorsCodesJobCodesItem where parseJSON = withObject "ErrorsCodesJobCodesItem" (\fields -> ErrorsCodesJobCodesItem <$> (fields .: "code") <*> (fields .: "docs"))
 
 instance ToJSON ErrorsCodesJobCodesItem where toJSON value = Object (KM.fromList (concat [[("code", toJSON (errorsCodesJobCodesItemCode value))], [("docs", toJSON (errorsCodesJobCodesItemDocs value))]]))
 
@@ -102,13 +102,13 @@ data ErrorsCodesTransport = ErrorsCodesTransport
   }
   deriving (Eq, Show)
 
-instance FromJSON ErrorsCodesTransport where parseJSON = checked "ErrorsCodesTransport" $ withObject "ErrorsCodesTransport" (\fields -> ErrorsCodesTransport <$> (fields .: "docs") <*> (fields .: "unclassified") <*> (fields .: "codes"))
+instance FromJSON ErrorsCodesTransport where parseJSON = withObject "ErrorsCodesTransport" (\fields -> ErrorsCodesTransport <$> (fields .: "docs") <*> (fields .: "unclassified") <*> (fields .: "codes"))
 
 instance ToJSON ErrorsCodesTransport where toJSON value = Object (KM.fromList (concat [[("docs", toJSON (errorsCodesTransportDocs value))], [("unclassified", toJSON (errorsCodesTransportUnclassified value))], [("codes", toJSON (errorsCodesTransportCodes value))]]))
 
 data ErrorsCodesTransportCodesItem = ErrorsCodesTransportCodesItemStatus ErrorsCodesTransportCodesItemStatus | ErrorsCodesTransportCodesItemStatusFrom ErrorsCodesTransportCodesItemStatusFrom | ErrorsCodesTransportCodesItemNoStatus ErrorsCodesTransportCodesItemNoStatus deriving (Eq, Show)
 
-instance FromJSON ErrorsCodesTransportCodesItem where parseJSON = checked "ErrorsCodesTransportCodesItem" $ \value -> readMember "ErrorsCodesTransportCodesItem" [([Signature {signatureKind = ObjectKind, signatureRequired = ["code", "docs", "status"], signatureAllowed = Just ["code", "docs", "status", "limitRefusals"], signatureFixed = [], signaturePattern = Nothing, signatureValues = Nothing}], ErrorsCodesTransportCodesItemStatus <$> parseJSON value), ([Signature {signatureKind = ObjectKind, signatureRequired = ["code", "docs", "statusFrom"], signatureAllowed = Just ["code", "docs", "statusFrom"], signatureFixed = [], signaturePattern = Nothing, signatureValues = Nothing}], ErrorsCodesTransportCodesItemStatusFrom <$> parseJSON value), ([Signature {signatureKind = ObjectKind, signatureRequired = ["code", "docs"], signatureAllowed = Just ["code", "docs"], signatureFixed = [], signaturePattern = Nothing, signatureValues = Nothing}], ErrorsCodesTransportCodesItemNoStatus <$> parseJSON value)] value
+instance FromJSON ErrorsCodesTransportCodesItem where parseJSON = \value -> readMember "ErrorsCodesTransportCodesItem" [([Signature {signatureKind = ObjectKind, signatureRequired = ["code", "docs", "status"], signatureAllowed = Just ["code", "docs", "status", "limitRefusals"], signatureFixed = [], signatureShape = Nothing, signatureValues = Nothing}], ErrorsCodesTransportCodesItemStatus <$> parseJSON value), ([Signature {signatureKind = ObjectKind, signatureRequired = ["code", "docs", "statusFrom"], signatureAllowed = Just ["code", "docs", "statusFrom"], signatureFixed = [], signatureShape = Nothing, signatureValues = Nothing}], ErrorsCodesTransportCodesItemStatusFrom <$> parseJSON value), ([Signature {signatureKind = ObjectKind, signatureRequired = ["code", "docs"], signatureAllowed = Just ["code", "docs"], signatureFixed = [], signatureShape = Nothing, signatureValues = Nothing}], ErrorsCodesTransportCodesItemNoStatus <$> parseJSON value)] value
 
 instance ToJSON ErrorsCodesTransportCodesItem where
   toJSON (ErrorsCodesTransportCodesItemStatus value) = toJSON value
@@ -121,7 +121,7 @@ data ErrorsCodesTransportCodesItemNoStatus = MkErrorsCodesTransportCodesItemNoSt
   }
   deriving (Eq, Show)
 
-instance FromJSON ErrorsCodesTransportCodesItemNoStatus where parseJSON = checked "ErrorsCodesTransportCodesItemNoStatus" $ withObject "ErrorsCodesTransportCodesItemNoStatus" (\fields -> MkErrorsCodesTransportCodesItemNoStatus <$> (fields .: "code") <*> (fields .: "docs"))
+instance FromJSON ErrorsCodesTransportCodesItemNoStatus where parseJSON = withObject "ErrorsCodesTransportCodesItemNoStatus" (\fields -> MkErrorsCodesTransportCodesItemNoStatus <$> (fields .: "code") <*> (fields .: "docs"))
 
 instance ToJSON ErrorsCodesTransportCodesItemNoStatus where toJSON value = Object (KM.fromList (concat [[("code", toJSON (errorsCodesTransportCodesItemNoStatusCode value))], [("docs", toJSON (errorsCodesTransportCodesItemNoStatusDocs value))]]))
 
@@ -133,7 +133,7 @@ data ErrorsCodesTransportCodesItemStatus = MkErrorsCodesTransportCodesItemStatus
   }
   deriving (Eq, Show)
 
-instance FromJSON ErrorsCodesTransportCodesItemStatus where parseJSON = checked "ErrorsCodesTransportCodesItemStatus" $ withObject "ErrorsCodesTransportCodesItemStatus" (\fields -> MkErrorsCodesTransportCodesItemStatus <$> (fields .: "code") <*> (fields .: "docs") <*> (fields .: "status") <*> optional fields "limitRefusals")
+instance FromJSON ErrorsCodesTransportCodesItemStatus where parseJSON = withObject "ErrorsCodesTransportCodesItemStatus" (\fields -> MkErrorsCodesTransportCodesItemStatus <$> (fields .: "code") <*> (fields .: "docs") <*> (fields .: "status") <*> optional fields "limitRefusals")
 
 instance ToJSON ErrorsCodesTransportCodesItemStatus where toJSON value = Object (KM.fromList (concat [[("code", toJSON (errorsCodesTransportCodesItemStatusCode value))], [("docs", toJSON (errorsCodesTransportCodesItemStatusDocs value))], [("status", toJSON (errorsCodesTransportCodesItemStatusStatus value))], optionalPair "limitRefusals" (errorsCodesTransportCodesItemStatusLimitRefusals value)]))
 
@@ -144,7 +144,7 @@ data ErrorsCodesTransportCodesItemStatusFrom = MkErrorsCodesTransportCodesItemSt
   }
   deriving (Eq, Show)
 
-instance FromJSON ErrorsCodesTransportCodesItemStatusFrom where parseJSON = checked "ErrorsCodesTransportCodesItemStatusFrom" $ withObject "ErrorsCodesTransportCodesItemStatusFrom" (\fields -> MkErrorsCodesTransportCodesItemStatusFrom <$> (fields .: "code") <*> (fields .: "docs") <*> (fields .: "statusFrom"))
+instance FromJSON ErrorsCodesTransportCodesItemStatusFrom where parseJSON = withObject "ErrorsCodesTransportCodesItemStatusFrom" (\fields -> MkErrorsCodesTransportCodesItemStatusFrom <$> (fields .: "code") <*> (fields .: "docs") <*> (fields .: "statusFrom"))
 
 instance ToJSON ErrorsCodesTransportCodesItemStatusFrom where toJSON value = Object (KM.fromList (concat [[("code", toJSON (errorsCodesTransportCodesItemStatusFromCode value))], [("docs", toJSON (errorsCodesTransportCodesItemStatusFromDocs value))], [("statusFrom", toJSON (errorsCodesTransportCodesItemStatusFromStatusFrom value))]]))
 
@@ -154,13 +154,13 @@ data ErrorsCodesTransportCodesItemStatusLimitRefusalsItem = ErrorsCodesTransport
   }
   deriving (Eq, Show)
 
-instance FromJSON ErrorsCodesTransportCodesItemStatusLimitRefusalsItem where parseJSON = checked "ErrorsCodesTransportCodesItemStatusLimitRefusalsItem" $ withObject "ErrorsCodesTransportCodesItemStatusLimitRefusalsItem" (\fields -> ErrorsCodesTransportCodesItemStatusLimitRefusalsItem <$> (fields .: "status") <*> (fields .: "code"))
+instance FromJSON ErrorsCodesTransportCodesItemStatusLimitRefusalsItem where parseJSON = withObject "ErrorsCodesTransportCodesItemStatusLimitRefusalsItem" (\fields -> ErrorsCodesTransportCodesItemStatusLimitRefusalsItem <$> (fields .: "status") <*> (fields .: "code"))
 
 instance ToJSON ErrorsCodesTransportCodesItemStatusLimitRefusalsItem where toJSON value = Object (KM.fromList (concat [[("status", toJSON (errorsCodesTransportCodesItemStatusLimitRefusalsItemStatus value))], [("code", toJSON (errorsCodesTransportCodesItemStatusLimitRefusalsItemCode value))]]))
 
 data LimitRefusalValueCode = LimitRefusalValueCodeStreams | LimitRefusalValueCodeEmitRate | LimitRefusalValueCodeUnansweredRequests | LimitRefusalValueCodeCapacity | LimitRefusalValueCodeRefusalRate deriving (Eq, Show)
 
-instance FromJSON LimitRefusalValueCode where parseJSON = checked "LimitRefusalValueCode" $ \value -> if value == String "streams" then pure LimitRefusalValueCodeStreams else if value == String "emit-rate" then pure LimitRefusalValueCodeEmitRate else if value == String "unanswered-requests" then pure LimitRefusalValueCodeUnansweredRequests else if value == String "capacity" then pure LimitRefusalValueCodeCapacity else if value == String "refusal-rate" then pure LimitRefusalValueCodeRefusalRate else fail "unknown enumeration member"
+instance FromJSON LimitRefusalValueCode where parseJSON = \value -> if value == String "streams" then pure LimitRefusalValueCodeStreams else if value == String "emit-rate" then pure LimitRefusalValueCodeEmitRate else if value == String "unanswered-requests" then pure LimitRefusalValueCodeUnansweredRequests else if value == String "capacity" then pure LimitRefusalValueCodeCapacity else if value == String "refusal-rate" then pure LimitRefusalValueCodeRefusalRate else fail "unknown enumeration member"
 
 instance ToJSON LimitRefusalValueCode where
   toJSON LimitRefusalValueCodeStreams = String "streams"

@@ -33,7 +33,7 @@ instance Held FileEntry where heldAs _ = Component "FileEntry"
 
 data FileEntryType = FileEntryTypeFile deriving (Eq, Show)
 
-instance FromJSON FileEntryType where parseJSON = checked "FileEntryType" $ \value -> if value == String "file" then pure FileEntryTypeFile else fail "unknown enumeration member"
+instance FromJSON FileEntryType where parseJSON = \value -> if value == String "file" then pure FileEntryTypeFile else fail "unknown enumeration member"
 
 instance ToJSON FileEntryType where toJSON FileEntryTypeFile = String "file"
 

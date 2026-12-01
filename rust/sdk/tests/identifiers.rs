@@ -101,3 +101,27 @@ fn a_reply_carrying_an_id_its_kind_refuses_does_not_decode() {
             .expect_err("an id the kind refuses");
     }
 }
+
+/// Every code point the spec's `\s` names: ECMA-262's white space and line
+/// terminators.
+const ECMA_WHITE_SPACE: [u32; 25] = [
+    0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x20, 0xA0, 0x1680, 0x2000, 0x2001, 0x2002, 0x2003, 0x2004,
+    0x2005, 0x2006, 0x2007, 0x2008, 0x2009, 0x200A, 0x2028, 0x2029, 0x202F, 0x205F, 0x3000, 0xFEFF,
+];
+
+#[test]
+fn a_user_id_holds_white_space_as_ecma_262_reads_it() {
+    let with = |point: u32| format!("did:web:a{}b", char::from_u32(point).expect("a code point"));
+    for point in ECMA_WHITE_SPACE {
+        assert!(
+            with(point).parse::<UserId>().is_err(),
+            "a UserId takes U+{point:04X}"
+        );
+    }
+    for point in [0x1C, 0x1F, 0x85, 0x180E, 0x200B] {
+        assert!(
+            with(point).parse::<UserId>().is_ok(),
+            "a UserId refuses U+{point:04X}"
+        );
+    }
+}

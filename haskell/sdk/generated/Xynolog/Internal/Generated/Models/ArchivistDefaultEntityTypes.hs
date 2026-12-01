@@ -7,7 +7,6 @@ module Xynolog.Internal.Generated.Models.ArchivistDefaultEntityTypes (ArchivistD
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
-import Xynolog.Internal.Codec
 
 data ArchivistDefaultEntityTypes = ArchivistDefaultEntityTypes
   { archivistDefaultEntityTypesComment :: Text,
@@ -15,6 +14,6 @@ data ArchivistDefaultEntityTypes = ArchivistDefaultEntityTypes
   }
   deriving (Eq, Show)
 
-instance FromJSON ArchivistDefaultEntityTypes where parseJSON = checked "ArchivistDefaultEntityTypes" $ withObject "ArchivistDefaultEntityTypes" (\fields -> ArchivistDefaultEntityTypes <$> (fields .: "$comment") <*> (fields .: "entityTypes"))
+instance FromJSON ArchivistDefaultEntityTypes where parseJSON = withObject "ArchivistDefaultEntityTypes" (\fields -> ArchivistDefaultEntityTypes <$> (fields .: "$comment") <*> (fields .: "entityTypes"))
 
 instance ToJSON ArchivistDefaultEntityTypes where toJSON value = Object (KM.fromList (concat [[("$comment", toJSON (archivistDefaultEntityTypesComment value))], [("entityTypes", toJSON (archivistDefaultEntityTypesEntityTypes value))]]))

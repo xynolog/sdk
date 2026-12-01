@@ -254,14 +254,14 @@ def test_the_refresh_grant_is_one_form_and_an_issuer_that_does_not_rotate_leaves
 def test_each_request_of_the_issuer_is_given_up_at_its_callers_deadline() -> None:
     caller = TransportTiming(http_request_timeout_ms=4250)
 
-    async def given_up_after(asking: Coroutine[object, object, object]) -> float:
+    async def given_up_after(asking: Coroutine[object, object, object]) -> tuple[float, str]:
         loop = asyncio.get_running_loop()
         started = loop.time()
-        with pytest.raises(SignInError):
+        with pytest.raises(SignInError) as given_up:
             await hurried(asking)
-        return loop.time() - started
+        return loop.time() - started, given_up.value.message
 
-    async def scenario() -> list[float]:
+    async def scenario() -> list[tuple[float, str]]:
         async with GatewayServer() as gateway, issuer_client() as http:
             trusting(gateway)
             gateway.scripted[("GET", CONFIGURATION)] = [Answer(hold=True)]
@@ -271,7 +271,11 @@ def test_each_request_of_the_issuer_is_given_up_at_its_callers_deadline() -> Non
                 await given_up_after(refresh_at_issuer(http, f"{gateway.origin}{TOKEN}", "xynolog-cli", "refresh-2", timing=caller)),
             ]
 
-    for took in run(scenario()):
+    discovery, grant = run(scenario())
+    # Each says the deadline it was not answered within, as every SDK says its own deadline.
+    assert discovery[1].endswith("discovery was not answered within 4250ms")
+    assert grant[1] == "The issuer did not answer within 4250ms"
+    for took, _ in (discovery, grant):
         assert 4.25 <= took < 4.25 + 2, f"took {took}s"
 
 

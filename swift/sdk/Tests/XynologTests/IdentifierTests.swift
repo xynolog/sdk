@@ -28,11 +28,17 @@ import Testing
   }
 }
 
+/// Every code point the spec's `\s` names: ECMA-262's white space and line terminators.
+private let ecmaWhiteSpace: [UInt32] =
+  Array(0x09...0x0D) + [0x20, 0xA0, 0x1680] + Array(0x2000...0x200A)
+  + [0x2028, 0x2029, 0x202F, 0x205F, 0x3000, 0xFEFF]
+
 @Test func identifierWhitespaceUsesECMAScriptRules() throws {
-  for scalar in ["\u{feff}", "\u{2028}", "\u{2029}", "\u{2000}"] {
-    #expect(UserId.parse("did:web:a" + scalar) == nil)
+  func around(_ point: UInt32) -> String { "did:web:a" + String(UnicodeScalar(point)!) + "b" }
+  for point in ecmaWhiteSpace { #expect(UserId.parse(around(point)) == nil) }
+  for point: UInt32 in [0x1C, 0x1F, 0x85, 0x180E, 0x200B] {
+    #expect(try UserId(around(point)).value == around(point))
   }
-  #expect(try UserId("did:web:a\u{85}").value == "did:web:a\u{85}")
 }
 
 @Test func identifierPrefixAndLengthCountUnicodeScalars() throws {

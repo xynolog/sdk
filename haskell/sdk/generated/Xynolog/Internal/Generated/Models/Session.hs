@@ -24,7 +24,7 @@ instance Held Session where heldAs _ = Component "Session"
 
 data SessionState = SessionStateValid | SessionStateExpired | SessionStateUnverified | SessionStateNone deriving (Eq, Show)
 
-instance FromJSON SessionState where parseJSON = checked "SessionState" $ \value -> if value == String "valid" then pure SessionStateValid else if value == String "expired" then pure SessionStateExpired else if value == String "unverified" then pure SessionStateUnverified else if value == String "none" then pure SessionStateNone else fail "unknown enumeration member"
+instance FromJSON SessionState where parseJSON = \value -> if value == String "valid" then pure SessionStateValid else if value == String "expired" then pure SessionStateExpired else if value == String "unverified" then pure SessionStateUnverified else if value == String "none" then pure SessionStateNone else fail "unknown enumeration member"
 
 instance ToJSON SessionState where
   toJSON SessionStateValid = String "valid"

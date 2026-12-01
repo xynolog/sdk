@@ -26,6 +26,6 @@ data InferenceLimitsResultResponse = InferenceLimitsResultResponse
   }
   deriving (Eq, Show)
 
-instance FromJSON InferenceLimitsResultResponse where parseJSON = checked "InferenceLimitsResultResponse" $ withObject "InferenceLimitsResultResponse" (\fields -> InferenceLimitsResultResponse <$> (fields .: "limits"))
+instance FromJSON InferenceLimitsResultResponse where parseJSON = withObject "InferenceLimitsResultResponse" (\fields -> InferenceLimitsResultResponse <$> (fields .: "limits"))
 
 instance ToJSON InferenceLimitsResultResponse where toJSON value = Object (KM.fromList (concat [[("limits", toJSON (inferenceLimitsResultResponseLimits value))]]))

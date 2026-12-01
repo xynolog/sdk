@@ -29,7 +29,7 @@ instance Held Setting where heldAs _ = Component "Setting"
 
 data SettingAppliesTo = SettingAppliesToMachine | SettingAppliesToKnowledgeBase deriving (Eq, Show)
 
-instance FromJSON SettingAppliesTo where parseJSON = checked "SettingAppliesTo" $ \value -> if value == String "machine" then pure SettingAppliesToMachine else if value == String "knowledge-base" then pure SettingAppliesToKnowledgeBase else fail "unknown enumeration member"
+instance FromJSON SettingAppliesTo where parseJSON = \value -> if value == String "machine" then pure SettingAppliesToMachine else if value == String "knowledge-base" then pure SettingAppliesToKnowledgeBase else fail "unknown enumeration member"
 
 instance ToJSON SettingAppliesTo where
   toJSON SettingAppliesToMachine = String "machine"

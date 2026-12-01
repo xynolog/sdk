@@ -41,7 +41,7 @@ instance Held Root where heldAs _ = Component "Root"
 
 data RootCurrent = RootCurrentCwd | RootCurrentXynologRoot deriving (Eq, Show)
 
-instance FromJSON RootCurrent where parseJSON = checked "RootCurrent" $ \value -> if value == String "cwd" then pure RootCurrentCwd else if value == String "xynolog-root" then pure RootCurrentXynologRoot else fail "unknown enumeration member"
+instance FromJSON RootCurrent where parseJSON = \value -> if value == String "cwd" then pure RootCurrentCwd else if value == String "xynolog-root" then pure RootCurrentXynologRoot else fail "unknown enumeration member"
 
 instance ToJSON RootCurrent where
   toJSON RootCurrentCwd = String "cwd"

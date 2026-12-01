@@ -4,15 +4,18 @@ import pytest
 from pydantic import JsonValue, TypeAdapter
 
 from xynolog.identifiers import ResourceId
+from xynolog.model import WireModel
 from xynolog.required import UNDECODED, Bounds, bounds_of, fault_of, read_as, reader_of, said
 from xynolog.types import (
     BrowseProfilesRequest,
+    BrowseResourcesResult,
     BusPingMessage,
     ConformanceStep,
     Fault,
     GatherAnnotationOptions,
     GenerationJobParams,
     Inference,
+    JobStartCommand,
     Metadata,
     RunInstance,
     Target,
@@ -41,6 +44,23 @@ def test_a_text_that_is_no_json_and_a_value_its_decoder_refuses_are_malformed_an
     # The table's fault, where it states one, is the one said, whatever the decoder would have made of it.
     assert read_as(BusPingMessage, b'{"event":"pong","data":""}', _NOTHING_DECODES.validate_python) == malformed("event")
     assert read_as(BusPingMessage, b'{"event":"ping","data":""}', ping) == BusPingMessage(event="ping", data="")
+
+
+@pytest.mark.parametrize(
+    ("declared", "text"),
+    [
+        # An integer is a number with no fractional part, as the table reads one: pydantic takes a float as an int only within 64 bits.
+        (JobStartCommand, b'{"resourceId":"r1","jobId":"job-1","jobType":"mark","attempt":1e300}'),
+        (JobStartCommand, b'{"resourceId":"r1","jobId":"job-1","jobType":"mark","attempt":9223372036854775808.0}'),
+        # A number is any number: pydantic takes no int as a float that a float cannot hold.
+        (BrowseResourcesResult, b'{"response":{"resources":[],"offset":0,"limit":10,"total":1' + b"0" * 400 + b"}}"),
+    ],
+)
+def test_a_value_the_table_passes_that_its_generated_decoder_refuses_is_malformed(declared: type[WireModel], text: bytes) -> None:
+    # Each is a disagreement between the table and the generated decoder, which `decoded_as` says as malformed:
+    # the table finds no fault in the value, and pydantic refuses it.
+    assert fault_of(declared, TypeAdapter(JsonValue).validate_json(text)) is None
+    assert read_as(declared, text, declared.model_validate) == UNDECODED
 
 
 def test_a_value_is_one_of_its_values_of_its_form_and_of_its_size() -> None:
