@@ -94,6 +94,11 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- `XynologBrowser.completeSignIn` reports an empty name believed as `''`,
+  as the other SDKs do: `expected.name` is the label of the entry signed in to
+  again, or the `expectedName` given, though it is empty, where an empty one
+  was left out. `beginSignIn` keeps a `kbId`, `expectedDid` or
+  `expectedName` that is `''`, where it dropped it.
 - **Breaking:** the mark and yield state units' `failure$` is
   `Watched<DelegationFailure | null>`. `DelegationFailure`, now exported, is
   a `JobFailedError`, `JobCancelledError`, `GenerationStallError`,

@@ -733,10 +733,113 @@ let sign_in () =
   assert (id (sign 4010 "other.example" "different-identity") = "kb-3");
   assert ((Option.get (R.stored_session storage "kb-1")).access = "new");
   R.sign_out browser "kb-3";
-  assert (R.active_id browser = None && R.stored_session storage "kb-3" = None);
+  assert (
+    R.active_id browser = Some "kb-3" && R.stored_session storage "kb-3" = None);
   assert (
     record 4012 "" "no-domain"
     = Error (R.Identity Error_codes.Kb_identity.Not_reported))
+
+(* What a person believed is reported back, never acted on: the did the
+   knowledge base reports decides the entry, the first at the address with it. *)
+let sign_in_belief () =
+  Eio_mock.Backend.run_full @@ fun env ->
+  let clock =
+    Clock.make
+      ~monotonic:(Eio.Stdenv.mono_clock env)
+      ~wall:(Eio.Stdenv.clock env)
+      ~jitter:(Random.State.make [| 1 |])
+  in
+  let storage = Table_storage.make (Hashtbl.create 8) in
+  let browser =
+    R.new_xynolog_browser
+      {
+        storage;
+        clock;
+        transport_timing = Client_timing.transport_defaults;
+        fresh_id = (fun () -> "kb-new");
+        factory = (fun _ -> assert false);
+      }
+  in
+  let endpoint host =
+    `Assoc
+      [
+        ("kind", text "http");
+        ("host", text host);
+        ("port", `Int 4010);
+        ("protocol", text "http");
+      ]
+  in
+  let entry key label host did =
+    decode Models.knowledge_base
+      (`Assoc
+         [
+           ("id", text key);
+           ("label", text label);
+           ("did", text did);
+           ("endpoint", endpoint host);
+         ])
+  in
+  let record ?kb_id host =
+    Result.get_ok
+      (R.record_sign_in browser
+         {
+           endpoint = decode Models.kb_endpoint (endpoint host);
+           description =
+             decode Models.kb_description
+               (`Assoc
+                  [ ("name", text "Answered"); ("domain", text "one.example") ]);
+           session =
+             {
+               access = "access";
+               refresh = "refresh";
+               client_id = "script";
+               token_endpoint = "https://issuer.example/token";
+               revocation_endpoint = None;
+               person_key = None;
+             };
+           kb_id;
+           expected_did = None;
+           expected_name = None;
+         })
+  in
+  let landed (outcome : Records.Sign_in_outcome.t) =
+    (Records.Knowledge_base.of_model outcome.kb).id
+  in
+  let expected (outcome : Records.Sign_in_outcome.t) =
+    Option.map
+      (fun (believed : Records.Expected.t) -> (believed.did, believed.name))
+      outcome.expected
+  in
+  R.save_knowledge_bases storage
+    [
+      entry "first" "First" "localhost" "did:web:one.example";
+      entry "second" "Second" "LOCALHOST" "did:web:one.example";
+      entry "elsewhere" "Elsewhere" "remote.example" "did:web:two.example";
+    ];
+  let again = record ~kb_id:"second" "LOCALHOST" in
+  assert (landed again = "first");
+  assert (expected again = Some ("did:web:one.example", Some "Second"));
+  let first = Records.Knowledge_base.of_model again.kb in
+  (match first.endpoint with
+  | HttpEndpoint at -> assert (at.host = "localhost")
+  | LocalEndpoint _ -> assert false);
+  assert (first.label = "Answered");
+  assert (
+    match first.last_read with
+    | Some read ->
+        String.ends_with ~suffix:"Z" read.at && read.git_branch = None
+    | None -> false);
+  assert (
+    List.exists
+      (fun kb -> Records.Knowledge_base.of_model kb = first)
+      (R.load_knowledge_bases storage));
+  assert (
+    expected (record ~kb_id:"elsewhere" "localhost")
+    = Some ("did:web:two.example", Some "Elsewhere"));
+  assert (expected (record "localhost") = None);
+  let only = record "remote.example" in
+  assert (landed only = "kb-new");
+  assert (expected only = Some ("did:web:two.example", Some "Elsewhere"))
 
 let redirect () =
   Eio_mock.Backend.run @@ fun () ->
@@ -2631,6 +2734,8 @@ let () =
           Alcotest.test_case "shared cases" `Quick shared;
           Alcotest.test_case "shared gateway origins" `Quick gateway_urls;
           Alcotest.test_case "verified sign-in" `Quick sign_in;
+          Alcotest.test_case "what a sign-in's person believed" `Quick
+            sign_in_belief;
           Alcotest.test_case "an identity the knowledge base refuses" `Quick
             describe_refused;
           Alcotest.test_case "durable redirect and replay" `Quick redirect;
