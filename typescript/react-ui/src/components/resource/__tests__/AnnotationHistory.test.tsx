@@ -10,6 +10,7 @@ import type {
 import { AnnotationHistory } from '../AnnotationHistory';
 import type { HistoryEvent } from '../HistoryEvent';
 import { renderWithProviders } from '../../../test-utils';
+import { testTiming } from '../../../__tests__/test-timing';
 
 // Mock @xynolog/core - must use importOriginal to preserve EventBus etc.
 vi.mock('@xynolog/core', async (importOriginal) => {
@@ -98,6 +99,7 @@ describe('AnnotationHistory', () => {
         Link={MockLink}
         routes={mockRoutes}
       />,
+      testTiming,
     );
 
     expect(screen.getByText('History')).toBeInTheDocument();
@@ -117,6 +119,7 @@ describe('AnnotationHistory', () => {
           Link={MockLink}
           routes={mockRoutes}
         />,
+        testTiming,
       );
 
       expect(screen.queryByText('Loading...')).not.toBeInTheDocument();
@@ -136,6 +139,7 @@ describe('AnnotationHistory', () => {
           Link={MockLink}
           routes={mockRoutes}
         />,
+        testTiming,
       );
 
       await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
@@ -151,6 +155,7 @@ describe('AnnotationHistory', () => {
           Link={MockLink}
           routes={mockRoutes}
         />,
+        testTiming,
       );
 
       expect(screen.getByText('Could not load history.')).toBeInTheDocument();
@@ -160,6 +165,7 @@ describe('AnnotationHistory', () => {
   it('renders null when no events', () => {
     const { container } = renderWithProviders(
       <AnnotationHistory events={[]} Link={MockLink} routes={mockRoutes} />,
+      testTiming,
     );
 
     expect(container.innerHTML).toBe('');
@@ -174,6 +180,7 @@ describe('AnnotationHistory', () => {
 
     renderWithProviders(
       <AnnotationHistory events={events} Link={MockLink} routes={mockRoutes} />,
+      testTiming,
     );
 
     const renderedEvents = screen.getAllByTestId(/^history-event-/);
@@ -205,6 +212,7 @@ describe('AnnotationHistory', () => {
 
     renderWithProviders(
       <AnnotationHistory events={events} Link={MockLink} routes={mockRoutes} />,
+      testTiming,
     );
 
     const renderedEvents = screen.getAllByTestId(/^history-event-/);
@@ -230,6 +238,7 @@ describe('AnnotationHistory', () => {
         Link={MockLink}
         routes={mockRoutes}
       />,
+      testTiming,
     );
 
     expect(MockHistoryEvent).toHaveBeenCalledWith(
@@ -242,6 +251,7 @@ describe('AnnotationHistory', () => {
 
     const { container } = renderWithProviders(
       <AnnotationHistory events={events} Link={MockLink} routes={mockRoutes} />,
+      testTiming,
     );
 
     expect(

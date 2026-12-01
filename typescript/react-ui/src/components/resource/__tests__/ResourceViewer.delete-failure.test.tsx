@@ -23,6 +23,7 @@ import {
   renderInEnglish,
   englishTranslationManager,
 } from '../../../test-utils';
+import { testTiming } from '../../../__tests__/test-timing';
 import { ResourceViewer } from '../ResourceViewer';
 
 const resource: XynologResource & { content: string } = {
@@ -58,7 +59,7 @@ const annotations = {
 
 describe('ResourceViewer — a refused delete', () => {
   it('reports mark:delete-error, stamped with the resource, instead of dropping the rejection', async () => {
-    const { session, eventBus, client } = createTestXynologWrapper();
+    const { session, eventBus, client } = createTestXynologWrapper(testTiming);
     vi.spyOn(client.mark, 'delete').mockRejectedValue(
       new Error('the knowledge base refused the delete'),
     );

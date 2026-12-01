@@ -27,6 +27,7 @@ import {
   createTestXynologWrapper,
   englishTranslationManager,
 } from '../../../test-utils';
+import { testTiming } from '../../../__tests__/test-timing';
 import { ResourceViewer } from '../ResourceViewer';
 
 // Minimal bring-your-own-session double: just the surface ResourceViewer + its
@@ -140,7 +141,7 @@ describe('ResourceViewer — embeddable (bring-your-own-session, no session prov
   // anchorRect arriving on browse:click reaches the host's onOpenPanel
   // untouched (detail routing, the default click action).
   it('forwards the browse:click anchorRect into onOpenPanel', async () => {
-    const { session, eventBus } = createTestXynologWrapper();
+    const { session, eventBus } = createTestXynologWrapper(testTiming);
     const onOpenPanel = vi.fn();
 
     render(
@@ -187,7 +188,7 @@ describe('ResourceViewer — embeddable (bring-your-own-session, no session prov
   // The viewer reads the host's callbacks through refs. A host that passes a
   // new function on each render must be called with the one it passed last.
   it('calls the onOpenPanel of the latest render', async () => {
-    const { session, eventBus } = createTestXynologWrapper();
+    const { session, eventBus } = createTestXynologWrapper(testTiming);
     const first = vi.fn();
     const latest = vi.fn();
 
@@ -224,7 +225,7 @@ describe('ResourceViewer — embeddable (bring-your-own-session, no session prov
     // A remote drive can arrive while the participant is looking at something
     // else. Resolving the annotation FIRST makes that a no-op by construction,
     // which is why the channel carries no resourceId guard.
-    const { session, eventBus } = createTestXynologWrapper();
+    const { session, eventBus } = createTestXynologWrapper(testTiming);
     const onOpenPanel = vi.fn();
 
     render(

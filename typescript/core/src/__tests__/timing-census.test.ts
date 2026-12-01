@@ -6,8 +6,8 @@
  * record from. Every maker that makes a request takes the record it waits,
  * required, so the library source of every package reads neither: a default
  * read there is a request that waits the table whatever its caller gave.
- * The sdk's testing kit takes its caller's records as the real makers do.
- * react-ui's test utilities build the records their providers run on.
+ * The sdk's testing kit and react-ui's test utilities take their caller's
+ * records as the real makers do.
  */
 
 import { describe, expect, test } from 'vitest';
@@ -30,7 +30,6 @@ const DEFAULT_RECORD = /\bDEFAULT_(?:CLIENT|TRANSPORT)_TIMING\b/g;
 /** The files that read a default record, and why. */
 const MAY_READ = new Map<string, string>([
   ['typescript/core/src/client-timing.ts', 'where the records are defined'],
-  ['typescript/react-ui/src/test-utils.tsx', "react-ui's testing kit"],
 ]);
 
 /** Each place in `source` that reads a default record. */
@@ -60,7 +59,7 @@ describe("every request waits its caller's timing", () => {
     ]);
     expect(
       reads(
-        'typescript/react-ui/src/test-utils.tsx',
+        'typescript/core/src/client-timing.ts',
         'const t = DEFAULT_CLIENT_TIMING;',
       ),
     ).toEqual([]);

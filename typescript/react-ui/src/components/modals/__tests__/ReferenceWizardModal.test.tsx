@@ -22,6 +22,7 @@ import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom';
 import type { GatheredContext } from '@xynolog/core';
 import { renderWithProviders } from '../../../test-utils';
+import { testTiming } from '../../../__tests__/test-timing';
 import { ReferenceWizardModal } from '../ReferenceWizardModal';
 import type { CodeMirrorRenderer } from '../../CodeMirrorRenderer';
 import { annotationId, resourceId } from '@xynolog/core';
@@ -144,6 +145,7 @@ function renderWizard(
       translations={T}
       {...over}
     />,
+    testTiming,
   );
 
   // The wizard emits over the session's own client (`client.match.requestSearch`),

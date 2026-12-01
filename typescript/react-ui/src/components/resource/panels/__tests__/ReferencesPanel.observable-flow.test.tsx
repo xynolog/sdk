@@ -21,6 +21,7 @@ import type { XynologSession } from '@xynolog/sdk';
 import type { RouteBuilder } from '../../../../contexts/RoutingContext';
 import { ReferencesPanel } from '../ReferencesPanel';
 import { createTestXynologWrapper } from '../../../../test-utils';
+import { testTiming } from '../../../../__tests__/test-timing';
 import { useObservable } from '../../../../hooks/useObservable';
 import { resourceId } from '@xynolog/core';
 
@@ -111,7 +112,7 @@ function ObservableHarness({
 // the fake session from this call (test-utils disposes each created client
 // in a module-scope afterEach, so no module-scope session either).
 const renderWithBus = (ui: (session: XynologSession) => React.ReactElement) => {
-  const { XynologWrapper, session } = createTestXynologWrapper();
+  const { XynologWrapper, session } = createTestXynologWrapper(testTiming);
   return render(<XynologWrapper>{ui(session)}</XynologWrapper>);
 };
 

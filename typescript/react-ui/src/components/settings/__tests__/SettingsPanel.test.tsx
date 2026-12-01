@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { screen, fireEvent } from '@testing-library/react';
 import { renderWithProviders } from '../../../test-utils';
+import { testTiming } from '../../../__tests__/test-timing';
 import '@testing-library/jest-dom';
 import { SettingsPanel } from '../SettingsPanel';
 import { useLineNumbers } from '../../../contexts/LineNumbersContext';
@@ -43,25 +44,25 @@ describe('SettingsPanel', () => {
   });
 
   it('renders settings title', () => {
-    renderWithProviders(<SettingsPanel {...defaultProps} />);
+    renderWithProviders(<SettingsPanel {...defaultProps} />, testTiming);
     expect(screen.getByText('Settings.title')).toBeInTheDocument();
   });
 
   describe('line numbers toggle', () => {
     it('renders line numbers toggle', () => {
-      renderWithProviders(<SettingsPanel {...defaultProps} />);
+      renderWithProviders(<SettingsPanel {...defaultProps} />, testTiming);
       expect(screen.getByText('Settings.lineNumbers')).toBeInTheDocument();
     });
 
     it('shows toggle as checked when line numbers enabled', () => {
       localStorage.setItem('showLineNumbers', 'true');
-      renderWithProviders(<SettingsPanel {...defaultProps} />);
+      renderWithProviders(<SettingsPanel {...defaultProps} />, testTiming);
       const toggle = screen.getByRole('switch');
       expect(toggle).toHaveAttribute('aria-checked', 'true');
     });
 
     it('shows toggle as unchecked when line numbers disabled', () => {
-      renderWithProviders(<SettingsPanel {...defaultProps} />);
+      renderWithProviders(<SettingsPanel {...defaultProps} />, testTiming);
       const toggle = screen.getByRole('switch');
       expect(toggle).toHaveAttribute('aria-checked', 'false');
     });
@@ -70,7 +71,7 @@ describe('SettingsPanel', () => {
       const handler = vi.fn();
       const { browser } = renderWithProviders(
         <SettingsPanel {...defaultProps} />,
-        { returnShellBus: true },
+        { ...testTiming, returnShellBus: true },
       );
 
       const sub = browser!
@@ -98,6 +99,7 @@ describe('SettingsPanel', () => {
           <OtherConsumer />
           <SettingsPanel {...defaultProps} />
         </>,
+        testTiming,
       );
 
       expect(screen.getByRole('switch')).toHaveAttribute(
@@ -114,14 +116,17 @@ describe('SettingsPanel', () => {
 
   describe('theme selection', () => {
     it('renders theme buttons', () => {
-      renderWithProviders(<SettingsPanel {...defaultProps} />);
+      renderWithProviders(<SettingsPanel {...defaultProps} />, testTiming);
       expect(screen.getByText(/Settings.themeLight/)).toBeInTheDocument();
       expect(screen.getByText(/Settings.themeDark/)).toBeInTheDocument();
       expect(screen.getByText(/Settings.themeSystem/)).toBeInTheDocument();
     });
 
     it('marks active theme as pressed', () => {
-      renderWithProviders(<SettingsPanel {...defaultProps} theme="dark" />);
+      renderWithProviders(
+        <SettingsPanel {...defaultProps} theme="dark" />,
+        testTiming,
+      );
       const darkButton = screen.getByText(/Settings.themeDark/);
       expect(darkButton).toHaveAttribute('aria-pressed', 'true');
 
@@ -133,7 +138,7 @@ describe('SettingsPanel', () => {
       const handler = vi.fn();
       const { browser } = renderWithProviders(
         <SettingsPanel {...defaultProps} />,
-        { returnShellBus: true },
+        { ...testTiming, returnShellBus: true },
       );
 
       const sub = browser!.stream('settings:theme-changed').subscribe(handler);
@@ -145,7 +150,7 @@ describe('SettingsPanel', () => {
 
   describe('language selection', () => {
     it('renders language select with options', () => {
-      renderWithProviders(<SettingsPanel {...defaultProps} />);
+      renderWithProviders(<SettingsPanel {...defaultProps} />, testTiming);
       const select = screen.getByLabelText('Settings.language');
       expect(select).toBeInTheDocument();
 
@@ -155,7 +160,10 @@ describe('SettingsPanel', () => {
     });
 
     it('shows current locale as selected', () => {
-      renderWithProviders(<SettingsPanel {...defaultProps} locale="de" />);
+      renderWithProviders(
+        <SettingsPanel {...defaultProps} locale="de" />,
+        testTiming,
+      );
       const select = screen.getByLabelText(
         'Settings.language',
       ) as HTMLSelectElement;
@@ -166,7 +174,7 @@ describe('SettingsPanel', () => {
       const handler = vi.fn();
       const { browser } = renderWithProviders(
         <SettingsPanel {...defaultProps} />,
-        { returnShellBus: true },
+        { ...testTiming, returnShellBus: true },
       );
 
       const sub = browser!.stream('settings:locale-changed').subscribe(handler);
@@ -180,6 +188,7 @@ describe('SettingsPanel', () => {
     it('disables select when locale change is pending', () => {
       renderWithProviders(
         <SettingsPanel {...defaultProps} isPendingLocaleChange={true} />,
+        testTiming,
       );
       const select = screen.getByLabelText('Settings.language');
       expect(select).toBeDisabled();
@@ -189,6 +198,7 @@ describe('SettingsPanel', () => {
     it('shows loading message when locale change is pending', () => {
       renderWithProviders(
         <SettingsPanel {...defaultProps} isPendingLocaleChange={true} />,
+        testTiming,
       );
       expect(screen.getByText('Settings.languageChanging')).toBeInTheDocument();
     });
@@ -196,7 +206,7 @@ describe('SettingsPanel', () => {
 
   describe('hover delay slider', () => {
     it('renders hover delay slider', () => {
-      renderWithProviders(<SettingsPanel {...defaultProps} />);
+      renderWithProviders(<SettingsPanel {...defaultProps} />, testTiming);
       const slider = screen.getByLabelText('Settings.hoverDelay');
       expect(slider).toBeInTheDocument();
       expect(slider).toHaveAttribute('type', 'range');
@@ -207,6 +217,7 @@ describe('SettingsPanel', () => {
     it('shows current hover delay value', () => {
       renderWithProviders(
         <SettingsPanel {...defaultProps} hoverDelayMs={200} />,
+        testTiming,
       );
       const slider = screen.getByLabelText(
         'Settings.hoverDelay',
@@ -218,7 +229,7 @@ describe('SettingsPanel', () => {
       const handler = vi.fn();
       const { browser } = renderWithProviders(
         <SettingsPanel {...defaultProps} />,
-        { returnShellBus: true },
+        { ...testTiming, returnShellBus: true },
       );
 
       const sub = browser!
@@ -234,7 +245,7 @@ describe('SettingsPanel', () => {
 
   describe('About block', () => {
     it('names the app, its tagline and the running version', () => {
-      renderWithProviders(<SettingsPanel {...defaultProps} />);
+      renderWithProviders(<SettingsPanel {...defaultProps} />, testTiming);
 
       expect(screen.getByText('Xynolog')).toBeInTheDocument();
       expect(screen.getByText('Settings.tagline')).toBeInTheDocument();
@@ -242,7 +253,7 @@ describe('SettingsPanel', () => {
     });
 
     it('links to the source at the URL the host supplied', () => {
-      renderWithProviders(<SettingsPanel {...defaultProps} />);
+      renderWithProviders(<SettingsPanel {...defaultProps} />, testTiming);
 
       const link = screen.getByText('Settings.sourceCode');
       expect(link).toHaveAttribute('href', 'https://example.invalid/xynolog');
@@ -250,7 +261,7 @@ describe('SettingsPanel', () => {
     });
 
     it('opens the keyboard help through the host callback', () => {
-      renderWithProviders(<SettingsPanel {...defaultProps} />);
+      renderWithProviders(<SettingsPanel {...defaultProps} />, testTiming);
 
       fireEvent.click(screen.getByText('Settings.keyboardShortcuts'));
 

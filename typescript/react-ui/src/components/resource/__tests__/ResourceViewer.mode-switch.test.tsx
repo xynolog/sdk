@@ -14,6 +14,7 @@ import { render, screen } from '@testing-library/react';
 import { BehaviorSubject } from 'rxjs';
 import { ResourceViewer } from '../ResourceViewer';
 import { createTestXynologWrapper } from '../../../test-utils';
+import { testTiming } from '../../../__tests__/test-timing';
 import { ResourceAnnotationsProvider } from '../../../contexts/ResourceAnnotationsContext';
 import { EventBus } from '@xynolog/core';
 import type {
@@ -82,7 +83,7 @@ const mockTranslationManager = {
 };
 
 function TestWrapper({ children }: { children: React.ReactNode }) {
-  const { XynologWrapper } = createTestXynologWrapper();
+  const { XynologWrapper } = createTestXynologWrapper(testTiming);
   return (
     <XynologWrapper>
       <ResourceAnnotationsProvider>{children}</ResourceAnnotationsProvider>
