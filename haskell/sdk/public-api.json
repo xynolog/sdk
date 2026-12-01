@@ -48,8 +48,6 @@
     "generated/Xynolog/Internal/Generated/Models/ArchivistHealth.hs": "7c61a7b264af6f67d84832e72c14b5569975bcee5aaabd93e8a205b854830de9",
     "generated/Xynolog/Internal/Generated/Models/ArchivistLayout.hs": "a9f0df25da9bc0558a5ba2954f4c7db078f43599c37fd9bdfe8cf8e24dba6fbc",
     "generated/Xynolog/Internal/Generated/Models/ArchivistMessages.hs": "58afc035f0d8f0de1a833770ca08150fc1badc63d61ecb00b46596ed33701772",
-    "generated/Xynolog/Internal/Generated/Models/ArchivistStoreResourceHeader0.hs": "a54b701ce668fbb29dd36a0d5a063d5c6685852145fdf3c71c670d62c959daed",
-    "generated/Xynolog/Internal/Generated/Models/ArchivistStoreResourceHeader2.hs": "724097dff16614a915daaf2d68358f21b732a3988e83c81939beab82313304a7",
     "generated/Xynolog/Internal/Generated/Models/ArchivistStream.hs": "721879061034dd1f1a1919b0ab82b5cbfd00bd531fe12be74cda798c2630af05",
     "generated/Xynolog/Internal/Generated/Models/ArchivistStreamsResponse.hs": "e034349eb7b87aa3f91e2c89732aeb5c64f03eb3363c332eb1377f9da7b66cd7",
     "generated/Xynolog/Internal/Generated/Models/AssessingJobParams.hs": "4bf1ebc952164bf5148cbd6c73d55f5703543de4a1debf1c662ce1dd564b152f",
@@ -174,7 +172,6 @@
     "generated/Xynolog/Internal/Generated/Models/DurabilityEvidence.hs": "4c0eecc4b33751faffc4d47dbb98d2b9ec855d57ebb09fb2c74cd17e5442374b",
     "generated/Xynolog/Internal/Generated/Models/EmbeddingConfig.hs": "8a0bbe67fd61ddbc8f5a32f378f722456858864a2564c4cd63941ac4caa98475",
     "generated/Xynolog/Internal/Generated/Models/EmbeddingRequests.hs": "c006435ba492d0adb0b812976686d38cf5f003e7efe694c7ef987b5b8450d109",
-    "generated/Xynolog/Internal/Generated/Models/EmitOnBusHeader0.hs": "228c2513ad654b4fbab5b26ff84d8c9aa1e73d2d88ab9c7b433459377d134fa0",
     "generated/Xynolog/Internal/Generated/Models/EmptyBusPayload.hs": "b1e82a5763fef51e45493d97045adc0cba5feaf33d46304bde46964b72aed5ee",
     "generated/Xynolog/Internal/Generated/Models/Engine.hs": "4c8b68167e77cf7a82fef13065c6ff2a4af98df5ddc4f8098e1931263c16533a",
     "generated/Xynolog/Internal/Generated/Models/EngineEntry.hs": "9fa9e574fd5b3f7bd5bd83357b47e4cabbe972e4d9b2ae66ee9724c44e83244f",
@@ -544,7 +541,6 @@
     "generated/Xynolog/Internal/Generated/Models/UnscopedChannelName.hs": "5d7e8015243e18895544fe556a630c527b7648b654ed8c6734debfcaf08ab3d5",
     "generated/Xynolog/Internal/Generated/Models/UpdateAnnotationBodyRequest.hs": "7993b17e05fb1cc86eaf4fe18eb0bbee8522aab6275a61bd45e4a99582aabec0",
     "generated/Xynolog/Internal/Generated/Models/UploadProgress.hs": "97239bde9e15b1a8632af9b8513bffae5557fcb5c468f3a30f23a5d46cf2b8d7",
-    "generated/Xynolog/Internal/Generated/Models/UploadResourceHeader0.hs": "17636d7e1b6a3027c6d76b151496e328829075b1236b3eb0b47b0c9977fb6266",
     "generated/Xynolog/Internal/Generated/Models/UserAction.hs": "54f641c5baf317b6c377712bdcb2aa339bab995bda997a09f7e2d1377fef65b2",
     "generated/Xynolog/Internal/Generated/Models/UserId.hs": "c1d4f1aac79095b65c2a0f3b459eaa267a10398e85ac18dea730d6dff8a118a6",
     "generated/Xynolog/Internal/Generated/Models/UserResponse.hs": "ddd8fbecc2eb79bc7d60c2dcde90b67c8ed5870e364de4378964a0cc759b0292",
@@ -590,7 +586,7 @@
     "generated/Xynolog/Internal/Generated/Principals.hs": "02fd2fd7b956e96bcda03bb7685472bf1a029666bf21fe32c1ff3e0ab217ceb9",
     "generated/Xynolog/Internal/Generated/Required.hs": "40476e40223d72a7a7441b65a17ec54c9b1e64b0fbe849120b14bfe1b9b19580",
     "generated/Xynolog/Internal/Generated/Schemas.hs": "9b3b49c38020d93141e2a1fded3cdbc12889e985f991d85441b63872d61d0539",
-    "generated/Xynolog/Internal/Generated/ServiceProof.hs": "661e38246c1a3de78934e515029672bccd05304aa0f2f4a705375ba0a284589a",
+    "generated/Xynolog/Internal/Generated/ServiceProof.hs": "38c863af259feeb1e7c03c9ac405cb46e586ad86c1439d6c2469b7dd78e4f6f8",
     "generated/Xynolog/Internal/Generated/SessionFactoryOptions.hs": "1378c790f4a48832e1a0a938eb64c8759870e4ebf73f2445e8ba81c354334c45",
     "generated/Xynolog/Internal/Generated/SignInStore.hs": "cf9e2aab7df377a0e6d4a343b63cc23a7171a48325bb04b1d68df86c75766a26",
     "generated/Xynolog/Internal/Generated/Stored.hs": "405387078b60b92aeadff69b9a8b723960be8ba3a2a4f8231cfdb24a87378ea2",
@@ -723,7 +719,7 @@
     "src/Xynolog/Tokens.hs": "42a2095c01a0a4a2d7d9a4f0f25e5fa3b34d987e3268f53774b290d46b09aabe",
     "src/Xynolog/Transport.hs": "88464eeea5bd8da13fc8f5ada7c2e45964467c615d0a8d178b3e7ffda538a823",
     "src/Xynolog/Transport/Facts.hs": "548bdcf8961b6738c423cefca152c8914589825ce4cbe43e15f0478d191fc94c",
-    "src/Xynolog/Types.hs": "6bb1f9376c01b223d050343b5ed47d2f33c2d27f651012dadca494df78a9613e",
+    "src/Xynolog/Types.hs": "1b2dccab27cad4d1f8c2614af38e92e719bc80f2c9cb2d0cf7507faa53780cc4",
     "src/Xynolog/Worker.hs": "e7b67f20cc412d2d9bbaf5414177220ef68231a6c2de8409dbc598290fd9539d",
     "src/Xynolog/Yield.hs": "591b83ed53bf6af381c539738b2d4993d196912f4131bd26d4d7b0624354a562",
     "xynolog.cabal.in": "73f8968ee4c7b26955ff9910730a5d14fb40674f8207eac11ed41018afed577b"
@@ -3376,14 +3372,6 @@
           "definition": "data Xynolog.Internal.Generated.Models.ArchivistMessages.ArchivistMessagesUnsentItem = ...",
           "kind": "*"
         },
-        "ArchivistStoreResourceHeader0": {
-          "definition": "newtype Xynolog.Internal.Generated.Models.ArchivistStoreResourceHeader0.ArchivistStoreResourceHeader0 = ...",
-          "kind": "*"
-        },
-        "ArchivistStoreResourceHeader2": {
-          "definition": "newtype Xynolog.Internal.Generated.Models.ArchivistStoreResourceHeader2.ArchivistStoreResourceHeader2 = ...",
-          "kind": "*"
-        },
         "ArchivistStream": {
           "definition": "data Xynolog.Internal.Generated.Models.ArchivistStream.ArchivistStream = ...",
           "kind": "*"
@@ -4514,10 +4502,6 @@
         },
         "EmbeddingRequestsProvidersValue": {
           "definition": "data Xynolog.Internal.Generated.Models.EmbeddingRequests.EmbeddingRequestsProvidersValue = ...",
-          "kind": "*"
-        },
-        "EmitOnBusHeader0": {
-          "definition": "newtype Xynolog.Internal.Generated.Models.EmitOnBusHeader0.EmitOnBusHeader0 = ...",
           "kind": "*"
         },
         "EmptyBusPayload": {
@@ -7008,10 +6992,6 @@
           "definition": "data Xynolog.Internal.Generated.Models.UploadProgress.UploadProgressStartedPhase = ...",
           "kind": "*"
         },
-        "UploadResourceHeader0": {
-          "definition": "newtype Xynolog.Internal.Generated.Models.UploadResourceHeader0.UploadResourceHeader0 = ...",
-          "kind": "*"
-        },
         "UserAction": {
           "definition": "data Xynolog.Internal.Generated.Models.UserAction.UserAction = ...",
           "kind": "*"
@@ -7375,8 +7355,6 @@
         "ArchivistMessagesRefusalsItem": "Data.Text.Internal.Text -> [Data.Text.Internal.Text] -> Maybe Xynolog.Internal.Generated.Models.ArchivistMessages.CommandErrorCode -> Data.Text.Internal.Text -> Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.ArchivistMessages.ArchivistMessagesRefusalsItem",
         "ArchivistMessagesUnauthorized": "Xynolog.Internal.Generated.Models.HttpStatus.HttpStatus -> Data.Text.Internal.Text -> Data.Text.Internal.Text -> Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.ArchivistMessages.ArchivistMessagesUnauthorized",
         "ArchivistMessagesUnsentItem": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.ArchivistMessages.ArchivistMessagesUnsentItem",
-        "ArchivistStoreResourceHeader0": "Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.ArchivistStoreResourceHeader0.ArchivistStoreResourceHeader0",
-        "ArchivistStoreResourceHeader2": "Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.ArchivistStoreResourceHeader2.ArchivistStoreResourceHeader2",
         "ArchivistStream": "Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> Integer -> Xynolog.Internal.Generated.Models.ArchivistStream.ArchivistStream",
         "ArchivistStreamsResponse": "[Xynolog.Internal.Generated.Models.ArchivistStream.ArchivistStream] -> Xynolog.Internal.Generated.Models.ArchivistStreamsResponse.ArchivistStreamsResponse",
         "AssessingJobParams": "Xynolog.Internal.Generated.Models.AssessingJobParams.AssessingJobParamsMotivation -> Maybe Data.Text.Internal.Text -> Maybe Xynolog.Internal.Generated.Models.AssessingJobParams.AssessingJobParamsTone -> Maybe Data.Scientific.Scientific -> Maybe Data.Text.Internal.Text -> Maybe Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.AssessingJobParams.AssessingJobParams",
@@ -7929,7 +7907,6 @@
         "EmbeddingRequests": "Data.Text.Internal.Text -> Data.Aeson.KeyMap.KeyMap Xynolog.Internal.Generated.Models.EmbeddingRequests.EmbeddingRequestsProvidersValue -> Integer -> Xynolog.Internal.Generated.Models.EmbeddingRequests.EmbeddingRequestsBusy -> Integer -> Xynolog.Internal.Generated.Models.EmbeddingRequests.EmbeddingRequests",
         "EmbeddingRequestsBusy": "[Integer] -> [Integer] -> Xynolog.Internal.Generated.Models.EmbeddingRequests.EmbeddingRequestsBusy",
         "EmbeddingRequestsProvidersValue": "Integer -> Integer -> Xynolog.Internal.Generated.Models.EmbeddingRequests.EmbeddingRequestsProvidersValue",
-        "EmitOnBusHeader0": "Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.EmitOnBusHeader0.EmitOnBusHeader0",
         "EmptyBusPayload": "Xynolog.Internal.Generated.Models.EmptyBusPayload.EmptyBusPayload",
         "Engine": "Xynolog.Internal.Generated.Models.InferenceProvider.InferenceProvider -> Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.Engine.Engine",
         "EngineEntry": "Xynolog.Internal.Generated.Models.Engine.Engine -> Maybe [Xynolog.Internal.Generated.Models.JobFilter.JobFilter] -> Xynolog.Internal.Generated.Models.EngineEntry.EngineEntry",
@@ -9127,7 +9104,6 @@
         "UploadProgressProgressPhaseProgress": "Xynolog.Internal.Generated.Models.UploadProgress.UploadProgressProgressPhase",
         "UploadProgressStarted": "Xynolog.Internal.Generated.Models.UploadProgress.UploadProgressStarted -> Xynolog.Internal.Generated.Models.UploadProgress.UploadProgress",
         "UploadProgressStartedPhaseStarted": "Xynolog.Internal.Generated.Models.UploadProgress.UploadProgressStartedPhase",
-        "UploadResourceHeader0": "Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.UploadResourceHeader0.UploadResourceHeader0",
         "UserAction": "Xynolog.Internal.Generated.Models.RequestId.RequestId -> Data.Text.Internal.Text -> Maybe Data.Text.Internal.Text -> Data.Text.Internal.Text -> Integer -> Xynolog.Internal.Generated.Models.UserAction.UserAction",
         "UserResponse": "Xynolog.Internal.Generated.Models.UserId.UserId -> Maybe Data.Text.Internal.Text -> Maybe Data.Text.Internal.Text -> Maybe Data.Text.Internal.Text -> Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.UserResponse.UserResponse",
         "VectorStore": "Xynolog.Internal.Generated.Models.StackApiVersion.StackApiVersion -> Xynolog.Internal.Generated.Models.VectorStore.VectorStoreKind -> Xynolog.Internal.Generated.Models.Metadata.Metadata -> Xynolog.Internal.Generated.Models.VectorStore.VectorStoreSpec -> Xynolog.Internal.Generated.Models.VectorStore.VectorStore",
@@ -9392,8 +9368,6 @@
         "archivistMessagesUnsentItemMessage": "Xynolog.Internal.Generated.Models.ArchivistMessages.ArchivistMessagesUnsentItem -> Data.Text.Internal.Text",
         "archivistMessagesUnsentItemName": "Xynolog.Internal.Generated.Models.ArchivistMessages.ArchivistMessagesUnsentItem -> Data.Text.Internal.Text",
         "archivistMessagesUnsentItemSituation": "Xynolog.Internal.Generated.Models.ArchivistMessages.ArchivistMessagesUnsentItem -> Data.Text.Internal.Text",
-        "archivistStoreResourceHeader0Value": "Xynolog.Internal.Generated.Models.ArchivistStoreResourceHeader0.ArchivistStoreResourceHeader0 -> Data.Text.Internal.Text",
-        "archivistStoreResourceHeader2Value": "Xynolog.Internal.Generated.Models.ArchivistStoreResourceHeader2.ArchivistStoreResourceHeader2 -> Data.Text.Internal.Text",
         "archivistStreamLastSequence": "Xynolog.Internal.Generated.Models.ArchivistStream.ArchivistStream -> Integer",
         "archivistStreamResourceId": "Xynolog.Internal.Generated.Models.ArchivistStream.ArchivistStream -> Xynolog.Internal.Generated.Models.ResourceId.ResourceId",
         "archivistStreamsResponseStreams": "Xynolog.Internal.Generated.Models.ArchivistStreamsResponse.ArchivistStreamsResponse -> [Xynolog.Internal.Generated.Models.ArchivistStream.ArchivistStream]",
@@ -9946,7 +9920,6 @@
         "embeddingRequestsProvidersValueTextsPerRequest": "Xynolog.Internal.Generated.Models.EmbeddingRequests.EmbeddingRequestsProvidersValue -> Integer",
         "embeddingRequestsRequestSeconds": "Xynolog.Internal.Generated.Models.EmbeddingRequests.EmbeddingRequests -> Integer",
         "embeddingRequestsStartAgain": "Xynolog.Internal.Generated.Models.EmbeddingRequests.EmbeddingRequests -> Integer",
-        "emitOnBusHeader0Value": "Xynolog.Internal.Generated.Models.EmitOnBusHeader0.EmitOnBusHeader0 -> Data.Text.Internal.Text",
         "engineEntryEngine": "Xynolog.Internal.Generated.Models.EngineEntry.EngineEntry -> Xynolog.Internal.Generated.Models.Engine.Engine",
         "engineEntryJobs": "Xynolog.Internal.Generated.Models.EngineEntry.EngineEntry -> Maybe [Xynolog.Internal.Generated.Models.JobFilter.JobFilter]",
         "engineLimitsEngine": "Xynolog.Internal.Generated.Models.EngineLimits.EngineLimits -> Xynolog.Internal.Generated.Models.Engine.Engine",
@@ -11735,7 +11708,6 @@
         "uploadProgressStartedPhase": "Xynolog.Internal.Generated.Models.UploadProgress.UploadProgressStarted -> Xynolog.Internal.Generated.Models.UploadProgress.UploadProgressStartedPhase",
         "uploadProgressStartedPhaseText": "Xynolog.Internal.Generated.Models.UploadProgress.UploadProgressStartedPhase -> Data.Text.Internal.Text",
         "uploadProgressStartedTotalBytes": "Xynolog.Internal.Generated.Models.UploadProgress.UploadProgressStarted -> Maybe Integer",
-        "uploadResourceHeader0Value": "Xynolog.Internal.Generated.Models.UploadResourceHeader0.UploadResourceHeader0 -> Data.Text.Internal.Text",
         "userActionExpiresInSeconds": "Xynolog.Internal.Generated.Models.UserAction.UserAction -> Integer",
         "userActionRequestId": "Xynolog.Internal.Generated.Models.UserAction.UserAction -> Xynolog.Internal.Generated.Models.RequestId.RequestId",
         "userActionUserCode": "Xynolog.Internal.Generated.Models.UserAction.UserAction -> Data.Text.Internal.Text",
