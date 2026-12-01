@@ -102,7 +102,7 @@ func TestYieldKeepsTheStateUnitAxioms(t *testing.T) {
 			}
 		},
 		Invocations: func(unit *state.YieldStateUnit) []func() {
-			return []func(){func() { unit.Generate(params, 0) }, unit.DismissProgress}
+			return []func(){func() { unit.Generate(params, nil) }, unit.DismissProgress}
 		},
 	})
 }
@@ -129,8 +129,8 @@ func TestGatherKeepsTheStateUnitAxioms(t *testing.T) {
 		},
 		Invocations: func(unit *state.GatherStateUnit) []func() {
 			return []func(){
-				func() { unit.GatherAnnotation(annotation, api.GatherAnnotationOptions{}) },
-				func() { unit.GatherResource(resource, xynolog.GatherResourceDefaults()) },
+				func() { unit.GatherAnnotation(annotation, nil) },
+				func() { unit.GatherResource(resource, nil) },
 			}
 		},
 	})
@@ -326,10 +326,10 @@ func TestWhatAUnitTakesIsWhatTheNamespaceItCallsTakes(t *testing.T) {
 		unit, namespace []reflect.Type
 	}{
 		// Each after the receiver; the namespace's after its context, or after the resource that is the unit's own.
-		{"GatherStateUnit.GatherResource and GatherNamespace.Resource", parameters((*state.GatherStateUnit).GatherResource, 1), parameters((*xynolog.GatherNamespace).Resource, 2)},
-		{"GatherStateUnit.GatherAnnotation and GatherNamespace.Annotation", parameters((*state.GatherStateUnit).GatherAnnotation, 1), parameters((*xynolog.GatherNamespace).Annotation, 2)},
-		{"YieldStateUnit.Generate and YieldNamespace.Delegate", parameters((*state.YieldStateUnit).Generate, 1), parameters((*xynolog.YieldNamespace).Delegate, 1)},
-		{"MarkStateUnit.RequestDelegate and MarkNamespace.Delegate", parameters((*state.MarkStateUnit).RequestDelegate, 1), parameters((*xynolog.MarkNamespace).Delegate, 2)},
+		{"GatherStateUnit.GatherResource and GatherNamespace.Resource", parameters((*state.GatherStateUnit).GatherResource, 1), parameters(xynolog.GatherNamespace.Resource, 2)},
+		{"GatherStateUnit.GatherAnnotation and GatherNamespace.Annotation", parameters((*state.GatherStateUnit).GatherAnnotation, 1), parameters(xynolog.GatherNamespace.Annotation, 2)},
+		{"YieldStateUnit.Generate and YieldNamespace.Delegate", parameters((*state.YieldStateUnit).Generate, 1), parameters(xynolog.YieldNamespace.Delegate, 1)},
+		{"MarkStateUnit.RequestDelegate and MarkNamespace.Delegate", parameters((*state.MarkStateUnit).RequestDelegate, 1), parameters(xynolog.MarkNamespace.Delegate, 2)},
 	} {
 		if slices.Contains(gate.namespace, contextType) {
 			t.Errorf("%s: the namespace's context is not skipped", gate.name)

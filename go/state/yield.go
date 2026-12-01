@@ -11,8 +11,6 @@ package state
 // else.
 
 import (
-	"time"
-
 	xynolog "github.com/xynolog/sdk/go"
 	"github.com/xynolog/sdk/go/api"
 )
@@ -69,11 +67,11 @@ func (u *YieldStateUnit) Failure() xynolog.Watched[error] { return u.failure.Rea
 func (u *YieldStateUnit) JobId() xynolog.Watched[api.JobId] { return u.jobID.Reading() }
 
 // Generate generates a resource from a gathered context, as Yield.Delegate
-// does, given stallDeadline as it is. It is written in this unit's locale
+// does, given stallDeadlineMs as it is. It is written in this unit's locale
 // when params states no language. Runs are asked for in the order they are
 // begun: a run asks for its job once the run begun before it has had its
 // job's creation answered, or has ended.
-func (u *YieldStateUnit) Generate(params api.GenerationJobParams, stallDeadline time.Duration) {
+func (u *YieldStateUnit) Generate(params api.GenerationJobParams, stallDeadlineMs *int) {
 	u.mu.Lock()
 	defer u.mu.Unlock()
 	if u.closed {
@@ -88,7 +86,7 @@ func (u *YieldStateUnit) Generate(params api.GenerationJobParams, stallDeadline 
 		params.Language = &locale
 	}
 	before, answered := u.nextRun()
-	go u.run(u.client.Yield.Delegate(params, stallDeadline), before, answered)
+	go u.run(u.client.Yield.Delegate(params, stallDeadlineMs), before, answered)
 }
 
 // DismissProgress clears the display of a run: its progress, its outcome and
