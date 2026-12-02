@@ -13,7 +13,8 @@ crate, and this crate reports it to whatever OpenTelemetry the application
 installed.
 
 It exports nothing itself. With no OpenTelemetry installed, nothing is
-recorded and no trace context leaves the process.
+recorded, and the only trace context that leaves the process is one that
+came into it, with a frame or from a caller.
 
 ## Install
 
@@ -42,9 +43,8 @@ It is built with `opentelemetry` 0.33. Every function is documented on
 An application installs its own OpenTelemetry as the process's, once:
 
 ```rust
-// A tracer provider, a meter provider and the W3C propagator, as the
-// process's: what this crate, and so the transport, reports to.
-global::set_text_map_propagator(TraceContextPropagator::new());
+// A tracer provider and a meter provider, as the process's: what this
+// crate, and so the transport, reports to.
 global::set_tracer_provider(tracer_provider);
 global::set_meter_provider(meter_provider.clone());
 ```
@@ -53,11 +53,13 @@ global::set_meter_provider(meter_provider.clone());
   OpenTelemetry's global registry belongs to one version of its crate: a
   provider installed through another version is one this crate never sees,
   and nothing says so.
-- The tracer, the meter and the propagator are taken from
-  `opentelemetry::global` at each use, so what is installed after a client
-  opened is reported to all the same.
-- With a tracer provider and no propagator, spans are recorded and no trace
-  context travels.
+- The tracer and the meter are taken from `opentelemetry::global` at each
+  use, so what is installed after a client opened is reported to all the
+  same.
+- A trace is read and written as W3C trace context, which is what the
+  gateway reads, whatever propagator the process installed, or none. A
+  propagator the application installs is for its own requests: its headers
+  (`baggage`, B3's) are not sent to the gateway.
 
 ## What is reported
 

@@ -55,8 +55,7 @@ windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_Securit
 
 [dev-dependencies]
 base64.workspace = true
-# The claims tests read a reply's trace as a process that installed the W3C propagator does,
-# and install a tracer whose exporter shows that no span is begun for a job of its own.
+# The claims tests install a tracer whose exporter shows that no span is begun for a job of its own.
 opentelemetry_sdk = { workspace = true, features = ["trace", "testing"] }
 # This crate's own tests use its testing surface, and read text in every charset a reader decodes.
 xynolog = { path = ".", features = ["testing", "charsets"] }
