@@ -423,9 +423,10 @@ impl Actor {
         };
 
         self.shared.router.route(Ok(&frame));
-        // The client's own bus is given the frame globally, with where on
-        // the stream it was delivered: its client notes the place once it
-        // has taken the frame in (`xynolog::resume`).
+        // The client's own bus is given the frame globally, in the trace it
+        // is delivered in and with where on the stream it was delivered: its
+        // client notes the place once it has taken the frame in
+        // (`xynolog::resume`).
         if self.bridged(&frame.bus_frame.channel) {
             for bus in locked(&self.shared.bridges).iter() {
                 bus.emit_frame(Frame {
@@ -433,7 +434,6 @@ impl Actor {
                         scope: None,
                         ..frame.bus_frame.clone()
                     },
-                    trace: None,
                     ..frame.clone()
                 });
             }

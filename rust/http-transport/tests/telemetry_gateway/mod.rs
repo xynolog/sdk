@@ -1,5 +1,6 @@
 //! A stand-in gateway for the telemetry tests: it keeps the headers each emit
-//! arrived with, and writes a frame to the stream a client holds.
+//! arrived with, and writes a frame to the stream a client holds, which the
+//! client's transport delivers to its readers and to the client's own bus.
 
 use axum::Json;
 use axum::Router;
@@ -15,9 +16,11 @@ use std::time::Duration;
 use tokio::sync::{mpsc, watch};
 use tokio_stream::StreamExt;
 use tokio_stream::wrappers::UnboundedReceiverStream;
+use xynolog::channels::BeckonFocus;
+use xynolog::event_bus::EventBus;
 use xynolog::gateway_http::{EMIT_ON_BUS, SUBSCRIBE_TO_BUS};
 use xynolog::transport::{Frame, Transport};
-use xynolog::types::ConnectionState;
+use xynolog::types::{BeckonFocusEvent, ConnectionState, Delivered};
 use xynolog_http_transport::transport::{HttpTransport, HttpTransportConfig, TransportTiming};
 
 /// The channel the client's stream carries.
@@ -53,7 +56,16 @@ async fn emit(State(staged): State<Arc<Staged>>, headers: HeaderMap) -> Response
 pub struct Gateway {
     origin: String,
     staged: Arc<Staged>,
+    /// The client's own bus, which each transport it opens is bridged into.
+    own: Arc<EventBus>,
     server: tokio::task::JoinHandle<()>,
+}
+
+/// A frame the stream carried, as the transport delivers it to its readers
+/// and as a subscriber of the client's own bus is given it.
+pub struct Heard {
+    pub delivered: Frame,
+    pub bridged: Delivered<BeckonFocusEvent>,
 }
 
 impl Drop for Gateway {
@@ -79,11 +91,13 @@ impl Gateway {
         Gateway {
             origin,
             staged,
+            own: Arc::new(EventBus::new()),
             server,
         }
     }
 
-    /// A transport to this gateway whose stream is open.
+    /// A transport to this gateway whose stream is open, bridged into the
+    /// client's own bus.
     pub async fn client(&self) -> HttpTransport {
         let _ = rustls::crypto::ring::default_provider().install_default();
         let transport = HttpTransport::new(HttpTransportConfig {
@@ -95,6 +109,7 @@ impl Gateway {
             timing: TransportTiming::default(),
             random: None,
         });
+        transport.bridge_into(self.own.clone());
         let mut states = transport.state();
         tokio::time::timeout(
             Duration::from_secs(10),
@@ -124,9 +139,10 @@ impl Gateway {
 
     /// Write a frame on `HEARD`, its `_trace` `trace` or none, under an id no
     /// frame before it had, to the client's stream, and answer it as
-    /// `transport` delivers it.
-    pub async fn deliver(&self, transport: &HttpTransport, trace: Option<Value>) -> Frame {
+    /// `transport` delivers it and as the client's own bus is given it.
+    pub async fn deliver(&self, transport: &HttpTransport, trace: Option<Value>) -> Heard {
         let mut frames = transport.frames(HEARD).expect("frames");
+        let mut bridged = self.own.stream::<BeckonFocus>();
         let mut frame = json!({
             "channel": HEARD,
             "payload": { "resourceId": "res-1", "annotationId": "a-1" },
@@ -143,12 +159,18 @@ impl Gateway {
         for stream in self.staged.streams.lock().unwrap().iter() {
             let _ = stream.send(event.clone());
         }
-        tokio::time::timeout(Duration::from_secs(10), frames.next())
+        let delivered = tokio::time::timeout(Duration::from_secs(10), frames.next())
             .await
             .expect("the frame is delivered")
             .expect("the stream is still there")
             .expect("nothing was missed")
-            .expect("it is no refusal")
+            .expect("it is no refusal");
+        let bridged = tokio::time::timeout(Duration::from_secs(10), bridged.next())
+            .await
+            .expect("the client's own bus is given the frame")
+            .expect("the bus is still there")
+            .expect("it reads as beckon:focus");
+        Heard { delivered, bridged }
     }
 }
 
