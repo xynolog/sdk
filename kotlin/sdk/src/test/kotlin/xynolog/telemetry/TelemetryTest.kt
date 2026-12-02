@@ -17,10 +17,17 @@ import io.opentelemetry.sdk.trace.export.SpanExporter
 import io.opentelemetry.sdk.trace.samplers.Sampler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -28,10 +35,19 @@ import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import xynolog.Spec
 import xynolog.TransportTiming
+import xynolog.bus.EventBus
 import xynolog.channels.BRIDGED_CHANNELS
+import xynolog.channels.Channels
+import xynolog.channels.TRACE_FIELD
+import xynolog.frame
 import xynolog.http.HttpTransport
+import xynolog.http.StreamGateway
+import xynolog.http.firstOf
 import xynolog.identifiers.ResourceId
+import xynolog.transport.Heard
+import xynolog.transport.Refused
 import xynolog.types.TraceCarrier
 import java.net.InetAddress
 import java.net.InetSocketAddress
@@ -54,6 +70,15 @@ private class Kept : SpanExporter {
 }
 
 private const val SENT_UNDER = "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01"
+
+/** The frames protocol/specs/src/bus/frame-cases.json delivers that were sent under no trace, each as the wire states it. */
+private val SENT_UNDER_NONE: List<JsonObject> = Spec.read("bus/frame-cases.json").jsonObject.getValue("cases").jsonArray
+    .map { it.jsonObject }
+    .filter { it["refused"]?.jsonPrimitive?.boolean != true }
+    .map { it.getValue("frame").jsonObject }
+    .filter { TRACE_FIELD !in it.getValue("payload").jsonObject }
+
+private fun JsonObject.channel(): String = getValue("channel").jsonPrimitive.content
 
 class TelemetryTest {
     private val kept = Kept()
@@ -208,6 +233,72 @@ class TelemetryTest {
             assertEquals("00-${span.traceId}-${span.spanId}", heard.get(5, TimeUnit.SECONDS)?.substringBeforeLast('-'))
         } finally {
             gateway.stop(0)
+        }
+    }
+
+    @Test
+    fun aFrameSentUnderNoTraceIsDeliveredInTheTraceOfItsArrivalWhenTheInstalledTracerRecordsIt() {
+        val delivered = deliveredTracesOfFramesSentUnderNone()
+        val arrivals = kept.spans.filter { it.name.startsWith("bus.recv:") }
+        assertEquals(SENT_UNDER_NONE.map { "bus.recv:${it.channel()}" }, arrivals.map { it.name })
+        arrivals.zip(delivered).forEach { (arrival, trace) ->
+            assertFalse(arrival.parentSpanContext.isValid, "${arrival.name} is the root of a trace of its own")
+            assertTrue(arrival.spanContext.isSampled)
+            assertEquals(TraceCarrier("00-${arrival.traceId}-${arrival.spanId}-${arrival.spanContext.traceFlags.asHex()}"), trace)
+        }
+    }
+
+    @Test
+    fun aFrameSentUnderNoTraceWhoseArrivalTheInstalledSamplerDropsIsDeliveredInNone() {
+        GlobalOpenTelemetry.resetForTest()
+        OpenTelemetrySdk.builder()
+            .setTracerProvider(SdkTracerProvider.builder().setSampler(Sampler.alwaysOff()).addSpanProcessor(SimpleSpanProcessor.create(kept)).build())
+            .setPropagators(ContextPropagators.create(W3CTraceContextPropagator.getInstance()))
+            .buildAndRegisterGlobal()
+        assertEquals(List<TraceCarrier?>(SENT_UNDER_NONE.size) { null }, deliveredTracesOfFramesSentUnderNone())
+        assertEquals(emptyList<SpanData>(), kept.spans.filter { it.name.startsWith("bus.recv:") })
+    }
+
+    @Test
+    fun withNoTracerInstalledAFrameSentUnderNoTraceIsDeliveredInNone() {
+        GlobalOpenTelemetry.resetForTest()
+        assertEquals(List<TraceCarrier?>(SENT_UNDER_NONE.size) { null }, deliveredTracesOfFramesSentUnderNone())
+    }
+
+    /**
+     * The trace each of `SENT_UNDER_NONE` is delivered with, carried in turn on
+     * a stand-in gateway's stream: as its channel's readers are given it. The
+     * client's bus the transport is bridged into is given the same trace, and
+     * so is a typed read of `beckon:focus` there, as `Delivered.trace`.
+     */
+    private fun deliveredTracesOfFramesSentUnderNone(): List<TraceCarrier?> = runBlocking {
+        assertTrue(SENT_UNDER_NONE.any { it.channel() == Channels.BECKON_FOCUS.name }, "the table delivers a frame of beckon:focus sent under no trace")
+        assertTrue(SENT_UNDER_NONE.any { "scope" in it }, "the table delivers a scoped frame sent under no trace")
+        StreamGateway().use { gateway ->
+            HttpTransport(gateway.origin, MutableStateFlow("t"), SENT_UNDER_NONE.map { it.channel() }.distinct(), TransportTiming()).use { transport ->
+                val bus = EventBus()
+                try {
+                    transport.bridgeInto(bus)
+                    withTimeout(5_000) { while (gateway.subscriptions.isEmpty()) delay(5) }
+                    SENT_UNDER_NONE.mapIndexed { index, stated ->
+                        val read = transport.frames(stated.channel())
+                        val bridged = bus.framesOn(stated.channel(), null)
+                        val typed = if (stated.channel() == Channels.BECKON_FOCUS.name) bus.frames(Channels.BECKON_FOCUS, null) else null
+                        gateway.send("e-$index", stated.toString())
+                        val delivered = withTimeout(5_000) { read.firstOf(1) }.single().frame()
+                        assertEquals(delivered.trace, withTimeout(5_000) { bridged.firstOf(1) }.single().frame().trace, "the client's bus is given the frame's trace")
+                        if (typed != null) {
+                            when (val heard = withTimeout(5_000) { typed.first() }) {
+                                is Heard.Delivered -> assertEquals(delivered.trace, heard.frame.trace)
+                                is Refused -> throw AssertionError("its typed reader refused it: $heard")
+                            }
+                        }
+                        delivered.trace
+                    }
+                } finally {
+                    bus.destroy()
+                }
+            }
         }
     }
 }
