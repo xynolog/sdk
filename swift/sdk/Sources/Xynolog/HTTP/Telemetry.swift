@@ -13,9 +13,7 @@ func transportSpan(
   _ role: TransportSpan, channel: String? = nil, scope: ResourceId? = nil,
   attributes: [String: AttributeValue] = [:], parent: [String: String]? = nil
 ) -> any Span {
-  let under = parent.map {
-    W3CTraceContextPropagator().extract(carrier: $0, getter: TraceMap())
-  }
+  let under = parent.map(sentContext)
   let span = started(
     spanBuilder(
       role, channel: channel, scope: scope, attributes: attributes,
@@ -42,13 +40,30 @@ private func started(_ builder: any SpanBuilder, under: SpanContext??) -> any Sp
   return builder.startSpan()
 }
 
+/// The context a trace as the wire carries one names, read as W3C's `traceparent` whatever
+/// propagator the process installed: none when it names no valid one.
+private func sentContext(_ carried: [String: String]) -> SpanContext? {
+  W3CTraceContextPropagator().extract(carrier: carried, getter: TraceMap())
+}
+
 /// The span of a frame received on `channel`, Protocol's `bus.recv:{channel}`: a child of the trace
-/// it was sent under, or, when it was sent under none, the root of a fresh trace, never a child of
-/// the active span. The work done for the frame continues its trace (``wireTrace(_:)``): a job a
-/// claim's reply hands over is in it (WORKER-CONTRACT T1).
+/// it was sent under, or, when it was sent under none, the root of a trace of its own, never a
+/// child of the active span.
 func receivedSpan(channel: String, scope: ResourceId?, sentUnder: TraceCarrier?) -> any Span {
   transportSpan(
     .busRecvChannel, channel: channel, scope: scope, parent: sentUnder.map(propagated) ?? [:])
+}
+
+/// The trace a frame received in `received`, sent under `sentUnder`, is delivered in, which the
+/// work done for it continues (Protocol's `Delivered.trace`): the span's when the installed tracer
+/// records it; else the trace it was sent under, when that names one; else none, as a trace nothing
+/// recorded has nothing to join. A span the tracer does not record is begun in the context it was
+/// asked to be (``transportSpan(_:channel:scope:attributes:parent:)``), so it is in the trace the
+/// frame was sent under, or in one no tracer began.
+func deliveredTrace(_ received: any Span, sentUnder: TraceCarrier?) -> TraceCarrier? {
+  if received.isRecording { return wireTrace(received) }
+  guard let sentUnder, sentContext(propagated(sentUnder)) != nil else { return nil }
+  return wireTrace(received)
 }
 
 /// The builder of `role`'s span from `tracer`, its name, kind and attributes as Protocol's

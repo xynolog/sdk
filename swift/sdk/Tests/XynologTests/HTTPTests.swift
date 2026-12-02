@@ -1034,35 +1034,123 @@ extension HttpTransport {
   }
 }
 
-// A frame whose trace the table refuses was sent under none: it is received in its `bus.recv`
-// span, the root of a fresh trace, not the trace it named.
-@Test func aFrameWhoseTraceTheTableRefusesArrivesInAFreshTraceAndWithoutIt() async throws {
+/// The first frame Protocol's frame table delivers on `beckon:focus`, sent under no trace.
+private func focusFrame() throws -> BusFrame {
+  for value in try required(Spec.read("bus/frame-cases.json").object, "cases").array {
+    let stated = try value.object
+    guard stated["refused"] == nil, let frame = stated["frame"],
+      try required(frame.object, "channel").text == Channels.beckonFocus.name
+    else { continue }
+    return try decoded(BusFrame.self, frame)
+  }
+  throw SpecFailure.shape("the frame table delivers no frame on \(Channels.beckonFocus.name)")
+}
+
+/// `frame`, its payload carrying `trace` in the trace field, as the gateway writes the trace a
+/// frame was sent under.
+private func sentUnder(_ trace: JSONValue, _ frame: BusFrame) -> BusFrame {
+  var sent = frame
+  sent.payload[traceField] = trace
+  return sent
+}
+
+private let sentTrace = TraceCarrier(
+  traceparent: "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01")
+
+/// The frames an HTTP transport reading `beckon:focus` delivers of `frames`, sent in turn.
+private func delivered(_ frames: [BusFrame]) async throws -> [ReceivedFrame] {
   try await server(.answering(.noHeaders)) { base, http in
     let transport = HttpTransport(
       baseUrl: base, httpClient: http, token: nil, channels: [Channels.beckonFocus.name],
       timing: TransportTiming())
     let events = try await transport.frames([Channels.beckonFocus.name])
-    let payload: [String: JSONValue] = [
-      "annotationId": .string("annotation"),
-      traceField: .object([
-        "traceparent": .string("00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"),
-        "tracestate": .string(""),
-      ]),
-    ]
-    try await transport.deliverForTest(
-      BusFrame(
-        channel: Channels.beckonFocus.name, payload: payload, scope: try ResourceId("resource")),
-      id: "e-one")
-    transport.dispose()
-    var received: [Carried] = []
-    for try await carried in events { received.append(carried) }
-    guard case .frame(let frame) = try #require(received.first), received.count == 1 else {
-      Issue.record("The frame was not delivered alone: \(received)")
-      return
+    for (index, frame) in frames.enumerated() {
+      try await transport.deliverForTest(frame, id: "e-\(index)")
     }
-    let fresh = try #require(frame.trace, "a frame is received in a trace")
-    #expect(!fresh.traceparent.contains("4bf92f3577b34da6a3ce929d0e0e4736"))
-    #expect(frame.payload[traceField] == nil)
+    transport.dispose()
+    var received: [ReceivedFrame] = []
+    for try await carried in events {
+      guard case .frame(let frame) = carried else {
+        Issue.record("A frame BusFrame allows was refused: \(carried)")
+        continue
+      }
+      received.append(frame)
+    }
+    return received
+  }
+}
+
+/// Of `frames` delivered by an HTTP transport, the trace each is delivered in, its payload without
+/// the trace field.
+private func deliveredTraces(_ frames: [BusFrame]) async throws -> [TraceCarrier?] {
+  let received = try await delivered(frames)
+  #expect(received.count == frames.count, "\(received)")
+  #expect(received.allSatisfy { $0.payload[traceField] == nil })
+  return received.map(\.trace)
+}
+
+extension InstalledTelemetry {
+  // Protocol's `Delivered.trace`: with no tracer installed, a frame sent under no trace, under one
+  // the table refuses, or under a `traceparent` the table allows and W3C reads no trace from, is
+  // delivered in none: no tracer recorded the `bus.recv` span it was received in, the root of a
+  // trace of its own, so its trace has nothing to join. One sent under a trace is delivered in it.
+  @Test func aTracelessFrameIsDeliveredInNoTraceWithNoTracerInstalled() async throws {
+    let frame = try focusFrame()
+    let refused = JSONValue.object([
+      "traceparent": .string(sentTrace.traceparent), "tracestate": .string(""),
+    ])
+    let unread = JSONValue.object(["traceparent": .string("not a traceparent")])
+    let traces = try await deliveredTraces([
+      frame, sentUnder(refused, frame), sentUnder(unread, frame),
+      sentUnder(try encoded(sentTrace), frame),
+    ])
+    #expect(traces == [nil, nil, nil, sentTrace])
+  }
+
+  // Protocol's `Delivered.trace` and telemetry table: when the installed tracer records the
+  // `bus.recv:{channel}` span a frame sent under no trace is received in, a consumer span naming
+  // its channel and the root of a trace of its own, the frame is delivered in that span's trace,
+  // sampled.
+  @Test func aTracelessFrameIsDeliveredInItsRecordedRecvSpansTrace() async throws {
+    let exported = RecordedSpans()
+    let traces = TracerProviderBuilder().add(
+      spanProcessor: SimpleSpanProcessor(spanExporter: exported)
+    ).build()
+    OpenTelemetry.registerTracerProvider(tracerProvider: traces)
+    defer {
+      traces.shutdown()
+      OpenTelemetry.registerTracerProvider(tracerProvider: DefaultTracerProvider.instance)
+    }
+    let stated = try await deliveredTraces([try focusFrame()])
+    try #require(stated.count == 1)
+    let trace = try #require(stated[0])
+    traces.forceFlush()
+    // The provider is the process's, so other tests' recv spans are exported here too.
+    let traceId = try #require(trace.traceparent.split(separator: "-").dropFirst().first)
+    let received = exported.named("bus.recv:\(Channels.beckonFocus.name)").filter {
+      $0.traceId.hexString == traceId
+    }
+    #expect(received.count == 1, "\(received.map(\.spanId))")
+    let span = try #require(received.first)
+    #expect(span.kind == .consumer)
+    #expect(span.attributes[attributeBusChannel] == .string(Channels.beckonFocus.name))
+    #expect(span.parentSpanId == nil, "a frame sent under no trace is received in a root")
+    #expect(trace.traceparent == "00-\(span.traceId.hexString)-\(span.spanId.hexString)-01")
+  }
+
+  // Protocol's `Delivered.trace`: when the installed tracer's sampler drops the `bus.recv` span a
+  // frame sent under no trace is received in, the frame is delivered in no trace, never in the
+  // ids of a span nothing recorded. One sent under a trace is delivered in it.
+  @Test func aTracelessFrameIsDeliveredInNoTraceWhenTheSamplerDropsItsRecvSpan() async throws {
+    let traces = TracerProviderBuilder().with(sampler: Samplers.alwaysOff).build()
+    OpenTelemetry.registerTracerProvider(tracerProvider: traces)
+    defer {
+      traces.shutdown()
+      OpenTelemetry.registerTracerProvider(tracerProvider: DefaultTracerProvider.instance)
+    }
+    let frame = try focusFrame()
+    let received = try await deliveredTraces([frame, sentUnder(try encoded(sentTrace), frame)])
+    #expect(received == [nil, sentTrace])
   }
 }
 
@@ -1161,6 +1249,45 @@ extension HttpTransport {
   #expect(carried(["traceparent": traceparent]) == TraceCarrier(traceparent: traceparent))
 }
 
+/// The trace of the job a claim's reply sent under no trace hands over through an HTTP transport.
+private func heldOverHttpUntraced() async throws -> TraceCarrier {
+  try await server(.emits(EmitLog())) { base, http in
+    let transport = HttpTransport(
+      baseUrl: base, httpClient: http, token: nil, channels: jobClaimChannels,
+      timing: TransportTiming())
+    let client = try await XynologClient(
+      transport: transport, gateway: transport, timing: ClientTiming())
+    defer { client.dispose() }
+    await transport.openForTest()
+    let accepts = try decoded(
+      [JobFilter].self,
+      .array([
+        .object([
+          "jobType": .string("mark"), "params": .object(["motivation": .string("highlighting")]),
+        ])
+      ]))
+    let claims = client.job.claim(ClaimOptions(accepts: accepts))
+    let reading = Task {
+      var jobs = claims.makeAsyncIterator()
+      return await jobs.next()
+    }
+    let correlation = try await withinTestDeadline {
+      while true {
+        if let id = await transport.pendingIDForTest() { return id }
+        try await Task.sleep(for: .milliseconds(5))
+      }
+    }
+    try await transport.deliverForTest(
+      BusFrame(
+        channel: Operations.jobClaim.result.name, correlationId: correlation,
+        payload: try jobClaimedFixture("job-1")),
+      id: "e-claimed")
+    let job = try #require(try await withinTestDeadline { await reading.value })
+    await claims.stop()
+    return job.trace
+  }
+}
+
 // WORKER-CONTRACT R3 and T1: a claimed job whose params are not its job type's is failed at once,
 // and its job:fail goes out in the trace its claim's reply arrived in. Over the HTTP transport the
 // trace is read where the gateway reads it: the emit's `traceparent`.
@@ -1231,41 +1358,7 @@ extension InstalledTelemetry {
       traces.shutdown()
       OpenTelemetry.registerTracerProvider(tracerProvider: DefaultTracerProvider.instance)
     }
-    let jobTrace = try await server(.emits(EmitLog())) { base, http in
-      let transport = HttpTransport(
-        baseUrl: base, httpClient: http, token: nil, channels: jobClaimChannels,
-        timing: TransportTiming())
-      let client = try await XynologClient(
-        transport: transport, gateway: transport, timing: ClientTiming())
-      defer { client.dispose() }
-      await transport.openForTest()
-      let accepts = try decoded(
-        [JobFilter].self,
-        .array([
-          .object([
-            "jobType": .string("mark"), "params": .object(["motivation": .string("highlighting")]),
-          ])
-        ]))
-      let claims = client.job.claim(ClaimOptions(accepts: accepts))
-      let reading = Task {
-        var jobs = claims.makeAsyncIterator()
-        return await jobs.next()
-      }
-      let correlation = try await withinTestDeadline {
-        while true {
-          if let id = await transport.pendingIDForTest() { return id }
-          try await Task.sleep(for: .milliseconds(5))
-        }
-      }
-      try await transport.deliverForTest(
-        BusFrame(
-          channel: Operations.jobClaim.result.name, correlationId: correlation,
-          payload: try jobClaimedFixture("job-1")),
-        id: "e-claimed")
-      let job = try #require(try await withinTestDeadline { await reading.value })
-      await claims.stop()
-      return job.trace
-    }
+    let jobTrace = try await heldOverHttpUntraced()
     traces.forceFlush()
     // The provider is the process's, so other tests' recv spans are exported here too.
     let jobTraceId = try #require(jobTrace.traceparent.split(separator: "-").dropFirst().first)
@@ -1276,6 +1369,27 @@ extension InstalledTelemetry {
     let span = try #require(received.first)
     #expect(span.parentSpanId == nil, "a reply sent under no trace is received in a root")
     #expect(jobTrace.traceparent == "00-\(span.traceId.hexString)-\(span.spanId.hexString)-01")
+  }
+
+  // WORKER-CONTRACT T1: over HTTP a claim's reply sent under no trace, received in a span no tracer
+  // records, as with no tracer installed or when the sampler drops it, is delivered in none, and
+  // the job it hands over states a fresh trace all the same, unsampled (`-00`).
+  @Test func aJobWhoseReplyWasReceivedInNoRecordedSpanStatesAFreshUnsampledTrace() async throws {
+    let first = try await heldOverHttpUntraced()
+    let dropping = TracerProviderBuilder().with(sampler: Samplers.alwaysOff).build()
+    OpenTelemetry.registerTracerProvider(tracerProvider: dropping)
+    defer {
+      dropping.shutdown()
+      OpenTelemetry.registerTracerProvider(tracerProvider: DefaultTracerProvider.instance)
+    }
+    let second = try await heldOverHttpUntraced()
+    for trace in [first, second] {
+      let fields = trace.traceparent.split(separator: "-")
+      try #require(fields.count == 4, "\(trace)")
+      #expect(fields[3] == "00", "\(trace)")
+      #expect(fields[1] != Substring(TraceId.invalid.hexString), "\(trace)")
+    }
+    #expect(first.traceparent != second.traceparent, "two traceless jobs share one trace")
   }
 }
 

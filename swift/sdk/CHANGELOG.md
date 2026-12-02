@@ -96,17 +96,24 @@ the coming release's, and gathers its changes as they land.
 - A held job is in the trace its claim's reply was received in, the
   `bus.recv:job:claimed` span (Protocol's `bus.recv:{channel}`): every message
   the job sends is sent in it, and the SDK begins no span of its own for the
-  job. A reply its transport delivers in no trace, as a transport of your own
-  may, is received in such a span begun by the worker, the root of a fresh
-  trace. The SDK began a `job:<jobType>` span, which Protocol's telemetry table
-  does not name, with a `job.id` attribute it does not name either.
-- A frame the HTTP transport receives states, as its trace
-  (`ReceivedFrame.trace`, so `Delivered.trace`), its `bus.recv:{channel}`
-  span's: a child of the trace it was sent under, or, for one sent under none
-  or under a trace the table refuses, the root of a fresh trace, unsampled
-  (`-00`) with no tracer installed. It stated the trace the frame was sent
-  under, or none, and a frame sent under none was received in a child of
-  whatever span was active.
+  job. A reply its transport delivers in no trace, as the HTTP transport does
+  when no tracer records its span and a transport of your own may, is
+  received in such a span begun by the worker, the root of a fresh trace,
+  unsampled (`-00`) when no tracer records it either. The SDK began a
+  `job:<jobType>` span, which Protocol's telemetry table does not name, with a
+  `job.id` attribute it does not name either.
+- A frame the HTTP transport receives is received in a `bus.recv:{channel}`
+  span, a child of the trace it was sent under, or, for one sent under none or
+  under a trace the table refuses, the root of a trace of its own, never a
+  child of whatever span was active (protocol#149). The trace it states
+  (`ReceivedFrame.trace`, so `Delivered.trace`) is that span's when the
+  installed tracer records it, sampled. When no tracer is installed, or the
+  sampler drops the span, it states the trace it was sent under, or none for
+  one sent under none: the SDK invents no trace for it, and the bus log's
+  `RECV` line for it carries no `trace=`. A held job is the exception: one
+  whose claim's reply came in no trace states a fresh one (WORKER-CONTRACT
+  T1). A frame stated the trace it was sent under, or none, whatever the
+  tracer, and its `RECV` line the id of a trace no tracer began.
 - **Breaking:** the `"refused"` branch of a conformance step's `turnedAway` is
   a type of its one value, generated from Protocol's `ConformanceStep.json`,
   so no other text reads as it: `ConformanceStepBackendTurnedAway.refused`

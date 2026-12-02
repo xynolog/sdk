@@ -414,9 +414,13 @@ public actor Claims: AsyncSequence {
   }
 }
 
-/// The trace a frame on `channel` its transport delivered in none is received in: its
-/// `bus.recv:{channel}` span's, the root of a fresh trace, as the HTTP transport receives a frame
-/// sent under none. A transport of the caller's own, or the testing kit's, may deliver one so.
+/// The trace a held job whose claim's reply its transport delivered on `channel` in none states
+/// (WORKER-CONTRACT T1): a `bus.recv:{channel}` span's, with no parent, the root of a trace of its
+/// own, as the installed tracer samples it; or, when no tracer is installed or its sampler drops
+/// the span, a fresh trace no tracer began, unsampled (`-00`), its ids drawn from the system's
+/// random generator. The HTTP transport delivers a reply in none when it was sent under none and
+/// its own recv span is not recorded; a transport of the caller's own, or the testing kit's, may
+/// deliver any so.
 private func receivedUntraced(_ channel: String) -> TraceCarrier {
   let received = receivedSpan(channel: channel, scope: nil, sentUnder: nil)
   defer { received.end() }
