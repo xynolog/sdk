@@ -68,6 +68,19 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** the `"refused"` branch of a conformance step's `turnedAway` is
+  a type of its one value, generated from Protocol's `ConformanceStep.json`,
+  so no other text reads as it: `ConformanceStepBackendTurnedAway.Refused`
+  holds `ConformanceStepBackendTurnedAwayRefused.Refused`, where
+  `ConformanceStepBackendTurnedAway.Text` held a `string`.
+- The analyzer's `SEM005` lets the SDK read from the environment each
+  variable Protocol's `service-environment/variables.json` marks `sdk`, from
+  a list generated from the table, where it named `XYNOLOG_BUS_LOG` by hand.
+- A request to the gateway that got no answer reaches it only as often as the
+  SDK sends it (TRANSPORT-CONTRACT § Failures): one with no content is sent
+  with empty content, so `SocketsHttpHandler` does not send it again by
+  itself. A read the gateway closed unanswered reached it four times for
+  each time the SDK sent it.
 - A service account's client secret form posts the grant the generated
   `ClientSecretFormGrantType.ClientCredentials` names, where it spelled
   `client_credentials` by hand.
@@ -512,6 +525,17 @@ the coming release's, and gathers its changes as they land.
   could move the clock before the SDK set its next timer, and a case failed
   with a count one short (`invalidationWindow`, `jobPollTimeout`, an agent's
   sign-in). Their gateway ends a request nobody answers on the case's thread.
+- The bus log writes its lines in the form every Xynolog SDK writes,
+  `service-telemetry/log-lines.json`'s `bus`: the table's `line` as the head
+  (`[bus EMIT] beckon:focus`), its op the generated `BusOp`; then each of the
+  table's `parts`, in its order and cut to its `characters`, where there is
+  one: the frame's scope, its correlation id and the active trace's id; then
+  the payload, as it showed it. A line was its op, its channel and its
+  payload. It writes a `PUT` line for an upload and a `GET` line for each read
+  of content, on the channel `content`, and a frame a connection a handoff
+  retired delivers, read for `lingerMs` after its replacement opened, is
+  written as received and then once more as `LINGER` with the table's
+  `lingerNote`. Each line is written before the span of what it says starts.
 - **Breaking:** a value is held to a schema's `pattern` as ECMA-262 reads it,
   by code point, as the other eight SDKs hold it. `\s` and `\S` are
   ECMA-262's white space, so a text of U+00A0, U+2028, U+3000 or U+FEFF alone

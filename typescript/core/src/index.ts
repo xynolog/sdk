@@ -195,16 +195,15 @@ export type { Logger } from './logger';
 
 // Bus logging — Tier 1 cross-wire observability
 export {
-  BUS_OPS,
   busLog,
   busLogEnabled,
   busLogLinger,
   busLogTagOf,
   setBusLogTraceIdProvider,
   type BusLogTag,
-  type BusOp,
   type PayloadBusOp,
 } from './bus-log';
+export { BUS_OPS, type BusOp } from './bus-log-line';
 
 // The annotation builders: what a worker turns a model's words into
 // annotations with. Every SDK has the three, and

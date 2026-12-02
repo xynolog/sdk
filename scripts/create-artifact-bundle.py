@@ -16,7 +16,8 @@ from pathlib import Path
 import sdk_version
 
 ROOT = Path(__file__).resolve().parents[1]
-STATE = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "xynolog-sdk" / "local"
+STATE = Path(subprocess.check_output(["bash", str(ROOT / "scripts/local-packages.sh")], text=True).strip())
+BUNDLES = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "xynolog-sdk" / "bundles"
 SDK_COMMIT = subprocess.check_output(["git", "-C", str(ROOT), "rev-parse", "HEAD"], text=True).strip()
 PROTOCOL_COMMIT = subprocess.check_output(["git", "-C", str(ROOT / "protocol"), "rev-parse", "HEAD"], text=True).strip()
 
@@ -131,7 +132,7 @@ def main() -> None:
     languages = sorted(languages)
     tree_digest = working_tree_digest()
     selection = "-".join(languages)
-    default_output = STATE.parent / "bundles" / f"v2-{SDK_COMMIT}-{PROTOCOL_COMMIT}-{tree_digest[:16]}-{selection}"
+    default_output = BUNDLES / f"v2-{SDK_COMMIT}-{PROTOCOL_COMMIT}-{tree_digest[:16]}-{selection}"
     configured_output = os.environ.get("SDK_ARTIFACTS")
     output = Path(configured_output or default_output).expanduser().resolve()
     if show_path:

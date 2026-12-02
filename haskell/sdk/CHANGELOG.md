@@ -74,9 +74,20 @@ the coming release's, and gathers its changes as they land.
   `Content.putBinary` takes a `ResourceUploadMetadata` and a `ByteSource`, so
   a body of unknown length, or one larger than memory, is read from its source
   as it is sent.
+- The bus log writes a `LINGER` line after the `RECV` line of a frame
+  received on a stream a handoff retired, one still read for `lingerMs` after
+  its replacement opened: the head with its channel, then the note of
+  `service-telemetry/log-lines.json`. Every bus log line's op, head and parts
+  are written from that table and the generated `BusOp` and `BusPart`.
 
 ### Changed
 
+- **Breaking:** the `"refused"` branch of a conformance step's `turnedAway` is
+  a type of its one value, generated from Protocol's `ConformanceStep.json`,
+  so no other text reads as it: the constructor
+  `ConformanceStepBackendTurnedAwayRefused` holds a
+  `ConformanceStepBackendTurnedAwayRefused`, where
+  `ConformanceStepBackendTurnedAwayText` held `Text`.
 - A service account's client secret form posts the grant the generated
   `ClientSecretFormGrantTypeClientCredentials` names, where it spelled
   `client_credentials` by hand.
@@ -618,6 +629,10 @@ the coming release's, and gathers its changes as they land.
 - An event that carries an annotation a resource's annotation list lacks adds
   it at the list's end and grows the list's `total` by one, where the total
   stayed what the gateway answered (`client/refresh.json`, protocol#138).
+- A content read or upload that carries a token of the caller's is sent again
+  as the transport rule says, as one carrying the transport's token is: once
+  more when it got no answer, and once more on a status the rule retries
+  (TRANSPORT-CONTRACT § Failures). It was never sent again.
 
 ## 0.8.1
 

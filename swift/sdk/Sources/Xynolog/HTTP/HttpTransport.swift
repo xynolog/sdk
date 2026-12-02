@@ -280,7 +280,8 @@ public actor HttpTransport: Transport, GatewayOperations {
     guard connections[connection] != nil, !lifetime.ended else { return }
     if let id = event.id, !seen.remember(id) { return }
     switch lineOf(event.data) {
-    case .allowed(let wire): deliver(wire, id: event.id)
+    case .allowed(let wire):
+      deliver(wire, id: event.id, lingering: superseded.contains(connection))
     case .refused(let refusal): refuse(refusal)
     case .unaddressed(let fault):
       failureEvents.yield(
@@ -303,7 +304,8 @@ public actor HttpTransport: Transport, GatewayOperations {
       listener.hub.yield(carried)
     }
   }
-  private func deliver(_ allowed: BusFrame, id eventId: String?) {
+  /// `lingering` is whether the connection that delivered it is one a handoff retired.
+  private func deliver(_ allowed: BusFrame, id eventId: String?, lingering: Bool) {
     var wire = allowed
     var payload = wire.payload
     let trace = payload.removeValue(forKey: traceField).flatMap {
@@ -318,8 +320,10 @@ public actor HttpTransport: Transport, GatewayOperations {
       watermarks.value[scope] = PersistedEventId(id)
     }
     BusLog.line(
-      "RECV", channel: frame.channel, payload: frame.payload, scope: frame.scope,
+      .recv, channel: frame.channel, payload: frame.payload, scope: frame.scope,
       correlationID: frame.correlationId, traceID: received.context.traceId.hexString)
+    // What closing a retired connection at once would have lost.
+    if lingering { BusLog.linger(channel: frame.channel) }
     if let correlation = frame.correlationId, let waiter = pending[correlation],
       frame.channel == waiter.result || frame.channel == waiter.failure
     {

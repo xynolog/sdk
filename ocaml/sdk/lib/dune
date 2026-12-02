@@ -32,6 +32,7 @@
   testing_facts
   encoding_facts
   log_facts
+  bus_log_line
   media_facts
   worker_facts)
  (libraries

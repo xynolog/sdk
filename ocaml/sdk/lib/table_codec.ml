@@ -59,6 +59,18 @@ let assoc read member = function
   | `Assoc members -> map read members
   | _ -> malformed member
 
+(* An object whose members are named by an identifier, each read by [read]:
+   a name [of_string] refuses is malformed. *)
+let identified_assoc of_string read member json =
+  let* members = assoc read member json in
+  List.fold_right
+    (fun (name, value) rest ->
+      let* rest = rest in
+      match of_string name with
+      | Ok id -> Ok ((id, value) :: rest)
+      | Error _ -> malformed member)
+    members (Ok [])
+
 let nullable read member = function
   | `Null -> Ok None
   | json -> Result.map Option.some (read member json)
@@ -85,6 +97,9 @@ let json_list write values = `List (List.map write values)
 
 let json_map write members =
   `Assoc (List.map (fun (member, value) -> (member, write value)) members)
+
+let json_identified_map to_string write members =
+  `Assoc (List.map (fun (id, value) -> (to_string id, write value)) members)
 
 let json_nullable write = function None -> `Null | Some value -> write value
 

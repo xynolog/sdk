@@ -755,13 +755,19 @@ func aHeldFileThatCannotBeReadEndsItsUploadUnsentAgain(_ file: UnreadableFile) a
     [.answer(202, #"{"resourceId":"uploaded"}"#)], from: .held(url))
   #expect(failure.reason == .error)
   #expect(failure.description.hasPrefix("The upload's source failed: "))
-  #expect((failure.cause == nil) == (file == .notAFileURL))
+  // A directory opens, and is no regular file: nothing the file system raised is its cause.
+  #expect((failure.cause == nil) == (file != .missing))
   #expect(told == ["\(failure)"])
   #expect(arrivals.isEmpty)
 }
-@Test func aHeldFileThatIsMissingBeginsStatingNoSizeAndFailsUnsent() async throws {
-  let url = FileManager.default.temporaryDirectory.appendingPathComponent(
-    "xynolog-missing-" + UUID().uuidString)
+@Test(arguments: [UnreadableFile.missing, .aDirectory])
+func aHeldFileThatCannotBeOpenedBeginsStatingNoSizeAndFailsUnsent(_ file: UnreadableFile)
+  async throws
+{
+  let directory = FileManager.default.temporaryDirectory
+  let url =
+    file == .missing
+    ? directory.appendingPathComponent("xynolog-missing-" + UUID().uuidString) : directory
   let script = UploadScript([.answer(202, #"{"resourceId":"uploaded"}"#)])
   let (reported, outcome) = try await server(.uploads(script)) { base, http in
     let transport = HttpTransport(
@@ -784,11 +790,15 @@ func aHeldFileThatCannotBeReadEndsItsUploadUnsentAgain(_ file: UnreadableFile) a
     }
   }
   guard case .failure(let failure as TransportError) = outcome else {
-    throw SpecFailure.shape("A missing held file was sent")
+    throw SpecFailure.shape("A held file that cannot be opened was sent")
   }
   #expect(failure.reason == .error)
+  if file == .aDirectory {
+    #expect(
+      failure.description.hasSuffix("\(url.path) could not be opened: it is not a regular file"))
+  }
   guard reported.count == 1, case .started(let started) = reported[0] else {
-    throw SpecFailure.shape("A missing held file's upload reports only its start")
+    throw SpecFailure.shape("A held file that cannot be opened reports only its start")
   }
   #expect(started.totalBytes == nil)
   #expect(script.arrivals.value.isEmpty)

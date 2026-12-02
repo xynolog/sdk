@@ -74,7 +74,8 @@ func Of(source api.ByteSource) (Source, *Failure) {
 	return Source{}, &Failure{Why: fmt.Sprintf("it is a %T, neither an api.HeldBytes nor an api.ProducedBytes", source)}
 }
 
-// sizeOf is how many bytes file holds now.
+// sizeOf is how many bytes file holds now. A file that is not a regular
+// file, a directory among them, has no size to send.
 func sizeOf(file *os.File) (int64, *Failure) {
 	if file == nil {
 		return 0, &Failure{Why: "it holds no file"}
@@ -82,6 +83,9 @@ func sizeOf(file *os.File) (int64, *Failure) {
 	info, err := file.Stat()
 	if err != nil {
 		return 0, &Failure{Why: fmt.Sprintf("its size cannot be read: %v", err), Cause: err}
+	}
+	if !info.Mode().IsRegular() {
+		return 0, &Failure{Why: "it is not a regular file"}
 	}
 	return info.Size(), nil
 }

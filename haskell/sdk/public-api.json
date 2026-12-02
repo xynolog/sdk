@@ -5,6 +5,7 @@
     "cabal.project": "a78c42390bcc40515ea91788294ad2523aa66d2cd7d8603e60575315ecc8f3b9",
     "cabal.project.freeze": "0024a91f18ede6289799c8778268f45a484f674db24937f997fe4de37aa507c7",
     "generated/Xynolog/Internal/Generated/BusLog.hs": "bf2c6e20abd40ccb3fd7dd60006fdce4265c9515d7b2944103260c6c617d0e12",
+    "generated/Xynolog/Internal/Generated/BusLogLine.hs": "981252b51890cd03f0ba9d3062c98b75ebf9e391f692745e83144f7d9f92e9e2",
     "generated/Xynolog/Internal/Generated/CachePersistence.hs": "f12a2c070cbf3432bbca5ee824c1a60f03605ace3e3f3162a7c5448cbe8a23fb",
     "generated/Xynolog/Internal/Generated/CacheRefresh.hs": "73ae177078330aad325840d4707590a9f51aa101ee301fd2a12eda1f5aed640c",
     "generated/Xynolog/Internal/Generated/ClientAssertion.hs": "4ffafa6ed2f9bedcb20ed8e2e116b68cf15ce584f2651fe25240573a7f12ef81",
@@ -139,7 +140,7 @@
     "generated/Xynolog/Internal/Generated/Models/ConformanceFailure.hs": "7ae60e87d5cad3039b375b0efd38e736e1f2d007b1e8951b8b8e95cc02618246",
     "generated/Xynolog/Internal/Generated/Models/ConformanceHttpFetch.hs": "7ff23dc2b6beefdc735f86ff0a4661ad533cae069eaac95b2379acde3f3f86df",
     "generated/Xynolog/Internal/Generated/Models/ConformanceImplementations.hs": "1d580826a8956c3ff43a46002eeacdefdff355b6a3f37ac636b4f4902eb34a17",
-    "generated/Xynolog/Internal/Generated/Models/ConformanceStep.hs": "8f0ee31bef7fb6bb0e9251ddd7fdc859d36317e8ca5ffcf312b09ee8402aa86f",
+    "generated/Xynolog/Internal/Generated/Models/ConformanceStep.hs": "fdd3ce8cdcc63488288aab19e56f3daeb9207812b6e9b01da34ed2f6ff967eb9",
     "generated/Xynolog/Internal/Generated/Models/ConnectionIdentity.hs": "c998acf9bcc9c5482b5872256da70e1b5af509a802d6569620a73945b619c5fa",
     "generated/Xynolog/Internal/Generated/Models/ConnectionState.hs": "e65bfe5090918b819dccc194d380eb6e15c64a2436ba0aba105de3215f54c211",
     "generated/Xynolog/Internal/Generated/Models/ContentFormat.hs": "1847c1999c825d1fb783985aa033196de36b8e043fba9c893a1d779ceb654a69",
@@ -587,7 +588,7 @@
     "generated/Xynolog/Internal/Generated/OptionDefaults.hs": "4d6950720d47f262b8dd982b6b012b7d0e847b4349341366ab548ccb48e90da2",
     "generated/Xynolog/Internal/Generated/Principals.hs": "02fd2fd7b956e96bcda03bb7685472bf1a029666bf21fe32c1ff3e0ab217ceb9",
     "generated/Xynolog/Internal/Generated/Required.hs": "6ebeee5a4cfad60e8ee75f55bac2a6df2efc7f321e26e2fb7bc101826ec0f4cd",
-    "generated/Xynolog/Internal/Generated/Schemas.hs": "4cb4a81eb2ed88526c81ec3763a0c2fc8f5f2b4ad03fef0e7ca4fdc6775f0704",
+    "generated/Xynolog/Internal/Generated/Schemas.hs": "535c7c52804112f6c2d3a543913dc9c3fd1ae55fc8b448ce8ead31946439a4a6",
     "generated/Xynolog/Internal/Generated/ServiceProof.hs": "38c863af259feeb1e7c03c9ac405cb46e586ad86c1439d6c2469b7dd78e4f6f8",
     "generated/Xynolog/Internal/Generated/SessionFactoryOptions.hs": "1378c790f4a48832e1a0a938eb64c8759870e4ebf73f2445e8ba81c354334c45",
     "generated/Xynolog/Internal/Generated/SignInStore.hs": "cf9e2aab7df377a0e6d4a343b63cc23a7171a48325bb04b1d68df86c75766a26",
@@ -608,7 +609,7 @@
     "internal/Xynolog/Internal/Broadcast.hs": "336246ac6d68e996f3a618dc295e2ca88445c7c04c6aa189b8271a763bc19ee8",
     "internal/Xynolog/Internal/Browse.hs": "1b6f4caff59d16020414c7c085cc4bf0f3c979c06a851ac3e590a313de531b91",
     "internal/Xynolog/Internal/Bus.hs": "7332009ab5b2ae49051e1f507f2b821799af0672a4587e42f944d55ae418c250",
-    "internal/Xynolog/Internal/BusLog.hs": "0ad7baef1b416579ad51a626ce85cbdbc9989418bb74303207b1419833bba32e",
+    "internal/Xynolog/Internal/BusLog.hs": "a22589ab2bf9bccbed6fcba2f9767f7f6bbb7198fcb5e8b263b0050f1eadcd89",
     "internal/Xynolog/Internal/Cache.hs": "855d98e05eadbfbf75ffc6451e76264d182ae33999cdaa5c3c6ed65df8510100",
     "internal/Xynolog/Internal/CacheDocument.hs": "2fc480b4263d4ee660ab958b7b3579c3aaef9cd6c905e83b28749d77dac1f807",
     "internal/Xynolog/Internal/CarriedTable.hs": "d58bb1bcc4f208ea2e175d227442344b14a69536365da901b34c667ee90c7e6e",
@@ -620,9 +621,9 @@
     "internal/Xynolog/Internal/Digest.hs": "3a15236d56a7f9d7522cd60566ba1673653fd541da28f09b879c6df7e104d77f",
     "internal/Xynolog/Internal/Gather.hs": "ffb135ba56138c4793123dbc713dae895c03640571e8d431680b3469c0b18c3e",
     "internal/Xynolog/Internal/Held.hs": "833b7427e455f7ae49a0b9487f5ee417e709eb855469da7bc305275f182b190b",
-    "internal/Xynolog/Internal/Http.hs": "934f0d63f52edba09df732b5b47db9dc8192713cb1ee20696d5c42e1b34cf27c",
-    "internal/Xynolog/Internal/HttpActor.hs": "c5832b25b5bb62074daff7df5480f27c7072eea9198f5fb8e13a1b04391571b5",
-    "internal/Xynolog/Internal/HttpContent.hs": "b55896889e0c252d3b2102f603eafcd93c863803508ded95804f28d2c5d3734d",
+    "internal/Xynolog/Internal/Http.hs": "2a46a926683d9f6a8cc5667a574b3d721f7f2ba22378a65d1370facb3cdc477e",
+    "internal/Xynolog/Internal/HttpActor.hs": "c124ab1eebf2491de7819023bfe0e633cb8ac156adc17acad2d15cdd6c8c9686",
+    "internal/Xynolog/Internal/HttpContent.hs": "2a3f1f3a801fde1bfa244d92af23a18db5676904fc724f97971c8f9c77fa8a6b",
     "internal/Xynolog/Internal/Issuer.hs": "0284cfe81d703f6027a2792d450d04864f25e833e854b18aa702d6c9d70d82fc",
     "internal/Xynolog/Internal/Kept.hs": "339bd720c2bcc56a0b9b520a64e45e9d6cf689b875b503090fec59dc2e55e274",
     "internal/Xynolog/Internal/Lifetime.hs": "8aa05d5f71298716125c02c54846fcbc9dfc34f50f85fc43d6ffafdabca804d9",
@@ -672,10 +673,10 @@
     "src/Xynolog/Errors.hs": "6ae257b12d83e9325fa6f4d22dc48a3c3fe9bca544377019015dd7d763cc977d",
     "src/Xynolog/EventBus.hs": "3bcaf7c024c351ddf744a3bc193052176ce9357437c5775e327ddcec35acd742",
     "src/Xynolog/Frame.hs": "1566c9ba695e5ca9d61b04e68a1f8280660faecc7105de6bb287025119342864",
-    "src/Xynolog/Gateway.hs": "f811909cce3675bf69f70ab7fb8bceac850e550bb58de605f9817fd0b2d8fa2a",
+    "src/Xynolog/Gateway.hs": "4c5c7a616ce0975df8542db60b10b8bd70ddbe0622274b723bfbd20fcc9f009b",
     "src/Xynolog/Gather.hs": "8ec50d7b89dc8b82cfd14073e38365e0233e7a2d41bb2b33875b3d70b5080db7",
     "src/Xynolog/HostName.hs": "9d4bb080b49ac459843a2f26c8b049d8a6c0c949bc9faf58ff7376e89fbf8cd1",
-    "src/Xynolog/Http.hs": "d121d236840e8dd3f52e5f60e806151463918b405cfff932b0f8ceb662773d8e",
+    "src/Xynolog/Http.hs": "cf2cf488be8cbd3414287817dc75a1dcaf2b4513714f64627b8e3338606dedc9",
     "src/Xynolog/Http/Discovery.hs": "338a7e6a45b22feb04038e80045725fa038201d4cb6589d411485dbb9449e053",
     "src/Xynolog/Http/Routes.hs": "d402e4264fdd7024ee32e683bdb212687d25e4aaa3b7e7a5fd87b3b580e5d1e0",
     "src/Xynolog/Identity.hs": "6041ca5aa1e0ad1f3f6abe1a9c7349ad9ada943d315f38352adaf8538b779136",
@@ -726,7 +727,7 @@
     "src/Xynolog/Types.hs": "7e8db1aeb68124ce0d0f6dab9b91c584f7fc9ab76f188e2319d003dbdcc29188",
     "src/Xynolog/Worker.hs": "fbca1cbb248dd497b25b71c50ee5d44e929a91f6e5d5b35a15bcabb2ecf429d1",
     "src/Xynolog/Yield.hs": "c6b735ced9d17e2e896b6e2656d80bfccdb1e7f924089dbd1a4db1ccb4b0551c",
-    "xynolog.cabal.in": "73a5526b1ada79bf643df3c238afb53793d463eea0d7ac526aae5264cd14c9e6"
+    "xynolog.cabal.in": "0a438d98fdd92e569fc8fb86396b68c9b9a3660bc537e2515d74bfc93b6f0094"
   },
   "modules": {
     "Xynolog.Annotations": {
@@ -4428,6 +4429,10 @@
           "definition": "data Xynolog.Internal.Generated.Models.ConformanceStep.ConformanceStepBackendTurnedAwayObject = ...",
           "kind": "*"
         },
+        "ConformanceStepBackendTurnedAwayRefused": {
+          "definition": "data Xynolog.Internal.Generated.Models.ConformanceStep.ConformanceStepBackendTurnedAwayRefused = ...",
+          "kind": "*"
+        },
         "ConformanceStepCarried": {
           "definition": "data Xynolog.Internal.Generated.Models.ConformanceStep.ConformanceStepCarried = ...",
           "kind": "*"
@@ -8064,7 +8069,8 @@
         "ConformanceStepBackendBackendUp": "Xynolog.Internal.Generated.Models.ConformanceStep.ConformanceStepBackendBackend",
         "ConformanceStepBackendBackendUploaded": "Xynolog.Internal.Generated.Models.ConformanceStep.ConformanceStepBackendBackend",
         "ConformanceStepBackendTurnedAwayObject": "Xynolog.Internal.Generated.Models.ConformanceStep.ConformanceStepBackendTurnedAwayObject -> Xynolog.Internal.Generated.Models.ConformanceStep.ConformanceStepBackendTurnedAway",
-        "ConformanceStepBackendTurnedAwayText": "Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.ConformanceStep.ConformanceStepBackendTurnedAway",
+        "ConformanceStepBackendTurnedAwayRefused": "Xynolog.Internal.Generated.Models.ConformanceStep.ConformanceStepBackendTurnedAwayRefused -> Xynolog.Internal.Generated.Models.ConformanceStep.ConformanceStepBackendTurnedAway",
+        "ConformanceStepBackendTurnedAwayRefusedRefused": "Xynolog.Internal.Generated.Models.ConformanceStep.ConformanceStepBackendTurnedAwayRefused",
         "ConformanceStepCarried": "Xynolog.Internal.Generated.Models.ConformanceStep.ConformanceStepCarried -> Xynolog.Internal.Generated.Models.ConformanceStep.ConformanceStep",
         "ConformanceStepClaimed": "Xynolog.Internal.Generated.Models.ConformanceStep.ConformanceStepClaimed -> Xynolog.Internal.Generated.Models.ConformanceStep.ConformanceStep",
         "ConformanceStepClosed": "Xynolog.Internal.Generated.Models.ConformanceStep.ConformanceStepClosed -> Xynolog.Internal.Generated.Models.ConformanceStep.ConformanceStep",
@@ -10010,6 +10016,7 @@
         "conformanceStepBackendBackendText": "Xynolog.Internal.Generated.Models.ConformanceStep.ConformanceStepBackendBackend -> Data.Text.Internal.Text",
         "conformanceStepBackendTurnedAway": "Xynolog.Internal.Generated.Models.ConformanceStep.ConformanceStepBackend -> Maybe Xynolog.Internal.Generated.Models.ConformanceStep.ConformanceStepBackendTurnedAway",
         "conformanceStepBackendTurnedAwayObjectReadWithout": "Xynolog.Internal.Generated.Models.ConformanceStep.ConformanceStepBackendTurnedAwayObject -> [Data.Text.Internal.Text]",
+        "conformanceStepBackendTurnedAwayRefusedText": "Xynolog.Internal.Generated.Models.ConformanceStep.ConformanceStepBackendTurnedAwayRefused -> Data.Text.Internal.Text",
         "conformanceStepBackendWith": "Xynolog.Internal.Generated.Models.ConformanceStep.ConformanceStepBackend -> Maybe (Data.Aeson.KeyMap.KeyMap Data.Aeson.Types.Internal.Value)",
         "conformanceStepCarriedCarried": "Xynolog.Internal.Generated.Models.ConformanceStep.ConformanceStepCarried -> Data.Text.Internal.Text",
         "conformanceStepCarriedIs": "Xynolog.Internal.Generated.Models.ConformanceStep.ConformanceStepCarried -> Data.Aeson.Types.Internal.Value",

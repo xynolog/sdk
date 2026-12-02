@@ -369,6 +369,7 @@ func named(ctx context.Context, config AgentConfig, token string) (api.UserId, e
 		return api.UserId{}, err
 	}
 	request.Header.Set("Authorization", "Bearer "+token)
+	unreplayable(request)
 	response, err := config.HTTP.Do(request)
 	if err != nil {
 		return api.UserId{}, transportErrorWithoutResponse(fmt.Sprintf("%s got no answer: %v", target, err), api.TransportErrorCodeUnavailable)

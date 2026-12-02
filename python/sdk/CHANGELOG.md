@@ -86,6 +86,11 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** the `"refused"` branch of a conformance step's `turnedAway` is
+  a type of its one value, generated from Protocol's `ConformanceStep.json`,
+  so no other text reads as it: `ConformanceStepBackend.turned_away` is a
+  `ConformanceStepBackendTurnedAwayRefused` (`Literal["refused"]`) or the
+  object, where it was a `str` or the object.
 - A held job whose claim's reply arrived in no trace has one of its own,
   begun for it alone as its reply is read (Protocol's WORKER-CONTRACT T1):
   `job.trace` is always a `TraceCarrier`, where it was `None` for such a job.
@@ -93,9 +98,11 @@ the coming release's, and gathers its changes as they land.
   that are not its job type's, and the failure a worker that stops while it
   holds the job sends, is sent in the job's trace, whatever span the caller
   is in.
-- The bus log's `LINGER` line says the `lingerNote` of Protocol's
-  `service-telemetry/log-lines.json`, where the SDK wrote the note by hand,
-  and a test holds each operation a line names to the table's `ops`.
+- The bus log writes each line from the `bus` of Protocol's
+  `service-telemetry/log-lines.json`, where the SDK wrote it by hand: its
+  head, its parts in the table's order, each cut to the table's
+  `characters`, and the `LINGER` line's `lingerNote`. The operation a line
+  names is the generated `BusOp`, and each part the generated `BusPart`.
 - The corpus walk reads how a payload is turned away from the case itself,
   the `turnedAway` of a backend's `emit` step, as `ConformanceStepBackend`
   reads it: `refused`, or read without the members it names. Its hand table
@@ -507,11 +514,14 @@ the coming release's, and gathers its changes as they land.
   either kind of an upload's bytes, `os.PathLike[str] | ProducedBytes`.
   - A held file is its path, an `os.PathLike[str]` such as a
     `pathlib.Path`. Its length is the size of the file the SDK opens as the
-    upload begins, and each sending opens it afresh, reads it from its first
-    byte, and closes it however the sending ends.
-  - A file that cannot be found or opened, a directory among them, ends the
-    upload with a `TransportError` of code `error`, its cause the error that
-    said so, and it is not sent. It has no size: its upload reports
+    upload begins, and the first sending reads that opening. Each later
+    sending opens it afresh and reads it from its first byte. Each opening
+    is closed however its sending ends, or once the upload is over when no
+    sending read it.
+  - A file that cannot be found or opened, or that is not a regular file, a
+    directory or a device among them, ends the upload with a
+    `TransportError` of code `error`, its cause the error that said so,
+    where one did, and it is not sent. It has no size: its upload reports
     `started` with no `total_bytes`, in a `content.put` span with no
     `content.size_bytes`, before it fails, over the transport and the
     testing double alike. A file whose size changes as it is sent gives
@@ -547,6 +557,12 @@ the coming release's, and gathers its changes as they land.
   it opens one. Another context's `ACTIVE_KEY`, and the sign-ins of the
   other knowledge bases, change nothing it holds. It followed only what is
   open and last viewed.
+- A test counts at a gateway on a real socket what a session's ask of who
+  its token is, and a read, send when the connection the HTTP client kept is
+  closed with no answer, and again on the next: each reaches the gateway
+  twice, so the SDK's one resend is the only one and httpx sends none
+  beneath it (`TRANSPORT-CONTRACT.md` § Failures). The test gateway says
+  which connection each request came on (`Asked.connection`).
 
 ### Fixed
 

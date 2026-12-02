@@ -777,6 +777,7 @@ async function play(stated: CasesItem): Promise<void> {
       } catch (broken) {
         throw new Error(
           `steps[${at}] ${JSON.stringify(step)}: ${broken instanceof Error ? broken.message : String(broken)}`,
+          { cause: broken },
         );
       }
     }

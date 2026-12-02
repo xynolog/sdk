@@ -19,13 +19,13 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
-import xynolog.Network
 import xynolog.Reply
 import xynolog.Spec
 import xynolog.TransportTiming
 import xynolog.http.GET_CURRENT_USER
 import xynolog.http.asking
 import xynolog.json
+import xynolog.network
 import xynolog.types.UserResponse
 import xynolog.types.wireJson
 
@@ -196,9 +196,9 @@ class SessionCasesTest {
         /** Who it last said a token is. */
         var answered: UserResponse? = null
 
-        private val network = Network { request ->
-            assertEquals(GET_CURRENT_USER.path, request.uri().path, "what the session asked the gateway")
-            asked += request.headers().firstValue("Authorization").orElse(null)
+        private val network = network { request ->
+            assertEquals(GET_CURRENT_USER.path, request.url.encodedPath, "what the session asked the gateway")
+            asked += request.header("Authorization")
             script[minOf(asked.size - 1, script.size - 1)].also { reply ->
                 if (reply.status == 200) answered = wireJson.decodeFromString(UserResponse.serializer(), reply.body)
             }

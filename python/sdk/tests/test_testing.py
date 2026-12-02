@@ -5,6 +5,7 @@ never answers with a value of its own making.
 """
 
 import asyncio
+import os
 from collections.abc import AsyncGenerator, Mapping
 from contextlib import aclosing
 from pathlib import Path
@@ -675,9 +676,9 @@ def test_content_in_memory_fails_an_upload_whose_source_fails_as_an_error_caused
     assert failing.released == (0 if how == "cannot be opened" else 1)
 
 
-@pytest.mark.parametrize("held", ["missing", "a directory"])
+@pytest.mark.parametrize("held", ["missing", "a directory", "a device"])
 def test_content_in_memory_fails_an_upload_of_a_held_file_that_cannot_be_opened_as_an_error_caused_by_it(tmp_path: Path, held: str) -> None:
-    path = tmp_path / "gone.txt" if held == "missing" else tmp_path
+    path = {"missing": tmp_path / "gone.txt", "a directory": tmp_path, "a device": Path(os.devnull)}[held]
 
     async def scenario() -> tuple[TransportError, list[UploadProgress]]:
         content = InMemoryContent()
@@ -692,7 +693,13 @@ def test_content_in_memory_fails_an_upload_of_a_held_file_that_cannot_be_opened_
     assert reports == [UploadProgressStarted(phase="started")]
     assert failed.code == "error"
     assert failed.message.startswith("InMemoryContent: the upload of Notes was not sent: its source could not be opened: ")
-    assert isinstance(failed.__cause__, FileNotFoundError if held == "missing" else IsADirectoryError)
+    if held == "a device":
+        assert (failed.message, failed.__cause__) == (
+            "InMemoryContent: the upload of Notes was not sent: its source could not be opened: it is not a regular file",
+            None,
+        )
+    else:
+        assert isinstance(failed.__cause__, FileNotFoundError if held == "missing" else IsADirectoryError)
 
 
 # ── The gateway's own operations ────────────────────────────────────────

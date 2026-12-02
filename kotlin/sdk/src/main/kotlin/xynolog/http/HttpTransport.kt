@@ -11,10 +11,12 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonObject
+import okhttp3.OkHttpClient
+import okhttp3.RequestBody.Companion.toRequestBody
 import xynolog.Timings
 import xynolog.TransportTiming
 import xynolog.bus.BusLog
-import xynolog.bus.Logged
+import xynolog.bus.BusOp
 import xynolog.bus.faultIn
 import xynolog.channels.RESOURCE_SCOPED_CHANNELS
 import xynolog.errors.TransportError
@@ -48,9 +50,6 @@ import xynolog.types.StatusResponse
 import xynolog.types.UserResponse
 import xynolog.types.wireJson
 import java.io.IOException
-import java.net.http.HttpClient
-import java.net.http.HttpRequest
-import java.net.http.HttpResponse
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
 import kotlin.coroutines.CoroutineContext
@@ -68,9 +67,11 @@ import kotlin.time.TimeSource
  * something to carry: a channel it names on no scope, or a resource's scope. With
  * `bookmarks`, each scope's stream begins where they say the client's last
  * life left it; with none, at the present. Every request, its stream's among
- * them, is made with `http`, and trusts what that client trusts; given none,
- * it makes its own, which keeps the JDK's default proxy selector and trust
- * store. Its work runs on `context`, under the job `context` has when it has
+ * them, is made with `http`, and trusts what that client trusts, sharing
+ * its connections and its threads; given none, the SDK's own, which keeps
+ * the JVM's default proxy selector and trust store. Whatever `http` says,
+ * no request is sent again beneath the SDK, and no deadline is kept but the
+ * SDK's own. Its work runs on `context`, under the job `context` has when it has
  * one; every deadline and interval it keeps is measured by `clock`; and every
  * backoff's jitter is drawn from `random`.
  */
@@ -82,7 +83,7 @@ public class HttpTransport @JvmOverloads constructor(
     private val timing: TransportTiming,
     private val refresher: TokenRefresher? = null,
     bookmarks: Bookmarks? = null,
-    private val http: HttpClient = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build(),
+    private val http: OkHttpClient = ownHttp,
     internal val context: CoroutineContext = Dispatchers.Default,
     internal val clock: TimeSource = TimeSource.Monotonic,
     internal val random: Random = Random.Default,
@@ -111,7 +112,7 @@ public class HttpTransport @JvmOverloads constructor(
     // ── the bus ──────────────────────────────────────────────────────────
 
     override suspend fun emit(channel: String, payload: JsonObject, scope: ResourceId?, correlationId: String?): Long? {
-        BusLog.line(Logged.EMIT, channel, payload, scope, correlationId)
+        BusLog.line(BusOp.Emit, channel, payload, scope, correlationId)
         return Telemetry.emitting(channel, scope) { sent(channel, payload, scope, correlationId) }
     }
 
@@ -129,22 +130,22 @@ public class HttpTransport @JvmOverloads constructor(
         while (true) {
             if (closing) throw exchange.failed(TransportError(TransportErrorCode.Error, "${EMIT_ON_BUS.path} was not sent: the transport is closed"))
             val request = exchange.request(EMIT_ON_BUS.path, sent)
-                .method(EMIT_ON_BUS.method, HttpRequest.BodyPublishers.ofString(body))
+                .method(EMIT_ON_BUS.method, body.toByteArray().toRequestBody())
                 .header("Content-Type", EMIT_ON_BUS_SENDS)
                 .header(IDEMPOTENCY_KEY, key)
                 .build()
             val failure = try {
-                when (val response = withTimeoutOrNull(Timings.EMIT_TIMEOUT_MS) { http.exchange(request, HttpResponse.BodyHandlers.ofByteArray()) }) {
+                when (val response = withTimeoutOrNull(Timings.EMIT_TIMEOUT_MS) { http.read(request) }) {
                     null -> TransportError.withoutResponse("${EMIT_ON_BUS.path} got no answer within ${Timings.EMIT_TIMEOUT_MS}ms")
                     else -> {
-                        val status = response.statusCode()
-                        if (status in 200..299) return accepted(response.body())
-                        val stated = retryAfterMs(response.headers().firstValue(RETRY_AFTER).orElse(null))
-                        val message = when (val words = said(response.body())) {
+                        val status = response.status
+                        if (status in 200..299) return accepted(response.body)
+                        val stated = retryAfterMs(response.header(RETRY_AFTER))
+                        val message = when (val words = said(response.body)) {
                             null -> "${EMIT_ON_BUS.path} $status"
                             else -> "${EMIT_ON_BUS.path} $status: $words"
                         }
-                        refusal(message, status, response.body(), stated)
+                        refusal(message, status, response.body, stated)
                     }
                 }
             } catch (error: IOException) {
@@ -243,7 +244,7 @@ public class HttpTransport @JvmOverloads constructor(
 
     override suspend fun getMediaToken(resourceId: ResourceId): MediaTokenResponse {
         val body = wireJson.encodeToString(MediaTokenRequest.serializer(), MediaTokenRequest(resourceId = resourceId))
-        return exchange.answer(MediaTokenResponse.serializer(), CREATE_MEDIA_TOKEN.method, CREATE_MEDIA_TOKEN.path, headers = mapOf("Content-Type" to CREATE_MEDIA_TOKEN_SENDS), body = { HttpRequest.BodyPublishers.ofString(body) })
+        return exchange.answer(MediaTokenResponse.serializer(), CREATE_MEDIA_TOKEN.method, CREATE_MEDIA_TOKEN.path, headers = mapOf("Content-Type" to CREATE_MEDIA_TOKEN_SENDS), body = { body.toByteArray().toRequestBody() })
     }
 
     @JvmExposeBoxed

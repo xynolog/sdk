@@ -37,7 +37,14 @@ from xynolog.channels import CHANNELS
 from xynolog.model import written
 from xynolog.required import decoded_as, said
 from xynolog.transport import Frame
-from xynolog.types import ConformanceCase, ConformanceStepBackend, ConformanceStepBackendTurnedAwayObject, Fault, FrameRefusal
+from xynolog.types import (
+    ConformanceCase,
+    ConformanceStepBackend,
+    ConformanceStepBackendTurnedAwayObject,
+    ConformanceStepBackendTurnedAwayRefused,
+    Fault,
+    FrameRefusal,
+)
 
 CORPORA: Final = tuple(CONFORMANCE / corpus for corpus in ("sdk/wire", "sdk/live", "worker/cases"))
 
@@ -104,7 +111,7 @@ def resolved(value: JsonValue, names: Mapping[str, JsonValue]) -> JsonValue:
             return value
 
 
-type TurnedAway = str | ConformanceStepBackendTurnedAwayObject | None
+type TurnedAway = ConformanceStepBackendTurnedAwayRefused | ConformanceStepBackendTurnedAwayObject | None
 """How a payload is turned away, as a backend step states it: nothing for a payload a client reads whole."""
 
 
@@ -256,8 +263,6 @@ def test_every_payload_is_written_back_as_it_was_read() -> None:
                     elif sorted(left_out("", payload, back)) != sorted(paths) or not same(without(payload, back), back):
                         stated = f"{where}: {shown(payload)} is said to be read without {', '.join(paths)}"
                         failed.append(f"{stated}, and was written back as {shown(back)}")
-                case str(other):
-                    failed.append(f"{where}: turned away as {other}, which no walk reads")
     assert failed == []
     assert refused > 0, "the corpora turned no payload away as refused: the walk is not reading `turnedAway`"
     assert read_without > 0, "the corpora turned no payload away as read without a member: the walk is not reading `turnedAway`"

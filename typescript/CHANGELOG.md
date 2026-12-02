@@ -110,10 +110,20 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** the `"refused"` branch of a conformance step's `turnedAway` is
+  a type of its one value, generated from Protocol's `ConformanceStep.json`,
+  so no other text reads as it: `ConformanceStepBackendTurnedAway` is
+  `'refused'` or the object, where it was a `string` or the object.
 - **Breaking:** `BUS_OPS` and `BusOp` take in `LINGER`, as
-  `service-telemetry/log-lines.json`'s `ops` states them, and a test holds
-  them to it. `busLog` takes a `PayloadBusOp`, every op but `LINGER`, whose
-  line `busLogLinger` writes: a `BusOp` is no longer one `busLog` takes.
+  `service-telemetry/log-lines.json`'s `ops` states them, and are generated
+  from it (`bus-log-line.ts`). `busLog` takes a `PayloadBusOp`, every op but
+  `LINGER`, whose line `busLogLinger` writes: a `BusOp` is no longer one
+  `busLog` takes.
+- The bus log writes a line's parts from the table's `parts`, in their order,
+  each cut to the table's `characters`, valued by the generated `BusPart`,
+  where it spelled ` scope=`, ` cid=` and ` trace=` by hand. `busLogTagOf`
+  reads a line back by a pattern built from the table's head and parts.
+  Every line is as it was.
 - The marks the corpus test of payloads reads are each case step's
   `turnedAway`, as Protocol states it (`"refused"`, or `readWithout` the
   members a reader leaves out), where the test kept a table of its own.
@@ -581,6 +591,12 @@ cachePersistence? })`, `GatherNamespace`, `MatchNamespace` and
   moves it, not the machine's. On a loaded machine 15 ms between a job's
   progress reports could outlast the 40 ms threshold, and a job that kept
   reporting was reported stalled.
+- A test counts at a gateway on a real socket what `currentUserOf`, a
+  session's ask of who its token is, and a read of the transport send when
+  the connection the runtime's `fetch` kept is closed with no answer, and
+  again on the next: each reaches the gateway twice, so the SDK's one resend
+  is the only one and the `fetch` sends none beneath it
+  (`TRANSPORT-CONTRACT.md` § Failures).
 
 ### Removed
 
@@ -626,6 +642,10 @@ cachePersistence? })`, `GatherNamespace`, `MatchNamespace` and
 
 ### Fixed
 
+- The `[bus DROP]` warning passes over a request: it carries the
+  correlationId its reply will echo, and is no reply. A request
+  `FaultyTransport` makes observable on its own bus, where no test reads it,
+  was warned of as a dropped reply.
 - A job a worker holds when its claims stop is failed in the job's own trace,
   the one its claim's reply arrived in (WORKER-CONTRACT T1), and so is one a
   claim is answered with after they stopped. The first was failed in the
@@ -650,6 +670,19 @@ cachePersistence? })`, `GatherNamespace`, `MatchNamespace` and
   source's own failure, and what it opened is released; a release that fails
   changes nothing of the upload. It held a source to no length, and failed
   with the source's failure as it came.
+- `@xynolog/react-ui` components act on the props of their latest render:
+  `CodeMirrorRenderer`'s `onChange`, each annotation panel's
+  `onScrollCompleted`, the session and resource `SvgDrawingCanvas` and
+  `AnnotateView` mark through, and the announcements
+  `CollapsibleResourceNavigation` and `SettingsPanel` make. Each kept those
+  of the render it was first made in.
+- `HighlightPanel` submits a highlight once, when its pending annotation
+  arrives, for the resource it shows then. It submitted the same highlight
+  again whenever the session changed.
+- `usePanelWidth` reads the saved width again when its `storageKey`,
+  `minWidth` or `maxWidth` changes; it read it on mount alone.
+- `assertStateUnitAxioms` in `@xynolog/core` gives the failure it reports as
+  its error's `cause`, as the liveness axioms now do too.
 
 ## 0.8.1
 

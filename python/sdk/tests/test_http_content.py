@@ -693,16 +693,52 @@ def test_a_held_file_is_sent_whole_its_size_the_total_and_read_again_from_its_fi
     progress = [report for report in sending if isinstance(report, UploadProgressProgress)]
     assert {report.total_bytes for report in progress} == {len(EVERY_BYTE)}
     assert progress[-1].bytes_uploaded == len(EVERY_BYTE)
-    # One opening measures it as the upload begins; each sending makes one of its own.
-    assert len(opened.files) == 3
+    # The opening that measures it as the upload begins is the one its first sending reads; the second makes one of its own.
+    assert len(opened.files) == 2
     assert opened.all_closed()
 
 
-@pytest.mark.parametrize("held", ["missing", "a directory"])
+@final
+class Unreachable(httpx.AsyncBaseTransport):
+    """A gateway that cannot be reached: each request fails as it is begun, its body never read."""
+
+    def __init__(self) -> None:
+        self.asked = 0
+
+    @override
+    async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
+        self.asked += 1
+        raise httpx.ConnectError("the gateway cannot be reached", request=request)
+
+
+def test_a_held_file_no_sending_reads_is_closed_as_its_upload_ends(tmp_path: Path, opened: Opened) -> None:
+    held = tmp_path / "every-byte.png"
+    held.write_bytes(EVERY_BYTE)
+    unreachable = Unreachable()
+
+    async def scenario() -> TransportError:
+        async with httpx.AsyncClient(transport=unreachable) as http:
+            origin = "http://unreachable.test"
+            transport = HttpTransport(origin, token=Variable[str | None]("t"), channels=("beckon:focus",), timing=QUICK, http=http)
+            async with transport:
+                with pytest.raises(TransportError) as unanswered:
+                    await soon(transport.content.put_binary(held_upload(held)))
+                return unanswered.value
+
+    unanswered = run(scenario())
+    assert (unanswered.code, unanswered.status) == ("unavailable", None)
+    # Each attempt to reach the gateway, a connection's own retries among them, failed before its body was read.
+    assert unreachable.asked > 1
+    # It is opened once, as the upload begins, and closed once the upload is over, though no sending read it.
+    assert opened.asked == 1
+    assert opened.all_closed()
+
+
+@pytest.mark.parametrize("held", ["missing", "a directory", "a device"])
 def test_a_held_file_that_cannot_be_opened_fails_as_an_error_caused_by_it_is_reported_and_is_not_sent_again(
     tmp_path: Path, opened: Opened, held: str
 ) -> None:
-    path = tmp_path / "missing.png" if held == "missing" else tmp_path
+    path = {"missing": tmp_path / "missing.png", "a directory": tmp_path, "a device": Path(os.devnull)}[held]
 
     async def scenario() -> tuple[TransportError, list[UploadProgress], list[XynologError]]:
         async with GatewayServer() as gateway:
@@ -718,12 +754,17 @@ def test_a_held_file_that_cannot_be_opened_fails_as_an_error_caused_by_it_is_rep
     # A file that cannot be opened has no size: its upload begins stating none.
     assert reports == [UploadProgressStarted(phase="started")]
     assert failed.code == "error"
-    assert failed.message.startswith("POST /resources was not sent: its source ")
-    assert isinstance(failed.__cause__, FileNotFoundError if held == "missing" else IsADirectoryError)
+    assert failed.message.startswith("POST /resources was not sent: its source could not be opened: ")
+    if held == "a device":
+        # It opens, and is no regular file: what was opened is closed again.
+        assert failed.message == "POST /resources was not sent: its source could not be opened: it is not a regular file"
+        assert failed.__cause__ is None
+    else:
+        assert isinstance(failed.__cause__, FileNotFoundError if held == "missing" else IsADirectoryError)
     assert reported == [failed]
     # It is asked for once, to measure it as the upload begins, and is not sent at all.
     assert opened.asked == 1
-    assert opened.files == []
+    assert opened.all_closed()
 
 
 @final
@@ -788,8 +829,8 @@ def test_a_held_file_whose_size_changes_as_it_is_sent_fails_as_a_length_it_does_
     failed = run(scenario())
     assert (failed.code, failed.message, failed.__cause__) == ("error", f"POST /resources was not sent: its source {said}", None)
     assert changes.sent == 1
-    # One opening measures it as the upload begins; each sending makes one of its own.
-    assert len(opened.files) == 2
+    # The opening that measures it as the upload begins is the one its sending reads.
+    assert len(opened.files) == 1
     assert opened.all_closed()
 
 
@@ -852,8 +893,8 @@ def test_a_held_file_that_grew_after_a_sending_that_got_no_answer_fails_as_an_er
     assert {report.total_bytes for report in progress} == {len(EVERY_BYTE)}
     # The first sending arrived whole; the second failed as it opened the file, gave none of it, and never arrived. None is made after it.
     assert (grows.sendings, arrived) == (2, 1)
-    # One opening measures it as the upload begins; each sending makes one of its own.
-    assert len(opened.files) == 3
+    # The opening that measures it as the upload begins is the one its first sending reads; the second makes one of its own.
+    assert len(opened.files) == 2
     assert opened.all_closed()
 
 
@@ -878,8 +919,8 @@ def test_a_held_file_its_caller_cancels_while_it_is_being_sent_is_closed(tmp_pat
                     await soon(uploading)
 
     run(scenario())
-    # One opening measures it as the upload begins; each sending makes one of its own.
-    assert len(opened.files) == 2
+    # The opening that measures it as the upload begins is the one its sending reads.
+    assert len(opened.files) == 1
     assert opened.all_closed()
 
 

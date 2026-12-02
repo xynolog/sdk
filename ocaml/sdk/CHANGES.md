@@ -8,6 +8,10 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `Client_timing.client_rows`, `transport_rows` and `claim_options_rows`:
+  each entry of Protocol's `client/timing.json` that the record (or
+  `Records.Claim_options.t`) holds, by its name, with the `row` that sets it
+  there, generated from the table.
 - `Kept_queries`, the queries a client keeps across a restart, as Protocol's
   `client/refresh.json` marks them `persisted`: each with what its entries
   are keyed by and the type of its value, generated with
@@ -117,6 +121,26 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** the `"refused"` branch of a conformance step's `turnedAway` is
+  a type of its one value, generated from Protocol's `ConformanceStep.json`,
+  so no other text reads as it: `Conformance_step_backend_turned_away.t`'s
+  member is `Refused of Refused.t`, where it was `Text of string`.
+- **Breaking:** `Bus_log` writes each line in the form Protocol's
+  `service-telemetry/log-lines.json` `bus` states. `Bus_log.line` and
+  `Bus_log.write` take the generated `Bus_log.op` (`Bus_log.Emit`,
+  `Bus_log.Recv` and the rest), where they took the op's text, and
+  `Bus_log.head` is the table's `line` with the op and the channel; each of
+  the table's `parts` follows with its `characters`, and a part whose value
+  is empty is left out. `Bus_log.short` is removed: a part's length is the
+  table's. `Bus_log.shown` takes and gives `Yojson.Safe.t`.
+- The bus log writes LINGER: a frame received on a stream a handoff retired,
+  while it is read for `linger_ms`, is written as RECV and then as
+  `Bus_log.linger_line`, the head with LINGER and the frame's channel, and
+  the table's `lingerNote`.
+- **Breaking:** `Records.Last_event_ids.t` keys each event id by its
+  resource's `Identifiers.Resource_id.t`, as Protocol's `propertyNames`
+  states and the other eight SDKs key it, not by `string`. A key that is no
+  resource's id is malformed.
 - **Breaking:** each namespace of `Client` is the module type Protocol's
   `client/surface.json` states, generated in `Namespace_types`: every method
   takes the client and then the table's parameters, typed (an id as its
@@ -243,12 +267,14 @@ the coming release's, and gathers its changes as they land.
     spells a function. No release had another name for it.
   - An upload of a held file has one length, the size of the file it opens
     as the upload begins: `Started`, every `Progress` and every sending's
-    Content-Length state it. A sending that opens the file at another size
-    fails the upload as `Error`, saying both sizes, reported on the error
-    stream and not sent again. A held file that cannot be opened has no
+    Content-Length state it. The first sending reads that opening, and the
+    upload closes it if no sending did. A later sending that opens the file
+    at another size fails the upload as `Error`, saying both sizes, reported
+    on the error stream and not sent again. A held file that cannot be
+    opened, or that is not a regular file, a directory among them, has no
     size: its upload reports `Started` with no `total_bytes`, in a
-    `content.put` span with no `content.size_bytes`, then fails. No release
-    sent a held file otherwise.
+    `content.put` span with no `content.size_bytes`, then fails, sending
+    nothing. No release sent a held file otherwise.
   - The conformance driver runs `upload-held`, an upload of a file it writes
     and holds, and `resize-held`, which rewrites that file.
   - **Breaking:** `Registry.sign_out` and `Registry.remove` are

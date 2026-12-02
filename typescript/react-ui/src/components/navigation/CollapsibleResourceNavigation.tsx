@@ -132,7 +132,7 @@ export function CollapsibleResourceNavigation({
         resources.length,
       );
     },
-    [resources, xynolog],
+    [resources, xynolog, announceCannotMove, announceKeyboardReorder],
   );
 
   // Handle resource close
