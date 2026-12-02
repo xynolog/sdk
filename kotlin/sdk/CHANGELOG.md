@@ -89,6 +89,18 @@ the coming release's, and gathers its changes as they land.
   can neither call it through the interface nor implement it. Java hands an
   `HttpTransport` a `CoupledBookmarks`, and reads them through
   `CoupledBookmarks.load`.
+- **Breaking:** a member that counts things is a `Long`, where it was a
+  `Double`, as protocol#144 makes each a bounded integer:
+  `GetAnnotationsResponse.total`, `GetAnnotationHistoryResponse.total`,
+  `GetEventsResponse.total`, `ListResourcesResponse`'s `total`, `offset`
+  and `limit`, `InferenceLimits`' `contextTokens` and `maxOutputTokens`, and
+  `GenerationJobRequest`'s and `GenerationJobParams`' `maxTokens`, their
+  builders' parameters with them. Each is written as a JSON integer (`0`,
+  never `0.0`), and one read with a fractional part, or below its least (a
+  `limit` of 0), is refused as malformed. A followed generation's stall
+  deadline is counted from `maxTokens` in whole tokens. The corpus walk
+  holds each such member written back to the same JSON integer it was read
+  as.
 - **Breaking:** the client's namespaces are the interfaces Protocol's
   `client/surface.json` states, generated: `xynolog.namespaces.BrowseNamespace`
   and the rest are interfaces, and the classes behind them, which the
@@ -511,7 +523,11 @@ the coming release's, and gathers its changes as they land.
 - **Breaking:** `HeldJob.trace` is a `TraceCarrier`, never null (WORKER-CONTRACT
   T1). A job whose claim's reply arrived in no trace, as it does when no
   OpenTelemetry propagator is installed, states a fresh trace of its own.
-  Before, it stated none.
+  Before, it stated none. The fresh trace is begun through the installed
+  OpenTelemetry tracer, as a `bus.recv:job:claimed` span of no parent, so
+  the process's sampler decides its sampled flag; with no tracer installed
+  its ids are drawn from a cryptographic source and it is written unsampled
+  (`-00`).
 
 ### Removed
 

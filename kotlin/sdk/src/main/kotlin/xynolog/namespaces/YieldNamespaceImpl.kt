@@ -34,10 +34,8 @@ import java.util.concurrent.CompletableFuture
  * generation says nothing while its model writes, so the silence it is
  * allowed depends on how much it was asked to write.
  */
-internal fun generationStallDeadlineMs(maxTokens: Double?): Long {
-    val tokens = maxTokens?.coerceAtLeast(0.0) ?: Timings.GENERATION_STALL_ASSUMED_TOKENS_COUNT.toDouble()
-    return maxOf(Timings.GENERATION_STALL_FLOOR_MS, Math.round(Timings.GENERATION_STALL_PER_TOKEN_MS * tokens))
-}
+internal fun generationStallDeadlineMs(maxTokens: Long?): Long =
+    maxOf(Timings.GENERATION_STALL_FLOOR_MS, Timings.GENERATION_STALL_PER_TOKEN_MS * (maxTokens ?: Timings.GENERATION_STALL_ASSUMED_TOKENS_COUNT))
 
 /** Creating resources: by upload, by a generation delegated as a job, by cloning. */
 public class YieldNamespaceImpl internal constructor(private val links: Links, private val content: ContentTransport) : YieldNamespace {

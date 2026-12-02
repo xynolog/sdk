@@ -23,7 +23,7 @@ import xynolog.errors.BusRequestErrorCode
 import xynolog.errors.TransportError
 import xynolog.errors.XynologError
 import xynolog.stamped
-import xynolog.telemetry.freshTrace
+import xynolog.telemetry.Telemetry
 import xynolog.telemetry.futureOf
 import xynolog.transport.Broadcast
 import xynolog.transport.Carried
@@ -397,7 +397,7 @@ public class Claims internal constructor(
             return Answer.Refused(ClaimRefusal(null, unread.message))
         }
         // A reply that arrived in no trace begins one of the job's own (T1).
-        val trace = reply.trace ?: freshTrace()
+        val trace = reply.trace ?: Telemetry.freshTrace(reply.channel)
         val annotationId = when (val read = paramsRead(claimed.metadata.type, claimed.params)) {
             is ParamsRead.Anchored -> read.annotationId
             is ParamsRead.NotItsJobTypes -> {

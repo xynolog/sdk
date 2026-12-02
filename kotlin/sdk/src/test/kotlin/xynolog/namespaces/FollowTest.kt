@@ -670,10 +670,9 @@ class FollowTest {
     @Test
     fun howLongAGenerationMayBeSilentGrowsWithWhatWasAskedOfIt() {
         assertEquals(Timings.GENERATION_STALL_FLOOR_MS, generationStallDeadlineMs(null))
-        assertEquals(Timings.GENERATION_STALL_FLOOR_MS, generationStallDeadlineMs(100.0))
-        assertEquals(300_000L, generationStallDeadlineMs(4000.0))
-        assertEquals(300_030L, generationStallDeadlineMs(4000.4))
-        assertEquals(Timings.GENERATION_STALL_FLOOR_MS, generationStallDeadlineMs(-5.0))
+        assertEquals(Timings.GENERATION_STALL_FLOOR_MS, generationStallDeadlineMs(100))
+        assertEquals(300_000L, generationStallDeadlineMs(4000))
+        assertEquals(300_075L, generationStallDeadlineMs(4001))
     }
 
     // A client's waits, and its end.

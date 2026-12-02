@@ -3,15 +3,19 @@ package xynolog.telemetry
 import com.sun.net.httpserver.HttpServer
 import io.opentelemetry.api.GlobalOpenTelemetry
 import io.opentelemetry.api.common.AttributeKey
+import io.opentelemetry.api.trace.SpanId
 import io.opentelemetry.api.trace.SpanKind
+import io.opentelemetry.api.trace.TraceId
 import io.opentelemetry.api.trace.propagation.W3CTraceContextPropagator
 import io.opentelemetry.context.propagation.ContextPropagators
 import io.opentelemetry.sdk.OpenTelemetrySdk
 import io.opentelemetry.sdk.common.CompletableResultCode
+import io.opentelemetry.sdk.trace.IdGenerator
 import io.opentelemetry.sdk.trace.SdkTracerProvider
 import io.opentelemetry.sdk.trace.data.SpanData
 import io.opentelemetry.sdk.trace.export.SimpleSpanProcessor
 import io.opentelemetry.sdk.trace.export.SpanExporter
+import io.opentelemetry.sdk.trace.samplers.Sampler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,6 +25,8 @@ import kotlinx.serialization.json.JsonObject
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import xynolog.TransportTiming
@@ -46,6 +52,16 @@ private class Kept : SpanExporter {
     override fun flush(): CompletableResultCode = CompletableResultCode.ofSuccess()
 
     override fun shutdown(): CompletableResultCode = CompletableResultCode.ofSuccess()
+}
+
+/** A tracer's ids, as a test states them. */
+private object KnownIds : IdGenerator {
+    const val TRACE = "4bf92f3577b34da6a3ce929d0e0e4736"
+    const val SPAN = "00f067aa0ba902b7"
+
+    override fun generateTraceId(): String = TRACE
+
+    override fun generateSpanId(): String = SPAN
 }
 
 private const val SENT_UNDER = "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01"
@@ -99,6 +115,45 @@ class TelemetryTest {
         val span = kept.spans.single()
         assertFalse(span.parentSpanContext.isValid)
         assertEquals("00-${span.traceId}-${span.spanId}", continued?.traceparent?.substringBeforeLast('-'))
+    }
+
+    @Test
+    fun aFreshTraceIsBegunThroughTheInstalledTracerAndIsSampledWhereItsSamplerSaysSo() {
+        val fresh = Telemetry.freshTrace("job:claimed")
+        val span = kept.spans.single()
+        assertEquals("bus.recv:job:claimed", span.name)
+        assertEquals(SpanKind.CONSUMER, span.kind)
+        assertEquals("job:claimed", span.attributes.get(AttributeKey.stringKey("bus.channel")))
+        assertFalse(span.parentSpanContext.isValid)
+        // The flags are the tracer's: sampled, as its sampler said, and whatever else it states of the trace (W3C's random flag).
+        assertTrue(span.spanContext.isSampled)
+        assertEquals("00-${span.traceId}-${span.spanId}-${span.spanContext.traceFlags.asHex()}", fresh.traceparent)
+    }
+
+    @Test
+    fun aFreshTraceTheInstalledSamplerDropsIsWrittenUnsampledWithTheTracersIds() {
+        GlobalOpenTelemetry.resetForTest()
+        // No propagator is installed: the trace is written as the wire carries one all the same.
+        OpenTelemetrySdk.builder()
+            .setTracerProvider(SdkTracerProvider.builder().setSampler(Sampler.alwaysOff()).setIdGenerator(KnownIds).addSpanProcessor(SimpleSpanProcessor.create(kept)).build())
+            .buildAndRegisterGlobal()
+        assertEquals("00-${KnownIds.TRACE}-${KnownIds.SPAN}-00", Telemetry.freshTrace("job:claimed").traceparent)
+        assertEquals(emptyList<SpanData>(), kept.spans)
+    }
+
+    @Test
+    fun withNoTracerInstalledAFreshTraceHasIdsOfItsOwnAndIsWrittenUnsampled() {
+        GlobalOpenTelemetry.resetForTest()
+        val first = Telemetry.freshTrace("job:claimed").traceparent.split('-')
+        val second = Telemetry.freshTrace("job:claimed").traceparent.split('-')
+        for (fresh in listOf(first, second)) {
+            assertEquals(4, fresh.size)
+            assertEquals("00", fresh[0])
+            assertTrue(TraceId.isValid(fresh[1]) && SpanId.isValid(fresh[2]), fresh.joinToString("-"))
+            assertEquals("00", fresh[3])
+        }
+        assertNotEquals(first[1], second[1])
+        assertNotEquals(first[2], second[2])
     }
 
     @Test

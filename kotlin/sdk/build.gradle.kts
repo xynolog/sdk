@@ -309,6 +309,11 @@ dependencies {
     conformance.implementationConfigurationName(libs.opentelemetry.sdk)
     conformance.implementationConfigurationName(libs.opentelemetry.exporter.otlp)
 }
+// The tests read a case's timing as the drivers do, through the drivers' own classes.
+sourceSets.test {
+    compileClasspath += conformance.output
+    runtimeClasspath += conformance.output
+}
 val conformanceJar = tasks.register<Jar>("conformanceJar") {
     archiveBaseName = "xynolog-conformance"
     from(conformance.output)

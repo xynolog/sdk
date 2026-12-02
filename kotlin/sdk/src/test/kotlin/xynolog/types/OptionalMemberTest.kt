@@ -19,7 +19,7 @@ class OptionalMemberTest {
         assertNull(fault(wire))
         val response = read(wire)
         assertNull(response.motivation)
-        assertEquals("""{"annotations":[],"total":0.0}""", written(response))
+        assertEquals("""{"annotations":[],"total":0}""", written(response))
     }
 
     @Test
@@ -28,7 +28,7 @@ class OptionalMemberTest {
         assertNull(fault(wire))
         val response = read(wire)
         assertEquals(Motivation.Linking, response.motivation)
-        assertEquals("""{"annotations":[],"total":0.0,"motivation":"linking"}""", written(response))
+        assertEquals("""{"annotations":[],"total":0,"motivation":"linking"}""", written(response))
     }
 
     @Test

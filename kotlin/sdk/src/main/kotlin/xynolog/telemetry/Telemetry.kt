@@ -128,6 +128,36 @@ internal object Telemetry {
         return carrierOf(parent.with(span)) ?: sentUnder
     }
 
+    /**
+     * A trace begun for a frame that arrived on `channel` in none that can be
+     * carried on, of nothing else: a span of no parent begun through the
+     * installed tracer marks the arrival, so the process's sampler decides
+     * whether the trace is sampled. With no tracer installed none is begun,
+     * and the trace's ids are drawn here, as the SDK's identifiers are (a
+     * random UUID's bits, never all zero, since each states its version),
+     * and it is written unsampled: W3C's flag says only that the caller may
+     * have recorded it. It is written as the wire carries a trace, whatever
+     * propagator the process has installed, or none.
+     */
+    fun freshTrace(channel: String): TraceCarrier {
+        val row = TelemetryTable.BUS_RECV
+        val span = otel().getTracer(SCOPE).spanBuilder(row.name.replace(CHANNEL, channel))
+            .setNoParent()
+            .setSpanKind(row.kind)
+            .setAllAttributes(onTheBus(channel, null))
+            .startSpan()
+        span.end()
+        val begun = span.spanContext.takeIf { it.isValid } ?: unsampled()
+        val carrier = mutableMapOf<String, String>()
+        W3CTraceContextPropagator.getInstance().inject(Span.wrap(begun).storeInContext(Context.root()), carrier) { into, key, value -> into?.put(key, value) }
+        return TraceCarrier(carrier.getValue("traceparent"))
+    }
+
+    private fun unsampled(): SpanContext {
+        val trace = UUID.randomUUID()
+        return SpanContext.create(TraceId.fromLongs(trace.mostSignificantBits, trace.leastSignificantBits), SpanId.fromLong(UUID.randomUUID().mostSignificantBits), TraceFlags.getDefault(), TraceState.getDefault())
+    }
+
     /** An upload, run in its span: its size where its source states one. */
     suspend fun <T> putting(mediaType: String, sizeBytes: Long?, work: suspend () -> T): T {
         val attributes = if (sizeBytes == null) Attributes.of(CONTENT_FORMAT, mediaType) else Attributes.of(CONTENT_FORMAT, mediaType, CONTENT_SIZE_BYTES, sizeBytes)
@@ -169,19 +199,6 @@ private fun extracted(carried: TraceCarrier?): Context {
 
 /** The trace `carried` states, as a coroutine's context. */
 internal fun continuing(carried: TraceCarrier): CoroutineContext = extracted(carried).inCoroutines()
-
-/**
- * A trace begun here, of nothing else: a trace id and a span id of its own, sampled, written as the wire carries a
- * trace whatever propagator the process has installed, or none. Its ids are identifiers, drawn as the SDK's others
- * are: a random UUID's bits, never all zero, since each states its version.
- */
-internal fun freshTrace(): TraceCarrier {
-    val trace = UUID.randomUUID()
-    val begun = SpanContext.create(TraceId.fromLongs(trace.mostSignificantBits, trace.leastSignificantBits), SpanId.fromLong(UUID.randomUUID().mostSignificantBits), TraceFlags.getSampled(), TraceState.getDefault())
-    val carrier = mutableMapOf<String, String>()
-    W3CTraceContextPropagator.getInstance().inject(Span.wrap(begun).storeInContext(Context.root()), carrier) { into, key, value -> into?.put(key, value) }
-    return TraceCarrier(carrier.getValue("traceparent"))
-}
 
 /** `work` as a future, for Java, run in the trace its caller is in. */
 internal fun <T> CoroutineScope.futureOf(work: suspend () -> T): CompletableFuture<T> = future(callersTrace()) { work() }

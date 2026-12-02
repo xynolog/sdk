@@ -860,9 +860,9 @@ class ClaimsTest {
         // The claims are read in a span, as a worker's code may read them.
         val job = inSpan('a') { async(callersTrace()) { claims.next() } }.await()!!
         assertEquals(listOf<String?>(null), w.desk.claimedIn, "the first claim is made in no trace, whatever span the claims are read in")
-        // No propagator is installed, so the reply arrived in no trace: the job's is begun for it, not the reader's span's.
+        // No OpenTelemetry is installed, so the reply arrived in no trace: the job's is begun for it, not the reader's span's, and no tracer samples it.
         val first = job.trace.traceparent.split('-')
-        assertTrue(first.size == 4 && TraceId.isValid(first[1]) && first[1] != "a".repeat(32), "a fresh trace: ${job.trace}")
+        assertTrue(first.size == 4 && TraceId.isValid(first[1]) && first[1] != "a".repeat(32) && first[3] == "00", "a fresh trace: ${job.trace}")
         w.desk.offered += running("job-2")
         // The settle runs inside the job's span, as a worker's does; the claim it makes is in no trace.
         inSpan('b') { launch(callersTrace()) { finish(job) } }
