@@ -25,6 +25,7 @@ import Data.Foldable (toList)
 import Data.IORef (modifyIORef', newIORef, readIORef)
 import Data.List (isPrefixOf, isSuffixOf, sortOn)
 import Data.Map.Strict qualified as Map
+import Data.Scientific (normalize)
 import Data.Set qualified as Set
 import Data.Text (Text)
 import Data.Text qualified as T
@@ -221,7 +222,7 @@ variant k depth schema
                 let patterned = case KM.lookup "pattern" fields of Just (String pattern) -> [patternSample pattern]; _ -> []
                 choose [String text | text <- patterned ++ [T.replicate width "a", "a", "did:example:probe", "did:web:probe", "e-a", "e-a:b:c", "p-a-1", T.replicate 64 "a"]]
               Just (String "integer") -> choose [Number (case KM.lookup "minimum" fields of Just (Number n) -> fromInteger (ceiling n); _ -> 0)]
-              Just (String "number") -> choose [Number (case KM.lookup "minimum" fields of Just (Number n) -> n; _ -> 0)]
+              Just (String "number") -> choose [Number (case KM.lookup "minimum" fields of Just (Number n) -> normalize n; _ -> 0)]
               Just (String "boolean") -> Right (Bool False)
               Just (String "null") -> Right Null
               Just (Array names) | [declared, String "null"] <- toList names -> nested (Object (KM.insert "type" declared fields))
@@ -505,6 +506,34 @@ corpusCases root = do
 
 -- | The names a case uses that its driver binds, not its steps: the resources
 -- and annotations it writes, and who signs in.
+-- | A number is written back as every Xynolog SDK writes it: a whole one
+-- below 2^53 as its digits, any other as the shortest decimal that reads back
+-- as it. Corpus values read into their models are written back as stated, and
+-- a number read in another form is written back in that one.
+numbersWrittenBack :: FilePath -> IO ()
+numbersWrittenBack root = do
+  let stated file name = do
+        value <- readJSON (root </> "protocol/conformance" </> file)
+        case [bound | Object step <- steps value, Just bound <- [KM.lookup name (object (at "let" (Object step)))]] of
+          bound : _ -> pure bound
+          [] -> ioError (userError (file ++ " lets no " ++ T.unpack (Key.toText name)))
+      steps value = case at "steps" value of
+        Array items -> toList items
+        _ -> []
+      decoded text = either (ioError . userError) pure (eitherDecodeStrict' (Char8.pack text))
+  anchored <- stated "sdk/wire/content-read.json" "anchored"
+  expectRoundTrip "ExtractedText" anchored
+  job <- stated "worker/cases/claim-on-start.json" "job"
+  -- The job's params less JobParams' resourceId, which the verb's params do not hold.
+  expectRoundTrip "HighlightingJobParams" (Object (KM.delete "resourceId" (object (at "params" job))))
+  let density number = "{\"motivation\":\"highlighting\",\"density\":" ++ number ++ "}"
+  forM_ [("3.0", "3"), ("-0.0", "0"), ("91.50", "91.5"), ("1E2", "100")] $ \(asRead, written) -> do
+    value <- decoded (density asRead)
+    back <- either (ioError . userError) pure (roundTrip "HighlightingJobParams" value)
+    expected <- decoded (density written)
+    require ("density " ++ asRead ++ " was written back as " ++ show (encode back)) (sameJson back expected)
+  putStrLn "PASS numbers written back as every SDK writes them"
+
 corpusBound :: KM.KeyMap Value
 corpusBound =
   KM.fromList [(Key.fromText key, String key) | key <- ["r1", "r2", "r3", "a1", "a2"]]
@@ -842,3 +871,4 @@ runCases root = do
   clockCensus root (concat [saveClock, httpClock, discoveryClock, deviceClock, agentClock, sessionClock, followerClock, clientClock, jobPollClock, heldClock])
   httpCases root fixtures
   corpusCases root
+  numbersWrittenBack root

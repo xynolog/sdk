@@ -52,27 +52,10 @@ fn resolved(value: &Value, fixtures: &Value) -> Value {
     }
 }
 
-/// `value` with every number as the number it is, however it was written:
-/// `200` and `200.0` are one JSON number, and a field the schema calls a
-/// number is written either way.
-fn numbers(value: &Value) -> Value {
-    match value {
-        Value::Number(number) => number.as_f64().map_or_else(|| value.clone(), |n| json!(n)),
-        Value::Object(object) => Value::Object(
-            object
-                .iter()
-                .map(|(key, value)| (key.clone(), numbers(value)))
-                .collect(),
-        ),
-        Value::Array(items) => Value::Array(items.iter().map(numbers).collect()),
-        other => other.clone(),
-    }
-}
-
 /// Hold `sent` to what the case states.
 #[track_caller]
 fn same(sent: &Value, stated: &Value, why: &str) {
-    assert_eq!(numbers(sent), numbers(stated), "{why}");
+    assert_eq!(sent, stated, "{why}");
 }
 
 fn object(value: &Value) -> Map<String, Value> {

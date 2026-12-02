@@ -20,15 +20,12 @@ let annotation value =
 let json = Yojson.Safe.to_string
 let assoc fields = `Assoc fields
 
-(* A JSON number is one value however it is written: a record types a
-   [number] member as [float], and writes 900 as 900.0. *)
+(* An object's members in order of their names. *)
 let rec normalize = function
   | `Assoc fields ->
       assoc
         (List.sort compare (List.map (fun (k, v) -> (k, normalize v)) fields))
   | `List values -> `List (List.map normalize values)
-  | `Float number when Float.is_integer number && Float.abs number < 0x1p53 ->
-      `Int (Float.to_int number)
   | value -> value
 
 let check expected actual =

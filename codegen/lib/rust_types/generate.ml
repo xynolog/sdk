@@ -107,6 +107,29 @@ let derive paths =
 
 let serde metas = R.List ([ "serde" ], metas)
 
+(* Whether a type, that of [what], holds a JSON number. A number is written
+   by rust/sdk/src/json_number.rs, which writes one alone, in an [Option] and
+   in a [Vec]; held in anything else it would be written as serde writes an
+   [f64], so it is refused. *)
+let rec holds_number what = function
+  | R.Named ([ "f64" ], []) -> true
+  | R.Named ([ ("Option" | "Vec") ], [ held ]) -> holds_number what held
+  | R.Named (_, args) ->
+      if List.exists (holds_number what) args then
+        refuse "%s: a number in what json_number does not write" what;
+      false
+  | _ -> false
+
+let number_writer = "crate::json_number::write"
+
+(* The attribute that writes the numbers a field of type [t] holds: a whole
+   one below 2^53 as an integer, as every Xynolog SDK writes it, and any
+   other as serde writes an [f64]. *)
+let numbers_written what t =
+  if holds_number what t then
+    [ serde [ R.Name_value ("serialize_with", R.Str number_writer) ] ]
+  else []
+
 (* [items] a blank line apart, but for calls of the type macros, which are
    one block of lines. *)
 let rec blank_between = function
@@ -630,9 +653,13 @@ and source st name ~held doc =
    value: ordered as a kind of id is where its value is text, an integer, a
    boolean or bytes, so one can key a map. *)
 and newtype name held doc =
+  if holds_number name held then
+    refuse
+      "%s: a number held as a type of its own, which json_number does not write"
+      name;
   let copied =
     match held with
-    | R.Named ([ ("u16" | "u64" | "i64" | "f64" | "bool") ], []) -> [ "Copy" ]
+    | R.Named ([ ("u16" | "u64" | "i64" | "bool") ], []) -> [ "Copy" ]
     | _ -> []
   in
   let ordered =
@@ -1081,12 +1108,16 @@ and structure st name ~parameters:generic_parameters ~wire
             [ serde [ R.Name_value ("rename", R.Str property) ] ]
           else []
         in
+        let numbers =
+          if wire then numbers_written (name ^ "." ^ property) rust_type else []
+        in
         let nullable = match m.ty with T.Nullable _ -> true | _ -> false in
         let is_required = m.required in
         let make attrs t =
           R.field
             ~doc:(describe m.node_description)
-            ~attrs:(renamed @ attrs) field t
+            ~attrs:(renamed @ numbers @ attrs)
+            field t
         in
         let type_name () =
           match rust_type with
@@ -1265,22 +1296,25 @@ and tagged st name ~parameters ~wire (u : T.union) doc =
         [ serde [ R.Name_value ("rename", R.Str m.wire) ] ]
       else []
     in
+    let numbers =
+      if wire then numbers_written (name ^ "." ^ m.wire) rust_type else []
+    in
+    let skipped =
+      if wire && not m.required then
+        [
+          serde
+            [
+              R.Word [ "default" ];
+              R.Name_value ("skip_serializing_if", R.Str "Option::is_none");
+            ];
+        ]
+      else []
+    in
     let nullable = match m.ty with T.Nullable _ -> true | _ -> false in
     let optional = (not m.required) || nullable in
     R.field ~vis:Private
       ~doc:(describe m.node_description)
-      ~attrs:
-        (renamed
-        @
-        if wire && not m.required then
-          [
-            serde
-              [
-                R.Word [ "default" ];
-                R.Name_value ("skip_serializing_if", R.Str "Option::is_none");
-              ];
-          ]
-        else [])
+      ~attrs:(renamed @ numbers @ skipped)
       field
       (if optional then generic "Option" [ rust_type ] else rust_type)
   in
@@ -1355,6 +1389,14 @@ and union_declaration st name (u : T.union) doc =
           | member -> type_of st name member ))
       u.branches
   in
+  List.iter
+    (fun (variant, t) ->
+      if holds_number (name ^ "::" ^ variant) t then
+        refuse
+          "%s::%s: a number a member of a union holds, which json_number does \
+           not write"
+          name variant)
+    variants;
   let enum =
     R.Enum
       {

@@ -38,7 +38,7 @@ public data class Representation(
     /** Pixels (images/video). */
     public val height: Long? = null,
     /** Seconds (audio/video). */
-    public val duration: Double? = null,
+    public val duration: WireNumber? = null,
     public val created: String? = null,
     public val modified: String? = null,
     /** Profile/shape the bytes conform to (e.g., a JSON profile or SVG profile). */
@@ -64,7 +64,7 @@ public data class Representation(
         private var language: String? = null
         private var width: Long? = null
         private var height: Long? = null
-        private var duration: Double? = null
+        private var duration: WireNumber? = null
         private var created: String? = null
         private var modified: String? = null
         private var conformsTo: OneOrMoreUris? = null
@@ -82,7 +82,7 @@ public data class Representation(
         public fun language(language: String?): Builder = apply { this.language = language }
         public fun width(width: Long?): Builder = apply { this.width = width }
         public fun height(height: Long?): Builder = apply { this.height = height }
-        public fun duration(duration: Double?): Builder = apply { this.duration = duration }
+        public fun duration(duration: WireNumber?): Builder = apply { this.duration = duration }
         public fun created(created: String?): Builder = apply { this.created = created }
         public fun modified(modified: String?): Builder = apply { this.modified = modified }
         public fun conformsTo(conformsTo: OneOrMoreUris?): Builder = apply { this.conformsTo = conformsTo }

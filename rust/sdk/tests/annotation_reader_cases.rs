@@ -46,24 +46,6 @@ fn read(reader: &str, annotation: &Annotation) -> Option<Value> {
     })
 }
 
-/// Whether two JSON values say the same thing. A number is the number it is,
-/// however it was written: an offset this crate holds as `4.0` is the
-/// table's `4`.
-fn same(ours: &Value, theirs: &Value) -> bool {
-    match (ours, theirs) {
-        (Value::Number(a), Value::Number(b)) => a.as_f64() == b.as_f64(),
-        (Value::Array(a), Value::Array(b)) => {
-            a.len() == b.len() && a.iter().zip(b).all(|(a, b)| same(a, b))
-        }
-        (Value::Object(a), Value::Object(b)) => {
-            a.len() == b.len()
-                && a.iter()
-                    .all(|(name, value)| b.get(name).is_some_and(|other| same(value, other)))
-        }
-        _ => ours == theirs,
-    }
-}
-
 #[test]
 fn there_is_a_reader_here_for_each_the_table_names() {
     let table = table();
@@ -102,7 +84,7 @@ fn every_reader_gives_what_the_table_says_for_every_annotation() {
         for (reader, answer) in reads {
             let given = read(reader, &annotation).expect("a reader the table names");
             assert!(
-                same(&given, answer),
+                given == *answer,
                 "{why}: {reader} gave {given}, and the table says {answer}"
             );
         }

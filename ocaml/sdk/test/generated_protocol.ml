@@ -113,14 +113,16 @@ let payload_codecs () =
 
 let component_codecs () =
   let module M = Xynolog.Models in
-  let round_trip model source =
+  let round_trip model source written =
     Alcotest.(check string)
-      "component literal preserved" source
+      "component written back" written
       (M.encode (Result.get_ok (M.decode model source)))
   in
-  round_trip M.bus_frame {|{"channel":"mark:archive-ok","payload":{}}|};
+  round_trip M.bus_frame {|{"channel":"mark:archive-ok","payload":{}}|}
+    {|{"channel":"mark:archive-ok","payload":{}}|};
   round_trip M.selector
-    {|{"type":"TextPositionSelector","start":0.0,"end":9.007199254740991e15}|};
+    {|{"type":"TextPositionSelector","start":0.0,"end":9.007199254740991e15}|}
+    {|{"type":"TextPositionSelector","start":0,"end":9007199254740991}|};
   (match
      M.decode M.selector
        {|{"type":"TextPositionSelector","start":0,"end":9.007199254740992e15}|}

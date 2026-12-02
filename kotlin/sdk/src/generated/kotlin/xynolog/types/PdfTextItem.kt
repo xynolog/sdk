@@ -17,20 +17,20 @@ public data class PdfTextItem(
     public val end: Long,
     /** 1-indexed page number. */
     public val page: Long,
-    public val x: Double,
-    public val y: Double,
-    public val width: Double,
-    public val height: Double,
+    public val x: WireNumber,
+    public val y: WireNumber,
+    public val width: WireNumber,
+    public val height: WireNumber,
 ) {
     /** How Java makes a `PdfTextItem`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */
     public class Builder internal constructor(
         private val start: Long,
         private val end: Long,
         private val page: Long,
-        private val x: Double,
-        private val y: Double,
-        private val width: Double,
-        private val height: Double,
+        private val x: WireNumber,
+        private val y: WireNumber,
+        private val width: WireNumber,
+        private val height: WireNumber,
     ) {
         public fun build(): PdfTextItem = PdfTextItem(start = start, end = end, page = page, x = x, y = y, width = width, height = height)
     }
@@ -38,6 +38,6 @@ public data class PdfTextItem(
     public companion object {
         /** A builder of a `PdfTextItem` that states these, and what its setters add. */
         @JvmStatic
-        public fun builder(start: Long, end: Long, page: Long, x: Double, y: Double, width: Double, height: Double): Builder = Builder(start, end, page, x, y, width, height)
+        public fun builder(start: Long, end: Long, page: Long, x: WireNumber, y: WireNumber, width: WireNumber, height: WireNumber): Builder = Builder(start, end, page, x, y, width, height)
     }
 }

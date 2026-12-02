@@ -20,7 +20,6 @@ import org.junit.jupiter.api.Test
 import xynolog.Spec
 import xynolog.identifiers.AnnotationId
 import xynolog.identifiers.ResourceId
-import xynolog.sameJson
 import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.nameWithoutExtension
 
@@ -139,7 +138,7 @@ class TypesTest {
                 """"license":"https://example.org","isPartOf":["HTTPS://Example.org/a b"],"dateCreated":"2026-10-06T05:04:06+00:00","sameAs":["https://example.org/r"]}""",
         )
         val written = wireJson.encodeToJsonElement(ResourceDescriptor.serializer(), wireJson.decodeFromJsonElement(ResourceDescriptor.serializer(), described))
-        assertTrue(sameJson(described, written), "$described was written back as $written")
+        assertEquals(described, written, "$described was written back as $written")
     }
 
     @Test

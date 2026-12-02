@@ -708,6 +708,38 @@ let cases =
           "    #[serde(rename = \"@id\")]\n\
           \    #[serde(default, skip_serializing_if = \"Option::is_none\")]\n\
           \    pub id: Option<String>,");
+    case "a field that holds a number is written by json_number" (fun () ->
+        let code =
+          generated
+            [
+              ( "Measured",
+                {|{"type": "object", "required": ["mean", "words"], "properties": {"mean": {"type": "number"}, "words": {"type": "array", "items": {"type": "array", "items": {"type": "number"}}}, "lowScore": {"type": "number"}, "count": {"type": "integer"}}}|}
+              );
+            ]
+            "Measured"
+        in
+        has code
+          "    #[serde(serialize_with = \"crate::json_number::write\")]\n\
+          \    pub mean: f64,";
+        has code
+          "    #[serde(serialize_with = \"crate::json_number::write\")]\n\
+          \    pub words: Vec<Vec<f64>>,";
+        has code
+          "    #[serde(rename = \"lowScore\")]\n\
+          \    #[serde(serialize_with = \"crate::json_number::write\")]\n\
+          \    #[serde(default, skip_serializing_if = \"Option::is_none\")]\n\
+          \    pub low_score: Option<f64>,";
+        Alcotest.(check int) "three" 3 (count code "serialize_with"));
+    case "a number a map holds is refused"
+      (refused "Scored.scores: a number in what json_number does not write"
+         (fun () ->
+           generated
+             [
+               ( "Scored",
+                 {|{"type": "object", "properties": {"scores": {"type": "object", "additionalProperties": {"type": "number"}}}}|}
+               );
+             ]
+             "Scored"));
     case "a constructor of more than seven says so to the linter" (fun () ->
         let properties =
           String.concat ", "

@@ -29,16 +29,13 @@ let rec resolve fixtures = function
   | `List values -> `List (List.map (resolve fixtures) values)
   | value -> value
 
-(* A JSON number is one value however it is written: a record types a
-   [number] member as [float], and writes 10 as 10.0. *)
+(* An object's members in order of their names. *)
 let rec normalize = function
   | `Assoc fields ->
       `Assoc
         (List.sort compare
            (List.map (fun (key, value) -> (key, normalize value)) fields))
   | `List values -> `List (List.map normalize values)
-  | `Float number when Float.is_integer number && Float.abs number < 0x1p53 ->
-      `Int (Float.to_int number)
   | value -> value
 
 let check label expected actual =

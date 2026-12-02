@@ -4,7 +4,6 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
@@ -62,18 +61,4 @@ internal fun descriptorOf(ref: JsonObject): SerialDescriptor {
     return members.fold(serializer(Class.forName("xynolog.types.${schemaOf(ref)}")).descriptor) { within, member ->
         within.getElementDescriptor(within.getElementIndex(member))
     }
-}
-
-/**
- * Whether two JSON values are the same value: numbers by what they are, so a
- * `number` read as `72` and written as `72.0` is the same, and everything else
- * as it is written, a text never the same as a number that spells it.
- */
-internal fun sameJson(a: JsonElement, b: JsonElement): Boolean = when {
-    a is JsonObject && b is JsonObject -> a.keys == b.keys && a.keys.all { sameJson(a.getValue(it), b.getValue(it)) }
-    a is JsonArray && b is JsonArray -> a.size == b.size && a.indices.all { sameJson(a[it], b[it]) }
-    a is JsonNull || b is JsonNull -> a == b
-    a is JsonPrimitive && b is JsonPrimitive && !a.isString && !b.isString && a.content.toBigDecimalOrNull() != null ->
-        a.content.toBigDecimal().compareTo(b.content.toBigDecimalOrNull() ?: return false) == 0
-    else -> a == b
 }

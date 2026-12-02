@@ -10,7 +10,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.TestFactory
 import xynolog.Spec
-import xynolog.sameJson
 import java.math.BigInteger
 import java.util.Base64
 
@@ -52,10 +51,10 @@ class ClientAssertionCasesTest {
         DynamicTest.dynamicTest(row.text("why")) {
             val (modulus, publicExponent) = keyOf(row)
             val header = assertionHeader(modulus, publicExponent)
-            assertTrue(sameJson(row.getValue("header"), header)) { "the header is $header" }
+            assertEquals(row.getValue("header"), header) { "the header is $header" }
             val issuedAt = row.getValue("issuedAt").jsonPrimitive.also { assertTrue(!it.isString, "issuedAt is not a number") }.long
             val claims = assertionClaims(row.text("clientId"), row.text("tokenEndpoint"), issuedAt, row.text("jti"))
-            assertTrue(sameJson(row.getValue("claims"), claims)) { "the claims are $claims" }
+            assertEquals(row.getValue("claims"), claims) { "the claims are $claims" }
         }
     }
 }

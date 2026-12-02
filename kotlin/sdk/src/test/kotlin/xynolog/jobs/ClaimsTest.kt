@@ -50,7 +50,6 @@ import xynolog.identifiers.AnnotationId
 import xynolog.identifiers.JobId
 import xynolog.identifiers.ResourceId
 import xynolog.resolved
-import xynolog.sameJson
 import xynolog.telemetry.callersTrace
 import xynolog.testing.Deliver
 import xynolog.testing.DropReply
@@ -138,12 +137,12 @@ private class World(test: TestScope, channels: Collection<String>, wire: List<Fa
 /** Whether `said` is `expected`, numbers by what they are. */
 private fun assertSaid(expected: List<Pair<String, JsonObject>>, said: List<Pair<String, JsonObject>>) {
     assertEquals(expected.map { it.first }, said.map { it.first }, "said $said")
-    for ((one, other) in expected.zip(said)) assertTrue(sameJson(one.second, other.second), "said ${other.second}, not ${one.second}")
+    for ((one, other) in expected.zip(said)) assertEquals(one.second, other.second, "said ${other.second}, not ${one.second}")
 }
 
 private fun assertSent(expected: List<JsonObject>, sent: List<JsonObject>) {
     assertEquals(expected.size, sent.size, "sent $sent")
-    for ((one, other) in expected.zip(sent)) assertTrue(sameJson(one, other), "sent $other, not $one")
+    for ((one, other) in expected.zip(sent)) assertEquals(one, other, "sent $other, not $one")
 }
 
 /** Each job a worker case hands over, as its `claimed` step states it with the names bound before it: the case's file, the job's type and its params. */
@@ -461,7 +460,7 @@ class ClaimsTest {
         val identity = obj("resourceId" to "res-1", "jobId" to "job-1", "jobType" to "yield", "attempt" to 1, "annotationId" to "ann-7")
         val said = w.desk.said()
         assertSaid(listOf("job:start" to identity), said.take(1))
-        assertTrue(sameJson(obj("percentage" to 5, "annotationId" to "ann-7"), said[1].second.getValue("progress")), "progress ${said[1].second}")
+        assertEquals(obj("percentage" to 5, "annotationId" to "ann-7"), said[1].second.getValue("progress"), "progress ${said[1].second}")
         assertSaid(listOf("job:complete" to JsonObject(identity + obj("result" to obj("resourceId" to "res-1", "resourceName" to "Ouranos", "truncated" to false)))), said.drop(2))
         claims.stop()
         w.over()
@@ -482,7 +481,7 @@ class ClaimsTest {
                 is HeldMarkJob -> wireJson.encodeToJsonElement(MarkJobParams.serializer(), job.description)
                 is HeldYieldJob -> wireJson.encodeToJsonElement(GenerationJobParams.serializer(), job.description)
             }
-            assertTrue(sameJson(JsonObject(params - dispatcherAdds), described), "$file: $params is described as $described")
+            assertEquals(JsonObject(params - dispatcherAdds), described, "$file: $params is described as $described")
             claims.stop()
             w.over()
         }

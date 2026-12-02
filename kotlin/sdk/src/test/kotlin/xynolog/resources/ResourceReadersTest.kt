@@ -20,7 +20,6 @@ import xynolog.bus.decoded
 import xynolog.bus.faultOf
 import xynolog.bus.said
 import xynolog.errors.TransportError
-import xynolog.sameJson
 import xynolog.types.Fault
 import xynolog.types.FrameRefusalReason
 import xynolog.types.Representation
@@ -61,7 +60,7 @@ class ResourceReadersTest {
             val resource = resource(case)
             val found = primaryRepresentation(resource)?.let { wireJson.encodeToJsonElement(Representation.serializer(), it) }
             val stated = case["primaryRepresentation"]
-            assertTrue(if (stated == null) found == null else found != null && sameJson(stated, found), "the primary representation is $found")
+            assertEquals(stated, found, "the primary representation is $found")
             assertEquals(case["primaryMediaType"]?.jsonPrimitive?.content, primaryMediaType(resource))
             assertEquals(case.getValue("entityTypes").jsonArray.map { it.jsonPrimitive.content }, resourceEntityTypes(resource))
             assertEquals(null, faultOf(ResourceDescriptor.serializer().descriptor, case.getValue("resource")))

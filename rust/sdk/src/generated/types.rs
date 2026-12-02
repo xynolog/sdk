@@ -330,20 +330,28 @@ held!(AnchorMethod);
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct AnchorRect {
     /// The rectangle's horizontal origin.
+    #[serde(serialize_with = "crate::json_number::write")]
     pub x: f64,
     /// The rectangle's vertical origin.
+    #[serde(serialize_with = "crate::json_number::write")]
     pub y: f64,
     /// The rectangle's width.
+    #[serde(serialize_with = "crate::json_number::write")]
     pub width: f64,
     /// The rectangle's height.
+    #[serde(serialize_with = "crate::json_number::write")]
     pub height: f64,
     /// The rectangle's top edge.
+    #[serde(serialize_with = "crate::json_number::write")]
     pub top: f64,
     /// The rectangle's right edge.
+    #[serde(serialize_with = "crate::json_number::write")]
     pub right: f64,
     /// The rectangle's bottom edge.
+    #[serde(serialize_with = "crate::json_number::write")]
     pub bottom: f64,
     /// The rectangle's left edge.
+    #[serde(serialize_with = "crate::json_number::write")]
     pub left: f64,
 }
 
@@ -691,10 +699,13 @@ pub struct AnchoredTextExtractedEntryLinesItem {
     /// The page, counted from 1.
     pub p: i64,
     /// The line's vertical position in PDF points, from the bottom of the page.
+    #[serde(serialize_with = "crate::json_number::write")]
     pub y: f64,
     /// The line's height in PDF points.
+    #[serde(serialize_with = "crate::json_number::write")]
     pub h: f64,
     /// Each word as `[x, width, start, end]`: its horizontal position and width in PDF points, and the offsets of its text in `text`, which are whole numbers of Unicode code points from the start of `text`.
+    #[serde(serialize_with = "crate::json_number::write")]
     pub words: Vec<Vec<f64>>,
 }
 
@@ -1822,6 +1833,7 @@ pub struct AssessingJobParams {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tone: Option<AssessingJobParamsTone>,
     /// How many annotations to aim for per 2000 words of the resource.
+    #[serde(serialize_with = "crate::json_number::write")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub density: Option<f64>,
     /// The language the annotations' own text is written in. BCP 47.
@@ -5254,6 +5266,7 @@ pub struct CommentingJobParams {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tone: Option<CommentingJobParamsTone>,
     /// How many annotations to aim for per 2000 words of the resource.
+    #[serde(serialize_with = "crate::json_number::write")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub density: Option<f64>,
     /// The language the annotations' own text is written in. BCP 47.
@@ -10311,6 +10324,7 @@ pub struct GenerationJobParams {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source_language: Option<String>,
     /// Sampling temperature forwarded to the model.
+    #[serde(serialize_with = "crate::json_number::write")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub temperature: Option<f64>,
     /// Output token budget forwarded to the model. Length never determines structure.
@@ -10385,6 +10399,7 @@ pub struct GenerationJobRequest {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source_language: Option<String>,
     /// Sampling temperature forwarded to the model.
+    #[serde(serialize_with = "crate::json_number::write")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub temperature: Option<f64>,
     /// Output token budget forwarded to the model. Length never determines structure.
@@ -10901,6 +10916,7 @@ pub struct HighlightingJobParams {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub instructions: Option<String>,
     /// How many annotations to aim for per 2000 words of the resource.
+    #[serde(serialize_with = "crate::json_number::write")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub density: Option<f64>,
     /// The language of the resource being read. BCP 47.
@@ -12716,6 +12732,7 @@ held!(JobPollOptions);
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct JobProgress {
     /// Completion percentage (0-100)
+    #[serde(serialize_with = "crate::json_number::write")]
     pub percentage: f64,
     /// What the job is doing right now, as a code plus typed params; the client renders the sentence. Optional: pure percentage heartbeats carry none, and consumers render nothing message-shaped when it is absent.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -13515,6 +13532,7 @@ pub struct JobReportProgressCommand {
     #[serde(rename = "annotationId")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub annotation_id: Option<AnnotationId>,
+    #[serde(serialize_with = "crate::json_number::write")]
     pub percentage: f64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub progress: Option<JobProgress>,
@@ -14802,6 +14820,7 @@ pub struct KnowledgeIndexSpecLibrarianGather {
 pub struct KnowledgeIndexSpecLibrarianSearch {
     /// The least similarity a hit by meaning must have.
     #[serde(rename = "semanticFloor")]
+    #[serde(serialize_with = "crate::json_number::write")]
     pub semantic_floor: f64,
 }
 
@@ -14932,6 +14951,7 @@ pub struct LibrarianConfigGather {
 pub struct LibrarianConfigSearch {
     /// The least similarity a hit by meaning must have.
     #[serde(rename = "semanticFloor")]
+    #[serde(serialize_with = "crate::json_number::write")]
     pub semantic_floor: f64,
 }
 
@@ -15028,7 +15048,9 @@ impl LibrarianHealthStatus {
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct LibrarianPromptScore {
+    #[serde(serialize_with = "crate::json_number::write")]
     pub candidate: f64,
+    #[serde(serialize_with = "crate::json_number::write")]
     pub score: f64,
 }
 
@@ -16699,6 +16721,7 @@ held!(NewKnowledgeBase);
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct OcrConfidence {
     /// Mean per-word confidence, 0-100.
+    #[serde(serialize_with = "crate::json_number::write")]
     pub mean: f64,
     /// Words the engine was unsure of.
     #[serde(rename = "lowConfidenceWords")]
@@ -17118,12 +17141,16 @@ pub struct PdfCoordinate {
     /// The page the rectangle is on.
     pub page: i64,
     /// The rectangle's x.
+    #[serde(serialize_with = "crate::json_number::write")]
     pub x: f64,
     /// The rectangle's y.
+    #[serde(serialize_with = "crate::json_number::write")]
     pub y: f64,
     /// The rectangle's width.
+    #[serde(serialize_with = "crate::json_number::write")]
     pub width: f64,
     /// The rectangle's height.
+    #[serde(serialize_with = "crate::json_number::write")]
     pub height: f64,
 }
 
@@ -17139,9 +17166,13 @@ pub struct PdfTextItem {
     pub end: u64,
     /// 1-indexed page number.
     pub page: i64,
+    #[serde(serialize_with = "crate::json_number::write")]
     pub x: f64,
+    #[serde(serialize_with = "crate::json_number::write")]
     pub y: f64,
+    #[serde(serialize_with = "crate::json_number::write")]
     pub width: f64,
+    #[serde(serialize_with = "crate::json_number::write")]
     pub height: f64,
 }
 
@@ -18001,6 +18032,7 @@ pub struct Representation {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub height: Option<u64>,
     /// Seconds (audio/video).
+    #[serde(serialize_with = "crate::json_number::write")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub duration: Option<f64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -19657,6 +19689,7 @@ pub struct ScoredResource {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub originated_from: Option<String>,
     /// Relevance score assigned by the matcher; higher is a better candidate.
+    #[serde(serialize_with = "crate::json_number::write")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub score: Option<f64>,
     /// Human-readable reason for the match.
@@ -20000,6 +20033,7 @@ pub struct SemanticMatch {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub annotation_id: Option<AnnotationId>,
     /// Cosine similarity score (0-1)
+    #[serde(serialize_with = "crate::json_number::write")]
     pub score: f64,
     /// Entity types on the matched passage
     #[serde(rename = "entityTypes")]

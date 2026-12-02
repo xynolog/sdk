@@ -24,7 +24,7 @@ public data class GenerationJobParams(
     /** Source-resource locale — language of the resource being referenced, used in the prompt so the LLM understands embedded source-context snippets when source ≠ target language. BCP-47. */
     public val sourceLanguage: String? = null,
     /** Sampling temperature forwarded to the model. */
-    public val temperature: Double? = null,
+    public val temperature: WireNumber? = null,
     /** Output token budget forwarded to the model. Length never determines structure. */
     public val maxTokens: Long? = null,
     /** Requested media type of the generated resource's content. Default `text/markdown` at the worker, which validates it against its supported output set and FAILS the job for anything it can't write — not a silent fallback. */
@@ -48,7 +48,7 @@ public data class GenerationJobParams(
         private var entityTypes: kotlin.collections.List<String>? = null
         private var language: String? = null
         private var sourceLanguage: String? = null
-        private var temperature: Double? = null
+        private var temperature: WireNumber? = null
         private var maxTokens: Long? = null
         private var outputMediaType: SupportedMediaType? = null
         private var task: String? = null
@@ -59,7 +59,7 @@ public data class GenerationJobParams(
         public fun entityTypes(entityTypes: kotlin.collections.List<String>?): Builder = apply { this.entityTypes = entityTypes }
         public fun language(language: String?): Builder = apply { this.language = language }
         public fun sourceLanguage(sourceLanguage: String?): Builder = apply { this.sourceLanguage = sourceLanguage }
-        public fun temperature(temperature: Double?): Builder = apply { this.temperature = temperature }
+        public fun temperature(temperature: WireNumber?): Builder = apply { this.temperature = temperature }
         public fun maxTokens(maxTokens: Long?): Builder = apply { this.maxTokens = maxTokens }
         public fun outputMediaType(outputMediaType: SupportedMediaType?): Builder = apply { this.outputMediaType = outputMediaType }
         public fun task(task: String?): Builder = apply { this.task = task }

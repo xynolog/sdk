@@ -21,7 +21,6 @@ import xynolog.cache.Cache
 import xynolog.cache.PERSISTED_QUERIES
 import xynolog.registry.KeptQuery
 import xynolog.registry.lastEventIdKey
-import xynolog.sameJson
 import xynolog.types.PersistedEventId
 import xynolog.types.wireJson
 import java.io.IOException
@@ -54,13 +53,13 @@ private fun entriesOf(listed: JsonElement): Map<JsonElement, JsonElement> =
 
 private fun assertSameEntries(expected: Map<JsonElement, JsonElement>, actual: Map<JsonElement, JsonElement>) {
     assertEquals(expected.keys, actual.keys)
-    for ((key, value) in expected) assertTrue(sameJson(value, actual.getValue(key)), "$key: $value is not ${actual.getValue(key)}")
+    for ((key, value) in expected) assertEquals(value, actual.getValue(key), "$key: $value is not ${actual.getValue(key)}")
 }
 
 /** That `document` is the document a case says is `written`: its entries compared as a map, and each entry's stamp a whole number of at least 0. */
 private fun assertWrittenAsTheTableSays(expected: JsonObject, document: JsonObject) {
     assertEquals(expected.keys, document.keys)
-    assertTrue(sameJson(expected.getValue("version"), document.getValue("version")))
+    assertEquals(expected.getValue("version"), document.getValue("version"))
     val entries = document.getValue("entries").jsonArray.map { it.jsonArray }
     for (entry in entries) {
         assertEquals(3, entry.size, "$entry")

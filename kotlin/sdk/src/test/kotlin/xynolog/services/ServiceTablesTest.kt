@@ -4,13 +4,11 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.serializer
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
 import xynolog.Spec
 import xynolog.Tables
-import xynolog.sameJson
 import xynolog.types.wireJson
 
 /**
@@ -24,7 +22,7 @@ class ServiceTablesTest {
     fun everyCarriedTableIsItsFile(): List<DynamicTest> = (ServiceTables.SERVICE_TABLES + Tables.TABLES).map { (file, table) ->
         DynamicTest.dynamicTest(file) {
             val written = wireJson.encodeToJsonElement(serializer(table.javaClass), table)
-            assertTrue(sameJson(Spec.read(file), written), "$file is not what the SDK holds")
+            assertEquals(Spec.read(file), written, "$file is not what the SDK holds")
         }
     }
 

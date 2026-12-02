@@ -20,7 +20,6 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
 import kotlinx.serialization.serializer
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.TestFactory
 import xynolog.bus.Typed
@@ -225,7 +224,7 @@ class SurfaceTest {
                     val heard = client.bus.framesOn(name, null)
                     call(client, args)
                     val frame = withTimeout(5_000) { heard.first() }.frame()
-                    assertTrue(sameJson(sends, frame.payload), "published ${frame.payload}, not $sends")
+                    assertEquals(sends, frame.payload, "published ${frame.payload}, not $sends")
                 }
                 "observes" -> {
                     val reading = call(client, args) as Typed<*>
@@ -246,7 +245,7 @@ class SurfaceTest {
                         // A request is an emit on its operation's request channel, as a drive is on its own.
                         val expected = if (step.route == "request" || step.route == "emit") "emit" else step.route
                         assertEquals(expected to step.name, did.route to did.name)
-                        assertTrue(sameJson(step.sends, did.sends), "sent ${did.sends}, not ${step.sends}")
+                        assertEquals(step.sends, did.sends, "sent ${did.sends}, not ${step.sends}")
                     }
                     running.cancelAndJoin()
                 }

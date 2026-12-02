@@ -17,7 +17,7 @@ public data class AssessingJobParams(
     /** The stance the assessments are written from. */
     public val tone: AssessingJobParamsTone? = null,
     /** How many annotations to aim for per 2000 words of the resource. */
-    public val density: Double? = null,
+    public val density: WireNumber? = null,
     /** The language the annotations' own text is written in. BCP 47. */
     public val language: String? = null,
     /** The language of the resource being read. BCP 47. */
@@ -27,13 +27,13 @@ public data class AssessingJobParams(
     public class Builder internal constructor() {
         private var instructions: String? = null
         private var tone: AssessingJobParamsTone? = null
-        private var density: Double? = null
+        private var density: WireNumber? = null
         private var language: String? = null
         private var sourceLanguage: String? = null
 
         public fun instructions(instructions: String?): Builder = apply { this.instructions = instructions }
         public fun tone(tone: AssessingJobParamsTone?): Builder = apply { this.tone = tone }
-        public fun density(density: Double?): Builder = apply { this.density = density }
+        public fun density(density: WireNumber?): Builder = apply { this.density = density }
         public fun language(language: String?): Builder = apply { this.language = language }
         public fun sourceLanguage(sourceLanguage: String?): Builder = apply { this.sourceLanguage = sourceLanguage }
 

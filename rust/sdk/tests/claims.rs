@@ -945,7 +945,7 @@ async fn a_held_job_says_its_whole_lifecycle_itself() {
             ("job:start".to_owned(), identity.clone()),
             (
                 "job:report-progress".to_owned(),
-                with(json!({ "percentage": 40.0, "progress": { "percentage": 40.0 } }))
+                with(json!({ "percentage": 40, "progress": { "percentage": 40 } }))
             ),
             (
                 "job:checkpoint".to_owned(),
@@ -1000,7 +1000,7 @@ async fn a_yield_job_focused_on_an_annotation_is_anchored_to_it_and_says_so() {
     assert_eq!(said[0].1, identity);
     assert_eq!(
         said[1].1["progress"],
-        json!({ "percentage": 5.0, "annotationId": "ann-7" })
+        json!({ "percentage": 5, "annotationId": "ann-7" })
     );
     assert_eq!(said[2].1["annotationId"], json!("ann-7"));
     assert_eq!(
