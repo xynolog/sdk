@@ -547,6 +547,12 @@ the coming release's, and gathers its changes as they land.
   it opens one. Another context's `ACTIVE_KEY`, and the sign-ins of the
   other knowledge bases, change nothing it holds. It followed only what is
   open and last viewed.
+- A test counts at a gateway on a real socket what a session's ask of who
+  its token is, and a read, send when the connection the HTTP client kept is
+  closed with no answer, and again on the next: each reaches the gateway
+  twice, so the SDK's one resend is the only one and httpx sends none
+  beneath it (`TRANSPORT-CONTRACT.md` § Failures). The test gateway says
+  which connection each request came on (`Asked.connection`).
 
 ### Fixed
 

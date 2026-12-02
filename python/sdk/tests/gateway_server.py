@@ -30,6 +30,8 @@ class Asked:
     path: str
     headers: dict[str, str]
     body: bytes
+    connection: int
+    """Which connection it came on: the gateway counts the connections it accepts from 1."""
 
     def json(self) -> JsonObject:
         """Its body, which is a JSON object."""
@@ -130,6 +132,7 @@ class GatewayServer:
         """Set when a connection the gateway was holding a request on is closed from the other end."""
         self._streams: list[asyncio.StreamWriter] = []
         self._connections: set[asyncio.StreamWriter] = set()
+        self._accepted = 0
         self._streaming: Variable[int] = Variable(0)
         self._arrived: Variable[int] = Variable(0)
         self._leaving = asyncio.Event()
@@ -246,6 +249,8 @@ class GatewayServer:
 
     async def _connection(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         self._connections.add(writer)
+        self._accepted += 1
+        connection = self._accepted
         try:
             while request_line := await reader.readline():
                 method, path = request_line.decode().split(" ")[:2]
@@ -253,7 +258,7 @@ class GatewayServer:
                 while (line := await reader.readline()).strip():
                     name, _, value = line.decode().partition(":")
                     headers[name.strip().lower()] = value.strip()
-                asked = Asked(method, path, headers, await _body(reader, headers))
+                asked = Asked(method, path, headers, await _body(reader, headers), connection)
                 self.asked.append(asked)
                 self._arrived.set(len(self.asked))
                 scripted = self.scripted.get((method, path))
