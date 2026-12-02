@@ -653,13 +653,19 @@ class HttpContentTransportTest {
     }
 
     @Test
-    fun aHeldFileThatIsMissingFailsAsAnErrorOfItsSourceWithItsCauseAndIsNotSent() = runBlocking {
-        val (failed, reported, attempts) = sourceFailure(ByteSource.Held(directory.resolve("missing.bin")))
+    fun aHeldFileThatIsMissingBeginsStatingNoSizeAndFailsAsAnErrorOfItsSourceWithItsCauseAndIsNotSent() = runBlocking {
+        val missing = ByteSource.Held(directory.resolve("missing.bin"))
+        val (failed, reported, attempts) = sourceFailure(missing)
         assertEquals(TransportErrorCode.Error, failed.reason)
         assertEquals("the upload's source could not be opened", failed.message)
         assertTrue(failed.cause is NoSuchFileException, "its cause is ${failed.cause}")
         assertEquals(failed, reported)
         assertEquals(0, attempts)
+        UploadGateway(Answered(202, CREATED)).use { gateway ->
+            val (reports, _) = reported(gateway, request.copy(file = missing))
+            assertEquals(listOf<UploadProgress>(UploadProgressStarted(totalBytes = null)), reports)
+            assertEquals(0, gateway.attempts.size)
+        }
     }
 
     @Test

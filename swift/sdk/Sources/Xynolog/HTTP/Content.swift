@@ -353,6 +353,9 @@ extension HttpTransport: ContentTransport {
       do {
         file = try OpenedSource(request.file, stated: stated, failures: failureEvents)
       } catch {
+        // A held file that cannot be opened has no size: the upload begins stating none, and
+        // ends with its source's failure.
+        if !started { progress.yield(.started(UploadProgressStarted(totalBytes: nil))) }
         failureEvents.yield(error)
         throw error
       }

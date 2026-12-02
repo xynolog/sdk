@@ -854,8 +854,8 @@ func TestAHeldFileIsSentWholeWithItsSizeAndReadAgainWhenSentOnceMore(t *testing.
 
 // A held file whose size or bytes cannot be read ends the upload under the
 // code error, not retried, with the file's own error as its cause: one
-// already closed cannot be sized, so is never sent; one opened only for
-// writing is sized, then cannot be read.
+// already closed cannot be sized, so begins stating no size and is never
+// sent; one opened only for writing is sized, then cannot be read.
 func TestAHeldFileThatCannotBeReadEndsTheUploadUnretried(t *testing.T) {
 	t.Run("closed", func(t *testing.T) {
 		gateway := newUploadGateway(t)
@@ -865,9 +865,17 @@ func TestAHeldFileThatCannotBeReadEndsTheUploadUnretried(t *testing.T) {
 		}
 		request := anUpload()
 		request.File = api.HeldBytes{File: file}
-		_, err := waitFor(t, uploader(t, gateway).PutBinary(context.Background(), request))
+		upload := uploader(t, gateway).PutBinary(context.Background(), request)
+		reports := reported(t, upload)
+		_, err := waitFor(t, upload)
 		if failed := failedOnce(t, gateway, nil, err); !errors.Is(failed, os.ErrClosed) {
 			t.Errorf("the failure %v does not carry the file's own error", failed)
+		}
+		if len(reports) != 1 {
+			t.Fatalf("the upload reported %+v, want that it began, and no more", reports)
+		}
+		if started, ok := reports[0].(api.UploadProgressStarted); !ok || started.TotalBytes != nil {
+			t.Errorf("the upload began by reporting %+v, want no size", reports[0])
 		}
 		if begun := gateway.begun(); begun != 0 {
 			t.Errorf("the upload was begun %d times, want never", begun)

@@ -525,10 +525,15 @@ let held_failed ~sends name (ended, sendings, _, failures) =
 let held_missing () =
   on_disk @@ fun ~fs ~clock ~session ->
   let name = Filename.concat (Filename.get_temp_dir_name ()) "no-such-file" in
-  held_failed ~sends:0 name
-    (uploading_with ~clock ~session
-       (Held Eio.Path.(fs / name))
-       ~answer:(fun _ -> created ()))
+  let ((_, _, progress, _) as uploaded) =
+    uploading_with ~clock ~session
+      (Held Eio.Path.(fs / name))
+      ~answer:(fun _ -> created ())
+  in
+  held_failed ~sends:0 name uploaded;
+  Alcotest.(check bool)
+    "it begins stating no size" true
+    (progress = [ Records.Upload_progress.Started { total_bytes = None } ])
 
 let held_unreadable () =
   on_disk @@ fun ~fs ~clock ~session ->
