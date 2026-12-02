@@ -169,7 +169,7 @@ private fun expired() = SignInError(SignInErrorCode.Expired, "The code expired b
 /** Ask the knowledge base at `baseUrl` which issuer it trusts, and the issuer where its endpoints are, each with `http` and within `timing`'s request deadline. */
 internal suspend fun discoverIssuer(baseUrl: String, timing: TransportTiming, http: HttpClient): PendingAuthorizationIssuer {
     // Its resource metadata is public: asked with no token.
-    val asking = Exchange(baseUrl.trimEnd('/'), http, MutableStateFlow(null), null, Broadcast(), timing.httpRequestTimeoutMs) { false }
+    val asking = Exchange(baseUrl.trimEnd('/'), http, MutableStateFlow(null), null, Broadcast(), timing.httpRequestTimeoutMs, retriesStatuses = true) { false }
     val metadata = try {
         asking.answer(ProtectedResourceMetadata.serializer(), GET_PROTECTED_RESOURCE_METADATA.method, GET_PROTECTED_RESOURCE_METADATA.path, authenticated = false)
     } catch (error: TransportError) {

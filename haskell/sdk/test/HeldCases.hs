@@ -16,6 +16,7 @@ import ControlledTime qualified as Time
 import Data.Aeson (FromJSON, Result (..), Value (..), fromJSON, toJSON)
 import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KM
+import Data.Char (isHexDigit)
 import Data.Map.Strict qualified as Map
 import Data.Set qualified as Set
 import Data.Text (Text)
@@ -181,6 +182,7 @@ heldCases fixtures = do
           >> idleAndStalled fixtures
           >> yieldJob fixtures
           >> malformedParams fixtures
+          >> tracelessJobs fixtures
           >> refusalsKept fixtures
           >> stallsKept fixtures
       )
@@ -461,6 +463,39 @@ malformedParamsIn fixtures carrier inCarriedTrace = rig fixtures $ \rigValue@(Ri
   job <- case received of Just (Worker.HeldMark value) -> pure value; _ -> ioError (userError "the well-formed job was not handed over")
   require "a job other than the well-formed one was handed over" (toJSON (Worker.jobId job) == String "job-4")
   atomically (isEmptyTQueue sent) >>= require "a malformed job was started or the worker said more than its failures"
+
+-- | A job whose claim's reply carried no trace has one of its own all the same, begun afresh as the reply was read:
+-- what the SDK sends of it, the failure R3 makes and a stop's among them, is sent in that trace, which is the trace the
+-- held job states and no other job's (WORKER-CONTRACT T1, conformance/worker/cases/job-trace-traceless.json).
+tracelessJobs :: Map.Map Text Value -> IO ()
+tracelessJobs fixtures = do
+  tracedKey <- Context.newKey "the trace a context is in"
+  let traceparent = "traceparent" :: Text
+      -- A host's propagator: what it extracts is the context of the traceparent it is given.
+      propagator = Propagator.Propagator [traceparent] (\fields context -> pure (maybe context (\parent -> Context.insert tracedKey parent context) (lookup traceparent (Propagator.textMapToList fields)))) (\_ fields -> pure fields)
+      wellFormed parent = case T.splitOn "-" parent of
+        ["00", identity, parentId, "01"] -> T.length identity == 32 && T.length parentId == 16 && T.all isHexDigit (identity <> parentId) && T.any (/= '0') identity && T.any (/= '0') parentId
+        _ -> False
+  bracket Propagator.getGlobalTextMapPropagator Propagator.setGlobalTextMapPropagator $ \_ -> do
+    Propagator.setGlobalTextMapPropagator propagator
+    rig fixtures $ \rigValue@(Rig worker _ _ _ _) -> do
+      running <- record fixtures
+      resource <- onResource fixtures
+      untitled <- KM.delete "title" <$> generation fixtures resource
+      reader <- async (Worker.next worker)
+      answerClaim rigValue Nothing running "job-1" JobTypeYield 0 3 untitled
+      (_, failedIn) <- outgoingIn rigValue (channelName JobFail)
+      answerClaim rigValue Nothing running "job-2" JobTypeMark 0 3 highlighting
+      received <- wait reader
+      job <- case received of Just (Worker.HeldMark value) -> pure value; _ -> ioError (userError "the traceless job was not handed over")
+      let malformed = Context.lookup tracedKey failedIn
+          held = traceCarrierTraceparent (Worker.trace job)
+      require ("a traceless job's failure for its params was not sent in a trace begun afresh: " ++ show malformed) (maybe False wellFormed malformed)
+      require ("a traceless job held states no trace begun afresh: " ++ show held) (wellFormed held)
+      require "two traceless jobs are in one trace" (malformed /= Just held)
+      Worker.stop worker
+      (_, stoppedIn) <- outgoingIn rigValue (channelName JobFail)
+      require "a traceless job held when the worker stopped was not failed in the trace it states" (Context.lookup tracedKey stoppedIn == Just held)
 
 -- Public worker owner for the heldJobStall subjects of client/clock-cases.json.
 heldClockCases :: FilePath -> Map.Map Text Value -> IO [Text]

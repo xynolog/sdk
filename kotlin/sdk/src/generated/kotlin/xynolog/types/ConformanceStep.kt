@@ -133,7 +133,7 @@ internal object ConformanceStepSerializer : SignatureUnionSerializer<Conformance
             Signature(
                 kind = Kind.OBJECT,
                 required = listOf("backend"),
-                allowed = listOf("backend", "with"),
+                allowed = listOf("backend", "with", "turnedAway"),
                 fixed = listOf("backend" to listOf(Literal.Text("listen"), Literal.Text("emit"), Literal.Text("record"), Literal.Text("content"), Literal.Text("description"), Literal.Text("annotations"), Literal.Text("anchored-text"), Literal.Text("uploaded"), Literal.Text("refuse"), Literal.Text("unanswered"), Literal.Text("answer-lost"), Literal.Text("hold"), Literal.Text("release"), Literal.Text("rechunk"), Literal.Text("carry"), Literal.Text("cut"), Literal.Text("down"), Literal.Text("up"), Literal.Text("archivist"))),
                 values = null,
             ),

@@ -316,49 +316,54 @@ let table : t =
         or one a sign-in is stored for though it holds no entry of it, as \
         another context's removal or a write cut short can leave one: that \
         sign-in is forgotten as any is, so no credential stays stored for want \
-        of an entry. A sign-out leaves the entry, and a removal takes it. \
-        Asked to forget an id it holds no entry of and no sign-in is stored \
-        for, it refuses, and changes nothing it holds or keeps: the id names \
-        nothing, so the call is its caller's mistake, as an activation of it \
-        is. WRITTEN ELSEWHERE. More than one context can write one storage \
-        (specs/src/client/surface.json's `storage`), and a registry hears each \
-        write another context makes through the storage's `subscribe`; where a \
-        storage has no `subscribe`, no other context writes and none of this \
-        arises. The active knowledge base is each registry's own: what another \
-        context keeps under `activeKey` is the one a registry made after it \
-        starts with, and a registry made before it keeps its own. Everything \
-        else it keeps is one for every context. In `writtenElsewhere`, before \
-        each row storage holds an entry of each id of `registered` under \
-        `knowledgeBasesKey`, a sign-in stored for each id of `stored`, and \
-        `active` under `activeKey`, and the registry is made over it, with its \
-        session of `active` open when a sign-in is stored for it. Another \
-        context then leaves `registeredThen`, `storedThen` and `activeThen` in \
-        storage, writing each key that changes, and writes anew the sign-in of \
-        each id of `rewritten`. Once the registry has done what it does in \
-        answer, `registeredAfter` is what it holds, `activeAfter` the one it \
-        holds active, and `sessionAfter` whether it holds a session of it. A \
-        registry holds the knowledge bases storage holds. When the one it \
-        holds active is gone, it activates the first left, or none, as its own \
-        removal of it does, and keeps that under `activeKey`. When the active \
-        one's sign-in is gone, its session ends and it stays active with none, \
-        as its own sign-out leaves it. When a sign-in is stored for the active \
-        one and it holds no session of it, it opens one over that sign-in. A \
-        sign-in written anew under the one its session holds leaves the \
-        session as it is: what its client keeps is \
-        specs/src/session/persisted-cases.json's `crossTab`. Another context's \
-        writes of the other knowledge bases' sign-ins, and of `activeKey`, \
-        change nothing it holds, and it writes nothing in answer to them. In \
-        `openWrittenElsewhere`, before each row storage holds `open` for kb-a \
-        under `openResourcesByKbKey`, and kb-a is registered, signed in to and \
-        active; another context then writes `written` under that key, or \
-        deletes it when `written` is null, and `shown` is the ids the registry \
-        then shows as open in kb-a, in the order `openResourceOrder` says. In \
-        `viewedWrittenElsewhere`, the same holds of `viewed`, the resource \
-        last viewed in kb-a, kept under `lastViewedResourceByKbKey`, and \
-        `viewedAfter`, the one the registry then holds as last viewed there, \
-        or null for none. What another context writes is what the registry \
-        then holds, as it would read it at its start; text that does not read \
-        as what the key keeps, and a deletion, leave what it holds as it is.";
+        of an entry. A sign-out leaves the entry, and a removal takes it. Each \
+        sign-in a row forgets, an id of `stored` that is not of `storedAfter`, \
+        is revoked at its issuer, by a removal as by a sign-out, in the \
+        background and as a best effort (specs/src/client/surface.json's \
+        registry module), so that no credential nobody holds stays live at its \
+        issuer. Asked to forget an id it holds no entry of and no sign-in is \
+        stored for, it refuses, and changes nothing it holds or keeps: the id \
+        names nothing, so the call is its caller's mistake, as an activation \
+        of it is. WRITTEN ELSEWHERE. More than one context can write one \
+        storage (specs/src/client/surface.json's `storage`), and a registry \
+        hears each write another context makes through the storage's \
+        `subscribe`; where a storage has no `subscribe`, no other context \
+        writes and none of this arises. The active knowledge base is each \
+        registry's own: what another context keeps under `activeKey` is the \
+        one a registry made after it starts with, and a registry made before \
+        it keeps its own. Everything else it keeps is one for every context. \
+        In `writtenElsewhere`, before each row storage holds an entry of each \
+        id of `registered` under `knowledgeBasesKey`, a sign-in stored for \
+        each id of `stored`, and `active` under `activeKey`, and the registry \
+        is made over it, with its session of `active` open when a sign-in is \
+        stored for it. Another context then leaves `registeredThen`, \
+        `storedThen` and `activeThen` in storage, writing each key that \
+        changes, and writes anew the sign-in of each id of `rewritten`. Once \
+        the registry has done what it does in answer, `registeredAfter` is \
+        what it holds, `activeAfter` the one it holds active, and \
+        `sessionAfter` whether it holds a session of it. A registry holds the \
+        knowledge bases storage holds. When the one it holds active is gone, \
+        it activates the first left, or none, as its own removal of it does, \
+        and keeps that under `activeKey`. When the active one's sign-in is \
+        gone, its session ends and it stays active with none, as its own \
+        sign-out leaves it. When a sign-in is stored for the active one and it \
+        holds no session of it, it opens one over that sign-in. A sign-in \
+        written anew under the one its session holds leaves the session as it \
+        is: what its client keeps is specs/src/session/persisted-cases.json's \
+        `crossTab`. Another context's writes of the other knowledge bases' \
+        sign-ins, and of `activeKey`, change nothing it holds, and it writes \
+        nothing in answer to them. In `openWrittenElsewhere`, before each row \
+        storage holds `open` for kb-a under `openResourcesByKbKey`, and kb-a \
+        is registered, signed in to and active; another context then writes \
+        `written` under that key, or deletes it when `written` is null, and \
+        `shown` is the ids the registry then shows as open in kb-a, in the \
+        order `openResourceOrder` says. In `viewedWrittenElsewhere`, the same \
+        holds of `viewed`, the resource last viewed in kb-a, kept under \
+        `lastViewedResourceByKbKey`, and `viewedAfter`, the one the registry \
+        then holds as last viewed there, or null for none. What another \
+        context writes is what the registry then holds, as it would read it at \
+        its start; text that does not read as what the key keeps, and a \
+        deletion, leave what it holds as it is.";
      cases =
        [
          ({

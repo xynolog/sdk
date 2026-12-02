@@ -6,7 +6,7 @@
 [![npm downloads](https://img.shields.io/npm/dm/@xynolog/observability.svg)](https://www.npmjs.com/package/@xynolog/observability)
 [![License](https://img.shields.io/npm/l/@xynolog/observability.svg)](https://github.com/xynolog/sdk/blob/v0.8.2/LICENSE)
 
-Tracing and metrics for Xynolog's TypeScript transport and for a Node program built on it, on [OpenTelemetry](https://opentelemetry.io). It is off unless a process is given somewhere to export to: with no endpoint configured, every function here does nothing.
+Tracing and metrics for Xynolog's TypeScript transport and for a Node program built on it, on [OpenTelemetry](https://opentelemetry.io). It is off until a Node process calls `initObservabilityNode`: until then OpenTelemetry's API is a no-op, and so is every function here.
 
 ## Install
 
@@ -23,7 +23,9 @@ takes the releases up to the next minor and no further.
 import { initObservabilityNode } from '@xynolog/observability/node';
 import { withSpan } from '@xynolog/observability';
 
-// Once, at the entry point, before anything that makes a span.
+// Once, at the entry point, before anything that makes a span, in a process
+// that has somewhere to export to. The exporters read where from the standard
+// OTEL_EXPORTER_OTLP_* variables.
 initObservabilityNode({ serviceName: 'my-program', serviceVersion: '1.0.0' });
 
 const length = await withSpan('read-document', async (span) => {
@@ -53,7 +55,7 @@ Each says what it does where it is defined, in [src/index.ts](https://github.com
 ## Documentation
 
 - [API reference](https://github.com/xynolog/sdk/blob/v0.8.2/typescript/observability/docs/API.md): the helpers, with an example of each.
-- [Observability](https://github.com/xynolog/docs/blob/main/operator/administration/OBSERVABILITY.md): the variables that turn it on, and where a stack sends its telemetry.
+- [Observability](https://github.com/xynolog/docs/blob/main/operator/administration/OBSERVABILITY.md): where a stack sends its telemetry.
 
 ## License
 

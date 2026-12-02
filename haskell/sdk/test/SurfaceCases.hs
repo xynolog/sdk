@@ -111,6 +111,7 @@ withAnswers fixtures answerOverride action = do
       gateway =
         Gateway.GatewayOperations
           (\_ -> gatewayCall "getCurrentUser" (Object KM.empty) "UserResponse")
+          (\_ -> gatewayCall "getCurrentUserOnce" (Object KM.empty) "UserResponse")
           (\resource -> gatewayCall "getMediaToken" (Object (KM.singleton "resourceId" (toJSON resource))) "MediaTokenResponse")
           (gatewayCall "getProtectedResourceMetadata" (Object KM.empty) "ProtectedResourceMetadata")
           (gatewayCall "healthCheck" (Object KM.empty) "HealthResponse")

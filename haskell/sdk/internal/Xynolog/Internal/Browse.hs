@@ -30,6 +30,7 @@ module Xynolog.Internal.Browse
     click,
     openResource,
     resourceViewed,
+    writtenInto,
   )
 where
 
@@ -305,13 +306,18 @@ controls namespace =
     ofAnnotation info (AnnotationKey identity mark) = case Refresh.subjectAnnotation info of
       Just selected -> mark == selected
       Nothing -> Refresh.subjectResource info == Just identity
-    patchList info prior = case Refresh.subjectWritten info of
-      Nothing -> prior
-      Just written ->
-        let entries = getAnnotationsResponseAnnotations prior
-            found = any ((== annotationId written) . annotationId) entries
-            updated = if found then map (\held -> if annotationId held == annotationId written then written else held) entries else entries ++ [written]
-         in prior {getAnnotationsResponseAnnotations = updated}
+    patchList info prior = maybe prior (`writtenInto` prior) (Refresh.subjectWritten info)
+
+-- | An annotation an event carries, written into its resource's annotation
+-- list: one the list holds is replaced where it is; one it lacks is added at
+-- its end, and the total the gateway answered with grows by one, so that it
+-- stays the list's (specs/src/client/refresh.json).
+writtenInto :: Annotation -> GetAnnotationsResponse -> GetAnnotationsResponse
+writtenInto written prior =
+  let entries = getAnnotationsResponseAnnotations prior
+   in if any ((== annotationId written) . annotationId) entries
+        then prior {getAnnotationsResponseAnnotations = map (\held -> if annotationId held == annotationId written then written else held) entries}
+        else prior {getAnnotationsResponseAnnotations = entries ++ [written], getAnnotationsResponseTotal = getAnnotationsResponseTotal prior + 1}
 
 dispose :: BrowseNamespace -> IO ()
 dispose namespace =

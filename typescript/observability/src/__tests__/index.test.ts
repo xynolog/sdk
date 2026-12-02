@@ -39,6 +39,7 @@ import {
 } from '@opentelemetry/sdk-metrics';
 
 import {
+  beginTrace,
   extractTraceparent,
   getActiveTraceparent,
   recordBusSent,
@@ -290,6 +291,47 @@ describe('withoutTrace', () => {
     });
 
     expect(after).toBe(before);
+  });
+});
+
+describe('beginTrace', () => {
+  const traceOf = (carrier: ReturnType<typeof beginTrace>) =>
+    carrier?.traceparent.split('-')[1];
+
+  it('is a trace of its own each time, of no span active where it is begun', async () => {
+    let outer: string | undefined;
+    let begun: ReturnType<typeof beginTrace>[] = [];
+    await withSpan('unit.outer', () => {
+      outer = traceOf(getActiveTraceparent());
+      begun = [beginTrace(), beginTrace()];
+    });
+
+    const [first, second] = begun.map(traceOf);
+    expect(first).toMatch(/^[0-9a-f]{32}$/);
+    expect(second).toMatch(/^[0-9a-f]{32}$/);
+    expect(first).not.toBe(second);
+    expect(first).not.toBe(outer);
+  });
+
+  it('is continued by what runs in it: a span started there is of that trace', async () => {
+    const begun = beginTrace();
+    let continued: string | undefined;
+    await withTraceparent(begun, () =>
+      withSpan('unit.begun', () => {
+        continued = traceOf(getActiveTraceparent());
+      }),
+    );
+
+    expect(continued).toBe(traceOf(begun));
+  });
+
+  it('is none where no propagation is set up', () => {
+    propagation.disable();
+    try {
+      expect(beginTrace()).toBeUndefined();
+    } finally {
+      propagation.setGlobalPropagator(new W3CTraceContextPropagator());
+    }
   });
 });
 

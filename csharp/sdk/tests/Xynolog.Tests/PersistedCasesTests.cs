@@ -18,7 +18,7 @@ namespace Xynolog.Tests;
 // What a client keeps of one person, and when it is read, written and deleted, held to
 // protocol/specs/src/session/persisted-cases.json, the table every SDK runs. A registry's session is
 // HttpSessionFactory's, which opens once its start has asked who the token is: a gateway that names the
-// person only after the client is first asked leaves the start's ask unanswered and names them on the ask a
+// person only after the client is first asked answers the start's ask as unreachable, a 503, and names them on the ask a
 // renewal makes, and every startup row runs again with the start's ask answered, where nothing is asked before.
 // For the same reason a token found `expired` is forgotten by the start's refused renewal, before the factory
 // makes the client; an `unexpired` one is refused once the client is open and holds a value it has not written.
@@ -1110,7 +1110,8 @@ public sealed partial class TransportTests
             Interlocked.Increment(ref asks);
             return Refused(request) ? Answered(HttpStatusCode.Unauthorized, "{}")
                 : names ? Answered(HttpStatusCode.OK, whoAmI)
-                : Task.FromException<HttpResponseMessage>(new HttpRequestException("The gateway is unreachable."));
+                // Unreachable, as a gateway's 503: an answer, so the ask is not sent again.
+                : Answered(HttpStatusCode.ServiceUnavailable, "{}");
         }
 
         private bool Refused(HttpRequestMessage request) =>

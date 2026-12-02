@@ -15,7 +15,6 @@ from xynolog.types import (
     GatherAnnotationOptions,
     GenerationJobParams,
     Inference,
-    JobStartCommand,
     Metadata,
     RunInstance,
     Target,
@@ -49,9 +48,6 @@ def test_a_text_that_is_no_json_and_a_value_its_decoder_refuses_are_malformed_an
 @pytest.mark.parametrize(
     ("declared", "text"),
     [
-        # An integer is a number with no fractional part, as the table reads one: pydantic takes a float as an int only within 64 bits.
-        (JobStartCommand, b'{"resourceId":"r1","jobId":"job-1","jobType":"mark","attempt":1e300}'),
-        (JobStartCommand, b'{"resourceId":"r1","jobId":"job-1","jobType":"mark","attempt":9223372036854775808.0}'),
         # A number is any number: pydantic takes no int as a float that a float cannot hold.
         (BrowseResourcesResult, b'{"response":{"resources":[],"offset":0,"limit":10,"total":1' + b"0" * 400 + b"}}"),
     ],

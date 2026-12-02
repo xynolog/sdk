@@ -9,4 +9,5 @@ public sealed record ConformanceStepBackend
 {
     [global::Xynolog.Serialization.Wire("backend")] public required global::Xynolog.Types.ConformanceStepBackendBackend Backend { get; init; }
     [global::Xynolog.Serialization.Wire("with")] public global::System.Collections.Generic.IReadOnlyDictionary<string, global::System.Text.Json.JsonElement>? With { get; init; }
+    [global::Xynolog.Serialization.Wire("turnedAway")] public global::Xynolog.Types.ConformanceStepBackendTurnedAway? TurnedAway { get; init; }
 }

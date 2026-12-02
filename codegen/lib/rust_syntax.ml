@@ -136,9 +136,9 @@ let char_literal c =
   | c -> Printf.sprintf "'\\u{%x}'" c
 
 (* A float as Rust's Debug writes it; only an integral one, which the
-   tables state. *)
+   tables state. Debug writes one below 1e16 in decimal. *)
 let float_literal f =
-  if Float.is_integer f && Float.abs f < 1e15 then Printf.sprintf "%.1f" f
+  if Float.is_integer f && Float.abs f < 1e16 then Printf.sprintf "%.1f" f
   else invalid_arg (Printf.sprintf "Rust_syntax: a float %h" f)
 
 (* ---- The tree ---- *)

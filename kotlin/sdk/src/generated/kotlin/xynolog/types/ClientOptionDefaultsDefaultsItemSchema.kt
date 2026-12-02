@@ -25,7 +25,7 @@ internal object ClientOptionDefaultsDefaultsItemSchemaSerializer : SignatureUnio
             Signature(
                 kind = Kind.OBJECT,
                 required = listOf("type", "description"),
-                allowed = listOf("type", "minimum", "format", "description"),
+                allowed = listOf("type", "minimum", "maximum", "format", "description"),
                 fixed = listOf("type" to listOf(Literal.Text("integer"), Literal.Text("string"), Literal.Text("boolean")), "format" to listOf(Literal.Text("date-time"))),
                 values = null,
             ),

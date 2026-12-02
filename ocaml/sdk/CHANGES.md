@@ -201,6 +201,42 @@ the coming release's, and gathers its changes as they land.
   raised `Invalid_argument` for text that is no object by knowledge base:
   such text, and a deletion, leave what it holds as it is. `Registry.close`
   stops following.
+- Protocol is pinned at protocol#142, which takes in protocol#138:
+  - **Breaking:** `Registry.xynolog_browser_config` holds `http`, the
+    adapter of every request the registry makes of an issuer, and `sw`, the
+    switch it revokes on. `Registry.begin_sign_in` and
+    `Registry.complete_sign_in` take no `~http`: they ask the issuer through
+    the config's.
+  - `Registry.sign_out` and `Registry.remove` revoke each sign-in they forget
+    at the issuer that issued it (RFC 7009), at the stored sign-in's
+    `revocation_endpoint` when it states one, as the client it was issued to,
+    in a fiber on the config's `sw`, as a best effort: forgetting waits on no
+    issuer, and an issuer that refuses or does not answer changes nothing the
+    registry holds or keeps (`client/surface.json`'s registry module). They
+    revoked none.
+  - **Breaking:** `OAuth.revoke` takes the `~client_id` the token was issued
+    to, and is the one revocation: `OAuth.revoke_script` is gone, and the
+    sign-in store revokes as the script's client.
+  - **Breaking:** `Worker.trace` is `Records.Trace_carrier.t`: a job whose
+    `job:claimed` reply carried no trace has a fresh one, begun where its
+    reply is read, a W3C traceparent of ids drawn from a
+    `Random.State.make_self_init` generator. Every message the job sends is
+    in it, the `job:fail` the SDK sends for params not its job type's among
+    them (WORKER-CONTRACT T1). Such a job sent under no trace.
+  - `Http_wire.check_user`, the session's ask of who its token is, is a
+    read: one whose connection failed or closed before any response came is
+    sent once more, after `requestRetryPauseMs`, and the two are one ask
+    (`session/cases.json`'s `startup`). It was sent once.
+    `Http_wire.check_user_once` is an agent's naming request, sent once.
+  - An annotation written into a resource's cached list that the list lacks
+    adds one to its `total`; one the list holds replaces it and keeps the
+    `total` (`client/refresh.json`). The `total` stayed the gateway's.
+  - The corpus walk reads the `turnedAway` mark of each backend step from the
+    generated `Records.Conformance_step_backend`, where it held a table of
+    its own of the payloads a client turns away.
+  - Tests run `sdk/wire/failure-codes.json` and
+    `sdk/wire/job-cancel-outcomes.json` through the client's request, and
+    `session/registry-cases.json`'s `forgets` check what each row revokes.
 - Protocol is pinned at protocol#137:
   - The bytes constructor is `Byte_source.byte_source_of`, Protocol's
     `byteSource.byteSourceOf` (`client/surface.json`'s `modules`) as OCaml
@@ -223,8 +259,8 @@ the coming release's, and gathers its changes as they land.
     with no sign-in stored for it, is refused as `Unknown_kb { kb_id }`,
     naming it, as an activation of it is, and nothing the registry holds or
     keeps changes, where it overtook an activation in flight. A sign-in
-    stored for an id with no entry is forgotten as any stored sign-in is; the
-    registry revokes none (`session/registry-cases.json`'s `forgets`).
+    stored for an id with no entry is forgotten as any stored sign-in is
+    (`session/registry-cases.json`'s `forgets`).
 - The README says what the cohttp-eio adapter does with an upload: cohttp-eio
   6.3.0 copies the body into its write buffer without waiting for the socket,
   so the source is read through and held in memory while a slow gateway reads

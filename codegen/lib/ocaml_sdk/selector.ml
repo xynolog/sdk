@@ -2,8 +2,8 @@
    writes it (ocaml/sdk/lib/selector.ml): a variant per branch its
    discriminator maps, each a record of the branch's members and whatever
    else the object holds. A branch is an open object whose tag is its own
-   name alone, and each other member a string or an integer, with at most a
-   least value; the mapping and the branches are one to one. The module reads
+   name alone, and each other member a string or an integer between a least
+   and a greatest value; the mapping and the branches are one to one. The module reads
    and writes through ocaml/sdk/lib/selector_codec.ml and has no interface,
    so each type is stated once and each member named once a direction. *)
 
@@ -91,13 +91,19 @@ let derive (spec : Spec.t) =
                   (fun k ->
                     not
                       (List.mem k
-                         [ "type"; "minimum"; "description"; "examples" ]))
+                         [
+                           "type";
+                           "minimum";
+                           "maximum";
+                           "description";
+                           "examples";
+                         ]))
                   (Schema.keywords s)
               in
               let label = if name = "end" then "end_" else Text.snake name in
               let optional = not (List.mem name required) in
-              match (others, s.type_, s.minimum) with
-              | [], Some [ String ], None ->
+              match (others, s.type_, s.minimum, s.maximum) with
+              | [], Some [ String ], None, None ->
                   Ok
                     {
                       name;
@@ -107,27 +113,27 @@ let derive (spec : Spec.t) =
                       writer = "json_string";
                       optional;
                     }
-              | [], Some [ Integer ], least
-                when Option.fold ~none:true ~some:Float.is_integer least ->
+              | [], Some [ Integer ], Some least, Some most
+                when Float.is_integer least && Float.is_integer most ->
                   Ok
                     {
                       name;
                       label;
                       reader =
-                        (match least with
-                        | None -> O.ident "integer"
-                        | Some n ->
-                            O.apply
-                              (O.ident "integer_at_least")
-                              [ O.integer (Printf.sprintf "%.0f" n) ]);
+                        O.apply
+                          (O.ident "integer_between")
+                          [
+                            O.integer (Printf.sprintf "%.0f" least);
+                            O.integer (Printf.sprintf "%.0f" most);
+                          ];
                       type_ = O.type_ "Z.t";
                       writer = "json_integer";
                       optional;
                     }
               | _ ->
                   refuse_branch ("/properties/" ^ name)
-                    "is neither a string nor an integer with at most a least \
-                     value")
+                    "is neither a string nor an integer between a least and a \
+                     greatest value")
           | Schema.Boolean_schema _ ->
               refuse_branch ("/properties/" ^ name) "is no schema"
         in

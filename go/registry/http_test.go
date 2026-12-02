@@ -13,6 +13,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"reflect"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -52,6 +53,11 @@ type stage struct {
 	grants [][2]string
 	// tokenForms and revokeForms are every form those endpoints were sent.
 	tokenForms, revokeForms []url.Values
+	// revokes is how the revocation endpoint answers: 0 accepts, any other
+	// status refuses, and revokeHeld, when it is not nil, holds every answer
+	// until it is closed or the request is given up.
+	revokes    int
+	revokeHeld chan struct{}
 	// askedWho is every token the gateway was asked who it is.
 	askedWho []string
 	// refusedOnTheBus is the tokens whose emits the gateway refuses.
@@ -114,7 +120,19 @@ func (s *stage) asIssuer(w http.ResponseWriter, r *http.Request) {
 		_ = r.ParseForm()
 		s.mu.Lock()
 		s.revokeForms = append(s.revokeForms, r.PostForm)
+		status, held := s.revokes, s.revokeHeld
 		s.mu.Unlock()
+		if held != nil {
+			select {
+			case <-held:
+			case <-r.Context().Done():
+				return
+			}
+		}
+		if status != 0 {
+			answerJSON(w, status, map[string]any{"error": "invalid_request"})
+			return
+		}
 		w.WriteHeader(http.StatusOK)
 	default:
 		http.NotFound(w, r)
@@ -492,6 +510,107 @@ func TestSigningOutOfARegistryRevokesTheRefreshTokenAtItsIssuer(t *testing.T) {
 	}
 	if _, ok := registry.StoredSessionOf(storage, "kb-a"); ok {
 		t.Error("the tokens are still stored")
+	}
+}
+
+// revokedForms is every form the revocation endpoint has been sent.
+func (s *stage) revokedForms() []url.Values {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return slices.Clone(s.revokeForms)
+}
+
+// forgetting is each way a registry forgets a knowledge base's sign-in.
+var forgetting = []struct {
+	by     string
+	forget func(*registry.XynologBrowser, string) error
+	// entryKept is whether the knowledge base is still registered after.
+	entryKept bool
+}{
+	{"signing out", (*registry.XynologBrowser).SignOut, true},
+	{"removal", (*registry.XynologBrowser).RemoveKb, false},
+}
+
+// forgotten holds that kb-a's sign-in is gone from storage, and its entry is
+// kept or gone as the way it was forgotten leaves it.
+func forgotten(t *testing.T, storage xynolog.SessionStorage, by string, entryKept bool) {
+	t.Helper()
+	if _, ok := registry.StoredSessionOf(storage, "kb-a"); ok {
+		t.Errorf("%s: the tokens are still stored", by)
+	}
+	if kept := len(registry.LoadKnowledgeBases(storage)) == 1; kept != entryKept {
+		t.Errorf("%s: the entry is kept: %v, want %v", by, kept, entryKept)
+	}
+}
+
+func TestRemovingAKnowledgeBaseFromARegistryRevokesTheRefreshTokenAtItsIssuer(t *testing.T) {
+	s := newStage(t)
+	storage := xynolog.NewMemoryStorage()
+	must(t, registry.SaveKnowledgeBases(storage, []api.KnowledgeBase{s.registered(t, "kb-a")}))
+	must(t, registry.StoreSession(storage, "kb-a", s.stored(jwt(time.Hour), "r1")))
+	browser := s.browser(t, storage)
+	liveOver(t, browser)
+
+	must(t, browser.RemoveKb("kb-a"))
+	until(t, "the issuer is told", func() bool { return len(s.revokedForms()) > 0 })
+	if revoked := s.revokedForms()[0]; revoked.Get("token") != "r1" || revoked.Get("client_id") != "xynolog-browser" {
+		t.Errorf("the issuer was sent %v", revoked)
+	}
+	forgotten(t, storage, "removal", false)
+}
+
+// A sign-in that names no revocation endpoint is forgotten, and nowhere is
+// told: the registry asks the issuer for none.
+func TestASignInThatNamesNoRevocationEndpointIsForgottenAndRevokedNowhere(t *testing.T) {
+	for _, way := range forgetting {
+		s := newStage(t)
+		storage := xynolog.NewMemoryStorage()
+		stored := s.stored(jwt(time.Hour), "r1")
+		stored.RevocationEndpoint = nil
+		must(t, registry.SaveKnowledgeBases(storage, []api.KnowledgeBase{s.registered(t, "kb-a")}))
+		must(t, registry.StoreSession(storage, "kb-a", stored))
+		browser := s.browser(t, storage)
+		liveOver(t, browser)
+
+		must(t, way.forget(browser, "kb-a"))
+		forgotten(t, storage, way.by, way.entryKept)
+		must(t, browser.Close())
+		if revoked := s.revokedForms(); len(revoked) != 0 {
+			t.Errorf("%s: the issuer was sent %v", way.by, revoked)
+		}
+	}
+}
+
+// An issuer that refuses the revocation, or never answers it, changes nothing
+// the registry forgot, and the forgetting does not wait for it: it has
+// returned while the issuer still holds its answer.
+func TestAnIssuerThatRefusesOrNeverAnswersARevocationChangesNothingTheRegistryForgets(t *testing.T) {
+	for _, issuer := range []struct {
+		why    string
+		answer func(s *stage)
+	}{
+		{"refuses", func(s *stage) { s.revokes = http.StatusBadRequest }},
+		{"never answers", func(s *stage) { s.revokeHeld = make(chan struct{}) }},
+	} {
+		for _, way := range forgetting {
+			s := newStage(t)
+			issuer.answer(s)
+			storage := xynolog.NewMemoryStorage()
+			must(t, registry.SaveKnowledgeBases(storage, []api.KnowledgeBase{s.registered(t, "kb-a")}))
+			must(t, registry.StoreSession(storage, "kb-a", s.stored(jwt(time.Hour), "r1")))
+			browser := s.browser(t, storage)
+			liveOver(t, browser)
+
+			must(t, way.forget(browser, "kb-a"))
+			forgotten(t, storage, way.by+", the issuer "+issuer.why, way.entryKept)
+			until(t, "the issuer is asked", func() bool { return len(s.revokedForms()) > 0 })
+			// What the issuer answers, if it answers, changes nothing.
+			must(t, browser.Close())
+			forgotten(t, storage, way.by+", the issuer "+issuer.why+", once closed", way.entryKept)
+			if registered := browser.KnowledgeBases().Value(); (len(registered) == 1) != way.entryKept {
+				t.Errorf("%s, the issuer %s: the registry holds %v", way.by, issuer.why, registered)
+			}
+		}
 	}
 }
 

@@ -1,3 +1,4 @@
+import AsyncHTTPClient
 import Foundation
 import Synchronization
 import Testing
@@ -377,7 +378,8 @@ private func signInOf(_ id: String, token: String) -> StoredSession {
     }
     let browser = try await newXynologBrowser(
       XynologBrowserConfig(storage: storage, sessionFactory: factory))
-    let revokes = by == "signOut" && !refused && stored.contains(forgets)
+    // Each sign-in the row forgets, by a sign-out as by a removal, is revoked at its issuer.
+    let revoked = Set(stored).subtracting(storedAfter)
     do {
       if let active, stored.contains(active) {
         try await withinTestDeadline {
@@ -405,9 +407,9 @@ private func signInOf(_ id: String, token: String) -> StoredSession {
         ids.filter { storage.get(sessionKey($0)) != nil } == storedAfter, "\(why): sign-ins kept")
       #expect(browser.activeKbId.value == activeAfter, "\(why): held active after")
       #expect(storage.get(activeKey) == activeAfter, "\(why): kept active after")
-      if revokes {
-        try await withinTestDeadline {
-          while await factory.revoked.isEmpty { try await Task.sleep(for: .milliseconds(2)) }
+      try await withinTestDeadline {
+        while await factory.revoked.count < revoked.count {
+          try await Task.sleep(for: .milliseconds(2))
         }
       }
     } catch {
@@ -415,8 +417,7 @@ private func signInOf(_ id: String, token: String) -> StoredSession {
       throw error
     }
     try await browser.close()
-    #expect(
-      await factory.revoked.map(\.refresh) == (revokes ? [forgets] : []), "\(why): revoked")
+    #expect(await factory.revoked.map(\.refresh).sorted() == revoked.sorted(), "\(why): revoked")
   }
 }
 
@@ -855,4 +856,134 @@ private func referred(_ table: [String: JSONValue], _ member: String, _ file: St
   let stated = try required(schema, "$id").text
   #expect(named == stated, "the table's \(member) names \(named); \(file) states \(stated)")
   return schema
+}
+
+/// A registry made by `HttpSessionFactory` over `http`, its storage holding the entries kb-a and
+/// kb-b, kb-b active and signed in to by nobody, so that no session opens, and a sign-in to kb-a
+/// whose refresh token is `refresh-a` and whose issuer revokes at `revocation`, or states nowhere
+/// to.
+private func registryHoldingASignIn(_ revocation: String?, http: HTTPClient) async throws -> (
+  XynologBrowser, MemorySessionStorage
+) {
+  let storage = MemorySessionStorage()
+  try saveKnowledgeBases(storage, knowledgeBases: [registeredKb("kb-a"), registeredKb("kb-b")])
+  storage.set(activeKey, "kb-b")
+  let token = try jwt(.object(["exp": .number(Date().timeIntervalSince1970 + 3600)]))
+  try storeSession(
+    storage, kbId: "kb-a",
+    session: StoredSession(
+      access: AccessToken(token), refresh: "refresh-a", clientId: "browser",
+      tokenEndpoint: "issuer", revocationEndpoint: revocation))
+  let browser = try await newXynologBrowser(
+    XynologBrowserConfig(
+      storage: storage,
+      sessionFactory: HttpSessionFactory(
+        httpClient: http, clientTiming: ClientTiming(),
+        transportTiming: TransportTiming(httpRequestTimeoutMs: testDeadlineMs * 4))))
+  return (browser, storage)
+}
+
+/// Forgets kb-a `by` a sign-out or a removal, and checks it is forgotten as that forgetting
+/// forgets: its sign-in gone, its entry kept by a sign-out and taken by a removal, and kb-b still
+/// active.
+private func forget(_ browser: XynologBrowser, _ storage: MemorySessionStorage, by: String)
+  async throws
+{
+  switch by {
+  case "signOut": try await browser.signOut("kb-a")
+  case "removal": try await browser.removeKb("kb-a")
+  case let other: throw SpecFailure.shape("by \(other)")
+  }
+  #expect(storage.get(sessionKey("kb-a")) == nil, "\(by): the sign-in kept")
+  #expect(
+    try loadKnowledgeBases(storage).map(\.id) == (by == "signOut" ? ["kb-a", "kb-b"] : ["kb-b"]),
+    "\(by): the entries kept")
+  #expect(browser.activeKbId.value == "kb-b", "\(by): held active")
+}
+
+@Test(arguments: ["signOut", "removal"])
+func aForgottenSignInIsRevokedAtItsIssuerAndOneStatingNoIssuerIsNot(by: String) async throws {
+  let asked = Mutex<[(String, [String: String])]>([])
+  try await httpServer(
+    { path, _, body in
+      asked.withLock { $0.append((path, form(body))) }
+      return (200, [:])
+    },
+    run: { base, http in
+      let (browser, storage) = try await registryHoldingASignIn(base + "/revoke", http: http)
+      do {
+        try await forget(browser, storage, by: by)
+        try await withinTestDeadline {
+          while asked.withLock({ $0.isEmpty }) { try await Task.sleep(for: .milliseconds(2)) }
+        }
+      } catch {
+        try? await browser.close()
+        throw error
+      }
+      try await browser.close()
+      let (unrevoked, unasked) = try await registryHoldingASignIn(nil, http: http)
+      do { try await forget(unrevoked, unasked, by: by) } catch {
+        try? await unrevoked.close()
+        throw error
+      }
+      try await unrevoked.close()
+    })
+  let revocations = asked.withLock { $0 }
+  #expect(revocations.map(\.0) == ["/revoke"], "\(by): one revocation, and none with no issuer")
+  #expect(
+    revocations.first?.1
+      == ["token": "refresh-a", "token_type_hint": "refresh_token", "client_id": "browser"])
+}
+
+@Test(arguments: ["signOut", "removal"])
+func anIssuerThatRefusesTheRevocationChangesNothingTheForgettingDid(by: String) async throws {
+  let asked = Mutex(0)
+  try await httpServer(
+    { _, _, _ in
+      asked.withLock { $0 += 1 }
+      return (400, ["error": .string("invalid_request")])
+    },
+    run: { base, http in
+      let (browser, storage) = try await registryHoldingASignIn(base + "/revoke", http: http)
+      do {
+        try await forget(browser, storage, by: by)
+        try await withinTestDeadline {
+          while asked.withLock({ $0 }) == 0 { try await Task.sleep(for: .milliseconds(2)) }
+        }
+        #expect(storage.get(sessionKey("kb-a")) == nil)
+        #expect(
+          browser.knowledgeBases.value.map(\.id) == (by == "signOut" ? ["kb-a", "kb-b"] : ["kb-b"]))
+        #expect(browser.activeKbId.value == "kb-b")
+      } catch {
+        try? await browser.close()
+        throw error
+      }
+      try await browser.close()
+    })
+}
+
+@Test(arguments: ["signOut", "removal"])
+func anIssuerThatNeverAnswersTheRevocationDelaysNoForgetting(by: String) async throws {
+  let connected = Mutex(0)
+  try await silentServer(
+    connected: { connected.withLock { $0 += 1 } },
+    run: { base, http in
+      let (browser, storage) = try await registryHoldingASignIn(base + "/revoke", http: http)
+      do {
+        // The issuer is waited on for four test deadlines: a forgetting that waited on it would
+        // be called hung.
+        try await withinTestDeadline { try await forget(browser, storage, by: by) }
+        try await withinTestDeadline {
+          while connected.withLock({ $0 }) == 0 { try await Task.sleep(for: .milliseconds(2)) }
+        }
+        #expect(storage.get(sessionKey("kb-a")) == nil)
+        #expect(
+          browser.knowledgeBases.value.map(\.id) == (by == "signOut" ? ["kb-a", "kb-b"] : ["kb-b"]))
+        #expect(browser.activeKbId.value == "kb-b")
+      } catch {
+        try? await browser.close()
+        throw error
+      }
+      try await withinTestDeadline { try await browser.close() }
+    })
 }

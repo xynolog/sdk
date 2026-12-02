@@ -4319,7 +4319,7 @@ public indirect enum ClientOptionDefaultsDefaultsItemSchema: Codable, Sendable, 
     [
       UnionSignature(
         kind: .object, required: ["type", "description"],
-        allowed: ["type", "minimum", "format", "description"],
+        allowed: ["type", "minimum", "maximum", "format", "description"],
         fixed: [
           .init(property: "type", values: [.text("integer"), .text("string"), .text("boolean")]),
           .init(property: "format", values: [.text("date-time")]),
@@ -4379,24 +4379,28 @@ public indirect enum ClientOptionDefaultsDefaultsItemSchema: Codable, Sendable, 
 public struct ClientOptionDefaultsDefaultsItemSchemaDateTime: Codable, Sendable, Hashable {
   public var type: ClientOptionDefaultsDefaultsItemSchemaDateTimeType
   public var minimum: Int?
+  public var maximum: Int?
   public var format: ClientOptionDefaultsDefaultsItemSchemaDateTimeFormat?
   public var description: String
   public init(
     type: ClientOptionDefaultsDefaultsItemSchemaDateTimeType, minimum: Int? = nil,
-    format: ClientOptionDefaultsDefaultsItemSchemaDateTimeFormat? = nil, description: String
+    maximum: Int? = nil, format: ClientOptionDefaultsDefaultsItemSchemaDateTimeFormat? = nil,
+    description: String
   ) {
     self.type = type
     self.minimum = minimum
+    self.maximum = maximum
     self.format = format
     self.description = description
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
     try c.refuseUnknown(
-      ["type", "minimum", "format", "description"],
+      ["type", "minimum", "maximum", "format", "description"],
       in: "ClientOptionDefaultsDefaultsItemSchemaDateTime")
     self.type = try c.value("type")
     self.minimum = try c.ifPresent("minimum")
+    self.maximum = try c.ifPresent("maximum")
     self.format = try c.ifPresent("format")
     self.description = try c.value("description")
   }
@@ -4404,6 +4408,7 @@ public struct ClientOptionDefaultsDefaultsItemSchemaDateTime: Codable, Sendable,
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.type, as: "type")
     try c.encodeIfPresent(self.minimum, as: "minimum")
+    try c.encodeIfPresent(self.maximum, as: "maximum")
     try c.encodeIfPresent(self.format, as: "format")
     try c.encode(self.description, as: "description")
   }
@@ -6575,7 +6580,7 @@ public indirect enum ConformanceStep: Codable, Sendable, Hashable {
     ],
     [
       UnionSignature(
-        kind: .object, required: ["backend"], allowed: ["backend", "with"],
+        kind: .object, required: ["backend"], allowed: ["backend", "with", "turnedAway"],
         fixed: [
           .init(
             property: "backend",
@@ -6744,20 +6749,27 @@ public struct ConformanceStepAbandon: Codable, Sendable, Hashable {
 public struct ConformanceStepBackend: Codable, Sendable, Hashable {
   public var backend: ConformanceStepBackendBackend
   public var with: [String: JSONValue]?
-  public init(backend: ConformanceStepBackendBackend, with: [String: JSONValue]? = nil) {
+  public var turnedAway: ConformanceStepBackendTurnedAway?
+  public init(
+    backend: ConformanceStepBackendBackend, with: [String: JSONValue]? = nil,
+    turnedAway: ConformanceStepBackendTurnedAway? = nil
+  ) {
     self.backend = backend
     self.with = with
+    self.turnedAway = turnedAway
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["backend", "with"], in: "ConformanceStepBackend")
+    try c.refuseUnknown(["backend", "with", "turnedAway"], in: "ConformanceStepBackend")
     self.backend = try c.value("backend")
     self.with = try c.ifPresent("with")
+    self.turnedAway = try c.ifPresent("turnedAway")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.backend, as: "backend")
     try c.encodeIfPresent(self.with, as: "with")
+    try c.encodeIfPresent(self.turnedAway, as: "turnedAway")
   }
 }
 
@@ -6781,6 +6793,53 @@ public enum ConformanceStepBackendBackend: String, Codable, Sendable, CaseIterab
   case down = "down"
   case up = "up"
   case archivist = "archivist"
+}
+
+public indirect enum ConformanceStepBackendTurnedAway: Codable, Sendable, Hashable {
+  case text(String)
+  case object(ConformanceStepBackendTurnedAwayObject)
+  static let members: [[UnionSignature]] = [
+    [
+      UnionSignature(kind: .text, required: [], allowed: nil, fixed: [], values: nil)
+    ],
+    [
+      UnionSignature(
+        kind: .object, required: ["readWithout"], allowed: ["readWithout"], fixed: [], values: nil)
+    ],
+  ]
+  public init(from decoder: any Decoder) throws {
+    self = try UnionSignature.decode(
+      from: decoder, union: "ConformanceStepBackendTurnedAway", members: Self.members,
+      variants: [
+        ("text", { decoder in try Self.text(String(from: decoder)) }),
+        (
+          "object",
+          { decoder in try Self.object(ConformanceStepBackendTurnedAwayObject(from: decoder)) }
+        ),
+      ])
+  }
+  public func encode(to encoder: any Encoder) throws {
+    switch self {
+    case .text(let value): try value.encode(to: encoder)
+    case .object(let value): try value.encode(to: encoder)
+    }
+  }
+}
+
+public struct ConformanceStepBackendTurnedAwayObject: Codable, Sendable, Hashable {
+  public var readWithout: [String]
+  public init(readWithout: [String]) {
+    self.readWithout = readWithout
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["readWithout"], in: "ConformanceStepBackendTurnedAwayObject")
+    self.readWithout = try c.value("readWithout")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.readWithout, as: "readWithout")
+  }
 }
 
 public struct ConformanceStepCarried: Codable, Sendable, Hashable {
@@ -21565,17 +21624,19 @@ public struct ServiceEnvironmentVariablesVariablesItem: Codable, Sendable, Hasha
   public var name: String
   public var services: [ServiceTelemetryTelemetrySpansItemServicesItem]
   public var readBy: ServiceEnvironmentVariablesVariablesItemReadBy
+  public var sdk: Bool
   public var providedBy: ServiceEnvironmentVariablesVariablesItemProvidedBy
   public var required: Bool
   public var effect: String
   public init(
     name: String, services: [ServiceTelemetryTelemetrySpansItemServicesItem],
-    readBy: ServiceEnvironmentVariablesVariablesItemReadBy,
+    readBy: ServiceEnvironmentVariablesVariablesItemReadBy, sdk: Bool,
     providedBy: ServiceEnvironmentVariablesVariablesItemProvidedBy, required: Bool, effect: String
   ) {
     self.name = name
     self.services = services
     self.readBy = readBy
+    self.sdk = sdk
     self.providedBy = providedBy
     self.required = required
     self.effect = effect
@@ -21583,11 +21644,12 @@ public struct ServiceEnvironmentVariablesVariablesItem: Codable, Sendable, Hasha
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
     try c.refuseUnknown(
-      ["name", "services", "readBy", "providedBy", "required", "effect"],
+      ["name", "services", "readBy", "sdk", "providedBy", "required", "effect"],
       in: "ServiceEnvironmentVariablesVariablesItem")
     self.name = try c.value("name")
     self.services = try c.value("services")
     self.readBy = try c.value("readBy")
+    self.sdk = try c.value("sdk")
     self.providedBy = try c.value("providedBy")
     self.required = try c.value("required")
     self.effect = try c.value("effect")
@@ -21597,6 +21659,7 @@ public struct ServiceEnvironmentVariablesVariablesItem: Codable, Sendable, Hasha
     try c.encode(self.name, as: "name")
     try c.encode(self.services, as: "services")
     try c.encode(self.readBy, as: "readBy")
+    try c.encode(self.sdk, as: "sdk")
     try c.encode(self.providedBy, as: "providedBy")
     try c.encode(self.required, as: "required")
     try c.encode(self.effect, as: "effect")
@@ -22048,23 +22111,29 @@ public struct ServiceTelemetryLogLinesBus: Codable, Sendable, Hashable {
   public var line: String
   public var parts: [ServiceTelemetryLogLinesBusPartsItem]
   public var ops: [String]
-  public init(line: String, parts: [ServiceTelemetryLogLinesBusPartsItem], ops: [String]) {
+  public var lingerNote: String
+  public init(
+    line: String, parts: [ServiceTelemetryLogLinesBusPartsItem], ops: [String], lingerNote: String
+  ) {
     self.line = line
     self.parts = parts
     self.ops = ops
+    self.lingerNote = lingerNote
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["line", "parts", "ops"], in: "ServiceTelemetryLogLinesBus")
+    try c.refuseUnknown(["line", "parts", "ops", "lingerNote"], in: "ServiceTelemetryLogLinesBus")
     self.line = try c.value("line")
     self.parts = try c.value("parts")
     self.ops = try c.value("ops")
+    self.lingerNote = try c.value("lingerNote")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.line, as: "line")
     try c.encode(self.parts, as: "parts")
     try c.encode(self.ops, as: "ops")
+    try c.encode(self.lingerNote, as: "lingerNote")
   }
 }
 
@@ -27557,7 +27626,7 @@ public struct TransportTiming: Sendable {
   public var httpRequestTimeoutMs: Int
   /// How long a client waits for the gateway to answer the request that opens its stream (POST /bus/subscribe): for the answer's status and headers. Unanswered here, the open has failed, and the stream is opened again on the backoff (`reconnectMs`), as after any open that failed. Without it, a gateway that accepts the connection and says nothing is waited on for as long as the process lives, and the stream is never opened again. The gateway answers an open as promptly as one of its own operations, so this is as long as `httpRequestTimeoutMs`. Only the answer is bounded here. An answer that refuses the open has its body read within `httpRequestTimeoutMs`, as any refusal's is: one not read by then is the refusal with none of the gateway's words. An open stream that carries nothing for a while has not failed, since a knowledge base where nothing happens has nothing to send.
   public var streamOpenTimeoutMs: Int
-  /// The first wait before a failed stream is opened again. Each further failure doubles it, up to `maxReconnectMs`, and a successful open resets it. Also the cadence at which a transport with no usable credential checks for one, which costs no request.
+  /// The first wait before a failed stream is opened again. Each further failure doubles it, up to `maxReconnectMs`, and a successful open resets it. Also the cadence at which a transport with no usable credential checks for one, which costs no request. It also paces a session's renewal after a renewal that got no answer: each wait is the equal jitter of its step, the step `reconnectMs` doubling to `maxReconnectMs` (specs/src/session/cases.json).
   public var reconnectMs: Int
   /// How long a superseded connection keeps draining after a make-before-break handoff. Closing it the instant its replacement opens discards replies already written to the old socket and not yet read. The overlap doubles nothing: a frame both connections carry has one id, and is delivered once (`seenEventIdsCount`).
   public var lingerMs: Int
@@ -29487,7 +29556,7 @@ internal let requiredSchemas: [String: Shape] = {
     members: [
       "declined": Shape(ref: "ExtractionDeclinedReason"),
       "stamp": Shape(kinds: [.string], minLength: 1),
-      "v": Shape(kinds: [.integer], enumeration: [.number(3.0)]),
+      "v": Shape(kinds: [.integer], enumeration: [.number(3.0)], maximum: 9007199254740991.0),
     ], closed: ["declined", "stamp", "v"])
   shapes["AnchoredTextEntries"] = Shape(
     kinds: [.object], required: ["checksums"],
@@ -29508,7 +29577,8 @@ internal let requiredSchemas: [String: Shape] = {
         items: Shape(
           kinds: [.object], required: ["p", "y", "h", "words"],
           members: [
-            "h": Shape(kinds: [.number]), "p": Shape(kinds: [.integer]),
+            "h": Shape(kinds: [.number]),
+            "p": Shape(kinds: [.integer], maximum: 9007199254740991.0),
             "words": Shape(
               kinds: [.array],
               items: Shape(
@@ -29517,8 +29587,9 @@ internal let requiredSchemas: [String: Shape] = {
           ], closed: ["h", "p", "words", "y"])), "method": Shape(ref: "ExtractionMethod"),
       "ocrConfidence": Shape(ref: "OcrConfidence"), "pdfClass": Shape(ref: "PdfClass"),
       "stamp": Shape(kinds: [.string], minLength: 1), "text": Shape(kinds: [.string]),
-      "unreadPages": Shape(kinds: [.array], items: Shape(kinds: [.integer])),
-      "v": Shape(kinds: [.integer], enumeration: [.number(3.0)]),
+      "unreadPages": Shape(
+        kinds: [.array], items: Shape(kinds: [.integer], maximum: 9007199254740991.0)),
+      "v": Shape(kinds: [.integer], enumeration: [.number(3.0)], maximum: 9007199254740991.0),
     ],
     closed: ["lines", "method", "ocrConfidence", "pdfClass", "stamp", "text", "unreadPages", "v"])
   shapes["AnchoredTextStamp"] = Shape(
@@ -29610,8 +29681,8 @@ internal let requiredSchemas: [String: Shape] = {
       "staging": Shape(
         kinds: [.object], required: ["flushMs", "maxWaitMs"],
         members: [
-          "flushMs": Shape(kinds: [.integer], minimum: 1.0),
-          "maxWaitMs": Shape(kinds: [.integer], minimum: 1.0),
+          "flushMs": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
+          "maxWaitMs": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
         ], closed: ["flushMs", "maxWaitMs"]), "stateHome": Shape(kinds: [.string], minLength: 1),
     ],
     closed: [
@@ -29642,7 +29713,7 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object], required: ["events", "lastSequence"],
     members: [
       "events": Shape(kinds: [.array], items: Shape(ref: "StoredEventResponse")),
-      "lastSequence": Shape(kinds: [.integer], minimum: 0.0),
+      "lastSequence": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
     ])
   shapes["ArchivistHealth"] = Shape(
     kinds: [.object], required: ["status", "actors"],
@@ -29657,7 +29728,7 @@ internal let requiredSchemas: [String: Shape] = {
   shapes["ArchivistStream"] = Shape(
     kinds: [.object], required: ["resourceId", "lastSequence"],
     members: [
-      "lastSequence": Shape(kinds: [.integer], minimum: 0.0),
+      "lastSequence": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
       "resourceId": Shape(ref: "ResourceId"),
     ], closed: ["lastSequence", "resourceId"])
   shapes["ArchivistStreamsResponse"] = Shape(
@@ -29837,8 +29908,9 @@ internal let requiredSchemas: [String: Shape] = {
   shapes["BrowseEventsRequest"] = Shape(
     kinds: [.object], required: ["resourceId"],
     members: [
-      "limit": Shape(kinds: [.integer]), "resourceId": Shape(ref: "ResourceId"),
-      "type": Shape(kinds: [.string]), "userId": Shape(ref: "UserId"),
+      "limit": Shape(kinds: [.integer], maximum: 9007199254740991.0),
+      "resourceId": Shape(ref: "ResourceId"), "type": Shape(kinds: [.string]),
+      "userId": Shape(ref: "UserId"),
     ])
   shapes["BrowseEventsResult"] = Shape(
     kinds: [.object], required: ["response"], members: ["response": Shape(ref: "GetEventsResponse")]
@@ -29879,7 +29951,10 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object], required: ["resourceId"], members: ["resourceId": Shape(ref: "ResourceId")])
   shapes["BrowseResourceReorderEvent"] = Shape(
     kinds: [.object], required: ["oldIndex", "newIndex"],
-    members: ["newIndex": Shape(kinds: [.integer]), "oldIndex": Shape(kinds: [.integer])])
+    members: [
+      "newIndex": Shape(kinds: [.integer], maximum: 9007199254740991.0),
+      "oldIndex": Shape(kinds: [.integer], maximum: 9007199254740991.0),
+    ])
   shapes["BrowseResourceRequest"] = Shape(
     kinds: [.object], required: ["resourceId"], members: ["resourceId": Shape(ref: "ResourceId")])
   shapes["BrowseResourceResult"] = Shape(
@@ -29888,7 +29963,7 @@ internal let requiredSchemas: [String: Shape] = {
       "response": Shape(
         kinds: [.object], required: ["resource", "lastSequence"],
         members: [
-          "lastSequence": Shape(kinds: [.integer], minimum: 1.0),
+          "lastSequence": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
           "resource": Shape(ref: "ResourceDescriptor"),
         ], closed: ["lastSequence", "resource"])
     ])
@@ -29898,8 +29973,8 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object],
     members: [
       "archived": Shape(kinds: [.boolean]), "entityType": Shape(kinds: [.string]),
-      "limit": Shape(kinds: [.integer], minimum: 1.0),
-      "offset": Shape(kinds: [.integer], minimum: 0.0),
+      "limit": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
+      "offset": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
     ])
   shapes["BrowseResourcesResult"] = Shape(
     kinds: [.object], required: ["response"],
@@ -29926,7 +30001,8 @@ internal let requiredSchemas: [String: Shape] = {
         ], closed: ["image", "port", "resources"]),
     ], closed: ["apiVersion", "kind", "metadata", "spec"])
   shapes["BusEmitAccepted"] = Shape(
-    kinds: [.object], members: ["subscribers": Shape(kinds: [.integer], minimum: 0.0)])
+    kinds: [.object],
+    members: ["subscribers": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0)])
   shapes["BusEmitRequest"] = Shape(
     kinds: [.object], required: ["channel", "payload"],
     members: [
@@ -30081,10 +30157,10 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object], required: ["accepts"],
     members: [
       "accepts": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "JobFilter")),
-      "heldJobStallCheckMs": Shape(kinds: [.integer], minimum: 0.0),
-      "heldJobStallMs": Shape(kinds: [.integer], minimum: 0.0),
-      "jobClaimTimeoutMs": Shape(kinds: [.integer], minimum: 0.0),
-      "markCommitTimeoutMs": Shape(kinds: [.integer], minimum: 0.0),
+      "heldJobStallCheckMs": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
+      "heldJobStallMs": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
+      "jobClaimTimeoutMs": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
+      "markCommitTimeoutMs": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
     ],
     closed: [
       "accepts", "heldJobStallCheckMs", "heldJobStallMs", "jobClaimTimeoutMs",
@@ -30322,11 +30398,12 @@ internal let requiredSchemas: [String: Shape] = {
                               65280...1_114_111,
                             ], min: 1, max: 1)), .step(Step(of: [0...1_114_111], min: 0, max: nil)),
                       ]), "format": Shape(kinds: [.string], enumeration: [.string("date-time")]),
-                    "minimum": Shape(kinds: [.integer]),
+                    "maximum": Shape(kinds: [.integer], maximum: 9007199254740991.0),
+                    "minimum": Shape(kinds: [.integer], maximum: 9007199254740991.0),
                     "type": Shape(
                       kinds: [.string],
                       enumeration: [.string("integer"), .string("string"), .string("boolean")]),
-                  ], closed: ["description", "format", "minimum", "type"]),
+                  ], closed: ["description", "format", "maximum", "minimum", "type"]),
                 Shape(
                   kinds: [.object], required: ["typeParameter"],
                   members: [
@@ -30750,8 +30827,8 @@ internal let requiredSchemas: [String: Shape] = {
         kinds: [.object], required: ["docs", "minimum", "maximum"],
         members: [
           "docs": Shape(kinds: [.string], minLength: 1),
-          "maximum": Shape(kinds: [.integer], minimum: 0.0),
-          "minimum": Shape(kinds: [.integer], minimum: 0.0),
+          "maximum": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
+          "minimum": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
         ], closed: ["docs", "maximum", "minimum"]),
       "deliveryOps": Shape(
         kinds: [.object], required: ["docs", "ops"],
@@ -30821,14 +30898,14 @@ internal let requiredSchemas: [String: Shape] = {
         kinds: [.object], required: ["docs", "minimum", "maximum"],
         members: [
           "docs": Shape(kinds: [.string], minLength: 1),
-          "maximum": Shape(kinds: [.integer], minimum: 0.0),
-          "minimum": Shape(kinds: [.integer], minimum: 1.0),
+          "maximum": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
+          "minimum": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
         ], closed: ["docs", "maximum", "minimum"]),
       "slack": Shape(
         kinds: [.object], required: ["docs", "times"],
         members: [
           "docs": Shape(kinds: [.string], minLength: 1),
-          "times": Shape(kinds: [.integer], minimum: 1.0),
+          "times": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
         ], closed: ["docs", "times"]),
     ],
     closed: [
@@ -30898,28 +30975,32 @@ internal let requiredSchemas: [String: Shape] = {
         members: ["ready": Shape(kinds: [.boolean], enumeration: [.bool(true)])], closed: ["ready"]),
       Shape(
         kinds: [.object], required: ["id", "ok"],
-        members: ["id": Shape(kinds: [.integer], minimum: 1.0)], closed: ["id", "ok"]),
+        members: ["id": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0)],
+        closed: ["id", "ok"]),
       Shape(
         kinds: [.object], required: ["id", "error"],
         members: [
-          "error": Shape(ref: "ConformanceFailure"), "id": Shape(kinds: [.integer], minimum: 1.0),
+          "error": Shape(ref: "ConformanceFailure"),
+          "id": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
         ], closed: ["error", "id"]),
       Shape(
         kinds: [.object], required: ["id", "abandoned"],
         members: [
           "abandoned": Shape(kinds: [.boolean], enumeration: [.bool(true)]),
-          "id": Shape(kinds: [.integer], minimum: 1.0),
+          "id": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
         ], closed: ["abandoned", "id"]),
       Shape(
         kinds: [.object], required: ["id", "unsupported"],
         members: [
-          "id": Shape(kinds: [.integer], minimum: 1.0),
+          "id": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
           "unsupported": Shape(kinds: [.boolean], enumeration: [.bool(true)]),
         ], closed: ["id", "unsupported"]),
       Shape(
         kinds: [.object], required: ["id", "misuse"],
-        members: ["id": Shape(kinds: [.integer], minimum: 1.0), "misuse": Shape(kinds: [.string])],
-        closed: ["id", "misuse"]),
+        members: [
+          "id": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
+          "misuse": Shape(kinds: [.string]),
+        ], closed: ["id", "misuse"]),
       Shape(
         kinds: [.object], required: ["state"], members: ["state": Shape(kinds: [.string])],
         closed: ["state"]),
@@ -30942,9 +31023,9 @@ internal let requiredSchemas: [String: Shape] = {
           "progress": Shape(
             kinds: [.object], required: ["upload", "bytesUploaded"],
             members: [
-              "bytesUploaded": Shape(kinds: [.integer], minimum: 0.0),
-              "totalBytes": Shape(kinds: [.integer], minimum: 0.0),
-              "upload": Shape(kinds: [.integer], minimum: 1.0),
+              "bytesUploaded": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
+              "totalBytes": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
+              "upload": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
             ], closed: ["bytesUploaded", "totalBytes", "upload"])
         ], closed: ["progress"]),
       Shape(
@@ -30994,7 +31075,8 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object], required: ["detail"],
     members: [
       "code": Shape(kinds: [.string]), "detail": Shape(kinds: [.string]),
-      "failureClass": Shape(ref: "FailureClass"), "status": Shape(kinds: [.integer]),
+      "failureClass": Shape(ref: "FailureClass"),
+      "status": Shape(kinds: [.integer], maximum: 9007199254740991.0),
     ], closed: ["code", "detail", "failureClass", "status"])
   shapes["ConformanceHttpFetch"] = Shape(
     kinds: [.object], required: ["fetch"],
@@ -31087,7 +31169,8 @@ internal let requiredSchemas: [String: Shape] = {
             pattern: [
               .step(Step(of: [65...90, 97...122], min: 1, max: 1)),
               .step(Step(of: [48...57, 65...90, 97...122], min: 0, max: nil)),
-            ]), "headers": Shape(kinds: [.object]), "status": Shape(kinds: [.integer]),
+            ]), "headers": Shape(kinds: [.object]),
+          "status": Shape(kinds: [.integer], maximum: 9007199254740991.0),
           "waited": Shape(
             kinds: [.string],
             pattern: [
@@ -31182,7 +31265,7 @@ internal let requiredSchemas: [String: Shape] = {
       Shape(
         kinds: [.object], required: ["frames", "count"],
         members: [
-          "count": Shape(kinds: [.integer], minimum: 1.0),
+          "count": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
           "frames": Shape(kinds: [.string], minLength: 1),
         ], closed: ["count", "frames"]),
       Shape(kinds: [.object], required: ["error"], closed: ["error"]),
@@ -31197,11 +31280,39 @@ internal let requiredSchemas: [String: Shape] = {
               .string("uploaded"), .string("refuse"), .string("unanswered"), .string("answer-lost"),
               .string("hold"), .string("release"), .string("rechunk"), .string("carry"),
               .string("cut"), .string("down"), .string("up"), .string("archivist"),
+            ]),
+          "turnedAway": Shape(
+            kinds: [.object, .string],
+            oneOf: [
+              Shape(kinds: [.string], enumeration: [.string("refused")]),
+              Shape(
+                kinds: [.object], required: ["readWithout"],
+                members: [
+                  "readWithout": Shape(
+                    kinds: [.array], minItems: 1,
+                    items: Shape(
+                      kinds: [.string],
+                      pattern: [
+                        .step(Step(of: [65...90, 95...95, 97...122], min: 1, max: 1)),
+                        .step(Step(of: [48...57, 65...90, 95...95, 97...122], min: 0, max: nil)),
+                        .group(
+                          Group(
+                            either: [
+                              [
+                                .step(Step(of: [46...46], min: 1, max: 1)),
+                                .step(Step(of: [65...90, 95...95, 97...122], min: 1, max: 1)),
+                                .step(
+                                  Step(of: [48...57, 65...90, 95...95, 97...122], min: 0, max: nil)),
+                              ]
+                            ], min: 0, max: nil)),
+                      ]))
+                ], closed: ["readWithout"]),
             ]), "with": Shape(kinds: [.object]),
-        ], closed: ["backend", "with"]),
+        ], closed: ["backend", "turnedAway", "with"]),
       Shape(
         kinds: [.object], required: ["quiet"],
-        members: ["quiet": Shape(kinds: [.integer], minimum: 1.0)], closed: ["quiet"]),
+        members: ["quiet": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0)],
+        closed: ["quiet"]),
       Shape(
         kinds: [.object], required: ["observe", "as"],
         members: [
@@ -31465,7 +31576,7 @@ internal let requiredSchemas: [String: Shape] = {
                         .step(Step(of: [97...122], min: 1, max: nil)),
                       ]
                     ], min: 0, max: nil)),
-              ]), "number": Shape(kinds: [.integer]),
+              ]), "number": Shape(kinds: [.integer], maximum: 9007199254740991.0),
           ], closed: ["data", "docs", "name", "number"])),
     ], closed: ["$comment", "codes"])
   shapes["ControlSender"] = Shape(
@@ -31504,8 +31615,8 @@ internal let requiredSchemas: [String: Shape] = {
   shapes["DeviceCode"] = Shape(
     kinds: [.object], required: ["userCode", "verificationUri", "expiresIn"],
     members: [
-      "expiresIn": Shape(kinds: [.integer], minimum: 0.0), "userCode": Shape(kinds: [.string]),
-      "verificationUri": Shape(kinds: [.string]),
+      "expiresIn": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
+      "userCode": Shape(kinds: [.string]), "verificationUri": Shape(kinds: [.string]),
       "verificationUriComplete": Shape(kinds: [.string]),
     ], closed: ["expiresIn", "userCode", "verificationUri", "verificationUriComplete"])
   shapes["DirEntry"] = Shape(
@@ -31552,7 +31663,7 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object], required: ["version", "kbs"],
     members: [
       "kbs": Shape(kinds: [.array], items: Shape(ref: "DiscoveredKB")),
-      "version": Shape(kinds: [.integer], enumeration: [.number(1.0)]),
+      "version": Shape(kinds: [.integer], enumeration: [.number(1.0)], maximum: 9007199254740991.0),
     ])
   shapes["DiscoveryManaged"] = Shape(
     kinds: [.object], required: ["kind", "kbs"],
@@ -31597,13 +31708,14 @@ internal let requiredSchemas: [String: Shape] = {
           "progressWriteIntervalMs", "bootDeadlineMs",
         ],
         members: [
-          "ackWaitMs": Shape(kinds: [.integer], minimum: 1.0),
-          "bootDeadlineMs": Shape(kinds: [.integer], minimum: 1.0),
-          "progressWriteIntervalMs": Shape(kinds: [.integer], minimum: 1.0),
-          "retentionMs": Shape(kinds: [.integer], minimum: 1.0),
-          "retentionSweepMs": Shape(kinds: [.integer], minimum: 1.0),
-          "staleRunningMs": Shape(kinds: [.integer], minimum: 1.0),
-          "tickMs": Shape(kinds: [.integer], minimum: 1.0),
+          "ackWaitMs": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
+          "bootDeadlineMs": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
+          "progressWriteIntervalMs": Shape(
+            kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
+          "retentionMs": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
+          "retentionSweepMs": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
+          "staleRunningMs": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
+          "tickMs": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
         ],
         closed: [
           "ackWaitMs", "bootDeadlineMs", "progressWriteIntervalMs", "retentionMs",
@@ -31816,7 +31928,8 @@ internal let requiredSchemas: [String: Shape] = {
                           0...8, 14...31, 33...159, 161...5759, 5761...8191, 8203...8231,
                           8234...8238, 8240...8286, 8288...12287, 12289...65278, 65280...1_114_111,
                         ], min: 1, max: 1)), .step(Step(of: [0...1_114_111], min: 0, max: nil)),
-                  ]), "retryable": Shape(kinds: [.boolean]), "rpc": Shape(kinds: [.integer]),
+                  ]), "retryable": Shape(kinds: [.boolean]),
+                "rpc": Shape(kinds: [.integer], maximum: 9007199254740991.0),
               ], closed: ["code", "docs", "retryable", "rpc"])),
           "docs": Shape(
             kinds: [.string],
@@ -32196,7 +32309,7 @@ internal let requiredSchemas: [String: Shape] = {
     ])
   shapes["EventMetadata"] = Shape(
     kinds: [.object], required: ["sequenceNumber"],
-    members: ["sequenceNumber": Shape(kinds: [.integer])])
+    members: ["sequenceNumber": Shape(kinds: [.integer], maximum: 9007199254740991.0)])
   shapes["Expected"] = Shape(
     kinds: [.object], required: ["did"],
     members: ["did": Shape(kinds: [.string]), "name": Shape(kinds: [.string])],
@@ -32211,7 +32324,8 @@ internal let requiredSchemas: [String: Shape] = {
           "kind": Shape(kinds: [.string], enumeration: [.string("extracted")]),
           "method": Shape(ref: "ExtractionMethod"), "ocrConfidence": Shape(ref: "OcrConfidence"),
           "pdfClass": Shape(ref: "PdfClass"),
-          "unreadPages": Shape(kinds: [.array], items: Shape(kinds: [.integer])),
+          "unreadPages": Shape(
+            kinds: [.array], items: Shape(kinds: [.integer], maximum: 9007199254740991.0)),
         ]),
     ])
   shapes["ExtractionDeclined"] = Shape(
@@ -32267,11 +32381,13 @@ internal let requiredSchemas: [String: Shape] = {
   shapes["FileEntry"] = Shape(
     kinds: [.object], required: ["type", "name", "path", "size", "mtime", "tracked"],
     members: [
-      "annotationCount": Shape(kinds: [.integer]), "creator": Shape(kinds: [.string]),
+      "annotationCount": Shape(kinds: [.integer], maximum: 9007199254740991.0),
+      "creator": Shape(kinds: [.string]),
       "entityTypes": Shape(kinds: [.array], items: Shape(kinds: [.string])),
       "mtime": Shape(kinds: [.string]), "name": Shape(kinds: [.string]),
       "path": Shape(kinds: [.string]), "resourceId": Shape(ref: "ResourceId"),
-      "size": Shape(kinds: [.integer]), "tracked": Shape(kinds: [.boolean]),
+      "size": Shape(kinds: [.integer], maximum: 9007199254740991.0),
+      "tracked": Shape(kinds: [.boolean]),
       "type": Shape(kinds: [.string], enumeration: [.string("file")]),
     ],
     closed: [
@@ -32281,9 +32397,9 @@ internal let requiredSchemas: [String: Shape] = {
   shapes["FollowerFollowing"] = Shape(
     kinds: [.object], required: ["sweep", "stopped", "refused", "streamDrops"],
     members: [
-      "refused": Shape(kinds: [.integer], minimum: 0.0),
-      "stopped": Shape(kinds: [.integer], minimum: 0.0),
-      "streamDrops": Shape(kinds: [.integer], minimum: 0.0),
+      "refused": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
+      "stopped": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
+      "streamDrops": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
       "sweep": Shape(
         kinds: [.string],
         enumeration: [.string("pending"), .string("running"), .string("done"), .string("due")]),
@@ -32339,8 +32455,8 @@ internal let requiredSchemas: [String: Shape] = {
       "capacity": Shape(
         kinds: [.object], required: ["queuedBytes", "connections"],
         members: [
-          "connections": Shape(kinds: [.integer], minimum: 1.0),
-          "queuedBytes": Shape(kinds: [.integer], minimum: 1.0),
+          "connections": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
+          "queuedBytes": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
         ], closed: ["connections", "queuedBytes"]),
       "identity": Shape(
         kinds: [.object], required: ["issuer", "subjectClaim"],
@@ -32472,7 +32588,8 @@ internal let requiredSchemas: [String: Shape] = {
       "metadata": Shape(
         kinds: [.object],
         members: [
-          "entityTypeFrequencies": Shape(kinds: [.object], values: Shape(kinds: [.integer])),
+          "entityTypeFrequencies": Shape(
+            kinds: [.object], values: Shape(kinds: [.integer], maximum: 9007199254740991.0)),
           "entityTypes": Shape(kinds: [.array], items: Shape(kinds: [.string])),
           "language": Shape(kinds: [.string]), "resourceType": Shape(kinds: [.string]),
         ]),
@@ -32606,8 +32723,9 @@ internal let requiredSchemas: [String: Shape] = {
     members: [
       "completedUnits": Shape(kinds: [.array], items: Shape(kinds: [.string])),
       "jobId": Shape(ref: "JobId"), "jobType": Shape(ref: "JobType"),
-      "maxRetries": Shape(kinds: [.integer], minimum: 0.0), "params": Shape(ref: "JobParams"),
-      "resourceId": Shape(ref: "ResourceId"), "retryCount": Shape(kinds: [.integer], minimum: 0.0),
+      "maxRetries": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
+      "params": Shape(ref: "JobParams"), "resourceId": Shape(ref: "ResourceId"),
+      "retryCount": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
       "unitCursors": Shape(kinds: [.object], values: Shape(ref: "UnitCursor")),
     ],
     closed: [
@@ -32620,8 +32738,8 @@ internal let requiredSchemas: [String: Shape] = {
     members: [
       "heldSince": Shape(kinds: [.string]), "jobId": Shape(ref: "JobId"),
       "jobType": Shape(ref: "JobType"), "lastActivityAt": Shape(kinds: [.string]),
-      "silentForMs": Shape(kinds: [.integer], minimum: 0.0),
-      "thresholdMs": Shape(kinds: [.integer], minimum: 0.0),
+      "silentForMs": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
+      "thresholdMs": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
     ], closed: ["heldSince", "jobId", "jobType", "lastActivityAt", "silentForMs", "thresholdMs"])
   shapes["HighlightingJobParams"] = Shape(
     kinds: [.object], required: ["motivation"],
@@ -32950,10 +33068,12 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object], required: ["jobId", "jobType"],
     members: [
       "annotationId": Shape(ref: "AnnotationId"), "annotationUri": Shape(kinds: [.string]),
-      "attempt": Shape(kinds: [.integer]), "durability": Shape(ref: "DurabilityEvidence"),
-      "foundCount": Shape(kinds: [.integer]), "jobId": Shape(ref: "JobId"),
-      "jobType": Shape(ref: "JobType"), "result": Shape(kinds: [.object]),
-      "resultResourceId": Shape(ref: "ResourceId"), "totalSteps": Shape(kinds: [.integer]),
+      "attempt": Shape(kinds: [.integer], maximum: 9007199254740991.0),
+      "durability": Shape(ref: "DurabilityEvidence"),
+      "foundCount": Shape(kinds: [.integer], maximum: 9007199254740991.0),
+      "jobId": Shape(ref: "JobId"), "jobType": Shape(ref: "JobType"),
+      "result": Shape(kinds: [.object]), "resultResourceId": Shape(ref: "ResourceId"),
+      "totalSteps": Shape(kinds: [.integer], maximum: 9007199254740991.0),
     ])
   shapes["JobCreateCommand"] = Shape(
     kinds: [.object],
@@ -33045,7 +33165,7 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object], required: ["resourceId", "jobId", "jobType", "error"],
     members: [
       "_userId": Shape(ref: "UserId"), "annotationId": Shape(ref: "AnnotationId"),
-      "attempt": Shape(kinds: [.integer]),
+      "attempt": Shape(kinds: [.integer], maximum: 9007199254740991.0),
       "completedUnits": Shape(kinds: [.array], items: Shape(kinds: [.string])),
       "durability": Shape(ref: "DurabilityEvidence"), "error": Shape(kinds: [.string]),
       "failureClass": Shape(ref: "FailureClass"), "jobId": Shape(ref: "JobId"),
@@ -33065,7 +33185,8 @@ internal let requiredSchemas: [String: Shape] = {
   shapes["JobFailedPayload"] = Shape(
     kinds: [.object], required: ["jobId", "jobType", "error"],
     members: [
-      "annotationId": Shape(ref: "AnnotationId"), "attempt": Shape(kinds: [.integer]),
+      "annotationId": Shape(ref: "AnnotationId"),
+      "attempt": Shape(kinds: [.integer], maximum: 9007199254740991.0),
       "durability": Shape(ref: "DurabilityEvidence"), "error": Shape(kinds: [.string]),
       "failureClass": Shape(ref: "FailureClass"), "jobId": Shape(ref: "JobId"),
       "jobType": Shape(ref: "JobType"), "willRetry": Shape(kinds: [.boolean]),
@@ -33088,8 +33209,9 @@ internal let requiredSchemas: [String: Shape] = {
     members: [
       "completedUnits": Shape(kinds: [.array], items: Shape(kinds: [.string])),
       "created": Shape(kinds: [.string]), "id": Shape(ref: "JobId"),
-      "maxRetries": Shape(kinds: [.integer], minimum: 0.0),
-      "retryCount": Shape(kinds: [.integer], minimum: 0.0), "type": Shape(ref: "JobType"),
+      "maxRetries": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
+      "retryCount": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
+      "type": Shape(ref: "JobType"),
       "unitCursors": Shape(kinds: [.object], values: Shape(ref: "UnitCursor")),
       "userId": Shape(ref: "UserId"),
     ],
@@ -33109,8 +33231,8 @@ internal let requiredSchemas: [String: Shape] = {
   shapes["JobPollOptions"] = Shape(
     kinds: [.object],
     members: [
-      "everyMs": Shape(kinds: [.integer], minimum: 0.0),
-      "withinMs": Shape(kinds: [.integer], minimum: 0.0),
+      "everyMs": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
+      "withinMs": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
     ], closed: ["everyMs", "withinMs"])
   shapes["JobProgress"] = Shape(
     kinds: [.object], required: ["percentage"],
@@ -33121,12 +33243,14 @@ internal let requiredSchemas: [String: Shape] = {
         items: Shape(
           kinds: [.object], required: ["value", "foundCount"],
           members: [
-            "foundCount": Shape(kinds: [.integer]), "persistedCount": Shape(kinds: [.integer]),
+            "foundCount": Shape(kinds: [.integer], maximum: 9007199254740991.0),
+            "persistedCount": Shape(kinds: [.integer], maximum: 9007199254740991.0),
             "underReported": Shape(
               kinds: [.object], required: ["pieces", "found", "counted"],
               members: [
-                "counted": Shape(kinds: [.integer]), "found": Shape(kinds: [.integer]),
-                "pieces": Shape(kinds: [.integer]),
+                "counted": Shape(kinds: [.integer], maximum: 9007199254740991.0),
+                "found": Shape(kinds: [.integer], maximum: 9007199254740991.0),
+                "pieces": Shape(kinds: [.integer], maximum: 9007199254740991.0),
               ]), "value": Shape(kinds: [.string]),
           ])),
       "current": Shape(
@@ -33135,10 +33259,11 @@ internal let requiredSchemas: [String: Shape] = {
           "kind": Shape(
             kinds: [.string], enumeration: [.string("entity-type"), .string("category")]),
           "value": Shape(kinds: [.string]),
-        ]), "entitiesEmitted": Shape(kinds: [.integer]),
-      "entitiesExpected": Shape(kinds: [.integer]), "entitiesFound": Shape(kinds: [.integer]),
+        ]), "entitiesEmitted": Shape(kinds: [.integer], maximum: 9007199254740991.0),
+      "entitiesExpected": Shape(kinds: [.integer], maximum: 9007199254740991.0),
+      "entitiesFound": Shape(kinds: [.integer], maximum: 9007199254740991.0),
       "message": Shape(ref: "JobProgressMessage"), "percentage": Shape(kinds: [.number]),
-      "processed": Shape(kinds: [.integer]),
+      "processed": Shape(kinds: [.integer], maximum: 9007199254740991.0),
       "requestParams": Shape(
         kinds: [.array],
         items: Shape(
@@ -33150,7 +33275,7 @@ internal let requiredSchemas: [String: Shape] = {
                 .string("entity-types"), .string("instructions"), .string("tone"),
                 .string("density"),
               ]), "value": Shape(kinds: [.string]),
-          ])), "total": Shape(kinds: [.integer]),
+          ])), "total": Shape(kinds: [.integer], maximum: 9007199254740991.0),
     ])
   shapes["JobProgressAnalyzing"] = Shape(
     kinds: [.object], required: ["code"],
@@ -33162,7 +33287,8 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object], required: ["code", "count", "motivation"],
     members: [
       "code": Shape(kinds: [.string], enumeration: [.string("complete-created")]),
-      "count": Shape(kinds: [.integer]), "motivation": Shape(ref: "Motivation"),
+      "count": Shape(kinds: [.integer], maximum: 9007199254740991.0),
+      "motivation": Shape(ref: "Motivation"),
     ])
   shapes["JobProgressCompleteGenerated"] = Shape(
     kinds: [.object], required: ["code", "truncated"],
@@ -33174,7 +33300,7 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object], required: ["code", "count"],
     members: [
       "code": Shape(kinds: [.string], enumeration: [.string("creating-annotations")]),
-      "count": Shape(kinds: [.integer]),
+      "count": Shape(kinds: [.integer], maximum: 9007199254740991.0),
     ])
   shapes["JobProgressCreatingResource"] = Shape(
     kinds: [.object], required: ["code"],
@@ -33183,7 +33309,7 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object], required: ["code", "count"],
     members: [
       "code": Shape(kinds: [.string], enumeration: [.string("creating-tag-annotations")]),
-      "count": Shape(kinds: [.integer]),
+      "count": Shape(kinds: [.integer], maximum: 9007199254740991.0),
     ])
   shapes["JobProgressDetectingEntities"] = Shape(
     kinds: [.object], required: ["code", "entityType"],
@@ -33230,9 +33356,10 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object], required: ["resourceId", "jobId", "jobType", "percentage"],
     members: [
       "_userId": Shape(ref: "UserId"), "annotationId": Shape(ref: "AnnotationId"),
-      "attempt": Shape(kinds: [.integer]), "jobId": Shape(ref: "JobId"),
-      "jobType": Shape(ref: "JobType"), "percentage": Shape(kinds: [.number]),
-      "progress": Shape(ref: "JobProgress"), "resourceId": Shape(ref: "ResourceId"),
+      "attempt": Shape(kinds: [.integer], maximum: 9007199254740991.0),
+      "jobId": Shape(ref: "JobId"), "jobType": Shape(ref: "JobType"),
+      "percentage": Shape(kinds: [.number]), "progress": Shape(ref: "JobProgress"),
+      "resourceId": Shape(ref: "ResourceId"),
     ])
   shapes["JobResult"] = Shape(
     kinds: [.object],
@@ -33248,14 +33375,16 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object], required: ["resourceId", "jobId", "jobType"],
     members: [
       "_userId": Shape(ref: "UserId"), "annotationId": Shape(ref: "AnnotationId"),
-      "attempt": Shape(kinds: [.integer]), "jobId": Shape(ref: "JobId"),
-      "jobType": Shape(ref: "JobType"), "resourceId": Shape(ref: "ResourceId"),
+      "attempt": Shape(kinds: [.integer], maximum: 9007199254740991.0),
+      "jobId": Shape(ref: "JobId"), "jobType": Shape(ref: "JobType"),
+      "resourceId": Shape(ref: "ResourceId"),
     ])
   shapes["JobStartedPayload"] = Shape(
     kinds: [.object], required: ["jobId", "jobType"],
     members: [
       "annotationId": Shape(ref: "AnnotationId"), "jobId": Shape(ref: "JobId"),
-      "jobType": Shape(ref: "JobType"), "totalSteps": Shape(kinds: [.integer]),
+      "jobType": Shape(ref: "JobType"),
+      "totalSteps": Shape(kinds: [.integer], maximum: 9007199254740991.0),
     ])
   shapes["JobStatusRequest"] = Shape(
     kinds: [.object], required: ["jobId"], members: ["jobId": Shape(ref: "JobId")])
@@ -33427,8 +33556,8 @@ internal let requiredSchemas: [String: Shape] = {
               "chunking": Shape(
                 kinds: [.object], required: ["chunkSize", "overlap"],
                 members: [
-                  "chunkSize": Shape(kinds: [.integer], minimum: 1.0),
-                  "overlap": Shape(kinds: [.integer], minimum: 0.0),
+                  "chunkSize": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
+                  "overlap": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
                 ], closed: ["chunkSize", "overlap"]),
               "endpoint": Shape(kinds: [.string], minLength: 1),
               "model": Shape(kinds: [.string], minLength: 1),
@@ -33464,8 +33593,10 @@ internal let requiredSchemas: [String: Shape] = {
             members: [
               "gather": Shape(
                 kinds: [.object], required: ["settleTimeoutMs"],
-                members: ["settleTimeoutMs": Shape(kinds: [.integer], minimum: 1.0)],
-                closed: ["settleTimeoutMs"]), "image": Shape(ref: "Image"),
+                members: [
+                  "settleTimeoutMs": Shape(
+                    kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0)
+                ], closed: ["settleTimeoutMs"]), "image": Shape(ref: "Image"),
               "resources": Shape(ref: "Resources"),
               "search": Shape(
                 kinds: [.object], required: ["semanticFloor"],
@@ -33476,7 +33607,8 @@ internal let requiredSchemas: [String: Shape] = {
           "smelter": Shape(
             kinds: [.object], required: ["image", "resources", "pdfsAtOnce"],
             members: [
-              "image": Shape(ref: "Image"), "pdfsAtOnce": Shape(kinds: [.integer], minimum: 1.0),
+              "image": Shape(ref: "Image"),
+              "pdfsAtOnce": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
               "resources": Shape(ref: "Resources"),
             ], closed: ["image", "pdfsAtOnce", "resources"]),
           "vectors": Shape(
@@ -33528,8 +33660,9 @@ internal let requiredSchemas: [String: Shape] = {
       "gatewayUrl": Shape(kinds: [.string], minLength: 1),
       "gather": Shape(
         kinds: [.object], required: ["settleTimeoutMs"],
-        members: ["settleTimeoutMs": Shape(kinds: [.integer], minimum: 1.0)],
-        closed: ["settleTimeoutMs"]), "gatherer": Shape(ref: "LibrarianEngineConfig"),
+        members: [
+          "settleTimeoutMs": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0)
+        ], closed: ["settleTimeoutMs"]), "gatherer": Shape(ref: "LibrarianEngineConfig"),
       "graph": Shape(ref: "GraphConfig"), "identity": Shape(ref: "ServiceIdentity"),
       "kb": Shape(ref: "KbIdentity"), "logFormat": Shape(ref: "LogFormat"),
       "logLevel": Shape(ref: "LogLevel"), "matcher": Shape(ref: "LibrarianEngineConfig"),
@@ -33654,7 +33787,7 @@ internal let requiredSchemas: [String: Shape] = {
         kinds: [.object], required: ["persisted", "annotationIds"],
         members: [
           "annotationIds": Shape(kinds: [.array], items: Shape(ref: "AnnotationId")),
-          "persisted": Shape(kinds: [.integer]),
+          "persisted": Shape(kinds: [.integer], maximum: 9007199254740991.0),
         ])
     ])
   shapes["MarkCreateOk"] = Shape(
@@ -33687,7 +33820,8 @@ internal let requiredSchemas: [String: Shape] = {
   shapes["MarkJobCompleteCommand"] = Shape(
     kinds: [.object], required: ["resourceId", "jobId", "jobType"],
     members: [
-      "_userId": Shape(ref: "UserId"), "attempt": Shape(kinds: [.integer]),
+      "_userId": Shape(ref: "UserId"),
+      "attempt": Shape(kinds: [.integer], maximum: 9007199254740991.0),
       "durability": Shape(ref: "DurabilityEvidence"), "jobId": Shape(ref: "JobId"),
       "jobType": Shape(kinds: [.string], enumeration: [.string("mark")]),
       "resourceId": Shape(ref: "ResourceId"), "result": Shape(ref: "MarkJobResult"),
@@ -33703,12 +33837,13 @@ internal let requiredSchemas: [String: Shape] = {
   shapes["MarkJobDone"] = Shape(
     kinds: [.object], required: ["found", "persisted"],
     members: [
-      "byCategory": Shape(kinds: [.object], values: Shape(kinds: [.integer])),
-      "errors": Shape(kinds: [.integer], minimum: 1.0),
-      "found": Shape(kinds: [.integer], minimum: 0.0),
-      "persisted": Shape(kinds: [.integer], minimum: 0.0),
-      "uncheckedPieces": Shape(kinds: [.integer], minimum: 1.0),
-      "underReportedPieces": Shape(kinds: [.integer]),
+      "byCategory": Shape(
+        kinds: [.object], values: Shape(kinds: [.integer], maximum: 9007199254740991.0)),
+      "errors": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
+      "found": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
+      "persisted": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
+      "uncheckedPieces": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
+      "underReportedPieces": Shape(kinds: [.integer], maximum: 9007199254740991.0),
     ],
     closed: [
       "byCategory", "errors", "found", "persisted", "uncheckedPieces", "underReportedPieces",
@@ -33782,16 +33917,17 @@ internal let requiredSchemas: [String: Shape] = {
     members: [
       "archived": Shape(kinds: [.boolean]), "entityType": Shape(kinds: [.string]),
       "limit": Shape(kinds: [.integer], minimum: 1.0, maximum: 200.0),
-      "offset": Shape(kinds: [.integer], minimum: 0.0), "search": Shape(kinds: [.string]),
+      "offset": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
+      "search": Shape(kinds: [.string]),
     ])
   shapes["MatchResourcesResponse"] = Shape(
     kinds: [.object], required: ["resources", "total", "offset", "limit", "matchKind"],
     members: [
-      "limit": Shape(kinds: [.integer], minimum: 1.0),
+      "limit": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
       "matchKind": Shape(kinds: [.string], enumeration: [.string("lexical"), .string("semantic")]),
-      "offset": Shape(kinds: [.integer], minimum: 0.0),
+      "offset": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
       "resources": Shape(kinds: [.array], items: Shape(ref: "ResourceDescriptor")),
-      "total": Shape(kinds: [.integer], minimum: 0.0),
+      "total": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
     ])
   shapes["MatchResourcesResult"] = Shape(
     kinds: [.object], required: ["response"],
@@ -34009,8 +34145,9 @@ internal let requiredSchemas: [String: Shape] = {
   shapes["OcrConfidence"] = Shape(
     kinds: [.object], required: ["mean", "lowConfidenceWords", "totalWords"],
     members: [
-      "lowConfidenceWords": Shape(kinds: [.integer]), "mean": Shape(kinds: [.number]),
-      "totalWords": Shape(kinds: [.integer]),
+      "lowConfidenceWords": Shape(kinds: [.integer], maximum: 9007199254740991.0),
+      "mean": Shape(kinds: [.number]),
+      "totalWords": Shape(kinds: [.integer], maximum: 9007199254740991.0),
     ])
   shapes["OllamaEmbeddingConfig"] = Shape(
     kinds: [.object], required: ["type", "model", "baseUrl"],
@@ -34036,8 +34173,10 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object], required: ["id", "name", "openedAt", "order"],
     members: [
       "id": Shape(ref: "ResourceId"), "mediaType": Shape(kinds: [.string]),
-      "name": Shape(kinds: [.string]), "openedAt": Shape(kinds: [.integer], minimum: 0.0),
-      "order": Shape(kinds: [.integer], minimum: 0.0), "storageUri": Shape(kinds: [.string]),
+      "name": Shape(kinds: [.string]),
+      "openedAt": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
+      "order": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
+      "storageUri": Shape(kinds: [.string]),
     ])
   shapes["OperationName"] = Shape(
     kinds: [.string],
@@ -34072,14 +34211,17 @@ internal let requiredSchemas: [String: Shape] = {
   shapes["PdfCoordinate"] = Shape(
     kinds: [.object], required: ["page", "x", "y", "width", "height"],
     members: [
-      "height": Shape(kinds: [.number]), "page": Shape(kinds: [.integer]),
+      "height": Shape(kinds: [.number]),
+      "page": Shape(kinds: [.integer], maximum: 9007199254740991.0),
       "width": Shape(kinds: [.number]), "x": Shape(kinds: [.number]), "y": Shape(kinds: [.number]),
     ], closed: ["height", "page", "width", "x", "y"])
   shapes["PdfTextItem"] = Shape(
     kinds: [.object], required: ["start", "end", "page", "x", "y", "width", "height"],
     members: [
-      "end": Shape(kinds: [.integer], minimum: 0.0), "height": Shape(kinds: [.number]),
-      "page": Shape(kinds: [.integer]), "start": Shape(kinds: [.integer], minimum: 0.0),
+      "end": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
+      "height": Shape(kinds: [.number]),
+      "page": Shape(kinds: [.integer], maximum: 9007199254740991.0),
+      "start": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
       "width": Shape(kinds: [.number]), "x": Shape(kinds: [.number]), "y": Shape(kinds: [.number]),
     ])
   shapes["PendingAnnotation"] = Shape(
@@ -34231,33 +34373,38 @@ internal let requiredSchemas: [String: Shape] = {
         kinds: [.object], required: ["start", "end", "exact", "anchorMethod"],
         members: [
           "anchorMethod": Shape(kinds: [.string], enumeration: [.string("unique-match")]),
-          "end": Shape(kinds: [.integer], minimum: 0.0), "exact": Shape(kinds: [.string]),
-          "prefix": Shape(kinds: [.string]), "start": Shape(kinds: [.integer], minimum: 0.0),
+          "end": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
+          "exact": Shape(kinds: [.string]), "prefix": Shape(kinds: [.string]),
+          "start": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
           "suffix": Shape(kinds: [.string]),
         ], closed: ["anchorMethod", "end", "exact", "prefix", "start", "suffix"]),
       Shape(
         kinds: [.object], required: ["start", "end", "exact", "anchorMethod"],
         members: [
           "anchorMethod": Shape(kinds: [.string], enumeration: [.string("context-recovered")]),
-          "end": Shape(kinds: [.integer], minimum: 0.0), "exact": Shape(kinds: [.string]),
-          "prefix": Shape(kinds: [.string]), "start": Shape(kinds: [.integer], minimum: 0.0),
+          "end": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
+          "exact": Shape(kinds: [.string]), "prefix": Shape(kinds: [.string]),
+          "start": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
           "suffix": Shape(kinds: [.string]),
         ], closed: ["anchorMethod", "end", "exact", "prefix", "start", "suffix"]),
       Shape(
         kinds: [.object], required: ["start", "end", "exact", "anchorMethod"],
         members: [
           "anchorMethod": Shape(kinds: [.string], enumeration: [.string("first-of-many")]),
-          "end": Shape(kinds: [.integer], minimum: 0.0), "exact": Shape(kinds: [.string]),
-          "prefix": Shape(kinds: [.string]), "start": Shape(kinds: [.integer], minimum: 0.0),
+          "end": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
+          "exact": Shape(kinds: [.string]), "prefix": Shape(kinds: [.string]),
+          "start": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
           "suffix": Shape(kinds: [.string]),
         ], closed: ["anchorMethod", "end", "exact", "prefix", "start", "suffix"]),
       Shape(
         kinds: [.object], required: ["start", "end", "exact", "anchorMethod", "matchQuality"],
         members: [
           "anchorMethod": Shape(kinds: [.string], enumeration: [.string("fuzzy-match")]),
-          "end": Shape(kinds: [.integer], minimum: 0.0), "exact": Shape(kinds: [.string]),
-          "matchQuality": Shape(ref: "MatchQuality"), "prefix": Shape(kinds: [.string]),
-          "start": Shape(kinds: [.integer], minimum: 0.0), "suffix": Shape(kinds: [.string]),
+          "end": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
+          "exact": Shape(kinds: [.string]), "matchQuality": Shape(ref: "MatchQuality"),
+          "prefix": Shape(kinds: [.string]),
+          "start": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
+          "suffix": Shape(kinds: [.string]),
         ], closed: ["anchorMethod", "end", "exact", "matchQuality", "prefix", "start", "suffix"]),
     ],
     discriminator: Discriminator(
@@ -34277,10 +34424,11 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object], required: ["mediaType"],
     members: [
       "@id": Shape(kinds: [.string]), "@type": Shape(ref: "OneOrMoreStrings"),
-      "byteSize": Shape(kinds: [.integer], minimum: 0.0), "checksum": Shape(kinds: [.string]),
-      "conformsTo": Shape(ref: "OneOrMoreUris"), "created": Shape(kinds: [.string]),
-      "duration": Shape(kinds: [.number], minimum: 0.0), "encoding": Shape(kinds: [.string]),
-      "filename": Shape(kinds: [.string]), "height": Shape(kinds: [.integer], minimum: 0.0),
+      "byteSize": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
+      "checksum": Shape(kinds: [.string]), "conformsTo": Shape(ref: "OneOrMoreUris"),
+      "created": Shape(kinds: [.string]), "duration": Shape(kinds: [.number], minimum: 0.0),
+      "encoding": Shape(kinds: [.string]), "filename": Shape(kinds: [.string]),
+      "height": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
       "language": Shape(kinds: [.string]), "mediaType": Shape(kinds: [.string]),
       "modified": Shape(kinds: [.string]),
       "rel": Shape(
@@ -34290,7 +34438,7 @@ internal let requiredSchemas: [String: Shape] = {
           .string("derived"), .string("other"),
         ]), "storageUri": Shape(kinds: [.string]),
       "tags": Shape(kinds: [.array], items: Shape(kinds: [.string])),
-      "width": Shape(kinds: [.integer], minimum: 0.0),
+      "width": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
     ])
   shapes["RepresentationAddedPayload"] = Shape(
     kinds: [.object], required: ["representation"],
@@ -34317,21 +34465,21 @@ internal let requiredSchemas: [String: Shape] = {
       .string("forbidden"), .string("not-found"), .string("conflict"), .string("bad-request"),
       .string("unprocessable"), .string("rate-limited"), .string("unavailable"), .string("error"),
     ])
-  shapes["RequestId"] = Shape(kinds: [.string, .integer])
+  shapes["RequestId"] = Shape(kinds: [.string, .integer], maximum: 9007199254740991.0)
   shapes["ResourceAnnotations"] = Shape(
     kinds: [.object], required: ["resourceId", "annotations", "version", "updatedAt"],
     members: [
       "annotations": Shape(kinds: [.array], items: Shape(ref: "Annotation")),
       "resourceId": Shape(ref: "ResourceId"), "updatedAt": Shape(kinds: [.string]),
-      "version": Shape(kinds: [.integer], minimum: 0.0),
+      "version": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
     ], closed: ["annotations", "resourceId", "updatedAt", "version"])
   shapes["ResourceArchivedPayload"] = Shape(
     kinds: [.object], members: ["reason": Shape(kinds: [.string])])
   shapes["ResourceClonedPayload"] = Shape(
     kinds: [.object], required: ["name", "format", "contentChecksum", "parentResourceId"],
     members: [
-      "contentByteSize": Shape(kinds: [.integer]), "contentChecksum": Shape(kinds: [.string]),
-      "creator": Shape(ref: "Agent"),
+      "contentByteSize": Shape(kinds: [.integer], maximum: 9007199254740991.0),
+      "contentChecksum": Shape(kinds: [.string]), "creator": Shape(ref: "Agent"),
       "entityTypes": Shape(kinds: [.array], items: Shape(kinds: [.string])),
       "format": Shape(ref: "ContentFormat"), "language": Shape(kinds: [.string]),
       "name": Shape(kinds: [.string]), "parentResourceId": Shape(ref: "ResourceId"),
@@ -34340,8 +34488,8 @@ internal let requiredSchemas: [String: Shape] = {
   shapes["ResourceCreatedPayload"] = Shape(
     kinds: [.object], required: ["name", "format", "contentChecksum"],
     members: [
-      "contentByteSize": Shape(kinds: [.integer]), "contentChecksum": Shape(kinds: [.string]),
-      "creator": Shape(ref: "Agent"),
+      "contentByteSize": Shape(kinds: [.integer], maximum: 9007199254740991.0),
+      "contentChecksum": Shape(kinds: [.string]), "creator": Shape(ref: "Agent"),
       "entityTypes": Shape(kinds: [.array], items: Shape(kinds: [.string])),
       "format": Shape(ref: "ContentFormat"),
       "generatedFrom": Shape(
@@ -34417,13 +34565,14 @@ internal let requiredSchemas: [String: Shape] = {
     members: [
       "archived": Shape(kinds: [.boolean]), "entityType": Shape(kinds: [.string]),
       "limit": Shape(kinds: [.integer], minimum: 1.0, maximum: 200.0),
-      "offset": Shape(kinds: [.integer], minimum: 0.0),
+      "offset": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
     ], closed: ["archived", "entityType", "limit", "offset"])
   shapes["ResourceUnarchivedPayload"] = Shape(kinds: [.object])
   shapes["ResourceUpdatedPayload"] = Shape(
     kinds: [.object], required: ["contentChecksum"],
     members: [
-      "contentByteSize": Shape(kinds: [.integer]), "contentChecksum": Shape(kinds: [.string]),
+      "contentByteSize": Shape(kinds: [.integer], maximum: 9007199254740991.0),
+      "contentChecksum": Shape(kinds: [.string]),
     ])
   shapes["ResourceUpload"] = Shape(
     kinds: [.object], required: ["name", "file", "format", "storageUri"],
@@ -34440,7 +34589,7 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object], required: ["resource", "annotations", "lastSequence"],
     members: [
       "annotations": Shape(ref: "ResourceAnnotations"),
-      "lastSequence": Shape(kinds: [.integer], minimum: 1.0),
+      "lastSequence": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
       "resource": Shape(ref: "ResourceDescriptor"),
     ], closed: ["annotations", "lastSequence", "resource"])
   shapes["Resources"] = Shape(
@@ -34461,9 +34610,9 @@ internal let requiredSchemas: [String: Shape] = {
   shapes["RetryBudget"] = Shape(
     kinds: [.object], required: ["attempts", "initialDelayMs", "maxDelayMs"],
     members: [
-      "attempts": Shape(kinds: [.integer], minimum: 1.0),
-      "initialDelayMs": Shape(kinds: [.integer], minimum: 1.0),
-      "maxDelayMs": Shape(kinds: [.integer], minimum: 1.0),
+      "attempts": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
+      "initialDelayMs": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
+      "maxDelayMs": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
     ], closed: ["attempts", "initialDelayMs", "maxDelayMs"])
   shapes["Root"] = Shape(
     kinds: [.object], required: ["placement", "registered", "running"],
@@ -34472,7 +34621,8 @@ internal let requiredSchemas: [String: Shape] = {
       "config": Shape(kinds: [.string]),
       "configs": Shape(kinds: [.array], items: Shape(kinds: [.string])),
       "current": Shape(kinds: [.string], enumeration: [.string("cwd"), .string("xynolog-root")]),
-      "did": Shape(kinds: [.string]), "forwardPort": Shape(kinds: [.integer]),
+      "did": Shape(kinds: [.string]),
+      "forwardPort": Shape(kinds: [.integer], maximum: 9007199254740991.0),
       "forwarded": Shape(kinds: [.boolean]), "identityError": Shape(kinds: [.string]),
       "lastUsed": Shape(kinds: [.string]), "path": Shape(kinds: [.string]),
       "placement": Shape(ref: "KbPlacement"), "present": Shape(kinds: [.boolean]),
@@ -34762,7 +34912,9 @@ internal let requiredSchemas: [String: Shape] = {
           pattern: [
             .step(Step(of: [47...47], min: 1, max: 1)),
             .step(Step(of: [0...1_114_111], min: 0, max: nil)),
-          ])), "ports": Shape(kinds: [.array], items: Shape(kinds: [.integer], minimum: 1.0)),
+          ])),
+      "ports": Shape(
+        kinds: [.array], items: Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0)),
       "runtime": Shape(ref: "Runtime"), "service": Shape(ref: "RunService"),
       "target": Shape(ref: "LocalTarget"),
     ],
@@ -34773,8 +34925,9 @@ internal let requiredSchemas: [String: Shape] = {
   shapes["ServiceRunResult"] = Shape(
     kinds: [.object], required: ["instance", "exitCode", "ranMs"],
     members: [
-      "exitCode": Shape(kinds: [.integer], minimum: 0.0), "instance": Shape(ref: "RunInstance"),
-      "ranMs": Shape(kinds: [.integer], minimum: 0.0),
+      "exitCode": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
+      "instance": Shape(ref: "RunInstance"),
+      "ranMs": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
     ], closed: ["exitCode", "instance", "ranMs"])
   shapes["ServiceSignalParams"] = Shape(
     kinds: [.object], required: ["apiVersion", "target", "instance", "signal"],
@@ -34907,7 +35060,7 @@ internal let requiredSchemas: [String: Shape] = {
     ], closed: ["apiVersion", "default", "name", "root"])
   shapes["SettingsHoverDelayChangedEvent"] = Shape(
     kinds: [.object], required: ["hoverDelayMs"],
-    members: ["hoverDelayMs": Shape(kinds: [.integer])])
+    members: ["hoverDelayMs": Shape(kinds: [.integer], maximum: 9007199254740991.0)])
   shapes["SettingsListParams"] = Shape(
     kinds: [.object], required: ["apiVersion"],
     members: [
@@ -35101,8 +35254,8 @@ internal let requiredSchemas: [String: Shape] = {
   shapes["SmelterChunking"] = Shape(
     kinds: [.object], required: ["chunkSize", "overlap"],
     members: [
-      "chunkSize": Shape(kinds: [.integer], minimum: 1.0),
-      "overlap": Shape(kinds: [.integer], minimum: 0.0),
+      "chunkSize": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
+      "overlap": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
     ], closed: ["chunkSize", "overlap"])
   shapes["SmelterConfig"] = Shape(
     kinds: [.object],
@@ -35116,7 +35269,7 @@ internal let requiredSchemas: [String: Shape] = {
       "gatewayUrl": Shape(kinds: [.string], minLength: 1),
       "identity": Shape(ref: "ServiceIdentity"), "kb": Shape(ref: "KbIdentity"),
       "logFormat": Shape(ref: "LogFormat"), "logLevel": Shape(ref: "LogLevel"),
-      "pdfsAtOnce": Shape(kinds: [.integer], minimum: 1.0),
+      "pdfsAtOnce": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
       "port": Shape(kinds: [.integer], minimum: 1.0, maximum: 65535.0),
       "vectors": Shape(ref: "VectorsConfig"),
     ],
@@ -35128,7 +35281,7 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object],
     required: ["status", "kb", "stream", "following", "eventsProcessed", "reconcile", "index"],
     members: [
-      "eventsProcessed": Shape(kinds: [.integer], minimum: 0.0),
+      "eventsProcessed": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
       "following": Shape(ref: "FollowerFollowing"),
       "index": Shape(
         kinds: [.object], required: ["stamp", "madeAnew"],
@@ -35167,18 +35320,21 @@ internal let requiredSchemas: [String: Shape] = {
       "annotationsRestamped", "annotationVectorsDeleted", "resourcesEligible", "resourcesIndexed",
     ],
     members: [
-      "annotationVectorsDeleted": Shape(kinds: [.integer], minimum: 0.0),
-      "annotationsEmbedded": Shape(kinds: [.integer], minimum: 0.0),
-      "annotationsRestamped": Shape(kinds: [.integer], minimum: 0.0),
-      "resourceVectorsDeleted": Shape(kinds: [.integer], minimum: 0.0),
-      "resourcesEligible": Shape(kinds: [.integer], minimum: 0.0),
-      "resourcesEmbedded": Shape(kinds: [.integer], minimum: 0.0),
-      "resourcesFailed": Shape(kinds: [.integer], minimum: 0.0),
-      "resourcesIndexed": Shape(kinds: [.integer], minimum: 0.0),
-      "resourcesReanchored": Shape(kinds: [.integer], minimum: 0.0),
-      "resourcesRestamped": Shape(kinds: [.integer], minimum: 0.0),
-      "resourcesSkipped": Shape(kinds: [.object], values: Shape(kinds: [.integer], minimum: 0.0)),
-      "resourcesUnavailable": Shape(kinds: [.integer], minimum: 0.0),
+      "annotationVectorsDeleted": Shape(
+        kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
+      "annotationsEmbedded": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
+      "annotationsRestamped": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
+      "resourceVectorsDeleted": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
+      "resourcesEligible": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
+      "resourcesEmbedded": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
+      "resourcesFailed": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
+      "resourcesIndexed": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
+      "resourcesReanchored": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
+      "resourcesRestamped": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
+      "resourcesSkipped": Shape(
+        kinds: [.object],
+        values: Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0)),
+      "resourcesUnavailable": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
     ],
     closed: [
       "annotationVectorsDeleted", "annotationsEmbedded", "annotationsRestamped",
@@ -35233,8 +35389,10 @@ internal let requiredSchemas: [String: Shape] = {
                 ], closed: ["type", "url"]),
               "shared": Shape(
                 kinds: [.object], required: ["accessTokenLifespan"],
-                members: ["accessTokenLifespan": Shape(kinds: [.integer], minimum: 1.0)],
-                closed: ["accessTokenLifespan"]),
+                members: [
+                  "accessTokenLifespan": Shape(
+                    kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0)
+                ], closed: ["accessTokenLifespan"]),
               "subjectClaim": Shape(kinds: [.string], minLength: 1),
             ], closed: ["external", "shared", "subjectClaim"],
             oneOf: [
@@ -35335,7 +35493,8 @@ internal let requiredSchemas: [String: Shape] = {
       "id": Shape(kinds: [.string]), "metadata": Shape(ref: "EventMetadata"),
       "payload": Shape(kinds: [.object]), "resourceId": Shape(ref: "ResourceId"),
       "timestamp": Shape(kinds: [.string]), "type": Shape(kinds: [.string]),
-      "userId": Shape(ref: "UserId"), "version": Shape(kinds: [.integer]),
+      "userId": Shape(ref: "UserId"),
+      "version": Shape(kinds: [.integer], maximum: 9007199254740991.0),
     ])
   shapes["StoredSession"] = Shape(
     kinds: [.object], required: ["access", "refresh", "clientId", "tokenEndpoint"],
@@ -35468,8 +35627,8 @@ internal let requiredSchemas: [String: Shape] = {
   shapes["TextPositionSelector"] = Shape(
     kinds: [.object], required: ["type", "start", "end"],
     members: [
-      "end": Shape(kinds: [.integer], minimum: 0.0),
-      "start": Shape(kinds: [.integer], minimum: 0.0),
+      "end": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
+      "start": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
       "type": Shape(kinds: [.string], enumeration: [.string("TextPositionSelector")]),
     ])
   shapes["TextQuoteSelector"] = Shape(
@@ -35482,8 +35641,9 @@ internal let requiredSchemas: [String: Shape] = {
   shapes["TextSpan"] = Shape(
     kinds: [.object], required: ["start", "end", "exact"],
     members: [
-      "end": Shape(kinds: [.integer], minimum: 0.0), "exact": Shape(kinds: [.string]),
-      "prefix": Shape(kinds: [.string]), "start": Shape(kinds: [.integer], minimum: 0.0),
+      "end": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
+      "exact": Shape(kinds: [.string]), "prefix": Shape(kinds: [.string]),
+      "start": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
       "suffix": Shape(kinds: [.string]),
     ], closed: ["end", "exact", "prefix", "start", "suffix"])
   shapes["TextualBody"] = Shape(
@@ -35503,11 +35663,11 @@ internal let requiredSchemas: [String: Shape] = {
   shapes["UnitCursor"] = Shape(
     kinds: [.object], required: ["next", "size", "found", "emitted", "errors"],
     members: [
-      "emitted": Shape(kinds: [.integer], minimum: 0.0),
-      "errors": Shape(kinds: [.integer], minimum: 0.0),
-      "found": Shape(kinds: [.integer], minimum: 0.0),
-      "next": Shape(kinds: [.integer], minimum: 0.0),
-      "size": Shape(kinds: [.integer], minimum: 1.0),
+      "emitted": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
+      "errors": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
+      "found": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
+      "next": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
+      "size": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
     ])
   shapes["UnscopedChannelName"] = Shape(
     kinds: [.string],
@@ -35598,14 +35758,14 @@ internal let requiredSchemas: [String: Shape] = {
         kinds: [.object], required: ["phase"],
         members: [
           "phase": Shape(kinds: [.string], enumeration: [.string("started")]),
-          "totalBytes": Shape(kinds: [.integer], minimum: 0.0),
+          "totalBytes": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
         ], closed: ["phase", "totalBytes"]),
       Shape(
         kinds: [.object], required: ["phase", "bytesUploaded"],
         members: [
-          "bytesUploaded": Shape(kinds: [.integer], minimum: 0.0),
+          "bytesUploaded": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
           "phase": Shape(kinds: [.string], enumeration: [.string("progress")]),
-          "totalBytes": Shape(kinds: [.integer], minimum: 0.0),
+          "totalBytes": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
         ], closed: ["bytesUploaded", "phase", "totalBytes"]),
       Shape(
         kinds: [.object], required: ["phase", "resourceId"],
@@ -35619,7 +35779,7 @@ internal let requiredSchemas: [String: Shape] = {
   shapes["UserAction"] = Shape(
     kinds: [.object], required: ["requestId", "verificationUri", "userCode", "expiresInSeconds"],
     members: [
-      "expiresInSeconds": Shape(kinds: [.integer], minimum: 0.0),
+      "expiresInSeconds": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
       "requestId": Shape(ref: "RequestId"), "userCode": Shape(kinds: [.string]),
       "verificationUri": Shape(kinds: [.string]),
       "verificationUriComplete": Shape(kinds: [.string]),
@@ -35674,7 +35834,10 @@ internal let requiredSchemas: [String: Shape] = {
     ], closed: ["apiKeyEnv", "endpoint", "model", "type"])
   shapes["WeaveApplied"] = Shape(
     kinds: [.object], required: ["resourceId", "sequenceNumber"],
-    members: ["resourceId": Shape(ref: "ResourceId"), "sequenceNumber": Shape(kinds: [.integer])])
+    members: [
+      "resourceId": Shape(ref: "ResourceId"),
+      "sequenceNumber": Shape(kinds: [.integer], maximum: 9007199254740991.0),
+    ])
   shapes["WeaveRebuildCommand"] = Shape(
     kinds: [.object],
     members: ["_userId": Shape(ref: "UserId"), "resourceId": Shape(ref: "ResourceId")])
@@ -35712,11 +35875,12 @@ internal let requiredSchemas: [String: Shape] = {
             kinds: [.object],
             required: ["resourcesChecked", "divergent", "healed", "healFailures", "orphaned"],
             members: [
-              "divergent": Shape(kinds: [.integer], minimum: 0.0),
-              "healFailures": Shape(kinds: [.integer], minimum: 0.0),
-              "healed": Shape(kinds: [.integer], minimum: 0.0),
-              "orphaned": Shape(kinds: [.integer], minimum: 0.0),
-              "resourcesChecked": Shape(kinds: [.integer], minimum: 0.0),
+              "divergent": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
+              "healFailures": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
+              "healed": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
+              "orphaned": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
+              "resourcesChecked": Shape(
+                kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
             ], closed: ["divergent", "healFailures", "healed", "orphaned", "resourcesChecked"]),
         ], closed: ["error", "phase", "summary"]),
       "status": Shape(kinds: [.string], enumeration: [.string("ok")]),
@@ -35754,7 +35918,7 @@ internal let requiredSchemas: [String: Shape] = {
         kinds: [.object, .null], oneOf: [Shape(kinds: [.null]), Shape(ref: "WorkerActiveJob")]),
       "engine": Shape(ref: "Engine"),
       "jobs": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "JobFilter")),
-      "jobsCompleted": Shape(kinds: [.integer], minimum: 0.0),
+      "jobsCompleted": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
       "lastActivityAt": Shape(kinds: [.string, .null]),
       "lastClaimAt": Shape(kinds: [.string, .null]),
       "lastFinishedAt": Shape(kinds: [.string, .null]),
@@ -35818,7 +35982,7 @@ internal let requiredSchemas: [String: Shape] = {
     members: [
       "activeJob": Shape(
         kinds: [.object, .null], oneOf: [Shape(kinds: [.null]), Shape(ref: "WorkerActiveJob")]),
-      "jobsCompleted": Shape(kinds: [.integer], minimum: 0.0),
+      "jobsCompleted": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
       "lastActivityAt": Shape(kinds: [.string, .null]),
       "lastClaimAt": Shape(kinds: [.string, .null]),
       "lastFinishedAt": Shape(kinds: [.string, .null]),
@@ -35834,16 +35998,16 @@ internal let requiredSchemas: [String: Shape] = {
       "ledger": Shape(
         kinds: [.object], required: ["claims", "capacity"],
         members: [
-          "capacity": Shape(kinds: [.integer], minimum: 1.0),
-          "claims": Shape(kinds: [.integer], minimum: 0.0),
+          "capacity": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
+          "claims": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
         ], closed: ["capacity", "claims"]),
       "queue": Shape(
         kinds: [.object], required: ["pending", "running"],
         members: [
-          "completed": Shape(kinds: [.integer], minimum: 0.0),
-          "failed": Shape(kinds: [.integer], minimum: 0.0),
-          "pending": Shape(kinds: [.integer], minimum: 0.0),
-          "running": Shape(kinds: [.integer], minimum: 0.0),
+          "completed": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
+          "failed": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
+          "pending": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
+          "running": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
         ], closed: ["completed", "failed", "pending", "running"]),
     ], closed: ["ledger", "queue"])
   shapes["YieldCloneCreateCommand"] = Shape(
@@ -35851,9 +36015,10 @@ internal let requiredSchemas: [String: Shape] = {
     required: ["token", "name", "storageUri", "contentChecksum", "byteSize", "format"],
     members: [
       "_userId": Shape(ref: "UserId"), "archiveOriginal": Shape(kinds: [.boolean]),
-      "byteSize": Shape(kinds: [.integer]), "contentChecksum": Shape(kinds: [.string]),
-      "format": Shape(ref: "ContentFormat"), "name": Shape(kinds: [.string]),
-      "storageUri": Shape(kinds: [.string]), "token": Shape(kinds: [.string]),
+      "byteSize": Shape(kinds: [.integer], maximum: 9007199254740991.0),
+      "contentChecksum": Shape(kinds: [.string]), "format": Shape(ref: "ContentFormat"),
+      "name": Shape(kinds: [.string]), "storageUri": Shape(kinds: [.string]),
+      "token": Shape(kinds: [.string]),
     ])
   shapes["YieldCloneCreated"] = Shape(
     kinds: [.object], required: ["response"], members: ["response": Shape(ref: "YieldedResource")])
@@ -35861,7 +36026,8 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object],
     required: ["name", "storageUri", "contentChecksum", "byteSize", "format", "parentResourceId"],
     members: [
-      "_userId": Shape(ref: "UserId"), "byteSize": Shape(kinds: [.integer]),
+      "_userId": Shape(ref: "UserId"),
+      "byteSize": Shape(kinds: [.integer], maximum: 9007199254740991.0),
       "contentChecksum": Shape(kinds: [.string]),
       "entityTypes": Shape(kinds: [.array], items: Shape(kinds: [.string])),
       "format": Shape(ref: "ContentFormat"), "language": Shape(kinds: [.string]),
@@ -35878,7 +36044,8 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object], required: ["name", "storageUri", "contentChecksum", "byteSize", "format"],
     members: [
       "_roles": Shape(kinds: [.array], items: Shape(kinds: [.string])),
-      "_userId": Shape(ref: "UserId"), "byteSize": Shape(kinds: [.integer]),
+      "_userId": Shape(ref: "UserId"),
+      "byteSize": Shape(kinds: [.integer], maximum: 9007199254740991.0),
       "contentChecksum": Shape(kinds: [.string]),
       "entityTypes": Shape(kinds: [.array], items: Shape(kinds: [.string])),
       "format": Shape(ref: "ContentFormat"),
@@ -35897,8 +36064,8 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object], required: ["resourceId", "jobId", "jobType"],
     members: [
       "_userId": Shape(ref: "UserId"), "annotationId": Shape(ref: "AnnotationId"),
-      "attempt": Shape(kinds: [.integer]), "durability": Shape(ref: "DurabilityEvidence"),
-      "jobId": Shape(ref: "JobId"),
+      "attempt": Shape(kinds: [.integer], maximum: 9007199254740991.0),
+      "durability": Shape(ref: "DurabilityEvidence"), "jobId": Shape(ref: "JobId"),
       "jobType": Shape(kinds: [.string], enumeration: [.string("yield")]),
       "resourceId": Shape(ref: "ResourceId"), "result": Shape(ref: "YieldJobResult"),
     ])
@@ -35933,7 +36100,8 @@ internal let requiredSchemas: [String: Shape] = {
   shapes["YieldUpdateCommand"] = Shape(
     kinds: [.object], required: ["resourceId", "storageUri", "contentChecksum", "byteSize"],
     members: [
-      "_userId": Shape(ref: "UserId"), "byteSize": Shape(kinds: [.integer]),
+      "_userId": Shape(ref: "UserId"),
+      "byteSize": Shape(kinds: [.integer], maximum: 9007199254740991.0),
       "contentChecksum": Shape(kinds: [.string]), "resourceId": Shape(ref: "ResourceId"),
       "storageUri": Shape(kinds: [.string]),
     ])

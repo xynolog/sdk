@@ -6,7 +6,7 @@ type phase = Claimed | Started | Settled
 type held = {
   http : Http_wire.t;
   client_id : string;
-  trace : Records.Trace_carrier.t option;
+  trace : Records.Trace_carrier.t;
   record : Records.Held_job_record.t;
   commit_timeout_ms : int;
   anchor : Identifiers.Annotation_id.t option;
@@ -72,7 +72,7 @@ let cursors =
 
 let say job channel record =
   ignore
-    (Http_wire.emit job.http ~client_id:job.client_id ?trace:job.trace channel
+    (Http_wire.emit job.http ~client_id:job.client_id ~trace:job.trace channel
        (Yojson.Raw.to_string record));
   job.on_activity ()
 
@@ -138,7 +138,7 @@ let commit job subscription ~correlation_id ?timeout_ms ~resource ~annotations
     let send () =
       ignore
         (Http_wire.emit job.http ~client_id:job.client_id ~correlation_id
-           ?trace:job.trace (B.request operation)
+           ~trace:job.trace (B.request operation)
            (Yojson.Safe.to_string (`Assoc fields)))
     in
     Subscription.request subscription ~timeout_ms ~correlation_id operation
@@ -297,6 +297,27 @@ let anchor_of (record : Records.Held_job_record.t) =
                   invalid_arg "a read annotation's id is an AnnotationId")
           | Resource _ -> None)
 
+(* A trace begun for a job whose reply carried none (WORKER-CONTRACT T1): a
+   W3C traceparent of a random trace id and span id, sampled. Each is drawn
+   from a generator seeded from the system's entropy, so that no two jobs
+   share one. *)
+let fresh_trace () =
+  let random = Random.State.make_self_init () in
+  let hex bytes =
+    String.concat ""
+      (List.init bytes (fun _ ->
+           Printf.sprintf "%02x" (Random.State.int random 256)))
+  in
+  let rec nonzero bytes =
+    let id = hex bytes in
+    if String.for_all (fun c -> c = '0') id then nonzero bytes else id
+  in
+  {
+    Records.Trace_carrier.traceparent =
+      "00-" ^ nonzero 16 ^ "-" ^ nonzero 8 ^ "-01";
+    tracestate = None;
+  }
+
 let claim subscription http ~client_id ~correlation_id ?trace
     ?(on_activity = ignore) ?(on_settled = ignore)
     ?(timeout_ms = Client_timing.job_claim_timeout_ms)
@@ -360,11 +381,16 @@ let claim subscription http ~client_id ~correlation_id ?trace
           | exception J.Type_error _ -> refused ()
           | Error _ -> refused ()
           | Ok record -> (
+              let job_trace =
+                match arrived with
+                | Some trace -> trace
+                | None -> fresh_trace ()
+              in
               let job anchor ~on_activity ~on_settled =
                 {
                   http;
                   client_id;
-                  trace = arrived;
+                  trace = job_trace;
                   record;
                   commit_timeout_ms;
                   anchor;

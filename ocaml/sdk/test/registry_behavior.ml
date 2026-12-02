@@ -661,8 +661,14 @@ let controlled () =
       settle ())
     Clock_cases.table.cases
 
+(* The issuer of a registry that is to ask it nothing. A revocation is made in
+   the background and its failure is swallowed, so a sign-in a test forgets
+   states no revocation endpoint when this is its registry's issuer. *)
+let no_issuer (_ : OAuth.request) = Alcotest.fail "the issuer was asked"
+
 let sign_in () =
   Eio_mock.Backend.run_full @@ fun env ->
+  Switch.run @@ fun sw ->
   let clock =
     Clock.make
       ~monotonic:(Eio.Stdenv.mono_clock env)
@@ -678,6 +684,8 @@ let sign_in () =
         storage;
         clock;
         transport_timing = Client_timing.transport_defaults;
+        http = no_issuer;
+        sw;
         fresh_id =
           (fun () ->
             incr serial;
@@ -740,6 +748,7 @@ let sign_in () =
    knowledge base reports decides the entry, the first at the address with it. *)
 let sign_in_belief () =
   Eio_mock.Backend.run_full @@ fun env ->
+  Switch.run @@ fun sw ->
   let clock =
     Clock.make
       ~monotonic:(Eio.Stdenv.mono_clock env)
@@ -753,6 +762,8 @@ let sign_in_belief () =
         storage;
         clock;
         transport_timing = Client_timing.transport_defaults;
+        http = no_issuer;
+        sw;
         fresh_id = (fun () -> "kb-new");
         factory = (fun _ -> assert false);
       }
@@ -840,6 +851,7 @@ let sign_in_belief () =
 
 let redirect () =
   Eio_mock.Backend.run @@ fun () ->
+  Switch.run @@ fun sw ->
   let clock =
     Clock.make
       ~monotonic:(Eio_mock.Clock.Mono.make ())
@@ -857,15 +869,6 @@ let redirect () =
             if key = R.pending_authorization_key then incr takes;
             Hashtbl.remove data key)
       ()
-  in
-  let config : R.xynolog_browser_config =
-    {
-      storage;
-      clock;
-      transport_timing = Client_timing.transport_defaults;
-      fresh_id = (fun () -> "kb-redirect");
-      factory = (fun _ -> assert false);
-    }
   in
   let target =
     decode Models.kb_endpoint
@@ -894,6 +897,17 @@ let redirect () =
         else (200, {|{"access_token":"access"}|})
     | _ -> assert false
   in
+  let config : R.xynolog_browser_config =
+    {
+      storage;
+      clock;
+      transport_timing = Client_timing.transport_defaults;
+      http;
+      sw;
+      fresh_id = (fun () -> "kb-redirect");
+      factory = (fun _ -> assert false);
+    }
+  in
   let origin = "http://localhost:4010/callback" in
   let begin_ () =
     let count = ref 0 in
@@ -903,7 +917,7 @@ let redirect () =
     in
     R.begin_sign_in
       (R.new_xynolog_browser config)
-      ~http ~issuer:"https://issuer.example" ~random ~redirect_uri:origin
+      ~issuer:"https://issuer.example" ~random ~redirect_uri:origin
       ~target:
         (decode Models.http_endpoint
            (Yojson.Safe.from_string (Models.encode target)))
@@ -915,7 +929,7 @@ let redirect () =
     Ok description
   in
   let complete ?(describe = described) callback =
-    R.complete_sign_in (R.new_xynolog_browser config) ~http ~callback ~describe
+    R.complete_sign_in (R.new_xynolog_browser config) ~callback ~describe
   in
   let location = begin_ () in
   let state = Option.get (Uri.get_query_param location "state") in
@@ -995,6 +1009,7 @@ let stored_session_census () =
 (* A registry reads what is open as it is made. *)
 let open_resource_census () =
   Eio_mock.Backend.run @@ fun () ->
+  Switch.run @@ fun sw ->
   let storage = hashtable_storage () in
   let over storage =
     R.new_xynolog_browser
@@ -1006,6 +1021,8 @@ let open_resource_census () =
             ~wall:(Eio_mock.Clock.make ())
             ~jitter:(Random.State.make [| 1 |]);
         transport_timing = Client_timing.transport_defaults;
+        http = no_issuer;
+        sw;
         fresh_id = (fun () -> "kb-1");
         factory = (fun _ -> assert false);
       }
@@ -1040,6 +1057,7 @@ let open_resource_census () =
    reaches the caller, and the next call that writes is made. *)
 let refused_write () =
   Eio_mock.Backend.run @@ fun () ->
+  Switch.run @@ fun sw ->
   let table = hashtable_storage () in
   let refused = ref 0 in
   let storage =
@@ -1061,6 +1079,8 @@ let refused_write () =
             ~wall:(Eio_mock.Clock.make ())
             ~jitter:(Random.State.make [| 1 |]);
         transport_timing = Client_timing.transport_defaults;
+        http = no_issuer;
+        sw;
         fresh_id = (fun () -> "kb-1");
         factory = (fun _ -> assert false);
       }
@@ -1105,6 +1125,8 @@ let session_unit startup () =
         storage;
         clock;
         transport_timing = Client_timing.transport_defaults;
+        http = no_issuer;
+        sw;
         fresh_id = (fun () -> "kb");
         factory = (fun _ -> assert false);
       }
@@ -1967,6 +1989,65 @@ let claims_anchor () =
   Claims.stop claims;
   Client.close client
 
+(* WORKER-CONTRACT T1: a job whose job:claimed carried no trace has one of its
+   own all the same, begun where its reply is read. Every message it sends is
+   in it, the job:fail the SDK sends for params not its job type's among them;
+   it is no claim's, and no other job's. *)
+let claims_traceless () =
+  Eio_mock.Backend.run @@ fun () ->
+  Switch.run @@ fun sw ->
+  let _, clock = mock_clock () in
+  let traceparent = "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01" in
+  let untitled =
+    [
+      ("storageUri", text "file://generated/one.md");
+      ("context", gathered on_resource);
+    ]
+  in
+  let client, claims, _, _, traced =
+    claims_answering ~sw ~clock
+      ~trace:(fun () -> Some { traceparent; tracestate = None })
+      [ running "job-1" "yield" untitled; running "job-2" "mark" highlighting ]
+  in
+  let job = Option.get (Claims.next claims) in
+  Alcotest.(check string) "the second is handed out" "job-2" (Worker.id job);
+  Worker.start job;
+  Worker.Mark.complete job
+    (decode Models.mark_job_result
+       (`Assoc [ ("found", `Int 9); ("persisted", `Int 7) ]));
+  let held = (Worker.trace job).traceparent in
+  let trace_id sent = List.nth (String.split_on_char '-' sent) 1 in
+  let sent channel =
+    List.filter_map
+      (fun (heard, traceparent) ->
+        if heard = channel then traceparent else None)
+      (traced ())
+  in
+  let failed =
+    match sent "job:fail" with
+    | [ failed ] -> failed
+    | _ ->
+        Alcotest.fail "the first job's job:fail was not sent once, in a trace"
+  in
+  List.iter
+    (fun sent ->
+      Alcotest.(check int) "a W3C traceparent" 55 (String.length sent);
+      Alcotest.(check bool)
+        "a trace of version 00, sampled" true
+        (String.starts_with ~prefix:"00-" sent
+        && String.ends_with ~suffix:"-01" sent))
+    [ failed; held ];
+  Alcotest.(check (list string))
+    "the second job's messages are sent in the trace it states" [ held; held ]
+    (sent "job:start" @ sent "job:complete");
+  Alcotest.(check bool)
+    "each job's trace is its own: no claim's, and not the other's" true
+    (trace_id failed <> trace_id traceparent
+    && trace_id held <> trace_id traceparent
+    && trace_id failed <> trace_id held);
+  Claims.stop claims;
+  Client.close client
+
 (* WORKER-CONTRACT R3: a claimed job whose params are not its job type's is
    failed at once, never handed out and never started, and the worker claims
    again. *)
@@ -2053,12 +2134,9 @@ let claims_malformed_params () =
       ("job:claim", Some traceparent);
     ]
     (traced ());
-  Alcotest.(check (option string))
+  Alcotest.(check string)
     "the job handed out states the trace its job:claimed arrived in"
-    (Some (arrived "04"))
-    (Option.map
-       (fun (carrier : Records.Trace_carrier.t) -> carrier.traceparent)
-       (Worker.trace job));
+    (arrived "04") (Worker.trace job).traceparent;
   let _release =
     Claims.refused claims
       ~on_value:(fun _ -> Alcotest.fail "a failed job was said as a refusal")
@@ -2171,6 +2249,161 @@ let job_cancel_failed () =
   | Ok _ -> Alcotest.fail "the cancel did not fail");
   Client.close client
 
+(* A wire case's requests, read from the case as the corpus states it: each
+   request's operation and payload, the reply the backend emits to it, and
+   what it settles with, a value returned or the code it fails with. A value
+   the suite binds ($var) is its name. *)
+let case_requests file =
+  let rec bound : Yojson.Safe.t -> Yojson.Safe.t = function
+    | `Assoc [ ("$var", `String name) ] -> `String name
+    | `Assoc members ->
+        `Assoc (List.map (fun (name, value) -> (name, bound value)) members)
+    | `List items -> `List (List.map bound items)
+    | value -> value
+  in
+  let raw value =
+    bound (Yojson.Safe.from_string (Yojson.Raw.to_string value))
+  in
+  let member name members =
+    match List.assoc_opt name members with
+    | Some value -> raw value
+    | None -> Alcotest.failf "%s: a step has no %s" file name
+  in
+  let case =
+    match
+      List.assoc_opt
+        ("conformance/sdk/wire/" ^ file)
+        Protocol_cases.Conformance_corpus.cases
+    with
+    | Some case ->
+        Records.Conformance_case.of_model (decode Models.conformance_case case)
+    | None -> Alcotest.failf "the corpus has no %s" file
+  in
+  let requests, _, _ =
+    List.fold_left
+      (fun (requests, asked, reply) (step : Records.Conformance_step.t) ->
+        match step with
+        | Driver { driver = "request"; with_ = Some with_; _ } ->
+            ( requests,
+              Some (member "operation" with_, member "payload" with_),
+              None )
+        | Backend { backend = Emit; with_ = Some with_; _ } ->
+            ( requests,
+              asked,
+              Some (member "channel" with_, member "payload" with_) )
+        | Settles { returns; fails; _ } -> (
+            let settled =
+              match (returns, fails) with
+              | Types.Present value, _ -> `Returns (raw value)
+              | _, Types.Present failure -> (
+                  match J.member "code" (raw failure) with
+                  | `String code -> `Fails code
+                  | _ -> Alcotest.failf "%s: a failure names no code" file)
+              | _ -> Alcotest.failf "%s: a request settles with nothing" file
+            in
+            match (asked, reply) with
+            | Some (`String operation, payload), Some (`String channel, sent) ->
+                ( (operation, payload, (channel, sent), settled) :: requests,
+                  None,
+                  None )
+            | _ ->
+                Alcotest.failf "%s: a request settles unasked or unanswered"
+                  file)
+        | _ -> (requests, asked, reply))
+      ([], None, None) case.steps
+  in
+  List.rev requests
+
+(* conformance/sdk/wire/failure-codes.json and job-cancel-outcomes.json,
+   through the client's own request: a failure's code becomes the client's,
+   a failure with no code or one the client does not know is bus.rejected, a
+   failure its channel refuses (one with no words) is a transport error,
+   `error`, and a cancellation the dispatcher did not act on resolves with
+   `cancelled: false`. *)
+let wire_request_case file () =
+  Eio_mock.Backend.run @@ fun () ->
+  Switch.run @@ fun sw ->
+  let _, clock = mock_clock () in
+  let requests = case_requests file in
+  let replies =
+    Queue.of_seq
+      (List.to_seq (List.map (fun (_, _, reply, _) -> reply) requests))
+  in
+  let testing =
+    Testing.transport ~sw ~clock ~schedule:[] ~respond:(fun ~channel:_ _ ->
+        Queue.take_opt replies)
+  in
+  let operation name =
+    match
+      List.find_opt
+        (fun (Bus_registry.Operation operation) ->
+          Bus_registry.name (Bus_registry.request operation) = name)
+        Bus_registry.operations
+    with
+    | Some operation -> operation
+    | None -> Alcotest.failf "%s: no operation %s" file name
+  in
+  let session =
+    Session.start ~timing:Client_timing.transport_defaults ~sw ~clock
+      ~initial_token:(Some "token")
+      ~renew:(fun ~holding:_ -> Session.Refused)
+      ()
+  in
+  let serial = ref 0 in
+  let client =
+    Client.connect ~client_timing:Client_timing.client_defaults
+      ~transport_timing:Client_timing.transport_defaults ~sw ~clock ~session
+      ~client_id:"cases"
+      ~key:(fun () ->
+        incr serial;
+        "cases-" ^ string_of_int !serial)
+      ~call:(Testing.call testing)
+      ~global:
+        (List.concat_map
+           (fun (name, _, _, _) ->
+             let (Bus_registry.Operation operation) = operation name in
+             Bus.reply_channels_for operation)
+           requests)
+      ~on_event:ignore ()
+  in
+  List.iteri
+    (fun index (name, payload, _, settled) ->
+      let (Bus_registry.Operation operation) = operation name in
+      let correlation_id = "request-" ^ string_of_int index in
+      let send () =
+        ignore
+          (Http_wire.emit (Client.http client) ~client_id:"cases"
+             ~correlation_id
+             (Bus_registry.request operation)
+             (Yojson.Safe.to_string payload))
+      in
+      let outcome =
+        match
+          Subscription.request
+            (Client.subscription client)
+            ~timeout_ms:10_000 ~correlation_id operation ~send
+          |> Request_outcome.of_reply
+        with
+        | Ok value -> (
+            match Yojson.Safe.from_string (Bus_registry.encode value) with
+            | `Assoc members ->
+                `Returns
+                  (`Assoc
+                     (List.filter (fun (name, _) -> name = "response") members))
+            | other -> `Returns other)
+        | Error (failure : Request_failure.t) ->
+            `Fails (Error_codes.Request_failure_code.code failure.code)
+      in
+      let said = function
+        | `Returns value -> "returns " ^ Yojson.Safe.to_string value
+        | `Fails code -> "fails " ^ code
+      in
+      Alcotest.(check string)
+        (Printf.sprintf "%s: request %d settles" file (index + 1))
+        (said settled) (said outcome))
+    requests;
+  Client.close client
+
 (* protocol/specs/src/session/registry-errors-cases.json: a registry reads the
    errors of each session it activates, from the first thing the session said,
    over a factory that builds a scripted session and reads none of them. *)
@@ -2203,7 +2436,7 @@ let errors_identity : Records.Connection_identity.t =
         (`Assoc [ ("name", text "KB A"); ("domain", text "kb.example.org") ]);
   }
 
-let errors_browser ~clock factory =
+let errors_browser ~sw ~clock factory =
   let values = Hashtbl.create 4 in
   let storage = Table_storage.make values in
   R.save_knowledge_bases storage [ errors_kb ];
@@ -2212,6 +2445,8 @@ let errors_browser ~clock factory =
       storage;
       clock;
       transport_timing = Client_timing.transport_defaults;
+      http = no_issuer;
+      sw;
       fresh_id = (fun () -> "kb-fresh");
       factory;
     }
@@ -2286,7 +2521,7 @@ let registry_errors_case (row : Errors_cases.cases_item) () =
       built := Some (session, options.signals);
       if opening then List.iter (Testing.say_on session) said;
       Ok (session, errors_identity));
-  let browser = errors_browser ~clock (Testing.factory script) in
+  let browser = errors_browser ~sw ~clock (Testing.factory script) in
   let registry_said = ref [] in
   let _release =
     R.errors browser
@@ -2340,7 +2575,7 @@ let registry_closing (row : Errors_cases.closing_item) () =
       let session = scripted_session ~sw ~clock ~handed ~persistence options in
       built := Some session;
       Ok (session, errors_identity));
-  let browser = errors_browser ~clock (Testing.factory script) in
+  let browser = errors_browser ~sw ~clock (Testing.factory script) in
   let registry_said = ref [] in
   let ended = ref false in
   let _release =
@@ -2375,6 +2610,7 @@ let registry_closing (row : Errors_cases.closing_item) () =
    reason. *)
 let registry_construct_failed () =
   Eio_mock.Backend.run @@ fun () ->
+  Switch.run @@ fun sw ->
   let _, clock = mock_clock () in
   let script = Testing.scripted_sessions () in
   let unavailable =
@@ -2384,7 +2620,7 @@ let registry_construct_failed () =
     }
   in
   Testing.queue_session script "kb-a" (fun _ -> Error unavailable);
-  let browser = errors_browser ~clock (Testing.factory script) in
+  let browser = errors_browser ~sw ~clock (Testing.factory script) in
   let registry_said = ref [] in
   let _release =
     R.errors browser
@@ -2407,10 +2643,11 @@ let registry_construct_failed () =
 (* A registry that has closed builds no session. *)
 let registry_closed_activation () =
   Eio_mock.Backend.run @@ fun () ->
+  Switch.run @@ fun sw ->
   let _, clock = mock_clock () in
   let built = ref false in
   let browser =
-    errors_browser ~clock (fun _ ->
+    errors_browser ~sw ~clock (fun _ ->
         built := true;
         Error
           {
@@ -2458,25 +2695,31 @@ let case_factory ~sw ~clock built (options : R.session_factory_options) =
         did = Result.get_ok (Identifiers.User_id.of_string (case_did id));
       } )
 
-let case_registry ~clock storage factory =
+let case_registry ~sw ~clock ~http storage factory =
   R.new_xynolog_browser
     {
       storage;
       clock;
       transport_timing = Client_timing.transport_defaults;
+      http;
+      sw;
       fresh_id = (fun () -> "kb-fresh");
       factory;
     }
 
 (* A sign-in stored for a case's entry, its access token [access]. *)
+let case_revocation_endpoint = "https://issuer.example/revoke"
+
+(* A sign-in stored for a case's entry, its access token [access] and its
+   refresh token the entry's own, revocable at [case_revocation_endpoint]. *)
 let case_sign_in ~access storage id =
   R.store_session storage id
     {
       access = Records.Access_token.Access_token (access ^ "-" ^ id);
-      refresh = "refresh";
+      refresh = "refresh-" ^ id;
       client_id = "script";
       token_endpoint = "https://issuer.example/token";
-      revocation_endpoint = None;
+      revocation_endpoint = Some case_revocation_endpoint;
       person_key = None;
     }
 
@@ -2499,7 +2742,10 @@ let registry_activation (row : Registry_cases.activations_item) () =
   Option.iter (Storage.set storage R.active_key) row.active;
   let kept = List.sort compare (List.of_seq (Hashtbl.to_seq values)) in
   let built = ref [] in
-  let browser = case_registry ~clock storage (case_factory ~sw ~clock built) in
+  let browser =
+    case_registry ~sw ~clock ~http:no_issuer storage
+      (case_factory ~sw ~clock built)
+  in
   (match (R.activate browser row.activates, row.refused) with
   | Ok _, false -> ()
   | Error (R.Unknown_kb { kb_id }), true ->
@@ -2530,11 +2776,26 @@ let registry_activation (row : Registry_cases.activations_item) () =
 (* session/registry-cases.json's forgets: a sign-out or a removal forgets an
    id the registry holds an entry of or a sign-in is stored for, a sign-out
    leaving the entry and a removal taking it; any other is refused, naming it,
-   and nothing the registry holds or keeps changes. The registry revokes no
-   sign-in it forgets, so there is no revocation to see. *)
+   and nothing the registry holds or keeps changes. Each sign-in it forgets,
+   an id of [stored] not of [storedAfter], is revoked at its issuer, as the
+   client it was issued to, and no other is. *)
 let registry_forget (row : Registry_cases.forgets_item) () =
   Eio_mock.Backend.run @@ fun () ->
+  Switch.run @@ fun sw ->
   let _, clock = mock_clock () in
+  let revoked = ref [] in
+  let issuer (request : OAuth.request) =
+    Alcotest.(check (pair string string))
+      (row.why ^ ": a revocation, at the stored sign-in's endpoint")
+      ("POST", case_revocation_endpoint)
+      (request.meth, request.url);
+    Alcotest.(check (option string))
+      (row.why ^ ": the client the sign-in was issued to")
+      (Some "script")
+      (List.assoc_opt "client_id" request.form);
+    revoked := List.assoc "token" request.form :: !revoked;
+    (200, "")
+  in
   let why = row.why in
   let values = Hashtbl.create 4 in
   let storage = Table_storage.make values in
@@ -2544,7 +2805,7 @@ let registry_forget (row : Registry_cases.forgets_item) () =
   let kept () = List.sort compare (List.of_seq (Hashtbl.to_seq values)) in
   let before = kept () in
   let browser =
-    case_registry ~clock storage (fun _ ->
+    case_registry ~sw ~clock ~http:issuer storage (fun _ ->
         Alcotest.fail (why ^ ": a session was built"))
   in
   let forget =
@@ -2577,6 +2838,89 @@ let registry_forget (row : Registry_cases.forgets_item) () =
       (why ^ ": what the registry keeps is as it was")
       true
       (kept () = before);
+  Alcotest.(check (list string))
+    (why ^ ": the sign-ins revoked")
+    (List.map
+       (fun id -> "refresh-" ^ id)
+       (List.sort compare
+          (List.filter
+             (fun id -> not (List.mem id row.stored_after))
+             row.stored)))
+    (List.sort compare !revoked);
+  R.close browser
+
+(* A registry's revocation is a best effort in the background
+   (specs/src/client/surface.json's registry module): a sign-in that states no
+   revocation endpoint is revoked nowhere; a sign-out returns while its issuer
+   has not answered, and a removal while its issuer refuses, each with what it
+   holds and keeps then what it would be had the issuer revoked; and what the
+   issuer answers after, or its silence, changes none of it. *)
+let registry_revocation_best_effort () =
+  Eio_mock.Backend.run @@ fun () ->
+  Switch.run @@ fun sw ->
+  let mono, clock = mock_clock () in
+  let values = Hashtbl.create 4 in
+  let storage = Table_storage.make values in
+  R.save_knowledge_bases storage (List.map case_kb [ "kb-a"; "kb-b" ]);
+  case_sign_in ~access:"access" storage "kb-a";
+  R.store_session storage "kb-b"
+    {
+      access = Records.Access_token.Access_token "access-kb-b";
+      refresh = "refresh-kb-b";
+      client_id = "script";
+      token_endpoint = "https://issuer.example/token";
+      revocation_endpoint = None;
+      person_key = None;
+    };
+  let asked = ref 0 and answer = ref `Silent in
+  let issuer (_ : OAuth.request) =
+    incr asked;
+    match !answer with
+    | `Silent -> Fiber.await_cancel ()
+    | `Refuses -> (503, {|{"error":"temporarily_unavailable"}|})
+  in
+  let browser =
+    case_registry ~sw ~clock ~http:issuer storage (fun _ ->
+        Alcotest.fail "a session was built")
+  in
+  let kept () = List.sort compare (List.of_seq (Hashtbl.to_seq values)) in
+  let stored () =
+    List.sort compare
+      (List.filter_map
+         (fun (key, _) -> R.kb_of_session_key key)
+         (List.of_seq (Hashtbl.to_seq values)))
+  in
+  Alcotest.(check bool)
+    "kb-b is signed out of" true
+    (R.sign_out browser "kb-b" = Ok ());
+  Alcotest.(check int) "a sign-in with no endpoint is revoked nowhere" 0 !asked;
+  (* The sign-out returns while its issuer sits silent on the revocation it
+     was asked for. *)
+  Alcotest.(check bool)
+    "kb-a is signed out of" true
+    (R.sign_out browser "kb-a" = Ok ());
+  Alcotest.(check int) "its issuer is asked to revoke it" 1 !asked;
+  Alcotest.(check (list string)) "no sign-in stays stored" [] (stored ());
+  let signed_out = kept () in
+  pass mono clock (Client_timing.transport_defaults.http_request_timeout_ms + 1);
+  Alcotest.(check bool)
+    "the silent issuer's revocation, given up, changes nothing kept" true
+    (kept () = signed_out);
+  case_sign_in ~access:"again" storage "kb-a";
+  answer := `Refuses;
+  Alcotest.(check bool) "kb-a is removed" true (R.remove browser "kb-a" = Ok ());
+  Alcotest.(check int) "its issuer is asked to revoke it" 2 !asked;
+  let removed = kept () in
+  Alcotest.(check (list string))
+    "the entry is gone, the other kept" [ "kb-b" ]
+    (List.map
+       (fun held -> (Records.Knowledge_base.of_model held).id)
+       (R.knowledge_bases browser));
+  Alcotest.(check (list string)) "no sign-in stays stored" [] (stored ());
+  pass mono clock (Client_timing.transport_defaults.http_request_timeout_ms + 1);
+  Alcotest.(check bool)
+    "the refusing issuer changes nothing kept" true
+    (kept () = removed);
   R.close browser
 
 let ids_of kbs =
@@ -2601,8 +2945,14 @@ let registry_written_elsewhere (row : Registry_cases.written_elsewhere_item) ()
   R.save_knowledge_bases here (List.map case_kb row.registered);
   List.iter (case_sign_in ~access:"access" here) row.stored;
   Option.iter (Storage.set here R.active_key) row.active;
-  let built = ref [] in
-  let browser = case_registry ~clock here (case_factory ~sw ~clock built) in
+  let built = ref [] and revoked = ref 0 in
+  let issuer (_ : OAuth.request) =
+    incr revoked;
+    (200, "")
+  in
+  let browser =
+    case_registry ~sw ~clock ~http:issuer here (case_factory ~sw ~clock built)
+  in
   (* Its session of [active] is open when a sign-in is stored for it: a
      registry opens none until it is asked to. *)
   Option.iter
@@ -2655,6 +3005,8 @@ let registry_written_elsewhere (row : Registry_cases.written_elsewhere_item) ()
     (if row.active_after <> row.active then row.active_after
      else row.active_then)
     (Storage.get here R.active_key);
+  (* A sign-in another context forgets is that context's to revoke. *)
+  Alcotest.(check int) (why ^ ": the sign-ins revoked") 0 !revoked;
   R.close browser;
   ended built
 
@@ -2668,7 +3020,10 @@ let signed_in_to ~sw ~clock built key kept =
   case_sign_in ~access:"access" here "kb-a";
   Storage.set here R.active_key "kb-a";
   Storage.set here key (Yojson.Safe.to_string (`Assoc kept));
-  let browser = case_registry ~clock here (case_factory ~sw ~clock built) in
+  let browser =
+    case_registry ~sw ~clock ~http:no_issuer here
+      (case_factory ~sw ~clock built)
+  in
   (match R.activate browser "kb-a" with
   | Ok _ -> ()
   | Error _ -> Alcotest.fail "kb-a was not activated");
@@ -2837,7 +3192,7 @@ let registry_errors_kept () =
       let session = scripted_session ~sw ~clock ~handed options in
       built := Some session;
       Ok (session, errors_identity));
-  let browser = errors_browser ~clock (Testing.factory script) in
+  let browser = errors_browser ~sw ~clock (Testing.factory script) in
   (match R.activate browser "kb-a" with
   | Ok _ -> ()
   | Error _ -> Alcotest.fail "the registry activated no session");
@@ -3046,6 +3401,8 @@ let () =
             claims_anchor;
           Alcotest.test_case "a job whose params are not its job type's" `Quick
             claims_malformed_params;
+          Alcotest.test_case "a job handed over in no trace has one of its own"
+            `Quick claims_traceless;
           Alcotest.test_case "a failure that cannot be sent" `Quick
             claims_unsent_failure;
           Alcotest.test_case "a message a job cannot send leaves it usable"
@@ -3054,6 +3411,10 @@ let () =
             `Quick held_job_commands;
           Alcotest.test_case "a cancel the store fails keeps its words" `Quick
             job_cancel_failed;
+          Alcotest.test_case "wire/failure-codes.json" `Quick
+            (wire_request_case "failure-codes.json");
+          Alcotest.test_case "wire/job-cancel-outcomes.json" `Quick
+            (wire_request_case "job-cancel-outcomes.json");
         ] );
       ( "registry errors",
         List.map
@@ -3088,7 +3449,11 @@ let () =
             Alcotest.test_case
               (Registry_cases.by_value row.by ^ ": " ^ row.why)
               `Quick (registry_forget row))
-          Registry_cases.table.forgets );
+          Registry_cases.table.forgets
+        @ [
+            Alcotest.test_case "revocation is a best effort in the background"
+              `Quick registry_revocation_best_effort;
+          ] );
       ( "registry written elsewhere",
         List.map
           (fun (row : Registry_cases.written_elsewhere_item) ->

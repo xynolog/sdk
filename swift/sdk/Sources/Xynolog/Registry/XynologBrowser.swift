@@ -216,6 +216,7 @@ public actor XynologBrowser {
     try requireOpen()
     try requireForgettable(id)
     let old = try swapStoredSession(storage, kbId: id, with: nil)
+    revokeInTheBackground(old)
     try forgetResources(id)
     try changeKnowledgeBases { $0.removeAll { $0.id == id } }
     let active = activeKbId.value == id
@@ -307,12 +308,17 @@ public actor XynologBrowser {
     try requireForgettable(id)
     let old = try swapStoredSession(storage, kbId: id, with: nil)
     knowledgeBases.set(knowledgeBases.value)
-    if let old {
-      let factory = factory
-      _ = registryTask(abandonOnClose: true) { await factory.revoke(old) }
-    }
+    revokeInTheBackground(old)
     try await forgetAfterClosing(old, kbId: id)
     if activeKbId.value == id { activate() }
+  }
+
+  /// Revokes `forgotten`, a sign-in a sign-out or a removal just forgot, at its issuer, as a best
+  /// effort that nothing waits on: an issuer that refuses or does not answer changes nothing.
+  private func revokeInTheBackground(_ forgotten: StoredSession?) {
+    guard let forgotten else { return }
+    let factory = factory
+    _ = registryTask(abandonOnClose: true) { await factory.revoke(forgotten) }
   }
 
   public func signedIn(_ signed: SignedIn) async throws -> SignInOutcome {

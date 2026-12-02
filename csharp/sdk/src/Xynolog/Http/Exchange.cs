@@ -25,9 +25,9 @@ public sealed partial class HttpTransport
     /// <summary>Asks the gateway for a token that grants access to one resource's media.</summary>
     public Task<MediaTokenResponse> GetMediaTokenAsync(ResourceId resource, CancellationToken cancellation = default) => AnswerAsync<MediaTokenResponse>(GatewayRoute.CreateMediaToken.Method, GatewayRoute.CreateMediaToken.Path, () => JsonContent.Create(new MediaTokenRequest { ResourceId = resource }), cancellation: cancellation);
 
-    internal async Task<T> AnswerAsync<T>(HttpMethod method, string path, Func<HttpContent>? content = null, bool authenticated = true, CancellationToken cancellation = default, bool retry = true) where T : class
+    internal async Task<T> AnswerAsync<T>(HttpMethod method, string path, Func<HttpContent>? content = null, bool authenticated = true, CancellationToken cancellation = default, Resend resend = Resend.AsTheRuleSays) where T : class
     {
-        using var response = await ExchangeAsync(method, path, content, authenticated, cancellation: cancellation, retry: retry).ConfigureAwait(Spawning.Captures);
+        using var response = await ExchangeAsync(method, path, content, authenticated, cancellation: cancellation, resend: resend).ConfigureAwait(Spawning.Captures);
         return await ReplyAsync<T>(response, path, cancellation).ConfigureAwait(Spawning.Captures);
     }
 
@@ -54,10 +54,10 @@ public sealed partial class HttpTransport
         }
     }
 
-    internal async Task<HttpResponseMessage> ExchangeAsync(HttpMethod method, string path, Func<HttpContent>? content = null, bool authenticated = true, bool upload = false, CancellationToken cancellation = default, bool retry = true)
+    internal async Task<HttpResponseMessage> ExchangeAsync(HttpMethod method, string path, Func<HttpContent>? content = null, bool authenticated = true, bool upload = false, CancellationToken cancellation = default, Resend resend = Resend.AsTheRuleSays)
     {
         var key = upload ? Guid.NewGuid().ToString() : null;
-        var repeatable = retry && ProtocolFacts.RetryTransport(503, method.Method, keyed: key is not null);
+        var repeatable = resend != Resend.Never && ProtocolFacts.RetryTransport(503, method.Method, keyed: key is not null);
         var renewed = false;
         var sent = authenticated ? Token() : null;
         for (var attempt = 0; ; attempt++)
@@ -102,7 +102,7 @@ public sealed partial class HttpTransport
                     continue;
                 }
             }
-            if (retry && attempt == 0 && ProtocolFacts.RetryTransport((int)response.StatusCode, method.Method, keyed: key is not null) && failure.Code != TransportErrorCode.Unauthorized)
+            if (resend == Resend.AsTheRuleSays && attempt == 0 && ProtocolFacts.RetryTransport((int)response.StatusCode, method.Method, keyed: key is not null) && failure.Code != TransportErrorCode.Unauthorized)
             {
                 var delay = Math.Max(RetryAfter(response), Timings.RequestRetryPauseMs);
                 response.Dispose();
@@ -123,4 +123,16 @@ public sealed partial class HttpTransport
     }
 
     internal TransportError Report(TransportError error) { failures.Publish(error); return error; }
+}
+
+/// <summary>When a request is sent once more (contract/TRANSPORT-CONTRACT.md § Failures).</summary>
+internal enum Resend
+{
+    /// <summary>Never: an agent's naming request.</summary>
+    Never,
+    /// <summary>Only when it got no answer, its connection failed or closed before any response came: a session's ask
+    /// of who its token is, whose every answer is the gateway's word.</summary>
+    Unanswered,
+    /// <summary>When it got no answer, and when it was answered with a status the transport rule retries.</summary>
+    AsTheRuleSays,
 }

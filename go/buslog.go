@@ -33,6 +33,7 @@ import (
 	"sync"
 
 	"github.com/xynolog/sdk/go/api"
+	"github.com/xynolog/sdk/go/servicetables"
 	"go.opentelemetry.io/otel/trace"
 )
 
@@ -45,6 +46,7 @@ var busLogged = sync.OnceValue(func() bool { return os.Getenv(string(ServiceEnvi
 
 // busOp is what a line says was done: a frame sent or received, an upload or
 // a read of content, or a frame delivered on a connection a handoff retired.
+// Each is one of the table's ops (log-lines.json's `ops`), as a test holds.
 type busOp string
 
 const (
@@ -132,10 +134,12 @@ func busLog(ctx context.Context, op busOp, channel string, payload any, envelope
 	}
 }
 
-// busNote writes a line about a channel that is no frame:
-// [bus <op>] <channel> <note>.
-func busNote(op busOp, channel string, note string) {
+// busLingered writes, when the bus log is written, the line of a frame a
+// connection a handoff retired delivered, after the line of its receipt: its
+// channel and the table's note in place of the parts and the payload
+// (protocol/specs/src/service-telemetry/log-lines.json, `lingerNote`).
+func busLingered(channel string) {
 	if busLogged() {
-		fmt.Fprintf(os.Stderr, "[bus %s] %s %s\n", op, channel, note)
+		fmt.Fprintf(os.Stderr, "[bus %s] %s %s\n", busLinger, channel, servicetables.ServiceTelemetryLogLines.Bus.LingerNote)
 	}
 }

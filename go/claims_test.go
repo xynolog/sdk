@@ -20,9 +20,12 @@ import (
 	"os"
 	"reflect"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 	"time"
+
+	"go.opentelemetry.io/otel/propagation"
 
 	"github.com/xynolog/sdk/go/api"
 	"github.com/xynolog/sdk/go/bus"
@@ -46,7 +49,15 @@ type workerWire struct {
 	mu    sync.Mutex
 	said  []sentFrame
 	asked []sentFrame
-	once  sync.Once
+	// sentIn is the trace each emit was sent in, in order: nil for none.
+	sentIn []tracedFrame
+	once   sync.Once
+}
+
+// tracedFrame is one emit, and the trace it was sent in.
+type tracedFrame struct {
+	sentFrame
+	trace *api.TraceCarrier
 }
 
 // sentFrame is one emit, as the wire carried it.
@@ -63,13 +74,14 @@ func newWorkerWire() *workerWire {
 
 func (w *workerWire) BaseURL() string { return "http://worker.test" }
 
-func (w *workerWire) Emit(_ context.Context, channel bus.Channel, payload map[string]any, envelope api.Envelope) (int, bool, error) {
+func (w *workerWire) Emit(ctx context.Context, channel bus.Channel, payload map[string]any, envelope api.Envelope) (int, bool, error) {
 	encoded, err := json.Marshal(payload)
 	if err != nil {
 		return 0, false, err
 	}
 	w.mu.Lock()
 	sent := sentFrame{channel, string(encoded)}
+	w.sentIn = append(w.sentIn, tracedFrame{sent, activeTrace(ctx)})
 	if envelope.CorrelationId == nil {
 		w.said = append(w.said, sent)
 	} else {
@@ -143,6 +155,13 @@ func (w *workerWire) sent(channel bus.Channel) []string {
 		}
 	}
 	return payloads
+}
+
+// tracedFrames is every emit so far and the trace it was sent in, in order.
+func (w *workerWire) tracedFrames() []tracedFrame {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return slices.Clone(w.sentIn)
 }
 
 // lifecycle is everything said that is no request, in order.
@@ -773,6 +792,32 @@ func TestAYieldJobFocusedOnAnAnnotationIsAnchoredToItAndSaysSo(t *testing.T) {
 	}
 }
 
+// WORKER-CONTRACT L1: an anchored job's failure names its annotation, as its
+// start and its progress do (worker/cases/anchored-job.json).
+func TestAJobAnchoredToAnAnnotationNamesItWhenItFails(t *testing.T) {
+	w := newClaimWorld(t)
+	w.offer(running("job-1", "yield", `"maxRetries": 3`, generation(`{"focus": {"kind": "annotation", "annotation": `+annotationJSON("ann-7")+`,
+		"sourceResource": {"@context": "https://schema.org", "@id": "res-1", "name": "A resource", "representations": []}},
+		"graph": {"nodes": [], "edges": []}, "metadata": {}}`)))
+	claims := w.client.Job.Claim(claiming(t, everything))
+	defer claims.Close()
+	job := pulling(t, claims).held(t)
+	ctx := context.Background()
+	if err := job.Start(ctx); err != nil {
+		t.Fatal(err)
+	}
+	transient := api.FailureClassTransient
+	if err := job.Fail(ctx, "the model timed out", api.JobFailure{FailureClass: &transient}); err != nil {
+		t.Fatal(err)
+	}
+	said := w.wire.lifecycle()
+	if len(said) != 2 || said[1].channel != bus.JobFail.Channel() ||
+		!sameJSON(t, said[1].payload, `{"resourceId": "res-1", "jobId": "job-1", "jobType": "yield", "annotationId": "ann-7", "attempt": 1,
+			"error": "the model timed out", "failureClass": "transient", "willRetry": true}`) {
+		t.Fatalf("said %v", said)
+	}
+}
+
 // WORKER-CONTRACT R3: a job whose params are not its job type's is failed at
 // once, as deterministic, and never run; the worker goes on claiming. A null
 // where the context allows none is a fault, not an absence.
@@ -1191,6 +1236,73 @@ func (w *claimWorld) claimEachAnnounced(t *testing.T, count int) {
 	for n := 1; n <= count; n++ {
 		w.wire.relay(bus.JobQueued.Channel(), queuedOf("highlighting"))
 		eventually(t, fmt.Sprintf("claim %d", n), func() bool { return w.claimsSent() == sent+n })
+	}
+}
+
+// WORKER-CONTRACT T1: a job whose reply arrived in no trace has one of its
+// own all the same, begun where the reply is read. Each message the job
+// sends is sent in it, the job:fail the SDK says for params that are not the
+// job type's among them; it is no claim's, and no other job's.
+func TestAJobWhoseReplyArrivedInNoTraceSendsEachMessageInATraceOfItsOwn(t *testing.T) {
+	propagating(t, propagation.TraceContext{})
+	w := newClaimWorld(t)
+	resource := `{"@context": "https://schema.org", "@id": "res-1", "name": "A resource", "representations": []}`
+	w.offer(running("job-1", "yield", `"maxRetries": 3`, `"storageUri": "file://generated/one.md", "context": {"focus": {"kind": "resource", "resource": `+resource+`},
+		"graph": {"nodes": [], "edges": []}, "metadata": {}}`),
+		running("job-2", "mark", "", highlighting))
+	claims := w.client.Job.Claim(claiming(t, everything))
+	defer claims.Close()
+	job := pulling(t, claims).held(t)
+	if job.JobId().String() != "job-2" || job.Trace() == nil {
+		t.Fatalf("held %s, in the trace %+v", job.JobId(), job.Trace())
+	}
+	ctx := context.Background()
+	if err := job.Start(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err := job.(*HeldMarkJob).Complete(ctx, readJSON[api.MarkJobResult](t, `{"found": 9, "persisted": 7}`)); err != nil {
+		t.Fatal(err)
+	}
+
+	// The trace id of a traceparent, 00-<trace id>-<span id>-<flags>.
+	traceOf := func(carrier *api.TraceCarrier) string { return strings.Split(carrier.Traceparent, "-")[1] }
+	jobs := map[string]map[string]bool{}
+	var claimsIn []string
+	for _, sent := range w.wire.tracedFrames() {
+		if sent.channel == bus.JobClaim.Request().Channel() {
+			if sent.trace != nil {
+				claimsIn = append(claimsIn, traceOf(sent.trace))
+			}
+			continue
+		}
+		var of struct {
+			JobId string `json:"jobId"`
+		}
+		if err := json.Unmarshal([]byte(sent.payload), &of); err != nil {
+			t.Fatal(err)
+		}
+		if sent.trace == nil {
+			t.Errorf("%s of %s was sent under no trace", sent.channel, of.JobId)
+			continue
+		}
+		if jobs[of.JobId] == nil {
+			jobs[of.JobId] = map[string]bool{}
+		}
+		jobs[of.JobId][traceOf(sent.trace)] = true
+	}
+	if len(jobs) != 2 || len(jobs["job-1"]) != 1 || len(jobs["job-2"]) != 1 {
+		t.Fatalf("the jobs' messages were sent in %v", jobs)
+	}
+	if maps.Equal(jobs["job-1"], jobs["job-2"]) {
+		t.Errorf("two jobs sent their messages in one trace: %v", jobs)
+	}
+	if !jobs["job-2"][traceOf(job.Trace())] {
+		t.Errorf("job-2 states the trace %+v, and sent its messages in %v", job.Trace(), jobs["job-2"])
+	}
+	for _, claimed := range claimsIn {
+		if jobs["job-1"][claimed] || jobs["job-2"][claimed] {
+			t.Errorf("a job sent its messages in the trace of a claim, %s", claimed)
+		}
 	}
 }
 

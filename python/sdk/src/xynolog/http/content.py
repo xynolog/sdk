@@ -302,6 +302,7 @@ class HttpContentTransport(ContentTransport):
                     },
                     content=sendings.body,
                     at_length=True,
+                    resend="by-the-rule",
                 )
             except SourceFailed as failed:
                 raise self._exchange.failed(unsent(_UPLOADING, failed)) from failed.error
@@ -313,7 +314,9 @@ class HttpContentTransport(ContentTransport):
         bus_log("GET", "content", {"resourceId": resource_id})
         with telemetry.getting(resource_id, stream=False):
             # The deadline is on the bytes beginning to arrive: how long they take after that is how many there are.
-            response = await self._exchange.begin(GET_RESOURCE_REPRESENTATION.method, _path_of(GET_RESOURCE_REPRESENTATION, resource_id))
+            response = await self._exchange.begin(
+                GET_RESOURCE_REPRESENTATION.method, _path_of(GET_RESOURCE_REPRESENTATION, resource_id), resend="by-the-rule"
+            )
             try:
                 data = await response.aread()
             except httpx.HTTPError as error:
@@ -326,7 +329,9 @@ class HttpContentTransport(ContentTransport):
     async def get_binary_stream(self, resource_id: ResourceId) -> ResourceRepresentationStream:
         bus_log("GET", "content", {"resourceId": resource_id, "stream": True})
         with telemetry.getting(resource_id, stream=True):
-            response = await self._exchange.begin(GET_RESOURCE_REPRESENTATION.method, _path_of(GET_RESOURCE_REPRESENTATION, resource_id))
+            response = await self._exchange.begin(
+                GET_RESOURCE_REPRESENTATION.method, _path_of(GET_RESOURCE_REPRESENTATION, resource_id), resend="by-the-rule"
+            )
         return ResourceRepresentationStream(stream=self._arriving(resource_id, response), content_type=_content_type(response))
 
     async def _arriving(self, resource_id: ResourceId, response: httpx.Response) -> AsyncGenerator[bytes]:
@@ -347,7 +352,7 @@ class HttpContentTransport(ContentTransport):
         bus_log("GET", "content", {"resourceId": resource_id, "graph": True})
         with telemetry.getting_graph(resource_id):
             return await self._exchange.answer(
-                GetResourceResponse, GET_RESOURCE_JSON_LD.method, _path_of(GET_RESOURCE_JSON_LD, resource_id)
+                GetResourceResponse, GET_RESOURCE_JSON_LD.method, _path_of(GET_RESOURCE_JSON_LD, resource_id), resend="by-the-rule"
             )
 
     @override
@@ -355,7 +360,10 @@ class HttpContentTransport(ContentTransport):
         bus_log("GET", "content", {"resourceId": resource_id, "annotations": True})
         with telemetry.getting_annotations(resource_id):
             return await self._exchange.answer(
-                GetAnnotationsResponse, GET_RESOURCE_ANNOTATIONS.method, _path_of(GET_RESOURCE_ANNOTATIONS, resource_id)
+                GetAnnotationsResponse,
+                GET_RESOURCE_ANNOTATIONS.method,
+                _path_of(GET_RESOURCE_ANNOTATIONS, resource_id),
+                resend="by-the-rule",
             )
 
     @override

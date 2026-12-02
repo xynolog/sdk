@@ -300,7 +300,7 @@ let sign_out t ~key ~http =
       | Some revocation_endpoint, Some refresh_token ->
           Result.map
             (fun () -> true)
-            (Oauth.revoke_script ~clock:t.clock ~timing:t.timing http
-               ~revocation_endpoint ~refresh_token)
+            (Oauth.revoke ~clock:t.clock ~timing:t.timing http
+               ~revocation_endpoint ~client_id:Oauth_facts.script ~refresh_token)
       | _ -> Ok false)
   | None -> Ok false

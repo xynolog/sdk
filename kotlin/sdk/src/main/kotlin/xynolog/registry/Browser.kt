@@ -306,19 +306,24 @@ public class XynologBrowser(config: XynologBrowserConfig) : AutoCloseable {
 
     /**
      * Forget a knowledge base: its entry, its tokens, what was open in it and
-     * where the person was. If it is active, its session is closed. Then, as
+     * where the person was. The issuer is told its tokens are forgotten, so
+     * its refresh token is good for nothing, as a sign-out tells it, in the
+     * background: the removal waits on no issuer, and one that refuses or
+     * does not answer changes nothing. If it is active, its session is closed. Then, as
      * forgetting a saved sign-in does, what a client kept there for the person
      * the sign-in named is deleted: after the session closed, so nothing it
      * wrote as it closed is left. If it was active, the first of the others
      * becomes active. A sign-in stored for an id it holds no entry of is
-     * forgotten too, so no credential stays stored for want of an entry.
+     * forgotten and revoked too, so no credential stays stored for want of an entry.
      * Throws `UnknownKbError` for an id it holds no entry of and no sign-in is
      * stored for, and changes nothing: the id names nothing to forget.
      */
     public suspend fun removeKb(kbId: String) {
         forgettable(kbId)
         val wasActive = activeKbIdHeld.value == kbId
-        val rest = replaceSignIn(storage, kbId, null) {
+        val rest = replaceSignIn(storage, kbId, null) { stored ->
+            // As a sign-out does: forgetting waits on no issuer.
+            if (stored != null) scope.launch { factory.revoke(stored) }
             forgetOpenOf(kbId)
             if (wasActive) takeSession()?.end()
             synchronized(lock) { kbsHeld.value.filter { it.id != kbId }.also(::putKbs) }

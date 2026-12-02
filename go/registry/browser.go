@@ -272,10 +272,11 @@ func (b *XynologBrowser) AddKb(input api.NewKnowledgeBase, session api.StoredSes
 }
 
 // RemoveKb forgets a knowledge base: its entry, its saved sign-in, what was
-// open in it and where the person was. If it was active, its session is
-// closed and the first of the others becomes active. Then what its sessions
-// kept of the person its sign-in named is deleted (forgetKept): forgetting a
-// saved sign-in deletes its person's entries, once the client has closed, so
+// open in it and where the person was. The sign-in it forgets is revoked at
+// its issuer (revokeForgotten). If it was active, its session is closed and
+// the first of the others becomes active. Then what its sessions kept of the
+// person its sign-in named is deleted (forgetKept): forgetting a saved
+// sign-in deletes its person's entries, once the client has closed, so
 // nothing its closing writes is left. An id the registry holds no entry of
 // and no sign-in is stored for is refused with an *UnknownKbError, and
 // nothing changes.
@@ -283,9 +284,12 @@ func (b *XynologBrowser) RemoveKb(id string) error {
 	if err := b.forgettable(id); err != nil {
 		return err
 	}
-	stored, _, err := swapStoredSession(b.storage, id, nil)
+	stored, ok, err := swapStoredSession(b.storage, id, nil)
 	if err != nil {
 		return err
+	}
+	if ok {
+		b.revokeForgotten(stored)
 	}
 	if err := b.forgetOpenIn(id); err != nil {
 		return err
@@ -468,15 +472,14 @@ func (b *XynologBrowser) SignedIn(signedIn api.SignedIn) (api.SignInOutcome, err
 	return api.SignInOutcome{Kb: kb, Expected: expected}, err
 }
 
-// SignOut signs out of a knowledge base: its tokens are forgotten, and the
-// issuer is told so its refresh token is good for nothing. If it is active,
-// its session is closed. Then what its sessions kept of the person its
-// sign-in named is deleted (forgetKept): forgetting a saved sign-in deletes
-// its person's entries, once the client has closed, so nothing its closing
-// writes is left. A sign-in stored for an id the registry holds no entry of
-// is forgotten as any is. An id the registry holds no entry of and no
-// sign-in is stored for is refused with an *UnknownKbError, and nothing
-// changes.
+// SignOut signs out of a knowledge base: its tokens are forgotten, and
+// revoked at their issuer (revokeForgotten). If it is active, its session is
+// closed. Then what its sessions kept of the person its sign-in named is
+// deleted (forgetKept): forgetting a saved sign-in deletes its person's
+// entries, once the client has closed, so nothing its closing writes is left.
+// A sign-in stored for an id the registry holds no entry of is forgotten as
+// any is. An id the registry holds no entry of and no sign-in is stored for
+// is refused with an *UnknownKbError, and nothing changes.
 func (b *XynologBrowser) SignOut(id string) error {
 	if b.closed.Load() {
 		return nil
@@ -489,10 +492,7 @@ func (b *XynologBrowser) SignOut(id string) error {
 		return err
 	}
 	if ok {
-		// The sign-out is the local act: an issuer that cannot be reached
-		// does not keep anyone in a session they asked to end, and Close
-		// does not wait for it to be told.
-		go b.factory.Revoke(b.alive, stored)
+		b.revokeForgotten(stored)
 	}
 	// Said again, so whoever shows each knowledge base's status reads it anew.
 	b.knowledgeBases.raise(b.knowledgeBases.Value())
@@ -502,6 +502,15 @@ func (b *XynologBrowser) SignOut(id string) error {
 		}
 	}
 	return forgetKept(b.storage, id, stored.PersonKey)
+}
+
+// revokeForgotten tells the issuer of a sign-in the registry has forgotten,
+// by a sign-out or a removal, so its refresh token is good for nothing. It is
+// told in the background, as a best effort: forgetting is the local act, so
+// an issuer that refuses, or never answers, changes nothing the registry holds
+// or keeps, and neither the forgetting nor Close waits for it.
+func (b *XynologBrowser) revokeForgotten(stored api.StoredSession) {
+	go b.factory.Revoke(b.alive, stored)
 }
 
 // ── What is open ────────────────────────────────────────────────────────

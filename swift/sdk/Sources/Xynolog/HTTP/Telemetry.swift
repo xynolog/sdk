@@ -60,6 +60,19 @@ func activeTrace() -> TraceCarrier? {
   OpenTelemetry.instance.contextProvider.activeSpan.flatMap { carried(traceCarrier($0)) }
 }
 
+/// The trace a job's `span` is in, written as the wire carries a trace, W3C's `traceparent` and
+/// `tracestate`, whatever propagator the process installed. A started span is in a valid trace, the
+/// noop tracer's root among them: one in none is a tracer that breaks OpenTelemetry's contract.
+func jobTrace(_ span: any Span) -> TraceCarrier {
+  var fields: [String: String] = [:]
+  W3CTraceContextPropagator().inject(
+    spanContext: span.context, carrier: &fields, setter: TraceMap())
+  guard let trace = carried(fields) else {
+    preconditionFailure("The tracer began a job's span in no valid trace: \(span.context)")
+  }
+  return trace
+}
+
 func traceCarrier(_ span: any Span) -> [String: String] {
   var fields: [String: String] = [:]
   OpenTelemetry.instance.propagators.textMapPropagator.inject(

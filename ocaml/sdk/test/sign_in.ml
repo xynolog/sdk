@@ -559,8 +559,8 @@ let revoke () =
     (200, "")
   in
   assert (
-    O.revoke_script ~clock ~timing http
-      ~revocation_endpoint:(issuer_url ^ "/revoke") ~refresh_token:"kept"
+    O.revoke ~clock ~timing http ~revocation_endpoint:(issuer_url ^ "/revoke")
+      ~client_id:"xynolog-cli" ~refresh_token:"kept"
     = Ok ())
 
 (* An issuer that does not answer fails each exchange with no status once the
@@ -595,8 +595,9 @@ let unanswered () =
     = Error { O.code = Error_codes.Sign_in.Discovery; status = None });
   assert (
     waited (fun () ->
-        O.revoke_script ~clock ~timing silent
-          ~revocation_endpoint:(issuer_url ^ "/revoke") ~refresh_token:"kept")
+        O.revoke ~clock ~timing silent
+          ~revocation_endpoint:(issuer_url ^ "/revoke") ~client_id:"xynolog-cli"
+          ~refresh_token:"kept")
     = Error { O.code = Error_codes.Sign_in.Exchange; status = None })
 
 let agent () =

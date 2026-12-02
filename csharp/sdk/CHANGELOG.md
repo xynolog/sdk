@@ -530,6 +530,24 @@ the coming release's, and gathers its changes as they land.
   progress, and the mark unit its progress motivation, shown as a cancelled
   job's is. They are now cleared as a failed job's are, and `Failure` stays
   null.
+- An event that carries an annotation a resource's live annotation list lacks
+  adds it at the list's end and grows the list's `total` by one, as
+  `client/refresh.json` says; the total stayed the gateway's count. One that
+  carries an annotation the list holds replaces it and keeps the total.
+- `XynologBrowser.RemoveKbAsync` revokes the sign-in it forgets at its
+  issuer, in the background and as a best effort, as `SignOutAsync` does;
+  it revoked none.
+- A session's ask of who its token is that got no answer, its connection
+  failed or closed before any response, is sent once more after
+  `requestRetryPauseMs`, as every read is; it was sent once. An answer, a
+  503 among them, is not asked again, and an agent's naming request is still
+  sent once.
+- A job whose `job:claimed` reply carried no trace has a trace of its own,
+  begun as the reply is read: `IHeldJob.Trace` states it, and the failure the
+  SDK sends for params not the job's type's, a stop's failure and every
+  lifecycle message the job sends are in it. They were sent under no trace.
+  A held job's lifecycle message sent from code in another trace, or in
+  none, is sent in the job's trace.
 
 ## 0.8.1
 
