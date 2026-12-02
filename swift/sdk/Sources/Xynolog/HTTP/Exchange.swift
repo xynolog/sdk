@@ -57,9 +57,11 @@ extension HttpTransport {
     _ response: HTTPClientResponse, path: String, deadlineMs: Int, clock: any Clock<Duration>
   ) async -> TransportError {
     let data = try? await within(.milliseconds(deadlineMs), on: clock) {
-      var data = Data()
-      for try await chunk in response.body { data.append(contentsOf: chunk.readableBytesView) }
-      return data
+      try await waitingOnNetwork(.body) {
+        var data = Data()
+        for try await chunk in response.body { data.append(contentsOf: chunk.readableBytesView) }
+        return data
+      }
     }
     let body = data.flatMap { try? JSONDecoder().decode(ErrorResponse.self, from: $0) }
     let status = Int(response.status.code)
@@ -94,7 +96,9 @@ extension HttpTransport {
       do {
         let http = self.http
         let response = try await within(deadline, on: clock) { [request] in
-          try await http.execute(request, deadline: .distantFuture)
+          try await waitingOnNetwork(.head) {
+            try await http.execute(request, deadline: .distantFuture)
+          }
         }
         if (200..<300).contains(Int(response.status.code)) {
           return Exchange(response: response, remaining: { deadline - elapsed() })
@@ -149,9 +153,11 @@ extension HttpTransport {
     let response = exchange.response
     do {
       let read: @Sendable () async throws -> Data = {
-        var data = Data()
-        for try await chunk in response.body { data.append(contentsOf: chunk.readableBytesView) }
-        return data
+        try await waitingOnNetwork(.body) {
+          var data = Data()
+          for try await chunk in response.body { data.append(contentsOf: chunk.readableBytesView) }
+          return data
+        }
       }
       let data = try await within(exchange.remaining(), on: clock, operation: read)
       return try JSONDecoder().decode(type, from: data)
@@ -266,15 +272,22 @@ extension HttpTransport {
         let clock = self.clock
         let accepted = try await within(.milliseconds(Timings.emitTimeoutMs), on: clock) {
           [request] in
-          let response = try await http.execute(request, deadline: .distantFuture)
+          let response = try await waitingOnNetwork(.head) {
+            try await http.execute(request, deadline: .distantFuture)
+          }
           if !(200..<300).contains(Int(response.status.code)) {
             throw await Self.refusal(
               response, path: GatewayRoute.emitOnBus.path,
               deadlineMs: self.timing.httpRequestTimeoutMs,
               clock: clock)
           }
-          var data = Data()
-          for try await chunk in response.body { data.append(contentsOf: chunk.readableBytesView) }
+          let data = try await waitingOnNetwork(.body) {
+            var data = Data()
+            for try await chunk in response.body {
+              data.append(contentsOf: chunk.readableBytesView)
+            }
+            return data
+          }
           return try JSONDecoder().decode(BusEmitAccepted.self, from: data)
         }
         return accepted.subscribers
