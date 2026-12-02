@@ -648,9 +648,17 @@ public sealed partial class HttpTransport : IDisposable
         return request;
     }
 
-    private Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellation) => client is not null
-        ? client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellation)
-        : (owned ?? throw new InvalidOperationException("No HTTP handler")).SendAsync(request, cancellation);
+    // SocketsHttpHandler sends a request with no content again by itself, up to
+    // three times, when its connection closes before any answer. The SDK decides
+    // every resend to the gateway (TRANSPORT-CONTRACT § Failures), so a request
+    // with none goes with empty content, which the handler does not send again.
+    private Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellation)
+    {
+        request.Content ??= new ByteArrayContent([]);
+        return client is not null
+            ? client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellation)
+            : (owned ?? throw new InvalidOperationException("No HTTP handler")).SendAsync(request, cancellation);
+    }
 
     private async Task<TransportError> RefusalAsync(HttpResponseMessage response, CancellationToken cancellation)
     {

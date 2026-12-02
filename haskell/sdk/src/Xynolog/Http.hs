@@ -36,12 +36,12 @@ newHttpTransport options = do
   let empty = ()
       operations =
         GatewayOperations
-          { getCurrentUser = \override -> Internal.json http GetCurrentUser Nothing override empty,
+          { getCurrentUser = \override -> Internal.json http GetCurrentUser Nothing override (maybe Internal.AsTheRuleSays (const Internal.OnlyUnanswered) override) empty,
             getCurrentUserOnce = Internal.jsonOnce http GetCurrentUser,
-            getMediaToken = \resource -> Internal.json http CreateMediaToken Nothing Nothing (MediaTokenRequest resource),
-            getProtectedResourceMetadata = Internal.json http GetProtectedResourceMetadata Nothing Nothing empty,
-            healthCheck = Internal.json http GetHealth Nothing Nothing empty,
-            getStatus = Internal.json http GetStatus Nothing Nothing empty
+            getMediaToken = \resource -> Internal.json http CreateMediaToken Nothing Nothing Internal.AsTheRuleSays (MediaTokenRequest resource),
+            getProtectedResourceMetadata = Internal.json http GetProtectedResourceMetadata Nothing Nothing Internal.AsTheRuleSays empty,
+            healthCheck = Internal.json http GetHealth Nothing Nothing Internal.AsTheRuleSays empty,
+            getStatus = Internal.json http GetStatus Nothing Nothing Internal.AsTheRuleSays empty
           }
   pure (HttpTransport http contents operations)
 

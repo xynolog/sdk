@@ -591,6 +591,12 @@ cachePersistence? })`, `GatherNamespace`, `MatchNamespace` and
   moves it, not the machine's. On a loaded machine 15 ms between a job's
   progress reports could outlast the 40 ms threshold, and a job that kept
   reporting was reported stalled.
+- A test counts at a gateway on a real socket what `currentUserOf`, a
+  session's ask of who its token is, and a read of the transport send when
+  the connection the runtime's `fetch` kept is closed with no answer, and
+  again on the next: each reaches the gateway twice, so the SDK's one resend
+  is the only one and the `fetch` sends none beneath it
+  (`TRANSPORT-CONTRACT.md` § Failures).
 
 ### Removed
 

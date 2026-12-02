@@ -8,7 +8,10 @@ import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import okhttp3.OkHttpClient
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -113,7 +116,7 @@ class HttpTransportTest {
     fun aTransportGivenItsCallersClientMakesItsStreamItsEmitsAndItsRequestsWithIt() = runBlocking {
         Realm().use { realm ->
             val http = CallersHttp()
-            HttpTransport(realm.origin, MutableStateFlow("token"), listOf("browse:kb-result"), TransportTiming(), http = http).use { transport ->
+            HttpTransport(realm.origin, MutableStateFlow("token"), listOf("browse:kb-result"), TransportTiming(), http = http.client).use { transport ->
                 withTimeout(5_000) {
                     while (realm.of("/bus/subscribe").isEmpty()) delay(5)
                 }
@@ -237,6 +240,43 @@ class HttpTransportTest {
                 assertEquals("HTTP 503", refused?.message)
                 assertEquals(503, refused?.status)
             }
+        }
+    }
+
+    /** The read of the gateway's resource metadata, by a transport that holds no token, so opens no stream: the read is its only request. */
+    private suspend fun metadataRead(gateway: CountingGateway, http: OkHttpClient): TransportError? =
+        HttpTransport(gateway.origin, MutableStateFlow<String?>(null), emptyList(), TransportTiming(), http = http).use { transport ->
+            try {
+                transport.getProtectedResourceMetadata()
+                null
+            } catch (error: TransportError) {
+                error
+            }
+        }
+
+    // The caller's client would send a request again on a connection that failed, and the first connection it tries
+    // is the one it kept from the request before: no client beneath the transport sends the read again, the caller's
+    // neither, so the gateway is sent the transport's two.
+    @Test
+    fun aReadThatGotNoAnswerReachesTheGatewayTwice() = runBlocking {
+        CountingGateway { read -> if (read == 0) ANSWERED else null }.use { gateway ->
+            val http = OkHttpClient()
+            gateway.warm(http)
+            val unanswered = metadataRead(gateway, http)
+            assertNotNull(unanswered)
+            assertNull(unanswered?.status)
+            assertEquals(2, gateway.asked(GET_PROTECTED_RESOURCE_METADATA.path), "${gateway.asked}")
+        }
+    }
+
+    // A 503 that says to come back at once is sent again by the transport, once, and by no client beneath it.
+    @Test
+    fun aReadAnsweredWithA503ThatSaysToComeBackAtOnceReachesTheGatewayTwice() = runBlocking {
+        CountingGateway { BACK_AT_ONCE }.use { gateway ->
+            val refused = metadataRead(gateway, OkHttpClient())
+            assertEquals(503, refused?.status)
+            assertEquals(0L, refused?.retryAfterMs)
+            assertEquals(2, gateway.asked(GET_PROTECTED_RESOURCE_METADATA.path), "${gateway.asked}")
         }
     }
 }
