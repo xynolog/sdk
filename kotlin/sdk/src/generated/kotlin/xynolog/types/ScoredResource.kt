@@ -67,7 +67,7 @@ public data class ScoredResource(
     /** Original URI from a source knowledge base when this resource was imported */
     public val originatedFrom: String? = null,
     /** Relevance score assigned by the matcher; higher is a better candidate. */
-    public val score: Double? = null,
+    public val score: WireNumber? = null,
     /** Human-readable reason for the match. */
     public val matchReason: String? = null,
     /** Every property the schema does not name, as it came. */
@@ -103,7 +103,7 @@ public data class ScoredResource(
         private var sourceAnnotationId: AnnotationId? = null
         private var sourceResourceId: ResourceId? = null
         private var originatedFrom: String? = null
-        private var score: Double? = null
+        private var score: WireNumber? = null
         private var matchReason: String? = null
         private var rest: JsonObject = JsonObject(emptyMap())
 
@@ -134,7 +134,7 @@ public data class ScoredResource(
         public fun sourceResourceId(sourceResourceId: ResourceId?): Builder = apply { this.sourceResourceId = sourceResourceId }
 
         public fun originatedFrom(originatedFrom: String?): Builder = apply { this.originatedFrom = originatedFrom }
-        public fun score(score: Double?): Builder = apply { this.score = score }
+        public fun score(score: WireNumber?): Builder = apply { this.score = score }
         public fun matchReason(matchReason: String?): Builder = apply { this.matchReason = matchReason }
         public fun rest(rest: JsonObject): Builder = apply { this.rest = rest }
 

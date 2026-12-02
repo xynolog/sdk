@@ -14,7 +14,6 @@ import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
 import xynolog.Spec
-import xynolog.sameJson
 import xynolog.types.Annotation
 import xynolog.types.AnnotationSelector
 import xynolog.types.TextQuoteSelector
@@ -76,7 +75,7 @@ class AnnotationReadersTest {
             val annotation = annotation(case)
             for ((reader, answer) in case.getValue("reads").jsonObject) {
                 val given = READERS.getValue(reader)(annotation)
-                assertTrue(sameJson(answer, given), "$reader gave $given, not $answer")
+                assertEquals(answer, given, "$reader gave $given, not $answer")
             }
         }
     }

@@ -12,32 +12,32 @@ import kotlinx.serialization.json.JsonIgnoreUnknownKeys
 @JsonIgnoreUnknownKeys
 public data class AnchorRect(
     /** The rectangle's horizontal origin. */
-    public val x: Double,
+    public val x: WireNumber,
     /** The rectangle's vertical origin. */
-    public val y: Double,
+    public val y: WireNumber,
     /** The rectangle's width. */
-    public val width: Double,
+    public val width: WireNumber,
     /** The rectangle's height. */
-    public val height: Double,
+    public val height: WireNumber,
     /** The rectangle's top edge. */
-    public val top: Double,
+    public val top: WireNumber,
     /** The rectangle's right edge. */
-    public val right: Double,
+    public val right: WireNumber,
     /** The rectangle's bottom edge. */
-    public val bottom: Double,
+    public val bottom: WireNumber,
     /** The rectangle's left edge. */
-    public val left: Double,
+    public val left: WireNumber,
 ) {
     /** How Java makes a `AnchorRect`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */
     public class Builder internal constructor(
-        private val x: Double,
-        private val y: Double,
-        private val width: Double,
-        private val height: Double,
-        private val top: Double,
-        private val right: Double,
-        private val bottom: Double,
-        private val left: Double,
+        private val x: WireNumber,
+        private val y: WireNumber,
+        private val width: WireNumber,
+        private val height: WireNumber,
+        private val top: WireNumber,
+        private val right: WireNumber,
+        private val bottom: WireNumber,
+        private val left: WireNumber,
     ) {
         public fun build(): AnchorRect = AnchorRect(x = x, y = y, width = width, height = height, top = top, right = right, bottom = bottom, left = left)
     }
@@ -45,6 +45,6 @@ public data class AnchorRect(
     public companion object {
         /** A builder of a `AnchorRect` that states these, and what its setters add. */
         @JvmStatic
-        public fun builder(x: Double, y: Double, width: Double, height: Double, top: Double, right: Double, bottom: Double, left: Double): Builder = Builder(x, y, width, height, top, right, bottom, left)
+        public fun builder(x: WireNumber, y: WireNumber, width: WireNumber, height: WireNumber, top: WireNumber, right: WireNumber, bottom: WireNumber, left: WireNumber): Builder = Builder(x, y, width, height, top, right, bottom, left)
     }
 }

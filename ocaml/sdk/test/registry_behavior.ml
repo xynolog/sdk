@@ -2217,26 +2217,6 @@ let worker_claims () =
    worker cases send and the record each says the worker holds, each received
    through the transport as a worker receives it. *)
 let claims_description () =
-  (* Whether [written] is [carried]. A member is typed as the description's
-     record writes it: one written as an integer is an integer member, the
-     same JSON integer it was carried as; one written with a fraction is a
-     number member, the same number however it was carried (3 is 3.0). *)
-  let rec same (carried : Yojson.Safe.t) (written : Yojson.Safe.t) =
-    match (carried, written) with
-    | `Assoc carried, `Assoc written ->
-        List.length carried = List.length written
-        && List.for_all
-             (fun (name, value) ->
-               match List.assoc_opt name carried with
-               | Some member -> same member value
-               | None -> false)
-             written
-    | `List carried, `List written ->
-        List.length carried = List.length written
-        && List.for_all2 same carried written
-    | `Int carried, `Float written -> Float.equal (float carried) written
-    | carried, written -> carried = written
-  in
   let claims = worker_claims () in
   let verbs =
     List.sort_uniq compare
@@ -2269,7 +2249,7 @@ let claims_description () =
           List.iter
             (fun (name, value) ->
               let carried = J.member name params in
-              if not (same carried value) then
+              if carried <> value then
                 Alcotest.failf "%s: its %s, carried as %s, was given as %s" file
                   name
                   (Yojson.Safe.to_string carried)
@@ -2279,6 +2259,119 @@ let claims_description () =
       Claims.stop claims;
       Client.close client)
     claims
+
+(* A number is written back as every Xynolog SDK writes it: a whole one
+   below 2^53 as its digits, any other as the shortest decimal that reads back
+   as it. A corpus value, decoded into its record and written back, is the
+   same bytes; and a whole float a record holds is written with no point. *)
+let numbers_written_back () =
+  let stated file name =
+    let rec bound = function
+      | `Assoc [ ("$var", _) ] -> `String "r1"
+      | `Assoc members ->
+          `Assoc (List.map (fun (key, value) -> (key, bound value)) members)
+      | `List values -> `List (List.map bound values)
+      | value -> value
+    in
+    let steps =
+      J.to_list
+        (J.member "steps"
+           (List.assoc file Protocol_cases.Conformance_corpus.cases))
+    in
+    match
+      List.find_map
+        (fun step ->
+          match J.member "let" step with
+          | `Assoc lets -> List.assoc_opt name lets
+          | _ -> None)
+        steps
+    with
+    | Some value -> Yojson.Safe.to_string (bound value)
+    | None -> Alcotest.failf "%s lets no %s" file name
+  in
+  let written_back descriptor of_model to_json text =
+    match Models.decode descriptor text with
+    | Ok model -> Yojson.Raw.to_string (to_json (of_model model))
+    | Error _ -> Alcotest.failf "%s was refused" text
+  in
+  (* The text of [json] with each number as it was written, and an object's
+     members in order of their names, which a record writes in its own. *)
+  let by_name json =
+    let rec sorted : Yojson.Raw.t -> Yojson.Raw.t = function
+      | `Assoc members ->
+          `Assoc
+            (List.sort
+               (fun (left, _) (right, _) -> String.compare left right)
+               (List.map (fun (name, value) -> (name, sorted value)) members))
+      | `List values -> `List (List.map sorted values)
+      | value -> value
+    in
+    Yojson.Raw.to_string (sorted (Yojson.Raw.from_string json))
+  in
+  let anchored = stated "conformance/sdk/wire/content-read.json" "anchored" in
+  Alcotest.(check string)
+    "content-read's anchored text, ocrConfidence 91.5 among whole numbers"
+    (by_name anchored)
+    (by_name
+       (written_back Models.extracted_text Records.Extracted_text.of_model
+          Records.Extracted_text.to_json anchored));
+  (* The job's params less JobParams' resourceId, which the verb's params
+     do not hold. *)
+  let params =
+    match
+      J.member "params"
+        (Yojson.Safe.from_string
+           (stated "conformance/worker/cases/claim-on-start.json" "job"))
+    with
+    | `Assoc members ->
+        Yojson.Safe.to_string (`Assoc (List.remove_assoc "resourceId" members))
+    | _ -> Alcotest.fail "claim-on-start's params are no object"
+  in
+  Alcotest.(check string)
+    "claim-on-start's params, density 3" params
+    (written_back Models.highlighting_job_params
+       Records.Highlighting_job_params.of_model
+       Records.Highlighting_job_params.to_json params);
+  Alcotest.(check string)
+    "a whole number read with a point"
+    {|{"motivation":"highlighting","density":3}|}
+    (written_back Models.highlighting_job_params
+       Records.Highlighting_job_params.of_model
+       Records.Highlighting_job_params.to_json
+       {|{"motivation":"highlighting","density":3.0}|});
+  List.iter
+    (fun (density, text) ->
+      Alcotest.(check string)
+        text
+        (Printf.sprintf {|{"motivation":"highlighting","density":%s}|} text)
+        (Yojson.Raw.to_string
+           (Records.Highlighting_job_params.to_json
+              Records.Highlighting_job_params.
+                {
+                  motivation = Motivation.Highlighting;
+                  instructions = None;
+                  density = Some density;
+                  source_language = None;
+                })))
+    [ (3., "3"); (0., "0"); (-0., "0"); (0.5, "0.5"); (-4., "-4") ];
+  (* A model read and written back whole, as a number's decimal value: one
+     no float holds exactly keeps its digits. *)
+  List.iter
+    (fun (read, written) ->
+      let density =
+        Printf.sprintf {|{"motivation":"highlighting","density":%s}|}
+      in
+      match Models.decode Models.highlighting_job_params (density read) with
+      | Ok model ->
+          Alcotest.(check string) read (density written) (Models.encode model)
+      | Error _ -> Alcotest.failf "%s was refused" read)
+    [
+      ("3.0", "3");
+      ("-0.0", "0");
+      ("91.50", "91.5");
+      ("1E2", "100");
+      ("0.123456789012345678901", "0.123456789012345678901");
+    ]
 
 (* WORKER-CONTRACT R3: a claimed job whose params are not its job type's is
    failed at once, never handed out and never started, and the worker claims
@@ -3776,6 +3869,8 @@ let () =
             claims_traceless_traced;
           Alcotest.test_case "a held job gives its params typed by its verb"
             `Quick claims_description;
+          Alcotest.test_case "a number is written back as every SDK writes it"
+            `Quick numbers_written_back;
           Alcotest.test_case "a failure that cannot be sent" `Quick
             claims_unsent_failure;
           Alcotest.test_case "a message a job cannot send leaves it usable"

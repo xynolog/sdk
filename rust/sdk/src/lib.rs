@@ -53,6 +53,7 @@ pub mod gateway_http;
 pub mod identity;
 pub mod job_filter;
 pub mod job_storage;
+mod json_number;
 mod kept_for_first_reader;
 pub mod media_types;
 pub mod namespaces;

@@ -23,7 +23,7 @@ public data class SemanticMatch(
     @get:JvmExposeBoxed
     public val annotationId: AnnotationId? = null,
     /** Cosine similarity score (0-1) */
-    public val score: Double,
+    public val score: WireNumber,
     /** Entity types on the matched passage */
     public val entityTypes: kotlin.collections.List<String>? = null,
     /** True when this passage's text was recognized from pixels (OCR of a scanned page) rather than read from the document. Absent means read directly — the common case — so the flag is only present where it changes how the text should be trusted. It travels with the passage because a consumer receives the chunk with no document attached and cannot recompute how the text was obtained. */
@@ -34,7 +34,7 @@ public data class SemanticMatch(
         private val text: String,
         private val resourceId: ResourceId,
         private val resourceName: String,
-        private val score: Double,
+        private val score: WireNumber,
     ) {
         private var annotationId: AnnotationId? = null
         private var entityTypes: kotlin.collections.List<String>? = null
@@ -53,6 +53,6 @@ public data class SemanticMatch(
         /** A builder of a `SemanticMatch` that states these, and what its setters add. */
         @JvmStatic
         @JvmExposeBoxed
-        public fun builder(text: String, resourceId: ResourceId, resourceName: String, score: Double): Builder = Builder(text, resourceId, resourceName, score)
+        public fun builder(text: String, resourceId: ResourceId, resourceName: String, score: WireNumber): Builder = Builder(text, resourceId, resourceName, score)
     }
 }

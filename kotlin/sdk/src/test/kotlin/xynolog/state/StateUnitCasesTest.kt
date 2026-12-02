@@ -42,7 +42,6 @@ import xynolog.errors.XynologError
 import xynolog.frame
 import xynolog.identifiers.AnnotationId
 import xynolog.identifiers.ResourceId
-import xynolog.sameJson
 import xynolog.session.SessionSignals
 import xynolog.testing.FaultyTransport
 import xynolog.testing.RequestLogEntry
@@ -93,7 +92,7 @@ private fun matches(expected: JsonElement, actual: JsonElement): Boolean = when 
         actual is JsonObject && expected.getValue("\$has").jsonObject.all { (key, value) -> actual[key]?.let { matches(value, it) } == true }
     expected is JsonObject -> actual is JsonObject && expected.keys == actual.keys && expected.all { (key, value) -> matches(value, actual.getValue(key)) }
     expected is JsonArray -> actual is JsonArray && expected.size == actual.size && expected.indices.all { matches(expected[it], actual[it]) }
-    else -> sameJson(expected, actual)
+    else -> expected == actual
 }
 
 /** What a state holds, as a case states it: a value as the wire writes it, or an error, compared on what the case states of it. */

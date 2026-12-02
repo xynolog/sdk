@@ -613,7 +613,7 @@
     "internal/Xynolog/Internal/Cache.hs": "855d98e05eadbfbf75ffc6451e76264d182ae33999cdaa5c3c6ed65df8510100",
     "internal/Xynolog/Internal/CacheDocument.hs": "2fc480b4263d4ee660ab958b7b3579c3aaef9cd6c905e83b28749d77dac1f807",
     "internal/Xynolog/Internal/CarriedTable.hs": "d58bb1bcc4f208ea2e175d227442344b14a69536365da901b34c667ee90c7e6e",
-    "internal/Xynolog/Internal/Codec.hs": "496b43d90177b2b726f71b81f32b42626a19334e1840a149cdf6d2962d876527",
+    "internal/Xynolog/Internal/Codec.hs": "cd52ae6af4453f1edbfd1f369c9adea69bc7ed6210a429911b1c44e1f6a47cc9",
     "internal/Xynolog/Internal/Coupled.hs": "2c4ce1d21fed207131f960829cd038dca0913eef877a0423fb6deff036a77d6b",
     "internal/Xynolog/Internal/DelegatedVerbs.hs": "6fc2f7f4e85049f067b2a91f1e58fb366c69f40694937cdc96affd3c895f9edf",
     "internal/Xynolog/Internal/Delegation.hs": "30e0afe5ebc1c4243773805aed9e64ce50e56dee423707e15a4aa0f9ffe8c503",

@@ -35,7 +35,6 @@ import xynolog.errors.TransportError
 import xynolog.errors.TransportErrorCode
 import xynolog.identifiers.ResourceId
 import xynolog.identifiers.UserId
-import xynolog.sameJson
 import xynolog.transport.Broadcast
 import xynolog.transport.Carried
 import xynolog.transport.Events
@@ -485,7 +484,7 @@ class BusTest {
                     val result = settled.getOrThrow()
                     // What the wire driver answers: the result's `response`, when it has one.
                     val answered = result["response"]?.let { JsonObject(mapOf("response" to it)) } ?: JsonObject(emptyMap())
-                    assertTrue(sameJson(returns, answered), "$answered")
+                    assertEquals(returns, answered, "$answered")
                 }
                 settles.fails?.let { fails ->
                     val failed = settled.exceptionOrNull() as? DelegationFailure ?: throw AssertionError("settled as $settled")

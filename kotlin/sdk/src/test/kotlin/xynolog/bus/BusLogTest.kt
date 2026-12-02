@@ -18,7 +18,6 @@ import xynolog.channels.Channel
 import xynolog.channels.Channels
 import xynolog.channels.ScopedChannel
 import xynolog.identifiers.ResourceId
-import xynolog.sameJson
 
 /**
  * The bus log's form, and what a line shows of a payload: the table every bus
@@ -112,7 +111,7 @@ class BusLogTest {
     fun aLineShowsOfAPayloadWhatTheTableSays(): List<DynamicTest> = cases.map { case ->
         DynamicTest.dynamicTest(case.getValue("why").jsonPrimitive.content) {
             val shown = shown(case.getValue("payload"))
-            assertTrue(sameJson(case.getValue("shown"), shown), "shown $shown")
+            assertEquals(case.getValue("shown"), shown, "shown $shown")
         }
     }
 

@@ -14,7 +14,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
 import xynolog.Spec
 import xynolog.identifiers.ResourceId
-import xynolog.sameJson
 import xynolog.types.AgentSoftware
 import xynolog.types.AnchorMethod
 import xynolog.types.AnnotationTarget
@@ -86,7 +85,7 @@ class ReconcileCasesTest {
         DynamicTest.dynamicTest(case.text("why")) {
             assertEquals(setOf("why", "text", "quoted", "reconciled"), case.keys)
             val given = asTheTableWrites(reconcile(case.text("text"), quoted(case)))
-            assertTrue(sameJson(case.getValue("reconciled"), given), "reconciled as $given")
+            assertEquals(case.getValue("reconciled"), given, "reconciled as $given")
         }
     }
 

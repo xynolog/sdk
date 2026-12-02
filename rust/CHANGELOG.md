@@ -83,6 +83,13 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** a `number` member whose value is whole and below 2^53 in
+  magnitude is written as an integer (`3`, not `3.0`; `-0.0` as `0`), as
+  every other Xynolog SDK writes it; any other is written as before
+  (`0.5`, `91.5`). Each generated field that holds a number (`f64`,
+  `Option<f64>`, `Vec<Vec<f64>>`) is written by one function of the SDK's,
+  so a `JobProgress` of `40.0` is sent as `{"percentage":40}`, where it was
+  `{"percentage":40.0}`. Reading is unchanged.
 - **Breaking:** a trace is read and written as the wire carries one, W3C
   Trace Context, whatever OpenTelemetry propagator the process installed,
   or none (EVENT-BUS § Trace context on a relayed frame).

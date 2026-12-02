@@ -88,7 +88,10 @@ let optional read member members =
 let json_string value = `String value
 let json_bool value = `Bool value
 let json_int value = `Int value
-let json_float value = `Float value
+
+let json_float value =
+  match Record_reader.whole value with Some n -> `Int n | None -> `Float value
+
 let json_enum to_string value = `String (to_string value)
 let json_id to_string value = `String (to_string value)
 let json_model value = Yojson.Safe.from_string (Models.encode value)

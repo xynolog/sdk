@@ -66,7 +66,19 @@ let rest reader =
 let json_string text = `Stringlit (Yojson.Safe.to_string (`String text))
 let json_bool value = `Bool value
 let json_int value = `Intlit (string_of_int value)
-let json_float value = `Floatlit (Yojson.Safe.to_string (`Float value))
+
+(* A JSON number as every Xynolog SDK writes it: a whole one below 2^53 as its
+   digits, any other as the shortest decimal that reads back as it. *)
+let whole value =
+  if Float.is_integer value && Float.abs value < 0x1p53 then
+    Some (Float.to_int value)
+  else None
+
+let json_float value =
+  match whole value with
+  | Some n -> `Intlit (string_of_int n)
+  | None -> `Floatlit (Yojson.Safe.to_string (`Float value))
+
 let json_enum to_string value = json_string (to_string value)
 let json_list write values = `List (List.map write values)
 let json_nullable write = function None -> `Null | Some value -> write value

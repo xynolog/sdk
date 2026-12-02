@@ -30,7 +30,7 @@ public data class JobReportProgressCommand(
     /** Annotation this job is attached to, when applicable. Lets the UI attach progress visuals to a specific annotation (e.g. a reference whose generation is running). */
     @get:JvmExposeBoxed
     public val annotationId: AnnotationId? = null,
-    public val percentage: Double,
+    public val percentage: WireNumber,
     public val progress: JobProgress? = null,
 ) {
     /** How Java makes a `JobReportProgressCommand`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */
@@ -38,7 +38,7 @@ public data class JobReportProgressCommand(
         private val resourceId: ResourceId,
         private val jobId: JobId,
         private val jobType: JobType,
-        private val percentage: Double,
+        private val percentage: WireNumber,
     ) {
         private var userId: UserId? = null
         private var attempt: Long? = null
@@ -62,6 +62,6 @@ public data class JobReportProgressCommand(
         /** A builder of a `JobReportProgressCommand` that states these, and what its setters add. */
         @JvmStatic
         @JvmExposeBoxed
-        public fun builder(resourceId: ResourceId, jobId: JobId, jobType: JobType, percentage: Double): Builder = Builder(resourceId, jobId, jobType, percentage)
+        public fun builder(resourceId: ResourceId, jobId: JobId, jobType: JobType, percentage: WireNumber): Builder = Builder(resourceId, jobId, jobType, percentage)
     }
 }

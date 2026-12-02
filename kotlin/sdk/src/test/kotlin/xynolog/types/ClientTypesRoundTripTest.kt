@@ -7,11 +7,9 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.serializer
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import xynolog.Spec
 import xynolog.cache.status
-import xynolog.sameJson
 
 /**
  * The generic client types, which no channel carries and so no corpus walk
@@ -38,7 +36,7 @@ class ClientTypesRoundTripTest {
         val type = serializer<JobEvent<JobCompleteCommand>>()
         for (event in events) {
             val back = wireJson.encodeToJsonElement(type, wireJson.decodeFromJsonElement(type, event))
-            assertTrue(sameJson(event, back), "$event was written back as $back")
+            assertEquals(event, back, "$event was written back as $back")
         }
         assertEquals(words("JobEventKind"), events.map { it.jsonObject.getValue("kind").jsonPrimitive.content }.toSet())
     }

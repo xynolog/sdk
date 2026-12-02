@@ -80,7 +80,7 @@ let float =
   {
     read =
       scalar Schema_shape.Number (fun json -> Ok (Record_reader.float json));
-    json = (fun value -> `Floatlit (Printf.sprintf "%.17g" value));
+    json = Record_reader.json_float;
   }
 
 let key_json : type k. k key -> k -> Yojson.Raw.t =

@@ -15,18 +15,18 @@ public data class HighlightingJobParams(
     /** What to look for, in the caller's words. Added to the prompt. */
     public val instructions: String? = null,
     /** How many annotations to aim for per 2000 words of the resource. */
-    public val density: Double? = null,
+    public val density: WireNumber? = null,
     /** The language of the resource being read. BCP 47. */
     public val sourceLanguage: String? = null,
 ) : MarkJobParams {
     /** How Java makes a `HighlightingJobParams`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */
     public class Builder internal constructor() {
         private var instructions: String? = null
-        private var density: Double? = null
+        private var density: WireNumber? = null
         private var sourceLanguage: String? = null
 
         public fun instructions(instructions: String?): Builder = apply { this.instructions = instructions }
-        public fun density(density: Double?): Builder = apply { this.density = density }
+        public fun density(density: WireNumber?): Builder = apply { this.density = density }
         public fun sourceLanguage(sourceLanguage: String?): Builder = apply { this.sourceLanguage = sourceLanguage }
 
         public fun build(): HighlightingJobParams = HighlightingJobParams(instructions = instructions, density = density, sourceLanguage = sourceLanguage)

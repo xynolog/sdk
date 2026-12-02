@@ -899,7 +899,7 @@ fn reader(unit: &str, member: &str) -> Result<Reader, String> {
 }
 
 /// Whether `actual` is what `expected` states: exactly, but where `$has` asks
-/// only for some members. A number is the same number however it is written.
+/// only for some members.
 fn matches(expected: &Value, actual: &Value) -> bool {
     match (expected, actual) {
         (Value::Object(stated), _) if stated.len() == 1 && stated.contains_key("$has") => {
@@ -922,9 +922,6 @@ fn matches(expected: &Value, actual: &Value) -> bool {
                     .iter()
                     .zip(actual)
                     .all(|(one, other)| matches(one, other))
-        }
-        (Value::Number(stated), Value::Number(actual)) => {
-            stated == actual || stated.as_f64() == actual.as_f64()
         }
         _ => expected == actual,
     }

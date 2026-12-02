@@ -1,13 +1,13 @@
 //! A client hands on what it was sent: every payload Protocol's conformance
 //! corpora state (protocol/conformance/sdk/wire, sdk/live and worker/cases),
 //! read as its channel reads it and written back, is the JSON it was (a
-//! member its schema says is an integer the same integer, never a float that
-//! equals it), and every case is a `ConformanceCase`. A frame's payload is read as its channel's type, by the reader every typed
-//! read of the channel uses (`crate::bus::decoded`); a recorded event's
-//! payload, which a `record` step hands the backend to record, as its
-//! event's own payload, as `Recorded::event` reads it. Which channel reads
-//! as which is generated/channel_readers.rs's, from the registry. What a
-//! payload states is resolved as the suite resolves it
+//! number stated `3` is written back `3`, never `3.0`), and every case is a
+//! `ConformanceCase`. A frame's payload is read as its channel's type, by the
+//! reader every typed read of the channel uses (`crate::bus::decoded`); a
+//! recorded event's payload, which a `record` step hands the backend to
+//! record, as its event's own payload, as `Recorded::event` reads it. Which
+//! channel reads as which is generated/channel_readers.rs's, from the
+//! registry. What a payload states is resolved as the suite resolves it
 //! (protocol/conformance/sdk/README.md, Values): `$var` is a value the suite
 //! binds before a case begins or a `let` step binds, and `$join` the text its
 //! parts make. A payload that captures what only a run tells (an unbound
@@ -20,9 +20,10 @@
 //! refused, or read without the members it names; every other is read whole.
 
 use super::{Channel, Recorded};
+use crate::required::read_as;
 use crate::types::{
-    ConformanceCase, ConformanceStep, ConformanceStepBackendBackend,
-    ConformanceStepBackendTurnedAway,
+    AnchoredTextAnswer, ConformanceCase, ConformanceStep, ConformanceStepBackendBackend,
+    ConformanceStepBackendTurnedAway, JobParams, MarkJobParams,
 };
 use serde::Serialize;
 use serde_json::{Map, Value};
@@ -207,61 +208,6 @@ fn frames(
     }
 }
 
-/// Whether `written`, a payload written back, is the JSON value `stated`
-/// was, each from `way`, a JSON pointer. A number written back as an integer
-/// is the integer stated. One written back with a fraction is the number
-/// stated however it was written, unless `integer` says the member at its way
-/// is an integer: then the integer stated was written back as a float that
-/// equals it, which is not the same JSON.
-fn same(stated: &Value, written: &Value, way: &str, integer: &dyn Fn(&str) -> bool) -> bool {
-    match (stated, written) {
-        (Value::Number(stated), Value::Number(written)) if written.is_f64() => {
-            stated.as_f64() == written.as_f64() && (stated.is_f64() || !integer(way))
-        }
-        (Value::Object(stated), Value::Object(written)) => {
-            if stated.len() != written.len() {
-                return false;
-            }
-            for (key, value) in stated {
-                let way = format!("{way}/{}", key.replace('~', "~0").replace('/', "~1"));
-                match written.get(key) {
-                    Some(back) if same(value, back, &way, integer) => {}
-                    _ => return false,
-                }
-            }
-            true
-        }
-        (Value::Array(stated), Value::Array(written)) => {
-            if stated.len() != written.len() {
-                return false;
-            }
-            for (at, (stated, written)) in stated.iter().zip(written).enumerate() {
-                if !same(stated, written, &format!("{way}/{at}"), integer) {
-                    return false;
-                }
-            }
-            true
-        }
-        (stated, written) => stated == written,
-    }
-}
-
-/// Whether the member of `payload` at `way`, a JSON pointer to a number, is
-/// one its channel's schema says is an integer: `read`, its channel's
-/// reading, refuses the payload with half more and half less there.
-fn integer_at(payload: &Value, read: fn(Value) -> Result<Value, String>, way: &str) -> bool {
-    let Some(number) = payload.pointer(way).and_then(Value::as_f64) else {
-        return false;
-    };
-    [number + 0.5, number - 0.5].into_iter().all(|fraction| {
-        let mut probe = payload.clone();
-        if let Some(member) = probe.pointer_mut(way) {
-            *member = Value::from(fraction);
-        }
-        read(probe).is_err()
-    })
-}
-
 /// The members of `read` that `written` leaves out, each its way and its
 /// name, onto `left`. A way is the names of the members it is within and its
 /// own, joined by dots, as a `turnedAway` names it; an item of a list is
@@ -355,7 +301,6 @@ fn failure(
     payload: &Value,
     read: Result<Value, String>,
     said: Option<&ConformanceStepBackendTurnedAway>,
-    integer: &dyn Fn(&str) -> bool,
 ) -> Option<String> {
     match (read, said) {
         (Ok(back), Some(ConformanceStepBackendTurnedAway::Refused(_))) => Some(format!(
@@ -364,7 +309,7 @@ fn failure(
         (Err(_), Some(ConformanceStepBackendTurnedAway::Refused(_))) => None,
         (Ok(back), Some(ConformanceStepBackendTurnedAway::Object(unread))) => {
             let left = ways(payload, &back, true);
-            if left == unread.read_without && same(&without(payload, &back), &back, "", integer) {
+            if left == unread.read_without && without(payload, &back) == back {
                 return None;
             }
             Some(format!(
@@ -380,7 +325,7 @@ fn failure(
             let lost = ways(payload, &back, false);
             if !lost.is_empty() {
                 Some(format!("{payload} lost {lost:?}, written back as {back}"))
-            } else if !same(&without(payload, &back), &back, "", integer) {
+            } else if without(payload, &back) != back {
                 Some(format!("{payload} was written back as {back}"))
             } else {
                 None
@@ -462,8 +407,7 @@ fn every_payload_the_corpora_state_is_written_back_as_it_was_read() {
                     recorded += 1;
                 }
             }
-            let integer = |way: &str| integer_at(&payload, *read, way);
-            if let Some(failure) = failure(&payload, outcome, said.as_ref(), &integer) {
+            if let Some(failure) = failure(&payload, outcome, said.as_ref()) {
                 failed.push(format!("{shown} {channel}: {failure}"));
             }
         }
@@ -476,46 +420,55 @@ fn every_payload_the_corpora_state_is_written_back_as_it_was_read() {
     );
 }
 
-#[test]
-fn a_number_written_back_as_an_integer_is_the_integer_stated_and_one_with_a_fraction_its_value() {
-    use serde_json::json;
-    let counts = |way: &str| way.ends_with("/total");
-    let same = |stated: Value, written: Value| same(&stated, &written, "", &counts);
-    assert!(same(json!({ "total": 2 }), json!({ "total": 2 })));
-    assert!(!same(json!({ "total": 2 }), json!({ "total": 2.0 })));
-    assert!(!same(json!([{ "total": 2 }]), json!([{ "total": 2.0 }])));
-    assert!(!same(json!({ "total": 2.0 }), json!({ "total": 2 })));
-    assert!(!same(json!({ "total": 2 }), json!({ "total": 3 })));
-    assert!(same(
-        json!({ "percentage": 50 }),
-        json!({ "percentage": 50.0 })
-    ));
-    assert!(same(
-        json!({ "percentage": 0.5 }),
-        json!({ "percentage": 0.5 })
-    ));
-    assert!(!same(
-        json!({ "percentage": 50 }),
-        json!({ "percentage": 50.5 })
-    ));
+/// The value `case`, a path under protocol/conformance, binds to `name` in
+/// a `let` step, resolved as the suite resolves it.
+fn let_bound(case: &str, name: &str) -> Value {
+    let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let path = manifest.join("../../protocol/conformance").join(case);
+    let text = std::fs::read_to_string(&path);
+    let text = text.unwrap_or_else(|error| panic!("{}: {error}", path.display()));
+    let written = serde_json::from_str::<Value>(&text);
+    let written = written.unwrap_or_else(|error| panic!("{case}: {error}"));
+    let steps = written["steps"].as_array();
+    let steps = steps.unwrap_or_else(|| panic!("{case}: a case has steps"));
+    let value = steps
+        .iter()
+        .find_map(|step| step.get("let").and_then(|bindings| bindings.get(name)));
+    let value = value.unwrap_or_else(|| panic!("{case} binds no `{name}`"));
+    let resolved = stated(&bound(), value);
+    resolved.unwrap_or_else(|| panic!("{case}'s `{name}` is known only to a run"))
+}
+
+/// `value` as serde_json writes it, read back. serde_json here keeps an
+/// object's members sorted, not in the order a case states them, so what is
+/// written is held to what is stated as JSON values, whose numbers tell `3`
+/// from `3.0`.
+fn written_back(value: &impl Serialize) -> Value {
+    let text = serde_json::to_string(value).expect("written");
+    serde_json::from_str(&text).expect("written as JSON")
 }
 
 #[test]
-fn a_member_is_an_integer_where_its_channels_reading_refuses_a_fraction_there() {
-    use serde_json::json;
-    let reading = |name: &str| match READERS.iter().find(|(named, _)| *named == name) {
-        Some((_, Reader::Frame(read) | Reader::Event(read))) => *read,
-        None => panic!("{name} is no channel of the registry"),
-    };
-    let events = json!({ "response": { "events": [], "total": 0, "resourceId": "r1" } });
-    let read = reading("browse:events-result");
-    assert!(read(events.clone()).is_ok(), "the events are read");
-    assert!(integer_at(&events, read, "/response/total"));
-    let progress = json!({
-        "resourceId": "r1", "jobId": "job-1", "jobType": "mark", "attempt": 1,
-        "percentage": 10, "progress": { "percentage": 10 },
-    });
-    let read = reading("job:report-progress");
-    assert!(read(progress.clone()).is_ok(), "the progress is read");
-    assert!(!integer_at(&progress, read, "/percentage"));
+fn a_claimed_jobs_params_are_written_back_as_the_record_states_them() {
+    let job = let_bound("worker/cases/claim-on-start.json", "job");
+    let params = serde_json::from_value::<JobParams>(job["params"].clone());
+    let params = params.expect("a job's params");
+    let sent = Value::Object(params.rest);
+    let read: MarkJobParams = read_as(sent.clone()).expect("a mark job's params");
+    assert!(
+        matches!(read, MarkJobParams::HighlightingJobParams(_)),
+        "the record states a highlighting job"
+    );
+    assert_eq!(written_back(&read), sent);
+}
+
+#[test]
+fn anchored_text_is_written_back_as_the_gateway_answers_it() {
+    let anchored = let_bound("sdk/wire/content-read.json", "anchored");
+    let read: AnchoredTextAnswer = read_as(anchored.clone()).expect("anchored text");
+    assert!(
+        matches!(read, AnchoredTextAnswer::ExtractedText(_)),
+        "the case states extracted text"
+    );
+    assert_eq!(written_back(&read), anchored);
 }
