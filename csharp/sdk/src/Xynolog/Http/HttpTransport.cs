@@ -519,9 +519,11 @@ public sealed partial class HttpTransport : IDisposable
             payload.Remove(ProtocolFacts.TraceField);
             frame = frame with { Payload = JsonSerializer.SerializeToElement(payload) };
         }
+        // A frame that carried no trace is received in a span begun in no other: the root of a trace of its own.
+        if (parent == default) Activity.Current = null;
         using var activity = SdkTelemetry.Start(TelemetrySpans.BusRecv, SdkTelemetry.BusTags(frame.Channel, frame.Scope), frame.Channel, parent);
         BusLog.Line("RECV", frame.Channel, frame.Payload);
-        Deliver(new ReceivedBusFrame(frame, parent) { EventId = id, Sequence = ++receivedSequence });
+        Deliver(new ReceivedBusFrame(frame, parent) { EventId = id, Sequence = ++receivedSequence, Received = activity?.Context ?? default });
     }
 
     /// <summary>Gives <paramref name="carried"/> to the buses, to the readers of its channel, and to the request awaiting

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Xynolog.Http;
@@ -293,6 +294,67 @@ public sealed partial class TransportTests
         Assert.NotEqual(malformedTrace, held);
         Assert.DoesNotContain(malformedTrace, claimTraces);
         Assert.DoesNotContain(held, claimTraces);
+    }
+
+    // WORKER-CONTRACT T1: the fresh trace of a job whose reply carried none is the one the reply's bus.recv span began, in
+    // no other, through the tracing the process installed, so its sampler decides whether the trace is recorded (the
+    // sampled flag, 01; the tracer may set others, as .NET's does its random trace id's 02). With nothing listening it is
+    // written unsampled, -00.
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData(ActivitySamplingResult.AllDataAndRecorded, true)]
+    [InlineData(ActivitySamplingResult.PropagationData, false)]
+    public async Task AFreshJobTraceIsRecordedAsTheInstalledSamplerDecides(ActivitySamplingResult? decision, bool recorded)
+    {
+        var received = TelemetrySpans.BusRecv.Replace(TelemetrySpans.Channel, BusOperations.JobClaim.Result.Name, StringComparison.Ordinal);
+        var begun = new List<ActivityContext>();
+        using var listener = decision is { } sampled
+            ? new ActivityListener
+            {
+                ShouldListenTo = source => source.Name == "xynolog",
+                Sample = (ref ActivityCreationOptions<ActivityContext> options) =>
+                    options.Name == received && options.Parent == default ? sampled : ActivitySamplingResult.None,
+                ActivityStarted = activity => { lock (begun) begun.Add(activity.Context); },
+            }
+            : null;
+        if (listener is not null) ActivitySource.AddActivityListener(listener);
+        using var server = new Handler();
+        using var http = new HttpClient(server);
+        using var transport = new HttpTransport("http://unit.test", "token", WorkerRules.JobClaimChannels, new TransportTiming(), httpClient: http);
+        using var client = new XynologClient(transport, new ClientTiming());
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        await OpenAsync(transport);
+        var worker = client.Job.Claim(new ClaimOptions
+        {
+            Accepts = Required<JobFilter[]>(JsonSerializer.SerializeToElement(new object[] { new { jobType = "mark", @params = new { motivation = "highlighting" } } })),
+        });
+        var next = worker.NextAsync(deadline.Token);
+        var (claim, _) = await server.Emits.Reader.ReadAsync(deadline.Token);
+        await server.EmitTraces.Reader.ReadAsync(deadline.Token);
+        Reply(server, claim, BusOperations.JobClaim.Result.Name, new JobClaimedResult
+        {
+            Response = RunningJob("job-1", JobType.Mark, 0, new JsonObject { ["motivation"] = "highlighting" }),
+        });
+        var job = Assert.IsType<HeldMarkJob>(await next);
+        await job.StartAsync(deadline.Token);
+        var (started, _) = await server.Emits.Reader.ReadAsync(deadline.Token);
+        Assert.Equal(BusChannels.JobStart.Name, Text(started, "channel"));
+        var traceparent = (await server.EmitTraces.Reader.ReadAsync(deadline.Token) ?? throw new InvalidOperationException("job:start was sent under no trace")).Split('-');
+        await worker.StopAsync().WaitAsync(deadline.Token);
+
+        Assert.Equal(job.Trace.TraceId.ToHexString(), traceparent[1]);
+        Assert.NotEqual(default, job.Trace.TraceId);
+        var flags = Convert.ToByte(traceparent[3], 16);
+        Assert.Equal((byte)job.Trace.TraceFlags, flags);
+        Assert.Equal(recorded, (flags & (byte)ActivityTraceFlags.Recorded) != 0);
+        if (listener is null)
+        {
+            Assert.Equal("00", traceparent[3]);
+        }
+        else
+        {
+            lock (begun) Assert.Contains(job.Trace, begun);
+        }
     }
 
     [Theory]

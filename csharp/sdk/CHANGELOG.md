@@ -68,6 +68,14 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** a count is an integer, as Protocol states it: `Total`,
+  `Offset` and `Limit` of `ListResourcesResponse`, `Total` of
+  `GetAnnotationsResponse`, `GetAnnotationHistoryResponse` and
+  `GetEventsResponse`, `ContextTokens` and `MaxOutputTokens` of
+  `InferenceLimits`, and `MaxTokens` of `GenerationJobRequest` and
+  `GenerationJobParams` are `long`, no longer `double`. A count with a
+  fractional part, a negative one, and a page's `Limit` or a token count of
+  0 are read as malformed, and a count is written as an integer.
 - A service account's client secret form posts the grant the generated
   `ClientSecretFormGrantType.ClientCredentials` names, where it spelled
   `client_credentials` by hand.
@@ -546,6 +554,13 @@ the coming release's, and gathers its changes as they land.
   begun as the reply is read: `IHeldJob.Trace` states it, and the failure the
   SDK sends for params not the job's type's, a stop's failure and every
   lifecycle message the job sends are in it. They were sent under no trace.
+  It is the trace the reply's `bus.recv:job:claimed` span begins, so the
+  sampler the process installed decides whether it is recorded; with nothing
+  listening it is not recorded (`-00`), its ids drawn from a cryptographic
+  source.
+- A frame that carried no trace is received in a `bus.recv` span begun in no
+  other trace, the root of its own; it continued whatever trace the stream's
+  reader was in.
   A held job's lifecycle message sent from code in another trace, or in
   none, is sent in the job's trace.
 

@@ -292,11 +292,12 @@ public sealed class Claims
                 .ConfigureAwait(Spawning.Captures);
             replySequence = reply.Sequence;
             var record = Bus.Decoded<JobClaimedResult>(reply.Frame.Channel, reply.Frame.Payload).Response;
-            // A job whose reply carried no trace has one of its own all the same, begun here, which is no claim's and no
-            // other job's: every message the job sends is in it.
-            var trace = reply.Trace == default
-                ? new ActivityContext(ActivityTraceId.CreateRandom(), ActivitySpanId.CreateRandom(), ActivityTraceFlags.Recorded)
-                : reply.Trace;
+            // A job whose reply carried no trace has one of its own all the same, which is no claim's and no other job's:
+            // the trace the reply's bus.recv span began, its flag set by the installed sampler, or, with none begun, an
+            // unrecorded one. Every message the job sends is in it.
+            var trace = reply.Trace != default ? reply.Trace
+                : reply.Received != default ? reply.Received
+                : SdkTelemetry.UnrecordedTrace();
             string? fault;
             acquired = record.Metadata.Type switch
             {

@@ -67,6 +67,9 @@ public sealed record ReceivedBusFrame(BusFrame Frame, ActivityContext Trace) : C
     public override string? CorrelationId => Frame.CorrelationId;
     internal string? EventId { get; init; }
     internal long Sequence { get; init; }
+    /// <summary>The context of the <c>bus.recv</c> span the transport received the frame in; none when the installed
+    /// tracing began none.</summary>
+    internal ActivityContext Received { get; init; }
 
     /// <summary>The user the gateway stamped on the frame's payload as its sender, if it stamped one.</summary>
     public UserId? UserId =>
