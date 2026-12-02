@@ -8,6 +8,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `ClientTiming.timingRows`, `TransportTiming.timingRows` and
+  `ClaimOptions.timingRows`: each member, by the name of its entry of
+  Protocol's `client/timing.json`, as a key path, generated from the table.
 - `persistedEventPayloads`: each event of the record, by its type, and the
   component schema of the payload it carries, generated from the bus
   registry, as the other SDKs offer a recorded event's payload by its
@@ -521,6 +524,14 @@ the coming release's, and gathers its changes as they land.
   own, which its `trace` states, and sends every message in it, the failure
   the SDK sends for params that are not its job type's among them. It took
   the trace of whatever span was active, and stated none.
+- The bus log writes a frame a connection a handoff retired delivered, while
+  it lingers, once more after its `RECV` line: a `LINGER` line, the table's
+  head with the frame's channel, and `service-telemetry/log-lines.json`'s
+  `lingerNote`. It wrote no such line. Every line's op is the generated
+  `BusOp`, its head the table's `line` and its parts the table's `parts`, in
+  their order, each with its first `characters`. An upload's `PUT` line and a
+  read's `GET` line carry the first eight characters of the id of the trace
+  the upload or read is in, as every other line does; they carried none.
 
 ### Removed
 

@@ -16,26 +16,33 @@ extension Dictionary where Key == String, Value == JSONValue {
   }
 }
 
-extension TransportTiming {
-  /// Sets the row `name` as `rows` states it: false when the transport holds no row of that name.
-  mutating func set(_ name: String, from rows: [String: JSONValue]) throws -> Bool {
-    switch name {
-    case "emitRetry":
+/// Sets each of `rows` that `table` holds, by its name, at the member of `holder` the table says;
+/// the rows it does not hold.
+func setting<Holder>(
+  _ holder: inout Holder, _ table: [String: PartialKeyPath<Holder> & Sendable],
+  from rows: [String: JSONValue]
+) throws -> [String: JSONValue] {
+  var rest: [String: JSONValue] = [:]
+  for (name, row) in rows {
+    guard let member = table[name] else {
+      rest[name] = row
+      continue
+    }
+    switch member {
+    case let member as WritableKeyPath<Holder, Int>:
+      holder[keyPath: member] = try rows.amount(name)
+    case let member as WritableKeyPath<Holder, Int?>:
+      holder[keyPath: member] = try rows.amount(name)
+    case let member as WritableKeyPath<Holder, RetryBudget>:
       let budget = try rows.object(name)
-      emitRetry = RetryBudget(
+      holder[keyPath: member] = RetryBudget(
         attempts: try budget.amount("attempts"),
         initialDelayMs: try budget.amount("initialDelayMs"),
         maxDelayMs: try budget.amount("maxDelayMs"))
-    case "httpRequestTimeoutMs": httpRequestTimeoutMs = try rows.amount(name)
-    case "streamOpenTimeoutMs": streamOpenTimeoutMs = try rows.amount(name)
-    case "reconnectMs": reconnectMs = try rows.amount(name)
-    case "lingerMs": lingerMs = try rows.amount(name)
-    case "seenEventIdsCount": seenEventIdsCount = try rows.amount(name)
-    case "lazyRemoveMs": lazyRemoveMs = try rows.amount(name)
-    default: return false
+    default: throw Misuse(description: "This driver reads no timing of \(name)'s kind")
     }
-    return true
   }
+  return rest
 }
 
 /// The client's and its transport's timing with each of `rows` that either holds, and the rows
@@ -45,16 +52,9 @@ func timings(_ rows: [String: JSONValue]) throws -> (
 ) {
   var client = ClientTiming()
   var transport = TransportTiming()
-  var rest: [String: JSONValue] = [:]
-  for (name, row) in rows {
-    switch name {
-    case "busRequestTimeoutMs": client.busRequestTimeoutMs = try rows.amount(name)
-    case "invalidationWindowMs": client.invalidationWindowMs = try rows.amount(name)
-    case "jobSilenceMs": client.jobSilenceMs = try rows.amount(name)
-    case "jobStatusPollMs": client.jobStatusPollMs = try rows.amount(name)
-    default: if try !transport.set(name, from: rows) { rest[name] = row }
-    }
-  }
+  let rest = try setting(
+    &transport, TransportTiming.timingRows,
+    from: setting(&client, ClientTiming.timingRows, from: rows))
   return (client, transport, rest)
 }
 

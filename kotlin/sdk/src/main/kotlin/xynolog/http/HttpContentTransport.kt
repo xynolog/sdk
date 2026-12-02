@@ -17,7 +17,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import xynolog.bus.BusLog
-import xynolog.bus.Logged
+import xynolog.bus.BusOp
 import xynolog.errors.TransportError
 import xynolog.errors.TransportErrorCode
 import xynolog.identifiers.ResourceId
@@ -309,7 +309,7 @@ public class HttpContentTransport(private val transport: HttpTransport) : Conten
                     put("storageUri", JsonPrimitive(request.storageUri))
                     length?.let { put("sizeBytes", JsonPrimitive(it)) }
                 }
-                BusLog.line(Logged.PUT, "content", JsonObject(described), null, null)
+                BusLog.line(BusOp.Put, "content", JsonObject(described), null, null)
                 val created = Telemetry.putting(request.format, length) {
                     // A held file that could not be opened ends the upload here, in its span, having begun stating no length.
                     form.failure?.let { throw it }
@@ -343,7 +343,7 @@ public class HttpContentTransport(private val transport: HttpTransport) : Conten
     }
 
     override suspend fun getBinary(resourceId: ResourceId): ResourceRepresentation {
-        BusLog.line(Logged.GET, "content", asked(resourceId, null), null, null)
+        BusLog.line(BusOp.Get, "content", asked(resourceId, null), null, null)
         return Telemetry.getting(resourceId, stream = false) { whole(resourceId) }
     }
 
@@ -361,7 +361,7 @@ public class HttpContentTransport(private val transport: HttpTransport) : Conten
     override fun getBinaryFuture(resourceId: ResourceId): CompletableFuture<ResourceRepresentation> = scope.futureOf { getBinary(resourceId) }
 
     override suspend fun getBinaryStream(resourceId: ResourceId): ResourceRepresentationStream {
-        BusLog.line(Logged.GET, "content", asked(resourceId, "stream"), null, null)
+        BusLog.line(BusOp.Get, "content", asked(resourceId, "stream"), null, null)
         return Telemetry.getting(resourceId, stream = true) { stream(resourceId) }
     }
 
@@ -387,7 +387,7 @@ public class HttpContentTransport(private val transport: HttpTransport) : Conten
     override fun getBinaryStreamFuture(resourceId: ResourceId): CompletableFuture<ResourceRepresentationStream> = scope.futureOf { getBinaryStream(resourceId) }
 
     override suspend fun getResourceGraph(resourceId: ResourceId): GetResourceResponse {
-        BusLog.line(Logged.GET, "content", asked(resourceId, "graph"), null, null)
+        BusLog.line(BusOp.Get, "content", asked(resourceId, "graph"), null, null)
         return Telemetry.gettingGraph(resourceId) { exchange.answer(GetResourceResponse.serializer(), GET_RESOURCE_JSON_LD.method, GET_RESOURCE_JSON_LD.pathOf(resourceId)) }
     }
 
@@ -395,7 +395,7 @@ public class HttpContentTransport(private val transport: HttpTransport) : Conten
     override fun getResourceGraphFuture(resourceId: ResourceId): CompletableFuture<GetResourceResponse> = scope.futureOf { getResourceGraph(resourceId) }
 
     override suspend fun getAnnotations(resourceId: ResourceId): GetAnnotationsResponse {
-        BusLog.line(Logged.GET, "content", asked(resourceId, "annotations"), null, null)
+        BusLog.line(BusOp.Get, "content", asked(resourceId, "annotations"), null, null)
         return Telemetry.gettingAnnotations(resourceId) { exchange.answer(GetAnnotationsResponse.serializer(), GET_RESOURCE_ANNOTATIONS.method, GET_RESOURCE_ANNOTATIONS.pathOf(resourceId)) }
     }
 
@@ -403,7 +403,7 @@ public class HttpContentTransport(private val transport: HttpTransport) : Conten
     override fun getAnnotationsFuture(resourceId: ResourceId): CompletableFuture<GetAnnotationsResponse> = scope.futureOf { getAnnotations(resourceId) }
 
     override suspend fun getAnchoredText(resourceId: ResourceId): AnchoredTextAnswer {
-        BusLog.line(Logged.GET, "content", asked(resourceId, "anchoredText"), null, null)
+        BusLog.line(BusOp.Get, "content", asked(resourceId, "anchoredText"), null, null)
         return Telemetry.gettingAnchoredText(resourceId) { exchange.answer(AnchoredTextAnswer.serializer(), GET_RESOURCE_ANCHORED_TEXT.method, GET_RESOURCE_ANCHORED_TEXT.pathOf(resourceId)) }
     }
 

@@ -39,7 +39,7 @@ export function usePanelWidth({
   // Track whether the current width came from user interaction (not mount hydration)
   const userChangedRef = useRef(false);
 
-  // Sync with localStorage on mount (client-side only)
+  // Sync with localStorage on mount, and when the key or the bounds change (client-side only)
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
@@ -50,7 +50,7 @@ export function usePanelWidth({
       const constrained = Math.max(minWidth, Math.min(maxWidth, parsed));
       setWidthInternal(constrained);
     }
-  }, []); // Empty deps - only run once on mount
+  }, [storageKey, minWidth, maxWidth]);
 
   // Setter that enforces min/max constraints - only called by user interaction
   const setWidth = (newWidth: number) => {

@@ -7,11 +7,12 @@ package xynolog
 //
 // Every Xynolog SDK writes it, in one form, so that the lines of several
 // processes read as one timeline (protocol/contract/EVENT-BUS.md § Wire format). A
-// line is what was sent or asked for, written when it is: the frame's
-// channel, or `content` for a read or an upload; the resource's scope, the
-// first eight characters of the correlation id, and the first eight of the id
-// of the trace the line was written in, each where there is one; and the
-// payload, as JSON. It goes to standard error, as Rust's does: a program's
+// line is what was sent or asked for, written when it is, in the form
+// protocol/specs/src/service-telemetry/log-lines.json's `bus` states: its op
+// and the frame's channel, or `content` for a read or an upload; the
+// resource's scope, the correlation id and the id of the trace the line was
+// written in, each where there is one, to as many characters as the table
+// says; and the payload, as JSON. It goes to standard error, as Rust's does: a program's
 // standard output is its own, and a line there would be read as one of its
 // answers.
 //
@@ -43,19 +44,6 @@ const withheld = "[withheld]"
 // busLogged is whether the bus log is written: what the process's
 // environment said when this was first asked.
 var busLogged = sync.OnceValue(func() bool { return os.Getenv(string(ServiceEnvironmentVariableXynologBusLog)) != "" })
-
-// busOp is what a line says was done: a frame sent or received, an upload or
-// a read of content, or a frame delivered on a connection a handoff retired.
-// Each is one of the table's ops (log-lines.json's `ops`), as a test holds.
-type busOp string
-
-const (
-	busEmit   busOp = "EMIT"
-	busRecv   busOp = "RECV"
-	busPut    busOp = "PUT"
-	busGet    busOp = "GET"
-	busLinger busOp = "LINGER"
-)
 
 // withheldFrom is a decoded payload as a line shows it: as it is, less the value of
 // each credential.
@@ -104,18 +92,21 @@ func shownText(payload any) (string, error) {
 }
 
 // busLine is the line of one frame sent or received, or of one read or upload
-// of content, written in ctx's trace.
+// of content, written in ctx's trace: its head, then each of the table's parts
+// that has a value, then the payload.
 func busLine(ctx context.Context, op busOp, channel string, payload any, envelope api.Envelope) string {
 	var line strings.Builder
-	fmt.Fprintf(&line, "[bus %s] %s", op, channel)
-	if scope := envelope.Scope; scope != nil {
-		fmt.Fprintf(&line, " scope=%s", *scope)
-	}
-	if id := envelope.CorrelationId; id != nil {
-		fmt.Fprintf(&line, " cid=%s", (*id)[:min(8, len(*id))])
-	}
-	if within := trace.SpanContextFromContext(ctx); within.HasTraceID() {
-		fmt.Fprintf(&line, " trace=%s", within.TraceID().String()[:8])
+	line.WriteString(busHead(op, channel))
+	for _, row := range servicetables.ServiceTelemetryLogLines.Bus.Parts {
+		part := busPartIn(row.Text)
+		value := busPartValue(ctx, part, envelope)
+		if value == "" {
+			continue
+		}
+		if shown := []rune(value); row.Characters != nil && len(shown) > *row.Characters {
+			value = string(shown[:*row.Characters])
+		}
+		line.WriteString(strings.Replace(row.Text, "{"+string(part)+"}", value, 1))
 	}
 	text, err := shownText(payload)
 	if err != nil {
@@ -124,6 +115,42 @@ func busLine(ctx context.Context, op busOp, channel string, payload any, envelop
 	line.WriteByte(' ')
 	line.WriteString(text)
 	return line.String()
+}
+
+// busHead is the table's head of a line: op, and the channel it was done on.
+func busHead(op busOp, channel string) string {
+	return strings.NewReplacer("{op}", string(op), "{channel}", channel).Replace(servicetables.ServiceTelemetryLogLines.Bus.Line)
+}
+
+// busPartIn is the part whose placeholder a part's text holds. The generator
+// writes busParts from the same table, refusing a text that holds none.
+func busPartIn(text string) busPart {
+	for _, part := range busParts {
+		if strings.Contains(text, "{"+string(part)+"}") {
+			return part
+		}
+	}
+	panic(fmt.Sprintf("the bus log's part %q holds no part's placeholder", text))
+}
+
+// busPartValue is what part is of a line written in ctx's trace, of a frame
+// with envelope: empty where there is none.
+func busPartValue(ctx context.Context, part busPart, envelope api.Envelope) string {
+	switch part {
+	case busPartScope:
+		if scope := envelope.Scope; scope != nil {
+			return scope.String()
+		}
+	case busPartCorrelationId:
+		if id := envelope.CorrelationId; id != nil {
+			return *id
+		}
+	case busPartTraceId:
+		if within := trace.SpanContextFromContext(ctx); within.HasTraceID() {
+			return within.TraceID().String()
+		}
+	}
+	return ""
 }
 
 // busLog writes the line of one frame sent or received, or of one read or
@@ -140,6 +167,6 @@ func busLog(ctx context.Context, op busOp, channel string, payload any, envelope
 // (protocol/specs/src/service-telemetry/log-lines.json, `lingerNote`).
 func busLingered(channel string) {
 	if busLogged() {
-		fmt.Fprintf(os.Stderr, "[bus %s] %s %s\n", busLinger, channel, servicetables.ServiceTelemetryLogLines.Bus.LingerNote)
+		fmt.Fprintln(os.Stderr, busHead(busOpLinger, channel)+" "+servicetables.ServiceTelemetryLogLines.Bus.LingerNote)
 	}
 }

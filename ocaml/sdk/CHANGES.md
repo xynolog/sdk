@@ -8,6 +8,10 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `Client_timing.client_rows`, `transport_rows` and `claim_options_rows`:
+  each entry of Protocol's `client/timing.json` that the record (or
+  `Records.Claim_options.t`) holds, by its name, with the `row` that sets it
+  there, generated from the table.
 - `Kept_queries`, the queries a client keeps across a restart, as Protocol's
   `client/refresh.json` marks them `persisted`: each with what its entries
   are keyed by and the type of its value, generated with
@@ -117,6 +121,22 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** `Bus_log` writes each line in the form Protocol's
+  `service-telemetry/log-lines.json` `bus` states. `Bus_log.line` and
+  `Bus_log.write` take the generated `Bus_log.op` (`Bus_log.Emit`,
+  `Bus_log.Recv` and the rest), where they took the op's text, and
+  `Bus_log.head` is the table's `line` with the op and the channel; each of
+  the table's `parts` follows with its `characters`, and a part whose value
+  is empty is left out. `Bus_log.short` is removed: a part's length is the
+  table's. `Bus_log.shown` takes and gives `Yojson.Safe.t`.
+- The bus log writes LINGER: a frame received on a stream a handoff retired,
+  while it is read for `linger_ms`, is written as RECV and then as
+  `Bus_log.linger_line`, the head with LINGER and the frame's channel, and
+  the table's `lingerNote`.
+- **Breaking:** `Records.Last_event_ids.t` keys each event id by its
+  resource's `Identifiers.Resource_id.t`, as Protocol's `propertyNames`
+  states and the other eight SDKs key it, not by `string`. A key that is no
+  resource's id is malformed.
 - **Breaking:** each namespace of `Client` is the module type Protocol's
   `client/surface.json` states, generated in `Namespace_types`: every method
   takes the client and then the table's parameters, typed (an id as its

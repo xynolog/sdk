@@ -2,6 +2,7 @@
 
 module HttpCases (httpCases) where
 
+import BusLogCases (busLineHead)
 import Control.Concurrent (threadDelay)
 import Control.Concurrent.Async (async, cancel, race, wait)
 import Control.Concurrent.STM
@@ -15,6 +16,7 @@ import Data.ByteString.Lazy qualified as Lazy
 import Data.Foldable (toList)
 import Data.IORef
 import Data.Int (Int64)
+import Data.List (partition)
 import Data.Map.Strict qualified as Map
 import Data.Set qualified as Set
 import Data.Text (Text)
@@ -52,10 +54,12 @@ import Xynolog.Gateway qualified as Gateway
 import Xynolog.Http qualified as Http
 import Xynolog.Http.Routes qualified as Routes
 import Xynolog.Identity qualified as Principal
+import Xynolog.Internal.Generated.BusLogLine (BusOp (..))
 import Xynolog.Internal.Generated.TelemetryKeys (attributeContentSizeBytes)
 import Xynolog.Internal.Generated.TelemetryNames (spanContentPut)
 import Xynolog.Registry.Identity qualified as Identity
 import Xynolog.Retry qualified as Retry
+import Xynolog.ServiceTables (serviceTelemetryLogLines)
 import Xynolog.StateValue qualified as State
 import Xynolog.System qualified as System
 import Xynolog.Timing qualified as Timing
@@ -63,6 +67,10 @@ import Xynolog.Timing.Settings qualified as Settings
 import Xynolog.Transport qualified as Transport
 import Xynolog.Transport.Facts (traceField)
 import Xynolog.Types
+
+-- | What every bus-log line begins with: the table's line before its op.
+busLinePrefix :: Bytes.ByteString
+busLinePrefix = encodeUtf8 (fst (Text.breakOn "{op}" (serviceTelemetryLogLinesBusLine (serviceTelemetryLogLinesBus serviceTelemetryLogLines))))
 
 withBusLogs :: IO () -> IO ()
 withBusLogs work = do
@@ -84,18 +92,27 @@ withBusLogs work = do
         -- The peer's stderr is this file too, so a failure shows what the peer and the client said beside the bus log.
         `onException` ( do
                           hClose handle
-                          said <- filter (not . Bytes.isPrefixOf "[bus ") . Bytes.split 10 <$> Bytes.readFile filename
+                          said <- filter (not . Bytes.isPrefixOf busLinePrefix) . Bytes.split 10 <$> Bytes.readFile filename
                           hPutStrLn stderr "The HTTP peer's and client's stderr, without its bus-log lines:"
                           Bytes.hPut stderr (Bytes.intercalate "\n" (drop (length said - 200) said) <> "\n")
                       )
       hClose handle
       bytes <- Bytes.readFile filename
-      let linesSeen = filter (Bytes.isPrefixOf "[bus ") (Bytes.split 10 bytes)
-      forM_ ["EMIT", "RECV", "GET", "PUT"] $ \op ->
-        require "HTTP transport omitted a bus-log choke point" (any (Bytes.isPrefixOf ("[bus " <> op <> "] ")) linesSeen)
-      forM_ linesSeen $ \line -> do
+      let linesSeen = filter (Bytes.isPrefixOf busLinePrefix) (Bytes.split 10 bytes)
+          lingerNote = encodeUtf8 (" " <> serviceTelemetryLogLinesBusLingerNote (serviceTelemetryLogLinesBus serviceTelemetryLogLines))
+          (lingerLines, payloadLines) = partition (Bytes.isPrefixOf (encodeUtf8 (busLineHead BusOpLinger ""))) linesSeen
+      forM_ [BusOpEmit, BusOpRecv, BusOpGet, BusOpPut, BusOpLinger] $ \op ->
+        require "HTTP transport omitted a bus-log choke point" (any (Bytes.isPrefixOf (encodeUtf8 (busLineHead op ""))) linesSeen)
+      let channel = channelName FrameEntityTypeAddOk
+          lingeredLine = encodeUtf8 (busLineHead BusOpLinger channel) <> lingerNote
+          retiredDelivery received = Bytes.isPrefixOf (encodeUtf8 (busLineHead BusOpRecv channel)) received && Bytes.isInfixOf "lingered" received
+      require
+        "a frame a retired stream delivered was not written as RECV and then LINGER"
+        (any (\(received, after) -> retiredDelivery received && after == lingeredLine) (zip linesSeen (drop 1 linesSeen)))
+      forM_ payloadLines $ \line -> do
         let (_, payload) = Bytes.breakSubstring " {" line
         require "HTTP bus-log line has no complete JSON payload" (case eitherDecodeStrict' (Bytes.drop 1 payload) :: Either String Value of Right (Object _) -> True; _ -> False)
+      require "an HTTP LINGER line is not its head and the table's note" (all (Bytes.isSuffixOf lingerNote) lingerLines)
       require "HTTP bus log did not exercise credential withholding" ("[withheld]" `Bytes.isInfixOf` bytes)
       require "HTTP bus log printed a credential" (not ("credential-not-for-bus-log" `Bytes.isInfixOf` bytes) && not ("proof-credential-not-for-log" `Bytes.isInfixOf` bytes))
 
@@ -666,16 +683,29 @@ httpFaults peer http client resource clock waits = do
                 ]
             )
     reach peer "overlapping streams"
+    -- The old stream is retired once its drain waits out lingerMs.
+    let retiredAt = began + (Timing.reconnectDebounceMs + (Settings.lingerMs Settings.protocolTransportTiming)) * 1000000
+    waitForDeadline waits retiredAt
     Transport.frames (Http.transport http) channel $ \frames -> do
       publish "first"
       publish "first"
       publish "second"
       seen <- Stream.toList_ (Stream.take 2 frames)
       require "overlapping streams duplicated a reply" (map Transport.carriedCorrelationId seen == [Just "first", Just "second"])
+    reach peer "a frame the retired stream delivered"
+    Transport.frames (Http.transport http) channel $ \frames -> do
+      postControl
+        peer
+        "/test/publish-oldest"
+        ( object
+            [ "id" .= ("e-" <> channel <> ":lingered"),
+              "frame" .= BusFrame channel (Just "lingered") (BusFramePayload mempty) Nothing
+            ]
+        )
+      lingered <- Stream.head_ frames
+      require "the retired stream did not deliver its frame" (fmap Transport.carriedCorrelationId lingered == Just (Just "lingered"))
     state <- readState peer
     require "old stream was aborted before its drain window" (count "disconnected" state == beforeDisconnected)
-    let retiredAt = began + (Timing.reconnectDebounceMs + (Settings.lingerMs Settings.protocolTransportTiming)) * 1000000
-    waitForDeadline waits retiredAt
     atomically (writeTVar clock retiredAt)
     _ <- awaitState peer ((>= beforeDisconnected + 1) . count "disconnected")
 

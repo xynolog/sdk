@@ -116,6 +116,7 @@ export function assertStateUnitAxioms<T extends StateUnit>(
     } catch (e) {
       throw new Error(
         `${axiom}: ${e instanceof Error ? e.message : String(e)}`,
+        { cause: e },
       );
     }
   };

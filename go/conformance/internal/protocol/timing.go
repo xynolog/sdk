@@ -3,6 +3,7 @@ package protocol
 import (
 	"cmp"
 	"encoding/json"
+	"maps"
 	"time"
 
 	xynolog "github.com/xynolog/sdk/go"
@@ -10,7 +11,7 @@ import (
 )
 
 // timingRow reads the row name of a case's `timing` into the member that holds
-// it.
+// it. Which member holds which row is timing_gen.go's, generated from the table.
 type timingRow func(stated Arguments, name string) error
 
 // Timing reads the argument `timing`, when it is given, each row by its name in
@@ -28,25 +29,13 @@ func Timing(args Arguments, client *xynolog.ClientTiming, transport *xynolog.Tra
 	}
 	rows := map[string]timingRow{}
 	if client != nil {
-		rows["busRequestTimeoutMs"] = durationRow(&client.BusRequestTimeout)
-		rows["invalidationWindowMs"] = durationRow(&client.InvalidationWindow)
-		rows["jobSilenceMs"] = durationRow(&client.JobSilence)
-		rows["jobStatusPollMs"] = durationRow(&client.JobStatusPoll)
+		maps.Copy(rows, clientTimingRows(client))
 	}
 	if transport != nil {
-		rows["emitRetry"] = budgetRow(&transport.EmitRetry)
-		rows["httpRequestTimeoutMs"] = durationRow(&transport.HttpRequestTimeout)
-		rows["streamOpenTimeoutMs"] = durationRow(&transport.StreamOpenTimeout)
-		rows["reconnectMs"] = durationRow(&transport.Reconnect)
-		rows["lingerMs"] = durationRow(&transport.Linger)
-		rows["seenEventIdsCount"] = countRow(&transport.SeenEventIdsCount)
-		rows["lazyRemoveMs"] = durationRow(&transport.LazyRemove)
+		maps.Copy(rows, transportTimingRows(transport))
 	}
 	if claims != nil {
-		rows["jobClaimTimeoutMs"] = optionRow(&claims.JobClaimTimeoutMs)
-		rows["heldJobStallMs"] = optionRow(&claims.HeldJobStallMs)
-		rows["heldJobStallCheckMs"] = optionRow(&claims.HeldJobStallCheckMs)
-		rows["markCommitTimeoutMs"] = optionRow(&claims.MarkCommitTimeoutMs)
+		maps.Copy(rows, claimOptionsRows(claims))
 	}
 	for name := range stated {
 		read, held := rows[name]

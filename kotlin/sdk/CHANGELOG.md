@@ -8,6 +8,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `ClientTiming` and `TransportTiming` are serializable, each member under
+  the name of its entry of Protocol's `client/timing.json`, so that entries
+  named as the table names them read as one.
 - `xynolog.channels.PERSISTED_EVENT_PAYLOADS`: each event of the record, by
   its type, and the component schema of the payload it carries, generated
   from the bus registry, as the other SDKs offer a recorded event's payload
@@ -59,6 +62,13 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- The bus log writes each line from the `bus` of Protocol's
+  `service-telemetry/log-lines.json`, where the SDK spelled ` scope=`,
+  ` cid=` and ` trace=` by hand: its head the table's `line`, its parts the
+  table's `parts`, in their order, each cut to the table's `characters`, and
+  the `LINGER` line's `lingerNote`. The operation a line names is the
+  generated `BusOp`, which replaces the hand-written `Logged`, and each part
+  the generated `BusPart`. Every line is as it was.
 - A service account's client secret form posts the grant the generated
   `ClientSecretFormGrantType.ClientCredentials` names, where it spelled
   `client_credentials` by hand.
