@@ -1293,12 +1293,17 @@ export interface components {
        */
       tier?: ConformanceCaseTier;
       /**
-       * Run the client exporting to an OTLP receiver, and once it has exited
-       * hold what it exported to specs/src/sdk-telemetry/telemetry.json. A
-       * worker case also holds the worker to a trace of its own for each job it
-       * ran (conformance/worker/README.md).
+       * Run the client exporting to an OTLP receiver, with an OpenTelemetry
+       * tracer installed. `recorded`: its sampler records every span, and once
+       * the client has exited what it exported is held to
+       * specs/src/sdk-telemetry/telemetry.json; a worker case also holds the
+       * worker to a trace of its own for each job it ran
+       * (conformance/worker/README.md). `dropped`: its sampler drops every span
+       * (OTEL_TRACES_SAMPLER `always_off`), and once the client has exited it
+       * has exported the table's metrics and no span. Absent, the client runs
+       * with no tracer installed and exports nothing.
        */
-      telemetry?: true;
+      telemetry?: ConformanceCaseTelemetry;
       /** The steps, run in order. */
       steps: components['schemas']['ConformanceStep'][];
     };
@@ -6384,6 +6389,18 @@ export interface components {
       language?: string;
     };
     /**
+     * A W3C trace context, as a relayed frame's trace field carries it
+     * (bus/registry.json `trace`) and a held job states it as its `trace`: the
+     * trace a frame was sent under, so its reader's work is recorded in the
+     * same trace.
+     */
+    TraceCarrier: {
+      /** W3C `traceparent` (`00-<traceId>-<spanId>-<flags>`). */
+      traceparent: string;
+      /** W3C `tracestate`, when the trace has one. */
+      tracestate?: string;
+    };
+    /**
      * The furthest a single unit got, and what it had counted when it got
      * there. A unit left partway is resumed from its cursor rather than redone.
      * A finished unit keeps its cursor: `next` at the length of the text,
@@ -8138,18 +8155,6 @@ export interface records {
     suffix?: string;
   };
   /**
-   * A W3C trace context, as a relayed frame's trace field carries it
-   * (bus/registry.json `trace`) and a held job states it as its `trace`: the
-   * trace a frame was sent under, so its reader's work is recorded in the same
-   * trace.
-   */
-  TraceCarrier: {
-    /** W3C `traceparent` (`00-<traceId>-<spanId>-<flags>`). */
-    traceparent: string;
-    /** W3C `tracestate`, when the trace has one. */
-    tracestate?: string;
-  };
-  /**
    * A channel no resource's scope carries, by its name: each of
    * bus/registry.json's channels that its `audience.scoped` does not list, in
    * the registry's order. One is read for no resource.
@@ -8770,7 +8775,7 @@ export type Delivered<P> = {
    * the span, since a trace nothing recorded has nothing to join. A held job is
    * the exception: it always states a trace (WORKER-CONTRACT T1).
    */
-  trace?: records['TraceCarrier'];
+  trace?: components['schemas']['TraceCarrier'];
 };
 
 /**
@@ -10783,6 +10788,18 @@ export type CommentingJobParamsTone =
  */
 export type ConformanceCaseTier = 'fleet' | 'parity';
 
+/**
+ * Run the client exporting to an OTLP receiver, with an OpenTelemetry tracer
+ * installed. `recorded`: its sampler records every span, and once the client
+ * has exited what it exported is held to
+ * specs/src/sdk-telemetry/telemetry.json; a worker case also holds the worker
+ * to a trace of its own for each job it ran (conformance/worker/README.md).
+ * `dropped`: its sampler drops every span (OTEL_TRACES_SAMPLER `always_off`),
+ * and once the client has exited it has exported the table's metrics and no
+ * span. Absent, the client runs with no tracer installed and exports nothing.
+ */
+export type ConformanceCaseTelemetry = 'recorded' | 'dropped';
+
 /** The driver can take operations. */
 export type ConformanceDriverLineReady = {
   /** Written once. */
@@ -10857,6 +10874,11 @@ export type ConformanceDriverLineFrameFrame = {
   correlationId?: string;
   /** The frame's scope, when it has one. */
   scope?: components['schemas']['ResourceId'];
+  /**
+   * The trace the frame was delivered in (Delivered.json `trace`), when it was
+   * delivered in one: absent when its subscriber was handed none.
+   */
+  trace?: components['schemas']['TraceCarrier'];
 };
 
 /** The error stream carried a failure. */

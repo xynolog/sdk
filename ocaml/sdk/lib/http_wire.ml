@@ -242,7 +242,7 @@ let emit t ~client_id ?scope ?correlation_id ?trace channel source =
   let open Telemetry_facts in
   let name = Bus_registry.name channel in
   if Bus_log.active () then
-    Bus_log.write Service_telemetry_log_lines.E_m_i_t ~channel:name
+    Bus_log.write Service_telemetry_log_lines.Emit ~channel:name
       ?scope:(Option.map Identifiers.Resource_id.to_string scope)
       ?correlation_id
       ?trace:
@@ -407,7 +407,7 @@ let media_token t resource =
     Gateway_http.create_media_token read_text
 
 let with_content t ?(streaming = true) resource consume =
-  Bus_log.write Service_telemetry_log_lines.G_e_t ~channel:"content"
+  Bus_log.write Service_telemetry_log_lines.Get ~channel:"content"
     ~scope:(Identifiers.Resource_id.to_string resource)
     (`Assoc []);
   let attrs = resource_attrs resource in
@@ -624,7 +624,7 @@ let put t (request : Records.Put_binary_request.t) ~on_progress =
   Switch.run @@ fun upload ->
   let fields = upload_parts request in
   if Bus_log.active () then
-    Bus_log.write Service_telemetry_log_lines.P_u_t ~channel:"content"
+    Bus_log.write Service_telemetry_log_lines.Put ~channel:"content"
       (`Assoc (List.map (fun (key, value) -> (key, `String value)) fields));
   let format =
     (Telemetry_facts.attr_content_format, Telemetry.String request.format)

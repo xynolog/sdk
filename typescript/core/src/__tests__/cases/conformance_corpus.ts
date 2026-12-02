@@ -2891,6 +2891,247 @@ export const cases: Case[] = [
     },
   },
   {
+    file: 'conformance/sdk/wire/frame-trace-dropped.json',
+    json: {
+      about:
+        "a client whose tracer's sampler drops every span delivers a frame sent in no trace in none, never in the ids of the span it dropped, and a frame sent in a trace in that trace",
+      source:
+        'contract/EVENT-BUS.md § Trace context on a relayed frame; specs/src/client/types/Delivered.json',
+      planes: ['in-process'],
+      telemetry: 'dropped',
+      steps: [
+        {
+          driver: 'open',
+          with: {
+            channels: ['beckon:focus'],
+            timing: {
+              reconnectMs: 50,
+              lazyRemoveMs: 50,
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/subscribe',
+          status: 200,
+          at: 'live',
+          body: {
+            clientId: {
+              $var: 'clientId',
+            },
+            global: ['beckon:focus'],
+            scoped: [],
+            pendingReplies: [],
+          },
+        },
+        {
+          state: 'open',
+        },
+        {
+          driver: 'listen',
+          with: {
+            channel: 'beckon:focus',
+          },
+        },
+        {
+          backend: 'emit',
+          with: {
+            channel: 'beckon:focus',
+            payload: {
+              annotationId: 'a-1',
+              resourceId: 'res-1',
+            },
+          },
+        },
+        {
+          frame: 'beckon:focus',
+          is: {
+            payload: {
+              annotationId: 'a-1',
+              resourceId: 'res-1',
+              _userId: {
+                $var: 'participant',
+              },
+              _roles: {
+                $var: 'participantRoles',
+              },
+            },
+          },
+        },
+        {
+          backend: 'carry',
+          with: {
+            frame: {
+              channel: 'beckon:focus',
+              payload: {
+                annotationId: 'a-2',
+                resourceId: 'res-1',
+                _userId: {
+                  $var: 'participant',
+                },
+                _roles: {
+                  $var: 'participantRoles',
+                },
+                _trace: {
+                  traceparent:
+                    '00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01',
+                },
+              },
+            },
+          },
+        },
+        {
+          frame: 'beckon:focus',
+          is: {
+            payload: {
+              annotationId: 'a-2',
+              resourceId: 'res-1',
+              _userId: {
+                $var: 'participant',
+              },
+              _roles: {
+                $var: 'participantRoles',
+              },
+            },
+            trace: {
+              $var: '_',
+            },
+          },
+        },
+        {
+          driver: 'emit',
+          with: {
+            channel: 'beckon:sparkle',
+            payload: {
+              annotationId: 'a-3',
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'beckon:sparkle',
+            payload: {
+              annotationId: 'a-3',
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+      ],
+    },
+  },
+  {
+    file: 'conformance/sdk/wire/frame-trace.json',
+    json: {
+      about:
+        'a client with no tracer installed delivers a frame sent in no trace in none, and a frame sent in a trace in that trace, its context as it was sent',
+      source:
+        'contract/EVENT-BUS.md § Trace context on a relayed frame; specs/src/client/types/Delivered.json',
+      steps: [
+        {
+          driver: 'open',
+          with: {
+            channels: ['beckon:focus'],
+            timing: {
+              reconnectMs: 50,
+              lazyRemoveMs: 50,
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/subscribe',
+          status: 200,
+          at: 'live',
+          body: {
+            clientId: {
+              $var: 'clientId',
+            },
+            global: ['beckon:focus'],
+            scoped: [],
+            pendingReplies: [],
+          },
+        },
+        {
+          state: 'open',
+        },
+        {
+          driver: 'listen',
+          with: {
+            channel: 'beckon:focus',
+          },
+        },
+        {
+          backend: 'emit',
+          with: {
+            channel: 'beckon:focus',
+            payload: {
+              annotationId: 'a-1',
+              resourceId: 'res-1',
+            },
+          },
+        },
+        {
+          frame: 'beckon:focus',
+          is: {
+            payload: {
+              annotationId: 'a-1',
+              resourceId: 'res-1',
+              _userId: {
+                $var: 'participant',
+              },
+              _roles: {
+                $var: 'participantRoles',
+              },
+            },
+          },
+        },
+        {
+          backend: 'carry',
+          with: {
+            frame: {
+              channel: 'beckon:focus',
+              payload: {
+                annotationId: 'a-2',
+                resourceId: 'res-1',
+                _userId: {
+                  $var: 'participant',
+                },
+                _roles: {
+                  $var: 'participantRoles',
+                },
+                _trace: {
+                  traceparent:
+                    '00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01',
+                },
+              },
+            },
+          },
+        },
+        {
+          frame: 'beckon:focus',
+          is: {
+            payload: {
+              annotationId: 'a-2',
+              resourceId: 'res-1',
+              _userId: {
+                $var: 'participant',
+              },
+              _roles: {
+                $var: 'participantRoles',
+              },
+            },
+            trace: {
+              traceparent:
+                '00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01',
+            },
+          },
+        },
+      ],
+    },
+  },
+  {
     file: 'conformance/sdk/wire/gateway-operations.json',
     json: {
       about:
@@ -5727,11 +5968,11 @@ export const cases: Case[] = [
     file: 'conformance/sdk/wire/telemetry.json',
     json: {
       about:
-        'a client that exports sends the spans and the count the SDK telemetry table lists, each of its kind and carrying its attributes, and nothing else under their names',
+        'a client that exports sends the spans and the count the SDK telemetry table lists, each of its kind and carrying its attributes, and nothing else under their names; and delivers a frame sent in no trace in the trace of the bus.recv span it recorded, and a frame sent in a trace in that trace',
       source:
-        'contract/TRANSPORT-CONTRACT.md § Telemetry; specs/src/sdk-telemetry/telemetry.json',
+        'contract/TRANSPORT-CONTRACT.md § Telemetry; specs/src/sdk-telemetry/telemetry.json; contract/EVENT-BUS.md § Trace context on a relayed frame',
       planes: ['in-process'],
-      telemetry: true,
+      telemetry: 'recorded',
       steps: [
         {
           let: {
@@ -5837,6 +6078,42 @@ export const cases: Case[] = [
           frame: 'beckon:focus',
           is: {
             payload: {
+              $var: '_',
+            },
+            trace: {
+              $var: '_',
+            },
+          },
+        },
+        {
+          backend: 'carry',
+          with: {
+            frame: {
+              channel: 'beckon:focus',
+              payload: {
+                annotationId: 'a-2',
+                resourceId: 'res-1',
+                _userId: {
+                  $var: 'participant',
+                },
+                _roles: {
+                  $var: 'participantRoles',
+                },
+                _trace: {
+                  traceparent:
+                    '00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01',
+                },
+              },
+            },
+          },
+        },
+        {
+          frame: 'beckon:focus',
+          is: {
+            payload: {
+              $var: '_',
+            },
+            trace: {
               $var: '_',
             },
           },
@@ -17022,12 +17299,373 @@ export const cases: Case[] = [
     },
   },
   {
+    file: 'conformance/worker/cases/job-trace-dropped.json',
+    json: {
+      about:
+        "a held job states a trace even where the tracer's sampler drops every span: each job whose reply carried no trace sends its messages in a fresh trace of its own, unsampled, which is no other job's, and the worker exports no span",
+      source:
+        'contract/WORKER-CONTRACT.md § Traces; contract/EVENT-BUS.md § Trace context on a relayed frame',
+      telemetry: 'dropped',
+      steps: [
+        {
+          let: {
+            accepts: [
+              {
+                jobType: 'mark',
+                params: {
+                  motivation: 'highlighting',
+                },
+              },
+            ],
+          },
+        },
+        {
+          let: {
+            job1: {
+              status: 'running',
+              metadata: {
+                id: 'job-1',
+                type: 'mark',
+                userId: {
+                  $var: 'client',
+                },
+                created: '2026-01-01T00:00:00.000Z',
+                retryCount: 0,
+                maxRetries: 3,
+              },
+              params: {
+                resourceId: {
+                  $var: 'r1',
+                },
+                motivation: 'highlighting',
+              },
+              startedAt: '2026-01-01T00:00:01.000Z',
+              progress: {},
+            },
+          },
+        },
+        {
+          let: {
+            job2: {
+              status: 'running',
+              metadata: {
+                id: 'job-2',
+                type: 'mark',
+                userId: {
+                  $var: 'client',
+                },
+                created: '2026-01-01T00:00:00.000Z',
+                retryCount: 0,
+                maxRetries: 3,
+              },
+              params: {
+                resourceId: {
+                  $var: 'r2',
+                },
+                motivation: 'highlighting',
+              },
+              startedAt: '2026-01-01T00:00:01.000Z',
+              progress: {},
+            },
+          },
+        },
+        {
+          backend: 'listen',
+          with: {
+            channels: ['job:claim'],
+          },
+        },
+        {
+          driver: 'open',
+          with: {
+            timing: {
+              reconnectMs: 50,
+              lazyRemoveMs: 50,
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/subscribe',
+          status: 200,
+          body: {
+            clientId: {
+              $var: 'clientId',
+            },
+            global: [
+              'job:cancel-requested',
+              'job:claim-failed',
+              'job:claimed',
+              'job:queued',
+            ],
+            scoped: [],
+            pendingReplies: [],
+          },
+        },
+        {
+          state: 'open',
+        },
+        {
+          driver: 'claim',
+          with: {
+            accepts: {
+              $var: 'accepts',
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:claim',
+            payload: {
+              accepts: {
+                $var: 'accepts',
+              },
+            },
+            correlationId: {
+              $var: 'c1',
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          backend: 'carry',
+          with: {
+            frame: {
+              channel: 'job:claimed',
+              correlationId: {
+                $var: 'c1',
+              },
+              payload: {
+                response: {
+                  $var: 'job1',
+                },
+              },
+            },
+          },
+        },
+        {
+          claimed: {
+            jobId: 'job-1',
+            jobType: 'mark',
+            resourceId: {
+              $var: 'r1',
+            },
+            params: {
+              resourceId: {
+                $var: 'r1',
+              },
+              motivation: 'highlighting',
+            },
+            completedUnits: [],
+            unitCursors: {},
+            retryCount: 0,
+            maxRetries: 3,
+          },
+        },
+        {
+          driver: 'start',
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:start',
+            payload: {
+              resourceId: {
+                $var: 'r1',
+              },
+              jobId: 'job-1',
+              jobType: 'mark',
+              attempt: 1,
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'complete',
+          with: {
+            result: {
+              found: 9,
+              persisted: 7,
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:complete',
+            payload: {
+              resourceId: {
+                $var: 'r1',
+              },
+              jobId: 'job-1',
+              jobType: 'mark',
+              attempt: 1,
+              result: {
+                found: 9,
+                persisted: 7,
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:claim',
+            payload: {
+              accepts: {
+                $var: 'accepts',
+              },
+            },
+            correlationId: {
+              $var: 'c2',
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          backend: 'carry',
+          with: {
+            frame: {
+              channel: 'job:claimed',
+              correlationId: {
+                $var: 'c2',
+              },
+              payload: {
+                response: {
+                  $var: 'job2',
+                },
+              },
+            },
+          },
+        },
+        {
+          claimed: {
+            jobId: 'job-2',
+            jobType: 'mark',
+            resourceId: {
+              $var: 'r2',
+            },
+            params: {
+              resourceId: {
+                $var: 'r2',
+              },
+              motivation: 'highlighting',
+            },
+            completedUnits: [],
+            unitCursors: {},
+            retryCount: 0,
+            maxRetries: 3,
+          },
+        },
+        {
+          driver: 'start',
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:start',
+            payload: {
+              resourceId: {
+                $var: 'r2',
+              },
+              jobId: 'job-2',
+              jobType: 'mark',
+              attempt: 1,
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'complete',
+          with: {
+            result: {
+              found: 2,
+              persisted: 2,
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:complete',
+            payload: {
+              resourceId: {
+                $var: 'r2',
+              },
+              jobId: 'job-2',
+              jobType: 'mark',
+              attempt: 1,
+              result: {
+                found: 2,
+                persisted: 2,
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:claim',
+            payload: {
+              accepts: {
+                $var: 'accepts',
+              },
+            },
+            correlationId: {
+              $var: 'c3',
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          backend: 'emit',
+          with: {
+            channel: 'job:claim-failed',
+            correlationId: {
+              $var: 'c3',
+            },
+            payload: {
+              message: 'No pending job matches',
+              code: 'none-pending',
+            },
+          },
+        },
+        {
+          quiet: 200,
+        },
+      ],
+    },
+  },
+  {
     file: 'conformance/worker/cases/job-trace-traceless.json',
     json: {
       about:
         "a job whose reply carried no trace has a trace of its own all the same: every message it sends, the job:fail the SDK makes for params that are not its job type's among them, is sent in one trace, which is no claim's and no other job's",
       source: 'contract/WORKER-CONTRACT.md § Traces',
-      telemetry: true,
+      telemetry: 'recorded',
       steps: [
         {
           let: {
@@ -17354,12 +17992,372 @@ export const cases: Case[] = [
     },
   },
   {
+    file: 'conformance/worker/cases/job-trace-untraced.json',
+    json: {
+      about:
+        "a held job states a trace even where no tracer is installed: each job whose reply carried no trace sends its messages in a fresh trace of its own, unsampled, which is no other job's",
+      source:
+        'contract/WORKER-CONTRACT.md § Traces; contract/EVENT-BUS.md § Trace context on a relayed frame',
+      steps: [
+        {
+          let: {
+            accepts: [
+              {
+                jobType: 'mark',
+                params: {
+                  motivation: 'highlighting',
+                },
+              },
+            ],
+          },
+        },
+        {
+          let: {
+            job1: {
+              status: 'running',
+              metadata: {
+                id: 'job-1',
+                type: 'mark',
+                userId: {
+                  $var: 'client',
+                },
+                created: '2026-01-01T00:00:00.000Z',
+                retryCount: 0,
+                maxRetries: 3,
+              },
+              params: {
+                resourceId: {
+                  $var: 'r1',
+                },
+                motivation: 'highlighting',
+              },
+              startedAt: '2026-01-01T00:00:01.000Z',
+              progress: {},
+            },
+          },
+        },
+        {
+          let: {
+            job2: {
+              status: 'running',
+              metadata: {
+                id: 'job-2',
+                type: 'mark',
+                userId: {
+                  $var: 'client',
+                },
+                created: '2026-01-01T00:00:00.000Z',
+                retryCount: 0,
+                maxRetries: 3,
+              },
+              params: {
+                resourceId: {
+                  $var: 'r2',
+                },
+                motivation: 'highlighting',
+              },
+              startedAt: '2026-01-01T00:00:01.000Z',
+              progress: {},
+            },
+          },
+        },
+        {
+          backend: 'listen',
+          with: {
+            channels: ['job:claim'],
+          },
+        },
+        {
+          driver: 'open',
+          with: {
+            timing: {
+              reconnectMs: 50,
+              lazyRemoveMs: 50,
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/subscribe',
+          status: 200,
+          body: {
+            clientId: {
+              $var: 'clientId',
+            },
+            global: [
+              'job:cancel-requested',
+              'job:claim-failed',
+              'job:claimed',
+              'job:queued',
+            ],
+            scoped: [],
+            pendingReplies: [],
+          },
+        },
+        {
+          state: 'open',
+        },
+        {
+          driver: 'claim',
+          with: {
+            accepts: {
+              $var: 'accepts',
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:claim',
+            payload: {
+              accepts: {
+                $var: 'accepts',
+              },
+            },
+            correlationId: {
+              $var: 'c1',
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          backend: 'carry',
+          with: {
+            frame: {
+              channel: 'job:claimed',
+              correlationId: {
+                $var: 'c1',
+              },
+              payload: {
+                response: {
+                  $var: 'job1',
+                },
+              },
+            },
+          },
+        },
+        {
+          claimed: {
+            jobId: 'job-1',
+            jobType: 'mark',
+            resourceId: {
+              $var: 'r1',
+            },
+            params: {
+              resourceId: {
+                $var: 'r1',
+              },
+              motivation: 'highlighting',
+            },
+            completedUnits: [],
+            unitCursors: {},
+            retryCount: 0,
+            maxRetries: 3,
+          },
+        },
+        {
+          driver: 'start',
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:start',
+            payload: {
+              resourceId: {
+                $var: 'r1',
+              },
+              jobId: 'job-1',
+              jobType: 'mark',
+              attempt: 1,
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'complete',
+          with: {
+            result: {
+              found: 9,
+              persisted: 7,
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:complete',
+            payload: {
+              resourceId: {
+                $var: 'r1',
+              },
+              jobId: 'job-1',
+              jobType: 'mark',
+              attempt: 1,
+              result: {
+                found: 9,
+                persisted: 7,
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:claim',
+            payload: {
+              accepts: {
+                $var: 'accepts',
+              },
+            },
+            correlationId: {
+              $var: 'c2',
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          backend: 'carry',
+          with: {
+            frame: {
+              channel: 'job:claimed',
+              correlationId: {
+                $var: 'c2',
+              },
+              payload: {
+                response: {
+                  $var: 'job2',
+                },
+              },
+            },
+          },
+        },
+        {
+          claimed: {
+            jobId: 'job-2',
+            jobType: 'mark',
+            resourceId: {
+              $var: 'r2',
+            },
+            params: {
+              resourceId: {
+                $var: 'r2',
+              },
+              motivation: 'highlighting',
+            },
+            completedUnits: [],
+            unitCursors: {},
+            retryCount: 0,
+            maxRetries: 3,
+          },
+        },
+        {
+          driver: 'start',
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:start',
+            payload: {
+              resourceId: {
+                $var: 'r2',
+              },
+              jobId: 'job-2',
+              jobType: 'mark',
+              attempt: 1,
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          driver: 'complete',
+          with: {
+            result: {
+              found: 2,
+              persisted: 2,
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:complete',
+            payload: {
+              resourceId: {
+                $var: 'r2',
+              },
+              jobId: 'job-2',
+              jobType: 'mark',
+              attempt: 1,
+              result: {
+                found: 2,
+                persisted: 2,
+              },
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          wire: 'POST /bus/emit',
+          status: 202,
+          body: {
+            channel: 'job:claim',
+            payload: {
+              accepts: {
+                $var: 'accepts',
+              },
+            },
+            correlationId: {
+              $var: 'c3',
+            },
+            clientId: {
+              $var: 'clientId',
+            },
+          },
+        },
+        {
+          backend: 'emit',
+          with: {
+            channel: 'job:claim-failed',
+            correlationId: {
+              $var: 'c3',
+            },
+            payload: {
+              message: 'No pending job matches',
+              code: 'none-pending',
+            },
+          },
+        },
+        {
+          quiet: 200,
+        },
+      ],
+    },
+  },
+  {
     file: 'conformance/worker/cases/job-trace.json',
     json: {
       about:
         'each job a worker runs has a trace of its own: no two of its claims are in one trace, none is in the trace of a job it did not hand over, and a job is run in the trace of the claim that handed it over',
       source: 'contract/WORKER-CONTRACT.md § Traces',
-      telemetry: true,
+      telemetry: 'recorded',
       steps: [
         {
           let: {

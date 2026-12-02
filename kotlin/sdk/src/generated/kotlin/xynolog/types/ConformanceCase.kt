@@ -16,7 +16,7 @@ public data class ConformanceCase(
     public val planes: kotlin.collections.List<GatewayConfigSignalType>? = null,
     /** A live case's tier: `fleet`, what every SDK with a live layer does, or `parity`, what one that implements all of CACHE-SEMANTICS does. */
     public val tier: ConformanceCaseTier? = null,
-    /** Run the client exporting to an OTLP receiver, and once it has exited hold what it exported to specs/src/sdk-telemetry/telemetry.json. A worker case also holds the worker to a trace of its own for each job it ran (conformance/worker/README.md). */
+    /** Run the client exporting to an OTLP receiver, with an OpenTelemetry tracer installed. `recorded`: its sampler records every span, and once the client has exited what it exported is held to specs/src/sdk-telemetry/telemetry.json; a worker case also holds the worker to a trace of its own for each job it ran (conformance/worker/README.md). `dropped`: its sampler drops every span (OTEL_TRACES_SAMPLER `always_off`), and once the client has exited it has exported the table's metrics and no span. Absent, the client runs with no tracer installed and exports nothing. */
     public val telemetry: ConformanceCaseTelemetry? = null,
     /** The steps, run in order. */
     public val steps: kotlin.collections.List<ConformanceStep>,

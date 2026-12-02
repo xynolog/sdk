@@ -341,7 +341,7 @@ let dispatch t ~retired event =
             (fun () ->
               (match frame.payload with
               | Ok payload when Bus_log.active () ->
-                  Bus_log.write Service_telemetry_log_lines.R_e_c_v
+                  Bus_log.write Service_telemetry_log_lines.Recv
                     ~channel:route.channel ?correlation_id:route.correlation_id
                     ?scope:
                       (Option.map Identifiers.Resource_id.to_string route.scope)

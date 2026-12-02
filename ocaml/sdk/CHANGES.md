@@ -125,6 +125,12 @@ the coming release's, and gathers its changes as they land.
   generated with the table, and the table's `bus.ops` holds it, where it held
   strings. `Bus_log.op` and its constructors are gone: `Bus_log.head`, `line`
   and `write` take an `ops_item`.
+- **Breaking:** the SDK takes protocol#152, which names an enum value written
+  all in capitals as one word. A generated constructor of such a value is
+  its word capitalized: `Emit`, `Recv`, `Sse`, `Put`, `Get` and `Linger` of
+  `Service_tables.Service_telemetry_log_lines.ops_item`, and `Get`, `Put`
+  and `Post` of `Archivist_messages`' `method_`, where they were `E_m_i_t`,
+  `G_e_t`, `P_o_s_t` and the like.
 - The bus log (`XYNOLOG_BUS_LOG`) writes to stderr, where it wrote to
   stdout, as every Xynolog SDK now does: a program's stdout is its own.
 - A received frame's bus log line shows the trace the frame is delivered

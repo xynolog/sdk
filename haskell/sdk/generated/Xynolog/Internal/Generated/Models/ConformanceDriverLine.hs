@@ -11,6 +11,7 @@ import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.ConformanceFailure
 import Xynolog.Internal.Generated.Models.HeldJobRecord
 import Xynolog.Internal.Generated.Models.ResourceId
+import Xynolog.Internal.Generated.Models.TraceCarrier
 import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data ConformanceDriverLine = ConformanceDriverLineReady ConformanceDriverLineReady | ConformanceDriverLineOk ConformanceDriverLineOk | ConformanceDriverLineFailed ConformanceDriverLineFailed | ConformanceDriverLineAbandoned ConformanceDriverLineAbandoned | ConformanceDriverLineUnsupported ConformanceDriverLineUnsupported | ConformanceDriverLineMisuse ConformanceDriverLineMisuse | ConformanceDriverLineState ConformanceDriverLineState | ConformanceDriverLineFrame ConformanceDriverLineFrame | ConformanceDriverLineErrorStream ConformanceDriverLineErrorStream | ConformanceDriverLineProgress ConformanceDriverLineProgress | ConformanceDriverLineEmission ConformanceDriverLineEmission | ConformanceDriverLineCompleted ConformanceDriverLineCompleted | ConformanceDriverLineClaimed ConformanceDriverLineClaimed | ConformanceDriverLineRefused ConformanceDriverLineRefused | ConformanceDriverLineSignalled ConformanceDriverLineSignalled | ConformanceDriverLineStalled ConformanceDriverLineStalled deriving (Eq, Show)
@@ -187,13 +188,14 @@ data ConformanceDriverLineFrameFrame = ConformanceDriverLineFrameFrame
   { conformanceDriverLineFrameFrameChannel :: Text,
     conformanceDriverLineFrameFramePayload :: Maybe Value,
     conformanceDriverLineFrameFrameCorrelationId :: Maybe Text,
-    conformanceDriverLineFrameFrameScope :: Maybe ResourceId
+    conformanceDriverLineFrameFrameScope :: Maybe ResourceId,
+    conformanceDriverLineFrameFrameTrace :: Maybe TraceCarrier
   }
   deriving (Eq, Show)
 
-instance FromJSON ConformanceDriverLineFrameFrame where parseJSON = withObject "ConformanceDriverLineFrameFrame" (\fields -> ConformanceDriverLineFrameFrame <$> (fields .: "channel") <*> optional fields "payload" <*> optional fields "correlationId" <*> optional fields "scope")
+instance FromJSON ConformanceDriverLineFrameFrame where parseJSON = withObject "ConformanceDriverLineFrameFrame" (\fields -> ConformanceDriverLineFrameFrame <$> (fields .: "channel") <*> optional fields "payload" <*> optional fields "correlationId" <*> optional fields "scope" <*> optional fields "trace")
 
-instance ToJSON ConformanceDriverLineFrameFrame where toJSON value = Object (KM.fromList (concat [[("channel", toJSON (conformanceDriverLineFrameFrameChannel value))], optionalPair "payload" (conformanceDriverLineFrameFramePayload value), optionalPair "correlationId" (conformanceDriverLineFrameFrameCorrelationId value), optionalPair "scope" (conformanceDriverLineFrameFrameScope value)]))
+instance ToJSON ConformanceDriverLineFrameFrame where toJSON value = Object (KM.fromList (concat [[("channel", toJSON (conformanceDriverLineFrameFrameChannel value))], optionalPair "payload" (conformanceDriverLineFrameFramePayload value), optionalPair "correlationId" (conformanceDriverLineFrameFrameCorrelationId value), optionalPair "scope" (conformanceDriverLineFrameFrameScope value), optionalPair "trace" (conformanceDriverLineFrameFrameTrace value)]))
 
 data ConformanceDriverLineMisuse = MkConformanceDriverLineMisuse
   { conformanceDriverLineMisuseId :: Integer,

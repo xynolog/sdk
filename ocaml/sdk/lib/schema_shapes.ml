@@ -4086,7 +4086,11 @@ let shape_113 () =
             items = Some { any with reference = Some "ConformanceStep" };
           } );
         ( "telemetry",
-          { any with kinds = Some [ Boolean ]; enum = Some [ `Bool true ] } );
+          {
+            any with
+            kinds = Some [ String ];
+            enum = Some [ `Stringlit "\"recorded\""; `Stringlit "\"dropped\"" ];
+          } );
         ( "tier",
           {
             any with
@@ -4235,9 +4239,13 @@ let shape_114 () =
                       ("channel", { any with kinds = Some [ String ] });
                       ("correlationId", { any with kinds = Some [ String ] });
                       ("scope", { any with reference = Some "ResourceId" });
+                      ("trace", { any with reference = Some "TraceCarrier" });
                     ];
                   closed =
-                    Some [ "channel"; "correlationId"; "payload"; "scope" ];
+                    Some
+                      [
+                        "channel"; "correlationId"; "payload"; "scope"; "trace";
+                      ];
                 } );
             ];
           closed = Some [ "frame" ];

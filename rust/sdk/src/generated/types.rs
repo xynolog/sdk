@@ -5385,7 +5385,7 @@ pub struct ConformanceCase {
     /// A live case's tier: `fleet`, what every SDK with a live layer does, or `parity`, what one that implements all of CACHE-SEMANTICS does.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tier: Option<ConformanceCaseTier>,
-    /// Run the client exporting to an OTLP receiver, and once it has exited hold what it exported to specs/src/sdk-telemetry/telemetry.json. A worker case also holds the worker to a trace of its own for each job it ran (conformance/worker/README.md).
+    /// Run the client exporting to an OTLP receiver, with an OpenTelemetry tracer installed. `recorded`: its sampler records every span, and once the client has exited what it exported is held to specs/src/sdk-telemetry/telemetry.json; a worker case also holds the worker to a trace of its own for each job it ran (conformance/worker/README.md). `dropped`: its sampler drops every span (OTEL_TRACES_SAMPLER `always_off`), and once the client has exited it has exported the table's metrics and no span. Absent, the client runs with no tracer installed and exports nothing.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub telemetry: Option<ConformanceCaseTelemetry>,
     /// The steps, run in order.
@@ -5413,11 +5413,26 @@ impl ConformanceCase {
 schema!(ConformanceCase);
 held!(ConformanceCase);
 
-/// Run the client exporting to an OTLP receiver, and once it has exited hold what it exported to specs/src/sdk-telemetry/telemetry.json. A worker case also holds the worker to a trace of its own for each job it ran (conformance/worker/README.md).
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct ConformanceCaseTelemetry;
+/// Run the client exporting to an OTLP receiver, with an OpenTelemetry tracer installed. `recorded`: its sampler records every span, and once the client has exited what it exported is held to specs/src/sdk-telemetry/telemetry.json; a worker case also holds the worker to a trace of its own for each job it ran (conformance/worker/README.md). `dropped`: its sampler drops every span (OTEL_TRACES_SAMPLER `always_off`), and once the client has exited it has exported the table's metrics and no span. Absent, the client runs with no tracer installed and exports nothing.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum ConformanceCaseTelemetry {
+    #[serde(rename = "recorded")]
+    Recorded,
+    #[serde(rename = "dropped")]
+    Dropped,
+}
 
-constant!(ConformanceCaseTelemetry, bool, true);
+impl ConformanceCaseTelemetry {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            ConformanceCaseTelemetry::Recorded => "recorded",
+            ConformanceCaseTelemetry::Dropped => "dropped",
+        }
+    }
+}
 
 /// A live case's tier: `fleet`, what every SDK with a live layer does, or `parity`, what one that implements all of CACHE-SEMANTICS does.
 #[derive(
@@ -5859,6 +5874,9 @@ pub struct ConformanceDriverLineFrameFrame {
     /// The frame's scope, when it has one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scope: Option<ResourceId>,
+    /// The trace the frame was delivered in (Delivered.json `trace`), when it was delivered in one: absent when its subscriber was handed none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub trace: Option<TraceCarrier>,
 }
 
 impl ConformanceDriverLineFrameFrame {
@@ -5869,6 +5887,7 @@ impl ConformanceDriverLineFrameFrame {
             payload: None,
             correlation_id: None,
             scope: None,
+            trace: None,
         }
     }
 }

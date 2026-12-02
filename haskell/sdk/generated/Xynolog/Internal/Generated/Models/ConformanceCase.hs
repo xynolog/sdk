@@ -2,7 +2,7 @@
 -- Regenerate: make generate (codegen/lib/haskell_sdk/haskell_sdk.ml)
 {-# LANGUAGE OverloadedStrings #-}
 
-module Xynolog.Internal.Generated.Models.ConformanceCase (ConformanceCase (..), ConformanceCaseTelemetry (..), ConformanceCaseTier (..), conformanceCaseTierText, GatewayConfigSignalType (..), gatewayConfigSignalTypeText) where
+module Xynolog.Internal.Generated.Models.ConformanceCase (ConformanceCase (..), ConformanceCaseTelemetry (..), conformanceCaseTelemetryText, ConformanceCaseTier (..), conformanceCaseTierText, GatewayConfigSignalType (..), gatewayConfigSignalTypeText) where
 
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
@@ -27,11 +27,17 @@ instance ToJSON ConformanceCase where toJSON value = Object (KM.fromList (concat
 
 instance Held ConformanceCase where heldAs _ = Component "ConformanceCase"
 
-data ConformanceCaseTelemetry = ConformanceCaseTelemetryTrue deriving (Eq, Show)
+data ConformanceCaseTelemetry = ConformanceCaseTelemetryRecorded | ConformanceCaseTelemetryDropped deriving (Eq, Show)
 
-instance FromJSON ConformanceCaseTelemetry where parseJSON = \value -> if value == Bool True then pure ConformanceCaseTelemetryTrue else fail "unknown enumeration member"
+instance FromJSON ConformanceCaseTelemetry where parseJSON = \value -> if value == String "recorded" then pure ConformanceCaseTelemetryRecorded else if value == String "dropped" then pure ConformanceCaseTelemetryDropped else fail "unknown enumeration member"
 
-instance ToJSON ConformanceCaseTelemetry where toJSON ConformanceCaseTelemetryTrue = Bool True
+instance ToJSON ConformanceCaseTelemetry where
+  toJSON ConformanceCaseTelemetryRecorded = String "recorded"
+  toJSON ConformanceCaseTelemetryDropped = String "dropped"
+
+conformanceCaseTelemetryText :: ConformanceCaseTelemetry -> Text
+conformanceCaseTelemetryText ConformanceCaseTelemetryRecorded = "recorded"
+conformanceCaseTelemetryText ConformanceCaseTelemetryDropped = "dropped"
 
 data ConformanceCaseTier = ConformanceCaseTierFleet | ConformanceCaseTierParity deriving (Eq, Show)
 

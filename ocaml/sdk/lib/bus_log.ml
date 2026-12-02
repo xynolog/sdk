@@ -82,7 +82,7 @@ let line op ~channel ?scope ?correlation_id ?trace payload =
   ^ Yojson.Safe.to_string (shown payload)
 
 let linger_line ~channel =
-  head Service_telemetry_log_lines.L_i_n_g_e_r ~channel
+  head Service_telemetry_log_lines.Linger ~channel
   ^ " " ^ Service_telemetry_log_lines.table.bus.linger_note
 
 let write op ~channel ?scope ?correlation_id ?trace payload =

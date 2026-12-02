@@ -75,12 +75,12 @@ let unauthorized_json (r : unauthorized) =
          Option.Some ("absent", (fun s -> `String s) r.absent);
        ])
 
-type method_ = G_e_t | P_u_t | P_o_s_t
+type method_ = Get | Put | Post
 
 let method__value = function
-  | (G_e_t : method_) -> "GET"
-  | (P_u_t : method_) -> "PUT"
-  | (P_o_s_t : method_) -> "POST"
+  | (Get : method_) -> "GET"
+  | (Put : method_) -> "PUT"
+  | (Post : method_) -> "POST"
 
 let method__json v = `String (method__value v)
 
@@ -564,7 +564,7 @@ let table : t =
        [
          ({
             name = "stream-listing-failed";
-            method_ = (G_e_t : method_);
+            method_ = (Get : method_);
             route = "/events";
             status = 500;
             code = None;
@@ -574,7 +574,7 @@ let table : t =
            : http_item);
          ({
             name = "events-bad-request";
-            method_ = (G_e_t : method_);
+            method_ = (Get : method_);
             route = "/events/{resourceId}";
             status = 400;
             code = None;
@@ -588,7 +588,7 @@ let table : t =
            : http_item);
          ({
             name = "event-read-failed";
-            method_ = (G_e_t : method_);
+            method_ = (Get : method_);
             route = "/events/{resourceId}";
             status = 500;
             code = None;
@@ -598,7 +598,7 @@ let table : t =
            : http_item);
          ({
             name = "content-read-failed";
-            method_ = (G_e_t : method_);
+            method_ = (Get : method_);
             route = "/resources/{id}/content";
             status = 500;
             code = None;
@@ -608,7 +608,7 @@ let table : t =
            : http_item);
          ({
             name = "content-no-resource";
-            method_ = (G_e_t : method_);
+            method_ = (Get : method_);
             route = "/resources/{id}/content";
             status = 404;
             code = Some "resource";
@@ -618,7 +618,7 @@ let table : t =
            : http_item);
          ({
             name = "content-no-representation";
-            method_ = (G_e_t : method_);
+            method_ = (Get : method_);
             route = "/resources/{id}/content";
             status = 404;
             code = Some "representation";
@@ -628,7 +628,7 @@ let table : t =
            : http_item);
          ({
             name = "jsonld-not-found";
-            method_ = (G_e_t : method_);
+            method_ = (Get : method_);
             route = "/resources/{id}/jsonld";
             status = 404;
             code = None;
@@ -638,7 +638,7 @@ let table : t =
            : http_item);
          ({
             name = "annotations-not-found";
-            method_ = (G_e_t : method_);
+            method_ = (Get : method_);
             route = "/resources/{id}/annotations";
             status = 404;
             code = None;
@@ -648,7 +648,7 @@ let table : t =
            : http_item);
          ({
             name = "anchored-text-read-failed";
-            method_ = (G_e_t : method_);
+            method_ = (Get : method_);
             route = "/resources/{id}/anchored-text";
             status = 500;
             code = None;
@@ -658,7 +658,7 @@ let table : t =
            : http_item);
          ({
             name = "anchored-text-not-a-write";
-            method_ = (P_u_t : method_);
+            method_ = (Put : method_);
             route = "/resources/{id}/anchored-text";
             status = 400;
             code = None;
@@ -670,7 +670,7 @@ let table : t =
            : http_item);
          ({
             name = "anchored-text-write-not-found";
-            method_ = (P_u_t : method_);
+            method_ = (Put : method_);
             route = "/resources/{id}/anchored-text";
             status = 404;
             code = None;
@@ -680,7 +680,7 @@ let table : t =
            : http_item);
          ({
             name = "anchored-text-stored-not-found";
-            method_ = (G_e_t : method_);
+            method_ = (Get : method_);
             route = "/resources/{id}/anchored-text/stored";
             status = 404;
             code = None;
@@ -690,7 +690,7 @@ let table : t =
            : http_item);
          ({
             name = "anchored-text-no-entry";
-            method_ = (G_e_t : method_);
+            method_ = (Get : method_);
             route = "/resources/{id}/anchored-text/stored";
             status = 404;
             code = None;
@@ -702,7 +702,7 @@ let table : t =
            : http_item);
          ({
             name = "upload-unattributed";
-            method_ = (P_o_s_t : method_);
+            method_ = (Post : method_);
             route = "/resources";
             status = 400;
             code = None;
@@ -714,7 +714,7 @@ let table : t =
            : http_item);
          ({
             name = "upload-not-multipart";
-            method_ = (P_o_s_t : method_);
+            method_ = (Post : method_);
             route = "/resources";
             status = 400;
             code = None;
@@ -724,7 +724,7 @@ let table : t =
            : http_item);
          ({
             name = "upload-unsupported-media";
-            method_ = (P_o_s_t : method_);
+            method_ = (Post : method_);
             route = "/resources";
             status = 400;
             code = None;
@@ -736,7 +736,7 @@ let table : t =
            : http_item);
          ({
             name = "upload-key-reused";
-            method_ = (P_o_s_t : method_);
+            method_ = (Post : method_);
             route = "/resources";
             status = 422;
             code = None;
@@ -751,7 +751,7 @@ let table : t =
            : http_item);
          ({
             name = "upload-refused";
-            method_ = (P_o_s_t : method_);
+            method_ = (Post : method_);
             route = "/resources";
             status = 500;
             code = None;
