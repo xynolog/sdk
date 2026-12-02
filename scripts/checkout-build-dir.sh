@@ -21,14 +21,18 @@ checkout_build_dir() {
 }
 
 # prune_checkout_dirs: removes the build directories of every checkout that
-# is gone. A directory that names no checkout is left as it is.
+# is gone. A directory that names no checkout is left as it is. Each is first
+# moved out of the glob's sight, so of the pruners that run at once only the
+# one whose move succeeds removes it.
 prune_checkout_dirs() {
-  local named dir
+  local named checkout claimed
   for named in "$CHECKOUT_DIRS"/*/checkout; do
-    [[ -f "$named" ]] || continue
-    [[ -d "$(cat "$named")" ]] && continue
-    dir="$(dirname "$named")"
-    chmod -R u+w "$dir"
-    rm -rf "$dir"
+    checkout="$(cat "$named" 2>/dev/null)" || continue
+    [[ -d "$checkout" ]] && continue
+    claimed="$(mktemp -d "$CHECKOUT_DIRS/.pruning.XXXXXX")"
+    if mv "$(dirname "$named")" "$claimed/" 2>/dev/null; then
+      chmod -R u+w "$claimed"
+    fi
+    rm -rf "$claimed"
   done
 }
