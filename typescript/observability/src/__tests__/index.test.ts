@@ -49,6 +49,7 @@ import {
 
 import {
   beginTrace,
+  continuedTrace,
   extractTraceparent,
   getActiveTraceparent,
   recordBusSent,
@@ -304,7 +305,7 @@ describe('withoutTrace', () => {
 });
 
 describe('beginTrace', () => {
-  const traceOf = (carrier: ReturnType<typeof beginTrace>) =>
+  const traceOf = (carrier: ReturnType<typeof getActiveTraceparent>) =>
     carrier?.traceparent.split('-')[1];
   const UNSAMPLED = /^00-[0-9a-f]{32}-[0-9a-f]{16}-00$/;
 
@@ -322,7 +323,7 @@ describe('beginTrace', () => {
 
   it('is the trace of the recorded span the frame was received in, and begins no span', async () => {
     let received: string | undefined;
-    let begun: ReturnType<typeof beginTrace>;
+    let begun: ReturnType<typeof beginTrace> | undefined;
     await withSpan('unit.received', () => {
       received = getActiveTraceparent()?.traceparent;
       begun = beginTrace();
@@ -340,7 +341,7 @@ describe('beginTrace', () => {
       beginTrace(),
     );
 
-    expect(begun?.traceparent).toMatch(UNSAMPLED);
+    expect(begun.traceparent).toMatch(UNSAMPLED);
     expect(traceOf(begun)).not.toBe('1'.repeat(32));
   });
 
@@ -362,7 +363,7 @@ describe('beginTrace', () => {
         }),
     );
 
-    expect(begun?.traceparent).toMatch(UNSAMPLED);
+    expect(begun.traceparent).toMatch(UNSAMPLED);
     expect(traceOf(begun)).not.toBe('a'.repeat(32));
   });
 
@@ -373,8 +374,8 @@ describe('beginTrace', () => {
         withSpan('unit.received', () => [beginTrace(), beginTrace()]),
       );
 
-      expect(first?.traceparent).toMatch(UNSAMPLED);
-      expect(second?.traceparent).toMatch(UNSAMPLED);
+      expect(first.traceparent).toMatch(UNSAMPLED);
+      expect(second.traceparent).toMatch(UNSAMPLED);
       expect(traceOf(first)).not.toBe(traceOf(second));
       expect(drawn).toHaveBeenCalledTimes(4);
     } finally {
@@ -394,10 +395,73 @@ describe('beginTrace', () => {
     expect(continued).toBe(traceOf(begun));
   });
 
-  it('is none where no propagation is set up', () => {
+  it('is written as W3C trace context where no propagation is set up: always one', async () => {
     propagation.disable();
     try {
-      expect(beginTrace()).toBeUndefined();
+      let received: { traceId: string; spanId: string } | undefined;
+      let begun: ReturnType<typeof beginTrace> | undefined;
+      await withSpan('unit.received', (span) => {
+        received = span.spanContext();
+        begun = beginTrace();
+      });
+
+      expect(begun).toEqual({
+        traceparent: `00-${received?.traceId}-${received?.spanId}-01`,
+      });
+      expect(beginTrace().traceparent).toMatch(UNSAMPLED);
+    } finally {
+      propagation.setGlobalPropagator(new W3CTraceContextPropagator());
+    }
+  });
+});
+
+describe('continuedTrace', () => {
+  const CARRIED = {
+    traceparent: `00-${'c'.repeat(32)}-${'d'.repeat(16)}-01`,
+    tracestate: 'vendor=value',
+  };
+
+  it('is the recorded span the frame was received in, a child of the trace it carried', async () => {
+    let received: { traceId: string; spanId: string } | undefined;
+    let continued: ReturnType<typeof continuedTrace> | undefined;
+    await withTraceparent(CARRIED, () =>
+      withSpan('unit.received', (span) => {
+        received = span.spanContext();
+        continued = continuedTrace(CARRIED);
+      }),
+    );
+
+    expect(received?.traceId).toBe('c'.repeat(32));
+    expect(continued).toEqual({
+      traceparent: `00-${received?.traceId}-${received?.spanId}-01`,
+      tracestate: 'vendor=value',
+    });
+  });
+
+  it('is the trace the frame carried, as it was written, under a recorded span of another trace', async () => {
+    let continued: ReturnType<typeof continuedTrace> | undefined;
+    await withSpan('unit.received', () => {
+      continued = continuedTrace(CARRIED);
+    });
+
+    expect(continued).toBe(CARRIED);
+  });
+
+  it('is the trace the frame carried, as it was written, under no span', () => {
+    expect(continuedTrace(CARRIED)).toBe(CARRIED);
+  });
+
+  it('is the trace the frame carried, as it was written, where no propagation is set up', async () => {
+    propagation.disable();
+    try {
+      let continued: ReturnType<typeof continuedTrace> | undefined;
+      await withTraceparent(CARRIED, () =>
+        withSpan('unit.received', () => {
+          continued = continuedTrace(CARRIED);
+        }),
+      );
+
+      expect(continued).toBe(CARRIED);
     } finally {
       propagation.setGlobalPropagator(new W3CTraceContextPropagator());
     }

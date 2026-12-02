@@ -43,17 +43,18 @@
  * trace, whatever span is active where the idle moment came: the settle of
  * the job before it runs inside that job's span, and a claim made there would
  * put every later job in the first job's trace. The job a claim is answered
- * with is handed to its reader in the trace its reply arrived in, which is
- * the claim's own once the dispatcher has answered in it: so the span a
+ * with is handed to its reader in the trace its reply arrived in, read as
+ * W3C trace context whatever propagation is set up (`continuedTrace`), which
+ * is the claim's own once the dispatcher has answered in it: so the span a
  * worker opens around a job, and every message the job sends, continue the
  * trace that began with its claim. A reply that arrived in no trace has one
  * begun for its job as it is read, which is no claim's and no other job's, so
  * every message the job sends is in a trace all the same: the trace of the
  * span the transport received the reply in, which has no parent, when the
  * installed tracer's sampler recorded it, and otherwise a fresh, unsampled
- * one (`beginTrace`). The held job
- * states its trace too (`trace`), as a value, for what is done for the job
- * where the hand-over does not reach.
+ * one (`beginTrace`). The held job states its trace too (`trace`), always
+ * one, as a value, for what is done for the job where the hand-over does
+ * not reach.
  */
 
 import { Observable, type Subscriber, type Subscription } from 'rxjs';
@@ -80,6 +81,7 @@ import type {
   ClaimOptions,
   ClaimRefusal,
   EventMap,
+  Fault,
   HeldJobRecord,
   HeldJobStall,
   JobCheckpoint,
@@ -95,7 +97,7 @@ import type {
 } from '@xynolog/core';
 import {
   beginTrace,
-  getActiveTraceparent,
+  continuedTrace,
   withTraceparent,
   withoutTrace,
 } from '@xynolog/observability';
@@ -111,7 +113,6 @@ type MarkJobResult = components['schemas']['MarkJobResult'];
 type YieldJobResult = components['schemas']['YieldJobResult'];
 type JobProgress = components['schemas']['JobProgress'];
 type DurabilityEvidence = components['schemas']['DurabilityEvidence'];
-type GenerationJobParams = components['schemas']['GenerationJobParams'];
 type FailureClass = NonNullable<EventMap['job:fail']['failureClass']>;
 
 /**
@@ -173,12 +174,23 @@ const attemptOf = (
   metadata: Pick<components['schemas']['JobMetadata'], 'retryCount'>,
 ): number => metadata.retryCount + 1;
 
+/** The params a job of `T` takes, as its verb's schema states them. */
+type JobParamsOf<T extends JobType> =
+  components['schemas'][(typeof JOB_PARAMS_SCHEMAS)[T]];
+
 interface Held<T extends JobType, R> extends Readonly<
   Omit<HeldJobRecord, 'jobType'>
 > {
   readonly jobType: T;
   /** The job as its claim hands it, whole. */
   readonly record: HeldJobRecord;
+  /**
+   * The job's params as the worker read them: its verb's schema
+   * (`MarkJobParams` for `mark`, `GenerationJobParams` for `yield`), without
+   * what the dispatcher adds (WORKER-CONTRACT R3). Read them here, never by
+   * reading `params` again.
+   */
+  readonly description: JobParamsOf<T>;
   /** Which attempt this is, 1-based. Every lifecycle message states it. */
   readonly attempt: number;
   /** The annotation the job is anchored to: the one a `yield` job's context is focused on. */
@@ -186,12 +198,12 @@ interface Held<T extends JobType, R> extends Readonly<
   /**
    * The trace the job is run in: the W3C carrier of the trace its reply
    * arrived in, or, for a reply that arrived in none, of a trace of its own
-   * begun as the reply was read (WORKER-CONTRACT T1); undefined only in a
-   * process that has set up no OpenTelemetry. The job is handed to its
-   * reader in that trace already. This is the same trace as a value, for
-   * what is done for the job where that hand-over does not reach.
+   * begun as the reply was read (WORKER-CONTRACT T1), so always one. The job
+   * is handed to its reader in that trace already. This is the same trace
+   * as a value, for what is done for the job where that hand-over does not
+   * reach.
    */
-  readonly trace: TraceCarrier | undefined;
+  readonly trace: TraceCarrier;
   /** Aborted when a cancellation names this job. The work stops where it can, and the worker says `cancel`. */
   readonly cancelled: AbortSignal;
   /** Whether the job has been settled: completed, failed or cancelled. */
@@ -234,36 +246,62 @@ export type HeldJob = HeldMarkJob | HeldYieldJob;
 /** What the dispatcher adds to the params a job's caller sent: the members `JobParams` states. */
 const DISPATCHER_ADDS = membersOf('JobParams');
 
-const isGenerationJobParams = (value: unknown): value is GenerationJobParams =>
-  faultOf('GenerationJobParams', value) === undefined;
+/** `value` as the job params schema `schema` reads it, or its first fault there. */
+function readAs<S extends (typeof JOB_PARAMS_SCHEMAS)[JobType]>(
+  schema: S,
+  value: unknown,
+): { read: components['schemas'][S] } | { fault: Fault } {
+  const fault = faultOf(schema, value);
+  // With no fault, `value` holds every member `schema` requires, each as it states.
+  return fault === undefined
+    ? { read: value as components['schemas'][S] }
+    : { fault };
+}
+
+/** A claimed job's params, read as its verb's, and the annotation the job is anchored to. */
+type ParamsRead =
+  | {
+      jobType: 'mark';
+      description: JobParamsOf<'mark'>;
+      annotationId: undefined;
+    }
+  | {
+      jobType: 'yield';
+      description: JobParamsOf<'yield'>;
+      annotationId: AnnotationId | undefined;
+    };
 
 /**
  * A claimed job's params read as its job type's schema, with what the
- * dispatcher adds left out (WORKER-CONTRACT R3): the annotation the job is
- * anchored to, the one a `yield` job's context is focused on, or what its
- * `job:fail` says of the first fault. A `yield` job focused on a resource is
- * anchored to none, and so is a `mark` job.
+ * dispatcher adds left out (WORKER-CONTRACT R3): the held job's
+ * `description`, and the annotation the job is anchored to, the one a
+ * `yield` job's context is focused on; or what its `job:fail` says of the
+ * first fault. A `yield` job focused on a resource is anchored to none, and
+ * so is a `mark` job.
  */
-function anchorOf(
+function paramsRead(
   jobType: JobType,
   params: ClaimedJob['params'],
-): { annotationId: AnnotationId | undefined } | { error: string } {
+): ParamsRead | { error: string } {
   const sent = Object.fromEntries(
     Object.entries(params).filter(([name]) => !DISPATCHER_ADDS.includes(name)),
   );
-  const schema = JOB_PARAMS_SCHEMAS[jobType];
-  const fault = faultOf(schema, sent);
-  if (fault !== undefined)
-    return {
-      error: `the params of a \`${jobType}\` job are not \`${schema}\`'s: ${said(fault)}`,
-    };
-  const focus =
-    jobType === 'yield' && isGenerationJobParams(sent)
-      ? sent.context.focus
-      : undefined;
+  const refused = (fault: Fault) => ({
+    error: `the params of a \`${jobType}\` job are not \`${JOB_PARAMS_SCHEMAS[jobType]}\`'s: ${said(fault)}`,
+  });
+  if (jobType === 'mark') {
+    const reading = readAs(JOB_PARAMS_SCHEMAS.mark, sent);
+    return 'fault' in reading
+      ? refused(reading.fault)
+      : { jobType, description: reading.read, annotationId: undefined };
+  }
+  const reading = readAs(JOB_PARAMS_SCHEMAS.yield, sent);
+  if ('fault' in reading) return refused(reading.fault);
+  const { focus } = reading.read.context;
   return {
-    annotationId:
-      focus?.kind === 'annotation' ? focus.annotation.id : undefined,
+    jobType,
+    description: reading.read,
+    annotationId: focus.kind === 'annotation' ? focus.annotation.id : undefined,
   };
 }
 
@@ -296,7 +334,7 @@ class HeldJobOf<T extends JobType, R> implements Held<T, R> {
   readonly record: HeldJobRecord;
   readonly attempt: number;
   readonly annotationId: AnnotationId | undefined;
-  readonly trace: TraceCarrier | undefined;
+  readonly trace: TraceCarrier;
   readonly cancelled: AbortSignal;
   private readonly cancellation = new AbortController();
   private state: 'claimed' | 'begun' | 'settled' = 'claimed';
@@ -311,11 +349,13 @@ class HeldJobOf<T extends JobType, R> implements Held<T, R> {
   constructor(
     readonly jobType: T,
     claimed: ClaimedJob,
+    /** Its params, read as its verb's. */
+    readonly description: JobParamsOf<T>,
     /** The annotation the job is anchored to, read from its params. */
     annotationId: AnnotationId | undefined,
     private readonly holder: Holder,
-    /** The trace the reply that carried `claimed` arrived in. */
-    trace: TraceCarrier | undefined,
+    /** The trace the reply that carried `claimed` arrived in, or the one begun for it. */
+    trace: TraceCarrier,
     /** The completion this job's verb states, from what every lifecycle message carries and its result. */
     private readonly completion: (
       said: Named<T> & { attempt: number },
@@ -584,25 +624,25 @@ class HeldJobOf<T extends JobType, R> implements Held<T, R> {
 }
 
 /**
- * Hold the job a claim was answered with, as its verb's, anchored to
- * `annotationId`, in the trace its reply arrived in: `arrivedIn` has it by
- * the job's id. A reply that lacks a member its schema requires never
- * reaches here, refused by its request (WORKER-CONTRACT C9), and neither does
- * one whose params are not its job type's (R3).
+ * Hold the job a claim was answered with, as its verb's, with its params as
+ * `read` reads them, in `trace`, the trace its reply arrived in. A reply that
+ * lacks a member its schema requires never reaches here, refused by its
+ * request (WORKER-CONTRACT C9), and neither does one whose params are not
+ * its job type's (R3).
  */
 function heldJob(
   claimed: ClaimedJob,
-  annotationId: AnnotationId | undefined,
+  read: ParamsRead,
   holder: Holder,
-  arrivedIn: ReadonlyMap<string, TraceCarrier | undefined>,
+  trace: TraceCarrier,
 ): HeldJobOf<'mark', MarkJobResult> | HeldJobOf<'yield', YieldJobResult> {
-  const trace = arrivedIn.get(claimed.metadata.id);
-  switch (claimed.metadata.type) {
+  switch (read.jobType) {
     case 'mark':
       return new HeldJobOf(
         'mark',
         claimed,
-        annotationId,
+        read.description,
+        read.annotationId,
         holder,
         trace,
         (said, result: MarkJobResult) => ({ ...said, result }),
@@ -611,7 +651,8 @@ function heldJob(
       return new HeldJobOf(
         'yield',
         claimed,
-        annotationId,
+        read.description,
+        read.annotationId,
         holder,
         trace,
         (said, result: YieldJobResult) => ({ ...said, result }),
@@ -663,7 +704,7 @@ class ClaimLoop implements Holder {
    * reply reaches a stream that names the channel, and a job is claimed by
    * one.
    */
-  private readonly arrivedIn = new Map<string, TraceCarrier | undefined>();
+  private readonly arrivedIn = new Map<string, TraceCarrier>();
 
   // Epoch milliseconds here; ISO in a snapshot.
   private lastQueuedEventAt: number | null = null;
@@ -793,7 +834,7 @@ class ClaimLoop implements Holder {
         )
           this.arrivedIn.set(
             metadata['id'],
-            sentUnder === undefined ? beginTrace() : getActiveTraceparent(),
+            sentUnder === undefined ? beginTrace() : continuedTrace(sentUnder),
           );
       });
 
@@ -907,18 +948,26 @@ class ClaimLoop implements Holder {
       };
     }
     const { metadata, params } = claimed;
-    const anchored = anchorOf(metadata.type, params);
-    if ('error' in anchored) {
+    // The trace its reply arrived in, as the arrivals recorded it at its
+    // delivery: a frame reaches every reader as it is delivered, the
+    // arrivals among them, and the request resolves after.
+    const trace = this.arrivedIn.get(metadata.id);
+    if (trace === undefined)
+      throw new Error(
+        `the reply that carries job ${metadata.id} was never seen to arrive: the arrivals read every job:claimed before the claim's request resolves`,
+      );
+    const read = paramsRead(metadata.type, params);
+    if ('error' in read) {
       const failureClass = 'deterministic';
       try {
         // In the trace its reply arrived in, as every message a job sends (T1).
-        await withTraceparent(this.arrivedIn.get(metadata.id), () =>
+        await withTraceparent(trace, () =>
           this.wire.emit('job:fail', {
             resourceId: params.resourceId,
             jobId: metadata.id,
             jobType: metadata.type,
             attempt: attemptOf(metadata),
-            error: anchored.error,
+            error: read.error,
             failureClass,
             willRetry: willRetryAfter(metadata, failureClass),
           }),
@@ -929,9 +978,7 @@ class ClaimLoop implements Holder {
       }
       return { failed: true };
     }
-    return {
-      job: heldJob(claimed, anchored.annotationId, this, this.arrivedIn),
-    };
+    return { job: heldJob(claimed, read, this, trace) };
   }
 
   private lookForStall(): void {

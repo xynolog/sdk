@@ -1,10 +1,12 @@
 /**
- * A traceless claim reply's trace, end to end over the HTTP transport with a
- * tracer installed (WORKER-CONTRACT T1). The one span the reply is recorded
- * in is the transport's own `bus.recv:job:claimed`, begun with no parent
- * through the installed tracer, though the worker's code was in a span of its
- * own: the held job takes that span's trace when the sampler records it, and
- * a fresh unsampled one of other ids when it does not.
+ * A claim reply's trace, end to end over the HTTP transport with a tracer
+ * installed (WORKER-CONTRACT T1), the reply job-trace.json's backend answers
+ * with. The one span a traceless reply is recorded in is the transport's own
+ * `bus.recv:job:claimed`, begun with no parent through the installed tracer,
+ * though the worker's code was in a span of its own: the held job takes that
+ * span's trace when the sampler records it, and a fresh unsampled one of
+ * other ids when it does not. A reply that carried a trace gives its job
+ * that trace, read as W3C trace context whatever propagation is installed.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { BehaviorSubject, firstValueFrom } from 'rxjs';
@@ -25,6 +27,8 @@ import {
   baseUrl,
   DEFAULT_CLIENT_TIMING,
   DEFAULT_TRANSPORT_TIMING,
+  TRACE_FIELD,
+  type TraceCarrier,
 } from '@xynolog/core';
 import { HttpContentTransport, HttpTransport } from '@xynolog/http-transport';
 import {
@@ -32,28 +36,27 @@ import {
   TELEMETRY_CHANNEL,
   withSpan,
 } from '@xynolog/observability';
+import { isObject } from '../../../core/src/__tests__/case-values';
+import type { Json } from '../../../core/src/__tests__/cases/conformance_corpus';
 import { XynologClient } from '../client';
 import { JOB_CLAIM_CHANNELS } from '../worker-channels';
+import { heldInCases } from './fixtures/worker-cases';
 
 const RECEIVED = SPAN_BUS_RECV.replace(TELEMETRY_CHANNEL, 'job:claimed');
 
-const JOB = {
-  status: 'running',
-  metadata: {
-    id: 'job-1',
-    type: 'mark',
-    userId: 'did:web:example.org:users:client',
-    created: '2026-01-01T00:00:00.000Z',
-    retryCount: 0,
-    maxRetries: 3,
-  },
-  params: { resourceId: 'r1', motivation: 'highlighting' },
-  startedAt: '2026-01-01T00:00:01.000Z',
-  progress: {},
-};
+const caseJob = heldInCases.find(({ file }) =>
+  file.endsWith('/job-trace.json'),
+);
+if (caseJob === undefined || !isObject(caseJob.reply))
+  throw new Error('job-trace.json holds no job');
+/** The reply job-trace.json's backend answers its first claim with. */
+const REPLY: { [key: string]: Json } = caseJob.reply;
 
-/** A gateway that holds each stream open, takes every emit, and answers a claim with `JOB` in a frame that carries no trace. */
-function gateway(): typeof fetch {
+/** A trace a reply was sent under, as the gateway writes it on the frame. */
+const CARRIED = `00-${'c'.repeat(32)}-${'d'.repeat(16)}-01`;
+
+/** A gateway that holds each stream open, takes every emit, and answers a claim with the case's reply, in a frame that carries `carried` or no trace. */
+function gateway(carried: TraceCarrier | undefined): typeof fetch {
   const encoder = new TextEncoder();
   let stream: ReadableStreamDefaultController<Uint8Array> | undefined;
   return async (input, init) => {
@@ -82,7 +85,10 @@ function gateway(): typeof fetch {
         const frame = {
           channel: 'job:claimed',
           correlationId: sent.correlationId,
-          payload: { response: JOB },
+          payload:
+            carried === undefined
+              ? REPLY
+              : { ...REPLY, [TRACE_FIELD]: carried },
         };
         queueMicrotask(() =>
           stream?.enqueue(
@@ -115,13 +121,15 @@ function installTracer(sampler: Sampler, idGenerator?: IdGenerator): void {
   );
 }
 
-/** The trace the first job a worker is handed states, the worker's code opening its client and reading its claims in a span of its own. */
-async function firstHeldTrace(): Promise<string | undefined> {
+/** The trace the first job a worker is handed states, its reply sent under `carried` or no trace, the worker's code opening its client and reading its claims in a span of its own. */
+async function firstHeldTrace(
+  carried: TraceCarrier | undefined,
+): Promise<string> {
   const transport = new HttpTransport({
     baseUrl: baseUrl('http://gateway.test'),
     token$: new BehaviorSubject<AccessToken | null>(AccessToken('a-token')),
     channels: JOB_CLAIM_CHANNELS,
-    fetch: gateway(),
+    fetch: gateway(carried),
     timing: DEFAULT_TRANSPORT_TIMING,
   });
   const client = new XynologClient(
@@ -130,17 +138,19 @@ async function firstHeldTrace(): Promise<string | undefined> {
     transport,
     { timing: DEFAULT_CLIENT_TIMING },
   );
-  const claims = client.job.claim({ accepts: [{ jobType: 'mark' }] });
+  const claims = client.job.claim({
+    accepts: [{ jobType: 'mark', params: { motivation: 'highlighting' } }],
+  });
   try {
     const held = await withSpan('worker.code', () => firstValueFrom(claims));
-    return held.trace?.traceparent;
+    return held.trace.traceparent;
   } finally {
     await claims.stop();
     client.dispose();
   }
 }
 
-describe("a traceless claim reply's trace, over the HTTP transport", () => {
+describe("a claim reply's trace, over the HTTP transport", () => {
   beforeAll(() => {
     context.setGlobalContextManager(
       new AsyncLocalStorageContextManager().enable(),
@@ -154,10 +164,10 @@ describe("a traceless claim reply's trace, over the HTTP transport", () => {
   });
   beforeEach(() => exporter.reset());
 
-  it('is recorded in exactly one recv span, a root, whose trace the held job takes', async () => {
+  it('of a traceless reply is recorded in exactly one recv span, a root, whose trace the held job takes', async () => {
     installTracer(new AlwaysOnSampler());
 
-    const held = await firstHeldTrace();
+    const held = await firstHeldTrace(undefined);
 
     const spans = exporter.getFinishedSpans();
     const received = spans.filter((span) => span.name === RECEIVED);
@@ -169,18 +179,62 @@ describe("a traceless claim reply's trace, over the HTTP transport", () => {
     expect(workersOwn?.spanContext().traceId).not.toBe(traceId);
   });
 
-  it("is a fresh unsampled trace, not the recv span's, when the sampler does not record it", async () => {
+  it("of a traceless reply is a fresh unsampled trace, not the recv span's, when the sampler does not record it", async () => {
     installTracer(new AlwaysOffSampler(), {
       generateTraceId: () => 'a'.repeat(32),
       generateSpanId: () => 'b'.repeat(16),
     });
 
-    const held = await firstHeldTrace();
+    const held = await firstHeldTrace(undefined);
 
     expect(held).toMatch(/^00-[0-9a-f]{32}-[0-9a-f]{16}-00$/);
-    expect(held?.split('-')[1]).not.toBe('a'.repeat(32));
+    expect(held.split('-')[1]).not.toBe('a'.repeat(32));
     expect(
       exporter.getFinishedSpans().filter((span) => span.name === RECEIVED),
     ).toEqual([]);
+  });
+
+  it("of a traceless reply is the recv span's trace, written as W3C trace context, where no propagation is set up", async () => {
+    installTracer(new AlwaysOnSampler());
+    propagation.disable();
+    try {
+      const held = await firstHeldTrace(undefined);
+
+      const received = exporter
+        .getFinishedSpans()
+        .filter((span) => span.name === RECEIVED);
+      expect(received).toHaveLength(1);
+      const { traceId, spanId } = received[0]!.spanContext();
+      expect(held).toBe(`00-${traceId}-${spanId}-01`);
+    } finally {
+      propagation.setGlobalPropagator(new W3CTraceContextPropagator());
+    }
+  });
+
+  it('of a reply that carried a trace is that trace, continued by the recv span it was received in', async () => {
+    installTracer(new AlwaysOnSampler());
+
+    const held = await firstHeldTrace({ traceparent: CARRIED });
+
+    const received = exporter
+      .getFinishedSpans()
+      .filter((span) => span.name === RECEIVED);
+    expect(received).toHaveLength(1);
+    const { traceId, spanId } = received[0]!.spanContext();
+    expect(traceId).toBe('c'.repeat(32));
+    expect(received[0]!.parentSpanContext?.spanId).toBe('d'.repeat(16));
+    expect(held).toBe(`00-${traceId}-${spanId}-01`);
+  });
+
+  it('of a reply that carried a trace is that trace as it was written, where no propagation is set up', async () => {
+    installTracer(new AlwaysOnSampler());
+    propagation.disable();
+    try {
+      const held = await firstHeldTrace({ traceparent: CARRIED });
+
+      expect(held).toBe(CARRIED);
+    } finally {
+      propagation.setGlobalPropagator(new W3CTraceContextPropagator());
+    }
   });
 });

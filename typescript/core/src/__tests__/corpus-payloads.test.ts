@@ -35,22 +35,8 @@ import {
 import { PERSISTED_EVENT_PAYLOADS } from '../persisted-events';
 import { faultOf, readOfShape, said } from '../required';
 import type { ConformanceStepBackendTurnedAway, components } from '../types';
+import { BOUND, bindLet, isObject, known, shown } from './case-values';
 import { cases, type Json } from './cases/conformance_corpus';
-
-/** The values the suite binds before every case begins. */
-const BOUND: ReadonlyMap<string, Json> = new Map<string, Json>([
-  ...['r1', 'r2', 'r3', 'a1', 'a2'].map((name): [string, Json] => [name, name]),
-  ...['client', 'participant'].map((name): [string, Json] => [
-    name,
-    `did:web:example.org:users:${name}`,
-  ]),
-]);
-
-/** A payload captures what only a run tells: an unbound `$var`, or `_`. */
-class OnlyARunTells extends Error {}
-
-const isObject = (value: Json): value is { [key: string]: Json } =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /** A step of a case, as the corpus's schema reads it. */
 const isStep = (
@@ -76,66 +62,10 @@ interface Stated {
   readonly turnedAway: ConformanceStepBackendTurnedAway | undefined;
 }
 
-/** `value` as JSON, its objects' members in order of their names: so two values are one when they show alike. */
-function shown(value: Json): string {
-  return JSON.stringify(value, (_, member: Json) =>
-    isObject(member)
-      ? Object.fromEntries(
-          Object.entries(member).sort(([a], [b]) =>
-            a < b ? -1 : a > b ? 1 : 0,
-          ),
-        )
-      : member,
-  );
-}
-
-/** `value` with what it states resolved by `names`. Throws `OnlyARunTells` where part of it is known only to a run. */
-function resolved(value: Json, names: ReadonlyMap<string, Json>): Json {
-  if (value === '_') throw new OnlyARunTells('_');
-  if (Array.isArray(value)) return value.map((item) => resolved(item, names));
-  if (!isObject(value)) return value;
-  const variable = value['$var'];
-  if (variable !== undefined) {
-    if (typeof variable !== 'string')
-      throw new Error(`a $var names no value: ${shown(value)}`);
-    const bound = names.get(variable);
-    if (bound === undefined) throw new OnlyARunTells(variable);
-    return bound;
-  }
-  const parts = value['$join'];
-  if (parts !== undefined) {
-    if (!Array.isArray(parts))
-      throw new Error(`a $join joins no list: ${shown(value)}`);
-    return parts
-      .map((part) => {
-        const text = resolved(part, names);
-        if (typeof text === 'string') return text;
-        if (typeof text === 'number' && Number.isInteger(text))
-          return String(text);
-        throw new Error(`a $join joins what is no text: ${shown(text)}`);
-      })
-      .join('');
-  }
-  return Object.fromEntries(
-    Object.entries(value).map(([name, member]) => [
-      name,
-      resolved(member, names),
-    ]),
-  );
-}
-
 /** Every frame `json` states that a run does not alone tell, in the case's order. A name a `let` step binds holds from that step on. */
 function frames(json: Json): Stated[] {
   const names = new Map(BOUND);
   const found: Stated[] = [];
-  const known = (value: Json): Json | undefined => {
-    try {
-      return resolved(value, names);
-    } catch (error) {
-      if (error instanceof OnlyARunTells) return undefined;
-      throw error;
-    }
-  };
   const walk = (
     value: Json,
     turnedAway: ConformanceStepBackendTurnedAway | undefined,
@@ -146,16 +76,11 @@ function frames(json: Json): Stated[] {
     }
     if (!isObject(value) || value['backend'] === 'carry') return;
     const mark = markOf(value) ?? turnedAway;
-    const bindings = value['let'];
-    if (bindings !== undefined && isObject(bindings))
-      for (const [name, bound] of Object.entries(bindings)) {
-        const resolvedBound = known(bound);
-        if (resolvedBound !== undefined) names.set(name, resolvedBound);
-      }
+    bindLet(value, names);
     const channel = value['channel'];
     const payload = value['payload'];
     if (typeof channel === 'string' && payload !== undefined) {
-      const resolvedPayload = known(payload);
+      const resolvedPayload = known(payload, names);
       if (resolvedPayload !== undefined)
         found.push({ channel, payload: resolvedPayload, turnedAway: mark });
     }
