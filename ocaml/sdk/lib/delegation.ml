@@ -79,7 +79,7 @@ let on_frame t event =
 let send t ~correlation_id channel payload =
   ignore
     (H.emit t.http ~client_id:t.client_id ~correlation_id channel
-       (Yojson.Safe.to_string payload))
+       (Yojson.Raw.to_string payload))
 
 let request t operation payload =
   let correlation_id = t.correlation_id () in
@@ -249,8 +249,7 @@ let start_open t ~command ~resource ?stall_ms ~completion ~on_report ~on_failure
   Fiber.fork_daemon ~sw:t.sw (fun () ->
       Fiber.first
         (fun () ->
-          let payload = Yojson.Safe.from_string (Models.encode command) in
-          match request t B.Operations.job_create payload with
+          match request t B.Operations.job_create (Models.json command) with
           | Error failure -> if not !finished then fail_request failure
           | Ok created when not !finished ->
               let id = string "jobId" created in
@@ -262,11 +261,9 @@ let start_open t ~command ~resource ?stall_ms ~completion ~on_report ~on_failure
                 (fun (channel, signal) -> receive channel signal)
                 pending;
               Queue.clear pending;
-              let cancel =
-                safe (Records.Job_cancel_request.to_json { job_id = id })
-              in
+              let cancel = Records.Job_cancel_request.to_json { job_id = id } in
               let status_request =
-                safe (Records.Job_status_request.to_json { job_id = id })
+                Records.Job_status_request.to_json { job_id = id }
               in
               let poll_delay () =
                 if !retrying || !polling then t.timing.job_status_poll_ms

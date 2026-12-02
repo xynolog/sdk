@@ -67,17 +67,69 @@ let json_string text = `Stringlit (Yojson.Safe.to_string (`String text))
 let json_bool value = `Bool value
 let json_int value = `Intlit (string_of_int value)
 
-(* A JSON number as every Xynolog SDK writes it: a whole one below 2^53 as its
-   digits, any other as the shortest decimal that reads back as it. *)
-let whole value =
-  if Float.is_integer value && Float.abs value < 0x1p53 then
-    Some (Float.to_int value)
-  else None
+(* The fewest digits that read back as [value], a positive finite float, and
+   the power of ten they are scaled by; of those, the nearest [value]. Below a
+   power of two the gap to the next float down is half the gap up, so the
+   decimal nearest [value] at a precision may not read back where the one on
+   its other side does. *)
+let shortest value =
+  let rec at precision =
+    let text = Printf.sprintf "%.*e" (precision - 1) value in
+    let mantissa, exponent =
+      match String.split_on_char 'e' text with
+      | [ mantissa; exponent ] -> (mantissa, int_of_string exponent)
+      | _ -> assert false
+    in
+    let digits =
+      int_of_string (String.concat "" (String.split_on_char '.' mantissa))
+    in
+    let scale = exponent - (precision - 1) in
+    let reads digits =
+      Float.equal (float_of_string (Printf.sprintf "%de%d" digits scale)) value
+    in
+    let other =
+      if float_of_string text < value then digits + 1 else digits - 1
+    in
+    if reads digits then (digits, scale)
+    else if reads other then (other, scale)
+    else at (precision + 1)
+  in
+  at 1
+
+let rec trimmed (digits, scale) =
+  if digits mod 10 = 0 then trimmed (digits / 10, scale + 1)
+  else (string_of_int digits, scale)
+
+(* A JSON number as ECMA-262's Number::toString writes it, as RFC 8785
+   (3.2.2.3) does: the shortest digits that read back as it, written as a
+   whole number below 10^21, as a decimal down to 10^-6, and otherwise with an
+   exponent. *)
+let number_text value =
+  if not (Float.is_finite value) then
+    invalid_arg "Record_reader.number_text: a JSON number is finite"
+  else if value = 0. then "0"
+  else
+    let digits, scale = trimmed (shortest (Float.abs value)) in
+    let length = String.length digits in
+    let point = scale + length in
+    let after at = String.sub digits at (length - at) in
+    let written =
+      if length <= point && point <= 21 then
+        digits ^ String.make (point - length) '0'
+      else if 0 < point && point <= 21 then
+        String.sub digits 0 point ^ "." ^ after point
+      else if -6 < point && point <= 0 then
+        "0." ^ String.make (-point) '0' ^ digits
+      else
+        let fraction = if length = 1 then "" else "." ^ after 1 in
+        Printf.sprintf "%c%se%+d" digits.[0] fraction (point - 1)
+    in
+    if value < 0. then "-" ^ written else written
 
 let json_float value =
-  match whole value with
-  | Some n -> `Intlit (string_of_int n)
-  | None -> `Floatlit (Yojson.Safe.to_string (`Float value))
+  let text = number_text value in
+  if String.exists (fun c -> c = '.' || c = 'e') text then `Floatlit text
+  else `Intlit text
 
 let json_enum to_string value = json_string (to_string value)
 let json_list write values = `List (List.map write values)

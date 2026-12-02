@@ -7,8 +7,7 @@ let json = Yojson.Safe.to_string
 let log (row : Protocol_cases.Bus_log_cases.cases_item) =
   let channel = Option.value row.channel ~default:"test" in
   let prefix =
-    Bus_log.head Service_tables.Service_telemetry_log_lines.Emit ~channel
-    ^ " "
+    Bus_log.head Service_tables.Service_telemetry_log_lines.Emit ~channel ^ " "
   in
   let line =
     Bus_log.line Service_tables.Service_telemetry_log_lines.Emit ~channel

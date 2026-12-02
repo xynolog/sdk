@@ -53,7 +53,11 @@ val rest : t -> (string * Yojson.Raw.t) list
 val json_string : string -> Yojson.Raw.t
 val json_bool : bool -> Yojson.Raw.t
 val json_int : int -> Yojson.Raw.t
-val whole : float -> int option
+
+val number_text : float -> string
+(** A finite float as ECMA-262's Number::toString writes it (RFC 8785, 3.2.2.3);
+    [Invalid_argument] for a float no JSON number is. *)
+
 val json_float : float -> Yojson.Raw.t
 val json_enum : ('a -> string) -> 'a -> Yojson.Raw.t
 val json_list : ('a -> Yojson.Raw.t) -> 'a list -> Yojson.Raw.t

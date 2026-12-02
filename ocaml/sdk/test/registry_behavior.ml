@@ -2260,10 +2260,10 @@ let claims_description () =
       Client.close client)
     claims
 
-(* A number is written back as every Xynolog SDK writes it: a whole one
-   below 2^53 as its digits, any other as the shortest decimal that reads back
-   as it. A corpus value, decoded into its record and written back, is the
-   same bytes; and a whole float a record holds is written with no point. *)
+(* A number is written back as every Xynolog SDK writes it (number_cases.ml
+   runs Protocol's table of them). A corpus value, decoded into its record and
+   written back, is the same bytes; and a whole float a record holds is
+   written with no point. *)
 let numbers_written_back () =
   let stated file name =
     let rec bound = function
@@ -2354,8 +2354,8 @@ let numbers_written_back () =
                   source_language = None;
                 })))
     [ (3., "3"); (0., "0"); (-0., "0"); (0.5, "0.5"); (-4., "-4") ];
-  (* A model read and written back whole, as a number's decimal value: one
-     no float holds exactly keeps its digits. *)
+  (* A model read and written back whole, each number as its float: one no
+     float holds exactly is written as the float nearest it. *)
   List.iter
     (fun (read, written) ->
       let density =
@@ -2370,7 +2370,7 @@ let numbers_written_back () =
       ("-0.0", "0");
       ("91.50", "91.5");
       ("1E2", "100");
-      ("0.123456789012345678901", "0.123456789012345678901");
+      ("0.123456789012345678901", "0.12345678901234568");
     ]
 
 (* WORKER-CONTRACT R3: a claimed job whose params are not its job type's is
