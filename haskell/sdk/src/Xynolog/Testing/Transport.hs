@@ -2,7 +2,9 @@
 {-# LANGUAGE OverloadedStrings #-}
 
 -- | A real native carrier over scripted answers and faults. Unscripted
--- operations fail by name; a lost reply still consumes its queued answer.
+-- operations fail by name; a lost reply still consumes its queued answer. An
+-- emitted frame comes back to the carrier's listeners as a gateway relays it,
+-- in the trace it was sent in.
 module Xynolog.Testing.Transport
   ( FaultAction (..),
     FaultyTransport,
@@ -22,7 +24,7 @@ where
 import Control.Concurrent.STM
 import Control.Exception (throwIO)
 import Control.Monad (forM_, when)
-import Data.Aeson (Object, Value (..))
+import Data.Aeson (Object, Value (..), toJSON)
 import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KM
 import Data.ByteString.Lazy qualified as Lazy
@@ -40,6 +42,7 @@ import Xynolog.Internal.Cache qualified as Canonical
 import Xynolog.Internal.Generated.Schemas (schemas)
 import Xynolog.Internal.Generated.Testing
 import Xynolog.Internal.StateTasks qualified as Tasks
+import Xynolog.Internal.Telemetry (activeTrace)
 import Xynolog.Retry (RetryOptions (..))
 import Xynolog.Transport qualified as Transport
 import Xynolog.Transport.Facts (traceField, userField)
@@ -89,6 +92,7 @@ newFaultyTransport clock schedule respond channels = do
         when carried (Transport.receive input frame)
       choose index = case schedule of [] -> Deliver; first : rest -> (first : rest) !! (index `mod` length schedule)
       send frame = do
+        echo <- sentIn frame
         let name = busFrameChannel frame
             payload = busFramePayloadAdditionalProperties (busFramePayload frame)
             operations =
@@ -99,7 +103,7 @@ newFaultyTransport clock schedule respond channels = do
               ]
         input <- atomically (readTMVar inputCell)
         case operations of
-          [] -> arriving input frame
+          [] -> arriving input echo
           [Channels.SomeOperation operation] -> do
             action <- atomically $ do
               logged <- readTVar entries
@@ -123,7 +127,7 @@ newFaultyTransport clock schedule respond channels = do
                   Left diagnostic -> throwIO (TransportError Code.TransportError ("Scripted response is not its channel's: " <> name <> " " <> Text.pack diagnostic) Nothing Nothing)
                   Right _ -> pure ()
                 pure (Channels.channelName success, envelope)
-            arriving input frame
+            arriving input echo
             let arrive copies = Tasks.fork tasks $ forM_ [1 .. copies :: Int] $ \_ ->
                   arriving input (BusFrame channel (busFrameCorrelationId frame) (BusFramePayload answer) Nothing)
             case action of
@@ -154,6 +158,17 @@ newFaultyTransport clock schedule respond channels = do
               Transport.FrameRejected refusalValue -> Transport.receiveRefusal input refusalValue
         )
     )
+
+-- | A frame as a gateway relays it to the listeners of its channel: in the
+-- trace it was sent in, the active span's, written as W3C Trace Context states
+-- it whatever propagator the process installed, as the gateway stamps the
+-- trace its request's headers carry; as it was sent when no span is active.
+sentIn :: BusFrame -> IO BusFrame
+sentIn frame = do
+  active <- activeTrace
+  pure $ case active of
+    Nothing -> frame
+    Just sentUnder -> frame {busFramePayload = BusFramePayload (KM.insert (Key.fromText traceField) (toJSON sentUnder) (busFramePayloadAdditionalProperties (busFramePayload frame)))}
 
 successPayload :: Text -> Object -> Maybe Value -> IO Object
 successPayload name asked response = do

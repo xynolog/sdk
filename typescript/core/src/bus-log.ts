@@ -9,9 +9,9 @@
  * then the payload. A LINGER line follows the RECV line of a frame a retired
  * connection delivered: its head, then the table's `lingerNote`.
  *
- * Tier 1 of the observability stack. With a Tier 2 trace-id provider
- * registered, each line also carries the active span's W3C trace-id, as the
- * table's `traceId` part.
+ * Tier 1 of the observability stack. With an active trace (`activeTrace`,
+ * which `@xynolog/observability` answers once loaded), each line also carries
+ * its W3C trace-id, as the table's `traceId` part.
  *
  * No line holds a credential. The value of a member whose whole name is one
  * a credential goes by (`token`, which is what a payload names the token a
@@ -25,6 +25,7 @@
  *   - Node:     `XYNOLOG_BUS_LOG=1` in the process env (read at module load)
  */
 
+import { activeTrace } from './active-trace';
 import { RESOURCE_SCOPED_CHANNELS } from './bridged-channels';
 import { BRIDGED_CHANNELS } from './bridging';
 import { BUS_OPS, BUS_PARTS, type BusOp, type BusPart } from './bus-log-line';
@@ -92,25 +93,6 @@ export function busLogEnabled(): boolean {
   return NODE_BUS_LOG;
 }
 
-/**
- * Optional active-span trace-id provider. When a Tier 2 OTel SDK is
- * initialized, `@xynolog/observability` registers a provider here that
- * returns the active span's W3C `trace_id`. busLog appends it to each
- * emitted line so the grep-timeline correlates with the span tree in
- * an APM UI.
- *
- * Decoupling: `@xynolog/core` does not depend on `@opentelemetry/api`.
- * If no provider is registered (Tier 1-only deployments, or before
- * `initObservabilityNode` runs), the field is omitted from the line.
- */
-let traceIdProvider: (() => string | undefined) | undefined;
-
-export function setBusLogTraceIdProvider(
-  fn: (() => string | undefined) | undefined,
-): void {
-  traceIdProvider = fn;
-}
-
 /** What a line says in place of a credential. */
 const WITHHELD = '[withheld]';
 
@@ -156,14 +138,9 @@ export function busLog(
   correlationId?: string,
 ): void {
   if (!busLogEnabled()) return;
-  let traceId: string | undefined;
-  if (traceIdProvider) {
-    try {
-      traceId = traceIdProvider();
-    } catch {
-      /* noop */
-    }
-  }
+  // The trace-id is a traceparent's second field, so the grep-timeline
+  // correlates with the span tree in an APM UI.
+  const traceId = activeTrace()?.traceparent.split('-')[1];
   const tag = headOf(op, channel) + partsOf({ scope, correlationId, traceId });
   // eslint-disable-next-line no-console
   console.debug(tag, shown(payload, new Map()));

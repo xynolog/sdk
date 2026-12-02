@@ -23,6 +23,7 @@ import { BRIDGED_CHANNELS } from '../bridging';
 import { EventBus } from '../event-bus';
 import { TransportError } from '../errors';
 import { FaultyTransport } from '../faulty-transport';
+import { setActiveTraceProvider } from '../active-trace';
 import {
   ERRORS_KEPT_FOR_FIRST_READER_COUNT,
   DEFAULT_CLIENT_TIMING,
@@ -448,6 +449,48 @@ describe('what a reader is given', () => {
     );
 
     expect(echoes.map((frame) => frame.payload)).toMatchObject([{ limit: 1 }]);
+    transport.dispose();
+  });
+
+  it('relays an emitted frame, a request or another, in the trace it was sent under, and a reply in none', async () => {
+    const { result, failure } = BUS_OPERATIONS[OP];
+    const transport = new FaultyTransport({
+      channels: [OP, result, failure, 'beckon:focus'],
+      makeResponse: () => pageOf(1),
+    });
+    const echoes = collect(transport.frames(OP));
+    const replies = collect(transport.frames(result));
+    const focused = collect(transport.frames('beckon:focus'));
+    const sentUnder = {
+      traceparent: '00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01',
+      tracestate: 'vendor=value',
+    };
+
+    setActiveTraceProvider(() => sentUnder);
+    try {
+      void transport.emit('beckon:focus', FOCUS);
+      await new Bus(transport, DEFAULT_CLIENT_TIMING).request(
+        OP,
+        { limit: 1 },
+        1_000,
+      );
+    } finally {
+      setActiveTraceProvider(undefined);
+    }
+
+    expect(focused.map((frame) => frame.trace)).toEqual([sentUnder]);
+    expect(echoes.map((frame) => frame.trace)).toEqual([sentUnder]);
+    expect(replies.map((frame) => frame.trace)).toEqual([undefined]);
+    transport.dispose();
+  });
+
+  it('relays an emitted frame in no trace when no active trace is answered', () => {
+    const transport = new FaultyTransport({ channels: BRIDGED_CHANNELS });
+    const focused = collect(transport.frames('beckon:focus'));
+
+    void transport.emit('beckon:focus', FOCUS);
+
+    expect(focused.map((frame) => 'trace' in frame)).toEqual([false]);
     transport.dispose();
   });
 

@@ -8,6 +8,24 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `Xynolog.Telemetry.inTrace`, a new public module and function, runs an
+  application's own work in a trace the SDK hands it: a frame's `frameTrace`
+  or a held job's `Worker.trace`, given as a `Maybe TraceCarrier`. A span
+  begun inside it is a child of the carrier's span. The carrier is read as W3C
+  Trace Context, whatever propagator the application installed, or none, as
+  the SDK reads it. The carried span takes the place of the caller's in the
+  caller's context, whose baggage and other values the work keeps. With no
+  carrier, or one W3C Trace Context does not read, the work runs in the
+  caller's context unchanged. The other SDKs offer the same: Go `Continuing`,
+  Python `continuing`, Rust `continued`, TypeScript `withTraceparent`, Swift
+  `continuing(_:_:)`, Kotlin `continuing`. Inside the SDK, a held job's work
+  is now layered the same way onto the context it runs in, where it ran apart
+  from it. The wire conformance driver opens its job span inside it,
+  where it read the job's trace with the installed propagator. A carrier
+  whose traceparent is of a version above `00` states a trace only when what
+  follows its flags is nothing or begins with `-`, as W3C Trace Context says,
+  wherever the SDK reads one: `01-<trace-id>-<parent-id>-01x` states none,
+  where hs-opentelemetry's reader read it as a trace.
 - `Xynolog.Worker.description`: a held job's params as the worker read them,
   without what the dispatcher adds, typed by its verb: a `Description` that
   is `MarkDescription` with the `MarkJobParams` of a `HeldJob MarkJobResult`,
@@ -89,6 +107,13 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** `Testing.Transport`'s carrier relays a frame it was given to
+  emit back to its listeners in the trace it was sent in, as a gateway
+  stamps the trace its request's headers carry. That trace is the active
+  span's at the emit, written as W3C Trace Context whatever propagator is
+  installed. Before, the echo was in no trace (`frameTrace` was `Nothing`).
+  A frame sent in no span still comes back in none, and a scripted reply
+  carries none. The Python, Rust and Kotlin testing kits already did this.
 - **Breaking:** a trace is read and written as the wire carries one, W3C
   Trace Context, whatever OpenTelemetry text-map propagator the application
   installed, or none (EVENT-BUS § Trace context on a relayed frame). Every

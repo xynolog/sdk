@@ -125,7 +125,7 @@ internal object Telemetry {
     fun received(channel: String, scope: ResourceId?, sentUnder: TraceCarrier?): TraceCarrier? {
         val row = TelemetryTable.BUS_RECV
         val span = otel().getTracer(SCOPE).spanBuilder(row.name.replace(CHANNEL, channel))
-            .setParent(extracted(sentUnder))
+            .setParent(extracted(Context.root(), sentUnder))
             .setSpanKind(row.kind)
             .setAllAttributes(onTheBus(channel, scope))
             .startSpan()
@@ -166,11 +166,11 @@ private object MapGetter : TextMapGetter<Map<String, String>> {
 /** The trace the caller is in, as a coroutine's context: work launched on the caller's behalf runs in it. */
 internal fun callersTrace(): CoroutineContext = Context.current().inCoroutines()
 
-/** The trace `carried` states, read as the wire writes one (W3C's), as OpenTelemetry's context: the root when it states none. */
-private fun extracted(carried: TraceCarrier?): Context {
-    val sent = carried ?: return Context.root()
+/** `onto` with the span `carried` states in place of its own, read as the wire writes one (W3C's): `onto` unchanged when it states none, or one W3C's does not read. */
+private fun extracted(onto: Context, carried: TraceCarrier?): Context {
+    val sent = carried ?: return onto
     val carrier = wireJson.encodeToJsonElement(TraceCarrier.serializer(), sent).jsonObject.mapValues { it.value.jsonPrimitive.content }
-    return W3CTraceContextPropagator.getInstance().extract(Context.root(), carrier, MapGetter)
+    return W3CTraceContextPropagator.getInstance().extract(onto, carrier, MapGetter)
 }
 
 /** The trace `context` is, written as the wire carries one (W3C's), whatever propagator the process has installed, or none. */
@@ -192,8 +192,27 @@ internal fun freshTrace(): TraceCarrier {
     return written(SpanContext.create(TraceId.fromLongs(trace.mostSignificantBits, trace.leastSignificantBits), SpanId.fromLong(UUID.randomUUID().mostSignificantBits), TraceFlags.getDefault(), TraceState.getDefault()))
 }
 
-/** The trace `carried` states, as a coroutine's context. */
-internal fun continuing(carried: TraceCarrier): CoroutineContext = extracted(carried).inCoroutines()
+/**
+ * The trace `carried` states, as a coroutine's context: a span started in a
+ * coroutine run in it is a child of the carrier's span, and a request it sends
+ * carries that trace, whichever thread it resumes on. `carried` is a trace the
+ * SDK hands an application, a frame's (`Frame.trace`) or a held job's
+ * (`HeldJob.trace`), read as W3C trace context, whatever propagators the
+ * process's OpenTelemetry names, or none. The carried span takes the place of
+ * the caller's in the caller's OpenTelemetry context, whose baggage and other
+ * values what runs in it keeps; with no carrier (`null`), or one whose
+ * `traceparent` is not W3C's, what runs in it runs in the caller's context
+ * unchanged.
+ */
+public fun continuing(carried: TraceCarrier?): CoroutineContext = extracted(Context.current(), carried).inCoroutines()
+
+/**
+ * Run `work`, which does not suspend, in the trace `carried` states, as
+ * [continuing]'s context runs a coroutine: for Java, and for code outside a
+ * coroutine. The caller's OpenTelemetry context is current again once it
+ * returns.
+ */
+public fun <T> continuing(carried: TraceCarrier?, work: () -> T): T = extracted(Context.current(), carried).makeCurrent().use { work() }
 
 /** `work` as a future, for Java, run in the trace its caller is in. */
 internal fun <T> CoroutineScope.futureOf(work: suspend () -> T): CompletableFuture<T> = future(callersTrace()) { work() }

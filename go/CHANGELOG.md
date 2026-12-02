@@ -75,6 +75,12 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** `xynologtest.FaultyTransport` gives a frame emitted through
+  it, the one that comes back to its listeners and the one `Emitted` keeps,
+  the trace it was sent in, written as W3C trace context, as a gateway stamps
+  the trace its request carried (EVENT-BUS § Trace context on a relayed
+  frame). Its `Trace` was always nil. A frame sent in no trace still has
+  none.
 - **Breaking:** a trace is read and written as the wire carries one, W3C
   trace context, whatever propagator the process installed, or none (EVENT-BUS
   § Trace context on a relayed frame). `Continuing` continues a carried trace

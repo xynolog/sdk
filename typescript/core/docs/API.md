@@ -99,7 +99,8 @@ import type { EventMap, EventName } from '@xynolog/core';
 
 - **`EventBus` / `ScopedEventBus`** — framework-agnostic pub/sub over the unified `EventMap`
 - **`CHANNEL_SCHEMAS`** — maps each channel to its OpenAPI payload schema
-- **`busLog` / `setBusLogTraceIdProvider`** — cross-wire bus observability
+- **`busLog`** — cross-wire bus observability
+- **`setActiveTraceProvider`** — what answers the trace work runs in, as a W3C `TraceCarrier`; `@xynolog/observability` registers it when it loads, and the bus log's `trace=` part and `FaultyTransport`'s frames read it
 
 ## Transport Contract
 

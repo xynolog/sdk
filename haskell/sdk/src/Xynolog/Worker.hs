@@ -384,7 +384,7 @@ claimLoop claims = forever $ mask $ \restore -> do
             let failure = Just FailureClassDeterministic
             void
               $ restore
-              $ inTrace carrier
+              $ inTrace (Just carrier)
               $ trySync
               $ Bus.emit
                 (wire claims)
@@ -428,7 +428,7 @@ hold claims restore carrier running some described = do
         writeTVar (runtime claims) current {held = Just job, heldAt = Just now, lastActive = Just now, lastClaim = Just (snd now), stallReported = False}
         writeTQueue (jobs claims) job
         pure True
-  unless kept (void (restore (trySync (withSome job (\value -> inTrace (trace value) (fail value stoppedMessage Nothing))))))
+  unless kept (void (restore (trySync (withSome job (\value -> inTrace (Just (trace value)) (fail value stoppedMessage Nothing))))))
 
 checkStalls :: Claims -> IO () -> IO ()
 checkStalls claims ready = do
@@ -496,7 +496,7 @@ stopNow claims = mask $ \restore -> do
       -- in that of whoever stopped it.
       forM_ previous $ \job -> withSome job $ \value -> do
         over <- atomically (settled value)
-        unless over (void (restore (trySync (inTrace (trace value) (fail value stoppedMessage Nothing)))))
+        unless over (void (restore (trySync (inTrace (Just (trace value)) (fail value stoppedMessage Nothing)))))
     )
     `finally` finish
 

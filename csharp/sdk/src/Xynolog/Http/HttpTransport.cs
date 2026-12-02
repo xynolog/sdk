@@ -7,6 +7,7 @@ using System.Runtime.CompilerServices;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using System.Threading.Channels;
 using Xynolog.Identifiers;
 using Xynolog.Serialization;
@@ -519,8 +520,7 @@ public sealed partial class HttpTransport : IDisposable
         ActivityContext parent = default;
         if (frame.Payload.TryGetProperty(ProtocolFacts.TraceField, out var trace))
         {
-            if (Required.TryRead<TraceCarrier>(trace, out var carrier, out _))
-                ActivityContext.TryParse(carrier.Traceparent, carrier.Tracestate, isRemote: true, out parent);
+            if (Required.TryRead<TraceCarrier>(trace, out var carrier, out _)) parent = SentUnder(carrier);
             var payload = JsonNode.Parse(frame.Payload.GetRawText())?.AsObject() ?? throw new JsonException("Null frame payload");
             payload.Remove(ProtocolFacts.TraceField);
             frame = frame with { Payload = JsonSerializer.SerializeToElement(payload) };
@@ -535,6 +535,36 @@ public sealed partial class HttpTransport : IDisposable
         var deliveredIn = parent != default ? parent : activity is { Recorded: true } ? activity.Context : default;
         Deliver(new ReceivedBusFrame(frame, deliveredIn) { EventId = id, Sequence = ++receivedSequence });
     }
+
+    /// <summary>The trace <paramref name="carrier"/> states, read as W3C Trace Context reads one; the default when it
+    /// states none. A version above 00 is read as 00 for its first four fields when what follows its flags begins with
+    /// '-', and a 00 has exactly those four. <c>ActivityContext.TryParse</c> reads the four: each lowercase hex of its
+    /// length, version ff and an all-zero trace-id or parent-id no trace. A tracestate that does not parse is discarded,
+    /// and never affects the traceparent.</summary>
+    private static ActivityContext SentUnder(TraceCarrier carrier)
+    {
+        const int FourFields = 55;
+        var traceparent = carrier.Traceparent;
+        var fieldsRead = traceparent.Length >= FourFields
+            && traceparent[2] == '-' && traceparent[35] == '-' && traceparent[52] == '-'
+            && (traceparent.Length == FourFields
+                || (!traceparent.StartsWith("00", StringComparison.Ordinal) && traceparent[FourFields] == '-'));
+        if (!fieldsRead) return default;
+        var tracestate = carrier.Tracestate is string stated && TraceStateParses(stated) ? stated : null;
+        return ActivityContext.TryParse(traceparent[..FourFields], tracestate, isRemote: true, out var sent) ? sent : default;
+    }
+
+    /// <summary>Whether <paramref name="tracestate"/> parses as W3C's: its list-members split on ',', each trimmed of
+    /// spaces and tabs, and every one that is not empty a key and a value as W3C states them.</summary>
+    private static bool TraceStateParses(string tracestate) => tracestate.Split(',')
+        .Select(member => member.Trim(' ', '\t'))
+        .All(member => member.Length == 0 || TraceStateMember.IsMatch(member));
+
+    /// <summary>A W3C tracestate list-member: a simple key, or a tenant's at a system's, then '=' and a value of
+    /// printable ASCII but ',' and '=' that does not end in a space.</summary>
+    private static readonly Regex TraceStateMember = new(
+        @"^(?:[a-z][a-z0-9_*/-]{0,255}|[a-z0-9][a-z0-9_*/-]{0,240}@[a-z][a-z0-9_*/-]{0,13})=[\x20-\x2b\x2d-\x3c\x3e-\x7e]{0,255}[\x21-\x2b\x2d-\x3c\x3e-\x7e]\z",
+        RegexOptions.NonBacktracking | RegexOptions.CultureInvariant);
 
     /// <summary>Gives <paramref name="carried"/> to the buses, to the readers of its channel, and to the request awaiting
     /// the reply it names on that channel. Called holding the gate.</summary>

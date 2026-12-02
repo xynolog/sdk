@@ -94,9 +94,14 @@ the coming release's, and gathers its changes as they land.
   them, carries as `traceparent` and `tracestate`, where it took what the
   installed propagator wrote, and with none, or one that writes no
   `traceparent`, a request carried no trace. A carried trace is read by
-  the one W3C reader a frame's trace is read by (`trace::received`): a
-  `traceparent` of a version other than `00`, or a `tracestate` that does
-  not read, is no trace. The conformance driver installs no propagator.
+  the one W3C reader a frame's trace is read by (`trace::received`), as W3C
+  Trace Context reads one: each field of a `traceparent` is lowercase hex of
+  its length; version `ff`, an all-zero trace-id or parent-id, and a `00` of
+  other than four fields are no trace; a higher version is read as `00` for
+  its first four fields when what follows its flags begins with `-`; of its
+  flags, `sampled` and `random` are kept and the rest dropped; and a
+  `tracestate` that does not parse is discarded, never the trace with it.
+  The conformance driver installs no propagator.
 - **Breaking:** the `"refused"` branch of a conformance step's `turnedAway` is
   a type of its one value, generated from Protocol's `ConformanceStep.json`,
   so no other text reads as it: `ConformanceStepBackendTurnedAway::Refused`

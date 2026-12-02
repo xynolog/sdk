@@ -239,6 +239,50 @@ public sealed partial class TransportTests
         Assert.Null(delivered.Trace);
     }
 
+    private const string SentIds = "4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7";
+
+    // A frame's trace is read as W3C Trace Context reads one: a version above 00 as 00 for its first four fields when what
+    // follows its flags begins with '-'; a 00 of exactly four; each field lowercase hex of its length; version ff and an
+    // all-zero trace-id or parent-id no trace; and a tracestate that does not parse discarded, never the trace with it.
+    [Theory]
+    [InlineData($"00-{SentIds}-01", "vendor=value", $"00-{SentIds}-01", "vendor=value")]
+    [InlineData($"00-{SentIds}-01", "vendor", $"00-{SentIds}-01", null)]
+    [InlineData($"00-{SentIds}-01", "Vendor=value", $"00-{SentIds}-01", null)]
+    [InlineData($"00-{SentIds}-01", "vendor=value,other", $"00-{SentIds}-01", null)]
+    [InlineData($"01-{SentIds}-01", null, $"00-{SentIds}-01", null)]
+    [InlineData($"cc-{SentIds}-01-what-a-later-version-adds", "vendor=value", $"00-{SentIds}-01", "vendor=value")]
+    [InlineData($"01-{SentIds}-01x", null, null, null)]
+    [InlineData($"01-{SentIds}-01.later", null, null, null)]
+    [InlineData($"ff-{SentIds}-01", null, null, null)]
+    [InlineData($"00-{SentIds}-01-", null, null, null)]
+    [InlineData($"00-{SentIds}-01-later", null, null, null)]
+    [InlineData("00-00000000000000000000000000000000-00f067aa0ba902b7-01", null, null, null)]
+    [InlineData("00-4bf92f3577b34da6a3ce929d0e0e4736-0000000000000000-01", null, null, null)]
+    [InlineData("00-4BF92F3577B34DA6A3CE929D0E0E4736-00f067aa0ba902b7-01", null, null, null)]
+    [InlineData("0g-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01", null, null, null)]
+    [InlineData("00-4bf92f3577b34da6a3ce929d0e0e4736x00f067aa0ba902b7-01", null, null, null)]
+    public async Task AFramesTraceIsReadAsW3CTraceContextReadsOne(
+        string traceparent, string? tracestate, string? readTraceparent, string? readTracestate)
+    {
+        using var server = new Handler();
+        using var http = new HttpClient(server);
+        using var client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming(), "token", http);
+        await OpenAsync(client.Transport);
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        await using var frames = client.Wire.Frames(BusChannels.BeckonFocus, cancellation: deadline.Token).GetAsyncEnumerator();
+        var first = frames.MoveNextAsync().AsTask();
+        var sent = tracestate is null
+            ? $$"""{"traceparent":"{{traceparent}}"}"""
+            : $$"""{"traceparent":"{{traceparent}}","tracestate":"{{tracestate}}"}""";
+        server.Stream.Push(
+            "event: bus-event\ndata: {\"channel\":\"beckon:focus\",\"payload\":{\"resourceId\":\"r1\",\"_trace\":" + sent + "}}\n\n");
+
+        Assert.True(await first);
+        var delivered = Assert.IsType<Heard<BeckonFocusEvent>.Delivered>(frames.Current).Frame;
+        Assert.Equal(readTraceparent, delivered.Trace?.Traceparent);
+        Assert.Equal(readTracestate, delivered.Trace?.Tracestate);
+    }
+
     // EVENT-BUS § Trace context on a relayed frame: a frame that carried no trace is received in a bus.recv span with no
     // parent, and is delivered in that span's trace, written as W3C and sampled, when the installed tracer records it. With
     // nothing listening, or a sampler that drops the span, it is delivered in none: the dropped span's ids are handed on

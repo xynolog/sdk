@@ -620,9 +620,9 @@ and `vitals` for activity snapshots. An empty queue is not a refusal. Each
 stream's first reader is given the latest `errorsKeptForFirstReaderCount` said
 before it came, in that order; what is still kept when the claims stop is
 dropped. `trace`
-exposes the carrier that handed over the job; a host exporting telemetry uses
-that carrier as the parent of its own job span. Claims start outside the trace
-of the previous job. The shared
+exposes the carrier that handed over the job; a host exporting telemetry runs
+its job span inside `Xynolog.Telemetry.inTrace (Just (Worker.trace job))`, so the span
+is a child of that carrier. Claims start outside the trace of the previous job. The shared
 [worker contract](https://github.com/xynolog/protocol/blob/main/contract/WORKER-CONTRACT.md) states these
 lifetimes and observations.
 
@@ -813,6 +813,26 @@ propagator the application installs is for its own requests; its headers
 request work, operation producers and callback tasks using the standard
 propagation API.
 
+`Xynolog.Telemetry.inTrace` runs the application's own work in a trace the SDK
+hands it, a frame's `frameTrace` or a held job's `Worker.trace`: a span begun
+inside it is a child of the carrier's span, and a request sent inside it
+carries that trace. It reads the carrier as W3C Trace Context, whatever
+propagator is installed, or none. The carried span takes the place of the
+caller's span in the caller's context, whose baggage and other values the
+work keeps. With no carrier (`Nothing`), or one whose `traceparent` is not
+W3C's, the work runs in the caller's context unchanged. The caller's context
+is current again after it.
+
+```haskell
+module JobTrace (inJobTrace) where
+
+import qualified Xynolog.Telemetry as Telemetry
+import qualified Xynolog.Worker as Worker
+
+inJobTrace :: Worker.HeldJob result -> IO a -> IO a
+inJobTrace job = Telemetry.inTrace (Just (Worker.trace job))
+```
+
 
 ## Testing applications
 
@@ -821,7 +841,9 @@ carrier. Give it the global channels it carries, `Xynolog.Channels.globalChannel
 for a full client; like the HTTP transport, it adds the resource-scoped channels
 in the scopes it holds and delivers a frame on no other. Queue typed JSON
 responses by operation; requests left unscripted fail by name. A dropped reply
-still consumes the peer's answer. `SharedStorage`
+still consumes the peer's answer. A frame it is given to emit comes back to its
+listeners as a gateway relays it, in the trace it was sent in: the active
+span's, written as W3C Trace Context. `SharedStorage`
 gives several contexts atomic access to the same values and notifies only other
 contexts. `createTestSession` builds a real session over a supplied real client,
 with `testingCreateTestSessionKb` when its options name no knowledge base; it

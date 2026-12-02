@@ -3,12 +3,9 @@ package xynolog.conformance;
 import io.opentelemetry.api.GlobalOpenTelemetry;
 import io.opentelemetry.api.trace.Span;
 import io.opentelemetry.api.trace.SpanKind;
-import io.opentelemetry.context.Context;
 import io.opentelemetry.context.Scope;
-import io.opentelemetry.context.propagation.TextMapGetter;
 import io.opentelemetry.sdk.OpenTelemetrySdk;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -36,6 +33,7 @@ import xynolog.jobs.HeldJob;
 import xynolog.jobs.HeldMarkJob;
 import xynolog.jobs.HeldYieldJob;
 import xynolog.jobs.WorkerChannelsKt;
+import xynolog.telemetry.TelemetryKt;
 import xynolog.transport.ResourceHold;
 import xynolog.types.ClaimOptions;
 import xynolog.types.ClaimRefusal;
@@ -52,7 +50,6 @@ import xynolog.types.HeldJobStall;
 import xynolog.types.JobCheckpoint;
 import xynolog.types.JobFailure;
 import xynolog.types.JobReached;
-import xynolog.types.TraceCarrier;
 import xynolog.types.UnitCursor;
 
 /**
@@ -73,9 +70,6 @@ import xynolog.types.UnitCursor;
  * `close` stops the worker, failing a job it holds first.
  */
 public final class WorkerDriver {
-    /** How a trace context is read from what the job states. */
-    private static final TextMapGetter<Map<String, String>> CARRIED = (carrier, key) -> carrier == null ? null : carrier.get(key);
-
     private HttpTransport transport;
     private HttpContentTransport content;
     private XynologClient client;
@@ -162,17 +156,11 @@ public final class WorkerDriver {
 
     /** Hold `handed`, and open the span it is run in: in the trace the job states. */
     private synchronized void hold(HeldJob handed) {
-        TraceCarrier trace = handed.getTrace();
-        Map<String, String> carrier = new HashMap<>();
-        carrier.put("traceparent", trace.getTraceparent());
-        if (trace.getTracestate() != null) carrier.put("tracestate", trace.getTracestate());
-        Context parent = GlobalOpenTelemetry.getPropagators().getTextMapPropagator().extract(Context.root(), carrier, CARRIED);
-        span = GlobalOpenTelemetry.getTracer("xynolog-conformance-driver")
+        span = TelemetryKt.continuing(handed.getTrace(), () -> GlobalOpenTelemetry.getTracer("xynolog-conformance-driver")
                 .spanBuilder("job:" + handed.getJobType().getValue())
-                .setParent(parent)
                 .setSpanKind(SpanKind.CONSUMER)
                 .setAttribute("job.id", handed.getJobId().getValue())
-                .startSpan();
+                .startSpan());
         job = handed;
     }
 

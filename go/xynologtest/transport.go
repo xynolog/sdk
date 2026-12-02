@@ -18,8 +18,10 @@ package xynologtest
 // reply whose every field is absent, which fails far from its cause.
 //
 // What is emitted through it is delivered through it, to whoever listens, as
-// a gateway gives a frame to its subscribers. All of its variation comes in
-// through the schedule, so a test that fixes the schedule fixes the run.
+// a gateway gives a frame to its subscribers, in the trace it was sent in,
+// written as W3C trace context as the gateway stamps the traceparent its
+// request carried. All of its variation comes in through the schedule, so a
+// test that fixes the schedule fixes the run.
 
 import (
 	"bytes"
@@ -38,6 +40,7 @@ import (
 	"github.com/xynolog/sdk/go/bus"
 	"github.com/xynolog/sdk/go/internal/kept"
 	"github.com/xynolog/sdk/go/internal/timing"
+	"github.com/xynolog/sdk/go/internal/wiretrace"
 )
 
 // MakeResponse is what the gateway answers a request with, given its
@@ -243,7 +246,7 @@ func (f *FaultyTransport) RequestLog() []RequestLogEntry {
 }
 
 // Emitted is every frame emitted through it, in order: the requests, and
-// what was only sent.
+// what was only sent, each in the trace it was sent in.
 func (f *FaultyTransport) Emitted() []xynolog.Frame {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -284,13 +287,14 @@ func (f *FaultyTransport) BaseURL() string { return "faulty://simulator" }
 // given back to the stream, before Emit returns; the client awaits it from
 // before it emits. A delayed one arrives later, by the clock. A frame emitted
 // on a closed transport goes nowhere.
-func (f *FaultyTransport) Emit(_ context.Context, channel bus.Channel, payload map[string]any, envelope api.Envelope) (int, bool, error) {
+func (f *FaultyTransport) Emit(ctx context.Context, channel bus.Channel, payload map[string]any, envelope api.Envelope) (int, bool, error) {
 	// As it was sent: its caller changing its own payload afterwards rewrites nothing here.
 	sent, err := json.Marshal(payload)
 	if err != nil {
 		return 0, false, err
 	}
-	request := xynolog.Frame{Channel: channel, Envelope: envelope, Payload: sent}
+	// In the trace it was sent in, as a gateway stamps the trace its request's headers carry.
+	request := xynolog.Frame{Channel: channel, Envelope: envelope, Payload: sent, Trace: wiretrace.Active(ctx)}
 	f.mu.Lock()
 	if f.closed {
 		f.mu.Unlock()
