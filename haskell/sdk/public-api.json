@@ -588,7 +588,7 @@
     "generated/Xynolog/Internal/Generated/OptionDefaults.hs": "4d6950720d47f262b8dd982b6b012b7d0e847b4349341366ab548ccb48e90da2",
     "generated/Xynolog/Internal/Generated/Principals.hs": "02fd2fd7b956e96bcda03bb7685472bf1a029666bf21fe32c1ff3e0ab217ceb9",
     "generated/Xynolog/Internal/Generated/Required.hs": "210ac46f4da9ccdad57203df90fe53e17fefd3f9e4c6709c60f3ad98b4768fc2",
-    "generated/Xynolog/Internal/Generated/Schemas.hs": "bc05366914fb08d5ca56535295f843607968b96bf6790334db131a56d22c3928",
+    "generated/Xynolog/Internal/Generated/Schemas.hs": "c3c9861fadc4693102812b7cc02db7c5f29c4d6c0af96e4b5395dc62a68b614a",
     "generated/Xynolog/Internal/Generated/ServiceProof.hs": "38c863af259feeb1e7c03c9ac405cb46e586ad86c1439d6c2469b7dd78e4f6f8",
     "generated/Xynolog/Internal/Generated/SessionFactoryOptions.hs": "1378c790f4a48832e1a0a938eb64c8759870e4ebf73f2445e8ba81c354334c45",
     "generated/Xynolog/Internal/Generated/SignInStore.hs": "cf9e2aab7df377a0e6d4a343b63cc23a7171a48325bb04b1d68df86c75766a26",
@@ -725,7 +725,7 @@
     "src/Xynolog/Transport.hs": "88464eeea5bd8da13fc8f5ada7c2e45964467c615d0a8d178b3e7ffda538a823",
     "src/Xynolog/Transport/Facts.hs": "548bdcf8961b6738c423cefca152c8914589825ce4cbe43e15f0478d191fc94c",
     "src/Xynolog/Types.hs": "7e8db1aeb68124ce0d0f6dab9b91c584f7fc9ab76f188e2319d003dbdcc29188",
-    "src/Xynolog/Worker.hs": "fbca1cbb248dd497b25b71c50ee5d44e929a91f6e5d5b35a15bcabb2ecf429d1",
+    "src/Xynolog/Worker.hs": "8c0438550c0bb4fed5559a51a4abb20e32c7767f83c71491c863c2c3cfe49b4c",
     "src/Xynolog/Yield.hs": "c6b735ced9d17e2e896b6e2656d80bfccdb1e7f924089dbd1a4db1ccb4b0551c",
     "xynolog.cabal.in": "0a438d98fdd92e569fc8fb86396b68c9b9a3660bc537e2515d74bfc93b6f0094"
   },
@@ -12209,6 +12209,11 @@
           "definition": "data Xynolog.Worker.Claims = ...",
           "kind": "*"
         },
+        "Description": {
+          "definition": "data Xynolog.Worker.Description result where ...",
+          "kind": "* -> *",
+          "roles": "nominal"
+        },
         "HasHeldJobRecord": {
           "definition": "class Xynolog.Internal.Generated.HeldJob.HasHeldJobRecord held ...",
           "kind": "* -> Constraint"
@@ -12233,7 +12238,9 @@
         "HeldYield": "Xynolog.Worker.HeldJob Xynolog.Internal.Generated.Models.YieldJobResult.YieldJobResult -> Xynolog.Worker.SomeHeldJob",
         "InvalidClaimOptions": "Xynolog.Worker.WorkerError",
         "JobAlreadySettled": "Xynolog.Worker.WorkerError",
+        "MarkDescription": "Xynolog.Internal.Generated.Models.MarkJobParams.MarkJobParams -> Xynolog.Worker.Description Xynolog.Internal.Generated.Models.MarkJobResult.MarkJobResult",
         "StartAlreadySaid": "Xynolog.Worker.WorkerError",
+        "YieldDescription": "Xynolog.Internal.Generated.Models.GenerationJobParams.GenerationJobParams -> Xynolog.Worker.Description Xynolog.Internal.Generated.Models.YieldJobResult.YieldJobResult",
         "annotationId": "Xynolog.Worker.HeldJob result -> Maybe Xynolog.Internal.Generated.Models.AnnotationId.AnnotationId",
         "attempt": "Xynolog.Worker.HeldJob result -> Integer",
         "cancel": "Xynolog.Worker.HeldJob result -> Maybe Xynolog.Internal.Generated.Models.JobReached.JobReached -> IO ()",
@@ -12242,6 +12249,7 @@
         "commit": "Xynolog.Worker.HeldJob result -> Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> [Xynolog.Internal.Generated.Models.Annotation.Annotation] -> IO ()",
         "complete": "Xynolog.Worker.HeldJob result -> result -> IO ()",
         "completedUnits": "Xynolog.Internal.Generated.HeldJob.HasHeldJobRecord held => held -> [Data.Text.Internal.Text]",
+        "description": "Xynolog.Worker.HeldJob result -> Xynolog.Worker.Description result",
         "fail": "Xynolog.Worker.HeldJob result -> Data.Text.Internal.Text -> Maybe Xynolog.Internal.Generated.Models.JobFailure.JobFailure -> IO ()",
         "heldJobRecord": "Xynolog.Internal.Generated.HeldJob.HasHeldJobRecord held => held -> Xynolog.Internal.Generated.Models.HeldJobRecord.HeldJobRecord",
         "jobId": "Xynolog.Internal.Generated.HeldJob.HasHeldJobRecord held => held -> Xynolog.Internal.Generated.Models.JobId.JobId",

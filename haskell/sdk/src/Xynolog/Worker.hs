@@ -17,6 +17,8 @@ module Xynolog.Worker
     SomeHeldJob (..),
     WorkerError (..),
     module Xynolog.Internal.Generated.HeldJob,
+    Description (..),
+    description,
     attempt,
     annotationId,
     trace,
@@ -77,18 +79,19 @@ data Phase = Unread | Claiming | Stopped deriving (Eq)
 
 data JobPhase = Claimed | Begun | Settled deriving (Eq)
 
-data Completion result where
-  MarkCompletion :: Completion MarkJobResult
-  YieldCompletion :: Completion YieldJobResult
-
 data SomeHeldJob = HeldMark (HeldJob MarkJobResult) | HeldYield (HeldJob YieldJobResult)
+
+-- | A held job's params as the worker read them, without what the dispatcher
+-- adds: its verb's, as the result it completes with says (WORKER-CONTRACT R3).
+data Description result where
+  MarkDescription :: MarkJobParams -> Description MarkJobResult
+  YieldDescription :: GenerationJobParams -> Description YieldJobResult
 
 data HeldJob result = HeldJob
   { heldClaims :: Claims,
     heldRecord :: HeldJobRecord,
     heldBudget :: JobMetadata,
-    heldAnchor :: Maybe AnnotationId,
-    heldCompletion :: Completion result,
+    heldDescription :: Description result,
     heldTrace :: TraceCarrier,
     heldState :: TVar JobPhase,
     heldCancelled :: TVar Bool,
@@ -159,30 +162,31 @@ attempt = attemptOf . heldBudget
 attemptOf :: JobMetadata -> Integer
 attemptOf = (+ 1) . jobMetadataRetryCount
 
+-- | The job's params as the worker read them, its verb's: whoever holds the
+-- job reads them here and never decodes its params again (WORKER-CONTRACT R3).
+description :: HeldJob result -> Description result
+description = heldDescription
+
 -- | The annotation the job is anchored to, the one a yield job's context is
--- focused on.
+-- focused on. A yield job focused on a resource is anchored to none, and so is
+-- a mark job.
 annotationId :: HeldJob result -> Maybe AnnotationId
-annotationId = heldAnchor
+annotationId job = case heldDescription job of
+  MarkDescription _ -> Nothing
+  YieldDescription generation -> case gatheredContextFocus (generationJobParamsContext generation) of
+    GatheredContextFocusAnnotation focus -> Just (Types.annotationId (gatheredContextFocusAnnotationAnnotation focus))
+    GatheredContextFocusResource _ -> Nothing
 
 -- | A claimed job's params read as its job type's schema, with what the
--- dispatcher adds left out (WORKER-CONTRACT R3): the annotation the job is
--- anchored to, or what its job:fail says of the first fault. A yield job
--- focused on a resource is anchored to none, and so is a mark job.
-anchorOf :: JobType -> JobParams -> Either Text (Maybe AnnotationId)
-anchorOf kind sent = case kind of
-  JobTypeMark -> Nothing <$ (readParams :: Either Text MarkJobParams)
-  JobTypeYield -> do
-    generation <- readParams
-    pure $ case gatheredContextFocus (generationJobParamsContext generation) of
-      GatheredContextFocusAnnotation focus -> Just (Types.annotationId (gatheredContextFocusAnnotationAnnotation focus))
-      GatheredContextFocusResource _ -> Nothing
+-- dispatcher adds left out (WORKER-CONTRACT R3), or what its job:fail says of
+-- the first fault.
+paramsOf :: (FromJSON params) => JobType -> JobParams -> Either Text params
+paramsOf kind sent = case faultOf paramsSchema callers of
+  Just fault -> Left (notIts fault)
+  Nothing -> case fromJSON callers of Success value -> Right value; Error _ -> Left (notIts undecoded)
   where
     callers = Object (jobParamsAdditionalProperties sent)
     paramsSchema = jobTypeParamsSchema kind
-    readParams :: (FromJSON params) => Either Text params
-    readParams = case faultOf paramsSchema callers of
-      Just fault -> Left (notIts fault)
-      Nothing -> case fromJSON callers of Success value -> Right value; Error _ -> Left (notIts undecoded)
     notIts fault = "the params of a `" <> jobTypeText kind <> "` job are not `" <> paramsSchema <> "`'s: " <> faultSaid fault
 
 -- | The trace the job is in: the one its claim's reply carried, or, where it
@@ -374,26 +378,29 @@ claimLoop claims = forever $ mask $ \restore -> do
       -- Params that are not the job type's are wrong at every attempt: the job
       -- is failed at once, in its trace, never handed out, and the worker
       -- claims again (R3).
-      case anchorOf (jobMetadataType metadata) (jobRunningParams running) of
-        Left message -> do
-          let failure = Just FailureClassDeterministic
-          void
-            $ restore
-            $ inTrace carrier
-            $ trySync
-            $ Bus.emit
-              (wire claims)
-              JobFail
-              (JobFailCommand {jobFailCommandUserId = Nothing, jobFailCommandAnnotationId = Nothing, jobFailCommandAttempt = Just (attemptOf metadata), jobFailCommandCompletedUnits = Nothing, jobFailCommandDurability = Nothing, jobFailCommandError = message, jobFailCommandFailureClass = failure, jobFailCommandJobId = jobMetadataId metadata, jobFailCommandJobType = jobMetadataType metadata, jobFailCommandResourceId = jobParamsResourceId (jobRunningParams running), jobFailCommandUnitCursors = Nothing, jobFailCommandWillRetry = Just (willRetryAfter metadata failure)})
-              NoScope
-              Nothing
-          atomically (wakeIdle claims)
-        Right anchor -> hold claims restore carrier running anchor
+      let kind = jobMetadataType metadata
+          sent = jobRunningParams running
+          failed message = do
+            let failure = Just FailureClassDeterministic
+            void
+              $ restore
+              $ inTrace carrier
+              $ trySync
+              $ Bus.emit
+                (wire claims)
+                JobFail
+                (JobFailCommand {jobFailCommandUserId = Nothing, jobFailCommandAnnotationId = Nothing, jobFailCommandAttempt = Just (attemptOf metadata), jobFailCommandCompletedUnits = Nothing, jobFailCommandDurability = Nothing, jobFailCommandError = message, jobFailCommandFailureClass = failure, jobFailCommandJobId = jobMetadataId metadata, jobFailCommandJobType = kind, jobFailCommandResourceId = jobParamsResourceId sent, jobFailCommandUnitCursors = Nothing, jobFailCommandWillRetry = Just (willRetryAfter metadata failure)})
+                NoScope
+                Nothing
+            atomically (wakeIdle claims)
+      case kind of
+        JobTypeMark -> either failed (hold claims restore carrier running HeldMark . MarkDescription) (paramsOf kind sent)
+        JobTypeYield -> either failed (hold claims restore carrier running HeldYield . YieldDescription) (paramsOf kind sent)
 
--- | Hold the job a claim was answered with, as its job type's, anchored as
--- its params say, in its trace.
-hold :: Claims -> (forall a. IO a -> IO a) -> TraceCarrier -> JobRunning -> Maybe AnnotationId -> IO ()
-hold claims restore carrier running anchor = do
+-- | Hold the job a claim was answered with, as its job type's, described by
+-- the params read as its verb's, in its trace.
+hold :: Claims -> (forall a. IO a -> IO a) -> TraceCarrier -> JobRunning -> (HeldJob result -> SomeHeldJob) -> Description result -> IO ()
+hold claims restore carrier running some described = do
   let metadata = jobRunningMetadata running
       record =
         HeldJobRecord
@@ -410,11 +417,7 @@ hold claims restore carrier running anchor = do
   cancellationCell <- newTVarIO False
   durability <- newTVarIO Nothing
   gate <- newMVar ()
-  let make :: Completion result -> HeldJob result
-      make completion = HeldJob claims record metadata anchor completion carrier state cancellationCell durability gate
-      job = case heldJobRecordJobType record of
-        JobTypeMark -> HeldMark (make MarkCompletion)
-        JobTypeYield -> HeldYield (make YieldCompletion)
+  let job = some (HeldJob claims record metadata described carrier state cancellationCell durability gate)
   now <- restore (stamp claims)
   kept <- atomically $ do
     current <- readTVar (runtime claims)
@@ -601,11 +604,11 @@ settle job completed action = withMVar (heldGate job) $ \() -> mask $ \restore -
 complete :: HeldJob result -> result -> IO ()
 complete job result = settle job True $ do
   durability <- readTVarIO (heldDurability job)
-  let payload = case heldCompletion job of
-        MarkCompletion ->
+  let payload = case heldDescription job of
+        MarkDescription _ ->
           JobCompleteCommandMarkJobCompleteCommand
             (MarkJobCompleteCommand {markJobCompleteCommandUserId = Nothing, markJobCompleteCommandAttempt = (Just (attempt job)), markJobCompleteCommandDurability = durability, markJobCompleteCommandJobId = (jobId job), markJobCompleteCommandJobType = MarkJobCompleteCommandJobTypeMark, markJobCompleteCommandResourceId = (resourceId job), markJobCompleteCommandResult = (Just result)})
-        YieldCompletion ->
+        YieldDescription _ ->
           JobCompleteCommandYieldJobCompleteCommand
             (YieldJobCompleteCommand {yieldJobCompleteCommandUserId = Nothing, yieldJobCompleteCommandAnnotationId = (annotationId job), yieldJobCompleteCommandAttempt = (Just (attempt job)), yieldJobCompleteCommandDurability = durability, yieldJobCompleteCommandJobId = (jobId job), yieldJobCompleteCommandJobType = YieldJobCompleteCommandJobTypeYield, yieldJobCompleteCommandResourceId = (resourceId job), yieldJobCompleteCommandResult = (Just result)})
   emit job Ch.JobComplete payload

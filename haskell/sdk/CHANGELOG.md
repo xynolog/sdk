@@ -8,6 +8,13 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `Xynolog.Worker.description`: a held job's params as the worker read them,
+  without what the dispatcher adds, typed by its verb: a `Description` that
+  is `MarkDescription` with the `MarkJobParams` of a `HeldJob MarkJobResult`,
+  or `YieldDescription` with the `GenerationJobParams` of a `HeldJob
+  YieldJobResult` (WORKER-CONTRACT R3, Protocol #148). They are the params the
+  worker decoded to check them, so whoever holds the job never decodes
+  `params` again.
 - `Xynolog.Channels.persistedEventPayloads`: each event of the record, by
   its type, and the component schema of the payload it carries, generated
   from the bus registry, as the other SDKs offer a recorded event's payload

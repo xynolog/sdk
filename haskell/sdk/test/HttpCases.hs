@@ -288,18 +288,18 @@ httpCases root fixtures = do
                 atomically (writeTVar receipts [])
                 ambientTracer <- Trace.getGlobalTracerProvider
                 installed <- Trace.createTracerProvider processors Trace.emptyTracerProviderOptions {Trace.tracerProviderOptionsSampler = sampler}
-                bracket_ (Trace.setGlobalTracerProvider installed) (Trace.setGlobalTracerProvider ambientTracer)
-                  $ Bus.frames (Client.wire client) FrameEntityTypeAddOk NoScope
-                  $ \heard -> do
-                    Frame.addEntityType (Client.frame client) "Received"
-                    next <- Stream.next heard
-                    case next of
-                      Right (Bus.Heard delivered, _) -> pure (Bus.deliveredTrace delivered)
-                      _ -> ioError (userError "the frame a request was answered with was not heard")
+                bracket_ (Trace.setGlobalTracerProvider installed) (Trace.setGlobalTracerProvider ambientTracer) $
+                  Bus.frames (Client.wire client) FrameEntityTypeAddOk NoScope $
+                    \heard -> do
+                      Frame.addEntityType (Client.frame client) "Received"
+                      next <- Stream.next heard
+                      case next of
+                        Right (Bus.Heard delivered, _) -> pure (Bus.deliveredTrace delivered)
+                        _ -> ioError (userError "the frame a request was answered with was not heard")
           untraced <- receivedUnder [] alwaysOn
           require ("a frame received with no tracer installed was given a trace: " ++ show untraced) (untraced == Nothing)
           sampled <- receivedUnder [recordingReceipts] alwaysOn
-          recorded <- timeout 5000000 (atomically (readTVar receipts >>= \held -> let named = [(context, root) | (name, context, root) <- held, name == receiptName] in check (not (null named)) >> pure named))
+          recorded <- timeout 5000000 (atomically (readTVar receipts >>= \held -> let named = [(context, rooted) | (name, context, rooted) <- held, name == receiptName] in check (not (null named)) >> pure named))
           require
             ("a frame's receipt was not recorded as one root span whose trace the frame was given: " ++ show (recorded, sampled))
             (case recorded of Just [(context, True)] -> sampled == Just (TraceCarrier (written context) Nothing) && Trace.isSampled (Trace.traceFlags context); _ -> False)

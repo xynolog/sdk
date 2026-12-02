@@ -494,10 +494,7 @@ corpusCases root = do
     files <- filesUnder (root </> "protocol/conformance" </> part)
     forM_ files $ \path -> do
       value <- readJSON path
-      let initial =
-            KM.fromList [(Key.fromText key, String key) | key <- ["r1", "r2", "r3", "a1", "a2"]]
-              <> KM.fromList [(Key.fromText key, String ("did:web:example.org:users:" <> key)) | key <- ["client", "participant"]]
-      _ <- walk (takeFileName path) initial Nothing value
+      _ <- walk (takeFileName path) corpusBound Nothing value
       pure ()
   count <- readIORef held
   markers <- readIORef marked
@@ -505,6 +502,13 @@ corpusCases root = do
   require ("the corpora mark " ++ show markers ++ " payloads turned away, and the walk read " ++ show heldMarkers ++ " of them") (markers > 0 && heldMarkers == markers)
   require ("the corpora gave " ++ show count ++ " payloads: the walk is reading the wrong thing") (count >= 150)
   putStrLn ("PASS corpus payloads: " ++ show count ++ " read and written back; " ++ show markers ++ " turned away as their steps mark")
+
+-- | The names a case uses that its driver binds, not its steps: the resources
+-- and annotations it writes, and who signs in.
+corpusBound :: KM.KeyMap Value
+corpusBound =
+  KM.fromList [(Key.fromText key, String key) | key <- ["r1", "r2", "r3", "a1", "a2"]]
+    <> KM.fromList [(Key.fromText key, String ("did:web:example.org:users:" <> key)) | key <- ["client", "participant"]]
 
 channelCases :: FilePath -> IO ()
 channelCases root = do
@@ -833,7 +837,7 @@ runCases root = do
   clientClock <- clientClockCases root fixtures
   jobPollClock <- jobPollClockCases root fixtures
   refreshCases root fixtures
-  heldCases fixtures
+  heldCases root corpusBound fixtures
   heldClock <- heldClockCases root fixtures
   clockCensus root (concat [saveClock, httpClock, discoveryClock, deviceClock, agentClock, sessionClock, followerClock, clientClock, jobPollClock, heldClock])
   httpCases root fixtures
