@@ -69,6 +69,11 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** the `"refused"` branch of a conformance step's `turnedAway` is
+  a type of its one value, generated from Protocol's `ConformanceStep.json`,
+  so no other text reads as it: `api.ConformanceStepBackendTurnedAwayRefused`,
+  whose one value is `api.ConformanceStepBackendTurnedAwayRefusedRefused`, is
+  the member where `api.ConformanceStepBackendTurnedAwayText` was.
 - The corpus walk holds every case of Protocol's conformance corpora to
   `ConformanceCase`, through the Required table, as the OCaml SDK's does.
 - A service account's client secret form posts the grant the generated

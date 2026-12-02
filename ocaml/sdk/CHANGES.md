@@ -117,6 +117,10 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** the `"refused"` branch of a conformance step's `turnedAway` is
+  a type of its one value, generated from Protocol's `ConformanceStep.json`,
+  so no other text reads as it: `Conformance_step_backend_turned_away.t`'s
+  member is `Refused of Refused.t`, where it was `Text of string`.
 - **Breaking:** each namespace of `Client` is the module type Protocol's
   `client/surface.json` states, generated in `Namespace_types`: every method
   takes the client and then the table's parameters, typed (an id as its

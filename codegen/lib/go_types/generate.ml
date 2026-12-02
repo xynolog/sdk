@@ -747,7 +747,11 @@ and union_declaration st name (u : T.union) doc =
           | _ when T.admits_only_text b -> declare "text" string_
           | T.List (Some _), _ -> declare "a list" (type_of st name b.ty)
           | T.List None, _ -> refuse "%s: an array that states no items" name
-          | ( T.Inline { form = T.Record _ | T.Empty _ | T.Map _ | T.Union _; _ },
+          | ( T.Inline
+                {
+                  form = T.Record _ | T.Empty _ | T.Map _ | T.Union _ | T.Enum _;
+                  _;
+                },
               _ ) -> (
               match type_of st name b.ty with
               | G.Named t -> t

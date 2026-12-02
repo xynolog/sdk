@@ -11180,7 +11180,7 @@ export type ConformanceStepBackendBackend =
  * it, and reads every other payload whole.
  */
 export type ConformanceStepBackendTurnedAway =
-  string | ConformanceStepBackendTurnedAwayObject;
+  'refused' | ConformanceStepBackendTurnedAwayObject;
 
 export type ConformanceStepBackendTurnedAwayObject = {
   /**

@@ -4,10 +4,10 @@
 #nullable enable
 namespace Xynolog.Types;
 
-[global::Xynolog.Serialization.WireUnion(typeof(ConformanceStepBackendTurnedAway.Text), typeof(ConformanceStepBackendTurnedAway.Object))]
+[global::Xynolog.Serialization.WireUnion(typeof(ConformanceStepBackendTurnedAway.Refused), typeof(ConformanceStepBackendTurnedAway.Object))]
 public closed record ConformanceStepBackendTurnedAway
 {
-    internal static readonly global::Xynolog.Serialization.Signature[][] Members = [[new(global::Xynolog.Serialization.Kind.Text, [], null, [], null)], [new(global::Xynolog.Serialization.Kind.Object, ["readWithout"], ["readWithout"], [], null)]];
-    public sealed record Text(string Value) : ConformanceStepBackendTurnedAway;
+    internal static readonly global::Xynolog.Serialization.Signature[][] Members = [[new(global::Xynolog.Serialization.Kind.Text, [], null, [], [new global::Xynolog.Serialization.Literal.Text("refused")])], [new(global::Xynolog.Serialization.Kind.Object, ["readWithout"], ["readWithout"], [], null)]];
+    public sealed record Refused(global::Xynolog.Types.ConformanceStepBackendTurnedAwayRefused Value) : ConformanceStepBackendTurnedAway;
     public sealed record Object(global::Xynolog.Types.ConformanceStepBackendTurnedAwayObject Value) : ConformanceStepBackendTurnedAway;
 }

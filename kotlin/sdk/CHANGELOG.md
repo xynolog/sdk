@@ -59,6 +59,11 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** the `"refused"` branch of a conformance step's `turnedAway` is
+  a type of its one value, generated from Protocol's `ConformanceStep.json`,
+  so no other text reads as it: the enum
+  `ConformanceStepBackendTurnedAwayRefused` is the member where
+  `ConformanceStepBackendTurnedAway.Text` held a `String`.
 - A service account's client secret form posts the grant the generated
   `ClientSecretFormGrantType.ClientCredentials` names, where it spelled
   `client_credentials` by hand.

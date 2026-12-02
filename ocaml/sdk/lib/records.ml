@@ -14980,8 +14980,15 @@ module Client_refresh_refresh_item_on = struct
 end
 
 module Conformance_step_backend_turned_away = struct
+  module Refused = struct
+    type t = Refused
+
+    let to_string = function Refused -> "refused"
+    let of_string = function "refused" -> Some Refused | _ -> None
+  end
+
   type t =
-    | Text of string
+    | Refused of Refused.t
     | Object of Conformance_step_backend_turned_away_object.t
 
   let members =
@@ -14992,7 +14999,7 @@ module Conformance_step_backend_turned_away = struct
           required = [];
           allowed = None;
           fixed = [];
-          values = None;
+          values = Some [ Text_value "refused" ];
         };
       ];
       [
@@ -15008,14 +15015,14 @@ module Conformance_step_backend_turned_away = struct
 
   let read value =
     match member members value with
-    | 0 -> Text (string value)
+    | 0 -> Refused ((enum Refused.of_string) value)
     | 1 ->
         Object
           ((record Conformance_step_backend_turned_away_object.project) value)
     | _ -> assert false
 
   let to_json = function
-    | Text value -> json_string value
+    | Refused value -> (json_enum Refused.to_string) value
     | Object value -> Conformance_step_backend_turned_away_object.to_json value
 end
 

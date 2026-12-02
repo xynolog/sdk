@@ -76,6 +76,11 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** the `"refused"` branch of a conformance step's `turnedAway` is
+  a type of its one value, generated from Protocol's `ConformanceStep.json`,
+  so no other text reads as it: `ConformanceStepBackendTurnedAway.refused`
+  holds a `ConformanceStepBackendTurnedAwayRefused`, where `.text` held a
+  `String`.
 - **Breaking:** `HeldJob.trace` is a `TraceCarrier`, where it was a
   `TraceCarrier?`: a held job always has a trace (WORKER-CONTRACT T1). It is
   the trace its claim's reply arrived in, or, when that reply carried none,
