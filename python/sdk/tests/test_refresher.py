@@ -11,7 +11,7 @@ from collections.abc import AsyncIterator, Sequence
 from contextlib import AsyncExitStack
 
 import pytest
-from aio import pass_time, run, soon, turns
+from aio import pass_time, run, run_still, soon, turns
 from kb import (
     ANNOTATION,
     ASKS,
@@ -220,9 +220,9 @@ def test_b19_the_refetches_events_ask_of_one_key_inside_a_window_are_one_refetch
             assert asked() == 4
             assert lists_and_searches() == (2, 2)
 
-            await pass_time((WINDOW_MS - 100) / 1000, step=0.1)
+            await pass_time((WINDOW_MS - 1) / 1000, step=0.1)
             assert asked() == 4
-            await pass_time(0.2, step=0.1)
+            await pass_time(0.001)
             # The window closed: what it owed ran, once, and that opened the next.
             assert asked() == 5
             assert lists_and_searches() == (3, 3)
@@ -246,7 +246,7 @@ def test_b19_the_refetches_events_ask_of_one_key_inside_a_window_are_one_refetch
         await pass_time(WINDOW_MS / 1000 + 0.1, step=0.1)
         assert asked() == 7
 
-    run(scenario())
+    run_still(scenario())
 
 
 def test_b20_an_event_asks_again_only_for_what_the_cache_holds() -> None:
