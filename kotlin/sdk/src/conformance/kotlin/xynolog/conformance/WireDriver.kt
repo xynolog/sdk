@@ -170,7 +170,7 @@ private class WireDriver(private val abandon: (Long) -> Boolean) : Driver {
                         exitProcess(1)
                     }
                 }
-                Say.line(ConformanceDriverLineFrame(ConformanceDriverLineFrameFrame(channel, frame.payload, frame.correlationId, frame.scope)))
+                Say.line(ConformanceDriverLineFrame(ConformanceDriverLineFrameFrame(channel, frame.payload, frame.correlationId, frame.scope, frame.trace)))
             }
         }
         return JsonNull

@@ -170,6 +170,7 @@ impl Wire {
                                 payload: Some(Value::Object(frame.bus_frame.payload)),
                                 correlation_id: frame.bus_frame.correlation_id,
                                 scope: frame.bus_frame.scope,
+                                trace: frame.trace,
                             },
                         }));
                     }

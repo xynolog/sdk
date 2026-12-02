@@ -243,7 +243,8 @@ private actor Driver {
                   ConformanceDriverLineFrame(
                     frame: ConformanceDriverLineFrameFrame(
                       channel: frame.channel, payload: .object(frame.payload),
-                      correlationId: frame.correlationId, scope: frame.scope))))
+                      correlationId: frame.correlationId, scope: frame.scope,
+                      trace: frame.trace))))
             }
           } catch {}
         })

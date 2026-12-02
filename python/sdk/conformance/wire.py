@@ -162,7 +162,11 @@ class Wire:
                 # The suite has no line for a refusal: a stream that carries what BusFrame does not allow ends the driver.
                 raise RuntimeError(f"the transport refused a frame on {channel}: {frame.reason}, at its `{frame.member}`")
             delivered = ConformanceDriverLineFrameFrame(
-                channel=channel, payload=dict(frame.payload), correlation_id=frame.correlation_id, scope=frame.scope
+                channel=channel,
+                payload=dict(frame.payload),
+                correlation_id=frame.correlation_id,
+                scope=frame.scope,
+                trace=frame.trace,
             )
             say(ConformanceDriverLineFrame(frame=stated(delivered)))
 
