@@ -12,7 +12,15 @@ import Data.Map.Strict qualified as Map
 import Data.Set qualified as Set
 import Data.Text (Text)
 import Data.Text qualified as Text
+import OpenTelemetry.Baggage qualified as Baggage
+import OpenTelemetry.Context qualified as Context
+import OpenTelemetry.Context.ThreadLocal (attachContext, detachContext, getContext)
+import OpenTelemetry.Propagator qualified as Propagator
+import OpenTelemetry.Trace.Core qualified as Trace
+import OpenTelemetry.Trace.Id qualified as Id
+import OpenTelemetry.Trace.TraceState qualified as TraceState
 import SessionCases (jwt)
+import Streaming.Prelude qualified as Stream
 import System.Timeout (timeout)
 import Test.QuickCheck qualified as QC
 import Test.QuickCheck.Random qualified as QR
@@ -28,6 +36,7 @@ import Xynolog.Session qualified as Session
 import Xynolog.SessionStorage qualified as Storage
 import Xynolog.State.SessionSignals qualified as Signals
 import Xynolog.StateValue qualified as State
+import Xynolog.Telemetry qualified as Telemetry
 import Xynolog.Testing.Client qualified as Testing
 import Xynolog.Testing.Liveness qualified as Live
 import Xynolog.Testing.Sessions qualified as Sessions
@@ -69,6 +78,8 @@ testingCases fixtures = do
   result <- timeout 20000000 $ do
     sharedCases
     livenessCases fixtures
+    echoCases
+    inTraceCases
     sessionCases fixtures
   require "consumer toolkit did not settle" (result == Just ())
   putStrLn "PASS consumer testing toolkit: controlled faults, L1/L2/L3 positive and negative subjects, shared contexts and real sessions"
@@ -134,6 +145,68 @@ livenessCases fixtures = do
       next <- ask
       require "lost reply did not consume its scripted answer" (kbDescriptionName (browseKbResultResponse next) == "next answer")
       require "fault schedule did not record both requests" . (== 2) . length =<< Faulty.requestLog over
+
+-- | An emitted frame comes back to the transport's listeners as a gateway
+-- relays it: in the trace it was sent in, written as W3C Trace Context whatever
+-- propagator is installed, and in none when it was sent in none. Work
+-- continuing a carrier of a version above 00 is in its trace, written as 00,
+-- when what follows the flags begins with '-', and in the caller's otherwise,
+-- here none.
+echoCases :: IO ()
+echoCases = do
+  time <- Time.newTime
+  (clock, _) <- clockOptions time
+  let carriedTrace = TraceCarrier {traceCarrierTraceparent = "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01", traceCarrierTracestate = Just "congo=t61rcWkgMzE"}
+      laterVersion suffix = TraceCarrier {traceCarrierTraceparent = "01-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01" <> suffix, traceCarrierTracestate = Nothing}
+      asVersion00 = TraceCarrier {traceCarrierTraceparent = "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01", traceCarrierTracestate = Nothing}
+      echoChannel = Channel.channelName Channel.FrameEntityTypeAdded
+      hostPropagator = Propagator.Propagator ["x-host-trace"] (\_ context -> pure context) (\_ fields -> pure (Propagator.textMapFromList (("x-host-trace", "not a trace field") : Propagator.textMapToList fields)))
+      echoedTrace (Transport.Arrived echoed) = Just (Transport.frameTrace echoed)
+      echoedTrace (Transport.FrameRejected _) = Nothing
+  bracket
+    (Faulty.newFaultyTransport clock [] Faulty.refuseUnscriptedOperation (Set.fromList Channel.globalChannels))
+    (Transport.dispose . Faulty.carrier)
+    $ \over -> do
+      let emitOnce = void (Transport.emit (Faulty.carrier over) (BusFrame echoChannel Nothing (BusFramePayload mempty) Nothing))
+      Transport.frames (Faulty.carrier over) echoChannel $ \arriving -> do
+        emitOnce
+        Telemetry.inTrace (Just carriedTrace) emitOnce
+        bracket Propagator.getGlobalTextMapPropagator Propagator.setGlobalTextMapPropagator $ \_ -> do
+          Propagator.setGlobalTextMapPropagator hostPropagator
+          Telemetry.inTrace (Just carriedTrace) emitOnce
+        Telemetry.inTrace (Just (laterVersion "-what-01-adds")) emitOnce
+        Telemetry.inTrace (Just (laterVersion "x")) emitOnce
+        echoes <- timeout 5000000 (Stream.toList_ (Stream.take 5 arriving))
+        require
+          ("an emitted frame did not come back in the trace it was sent in: " ++ show echoes)
+          (fmap (map echoedTrace) echoes == Just [Just Nothing, Just (Just carriedTrace), Just (Just carriedTrace), Just (Just asVersion00), Just Nothing])
+
+-- | Work continuing a carrier (inTrace) is in the carrier's span, in the
+-- caller's context otherwise: the caller's baggage survives. With no carrier,
+-- or one W3C Trace Context does not read, the caller's span stays current;
+-- after it, the caller's context is current again.
+inTraceCases :: IO ()
+inTraceCases = do
+  tenant <- maybe (ioError (userError "the baggage key is not a token")) pure (Baggage.mkToken "tenant")
+  callerSpan <- case Id.decodeTraceparent "00-11111111111111111111111111111111-2222222222222222-01" of
+    Just (_, callerTraceId, callerSpanId, callerFlags) -> pure (Trace.wrapSpanContext (Trace.SpanContext {Trace.traceFlags = Trace.traceFlagsFromWord8 callerFlags, Trace.isRemote = True, Trace.traceId = callerTraceId, Trace.spanId = callerSpanId, Trace.traceState = TraceState.empty}))
+    Nothing -> ioError (userError "the caller's traceparent is not W3C Trace Context")
+  let carriedTrace = TraceCarrier {traceCarrierTraceparent = "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01", traceCarrierTracestate = Nothing}
+      unreadable = TraceCarrier {traceCarrierTraceparent = "01-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01x", traceCarrierTracestate = Nothing}
+      observed = do
+        context <- getContext
+        current <- traverse Trace.getSpanContext (Context.lookupSpan context)
+        pure (Id.spanIdBaseEncodedText Id.Base16 . Trace.spanId <$> current, Context.lookupBaggage context >>= Baggage.getValue tenant)
+  outside <- getContext
+  bracket (attachContext (Context.insertBaggage (Baggage.insert tenant (Baggage.element "acme") Baggage.empty) (Context.insertSpan callerSpan outside))) detachContext $ \_ -> do
+    carried <- Telemetry.inTrace (Just carriedTrace) observed
+    require ("work continuing a carrier was not in its span with the caller's baggage: " ++ show carried) (carried == (Just "b7ad6b7169203331", Just "acme"))
+    unread <- Telemetry.inTrace (Just unreadable) observed
+    require ("work continuing an unreadable carrier left the caller's span and baggage: " ++ show unread) (unread == (Just "2222222222222222", Just "acme"))
+    none <- Telemetry.inTrace Nothing observed
+    require ("work continuing no carrier left the caller's span and baggage: " ++ show none) (none == (Just "2222222222222222", Just "acme"))
+    restored <- observed
+    require ("the caller's context was not current again after its work: " ++ show restored) (restored == (Just "2222222222222222", Just "acme"))
 
 sessionCases :: Map.Map Text Value -> IO ()
 sessionCases fixtures = do

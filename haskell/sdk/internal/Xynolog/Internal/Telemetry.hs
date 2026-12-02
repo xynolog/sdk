@@ -1,9 +1,9 @@
 {-# LANGUAGE OverloadedStrings #-}
 
-module Xynolog.Internal.Telemetry (withSpan, withUpload, sending, withReceived, inTrace, freshTrace, traceCarrier, outgoingHeaders) where
+module Xynolog.Internal.Telemetry (withSpan, withUpload, sending, withReceived, inTrace, freshTrace, traceCarrier, activeTrace, outgoingHeaders) where
 
 import Control.Exception (bracket)
-import Control.Monad (mfilter)
+import Control.Monad (guard, mfilter)
 import Crypto.Random (getRandomBytes)
 import Data.Aeson (Result (..), Value, fromJSON)
 import Data.Aeson.Key qualified as Key
@@ -96,7 +96,7 @@ withReceived frame action = do
   provider <- Trace.getGlobalTracerProvider
   tracer <- Trace.getTracer provider scope Trace.tracerOptions
   let fields = busFramePayloadAdditionalProperties (busFramePayload frame)
-      parent = carriedContext (KM.lookup (Key.fromText traceField) fields >>= traceCarrier)
+      parent = carriedOnto Context.empty (KM.lookup (Key.fromText traceField) fields >>= traceCarrier)
   bracket (attachContext parent) detachContext $ \_ ->
     Trace.inSpan''
       tracer
@@ -110,16 +110,20 @@ withReceived frame action = do
         begun <- Trace.getSpanContext receipt
         action (if recording && Trace.isValid begun then Just (written begun) else Nothing)
 
--- | The context whose span is the one a carrier states, read as W3C Trace
--- Context states it, apart from any other: the empty context when there is no
+-- | A context with the span a carrier states, read as W3C Trace Context
+-- states it, in place of its own: the context unchanged when there is no
 -- carrier, or its traceparent is not W3C's.
-carriedContext :: Maybe TraceCarrier -> Context.Context
-carriedContext carrier = maybe Context.empty (\remote -> Context.insertSpan (Trace.wrapSpanContext remote) Context.empty) (carrier >>= remoteContext)
+carriedOnto :: Context.Context -> Maybe TraceCarrier -> Context.Context
+carriedOnto context carrier = maybe context (\remote -> Context.insertSpan (Trace.wrapSpanContext remote) context) (carrier >>= remoteContext)
 
 -- | The remote span context a W3C carrier states, or none when its
 -- traceparent is not W3C's.
 remoteContext :: TraceCarrier -> Maybe Trace.SpanContext
 remoteContext carrier = do
+  let afterFlags = Text.drop 55 (traceCarrierTraceparent carrier)
+  -- hs-opentelemetry's decodeTraceparent reads a version above 00 without
+  -- checking that what follows its flags begins with '-', as W3C requires.
+  guard (Text.null afterFlags || "-" `Text.isPrefixOf` afterFlags)
   (_, trace, parent, flags) <- Id.decodeTraceparent (encodeUtf8 (traceCarrierTraceparent carrier))
   pure
     Trace.SpanContext
@@ -140,11 +144,18 @@ written context =
         members -> Just (Text.intercalate "," [key <> "=" <> value | (TraceState.Key key, TraceState.Value value) <- members])
     }
 
--- | Run an action in the trace a carrier states, apart from the caller's,
--- read as W3C Trace Context states it whatever propagator the process
--- installed, or none.
-inTrace :: TraceCarrier -> IO result -> IO result
-inTrace carrier action = bracket (attachContext (carriedContext (Just carrier))) detachContext (const action)
+-- | Run an action in the trace a carrier states: a span begun in it is a
+-- child of the carrier's span, and a request sent in it carries that trace.
+-- The carrier is read as W3C Trace Context states it, whatever propagator the
+-- process installed, or none. The carried span takes the place of the
+-- caller's in the caller's context, whose baggage and other values the action
+-- keeps; with no carrier, or one whose traceparent is not W3C's, the action
+-- runs in the caller's context unchanged. The caller's context is restored
+-- after it.
+inTrace :: Maybe TraceCarrier -> IO result -> IO result
+inTrace carrier action = do
+  caller <- getContext
+  bracket (attachContext (carriedOnto caller carrier)) detachContext (const action)
 
 -- | A trace begun afresh for a job whose reply arrived in no recorded trace:
 -- a trace id and parent id drawn from a cryptographic source, written as W3C
@@ -166,13 +177,18 @@ traceCarrier value = case faultOf "TraceCarrier" value of
   Just _ -> Nothing
   Nothing -> case fromJSON value of Success carrier -> Just carrier; Error _ -> Nothing
 
--- | The trace every request to the gateway carries: the active span's, written
--- as W3C Trace Context states it, the wire's, whatever propagator the process
--- installed, or none; no header when no span is active.
-outgoingHeaders :: IO RequestHeaders
-outgoingHeaders = do
+-- | The trace the active span is in, written as W3C Trace Context states it,
+-- the wire's, whatever propagator the process installed, or none: none when
+-- no valid span is active.
+activeTrace :: IO (Maybe TraceCarrier)
+activeTrace = do
   active <- Context.lookupSpan <$> getContext >>= traverse Trace.getSpanContext
-  pure (maybe [] (traceHeaders . written) (mfilter Trace.isValid active))
+  pure (written <$> mfilter Trace.isValid active)
+
+-- | The trace every request to the gateway carries: the active one
+-- ('activeTrace'); no header when no span is active.
+outgoingHeaders :: IO RequestHeaders
+outgoingHeaders = maybe [] traceHeaders <$> activeTrace
 
 -- | A trace as the headers of a request state it.
 traceHeaders :: TraceCarrier -> RequestHeaders

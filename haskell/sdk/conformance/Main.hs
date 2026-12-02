@@ -12,7 +12,6 @@ import Control.Concurrent.STM
 import Control.Exception
 import Control.Monad (forM_, unless, void, when)
 import Data.Aeson hiding (decode)
-import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KM
 import Data.ByteString qualified as Bytes
 import Data.ByteString.Base64 qualified as Base64
@@ -32,7 +31,6 @@ import OpenTelemetry.Attributes (toAttribute)
 import OpenTelemetry.Context qualified as Context
 import OpenTelemetry.Context.ThreadLocal (attachContext, detachContext, getContext)
 import OpenTelemetry.Metric qualified as Metric
-import OpenTelemetry.Propagator qualified as Propagator
 import OpenTelemetry.Trace qualified as Trace
 import OpenTelemetry.Trace.Core qualified as TraceCore
 import Streaming.Prelude qualified as Stream
@@ -50,6 +48,7 @@ import Xynolog.Gateway qualified as Gateway
 import Xynolog.Http qualified as Http
 import Xynolog.Retry qualified as Retry
 import Xynolog.StateValue qualified as State
+import Xynolog.Telemetry qualified as Telemetry
 import Xynolog.Timing.Settings qualified as Timing
 import Xynolog.Transport qualified as Transport
 import Xynolog.Types
@@ -322,13 +321,8 @@ reportJobs driver worker = do
   item <- Worker.next worker
   forM_ item $ \some -> do
     let runJob :: Worker.HeldJob result -> IO ()
-        runJob job = do
-          propagator <- Propagator.getGlobalTextMapPropagator
-          let carrier = case toJSON (Worker.trace job) of
-                Object fields -> Propagator.textMapFromList [(Key.toText key, value) | (key, String value) <- KM.toList fields]
-                _ -> Propagator.emptyTextMap
-          parent <- Propagator.extract propagator carrier Context.empty
-          bracket (attachContext parent) detachContext $ \_ -> do
+        runJob job =
+          Telemetry.inTrace (Just (Worker.trace job)) $ do
             provider <- Trace.getGlobalTracerProvider
             tracer <- Trace.getTracer provider (TraceCore.instrumentationLibrary "xynolog-conformance" "1") Trace.tracerOptions
             Trace.inSpan''
