@@ -20,7 +20,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import xynolog.Timings
 import xynolog.TransportTiming
 import xynolog.bus.BusLog
-import xynolog.bus.Logged
+import xynolog.bus.BusOp
 import xynolog.bus.UNDECODED
 import xynolog.bus.faultOf
 import xynolog.bus.readOf
@@ -413,7 +413,7 @@ internal class Stream(
         var payload = read.payload
         val correlationId = read.correlationId
         val scope = read.scope
-        BusLog.line(Logged.RECV, channel, payload, scope, correlationId)
+        BusLog.line(BusOp.Recv, channel, payload, scope, correlationId)
         // What closing a retired connection at once would have lost.
         if (conn in superseded) BusLog.linger(channel)
         var sentUnder: TraceCarrier? = null

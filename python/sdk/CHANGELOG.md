@@ -98,9 +98,11 @@ the coming release's, and gathers its changes as they land.
   that are not its job type's, and the failure a worker that stops while it
   holds the job sends, is sent in the job's trace, whatever span the caller
   is in.
-- The bus log's `LINGER` line says the `lingerNote` of Protocol's
-  `service-telemetry/log-lines.json`, where the SDK wrote the note by hand,
-  and a test holds each operation a line names to the table's `ops`.
+- The bus log writes each line from the `bus` of Protocol's
+  `service-telemetry/log-lines.json`, where the SDK wrote it by hand: its
+  head, its parts in the table's order, each cut to the table's
+  `characters`, and the `LINGER` line's `lingerNote`. The operation a line
+  names is the generated `BusOp`, and each part the generated `BusPart`.
 - The corpus walk reads how a payload is turned away from the case itself,
   the `turnedAway` of a backend's `emit` step, as `ConformanceStepBackend`
   reads it: `refused`, or read without the members it names. Its hand table

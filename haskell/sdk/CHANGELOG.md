@@ -74,6 +74,11 @@ the coming release's, and gathers its changes as they land.
   `Content.putBinary` takes a `ResourceUploadMetadata` and a `ByteSource`, so
   a body of unknown length, or one larger than memory, is read from its source
   as it is sent.
+- The bus log writes a `LINGER` line after the `RECV` line of a frame
+  received on a stream a handoff retired, one still read for `lingerMs` after
+  its replacement opened: the head with its channel, then the note of
+  `service-telemetry/log-lines.json`. Every bus log line's op, head and parts
+  are written from that table and the generated `BusOp` and `BusPart`.
 
 ### Changed
 

@@ -40,6 +40,7 @@ import {
   sseChunkId,
 } from './helpers/mock-conn';
 import {
+  busLogTagOf,
   resourceId,
   DEFAULT_TRANSPORT_TIMING,
   SERVICE_TELEMETRY_LOG_LINES,
@@ -304,14 +305,21 @@ describe('L4 — [bus LINGER] fires for a superseded-connection delivery', () =>
     );
     await vi.waitFor(() => expect(received).toHaveLength(1));
 
-    const debugs = vi.mocked(console.debug).mock.calls.map((c) => String(c[0]));
-    expect(
-      debugs.some((d) =>
-        d.includes(
-          `[bus LINGER] ${CHANNEL} ${SERVICE_TELEMETRY_LOG_LINES.bus.lingerNote}`,
-        ),
-      ),
-    ).toBe(true);
+    // The frame's RECV line, as any received frame's, and right after it
+    // the LINGER line: the table's head, then its lingerNote.
+    const { bus } = SERVICE_TELEMETRY_LOG_LINES;
+    const lines = vi.mocked(console.debug).mock.calls.map((c) => String(c[0]));
+    const recv = lines.findIndex((line) => {
+      const tag = busLogTagOf(line);
+      return tag?.op === 'RECV' && tag.channel === CHANNEL;
+    });
+    expect(recv).toBeGreaterThanOrEqual(0);
+    const lingerHead = bus.line
+      .split('{op}')
+      .join('LINGER')
+      .split('{channel}')
+      .join(CHANNEL);
+    expect(lines[recv + 1]).toBe(`${lingerHead} ${bus.lingerNote}`);
 
     actor.dispose();
   });

@@ -514,6 +514,14 @@ the coming release's, and gathers its changes as they land.
   statuses and methods.
 - `client_assertion::JWT_BEARER` and `LIFETIME_SECONDS` are generated from
   `session/client-assertion-cases.json`. Their values are unchanged.
+- **Breaking:** `bus_log::bus_log` takes its op as the generated
+  `bus_log::BusOp` (`BusOp::Emit`, `BusOp::Recv`, …), where it took a
+  `&str`. A line is written from the table's `bus` in
+  `service-telemetry/log-lines.json`: its head is the table's `line`, and
+  each part (`bus_log::BusPart`) follows in the table's order, cut to the
+  table's `characters`, where the head and the ` scope=`, ` cid=` and
+  ` trace=` parts and their eight characters were typed by hand. The line
+  `bus_lingered` writes takes its head from the table under `BusOp::Linger`.
 - Protocol is pinned at protocol#134:
   - `types::RequestFailureCode` (a `BusRequestErrorCode` or a
     `TransportErrorCode`) is why a request failed, and

@@ -2,20 +2,16 @@
  * Bus logging — runtime-toggleable cross-wire visibility.
  *
  * One line per event that crosses a process boundary, in a grep-able
- * format that's the same in every process:
- *
- *   [bus EMIT] <channel> scope=<resource> cid=<first8> <payload>
- *   [bus RECV] <channel> scope=<resource> cid=<first8> <payload>
- *   [bus SSE] <channel> scope=<resource> cid=<first8> <payload>
- *   [bus LINGER] <channel> delivered on superseded connection
- *
- * `scope=` and `cid=` are each written where the frame has one. A LINGER
- * line follows the RECV line of a frame a retired connection delivered, and
- * says the words protocol/specs/src/service-telemetry/log-lines.json gives it.
+ * format that's the same in every process: the head the table
+ * (protocol/specs/src/service-telemetry/log-lines.json `bus`) writes, with the
+ * op and the channel; then each of the table's parts the frame has, in the
+ * table's order, with as many of its first characters as the table shows;
+ * then the payload. A LINGER line follows the RECV line of a frame a retired
+ * connection delivered: its head, then the table's `lingerNote`.
  *
  * Tier 1 of the observability stack. With a Tier 2 trace-id provider
- * registered, each line also carries `trace=<first8>` of the active span's
- * W3C trace-id.
+ * registered, each line also carries the active span's W3C trace-id, as the
+ * table's `traceId` part.
  *
  * No line holds a credential. The value of a member whose whole name is one
  * a credential goes by (`token`, which is what a payload names the token a
@@ -31,6 +27,7 @@
 
 import { RESOURCE_SCOPED_CHANNELS } from './bridged-channels';
 import { BRIDGED_CHANNELS } from './bridging';
+import { BUS_OPS, BUS_PARTS, type BusOp, type BusPart } from './bus-log-line';
 import { BUS_OPERATIONS } from './bus-operations';
 import { CREDENTIALS } from './bus-log-credentials';
 import { ServiceEnvironmentVariable } from './service-environment';
@@ -44,24 +41,50 @@ const NODE_BUS_LOG =
 const IS_NODE = typeof process !== 'undefined' && !!process.versions?.node;
 
 /**
- * What a bus-log line says was done with a frame: the table's `ops`
- * (service-telemetry/log-lines.json), which types them only as text, so they
- * are named here and held to the table by a test.
- */
-export const BUS_OPS = ['EMIT', 'RECV', 'SSE', 'PUT', 'GET', 'LINGER'] as const;
-export type BusOp = (typeof BUS_OPS)[number];
-
-/**
  * An op whose line shows the frame's payload: every op but LINGER, whose
  * line ends in the table's words.
  */
 export type PayloadBusOp = Exclude<BusOp, 'LINGER'>;
 
+const BUS = SERVICE_TELEMETRY_LOG_LINES.bus;
+
+/** The placeholder a part or the head names in braces. */
+const placeholderOf = (name: string): string => `{${name}}`;
+
+/** `text` with each placeholder `values` names replaced by its value. */
+const filled = (text: string, values: Record<string, string>): string =>
+  Object.entries(values).reduce(
+    (line, [name, value]) => line.replace(placeholderOf(name), () => value),
+    text,
+  );
+
 /** A line's head, as the table writes it: the op and the channel. */
 const headOf = (op: BusOp, channel: string): string =>
-  SERVICE_TELEMETRY_LOG_LINES.bus.line
-    .replace('{op}', op)
-    .replace('{channel}', channel);
+  filled(BUS.line, { op, channel });
+
+/** The one part whose placeholder a row of the table's `parts` holds. */
+function partOf(text: string): BusPart {
+  const held = BUS_PARTS.filter((part) => text.includes(placeholderOf(part)));
+  const [part] = held;
+  if (held.length !== 1 || part === undefined)
+    throw new Error(`the bus log's part ${text} holds not one part`);
+  return part;
+}
+
+/** The table's parts, in its order, each with the part it shows. */
+const PARTS = BUS.parts.map(({ text, characters }) => ({
+  part: partOf(text),
+  text,
+  characters,
+}));
+
+/** What follows a line's head: each part with a value, as the table shows it. */
+const partsOf = (values: Record<BusPart, string | undefined>): string =>
+  PARTS.map(({ part, text, characters }) => {
+    const value = values[part];
+    if (value === undefined || value.length === 0) return '';
+    return filled(text, { [part]: value.slice(0, characters) });
+  }).join('');
 
 export function busLogEnabled(): boolean {
   const g = globalThis as { __XYNOLOG_BUS_LOG__?: boolean };
@@ -133,7 +156,6 @@ export function busLog(
   correlationId?: string,
 ): void {
   if (!busLogEnabled()) return;
-  const cid = correlationId ? correlationId.slice(0, 8) : undefined;
   let traceId: string | undefined;
   if (traceIdProvider) {
     try {
@@ -142,11 +164,7 @@ export function busLog(
       /* noop */
     }
   }
-  const tag =
-    headOf(op, channel) +
-    (scope ? ` scope=${scope}` : '') +
-    (cid ? ` cid=${cid}` : '') +
-    (traceId ? ` trace=${traceId.slice(0, 8)}` : '');
+  const tag = headOf(op, channel) + partsOf({ scope, correlationId, traceId });
   // eslint-disable-next-line no-console
   console.debug(tag, shown(payload, new Map()));
 }
@@ -158,9 +176,7 @@ export function busLog(
 export function busLogLinger(channel: string): void {
   if (!busLogEnabled()) return;
   // eslint-disable-next-line no-console
-  console.debug(
-    `${headOf('LINGER', channel)} ${SERVICE_TELEMETRY_LOG_LINES.bus.lingerNote}`,
-  );
+  console.debug(`${headOf('LINGER', channel)} ${BUS.lingerNote}`);
 }
 
 /** A line's tag as `busLog` writes it: the op, the channel, and what is stated beside them. */
@@ -168,14 +184,49 @@ export interface BusLogTag {
   op: BusOp;
   channel: string;
   scope?: string;
-  /** The first 8 characters of the frame's correlation id. */
+  /** As many of the frame's correlation id's first characters as the line shows. */
   cid?: string;
-  /** The first 8 hex of the active span's trace id. */
+  /** As many of the active span's trace id's first characters as the line shows. */
   trace?: string;
 }
 
+/** The field of a tag each part is read into. */
+const TAG_FIELD: Record<BusPart, 'scope' | 'cid' | 'trace'> = {
+  scope: 'scope',
+  correlationId: 'cid',
+  traceId: 'trace',
+};
+
+/** A pattern that matches `text` as it is. */
+const literal = (text: string): string =>
+  text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** `text` as a pattern: its words as they are, each placeholder as `groups` gives it. */
+const patternOf = (text: string, groups: Record<string, string>): string =>
+  text
+    .split(/(\{\w+\})/)
+    .map((piece) => {
+      const name = /^\{(\w+)\}$/.exec(piece)?.[1];
+      if (name === undefined) return literal(piece);
+      const group = groups[name];
+      if (group === undefined)
+        throw new Error(`the bus log's ${text} names no ${name}`);
+      return group;
+    })
+    .join('');
+
+/** What the head's placeholders are read as. */
+const HEAD_GROUPS = {
+  op: `(?<op>${BUS_OPS.map(literal).join('|')})`,
+  channel: '(?<channel>\\S+)',
+};
+
+/** A part as a pattern: its row's text, where the line shows it. */
+const partPattern = ({ part, text }: (typeof PARTS)[number]): string =>
+  `(?:${patternOf(text, { [part]: `(?<${part}>\\S+)` })})?`;
+
 const TAG = new RegExp(
-  `^\\[bus (${BUS_OPS.join('|')})\\] (\\S+)(?: scope=(\\S+))?(?: cid=(\\S+))?(?: trace=(\\S+))?`,
+  `^${patternOf(BUS.line, HEAD_GROUPS)}${PARTS.map(partPattern).join('')}`,
 );
 
 const isBusOp = (op: string): op is BusOp =>
@@ -183,19 +234,17 @@ const isBusOp = (op: string): op is BusOp =>
 
 /** The tag of a line `busLog` wrote; nothing, for a line it did not. */
 export function busLogTagOf(line: string): BusLogTag | undefined {
-  const m = TAG.exec(line);
-  const op = m?.[1];
-  const channel = m?.[2];
-  if (!m || op === undefined || !isBusOp(op) || channel === undefined)
+  const groups = TAG.exec(line)?.groups;
+  const op = groups?.op;
+  const channel = groups?.channel;
+  if (op === undefined || !isBusOp(op) || channel === undefined)
     return undefined;
-  const [, , , scope, cid, trace] = m;
-  return {
-    op,
-    channel,
-    ...(scope === undefined ? {} : { scope }),
-    ...(cid === undefined ? {} : { cid }),
-    ...(trace === undefined ? {} : { trace }),
-  };
+  const tag: BusLogTag = { op, channel };
+  for (const part of BUS_PARTS) {
+    const value = groups?.[part];
+    if (value !== undefined) tag[TAG_FIELD[part]] = value;
+  }
+  return tag;
 }
 
 /**

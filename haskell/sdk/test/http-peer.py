@@ -163,6 +163,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     listener.put((publication["frame"], publication["id"]))
             self.reply({})
             return
+        if self.path == "/test/publish-oldest":
+            # Only the oldest open stream, the one a handoff retired, carries it.
+            publication = json.loads(raw)
+            with gate:
+                listeners[0][1].put((publication["frame"], publication["id"]))
+            self.reply({})
+            return
         record: dict[str, object] = {
             "path": self.path,
             "method": self.command,
