@@ -119,14 +119,14 @@ func expectedAsks(queries []xynolog.CacheQuery, reach xynolog.CacheRefreshReach)
 }
 
 func TestEachRowOfTheRefreshTableDoesWhatItStatesToWhatIsHeld(t *testing.T) {
-	synctest.Test(t, func(t *testing.T) {
-		for _, trigger := range slices.Sorted(maps.Keys(xynolog.CacheRefreshTable)) {
-			for _, row := range xynolog.CacheRefreshTable[trigger] {
-				name := string(trigger)
-				if row.When != "" {
-					name += " " + string(row.When)
-				}
-				t.Run(name, func(t *testing.T) {
+	for _, trigger := range slices.Sorted(maps.Keys(xynolog.CacheRefreshTable)) {
+		for _, row := range xynolog.CacheRefreshTable[trigger] {
+			name := string(trigger)
+			if row.When != "" {
+				name += " " + string(row.When)
+			}
+			t.Run(name, func(t *testing.T) {
+				synctest.Test(t, func(t *testing.T) {
 					w := newLiveWorld(t, liveSetup{window: time.Second})
 					for _, each := range everything(t, w.client) {
 						untilReady(t, watchStates(t, each.query))
@@ -176,9 +176,9 @@ func TestEachRowOfTheRefreshTableDoesWhatItStatesToWhatIsHeld(t *testing.T) {
 						}
 					}
 				})
-			}
+			})
 		}
-	})
+	}
 }
 
 func TestEveryChannelOfTheRefreshTableIsOneAClientHearsAndEveryOtherTriggerIsOneTheRefresherApplies(t *testing.T) {

@@ -390,9 +390,9 @@ func eventually(t *testing.T, what string, seen func() bool) {
 	t.Fatalf("%s did not happen", what)
 }
 
-// settledFor is long enough for what a test waits not to happen.
-// settledFor lets the bubble's every goroutine run until each is blocked.
-func settledFor() { synctest.Wait() }
+// settledFor is long enough for what a test waits not to happen. In a
+// synctest bubble it ends once every goroutine of the bubble is blocked.
+func settledFor() { time.Sleep(50 * time.Millisecond) }
 
 func finish(t *testing.T, job HeldJob) {
 	t.Helper()
