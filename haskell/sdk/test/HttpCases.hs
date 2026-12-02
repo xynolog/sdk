@@ -51,6 +51,7 @@ import Xynolog.Client qualified as Client
 import Xynolog.Content qualified as Content
 import Xynolog.ErrorCodes qualified as Code
 import Xynolog.Errors
+import Xynolog.EventBus qualified as Local
 import Xynolog.Frame qualified as Frame
 import Xynolog.Gateway qualified as Gateway
 import Xynolog.Http qualified as Http
@@ -284,20 +285,34 @@ httpCases root fixtures = do
                   }
               receiptName = Text.replace telemetryChannel (channelName FrameEntityTypeAddOk) spanBusRecv
               written context = "00-" <> Id.traceIdBaseEncodedText Id.Base16 (Trace.traceId context) <> "-" <> Id.spanIdBaseEncodedText Id.Base16 (Trace.spanId context) <> (if Trace.isSampled (Trace.traceFlags context) then "-01" else "-00")
-              receivedUnder processors sampler = do
+              -- The trace the frame a request is answered with is delivered
+              -- in, which the client's bus the transport is bridged into is
+              -- given too.
+              answeredTrace = do
                 atomically (writeTVar receipts [])
-                ambientTracer <- Trace.getGlobalTracerProvider
-                installed <- Trace.createTracerProvider processors Trace.emptyTracerProviderOptions {Trace.tracerProviderOptionsSampler = sampler}
-                bracket_ (Trace.setGlobalTracerProvider installed) (Trace.setGlobalTracerProvider ambientTracer) $
+                Local.events (Client.bus client) (channelName FrameEntityTypeAddOk) $ \bridged ->
                   Bus.frames (Client.wire client) FrameEntityTypeAddOk NoScope $
                     \heard -> do
                       Frame.addEntityType (Client.frame client) "Received"
                       next <- Stream.next heard
-                      case next of
-                        Right (Bus.Heard delivered, _) -> pure (Bus.deliveredTrace delivered)
-                        _ -> ioError (userError "the frame a request was answered with was not heard")
-          untraced <- receivedUnder [] alwaysOn
+                      onBus <- Stream.next bridged
+                      case (next, onBus) of
+                        (Right (Bus.Heard delivered, _), Right (Transport.Arrived bridgedFrame, _)) -> do
+                          require
+                            ("the client's bus was given another trace than the frame's: " ++ show (Transport.frameTrace bridgedFrame, Bus.deliveredTrace delivered))
+                            (Transport.frameTrace bridgedFrame == Bus.deliveredTrace delivered)
+                          pure (Bus.deliveredTrace delivered)
+                        _ -> ioError (userError "the frame a request was answered with was not heard on the wire and on the client's bus")
+              receivedUnder processors sampler = do
+                ambientTracer <- Trace.getGlobalTracerProvider
+                installed <- Trace.createTracerProvider processors Trace.emptyTracerProviderOptions {Trace.tracerProviderOptionsSampler = sampler}
+                bracket_ (Trace.setGlobalTracerProvider installed) (Trace.setGlobalTracerProvider ambientTracer) answeredTrace
+          -- Every case before this one that installs a tracer provider puts
+          -- back the one it found, so none is installed here.
+          untraced <- answeredTrace
           require ("a frame received with no tracer installed was given a trace: " ++ show untraced) (untraced == Nothing)
+          unprocessed <- receivedUnder [] alwaysOn
+          require ("a frame received by a tracer provider with no span processor was given a trace: " ++ show unprocessed) (unprocessed == Nothing)
           sampled <- receivedUnder [recordingReceipts] alwaysOn
           recorded <- timeout 5000000 (atomically (readTVar receipts >>= \held -> let named = [(context, rooted) | (name, context, rooted) <- held, name == receiptName] in check (not (null named)) >> pure named))
           require
