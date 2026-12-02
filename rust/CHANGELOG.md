@@ -673,6 +673,20 @@ the coming release's, and gathers its changes as they land.
   - The worker conformance driver reads only the timing rows a worker case
     may override, the transport's and `ClaimOptions`' members, and a test
     holds that set to `client/timing.json`. It read the client's too.
+- The sign-in tests of a request the gateway holds unanswered run on a
+  clock that moves only when the test moves it: the gateway says when it
+  holds the request, which is pending a millisecond before its deadline and
+  ended at it. They ran on a clock moved a quarter second for each real
+  millisecond, and allowed two seconds of it past the deadline, which a
+  loaded host could outrun. The surface test runs on a paused clock, so a
+  wait for what is published ends only once nothing is left to run. The
+  exactly-once test over the wire settles once the client has let go of
+  every stream but its live one and an event written last to that one is
+  delivered, where it waited for a quarter second in which nothing came,
+  and the breadcrumb test waits for a frame on the new stream, not 100 ms.
+  The test of an upload cancelled while its connection is stalled holds,
+  at the gateway's stall, that the source was opened once and its opening
+  is held, and that it is released once as the upload is cancelled.
 
 ## 0.8.1
 
