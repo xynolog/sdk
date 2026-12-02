@@ -597,6 +597,13 @@ cachePersistence? })`, `GatherNamespace`, `MatchNamespace` and
   again on the next: each reaches the gateway twice, so the SDK's one resend
   is the only one and the `fetch` sends none beneath it
   (`TRANSPORT-CONTRACT.md` § Failures).
+- The claims tests of a commit's wait and of a vital's age, the actor-state
+  tests, and the XHR transport's timed tests move vitest's fake clock rather
+  than wait on the machine's: each wait ends at the instant it is due, so a
+  loaded machine cannot outlast it. The test of an upload cancelled while its
+  connection is stalled waits on the gateway's stall, not on its source going
+  quiet, and holds no bound on what the source gave: how much the HTTP stack
+  takes before it blocks is the host's.
 
 ### Removed
 

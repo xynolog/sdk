@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { firstValueFrom } from 'rxjs';
 import {
   EMIT_TIMEOUT_MS,
+  RECONNECT_DEBOUNCE_MS,
   annotationId,
   resourceId,
   type XynologError,
@@ -1328,6 +1329,7 @@ describe('createActorStateUnit', () => {
     mockSSEResponse();
     mockSSEResponse();
     mockSSEResponse();
+    vi.useFakeTimers();
 
     const stateUnit = createActorStateUnit({
       baseUrl: 'http://localhost:4000',
@@ -1345,15 +1347,23 @@ describe('createActorStateUnit', () => {
 
     // An addition, on the fast cadence…
     stateUnit.addChannels(['mark:added'], resourceId('res-1'));
-    await vi.waitFor(() => expect(mockFetch).toHaveBeenCalledTimes(2));
+    await vi.advanceTimersByTimeAsync(RECONNECT_DEBOUNCE_MS - 1);
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(mockFetch).toHaveBeenCalledTimes(2);
     // …and a removal, on the lazy one.
     stateUnit.removeChannels(['mark:added'], resourceId('res-1'));
-    await vi.waitFor(() => expect(mockFetch).toHaveBeenCalledTimes(3));
-    await new Promise((r) => setTimeout(r, 60));
+    await vi.advanceTimersByTimeAsync(149);
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(mockFetch).toHaveBeenCalledTimes(3);
+    // Past the last stream's linger.
+    await vi.advanceTimersByTimeAsync(60);
 
     expect(states).toEqual(['open']);
 
     stateUnit.dispose();
+    vi.useRealTimers();
   });
 
   it('a handoff that cannot open is tried again, and the stream it was to replace stays `open`', async () => {
