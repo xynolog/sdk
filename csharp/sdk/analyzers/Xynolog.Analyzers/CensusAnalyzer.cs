@@ -84,7 +84,10 @@ public sealed class CensusAnalyzer : DiagnosticAnalyzer
         {
             Report(context, Blocking);
         }
-        if (method.ContainingType.ToDisplayString() == "System.Environment" &&
+        // The SDK, a library, reads only the variables Protocol marks sdk, in whatever process it runs in. A program
+        // reads the environment it is started with: a conformance driver, the OpenTelemetry variables its suite sets.
+        if (context.Compilation.Options.OutputKind == OutputKind.DynamicallyLinkedLibrary &&
+            method.ContainingType.ToDisplayString() == "System.Environment" &&
             (method.Name == "GetEnvironmentVariable" || method.Name == "GetEnvironmentVariables" || method.Name == "ExpandEnvironmentVariables"))
         {
             var allowed = method.Name == "GetEnvironmentVariable" && call.ArgumentList.Arguments.Count == 1 &&

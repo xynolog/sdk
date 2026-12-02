@@ -8,10 +8,18 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Xynolog.Http;
 using Xynolog.Identifiers;
+using Xynolog.Services;
 using Xynolog.Types;
 
-using var traces = Sdk.CreateTracerProviderBuilder().AddSource("xynolog").AddOtlpExporter(options => options.Protocol = OtlpExportProtocol.HttpProtobuf).Build();
-using var metrics = Sdk.CreateMeterProviderBuilder().AddMeter("xynolog").AddOtlpExporter(options => options.Protocol = OtlpExportProtocol.HttpProtobuf).Build();
+// The driver exports only when the suite names an OTLP receiver. OpenTelemetry reads the endpoint, and
+// OTEL_TRACES_SAMPLER, itself.
+var exporting = Environment.GetEnvironmentVariable(ServiceEnvironmentVariable.OtelExporterOtlpEndpoint) is not null;
+using var traces = exporting
+    ? Sdk.CreateTracerProviderBuilder().AddSource("xynolog").AddOtlpExporter(options => options.Protocol = OtlpExportProtocol.HttpProtobuf).Build()
+    : null;
+using var metrics = exporting
+    ? Sdk.CreateMeterProviderBuilder().AddMeter("xynolog").AddOtlpExporter(options => options.Protocol = OtlpExportProtocol.HttpProtobuf).Build()
+    : null;
 var driver = new WireDriver();
 using var live = args.Contains("--live", StringComparer.Ordinal) ? new LiveDriver() : null;
 using var worker = args.Contains("--worker", StringComparer.Ordinal) ? new WorkerDriver() : null;
@@ -178,7 +186,7 @@ internal sealed class WireDriver : IDisposable
             switch (carried)
             {
                 case ReceivedBusFrame received:
-                    Say(Lines.Frame(received.Frame));
+                    Say(Lines.Frame(received));
                     break;
                 // The suite's backend sends only frames BusFrame allows, and its lines have none for a refusal: a frame
                 // the transport refused is its bug, which ends the driver.

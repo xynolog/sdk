@@ -215,8 +215,9 @@ public sealed class RoundTripTests
     {
         if (node is JsonObject obj)
         {
-            // A frame a carry step writes is one the gateway never sends: it is written for a client to refuse, and its
-            // case holds the refusal. Only an emit is marked.
+            // A frame a carry step writes the proxy writes past the gateway: one the gateway never sends, for a client to
+            // refuse, or one carrying its trace as only a gateway that exports writes it; its case holds what the client
+            // does with it. Only an emit is marked.
             if (obj["backend"] is JsonValue backend && backend.TryGetValue<string>(out var step))
             {
                 if (step == "carry")

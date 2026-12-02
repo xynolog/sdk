@@ -11,10 +11,11 @@ payload states is resolved as the suite resolves it
 binds before a case begins or a `let` step binds, and `$join` the text its
 parts make. A payload that captures what only a run tells (an unbound `$var`,
 or `_`) states nothing to compare, and is passed over. So is a frame a `carry`
-step writes: the gateway never sends it, it is written for a client to refuse,
-and its case holds the refusal. A member that a gateway stamps (its name
-begins with `_`) and the payload's type does not declare is left out as it is
-read.
+step writes onto the stream as it is: one the gateway never sends, such as one
+a client refuses or one whose payload's `_trace` carries the trace it was sent
+in, which a gateway sends only when it exports. A member that a gateway stamps
+(its name begins with `_`) and the payload's type does not declare is left out
+as it is read.
 
 A backend's `emit` may state that its payload is one a client turns away
 (`turnedAway`, read off the step as `ConformanceStepBackend` reads it):
@@ -34,7 +35,7 @@ from spec import CONFORMANCE, JsonObject, read
 from xynolog.bus import heard
 from xynolog.channel import AnyChannel, Channel, RecordedChannel, ScopedChannel
 from xynolog.channels import CHANNELS
-from xynolog.model import written
+from xynolog.model import json_text, written
 from xynolog.required import decoded_as, said
 from xynolog.transport import Frame
 from xynolog.types import (
@@ -67,8 +68,9 @@ def shown(value: JsonValue) -> str:
 def same(value: JsonValue, other: JsonValue) -> bool:
     """Whether `other`, written back, is the JSON value `value` was read as.
 
-    Each number is written back as it was read: an integer as that integer,
-    not a float equal to it, and a float as that float. No boolean is a number.
+    Each value that holds no other is compared as the wire writes it
+    (`json_text`), so a number is the same where its text is. No boolean is
+    a number.
     """
     match value, other:
         case dict(), dict():
@@ -76,7 +78,7 @@ def same(value: JsonValue, other: JsonValue) -> bool:
         case list(), list():
             return len(value) == len(other) and all(same(item, written_) for item, written_ in zip(value, other, strict=True))
         case _:
-            return type(value) is type(other) and value == other
+            return json_text(value) == json_text(other)
 
 
 def resolved(value: JsonValue, names: Mapping[str, JsonValue]) -> JsonValue:

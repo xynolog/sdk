@@ -42,6 +42,7 @@ from xynolog.http.gateway_http import (
 )
 from xynolog.http.stream import Bookmarks, Stream
 from xynolog.identifiers import ResourceId
+from xynolog.model import json_text
 from xynolog.required import read_as
 from xynolog.retry import BOOT, RetryFacts, retry_after_ms, retry_with_backoff
 from xynolog.timing import EMIT_TIMEOUT_MS, TransportTiming
@@ -267,13 +268,15 @@ class HttpTransport(Transport, GatewayOperations):
     ) -> int | None:
         if self._running is None:
             raise RuntimeError("the transport is not open: hold it with `async with`")
-        body = BusEmitRequest(
-            channel=channel,
-            payload=dict(payload),
-            scope=scope,
-            client_id=self._client_id,
-            correlation_id=correlation_id,
-        ).model_dump_json(exclude_none=True)
+        body = json_text(
+            BusEmitRequest(
+                channel=channel,
+                payload=dict(payload),
+                scope=scope,
+                client_id=self._client_id,
+                correlation_id=correlation_id,
+            ).model_dump(mode="json", exclude_none=True)
+        )
         self._emitting += 1
         self._quiet.clear()
         try:

@@ -29,7 +29,7 @@ from collections import deque
 from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from typing import Final, NoReturn, final, override
 
-from pydantic import JsonValue, TypeAdapter
+from pydantic import JsonValue
 
 from xynolog import telemetry
 from xynolog._kept_for_first_reader import KeptForFirstReader
@@ -38,6 +38,7 @@ from xynolog.channels import RESOURCE_SCOPED_CHANNELS, TRACE_FIELD, USER_FIELD
 from xynolog.errors import TransportError
 from xynolog.events import Events
 from xynolog.identifiers import ResourceId
+from xynolog.model import json_text
 from xynolog.operations import OPERATIONS
 from xynolog.testing._kit import Delay, Deliver, DropReply, DuplicateReply, FaultAction, RejectEmit, RequestLogEntry
 from xynolog.transport import (
@@ -79,16 +80,14 @@ Its `response`, or nothing for a reply that carries none.
 type Refuse = Callable[[str, Mapping[str, JsonValue]], Mapping[str, JsonValue] | None]
 """The failure the gateway answers a request with, when it answers it with one: the payload of the operation's failure channel."""
 
-_PAIRS: Final = TypeAdapter[list[tuple[str, JsonValue]]](list[tuple[str, JsonValue]])
-
 # What a gateway stamps on a payload: no part of what was asked.
 _STAMPED: Final = (TRACE_FIELD, USER_FIELD)
 
 
 def retry_key_of(channel: str, payload: Mapping[str, JsonValue]) -> str:
     """A request's identity across retries: its channel and its payload, less what the gateway stamps on it."""
-    asked = sorted((name, value) for name, value in payload.items() if name not in _STAMPED)
-    return f"{channel} {_PAIRS.dump_json(asked).decode()}"
+    asked: dict[str, JsonValue] = {name: payload[name] for name in sorted(payload) if name not in _STAMPED}
+    return f"{channel} {json_text(asked)}"
 
 
 def refuse_unscripted_operation(operation: str, payload: Mapping[str, JsonValue]) -> NoReturn:

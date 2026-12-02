@@ -114,6 +114,20 @@ public sealed class CensusTests
         }
     }
 
+    /// <summary>SEM005 holds a library, as the SDK is, and not a program: a conformance driver reads the OpenTelemetry
+    /// variables its suite starts it with.</summary>
+    [Fact]
+    public async Task AProgramMayReadTheEnvironmentItIsStartedWith()
+    {
+        var tree = CSharpSyntaxTree.ParseText("#nullable enable\npublic static class Example { public static void Main() => System.Console.WriteLine(System.Environment.GetEnvironmentVariable(\"OTEL_EXPORTER_OTLP_ENDPOINT\")); }");
+        var program = CSharpCompilation.Create("Example", [tree], Framework, new CSharpCompilationOptions(OutputKind.ConsoleApplication));
+        Assert.DoesNotContain(await program.WithAnalyzers(ImmutableArray.Create<DiagnosticAnalyzer>(new CensusAnalyzer())).GetAnalyzerDiagnosticsAsync(),
+            diagnostic => diagnostic.Id == "SEM005");
+        var library = program.WithOptions(new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+        Assert.Contains(await library.WithAnalyzers(ImmutableArray.Create<DiagnosticAnalyzer>(new CensusAnalyzer())).GetAnalyzerDiagnosticsAsync(),
+            diagnostic => diagnostic.Id == "SEM005");
+    }
+
     /// <summary>The SDK's seam as it stands; a compilation that declares it is held to SEM008.</summary>
     private static readonly SyntaxTree Seam =
         CSharpSyntaxTree.ParseText(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "seam", "Spawning.cs")));

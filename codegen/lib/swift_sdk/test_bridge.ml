@@ -112,8 +112,7 @@ let decls ~(models : M.t) ~identifiers =
                             ]);
                    };
                  S.Return
-                   (Some
-                      (S.Try (call (member encoder "encode") [ name "value" ])));
+                   (Some (S.Try (call (name "wireJSON") [ name "value" ])));
                ];
          })
   in

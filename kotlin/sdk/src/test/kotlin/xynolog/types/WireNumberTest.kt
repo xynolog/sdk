@@ -14,11 +14,11 @@ import xynolog.jobs.ParamsRead
 import xynolog.jobs.paramsRead
 import xynolog.resolved
 import kotlin.io.path.readText
-import kotlin.math.pow
 
 /**
- * A `number` is written as every Xynolog SDK writes it: a whole one below
- * 2^53 in magnitude as the integer it is, and any other as a Double is.
+ * A `number` is written as NumberCasesTest holds one alone, wherever a
+ * generated type holds it, and a corpus payload's numbers are written back as
+ * they were read.
  */
 class WireNumberTest {
     /** What a case's `let` binds `name` to, resolved as the suite resolves it. */
@@ -26,20 +26,6 @@ class WireNumberTest {
         val steps = Json.parseToJsonElement(Spec.conformance.resolve(case).readText()).jsonObject.getValue("steps").jsonArray
         val stated = steps.firstNotNullOf { (it.jsonObject["let"] as? JsonObject)?.get(name) }
         return checkNotNull(resolved(stated, Spec.bound)) { "$case binds $name to what only a run tells" }.jsonObject
-    }
-
-    private fun written(percentage: Double): String = wireJson.encodeToString(JobProgress.serializer(), JobProgress(percentage = percentage))
-
-    @Test
-    fun aWholeNumberBelowTwoToThe53IsWrittenAsAnIntegerAndAnyOtherAsADouble() {
-        assertEquals("""{"percentage":3}""", written(3.0))
-        assertEquals("""{"percentage":0}""", written(0.0))
-        assertEquals("""{"percentage":0}""", written(-0.0))
-        assertEquals("""{"percentage":-4}""", written(-4.0))
-        assertEquals("""{"percentage":0.5}""", written(0.5))
-        assertEquals("""{"percentage":9007199254740991}""", written(2.0.pow(53) - 1))
-        assertEquals("""{"percentage":${2.0.pow(53)}}""", written(2.0.pow(53)))
-        assertEquals("""{"percentage":${-(2.0.pow(53))}}""", written(-(2.0.pow(53))))
     }
 
     @Test

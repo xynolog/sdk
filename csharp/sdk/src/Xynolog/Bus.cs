@@ -75,6 +75,16 @@ public sealed record ReceivedBusFrame(BusFrame Frame, ActivityContext Trace) : C
     public UserId? UserId =>
         Frame.Payload.TryGetProperty(BusChannels.UserField, out var value) && value.ValueKind == JsonValueKind.String &&
         Identifiers.UserId.TryParse(value.GetString(), out var user) ? user : null;
+
+    /// <summary>The W3C trace context <see cref="Trace"/> is, as Delivered carries it; null when the frame was
+    /// delivered in none.</summary>
+    public TraceCarrier? Carrier => Trace == default
+        ? null
+        : new TraceCarrier
+        {
+            Traceparent = $"00-{Trace.TraceId}-{Trace.SpanId}-{(byte)Trace.TraceFlags:x2}",
+            Tracestate = Trace.TraceState,
+        };
 }
 
 /// <summary>A frame a transport refused, in its place, because BusFrame does not allow it. A request awaiting the
@@ -157,16 +167,6 @@ public sealed class Bus
         }
     }
 
-    /// <summary>The W3C trace context <paramref name="trace"/> is, as a frame carries it; null for the default
-    /// context, a frame delivered in none.</summary>
-    private static TraceCarrier? Carrier(ActivityContext trace) => trace == default
-        ? null
-        : new TraceCarrier
-        {
-            Traceparent = $"00-{trace.TraceId}-{trace.SpanId}-{(byte)trace.TraceFlags:x2}",
-            Tracestate = trace.TraceState,
-        };
-
     /// <summary>What a typed read gives for <paramref name="carried"/>: a frame, its payload decoded, or the refusal of
     /// one whose payload is not its channel's; and a frame the transport refused, its refusal as it came.</summary>
     internal static Heard<T> HeardOf<T>(Carried carried) where T : class => carried switch
@@ -179,7 +179,7 @@ public sealed class Bus
                 CorrelationId = received.CorrelationId,
                 Scope = received.Frame.Scope,
                 UserId = received.UserId,
-                Trace = Carrier(received.Trace),
+                Trace = received.Carrier,
             })
             : new Heard<T>.Refused(new FrameRefusal
             {

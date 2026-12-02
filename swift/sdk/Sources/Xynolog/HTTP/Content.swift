@@ -93,7 +93,7 @@ private struct Multipart: Sendable {
       throw TransportError(.error, "Invalid multipart content type")
     }
     func json<Value: Encodable>(_ value: Value) throws -> String {
-      String(decoding: try JSONEncoder().encode(value), as: UTF8.self)
+      String(decoding: try wireJSON(value), as: UTF8.self)
     }
     let form = ResourceUpload(
       name: request.name, file: Binary(Data()), format: request.format,
