@@ -77,8 +77,11 @@ let held_types =
       (fun () ->
         has (held R.Text_base) "type t = Access_token of string";
         has
-          (held (R.Map_base R.Int_base))
-          "type t = Access_token of (string * int) list");
+          (held (R.Map_base (None, R.Int_base)))
+          "type t = Access_token of (string * int) list";
+        has
+          (held (R.Map_base (Some "Resource_id", R.Int_base)))
+          "type t = Access_token of (Identifiers.Resource_id.t * int) list");
   ]
 
 let () =

@@ -477,9 +477,11 @@ let timing_member t sdk record (e : Timing.Table.entry) =
   | Ocaml ->
       declares
         (within "ocaml/sdk/lib/client_timing.ml"
-           ~opening:("type " ^ Timing.Ocaml.record_type record ^ " = {")
+           ~opening:
+             ("type " ^ Ocaml_sdk.Client_timing.record_type record ^ " = {")
            ~closing:"\n}")
-        ("  ", " :") (Timing.Ocaml.name e)
+        ("  ", " :")
+        (Ocaml_sdk.Client_timing.name e)
 
 let timing t (spec : Spec.t) =
   kind "timing"
@@ -529,7 +531,8 @@ let timing t (spec : Spec.t) =
       | None, Ocaml ->
           declares
             (t.generated "ocaml/sdk/lib/client_timing.ml")
-            ("\nlet ", " =") (Timing.Ocaml.name e))
+            ("\nlet ", " =")
+            (Ocaml_sdk.Client_timing.name e))
 
 (* What a public option is when its caller leaves it out
    (client/option-defaults.json): each SDK's constant of a row, in the file
