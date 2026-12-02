@@ -7,6 +7,19 @@ internal static partial class WireJson
 {
     private static readonly JsonDocument Schemas = JsonDocument.Parse(SchemaSource);
 
+    // Each pattern the schemas state, by its text, as WireSchemas.g.cs spells it for .NET. NonBacktracking matches in
+    // time linear in the text, so a match needs no timeout.
+    private static readonly Dictionary<string, Regex> Patterns = Compiled();
+
+    private static Dictionary<string, Regex> Compiled()
+    {
+        using var source = JsonDocument.Parse(PatternSource);
+        return source.RootElement.EnumerateObject().ToDictionary(
+            pattern => pattern.Name,
+            pattern => new Regex(pattern.Value.GetString() ?? throw new JsonException(pattern.Name + ": null spelling"), RegexOptions.NonBacktracking | RegexOptions.CultureInvariant),
+            StringComparer.Ordinal);
+    }
+
     internal static JsonElement Definition(string name) => Schemas.RootElement.GetProperty(name);
 
     // A model's schema is its name without the count of type parameters .NET appends (SearchState`1). A case declared
@@ -150,7 +163,7 @@ internal static partial class WireJson
             var text = value.GetString() ?? throw new JsonException(path + ": null string");
             Bound(schema, "minLength", text.Length, path, true);
             Bound(schema, "maxLength", text.Length, path, false);
-            if (schema.TryGetProperty("pattern", out var pattern) && !Regex.IsMatch(text, pattern.GetString() ?? throw new JsonException(path + ": null pattern"), RegexOptions.ECMAScript, TimeSpan.FromSeconds(1)))
+            if (schema.TryGetProperty("pattern", out var pattern) && !Patterns[pattern.GetString() ?? throw new JsonException(path + ": null pattern")].IsMatch(text))
             {
                 throw new JsonException(path + ": pattern mismatch");
             }
