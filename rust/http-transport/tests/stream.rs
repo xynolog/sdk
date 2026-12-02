@@ -238,6 +238,11 @@ impl Gateway {
         *self.staged.arrived.lock().unwrap()
     }
 
+    /// How many of the streams it opened the client still holds.
+    fn held(&self) -> usize {
+        self.opened().iter().filter(|stream| stream.open()).count()
+    }
+
     /// Refuse the next subscribe not yet refused with `status`, its body
     /// saying `said`.
     fn refuse(&self, status: StatusCode, said: Said) {
@@ -344,6 +349,10 @@ fn deliveries(transport: &HttpTransport) -> Arc<Mutex<Vec<String>>> {
     delivered
 }
 
+/// The id of the event a settle writes last, which is not delivered as one
+/// of the case's.
+const SETTLED: &str = "settled";
+
 /// The real transport as a delivery subject: a write is an event the gateway
 /// writes to every stream the client holds, and a transition is a changed
 /// subscription, which the client hands to a new stream.
@@ -391,18 +400,20 @@ impl DeliverySubject for Wire {
 
     fn delivered(&self) -> BoxFuture<'_, Vec<String>> {
         Box::pin(async move {
-            // Until nothing more arrives for longer than a stream lingers.
-            let mut seen = usize::MAX;
-            loop {
-                let now = self.delivered.lock().unwrap().len();
-                if now == seen {
-                    break;
-                }
-                seen = now;
-                tokio::time::sleep(Duration::from_millis(250)).await;
-            }
+            // A stream the client has let go of delivers nothing more. The
+            // one it holds delivers in order, so once an event written to it
+            // after every other is delivered, every other one is too.
+            until("the retired streams let go", || self.gateway.held() == 1).await;
+            self.gateway.write(SETTLED);
+            let delivered = &self.delivered;
+            until("the event written last", || {
+                delivered.lock().unwrap().iter().any(|id| id == SETTLED)
+            })
+            .await;
             self.transport.close().await;
-            self.delivered.lock().unwrap().clone()
+            let mut delivered = self.delivered.lock().unwrap().clone();
+            delivered.retain(|id| id != SETTLED);
+            delivered
         })
     }
 }
@@ -430,13 +441,19 @@ async fn a_frame_from_a_superseded_connection_leaves_a_breadcrumb() {
 
     let _hold = transport.subscribe_to_resource(&as_id("res-1"));
     until("the handoff's stream", || gateway.opened().len() == 2).await;
-    // Give the client the time to take the new stream up; the old one lingers.
-    tokio::time::sleep(Duration::from_millis(100)).await;
+    // A connection reports its opening before its frames: once a frame on
+    // the new stream is delivered, the client has taken it up, and the old
+    // one lingers.
+    gateway.opened()[1].write(
+        "on-the-new",
+        json!({ "resourceId": "res-1", "annotationId": "on-the-new" }),
+    );
+    until("the first frame", || delivered.lock().unwrap().len() == 1).await;
     gateway.opened()[0].write(
         "only-the-old",
         json!({ "resourceId": "res-1", "annotationId": "only-the-old" }),
     );
-    until("the frame", || delivered.lock().unwrap().len() == 1).await;
+    until("the frame", || delivered.lock().unwrap().len() == 2).await;
 
     let lines = xynolog::bus_log::captured();
     let bus = xynolog::service_tables::service_telemetry_log_lines()
