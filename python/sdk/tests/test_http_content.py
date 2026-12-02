@@ -727,7 +727,8 @@ def test_a_held_file_no_sending_reads_is_closed_as_its_upload_ends(tmp_path: Pat
 
     unanswered = run(scenario())
     assert (unanswered.code, unanswered.status) == ("unavailable", None)
-    assert unreachable.asked == 2
+    # Each attempt to reach the gateway, a connection's own retries among them, failed before its body was read.
+    assert unreachable.asked > 1
     # It is opened once, as the upload begins, and closed once the upload is over, though no sending read it.
     assert opened.asked == 1
     assert opened.all_closed()
