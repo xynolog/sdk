@@ -11,6 +11,7 @@ import kotlinx.coroutines.withTimeout
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -669,15 +670,21 @@ class HttpContentTransportTest {
     }
 
     @Test
-    fun aHeldFileThatCannotBeReadFailsAsAnErrorOfItsSourceWithItsCauseAndIsClosed() = runBlocking {
-        // A directory opens as a file does, and fails to be read.
-        val unreadable = Files.createDirectory(directory.resolve("unreadable"))
-        val (failed, reported, _) = sourceFailure(ByteSource.Held(unreadable))
+    fun aHeldDirectoryIsNoRegularFileBeginsStatingNoSizeFailsAsAnErrorOfItsSourceAndIsNotSent() = runBlocking {
+        // A directory opens as a file does, on every platform, and is no regular file.
+        val held = ByteSource.Held(Files.createDirectory(directory.resolve("a directory")))
+        val (failed, reported, attempts) = sourceFailure(held)
         assertEquals(TransportErrorCode.Error, failed.reason)
-        assertEquals("the upload's source could not be read", failed.message)
-        assertTrue(failed.cause is IOException, "its cause is ${failed.cause}")
+        assertEquals("the upload's source could not be opened: it is not a regular file", failed.message)
+        assertNull(failed.cause)
         assertEquals(failed, reported)
-        assertEquals(0, openings(unreadable), "a held file left open")
+        assertEquals(0, attempts)
+        assertEquals(0, openings(held.path), "a held file left open")
+        UploadGateway(Answered(202, CREATED)).use { gateway ->
+            val (reports, _) = reported(gateway, request.copy(file = held))
+            assertEquals(listOf<UploadProgress>(UploadProgressStarted(totalBytes = null)), reports)
+            assertEquals(0, gateway.attempts.size)
+        }
     }
 
     @Test
