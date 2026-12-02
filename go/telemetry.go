@@ -92,10 +92,11 @@ func asTheWireCarries(begun trace.SpanContext) api.TraceCarrier {
 }
 
 // freshTrace is a trace begun for a job whose reply carried none and was read
-// in none, which is so only when no tracer is installed to begin the reply's
-// arrival span (received): its ids are drawn here from a cryptographic
-// source, and it is written unsampled, as the flag says the caller may have
-// recorded it and nothing did.
+// in none, which is so when no tracer is installed to record the reply's
+// arrival span, or its sampler dropped that span (received): its ids are
+// drawn here from a cryptographic source, never the dropped span's, and it is
+// written unsampled, as the flag says the caller may have recorded it and
+// nothing did.
 func freshTrace() api.TraceCarrier {
 	var traceID trace.TraceID
 	var spanID trace.SpanID
@@ -172,23 +173,27 @@ func emitting(ctx context.Context, channel bus.Channel, scope *api.ResourceId) (
 }
 
 // received marks a frame's arrival, in the trace it was sent under, and is
-// the trace the work done for the frame continues: the arrival's own span
-// when one is recorded, and what the frame brought otherwise.
+// the trace the work done for the frame continues. A frame sent under a trace
+// continues it in its arrival's span, or as it brought it when no propagator
+// is installed to continue it. A frame sent under none is read in its
+// arrival's span, a root of its own, when the installed tracer records that
+// span, whatever propagator is installed; with no tracer installed, or a
+// sampler that dropped the span, it is read in none (EVENT-BUS § Trace context
+// on a relayed frame).
 func received(channel bus.Channel, scope *api.ResourceId, sentUnder *api.TraceCarrier) *api.TraceCarrier {
 	ctx, span := startSpan(Continuing(context.Background(), sentUnder), spanBusRecv, spanBusRecv.named(channel), onTheBus(channel, scope)...)
 	defer span.End()
-	if active := activeTrace(ctx); active != nil {
-		return active
+	if sentUnder != nil {
+		if active := activeTrace(ctx); active != nil {
+			return active
+		}
+		return sentUnder
 	}
-	// A frame sent under no trace is read in its arrival's span, a root the
-	// installed tracer began and its sampler flagged, whatever propagator is
-	// installed: the trace a job a reply hands over is in (WORKER-CONTRACT
-	// T1). With no tracer installed, it is read in none.
-	if sentUnder == nil && span.SpanContext().IsValid() {
-		begun := asTheWireCarries(span.SpanContext())
-		return &begun
+	if !span.IsRecording() {
+		return nil
 	}
-	return sentUnder
+	begun := asTheWireCarries(span.SpanContext())
+	return &begun
 }
 
 // uploading starts an upload's span, with its size when its source states
