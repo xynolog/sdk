@@ -15,7 +15,7 @@
  *     the SSE channel (a bus frame the gateway relays carries its trace in
  *     the payload field `TRACE_FIELD` names, from `@xynolog/core`).
  *   - `withTraceparent(carrier, fn)` — run `fn` with the incoming
- *     traceparent as the parent context.
+ *     traceparent as the parent context, read as W3C trace context.
  *   - `withoutTrace(fn)` — run `fn` in no trace, so that what it starts
  *     begins a trace of its own.
  *   - `recordedTrace(received)` — the trace a frame that arrived in none is
@@ -28,10 +28,16 @@
  *     `carried` hands over: the recorded span it was received in when that
  *     span is of `carried`'s trace, or `carried` as it was written.
  *   - `getActiveTraceparent()` — read the active span's traceparent, for
- *     an outbound request's `traceparent` header.
+ *     an outbound request's `traceparent` header, written as W3C trace
+ *     context.
  *   - `recordBusSent(channel, scope?)` — count an emit a client sent.
  *   - `SpanKind`, re-exported from `@opentelemetry/api`. The type of the
  *     trace field, `TraceCarrier`, is `@xynolog/core`'s.
+ *
+ * A trace is read off the wire and written onto it as W3C trace context,
+ * which is what the gateway speaks (EVENT-BUS.md, Trace context on a relayed
+ * frame), whatever OpenTelemetry propagator the process has installed, or
+ * none: the installed propagator decides nothing here.
  *
  * No-op when no exporter is configured: `@opentelemetry/api`'s default
  * tracer and meter are no-ops, so `withSpan` and the recorder are
@@ -44,13 +50,13 @@ import {
   defaultTextMapSetter,
   isSpanContextValid,
   metrics,
-  propagation,
   ROOT_CONTEXT,
   SpanKind,
   SpanStatusCode,
   trace,
   TraceFlags,
   type Attributes,
+  type Context,
   type Counter,
   type Span,
   type SpanContext,
@@ -115,18 +121,29 @@ export async function withSpan<T>(
 
 // ── Traceparent on bus payloads ────────────────────────────────────────
 
+/** W3C trace context: what the wire carries a trace as, whatever propagation the process has installed. */
+const W3C_TRACE_CONTEXT = new W3CTraceContextPropagator();
+
 /**
- * Read the active span's W3C traceparent (and tracestate). Returns
+ * What W3C trace context writes of the span `traced` holds: none for no span,
+ * an invalid one, or one whose tracing is suppressed.
+ */
+function writtenOf(traced: Context): TraceCarrier | undefined {
+  const carrier: Record<string, string> = {};
+  W3C_TRACE_CONTEXT.inject(traced, carrier, defaultTextMapSetter);
+  const traceparent = carrier['traceparent'];
+  if (traceparent === undefined) return undefined;
+  const tracestate = carrier['tracestate'];
+  return tracestate ? { traceparent, tracestate } : { traceparent };
+}
+
+/**
+ * Read the active span's traceparent (and tracestate), written as W3C trace
+ * context whatever propagator the process has installed, or none. Returns
  * `undefined` if no span is active.
  */
 export function getActiveTraceparent(): TraceCarrier | undefined {
-  const carrier: Record<string, string> = {};
-  propagation.inject(context.active(), carrier);
-  const traceparent = carrier['traceparent'];
-  if (!traceparent) return undefined;
-  return carrier['tracestate']
-    ? { traceparent, tracestate: carrier['tracestate'] }
-    : { traceparent };
+  return writtenOf(context.active());
 }
 
 const isTraceCarrier = (value: unknown): value is TraceCarrier =>
@@ -148,7 +165,8 @@ export function extractTraceparent<T extends Record<string, unknown>>(
 }
 
 /**
- * Run `fn` with the given W3C traceparent set as the parent context.
+ * Run `fn` with the given traceparent set as the parent context, read as W3C
+ * trace context whatever propagator the process has installed, or none.
  * Any spans started inside `fn` will be children of the incoming trace.
  * No-op if `carrier` is undefined.
  */
@@ -157,12 +175,10 @@ export function withTraceparent<T>(
   fn: () => T,
 ): T {
   if (!carrier) return fn();
-  const carrierObj: Record<string, string> = {
-    traceparent: carrier.traceparent,
-  };
-  if (carrier.tracestate) carrierObj['tracestate'] = carrier.tracestate;
-  const ctx = propagation.extract(context.active(), carrierObj);
-  return context.with(ctx, fn);
+  return context.with(
+    W3C_TRACE_CONTEXT.extract(context.active(), carrier, defaultTextMapGetter),
+    fn,
+  );
 }
 
 /**
@@ -182,26 +198,14 @@ const randomHex = (count: number): string =>
     byte.toString(16).padStart(2, '0'),
   ).join('');
 
-/** W3C trace context: what the wire carries a trace as, whatever propagation the process has installed. */
-const W3C_TRACE_CONTEXT = new W3CTraceContextPropagator();
-
 /** `begun` as the wire carries a trace, W3C trace context. */
 function writtenW3C(begun: SpanContext): TraceCarrier {
-  const carrier: Record<string, string> = {};
-  W3C_TRACE_CONTEXT.inject(
-    trace.setSpanContext(ROOT_CONTEXT, begun),
-    carrier,
-    defaultTextMapSetter,
-  );
-  const traceparent = carrier['traceparent'];
-  if (traceparent === undefined)
+  const written = writtenOf(trace.setSpanContext(ROOT_CONTEXT, begun));
+  if (written === undefined)
     throw new Error(
       `W3C trace context writes no traceparent of trace ${begun.traceId}, span ${begun.spanId}`,
     );
-  const tracestate = carrier['tracestate'];
-  return tracestate === undefined
-    ? { traceparent }
-    : { traceparent, tracestate };
+  return written;
 }
 
 /** The context of `span` when the installed tracer records it. */
@@ -246,8 +250,9 @@ export function beginTrace(): TraceCarrier {
  * The trace of work a frame that arrived in `carried` hands over, which work
  * continues by `withTraceparent`. It is the trace of the span its transport
  * received the frame in when that span is the active one, is recorded, and
- * is of `carried`'s trace, as it is where propagation continues the trace
- * the frame carried: so the work is a child of the span that received it.
+ * is of `carried`'s trace, as it is when the transport received the frame
+ * under `withTraceparent(carried, …)`: so the work is a child of the span
+ * that received it.
  * Otherwise it is `carried` as it was written, the trace the wire carried in
  * W3C trace context whatever propagation the process has installed, or none.
  */

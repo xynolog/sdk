@@ -360,8 +360,9 @@ claims.subscribe(async (job) => {
   when the installed tracer records it, or else a fresh one, unsampled, of random ids.
   `job.trace` is the same trace as a value, always a W3C carrier (`traceparent`, and
   `tracestate` when there is one): for what is done for the job where the hand-over does
-  not reach, such as work passed to another process. OpenTelemetry's `propagation.extract`
-  takes it as it is.
+  not reach, such as work passed to another process. OpenTelemetry's W3C trace-context
+  propagator (`W3CTraceContextPropagator`) takes it as it is. The SDK reads and writes every
+  trace as W3C trace context, whatever propagator the program installed, or none.
 
 The [`xynolog-worker` skill](https://github.com/xynolog/sdk/blob/v0.8.2/skills/xynolog-worker/SKILL.md)
 is a whole worker, sign-in to shutdown, and

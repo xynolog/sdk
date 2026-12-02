@@ -68,11 +68,11 @@ export function initObservabilityNode(
   );
   trace.setGlobalTracerProvider(tracerProviderInstance);
 
-  // W3C trace-context propagator. Without this, `propagation.inject`
-  // and `propagation.extract` walk an empty propagator chain and
-  // silently do nothing — which means traceparent never makes it onto
-  // outgoing HTTP headers or the trace field of SSE payloads, and cross-service
-  // traces stay disconnected. A bare TracerProvider registers none.
+  // W3C trace-context propagator, for the process's own use of
+  // `propagation.inject` and `propagation.extract`: a bare TracerProvider
+  // registers none, and they would do nothing. The SDK needs none of it: it
+  // reads and writes a trace on the wire as W3C trace context whatever
+  // propagator is installed.
   propagation.setGlobalPropagator(new W3CTraceContextPropagator());
 
   meterProviderInstance = new MeterProvider({

@@ -6,15 +6,26 @@
  * though the worker's code was in a span of its own: the reply is delivered
  * in that span's trace, and its held job takes it, when the sampler records
  * it, and the held job takes a fresh unsampled one of other ids when it does
- * not, or when no tracer is installed. A reply that carried a trace gives its
- * job that trace, read as W3C trace context whatever propagation is
- * installed.
+ * not, or when no tracer is installed. A reply that carried a trace is
+ * received in a span that is its child, and gives its job that span's trace
+ * when the sampler records it, and the trace as it was written when it does
+ * not. Each is so whatever propagator the process installed, or none: the
+ * SDK reads and writes a trace as W3C trace context, and this file installs
+ * each kind a process may.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { BehaviorSubject, firstValueFrom } from 'rxjs';
-import { context, propagation, trace } from '@opentelemetry/api';
+import {
+  context,
+  propagation,
+  trace,
+  type TextMapPropagator,
+} from '@opentelemetry/api';
 import { AsyncLocalStorageContextManager } from '@opentelemetry/context-async-hooks';
-import { W3CTraceContextPropagator } from '@opentelemetry/core';
+import {
+  W3CBaggagePropagator,
+  W3CTraceContextPropagator,
+} from '@opentelemetry/core';
 import {
   AlwaysOffSampler,
   AlwaysOnSampler,
@@ -152,99 +163,110 @@ async function firstHeldTrace(
   }
 }
 
-describe("a claim reply's trace, over the HTTP transport", () => {
-  beforeAll(() => {
-    context.setGlobalContextManager(
-      new AsyncLocalStorageContextManager().enable(),
-    );
-    propagation.setGlobalPropagator(new W3CTraceContextPropagator());
-  });
-  afterAll(() => {
-    trace.disable();
-    propagation.disable();
-    context.disable();
-  });
-  beforeEach(() => exporter.reset());
+/**
+ * Each kind of propagator a process may install: W3C trace context's own,
+ * none, and one that carries no trace context, W3C baggage's alone.
+ */
+const PROPAGATORS: ReadonlyArray<{
+  installed: string;
+  propagator: TextMapPropagator | undefined;
+}> = [
+  {
+    installed: "W3C trace context's propagator",
+    propagator: new W3CTraceContextPropagator(),
+  },
+  { installed: 'no propagator', propagator: undefined },
+  {
+    installed: "W3C baggage's propagator alone",
+    propagator: new W3CBaggagePropagator(),
+  },
+];
 
-  it('of a traceless reply is recorded in exactly one recv span, a root, whose trace the held job takes', async () => {
-    installTracer(new AlwaysOnSampler());
+beforeAll(() => {
+  context.setGlobalContextManager(
+    new AsyncLocalStorageContextManager().enable(),
+  );
+});
+afterAll(() => context.disable());
 
-    const held = await firstHeldTrace(undefined);
+describe.each(PROPAGATORS)(
+  "a claim reply's trace, over the HTTP transport, with $installed installed",
+  ({ propagator }) => {
+    beforeAll(() => {
+      propagation.disable();
+      if (propagator !== undefined) propagation.setGlobalPropagator(propagator);
+    });
+    afterAll(() => {
+      trace.disable();
+      propagation.disable();
+    });
+    beforeEach(() => exporter.reset());
 
-    const spans = exporter.getFinishedSpans();
-    const received = spans.filter((span) => span.name === RECEIVED);
-    expect(received).toHaveLength(1);
-    expect(received[0]!.parentSpanContext).toBeUndefined();
-    const { traceId, spanId } = received[0]!.spanContext();
-    expect(held).toBe(`00-${traceId}-${spanId}-01`);
-    const workersOwn = spans.find((span) => span.name === 'worker.code');
-    expect(workersOwn?.spanContext().traceId).not.toBe(traceId);
-  });
+    it('of a traceless reply is recorded in exactly one recv span, a root, whose trace the held job takes', async () => {
+      installTracer(new AlwaysOnSampler());
 
-  it("of a traceless reply is a fresh unsampled trace, not the recv span's, when the sampler does not record it", async () => {
-    installTracer(new AlwaysOffSampler(), {
-      generateTraceId: () => 'a'.repeat(32),
-      generateSpanId: () => 'b'.repeat(16),
+      const held = await firstHeldTrace(undefined);
+
+      const spans = exporter.getFinishedSpans();
+      const received = spans.filter((span) => span.name === RECEIVED);
+      expect(received).toHaveLength(1);
+      expect(received[0]!.parentSpanContext).toBeUndefined();
+      const { traceId, spanId } = received[0]!.spanContext();
+      expect(held).toBe(`00-${traceId}-${spanId}-01`);
+      const workersOwn = spans.find((span) => span.name === 'worker.code');
+      expect(workersOwn?.spanContext().traceId).not.toBe(traceId);
     });
 
-    const held = await firstHeldTrace(undefined);
+    it("of a traceless reply is a fresh unsampled trace, not the recv span's, when the sampler does not record it", async () => {
+      installTracer(new AlwaysOffSampler(), {
+        generateTraceId: () => 'a'.repeat(32),
+        generateSpanId: () => 'b'.repeat(16),
+      });
 
-    expect(held).toMatch(/^00-[0-9a-f]{32}-[0-9a-f]{16}-00$/);
-    expect(held.split('-')[1]).not.toBe('a'.repeat(32));
-    expect(
-      exporter.getFinishedSpans().filter((span) => span.name === RECEIVED),
-    ).toEqual([]);
-  });
-
-  it('of a traceless reply is a fresh unsampled trace where no tracer is installed', async () => {
-    trace.disable();
-
-    const held = await firstHeldTrace(undefined);
-
-    expect(held).toMatch(/^00-[0-9a-f]{32}-[0-9a-f]{16}-00$/);
-  });
-
-  it("of a traceless reply is the recv span's trace, written as W3C trace context, where no propagation is set up", async () => {
-    installTracer(new AlwaysOnSampler());
-    propagation.disable();
-    try {
       const held = await firstHeldTrace(undefined);
+
+      expect(held).toMatch(/^00-[0-9a-f]{32}-[0-9a-f]{16}-00$/);
+      expect(held.split('-')[1]).not.toBe('a'.repeat(32));
+      expect(
+        exporter.getFinishedSpans().filter((span) => span.name === RECEIVED),
+      ).toEqual([]);
+    });
+
+    it('of a traceless reply is a fresh unsampled trace where no tracer is installed', async () => {
+      trace.disable();
+
+      const held = await firstHeldTrace(undefined);
+
+      expect(held).toMatch(/^00-[0-9a-f]{32}-[0-9a-f]{16}-00$/);
+    });
+
+    it('of a reply that carried a trace is that trace, continued by the recv span it was received in', async () => {
+      installTracer(new AlwaysOnSampler());
+
+      const held = await firstHeldTrace({ traceparent: CARRIED });
 
       const received = exporter
         .getFinishedSpans()
         .filter((span) => span.name === RECEIVED);
       expect(received).toHaveLength(1);
       const { traceId, spanId } = received[0]!.spanContext();
+      expect(traceId).toBe('c'.repeat(32));
+      expect(received[0]!.parentSpanContext?.spanId).toBe('d'.repeat(16));
       expect(held).toBe(`00-${traceId}-${spanId}-01`);
-    } finally {
-      propagation.setGlobalPropagator(new W3CTraceContextPropagator());
-    }
-  });
+    });
 
-  it('of a reply that carried a trace is that trace, continued by the recv span it was received in', async () => {
-    installTracer(new AlwaysOnSampler());
+    it("of a reply that carried a trace is that trace as it was written, not the recv span's ids, when the sampler does not record it", async () => {
+      installTracer(new AlwaysOffSampler(), {
+        generateTraceId: () => 'a'.repeat(32),
+        generateSpanId: () => 'b'.repeat(16),
+      });
 
-    const held = await firstHeldTrace({ traceparent: CARRIED });
-
-    const received = exporter
-      .getFinishedSpans()
-      .filter((span) => span.name === RECEIVED);
-    expect(received).toHaveLength(1);
-    const { traceId, spanId } = received[0]!.spanContext();
-    expect(traceId).toBe('c'.repeat(32));
-    expect(received[0]!.parentSpanContext?.spanId).toBe('d'.repeat(16));
-    expect(held).toBe(`00-${traceId}-${spanId}-01`);
-  });
-
-  it('of a reply that carried a trace is that trace as it was written, where no propagation is set up', async () => {
-    installTracer(new AlwaysOnSampler());
-    propagation.disable();
-    try {
       const held = await firstHeldTrace({ traceparent: CARRIED });
 
       expect(held).toBe(CARRIED);
-    } finally {
-      propagation.setGlobalPropagator(new W3CTraceContextPropagator());
-    }
-  });
-});
+      expect(
+        exporter.getFinishedSpans().filter((span) => span.name === RECEIVED),
+      ).toEqual([]);
+    });
+  },
+);
