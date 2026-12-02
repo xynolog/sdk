@@ -2,6 +2,13 @@
 
 type held
 
+(** A held job's params as the worker read them, typed by its verb: its
+    [jobType] decides which (surface.json's held job [description];
+    WORKER-CONTRACT R3). *)
+type description =
+  | Mark of Records.Mark_job_params.t
+  | Yield of Records.Generation_job_params.t
+
 type claim =
   | Held of held
   | Failed
@@ -35,13 +42,16 @@ val claim :
 
 val trace : held -> Records.Trace_carrier.t
 (** The trace the job's [job:claimed] reply arrived in, or, when the reply
-    carried none, a fresh one begun for the job where its reply was read: every
-    message the job sends carries it, the [job:fail] the SDK sends for params
-    that are not its job type's among them (WORKER-CONTRACT T1). A fresh trace's
-    root is the SDK's [bus.recv:job:claimed] span, begun with no parent through
-    the installed OpenTelemetry tracer, whose sampler sets its sampled flag;
-    with no tracer installed its ids are cryptographically random and it is
-    unsampled. *)
+    carried none, the fresh one its [bus.recv:job:claimed] span began where the
+    reply was read: every message the job sends carries it, the [job:fail] the
+    SDK sends for params that are not its job type's among them (WORKER-CONTRACT
+    T1). That span begins with no parent through the installed OpenTelemetry
+    tracer, whose sampler decides it; one it does not record, or no tracer
+    installed, gives a trace of cryptographically random ids, unsampled. *)
+
+val description : held -> description
+(** The job's params as the worker read them when it was claimed, typed by its
+    verb. Read them here: they are not decoded again. *)
 
 val id : held -> string
 val start : held -> unit

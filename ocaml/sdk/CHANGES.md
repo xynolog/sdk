@@ -225,7 +225,27 @@ the coming release's, and gathers its changes as they land.
   raised `Invalid_argument` for text that is no object by knowledge base:
   such text, and a deletion, leave what it holds as it is. `Registry.close`
   stops following.
-- Protocol is pinned at protocol#144, which takes in protocol#143:
+- Protocol is pinned at protocol#148, which takes in protocol#143, #144,
+  #145 and #147:
+  - `Worker.description`: a held job's params as the worker read them when
+    it was claimed, typed by its verb, `Worker.Mark` of
+    `Records.Mark_job_params.t` or `Worker.Yield` of
+    `Records.Generation_job_params.t`, as its `jobType` decides
+    (`client/surface.json`'s held job `description`; WORKER-CONTRACT R3).
+    The params a claim reads for R3 are the ones it gives, so whoever holds
+    the job never decodes them again.
+  - A `job:claimed` frame that carried no trace is received in a trace its
+    `bus.recv:job:claimed` span begins (`Subscription`): the transport's one
+    recv span for the frame, begun through the OpenTelemetry tracer the
+    process installed (`Opentelemetry.Trace_provider`) with no parent, the
+    ambient span left out, so that the installed sampler
+    (`Opentelemetry.Trace_sampler`) decides it. A span it records gives the
+    held job its context. One it does not record, or no tracer installed,
+    gives a W3C traceparent of ids drawn from the system's cryptographic
+    source (`Mirage_crypto_rng_unix.getrandom`, which needs no initialising),
+    written unsampled (`-00`), never the active span's. Each frame's
+    `bus.recv` span handed to `Telemetry.t` carries the trace the frame was
+    received in, where it carried none.
   - A member that counts things is an `int`, as its schema now states it:
     `Records.Get_annotations_response.total`,
     `Get_annotation_history_response.total`, `Get_events_response.total`,
@@ -254,17 +274,9 @@ the coming release's, and gathers its changes as they land.
     sign-in store revokes as the script's client.
   - **Breaking:** `Worker.trace` is `Records.Trace_carrier.t`: a job whose
     `job:claimed` reply carried no trace has a fresh one, begun where its
-    reply is read. With an OpenTelemetry tracer installed
-    (`Opentelemetry.Trace_provider`), its root is the SDK's
-    `bus.recv:job:claimed` span (`sdk-telemetry/telemetry.json`), begun
-    through that tracer with no parent, the ambient span left out, so that the
-    installed sampler (`Opentelemetry.Trace_sampler`) decides it: a span it
-    records gives the trace its context. One it does not record, or no
-    tracer installed, gives a W3C traceparent of ids drawn from the system's
-    cryptographic source (`Mirage_crypto_rng_unix.getrandom`, which needs no
-    initialising), written unsampled (`-00`), never the active span's. Every message the job sends is in it, the `job:fail` the SDK sends for
-    params not its job type's among them (WORKER-CONTRACT T1). Such a job sent
-    under no trace.
+    reply is read, as protocol#147 states it (below). Every message the job
+    sends is in it, the `job:fail` the SDK sends for params not its job type's
+    among them (WORKER-CONTRACT T1). Such a job sent under no trace.
   - `Http_wire.check_user`, the session's ask of who its token is, is a
     read: one whose connection failed or closed before any response came is
     sent once more, after `requestRetryPauseMs`, and the two are one ask

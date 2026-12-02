@@ -3,13 +3,19 @@ module J = Yojson.Safe.Util
 
 type phase = Claimed | Started | Settled
 
+type description =
+  | Mark of Records.Mark_job_params.t
+  | Yield of Records.Generation_job_params.t
+
 type held = {
   http : Http_wire.t;
   client_id : string;
   trace : Records.Trace_carrier.t;
   record : Records.Held_job_record.t;
   commit_timeout_ms : int;
-  anchor : Identifiers.Annotation_id.t option;
+  described : description option;
+      (* None for a job whose params are not its job type's, which is failed
+         and never handed out (WORKER-CONTRACT R3). *)
   lock : Eio.Mutex.t;
   on_activity : unit -> unit;
   on_settled : bool -> unit;
@@ -59,7 +65,53 @@ let accepts ~filters ~announcement =
           wanted <> `Null && wanted = motivation announcement
       | None -> false)
 
-let annotation_id job = job.anchor
+(* A claimed job's params read as its job type's schema, with what the
+   dispatcher adds left out (WORKER-CONTRACT R3), or what its job:fail says
+   of the first fault. *)
+let described (record : Records.Held_job_record.t) =
+  let sent =
+    Yojson.Raw.to_string
+      (`Assoc (Records.Job_params.of_model record.params).extra)
+  in
+  let read schema =
+    Models.decode schema sent
+    |> Result.map_error (fun error ->
+        "the params of a `"
+        ^ Enums.Job_type.to_string record.job_type
+        ^ "` job are not `" ^ Models.name schema ^ "`'s: "
+        ^ Refusals.said (Refusals.fault_of error))
+  in
+  match record.job_type with
+  | Enums.Job_type.Mark ->
+      read Models.mark_job_params
+      |> Result.map (fun params ->
+          Mark (Records.Mark_job_params.of_model params))
+  | Yield ->
+      read Models.generation_job_params
+      |> Result.map (fun params ->
+          Yield (Records.Generation_job_params.of_model params))
+
+(* The annotation a job is anchored to: the one a yield job's context is
+   focused on. A yield job focused on a resource is anchored to none, and so
+   is a mark job. *)
+let anchor_of = function
+  | Mark _ -> None
+  | Yield params -> (
+      match params.context.focus with
+      | Records.Gathered_context_focus.Annotation focus -> (
+          match Identifiers.Annotation_id.of_string focus.annotation.id with
+          | Ok id -> Some id
+          | Error _ -> invalid_arg "a read annotation's id is an AnnotationId")
+      | Resource _ -> None)
+
+let annotation_id job = Option.bind job.described anchor_of
+
+let description job =
+  match job.described with
+  | Some description -> description
+  | None ->
+      invalid_arg "a job whose params are not its job type's is never held"
+
 let resource job = Identifiers.Resource_id.to_string (resource_id job)
 
 let anchor job =
@@ -263,97 +315,6 @@ let fail ?failure job ~error =
              durability = durability job;
            }))
 
-(* A claimed job's params read as its job type's schema, with what the
-   dispatcher adds left out (WORKER-CONTRACT R3): the annotation the job is
-   anchored to, the one a yield job's context is focused on, or what its
-   job:fail says of the first fault. A yield job focused on a resource is
-   anchored to none, and so is a mark job. *)
-let anchor_of (record : Records.Held_job_record.t) =
-  let sent =
-    Yojson.Raw.to_string
-      (`Assoc (Records.Job_params.of_model record.params).extra)
-  in
-  let read schema =
-    Models.decode schema sent
-    |> Result.map_error (fun error ->
-        "the params of a `"
-        ^ Enums.Job_type.to_string record.job_type
-        ^ "` job are not `" ^ Models.name schema ^ "`'s: "
-        ^ Refusals.said (Refusals.fault_of error))
-  in
-  match record.job_type with
-  | Enums.Job_type.Mark ->
-      read Models.mark_job_params |> Result.map (fun _ -> None)
-  | Yield ->
-      read Models.generation_job_params
-      |> Result.map (fun generation ->
-          match
-            (Records.Generation_job_params.of_model generation).context.focus
-          with
-          | Records.Gathered_context_focus.Annotation focus -> (
-              match Identifiers.Annotation_id.of_string focus.annotation.id with
-              | Ok id -> Some id
-              | Error _ ->
-                  invalid_arg "a read annotation's id is an AnnotationId")
-          | Resource _ -> None)
-
-(* A trace nothing records: a W3C traceparent of a trace id and a span id
-   drawn from the system's cryptographic source, never all zeros,
-   unsampled. *)
-let unrecorded_trace () =
-  let rec nonzero bytes =
-    let id = Mirage_crypto_rng_unix.getrandom bytes in
-    if String.for_all (Char.equal '\000') id then nonzero bytes else id
-  in
-  let hex id =
-    String.concat ""
-      (List.map
-         (fun byte -> Printf.sprintf "%02x" (Char.code byte))
-         (List.of_seq (String.to_seq id)))
-  in
-  {
-    Records.Trace_carrier.traceparent =
-      String.concat "-" [ "00"; hex (nonzero 16); hex (nonzero 8); "00" ];
-    tracestate = None;
-  }
-
-(* A trace begun for a job whose reply carried none (WORKER-CONTRACT T1).
-   With an OpenTelemetry tracer installed, its root is the SDK's
-   bus.recv:job:claimed span (sdk-telemetry/telemetry.json), begun through
-   that tracer with no parent, the ambient span left out, so that the
-   installed sampler decides it: a span it records gives the trace its
-   context, and one it does not, or none installed, a trace nothing records,
-   never the ambient span's. *)
-let fresh_trace () =
-  let module Otel = Opentelemetry in
-  if Otel.Tracer.enabled (Otel.Trace_provider.get ()) then
-    let prefix, kind = Telemetry_facts.bus_recv in
-    let channel = B.name B.Channels.job_claimed in
-    Opentelemetry_ambient_context.with_key_unbound Otel.Span.k_ambient
-      (fun () ->
-        Otel.Trace_provider.with_
-          ~kind:
-            (match kind with
-            | Telemetry.Client -> Otel.Span_kind.Span_kind_client
-            | Producer -> Span_kind_producer
-            | Consumer -> Span_kind_consumer)
-          ~attrs:[ (Telemetry_facts.attr_bus_channel, `String channel) ]
-          (prefix ^ channel)
-          (fun span ->
-            let context = Otel.Span.to_span_ctx span in
-            if Otel.Span.is_recording span && Otel.Span_ctx.is_valid context
-            then
-              {
-                Records.Trace_carrier.traceparent =
-                  Bytes.to_string (Otel.Span_ctx.to_w3c_trace_context context);
-                tracestate =
-                  (match Otel.Span_ctx.trace_state context with
-                  | "" -> None
-                  | stated -> Some stated);
-              }
-            else unrecorded_trace ()))
-  else unrecorded_trace ()
-
 let claim subscription http ~client_id ~correlation_id ?trace
     ?(on_activity = ignore) ?(on_settled = ignore)
     ?(timeout_ms = Client_timing.job_claim_timeout_ms)
@@ -420,16 +381,19 @@ let claim subscription http ~client_id ~correlation_id ?trace
               let job_trace =
                 match arrived with
                 | Some trace -> trace
-                | None -> fresh_trace ()
+                | None ->
+                    invalid_arg
+                      "the transport receives a job:claimed reply in a trace \
+                       (Subscription.dispatch)"
               in
-              let job anchor ~on_activity ~on_settled =
+              let job described ~on_activity ~on_settled =
                 {
                   http;
                   client_id;
                   trace = job_trace;
                   record;
                   commit_timeout_ms;
-                  anchor;
+                  described;
                   lock = Eio.Mutex.create ();
                   on_activity;
                   on_settled;
@@ -439,8 +403,9 @@ let claim subscription http ~client_id ~correlation_id ?trace
                   durability = None;
                 }
               in
-              match anchor_of record with
-              | Ok anchor -> Held (job anchor ~on_activity ~on_settled)
+              match described record with
+              | Ok description ->
+                  Held (job (Some description) ~on_activity ~on_settled)
               | Error error ->
                   (* A failure that is not sent is the dispatcher's sweep's to
                      conclude: the worker goes on claiming all the same. *)
