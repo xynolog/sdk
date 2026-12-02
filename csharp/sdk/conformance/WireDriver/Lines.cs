@@ -32,10 +32,17 @@ internal static class Lines
                 ?? throw new InvalidOperationException("A state is null"),
         });
 
-    internal static ConformanceDriverLine Frame(BusFrame frame) =>
+    internal static ConformanceDriverLine Frame(ReceivedBusFrame received) =>
         new ConformanceDriverLine.Frame(new()
         {
-            Frame = new() { Channel = frame.Channel, CorrelationId = frame.CorrelationId, Payload = frame.Payload, Scope = frame.Scope },
+            Frame = new()
+            {
+                Channel = received.Channel,
+                CorrelationId = received.CorrelationId,
+                Payload = received.Frame.Payload,
+                Scope = received.Frame.Scope,
+                Trace = received.Carrier,
+            },
         });
 
     internal static ConformanceDriverLine ErrorStream(Exception error) =>

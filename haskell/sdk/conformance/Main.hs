@@ -234,7 +234,7 @@ perform driver identifier operation args = case operation of
         >> Stream.mapM_
           ( \frame ->
               case frame of
-                Transport.Arrived value -> say driver (frameLine (Transport.wireFrame value))
+                Transport.Arrived value -> say driver (frameLine value)
                 Transport.FrameRejected _ -> throwIO (Misuse "wire corpus carried a refused frame")
           )
           frames
@@ -438,12 +438,16 @@ dispatch driver args = do
               `onException` cancel worker
             putMVar go ()
 
-frameLine :: BusFrame -> ConformanceDriverLine
-frameLine frame =
+-- | A frame's line: the frame as it was delivered, and the trace it was
+-- delivered in, when it was delivered in one.
+frameLine :: Transport.Frame -> ConformanceDriverLine
+frameLine delivered =
   ConformanceDriverLineFrame
     ( MkConformanceDriverLineFrame
-        (ConformanceDriverLineFrameFrame {conformanceDriverLineFrameFrameChannel = (busFrameChannel frame), conformanceDriverLineFrameFrameCorrelationId = (busFrameCorrelationId frame), conformanceDriverLineFrameFramePayload = (Just (toJSON (busFramePayload frame))), conformanceDriverLineFrameFrameScope = (busFrameScope frame)})
+        (ConformanceDriverLineFrameFrame {conformanceDriverLineFrameFrameChannel = (busFrameChannel frame), conformanceDriverLineFrameFrameCorrelationId = (busFrameCorrelationId frame), conformanceDriverLineFrameFramePayload = (Just (toJSON (busFramePayload frame))), conformanceDriverLineFrameFrameScope = (busFrameScope frame), conformanceDriverLineFrameFrameTrace = (Transport.frameTrace delivered)})
     )
+  where
+    frame = Transport.wireFrame delivered
 
 serve :: Driver -> IO ()
 serve driver = do

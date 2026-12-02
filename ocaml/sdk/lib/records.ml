@@ -10997,6 +10997,7 @@ module Conformance_driver_line_frame_frame = struct
     payload : Yojson.Raw.t Types.presence;
     correlation_id : string option;
     scope : string option;
+    trace : Trace_carrier.t option;
   }
 
   let project fields =
@@ -11006,6 +11007,7 @@ module Conformance_driver_line_frame_frame = struct
       payload = optional reader raw "payload";
       correlation_id = maybe reader string "correlationId";
       scope = maybe reader string "scope";
+      trace = maybe reader (tabled Trace_carrier.of_json) "trace";
     }
 
   let to_json (value : t) =
@@ -11015,6 +11017,7 @@ module Conformance_driver_line_frame_frame = struct
         ("payload", present json_raw value.payload);
         ("correlationId", Option.map json_string value.correlation_id);
         ("scope", Option.map json_string value.scope);
+        ("trace", Option.map (json_tabled Trace_carrier.to_json) value.trace);
       ]
 end
 
@@ -21968,12 +21971,23 @@ module Conformance_case = struct
       | _ -> None
   end
 
+  module Telemetry = struct
+    type t = Recorded | Dropped
+
+    let to_string = function Recorded -> "recorded" | Dropped -> "dropped"
+
+    let of_string = function
+      | "recorded" -> Some Recorded
+      | "dropped" -> Some Dropped
+      | _ -> None
+  end
+
   type t = {
     about : string;
     source : string;
     planes : Planes.t list option;
     tier : Tier.t option;
-    telemetry : bool option;
+    telemetry : Telemetry.t option;
     steps : Conformance_step.t list;
   }
 
@@ -21984,7 +21998,7 @@ module Conformance_case = struct
       source = required reader string "source";
       planes = maybe reader (list (enum Planes.of_string)) "planes";
       tier = maybe reader (enum Tier.of_string) "tier";
-      telemetry = maybe reader bool "telemetry";
+      telemetry = maybe reader (enum Telemetry.of_string) "telemetry";
       steps = required reader (list Conformance_step.read) "steps";
     }
 
@@ -21999,7 +22013,7 @@ module Conformance_case = struct
         ( "planes",
           Option.map (json_list (json_enum Planes.to_string)) value.planes );
         ("tier", Option.map (json_enum Tier.to_string) value.tier);
-        ("telemetry", Option.map json_bool value.telemetry);
+        ("telemetry", Option.map (json_enum Telemetry.to_string) value.telemetry);
         ("steps", Some ((json_list Conformance_step.to_json) value.steps));
       ]
 

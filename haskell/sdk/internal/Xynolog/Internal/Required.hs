@@ -19,6 +19,7 @@ import Data.Text (Text)
 import Data.Text qualified as Text
 import Data.Text.Encoding (encodeUtf8)
 import Data.Vector qualified as Vector
+import Xynolog.Internal.Codec (nearestDouble)
 import Xynolog.Internal.Generated.Models.Fault (Fault (..))
 import Xynolog.Internal.Generated.Models.FrameRefusalReason (FrameRefusalReason (..))
 import Xynolog.Internal.Generated.Required (shapesJSON)
@@ -282,7 +283,8 @@ statesNothing =
     }
 
 -- | A value as a reader of its shape reads it (each member holding a text its
--- shape does not recognize left out), or its first fault.
+-- shape does not recognize left out, and each number its shape says is a
+-- @number@ the double nearest it), or its first fault.
 readAs :: Shape -> Value -> Either Fault Value
 readAs shape value = maybe (Right (readValue shape value)) Left (walk shape value "")
 
@@ -338,6 +340,7 @@ readObject original = KM.mapMaybeWithKey kept
 readValue :: Shape -> Value -> Value
 readValue shape (Object fields) = Object (readObject shape fields)
 readValue shape (Array list) | Just inner <- items (resolved shape) = Array (fmap (readValue inner) list)
+readValue shape (Number number) | maybe False ("number" `elem`) (shapeKinds (resolved shape)) = Number (nearestDouble number)
 readValue _ value = value
 
 faultHttp :: Text -> Value -> Maybe Fault

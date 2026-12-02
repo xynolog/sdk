@@ -118,7 +118,7 @@
     "lib/archivist_default_entity_types.ml": "3ab7e92c77781529309247aab43c9b23982c90c327c19bda380f54e96f680d5d",
     "lib/archivist_http.ml": "5008af410ffe8cfa99c2eb75b83f48a4e2d6974ca69e0c84ae0c08fda4e0546d",
     "lib/archivist_layout.ml": "d4ee0fbf1076e7c16711127d561abe855760109d0f531c4044e53db69fafb41a",
-    "lib/archivist_messages.ml": "728e28dcf6ae6a3110c9ece160e18b5aafba6879b2ccd808cd3b8b0236b517ca",
+    "lib/archivist_messages.ml": "7681f38fef0fa7e42310ad63a6454fcc35fb651fc4194dc0edc17356c07a7dde",
     "lib/assertion_facts.ml": "2010b04595dee6a131bac2c01b3c6885987b3fc93e59f33f3ae901fcef6a67b0",
     "lib/auth.ml": "69facd2a736834f04e43e6c7d25e1e35a6d89d9086fecf626be6b9523b055e0e",
     "lib/beckon.ml": "533a322934e7a7b8a35eac8d3a78fea3a936dfc35c13faa68061426fe246bd55",
@@ -128,7 +128,7 @@
     "lib/browse.ml": "55e22837fb20ed84f5180925719eee40faba83a7d0fda2d67ecae3dddbd4308d",
     "lib/browse.mli": "f6696bb09f1dc22bb489b60952994106581947f337a01a06d8c39ec1cf477dd4",
     "lib/bus.ml": "ad01d4cc50ce74af78eb923d91fedfa318e5efbcadfc30209ae27dcc5a6b637b",
-    "lib/bus_log.ml": "8c05e8d55891f837a0c197878c53646119a6897181f9f7247675acb7070fdd6c",
+    "lib/bus_log.ml": "0c1f53a0d9e706f2e7d86c889207a0af54f43dee540562a10bb8306d445e924e",
     "lib/bus_log.mli": "8527628f428f11c13f7b2934b50ff7016328da11bb287544fcb5f7e5967afd8b",
     "lib/bus_log_line.ml": "8667a136fb317a311744cd86faba10e56050a95af515215d31fc8d140b0e3160",
     "lib/bus_registry.ml": "774b546fe1a08bd92e870d4ec63452c7c287ea8ce54d0db46aec0f838a4c481a",
@@ -151,7 +151,7 @@
     "lib/clock.ml": "71063b036aa3069ad2ed649ba8a73505b4eb4a00631c48af43a01f732c6623ab",
     "lib/clock.mli": "5333b1d2447f81415c54bfc99d87ae98362a4ce249695d7783c35df41cdab364",
     "lib/control.ml": "1a8991f00221f2d47425beb0992ca7189631df63f0db36a895390b8968c78b31",
-    "lib/delegation.ml": "3652daf6a902fe015e578d501f35b5483ec920d1ed91bf835bbd3dc4bc5dfce0",
+    "lib/delegation.ml": "05981027d378a5f8dcb283c00288aaad2398b7df8a20e236682acb9532625421",
     "lib/delegation.mli": "aced9ae86a946ff43b68b0900239a24d8036eac139c2ddaf688765aba390e080",
     "lib/discovery.ml": "6e47c8299b41a246167b9db8153adb5cd3bcfc7bd79d5cbf946a982fd1c47d32",
     "lib/discovery.mli": "e6586a0ebc2fbd8529b253677c619bf90b1f0f1c9ca7adab7f1a70807f58450a",
@@ -178,7 +178,7 @@
     "lib/hover_dwell.ml": "3c70cee22156d1ee46a85645c28e723b8458157d470a52634e0f6c80c78bf22f",
     "lib/hover_dwell.mli": "3bf63911f6482ad960a6e4d3881e4a637caa0d9929dc8d62dbf7b69421fa19af",
     "lib/http_facts.ml": "22bb288902aa4a0b628b9d02e7b694480c375b2b9e7ae856c3e27965055271d8",
-    "lib/http_wire.ml": "2e581af4d924d2581150fe76c4c93ee84b1a7266da9f70ede923c59208a5d7f8",
+    "lib/http_wire.ml": "659cee990dcf5e4e5a37ca8196c93cfbb15b538958ab2256cb456937b50f7082",
     "lib/http_wire.mli": "d63c361fffbdc4644b3691bb9a080f6bfaf9163fb923b7a95f854dfe934ea957",
     "lib/identifiers.ml": "1ee61e8298715512590d2e8045869efb0687ace6df642970da0d54baffe26448",
     "lib/identifiers.mli": "d344831d9323c9ab0934e9027f4e8269b5d3554ef347c1d71b04cedc65d6a92b",
@@ -218,10 +218,10 @@
     "lib/option_defaults.ml": "12b1cdefe31ecd8017cac750ef52533a7e0d60c961916c35e58505df6cdd0257",
     "lib/option_defaults.mli": "20c21d848b863151fccec8404c2ff20e4203dcad31bcb6e5daa56595dfcb770d",
     "lib/pattern.ml": "12ed6cf3cfc66a5fcf191d72d25367f6b3279244fc45f647c98d5a4fe8d2f58f",
-    "lib/record_reader.ml": "6e8ccd393ae2f5eb59b4d887cc4d7683784c87b4be503749907997ad48a39471",
-    "lib/record_reader.mli": "088116b557f0d043c0505ed8939d745ac8bc634270e60eeadde96c8e8fbe20fe",
-    "lib/records.ml": "42d275097ea3ea82cb8f7d189e6efb8f6b40b675e89893e19226579d947b80bf",
-    "lib/records.mli": "4d26b2d7451f3b7a7f4a390bbb89a280cc6acc402d59e6da108e8ee6311b9fa4",
+    "lib/record_reader.ml": "8f038eb66627d52adcf8d90fd13146c2fa47bff9b34934f62a64479a85f41775",
+    "lib/record_reader.mli": "c4b005cfd878d21d3b3d26fae5f733d4aeb9e2a62d8798319c7962d4009eeb17",
+    "lib/records.ml": "d3876bad4329d35f3231e104f50f3de0bcccf5e0c43058df4321ee80829a18a3",
+    "lib/records.mli": "45f3e6434b1b59746ddd3c065467a93297f48dcb879c746804c387f4eb648c6d",
     "lib/redirect_sign_in.ml": "df84e85252e72cddc032e0841aa58bc3a0efc253dfa2c942102272bf77bfeb1f",
     "lib/refusals.ml": "559461e9d4961e6bd28a96b4d4317a7ac8f1c6e29a85df13da180ddcd4898807",
     "lib/registry.ml": "dfd10cffaafe9f80720a0f8dcd1966a82531f45a62de2ec590fc08740caacbbc",
@@ -238,9 +238,9 @@
     "lib/retry_rules.ml": "b54df6dabe119be2b7ff978856f17408805dc0d236b08a0386797b13be779463",
     "lib/running.ml": "d1e491aa088ca534f4668aa784ce843b98aea9c83b0dfe42c8f679dbb8c0cb03",
     "lib/running.mli": "74bef29c19b9b132888e875f77ea4fec64855a7bb7c6e119e0fb8346a47176f9",
-    "lib/schema_codec.ml": "fe1f1a06b4f9cf285fad2b1a9f9ff24b376e0216010278bf6c23e35ab8e5a9e0",
+    "lib/schema_codec.ml": "cd0b99649461de573cbbd0c23dbf2b23658f77766c64443eacafdd64f5815cdf",
     "lib/schema_shape.ml": "d81d5e9313ecb2bb7cb3613072538c36290c95c879c9cfe168d6f2b7e97b74ee",
-    "lib/schema_shapes.ml": "438bd4d0c119a9b766fd7f97c91c0bf02ed0f15f0379050821b56cff2c0b514a",
+    "lib/schema_shapes.ml": "bd40b3805352b2e905172bd5c1aee488cc43d4aba022a4c267cbb98ef21d6953",
     "lib/search_pipeline.ml": "d3b30139c78f3be181f6dfbf89dfd6c8c5ceb6c0386f5d0863eee81dd7c49be5",
     "lib/search_pipeline.mli": "d1253e2058ae7ec06184cfc11913546822ba7aaf845a353c6896badc05ebc75a",
     "lib/selector.ml": "b10c2da229716a9a301a268734ba5312310654f360e06c1ccc5639c8a464573a",
@@ -250,7 +250,7 @@
     "lib/service_environment_boot_refusals.ml": "1c9eda3e55439b222f025be9a1e4d7100ef80b6f03e09725bf5f104400837612",
     "lib/service_environment_variables.ml": "7c892314db5b5f5f479bd94cc3fd9a7d0885fe30997c8a88a158b06e78df1732",
     "lib/service_tables.ml": "15c15003c3f7582e961bb16753426919a1e8ab0ade52e84d11553ab5fd6496cb",
-    "lib/service_telemetry_log_lines.ml": "5bc6b29035e2b3c9c60a5a4fea5b4eaf21e45015cc53b42ab148af162ee4bacc",
+    "lib/service_telemetry_log_lines.ml": "dab9efeb645f24799853c91dfb2df1649508b59b6ddf6f8b157fc5d3e15a7811",
     "lib/service_telemetry_telemetry.ml": "334813031472f0949a1bc90ead76a0b60a226d423752a68e0dd388b771590a31",
     "lib/service_token.ml": "320d5ae69fbaae583e5b917b35f9137258c7fde6b3a13d1deea9f4dd1609b09c",
     "lib/service_token.mli": "bcb7204497bee5af0b1dc3642e09c211dfcd2f82dbb3b7165cbb3b3a2f5925e7",
@@ -280,11 +280,11 @@
     "lib/store_policy.ml": "7bfd8187be45e4f0c13ed8ccfd0fb3de109e7437ad66d00f4e1de1cd4cbf68a6",
     "lib/strict_json.ml": "19a2f3c4c5a828e0fe55cd36eb25b685e965f0b79c21cd57cc4a17c53d0112d6",
     "lib/strict_json.mli": "818f38488855a5ce525bbf7fa483feb6aad993670115a63065029201999b50a7",
-    "lib/subscription.ml": "5dfe8f6a3d9c6f497472518ceeaef09f916529eee54ea17f2517511b625a2bd2",
+    "lib/subscription.ml": "5c00beb0e6ebe9deeda986ab67e8b490e9ae7195e4e2373f42ae67772765b136",
     "lib/subscription.mli": "e8d48f50068f35a7fbe748b7a83c90a97f1f89a43d7daaeeb02fc51803e095ea",
     "lib/subscription_intf.ml": "321f576032563fa1948e932f02d22862239093ca25739d74135c2b6b3b8e32b6",
     "lib/system.ml": "2f16fcfcfd61896b7cc514d518af2c79ceeeb9e1f24be300d71f05bd2ac4deb0",
-    "lib/table_codec.ml": "3b05bd0ea2ccf4804b12948dec6e4bf0021fa4d8359711f2e71661376845aa59",
+    "lib/table_codec.ml": "9f31af75cfa0d47d9a0e4fce95f0ea072ed39a485fb7b294fd1ed148ea2b10c1",
     "lib/telemetry.ml": "34a37e065b0e01d85e631334204d4f6df3432544a3909227ee3e9722841c6e61",
     "lib/telemetry.mli": "621a2b22cc1c772d6759995561e88c666d566da26e7fdfc026459912b0b5d6db",
     "lib/telemetry_facts.ml": "abd1ec8dd54a246db71223dcf1cb7b4085df79c48de53dca7a36f5a747ee0f83",
@@ -23220,18 +23220,19 @@
     {
       "kind": "module",
       "path": "Xynolog.Records.Conformance_driver_line_frame_frame",
-      "declaration": "module Conformance_driver_line_frame_frame :\n  sig\n    type t = {\n      channel : string;\n      payload : Yojson.Raw.t Xynolog__.Types.presence;\n      correlation_id : string option;\n      scope : string option;\n    }\n    val to_json : t -> Yojson.Raw.t\n  end"
+      "declaration": "module Conformance_driver_line_frame_frame :\n  sig\n    type t = {\n      channel : string;\n      payload : Yojson.Raw.t Xynolog__.Types.presence;\n      correlation_id : string option;\n      scope : string option;\n      trace : Trace_carrier.t option;\n    }\n    val to_json : t -> Yojson.Raw.t\n  end"
     },
     {
       "kind": "type",
       "path": "Xynolog.Records.Conformance_driver_line_frame_frame.t",
-      "declaration": "type t = {\n  channel : string;\n  payload : Yojson.Raw.t Xynolog__.Types.presence;\n  correlation_id : string option;\n  scope : string option;\n}",
+      "declaration": "type t = {\n  channel : string;\n  payload : Yojson.Raw.t Xynolog__.Types.presence;\n  correlation_id : string option;\n  scope : string option;\n  trace : Trace_carrier.t option;\n}",
       "representation": "record",
       "fields": [
         "channel",
         "payload",
         "correlation_id",
-        "scope"
+        "scope",
+        "trace"
       ]
     },
     {
@@ -33327,7 +33328,7 @@
     {
       "kind": "module",
       "path": "Xynolog.Records.Conformance_case",
-      "declaration": "module Conformance_case :\n  sig\n    module Planes :\n      sig\n        type t = In_process | Nats\n        val to_string : t -> string\n        val of_string : string -> t option\n      end\n    module Tier :\n      sig\n        type t = Fleet | Parity\n        val to_string : t -> string\n        val of_string : string -> t option\n      end\n    type t = {\n      about : string;\n      source : string;\n      planes : Planes.t list option;\n      tier : Tier.t option;\n      telemetry : bool option;\n      steps : Conformance_step.t list;\n    }\n    val of_model : [ `ConformanceCase ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `ConformanceCase ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
+      "declaration": "module Conformance_case :\n  sig\n    module Planes :\n      sig\n        type t = In_process | Nats\n        val to_string : t -> string\n        val of_string : string -> t option\n      end\n    module Tier :\n      sig\n        type t = Fleet | Parity\n        val to_string : t -> string\n        val of_string : string -> t option\n      end\n    module Telemetry :\n      sig\n        type t = Recorded | Dropped\n        val to_string : t -> string\n        val of_string : string -> t option\n      end\n    type t = {\n      about : string;\n      source : string;\n      planes : Planes.t list option;\n      tier : Tier.t option;\n      telemetry : Telemetry.t option;\n      steps : Conformance_step.t list;\n    }\n    val of_model : [ `ConformanceCase ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `ConformanceCase ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
     },
     {
       "kind": "module",
@@ -33404,9 +33405,46 @@
       "declaration": "val of_string : string -> t option"
     },
     {
+      "kind": "module",
+      "path": "Xynolog.Records.Conformance_case.Telemetry",
+      "declaration": "module Telemetry :\n  sig\n    type t = Recorded | Dropped\n    val to_string : t -> string\n    val of_string : string -> t option\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Conformance_case.Telemetry.t",
+      "declaration": "type t = Recorded | Dropped",
+      "representation": "variant",
+      "constructors": [
+        "Recorded",
+        "Dropped"
+      ],
+      "variants": [
+        {
+          "name": "Recorded",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Dropped",
+          "fields": [],
+          "unit": true
+        }
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Conformance_case.Telemetry.to_string",
+      "declaration": "val to_string : t -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Conformance_case.Telemetry.of_string",
+      "declaration": "val of_string : string -> t option"
+    },
+    {
       "kind": "type",
       "path": "Xynolog.Records.Conformance_case.t",
-      "declaration": "type t = {\n  about : string;\n  source : string;\n  planes : Planes.t list option;\n  tier : Tier.t option;\n  telemetry : bool option;\n  steps : Conformance_step.t list;\n}",
+      "declaration": "type t = {\n  about : string;\n  source : string;\n  planes : Planes.t list option;\n  tier : Tier.t option;\n  telemetry : Telemetry.t option;\n  steps : Conformance_step.t list;\n}",
       "representation": "record",
       "fields": [
         "about",
@@ -41661,26 +41699,26 @@
     {
       "kind": "type",
       "path": "Xynolog.Service_tables.Archivist_messages.method_",
-      "declaration": "type method_ = G_e_t | P_u_t | P_o_s_t",
+      "declaration": "type method_ = Get | Put | Post",
       "representation": "variant",
       "constructors": [
-        "G_e_t",
-        "P_u_t",
-        "P_o_s_t"
+        "Get",
+        "Put",
+        "Post"
       ],
       "variants": [
         {
-          "name": "G_e_t",
+          "name": "Get",
           "fields": [],
           "unit": true
         },
         {
-          "name": "P_u_t",
+          "name": "Put",
           "fields": [],
           "unit": true
         },
         {
-          "name": "P_o_s_t",
+          "name": "Post",
           "fields": [],
           "unit": true
         }
@@ -42893,44 +42931,44 @@
     {
       "kind": "type",
       "path": "Xynolog.Service_tables.Service_telemetry_log_lines.ops_item",
-      "declaration": "type ops_item = E_m_i_t | R_e_c_v | S_s_e | P_u_t | G_e_t | L_i_n_g_e_r",
+      "declaration": "type ops_item = Emit | Recv | Sse | Put | Get | Linger",
       "representation": "variant",
       "constructors": [
-        "E_m_i_t",
-        "R_e_c_v",
-        "S_s_e",
-        "P_u_t",
-        "G_e_t",
-        "L_i_n_g_e_r"
+        "Emit",
+        "Recv",
+        "Sse",
+        "Put",
+        "Get",
+        "Linger"
       ],
       "variants": [
         {
-          "name": "E_m_i_t",
+          "name": "Emit",
           "fields": [],
           "unit": true
         },
         {
-          "name": "R_e_c_v",
+          "name": "Recv",
           "fields": [],
           "unit": true
         },
         {
-          "name": "S_s_e",
+          "name": "Sse",
           "fields": [],
           "unit": true
         },
         {
-          "name": "P_u_t",
+          "name": "Put",
           "fields": [],
           "unit": true
         },
         {
-          "name": "G_e_t",
+          "name": "Get",
           "fields": [],
           "unit": true
         },
         {
-          "name": "L_i_n_g_e_r",
+          "name": "Linger",
           "fields": [],
           "unit": true
         }

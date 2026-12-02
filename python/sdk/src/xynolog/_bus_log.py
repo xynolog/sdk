@@ -23,7 +23,6 @@ wherever in a payload it is: `[withheld]` is written in its place, as every
 bus log writes it (`protocol/specs/src/bus/log-cases.json`).
 """
 
-import json
 import os
 import sys
 from collections.abc import Mapping
@@ -35,6 +34,7 @@ from pydantic import JsonValue
 from xynolog._bus_log_credentials import CREDENTIALS
 from xynolog._bus_log_line import BUS_PARTS, BusPart
 from xynolog.identifiers import ResourceId
+from xynolog.model import json_text
 from xynolog.service_environment import XYNOLOG_BUS_LOG
 from xynolog.service_tables import SERVICE_TELEMETRY_LOG_LINES
 from xynolog.types import ServiceTelemetryLogLinesBusOpsItem, ServiceTelemetryLogLinesBusPartsItem, TraceCarrier
@@ -122,4 +122,4 @@ def bus_log(
         if value:
             # A row with no `characters` shows all of it.
             said += row.text.replace(_placeholder(part), value[: row.characters])
-    print(f"{said} {json.dumps(_shown(dict(payload)), ensure_ascii=False, separators=(',', ':'))}", file=sys.stderr, flush=True)
+    print(f"{said} {json_text(_shown(dict(payload)))}", file=sys.stderr, flush=True)

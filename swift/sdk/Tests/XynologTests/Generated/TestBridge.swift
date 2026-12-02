@@ -8,7 +8,7 @@ import Testing
 private func roundTrip<Value: Codable>(_ type: Value.Type, _ input: JSONValue) throws -> Data {
   let data = try JSONEncoder().encode(input)
   let value = try JSONDecoder().decode(type, from: data)
-  return try JSONEncoder().encode(value)
+  return try wireJSON(value)
 }
 func roundTripModel(_ name: String, _ value: JSONValue) throws -> Data {
   switch name {

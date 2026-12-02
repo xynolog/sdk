@@ -132,6 +132,19 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** `initObservabilityNode` (`@xynolog/observability/node`)
+  records the spans the sampler `OTEL_TRACES_SAMPLER` names, with
+  `OTEL_TRACES_SAMPLER_ARG` for a ratio, as every Xynolog SDK does:
+  `always_on`, `always_off`, `traceidratio` and their `parentbased_` forms,
+  and `parentbased_always_on` when it is unset. `@opentelemetry/sdk-trace`'s
+  `TracerProvider` does not read the variable, so it recorded every span
+  whatever the variable named. A value naming no such sampler, or a ratio
+  outside 0 to 1, is refused with an error.
+- **Breaking:** the SDK takes protocol#151, under which a conformance case's
+  `telemetry` is `recorded` or `dropped`, where it was `true`, and a
+  conformance driver's `frame` line carries the trace the frame was delivered
+  in. The generated type of a case's `telemetry` holds the two, and that of
+  the frame line gains `trace`. The wire driver writes that trace.
 - **Breaking:** the SDK takes protocol#150, which states the bus log's ops as
   an enum. `ServiceTelemetryLogLinesBusOpsItem` is that enum, generated with
   the other Protocol types, and the log-lines table's `bus.ops` holds it,

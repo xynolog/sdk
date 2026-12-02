@@ -3275,6 +3275,319 @@ let cases : (string * Yojson.Safe.t) list =
                   ];
               ] );
         ] );
+    ( "conformance/sdk/wire/frame-trace-dropped.json",
+      `Assoc
+        [
+          ( "about",
+            `String
+              "a client whose tracer's sampler drops every span delivers a \
+               frame sent in no trace in none, never in the ids of the span it \
+               dropped, and a frame sent in a trace in that trace" );
+          ( "source",
+            `String
+              "contract/EVENT-BUS.md \194\167 Trace context on a relayed \
+               frame; specs/src/client/types/Delivered.json" );
+          ("planes", `List [ `String "in-process" ]);
+          ("telemetry", `String "dropped");
+          ( "steps",
+            `List
+              [
+                `Assoc
+                  [
+                    ("driver", `String "open");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channels", `List [ `String "beckon:focus" ]);
+                          ( "timing",
+                            `Assoc
+                              [
+                                ("reconnectMs", `Int 50);
+                                ("lazyRemoveMs", `Int 50);
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/subscribe");
+                    ("status", `Int 200);
+                    ("at", `String "live");
+                    ( "body",
+                      `Assoc
+                        [
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                          ("global", `List [ `String "beckon:focus" ]);
+                          ("scoped", `List []);
+                          ("pendingReplies", `List []);
+                        ] );
+                  ];
+                `Assoc [ ("state", `String "open") ];
+                `Assoc
+                  [
+                    ("driver", `String "listen");
+                    ("with", `Assoc [ ("channel", `String "beckon:focus") ]);
+                  ];
+                `Assoc
+                  [
+                    ("backend", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "beckon:focus");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("annotationId", `String "a-1");
+                                ("resourceId", `String "res-1");
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("frame", `String "beckon:focus");
+                    ( "is",
+                      `Assoc
+                        [
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("annotationId", `String "a-1");
+                                ("resourceId", `String "res-1");
+                                ( "_userId",
+                                  `Assoc [ ("$var", `String "participant") ] );
+                                ( "_roles",
+                                  `Assoc
+                                    [ ("$var", `String "participantRoles") ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("backend", `String "carry");
+                    ( "with",
+                      `Assoc
+                        [
+                          ( "frame",
+                            `Assoc
+                              [
+                                ("channel", `String "beckon:focus");
+                                ( "payload",
+                                  `Assoc
+                                    [
+                                      ("annotationId", `String "a-2");
+                                      ("resourceId", `String "res-1");
+                                      ( "_userId",
+                                        `Assoc
+                                          [ ("$var", `String "participant") ] );
+                                      ( "_roles",
+                                        `Assoc
+                                          [
+                                            ("$var", `String "participantRoles");
+                                          ] );
+                                      ( "_trace",
+                                        `Assoc
+                                          [
+                                            ( "traceparent",
+                                              `String
+                                                "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"
+                                            );
+                                          ] );
+                                    ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("frame", `String "beckon:focus");
+                    ( "is",
+                      `Assoc
+                        [
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("annotationId", `String "a-2");
+                                ("resourceId", `String "res-1");
+                                ( "_userId",
+                                  `Assoc [ ("$var", `String "participant") ] );
+                                ( "_roles",
+                                  `Assoc
+                                    [ ("$var", `String "participantRoles") ] );
+                              ] );
+                          ("trace", `Assoc [ ("$var", `String "_") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "beckon:sparkle");
+                          ("payload", `Assoc [ ("annotationId", `String "a-3") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "beckon:sparkle");
+                          ("payload", `Assoc [ ("annotationId", `String "a-3") ]);
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+              ] );
+        ] );
+    ( "conformance/sdk/wire/frame-trace.json",
+      `Assoc
+        [
+          ( "about",
+            `String
+              "a client with no tracer installed delivers a frame sent in no \
+               trace in none, and a frame sent in a trace in that trace, its \
+               context as it was sent" );
+          ( "source",
+            `String
+              "contract/EVENT-BUS.md \194\167 Trace context on a relayed \
+               frame; specs/src/client/types/Delivered.json" );
+          ( "steps",
+            `List
+              [
+                `Assoc
+                  [
+                    ("driver", `String "open");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channels", `List [ `String "beckon:focus" ]);
+                          ( "timing",
+                            `Assoc
+                              [
+                                ("reconnectMs", `Int 50);
+                                ("lazyRemoveMs", `Int 50);
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/subscribe");
+                    ("status", `Int 200);
+                    ("at", `String "live");
+                    ( "body",
+                      `Assoc
+                        [
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                          ("global", `List [ `String "beckon:focus" ]);
+                          ("scoped", `List []);
+                          ("pendingReplies", `List []);
+                        ] );
+                  ];
+                `Assoc [ ("state", `String "open") ];
+                `Assoc
+                  [
+                    ("driver", `String "listen");
+                    ("with", `Assoc [ ("channel", `String "beckon:focus") ]);
+                  ];
+                `Assoc
+                  [
+                    ("backend", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "beckon:focus");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("annotationId", `String "a-1");
+                                ("resourceId", `String "res-1");
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("frame", `String "beckon:focus");
+                    ( "is",
+                      `Assoc
+                        [
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("annotationId", `String "a-1");
+                                ("resourceId", `String "res-1");
+                                ( "_userId",
+                                  `Assoc [ ("$var", `String "participant") ] );
+                                ( "_roles",
+                                  `Assoc
+                                    [ ("$var", `String "participantRoles") ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("backend", `String "carry");
+                    ( "with",
+                      `Assoc
+                        [
+                          ( "frame",
+                            `Assoc
+                              [
+                                ("channel", `String "beckon:focus");
+                                ( "payload",
+                                  `Assoc
+                                    [
+                                      ("annotationId", `String "a-2");
+                                      ("resourceId", `String "res-1");
+                                      ( "_userId",
+                                        `Assoc
+                                          [ ("$var", `String "participant") ] );
+                                      ( "_roles",
+                                        `Assoc
+                                          [
+                                            ("$var", `String "participantRoles");
+                                          ] );
+                                      ( "_trace",
+                                        `Assoc
+                                          [
+                                            ( "traceparent",
+                                              `String
+                                                "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"
+                                            );
+                                          ] );
+                                    ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("frame", `String "beckon:focus");
+                    ( "is",
+                      `Assoc
+                        [
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("annotationId", `String "a-2");
+                                ("resourceId", `String "res-1");
+                                ( "_userId",
+                                  `Assoc [ ("$var", `String "participant") ] );
+                                ( "_roles",
+                                  `Assoc
+                                    [ ("$var", `String "participantRoles") ] );
+                              ] );
+                          ( "trace",
+                            `Assoc
+                              [
+                                ( "traceparent",
+                                  `String
+                                    "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"
+                                );
+                              ] );
+                        ] );
+                  ];
+              ] );
+        ] );
     ( "conformance/sdk/wire/gateway-operations.json",
       `Assoc
         [
@@ -6640,13 +6953,16 @@ let cases : (string * Yojson.Safe.t) list =
             `String
               "a client that exports sends the spans and the count the SDK \
                telemetry table lists, each of its kind and carrying its \
-               attributes, and nothing else under their names" );
+               attributes, and nothing else under their names; and delivers a \
+               frame sent in no trace in the trace of the bus.recv span it \
+               recorded, and a frame sent in a trace in that trace" );
           ( "source",
             `String
               "contract/TRANSPORT-CONTRACT.md \194\167 Telemetry; \
-               specs/src/sdk-telemetry/telemetry.json" );
+               specs/src/sdk-telemetry/telemetry.json; contract/EVENT-BUS.md \
+               \194\167 Trace context on a relayed frame" );
           ("planes", `List [ `String "in-process" ]);
-          ("telemetry", `Bool true);
+          ("telemetry", `String "recorded");
           ( "steps",
             `List
               [
@@ -6771,8 +7087,56 @@ let cases : (string * Yojson.Safe.t) list =
                   [
                     ("frame", `String "beckon:focus");
                     ( "is",
-                      `Assoc [ ("payload", `Assoc [ ("$var", `String "_") ]) ]
-                    );
+                      `Assoc
+                        [
+                          ("payload", `Assoc [ ("$var", `String "_") ]);
+                          ("trace", `Assoc [ ("$var", `String "_") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("backend", `String "carry");
+                    ( "with",
+                      `Assoc
+                        [
+                          ( "frame",
+                            `Assoc
+                              [
+                                ("channel", `String "beckon:focus");
+                                ( "payload",
+                                  `Assoc
+                                    [
+                                      ("annotationId", `String "a-2");
+                                      ("resourceId", `String "res-1");
+                                      ( "_userId",
+                                        `Assoc
+                                          [ ("$var", `String "participant") ] );
+                                      ( "_roles",
+                                        `Assoc
+                                          [
+                                            ("$var", `String "participantRoles");
+                                          ] );
+                                      ( "_trace",
+                                        `Assoc
+                                          [
+                                            ( "traceparent",
+                                              `String
+                                                "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"
+                                            );
+                                          ] );
+                                    ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("frame", `String "beckon:focus");
+                    ( "is",
+                      `Assoc
+                        [
+                          ("payload", `Assoc [ ("$var", `String "_") ]);
+                          ("trace", `Assoc [ ("$var", `String "_") ]);
+                        ] );
                   ];
                 `Assoc
                   [
@@ -19734,6 +20098,422 @@ let cases : (string * Yojson.Safe.t) list =
                 `Assoc [ ("quiet", `Int 400) ];
               ] );
         ] );
+    ( "conformance/worker/cases/job-trace-dropped.json",
+      `Assoc
+        [
+          ( "about",
+            `String
+              "a held job states a trace even where the tracer's sampler drops \
+               every span: each job whose reply carried no trace sends its \
+               messages in a fresh trace of its own, unsampled, which is no \
+               other job's, and the worker exports no span" );
+          ( "source",
+            `String
+              "contract/WORKER-CONTRACT.md \194\167 Traces; \
+               contract/EVENT-BUS.md \194\167 Trace context on a relayed frame"
+          );
+          ("telemetry", `String "dropped");
+          ( "steps",
+            `List
+              [
+                `Assoc
+                  [
+                    ( "let",
+                      `Assoc
+                        [
+                          ( "accepts",
+                            `List
+                              [
+                                `Assoc
+                                  [
+                                    ("jobType", `String "mark");
+                                    ( "params",
+                                      `Assoc
+                                        [
+                                          ("motivation", `String "highlighting");
+                                        ] );
+                                  ];
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ( "let",
+                      `Assoc
+                        [
+                          ( "job1",
+                            `Assoc
+                              [
+                                ("status", `String "running");
+                                ( "metadata",
+                                  `Assoc
+                                    [
+                                      ("id", `String "job-1");
+                                      ("type", `String "mark");
+                                      ( "userId",
+                                        `Assoc [ ("$var", `String "client") ] );
+                                      ( "created",
+                                        `String "2026-01-01T00:00:00.000Z" );
+                                      ("retryCount", `Int 0);
+                                      ("maxRetries", `Int 3);
+                                    ] );
+                                ( "params",
+                                  `Assoc
+                                    [
+                                      ( "resourceId",
+                                        `Assoc [ ("$var", `String "r1") ] );
+                                      ("motivation", `String "highlighting");
+                                    ] );
+                                ("startedAt", `String "2026-01-01T00:00:01.000Z");
+                                ("progress", `Assoc []);
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ( "let",
+                      `Assoc
+                        [
+                          ( "job2",
+                            `Assoc
+                              [
+                                ("status", `String "running");
+                                ( "metadata",
+                                  `Assoc
+                                    [
+                                      ("id", `String "job-2");
+                                      ("type", `String "mark");
+                                      ( "userId",
+                                        `Assoc [ ("$var", `String "client") ] );
+                                      ( "created",
+                                        `String "2026-01-01T00:00:00.000Z" );
+                                      ("retryCount", `Int 0);
+                                      ("maxRetries", `Int 3);
+                                    ] );
+                                ( "params",
+                                  `Assoc
+                                    [
+                                      ( "resourceId",
+                                        `Assoc [ ("$var", `String "r2") ] );
+                                      ("motivation", `String "highlighting");
+                                    ] );
+                                ("startedAt", `String "2026-01-01T00:00:01.000Z");
+                                ("progress", `Assoc []);
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("backend", `String "listen");
+                    ( "with",
+                      `Assoc [ ("channels", `List [ `String "job:claim" ]) ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "open");
+                    ( "with",
+                      `Assoc
+                        [
+                          ( "timing",
+                            `Assoc
+                              [
+                                ("reconnectMs", `Int 50);
+                                ("lazyRemoveMs", `Int 50);
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/subscribe");
+                    ("status", `Int 200);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                          ( "global",
+                            `List
+                              [
+                                `String "job:cancel-requested";
+                                `String "job:claim-failed";
+                                `String "job:claimed";
+                                `String "job:queued";
+                              ] );
+                          ("scoped", `List []);
+                          ("pendingReplies", `List []);
+                        ] );
+                  ];
+                `Assoc [ ("state", `String "open") ];
+                `Assoc
+                  [
+                    ("driver", `String "claim");
+                    ( "with",
+                      `Assoc
+                        [ ("accepts", `Assoc [ ("$var", `String "accepts") ]) ]
+                    );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:claim");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ( "accepts",
+                                  `Assoc [ ("$var", `String "accepts") ] );
+                              ] );
+                          ("correlationId", `Assoc [ ("$var", `String "c1") ]);
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("backend", `String "carry");
+                    ( "with",
+                      `Assoc
+                        [
+                          ( "frame",
+                            `Assoc
+                              [
+                                ("channel", `String "job:claimed");
+                                ( "correlationId",
+                                  `Assoc [ ("$var", `String "c1") ] );
+                                ( "payload",
+                                  `Assoc
+                                    [
+                                      ( "response",
+                                        `Assoc [ ("$var", `String "job1") ] );
+                                    ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ( "claimed",
+                      `Assoc
+                        [
+                          ("jobId", `String "job-1");
+                          ("jobType", `String "mark");
+                          ("resourceId", `Assoc [ ("$var", `String "r1") ]);
+                          ( "params",
+                            `Assoc
+                              [
+                                ("resourceId", `Assoc [ ("$var", `String "r1") ]);
+                                ("motivation", `String "highlighting");
+                              ] );
+                          ("completedUnits", `List []);
+                          ("unitCursors", `Assoc []);
+                          ("retryCount", `Int 0);
+                          ("maxRetries", `Int 3);
+                        ] );
+                  ];
+                `Assoc [ ("driver", `String "start") ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:start");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `Assoc [ ("$var", `String "r1") ]);
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ("attempt", `Int 1);
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "complete");
+                    ( "with",
+                      `Assoc
+                        [
+                          ( "result",
+                            `Assoc [ ("found", `Int 9); ("persisted", `Int 7) ]
+                          );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:complete");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `Assoc [ ("$var", `String "r1") ]);
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ("attempt", `Int 1);
+                                ( "result",
+                                  `Assoc
+                                    [ ("found", `Int 9); ("persisted", `Int 7) ]
+                                );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:claim");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ( "accepts",
+                                  `Assoc [ ("$var", `String "accepts") ] );
+                              ] );
+                          ("correlationId", `Assoc [ ("$var", `String "c2") ]);
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("backend", `String "carry");
+                    ( "with",
+                      `Assoc
+                        [
+                          ( "frame",
+                            `Assoc
+                              [
+                                ("channel", `String "job:claimed");
+                                ( "correlationId",
+                                  `Assoc [ ("$var", `String "c2") ] );
+                                ( "payload",
+                                  `Assoc
+                                    [
+                                      ( "response",
+                                        `Assoc [ ("$var", `String "job2") ] );
+                                    ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ( "claimed",
+                      `Assoc
+                        [
+                          ("jobId", `String "job-2");
+                          ("jobType", `String "mark");
+                          ("resourceId", `Assoc [ ("$var", `String "r2") ]);
+                          ( "params",
+                            `Assoc
+                              [
+                                ("resourceId", `Assoc [ ("$var", `String "r2") ]);
+                                ("motivation", `String "highlighting");
+                              ] );
+                          ("completedUnits", `List []);
+                          ("unitCursors", `Assoc []);
+                          ("retryCount", `Int 0);
+                          ("maxRetries", `Int 3);
+                        ] );
+                  ];
+                `Assoc [ ("driver", `String "start") ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:start");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `Assoc [ ("$var", `String "r2") ]);
+                                ("jobId", `String "job-2");
+                                ("jobType", `String "mark");
+                                ("attempt", `Int 1);
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "complete");
+                    ( "with",
+                      `Assoc
+                        [
+                          ( "result",
+                            `Assoc [ ("found", `Int 2); ("persisted", `Int 2) ]
+                          );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:complete");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `Assoc [ ("$var", `String "r2") ]);
+                                ("jobId", `String "job-2");
+                                ("jobType", `String "mark");
+                                ("attempt", `Int 1);
+                                ( "result",
+                                  `Assoc
+                                    [ ("found", `Int 2); ("persisted", `Int 2) ]
+                                );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:claim");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ( "accepts",
+                                  `Assoc [ ("$var", `String "accepts") ] );
+                              ] );
+                          ("correlationId", `Assoc [ ("$var", `String "c3") ]);
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("backend", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:claim-failed");
+                          ("correlationId", `Assoc [ ("$var", `String "c3") ]);
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("message", `String "No pending job matches");
+                                ("code", `String "none-pending");
+                              ] );
+                        ] );
+                  ];
+                `Assoc [ ("quiet", `Int 200) ];
+              ] );
+        ] );
     ( "conformance/worker/cases/job-trace-traceless.json",
       `Assoc
         [
@@ -19744,7 +20524,7 @@ let cases : (string * Yojson.Safe.t) list =
                for params that are not its job type's among them, is sent in \
                one trace, which is no claim's and no other job's" );
           ("source", `String "contract/WORKER-CONTRACT.md \194\167 Traces");
-          ("telemetry", `Bool true);
+          ("telemetry", `String "recorded");
           ( "steps",
             `List
               [
@@ -20134,6 +20914,420 @@ let cases : (string * Yojson.Safe.t) list =
                 `Assoc [ ("quiet", `Int 200) ];
               ] );
         ] );
+    ( "conformance/worker/cases/job-trace-untraced.json",
+      `Assoc
+        [
+          ( "about",
+            `String
+              "a held job states a trace even where no tracer is installed: \
+               each job whose reply carried no trace sends its messages in a \
+               fresh trace of its own, unsampled, which is no other job's" );
+          ( "source",
+            `String
+              "contract/WORKER-CONTRACT.md \194\167 Traces; \
+               contract/EVENT-BUS.md \194\167 Trace context on a relayed frame"
+          );
+          ( "steps",
+            `List
+              [
+                `Assoc
+                  [
+                    ( "let",
+                      `Assoc
+                        [
+                          ( "accepts",
+                            `List
+                              [
+                                `Assoc
+                                  [
+                                    ("jobType", `String "mark");
+                                    ( "params",
+                                      `Assoc
+                                        [
+                                          ("motivation", `String "highlighting");
+                                        ] );
+                                  ];
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ( "let",
+                      `Assoc
+                        [
+                          ( "job1",
+                            `Assoc
+                              [
+                                ("status", `String "running");
+                                ( "metadata",
+                                  `Assoc
+                                    [
+                                      ("id", `String "job-1");
+                                      ("type", `String "mark");
+                                      ( "userId",
+                                        `Assoc [ ("$var", `String "client") ] );
+                                      ( "created",
+                                        `String "2026-01-01T00:00:00.000Z" );
+                                      ("retryCount", `Int 0);
+                                      ("maxRetries", `Int 3);
+                                    ] );
+                                ( "params",
+                                  `Assoc
+                                    [
+                                      ( "resourceId",
+                                        `Assoc [ ("$var", `String "r1") ] );
+                                      ("motivation", `String "highlighting");
+                                    ] );
+                                ("startedAt", `String "2026-01-01T00:00:01.000Z");
+                                ("progress", `Assoc []);
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ( "let",
+                      `Assoc
+                        [
+                          ( "job2",
+                            `Assoc
+                              [
+                                ("status", `String "running");
+                                ( "metadata",
+                                  `Assoc
+                                    [
+                                      ("id", `String "job-2");
+                                      ("type", `String "mark");
+                                      ( "userId",
+                                        `Assoc [ ("$var", `String "client") ] );
+                                      ( "created",
+                                        `String "2026-01-01T00:00:00.000Z" );
+                                      ("retryCount", `Int 0);
+                                      ("maxRetries", `Int 3);
+                                    ] );
+                                ( "params",
+                                  `Assoc
+                                    [
+                                      ( "resourceId",
+                                        `Assoc [ ("$var", `String "r2") ] );
+                                      ("motivation", `String "highlighting");
+                                    ] );
+                                ("startedAt", `String "2026-01-01T00:00:01.000Z");
+                                ("progress", `Assoc []);
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("backend", `String "listen");
+                    ( "with",
+                      `Assoc [ ("channels", `List [ `String "job:claim" ]) ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "open");
+                    ( "with",
+                      `Assoc
+                        [
+                          ( "timing",
+                            `Assoc
+                              [
+                                ("reconnectMs", `Int 50);
+                                ("lazyRemoveMs", `Int 50);
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/subscribe");
+                    ("status", `Int 200);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                          ( "global",
+                            `List
+                              [
+                                `String "job:cancel-requested";
+                                `String "job:claim-failed";
+                                `String "job:claimed";
+                                `String "job:queued";
+                              ] );
+                          ("scoped", `List []);
+                          ("pendingReplies", `List []);
+                        ] );
+                  ];
+                `Assoc [ ("state", `String "open") ];
+                `Assoc
+                  [
+                    ("driver", `String "claim");
+                    ( "with",
+                      `Assoc
+                        [ ("accepts", `Assoc [ ("$var", `String "accepts") ]) ]
+                    );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:claim");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ( "accepts",
+                                  `Assoc [ ("$var", `String "accepts") ] );
+                              ] );
+                          ("correlationId", `Assoc [ ("$var", `String "c1") ]);
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("backend", `String "carry");
+                    ( "with",
+                      `Assoc
+                        [
+                          ( "frame",
+                            `Assoc
+                              [
+                                ("channel", `String "job:claimed");
+                                ( "correlationId",
+                                  `Assoc [ ("$var", `String "c1") ] );
+                                ( "payload",
+                                  `Assoc
+                                    [
+                                      ( "response",
+                                        `Assoc [ ("$var", `String "job1") ] );
+                                    ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ( "claimed",
+                      `Assoc
+                        [
+                          ("jobId", `String "job-1");
+                          ("jobType", `String "mark");
+                          ("resourceId", `Assoc [ ("$var", `String "r1") ]);
+                          ( "params",
+                            `Assoc
+                              [
+                                ("resourceId", `Assoc [ ("$var", `String "r1") ]);
+                                ("motivation", `String "highlighting");
+                              ] );
+                          ("completedUnits", `List []);
+                          ("unitCursors", `Assoc []);
+                          ("retryCount", `Int 0);
+                          ("maxRetries", `Int 3);
+                        ] );
+                  ];
+                `Assoc [ ("driver", `String "start") ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:start");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `Assoc [ ("$var", `String "r1") ]);
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ("attempt", `Int 1);
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "complete");
+                    ( "with",
+                      `Assoc
+                        [
+                          ( "result",
+                            `Assoc [ ("found", `Int 9); ("persisted", `Int 7) ]
+                          );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:complete");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `Assoc [ ("$var", `String "r1") ]);
+                                ("jobId", `String "job-1");
+                                ("jobType", `String "mark");
+                                ("attempt", `Int 1);
+                                ( "result",
+                                  `Assoc
+                                    [ ("found", `Int 9); ("persisted", `Int 7) ]
+                                );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:claim");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ( "accepts",
+                                  `Assoc [ ("$var", `String "accepts") ] );
+                              ] );
+                          ("correlationId", `Assoc [ ("$var", `String "c2") ]);
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("backend", `String "carry");
+                    ( "with",
+                      `Assoc
+                        [
+                          ( "frame",
+                            `Assoc
+                              [
+                                ("channel", `String "job:claimed");
+                                ( "correlationId",
+                                  `Assoc [ ("$var", `String "c2") ] );
+                                ( "payload",
+                                  `Assoc
+                                    [
+                                      ( "response",
+                                        `Assoc [ ("$var", `String "job2") ] );
+                                    ] );
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ( "claimed",
+                      `Assoc
+                        [
+                          ("jobId", `String "job-2");
+                          ("jobType", `String "mark");
+                          ("resourceId", `Assoc [ ("$var", `String "r2") ]);
+                          ( "params",
+                            `Assoc
+                              [
+                                ("resourceId", `Assoc [ ("$var", `String "r2") ]);
+                                ("motivation", `String "highlighting");
+                              ] );
+                          ("completedUnits", `List []);
+                          ("unitCursors", `Assoc []);
+                          ("retryCount", `Int 0);
+                          ("maxRetries", `Int 3);
+                        ] );
+                  ];
+                `Assoc [ ("driver", `String "start") ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:start");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `Assoc [ ("$var", `String "r2") ]);
+                                ("jobId", `String "job-2");
+                                ("jobType", `String "mark");
+                                ("attempt", `Int 1);
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "complete");
+                    ( "with",
+                      `Assoc
+                        [
+                          ( "result",
+                            `Assoc [ ("found", `Int 2); ("persisted", `Int 2) ]
+                          );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:complete");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("resourceId", `Assoc [ ("$var", `String "r2") ]);
+                                ("jobId", `String "job-2");
+                                ("jobType", `String "mark");
+                                ("attempt", `Int 1);
+                                ( "result",
+                                  `Assoc
+                                    [ ("found", `Int 2); ("persisted", `Int 2) ]
+                                );
+                              ] );
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 202);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "job:claim");
+                          ( "payload",
+                            `Assoc
+                              [
+                                ( "accepts",
+                                  `Assoc [ ("$var", `String "accepts") ] );
+                              ] );
+                          ("correlationId", `Assoc [ ("$var", `String "c3") ]);
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("backend", `String "emit");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channel", `String "job:claim-failed");
+                          ("correlationId", `Assoc [ ("$var", `String "c3") ]);
+                          ( "payload",
+                            `Assoc
+                              [
+                                ("message", `String "No pending job matches");
+                                ("code", `String "none-pending");
+                              ] );
+                        ] );
+                  ];
+                `Assoc [ ("quiet", `Int 200) ];
+              ] );
+        ] );
     ( "conformance/worker/cases/job-trace.json",
       `Assoc
         [
@@ -20144,7 +21338,7 @@ let cases : (string * Yojson.Safe.t) list =
                not hand over, and a job is run in the trace of the claim that \
                handed it over" );
           ("source", `String "contract/WORKER-CONTRACT.md \194\167 Traces");
-          ("telemetry", `Bool true);
+          ("telemetry", `String "recorded");
           ( "steps",
             `List
               [

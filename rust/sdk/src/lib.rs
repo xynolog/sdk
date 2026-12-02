@@ -20,9 +20,10 @@
 //! its claims, the jobs it holds and whether a failed one is retried
 //! (`claims`); the readers of an annotation, and the builders of the ones a
 //! worker commits (`annotations`);
-//! how a knowledge base names its principals and the realm's roles; and the
-//! bus log; and a trace as the wire carries one and as the OpenTelemetry API
-//! runs work in it (`trace`). It does no HTTP and records no span:
+//! how a knowledge base names its principals and the realm's roles; the bus
+//! log; a trace as the wire carries one and as the OpenTelemetry API
+//! runs work in it (`trace`); and a JSON number as every Xynolog SDK writes
+//! it (`json_number`). It does no HTTP and records no span:
 //! `xynolog-http-transport` carries it over a gateway.
 
 // No unsafe code, but on Windows the one call that gives the sign-in store's
@@ -53,7 +54,7 @@ pub mod gateway_http;
 pub mod identity;
 pub mod job_filter;
 pub mod job_storage;
-mod json_number;
+pub mod json_number;
 mod kept_for_first_reader;
 pub mod media_types;
 pub mod namespaces;

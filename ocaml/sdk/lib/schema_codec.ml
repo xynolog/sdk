@@ -67,27 +67,6 @@ let compare_number (left_sign, left, left_scale) (right_sign, right, right_scale
     in
     left_sign * if order = 0 then String.compare left right else order
 
-(* A value read, each number in it written as the SDK writes its value where
-   that is the same decimal: [3.0] as [3], [91.50] as [91.5]. A literal no
-   float holds exactly, as [0.123456789012345678901], is kept as it was
-   read. *)
-let rec canonical : Yojson.Raw.t -> Yojson.Raw.t = function
-  | `Floatlit literal as value -> (
-      let n = float_of_string literal in
-      if not (Float.is_finite n) then value
-      else
-        match Record_reader.json_float n with
-        | (`Intlit written | `Floatlit written) as shortest
-          when compare_number (number literal)
-                 (number (String.concat "" (String.split_on_char '+' written)))
-               = 0 ->
-            shortest
-        | _ -> value)
-  | `Assoc fields ->
-      `Assoc (List.map (fun (name, value) -> (name, canonical value)) fields)
-  | `List values -> `List (List.map canonical values)
-  | value -> value
-
 let text literal =
   match Yojson.Safe.from_string literal with
   | `String value -> value
@@ -117,6 +96,21 @@ let equal_scalar left right =
   | (`Intlit left | `Floatlit left), (`Intlit right | `Floatlit right) ->
       compare_number (number left) (number right) = 0
   | _ -> left = right
+
+(* A [number] member's value written as every Xynolog SDK writes its float,
+   and an [integer] member's read with a point or an exponent written as its
+   digits. A value of no stated kind is carried as it was read, and so is a
+   literal past every finite float. *)
+let number_written kinds value =
+  let stated kind = Option.fold ~none:false ~some:(List.mem kind) kinds in
+  let as_float literal =
+    let n = float_of_string literal in
+    if Float.is_finite n then Record_reader.json_float n else value
+  in
+  match value with
+  | `Intlit literal when stated Number -> as_float literal
+  | `Floatlit literal when stated Number || stated Integer -> as_float literal
+  | _ -> value
 
 let check path condition = if condition then Ok () else malformed path
 
@@ -228,7 +222,7 @@ and validate_kind direction path shape = function
                (fun numeric bound -> compare_number numeric (number bound))
                shape.minimum shape.maximum (number literal))
       in
-      Ok value
+      Ok (number_written shape.kinds value)
   | (`Bool _ | `Null) as value -> Ok value
 
 and validate_object direction path shape received =
@@ -347,19 +341,19 @@ let decode shape source =
   match Strict_json.parse source with
   | Error message -> Error (Invalid_json message)
   | Ok value -> (
-      match validate Writing "" shape (canonical value) with
+      match validate Writing "" shape value with
       | Ok value -> Ok value
       | Error fault -> Error (Invalid_payload fault))
 
 (* A value as the table reads it: a member whose code the table does not
    recognize is left out, as a reader leaves it. *)
-let read shape value = validate Reading "" shape (canonical value)
+let read shape value = validate Reading "" shape value
 
 (* The HTTP gateway stamps these verified identity facts after it validates
    the channel payload: the emitter under [user_field], and its roles. Keep
    them for consumers, beside the payload as read. *)
 let decode_received user_field shape source =
-  match Result.map canonical (Strict_json.parse source) with
+  match Strict_json.parse source with
   | Error message -> Error (Invalid_json message)
   | Ok (`Assoc fields) -> (
       let auth key = key = user_field || key = "_roles" in

@@ -4248,8 +4248,8 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 (
                     "telemetry",
                     Shape {
-                        kinds: Some(&[Kind::Boolean]),
-                        enumeration: Some(&[Listed::Boolean(true)]),
+                        kinds: Some(&[Kind::String]),
+                        enumeration: Some(&[Listed::Text("recorded"), Listed::Text("dropped")]),
                         ..NONE
                     },
                 ),
@@ -4405,8 +4405,15 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                                 ("channel", of(&[Kind::String])),
                                 ("correlationId", of(&[Kind::String])),
                                 ("scope", reference("ResourceId")),
+                                ("trace", reference("TraceCarrier")),
                             ],
-                            closed: Some(&["channel", "correlationId", "payload", "scope"]),
+                            closed: Some(&[
+                                "channel",
+                                "correlationId",
+                                "payload",
+                                "scope",
+                                "trace",
+                            ]),
                             ..NONE
                         },
                     )],

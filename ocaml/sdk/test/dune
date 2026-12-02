@@ -57,6 +57,11 @@
  (libraries protocol_cases xynolog yojson alcotest))
 
 (test
+ (name number_cases)
+ (modules number_cases)
+ (libraries protocol_cases xynolog yojson alcotest))
+
+(test
  (name sign_in)
  (modules sign_in)
  (libraries

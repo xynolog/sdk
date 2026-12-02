@@ -12,8 +12,15 @@ final class DriverTelemetry {
     guard let endpoint, let url = URL(string: endpoint) else { return nil }
     let exporter = OtlpHttpTraceExporter(
       endpoint: url.appendingPathComponent("v1/traces"), envVarHeaders: [])
-    traces = TracerProviderBuilder().add(spanProcessor: SimpleSpanProcessor(spanExporter: exporter))
-      .build()
+    let tracing = TracerProviderBuilder().add(
+      spanProcessor: SimpleSpanProcessor(spanExporter: exporter))
+    // OpenTelemetry's Swift SDK reads no OTEL_TRACES_SAMPLER, so the driver reads it: `always_off`
+    // drops every span, and unset leaves OpenTelemetry's own sampler.
+    switch ProcessInfo.processInfo.environment["OTEL_TRACES_SAMPLER"] {
+    case nil: traces = tracing.build()
+    case "always_off": traces = tracing.with(sampler: Samplers.alwaysOff).build()
+    case let named?: fatalError("OTEL_TRACES_SAMPLER is \(named), which the driver does not read")
+    }
     let reader = PeriodicMetricReaderBuilder(
       exporter: OtlpHttpMetricExporter(
         endpoint: url.appendingPathComponent("v1/metrics"), envVarHeaders: [])

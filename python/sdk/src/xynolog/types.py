@@ -225,6 +225,7 @@ __all__ = [
     "CommentingJobParamsTone",
     "ConformanceBusFetch",
     "ConformanceCase",
+    "ConformanceCaseTelemetry",
     "ConformanceCaseTier",
     "ConformanceDriverLine",
     "ConformanceDriverLineAbandoned",
@@ -4014,6 +4015,13 @@ type ConformanceCaseTier = Annotated[
     ),
 ]
 
+type ConformanceCaseTelemetry = Annotated[
+    Literal["recorded", "dropped"],
+    Field(
+        description="Run the client exporting to an OTLP receiver, with an OpenTelemetry tracer installed. `recorded`: its sampler records every span, and once the client has exited what it exported is held to specs/src/sdk-telemetry/telemetry.json; a worker case also holds the worker to a trace of its own for each job it ran (conformance/worker/README.md). `dropped`: its sampler drops every span (OTEL_TRACES_SAMPLER `always_off`), and once the client has exited it has exported the table's metrics and no span. Absent, the client runs with no tracer installed and exports nothing."
+    ),
+]
+
 
 class ConformanceStepLet(WireModel, frozen=True, extra="forbid"):
     """
@@ -4377,12 +4385,7 @@ class ConformanceCase(WireModel, frozen=True, extra="forbid"):
         list[GatewayConfigSignalType] | None, Field(description="The signal planes the case runs on. Absent, it runs on both.")
     ] = None
     tier: ConformanceCaseTier | None = None
-    telemetry: Annotated[
-        Literal[True] | None,
-        Field(
-            description="Run the client exporting to an OTLP receiver, and once it has exited hold what it exported to specs/src/sdk-telemetry/telemetry.json. A worker case also holds the worker to a trace of its own for each job it ran (conformance/worker/README.md)."
-        ),
-    ] = None
+    telemetry: ConformanceCaseTelemetry | None = None
     steps: Annotated[list[ConformanceStep], Field(description="The steps, run in order.")]
 
 
@@ -4471,6 +4474,15 @@ class ConformanceDriverLineState(WireModel, frozen=True, extra="forbid"):
     ]
 
 
+class TraceCarrier(WireModel, frozen=True, extra="forbid"):
+    """
+    A W3C trace context, as a relayed frame's trace field carries it (bus/registry.json `trace`) and a held job states it as its `trace`: the trace a frame was sent under, so its reader's work is recorded in the same trace.
+    """
+
+    traceparent: Annotated[str, Field(description="W3C `traceparent` (`00-<traceId>-<spanId>-<flags>`).")]
+    tracestate: Annotated[str | None, Field(description="W3C `tracestate`, when the trace has one.")] = None
+
+
 class ConformanceDriverLineFrameFrame(WireModel, frozen=True, extra="forbid"):
     """
     The frame.
@@ -4480,6 +4492,12 @@ class ConformanceDriverLineFrameFrame(WireModel, frozen=True, extra="forbid"):
     payload: JsonValue | None = None
     correlation_id: Annotated[str | None, Field(alias="correlationId", description="The frame's correlation id, when it has one.")] = None
     scope: Annotated[ResourceId | None, Field(description="The frame's scope, when it has one.")] = None
+    trace: Annotated[
+        TraceCarrier | None,
+        Field(
+            description="The trace the frame was delivered in (Delivered.json `trace`), when it was delivered in one: absent when its subscriber was handed none."
+        ),
+    ] = None
 
 
 class ConformanceDriverLineFrame(WireModel, frozen=True, extra="forbid"):
@@ -5032,15 +5050,6 @@ type DelegationFailureCode = Annotated[
         description="Why a delegated job's follower ended without its result: how the job ended (`job`, contract/JOBS.md § Following a job), or why a request of the follower failed (`busRequest`, `transport`). Each SDK's errors of those vocabularies carry it, as each states them."
     ),
 ]
-
-
-class TraceCarrier(WireModel, frozen=True, extra="forbid"):
-    """
-    A W3C trace context, as a relayed frame's trace field carries it (bus/registry.json `trace`) and a held job states it as its `trace`: the trace a frame was sent under, so its reader's work is recorded in the same trace.
-    """
-
-    traceparent: Annotated[str, Field(description="W3C `traceparent` (`00-<traceId>-<spanId>-<flags>`).")]
-    tracestate: Annotated[str | None, Field(description="W3C `tracestate`, when the trace has one.")] = None
 
 
 class Delivered[P](WireModel, frozen=True, extra="forbid"):

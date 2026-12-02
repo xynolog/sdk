@@ -53,15 +53,15 @@ let parts_item_json (r : parts_item) =
          Option.map (fun v -> ("characters", (fun n -> `Int n) v)) r.characters;
        ])
 
-type ops_item = E_m_i_t | R_e_c_v | S_s_e | P_u_t | G_e_t | L_i_n_g_e_r
+type ops_item = Emit | Recv | Sse | Put | Get | Linger
 
 let ops_item_value = function
-  | (E_m_i_t : ops_item) -> "EMIT"
-  | (R_e_c_v : ops_item) -> "RECV"
-  | (S_s_e : ops_item) -> "SSE"
-  | (P_u_t : ops_item) -> "PUT"
-  | (G_e_t : ops_item) -> "GET"
-  | (L_i_n_g_e_r : ops_item) -> "LINGER"
+  | (Emit : ops_item) -> "EMIT"
+  | (Recv : ops_item) -> "RECV"
+  | (Sse : ops_item) -> "SSE"
+  | (Put : ops_item) -> "PUT"
+  | (Get : ops_item) -> "GET"
+  | (Linger : ops_item) -> "LINGER"
 
 let ops_item_json v = `String (ops_item_value v)
 
@@ -193,12 +193,12 @@ let table : t =
             ];
           ops =
             [
-              (E_m_i_t : ops_item);
-              (R_e_c_v : ops_item);
-              (S_s_e : ops_item);
-              (P_u_t : ops_item);
-              (G_e_t : ops_item);
-              (L_i_n_g_e_r : ops_item);
+              (Emit : ops_item);
+              (Recv : ops_item);
+              (Sse : ops_item);
+              (Put : ops_item);
+              (Get : ops_item);
+              (Linger : ops_item);
             ];
           linger_note = "delivered on superseded connection";
         }

@@ -38,6 +38,7 @@ from xynolog.http.gateway_http import (
     GatewayRoute,
 )
 from xynolog.identifiers import ResourceId
+from xynolog.model import json_text
 from xynolog.transport import ContentTransport, Upload
 from xynolog.types import (
     Agent,
@@ -80,8 +81,8 @@ def _generated_by(generator: OneOrMoreAgents | None) -> str | None:
     if generator is None:
         return None
     if isinstance(generator, list):
-        return _AGENTS.dump_json(generator, by_alias=True, exclude_unset=True).decode()
-    return _AGENT.dump_json(generator, by_alias=True, exclude_unset=True).decode()
+        return json_text(_AGENTS.dump_python(generator, mode="json", by_alias=True, exclude_unset=True))
+    return json_text(_AGENT.dump_python(generator, mode="json", by_alias=True, exclude_unset=True))
 
 
 def form_of(request: PutBinaryRequest) -> dict[str, str]:

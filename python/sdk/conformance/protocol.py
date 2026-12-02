@@ -28,7 +28,7 @@ from xynolog.errors import (
     UnknownKbError,
     XynologError,
 )
-from xynolog.model import stated
+from xynolog.model import json_text, stated
 from xynolog.timing import ClientTiming, TransportTiming
 from xynolog.types import (
     ConformanceDriverLine,
@@ -86,7 +86,7 @@ _LINE: Final = TypeAdapter[dict[str, JsonValue]](dict[str, JsonValue])
 
 def say(line: ConformanceDriverLine) -> None:
     """Write one line of the protocol: what it was given, and nothing it was not."""
-    sys.stdout.write(line.model_dump_json(exclude_unset=True) + "\n")
+    sys.stdout.write(json_text(line.model_dump(mode="json", exclude_unset=True)) + "\n")
     sys.stdout.flush()
 
 
@@ -202,7 +202,14 @@ def failure(error: BaseException) -> ConformanceFailure:
 
 
 def exporting() -> Callable[[], None] | None:
-    """Export telemetry over OTLP/HTTP when the suite says where. Returns what sends the last of it."""
+    """Export telemetry over OTLP/HTTP when the suite says where. Returns what sends the last of it.
+
+    With no `OTEL_EXPORTER_OTLP_ENDPOINT` no tracer is installed, and a frame
+    sent in no trace is delivered in none. The tracer's sampler is the one
+    `OTEL_TRACES_SAMPLER` names, which OpenTelemetry's `TracerProvider` reads
+    when it is given none: under `always_off` no span is exported, and the
+    metrics are.
+    """
     if "OTEL_EXPORTER_OTLP_ENDPOINT" not in os.environ:
         return None
     # Taken only by a driver that exports, and only then: it is most of a second to load.

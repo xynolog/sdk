@@ -194,7 +194,7 @@ extension HttpTransport {
     try await answer(
       MediaTokenResponse.self, method: GatewayRoute.createMediaToken.method,
       path: GatewayRoute.createMediaToken.path,
-      body: JSONEncoder().encode(MediaTokenRequest(resourceId: resource)),
+      body: wireJSON(MediaTokenRequest(resourceId: resource)),
       contentType: GatewayMedia.createMediaTokenSends)
   }
 
@@ -245,7 +245,7 @@ extension HttpTransport {
     BusLog.line(
       .emit, channel: channel, payload: payload, scope: scope, correlationID: correlationId,
       traceparent: trace["traceparent"])
-    let body = try JSONEncoder().encode(
+    let body = try wireJSON(
       BusEmitRequest(
         channel: channel, payload: payload, scope: scope, clientId: clientID,
         correlationId: correlationId))

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
@@ -65,7 +66,8 @@ internal sealed class WireConstantAttribute(object value) : JsonConverterAttribu
 /// <summary>
 /// A model read from and written to its schema's object. What each property is comes from its declaration:
 /// one with no setter is the schema's constant, a <c>required</c> one must be present (and is null only where its type admits null), and any other is absent when null.
-/// The model is validated against its schema, named as the type is, and its members are written in the order they are declared, its schema's order.
+/// The model is validated against its schema, named as the type is, and its members are written in the order they are declared, its schema's order,
+/// each number among them as <see cref="WireNumberConverter"/> writes it.
 /// </summary>
 internal sealed class WireObjectConverter<T> : JsonConverter<T>
     where T : class
@@ -106,15 +108,16 @@ internal sealed class WireObjectConverter<T> : JsonConverter<T>
 
     public override void Write(Utf8JsonWriter writer, T value, JsonSerializerOptions options)
     {
+        var numbered = WireNumberConverter.Writing(options);
         var fields = new Dictionary<string, JsonElement>();
         foreach (var member in Members)
         {
-            member.Write(value, fields, options);
+            member.Write(value, fields, numbered);
         }
         if (Rest is not null)
         {
             var rest = Rest.GetValue(value) ?? throw new JsonException(Schema + "." + Rest.Name + " is null.");
-            foreach (var pair in JsonSerializer.SerializeToElement(rest, Rest.PropertyType, options).EnumerateObject())
+            foreach (var pair in JsonSerializer.SerializeToElement(rest, Rest.PropertyType, numbered).EnumerateObject())
             {
                 fields.Add(pair.Name, pair.Value);
             }
@@ -294,6 +297,53 @@ internal sealed class WireConstantConverter<T>(object value) : JsonConverter<T>
     }
 
     public override void Write(Utf8JsonWriter writer, T value, JsonSerializerOptions options) => wire.WriteTo(writer);
+}
+
+/// <summary>
+/// A number, read as the double nearest its text and written as ECMA-262's Number::toString writes that double, as
+/// RFC 8785 writes a number (§ 3.2.2.3): protocol/specs/src/json/number-cases.json.
+/// </summary>
+internal sealed class WireNumberConverter : JsonConverter<double>
+{
+    private static readonly WireNumberConverter Instance = new();
+    private static readonly ConditionalWeakTable<JsonSerializerOptions, JsonSerializerOptions> Numbered = new();
+
+    /// <summary><paramref name="options"/>, with each number written as this converter writes it.</summary>
+    internal static JsonSerializerOptions Writing(JsonSerializerOptions options) =>
+        options.Converters.Contains(Instance)
+            ? options
+            : Numbered.GetValue(options, given => new JsonSerializerOptions(given) { Converters = { Instance } });
+
+    public override double Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options) => reader.GetDouble();
+
+    public override void Write(Utf8JsonWriter writer, double value, JsonSerializerOptions options) =>
+        writer.WriteRawValue(Text(value), skipInputValidation: true);
+
+    /// <summary>The text <paramref name="value"/> is written as.</summary>
+    internal static string Text(double value)
+    {
+        if (!double.IsFinite(value)) throw new JsonException(value.ToString(CultureInfo.InvariantCulture) + " is no JSON number.");
+        if (value == 0) return "0";
+        // .NET writes the shortest digits that read back as the double, with or without an exponent; the value is
+        // 0.digits × 10^point.
+        var shortest = Math.Abs(value).ToString("R", CultureInfo.InvariantCulture);
+        var e = shortest.IndexOf('E');
+        var mantissa = e < 0 ? shortest : shortest[..e];
+        var dot = mantissa.IndexOf('.');
+        var whole = dot < 0 ? mantissa : mantissa[..dot];
+        var spelled = dot < 0 ? mantissa : whole + mantissa[(dot + 1)..];
+        var significant = spelled.TrimStart('0');
+        var point = whole.Length - (spelled.Length - significant.Length)
+            + (e < 0 ? 0 : int.Parse(shortest[(e + 1)..], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture));
+        var digits = significant.TrimEnd('0');
+        var count = digits.Length;
+        var text = count <= point && point <= 21 ? digits + new string('0', point - count)
+            : 0 < point && point <= 21 ? digits[..point] + "." + digits[point..]
+            : -6 < point && point <= 0 ? "0." + new string('0', -point) + digits
+            : digits[..1] + (count == 1 ? "" : "." + digits[1..]) + (point > 0 ? "e+" : "e-")
+                + Math.Abs(point - 1).ToString(CultureInfo.InvariantCulture);
+        return value < 0 ? "-" + text : text;
+    }
 }
 
 /// <summary>

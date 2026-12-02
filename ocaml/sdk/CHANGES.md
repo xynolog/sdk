@@ -140,6 +140,17 @@ the coming release's, and gathers its changes as they land.
   generated with the table, and the table's `bus.ops` holds it, where it held
   strings. `Bus_log.op` and its constructors are gone: `Bus_log.head`, `line`
   and `write` take an `ops_item`.
+- **Breaking:** the SDK takes protocol#152, which names an enum value written
+  all in capitals as one word. A generated constructor of such a value is
+  its word capitalized: `Emit`, `Recv`, `Sse`, `Put`, `Get` and `Linger` of
+  `Service_tables.Service_telemetry_log_lines.ops_item`, and `Get`, `Put`
+  and `Post` of `Archivist_messages`' `method_`, where they were `E_m_i_t`,
+  `G_e_t`, `P_o_s_t` and the like.
+- The conformance driver reports the trace each frame is delivered in, as
+  protocol#151's frame line states. Where it exports, it installs an
+  OpenTelemetry tracer whose sampler is the one `OTEL_TRACES_SAMPLER` names,
+  exports the spans that tracer records, and exports none of the SDK's
+  spans that sampler drops.
 - The bus log (`XYNOLOG_BUS_LOG`) writes to stderr, where it wrote to
   stdout, as every Xynolog SDK now does: a program's stdout is its own.
 - A received frame's bus log line shows the trace the frame is delivered
@@ -158,13 +169,25 @@ the coming release's, and gathers its changes as they land.
   that drops the span, the frame is still delivered in none, a `job:claimed`
   frame among them, never the dropped span's ids. The `bus.recv` span
   handed to `Telemetry.t` for the frame carries the trace it is delivered in.
-- **Breaking:** a whole JSON number below 2^53 is written as its digits, as
-  every Xynolog SDK writes one, and any other as the shortest decimal that
-  reads back as it. A `number` member a record holds as `float` is written `3`,
-  where it was `3.0`, and a model read with `3.0` or `91.50` is written back
-  `3` or `91.5`, where it was kept as read. A literal no float holds exactly
-  is still kept as read. `Storage_persister.float` writes `0.1`, where it
-  wrote `0.10000000000000001`.
+- **Breaking:** the SDK takes protocol#153: a `number` member is written as
+  ECMA-262's Number::toString writes its float, as RFC 8785 does and every
+  Xynolog SDK writes one, in the fewest digits that read back as it: as its
+  digits below 10^21, as a decimal down to 10^-6, and otherwise with a signed
+  exponent, negative zero as `0`. A record's `float` is written `3`, where it
+  was `3.0`, `123456789012345680000`, where it was
+  `1.2345678901234568e+20`, and `1e-7`, where it was `1e-07`; a model read
+  with `3.0`, `91.50`, `1E2` or `1000000000000000000000` is written back `3`,
+  `91.5`, `100` or `1e+21`, where it was kept as read; and a number no float
+  holds exactly is written as the float nearest it (`9007199254740993` as
+  `9007199254740992`, `0.123456789012345678901` as `0.12345678901234568`),
+  where it was kept as read. An `integer` member read with a point or an
+  exponent is written as its digits (`3.0` as `3`). A member whose schema
+  states no kind, as an open extension's, is written as it was read.
+  `Storage_persister.float` writes `0.1`, where it wrote
+  `0.10000000000000001`. A NaN or infinite `float` raises `Invalid_argument`
+  when written, where it was written `NaN` or `Infinity`, which no JSON
+  reader reads. A table record's `number` member read as digits more than an
+  int holds, as `295147905179352830000`, is read, where it was refused.
 - **Breaking:** the `"refused"` branch of a conformance step's `turnedAway` is
   a type of its one value, generated from Protocol's `ConformanceStep.json`,
   so no other text reads as it: `Conformance_step_backend_turned_away.t`'s

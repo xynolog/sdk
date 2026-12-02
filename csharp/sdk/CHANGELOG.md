@@ -8,6 +8,10 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `ReceivedBusFrame.Carrier`: the W3C trace context a delivered frame's
+  `Trace` is, as `Delivered` carries it; null when it was delivered in none.
+  A typed read of a channel gives the same in `Delivered.Trace`, which it
+  took from a private conversion the record now holds.
 - A held job gives its params as the worker read them, typed by its verb
   (`heldJob`'s `description`, WORKER-CONTRACT R3): `HeldMarkJob.Description`
   is a `MarkJobParams` and `HeldYieldJob.Description` a
@@ -74,6 +78,29 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** a `number` member is written as ECMA-262's Number::toString
+  writes its double, as RFC 8785 does (protocol#153,
+  `json/number-cases.json`), by one converter every model writes its numbers
+  through. Negative zero is written `0`, where it was `-0`; a whole number
+  from 10^15 to below 10^21 as its digits (`1000000000000000`,
+  `123456789012345680000`), where it was `1E+15` and
+  `1.2345678901234568E+20`; a number from 10^-6 to below 10^-4 as a decimal
+  (`0.00001`), where it was `1E-05`; and any other exponent with a lower-case
+  `e`, a `+` only on a positive one and no leading zero (`1e+21`, `1e-7`),
+  where it was `1E+21` and `1E-07`. A JSON value a model carries unread is
+  still written as it was read.
+- **Breaking:** the SDK takes protocol#151, under which a conformance case's
+  `telemetry` is `recorded` or `dropped`, where it was `true`, and a
+  conformance driver's `frame` line carries the trace the frame was delivered
+  in. The wire driver writes that trace (`ReceivedBusFrame.Carrier`). It
+  installs its tracer and meter only when started with
+  `OTEL_EXPORTER_OTLP_ENDPOINT`, where it installed them always, so a case
+  with no `telemetry` runs with no tracer; under `dropped`, OpenTelemetry
+  reads `OTEL_TRACES_SAMPLER` itself and drops every span. The worker
+  driver, in the same process, runs under the same tracer.
+- The analyzer's `SEM005` holds a library, as the SDK is, and not a program:
+  the wire driver reads `OTEL_EXPORTER_OTLP_ENDPOINT`, which Protocol does
+  not mark `sdk`.
 - **Breaking:** the SDK takes protocol#150, which states the bus log's ops as
   an enum. `ServiceTelemetryLogLinesBusOpsItem` is that enum, generated with
   the other Protocol types, and the log-lines table's `bus.ops` holds it,
@@ -600,8 +627,9 @@ the coming release's, and gathers its changes as they land.
   was emitted in. A frame from the wire, which the bus bridges, keeps the
   trace its transport delivered it in.
 - The corpus walk and the conformance-case round trip hold each number
-  written back to the text it was read as: `0.5` read is `0.5` written, not
-  `0.50`. They compared a number with a fraction by value.
+  written back to the text it was read as, the form the corpus states every
+  number in: `0.5` read is `0.5` written. They compared a number with a
+  fraction by value.
 
 ### Removed
 

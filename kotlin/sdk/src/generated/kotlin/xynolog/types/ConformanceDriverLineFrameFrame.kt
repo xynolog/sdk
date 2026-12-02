@@ -19,6 +19,8 @@ public data class ConformanceDriverLineFrameFrame(
     /** The frame's scope, when it has one. */
     @get:JvmExposeBoxed
     public val scope: ResourceId? = null,
+    /** The trace the frame was delivered in (Delivered.json `trace`), when it was delivered in one: absent when its subscriber was handed none. */
+    public val trace: TraceCarrier? = null,
 ) {
     /** How Java makes a `ConformanceDriverLineFrameFrame`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */
     public class Builder internal constructor(
@@ -27,6 +29,7 @@ public data class ConformanceDriverLineFrameFrame(
         private var payload: JsonElement? = null
         private var correlationId: String? = null
         private var scope: ResourceId? = null
+        private var trace: TraceCarrier? = null
 
         public fun payload(payload: JsonElement?): Builder = apply { this.payload = payload }
         public fun correlationId(correlationId: String?): Builder = apply { this.correlationId = correlationId }
@@ -34,7 +37,9 @@ public data class ConformanceDriverLineFrameFrame(
         @JvmExposeBoxed
         public fun scope(scope: ResourceId?): Builder = apply { this.scope = scope }
 
-        public fun build(): ConformanceDriverLineFrameFrame = ConformanceDriverLineFrameFrame(channel = channel, payload = payload, correlationId = correlationId, scope = scope)
+        public fun trace(trace: TraceCarrier?): Builder = apply { this.trace = trace }
+
+        public fun build(): ConformanceDriverLineFrameFrame = ConformanceDriverLineFrameFrame(channel = channel, payload = payload, correlationId = correlationId, scope = scope, trace = trace)
     }
 
     public companion object {

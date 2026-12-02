@@ -225,7 +225,7 @@ public actor HttpTransport: Transport, GatewayOperations {
         request.headers.add(name: "Authorization", value: "Bearer " + token)
         request.headers.add(name: "Content-Type", value: GatewayMedia.subscribeToBusSends)
         request.headers.add(name: "Accept", value: GatewayMedia.subscribeToBusAnswers)
-        request.body = .bytes(try JSONEncoder().encode(body))
+        request.body = .bytes(try wireJSON(body))
         let response = try await within(.milliseconds(deadline), on: clock) { [request] in
           try await waitingOnNetwork(.head) {
             try await http.execute(request, deadline: .distantFuture)

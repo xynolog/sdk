@@ -12,12 +12,14 @@
 //! binds before a case begins or a `let` step binds, and `$join` the text its
 //! parts make. A payload that captures what only a run tells (an unbound
 //! `$var`, or `_`) states nothing to compare, and is passed over. So is a
-//! frame a `carry` step writes: the gateway never sends it, it is written for
-//! a client to refuse, and its case holds the refusal. A member that a
-//! gateway stamps (its name begins with `_`) and the type does not name is
-//! left out as it is read. A payload a client turns away is one an `emit`
-//! step marks so (`turnedAway`, read off the generated `ConformanceStep`):
-//! refused, or read without the members it names; every other is read whole.
+//! frame a `carry` step writes: one the gateway never sends, such as one
+//! BusFrame refuses, or one it sends only when it exports, whose payload's
+//! trace field carries the trace it was sent in; its case holds what the
+//! client makes of it. A member that a gateway stamps (its name begins with
+//! `_`) and the type does not name is left out as it is read. A payload a
+//! client turns away is one an `emit` step marks so (`turnedAway`, read off
+//! the generated `ConformanceStep`): refused, or read without the members it
+//! names; every other is read whole.
 
 use super::{Channel, Recorded};
 use crate::required::read_as;

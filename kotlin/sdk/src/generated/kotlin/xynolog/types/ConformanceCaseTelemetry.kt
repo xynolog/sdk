@@ -3,11 +3,18 @@
 
 package xynolog.types
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.JsonPrimitive
 
-/** Run the client exporting to an OTLP receiver, and once it has exited hold what it exported to specs/src/sdk-telemetry/telemetry.json. A worker case also holds the worker to a trace of its own for each job it ran (conformance/worker/README.md). */
-@Serializable(with = ConformanceCaseTelemetry.Serializer::class)
-public data object ConformanceCaseTelemetry {
-    internal object Serializer : ConstantSerializer<ConformanceCaseTelemetry>(ConformanceCaseTelemetry, JsonPrimitive(true))
+/** Run the client exporting to an OTLP receiver, with an OpenTelemetry tracer installed. `recorded`: its sampler records every span, and once the client has exited what it exported is held to specs/src/sdk-telemetry/telemetry.json; a worker case also holds the worker to a trace of its own for each job it ran (conformance/worker/README.md). `dropped`: its sampler drops every span (OTEL_TRACES_SAMPLER `always_off`), and once the client has exited it has exported the table's metrics and no span. Absent, the client runs with no tracer installed and exports nothing. */
+@Serializable
+public enum class ConformanceCaseTelemetry(
+    /** The value as the wire spells it. */
+    public val value: String,
+) {
+    @SerialName("recorded")
+    Recorded("recorded"),
+
+    @SerialName("dropped")
+    Dropped("dropped"),
 }

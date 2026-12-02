@@ -272,6 +272,22 @@ let tables : (string * (Coverage_sdk.t -> coverage)) list =
       | Ocaml -> Run_by [ "ocaml/sdk/test/helper_behavior.ml" ]
       | Swift ->
           Run_by [ "swift/sdk/Tests/XynologTests/WorkerTablesTests.swift" ] );
+    ( "json/number-cases.json",
+      function
+      | Typescript ->
+          Run_by [ "typescript/core/src/__tests__/number-cases.test.ts" ]
+      | Python -> Run_by [ "python/sdk/tests/test_number_cases.py" ]
+      | Rust -> Run_by [ "rust/sdk/tests/number_cases.rs" ]
+      | Go -> Run_by [ "go/number_cases_test.go" ]
+      | Csharp ->
+          Run_by [ "csharp/sdk/tests/Xynolog.Tests/NumberCasesTests.cs" ]
+      | Haskell -> Run_by [ "haskell/sdk/test/NumberCases.hs" ]
+      | Kotlin ->
+          Run_by
+            [ "kotlin/sdk/src/test/kotlin/xynolog/types/NumberCasesTest.kt" ]
+      | Ocaml -> Run_by [ "ocaml/sdk/test/number_cases.ml" ]
+      | Swift ->
+          Run_by [ "swift/sdk/Tests/XynologTests/NumberCasesTests.swift" ] );
     ( "kb-identity/cases.json",
       function
       | Typescript ->

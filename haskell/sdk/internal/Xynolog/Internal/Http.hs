@@ -44,7 +44,7 @@ import Control.Concurrent.MVar
 import Control.Concurrent.STM
 import Control.Exception (Exception, Handler (..), SomeException, bracket, catch, catches, mask, onException, throwIO, try)
 import Control.Monad (unless, void, when)
-import Data.Aeson (FromJSON, Result (..), ToJSON, Value, eitherDecodeStrict', encode, fromJSON, toJSON)
+import Data.Aeson (FromJSON, Result (..), ToJSON, Value, eitherDecodeStrict', fromJSON, toJSON)
 import Data.ByteString qualified as Bytes
 import Data.ByteString.Char8 qualified as Char8
 import Data.CaseInsensitive qualified as CI
@@ -65,6 +65,7 @@ import Xynolog.ErrorCodes qualified as Code
 import Xynolog.Errors
 import Xynolog.Http.Routes
 import Xynolog.Internal.BusLog qualified as BusLog
+import Xynolog.Internal.Codec (wireJson)
 import Xynolog.Internal.Lifetime qualified as Lifetime
 import Xynolog.Internal.Required qualified as Required
 import Xynolog.Internal.RetryPolicy (repeatableMethod)
@@ -419,7 +420,7 @@ report http action =
 jsonBody :: (ToJSON requestBodyType) => HttpRoute requestBodyType answer -> requestBodyType -> IO RequestBody
 jsonBody route payload = case routeRequestMediaType route of
   Nothing -> pure (RequestBodyBS Bytes.empty)
-  Just media | media == "application/json" || "+json" `Bytes.isSuffixOf` media -> pure (RequestBodyLBS (encode payload))
+  Just media | media == "application/json" || "+json" `Bytes.isSuffixOf` media -> pure (RequestBodyLBS (wireJson payload))
   _ -> throwIO (TransportError Code.TransportBadRequest "HTTP route requires a non-JSON body" Nothing Nothing)
 
 json :: (ToJSON requestBodyType, FromJSON answer) => Http -> HttpRoute requestBodyType answer -> Maybe ResourceId -> Maybe Text -> Resend -> requestBodyType -> IO answer

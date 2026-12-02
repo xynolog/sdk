@@ -15,8 +15,7 @@ func resolvedInCase(_ value: JSONValue, names: [String: JSONValue]) throws -> JS
         guard let value = try resolvedInCase(item, names: names) else { return nil }
         switch value {
         case .string(let part): text += part
-        case .number(let number):
-          text += number.rounded() == number ? String(Int(number)) : String(number)
+        case .number(let number): text += numberText(number)
         default: throw SpecFailure.shape("join contains a non-scalar")
         }
       }
@@ -67,8 +66,9 @@ private func frames(
 ) throws {
   switch value {
   case .object(let object):
-    // A frame a carry step writes is one the gateway never sends: it is written for a client to
-    // refuse, and its case holds the refusal.
+    // A frame a carry step writes the proxy writes past the gateway: one the gateway never sends,
+    // or one carrying the trace it was sent in, which the gateway sends only when it exports. Its
+    // case holds what the client does with it.
     if case .string("carry")? = object["backend"] { return }
     var reading = reading
     if object["backend"] != nil {
@@ -211,15 +211,15 @@ private struct WrittenReader {
     at += 1
   }
 }
-/// Whether `written` is the JSON `read` is, each number written as the corpus states it: a whole
-/// one as its digits, any other as the shortest decimal that reads back as it (`0.5`, not `0.50`).
+/// Whether `written` is the JSON `read` is, each number written as `numberText` writes it (`3`,
+/// not `3.0`; `0.5`, not `0.50`).
 private func writtenAsRead(_ read: JSONValue, _ written: Written) -> Bool {
   switch (read, written) {
   case (.null, .null): return true
   case (.bool(let read), .bool(let written)): return read == written
   case (.string(let read), .string(let written)): return read == written
   case (.number(let read), .number(let written)):
-    return written == (read.rounded() == read ? String(Int(read)) : String(read))
+    return written == numberText(read)
   case (.array(let read), .array(let written)):
     return read.count == written.count
       && zip(read, written).allSatisfy { writtenAsRead($0.0, $0.1) }

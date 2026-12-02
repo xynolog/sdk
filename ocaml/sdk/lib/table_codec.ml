@@ -13,6 +13,7 @@ let int member = function `Int value -> Ok value | _ -> malformed member
 let float member = function
   | `Float value -> Ok value
   | `Int value -> Ok (Float.of_int value)
+  | `Intlit literal -> Ok (float_of_string literal)
   | _ -> malformed member
 
 let enum of_string member json =
@@ -89,9 +90,9 @@ let json_string value = `String value
 let json_bool value = `Bool value
 let json_int value = `Int value
 
-let json_float value =
-  match Record_reader.whole value with Some n -> `Int n | None -> `Float value
-
+(* Yojson writes an [`Intlit] as its text, so a number is written as
+   Record_reader writes it; Yojson's own text of a [`Float] is not that. *)
+let json_float value = `Intlit (Record_reader.number_text value)
 let json_enum to_string value = `String (to_string value)
 let json_id to_string value = `String (to_string value)
 let json_model value = Yojson.Safe.from_string (Models.encode value)

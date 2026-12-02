@@ -158,10 +158,35 @@ the coming release's, and gathers its changes as they land.
   `xynolog.namespaces.yield_.generation_stall_deadline_ms` takes an
   `int | None`. A count with a fractional part, a `limit` of 0, or one past
   2^53−1 is refused as malformed.
-- A whole number is written as an integer (`0`, never `0.0`), whatever
-  Python type holds it: a `number` member pydantic read into a `float` is
-  written back as it was read. The corpus walk holds a written-back integer
-  to the same JSON integer, not a float equal to it.
+- **Breaking:** a `number` member is written as ECMA-262's Number::toString
+  writes its double, as RFC 8785 writes a number (protocol#153), whatever
+  text it was read as: a whole number below 10^21 as its digits (`3`, never
+  `3.0`, and `123456789012345680000`, where it was `123456789012345683968`),
+  a number of at least 10^-6 below that as a decimal with no trailing zero,
+  and any other with an exponent that has its sign (`1e+21` and `1.5e+300`,
+  where each was written as all its digits, `1000000000000000000000` and
+  the 301 of the other; `1e-7`, where the bus log wrote `1e-07`). Negative
+  zero is `0`, as it was. One writer does it, `xynolog.model.json_text`,
+  each number by `xynolog.model.number_text`: an emit's body, the bus log's
+  payload, the cache document in storage, an upload's `generated_by`,
+  `xynolog.testing.retry_key_of` (its payload as an object, its names in
+  order, where it was a list of each name with its value) and the
+  conformance drivers' lines are written by it. `WireModel` no longer writes a whole `float` as an `int`:
+  `model_dump(mode="json")` and `written` hold a `number` member as the
+  `float` it is, and pydantic's own `model_dump_json` writes a number in
+  pydantic's form, not the wire's. A test runs Protocol's
+  `json/number-cases.json` over the wire: each case's text read off a
+  gateway's stream as a `number` member, emitted again, and held to the
+  text the emit's body writes, byte for byte.
+- The wire driver's frame line carries the trace the frame was delivered in
+  (`trace`, the frame's `Frame.trace`), and none where it was delivered in
+  none, as Protocol's `ConformanceDriverLine` states (protocol#151). A
+  driver installs a tracer only with `OTEL_EXPORTER_OTLP_ENDPOINT` set, and
+  its sampler is the one `OTEL_TRACES_SAMPLER` names, which OpenTelemetry's
+  `TracerProvider` reads. The corpus walk passes over a frame a `carry` step
+  writes as one the gateway never sends: one a client refuses, or one whose
+  payload's `_trace` carries the trace it was sent in, where it said each is
+  written for a client to refuse.
 - The bus log writes each line from the `bus` of Protocol's
   `service-telemetry/log-lines.json`, where the SDK wrote it by hand: its
   head, its parts in the table's order, each cut to the table's
@@ -640,9 +665,9 @@ the coming release's, and gathers its changes as they land.
   gateway's stall, not on its source going quiet, and holds no bound on what
   the source gave: how much the HTTP stack takes before it blocks is the
   host's.
-- The corpus walk holds each number written back as it was read: a float
-  as that float and an integer as that integer. It took a float written back
-  for any number equal to it.
+- The corpus walk compares each value written back as the wire writes it
+  (`xynolog.model.json_text`), so a number by its text. It took a float
+  written back for any number equal to it.
 
 ### Fixed
 

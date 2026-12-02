@@ -1,10 +1,12 @@
 """The base of every shape the protocol states, and how one is written to the wire."""
 
+import json
+import math
 from typing import final
 
-from pydantic import BaseModel, JsonValue, SerializerFunctionWrapHandler, model_serializer
+from pydantic import BaseModel, JsonValue
 
-__all__ = ["Empty", "Response", "WireModel", "stated", "written"]
+__all__ = ["Empty", "Response", "WireModel", "json_text", "number_text", "stated", "written"]
 
 
 class WireModel(BaseModel, frozen=True, validate_by_name=True, validate_by_alias=True, serialize_by_alias=True):
@@ -18,14 +20,10 @@ class WireModel(BaseModel, frozen=True, validate_by_name=True, validate_by_alias
     the class's own line, and refuses one that leaves it out. A class's
     configuration is its class keywords, here and in every subclass.
 
-    A whole number is written as an integer (`0`, never `0.0`), whatever
-    Python type holds it: pydantic reads a `number` member's `0` into a
-    `float`, and it is written back as it was read.
+    What holds a `number` member is written as `json_text` writes what
+    `written` or `model_dump(mode="json")` makes of it: pydantic's own JSON
+    writes a number in other forms than the protocol's (`3.0`, `1e21`).
     """
-
-    @model_serializer(mode="wrap", when_used="json")
-    def _whole_numbers_as_integers(self, handler: SerializerFunctionWrapHandler) -> JsonValue:
-        return _integral(handler(self))
 
 
 @final
@@ -40,17 +38,57 @@ class Response[T](WireModel, frozen=True):
     response: T
 
 
-def _integral(value: JsonValue) -> JsonValue:
-    """`value` with each whole number it holds an integer."""
+def number_text(value: float) -> str:
+    """`value` as a `number` member is written: as ECMA-262's Number::toString writes it, as RFC 8785 § 3.2.2.3 does.
+
+    `protocol/specs/src/json/number-cases.json` holds the rule. The digits are
+    the fewest that read back as `value`, which `repr` writes: a whole number
+    below 10^21 in magnitude is written as its digits, any other of at least
+    10^-6 as a decimal, and the rest with an exponent. Negative zero is `0`.
+    """
+    if not math.isfinite(value):
+        raise ValueError(f"{value} is no number JSON writes")
+    if value == 0:
+        return "0"
+    mantissa, _, exponent = repr(abs(value)).partition("e")
+    whole, _, fraction = mantissa.partition(".")
+    spelled = whole + fraction
+    significant = spelled.lstrip("0")
+    digits = significant.rstrip("0")
+    k = len(digits)
+    # `value` is 0.{digits} * 10**n.
+    n = len(whole) + int(exponent or "0") - (len(spelled) - len(significant))
+    sign = "-" if value < 0 else ""
+    if k <= n <= 21:
+        return f"{sign}{digits}{'0' * (n - k)}"
+    if 0 < n <= 21:
+        return f"{sign}{digits[:n]}.{digits[n:]}"
+    if -6 < n <= 0:
+        return f"{sign}0.{'0' * -n}{digits}"
+    point = f".{digits[1:]}" if k > 1 else ""
+    return f"{sign}{digits[0]}{point}e{'+' if n > 1 else '-'}{abs(n - 1)}"
+
+
+def json_text(value: JsonValue) -> str:
+    """`value` as JSON with no white space, each number as `number_text` writes it and each integer as its digits.
+
+    A string is written as `json` writes one that is not held to ASCII.
+    """
     match value:
-        case float() if value.is_integer():
-            return int(value)
-        case dict():
-            return {name: _integral(member) for name, member in value.items()}
+        case None:
+            return "null"
+        case bool():
+            return "true" if value else "false"
+        case int():
+            return str(value)
+        case float():
+            return number_text(value)
+        case str():
+            return json.dumps(value, ensure_ascii=False)
         case list():
-            return [_integral(item) for item in value]
-        case _:
-            return value
+            return f"[{','.join(json_text(item) for item in value)}]"
+        case dict():
+            return f"{{{','.join(f'{json_text(name)}:{json_text(member)}' for name, member in value.items())}}}"
 
 
 def written(model: WireModel) -> dict[str, JsonValue]:

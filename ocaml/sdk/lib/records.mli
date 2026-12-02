@@ -4531,6 +4531,7 @@ module Conformance_driver_line_frame_frame : sig
     payload : Yojson.Raw.t Types.presence;
     correlation_id : string option;
     scope : string option;
+    trace : Trace_carrier.t option;
   }
 
   val to_json : t -> Yojson.Raw.t
@@ -8131,12 +8132,19 @@ module Conformance_case : sig
     val of_string : string -> t option
   end
 
+  module Telemetry : sig
+    type t = Recorded | Dropped
+
+    val to_string : t -> string
+    val of_string : string -> t option
+  end
+
   type t = {
     about : string;
     source : string;
     planes : Planes.t list option;
     tier : Tier.t option;
-    telemetry : bool option;
+    telemetry : Telemetry.t option;
     steps : Conformance_step.t list;
   }
 

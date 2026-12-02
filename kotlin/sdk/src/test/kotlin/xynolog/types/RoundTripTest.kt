@@ -29,10 +29,12 @@ import kotlin.io.path.readText
  * binds before a case begins or a `let` step binds, and `$join` the text its
  * parts make. A payload that captures what only a run tells (an unbound
  * `$var`, or `_`) states nothing to compare, and is passed over. So is a frame
- * a `carry` step writes: the gateway never sends it, it is written for a client
- * to refuse, and its case holds the refusal. A payload is read as its channel
- * reads what it receives: a member that a gateway stamps (its name begins with
- * `_`) and the schema does not name left out, held to the table, and decoded.
+ * a `carry` step writes: the proxy writes it past the gateway, one the gateway
+ * never sends for a client to refuse or one carrying its trace as a gateway
+ * that exports writes it, and its case holds what the client does with it. A
+ * payload is read as its channel reads what it receives: a member that a
+ * gateway stamps (its name begins with `_`) and the schema does not name left
+ * out, held to the table, and decoded.
  * An `emit` whose payload a client turns away says so (its step's
  * `turnedAway`): refused, or read without the members it names; every other
  * payload is read whole.

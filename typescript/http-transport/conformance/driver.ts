@@ -290,6 +290,7 @@ const operations: Record<
               ? {}
               : { correlationId: frame.correlationId }),
             ...(frame.scope === undefined ? {} : { scope: frame.scope }),
+            ...(frame.trace === undefined ? {} : { trace: frame.trace }),
           },
         });
       });

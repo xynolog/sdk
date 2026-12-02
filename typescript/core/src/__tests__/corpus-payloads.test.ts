@@ -13,10 +13,11 @@
  * binds before a case begins or a `let` step binds, and `$join` the text its
  * parts make. A payload that captures what only a run tells (an unbound
  * `$var`, or `_`) states nothing to compare, and is passed over. So is a
- * frame a `carry` step writes: the gateway never sends it, it is written for
- * a client to refuse, and its case holds the refusal. A member that a gateway
- * stamps (its name begins with `_`) and the payload's type does not declare
- * is left out as it is read.
+ * frame a `carry` step writes: the proxy writes it past the gateway, one the
+ * gateway never sends for a client to refuse or one carrying its trace as a
+ * gateway that exports writes it, and its case holds what the client does
+ * with it. A member that a gateway stamps (its name begins with `_`) and the
+ * payload's type does not declare is left out as it is read.
  *
  * A payload an `emit` step marks `turnedAway` is one a client turns away, as
  * the step says (protocol/conformance/sdk/README.md, Backend directives):

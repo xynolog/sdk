@@ -11,8 +11,11 @@ import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonEncoder
+import kotlinx.serialization.json.JsonUnquotedLiteral
+import java.math.BigDecimal
+import java.math.MathContext
+import java.math.RoundingMode
 import kotlin.math.abs
-import kotlin.math.pow
 
 /**
  * How the SDK reads and writes the protocol. A property left out stays left
@@ -30,13 +33,13 @@ public typealias WireNumber =
     @Serializable(with = WireNumberSerializer::class)
     Double
 
-/** The magnitude below which every whole number is one a JSON reader holds exactly: 2^53. */
-private val EXACT_BELOW: Double = 2.0.pow(53)
-
 /**
- * A `number`: a whole one below 2^53 in magnitude as the integer it is
- * (`3`, not `3.0`), as every Xynolog SDK writes it, and `-0.0` as `0`; any
- * other as a Double is written. It is read as a Double is.
+ * A `number` as RFC 8785 writes it (§ 3.2.2.3), as ECMA-262's
+ * Number::toString writes the double, in the fewest digits that read back as
+ * it: a whole one below 10^21 in magnitude as its digits (`3`, `100`), one of
+ * at least 10^-6 below 10^21 as a decimal (`0.5`, `0.000001`), any other with
+ * an exponent (`1e+21`, `1e-7`), and `-0.0` as `0`. It is read as the double
+ * nearest its text.
  */
 internal object WireNumberSerializer : KSerializer<Double> {
     // Named outside xynolog.types, whose names the Required table reads as component schemas.
@@ -44,11 +47,49 @@ internal object WireNumberSerializer : KSerializer<Double> {
 
     override fun serialize(encoder: Encoder, value: Double) {
         val json = encoder as? JsonEncoder ?: throw SerializationException("a number is written as JSON alone")
-        if (value % 1.0 == 0.0 && abs(value) < EXACT_BELOW) json.encodeLong(value.toLong()) else json.encodeDouble(value)
+        if (!value.isFinite()) throw SerializationException("$value is no JSON number")
+        json.encodeJsonElement(JsonUnquotedLiteral(numberText(value)))
     }
 
     override fun deserialize(decoder: Decoder): Double {
         val json = decoder as? JsonDecoder ?: throw SerializationException("a number is read from JSON alone")
         return json.decodeDouble()
     }
+}
+
+/**
+ * The text of a finite `value`, as ECMA-262's Number::toString lays out its
+ * shortest digits d1..dk and exponent n, where `value` is 0.d1..dk × 10^n.
+ */
+private fun numberText(value: Double): String {
+    if (value == 0.0) return "0"
+    val shortest = shortestDecimal(abs(value))
+    val digits = shortest.unscaledValue().toString()
+    val k = digits.length
+    val n = k - shortest.scale()
+    val magnitude = when {
+        n in k..21 -> digits + "0".repeat(n - k)
+        n in 1..21 -> "${digits.substring(0, n)}.${digits.substring(n)}"
+        n in -5..0 -> "0.${"0".repeat(-n)}$digits"
+        else -> {
+            val point = if (k == 1) digits else "${digits[0]}.${digits.substring(1)}"
+            val exponent = n - 1
+            "${point}e${if (exponent < 0) "-" else "+"}${abs(exponent)}"
+        }
+    }
+    return if (value < 0) "-$magnitude" else magnitude
+}
+
+/**
+ * The decimal of fewest digits that reads back as `magnitude`, and of those
+ * the nearest it. The JVM's (`Double.toString`) is that wherever it has two
+ * digits or more, but it writes no fewer than two: where one digit reads back,
+ * it writes the nearest of two, `4.9E-324` where ECMA-262 writes `5e-324`.
+ */
+private fun shortestDecimal(magnitude: Double): BigDecimal {
+    val jvm = BigDecimal(magnitude.toString()).stripTrailingZeros()
+    if (jvm.precision() != 2) return jvm
+    val exact = BigDecimal(magnitude)
+    val oneDigit = listOf(RoundingMode.DOWN, RoundingMode.UP).map { jvm.round(MathContext(1, it)) }.filter { it.toDouble() == magnitude }
+    return if (oneDigit.isEmpty()) jvm else oneDigit.minBy { it.subtract(exact).abs() }
 }

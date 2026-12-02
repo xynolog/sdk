@@ -25,6 +25,7 @@ from typing import TYPE_CHECKING, Final, Protocol, final, override
 from pydantic import JsonValue, TypeAdapter, ValidationError
 
 from xynolog.cache import CachePersister
+from xynolog.model import json_text
 from xynolog.required import reader_of
 from xynolog.stored import CACHE_DOCUMENT_VERSION
 from xynolog.timing import MAX_STORED_BYTES_COUNT
@@ -171,8 +172,8 @@ class StoragePersister[K: Hashable, V](CachePersister[K, V]):
 
     def _texts(self, key: K, value: V) -> tuple[str, str]:
         """An entry's key and value as the document writes them."""
-        key_text = _JSON.dump_json(self._key.dump_python(key, mode="json")).decode()
-        return key_text, _JSON.dump_json(self._value.dump_python(value, mode="json", exclude_unset=True)).decode()
+        key_text = json_text(self._key.dump_python(key, mode="json"))
+        return key_text, json_text(self._value.dump_python(value, mode="json", exclude_unset=True))
 
     @override
     def load(self) -> Mapping[K, V] | None:

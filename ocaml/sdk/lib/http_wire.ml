@@ -270,7 +270,7 @@ let emit t ~client_id ?scope ?correlation_id ?trace channel source =
   in
   within (fun trace ->
       if Bus_log.active () then
-        Bus_log.write Service_telemetry_log_lines.E_m_i_t ~channel:name
+        Bus_log.write Service_telemetry_log_lines.Emit ~channel:name
           ?scope:(Option.map Identifiers.Resource_id.to_string scope)
           ?correlation_id
           ?trace:
@@ -393,7 +393,7 @@ let content_line op ?trace payload =
 (* A read's bus log line names the resource and, beside it, which read it is
    ([asked]), when it is other than the resource's content whole. *)
 let read_line ?trace resource asked =
-  content_line Service_telemetry_log_lines.G_e_t ?trace (fun () ->
+  content_line Service_telemetry_log_lines.Get ?trace (fun () ->
       `Assoc
         (("resourceId", `String (Identifiers.Resource_id.to_string resource))
         :: Option.to_list (Option.map (fun asked -> (asked, `Bool true)) asked)
@@ -669,7 +669,7 @@ let put t (request : Records.Put_binary_request.t) ~on_progress =
   traced t Telemetry_facts.content_put attrs (fun trace ->
       (* An upload's line names it, where it is stored, and the size its
          source states. *)
-      content_line Service_telemetry_log_lines.P_u_t ?trace (fun () ->
+      content_line Service_telemetry_log_lines.Put ?trace (fun () ->
           `Assoc
             ([
                ("name", `String request.name);

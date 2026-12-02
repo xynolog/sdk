@@ -5624,19 +5624,9 @@ extension ConformanceCase: Held {
   public static var heldShape: Shape { Shape(ref: "ConformanceCase") }
 }
 
-public enum ConformanceCaseTelemetry: Codable, Sendable, Hashable {
-  case value
-  public init(from decoder: any Decoder) throws {
-    let c = try decoder.singleValueContainer()
-    guard try c.decode(Bool.self) == true else {
-      throw DecodingError.dataCorruptedError(in: c, debugDescription: "ConformanceCaseTelemetry")
-    }
-    self = .value
-  }
-  public func encode(to encoder: any Encoder) throws {
-    var c = encoder.singleValueContainer()
-    try c.encode(true)
-  }
+public enum ConformanceCaseTelemetry: String, Codable, Sendable, CaseIterable {
+  case recorded = "recorded"
+  case dropped = "dropped"
 }
 
 public enum ConformanceCaseTier: String, Codable, Sendable, CaseIterable {
@@ -6085,23 +6075,27 @@ public struct ConformanceDriverLineFrameFrame: Codable, Sendable, Hashable {
   public var payload: JSONValue?
   public var correlationId: String?
   public var scope: ResourceId?
+  public var trace: TraceCarrier?
   public init(
     channel: String, payload: JSONValue? = nil, correlationId: String? = nil,
-    scope: ResourceId? = nil
+    scope: ResourceId? = nil, trace: TraceCarrier? = nil
   ) {
     self.channel = channel
     self.payload = payload
     self.correlationId = correlationId
     self.scope = scope
+    self.trace = trace
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
     try c.refuseUnknown(
-      ["channel", "payload", "correlationId", "scope"], in: "ConformanceDriverLineFrameFrame")
+      ["channel", "payload", "correlationId", "scope", "trace"],
+      in: "ConformanceDriverLineFrameFrame")
     self.channel = try c.value("channel")
     self.payload = try c.ifPresent("payload")
     self.correlationId = try c.ifPresent("correlationId")
     self.scope = try c.ifPresent("scope")
+    self.trace = try c.ifPresent("trace")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
@@ -6109,6 +6103,7 @@ public struct ConformanceDriverLineFrameFrame: Codable, Sendable, Hashable {
     try c.encodeIfPresent(self.payload, as: "payload")
     try c.encodeIfPresent(self.correlationId, as: "correlationId")
     try c.encodeIfPresent(self.scope, as: "scope")
+    try c.encodeIfPresent(self.trace, as: "trace")
   }
 }
 
@@ -31011,7 +31006,7 @@ internal let requiredSchemas: [String: Shape] = {
         items: Shape(kinds: [.string], enumeration: [.string("in-process"), .string("nats")])),
       "source": Shape(kinds: [.string], minLength: 1),
       "steps": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "ConformanceStep")),
-      "telemetry": Shape(kinds: [.boolean], enumeration: [.bool(true)]),
+      "telemetry": Shape(kinds: [.string], enumeration: [.string("recorded"), .string("dropped")]),
       "tier": Shape(kinds: [.string], enumeration: [.string("fleet"), .string("parity")]),
     ], closed: ["about", "planes", "source", "steps", "telemetry", "tier"])
   shapes["ConformanceDriverLine"] = Shape(
@@ -31058,8 +31053,8 @@ internal let requiredSchemas: [String: Shape] = {
             kinds: [.object], required: ["channel"],
             members: [
               "channel": Shape(kinds: [.string]), "correlationId": Shape(kinds: [.string]),
-              "scope": Shape(ref: "ResourceId"),
-            ], closed: ["channel", "correlationId", "payload", "scope"])
+              "scope": Shape(ref: "ResourceId"), "trace": Shape(ref: "TraceCarrier"),
+            ], closed: ["channel", "correlationId", "payload", "scope", "trace"])
         ], closed: ["frame"]),
       Shape(
         kinds: [.object], required: ["error"], members: ["error": Shape(ref: "ConformanceFailure")],

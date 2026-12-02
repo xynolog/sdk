@@ -13,7 +13,7 @@ import ClientAssertionCases (clientAssertionCases)
 import ClockCases (cacheClockCases, clientClockCases, clockCensus, discoveryClockCases, httpClockCases, jobPollClockCases)
 import Control.Applicative ((<|>))
 import Control.Monad (forM, forM_, unless)
-import Data.Aeson (FromJSON, ToJSON, Value (..), eitherDecodeStrict', encode, parseJSON, toJSON)
+import Data.Aeson (FromJSON, ToJSON, Value (..), eitherDecodeStrict', parseJSON, toJSON)
 import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KM
 import Data.Aeson.Types (parseEither)
@@ -25,7 +25,6 @@ import Data.Foldable (toList)
 import Data.IORef (modifyIORef', newIORef, readIORef)
 import Data.List (isPrefixOf, isSuffixOf, sortOn)
 import Data.Map.Strict qualified as Map
-import Data.Scientific (normalize)
 import Data.Set qualified as Set
 import Data.Text (Text)
 import Data.Text qualified as T
@@ -42,6 +41,7 @@ import HttpDiscoveryCases (httpDiscoveryCases)
 import IdentityCases (identityCases)
 import IssuerCases (agentClockCases, deviceClockCases, issuerCases, serviceTokenCases)
 import LifetimeCases (lifetimeCases)
+import NumberCases (numberCases)
 import OpenResourceCases (openResourceCases)
 import PersistedCases (persistedCases)
 import PersistenceCases (persistenceCases)
@@ -67,7 +67,7 @@ import TokenStorageCases (tokenStorageCases)
 import WorkerCases (workerCases)
 import Xynolog.Channels qualified as Channels
 import Xynolog.ErrorCodes qualified as Errors
-import Xynolog.Internal.Codec (Kind (..), Signature (..), admittedBy, readMember)
+import Xynolog.Internal.Codec (Kind (..), Signature (..), admittedBy, readMember, wireJson)
 import Xynolog.Internal.Generated.ChannelRoundTrip (channelMetadata, operationMetadata, roundTripChannel)
 import Xynolog.Internal.Generated.ErrorRoundTrip (roundTripError)
 import Xynolog.Internal.Generated.RoundTrip (enumerationCases, headerSchemas, roundTrip, unionMembers)
@@ -222,7 +222,7 @@ variant k depth schema
                 let patterned = case KM.lookup "pattern" fields of Just (String pattern) -> [patternSample pattern]; _ -> []
                 choose [String text | text <- patterned ++ [T.replicate width "a", "a", "did:example:probe", "did:web:probe", "e-a", "e-a:b:c", "p-a-1", T.replicate 64 "a"]]
               Just (String "integer") -> choose [Number (case KM.lookup "minimum" fields of Just (Number n) -> fromInteger (ceiling n); _ -> 0)]
-              Just (String "number") -> choose [Number (case KM.lookup "minimum" fields of Just (Number n) -> normalize n; _ -> 0)]
+              Just (String "number") -> choose [Number (case KM.lookup "minimum" fields of Just (Number n) -> n; _ -> 0)]
               Just (String "boolean") -> Right (Bool False)
               Just (String "null") -> Right Null
               Just (Array names) | [declared, String "null"] <- toList names -> nested (Object (KM.insert "type" declared fields))
@@ -265,16 +265,7 @@ holdsOthers schema = at "additionalProperties" schema /= Null || KM.null (object
 expectRoundTrip :: Text -> Value -> IO ()
 expectRoundTrip name value = case roundTrip name value of
   Left reason -> ioError (userError (T.unpack name ++ ": " ++ reason))
-  Right encoded -> require (T.unpack name ++ " was not written back as read: " ++ show (encode value) ++ " -> " ++ show (encode encoded)) (sameJson encoded value)
-
--- | Whether two values are the same JSON as written. Aeson's equality holds
--- 2 and 2.0 alike, so a number is compared by what it is written as: an
--- integer written back is the same JSON integer, not a float equal to it.
-sameJson :: Value -> Value -> Bool
-sameJson (Number left) (Number right) = encode (Number left) == encode (Number right)
-sameJson (Object left) (Object right) = KM.size left == KM.size right && and [maybe False (sameJson value) (KM.lookup key right) | (key, value) <- KM.toList left]
-sameJson (Array left) (Array right) = V.length left == V.length right && V.and (V.zipWith sameJson left right)
-sameJson left right = left == right
+  Right encoded -> require (T.unpack name ++ " was not written back as read: " ++ show (wireJson value) ++ " -> " ++ show (wireJson encoded)) (encoded == value)
 
 schemaCases :: FilePath -> IO ()
 schemaCases root = do
@@ -306,7 +297,7 @@ schemaCases root = do
         case [Key.fromText probe | probe <- memberNames definition, not (KM.member (Key.fromText probe) fields)] of
           probe : _
             | holdsOthers definition -> expectRoundTrip name given
-            | otherwise -> require (T.unpack name ++ " kept a member its schema does not name: " ++ show given) (either (const False) (sameJson value) (roundTrip name given))
+            | otherwise -> require (T.unpack name ++ " kept a member its schema does not name: " ++ show given) (either (const False) (== value) (roundTrip name given))
             where
               given = Object (KM.insert probe extra fields)
           [] -> pure ()
@@ -346,8 +337,6 @@ unionMemberCases = do
   require "a text its shape refuses was admitted" (not (admittedBy (unstated TextKind) {signatureShape = Just "PersistedEventId"} (String "e-x")))
   require "a whole number was not admitted as an integer" (admittedBy (unstated IntegerKind) (Number 2.0))
   require "a fraction was admitted as an integer" (not (admittedBy (unstated IntegerKind) (Number 2.5)))
-  let written text = either error id (eitherDecodeStrict' text) :: Value
-  require "an integer and a float equal to it were the same JSON" (not (sameJson (written "2") (written "2.0")) && sameJson (written "2") (written "2"))
   forM_ [(BooleanKind, Bool True), (NullKind, Null), (AnyKind, String "x"), (NumberKind, Number 0.5), (ListKind, Array V.empty)] $ \(kind, value) ->
     require (show kind ++ " did not admit " ++ show value) (admittedBy (unstated kind) value)
   require "a boolean was admitted as text" (not (admittedBy (unstated TextKind) (Bool True)))
@@ -453,8 +442,8 @@ corpusCases root = do
           case stated of
             Just _ -> modifyIORef' marked (+ 1)
             Nothing -> pure ()
-          -- A frame a carry step writes is one the gateway never sends: it is
-          -- written for a client to refuse, and its case holds the refusal.
+          -- A frame a carry step writes is one the gateway never sends, or
+          -- sends only when it exports: its payload need not be its channel's.
           if Types.conformanceStepBackendBackend step == Types.ConformanceStepBackendBackendCarry
             then pure names
             else foldWalk file names stated (map snd (KM.toList fields))
@@ -504,12 +493,8 @@ corpusCases root = do
   require ("the corpora gave " ++ show count ++ " payloads: the walk is reading the wrong thing") (count >= 150)
   putStrLn ("PASS corpus payloads: " ++ show count ++ " read and written back; " ++ show markers ++ " turned away as their steps mark")
 
--- | The names a case uses that its driver binds, not its steps: the resources
--- and annotations it writes, and who signs in.
--- | A number is written back as every Xynolog SDK writes it: a whole one
--- below 2^53 as its digits, any other as the shortest decimal that reads back
--- as it. Corpus values read into their models are written back as stated, and
--- a number read in another form is written back in that one.
+-- | Corpus values that hold numbers, read into their models, are written back
+-- as stated.
 numbersWrittenBack :: FilePath -> IO ()
 numbersWrittenBack root = do
   let stated file name = do
@@ -520,20 +505,15 @@ numbersWrittenBack root = do
       steps value = case at "steps" value of
         Array items -> toList items
         _ -> []
-      decoded text = either (ioError . userError) pure (eitherDecodeStrict' (Char8.pack text))
   anchored <- stated "sdk/wire/content-read.json" "anchored"
   expectRoundTrip "ExtractedText" anchored
   job <- stated "worker/cases/claim-on-start.json" "job"
   -- The job's params less JobParams' resourceId, which the verb's params do not hold.
   expectRoundTrip "HighlightingJobParams" (Object (KM.delete "resourceId" (object (at "params" job))))
-  let density number = "{\"motivation\":\"highlighting\",\"density\":" ++ number ++ "}"
-  forM_ [("3.0", "3"), ("-0.0", "0"), ("91.50", "91.5"), ("1E2", "100")] $ \(asRead, written) -> do
-    value <- decoded (density asRead)
-    back <- either (ioError . userError) pure (roundTrip "HighlightingJobParams" value)
-    expected <- decoded (density written)
-    require ("density " ++ asRead ++ " was written back as " ++ show (encode back)) (sameJson back expected)
-  putStrLn "PASS numbers written back as every SDK writes them"
+  putStrLn "PASS corpus numbers written back as stated"
 
+-- | The names a case uses that its driver binds, not its steps: the resources
+-- and annotations it writes, and who signs in.
 corpusBound :: KM.KeyMap Value
 corpusBound =
   KM.fromList [(Key.fromText key, String key) | key <- ["r1", "r2", "r3", "a1", "a2"]]
@@ -561,7 +541,7 @@ channelCases root = do
       _ -> ioError (userError "channel payload is not an object")
     require
       ("channel decoder lost a declared stamp or retained an unknown one on " ++ T.unpack name)
-      (either (const False) (sameJson payload) (roundTripChannel name stamped))
+      (either (const False) (== payload) (roundTripChannel name stamped))
     require "common channel shape disagrees with the typed codec" (Required.faultChannel name stamped == Nothing)
     require "channel accepted a non-object payload" (isLeft (roundTripChannel name Null))
   require "channel inventory disagrees with the registry" (map String Channels.channelNames == map (at "channel") channels)
@@ -872,3 +852,4 @@ runCases root = do
   httpCases root fixtures
   corpusCases root
   numbersWrittenBack root
+  numberCases root

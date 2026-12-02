@@ -91,6 +91,20 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** every `number` member the SDK sends the gateway is written as
+  ECMA-262's Number::toString writes it, as RFC 8785 writes a number
+  (protocol#153): a whole number below 10^21 in magnitude as its digits
+  (`123456789012345680000`, where it was `1.2345678901234568e+20`), a number
+  of at least 10^-6 in magnitude as a decimal (`0.00001`, where it was
+  `1e-05`), any other with an exponent written with no leading zero (`1e-7`,
+  where it was `1e-07`), and negative zero as `0`, where it was `-0`. An
+  emit's payload, a subscription and the JSON fields of an upload are all
+  written so.
+- The conformance driver reads `OTEL_TRACES_SAMPLER` beside
+  `OTEL_EXPORTER_OTLP_ENDPOINT`, as OpenTelemetry's Swift SDK does not: under
+  `always_off` it drops every span and still exports its metrics; any other
+  value stops it. The wire driver's `frame` line carries the trace the frame
+  was delivered in, when it was delivered in one (protocol#151).
 - A read of a resource's graph, annotations or anchored text writes a bus log
   line, as the other eight SDKs do: a GET on `content` naming the resource
   and the read (`"graph"`, `"annotations"` or `"anchoredText": true`), in the
@@ -602,10 +616,9 @@ the coming release's, and gathers its changes as they land.
   cancelled and not yet ended, for a test that binds a count; an application
   binds none. Each case's gateway counts the requests it heard and how it
   answered each, and the case compares the two.
-- The corpus walk holds each number written back to the text the corpus
-  states: a whole one as its digits, any other as the shortest decimal that
-  reads back as it (`0.5`, not `0.50`). It compared a number with a fraction
-  by value.
+- The corpus walk holds each number written back to the text ECMA-262's
+  Number::toString writes for it (protocol#153): `3`, not `3.0`; `0.5`, not
+  `0.50`. It compared a number with a fraction by value.
 
 ### Fixed
 

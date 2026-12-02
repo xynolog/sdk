@@ -88,6 +88,14 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** the SDK takes protocol#151, under which a conformance case's
+  `telemetry` is `recorded` or `dropped`, where it was `true`, and a
+  conformance driver's `frame` line carries the trace the frame was delivered
+  in. The generated type of a case's `telemetry` holds the two, and that of
+  the frame line gains `trace`. The wire driver writes that trace, the
+  frame's `trace`. The conformance drivers read `OTEL_TRACES_SAMPLER`, which
+  OpenTelemetry's builder does not: `always_off` drops every span, unset
+  leaves OpenTelemetry's sampler, and any other value stops the driver.
 - **Breaking:** the SDK takes protocol#150, which states the bus log's ops as
   an enum. `ServiceTelemetryLogLinesBusOpsItem` is that enum, generated with
   the other Protocol types, and the log-lines table's `bus.ops` holds it,
@@ -163,13 +171,20 @@ the coming release's, and gathers its changes as they land.
   deadline is counted from `maxTokens` in whole tokens. The corpus walk
   holds each such member written back to the same JSON integer it was read
   as.
-- **Breaking:** a `number` member whose value is whole and below 2^53 in
-  magnitude is written as an integer (`3`, not `3.0`), as every other Xynolog
-  SDK writes it, and `-0.0` as `0`. Any other is written as a `Double` was.
-  A generated type holds each `number` as `xynolog.types.WireNumber`, a
-  `Double` whose serializer writes it so: alone, left out, in a list, or as
-  a union's member. Its Kotlin and Java type is still `Double`, and it is
-  read as a `Double` was. The tests compare JSON as it is written, so a
+- **Breaking:** a `number` member is written as ECMA-262's Number::toString
+  writes its double, as RFC 8785 writes a number and as protocol#153 states
+  it for every implementation (`json/number-cases.json`): a whole number
+  below 10^21 in magnitude as its digits (`3`, not `3.0`;
+  `9007199254740992`, not `9.007199254740992E15`), one of at least 10^-6
+  below 10^21 as a decimal (`0.0005`, not `5.0E-4`; `12345678.5`, not
+  `1.23456785E7`), any other with a lower-case, signed exponent (`1e+21`,
+  not `1.0E21`; `1e-7`, not `1.0E-7`; `5e-324`, not `4.9E-324`), each in the
+  fewest digits that read back as the double, and `-0.0` as `0`. It is read
+  as the double nearest its text, so `9007199254740993` is written
+  `9007199254740992`. A generated type holds each `number` as
+  `xynolog.types.WireNumber`, a `Double` whose serializer writes it so:
+  alone, left out, in a list, or as a union's member. Its Kotlin and Java
+  type is still `Double`. The tests compare JSON as it is written, so a
   number written back other than as it was read fails them.
 - **Breaking:** the client's namespaces are the interfaces Protocol's
   `client/surface.json` states, generated: `xynolog.namespaces.BrowseNamespace`

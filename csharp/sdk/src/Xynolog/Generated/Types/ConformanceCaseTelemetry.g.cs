@@ -4,8 +4,9 @@
 #nullable enable
 namespace Xynolog.Types;
 
-[global::Xynolog.Serialization.WireConstant(true)]
-public sealed record ConformanceCaseTelemetry
+[global::Xynolog.Serialization.WireEnum]
+public enum ConformanceCaseTelemetry
 {
-    public static readonly ConformanceCaseTelemetry Value = new();
+    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("recorded")] Recorded,
+    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("dropped")] Dropped,
 }

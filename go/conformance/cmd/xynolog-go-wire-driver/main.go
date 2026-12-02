@@ -278,7 +278,7 @@ func (w *wire) listen(args protocol.Arguments) (any, error) {
 				refusal := refused.(*api.FrameRefusal)
 				panic(fmt.Sprintf("the transport refused a frame on %s: %s, at its `%s`", channel, refusal.Reason, refusal.Member))
 			}
-			line := api.ConformanceDriverLineFrameFrame{Channel: string(channel), Payload: frame.Payload, CorrelationId: frame.CorrelationId, Scope: frame.Scope}
+			line := api.ConformanceDriverLineFrameFrame{Channel: string(channel), Payload: frame.Payload, CorrelationId: frame.CorrelationId, Scope: frame.Scope, Trace: frame.Trace}
 			protocol.Say(api.ConformanceDriverLineFrame{Frame: line})
 		}
 	}()
