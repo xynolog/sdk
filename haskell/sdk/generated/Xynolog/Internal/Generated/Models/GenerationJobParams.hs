@@ -21,7 +21,7 @@ data GenerationJobParams = GenerationJobParams
     generationJobParamsLanguage :: Maybe Text,
     generationJobParamsSourceLanguage :: Maybe Text,
     generationJobParamsTemperature :: Maybe Scientific,
-    generationJobParamsMaxTokens :: Maybe Scientific,
+    generationJobParamsMaxTokens :: Maybe Integer,
     generationJobParamsOutputMediaType :: Maybe SupportedMediaType,
     generationJobParamsTask :: Maybe Text,
     generationJobParamsStructure :: Maybe Text,

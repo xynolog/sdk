@@ -2,7 +2,10 @@
   "extends": "../tsconfig.base.json",
   "compilerOptions": {
     "outDir": "./dist",
-    "rootDir": "./src",
+    // Its tests read Protocol's cases through core's test modules
+    // (core/src/__tests__/case-values.ts), outside this package. The build
+    // emits from ./src alone (tsconfig.build.json).
+    "rootDir": "..",
     "declaration": true,
     "declarationMap": true,
     "sourceMap": true,

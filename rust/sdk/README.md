@@ -338,8 +338,10 @@ builders to the same answers.
 - **A job whose params are not its verb's is never held.** Its params are
   read as `MarkJobParams` or `GenerationJobParams`, and one with a fault is
   failed at once as `Deterministic`, its fault as the error, and the worker
-  claims again. A held `yield` job's `annotation_id` is the annotation its
-  `GenerationJobParams`' context is focused on.
+  claims again. A held job keeps what was read as its `description()`, a
+  `MarkJobParams` or a `GenerationJobParams`, so its params are never
+  decoded again. A held `yield` job's `annotation_id` is the annotation its
+  description's context is focused on.
 - **A held job commits for itself.** `job.commit(&resource_id, annotations)`
   sends the batch as `mark:commit`, citing the job, and returns once the
   record has it. When no acknowledgement arrives it asks whether the batch's
@@ -369,8 +371,12 @@ builders to the same answers.
   `job.trace()` is the trace the job's reply arrived in, which is its
   claim's: a `TraceCarrier` (`traceparent`, and `tracestate` when there is
   one). A reply that arrived in none is given a trace of its own, begun as
-  the SDK reads it, which is no claim's and no other job's. A worker that
-  exports telemetry runs the job in it with one call,
+  the SDK reads it, which is no claim's and no other job's. Over HTTP the
+  transport receives that reply in its `bus.recv:job:claimed` span, of no
+  parent, and the job's trace is that span's, sampled as the installed
+  OpenTelemetry sampler says; a reply received in no recorded span is given
+  a fresh trace written unsampled (`-00`). A worker that exports telemetry
+  runs the job in it with one call,
   `xynolog::trace::continuing(Some(job.trace()), work).await`, and the
   spans `work` opens, and what the job sends from inside it, continue that
   trace. What the job sends from code in no trace is sent in its trace too,

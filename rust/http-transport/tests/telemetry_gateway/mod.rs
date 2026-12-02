@@ -29,6 +29,9 @@ pub const SENT: &str = "beckon:sparkle";
 struct Staged {
     streams: Mutex<Vec<mpsc::UnboundedSender<Bytes>>>,
     emits: Mutex<Vec<HeaderMap>>,
+    /// How many frames were written: each is given an id of its own, since
+    /// the transport delivers a frame whose id it has seen only once.
+    written: Mutex<usize>,
 }
 
 async fn subscribe(State(staged): State<Arc<Staged>>) -> Response {
@@ -119,19 +122,24 @@ impl Gateway {
             .collect()
     }
 
-    /// Write a frame on `HEARD`, its `_trace` `trace`, to the client's
-    /// stream, and answer it as `transport` delivers it.
-    pub async fn deliver(&self, transport: &HttpTransport, trace: Value) -> Frame {
+    /// Write a frame on `HEARD`, its `_trace` `trace` or none, under an id no
+    /// frame before it had, to the client's stream, and answer it as
+    /// `transport` delivers it.
+    pub async fn deliver(&self, transport: &HttpTransport, trace: Option<Value>) -> Frame {
         let mut frames = transport.frames(HEARD).expect("frames");
-        let frame = json!({
+        let mut frame = json!({
             "channel": HEARD,
-            "payload": {
-                "resourceId": "res-1",
-                "annotationId": "a-1",
-                "_trace": trace
-            },
+            "payload": { "resourceId": "res-1", "annotationId": "a-1" },
         });
-        let event = Bytes::from(format!("event: bus-event\nid: e-1\ndata: {frame}\n\n"));
+        if let Some(trace) = trace {
+            frame["payload"]["_trace"] = trace;
+        }
+        let id = {
+            let mut written = self.staged.written.lock().unwrap();
+            *written += 1;
+            *written
+        };
+        let event = Bytes::from(format!("event: bus-event\nid: e-{id}\ndata: {frame}\n\n"));
         for stream in self.staged.streams.lock().unwrap().iter() {
             let _ = stream.send(event.clone());
         }

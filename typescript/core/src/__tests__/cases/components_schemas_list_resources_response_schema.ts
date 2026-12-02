@@ -15,13 +15,19 @@ export const schema = {
       },
     },
     total: {
-      type: 'number',
+      type: 'integer',
+      minimum: 0,
+      maximum: 9007199254740991,
     },
     offset: {
-      type: 'number',
+      type: 'integer',
+      minimum: 0,
+      maximum: 9007199254740991,
     },
     limit: {
-      type: 'number',
+      type: 'integer',
+      minimum: 1,
+      maximum: 9007199254740991,
     },
   },
   required: ['resources', 'total', 'offset', 'limit'],

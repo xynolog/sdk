@@ -8,6 +8,7 @@ using System.Threading.Channels;
 using Xynolog.Errors;
 using Xynolog.Identifiers;
 using Xynolog.Http;
+using Xynolog.Namespaces;
 using Xynolog.Registry;
 using Xynolog.Storage;
 using Xynolog.Types;
@@ -222,10 +223,10 @@ public sealed partial class TransportTests
         }
     }
 
-    // sdk/live/body-updated-appends, played on the annotations query's own value: an event carrying an annotation the
-    // list lacks adds it at the end and the total grows by one; one carrying an annotation the list holds replaces it
-    // where it is and the total stays. The application's view of the query shows the list alone, so the value is read
-    // off the live query itself.
+    // sdk/live/body-updated-appends, played on browse.annotations, the list the case observes: an event carrying an
+    // annotation the list lacks adds it at the end; one carrying an annotation the list holds replaces it where it is.
+    // The list's total, which the cache holds beside it, stays its count: it grows by one on an append and stays on a
+    // replace.
     [Fact]
     public async Task AWrittenAnnotationKeepsTheListsTotal()
     {
@@ -245,11 +246,14 @@ public sealed partial class TransportTests
         var clientTiming = new ClientTiming();
         using var transport = new HttpTransport("http://unit.test", "token", BusRegistry.BridgedChannels, new TransportTiming(), httpClient: http);
         using var bus = new EventBus();
-        using var live = new LiveQueries(new Bus(transport, clientTiming), bus, transport, new HttpContentTransport(transport), null, clientTiming);
+        var wire = new Bus(transport, clientTiming);
+        var content = new HttpContentTransport(transport);
+        using var live = new LiveQueries(wire, bus, transport, content, null, clientTiming);
         using var attached = transport.AttachBus(bus);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await OpenAsync(transport);
-        await using var states = live.Annotations.Observe(resource).GetAsyncEnumerator(deadline.Token);
+        var browse = new BrowseNamespace(wire, bus, content, deadline.Token, live);
+        await using var states = browse.Annotations(resource).GetAsyncEnumerator(deadline.Token);
         var reached = 0;
         foreach (var step in (corpus["steps"] ?? throw new InvalidOperationException("The case has no steps")).AsArray())
         {
@@ -291,8 +295,10 @@ public sealed partial class TransportTests
                 var expected = Resolved(step["state"]?["value"]);
                 JsonNode? value = null;
                 while (!JsonNode.DeepEquals(expected, value) && await states.MoveNextAsync())
-                    if (states.Current is CacheState<GetAnnotationsResponse>.Ready ready) value = JsonSerializer.SerializeToNode(ready.Value);
+                    if (states.Current is CacheState<IReadOnlyList<Annotation>>.Ready ready) value = JsonSerializer.SerializeToNode(ready.Value);
                 Assert.True(JsonNode.DeepEquals(expected, value), "the annotations query holds " + value?.ToJsonString() + ", not " + expected?.ToJsonString());
+                var held = live.Annotations.Entry(resource).CurrentValue?.Value ?? throw new InvalidOperationException("The cache holds no annotations");
+                Assert.Equal<long>(held.Annotations.Count, held.Total);
                 reached++;
             }
         }

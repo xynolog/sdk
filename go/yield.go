@@ -6,7 +6,6 @@ package xynolog
 import (
 	"context"
 	"fmt"
-	"math"
 	"time"
 
 	"github.com/xynolog/sdk/go/api"
@@ -19,14 +18,12 @@ import (
 // before its follower gives up on it: a floor, and a wait that grows with
 // the length asked for. A generation says nothing while its model writes, so
 // the silence it is allowed depends on how much it was asked to write.
-func generationStallDeadline(maxTokens *float64) time.Duration {
-	tokens := float64(timing.GenerationStallAssumedTokensCount)
+func generationStallDeadline(maxTokens *int) time.Duration {
+	tokens := timing.GenerationStallAssumedTokensCount
 	if maxTokens != nil {
-		tokens = math.Max(*maxTokens, 0)
+		tokens = max(*maxTokens, 0)
 	}
-	// Rounded to the millisecond, as every SDK states the wait.
-	grown := time.Duration(math.Round(float64(timing.GenerationStallPerToken.Milliseconds())*tokens)) * time.Millisecond
-	return max(timing.GenerationStallFloor, grown)
+	return max(timing.GenerationStallFloor, time.Duration(tokens)*timing.GenerationStallPerToken)
 }
 
 // yieldNamespace is creating resources.

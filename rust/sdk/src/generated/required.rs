@@ -9435,7 +9435,15 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     },
                 ),
                 ("language", of(&[Kind::String])),
-                ("maxTokens", of(&[Kind::Number])),
+                (
+                    "maxTokens",
+                    Shape {
+                        kinds: Some(&[Kind::Integer]),
+                        minimum: Some(1.0),
+                        maximum: Some(9007199254740991.0),
+                        ..NONE
+                    },
+                ),
                 ("outputMediaType", reference("SupportedMediaType")),
                 ("prompt", of(&[Kind::String])),
                 ("sourceLanguage", of(&[Kind::String])),
@@ -9478,7 +9486,15 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     },
                 ),
                 ("resourceId", reference("ResourceId")),
-                ("total", of(&[Kind::Number])),
+                (
+                    "total",
+                    Shape {
+                        kinds: Some(&[Kind::Integer]),
+                        minimum: Some(0.0),
+                        maximum: Some(9007199254740991.0),
+                        ..NONE
+                    },
+                ),
             ],
             ..NONE
         },
@@ -9525,7 +9541,15 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     },
                 ),
                 ("motivation", reference("Motivation")),
-                ("total", of(&[Kind::Number])),
+                (
+                    "total",
+                    Shape {
+                        kinds: Some(&[Kind::Integer]),
+                        minimum: Some(0.0),
+                        maximum: Some(9007199254740991.0),
+                        ..NONE
+                    },
+                ),
             ],
             ..NONE
         },
@@ -9561,7 +9585,15 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     },
                 ),
                 ("resourceId", reference("ResourceId")),
-                ("total", of(&[Kind::Number])),
+                (
+                    "total",
+                    Shape {
+                        kinds: Some(&[Kind::Integer]),
+                        minimum: Some(0.0),
+                        maximum: Some(9007199254740991.0),
+                        ..NONE
+                    },
+                ),
             ],
             ..NONE
         },
@@ -10441,8 +10473,24 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
             required: &["contextTokens", "maxOutputTokens"],
             members: &[
                 ("acceptsTemperature", of(&[Kind::Boolean])),
-                ("contextTokens", of(&[Kind::Number])),
-                ("maxOutputTokens", of(&[Kind::Number])),
+                (
+                    "contextTokens",
+                    Shape {
+                        kinds: Some(&[Kind::Integer]),
+                        minimum: Some(1.0),
+                        maximum: Some(9007199254740991.0),
+                        ..NONE
+                    },
+                ),
+                (
+                    "maxOutputTokens",
+                    Shape {
+                        kinds: Some(&[Kind::Integer]),
+                        minimum: Some(1.0),
+                        maximum: Some(9007199254740991.0),
+                        ..NONE
+                    },
+                ),
             ],
             ..NONE
         },
@@ -13230,8 +13278,24 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
             kinds: Some(&[Kind::Object]),
             required: &["resources", "total", "offset", "limit"],
             members: &[
-                ("limit", of(&[Kind::Number])),
-                ("offset", of(&[Kind::Number])),
+                (
+                    "limit",
+                    Shape {
+                        kinds: Some(&[Kind::Integer]),
+                        minimum: Some(1.0),
+                        maximum: Some(9007199254740991.0),
+                        ..NONE
+                    },
+                ),
+                (
+                    "offset",
+                    Shape {
+                        kinds: Some(&[Kind::Integer]),
+                        minimum: Some(0.0),
+                        maximum: Some(9007199254740991.0),
+                        ..NONE
+                    },
+                ),
                 (
                     "resources",
                     Shape {
@@ -13240,7 +13304,15 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                         ..NONE
                     },
                 ),
-                ("total", of(&[Kind::Number])),
+                (
+                    "total",
+                    Shape {
+                        kinds: Some(&[Kind::Integer]),
+                        minimum: Some(0.0),
+                        maximum: Some(9007199254740991.0),
+                        ..NONE
+                    },
+                ),
             ],
             ..NONE
         },

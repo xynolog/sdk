@@ -8,6 +8,12 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- A held job gives its params as the worker read them, typed by its verb and
+  without what the dispatcher adds: `HeldMarkJob.description` is a
+  `MarkJobParams`, `HeldYieldJob.description` a `GenerationJobParams`
+  (WORKER-CONTRACT R3, protocol#148). Read them there rather than decoding
+  `record.params` again. A type of your own that conforms to either protocol
+  gives it.
 - `ClientTiming.timingRows`, `TransportTiming.timingRows` and
   `ClaimOptions.timingRows`: each member, by the name of its entry of
   Protocol's `client/timing.json`, as a key path, generated from the table.
@@ -79,6 +85,28 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** a member that counts things is an `Int`, where it was a
+  `Double` (protocol#144): `total` of `GetAnnotationsResponse`,
+  `GetAnnotationHistoryResponse`, `GetEventsResponse` and
+  `ListResourcesResponse`, that page's `offset` and `limit`, `maxTokens` of
+  `GenerationJobParams` and `GenerationJobRequest`, and `InferenceLimits`'
+  `contextTokens` and `maxOutputTokens`. A count is read only when it is a
+  whole number within its bounds (a page's `limit` is at least 1), and is
+  written as an integer.
+- A held job is in the trace its claim's reply was received in, the
+  `bus.recv:job:claimed` span (Protocol's `bus.recv:{channel}`): every message
+  the job sends is sent in it, and the SDK begins no span of its own for the
+  job. A reply its transport delivers in no trace, as a transport of your own
+  may, is received in such a span begun by the worker, the root of a fresh
+  trace. The SDK began a `job:<jobType>` span, which Protocol's telemetry table
+  does not name, with a `job.id` attribute it does not name either.
+- A frame the HTTP transport receives states, as its trace
+  (`ReceivedFrame.trace`, so `Delivered.trace`), its `bus.recv:{channel}`
+  span's: a child of the trace it was sent under, or, for one sent under none
+  or under a trace the table refuses, the root of a fresh trace, unsampled
+  (`-00`) with no tracer installed. It stated the trace the frame was sent
+  under, or none, and a frame sent under none was received in a child of
+  whatever span was active.
 - **Breaking:** the `"refused"` branch of a conformance step's `turnedAway` is
   a type of its one value, generated from Protocol's `ConformanceStep.json`,
   so no other text reads as it: `ConformanceStepBackendTurnedAway.refused`
@@ -90,11 +118,11 @@ the coming release's, and gathers its changes as they land.
   each reaches the gateway twice, so the SDK's one resend is the only one and
   AsyncHTTPClient sends none beneath it (`TRANSPORT-CONTRACT.md` § Failures).
 - **Breaking:** `HeldJob.trace` is a `TraceCarrier`, where it was a
-  `TraceCarrier?`: a held job always has a trace (WORKER-CONTRACT T1). It is
-  the trace its claim's reply arrived in, or, when that reply carried none,
-  the fresh one the SDK begins for the job as it reads the reply. The trace
-  a job sends in is written as W3C's `traceparent` whatever propagator the
-  process installed.
+  `TraceCarrier?`: a held job always has a trace (WORKER-CONTRACT T1), the
+  trace its claim's reply was received in, a child of the one the reply was
+  sent under or, when it was sent under none, a fresh one. The trace a job
+  sends in is written as W3C's `traceparent` whatever propagator the process
+  installed.
 - A service account's client secret form posts the grant the generated
   `ClientSecretFormGrantType.clientCredentials` names, where it spelled
   `client_credentials` by hand.
@@ -544,6 +572,15 @@ the coming release's, and gathers its changes as they land.
   own, which its `trace` states, and sends every message in it, the failure
   the SDK sends for params that are not its job type's among them. It took
   the trace of whatever span was active, and stated none.
+- The HTTP transport's spans read the trace they continue as the wire carries
+  it, W3C's `traceparent`, whatever propagator the process installed: a frame
+  received, and so a held job, is in the trace it was sent under. Under a
+  propagator that reads no `traceparent`, each began a fresh trace.
+- A transport span the installed tracer's sampler drops stays where it was
+  begun: a child of the trace it continues, unsampled where that one is, or
+  the root of a fresh unsampled trace. OpenTelemetry's SDK gave such a span
+  the active span's trace, or a fresh one, whatever parent it was given, so a
+  job whose reply was sent under an unsampled trace left it.
 - The bus log writes a frame a connection a handoff retired delivered, while
   it lingers, once more after its `RECV` line: a `LINGER` line, the table's
   head with the frame's channel, and `service-telemetry/log-lines.json`'s

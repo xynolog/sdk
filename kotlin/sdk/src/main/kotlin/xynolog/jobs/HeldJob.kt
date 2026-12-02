@@ -70,8 +70,11 @@ private fun weakness(evidence: DurabilityEvidence): Int = when (evidence) {
 
 /** What a claimed job's params come to, read as its job type's schema (WORKER-CONTRACT R3). */
 internal sealed interface ParamsRead {
-    /** Its job type's: the annotation the job is anchored to, or none. */
-    class Anchored(val annotationId: AnnotationId?) : ParamsRead
+    /** A `mark` job's: its params as the worker read them. */
+    class Mark(val description: MarkJobParams) : ParamsRead
+
+    /** A `yield` job's: its params as the worker read them. */
+    class Yield(val description: GenerationJobParams) : ParamsRead
 
     /** Not its job type's: what its `job:fail` says of the first fault. */
     class NotItsJobTypes(val error: String) : ParamsRead
@@ -79,19 +82,18 @@ internal sealed interface ParamsRead {
 
 /**
  * A claimed job's params read as its job type's schema, with what the
- * dispatcher adds left out: the annotation a `yield` job's context is
- * focused on. A `yield` job focused on a resource is anchored to none, and
- * so is a `mark` job.
+ * dispatcher adds left out (WORKER-CONTRACT R3): the held job's
+ * `description`, which whoever holds the job reads its params from.
  */
 internal fun paramsRead(jobType: JobType, params: JobParams): ParamsRead = when (jobType) {
-    JobType.Mark -> readAs(jobType, MarkJobParams.serializer(), params) { null }
-    JobType.Yield -> readAs(jobType, GenerationJobParams.serializer(), params) { (it.context.focus as? GatheredContextFocusAnnotation)?.annotation?.id }
+    JobType.Mark -> readAs(jobType, MarkJobParams.serializer(), params, ParamsRead::Mark)
+    JobType.Yield -> readAs(jobType, GenerationJobParams.serializer(), params, ParamsRead::Yield)
 }
 
-private inline fun <P> readAs(jobType: JobType, serializer: KSerializer<P>, params: JobParams, anchor: (P) -> AnnotationId?): ParamsRead {
+private inline fun <P> readAs(jobType: JobType, serializer: KSerializer<P>, params: JobParams, described: (P) -> ParamsRead): ParamsRead {
     val asRead = readOf(serializer.descriptor, params.rest)
     val fault = asRead.fault ?: try {
-        return ParamsRead.Anchored(anchor(wireJson.decodeFromJsonElement(serializer, asRead.value)))
+        return described(wireJson.decodeFromJsonElement(serializer, asRead.value))
     } catch (_: IllegalArgumentException) {
         UNDECODED
     }
@@ -404,6 +406,8 @@ public class HeldMarkJob internal constructor(
     claimed: JobRunning,
     cancelling: Variable<Boolean>,
     trace: TraceCarrier,
+    /** The job's params as the worker read them, a `mark` job's: what to mark, and how. */
+    public val description: MarkJobParams,
 ) : HeldJob(holder, claimed, cancelling, trace, null) {
     private val scope = holder.scope
     private val wire = holder.wire
@@ -425,8 +429,9 @@ public class HeldYieldJob internal constructor(
     claimed: JobRunning,
     cancelling: Variable<Boolean>,
     trace: TraceCarrier,
-    annotationId: AnnotationId?,
-) : HeldJob(holder, claimed, cancelling, trace, annotationId) {
+    /** The job's params as the worker read them, a `yield` job's: what to generate, and from what context. */
+    public val description: GenerationJobParams,
+) : HeldJob(holder, claimed, cancelling, trace, (description.context.focus as? GatheredContextFocusAnnotation)?.annotation?.id) {
     private val scope = holder.scope
     private val wire = holder.wire
 

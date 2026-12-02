@@ -10455,8 +10455,8 @@ export type ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDec
     /** What decides it. */
     by: ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedBy;
     /**
-     * The table that names the schema: `takes`, the function's own, by each of
-     * the enum's values in its order; `channels`, what bus/registry.json states a
+     * The table that names the schema: `takes`, the member's own, by each of the
+     * enum's values in its order; `channels`, what bus/registry.json states a
      * channel carries; `request` and `result`, what it states an operation's
      * request or its result carries.
      */
@@ -10488,7 +10488,7 @@ export type ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDec
   };
 
 /**
- * The table that names the schema: `takes`, the function's own, by each of the
+ * The table that names the schema: `takes`, the member's own, by each of the
  * enum's values in its order; `channels`, what bus/registry.json states a
  * channel carries; `request` and `result`, what it states an operation's
  * request or its result carries.
@@ -10531,8 +10531,8 @@ export type ClientOptionDefaultsDefaultsItemSchemaDecidedDecided = {
   /** What decides it. */
   by: ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedBy;
   /**
-   * The table that names the schema: `takes`, the function's own, by each of
-   * the enum's values in its order; `channels`, what bus/registry.json states a
+   * The table that names the schema: `takes`, the member's own, by each of the
+   * enum's values in its order; `channels`, what bus/registry.json states a
    * channel carries; `request` and `result`, what it states an operation's
    * request or its result carries.
    */
@@ -10563,7 +10563,7 @@ export type ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedByByParameter =
   };
 
 /**
- * The table that names the schema: `takes`, the function's own, by each of the
+ * The table that names the schema: `takes`, the member's own, by each of the
  * enum's values in its order; `channels`, what bus/registry.json states a
  * channel carries; `request` and `result`, what it states an operation's
  * request or its result carries.

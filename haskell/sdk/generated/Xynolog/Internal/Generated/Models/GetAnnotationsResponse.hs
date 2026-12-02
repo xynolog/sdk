@@ -6,7 +6,6 @@ module Xynolog.Internal.Generated.Models.GetAnnotationsResponse (GetAnnotationsR
 
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
-import Data.Scientific (Scientific)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.Annotation
 import Xynolog.Internal.Generated.Models.Motivation
@@ -14,7 +13,7 @@ import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data GetAnnotationsResponse = GetAnnotationsResponse
   { getAnnotationsResponseAnnotations :: [Annotation],
-    getAnnotationsResponseTotal :: Scientific,
+    getAnnotationsResponseTotal :: Integer,
     getAnnotationsResponseMotivation :: Maybe Motivation
   }
   deriving (Eq, Show)

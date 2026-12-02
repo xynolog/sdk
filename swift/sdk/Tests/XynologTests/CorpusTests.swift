@@ -111,6 +111,131 @@ private func leftOut(_ read: JSONValue, _ written: JSONValue, at path: [String])
   default: return []
   }
 }
+/// A JSON value as it is written, each number as its text.
+private enum Written {
+  case null
+  case bool(Bool)
+  case number(String)
+  case string(String)
+  case array([Written])
+  case object([String: Written])
+
+  init(_ data: Data) throws {
+    var reader = WrittenReader(bytes: Array(data))
+    self = try reader.value()
+    reader.skipSpace()
+    guard reader.at == reader.bytes.count else { throw SpecFailure.shape("JSON after a value") }
+  }
+}
+/// Reads a JSON text as it is written.
+private struct WrittenReader {
+  let bytes: [UInt8]
+  var at = 0
+
+  mutating func skipSpace() {
+    while at < bytes.count, [0x20, 0x09, 0x0A, 0x0D].contains(bytes[at]) { at += 1 }
+  }
+  mutating func value() throws -> Written {
+    skipSpace()
+    guard at < bytes.count else { throw SpecFailure.shape("JSON ended before a value") }
+    switch bytes[at] {
+    case UInt8(ascii: "{"):
+      at += 1
+      var members: [String: Written] = [:]
+      while true {
+        skipSpace()
+        if bytes[at] == UInt8(ascii: "}") && members.isEmpty {
+          at += 1
+          return .object(members)
+        }
+        let name = try text()
+        skipSpace()
+        try expect(":")
+        members[name] = try value()
+        skipSpace()
+        if bytes[at] == UInt8(ascii: "}") {
+          at += 1
+          return .object(members)
+        }
+        try expect(",")
+      }
+    case UInt8(ascii: "["):
+      at += 1
+      var items: [Written] = []
+      while true {
+        skipSpace()
+        if bytes[at] == UInt8(ascii: "]") && items.isEmpty {
+          at += 1
+          return .array(items)
+        }
+        items.append(try value())
+        skipSpace()
+        if bytes[at] == UInt8(ascii: "]") {
+          at += 1
+          return .array(items)
+        }
+        try expect(",")
+      }
+    case UInt8(ascii: "\""): return .string(try text())
+    case UInt8(ascii: "t"): return try literal("true", .bool(true))
+    case UInt8(ascii: "f"): return try literal("false", .bool(false))
+    case UInt8(ascii: "n"): return try literal("null", .null)
+    default:
+      let start = at
+      while at < bytes.count, Array("-+.eE0123456789".utf8).contains(bytes[at]) { at += 1 }
+      guard at > start else { throw SpecFailure.shape("no JSON value at \(start)") }
+      return .number(String(decoding: bytes[start..<at], as: UTF8.self))
+    }
+  }
+  /// A string, its escapes read as JSON reads them.
+  private mutating func text() throws -> String {
+    let start = at
+    try expect("\"")
+    while at < bytes.count, bytes[at] != UInt8(ascii: "\"") {
+      at += bytes[at] == UInt8(ascii: "\\") ? 2 : 1
+    }
+    try expect("\"")
+    return try JSONDecoder().decode(String.self, from: Data(bytes[start..<at]))
+  }
+  private mutating func literal(_ word: String, _ value: Written) throws -> Written {
+    for byte in word.utf8 {
+      guard at < bytes.count, bytes[at] == byte else { throw SpecFailure.shape("not \(word)") }
+      at += 1
+    }
+    return value
+  }
+  private mutating func expect(_ mark: Character) throws {
+    guard at < bytes.count, let ascii = mark.asciiValue, bytes[at] == ascii else {
+      throw SpecFailure.shape("no \(mark) at \(at)")
+    }
+    at += 1
+  }
+}
+/// Whether `written` is the JSON `read` is. A number read as a whole number is written as that
+/// integer, never as a number with a fraction or an exponent that equals it; any other number is
+/// the same number however it is written.
+private func writtenAsRead(_ read: JSONValue, _ written: Written) -> Bool {
+  switch (read, written) {
+  case (.null, .null): return true
+  case (.bool(let read), .bool(let written)): return read == written
+  case (.string(let read), .string(let written)): return read == written
+  case (.number(let read), .number(let written)):
+    if read.rounded() == read {
+      let digits = written.hasPrefix("-") ? written.dropFirst() : Substring(written)
+      guard !digits.isEmpty, digits.allSatisfy({ ("0"..."9").contains($0) }) else { return false }
+    }
+    return Double(written) == read
+  case (.array(let read), .array(let written)):
+    return read.count == written.count
+      && zip(read, written).allSatisfy { writtenAsRead($0.0, $0.1) }
+  case (.object(let read), .object(let written)):
+    return read.count == written.count
+      && read.allSatisfy { name, member in
+        written[name].map { writtenAsRead(member, $0) } ?? false
+      }
+  default: return false
+  }
+}
 /// `value` without each member a gateway stamps (its name begins `_`) that `schema` does not name,
 /// as a bus leaves it out before it reads a payload.
 private func unstamped(_ value: JSONValue, _ schema: String) throws -> JSONValue {
@@ -183,7 +308,9 @@ private func unstamped(_ value: JSONValue, _ schema: String) throws -> JSONValue
         held += 1
         do {
           let back = try roundTripModel(schema, asRead)
-          #expect(back == asRead, "\(stated): \(asRead) was written back as \(back)")
+          #expect(
+            writtenAsRead(asRead, try Written(back)),
+            "\(stated): \(asRead) was written back as \(String(decoding: back, as: UTF8.self))")
         } catch { Issue.record("\(stated) as \(schema): \(error)") }
       }
     }

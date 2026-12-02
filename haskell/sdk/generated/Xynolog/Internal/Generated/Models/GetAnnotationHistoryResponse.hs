@@ -6,7 +6,6 @@ module Xynolog.Internal.Generated.Models.GetAnnotationHistoryResponse (GetAnnota
 
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
-import Data.Scientific (Scientific)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.AnnotationId
 import Xynolog.Internal.Generated.Models.AttributedEvent
@@ -15,7 +14,7 @@ import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data GetAnnotationHistoryResponse = GetAnnotationHistoryResponse
   { getAnnotationHistoryResponseEvents :: [AttributedEvent],
-    getAnnotationHistoryResponseTotal :: Scientific,
+    getAnnotationHistoryResponseTotal :: Integer,
     getAnnotationHistoryResponseAnnotationId :: AnnotationId,
     getAnnotationHistoryResponseResourceId :: ResourceId
   }

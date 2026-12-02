@@ -2498,7 +2498,7 @@ schema!(BrowseAnnotationHistoryRequest);
 held!(BrowseAnnotationHistoryRequest);
 
 /// Result of browsing annotation history
-#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct BrowseAnnotationHistoryResult {
     pub response: GetAnnotationHistoryResponse,
 }
@@ -2722,7 +2722,7 @@ schema!(BrowseEventsRequest);
 held!(BrowseEventsRequest);
 
 /// Result of browsing events for a resource
-#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct BrowseEventsResult {
     pub response: GetEventsResponse,
 }
@@ -4372,7 +4372,7 @@ pub struct ClientOptionDefaultsDefaultsItemSchemaDecided {
 pub struct ClientOptionDefaultsDefaultsItemSchemaDecidedDecided {
     /// What decides it.
     pub by: ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedBy,
-    /// The table that names the schema: `takes`, the function's own, by each of the enum's values in its order; `channels`, what bus/registry.json states a channel carries; `request` and `result`, what it states an operation's request or its result carries.
+    /// The table that names the schema: `takes`, the member's own, by each of the enum's values in its order; `channels`, what bus/registry.json states a channel carries; `request` and `result`, what it states an operation's request or its result carries.
     pub r#in: ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedIn,
 }
 
@@ -4424,7 +4424,7 @@ pub struct ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedByByParameter {
     pub parameter: String,
 }
 
-/// The table that names the schema: `takes`, the function's own, by each of the enum's values in its order; `channels`, what bus/registry.json states a channel carries; `request` and `result`, what it states an operation's request or its result carries.
+/// The table that names the schema: `takes`, the member's own, by each of the enum's values in its order; `channels`, what bus/registry.json states a channel carries; `request` and `result`, what it states an operation's request or its result carries.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
@@ -4524,7 +4524,7 @@ pub struct ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDeci
 pub struct ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecided {
     /// What decides it.
     pub by: ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedBy,
-    /// The table that names the schema: `takes`, the function's own, by each of the enum's values in its order; `channels`, what bus/registry.json states a channel carries; `request` and `result`, what it states an operation's request or its result carries.
+    /// The table that names the schema: `takes`, the member's own, by each of the enum's values in its order; `channels`, what bus/registry.json states a channel carries; `request` and `result`, what it states an operation's request or its result carries.
     pub r#in: ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedIn,
 }
 
@@ -4578,7 +4578,7 @@ pub struct ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDeci
     pub parameter: String,
 }
 
-/// The table that names the schema: `takes`, the function's own, by each of the enum's values in its order; `channels`, what bus/registry.json states a channel carries; `request` and `result`, what it states an operation's request or its result carries.
+/// The table that names the schema: `takes`, the member's own, by each of the enum's values in its order; `channels`, what bus/registry.json states a channel carries; `request` and `result`, what it states an operation's request or its result carries.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
@@ -8337,7 +8337,7 @@ schema!(EngineEntry);
 held!(EngineEntry);
 
 /// The discovered limits of one engine.
-#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct EngineLimits {
     pub engine: Engine,
@@ -8348,7 +8348,7 @@ schema!(EngineLimits);
 held!(EngineLimits);
 
 /// One of the knowledge base's engines as a client joins it: the entry `browse:engines-result` names, with the inference limits the service holding its credentials reported. A client asks each such service for its limits; an engine no service reported has no `limits`.
-#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct EngineWithLimits {
     pub engine: Engine,
@@ -8374,7 +8374,7 @@ schema!(EngineWithLimits);
 held!(EngineWithLimits);
 
 /// The knowledge base's engines, in the order `browse:engines-result` names them, each with the limits reported for it.
-#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(transparent)]
 pub struct EnginesWithLimits(pub Vec<EngineWithLimits>);
 
@@ -10316,7 +10316,7 @@ pub struct GenerationJobParams {
     /// Output token budget forwarded to the model. Length never determines structure.
     #[serde(rename = "maxTokens")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub max_tokens: Option<f64>,
+    pub max_tokens: Option<u64>,
     /// Requested media type of the generated resource's content. Default `text/markdown` at the worker, which validates it against its supported output set and FAILS the job for anything it can't write — not a silent fallback.
     #[serde(rename = "outputMediaType")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -10390,7 +10390,7 @@ pub struct GenerationJobRequest {
     /// Output token budget forwarded to the model. Length never determines structure.
     #[serde(rename = "maxTokens")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub max_tokens: Option<f64>,
+    pub max_tokens: Option<u64>,
     /// Requested media type of the generated resource's content. Default `text/markdown` at the worker, which validates it against its supported output set and FAILS the job for anything it can't write — not a silent fallback.
     #[serde(rename = "outputMediaType")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -10429,10 +10429,10 @@ impl GenerationJobRequest {
 schema!(GenerationJobRequest);
 held!(GenerationJobRequest);
 
-#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct GetAnnotationHistoryResponse {
     pub events: Vec<AttributedEvent>,
-    pub total: f64,
+    pub total: u64,
     #[serde(rename = "annotationId")]
     pub annotation_id: AnnotationId,
     #[serde(rename = "resourceId")]
@@ -10453,11 +10453,11 @@ pub struct GetAnnotationResponse {
 schema!(GetAnnotationResponse);
 held!(GetAnnotationResponse);
 
-#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct GetAnnotationsResponse {
     pub annotations: Vec<Annotation>,
     /// Total number of annotations
-    pub total: f64,
+    pub total: u64,
     /// Motivation filter applied (if any)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub motivation: Option<Motivation>,
@@ -10465,7 +10465,7 @@ pub struct GetAnnotationsResponse {
 
 impl GetAnnotationsResponse {
     /// The `GetAnnotationsResponse` that states these and nothing else.
-    pub fn new(annotations: Vec<Annotation>, total: f64) -> Self {
+    pub fn new(annotations: Vec<Annotation>, total: u64) -> Self {
         Self {
             annotations,
             total,
@@ -10486,10 +10486,10 @@ pub struct GetEntityTypesResponse {
 schema!(GetEntityTypesResponse);
 held!(GetEntityTypesResponse);
 
-#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct GetEventsResponse {
     pub events: Vec<AttributedEvent>,
-    pub total: f64,
+    pub total: u64,
     #[serde(rename = "resourceId")]
     pub resource_id: ResourceId,
 }
@@ -11244,14 +11244,14 @@ impl InferenceKind {
 }
 
 /// A provider's actual ceilings for a model, discovered from the provider itself (Anthropic Models API; Ollama /api/show) — never hand-maintained constants. Semantics differ by provider shape: Anthropic reports maximum input tokens in contextTokens with a separate output ceiling in maxOutputTokens; Ollama reports the shared input+output window and mirrors it into both fields (there is no separate output ceiling), so maxOutputTokens === contextTokens signals a shared window.
-#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct InferenceLimits {
     /// The context window in tokens. Anthropic: maximum input tokens (output has its own ceiling). Ollama: the shared input+output window.
     #[serde(rename = "contextTokens")]
-    pub context_tokens: f64,
+    pub context_tokens: u64,
     /// Maximum output tokens per generation. Equal to contextTokens when the provider has a single shared window.
     #[serde(rename = "maxOutputTokens")]
-    pub max_output_tokens: f64,
+    pub max_output_tokens: u64,
     /// Whether this engine accepts a caller-supplied sampling temperature, measured against the provider (Anthropic: an active probe at discovery, because some models reject the parameter outright and the Models API does not say; Ollama: always true). Consumers treat only an explicit false as 'hide temperature controls' — absence means no claim.
     #[serde(rename = "acceptsTemperature")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -11260,7 +11260,7 @@ pub struct InferenceLimits {
 
 impl InferenceLimits {
     /// The `InferenceLimits` that states these and nothing else.
-    pub fn new(context_tokens: f64, max_output_tokens: f64) -> Self {
+    pub fn new(context_tokens: u64, max_output_tokens: u64) -> Self {
         Self {
             context_tokens,
             max_output_tokens,
@@ -11280,7 +11280,7 @@ schema!(InferenceLimitsRequest);
 held!(InferenceLimitsRequest);
 
 /// The inference limits one service discovered for the engines it holds a client for. An engine whose discovery is currently unavailable is absent.
-#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct InferenceLimitsResult {
     pub response: InferenceLimitsResultResponse,
 }
@@ -11288,7 +11288,7 @@ pub struct InferenceLimitsResult {
 schema!(InferenceLimitsResult);
 held!(InferenceLimitsResult);
 
-#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct InferenceLimitsResultResponse {
     pub limits: Vec<EngineLimits>,
 }
@@ -15190,9 +15190,9 @@ impl LinkingJobParamsMotivation {
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct ListResourcesResponse {
     pub resources: Vec<ResourceDescriptor>,
-    pub total: f64,
-    pub offset: f64,
-    pub limit: f64,
+    pub total: u64,
+    pub offset: u64,
+    pub limit: u64,
 }
 
 schema!(ListResourcesResponse);

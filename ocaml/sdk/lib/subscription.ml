@@ -260,9 +260,76 @@ let note_position t = function
       | _ -> ())
   | _ -> ()
 
+(* A trace nothing records: a W3C traceparent of a trace id and a span id
+   drawn from the system's cryptographic source, never all zeros,
+   unsampled. *)
+let unrecorded_trace () =
+  let rec nonzero bytes =
+    let id = Mirage_crypto_rng_unix.getrandom bytes in
+    if String.for_all (Char.equal '\000') id then nonzero bytes else id
+  in
+  let hex id =
+    String.concat ""
+      (List.map
+         (fun byte -> Printf.sprintf "%02x" (Char.code byte))
+         (List.of_seq (String.to_seq id)))
+  in
+  {
+    Records.Trace_carrier.traceparent =
+      String.concat "-" [ "00"; hex (nonzero 16); hex (nonzero 8); "00" ];
+    tracestate = None;
+  }
+
+(* The recv span of a job:claimed frame that carried no trace begins the
+   job's trace (WORKER-CONTRACT T1): through the OpenTelemetry tracer the
+   process installed, with no parent, the ambient span left out, so that the
+   installed sampler decides it. A span it records gives the trace its
+   context; one it does not, or no tracer installed, a trace nothing records,
+   never the ambient span's. [f] runs in the span, handed the trace. *)
+let begin_root (name, kind) attributes f =
+  let module Otel = Opentelemetry in
+  if Otel.Tracer.enabled (Otel.Trace_provider.get ()) then
+    Opentelemetry_ambient_context.with_key_unbound Otel.Span.k_ambient
+      (fun () ->
+        Otel.Trace_provider.with_
+          ~kind:
+            (match kind with
+            | Telemetry.Client -> Otel.Span_kind.Span_kind_client
+            | Producer -> Span_kind_producer
+            | Consumer -> Span_kind_consumer)
+          ~attrs:
+            (List.map
+               (fun (key, value) ->
+                 ( key,
+                   match value with
+                   | Telemetry.String text -> `String text
+                   | Int number -> `Int number
+                   | Bool flag -> `Bool flag ))
+               attributes)
+          name
+          (fun span ->
+            let context = Otel.Span.to_span_ctx span in
+            f
+              (if Otel.Span.is_recording span && Otel.Span_ctx.is_valid context
+               then
+                 {
+                   Records.Trace_carrier.traceparent =
+                     Bytes.to_string
+                       (Otel.Span_ctx.to_w3c_trace_context context);
+                   tracestate =
+                     (match Otel.Span_ctx.trace_state context with
+                     | "" -> None
+                     | stated -> Some stated);
+                 }
+               else unrecorded_trace ())))
+  else f (unrecorded_trace ())
+
+(* Each frame is received in its bus.recv span, in the trace it was sent
+   under. A job:claimed frame that carried none is received in a trace its
+   recv span begins, and is delivered in it. *)
 let dispatch t event =
   if first_delivery t event then
-    let deliver () =
+    let deliver event =
       (match Option.bind (route event) (fun route -> route.correlation_id) with
       | Some id ->
           Option.iter
@@ -273,9 +340,11 @@ let dispatch t event =
       note_position t event
     in
     match event with
-    | Ok (Wire_stream.Frame { route; payload = Ok _; _ }) ->
+    | Ok (Wire_stream.Frame frame) when Result.is_ok frame.payload -> (
+        let route = frame.route in
         let open Telemetry_facts in
         let prefix, kind = bus_recv in
+        let span = (prefix ^ route.channel, kind) in
         let attributes =
           (attr_bus_channel, Telemetry.String route.channel)
           :: Option.to_list
@@ -284,10 +353,19 @@ let dispatch t event =
                     (attr_bus_scope, Telemetry.String (scope_key scope)))
                   route.scope)
         in
-        Telemetry.around t.telemetry ~clock:t.clock
-          (prefix ^ route.channel, kind)
-          attributes deliver
-    | _ -> deliver ()
+        let received trace event =
+          Telemetry.around ?trace t.telemetry ~clock:t.clock span attributes
+            (fun () -> deliver event)
+        in
+        match frame.trace with
+        | None
+          when route.channel
+               = Bus_registry.name Bus_registry.Channels.job_claimed ->
+            begin_root span attributes (fun trace ->
+                received (Some trace)
+                  (Ok (Wire_stream.Frame { frame with trace = Some trace })))
+        | trace -> received trace event)
+    | _ -> deliver event
 
 let read_stream t ~retired input =
   let rec loop () =

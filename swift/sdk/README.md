@@ -237,7 +237,8 @@ is failed at once as deterministic, naming the first fault, and never handed
 out; the worker goes on claiming. A held `yield` job is anchored to the
 annotation its context is focused on. A held job exposes cancellation, progress,
 checkpoints, and settlement. Cast it to `HeldMarkJob` or `HeldYieldJob` to
-complete it with that verb's result. Await `claims.stop()` before disposing
+read its params as the worker read them, its `description` (`MarkJobParams` or
+`GenerationJobParams`), and to complete it with that verb's result. Await `claims.stop()` before disposing
 the worker client so it can settle a job it still holds. `claims.refused()`
 says each claim refused for a reason other than nothing pending, and
 `claims.stalled()` each held job that showed no activity for longer than

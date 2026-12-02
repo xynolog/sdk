@@ -8,6 +8,13 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `Xynolog.Worker.description`: a held job's params as the worker read them,
+  without what the dispatcher adds, typed by its verb: a `Description` that
+  is `MarkDescription` with the `MarkJobParams` of a `HeldJob MarkJobResult`,
+  or `YieldDescription` with the `GenerationJobParams` of a `HeldJob
+  YieldJobResult` (WORKER-CONTRACT R3, Protocol #148). They are the params the
+  worker decoded to check them, so whoever holds the job never decodes
+  `params` again.
 - `Xynolog.Channels.persistedEventPayloads`: each event of the record, by
   its type, and the component schema of the payload it carries, generated
   from the bus registry, as the other SDKs offer a recorded event's payload
@@ -577,7 +584,26 @@ the coming release's, and gathers its changes as they land.
   a `Maybe TraceCarrier`: a job whose claim's reply carried no trace has one
   begun afresh where the reply is read, and the failure the worker sends for
   params that are not its job type's, and a stop's, are sent in it
-  (WORKER-CONTRACT T1, protocol#138).
+  (WORKER-CONTRACT T1, protocol#138). It is the trace of the reply's
+  receipt, the `bus.recv:job:claimed` span begun with no parent through the
+  installed OpenTelemetry tracer, whose sampler decides whether it is
+  sampled. When no tracer records that span, as when none is installed, its
+  ids are drawn from a cryptographic source and it is written unsampled
+  (`-00`): nothing may have recorded it. It is never the trace of whatever
+  span is active.
+- A frame received over HTTP that carries no trace is received in a
+  `bus.recv:{channel}` span with no parent, where it was a child of whatever
+  span the receiving thread had active. The trace a frame carries is read as
+  W3C Trace Context states it, as the wire carries it, where it was read by
+  the installed propagator.
+- **Breaking:** A count is an `Integer`, where it was a `Scientific`
+  (protocol#144): `ListResourcesResponse`'s `total`, `offset` and `limit`;
+  the `total` of `GetAnnotationsResponse`, `GetAnnotationHistoryResponse` and
+  `GetEventsResponse`; `GenerationJobParams`' and `GenerationJobRequest`'s
+  `maxTokens`; and `InferenceLimits`' `contextTokens` and `maxOutputTokens`.
+  Each is read only as a whole number within its bounds (a `limit` of at
+  least 1), and is written as an integer. `Delegation.deriveStallDeadlineMs`
+  takes `maxTokens` as a `Maybe Integer` and gives an `Integer`.
 - **Breaking:** `Xynolog.Gateway.GatewayOperations` has `getCurrentUserOnce`,
   which asks who a token is once, as an agent's naming request is
   (TRANSPORT-HTTP § An agent's sign-in), beside `getCurrentUser`. A

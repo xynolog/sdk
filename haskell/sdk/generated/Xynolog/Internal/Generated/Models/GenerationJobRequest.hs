@@ -20,7 +20,7 @@ data GenerationJobRequest = GenerationJobRequest
     generationJobRequestLanguage :: Maybe Text,
     generationJobRequestSourceLanguage :: Maybe Text,
     generationJobRequestTemperature :: Maybe Scientific,
-    generationJobRequestMaxTokens :: Maybe Scientific,
+    generationJobRequestMaxTokens :: Maybe Integer,
     generationJobRequestOutputMediaType :: Maybe SupportedMediaType,
     generationJobRequestTask :: Maybe Text,
     generationJobRequestStructure :: Maybe Text,

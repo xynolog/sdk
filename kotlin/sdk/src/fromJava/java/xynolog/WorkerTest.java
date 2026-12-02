@@ -8,10 +8,20 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.opentelemetry.api.GlobalOpenTelemetry;
+import io.opentelemetry.sdk.OpenTelemetrySdk;
+import io.opentelemetry.sdk.common.CompletableResultCode;
+import io.opentelemetry.sdk.trace.SdkTracerProvider;
+import io.opentelemetry.sdk.trace.data.SpanData;
+import io.opentelemetry.sdk.trace.export.SimpleSpanProcessor;
+import io.opentelemetry.sdk.trace.export.SpanExporter;
+import io.opentelemetry.sdk.trace.samplers.Sampler;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Flow;
 import java.util.concurrent.atomic.AtomicInteger;
 import kotlinx.coroutines.flow.StateFlowKt;
@@ -198,13 +208,15 @@ final class WorkerTest {
             HeldYieldJob held = assertInstanceOf(HeldYieldJob.class, claims.nextFuture().get(10, SECONDS));
             assertEquals(JobType.Yield, held.getJobType());
             assertNotNull(held.getParams());
+            // Java reads the job's params as its verb's type, as the worker read them.
+            assertEquals("A summary", held.getDescription().getTitle());
             assertEquals(List.of(), held.getCompletedUnits());
             assertEquals(Map.of(), held.getUnitCursors());
             assertEquals(0L, held.getRetryCount());
             assertEquals(1L, held.getMaxRetries());
             assertNull(held.getAnnotationId());
-            // The reply that handed the job over carried no trace: the job states a fresh one of its own.
-            assertTrue(held.getTrace().getTraceparent().matches("00-[0-9a-f]{32}-[0-9a-f]{16}-01"), held.getTrace().getTraceparent());
+            // The reply that handed the job over carried no trace: the job states a fresh one of its own, unsampled, as no tracer is installed.
+            assertTrue(held.getTrace().getTraceparent().matches("00-[0-9a-f]{32}-[0-9a-f]{16}-00"), held.getTrace().getTraceparent());
             held.startFuture().get(10, SECONDS);
             held.checkpointFuture(JobCheckpoint.builder(List.of("unit-1")).unitCursors(Map.of()).build()).get(10, SECONDS);
             assertTrue(opened.next("job:checkpoint").contains("unit-1"));
@@ -216,6 +228,73 @@ final class WorkerTest {
             claims.stopFuture().get(10, SECONDS);
             // The job never stalled, and the stalls end with the claims.
             assertEquals(List.of(), all(stalls.asPublisher()).get(10, SECONDS));
+        }
+    }
+
+    /** Each span ended while the OpenTelemetry it was given to is installed. */
+    private static final class Kept implements SpanExporter {
+        final List<SpanData> spans = new CopyOnWriteArrayList<>();
+
+        @Override
+        public CompletableResultCode export(Collection<SpanData> ended) {
+            spans.addAll(ended);
+            return CompletableResultCode.ofSuccess();
+        }
+
+        @Override
+        public CompletableResultCode flush() {
+            return CompletableResultCode.ofSuccess();
+        }
+
+        @Override
+        public CompletableResultCode shutdown() {
+            return CompletableResultCode.ofSuccess();
+        }
+    }
+
+    /** An OpenTelemetry with a tracer whose sampler is `sampler` and no propagator, installed as the process's: what it ends is kept. */
+    private static Kept installed(Sampler sampler) {
+        GlobalOpenTelemetry.resetForTest();
+        Kept kept = new Kept();
+        OpenTelemetrySdk.builder()
+                .setTracerProvider(SdkTracerProvider.builder().setSampler(sampler).addSpanProcessor(SimpleSpanProcessor.create(kept)).build())
+                .buildAndRegisterGlobal();
+        return kept;
+    }
+
+    /** The job the claims hand over first, held and then let go of. */
+    private static HeldJob claimedOnce(Opened opened) throws Exception {
+        Claims claims = opened.client.getJob().claim(ClaimOptions.builder(List.<JobFilter>of(YieldJobFilter.builder().build())).build());
+        HeldJob held = claims.nextFuture().get(10, SECONDS);
+        claims.stopFuture().get(10, SECONDS);
+        return held;
+    }
+
+    @Test
+    void aJavaWorkersJobWhoseReplyCarriedNoTraceTakesTheTraceOfTheOneSpanOfNoParentThatMarkedItsArrival() throws Exception {
+        Kept kept = installed(Sampler.alwaysOn());
+        try (Opened opened = new Opened()) {
+            HeldJob held = claimedOnce(opened);
+            List<SpanData> arrivals = kept.spans.stream().filter(span -> span.getName().equals("bus.recv:job:claimed")).toList();
+            assertEquals(1, arrivals.size());
+            SpanData arrival = arrivals.get(0);
+            assertFalse(arrival.getParentSpanContext().isValid());
+            assertTrue(arrival.getSpanContext().isSampled());
+            assertEquals("00-" + arrival.getTraceId() + "-" + arrival.getSpanId() + "-" + arrival.getSpanContext().getTraceFlags().asHex(), held.getTrace().getTraceparent());
+        } finally {
+            GlobalOpenTelemetry.resetForTest();
+        }
+    }
+
+    @Test
+    void aJavaWorkersJobWhoseArrivalTheSamplerDroppedStatesAFreshUnsampledTrace() throws Exception {
+        Kept kept = installed(Sampler.alwaysOff());
+        try (Opened opened = new Opened()) {
+            HeldJob held = claimedOnce(opened);
+            assertEquals(List.of(), kept.spans);
+            assertTrue(held.getTrace().getTraceparent().matches("00-[0-9a-f]{32}-[0-9a-f]{16}-00"), held.getTrace().getTraceparent());
+        } finally {
+            GlobalOpenTelemetry.resetForTest();
         }
     }
 

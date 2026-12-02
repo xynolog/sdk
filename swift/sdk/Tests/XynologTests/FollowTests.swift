@@ -664,7 +664,7 @@ func jobPollingDeadlineBoundsRequestsAndIntervals(unanswered: Bool) async throws
   #expect(try generationStallDeadline(maxTokens: -1) == Timings.generationStallFloorMs)
   #expect(
     try generationStallDeadline(maxTokens: 100000) == 100000 * Timings.generationStallPerTokenMs)
-  #expect(throws: TransportError.self) { try generationStallDeadline(maxTokens: .infinity) }
+  #expect(throws: TransportError.self) { try generationStallDeadline(maxTokens: .max) }
 }
 
 @Test func learnedCompletionsPreserveYieldResultsAndDeclines() throws {

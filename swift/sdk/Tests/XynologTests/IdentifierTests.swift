@@ -17,7 +17,7 @@ import Testing
         if outcome == "accepts" {
           #expect(try make(text) == text)
           #expect(parse(text) == text)
-          #expect(try roundTripModel(name, .string(text)) == .string(text))
+          #expect(try writtenBack(name, .string(text)) == .string(text))
         } else {
           #expect(throws: InvalidIdentifier.self) { try make(text) }
           #expect(parse(text) == nil)

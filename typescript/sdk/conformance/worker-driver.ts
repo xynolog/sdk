@@ -18,18 +18,13 @@ import { createInterface } from 'node:readline';
 import { BehaviorSubject } from 'rxjs';
 import {
   DEFAULT_CLIENT_TIMING,
-  DEFAULT_TRANSPORT_TIMING,
   errorCodeOf,
   AccessToken,
   baseUrl,
   faultOf,
-  membersOf,
   resourceId,
   ServiceEnvironmentVariable,
-  type ClaimOptions,
   type JobFilter,
-  type RetryBudget,
-  type TransportTiming,
   type components,
 } from '@xynolog/core';
 import type { TraceCarrier } from '@xynolog/core';
@@ -57,8 +52,15 @@ import {
   type JobCheckpoint,
   type JobFailure,
 } from '@xynolog/sdk';
-
-type Arguments = Record<string, unknown>;
+import {
+  Misuse,
+  count,
+  object,
+  text,
+  timingOf,
+  type Arguments,
+  type ClaimTiming,
+} from './worker-arguments.ts';
 
 /** A class of a failure, as its own schema reads it. */
 const isFailureClass = (
@@ -66,31 +68,9 @@ const isFailureClass = (
 ): value is NonNullable<JobFailure['failureClass']> =>
   faultOf('FailureClass', value) === undefined;
 
-/** The suite sent something this driver cannot act on: the suite's mistake, never the worker's. */
-class Misuse extends Error {}
-
 const say = (line: components['schemas']['ConformanceDriverLine']): void => {
   process.stdout.write(`${JSON.stringify(line)}\n`);
 };
-
-function text(args: Arguments, name: string): string {
-  const value = args[name];
-  if (typeof value !== 'string') throw new Misuse(`${name} must be a string`);
-  return value;
-}
-
-function count(args: Arguments, name: string): number {
-  const value = args[name];
-  if (typeof value !== 'number') throw new Misuse(`${name} must be a number`);
-  return value;
-}
-
-function object(args: Arguments, name: string): Arguments {
-  const value = args[name];
-  if (typeof value !== 'object' || value === null || Array.isArray(value))
-    throw new Misuse(`${name} must be an object`);
-  return value as Arguments;
-}
 
 /** A failure as the protocol carries it: the SDK's code, and the status when a server stated one. */
 function failure(error: unknown): components['schemas']['ConformanceFailure'] {
@@ -106,33 +86,10 @@ function failure(error: unknown): components['schemas']['ConformanceFailure'] {
   };
 }
 
-function budget(args: Arguments, name: string): RetryBudget {
-  const stated = object(args, name);
-  return {
-    attempts: count(stated, 'attempts'),
-    initialDelayMs: count(stated, 'initialDelayMs'),
-    maxDelayMs: count(stated, 'maxDelayMs'),
-  };
-}
-
-/*
- * A worker case overrides only the rows of protocol/specs/src/client/timing.json
- * a worker reads: a row of the transport's record, and a member of
- * `ClaimOptions` (protocol/conformance/worker/README.md).
- */
-const isTransportTiming = (name: string): name is keyof TransportTiming =>
-  Object.hasOwn(DEFAULT_TRANSPORT_TIMING, name);
-
-/** What a claim waits for, of `ClaimOptions`: every member but the jobs it takes. */
-type ClaimTiming = Omit<ClaimOptions, 'accepts'>;
-
-const isClaimTiming = (name: string): name is keyof ClaimTiming =>
-  name !== 'accepts' && membersOf('ClaimOptions').includes(name);
-
 let transport: HttpTransport | undefined;
 let client: XynologClient | undefined;
 /** The claims' timing the case stated at `open`. */
-const claimTiming: ClaimTiming = {};
+let claimTiming: ClaimTiming = {};
 let claims: ClaimsObservable | undefined;
 /** The job the worker last came to hold, as its claims handed it out. */
 let held: HeldJob | undefined;
@@ -200,15 +157,10 @@ const operations: Record<
 > = {
   open(args) {
     if (transport) throw new Misuse('a transport is already open');
-    const timing = args['timing'] === undefined ? {} : object(args, 'timing');
-    const transportTiming: TransportTiming = { ...DEFAULT_TRANSPORT_TIMING };
-    for (const name of Object.keys(timing)) {
-      if (isTransportTiming(name)) {
-        if (name === 'emitRetry') transportTiming[name] = budget(timing, name);
-        else transportTiming[name] = count(timing, name);
-      } else if (isClaimTiming(name)) claimTiming[name] = count(timing, name);
-      else throw new Misuse(`this driver cannot override ${name}`);
-    }
+    const timing = timingOf(
+      args['timing'] === undefined ? {} : object(args, 'timing'),
+    );
+    claimTiming = timing.claims;
     const commits = args['commits'] ?? false;
     if (typeof commits !== 'boolean')
       throw new Misuse('commits must be a boolean');
@@ -223,7 +175,7 @@ const operations: Record<
       channels: commits
         ? [...JOB_CLAIM_CHANNELS, ...JOB_COMMIT_CHANNELS]
         : JOB_CLAIM_CHANNELS,
-      timing: transportTiming,
+      timing: timing.transport,
     });
     client = new XynologClient(
       transport,

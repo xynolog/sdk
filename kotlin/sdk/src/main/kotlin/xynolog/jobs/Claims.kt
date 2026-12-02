@@ -40,7 +40,6 @@ import xynolog.types.Engine
 import xynolog.types.HeldJobStall
 import xynolog.types.JobClaimCommand
 import xynolog.types.JobFilter
-import xynolog.types.JobType
 import xynolog.types.WorkerActiveJob
 import xynolog.types.WorkerEngineHealth
 import xynolog.types.WorkerVitals
@@ -396,10 +395,11 @@ public class Claims internal constructor(
         } catch (unread: TransportError) {
             return Answer.Refused(ClaimRefusal(null, unread.message))
         }
-        // A reply that arrived in no trace begins one of the job's own (T1).
+        // A reply that arrived in no trace, and whose arrival no tracer recorded, begins one of the job's own (T1).
         val trace = reply.trace ?: freshTrace()
-        val annotationId = when (val read = paramsRead(claimed.metadata.type, claimed.params)) {
-            is ParamsRead.Anchored -> read.annotationId
+        val heldAs: (Variable<Boolean>) -> HeldJob = when (val read = paramsRead(claimed.metadata.type, claimed.params)) {
+            is ParamsRead.Mark -> { cancelledBy -> HeldMarkJob(holder, claimed, cancelledBy, trace, read.description) }
+            is ParamsRead.Yield -> { cancelledBy -> HeldYieldJob(holder, claimed, cancelledBy, trace, read.description) }
             is ParamsRead.NotItsJobTypes -> {
                 failUnrun(holder, claimed, trace, read.error)
                 return Answer.Failed
@@ -407,12 +407,7 @@ public class Claims internal constructor(
         }
         val signal = Variable(false)
         synchronized(lock) { cancelling = signal }
-        return Answer.Held(
-            when (claimed.metadata.type) {
-                JobType.Mark -> HeldMarkJob(holder, claimed, signal, trace)
-                JobType.Yield -> HeldYieldJob(holder, claimed, signal, trace, annotationId)
-            },
-        )
+        return Answer.Held(heldAs(signal))
     }
 
     /** Nothing more is claimed or handed out, and what watched for an idle moment stops watching. A claim in flight is left to be answered. */

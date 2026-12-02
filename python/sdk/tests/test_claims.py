@@ -39,6 +39,7 @@ from xynolog.errors import BusRequestError, TransportError
 from xynolog.events import Events
 from xynolog.identifiers import ResourceId
 from xynolog.job_filter import job_matches_filter
+from xynolog.model import written
 from xynolog.testing import (
     Delay,
     Deliver,
@@ -62,6 +63,7 @@ from xynolog.types import (
     JobCheckpoint,
     JobFailure,
     JobFilter,
+    JobParams,
     JobProgress,
     JobReached,
     MarkJobDone,
@@ -834,6 +836,35 @@ def test_an_anchored_job_names_its_annotation_on_its_start_its_progress_and_its_
             await held_job.progress(JobProgress(percentage=40))
             await held_job.fail("the model timed out", JobFailure(failure_class="transient"))
         assert dict(w.said()) == sends
+        await w.over()
+
+    run(scenario())
+
+
+@pytest.mark.parametrize(("case", "verb"), [("lifecycle", HeldMarkJob), ("anchored-job", HeldYieldJob)])
+def test_a_held_job_describes_its_params_as_its_verbs_without_what_the_dispatcher_adds_as_the_conformance_case_says(
+    case: str, verb: type[HeldMarkJob] | type[HeldYieldJob]
+) -> None:
+    # protocol/conformance/worker/cases/<case>.json: the job it offers, and the params the job is claimed with.
+    names: dict[str, JsonValue] = dict(BOUND)
+    claimed: JsonObject = {}
+    for step in objects(read(CONFORMANCE / f"worker/cases/{case}.json")["steps"], "steps"):
+        if isinstance(bindings := step.get("let"), dict):
+            names.update({name: resolved(bound, names) for name, bound in bindings.items()})
+        if isinstance(stated := step.get("claimed"), dict):
+            (claimed,) = objects([resolved(stated, names)], "claimed")
+    (offered,) = objects([names["job"]], "job")
+    (params,) = objects([claimed["params"]], "params")
+    added = {field.alias or name for name, field in JobParams.model_fields.items()}
+
+    async def scenario() -> None:
+        w = World(channels=WORKER)
+        w.offered.append(offered)
+        async with w.client.job.claim(ClaimOptions(accepts=EVERYTHING)) as claims:
+            job = await held(claims)
+            assert isinstance(job, verb)
+            assert written(job.description) == {name: value for name, value in params.items() if name not in added}
+            await job.fail("the model timed out")
         await w.over()
 
     run(scenario())

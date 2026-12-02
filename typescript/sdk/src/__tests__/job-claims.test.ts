@@ -37,6 +37,7 @@ import { getActiveTraceparent, withTraceparent } from '@xynolog/observability';
 import type {
   Annotation,
   BusPrimitive,
+  components,
   ClaimOptions,
   ClaimRefusal,
   HeldJobRecord,
@@ -57,6 +58,9 @@ import {
   resourceId,
   DEFAULT_CLIENT_TIMING,
   Bus,
+  faultOf,
+  membersOf,
+  said,
 } from '@xynolog/core';
 import {
   ClaimsObservable,
@@ -65,12 +69,15 @@ import {
   type HeldMarkJob,
   type HeldYieldJob,
 } from '../claims';
+import { JOB_PARAMS_SCHEMAS } from '../job-params';
 import { JOB_CLAIM_CHANNELS, JOB_COMMIT_CHANNELS } from '../worker-channels';
+import { table as surface } from './cases/client_surface';
 import { table as retryCases } from './cases/jobs_retry_cases';
 import {
   annotationContextFor,
   resourceContextFor,
 } from './fixtures/gathered-context';
+import { heldInCases } from './fixtures/worker-cases';
 
 /** The job a `job:claimed` reply carries: running, under the claimant. */
 type ClaimedJob = EventMap['job:claimed']['response'];
@@ -157,7 +164,17 @@ function fakeBus(initialState: ConnectionState = 'open') {
   const bus: BusPrimitive = {
     stream: <K extends keyof EventMap>(channel: K) =>
       eventBus.frames(channel).pipe(map((frame) => frame.payload)),
-    frames: <K extends keyof EventMap>(channel: K) => eventBus.frames(channel),
+    // As a transport delivers a frame: in the trace it was sent under, which
+    // the frame states; a frame pushed in no trace was sent under none.
+    frames: <K extends keyof EventMap>(channel: K) =>
+      eventBus.frames(channel).pipe(
+        map((frame) => {
+          const sentUnder = getActiveTraceparent();
+          return sentUnder === undefined
+            ? frame
+            : { ...frame, trace: sentUnder };
+        }),
+      ),
     isSubscribed: (channel) => !unnamed.has(channel),
     trackReply: () => () => {},
     subscribeToResource: () => () => {},
@@ -498,6 +515,9 @@ async function holding(
   if (!job) throw new Error('the worker holds nothing');
   return { ...r, job };
 }
+
+const isClaimedReply = (value: unknown): value is EventMap['job:claimed'] =>
+  faultOf('JobClaimedResult', value) === undefined;
 
 describe('job.claim — a worker claims when it becomes idle, and at no other time', () => {
   let h: ReturnType<typeof fakeBus>;
@@ -1023,6 +1043,56 @@ describe('job.claim — the held job', () => {
     expect(onResource.job.annotationId).toBeUndefined();
     onResource.subscription.unsubscribe();
   });
+
+  it('describes its job with the params schema of its verb', () => {
+    expectTypeOf<HeldMarkJob['description']>().toEqualTypeOf<
+      components['schemas']['MarkJobParams']
+    >();
+    expectTypeOf<HeldYieldJob['description']>().toEqualTypeOf<
+      components['schemas']['GenerationJobParams']
+    >();
+  });
+
+  // The surface names the schema a held job's description is, by its verb,
+  // and JOB_PARAMS_SCHEMAS is generated from the job's create command: the
+  // two say one thing.
+  it("describes its job with the schema the surface names for its verb's", () => {
+    const heldJob = surface.worker.find(({ handed }) => handed === 'heldJob');
+    const description = heldJob?.members.find(
+      ({ member }) => member === 'description',
+    );
+
+    expect(description?.takes).toEqual(JOB_PARAMS_SCHEMAS);
+  });
+
+  it.each(heldInCases)(
+    '$file: $jobId is described by the params its reply carries, without what the dispatcher adds, read as its verb reads them (R3)',
+    async ({ jobId, reply: stated }) => {
+      const reply: unknown = stated;
+      if (!isClaimedReply(reply))
+        throw new Error(
+          `the reply that carries ${jobId} is no \`JobClaimedResult\``,
+        );
+      const dispatcherAdds = membersOf('JobParams');
+      const r = reading(h);
+      h.pushEvent('job:claimed', reply, h.claimCidAt(0));
+      await tick();
+      const job = r.held[0];
+      if (!job) throw new Error('the worker holds nothing');
+
+      expect(job.jobId).toBe(jobId);
+      expect(job.description).toEqual(
+        Object.fromEntries(
+          Object.entries(reply.response.params).filter(
+            ([name]) => !dispatcherAdds.includes(name),
+          ),
+        ),
+      );
+      const fault = faultOf(JOB_PARAMS_SCHEMAS[job.jobType], job.description);
+      expect(fault && said(fault)).toBeUndefined();
+      r.subscription.unsubscribe();
+    },
+  );
 
   // WORKER-CONTRACT R3. Params that are wrong are wrong at every attempt: the
   // job is failed at once, as deterministic, and never handed out.
@@ -2298,7 +2368,7 @@ describe('job.claim — each job has a trace of its own', () => {
     await inTrace(trace(7), () => finish(r.held[0]!));
     h.grant(1, 'j2');
     await tick();
-    const own = traceIdOf(r.held[1]!.trace?.traceparent);
+    const own = traceIdOf(r.held[1]!.trace.traceparent);
     expect(own, 'a trace all the same').toMatch(/^[0-9a-f]{32}$/);
     expect(own, 'not that of the job settled before it').not.toBe(
       '1'.repeat(32),
@@ -2306,6 +2376,35 @@ describe('job.claim — each job has a trace of its own', () => {
     expect(own, "nor that of the worker's code").not.toBe('7'.repeat(32));
 
     r.subscription.unsubscribe();
+  });
+
+  // This file installs propagation and no tracer: no sampler says the trace
+  // is sampled, so it is written unsampled.
+  it('a trace begun for a reply that arrived in none is unsampled where no tracer is installed', async () => {
+    const r = readingTraces();
+    h.grant(0, 'j1');
+    await tick();
+
+    expect(r.held[0]!.trace.traceparent).toMatch(
+      /^00-[0-9a-f]{32}-[0-9a-f]{16}-00$/,
+    );
+    r.subscription.unsubscribe();
+  });
+
+  it('a held job states a trace of its own, unsampled, where no propagation is set up', async () => {
+    propagation.disable();
+    try {
+      const r = readingTraces();
+      h.grant(0, 'j1');
+      await tick();
+
+      expect(r.held[0]!.trace.traceparent).toMatch(
+        /^00-[0-9a-f]{32}-[0-9a-f]{16}-00$/,
+      );
+      r.subscription.unsubscribe();
+    } finally {
+      propagation.setGlobalPropagator(new W3CTraceContextPropagator());
+    }
   });
 
   it("the trace a held job states is a carrier OpenTelemetry's propagation takes as it is", async () => {
@@ -2407,7 +2506,7 @@ describe('job.claim — each job has a trace of its own', () => {
 
     expect(r.handedIn[0]).toBe(trace(1));
     expect(traceIdOf(r.handedIn[1])).toBe(
-      traceIdOf(r.held[1]!.trace?.traceparent),
+      traceIdOf(r.held[1]!.trace.traceparent),
     );
     expect(traceIdOf(r.handedIn[1])).not.toBe('1'.repeat(32));
     r.subscription.unsubscribe();
@@ -2440,7 +2539,7 @@ describe('job.claim — each job has a trace of its own', () => {
           .map((said) => traceIdOf(said.trace)),
       ),
     ];
-    const [j1, j2] = r.held.map((job) => traceIdOf(job.trace?.traceparent));
+    const [j1, j2] = r.held.map((job) => traceIdOf(job.trace.traceparent));
     expect(j1).toMatch(/^[0-9a-f]{32}$/);
     expect(j2).toMatch(/^[0-9a-f]{32}$/);
     expect(j1).not.toBe(j2);
@@ -2465,7 +2564,7 @@ describe('job.claim — each job has a trace of its own', () => {
     const r = readingTraces();
     h.grant(0, 'j1');
     await tick();
-    const own = traceIdOf(r.held[0]!.trace?.traceparent);
+    const own = traceIdOf(r.held[0]!.trace.traceparent);
 
     await inTrace(trace(7), () => r.claims.stop());
 

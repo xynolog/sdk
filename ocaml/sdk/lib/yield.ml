@@ -3,14 +3,11 @@ module R = Records
 
 let stall_deadline_ms max_tokens =
   let tokens =
-    match max_tokens with
-    | Some tokens -> Float.max tokens 0.
-    | None -> float Client_timing.generation_stall_assumed_tokens_count
+    Option.value max_tokens
+      ~default:Client_timing.generation_stall_assumed_tokens_count
   in
   max Client_timing.generation_stall_floor_ms
-    (Float.to_int
-       (Float.round
-          (float Client_timing.generation_stall_per_token_ms *. tokens)))
+    (Client_timing.generation_stall_per_token_ms * tokens)
 
 (* The job's resource is the one its context's focus names, as the dispatcher
    derives it: the resource focused, or the one holding the annotation. *)

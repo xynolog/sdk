@@ -12,14 +12,14 @@ import xynolog.identifiers.ResourceId
 @JsonIgnoreUnknownKeys
 public data class GetEventsResponse(
     public val events: kotlin.collections.List<AttributedEvent>,
-    public val total: Double,
+    public val total: Long,
     @get:JvmExposeBoxed
     public val resourceId: ResourceId,
 ) {
     /** How Java makes a `GetEventsResponse`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */
     public class Builder internal constructor(
         private val events: kotlin.collections.List<AttributedEvent>,
-        private val total: Double,
+        private val total: Long,
         private val resourceId: ResourceId,
     ) {
         public fun build(): GetEventsResponse = GetEventsResponse(events = events, total = total, resourceId = resourceId)
@@ -29,6 +29,6 @@ public data class GetEventsResponse(
         /** A builder of a `GetEventsResponse` that states these, and what its setters add. */
         @JvmStatic
         @JvmExposeBoxed
-        public fun builder(events: kotlin.collections.List<AttributedEvent>, total: Double, resourceId: ResourceId): Builder = Builder(events, total, resourceId)
+        public fun builder(events: kotlin.collections.List<AttributedEvent>, total: Long, resourceId: ResourceId): Builder = Builder(events, total, resourceId)
     }
 }

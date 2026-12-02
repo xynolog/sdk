@@ -4120,7 +4120,13 @@ async fn a_read_closed_unanswered_every_time_on_a_pooled_connection_reaches_the_
 /// each row scripts the gateway and the issuer, and the gateway counts the
 /// requests it is sent, never the calls the session makes. `unreachable` is
 /// a 503 from the gateway, an answer, so no ask is sent again; from the
-/// issuer it is a 503 on every attempt of the renewal's retry budget.
+/// issuer it is a 503 on every attempt of the renewal's retry budget. The
+/// issuer's count holds that each renewal was handed the token the row
+/// stored: a renewal of the sign-in kept that is handed any other token
+/// while what is kept is unexpired takes what is kept for another writer's
+/// renewal and asks no issuer (`renew_kept`). An expired one is renewed at
+/// the issuer whatever the renewal was handed, so session.rs holds the hand
+/// of the token found stored though it expired.
 #[tokio::test(start_paused = true)]
 async fn a_session_starts_as_each_startup_row_states_counted_where_the_gateway_and_issuer_are_asked()
  {
@@ -4232,7 +4238,8 @@ async fn a_session_starts_as_each_startup_row_states_counted_where_the_gateway_a
         assert_eq!(
             asked(),
             (asks, issuer_requests(renewals)),
-            "{why}: the requests the gateway and the issuer were sent"
+            "{why}: the requests the gateway and the issuer were sent, each renewal handed \
+             the token the row stored"
         );
         assert_eq!(stood(), row["ends"].as_str().expect("ends"), "{why}");
         let told: Vec<&str> = told

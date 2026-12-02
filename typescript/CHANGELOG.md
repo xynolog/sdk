@@ -100,9 +100,23 @@ the coming release's, and gathers its changes as they land.
   `releaseFailure` are the `TransportError`s coded `error` that an upload's
   source fails with and that releasing an opening of it fails with. The HTTP
   transport and `inMemoryContent` read a source and fail it by them.
-- `beginTrace()` in `@xynolog/observability`: the carrier of a trace of its
-  own, of new ids, for work that arrived in no trace. None where no
-  OpenTelemetry is set up.
+- `beginTrace()` in `@xynolog/observability`: the trace of work a frame
+  that arrived in no trace hands over. It is the trace of the span the
+  frame was received in when the installed tracer recorded it, and
+  otherwise a fresh one, unsampled (`-00`), of ids from a cryptographic
+  random source, never the active span's. It begins no span, and is written
+  as W3C trace context whether or not OpenTelemetry propagation is set up.
+- `continuedTrace(carried)` in `@xynolog/observability`: the trace of work a
+  frame that arrived in `carried` hands over. It is the trace of the span the
+  frame was received in when the installed tracer recorded it in `carried`'s
+  trace, and otherwise `carried` as it was written, whatever propagation is
+  set up.
+- A held job's `description`: its params as the worker read them, as its
+  verb's schema (WORKER-CONTRACT R3), without the members of `JobParams` the
+  dispatcher adds. Its type is its verb's, `MarkJobParams` for a `mark` job
+  and `GenerationJobParams` for a `yield` job, as the surface's `heldJob`
+  names them by `jobType`. A test holds it to every job a worker case has
+  its worker hold, read from the generated corpus of Protocol's cases.
 - `busLogLinger(channel)` in `@xynolog/core`: the bus log's LINGER line, the
   head `service-telemetry/log-lines.json` writes and its `lingerNote`. The
   HTTP transport writes it for a frame a retired connection delivered, where
@@ -129,7 +143,13 @@ the coming release's, and gathers its changes as they land.
   members a reader leaves out), where the test kept a table of its own.
 - The conformance worker driver takes a timing override whose name is a
   `ClaimOptions` member to the worker, and leaves the client's timing as
-  the table's.
+  the table's. A test holds its split to every timing override the worker
+  suite's cases state, read from the case files, and to refusing a row only
+  the client reads.
+- A total, an offset, a limit and a count of tokens are each a whole number
+  within the bounds Protocol states (protocol#144): a value read refuses one
+  with a fractional part, a `limit` or a count of tokens below 1, and any
+  below 0, as malformed. Their types are `number`, as they were.
 
 - **Breaking:** each schema that holds a text, a number, a list or a map is
   a type of its own, as the Go, Rust, Kotlin, Swift, Haskell and C# SDKs
@@ -478,6 +498,19 @@ the coming release's, and gathers its changes as they land.
 - `LastEventIds` is keyed by `ResourceId`, as its schema's `propertyNames`
   states, where any text was a key: a map whose members' names Protocol
   holds to a kind of id is a `Record` of that kind.
+- A held job's `trace` is a `TraceCarrier`, never `undefined` (WORKER-CONTRACT
+  T1): a job whose reply arrived in no trace states the one begun for it, in a
+  process that has set up no OpenTelemetry too.
+- The claims fail loudly, naming the job, when the reply a claim resolved
+  with was never seen to arrive, where they ran the job in a trace begun for
+  it. The arrivals read every `job:claimed` before the claim's request
+  resolves, so this is a broken invariant.
+- The tests that read Protocol's case values (`$var`, `$join`, `let`, the
+  names the suite binds) read them through one module, core's
+  `__tests__/case-values.ts`: the corpus test of payloads, and
+  `@xynolog/sdk`'s tests of a held job, which read the worker cases from the
+  generated corpus. `@xynolog/sdk`'s typecheck takes in what lies outside the
+  package (`rootDir` `..`), and its build still emits from `src`.
 - A held job holds `HeldJobRecord`, the record Protocol states for the job
   its claim hands it, as `record`, which `@xynolog/core` and `@xynolog/sdk`
   export. Its `jobId`, `resourceId`, `params`, `completedUnits`,
@@ -659,7 +692,20 @@ cachePersistence? })`, `GatherNamespace`, `MatchNamespace` and
   trace of whoever called `stop()`, and the second in none.
 - A job whose claim's reply arrived in no trace has a trace begun for it
   (WORKER-CONTRACT T1): its messages are sent in that trace, and each such
-  job in its own. They were sent in no trace, or in the caller's.
+  job in its own. They were sent in no trace, or in the caller's. The trace
+  is that of the transport's `bus.recv:job:claimed` span for the reply,
+  begun with no parent through the installed tracer, when its sampler
+  records it, and a fresh unsampled one when it does not or no tracer is
+  installed.
+- A job whose claim's reply carried a trace is run in that trace in a
+  process that has set up no OpenTelemetry propagation, read as W3C trace
+  context (WORKER-CONTRACT T1). It was run in no trace there, or, once traces
+  were begun for traceless replies, in a fresh one.
+- The HTTP transport receives a frame sent under no trace in none: its
+  `bus.recv:{channel}` span has no parent. It was a child of whatever span
+  was active where the stream was opened or reopened, so a worker's
+  traceless job could be run in the trace of what the worker's code was
+  doing.
 - A live annotations list keeps its `total`: one more for an annotation a
   patch adds at its end, the same for one it replaces where it is
   (`client/refresh.json`). A patch left the total as it was.

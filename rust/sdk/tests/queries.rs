@@ -113,12 +113,12 @@ fn answers(
                 { "engine": { "provider": "anthropic", "model": "writer-1" } },
             ] }),
             "job:limits-requested" => json!({ "limits": [
-                { "engine": { "provider": "anthropic", "model": "reader-1" }, "limits": { "contextTokens": 1000.0, "maxOutputTokens": 100.0 } },
+                { "engine": { "provider": "anthropic", "model": "reader-1" }, "limits": { "contextTokens": 1000, "maxOutputTokens": 100 } },
                 // Another provider's model of the same name: no engine of this knowledge base.
-                { "engine": { "provider": "ollama", "model": "writer-1" }, "limits": { "contextTokens": 9.0, "maxOutputTokens": 9.0 } },
+                { "engine": { "provider": "ollama", "model": "writer-1" }, "limits": { "contextTokens": 9, "maxOutputTokens": 9 } },
             ] }),
             "gather:limits-requested" | "match:limits-requested" => json!({ "limits": [
-                { "engine": { "provider": "anthropic", "model": "writer-1" }, "limits": { "contextTokens": 2000.0, "maxOutputTokens": 200.0 } },
+                { "engine": { "provider": "anthropic", "model": "writer-1" }, "limits": { "contextTokens": 2000, "maxOutputTokens": 200 } },
             ] }),
             "gather:referenced-by-requested" => json!({ "referencedBy": [] }),
             "match:resources-requested" => json!({
@@ -1378,7 +1378,7 @@ async fn b13_a_gap_asks_again_for_what_refers_to_the_resource_it_names_and_to_no
 
 // ── The engines ─────────────────────────────────────────
 
-fn limits_of(engines: &[xynolog::types::EngineWithLimits]) -> Vec<Option<f64>> {
+fn limits_of(engines: &[xynolog::types::EngineWithLimits]) -> Vec<Option<u64>> {
     engines
         .iter()
         .map(|engine| engine.limits.as_ref().map(|limits| limits.context_tokens))
@@ -1391,7 +1391,7 @@ async fn each_engine_has_its_limits_as_its_key_holder_reports_them() {
     let mut watcher = client.browse.engines().watch();
     let engines = holds(&mut watcher).await;
     let engines = engines.ready().expect("the engines");
-    assert_eq!(limits_of(&engines.0), [Some(1000.0), Some(2000.0)]);
+    assert_eq!(limits_of(&engines.0), [Some(1000), Some(2000)]);
     // An entry is given as the knowledge base states it.
     assert_eq!(
         serde_json::to_value(&engines.0[0]).expect("it serializes")["jobs"],
@@ -1406,7 +1406,7 @@ async fn each_engine_has_its_limits_as_its_key_holder_reports_them() {
     );
 
     let read = client.browse.engines().fresh().await.expect("the engines");
-    assert_eq!(limits_of(&read.0), [Some(1000.0), Some(2000.0)]);
+    assert_eq!(limits_of(&read.0), [Some(1000), Some(2000)]);
 }
 
 #[tokio::test(start_paused = true)]
@@ -1421,10 +1421,10 @@ async fn a_key_holder_that_does_not_answer_holds_up_nothing_but_its_own_engines_
     let engines = holds(&mut watcher).await;
     assert_eq!(
         limits_of(&engines.ready().expect("the engines").0),
-        [Some(1000.0), None]
+        [Some(1000), None]
     );
     let read = client.browse.engines().fresh().await.expect("the engines");
-    assert_eq!(limits_of(&read.0), [Some(1000.0), None]);
+    assert_eq!(limits_of(&read.0), [Some(1000), None]);
 }
 
 /// A report its result channel refuses is a mistaken key holder's, though
@@ -1434,7 +1434,7 @@ async fn a_key_holder_whose_report_is_not_its_channels_reports_no_limits() {
     let answered = answers(&[]);
     let unclaimed = json!({ "limits": [
         { "engine": { "provider": "anthropic", "model": "writer-1" },
-          "limits": { "contextTokens": 2000.0, "maxOutputTokens": 200.0, "acceptsTemperature": null } },
+          "limits": { "contextTokens": 2000, "maxOutputTokens": 200, "acceptsTemperature": null } },
     ] });
     let transport =
         FaultyTransport::answering(BRIDGED_CHANNELS, vec![], move |operation, payload| {
@@ -1445,7 +1445,7 @@ async fn a_key_holder_whose_report_is_not_its_channels_reports_no_limits() {
         });
     let client = client_over(&transport, None);
     let read = client.browse.engines().fresh().await.expect("the engines");
-    assert_eq!(limits_of(&read.0), [Some(1000.0), None]);
+    assert_eq!(limits_of(&read.0), [Some(1000), None]);
 }
 
 #[tokio::test(start_paused = true)]

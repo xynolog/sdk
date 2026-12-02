@@ -12,7 +12,7 @@ public sealed class RoundTripTests
     /// <summary>Every payload the corpora state is read as its channel reads what it receives: a member a gateway stamps
     /// (its name begins <c>_</c>) that the schema does not declare left out, held to the table (a member that holds a
     /// text none of those its shape recognizes left out), and decoded; and what it decodes is written back as it was
-    /// read. A payload a backend step marks <c>turnedAway</c> is read as the mark says: refused, or read without the
+    /// read, each integer as the same JSON integer. A payload a backend step marks <c>turnedAway</c> is read as the mark says: refused, or read without the
     /// members it names, and every marked payload is read.</summary>
     [Fact]
     public void EveryResolvedCorpusPayloadRoundTrips()
@@ -92,7 +92,7 @@ public sealed class RoundTripTests
                     try
                     {
                         var back = JsonSerializer.SerializeToNode(JsonSerializer.Deserialize(element, type), type);
-                        if (!JsonNode.DeepEquals(read, back))
+                        if (!WrittenAsRead(read, back))
                         {
                             failures.Add(stated + " " + schema + ": " + read.ToJsonString() + " became " + back);
                         }
@@ -155,6 +155,28 @@ public sealed class RoundTripTests
         Assert.True(refused > 400, refused + " unset models refused");
         Assert.True(written > 15, written + " unset models written");
     }
+
+    [Fact]
+    public void AnIntegerIsWrittenBackAsTheSameInteger()
+    {
+        Assert.True(WrittenAsRead(JsonNode.Parse("""{"total":1,"ratio":0.5}"""), JsonNode.Parse("""{"ratio":0.5,"total":1}""")));
+        Assert.True(JsonNode.DeepEquals(JsonNode.Parse("1"), JsonNode.Parse("1.0")));
+        Assert.False(WrittenAsRead(JsonNode.Parse("""{"total":1}"""), JsonNode.Parse("""{"total":1.0}""")));
+        Assert.False(WrittenAsRead(JsonNode.Parse("""[100]"""), JsonNode.Parse("""[1e2]""")));
+    }
+
+    /// <summary>Whether <paramref name="written"/> is <paramref name="read"/>, where each integer <paramref name="read"/>
+    /// holds is written as the same JSON integer, not as a number with a fraction or an exponent that equals it.</summary>
+    private static bool WrittenAsRead(JsonNode? read, JsonNode? written) => (read, written) switch
+    {
+        (JsonObject before, JsonObject after) => before.Count == after.Count
+            && before.All(member => after.TryGetPropertyValue(member.Key, out var value) && WrittenAsRead(member.Value, value)),
+        (JsonArray before, JsonArray after) => before.Count == after.Count
+            && before.Zip(after).All(pair => WrittenAsRead(pair.First, pair.Second)),
+        (JsonValue before, JsonValue after) when before.GetValueKind() == JsonValueKind.Number
+            && before.ToJsonString().IndexOfAny(['.', 'e', 'E']) < 0 => before.ToJsonString() == after.ToJsonString(),
+        _ => JsonNode.DeepEquals(read, written),
+    };
 
     /// <summary><paramref name="payload"/> without each member a gateway stamps that <paramref name="schema"/> does not
     /// declare, as a bus leaves it out before it reads a payload.</summary>

@@ -3052,7 +3052,7 @@ export const table: Table = {
     },
     {
       handed: 'heldJob',
-      docs: "A job a worker holds, from its claim until it settles it. A held job is its verb's, `mark` or `yield`. A member with `takes` is one a held job has as its verb's, and it takes what that verb's entry names; every other member is the same for both verbs, and a job held as either verb's has it without its verb being asked.",
+      docs: "A job a worker holds, from its claim until it settles it. A held job is its verb's, `mark` or `yield`. A member with `takes` is one a held job has as its verb's, and it takes or gives what that verb's entry names; every other member is the same for both verbs, and a job held as either verb's has it without its verb being asked.",
       record: 'HeldJobRecord',
       members: [
         {
@@ -3128,6 +3128,24 @@ export const table: Table = {
           },
         },
         {
+          member: 'description',
+          takes: {
+            mark: 'MarkJobParams',
+            yield: 'GenerationJobParams',
+          },
+          gives: {
+            form: 'value',
+            schema: {
+              decided: {
+                by: {
+                  member: 'jobType',
+                },
+                in: 'takes',
+              },
+            },
+          },
+        },
+        {
           member: 'attempt',
           gives: {
             form: 'value',
@@ -3153,7 +3171,6 @@ export const table: Table = {
             schema: {
               $ref: 'https://xynolog.org/protocol/TraceCarrier.json',
             },
-            absent: true,
           },
         },
         {

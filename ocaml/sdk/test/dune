@@ -87,7 +87,7 @@
 (test
  (name registry_behavior)
  (modules registry_behavior)
- (libraries table_storage protocol_cases xynolog served_body eio.mock mtime yojson base64 alcotest))
+ (libraries table_storage protocol_cases xynolog served_body eio.mock mtime yojson base64 opentelemetry alcotest))
 
 (test
  (name state_behavior)

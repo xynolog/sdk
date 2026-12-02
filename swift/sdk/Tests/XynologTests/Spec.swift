@@ -58,6 +58,10 @@ func required(_ object: [String: JSONValue], _ key: String) throws -> JSONValue 
 func decoded<Value: Decodable>(_ type: Value.Type, _ value: JSONValue) throws -> Value {
   try JSONDecoder().decode(type, from: JSONEncoder().encode(value))
 }
+/// `value` as the model of `schema` reads it and writes it back, read again as JSON.
+func writtenBack(_ schema: String, _ value: JSONValue) throws -> JSONValue {
+  try JSONDecoder().decode(JSONValue.self, from: roundTripModel(schema, value))
+}
 func encoded<Value: Encodable>(_ value: Value) throws -> JSONValue {
   try JSONDecoder().decode(JSONValue.self, from: JSONEncoder().encode(value))
 }

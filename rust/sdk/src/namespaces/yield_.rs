@@ -26,9 +26,10 @@ use std::time::Duration;
 /// up on it: a floor, and a wait that grows with the length asked for. A
 /// generation says nothing while its model writes, so the silence it is
 /// allowed depends on how much it was asked to write.
-pub(crate) fn stall_deadline(max_tokens: Option<f64>) -> Duration {
-    let tokens = max_tokens.unwrap_or(GENERATION_STALL_ASSUMED_TOKENS_COUNT as f64);
-    GENERATION_STALL_FLOOR.max(GENERATION_STALL_PER_TOKEN.mul_f64(tokens.max(0.0)))
+pub(crate) fn stall_deadline(max_tokens: Option<u64>) -> Duration {
+    let tokens = max_tokens.unwrap_or(GENERATION_STALL_ASSUMED_TOKENS_COUNT as u64);
+    let per_token_ms = GENERATION_STALL_PER_TOKEN.as_millis() as u64;
+    GENERATION_STALL_FLOOR.max(Duration::from_millis(per_token_ms.saturating_mul(tokens)))
 }
 
 pub struct Yield {
@@ -146,9 +147,14 @@ mod tests {
     fn how_long_a_generation_may_be_silent_grows_with_what_was_asked_of_it() {
         // Unstated, and short: the floor decides.
         assert_eq!(stall_deadline(None), GENERATION_STALL_FLOOR);
-        assert_eq!(stall_deadline(Some(100.0)), GENERATION_STALL_FLOOR);
+        assert_eq!(stall_deadline(Some(100)), GENERATION_STALL_FLOOR);
         // Long: the length does.
-        assert_eq!(stall_deadline(Some(4000.0)), Duration::from_secs(300));
-        assert_eq!(stall_deadline(Some(16_000.0)), Duration::from_secs(1200));
+        assert_eq!(stall_deadline(Some(4000)), Duration::from_secs(300));
+        assert_eq!(stall_deadline(Some(16_000)), Duration::from_secs(1200));
+        // The longest a schema allows is waited for exactly.
+        assert_eq!(
+            stall_deadline(Some(9_007_199_254_740_991)),
+            Duration::from_millis(75 * 9_007_199_254_740_991)
+        );
     }
 }

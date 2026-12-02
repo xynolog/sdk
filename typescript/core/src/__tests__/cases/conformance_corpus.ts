@@ -6976,7 +6976,7 @@ export const cases: Case[] = [
     file: 'conformance/sdk/live/body-updated-appends.json',
     json: {
       about:
-        "an event that carries an annotation a resource's annotation list lacks adds it at the list's end, and the list's total grows by one; one that carries an annotation the list holds replaces it where it is, and the total stays",
+        "an event that carries an annotation a resource's annotation list lacks adds it at the list's end; one that carries an annotation the list holds replaces it where it is, and the list keeps its length",
       source:
         'contract/CACHE-SEMANTICS.md B13b; specs/src/client/refresh.json mark:body-updated',
       tier: 'parity',
@@ -7093,14 +7093,11 @@ export const cases: Case[] = [
           reaches: 'marks',
           state: {
             status: 'ready',
-            value: {
-              annotations: [
-                {
-                  $var: 'original',
-                },
-              ],
-              total: 1,
-            },
+            value: [
+              {
+                $var: 'original',
+              },
+            ],
           },
         },
         {
@@ -7136,17 +7133,14 @@ export const cases: Case[] = [
           reaches: 'marks',
           state: {
             status: 'ready',
-            value: {
-              annotations: [
-                {
-                  $var: 'original',
-                },
-                {
-                  $var: 'added',
-                },
-              ],
-              total: 2,
-            },
+            value: [
+              {
+                $var: 'original',
+              },
+              {
+                $var: 'added',
+              },
+            ],
           },
         },
         {
@@ -7175,17 +7169,14 @@ export const cases: Case[] = [
           reaches: 'marks',
           state: {
             status: 'ready',
-            value: {
-              annotations: [
-                {
-                  $var: 'updated',
-                },
-                {
-                  $var: 'added',
-                },
-              ],
-              total: 2,
-            },
+            value: [
+              {
+                $var: 'updated',
+              },
+              {
+                $var: 'added',
+              },
+            ],
           },
         },
         {
@@ -7195,17 +7186,14 @@ export const cases: Case[] = [
           holds: 'marks',
           state: {
             status: 'ready',
-            value: {
-              annotations: [
-                {
-                  $var: 'updated',
-                },
-                {
-                  $var: 'added',
-                },
-              ],
-              total: 2,
-            },
+            value: [
+              {
+                $var: 'updated',
+              },
+              {
+                $var: 'added',
+              },
+            ],
           },
         },
       ],
@@ -11238,17 +11226,14 @@ export const cases: Case[] = [
           reaches: 'marks',
           state: {
             status: 'ready',
-            value: {
-              annotations: [
-                {
-                  $var: 'updated',
-                },
-                {
-                  $var: 'added',
-                },
-              ],
-              total: 2,
-            },
+            value: [
+              {
+                $var: 'updated',
+              },
+              {
+                $var: 'added',
+              },
+            ],
           },
         },
         {
@@ -11258,17 +11243,14 @@ export const cases: Case[] = [
           holds: 'marks',
           state: {
             status: 'ready',
-            value: {
-              annotations: [
-                {
-                  $var: 'updated',
-                },
-                {
-                  $var: 'added',
-                },
-              ],
-              total: 2,
-            },
+            value: [
+              {
+                $var: 'updated',
+              },
+              {
+                $var: 'added',
+              },
+            ],
           },
         },
       ],

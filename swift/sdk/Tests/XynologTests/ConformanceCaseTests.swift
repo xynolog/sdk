@@ -63,6 +63,15 @@ private func nonePending() -> BusRequestError {
   BusRequestError(.busNonePending, "No pending job matches")
 }
 
+/// The params of the job the case binds as `job`, read as `Params` without what the dispatcher
+/// adds to them (`JobParams`' own members).
+private func theirParams<Params: Decodable>(
+  _ type: Params.Type, _ file: ConformanceCaseFile, _ job: String
+) throws -> Params {
+  let params = try decoded(JobParams.self, required(file.bound(job).object, "params"))
+  return try decoded(type, .object(params.rest))
+}
+
 /// The trace id of `trace`.
 private func traceId(_ trace: TraceCarrier) -> Substring {
   trace.traceparent.split(separator: "-")[1]
@@ -91,6 +100,10 @@ private func traceId(_ trace: TraceCarrier) -> Substring {
   }
   let job = try #require(try await withinTestDeadline { await reading.value })
   #expect(job.annotationId?.value == "ann-7")
+  // WORKER-CONTRACT R3: the held job gives its params as the worker read them, without what the
+  // dispatcher adds.
+  let generation = try #require(job as? any HeldYieldJob)
+  #expect(generation.description == (try theirParams(GenerationJobParams.self, anchored, "job")))
   try await job.start()
   for with in anchored.driven("progress") {
     try await job.progress(JobProgress(percentage: try number(required(with, "percentage"))))
@@ -145,6 +158,7 @@ private func traceId(_ trace: TraceCarrier) -> Substring {
   }
   #expect(job.jobId.value == "job-2")
   let mark = try #require(job as? any HeldMarkJob)
+  #expect(mark.description == (try theirParams(MarkJobParams.self, traceless, "job2")))
   try await mark.start()
   for with in traceless.driven("complete") {
     try await mark.complete(try decoded(MarkJobResult.self, required(with, "result")))

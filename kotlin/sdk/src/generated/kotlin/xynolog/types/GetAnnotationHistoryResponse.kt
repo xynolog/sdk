@@ -13,7 +13,7 @@ import xynolog.identifiers.ResourceId
 @JsonIgnoreUnknownKeys
 public data class GetAnnotationHistoryResponse(
     public val events: kotlin.collections.List<AttributedEvent>,
-    public val total: Double,
+    public val total: Long,
     @get:JvmExposeBoxed
     public val annotationId: AnnotationId,
     @get:JvmExposeBoxed
@@ -22,7 +22,7 @@ public data class GetAnnotationHistoryResponse(
     /** How Java makes a `GetAnnotationHistoryResponse`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */
     public class Builder internal constructor(
         private val events: kotlin.collections.List<AttributedEvent>,
-        private val total: Double,
+        private val total: Long,
         private val annotationId: AnnotationId,
         private val resourceId: ResourceId,
     ) {
@@ -33,6 +33,6 @@ public data class GetAnnotationHistoryResponse(
         /** A builder of a `GetAnnotationHistoryResponse` that states these, and what its setters add. */
         @JvmStatic
         @JvmExposeBoxed
-        public fun builder(events: kotlin.collections.List<AttributedEvent>, total: Double, annotationId: AnnotationId, resourceId: ResourceId): Builder = Builder(events, total, annotationId, resourceId)
+        public fun builder(events: kotlin.collections.List<AttributedEvent>, total: Long, annotationId: AnnotationId, resourceId: ResourceId): Builder = Builder(events, total, annotationId, resourceId)
     }
 }

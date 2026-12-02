@@ -5,12 +5,12 @@ import Testing
 
 @testable import Xynolog
 
-private func roundTrip<Value: Codable>(_ type: Value.Type, _ input: JSONValue) throws -> JSONValue {
+private func roundTrip<Value: Codable>(_ type: Value.Type, _ input: JSONValue) throws -> Data {
   let data = try JSONEncoder().encode(input)
   let value = try JSONDecoder().decode(type, from: data)
-  return try JSONDecoder().decode(JSONValue.self, from: JSONEncoder().encode(value))
+  return try JSONEncoder().encode(value)
 }
-func roundTripModel(_ name: String, _ value: JSONValue) throws -> JSONValue {
+func roundTripModel(_ name: String, _ value: JSONValue) throws -> Data {
   switch name {
   case "AboutParams": return try roundTrip(AboutParams.self, value)
   case "AboutResult": return try roundTrip(AboutResult.self, value)

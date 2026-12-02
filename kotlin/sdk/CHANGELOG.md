@@ -8,6 +8,12 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `HeldMarkJob.description` and `HeldYieldJob.description`: a held job's
+  params as the worker read them, typed by its verb, `MarkJobParams` for a
+  `mark` job and `GenerationJobParams` for a `yield` one, without what the
+  dispatcher adds (protocol#148, WORKER-CONTRACT R3). They are the params the
+  claim already read to decide whether the job is its type's, so whoever
+  holds the job reads them there and never decodes `params` again.
 - `ClientTiming` and `TransportTiming` are serializable, each member under
   the name of its entry of Protocol's `client/timing.json`, so that entries
   named as the table names them read as one.
@@ -104,6 +110,18 @@ the coming release's, and gathers its changes as they land.
   can neither call it through the interface nor implement it. Java hands an
   `HttpTransport` a `CoupledBookmarks`, and reads them through
   `CoupledBookmarks.load`.
+- **Breaking:** a member that counts things is a `Long`, where it was a
+  `Double`, as protocol#144 makes each a bounded integer:
+  `GetAnnotationsResponse.total`, `GetAnnotationHistoryResponse.total`,
+  `GetEventsResponse.total`, `ListResourcesResponse`'s `total`, `offset`
+  and `limit`, `InferenceLimits`' `contextTokens` and `maxOutputTokens`, and
+  `GenerationJobRequest`'s and `GenerationJobParams`' `maxTokens`, their
+  builders' parameters with them. Each is written as a JSON integer (`0`,
+  never `0.0`), and one read with a fractional part, or below its least (a
+  `limit` of 0), is refused as malformed. A followed generation's stall
+  deadline is counted from `maxTokens` in whole tokens. The corpus walk
+  holds each such member written back to the same JSON integer it was read
+  as.
 - **Breaking:** the client's namespaces are the interfaces Protocol's
   `client/surface.json` states, generated: `xynolog.namespaces.BrowseNamespace`
   and the rest are interfaces, and the classes behind them, which the
@@ -529,7 +547,15 @@ the coming release's, and gathers its changes as they land.
 - **Breaking:** `HeldJob.trace` is a `TraceCarrier`, never null (WORKER-CONTRACT
   T1). A job whose claim's reply arrived in no trace, as it does when no
   OpenTelemetry propagator is installed, states a fresh trace of its own.
-  Before, it stated none.
+  Before, it stated none. The reply's arrival is marked by its one
+  `bus.recv:job:claimed` span, begun through the installed OpenTelemetry
+  tracer with no parent, never under the span active as it is read, so the
+  process's sampler decides the sampled flag, and the job takes that span's
+  trace. Where the tracer records no span (none is installed, or its sampler
+  drops it) the job's trace is fresh, its ids drawn from a cryptographic
+  source, and written unsampled (`-00`). A frame's trace is read, and the
+  trace its work continues written, as the wire carries one (W3C's),
+  whatever propagator the process has installed.
 - **Breaking:** every request is made with OkHttp, and the HTTP client every
   part that makes requests takes as `http` is an `okhttp3.OkHttpClient`, where
   it was a `java.net.http.HttpClient`: `HttpTransport`, `sessionFromKept` and

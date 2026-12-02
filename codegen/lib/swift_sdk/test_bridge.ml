@@ -1,6 +1,7 @@
 (* The Swift SDK's test bridge (swift/sdk/Tests/XynologTests/Generated/
    TestBridge.swift): a round trip through each model that is ever JSON by
-   its schema's name,
+   its schema's name, the bytes the model writes back, so a test reads each
+   number as it is written,
    each identifier kind's checked and unchecked parse by its name, and a
    model of every way a property can be stated or absent, which the fidelity
    tests read. It is test dispatch only, and never ships in Xynolog. *)
@@ -85,7 +86,7 @@ let decls ~(models : M.t) ~identifiers =
              ];
            async = false;
            throws = true;
-           result = Some json_value;
+           result = Some (S.Named "Data");
            body =
              M.line_block
                [
@@ -112,14 +113,7 @@ let decls ~(models : M.t) ~identifiers =
                    };
                  S.Return
                    (Some
-                      (S.Try
-                         (labelled (member decoder "decode")
-                            [
-                              { label = None; value = M.type_self json_value };
-                              arg "from"
-                                (call (member encoder "encode")
-                                   [ name "value" ]);
-                            ])));
+                      (S.Try (call (member encoder "encode") [ name "value" ])));
                ];
          })
   in
@@ -146,7 +140,7 @@ let decls ~(models : M.t) ~identifiers =
              ];
            async = false;
            throws = true;
-           result = Some json_value;
+           result = Some (S.Named "Data");
            body =
              M.line_block
                [

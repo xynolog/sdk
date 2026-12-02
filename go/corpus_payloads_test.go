@@ -2,7 +2,8 @@ package xynolog
 
 // A client hands on what it was sent: every payload Protocol's conformance
 // corpora state (protocol/conformance/sdk/wire, sdk/live and worker/cases),
-// read as its channel reads it and written back, is the JSON it was, and
+// read as its channel reads it and written back, is the JSON it was (an
+// integer the same integer, not a number with a fraction that equals it), and
 // every case is a ConformanceCase. A frame's payload is read as its channel's type, by the reader every typed
 // read of the channel uses (payloadAs); a recorded event's payload, which a
 // `record` step hands the backend to record, as its event's own payload, by
@@ -27,6 +28,7 @@ import (
 	"fmt"
 	"io/fs"
 	"maps"
+	"math/big"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -301,19 +303,93 @@ func corpusFrames(t *testing.T, text []byte) []corpusFrame {
 	return found
 }
 
-// plain is value as JSON writes and reads it, every number a float64: what
-// two values are compared as.
+// plain is value as JSON writes and reads it, every number as it is written:
+// what two values are compared as, by writtenAsRead.
 func plain(t *testing.T, value any) any {
 	t.Helper()
 	text, err := json.Marshal(value)
 	if err != nil {
 		t.Fatal(err)
 	}
+	decoder := json.NewDecoder(bytes.NewReader(text))
+	decoder.UseNumber()
 	var read any
-	if err := json.Unmarshal(text, &read); err != nil {
+	if err := decoder.Decode(&read); err != nil {
 		t.Fatal(err)
 	}
 	return read
+}
+
+// writtenAsRead is whether written is the JSON read is. A number read as an
+// integer is written as the same integer, never as a number with a fraction
+// or an exponent that equals it; any other number is the same number however
+// it is written.
+func writtenAsRead(read, written any) bool {
+	switch read := read.(type) {
+	case map[string]any:
+		back, ok := written.(map[string]any)
+		if !ok || len(back) != len(read) {
+			return false
+		}
+		for key, member := range read {
+			if other, ok := back[key]; !ok || !writtenAsRead(member, other) {
+				return false
+			}
+		}
+		return true
+	case []any:
+		back, ok := written.([]any)
+		if !ok || len(back) != len(read) {
+			return false
+		}
+		for i := range read {
+			if !writtenAsRead(read[i], back[i]) {
+				return false
+			}
+		}
+		return true
+	case json.Number:
+		back, ok := written.(json.Number)
+		if !ok {
+			return false
+		}
+		if integer, isInteger := new(big.Int).SetString(read.String(), 10); isInteger {
+			other, isInteger := new(big.Int).SetString(back.String(), 10)
+			return isInteger && integer.Cmp(other) == 0
+		}
+		number, err := read.Float64()
+		if err != nil {
+			return false
+		}
+		other, err := back.Float64()
+		return err == nil && number == other
+	default:
+		return reflect.DeepEqual(read, written)
+	}
+}
+
+// The walk's compare is strict where a corpus states an integer: Go writes a
+// whole float64 as an integer, so the corpora alone never show it.
+func TestAnIntegerReadIsWrittenBackOnlyAsThatInteger(t *testing.T) {
+	for _, c := range []struct {
+		read, written string
+		same          bool
+	}{
+		{`{"total":1}`, `{"total":1}`, true},
+		{`{"total":1}`, `{"total":1.0}`, false},
+		{`{"total":1}`, `{"total":1e0}`, false},
+		{`{"total":1}`, `{"total":2}`, false},
+		{`{"total":9007199254740991}`, `{"total":9007199254740991}`, true},
+		{`{"score":1.0}`, `{"score":1}`, true},
+		{`{"score":0.50}`, `{"score":0.5}`, true},
+		{`{"score":0.5}`, `{"score":0.25}`, false},
+		{`[1, "1"]`, `[1, "1"]`, true},
+		{`[1]`, `["1"]`, false},
+	} {
+		if got := writtenAsRead(plain(t, json.RawMessage(c.read)), plain(t, json.RawMessage(c.written))); got != c.same {
+			t.Errorf("%s written back as %s: the same JSON %v, want %v", c.read, c.written, got, c.same)
+		}
+	}
 }
 
 // leftOutOf is each member of read that written leaves out, by its way from
@@ -486,7 +562,7 @@ func TestEveryPayloadTheCorporaStateIsWrittenBackAsItWasRead(t *testing.T) {
 				for _, left := range leftOutOf("", read, written) {
 					ways = append(ways, left[0])
 				}
-				if !slices.Equal(ways, frame.away.readWithout) || !reflect.DeepEqual(withoutLeftOut(read, written), written) {
+				if !slices.Equal(ways, frame.away.readWithout) || !writtenAsRead(withoutLeftOut(read, written), written) {
 					failed = append(failed, fmt.Sprintf("%s %s: %s is said to be read without %v, and was written back as %s", path, frame.channel, payload, frame.away.readWithout, back))
 				} else {
 					readWithoutAsSaid++
@@ -506,7 +582,7 @@ func TestEveryPayloadTheCorporaStateIsWrittenBackAsItWasRead(t *testing.T) {
 				}
 				if unstamped != nil {
 					failed = append(failed, fmt.Sprintf("%s %s: %s lost %v, written back as %s", path, frame.channel, payload, unstamped, back))
-				} else if !reflect.DeepEqual(withoutLeftOut(read, written), written) {
+				} else if !writtenAsRead(withoutLeftOut(read, written), written) {
 					failed = append(failed, fmt.Sprintf("%s %s: %s was written back as %s", path, frame.channel, payload, back))
 				}
 			}

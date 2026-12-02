@@ -101,7 +101,9 @@ let created = content_put("image/png", Some(256), upload).await;
 The SDK's `xynolog::trace::active_trace()` is the trace context of the span
 that is running, as a `TraceCarrier`: what a transport puts on what it
 sends. `bus_recv` answers the trace that the work done for a frame
-continues.
+continues: its span's, when the span is recorded. A frame sent under no
+trace is received in a span of no parent, never the one running as it
+arrives.
 
 A transport names no OpenTelemetry crate: it reports through this crate,
 and carries a trace with the SDK's `xynolog::trace`.

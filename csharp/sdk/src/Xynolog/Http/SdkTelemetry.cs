@@ -1,6 +1,7 @@
 using Xynolog.Protocol;
 using System.Diagnostics;
 using System.Diagnostics.Metrics;
+using System.Security.Cryptography;
 using Xynolog.Identifiers;
 using Xynolog.Serialization;
 using Xynolog.Types;
@@ -25,6 +26,13 @@ internal static class SdkTelemetry
         var kind = Enum.Parse<ActivityKind>(WireEnumConverter<ServiceTelemetryTelemetrySpansItemKind>.Wire(row.Kind), ignoreCase: true);
         return Activities.StartActivity(name.Replace(TelemetrySpans.Channel, channel ?? "", StringComparison.Ordinal), kind, parent, attributes);
     }
+
+    /// <summary>A trace of its own where the installed tracing began none: not recorded, its ids drawn from a
+    /// cryptographic source.</summary>
+    internal static ActivityContext UnrecordedTrace() => new(
+        ActivityTraceId.CreateFromBytes(RandomNumberGenerator.GetBytes(16)),
+        ActivitySpanId.CreateFromBytes(RandomNumberGenerator.GetBytes(8)),
+        ActivityTraceFlags.None);
 
     internal static ActivityTagsCollection BusTags(string channel, ResourceId? scope)
     {

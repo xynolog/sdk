@@ -365,20 +365,20 @@ class RefresherTest {
         world.close()
     }
 
-    // What `annotations` holds is the gateway's whole answer, its total with its list (client/refresh.json, conformance/sdk/live/body-updated-appends).
+    // What `annotations` holds is the gateway's whole answer, its total with its list (client/refresh.json); an observer is shown its list (conformance/sdk/live/body-updated-appends).
     @Test
     fun b13bAnAnnotationWrittenAtTheListsEndAddsOneToItsTotalAndOneWrittenWhereItWasKeepsIt() = runTest {
         val world = KbWorld(StandardTestDispatcher(testScheduler), testScheduler.timeSource, windowMs = 0)
         val live = Live(world.client.links, world.content, null)
-        assertEquals(1.0, live.annotations.fetch(RESOURCE).total)
+        assertEquals(1L, live.annotations.fetch(RESOURCE).total)
         fun written(id: AnnotationId, modified: String) = Subject(resource = RESOURCE, written = wireJson.decodeFromJsonElement(Annotation.serializer(), annotation(id, RESOURCE, modified)))
         suspend fun held() = (live.annotations.observe(RESOURCE).use { it.first() } as CacheState.Ready).value
 
         val fresh = AnnotationId("ann-new")
         live.write(CacheQuery.Annotations, written(fresh, "2026-10-06T02:00:00.000Z"))
-        assertEquals(listOf(ANNOTATION, fresh) to 2.0, held().let { value -> value.annotations.map { it.id } to value.total })
+        assertEquals(listOf(ANNOTATION, fresh) to 2L, held().let { value -> value.annotations.map { it.id } to value.total })
         live.write(CacheQuery.Annotations, written(ANNOTATION, "2026-10-06T03:00:00.000Z"))
-        assertEquals(listOf(ANNOTATION, fresh) to 2.0, held().let { value -> value.annotations.map { it.id } to value.total })
+        assertEquals(listOf(ANNOTATION, fresh) to 2L, held().let { value -> value.annotations.map { it.id } to value.total })
         assertEquals("2026-10-06T03:00:00.000Z", held().annotations.first().modified)
         world.close()
     }

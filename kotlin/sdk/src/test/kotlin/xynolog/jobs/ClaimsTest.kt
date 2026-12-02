@@ -23,9 +23,13 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.descriptors.elementNames
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.serializer
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -38,6 +42,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import xynolog.ClientTiming
 import xynolog.Recording
+import xynolog.Spec
 import xynolog.Timings
 import xynolog.XynologClient
 import xynolog.channels.Channels
@@ -46,6 +51,7 @@ import xynolog.errors.BusRequestErrorCode
 import xynolog.identifiers.AnnotationId
 import xynolog.identifiers.JobId
 import xynolog.identifiers.ResourceId
+import xynolog.resolved
 import xynolog.sameJson
 import xynolog.telemetry.callersTrace
 import xynolog.testing.Deliver
@@ -59,20 +65,24 @@ import xynolog.types.ConnectionState
 import xynolog.types.DurabilityEvidence
 import xynolog.types.Engine
 import xynolog.types.FailureClass
+import xynolog.types.GenerationJobParams
 import xynolog.types.HeldJobStall
 import xynolog.types.InferenceProvider
 import xynolog.types.JobCheckpoint
 import xynolog.types.JobFailure
 import xynolog.types.JobFilter
+import xynolog.types.JobParams
 import xynolog.types.JobProgress
 import xynolog.types.JobReached
 import xynolog.types.JobType
 import xynolog.types.MarkJobDone
+import xynolog.types.MarkJobParams
 import xynolog.types.TraceCarrier
 import xynolog.types.UnitCursor
 import xynolog.types.WorkerEngineHealth
 import xynolog.types.YieldJobDone
 import xynolog.types.wireJson
+import kotlin.io.path.readText
 import kotlin.time.Duration.Companion.seconds
 
 /** Every job: a mark job of each motivation, and a yield job. */
@@ -137,6 +147,18 @@ private fun assertSent(expected: List<JsonObject>, sent: List<JsonObject>) {
     assertEquals(expected.size, sent.size, "sent $sent")
     for ((one, other) in expected.zip(sent)) assertTrue(sameJson(one, other), "sent $other, not $one")
 }
+
+/** Each job a worker case hands over, as its `claimed` step states it with the names bound before it: the case's file, the job's type and its params. */
+private fun claimedInWorkerCases(): List<Triple<String, String, JsonObject>> =
+    Spec.jsonFiles(Spec.conformance.resolve("worker/cases")).flatMap { file ->
+        val names = Spec.bound.toMutableMap()
+        Json.parseToJsonElement(file.readText()).jsonObject.getValue("steps").jsonArray.mapNotNull { step ->
+            val stated = step.jsonObject
+            (stated["let"] as? JsonObject)?.forEach { (name, bound) -> resolved(bound, names)?.let { names[name] = it } }
+            val claimed = (stated["claimed"] as? JsonObject)?.let { resolved(it, names) as? JsonObject } ?: return@mapNotNull null
+            Triple(file.fileName.toString(), claimed.getValue("jobType").jsonPrimitive.content, claimed.getValue("params").jsonObject)
+        }
+    }
 
 private suspend fun held(claims: Claims): HeldJob = checkNotNull(claims.next()) { "the claims ended" }
 
@@ -445,6 +467,27 @@ class ClaimsTest {
         assertSaid(listOf("job:complete" to JsonObject(identity + obj("result" to obj("resourceId" to "res-1", "resourceName" to "Ouranos", "truncated" to false)))), said.drop(2))
         claims.stop()
         w.over()
+    }
+
+    @Test
+    fun aHeldJobDescribesItsParamsAsItsVerbReadsThemWithoutWhatTheDispatcherAdds() = runTest(timeout = LIMIT) {
+        val dispatcherAdds = JobParams.serializer().descriptor.elementNames.toSet()
+        val stated = claimedInWorkerCases()
+        assertEquals(setOf("mark", "yield"), stated.map { it.second }.toSet(), "the worker cases hand over a job of each verb")
+        for ((file, jobType, params) in stated) {
+            val w = World(this, WORKER)
+            w.desk.offered += running("job-1", jobType, params = params)
+            val claims = w.client.job.claim(ClaimOptions(EVERYTHING))
+            val job = held(claims)
+            assertEquals(jobType, job.jobType.value, file)
+            val described = when (job) {
+                is HeldMarkJob -> wireJson.encodeToJsonElement(MarkJobParams.serializer(), job.description)
+                is HeldYieldJob -> wireJson.encodeToJsonElement(GenerationJobParams.serializer(), job.description)
+            }
+            assertTrue(sameJson(JsonObject(params - dispatcherAdds), described), "$file: $params is described as $described")
+            claims.stop()
+            w.over()
+        }
     }
 
     // As conformance/worker/anchored-job settles one, which only the harness runs against the driver; and as a stop does.
@@ -860,9 +903,9 @@ class ClaimsTest {
         // The claims are read in a span, as a worker's code may read them.
         val job = inSpan('a') { async(callersTrace()) { claims.next() } }.await()!!
         assertEquals(listOf<String?>(null), w.desk.claimedIn, "the first claim is made in no trace, whatever span the claims are read in")
-        // No propagator is installed, so the reply arrived in no trace: the job's is begun for it, not the reader's span's.
+        // No OpenTelemetry is installed, so the reply arrived in no trace: the job's is begun for it, not the reader's span's, and no tracer samples it.
         val first = job.trace.traceparent.split('-')
-        assertTrue(first.size == 4 && TraceId.isValid(first[1]) && first[1] != "a".repeat(32), "a fresh trace: ${job.trace}")
+        assertTrue(first.size == 4 && TraceId.isValid(first[1]) && first[1] != "a".repeat(32) && first[3] == "00", "a fresh trace: ${job.trace}")
         w.desk.offered += running("job-2")
         // The settle runs inside the job's span, as a worker's does; the claim it makes is in no trace.
         inSpan('b') { launch(callersTrace()) { finish(job) } }

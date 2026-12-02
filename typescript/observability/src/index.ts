@@ -18,8 +18,12 @@
  *     traceparent as the parent context.
  *   - `withoutTrace(fn)` — run `fn` in no trace, so that what it starts
  *     begins a trace of its own.
- *   - `beginTrace()` — the carrier of a trace of its own, begun where it is
- *     called, for work that arrived in none.
+ *   - `beginTrace()` — the trace of work a frame that arrived in none hands
+ *     over: the recorded span it was received in, or a fresh, unsampled one,
+ *     written as W3C trace context.
+ *   - `continuedTrace(carried)` — the trace of work a frame that arrived in
+ *     `carried` hands over: the recorded span it was received in when that
+ *     span is of `carried`'s trace, or `carried` as it was written.
  *   - `getActiveTraceparent()` — read the active span's traceparent, for
  *     an outbound request's `traceparent` header.
  *   - `recordBusSent(channel, scope?)` — count an emit a client sent.
@@ -33,6 +37,8 @@
 
 import {
   context,
+  defaultTextMapGetter,
+  defaultTextMapSetter,
   isSpanContextValid,
   metrics,
   propagation,
@@ -44,7 +50,9 @@ import {
   type Attributes,
   type Counter,
   type Span,
+  type SpanContext,
 } from '@opentelemetry/api';
+import { W3CTraceContextPropagator } from '@opentelemetry/core';
 import {
   faultOf,
   setBusLogTraceIdProvider,
@@ -171,22 +179,72 @@ const randomHex = (count: number): string =>
     byte.toString(16).padStart(2, '0'),
   ).join('');
 
-/**
- * A trace of its own, begun here: the carrier of a context of new ids, the
- * trace of nothing that came before it, which work continues by
- * `withTraceparent`. None in a process that has set up no OpenTelemetry,
- * whose propagation carries no trace.
- */
-export function beginTrace(): TraceCarrier | undefined {
-  const begun = trace.setSpanContext(ROOT_CONTEXT, {
-    traceId: randomHex(16),
-    spanId: randomHex(8),
-    traceFlags: TraceFlags.SAMPLED,
-  });
+/** W3C trace context: what the wire carries a trace as, whatever propagation the process has installed. */
+const W3C_TRACE_CONTEXT = new W3CTraceContextPropagator();
+
+/** `begun` as the wire carries a trace, W3C trace context. */
+function writtenW3C(begun: SpanContext): TraceCarrier {
   const carrier: Record<string, string> = {};
-  propagation.inject(begun, carrier);
+  W3C_TRACE_CONTEXT.inject(
+    trace.setSpanContext(ROOT_CONTEXT, begun),
+    carrier,
+    defaultTextMapSetter,
+  );
   const traceparent = carrier['traceparent'];
-  return traceparent === undefined ? undefined : { traceparent };
+  if (traceparent === undefined)
+    throw new Error(
+      `W3C trace context writes no traceparent of trace ${begun.traceId}, span ${begun.spanId}`,
+    );
+  const tracestate = carrier['tracestate'];
+  return tracestate === undefined
+    ? { traceparent }
+    : { traceparent, tracestate };
+}
+
+/**
+ * The trace of work a frame that arrived in no trace hands over, which work
+ * continues by `withTraceparent`: always one. It is the trace of the span its
+ * transport received the frame in (`bus.recv:{channel}`, begun with no
+ * parent through the installed tracer, so the tracer's sampler says whether
+ * it is sampled) when that span is the active one and is recorded.
+ * Otherwise, under a span that is not recorded, under none, or with no
+ * tracer installed, it is a fresh trace of its own, never that of whatever
+ * span is active: its ids are drawn from a cryptographic random source, and
+ * it is unsampled (`-00`), since W3C's flag says only that the caller may
+ * have recorded it. It begins no span, and is written as W3C trace context
+ * whatever propagation the process has installed, or none.
+ */
+export function beginTrace(): TraceCarrier {
+  const received = trace.getActiveSpan();
+  return writtenW3C(
+    received?.isRecording()
+      ? received.spanContext()
+      : {
+          traceId: randomHex(16),
+          spanId: randomHex(8),
+          traceFlags: TraceFlags.NONE,
+        },
+  );
+}
+
+/**
+ * The trace of work a frame that arrived in `carried` hands over, which work
+ * continues by `withTraceparent`. It is the trace of the span its transport
+ * received the frame in when that span is the active one, is recorded, and
+ * is of `carried`'s trace, as it is where propagation continues the trace
+ * the frame carried: so the work is a child of the span that received it.
+ * Otherwise it is `carried` as it was written, the trace the wire carried in
+ * W3C trace context whatever propagation the process has installed, or none.
+ */
+export function continuedTrace(carried: TraceCarrier): TraceCarrier {
+  const received = trace.getActiveSpan();
+  const sent = trace.getSpanContext(
+    W3C_TRACE_CONTEXT.extract(ROOT_CONTEXT, carried, defaultTextMapGetter),
+  );
+  return received?.isRecording() &&
+    received.spanContext().traceId === sent?.traceId
+    ? writtenW3C(received.spanContext())
+    : carried;
 }
 
 // ── Metrics ────────────────────────────────────────────────────────────

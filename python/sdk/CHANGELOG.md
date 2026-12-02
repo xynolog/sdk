@@ -38,6 +38,12 @@ the coming release's, and gathers its changes as they land.
 - `xynolog.retry.JOB`, the `job` rule of the retry table: whether a job a
   worker failed with a status is tried again. `RETRY_RULES` holds it.
 - A held job's `accepted` says whether its claim accepts it.
+- A held job's `description` is its params as the worker read them, typed
+  by its verb (protocol#148, WORKER-CONTRACT R3): `HeldMarkJob.description`
+  is a `MarkJobParams` and `HeldYieldJob.description` a
+  `GenerationJobParams`, without what the dispatcher adds. They are the
+  params the SDK already read to check them, so whoever holds the job reads
+  them there and never decodes `params` again.
 - `xynolog.http.gateway_http`, the gateway's routes as `openapi.json`
   states them (was private).
 - `xynolog.error_codes.ControlErrorCode` and `CONTROL_ERROR_CODES`, why a
@@ -97,7 +103,28 @@ the coming release's, and gathers its changes as they land.
   Every message the SDK sends for a job on its own, a failure for params
   that are not its job type's, and the failure a worker that stops while it
   holds the job sends, is sent in the job's trace, whatever span the caller
-  is in.
+  is in. The trace is the one the reply's arrival began: its
+  `bus.recv:job:claimed` span, of no parent, begun through the tracer the
+  process installed, so the operator's sampler sets its sampled flag. With
+  no tracer installed it is written unsampled (`-00`), and its ids come from
+  a cryptographic random source (`secrets`), never `random`.
+- A frame that arrived in no trace is marked by a `bus.recv` span of no
+  parent, where its span took whatever span was current where the stream
+  was read as its parent.
+- **Breaking:** a member that counts things is an `int`, where it was a
+  `float`, as Protocol types it a bounded integer (protocol#144):
+  `ListResourcesResponse`'s `total`, `offset` and `limit`, the `total` of
+  `GetAnnotationsResponse`, `GetEventsResponse` and
+  `GetAnnotationHistoryResponse`, `InferenceLimits`'s `context_tokens` and
+  `max_output_tokens`, and `GenerationJobRequest`'s and
+  `GenerationJobParams`'s `max_tokens`.
+  `xynolog.namespaces.yield_.generation_stall_deadline_ms` takes an
+  `int | None`. A count with a fractional part, a `limit` of 0, or one past
+  2^53−1 is refused as malformed.
+- A whole number is written as an integer (`0`, never `0.0`), whatever
+  Python type holds it: a `number` member pydantic read into a `float` is
+  written back as it was read. The corpus walk holds a written-back integer
+  to the same JSON integer, not a float equal to it.
 - The bus log writes each line from the `bus` of Protocol's
   `service-telemetry/log-lines.json`, where the SDK wrote it by hand: its
   head, its parts in the table's order, each cut to the table's

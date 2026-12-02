@@ -5731,7 +5731,7 @@ export const REQUIRED_SCHEMAS: {
       cite: { kinds: ['boolean'] },
       entityTypes: { kinds: ['array'], items: { kinds: ['string'] } },
       language: { kinds: ['string'] },
-      maxTokens: { kinds: ['number'] },
+      maxTokens: { kinds: ['integer'], minimum: 1, maximum: 9007199254740991 },
       outputMediaType: { ref: 'SupportedMediaType' },
       prompt: { kinds: ['string'] },
       sourceLanguage: { kinds: ['string'] },
@@ -5749,7 +5749,7 @@ export const REQUIRED_SCHEMAS: {
       annotationId: { ref: 'AnnotationId' },
       events: { kinds: ['array'], items: { ref: 'AttributedEvent' } },
       resourceId: { ref: 'ResourceId' },
-      total: { kinds: ['number'] },
+      total: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
     },
   },
   GetAnnotationResponse: {
@@ -5773,7 +5773,7 @@ export const REQUIRED_SCHEMAS: {
     members: {
       annotations: { kinds: ['array'], items: { ref: 'Annotation' } },
       motivation: { ref: 'Motivation' },
-      total: { kinds: ['number'] },
+      total: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
     },
   },
   GetEntityTypesResponse: {
@@ -5789,7 +5789,7 @@ export const REQUIRED_SCHEMAS: {
     members: {
       events: { kinds: ['array'], items: { ref: 'AttributedEvent' } },
       resourceId: { ref: 'ResourceId' },
-      total: { kinds: ['number'] },
+      total: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
     },
   },
   GetReferencedByResponse: {
@@ -6274,8 +6274,16 @@ export const REQUIRED_SCHEMAS: {
     required: ['contextTokens', 'maxOutputTokens'],
     members: {
       acceptsTemperature: { kinds: ['boolean'] },
-      contextTokens: { kinds: ['number'] },
-      maxOutputTokens: { kinds: ['number'] },
+      contextTokens: {
+        kinds: ['integer'],
+        minimum: 1,
+        maximum: 9007199254740991,
+      },
+      maxOutputTokens: {
+        kinds: ['integer'],
+        minimum: 1,
+        maximum: 9007199254740991,
+      },
     },
   },
   InferenceLimitsRequest: { kinds: ['object'] },
@@ -7713,10 +7721,10 @@ export const REQUIRED_SCHEMAS: {
     kinds: ['object'],
     required: ['resources', 'total', 'offset', 'limit'],
     members: {
-      limit: { kinds: ['number'] },
-      offset: { kinds: ['number'] },
+      limit: { kinds: ['integer'], minimum: 1, maximum: 9007199254740991 },
+      offset: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
       resources: { kinds: ['array'], items: { ref: 'ResourceDescriptor' } },
-      total: { kinds: ['number'] },
+      total: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
     },
   },
   LocalEndpoint: {

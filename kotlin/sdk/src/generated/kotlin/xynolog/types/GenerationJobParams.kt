@@ -26,7 +26,7 @@ public data class GenerationJobParams(
     /** Sampling temperature forwarded to the model. */
     public val temperature: Double? = null,
     /** Output token budget forwarded to the model. Length never determines structure. */
-    public val maxTokens: Double? = null,
+    public val maxTokens: Long? = null,
     /** Requested media type of the generated resource's content. Default `text/markdown` at the worker, which validates it against its supported output set and FAILS the job for anything it can't write — not a silent fallback. */
     public val outputMediaType: SupportedMediaType? = null,
     /** What the model is asked to produce — the prompt's framing verb. Canonical values ('resource', 'answer', 'summary') map to the worker's tested framings; any other string is used VERBATIM as the framing instruction (loud degrade: the worker warns, never silently falls back). Unset ⇒ 'resource' (article framing). */
@@ -49,7 +49,7 @@ public data class GenerationJobParams(
         private var language: String? = null
         private var sourceLanguage: String? = null
         private var temperature: Double? = null
-        private var maxTokens: Double? = null
+        private var maxTokens: Long? = null
         private var outputMediaType: SupportedMediaType? = null
         private var task: String? = null
         private var structure: String? = null
@@ -60,7 +60,7 @@ public data class GenerationJobParams(
         public fun language(language: String?): Builder = apply { this.language = language }
         public fun sourceLanguage(sourceLanguage: String?): Builder = apply { this.sourceLanguage = sourceLanguage }
         public fun temperature(temperature: Double?): Builder = apply { this.temperature = temperature }
-        public fun maxTokens(maxTokens: Double?): Builder = apply { this.maxTokens = maxTokens }
+        public fun maxTokens(maxTokens: Long?): Builder = apply { this.maxTokens = maxTokens }
         public fun outputMediaType(outputMediaType: SupportedMediaType?): Builder = apply { this.outputMediaType = outputMediaType }
         public fun task(task: String?): Builder = apply { this.task = task }
         public fun structure(structure: String?): Builder = apply { this.structure = structure }

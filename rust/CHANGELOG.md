@@ -673,6 +673,37 @@ the coming release's, and gathers its changes as they land.
   - The worker conformance driver reads only the timing rows a worker case
     may override, the transport's and `ClaimOptions`' members, and a test
     holds that set to `client/timing.json`. It read the client's too.
+- Protocol is pinned at protocol#148, which takes in protocol#143 to #147:
+  - **Breaking:** a count is a `u64`, where it was an `f64`:
+    `ListResourcesResponse`'s `total`, `offset` and `limit`, the `total` of
+    `GetAnnotationsResponse`, `GetEventsResponse` and
+    `GetAnnotationHistoryResponse`, `InferenceLimits`' `context_tokens` and
+    `max_output_tokens`, and the `max_tokens` of `GenerationJobParams` and
+    `GenerationJobRequest`. `GetAnnotationsResponse::new` and
+    `InferenceLimits::new` take them so. A count is written as an integer
+    (`2`, never `2.0`), and one with a fraction, or out of its schema's
+    bounds (a page's `limit` of 0), is malformed. The types that hold them
+    now derive `Eq` and `Hash`.
+  - A frame sent under no trace is received in its `bus.recv:{channel}` span
+    with no parent, never under the span active as it arrives, and is
+    handed on in that span's trace when the span is recorded, so a claim's
+    reply in no trace arrives in its own, sampled as the installed sampler
+    says. A frame's trace is read, and the span's written, as W3C writes
+    them, whatever propagator the process installed (`trace::received`,
+    `trace::written`). A job whose reply arrived in no recorded span is
+    given a fresh trace written unsampled (`-00`), its ids drawn from the
+    system's random source, where it was written sampled; the SDK begins no
+    span for it.
+  - The corpus walk holds a member its channel's schema says is an integer
+    to be written back as the integer the corpus states, never a float that
+    equals it. It compared every number by its value alone.
+  - **Breaking:** a held job is typed by its description, its params as its
+    verb's schema read them when it was claimed, without the resource the
+    dispatcher adds: `Held<MarkJobParams>` (`HeldMarkJob`) and
+    `Held<GenerationJobParams>` (`HeldYieldJob`), each with
+    `description()`. Whoever holds the job reads its params there, never
+    decoding `params()` again. The verb markers `claims::Mark` and
+    `claims::Yield` are gone.
 - The sign-in tests of a request the gateway holds unanswered run on a
   clock that moves only when the test moves it: the gateway says when it
   holds the request, which is pending a millisecond before its deadline and

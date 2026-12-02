@@ -15,7 +15,7 @@ it brought. What is nobody's to continue is done `untraced`, and begins a
 trace of its own.
 """
 
-import random
+import secrets
 from collections.abc import Generator, Mapping
 from contextlib import AbstractContextManager, contextmanager
 from typing import Final, assert_never
@@ -118,22 +118,26 @@ def _carrier(trace: TraceCarrier) -> dict[str, str]:
 
 
 def _nonzero_bits(count: int) -> int:
-    """`count` random bits that are not all zero: an id W3C Trace Context does not read as none."""
+    """`count` bits from a cryptographic random source that are not all zero: an id W3C Trace Context does not read as none."""
     while True:
-        drawn = random.getrandbits(count)
+        drawn = secrets.randbits(count)
         if drawn:
             return drawn
 
 
 def begun() -> TraceCarrier:
-    """A trace of its own, begun here, whatever the process has set up: for work that must be in one when what it was handed brought none.
+    """A trace of its own, for work that must be in one when what it was handed brought none and nothing recorded one.
 
-    Its ids are drawn at random, as OpenTelemetry's own are, and it is sampled,
-    as a trace a span of no parent begins is under OpenTelemetry's default
-    sampler. A worker's held job whose reply arrived in no trace is in one of
-    these (WORKER-CONTRACT T1).
+    A frame that arrived in no trace is marked by a span of no parent, which
+    begins one through the tracer the process installed, its sampler saying
+    whether it is sampled (`received`). Where no tracer is installed nothing
+    begins one, and this does: its ids are drawn from a cryptographic random
+    source, and it is unsampled (`-00`), since W3C's flag says the caller may
+    have recorded and nothing did. A worker's held job whose reply arrived in
+    no trace is in the trace its reply's arrival began, or in one of these
+    (WORKER-CONTRACT T1).
     """
-    return TraceCarrier(traceparent=f"00-{_nonzero_bits(128):032x}-{_nonzero_bits(64):016x}-01")
+    return TraceCarrier(traceparent=f"00-{_nonzero_bits(128):032x}-{_nonzero_bits(64):016x}-00")
 
 
 @contextmanager
@@ -176,12 +180,12 @@ def emitting(channel: str, scope: str | None) -> AbstractContextManager[None]:
 
 
 def received(channel: str, scope: str | None, sent_under: TraceCarrier | None) -> TraceCarrier | None:
-    """Mark a frame's arrival, in the trace it was sent under.
+    """Mark a frame's arrival, in the trace it was sent under: one sent under none begins a trace of its own, of no parent.
 
     Returns the trace the work done for the frame continues: the arrival's
     own span when one was recorded, and what the frame brought otherwise.
     """
-    parent = None if sent_under is None else extract(_carrier(sent_under))
+    parent = Context() if sent_under is None else extract(_carrier(sent_under))
     with _span(BUS_RECV, _on_the_bus(channel, scope), channel=channel, parent=parent):
         return active() or sent_under
 

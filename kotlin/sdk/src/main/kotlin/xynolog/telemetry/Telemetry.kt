@@ -111,21 +111,25 @@ internal object Telemetry {
     }
 
     /**
-     * Mark a frame's arrival, in the trace it was sent under; one sent under
-     * none begins a trace of its own. Returns the trace the work done for the
-     * frame continues: the arrival's own span when one was recorded, and what
-     * the frame brought otherwise.
+     * Mark a frame's arrival with a span begun through the installed tracer:
+     * a child of the trace the frame was sent under, read as the wire writes
+     * one (W3C's), and of no parent, never the active span, when it was sent
+     * under none, so the process's sampler decides whether that new trace is
+     * sampled. Returns the trace the work done for the frame continues, written
+     * as the wire carries one: the arrival's own span when the tracer recorded
+     * it, and otherwise what the frame brought, which is none for a frame sent
+     * under none.
      */
     fun received(channel: String, scope: ResourceId?, sentUnder: TraceCarrier?): TraceCarrier? {
-        val parent = extracted(sentUnder)
         val row = TelemetryTable.BUS_RECV
         val span = otel().getTracer(SCOPE).spanBuilder(row.name.replace(CHANNEL, channel))
-            .setParent(parent)
+            .setParent(extracted(sentUnder))
             .setSpanKind(row.kind)
             .setAllAttributes(onTheBus(channel, scope))
             .startSpan()
+        val recorded = span.isRecording
         span.end()
-        return carrierOf(parent.with(span)) ?: sentUnder
+        return if (recorded) written(span.spanContext) else sentUnder
     }
 
     /** An upload, run in its span: its size where its source states one. */
@@ -160,28 +164,34 @@ private object MapGetter : TextMapGetter<Map<String, String>> {
 /** The trace the caller is in, as a coroutine's context: work launched on the caller's behalf runs in it. */
 internal fun callersTrace(): CoroutineContext = Context.current().inCoroutines()
 
-/** The trace `carried` states, as OpenTelemetry's context: the root when it states none. */
+/** The trace `carried` states, read as the wire writes one (W3C's), as OpenTelemetry's context: the root when it states none. */
 private fun extracted(carried: TraceCarrier?): Context {
     val sent = carried ?: return Context.root()
     val carrier = wireJson.encodeToJsonElement(TraceCarrier.serializer(), sent).jsonObject.mapValues { it.value.jsonPrimitive.content }
-    return GlobalOpenTelemetry.getOrNoop().propagators.textMapPropagator.extract(Context.root(), carrier, MapGetter)
+    return W3CTraceContextPropagator.getInstance().extract(Context.root(), carrier, MapGetter)
+}
+
+/** The trace `context` is, written as the wire carries one (W3C's), whatever propagator the process has installed, or none. */
+private fun written(context: SpanContext): TraceCarrier {
+    val carrier = mutableMapOf<String, String>()
+    W3CTraceContextPropagator.getInstance().inject(Span.wrap(context).storeInContext(Context.root()), carrier) { into, key, value -> into?.put(key, value) }
+    return TraceCarrier(carrier.getValue("traceparent"), carrier["tracestate"]?.takeIf { it.isNotEmpty() })
+}
+
+/**
+ * A trace begun here, of nothing else and in no span: for a job whose claim's
+ * reply arrived in no trace the installed tracer recorded. Its ids are drawn
+ * as the SDK's identifiers are, from a cryptographic source (a random UUID's
+ * bits, never all zero, since each states its version), and it is written
+ * unsampled: W3C's flag says only that the caller may have recorded it.
+ */
+internal fun freshTrace(): TraceCarrier {
+    val trace = UUID.randomUUID()
+    return written(SpanContext.create(TraceId.fromLongs(trace.mostSignificantBits, trace.leastSignificantBits), SpanId.fromLong(UUID.randomUUID().mostSignificantBits), TraceFlags.getDefault(), TraceState.getDefault()))
 }
 
 /** The trace `carried` states, as a coroutine's context. */
 internal fun continuing(carried: TraceCarrier): CoroutineContext = extracted(carried).inCoroutines()
-
-/**
- * A trace begun here, of nothing else: a trace id and a span id of its own, sampled, written as the wire carries a
- * trace whatever propagator the process has installed, or none. Its ids are identifiers, drawn as the SDK's others
- * are: a random UUID's bits, never all zero, since each states its version.
- */
-internal fun freshTrace(): TraceCarrier {
-    val trace = UUID.randomUUID()
-    val begun = SpanContext.create(TraceId.fromLongs(trace.mostSignificantBits, trace.leastSignificantBits), SpanId.fromLong(UUID.randomUUID().mostSignificantBits), TraceFlags.getSampled(), TraceState.getDefault())
-    val carrier = mutableMapOf<String, String>()
-    W3CTraceContextPropagator.getInstance().inject(Span.wrap(begun).storeInContext(Context.root()), carrier) { into, key, value -> into?.put(key, value) }
-    return TraceCarrier(carrier.getValue("traceparent"))
-}
 
 /** `work` as a future, for Java, run in the trace its caller is in. */
 internal fun <T> CoroutineScope.futureOf(work: suspend () -> T): CompletableFuture<T> = future(callersTrace()) { work() }

@@ -46,7 +46,7 @@ package xynolog
 // message it sends under a context in no trace is sent in that one, the
 // job:fail the SDK says for params that are not its job type's among them,
 // so a job never sends under no trace; a worker's span for the job continues
-// it with Continuing(ctx, job.Trace()).
+// it: trace := job.Trace(), then Continuing(ctx, &trace).
 //
 //	claims := client.Job.Claim(api.ClaimOptions{Accepts: accepts})
 //	defer claims.Close()
@@ -188,8 +188,9 @@ func (e ending[T]) Changes(ctx context.Context) iter.Seq[T] {
 }
 
 // HeldJob is a job this worker holds, as its verb's: a *HeldMarkJob or a
-// *HeldYieldJob. A completion is its verb's, so a type switch reads which
-// before Complete is called; every other member is the same for both.
+// *HeldYieldJob. A completion and a description are their verb's, so a type
+// switch reads which before Complete or Description is called; every other
+// member is the same for both.
 type HeldJob interface {
 	// Each member of the job as its claim handed it. CompletedUnits and
 	// UnitCursors are empty on a first attempt.
@@ -206,7 +207,7 @@ type HeldJob interface {
 	// Trace is the trace the job is run in: the one its reply arrived in, or,
 	// for a reply that arrived in none, one begun for the job where its reply
 	// was read, of no claim and no other job.
-	Trace() *api.TraceCarrier
+	Trace() api.TraceCarrier
 	// Cancelled is whether a cancellation has named this job: the answer
 	// now, and the change to it, until the job is settled. The work stops
 	// where it can, and the worker says Cancel.
@@ -240,7 +241,7 @@ var (
 // heldJob is what a held job is, whatever its verb.
 type heldJob struct {
 	claims       *Claims
-	trace        *api.TraceCarrier
+	trace        api.TraceCarrier
 	record       api.HeldJobRecord
 	annotationID api.AnnotationId
 	cancelled    *Variable[bool]
@@ -262,7 +263,7 @@ func (h *heldJob) held() *heldJob { return h }
 
 func (h *heldJob) Attempt() int                   { return h.record.RetryCount + 1 }
 func (h *heldJob) AnnotationId() api.AnnotationId { return h.annotationID }
-func (h *heldJob) Trace() *api.TraceCarrier       { return h.trace }
+func (h *heldJob) Trace() api.TraceCarrier        { return h.trace }
 
 func (h *heldJob) Record() api.HeldJobRecord {
 	record := h.record
@@ -298,7 +299,7 @@ func (h *heldJob) anchor() *api.AnnotationId {
 // inTrace is ctx, in the job's trace when ctx is in none.
 func (h *heldJob) inTrace(ctx context.Context) context.Context {
 	if activeTrace(ctx) == nil {
-		return Continuing(ctx, h.trace)
+		return Continuing(ctx, &h.trace)
 	}
 	return ctx
 }
@@ -556,7 +557,13 @@ func (h *heldJob) failFor(ctx context.Context, reason string) {
 // job, and fails.
 type HeldMarkJob struct {
 	heldJob
+	description api.MarkJobParams
 }
+
+// Description is the job's params as the worker read them, as
+// MarkJobParams, without what the dispatcher adds (WORKER-CONTRACT R3):
+// read them here, not from Record's Params.
+func (j *HeldMarkJob) Description() api.MarkJobParams { return j.description }
 
 // Complete settles the job: job:complete, with what a mark job reports, and
 // how its commits were established.
@@ -581,7 +588,13 @@ func (j *HeldMarkJob) Complete(ctx context.Context, result api.MarkJobResult) er
 // job, and fails.
 type HeldYieldJob struct {
 	heldJob
+	description api.GenerationJobParams
 }
+
+// Description is the job's params as the worker read them, as
+// GenerationJobParams, without what the dispatcher adds (WORKER-CONTRACT
+// R3): read them here, not from Record's Params.
+func (j *HeldYieldJob) Description() api.GenerationJobParams { return j.description }
 
 // Complete settles the job: job:complete, with what a yield job reports, and
 // how its commits were established.
@@ -600,25 +613,15 @@ func (j *HeldYieldJob) Complete(ctx context.Context, result api.YieldJobResult) 
 	return say(ctx, &j.heldJob, bus.JobComplete, completed)
 }
 
-// anchorOf is the annotation a job is anchored to, read from its params as
-// its job type's schema (WORKER-CONTRACT R3): the one a yield job's context
-// is focused on. A yield job focused on a resource is anchored to none, and
-// so is a mark job. A job whose params are not its job type's is anchored to
-// nothing, and the error is what its job:fail says of the first fault.
-func anchorOf(jobType api.JobType, params api.JobParams) (api.AnnotationId, error) {
-	if jobType == api.JobTypeMark {
-		_, err := paramsAs[api.MarkJobParams](jobType, params)
-		return api.AnnotationId{}, err
-	}
-	generation, err := paramsAs[api.GenerationJobParams](jobType, params)
-	if err != nil {
-		return api.AnnotationId{}, err
-	}
+// anchorOf is the annotation a yield job is anchored to: the one its
+// context is focused on. One focused on a resource is anchored to none, as
+// every mark job is.
+func anchorOf(generation api.GenerationJobParams) api.AnnotationId {
 	var focus api.GatheredContextFocusAnnotation
 	if generation.Context.Focus.As(&focus) != nil || focus.Kind != api.GatheredContextFocusAnnotationKindAnnotation {
-		return api.AnnotationId{}, nil
+		return api.AnnotationId{}
 	}
-	return focus.Annotation.Id, nil
+	return focus.Annotation.Id
 }
 
 // paramsAs is a job's params as its caller sent them, read as T: what the
@@ -1155,19 +1158,28 @@ func (c *Claims) claimNext() (HeldJob, *api.ClaimRefusal, bool) {
 	}
 	running := answer.Payload.Response
 	// The verb's handle is made first, and its job filled in place: a held
-	// job holds a lock, and is never copied.
+	// job holds a lock, and is never copied. Its params are read once, as
+	// its job type's schema (WORKER-CONTRACT R3), and it describes the job
+	// by them.
 	var job HeldJob
 	var held *heldJob
+	var notItsParams error
 	if running.Metadata.Type == api.JobTypeMark {
 		mark := &HeldMarkJob{}
+		mark.description, notItsParams = paramsAs[api.MarkJobParams](running.Metadata.Type, running.Params)
 		job, held = mark, &mark.heldJob
 	} else {
 		yield := &HeldYieldJob{}
+		yield.description, notItsParams = paramsAs[api.GenerationJobParams](running.Metadata.Type, running.Params)
+		if notItsParams == nil {
+			yield.annotationID = anchorOf(yield.description)
+		}
 		job, held = yield, &yield.heldJob
 	}
 	held.claims = c
-	held.trace = answer.Trace
-	if held.trace == nil {
+	if answer.Trace != nil {
+		held.trace = *answer.Trace
+	} else {
 		held.trace = freshTrace()
 	}
 	held.record = api.HeldJobRecord{
@@ -1187,8 +1199,6 @@ func (c *Claims) claimNext() (HeldJob, *api.ClaimRefusal, bool) {
 	if cursors := running.Metadata.UnitCursors; cursors != nil {
 		held.record.UnitCursors = maps.Clone(*cursors)
 	}
-	anchor, notItsParams := anchorOf(running.Metadata.Type, running.Params)
-	held.annotationID = anchor
 	held.cancelled = NewVariable(false)
 	held.over, held.end = context.WithCancel(context.Background())
 	if notItsParams != nil {

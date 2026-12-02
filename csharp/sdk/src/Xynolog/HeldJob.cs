@@ -300,7 +300,12 @@ public abstract partial class HeldJob : IHeldJob
 /// <summary>A claimed mark job, which completes with the annotations it marked.</summary>
 public sealed class HeldMarkJob : HeldJob
 {
-    internal HeldMarkJob(Claims holder, Bus wire, JobRunning job, ActivityContext trace) : base(holder, wire, job, null, trace) { }
+    internal HeldMarkJob(Claims holder, Bus wire, JobRunning job, MarkJobParams description, ActivityContext trace)
+        : base(holder, wire, job, null, trace) => Description = description;
+
+    /// <summary>The job's params as the worker read them, a mark job's, without what the dispatcher adds
+    /// (WORKER-CONTRACT R3): whoever holds the job reads them here.</summary>
+    public MarkJobParams Description { get; }
 
     /// <summary>Settles the job as completed with its result.</summary>
     public Task CompleteAsync(MarkJobResult result, CancellationToken cancellation = default) => CompleteAsync(
@@ -317,8 +322,13 @@ public sealed class HeldMarkJob : HeldJob
 /// <summary>A claimed yield job, which completes with what it yielded.</summary>
 public sealed class HeldYieldJob : HeldJob
 {
-    internal HeldYieldJob(Claims holder, Bus wire, JobRunning job, AnnotationId? annotationId, ActivityContext trace)
-        : base(holder, wire, job, annotationId, trace) { }
+    internal HeldYieldJob(Claims holder, Bus wire, JobRunning job, GenerationJobParams description, AnnotationId? annotationId,
+        ActivityContext trace)
+        : base(holder, wire, job, annotationId, trace) => Description = description;
+
+    /// <summary>The job's params as the worker read them, a yield job's, without what the dispatcher adds
+    /// (WORKER-CONTRACT R3): whoever holds the job reads them here.</summary>
+    public GenerationJobParams Description { get; }
 
     /// <summary>Settles the job as completed with its result.</summary>
     public Task CompleteAsync(YieldJobResult result, CancellationToken cancellation = default) => CompleteAsync(

@@ -1033,7 +1033,7 @@ fn written_into(list: &mut GetAnnotationsResponse, written: &Annotation) {
         Some(was) => *was = written.clone(),
         None => {
             list.annotations.push(written.clone());
-            list.total += 1.0;
+            list.total += 1;
         }
     }
 }
@@ -1210,8 +1210,9 @@ mod tests {
 mod written_into_cases {
     //! protocol/conformance/sdk/live/body-updated-appends.json, read here:
     //! each annotation a `record` step's event carries, written into the
-    //! list the backend answered with, makes the list, and its total, that
-    //! the case's observer reaches next.
+    //! list the backend answered with, makes the list the case's observer
+    //! reaches next, and the list's total counts it as the answer counted
+    //! its own (specs/src/client/refresh.json).
 
     use super::*;
     use serde_json::Value;
@@ -1276,9 +1277,14 @@ mod written_into_cases {
             }
             if step["reaches"] == "marks" || step["holds"] == "marks" {
                 let shown = resolved(&names, &step["state"]["value"]);
-                let shown: GetAnnotationsResponse =
-                    serde_json::from_value(shown).expect("a list shown");
-                assert_eq!(list.as_ref(), Some(&shown), "after {written} events");
+                let shown: Vec<Annotation> = serde_json::from_value(shown).expect("a list shown");
+                let held = list.as_ref().expect("a list held");
+                assert_eq!(held.annotations, shown, "after {written} events");
+                assert_eq!(
+                    held.total,
+                    held.annotations.len() as u64,
+                    "after {written} events, the total counts the list the answer counted whole"
+                );
                 compared += 1;
             }
         }

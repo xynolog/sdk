@@ -8,6 +8,8 @@ travels by the propagator the process is configured with, or not at all.
 """
 
 import re
+import subprocess
+import sys
 from contextlib import aclosing
 from pathlib import Path
 
@@ -253,3 +255,72 @@ def test_with_no_propagator_no_trace_travels(exported: tuple[InMemorySpanExporte
         assert telemetry.received("beckon:focus", None, sent) == sent, "a frame is continued in another trace than the one it brought"
     finally:
         set_global_textmap(configured)
+
+
+def test_a_frame_that_arrived_in_no_trace_begins_one_of_its_own_in_its_arrival_of_no_parent(
+    exported: tuple[InMemorySpanExporter, InMemoryMetricReader],
+) -> None:
+    exporter, _ = exported
+    exporter.clear()
+    # Whatever span is current where the frame is read, the trace it begins is its own.
+    with trace.get_tracer("test").start_as_current_span("the reader's"):
+        began = telemetry.received("job:claimed", None, None)
+    (arrival,) = of(BUS_RECV, exporter.get_finished_spans())
+    assert arrival.name == "bus.recv:job:claimed"
+    assert arrival.parent is None, "a frame that arrived in no trace continues another"
+    assert arrival.context is not None
+    # Its flags are the tracer's, as W3C's propagator writes them: the default sampler samples a span of no parent.
+    assert arrival.context.trace_flags.sampled
+    assert began == TraceCarrier(
+        traceparent=f"00-{arrival.context.trace_id:032x}-{arrival.context.span_id:016x}-{arrival.context.trace_flags:02x}"
+    )
+
+
+ARRIVED_UNDER_A_SAMPLER_THAT_SAMPLES_NOTHING = """
+from opentelemetry import trace
+from opentelemetry.sdk.trace import TracerProvider
+from opentelemetry.sdk.trace.id_generator import IdGenerator
+from opentelemetry.sdk.trace.sampling import ALWAYS_OFF
+
+class Stated(IdGenerator):
+    def generate_trace_id(self) -> int:
+        return int("5" * 32, 16)
+
+    def generate_span_id(self) -> int:
+        return int("6" * 16, 16)
+
+trace.set_tracer_provider(TracerProvider(sampler=ALWAYS_OFF, id_generator=Stated()))
+
+from xynolog import telemetry
+
+print(telemetry.received("job:claimed", None, None).traceparent)
+"""
+
+WITH_NO_TRACER = """
+from xynolog import telemetry
+
+print(telemetry.received("job:claimed", None, None))
+print(telemetry.begun().traceparent)
+print(telemetry.begun().traceparent)
+"""
+
+
+def said_in_a_process_of_its_own(program: str) -> list[str]:
+    """What `program` prints, in a process of its own: which tracer a process installs is its own, and once only."""
+    ran = subprocess.run([sys.executable, "-c", program], capture_output=True, text=True, check=True, timeout=20)
+    return ran.stdout.split()
+
+
+def test_the_trace_a_frame_of_no_trace_begins_under_a_sampler_that_samples_nothing_is_written_unsampled_with_its_ids() -> None:
+    assert said_in_a_process_of_its_own(ARRIVED_UNDER_A_SAMPLER_THAT_SAMPLES_NOTHING) == [f"00-{'5' * 32}-{'6' * 16}-00"]
+
+
+def test_with_no_tracer_installed_a_frame_of_no_trace_begins_none_and_one_begun_is_unsampled_with_ids_of_its_own() -> None:
+    arrived_in, first, second = said_in_a_process_of_its_own(WITH_NO_TRACER)
+    assert arrived_in == "None", "with no tracer installed, the arrival of a frame of no trace recorded one"
+    for began in (first, second):
+        assert re.fullmatch(r"00-[0-9a-f]{32}-[0-9a-f]{16}-00", began), began
+        _, trace_id, span_id, _ = began.split("-")
+        assert int(trace_id, 16), "a trace id W3C reads as none"
+        assert int(span_id, 16), "a span id W3C reads as none"
+    assert first.split("-")[1] != second.split("-")[1], "two jobs in one trace"

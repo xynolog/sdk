@@ -1313,8 +1313,8 @@ end
 
 module Inference_limits : sig
   type t = {
-    context_tokens : float;
-    max_output_tokens : float;
+    context_tokens : int;
+    max_output_tokens : int;
     accepts_temperature : bool option;
   }
 
@@ -2508,7 +2508,7 @@ module Generation_job_request : sig
     language : string option;
     source_language : string option;
     temperature : float option;
-    max_tokens : float option;
+    max_tokens : int option;
     output_media_type : Enums.Supported_media_type.t option;
     task : string option;
     structure : string option;
@@ -7169,7 +7169,7 @@ end
 module Get_annotation_history_response : sig
   type t = {
     events : Attributed_event.t list;
-    total : float;
+    total : int;
     annotation_id : string;
     resource_id : string;
   }
@@ -7185,7 +7185,7 @@ end
 module Get_events_response : sig
   type t = {
     events : Attributed_event.t list;
-    total : float;
+    total : int;
     resource_id : string;
   }
 
@@ -8003,9 +8003,9 @@ end
 module List_resources_response : sig
   type t = {
     resources : Resource_descriptor.t list;
-    total : float;
-    offset : float;
-    limit : float;
+    total : int;
+    offset : int;
+    limit : int;
   }
 
   val of_model : [ `ListResourcesResponse ] Models.t -> t
@@ -8605,7 +8605,7 @@ end
 module Get_annotations_response : sig
   type t = {
     annotations : Annotation.t list;
-    total : float;
+    total : int;
     motivation : Enums.Motivation.t option;
   }
 
@@ -8843,7 +8843,7 @@ module Generation_job_params : sig
     language : string option;
     source_language : string option;
     temperature : float option;
-    max_tokens : float option;
+    max_tokens : int option;
     output_media_type : Enums.Supported_media_type.t option;
     task : string option;
     structure : string option;

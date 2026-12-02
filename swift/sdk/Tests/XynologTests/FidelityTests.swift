@@ -10,10 +10,10 @@ private func json(_ text: String) throws -> JSONValue {
 @Test func optionalMembersAreAbsentOrAValueAndANullIsRefused() throws {
   let model = GetAnnotationsResponse(annotations: [], total: 0)
   let absent = try JSONDecoder().decode(JSONValue.self, from: JSONEncoder().encode(model))
-  #expect(try roundTripModel("GetAnnotationsResponse", absent) == absent)
+  #expect(try writtenBack("GetAnnotationsResponse", absent) == absent)
   var stated = try absent.object
   stated["motivation"] = .string("commenting")
-  #expect(try roundTripModel("GetAnnotationsResponse", .object(stated)) == .object(stated))
+  #expect(try writtenBack("GetAnnotationsResponse", .object(stated)) == .object(stated))
   var null = try absent.object
   null["motivation"] = .null
   #expect(throws: DecodingError.self) {
@@ -29,7 +29,7 @@ private func json(_ text: String) throws -> JSONValue {
     did: try UserId("did:web:kb.example:users:a"), email: nil, name: nil, image: nil,
     domain: "kb.example")
   let input = try JSONDecoder().decode(JSONValue.self, from: JSONEncoder().encode(model))
-  #expect(try roundTripModel("UserResponse", input) == input)
+  #expect(try writtenBack("UserResponse", input) == input)
   for (key, value) in try input.object where value == .null {
     var missing = try input.object
     missing.removeValue(forKey: key)

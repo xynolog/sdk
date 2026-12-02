@@ -196,12 +196,12 @@ class LiveQueriesTest {
         kb.answer(engines, json("""{"engines":[{"engine":$gemma},{"engine":$claude}]}"""))
         var shown = live.ready().value
         assertEquals(listOf("gemma2:27b", "claude-opus-5-5"), shown.value.map { it.engine.model })
-        assertEquals(listOf(8192.0, null), limitsOf(shown))
+        assertEquals(listOf(8192L, null), limitsOf(shown))
 
         // A holder that reports later delays only its own engines' limits.
         kb.answer(gather, json("""{"limits":[{"engine":$claude,"limits":{"contextTokens":9,"maxOutputTokens":1}}]}"""))
         shown = live.ready().value
-        assertEquals(listOf(8192.0, 9.0), limitsOf(shown))
+        assertEquals(listOf(8192L, 9L), limitsOf(shown))
 
         // And one that fails reports none: nothing changes, and nothing is failed.
         kb.refuse(match)
@@ -216,7 +216,7 @@ class LiveQueriesTest {
         kb.answer(kb.emitted[4], json("""{"engines":[{"engine":$claude}]}"""))
         shown = live.ready().value
         assertEquals(listOf("claude-opus-5-5"), shown.value.map { it.engine.model })
-        assertEquals(listOf(9.0), limitsOf(shown))
+        assertEquals(listOf(9L), limitsOf(shown))
         world.close()
     }
 

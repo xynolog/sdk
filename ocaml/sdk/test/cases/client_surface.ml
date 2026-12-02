@@ -5887,10 +5887,10 @@ let table : t =
             docs =
               "A job a worker holds, from its claim until it settles it. A \
                held job is its verb's, `mark` or `yield`. A member with \
-               `takes` is one a held job has as its verb's, and it takes what \
-               that verb's entry names; every other member is the same for \
-               both verbs, and a job held as either verb's has it without its \
-               verb being asked.";
+               `takes` is one a held job has as its verb's, and it takes or \
+               gives what that verb's entry names; every other member is the \
+               same for both verbs, and a job held as either verb's has it \
+               without its verb being asked.";
             record = Some "HeldJobRecord";
             members =
               [
@@ -6087,6 +6087,42 @@ let table : t =
                  }
                   : members_item);
                 ({
+                   member = "description";
+                   named = None;
+                   takes =
+                     Some
+                       [
+                         ("mark", "MarkJobParams");
+                         ("yield", "GenerationJobParams");
+                       ];
+                   gives =
+                     (Value
+                        ({
+                           form = "value";
+                           schema =
+                             Some
+                               (Decided
+                                  ({
+                                     decided =
+                                       ({
+                                          by =
+                                            (By_member
+                                               ({ member = "jobType" }
+                                                 : by_member)
+                                              : by);
+                                          in_ = (Takes : in_);
+                                        }
+                                         : decided);
+                                   }
+                                    : item_value_schema)
+                                 : schema);
+                           absent = None;
+                         }
+                          : gives_value)
+                       : gives);
+                 }
+                  : members_item);
+                ({
                    member = "attempt";
                    named = None;
                    takes = None;
@@ -6152,7 +6188,7 @@ let table : t =
                                    }
                                     : reference)
                                  : schema);
-                           absent = Some true;
+                           absent = None;
                          }
                           : gives_value)
                        : gives);

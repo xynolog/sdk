@@ -2300,7 +2300,7 @@ class BrowseAnnotationHistoryRequest(WireModel, frozen=True):
 
 class GetAnnotationHistoryResponse(WireModel, frozen=True):
     events: list[AttributedEvent]
-    total: float
+    total: int
     annotation_id: Annotated[AnnotationId, Field(alias="annotationId")]
     resource_id: Annotated[ResourceId, Field(alias="resourceId")]
 
@@ -2664,7 +2664,7 @@ class BrowseEventsRequest(WireModel, frozen=True):
 
 class GetEventsResponse(WireModel, frozen=True):
     events: list[AttributedEvent]
-    total: float
+    total: int
     resource_id: Annotated[ResourceId, Field(alias="resourceId")]
 
 
@@ -2855,9 +2855,9 @@ class BrowseResourcesRequest(WireModel, frozen=True):
 
 class ListResourcesResponse(WireModel, frozen=True):
     resources: list[ResourceDescriptor]
-    total: float
-    offset: float
-    limit: float
+    total: int
+    offset: int
+    limit: int
 
 
 class BrowseResourcesResult(WireModel, frozen=True):
@@ -3615,7 +3615,7 @@ class ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDe
 type ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedIn = Annotated[
     Literal["takes", "channels", "request", "result"],
     Field(
-        description="The table that names the schema: `takes`, the function's own, by each of the enum's values in its order; `channels`, what bus/registry.json states a channel carries; `request` and `result`, what it states an operation's request or its result carries."
+        description="The table that names the schema: `takes`, the member's own, by each of the enum's values in its order; `channels`, what bus/registry.json states a channel carries; `request` and `result`, what it states an operation's request or its result carries."
     ),
 ]
 
@@ -3707,7 +3707,7 @@ class ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedByByParameter(WireMode
 type ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedIn = Annotated[
     Literal["takes", "channels", "request", "result"],
     Field(
-        description="The table that names the schema: `takes`, the function's own, by each of the enum's values in its order; `channels`, what bus/registry.json states a channel carries; `request` and `result`, what it states an operation's request or its result carries."
+        description="The table that names the schema: `takes`, the member's own, by each of the enum's values in its order; `channels`, what bus/registry.json states a channel carries; `request` and `result`, what it states an operation's request or its result carries."
     ),
 ]
 
@@ -5445,14 +5445,14 @@ class InferenceLimits(WireModel, frozen=True):
     """
 
     context_tokens: Annotated[
-        float,
+        int,
         Field(
             alias="contextTokens",
             description="The context window in tokens. Anthropic: maximum input tokens (output has its own ceiling). Ollama: the shared input+output window.",
         ),
     ]
     max_output_tokens: Annotated[
-        float,
+        int,
         Field(
             alias="maxOutputTokens",
             description="Maximum output tokens per generation. Equal to contextTokens when the provider has a single shared window.",
@@ -6555,7 +6555,7 @@ class GenerationJobRequest(WireModel, frozen=True):
     ] = None
     temperature: Annotated[float | None, Field(description="Sampling temperature forwarded to the model.")] = None
     max_tokens: Annotated[
-        float | None, Field(alias="maxTokens", description="Output token budget forwarded to the model. Length never determines structure.")
+        int | None, Field(alias="maxTokens", description="Output token budget forwarded to the model. Length never determines structure.")
     ] = None
     output_media_type: Annotated[
         SupportedMediaType | None,
@@ -6599,7 +6599,7 @@ class GenerationJobParams(GenerationJobRequest, frozen=True):
 
 class GetAnnotationsResponse(WireModel, frozen=True):
     annotations: list[Annotation]
-    total: Annotated[float, Field(description="Total number of annotations")]
+    total: Annotated[int, Field(description="Total number of annotations")]
     motivation: Annotated[Motivation | None, Field(description="Motivation filter applied (if any)")] = None
 
 

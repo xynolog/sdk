@@ -1,7 +1,8 @@
 //! A client hands on what it was sent: every payload Protocol's conformance
 //! corpora state (protocol/conformance/sdk/wire, sdk/live and worker/cases),
-//! read as its channel reads it and written back, is the JSON it was, and
-//! every case is a `ConformanceCase`. A frame's payload is read as its channel's type, by the reader every typed
+//! read as its channel reads it and written back, is the JSON it was (a
+//! member its schema says is an integer the same integer, never a float that
+//! equals it), and every case is a `ConformanceCase`. A frame's payload is read as its channel's type, by the reader every typed
 //! read of the channel uses (`crate::bus::decoded`); a recorded event's
 //! payload, which a `record` step hands the backend to record, as its
 //! event's own payload, as `Recorded::event` reads it. Which channel reads
@@ -206,36 +207,59 @@ fn frames(
     }
 }
 
-/// Whether `a` and `b` are one JSON value, each number compared by its
-/// value.
-fn same(a: &Value, b: &Value) -> bool {
-    match (a, b) {
-        (Value::Number(a), Value::Number(b)) => a.as_f64() == b.as_f64(),
-        (Value::Object(a), Value::Object(b)) => {
-            if a.len() != b.len() {
+/// Whether `written`, a payload written back, is the JSON value `stated`
+/// was, each from `way`, a JSON pointer. A number written back as an integer
+/// is the integer stated. One written back with a fraction is the number
+/// stated however it was written, unless `integer` says the member at its way
+/// is an integer: then the integer stated was written back as a float that
+/// equals it, which is not the same JSON.
+fn same(stated: &Value, written: &Value, way: &str, integer: &dyn Fn(&str) -> bool) -> bool {
+    match (stated, written) {
+        (Value::Number(stated), Value::Number(written)) if written.is_f64() => {
+            stated.as_f64() == written.as_f64() && (stated.is_f64() || !integer(way))
+        }
+        (Value::Object(stated), Value::Object(written)) => {
+            if stated.len() != written.len() {
                 return false;
             }
-            for (key, value) in a {
-                match b.get(key) {
-                    Some(other) if same(value, other) => {}
+            for (key, value) in stated {
+                let way = format!("{way}/{}", key.replace('~', "~0").replace('/', "~1"));
+                match written.get(key) {
+                    Some(back) if same(value, back, &way, integer) => {}
                     _ => return false,
                 }
             }
             true
         }
-        (Value::Array(a), Value::Array(b)) => {
-            if a.len() != b.len() {
+        (Value::Array(stated), Value::Array(written)) => {
+            if stated.len() != written.len() {
                 return false;
             }
-            for (a, b) in a.iter().zip(b) {
-                if !same(a, b) {
+            for (at, (stated, written)) in stated.iter().zip(written).enumerate() {
+                if !same(stated, written, &format!("{way}/{at}"), integer) {
                     return false;
                 }
             }
             true
         }
-        (a, b) => a == b,
+        (stated, written) => stated == written,
     }
+}
+
+/// Whether the member of `payload` at `way`, a JSON pointer to a number, is
+/// one its channel's schema says is an integer: `read`, its channel's
+/// reading, refuses the payload with half more and half less there.
+fn integer_at(payload: &Value, read: fn(Value) -> Result<Value, String>, way: &str) -> bool {
+    let Some(number) = payload.pointer(way).and_then(Value::as_f64) else {
+        return false;
+    };
+    [number + 0.5, number - 0.5].into_iter().all(|fraction| {
+        let mut probe = payload.clone();
+        if let Some(member) = probe.pointer_mut(way) {
+            *member = Value::from(fraction);
+        }
+        read(probe).is_err()
+    })
 }
 
 /// The members of `read` that `written` leaves out, each its way and its
@@ -331,6 +355,7 @@ fn failure(
     payload: &Value,
     read: Result<Value, String>,
     said: Option<&ConformanceStepBackendTurnedAway>,
+    integer: &dyn Fn(&str) -> bool,
 ) -> Option<String> {
     match (read, said) {
         (Ok(back), Some(ConformanceStepBackendTurnedAway::Refused(_))) => Some(format!(
@@ -339,7 +364,7 @@ fn failure(
         (Err(_), Some(ConformanceStepBackendTurnedAway::Refused(_))) => None,
         (Ok(back), Some(ConformanceStepBackendTurnedAway::Object(unread))) => {
             let left = ways(payload, &back, true);
-            if left == unread.read_without && same(&without(payload, &back), &back) {
+            if left == unread.read_without && same(&without(payload, &back), &back, "", integer) {
                 return None;
             }
             Some(format!(
@@ -355,7 +380,7 @@ fn failure(
             let lost = ways(payload, &back, false);
             if !lost.is_empty() {
                 Some(format!("{payload} lost {lost:?}, written back as {back}"))
-            } else if !same(&without(payload, &back), &back) {
+            } else if !same(&without(payload, &back), &back, "", integer) {
                 Some(format!("{payload} was written back as {back}"))
             } else {
                 None
@@ -437,7 +462,8 @@ fn every_payload_the_corpora_state_is_written_back_as_it_was_read() {
                     recorded += 1;
                 }
             }
-            if let Some(failure) = failure(&payload, outcome, said.as_ref()) {
+            let integer = |way: &str| integer_at(&payload, *read, way);
+            if let Some(failure) = failure(&payload, outcome, said.as_ref(), &integer) {
                 failed.push(format!("{shown} {channel}: {failure}"));
             }
         }
@@ -448,4 +474,48 @@ fn every_payload_the_corpora_state_is_written_back_as_it_was_read() {
         "the corpus gave {held} payloads, {recorded} recorded, {turned_away} turned away: \
          the walk reads the wrong thing"
     );
+}
+
+#[test]
+fn a_number_written_back_as_an_integer_is_the_integer_stated_and_one_with_a_fraction_its_value() {
+    use serde_json::json;
+    let counts = |way: &str| way.ends_with("/total");
+    let same = |stated: Value, written: Value| same(&stated, &written, "", &counts);
+    assert!(same(json!({ "total": 2 }), json!({ "total": 2 })));
+    assert!(!same(json!({ "total": 2 }), json!({ "total": 2.0 })));
+    assert!(!same(json!([{ "total": 2 }]), json!([{ "total": 2.0 }])));
+    assert!(!same(json!({ "total": 2.0 }), json!({ "total": 2 })));
+    assert!(!same(json!({ "total": 2 }), json!({ "total": 3 })));
+    assert!(same(
+        json!({ "percentage": 50 }),
+        json!({ "percentage": 50.0 })
+    ));
+    assert!(same(
+        json!({ "percentage": 0.5 }),
+        json!({ "percentage": 0.5 })
+    ));
+    assert!(!same(
+        json!({ "percentage": 50 }),
+        json!({ "percentage": 50.5 })
+    ));
+}
+
+#[test]
+fn a_member_is_an_integer_where_its_channels_reading_refuses_a_fraction_there() {
+    use serde_json::json;
+    let reading = |name: &str| match READERS.iter().find(|(named, _)| *named == name) {
+        Some((_, Reader::Frame(read) | Reader::Event(read))) => *read,
+        None => panic!("{name} is no channel of the registry"),
+    };
+    let events = json!({ "response": { "events": [], "total": 0, "resourceId": "r1" } });
+    let read = reading("browse:events-result");
+    assert!(read(events.clone()).is_ok(), "the events are read");
+    assert!(integer_at(&events, read, "/response/total"));
+    let progress = json!({
+        "resourceId": "r1", "jobId": "job-1", "jobType": "mark", "attempt": 1,
+        "percentage": 10, "progress": { "percentage": 10 },
+    });
+    let read = reading("job:report-progress");
+    assert!(read(progress.clone()).is_ok(), "the progress is read");
+    assert!(!integer_at(&progress, read, "/percentage"));
 }

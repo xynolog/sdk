@@ -83,18 +83,25 @@ func activeTrace(ctx context.Context) *api.TraceCarrier {
 	return &api.TraceCarrier{Traceparent: traceparent, Tracestate: optional.Text(carrier.Get("tracestate"))}
 }
 
-// freshTrace is a trace begun here, of nothing else: a trace id and a span id
-// of its own, sampled, written as the wire carries a trace whatever
-// propagator the process has installed.
-func freshTrace() *api.TraceCarrier {
+// asTheWireCarries is begun written as the wire carries a trace, W3C's
+// TraceContext, whatever propagator the process has installed.
+func asTheWireCarries(begun trace.SpanContext) api.TraceCarrier {
+	carrier := propagation.MapCarrier{}
+	propagation.TraceContext{}.Inject(trace.ContextWithSpanContext(context.Background(), begun), carrier)
+	return api.TraceCarrier{Traceparent: carrier.Get("traceparent"), Tracestate: optional.Text(carrier.Get("tracestate"))}
+}
+
+// freshTrace is a trace begun for a job whose reply carried none and was read
+// in none, which is so only when no tracer is installed to begin the reply's
+// arrival span (received): its ids are drawn here from a cryptographic
+// source, and it is written unsampled, as the flag says the caller may have
+// recorded it and nothing did.
+func freshTrace() api.TraceCarrier {
 	var traceID trace.TraceID
 	var spanID trace.SpanID
 	_, _ = rand.Read(traceID[:])
 	_, _ = rand.Read(spanID[:])
-	begun := trace.ContextWithSpanContext(context.Background(), trace.NewSpanContext(trace.SpanContextConfig{TraceID: traceID, SpanID: spanID, TraceFlags: trace.FlagsSampled}))
-	carrier := propagation.MapCarrier{}
-	propagation.TraceContext{}.Inject(begun, carrier)
-	return &api.TraceCarrier{Traceparent: carrier.Get("traceparent")}
+	return asTheWireCarries(trace.NewSpanContext(trace.SpanContextConfig{TraceID: traceID, SpanID: spanID}))
 }
 
 // carryTrace puts the trace ctx is in on a request's headers: none when it is
@@ -172,6 +179,14 @@ func received(channel bus.Channel, scope *api.ResourceId, sentUnder *api.TraceCa
 	defer span.End()
 	if active := activeTrace(ctx); active != nil {
 		return active
+	}
+	// A frame sent under no trace is read in its arrival's span, a root the
+	// installed tracer began and its sampler flagged, whatever propagator is
+	// installed: the trace a job a reply hands over is in (WORKER-CONTRACT
+	// T1). With no tracer installed, it is read in none.
+	if sentUnder == nil && span.SpanContext().IsValid() {
+		begun := asTheWireCarries(span.SpanContext())
+		return &begun
 	}
 	return sentUnder
 }

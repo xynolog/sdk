@@ -91,7 +91,7 @@ func highlighting(t *testing.T, c *xynolog.Client) *xynolog.Delegation[api.MarkJ
 	return c.Mark.Delegate(resourceOf(t, "res-1"), params)
 }
 
-func generation(t *testing.T, c *xynolog.Client, stallMs *int, maxTokens *float64) *xynolog.Delegation[api.YieldJobCompleteCommand] {
+func generation(t *testing.T, c *xynolog.Client, stallMs *int, maxTokens *int) *xynolog.Delegation[api.YieldJobCompleteCommand] {
 	t.Helper()
 	var params api.GenerationJobParams
 	if err := json.Unmarshal([]byte(`{"title":"A summary","storageUri":"file://a-summary.md","context":`+followContext+`}`), &params); err != nil {
@@ -1090,8 +1090,7 @@ func TestAGenerationWaitsAsLongAsItsLengthAllowsWhenNoDeadlineIsStated(t *testin
 		c, fake := jobWorld(t, true, xynolog.DefaultClientTiming())
 		fake.QueueReply(jobStatus, statuses(statusOf(t, "running", nil), 100)...)
 		// Four thousand tokens allow five minutes, past the floor of two.
-		tokens := 4000.0
-		waited := waiting(generation(t, c, nil, &tokens))
+		waited := waiting(generation(t, c, nil, new(4000)))
 		created(t, fake, 1)
 		time.Sleep(4 * time.Minute)
 		select {

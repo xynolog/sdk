@@ -12,16 +12,16 @@ import kotlinx.serialization.json.JsonIgnoreUnknownKeys
 @JsonIgnoreUnknownKeys
 public data class InferenceLimits(
     /** The context window in tokens. Anthropic: maximum input tokens (output has its own ceiling). Ollama: the shared input+output window. */
-    public val contextTokens: Double,
+    public val contextTokens: Long,
     /** Maximum output tokens per generation. Equal to contextTokens when the provider has a single shared window. */
-    public val maxOutputTokens: Double,
+    public val maxOutputTokens: Long,
     /** Whether this engine accepts a caller-supplied sampling temperature, measured against the provider (Anthropic: an active probe at discovery, because some models reject the parameter outright and the Models API does not say; Ollama: always true). Consumers treat only an explicit false as 'hide temperature controls' — absence means no claim. */
     public val acceptsTemperature: Boolean? = null,
 ) {
     /** How Java makes a `InferenceLimits`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */
     public class Builder internal constructor(
-        private val contextTokens: Double,
-        private val maxOutputTokens: Double,
+        private val contextTokens: Long,
+        private val maxOutputTokens: Long,
     ) {
         private var acceptsTemperature: Boolean? = null
 
@@ -33,6 +33,6 @@ public data class InferenceLimits(
     public companion object {
         /** A builder of a `InferenceLimits` that states these, and what its setters add. */
         @JvmStatic
-        public fun builder(contextTokens: Double, maxOutputTokens: Double): Builder = Builder(contextTokens, maxOutputTokens)
+        public fun builder(contextTokens: Long, maxOutputTokens: Long): Builder = Builder(contextTokens, maxOutputTokens)
     }
 }

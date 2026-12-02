@@ -7,8 +7,9 @@ package xynolog
 // to protocol/conformance/sdk/live/body-updated-appends.json, read as it is
 // written: the list its backend answers is what the cache is first answered,
 // each annotation an event it records carries is written as the client writes
-// one, and each value its observer reaches or holds is the cache's whole value
-// then, its total with its list.
+// one, and each value its observer reaches or holds is the cache's list then,
+// as browse.annotations shows it. The case states no total: the one the
+// backend answered with stays the list's length, as refresh.json says.
 
 import (
 	"bytes"
@@ -16,7 +17,6 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
-	"reflect"
 	"testing"
 
 	"github.com/xynolog/sdk/go/api"
@@ -99,8 +99,11 @@ func TestAnAnnotationAnEventAddsGrowsTheListsTotalAndOneItReplacesKeepsIt(t *tes
 			if !ok {
 				t.Fatalf("the list of %s holds no value", resource)
 			}
-			if got := plain(t, value); !reflect.DeepEqual(got, want) {
+			if got := plain(t, value.Annotations); !writtenAsRead(plain(t, want), got) {
 				t.Errorf("after %d events the list is %v, want %v", recorded, got, want)
+			}
+			if value.Total != len(value.Annotations) {
+				t.Errorf("after %d events the list of %d annotations states the total %d", recorded, len(value.Annotations), value.Total)
 			}
 			held++
 		}

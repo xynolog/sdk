@@ -8426,7 +8426,13 @@ let shape_194 () =
             items = Some { any with kinds = Some [ String ] };
           } );
         ("language", { any with kinds = Some [ String ] });
-        ("maxTokens", { any with kinds = Some [ Number ] });
+        ( "maxTokens",
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "1";
+            maximum = Some "9007199254740991";
+          } );
         ("outputMediaType", { any with reference = Some "SupportedMediaType" });
         ("prompt", { any with kinds = Some [ String ] });
         ("sourceLanguage", { any with kinds = Some [ String ] });
@@ -8453,7 +8459,13 @@ let shape_195 () =
             items = Some { any with reference = Some "AttributedEvent" };
           } );
         ("resourceId", { any with reference = Some "ResourceId" });
-        ("total", { any with kinds = Some [ Number ] });
+        ( "total",
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "0";
+            maximum = Some "9007199254740991";
+          } );
       ];
   }
 
@@ -8502,7 +8514,13 @@ let shape_197 () =
             items = Some { any with reference = Some "Annotation" };
           } );
         ("motivation", { any with reference = Some "Motivation" });
-        ("total", { any with kinds = Some [ Number ] });
+        ( "total",
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "0";
+            maximum = Some "9007199254740991";
+          } );
       ];
   }
 
@@ -8536,7 +8554,13 @@ let shape_199 () =
             items = Some { any with reference = Some "AttributedEvent" };
           } );
         ("resourceId", { any with reference = Some "ResourceId" });
-        ("total", { any with kinds = Some [ Number ] });
+        ( "total",
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "0";
+            maximum = Some "9007199254740991";
+          } );
       ];
   }
 
@@ -9293,8 +9317,20 @@ let shape_223 () =
     members =
       [
         ("acceptsTemperature", { any with kinds = Some [ Boolean ] });
-        ("contextTokens", { any with kinds = Some [ Number ] });
-        ("maxOutputTokens", { any with kinds = Some [ Number ] });
+        ( "contextTokens",
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "1";
+            maximum = Some "9007199254740991";
+          } );
+        ( "maxOutputTokens",
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "1";
+            maximum = Some "9007199254740991";
+          } );
       ];
   }
 
@@ -11778,15 +11814,33 @@ let shape_309 () =
     required = [ "resources"; "total"; "offset"; "limit" ];
     members =
       [
-        ("limit", { any with kinds = Some [ Number ] });
-        ("offset", { any with kinds = Some [ Number ] });
+        ( "limit",
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "1";
+            maximum = Some "9007199254740991";
+          } );
+        ( "offset",
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "0";
+            maximum = Some "9007199254740991";
+          } );
         ( "resources",
           {
             any with
             kinds = Some [ Array ];
             items = Some { any with reference = Some "ResourceDescriptor" };
           } );
-        ("total", { any with kinds = Some [ Number ] });
+        ( "total",
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "0";
+            maximum = Some "9007199254740991";
+          } );
       ];
   }
 

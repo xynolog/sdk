@@ -1471,7 +1471,7 @@ let follower_polled ?(job = "job-1") ?(job_type = "mark") ?result ~ends
 
 (* How long a followed generation may say nothing grows with the tokens it
    was asked for, from the generationStall timings' floor (contract/JOBS.md,
-   Following a job), rounded to the millisecond. *)
+   Following a job). *)
 let generation_stall () =
   let floor = Client_timing.generation_stall_floor_ms in
   List.iter
@@ -1479,10 +1479,9 @@ let generation_stall () =
       Alcotest.(check int) why expected (Yield.stall_deadline_ms max_tokens))
     [
       ("nothing stated", None, floor);
-      ("a short length", Some 100., floor);
-      ("a long length", Some 4000., 300_000);
-      ("a length with a fraction", Some 4000.4, 300_030);
-      ("a length below nothing", Some (-5.), floor);
+      ("a short length", Some 100, floor);
+      ("a long length", Some 4000, 300_000);
+      ("a length below nothing", Some (-5), floor);
     ]
 
 (* client/timing.json, errorsKeptForFirstReaderCount: how many of what a stream
@@ -1992,8 +1991,10 @@ let claims_anchor () =
 (* WORKER-CONTRACT T1: a job whose job:claimed carried no trace has one of its
    own all the same, begun where its reply is read. Every message it sends is
    in it, the job:fail the SDK sends for params not its job type's among them;
-   it is no claim's, and no other job's. *)
-let claims_traceless () =
+   it is no claim's, and no other job's. It is [sampled] as the installed
+   tracer's sampler decides, and unsampled with none installed. Gives each
+   job's trace, the first's then the second's. *)
+let traceless ~sampled () =
   Eio_mock.Backend.run @@ fun () ->
   Switch.run @@ fun sw ->
   let _, clock = mock_clock () in
@@ -2033,9 +2034,11 @@ let claims_traceless () =
     (fun sent ->
       Alcotest.(check int) "a W3C traceparent" 55 (String.length sent);
       Alcotest.(check bool)
-        "a trace of version 00, sampled" true
-        (String.starts_with ~prefix:"00-" sent
-        && String.ends_with ~suffix:"-01" sent))
+        "a trace of version 00" true
+        (String.starts_with ~prefix:"00-" sent);
+      Alcotest.(check bool)
+        "sampled as the installed tracer decides" sampled
+        (int_of_string ("0x" ^ String.sub sent 53 2) land 1 = 1))
     [ failed; held ];
   Alcotest.(check (list string))
     "the second job's messages are sent in the trace it states" [ held; held ]
@@ -2046,7 +2049,225 @@ let claims_traceless () =
     && trace_id held <> trace_id traceparent
     && trace_id failed <> trace_id held);
   Claims.stop claims;
-  Client.close client
+  Client.close client;
+  [ failed; held ]
+
+(* With no OpenTelemetry tracer installed, nothing records a fresh trace: it
+   is unsampled. *)
+let claims_traceless () = ignore (traceless ~sampled:false ())
+
+(* With an OpenTelemetry tracer installed, a fresh trace's root is the
+   transport's bus.recv:job:claimed span, the one span recorded for each
+   traceless claim, begun through the tracer with no parent, not even the span
+   the worker's code has open; its sampler decides it. A sampled one is
+   recorded and gives the job its context; an unsampled one is not recorded,
+   and the job's trace is unsampled. *)
+let claims_traceless_traced () =
+  let module Otel = Opentelemetry in
+  let recorded = ref [] in
+  let tracer =
+    {
+      Otel.Tracer.emit =
+        Otel.Emitter.make ~signal_name:"spans"
+          ~emit:(fun spans -> recorded := !recorded @ spans)
+          ();
+      clock = (Otel.Trace_provider.get ()).clock;
+    }
+  in
+  let root span =
+    ( Otel.Proto.Trace.(span.name),
+      Otel.Span.kind span = Some Otel.Span_kind.Span_kind_consumer,
+      Otel.Proto.Trace.span_has_parent_span_id span )
+  in
+  let trace_of span =
+    "00-"
+    ^ Otel.Trace_id.to_hex (Otel.Span.trace_id span)
+    ^ "-"
+    ^ Otel.Span_id.to_hex (Otel.Span.id span)
+  in
+  Fun.protect
+    ~finally:(fun () ->
+      Otel.Trace_provider.clear ();
+      Otel.Trace_sampler.set None)
+    (fun () ->
+      Otel.Trace_provider.set tracer;
+      Otel.Trace_sampler.set (Some Otel.Trace_sampler.always_on);
+      Otel.Trace_provider.with_ "the worker's own" (fun open_ ->
+          let traces = traceless ~sampled:true () in
+          Alcotest.(check (list string))
+            "each trace is the context of the span recorded for it"
+            (List.map (fun trace -> String.sub trace 0 52) traces)
+            (List.map trace_of !recorded);
+          Alcotest.(check (list (triple string bool bool)))
+            "one root bus.recv:job:claimed consumer span for each claim"
+            [
+              ("bus.recv:job:claimed", true, false);
+              ("bus.recv:job:claimed", true, false);
+            ]
+            (List.map root !recorded);
+          Alcotest.(check bool)
+            "neither is in the trace of the span the worker's code has open"
+            false
+            (List.exists
+               (fun span ->
+                 Otel.Trace_id.compare (Otel.Span.trace_id span)
+                   (Otel.Span.trace_id open_)
+                 = 0)
+               !recorded));
+      recorded := [];
+      Otel.Trace_sampler.set (Some Otel.Trace_sampler.always_off);
+      ignore (traceless ~sampled:false ());
+      Alcotest.(check int)
+        "an unsampled root is not recorded" 0 (List.length !recorded))
+
+(* Every job:claimed reply the worker cases send, as the case states it, with
+   the record the case says the worker holds from it: a reply the backend
+   emits, or a frame it carries as written (one that carries no trace among
+   them). Each value the suite binds before a case begins is its name, and
+   each a `let` step binds its value. *)
+let worker_claims () =
+  let suite =
+    List.map (fun name -> (name, text name)) [ "r1"; "r2"; "r3"; "a1"; "a2" ]
+    @ List.map
+        (fun name -> (name, text ("did:web:example.org:users:" ^ name)))
+        [ "client"; "participant" ]
+  in
+  let rec resolved names : Yojson.Safe.t -> Yojson.Safe.t = function
+    | `Assoc [ ("$var", `String name) ] -> (
+        match List.assoc_opt name names with
+        | Some value -> value
+        | None -> text name)
+    | `Assoc members ->
+        `Assoc
+          (List.map (fun (name, value) -> (name, resolved names value)) members)
+    | `List items -> `List (List.map (resolved names) items)
+    | value -> value
+  in
+  let safe raw = Yojson.Safe.from_string (Yojson.Raw.to_string raw) in
+  List.concat_map
+    (fun (file, case) ->
+      if not (String.starts_with ~prefix:"conformance/worker/cases/" file) then
+        []
+      else
+        let steps =
+          (Records.Conformance_case.of_model
+             (decode Models.conformance_case case))
+            .steps
+        in
+        let _, _, claims =
+          List.fold_left
+            (fun (names, reply, claims) (step : Records.Conformance_step.t) ->
+              match step with
+              | Let { let_ } ->
+                  ( List.map
+                      (fun (name, value) -> (name, resolved names (safe value)))
+                      let_
+                    @ names,
+                    reply,
+                    claims )
+              | Backend { backend = Emit; with_ = Some with_; _ }
+                when Option.map safe (List.assoc_opt "channel" with_)
+                     = Some (text "job:claimed") ->
+                  ( names,
+                    Option.map
+                      (fun payload -> resolved names (safe payload))
+                      (List.assoc_opt "payload" with_),
+                    claims )
+              | Backend { backend = Carry; with_ = Some with_; _ }
+                when Option.map
+                       (fun frame -> J.member "channel" (safe frame))
+                       (List.assoc_opt "frame" with_)
+                     = Some (text "job:claimed") ->
+                  ( names,
+                    Option.map
+                      (fun frame ->
+                        resolved names (J.member "payload" (safe frame)))
+                      (List.assoc_opt "frame" with_),
+                    claims )
+              | Claimed { claimed } -> (
+                  match reply with
+                  | Some payload ->
+                      ( names,
+                        None,
+                        (file, payload, resolved names (safe claimed)) :: claims
+                      )
+                  | None ->
+                      Alcotest.failf "%s: a job is held from no job:claimed"
+                        file)
+              | _ -> (names, reply, claims))
+            (suite, None, []) steps
+        in
+        List.rev claims)
+    Protocol_cases.Conformance_corpus.cases
+
+(* WORKER-CONTRACT R3, surface.json's held job description: a held job gives
+   its params as the worker read them, typed by its jobType, each member as
+   the job:claimed reply carried it. Read from every job:claimed reply the
+   worker cases send and the record each says the worker holds, each received
+   through the transport as a worker receives it. *)
+let claims_description () =
+  (* Whether [written] is [carried]. A member is typed as the description's
+     record writes it: one written as an integer is an integer member, the
+     same JSON integer it was carried as; one written with a fraction is a
+     number member, the same number however it was carried (3 is 3.0). *)
+  let rec same (carried : Yojson.Safe.t) (written : Yojson.Safe.t) =
+    match (carried, written) with
+    | `Assoc carried, `Assoc written ->
+        List.length carried = List.length written
+        && List.for_all
+             (fun (name, value) ->
+               match List.assoc_opt name carried with
+               | Some member -> same member value
+               | None -> false)
+             written
+    | `List carried, `List written ->
+        List.length carried = List.length written
+        && List.for_all2 same carried written
+    | `Int carried, `Float written -> Float.equal (float carried) written
+    | carried, written -> carried = written
+  in
+  let claims = worker_claims () in
+  let verbs =
+    List.sort_uniq compare
+      (List.map (fun (_, _, held) -> J.member "jobType" held) claims)
+  in
+  Alcotest.(check (list string))
+    "the cases hold jobs of both verbs" [ "mark"; "yield" ]
+    (List.map J.to_string verbs);
+  List.iter
+    (fun (file, payload, held) ->
+      Eio_mock.Backend.run @@ fun () ->
+      Switch.run @@ fun sw ->
+      let _, clock = mock_clock () in
+      let client, claims, _, _, _ = claims_answering ~sw ~clock [ payload ] in
+      let job = Option.get (Claims.next claims) in
+      let verb, written =
+        match Worker.description job with
+        | Worker.Mark params -> ("mark", Records.Mark_job_params.to_json params)
+        | Yield params -> ("yield", Records.Generation_job_params.to_json params)
+      in
+      Alcotest.(check string)
+        (file ^ ": typed by its jobType")
+        (J.to_string (J.member "jobType" held))
+        verb;
+      (* The params as the reply carried them: the record the case says the
+         worker holds may state them as `_`, which matches anything. *)
+      let params = J.member "params" (J.member "response" payload) in
+      (match Yojson.Safe.from_string (Yojson.Raw.to_string written) with
+      | `Assoc members ->
+          List.iter
+            (fun (name, value) ->
+              let carried = J.member name params in
+              if not (same carried value) then
+                Alcotest.failf "%s: its %s, carried as %s, was given as %s" file
+                  name
+                  (Yojson.Safe.to_string carried)
+                  (Yojson.Safe.to_string value))
+            members
+      | _ -> Alcotest.failf "%s: its description is no object" file);
+      Claims.stop claims;
+      Client.close client)
+    claims
 
 (* WORKER-CONTRACT R3: a claimed job whose params are not its job type's is
    failed at once, never handed out and never started, and the worker claims
@@ -3403,6 +3624,11 @@ let () =
             claims_malformed_params;
           Alcotest.test_case "a job handed over in no trace has one of its own"
             `Quick claims_traceless;
+          Alcotest.test_case
+            "an installed tracer's sampler flags a job's fresh trace" `Quick
+            claims_traceless_traced;
+          Alcotest.test_case "a held job gives its params typed by its verb"
+            `Quick claims_description;
           Alcotest.test_case "a failure that cannot be sent" `Quick
             claims_unsent_failure;
           Alcotest.test_case "a message a job cannot send leaves it usable"

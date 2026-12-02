@@ -342,8 +342,9 @@ func (w *worker) reading(claims *xynolog.Claims) {
 // hold holds job, and opens the span it is run in: in the trace the job
 // states.
 func (w *worker) hold(job xynolog.HeldJob) {
+	stated := job.Trace()
 	_, span := otel.Tracer("xynolog-conformance-driver").Start(
-		xynolog.Continuing(context.Background(), job.Trace()), "job:"+string(job.JobType()),
+		xynolog.Continuing(context.Background(), &stated), "job:"+string(job.JobType()),
 		trace.WithSpanKind(trace.SpanKindConsumer), trace.WithAttributes(attribute.String("job.id", job.JobId().String())),
 	)
 	w.mu.Lock()

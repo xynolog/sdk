@@ -558,8 +558,11 @@ matching announcement while idle, or a stream reopening. Bracket it with
 the transport closes.
 A claimed job whose params are not its job type's, `MarkJobParams` or
 `GenerationJobParams`, is never handed out: the worker fails it at once as
-deterministic, naming the first fault, and claims again. A yield job's
-`annotationId` is the annotation its context is focused on.
+deterministic, naming the first fault, and claims again. A job it hands out
+gives those params as it read them in its `description`, a `MarkDescription`
+or a `YieldDescription` as its verb is, and whoever holds it reads them there
+and never decodes `params` again. A yield job's `annotationId` is the
+annotation its context is focused on.
 
 ```haskell
 {-# LANGUAGE GADTs #-}

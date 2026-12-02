@@ -35,7 +35,7 @@ final class BuildersTest {
 
     @Test
     void anOptionalMemberIsAbsentOrAValue() {
-        assertNull(GetAnnotationsResponse.builder(List.of(), 0.0).build().getMotivation());
-        assertEquals(Motivation.Linking, GetAnnotationsResponse.builder(List.of(), 0.0).motivation(Motivation.Linking).build().getMotivation());
+        assertNull(GetAnnotationsResponse.builder(List.of(), 0L).build().getMotivation());
+        assertEquals(Motivation.Linking, GetAnnotationsResponse.builder(List.of(), 0L).motivation(Motivation.Linking).build().getMotivation());
     }
 }

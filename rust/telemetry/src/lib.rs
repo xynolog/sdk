@@ -28,7 +28,7 @@ use opentelemetry::context::FutureExt;
 use opentelemetry::trace::{SpanKind, TraceContextExt, Tracer};
 use opentelemetry::{Context, KeyValue, global};
 use std::future::Future;
-use xynolog::trace::{active_trace, continued};
+use xynolog::trace::{received, written};
 use xynolog::types::TraceCarrier;
 
 /// The SDK telemetry table's names: each span's, each metric's and each
@@ -61,26 +61,26 @@ pub async fn bus_emit<T>(channel: &str, scope: Option<&str>, send: impl Future<O
     .await
 }
 
-/// `bus.recv:{channel}`: a frame's arrival, in the trace it was sent under.
-/// Answers the trace that what is done for the frame continues: the span's
-/// own, or, when nothing records one, the one the frame came with.
+/// `bus.recv:{channel}`: a frame's arrival, in the trace it was sent under,
+/// read as W3C writes it; a frame sent under none is received in a span of
+/// no parent, never the active span's. Answers the trace that what is done
+/// for the frame continues: the span's own, written as W3C writes it, when
+/// it is recorded; else the one the frame came with, or none.
 pub fn bus_recv(
     channel: &str,
     scope: Option<&str>,
     sent_under: Option<TraceCarrier>,
 ) -> Option<TraceCarrier> {
-    let parent = continued(
-        sent_under.as_ref().map(|t| t.traceparent.as_str()),
-        sent_under.as_ref().and_then(|t| t.tracestate.as_deref()),
-    );
-    in_span_now(
+    let context = started(
         table::SPAN_BUS_RECV.replace(table::CHANNEL, channel),
         SpanKind::Consumer,
         on_the_bus(channel, scope),
-        &parent,
-        active_trace,
-    )
-    .or(sent_under)
+        &received(sent_under.as_ref()),
+    );
+    let span = context.span();
+    let recorded = span.is_recording().then(|| written(span.span_context()));
+    span.end();
+    recorded.or(sent_under)
 }
 
 /// `content.put`: an upload, and its size when its source states one.

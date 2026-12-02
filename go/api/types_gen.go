@@ -2922,10 +2922,10 @@ func (ClientOptionDefaultsDefaultsItemSchemaDecided) memberOfClientOptionDefault
 type ClientOptionDefaultsDefaultsItemSchemaDecidedDecided struct {
 	// By What decides it.
 	By ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedBy `json:"by"`
-	// In The table that names the schema: `takes`, the function's own, by each
-	// of the enum's values in its order; `channels`, what bus/registry.json
-	// states a channel carries; `request` and `result`, what it states an
-	// operation's request or its result carries.
+	// In The table that names the schema: `takes`, the member's own, by each of
+	// the enum's values in its order; `channels`, what bus/registry.json states
+	// a channel carries; `request` and `result`, what it states an operation's
+	// request or its result carries.
 	In ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedIn `json:"in"`
 }
 
@@ -2975,8 +2975,8 @@ func (ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedByByParameter) memberO
 }
 
 // ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedIn The table that names
-// the schema: `takes`, the function's own, by each of the enum's values in
-// its order; `channels`, what bus/registry.json states a channel carries;
+// the schema: `takes`, the member's own, by each of the enum's values in its
+// order; `channels`, what bus/registry.json states a channel carries;
 // `request` and `result`, what it states an operation's request or its result
 // carries.
 type ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedIn string
@@ -3054,10 +3054,10 @@ func (ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecided) 
 type ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecided struct {
 	// By What decides it.
 	By ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedBy `json:"by"`
-	// In The table that names the schema: `takes`, the function's own, by each
-	// of the enum's values in its order; `channels`, what bus/registry.json
-	// states a channel carries; `request` and `result`, what it states an
-	// operation's request or its result carries.
+	// In The table that names the schema: `takes`, the member's own, by each of
+	// the enum's values in its order; `channels`, what bus/registry.json states
+	// a channel carries; `request` and `result`, what it states an operation's
+	// request or its result carries.
 	In ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedIn `json:"in"`
 }
 
@@ -3110,8 +3110,8 @@ func (ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDe
 }
 
 // ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedIn
-// The table that names the schema: `takes`, the function's own, by each of
-// the enum's values in its order; `channels`, what bus/registry.json states a
+// The table that names the schema: `takes`, the member's own, by each of the
+// enum's values in its order; `channels`, what bus/registry.json states a
 // channel carries; `request` and `result`, what it states an operation's
 // request or its result carries.
 type ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedIn string
@@ -7401,7 +7401,7 @@ type GenerationJobParams struct {
 	Temperature *float64 `json:"temperature,omitempty"`
 	// MaxTokens Output token budget forwarded to the model. Length never
 	// determines structure.
-	MaxTokens *float64 `json:"maxTokens,omitempty"`
+	MaxTokens *int `json:"maxTokens,omitempty"`
 	// OutputMediaType Requested media type of the generated resource's content.
 	// Default `text/markdown` at the worker, which validates it against its
 	// supported output set and FAILS the job for anything it can't write — not a
@@ -7468,7 +7468,7 @@ type GenerationJobRequest struct {
 	Temperature *float64 `json:"temperature,omitempty"`
 	// MaxTokens Output token budget forwarded to the model. Length never
 	// determines structure.
-	MaxTokens *float64 `json:"maxTokens,omitempty"`
+	MaxTokens *int `json:"maxTokens,omitempty"`
 	// OutputMediaType Requested media type of the generated resource's content.
 	// Default `text/markdown` at the worker, which validates it against its
 	// supported output set and FAILS the job for anything it can't write — not a
@@ -7500,7 +7500,7 @@ type GenerationJobRequest struct {
 
 type GetAnnotationHistoryResponse struct {
 	Events       []AttributedEvent `json:"events"`
-	Total        float64           `json:"total"`
+	Total        int               `json:"total"`
 	AnnotationId AnnotationId      `json:"annotationId"`
 	ResourceId   ResourceId        `json:"resourceId"`
 }
@@ -7522,7 +7522,7 @@ type GetAnnotationResponse struct {
 type GetAnnotationsResponse struct {
 	Annotations []Annotation `json:"annotations"`
 	// Total Total number of annotations
-	Total float64 `json:"total"`
+	Total int `json:"total"`
 	// Motivation Motivation filter applied (if any)
 	Motivation *Motivation `json:"motivation,omitempty"`
 }
@@ -7549,7 +7549,7 @@ func (v GetEntityTypesResponse) MarshalJSON() ([]byte, error) {
 
 type GetEventsResponse struct {
 	Events     []AttributedEvent `json:"events"`
-	Total      float64           `json:"total"`
+	Total      int               `json:"total"`
 	ResourceId ResourceId        `json:"resourceId"`
 }
 
@@ -8142,10 +8142,10 @@ type InferenceLimits struct {
 	// ContextTokens The context window in tokens. Anthropic: maximum input
 	// tokens (output has its own ceiling). Ollama: the shared input+output
 	// window.
-	ContextTokens float64 `json:"contextTokens"`
+	ContextTokens int `json:"contextTokens"`
 	// MaxOutputTokens Maximum output tokens per generation. Equal to
 	// contextTokens when the provider has a single shared window.
-	MaxOutputTokens float64 `json:"maxOutputTokens"`
+	MaxOutputTokens int `json:"maxOutputTokens"`
 	// AcceptsTemperature Whether this engine accepts a caller-supplied sampling
 	// temperature, measured against the provider (Anthropic: an active probe at
 	// discovery, because some models reject the parameter outright and the
@@ -10826,9 +10826,9 @@ func (e LinkingJobParamsMotivation) Valid() bool {
 
 type ListResourcesResponse struct {
 	Resources []ResourceDescriptor `json:"resources"`
-	Total     float64              `json:"total"`
-	Offset    float64              `json:"offset"`
-	Limit     float64              `json:"limit"`
+	Total     int                  `json:"total"`
+	Offset    int                  `json:"offset"`
+	Limit     int                  `json:"limit"`
 }
 
 // MarshalJSON writes v, each list its schema requires that Go holds as nil

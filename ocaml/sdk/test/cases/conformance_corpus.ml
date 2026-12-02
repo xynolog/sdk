@@ -8101,9 +8101,9 @@ let cases : (string * Yojson.Safe.t) list =
           ( "about",
             `String
               "an event that carries an annotation a resource's annotation \
-               list lacks adds it at the list's end, and the list's total \
-               grows by one; one that carries an annotation the list holds \
-               replaces it where it is, and the total stays" );
+               list lacks adds it at the list's end; one that carries an \
+               annotation the list holds replaces it where it is, and the list \
+               keeps its length" );
           ( "source",
             `String
               "contract/CACHE-SEMANTICS.md B13b; specs/src/client/refresh.json \
@@ -8246,14 +8246,7 @@ let cases : (string * Yojson.Safe.t) list =
                         [
                           ("status", `String "ready");
                           ( "value",
-                            `Assoc
-                              [
-                                ( "annotations",
-                                  `List
-                                    [ `Assoc [ ("$var", `String "original") ] ]
-                                );
-                                ("total", `Int 1);
-                              ] );
+                            `List [ `Assoc [ ("$var", `String "original") ] ] );
                         ] );
                   ];
                 `Assoc
@@ -8291,15 +8284,10 @@ let cases : (string * Yojson.Safe.t) list =
                         [
                           ("status", `String "ready");
                           ( "value",
-                            `Assoc
+                            `List
                               [
-                                ( "annotations",
-                                  `List
-                                    [
-                                      `Assoc [ ("$var", `String "original") ];
-                                      `Assoc [ ("$var", `String "added") ];
-                                    ] );
-                                ("total", `Int 2);
+                                `Assoc [ ("$var", `String "original") ];
+                                `Assoc [ ("$var", `String "added") ];
                               ] );
                         ] );
                   ];
@@ -8336,15 +8324,10 @@ let cases : (string * Yojson.Safe.t) list =
                         [
                           ("status", `String "ready");
                           ( "value",
-                            `Assoc
+                            `List
                               [
-                                ( "annotations",
-                                  `List
-                                    [
-                                      `Assoc [ ("$var", `String "updated") ];
-                                      `Assoc [ ("$var", `String "added") ];
-                                    ] );
-                                ("total", `Int 2);
+                                `Assoc [ ("$var", `String "updated") ];
+                                `Assoc [ ("$var", `String "added") ];
                               ] );
                         ] );
                   ];
@@ -8357,15 +8340,10 @@ let cases : (string * Yojson.Safe.t) list =
                         [
                           ("status", `String "ready");
                           ( "value",
-                            `Assoc
+                            `List
                               [
-                                ( "annotations",
-                                  `List
-                                    [
-                                      `Assoc [ ("$var", `String "updated") ];
-                                      `Assoc [ ("$var", `String "added") ];
-                                    ] );
-                                ("total", `Int 2);
+                                `Assoc [ ("$var", `String "updated") ];
+                                `Assoc [ ("$var", `String "added") ];
                               ] );
                         ] );
                   ];
@@ -13099,15 +13077,10 @@ let cases : (string * Yojson.Safe.t) list =
                         [
                           ("status", `String "ready");
                           ( "value",
-                            `Assoc
+                            `List
                               [
-                                ( "annotations",
-                                  `List
-                                    [
-                                      `Assoc [ ("$var", `String "updated") ];
-                                      `Assoc [ ("$var", `String "added") ];
-                                    ] );
-                                ("total", `Int 2);
+                                `Assoc [ ("$var", `String "updated") ];
+                                `Assoc [ ("$var", `String "added") ];
                               ] );
                         ] );
                   ];
@@ -13120,15 +13093,10 @@ let cases : (string * Yojson.Safe.t) list =
                         [
                           ("status", `String "ready");
                           ( "value",
-                            `Assoc
+                            `List
                               [
-                                ( "annotations",
-                                  `List
-                                    [
-                                      `Assoc [ ("$var", `String "updated") ];
-                                      `Assoc [ ("$var", `String "added") ];
-                                    ] );
-                                ("total", `Int 2);
+                                `Assoc [ ("$var", `String "updated") ];
+                                `Assoc [ ("$var", `String "added") ];
                               ] );
                         ] );
                   ];

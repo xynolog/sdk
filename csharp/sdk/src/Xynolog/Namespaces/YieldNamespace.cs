@@ -77,12 +77,11 @@ internal sealed class YieldNamespace : IYieldNamespace
         }), resource, JobCompletion.Yield, (int)stall);
     }
 
-    private static int GenerationStallMs(double? maxTokens)
+    private static int GenerationStallMs(long? maxTokens)
     {
         var tokens = Math.Max(0, maxTokens ?? Timings.GenerationStallAssumedTokensCount);
-        var duration = Math.Round(tokens * Timings.GenerationStallPerTokenMs, MidpointRounding.AwayFromZero);
-        if (!double.IsFinite(duration) || duration > int.MaxValue)
+        if (tokens > int.MaxValue / Timings.GenerationStallPerTokenMs)
             throw new TransportError(TransportErrorCode.Error, "The generation's stall deadline cannot be represented.");
-        return Math.Max(Timings.GenerationStallFloorMs, (int)duration);
+        return Math.Max(Timings.GenerationStallFloorMs, (int)tokens * Timings.GenerationStallPerTokenMs);
     }
 }

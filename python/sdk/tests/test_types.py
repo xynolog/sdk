@@ -1,6 +1,7 @@
 """The protocol's shapes, as generated: typed by the kinds of id, named two ways, immutable."""
 
 import inspect
+import json
 from typing import TypeAliasType, get_args
 
 import pytest
@@ -10,8 +11,8 @@ from spec import SPEC, JsonObject, objects, read, strings, text
 import xynolog.identifiers
 import xynolog.types
 from xynolog.identifiers import AnnotationId, JobId, ResourceId, UserId
-from xynolog.model import WireModel
-from xynolog.types import Annotation, MarkDeleteCommand, ResourceDescriptor
+from xynolog.model import WireModel, written
+from xynolog.types import AnchorRect, Annotation, MarkDeleteCommand, ResourceDescriptor
 
 KINDS: dict[str, type[str]] = {"ResourceId": ResourceId, "AnnotationId": AnnotationId, "JobId": JobId, "UserId": UserId}
 
@@ -110,6 +111,15 @@ def test_what_a_model_reads_it_writes_back_as_it_came() -> None:
         "dateCreated": "2026-10-06T05:04:06+00:00",
     }
     assert ResourceDescriptor.model_validate(described).model_dump(mode="json", exclude_unset=True) == described
+
+
+def test_a_whole_number_is_written_as_an_integer_whatever_python_type_holds_it() -> None:
+    # pydantic reads a `number` member's `0` into a float: it is written back `0`, never `0.0`, and a fraction stays one.
+    text = '{"x":0,"y":700.25,"width":72,"height":12,"top":-3,"right":72.5,"bottom":12,"left":0}'
+    rectangle = AnchorRect.model_validate_json(text)
+    assert rectangle.model_dump_json() == text
+    assert json.dumps(written(rectangle), separators=(",", ":")) == text
+    assert json.dumps(written(AnchorRect.model_validate_json(text.replace(":72,", ":72.0,"))), separators=(",", ":")) == text
 
 
 def test_no_shape_is_typed_by_something_that_rewrites_what_it_reads() -> None:

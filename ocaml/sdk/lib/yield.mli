@@ -1,6 +1,6 @@
 include Namespace_types.Yield
 
-val stall_deadline_ms : float option -> int
+val stall_deadline_ms : int option -> int
 (** How long a followed generation asked for [maxTokens] may say nothing, in
     milliseconds, before its follower gives up on it: the [generationStall]
     timings' floor, or their wait per token when that is longer, for the tokens

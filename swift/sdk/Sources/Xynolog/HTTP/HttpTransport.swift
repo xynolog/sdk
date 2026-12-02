@@ -315,11 +315,10 @@ public actor HttpTransport: Transport, GatewayOperations {
     let trace = payload.removeValue(forKey: traceField).flatMap {
       try? readAs(TraceCarrier.self, $0)
     }
-    let received = transportSpan(
-      .busRecvChannel, channel: wire.channel, scope: wire.scope, parent: trace.map(propagated))
+    let received = receivedSpan(channel: wire.channel, scope: wire.scope, sentUnder: trace)
     defer { received.end() }
     wire.payload = payload
-    let frame = ReceivedFrame(wire, trace: trace, eventId: eventId)
+    let frame = ReceivedFrame(wire, trace: wireTrace(received), eventId: eventId)
     if let id = eventId, isPersistedEventId(id), let scope = frame.scope {
       watermarks.value[scope] = PersistedEventId(id)
     }

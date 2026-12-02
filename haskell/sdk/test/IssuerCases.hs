@@ -32,6 +32,7 @@ import Network.HTTP.Client.Internal (Connection, makeConnection)
 import Network.HTTP.Types (parseQuery)
 import Streaming.Prelude qualified as Stream
 import System.FilePath ((</>))
+import System.Timeout (timeout)
 import Xynolog.Client qualified as Client
 import Xynolog.ClientAssertion qualified as Assertion
 import Xynolog.ErrorCodes qualified as Code
@@ -368,17 +369,21 @@ issuerCases fixtures = do
       )
       cancel
       $ \attempt -> do
-        Time.settle
-        result <- poll attempt
-        require
-          "agent retried a gateway-refused freshly issued credential"
-          ( case result of
-              Just (Right (Left failure)) -> transportErrorCode failure == Code.TransportUnauthorized
-              _ -> False
-          )
+        -- The sign-in, and the refusal it reports, are waited for within a
+        -- bound, not raced against the scheduler: under load a sign-in that
+        -- will refuse can still be running when every thread is blocked.
+        result <- timeout 10000000 (wait attempt)
+        case result of
+          Nothing -> ioError (userError "agent sign-in refused by the gateway did not end within 10 s: it retried a gateway-refused freshly issued credential")
+          Just (Right _) -> ioError (userError "agent sign-in refused by the gateway opened a session")
+          Just (Left failure) ->
+            require
+              ("agent sign-in refused by the gateway failed as " ++ show (transportErrorCode failure) ++ ", not as unauthorized")
+              (transportErrorCode failure == Code.TransportUnauthorized)
   afterRefusal <- length . filter ((== "/token") . route) <$> readTVarIO seen
   require "agent refusal caused extra account grants" (afterRefusal == beforeRefusal + 1)
-  require "agent refusal was not reported as a refused session" . (== [SessionEndReasonRefused]) =<< readTVarIO ended
+  reported <- timeout 10000000 (atomically (readTVar ended >>= \reasons -> check (not (null reasons)) >> pure reasons))
+  require ("agent refusal was not reported as a refused session: " ++ show reported) (reported == Just [SessionEndReasonRefused])
   putStrLn "PASS issuer discovery, RFC PKCE, one-shot redirect, atomic rotation, explicit credentials and agent startup over real HTTP parsing"
 
 deviceClockCases :: FilePath -> IO [Text]

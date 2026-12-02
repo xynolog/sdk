@@ -13,7 +13,7 @@ import ClientAssertionCases (clientAssertionCases)
 import ClockCases (cacheClockCases, clientClockCases, clockCensus, discoveryClockCases, httpClockCases, jobPollClockCases)
 import Control.Applicative ((<|>))
 import Control.Monad (forM, forM_, unless)
-import Data.Aeson (FromJSON, ToJSON, Value (..), eitherDecodeStrict', parseJSON, toJSON)
+import Data.Aeson (FromJSON, ToJSON, Value (..), eitherDecodeStrict', encode, parseJSON, toJSON)
 import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KM
 import Data.Aeson.Types (parseEither)
@@ -264,7 +264,16 @@ holdsOthers schema = at "additionalProperties" schema /= Null || KM.null (object
 expectRoundTrip :: Text -> Value -> IO ()
 expectRoundTrip name value = case roundTrip name value of
   Left reason -> ioError (userError (T.unpack name ++ ": " ++ reason))
-  Right encoded -> require (T.unpack name ++ " lost JSON members: " ++ show value ++ " -> " ++ show encoded) (encoded == value)
+  Right encoded -> require (T.unpack name ++ " was not written back as read: " ++ show (encode value) ++ " -> " ++ show (encode encoded)) (sameJson encoded value)
+
+-- | Whether two values are the same JSON as written. Aeson's equality holds
+-- 2 and 2.0 alike, so a number is compared by what it is written as: an
+-- integer written back is the same JSON integer, not a float equal to it.
+sameJson :: Value -> Value -> Bool
+sameJson (Number left) (Number right) = encode (Number left) == encode (Number right)
+sameJson (Object left) (Object right) = KM.size left == KM.size right && and [maybe False (sameJson value) (KM.lookup key right) | (key, value) <- KM.toList left]
+sameJson (Array left) (Array right) = V.length left == V.length right && V.and (V.zipWith sameJson left right)
+sameJson left right = left == right
 
 schemaCases :: FilePath -> IO ()
 schemaCases root = do
@@ -296,7 +305,7 @@ schemaCases root = do
         case [Key.fromText probe | probe <- memberNames definition, not (KM.member (Key.fromText probe) fields)] of
           probe : _
             | holdsOthers definition -> expectRoundTrip name given
-            | otherwise -> require (T.unpack name ++ " kept a member its schema does not name: " ++ show given) (roundTrip name given == Right value)
+            | otherwise -> require (T.unpack name ++ " kept a member its schema does not name: " ++ show given) (either (const False) (sameJson value) (roundTrip name given))
             where
               given = Object (KM.insert probe extra fields)
           [] -> pure ()
@@ -336,6 +345,8 @@ unionMemberCases = do
   require "a text its shape refuses was admitted" (not (admittedBy (unstated TextKind) {signatureShape = Just "PersistedEventId"} (String "e-x")))
   require "a whole number was not admitted as an integer" (admittedBy (unstated IntegerKind) (Number 2.0))
   require "a fraction was admitted as an integer" (not (admittedBy (unstated IntegerKind) (Number 2.5)))
+  let written text = either error id (eitherDecodeStrict' text) :: Value
+  require "an integer and a float equal to it were the same JSON" (not (sameJson (written "2") (written "2.0")) && sameJson (written "2") (written "2"))
   forM_ [(BooleanKind, Bool True), (NullKind, Null), (AnyKind, String "x"), (NumberKind, Number 0.5), (ListKind, Array V.empty)] $ \(kind, value) ->
     require (show kind ++ " did not admit " ++ show value) (admittedBy (unstated kind) value)
   require "a boolean was admitted as text" (not (admittedBy (unstated TextKind) (Bool True)))
@@ -483,10 +494,7 @@ corpusCases root = do
     files <- filesUnder (root </> "protocol/conformance" </> part)
     forM_ files $ \path -> do
       value <- readJSON path
-      let initial =
-            KM.fromList [(Key.fromText key, String key) | key <- ["r1", "r2", "r3", "a1", "a2"]]
-              <> KM.fromList [(Key.fromText key, String ("did:web:example.org:users:" <> key)) | key <- ["client", "participant"]]
-      _ <- walk (takeFileName path) initial Nothing value
+      _ <- walk (takeFileName path) corpusBound Nothing value
       pure ()
   count <- readIORef held
   markers <- readIORef marked
@@ -494,6 +502,13 @@ corpusCases root = do
   require ("the corpora mark " ++ show markers ++ " payloads turned away, and the walk read " ++ show heldMarkers ++ " of them") (markers > 0 && heldMarkers == markers)
   require ("the corpora gave " ++ show count ++ " payloads: the walk is reading the wrong thing") (count >= 150)
   putStrLn ("PASS corpus payloads: " ++ show count ++ " read and written back; " ++ show markers ++ " turned away as their steps mark")
+
+-- | The names a case uses that its driver binds, not its steps: the resources
+-- and annotations it writes, and who signs in.
+corpusBound :: KM.KeyMap Value
+corpusBound =
+  KM.fromList [(Key.fromText key, String key) | key <- ["r1", "r2", "r3", "a1", "a2"]]
+    <> KM.fromList [(Key.fromText key, String ("did:web:example.org:users:" <> key)) | key <- ["client", "participant"]]
 
 channelCases :: FilePath -> IO ()
 channelCases root = do
@@ -517,7 +532,7 @@ channelCases root = do
       _ -> ioError (userError "channel payload is not an object")
     require
       ("channel decoder lost a declared stamp or retained an unknown one on " ++ T.unpack name)
-      (roundTripChannel name stamped == Right payload)
+      (either (const False) (sameJson payload) (roundTripChannel name stamped))
     require "common channel shape disagrees with the typed codec" (Required.faultChannel name stamped == Nothing)
     require "channel accepted a non-object payload" (isLeft (roundTripChannel name Null))
   require "channel inventory disagrees with the registry" (map String Channels.channelNames == map (at "channel") channels)
@@ -822,7 +837,7 @@ runCases root = do
   clientClock <- clientClockCases root fixtures
   jobPollClock <- jobPollClockCases root fixtures
   refreshCases root fixtures
-  heldCases fixtures
+  heldCases root corpusBound fixtures
   heldClock <- heldClockCases root fixtures
   clockCensus root (concat [saveClock, httpClock, discoveryClock, deviceClock, agentClock, sessionClock, followerClock, clientClock, jobPollClock, heldClock])
   httpCases root fixtures

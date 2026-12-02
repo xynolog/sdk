@@ -338,6 +338,10 @@ claims.subscribe(async (job) => {
   misquote: a worker that finds spans another way gives `annotationOfSpan` its own span. The
   builders make nothing a hand-written payload could not, so nothing a knowledge base relies
   on rests on them.
+- **A held job describes its job**: `job.description` is its params as its verb reads
+  them, a `MarkJobParams` for a `mark` job and a `GenerationJobParams` for a `yield` job,
+  without the members of `JobParams` the dispatcher adds. A job whose params are not its verb's is
+  failed at once and never handed out.
 - **A held job commits for itself**: `job.commit(resourceId, annotations)` sends the batch
   as `mark:commit`, citing the job, and resolves once the record has it. When no
   acknowledgement arrives it asks whether the batch's last annotation is on the resource,
@@ -351,12 +355,13 @@ claims.subscribe(async (job) => {
   is made in no trace, whatever span the job before it was settled in, and a job is handed
   over in the trace its reply arrived in, which is its claim's: the span a worker that
   exports telemetry opens around a job, and what the job sends from inside it, continue
-  that trace. `job.trace` is the same trace as a value, a W3C carrier (`traceparent`, and
-  `tracestate` when there is one) or `undefined` for a reply that arrived in none: for
-  what is done for the job where the hand-over does not reach, such as work passed to
-  another process. OpenTelemetry's `propagation.extract` takes it as it is. It is the
-  trace OpenTelemetry has active when the reply arrives, so in a process that has set up
-  no OpenTelemetry it is `undefined`, as every trace is there.
+  that trace. A reply that arrived in none is received in the transport's own
+  `bus.recv:job:claimed` span, begun with no parent, and its job takes that span's trace
+  when the installed tracer records it, or else a fresh one, unsampled, of random ids.
+  `job.trace` is the same trace as a value, always a W3C carrier (`traceparent`, and
+  `tracestate` when there is one): for what is done for the job where the hand-over does
+  not reach, such as work passed to another process. OpenTelemetry's `propagation.extract`
+  takes it as it is.
 
 The [`xynolog-worker` skill](https://github.com/xynolog/sdk/blob/v0.8.2/skills/xynolog-worker/SKILL.md)
 is a whole worker, sign-in to shutdown, and

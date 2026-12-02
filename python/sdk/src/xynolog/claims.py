@@ -28,7 +28,9 @@ declined.
 
 A JOB THAT CANNOT BE RUN IS NEVER HANDED OUT. A reply that names no job is
 refused (WORKER-CONTRACT C9). A job whose params are not its job type's is
-failed at once, with no `job:start`, and the worker claims again (R3).
+failed at once, with no `job:start`, and the worker claims again (R3). One
+handed out gives its params as they were read, as its job type's, in its
+`description`.
 
 A HELD JOB owns its lifecycle. It says its own start, progress and
 checkpoints, and it settles once: `complete`, `fail` and `cancel` each say
@@ -243,28 +245,29 @@ def _read_params[P](
     return _NotItsParams(f"the params of a `{job_type}` job are not `{declared.__name__}`'s: {said(read)}")
 
 
-def _anchor_of(job_type: JobType, params: JobParams) -> AnnotationId | _NotItsParams | None:
-    """The annotation a claimed job is anchored to: the one a `yield` job's context is focused on.
+def _description_of(job_type: JobType, params: JobParams) -> MarkJobParams | GenerationJobParams | _NotItsParams:
+    """A claimed job's params as its job type's schema reads them, with what the dispatcher adds left out: its held job's `description`.
 
-    Its params are read as its job type's schema, with what the dispatcher
-    adds left out (WORKER-CONTRACT R3); params that are not are said as
-    `job:fail` says them. A `yield` job focused on a resource is anchored to
-    none, and so is a `mark` job.
+    Params that are not its job type's are said as `job:fail` says them
+    (WORKER-CONTRACT R3).
     """
     sent: JsonValue = {name: held for name, held in written(params).items() if name not in _DISPATCHER_ADDS}
     match job_type:
         case "mark":
-            marking = _read_params(job_type, MarkJobParams, _MARK_PARAMS.validate_python, sent)
-            return marking if isinstance(marking, _NotItsParams) else None
+            return _read_params(job_type, MarkJobParams, _MARK_PARAMS.validate_python, sent)
         case "yield":
-            generation = _read_params(job_type, GenerationJobParams, GenerationJobParams.model_validate, sent)
-            if isinstance(generation, _NotItsParams):
-                return generation
-            match generation.context.focus:
-                case GatheredContextFocusAnnotation(annotation=annotation):
-                    return annotation.id
-                case GatheredContextFocusResource():
-                    return None
+            return _read_params(job_type, GenerationJobParams, GenerationJobParams.model_validate, sent)
+        case _:
+            assert_never(job_type)
+
+
+def _anchor_of(generation: GenerationJobParams) -> AnnotationId | None:
+    """The annotation a `yield` job is anchored to: the one its context is focused on, and none for a context focused on a resource."""
+    match generation.context.focus:
+        case GatheredContextFocusAnnotation(annotation=annotation):
+            return annotation.id
+        case GatheredContextFocusResource():
+            return None
 
 
 @final
@@ -322,8 +325,8 @@ class _Held(HeldJobRecordMembers):
         """Which attempt this is, 1-based. Every lifecycle message states it."""
         self.annotation_id: Final = annotation_id
         """The annotation the job is anchored to: the one a `yield` job's context is focused on."""
-        description: Mapping[str, JsonValue] = {"jobType": self.job_type, "params": written(self.params)}
-        self.accepted: Final = any(job_matches_filter(accepted, description) for accepted in holder.filters)
+        filtered: Mapping[str, JsonValue] = {"jobType": self.job_type, "params": written(self.params)}
+        self.accepted: Final = any(job_matches_filter(accepted, filtered) for accepted in holder.filters)
         """Whether its claim accepts the job. The dispatcher hands out no other, so a job it does not is one the two disagree about."""
         self._cancelled: Final = cancelled
         self._begun = False
@@ -594,6 +597,16 @@ class HeldMarkJob(_Held):
     raises.
     """
 
+    def __init__(
+        self, holder: _Holder, claimed: JobRunning, description: MarkJobParams, cancelled: Variable[bool], trace: TraceCarrier
+    ) -> None:
+        super().__init__(holder, claimed, None, cancelled, trace)
+        self.description: Final = description
+        """The job's params as the worker read them, a `mark` job's, without what the dispatcher adds (WORKER-CONTRACT R3).
+
+        Whoever holds the job reads its params here, never from `params` again.
+        """
+
     @property
     @override
     def job_type(self) -> Literal["mark"]:
@@ -626,6 +639,16 @@ class HeldYieldJob(_Held):
     refused. A settle the gateway did not take still releases the job, and
     raises.
     """
+
+    def __init__(
+        self, holder: _Holder, claimed: JobRunning, description: GenerationJobParams, cancelled: Variable[bool], trace: TraceCarrier
+    ) -> None:
+        super().__init__(holder, claimed, _anchor_of(description), cancelled, trace)
+        self.description: Final = description
+        """The job's params as the worker read them, a `yield` job's, without what the dispatcher adds (WORKER-CONTRACT R3).
+
+        Whoever holds the job reads its params here, never from `params` again.
+        """
 
     @property
     @override
@@ -904,16 +927,16 @@ class Claims:
             return ClaimRefusal(code=None, message=error.message)
         claimed = answer.payload.response
         metadata = claimed.metadata
-        # A reply that arrived in no trace begins one of its own, here, which the job is in (T1).
+        # A reply that arrived in no trace, and whose arrival no tracer recorded, begins one of its own, here, which the job is in (T1).
         trace = telemetry.begun() if answer.trace is None else answer.trace
-        anchored = _anchor_of(metadata.type, claimed.params)
-        if isinstance(anchored, _NotItsParams):
+        description = _description_of(metadata.type, claimed.params)
+        if isinstance(description, _NotItsParams):
             failed = JobFailCommand(
                 resource_id=claimed.params.resource_id,
                 job_id=metadata.id,
                 job_type=metadata.type,
                 attempt=_attempt_of(metadata.retry_count),
-                error=anchored.error,
+                error=description.error,
                 failure_class="deterministic",
                 will_retry=will_retry_after(metadata.retry_count, metadata.max_retries, "deterministic"),
             )
@@ -921,11 +944,11 @@ class Claims:
             # said: the dispatcher's sweep concludes the job.
             with telemetry.continuing(trace), suppress(XynologError):
                 await self._holder.wire.emit(JOB_FAIL, failed)
-            return anchored
+            return description
         self._cancelling = Variable[bool](False)
-        if metadata.type == "mark":
-            return HeldMarkJob(self._holder, claimed, anchored, self._cancelling, trace)
-        return HeldYieldJob(self._holder, claimed, anchored, self._cancelling, trace)
+        if isinstance(description, GenerationJobParams):
+            return HeldYieldJob(self._holder, claimed, description, self._cancelling, trace)
+        return HeldMarkJob(self._holder, claimed, description, self._cancelling, trace)
 
     def _end(self) -> None:
         """Nothing more is claimed or handed out, and what watched for an idle moment stops watching."""

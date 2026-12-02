@@ -10,27 +10,33 @@ import Control.Concurrent (yield)
 import Control.Concurrent.Async (async, cancel, concurrently, wait, withAsync)
 import Control.Concurrent.MVar
 import Control.Concurrent.STM
-import Control.Exception (IOException, bracket, try)
-import Control.Monad (forM_, unless, when)
+import Control.Exception (IOException, bracket, finally, try)
+import Control.Monad (foldM, forM_, unless, when)
 import ControlledTime qualified as Time
-import Data.Aeson (FromJSON, Result (..), Value (..), fromJSON, toJSON)
+import Data.Aeson (FromJSON, Result (..), Value (..), eitherDecodeStrict', fromJSON, toJSON)
 import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KM
+import Data.ByteString qualified as Bytes
 import Data.Char (isHexDigit)
+import Data.Foldable (toList)
 import Data.Map.Strict qualified as Map
 import Data.Set qualified as Set
 import Data.Text (Text)
 import Data.Text qualified as T
 import OpenTelemetry.Context qualified as Context
 import OpenTelemetry.Context.ThreadLocal (getContext)
+import OpenTelemetry.Processor.Span (FlushResult (..), ShutdownResult (..), SpanProcessor (..))
 import OpenTelemetry.Propagator qualified as Propagator
+import OpenTelemetry.Trace.Core qualified as Trace
 import Streaming.Prelude qualified as Stream
+import System.FilePath ((<.>), (</>))
 import System.Timeout (timeout)
 import Xynolog.Bus qualified as Bus
 import Xynolog.Channels hiding (JobCheckpoint, JobComplete)
 import Xynolog.Channels qualified as Ch
 import Xynolog.ErrorCodes qualified as Code
 import Xynolog.Errors (BusRequestError (..))
+import Xynolog.Internal.Transport qualified as Internal
 import Xynolog.Timing (errorsKeptForFirstReaderCount)
 import Xynolog.Timing.Settings qualified as Settings
 import Xynolog.Transport qualified as Transport
@@ -169,8 +175,9 @@ announceJob fixtures (Rig _ input _ _ _) = do
     Object fields -> Transport.receive input (BusFrame (channelName JobQueued) Nothing (BusFramePayload fields) Nothing)
     _ -> ioError (userError "filter was not an object")
 
-heldCases :: Map.Map Text Value -> IO ()
-heldCases fixtures = do
+-- | The held-job cases, a case file's names bound to what bound gives them.
+heldCases :: FilePath -> KM.KeyMap Value -> Map.Map Text Value -> IO ()
+heldCases root bound fixtures = do
   result <-
     timeout
       15000000
@@ -182,7 +189,8 @@ heldCases fixtures = do
           >> idleAndStalled fixtures
           >> yieldJob fixtures
           >> malformedParams fixtures
-          >> tracelessJobs fixtures
+          >> freshTraces fixtures
+          >> describedJobs root bound fixtures
           >> refusalsKept fixtures
           >> stallsKept fixtures
       )
@@ -467,6 +475,7 @@ malformedParamsIn fixtures carrier inCarriedTrace = rig fixtures $ \rigValue@(Ri
 -- | A job whose claim's reply carried no trace has one of its own all the same, begun afresh as the reply was read:
 -- what the SDK sends of it, the failure R3 makes and a stop's among them, is sent in that trace, which is the trace the
 -- held job states and no other job's (WORKER-CONTRACT T1, conformance/worker/cases/job-trace-traceless.json).
+-- A fresh trace is written unsampled.
 tracelessJobs :: Map.Map Text Value -> IO ()
 tracelessJobs fixtures = do
   tracedKey <- Context.newKey "the trace a context is in"
@@ -474,7 +483,7 @@ tracelessJobs fixtures = do
       -- A host's propagator: what it extracts is the context of the traceparent it is given.
       propagator = Propagator.Propagator [traceparent] (\fields context -> pure (maybe context (\parent -> Context.insert tracedKey parent context) (lookup traceparent (Propagator.textMapToList fields)))) (\_ fields -> pure fields)
       wellFormed parent = case T.splitOn "-" parent of
-        ["00", identity, parentId, "01"] -> T.length identity == 32 && T.length parentId == 16 && T.all isHexDigit (identity <> parentId) && T.any (/= '0') identity && T.any (/= '0') parentId
+        ["00", identity, parentId, "00"] -> T.length identity == 32 && T.length parentId == 16 && T.all isHexDigit (identity <> parentId) && T.any (/= '0') identity && T.any (/= '0') parentId
         _ -> False
   bracket Propagator.getGlobalTextMapPropagator Propagator.setGlobalTextMapPropagator $ \_ -> do
     Propagator.setGlobalTextMapPropagator propagator
@@ -496,6 +505,74 @@ tracelessJobs fixtures = do
       Worker.stop worker
       (_, stoppedIn) <- outgoingIn rigValue (channelName JobFail)
       require "a traceless job held when the worker stopped was not failed in the trace it states" (Context.lookup tracedKey stoppedIn == Just held)
+
+-- | A job whose claim's reply arrived in no recorded trace has a fresh one,
+-- drawn afresh and unsampled, whatever tracer is installed: the rig receives
+-- the reply in no span of its receipt, and no other span stands in for one.
+-- A reply whose receipt was recorded gives the job that receipt's trace.
+freshTraces :: Map.Map Text Value -> IO ()
+freshTraces fixtures = do
+  ambient <- Trace.getGlobalTracerProvider
+  let recording =
+        SpanProcessor
+          { spanProcessorOnStart = \_ _ -> pure (),
+            spanProcessorOnEnd = \_ -> pure (),
+            spanProcessorShutdown = pure ShutdownSuccess,
+            spanProcessorForceFlush = pure FlushSuccess
+          }
+  flip finally (Trace.setGlobalTracerProvider ambient) $ do
+    Trace.createTracerProvider [] Trace.emptyTracerProviderOptions >>= Trace.setGlobalTracerProvider
+    tracelessJobs fixtures
+    Trace.createTracerProvider [recording] Trace.emptyTracerProviderOptions >>= Trace.setGlobalTracerProvider
+    tracelessJobs fixtures
+  rig fixtures $ \rigValue@(Rig worker input _ _ _) -> do
+    let receipt = TraceCarrier {traceCarrierTraceparent = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01", traceCarrierTracestate = Nothing}
+    reader <- async (Worker.next worker)
+    asked <- outgoing rigValue (channelName JobClaim)
+    running <- record fixtures
+    case encodePayload JobClaimed (JobClaimedResult running) of
+      Object fields -> atomically (Internal.receiveContextSTM Nothing (Just receipt) input (BusFrame (channelName JobClaimed) (busFrameCorrelationId asked) (BusFramePayload fields) Nothing))
+      _ -> ioError (userError "reply fixture is no object")
+    held <- wait reader
+    case held of
+      Just (Worker.HeldMark job) -> require ("a job whose reply's receipt was recorded is not in that receipt's trace: " ++ show (Worker.trace job)) (Worker.trace job == receipt)
+      _ -> ioError (userError "the claim whose receipt was recorded did not hand over a mark job")
+
+-- | A held job gives its params as the worker read them, its verb's, without
+-- what the dispatcher adds (WORKER-CONTRACT R3): each case's claim is answered
+-- with the job its backend hands over, and the held job describes the params
+-- that reply carried.
+describedJobs :: FilePath -> KM.KeyMap Value -> Map.Map Text Value -> IO ()
+describedJobs root bound fixtures = forM_ ["lifecycle", "anchored-job"] $ \caseName -> do
+  stated <- Bytes.readFile (root </> "protocol/conformance/worker/cases" </> caseName <.> "json") >>= either (ioError . userError) pure . eitherDecodeStrict'
+  steps <- case stated of
+    Object fields | Just (Array values) <- KM.lookup "steps" fields -> pure (toList values)
+    _ -> ioError (userError (caseName ++ " states no steps"))
+  let field key (Object fields) = KM.lookup key fields
+      field _ _ = Nothing
+      resolve names value = case value of
+        Object fields
+          | Just (String key) <- KM.lookup "$var" fields -> KM.lookup (Key.fromText key) names
+          | otherwise -> Object <$> traverse (resolve names) fields
+        Array values -> Array <$> traverse (resolve names) values
+        _ -> Just value
+      bind names bindings = maybe (ioError (userError (caseName ++ " binds a name to a name it binds nowhere"))) (pure . (<> names)) (traverse (resolve names) bindings)
+  named <- foldM bind bound [bindings | step <- steps, Just (Object bindings) <- [field "let" step]]
+  handedOver <- case [payload | step <- steps, field "backend" step == Just (String "emit"), Just with <- [field "with" step], field "channel" with == Just (String (channelName JobClaimed)), Just payload <- [field "payload" with]] of
+    [payload] | Just (Object fields) <- resolve named payload -> pure fields
+    _ -> ioError (userError (caseName ++ " does not hand over one job"))
+  running <- maybe (ioError (userError (caseName ++ "'s reply carries no job"))) decode (KM.lookup "response" handedOver)
+  rig fixtures $ \rigValue@(Rig worker input _ _ _) -> do
+    reader <- async (Worker.next worker)
+    asked <- outgoing rigValue (channelName JobClaim)
+    Transport.receive input (BusFrame (channelName JobClaimed) (busFrameCorrelationId asked) (BusFramePayload handedOver) Nothing)
+    received <- timeout 5000000 (wait reader)
+    described <- case received of
+      Just (Just (Worker.HeldMark job)) -> case Worker.description job of Worker.MarkDescription params -> pure (toJSON params)
+      Just (Just (Worker.HeldYield job)) -> case Worker.description job of Worker.YieldDescription params -> pure (toJSON params)
+      _ -> ioError (userError (caseName ++ "'s job was not handed over within 5 s"))
+    let sent = Object (jobParamsAdditionalProperties (jobRunningParams running))
+    require (caseName ++ ": the held job describes " ++ show described ++ ", and its reply carried " ++ show sent) (described == sent)
 
 -- Public worker owner for the heldJobStall subjects of client/clock-cases.json.
 heldClockCases :: FilePath -> Map.Map Text Value -> IO [Text]

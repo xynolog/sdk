@@ -616,6 +616,42 @@ describe('Browse', () => {
       expect(list![0].body).toMatchObject([{ source: 'res-target' }]);
     });
 
+    // As protocol/conformance/sdk/live/body-updated-appends observes it: the
+    // list view, not the response the cache holds it in.
+    it('mark:body-updated (enriched) shows the list with an annotation it lacked at its end, and one it holds replaced where it is', async () => {
+      const original = mockAnnotation('ann-1');
+      const added = mockAnnotation('ann-2');
+      const updated: Annotation = {
+        ...original,
+        body: [
+          { type: 'TextualBody', value: 'updated', purpose: 'commenting' },
+        ],
+      };
+      const bodyUpdated = (annotation: Annotation, sequenceNumber: number) =>
+        eventBus.emit('mark:body-updated', {
+          ...STORED,
+          metadata: { sequenceNumber },
+          type: 'mark:body-updated',
+          resourceId: RID,
+          payload: { annotationId: annotation.id, operations: [] },
+          annotation,
+        });
+      const shown: Annotation[][] = [];
+      const subscription = browse
+        .annotations(RID)
+        .pipe(filter(isReady))
+        .subscribe((s) => shown.push(s.value));
+      await vi.waitFor(() => expect(shown.at(-1)).toEqual([original]));
+
+      bodyUpdated(added, 1);
+      await vi.waitFor(() => expect(shown.at(-1)).toEqual([original, added]));
+
+      bodyUpdated(updated, 2);
+      await vi.waitFor(() => expect(shown.at(-1)).toEqual([updated, added]));
+      expect(content.getAnnotations).toHaveBeenCalledTimes(1);
+      subscription.unsubscribe();
+    });
+
     it('mark:body-updated without annotation → invalidates list + events (never keeps the stale body)', async () => {
       await firstDefined(browse.annotations(RID));
       await firstDefined(browse.events(RID));

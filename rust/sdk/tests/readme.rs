@@ -10,7 +10,7 @@ use tokio::sync::mpsc;
 use xynolog::annotations::{annotation_of_span, reconcile};
 use xynolog::bus::{operation, reply_names};
 use xynolog::channels::BRIDGED_CHANNELS;
-use xynolog::claims::{Held, HeldJob, JOB_CLAIM_CHANNELS, JOB_COMMIT_CHANNELS, Mark};
+use xynolog::claims::{HeldJob, HeldMarkJob, JOB_CLAIM_CHANNELS, JOB_COMMIT_CHANNELS};
 use xynolog::client::{ClientTiming, XynologClient};
 use xynolog::errors::XynologError;
 use xynolog::prelude::*;
@@ -144,7 +144,7 @@ async fn a_daemon(client: &XynologClient, mut done: impl FnMut(JobCompleteComman
 }
 
 async fn a_held_jobs_work(
-    job: Held<Mark>,
+    job: HeldMarkJob,
     text: &str,
     quoted: &[QuotedText],
     generator: &Agent,

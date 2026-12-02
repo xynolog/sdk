@@ -3,7 +3,9 @@ package xynolog.telemetry
 import com.sun.net.httpserver.HttpServer
 import io.opentelemetry.api.GlobalOpenTelemetry
 import io.opentelemetry.api.common.AttributeKey
+import io.opentelemetry.api.trace.SpanId
 import io.opentelemetry.api.trace.SpanKind
+import io.opentelemetry.api.trace.TraceId
 import io.opentelemetry.api.trace.propagation.W3CTraceContextPropagator
 import io.opentelemetry.context.propagation.ContextPropagators
 import io.opentelemetry.sdk.OpenTelemetrySdk
@@ -12,6 +14,7 @@ import io.opentelemetry.sdk.trace.SdkTracerProvider
 import io.opentelemetry.sdk.trace.data.SpanData
 import io.opentelemetry.sdk.trace.export.SimpleSpanProcessor
 import io.opentelemetry.sdk.trace.export.SpanExporter
+import io.opentelemetry.sdk.trace.samplers.Sampler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,6 +24,8 @@ import kotlinx.serialization.json.JsonObject
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import xynolog.TransportTiming
@@ -99,6 +104,65 @@ class TelemetryTest {
         val span = kept.spans.single()
         assertFalse(span.parentSpanContext.isValid)
         assertEquals("00-${span.traceId}-${span.spanId}", continued?.traceparent?.substringBeforeLast('-'))
+    }
+
+    @Test
+    fun aClaimsReplySentUnderNoTraceIsMarkedByOneSpanOfNoParentWhoseTraceTheJobTakes() {
+        // The reply is read while another span is active, as a worker's code may be in one: the arrival is no child of it.
+        val caller = GlobalOpenTelemetry.getOrNoop().getTracer("a caller").spanBuilder("the caller's work").startSpan()
+        val trace = caller.makeCurrent().use { Telemetry.received("job:claimed", null, null) ?: freshTrace() }
+        caller.end()
+        val span = kept.spans.single { it.name == "bus.recv:job:claimed" }
+        assertEquals(SpanKind.CONSUMER, span.kind)
+        assertEquals("job:claimed", span.attributes.get(AttributeKey.stringKey("bus.channel")))
+        assertFalse(span.parentSpanContext.isValid)
+        // The flags are the tracer's: sampled, as its sampler said, and whatever else it states of the trace (W3C's random flag).
+        assertTrue(span.spanContext.isSampled)
+        assertEquals("00-${span.traceId}-${span.spanId}-${span.spanContext.traceFlags.asHex()}", trace.traceparent)
+        assertEquals(listOf("bus.recv:job:claimed", "the caller's work"), kept.spans.map { it.name })
+    }
+
+    @Test
+    fun aFrameIsReadAndItsArrivalWrittenAsTheWireCarriesATraceWithNoPropagatorInstalled() {
+        GlobalOpenTelemetry.resetForTest()
+        OpenTelemetrySdk.builder().setTracerProvider(SdkTracerProvider.builder().addSpanProcessor(SimpleSpanProcessor.create(kept)).build()).buildAndRegisterGlobal()
+        val continued = Telemetry.received("beckon:focus", null, TraceCarrier(SENT_UNDER))
+        val span = kept.spans.single()
+        assertEquals("0af7651916cd43dd8448eb211c80319c", span.traceId)
+        assertEquals("b7ad6b7169203331", span.parentSpanId)
+        assertEquals("00-${span.traceId}-${span.spanId}-${span.spanContext.traceFlags.asHex()}", continued?.traceparent)
+    }
+
+    @Test
+    fun aClaimsReplyWhoseArrivalTheInstalledSamplerDropsGivesTheJobAFreshUnsampledTrace() {
+        GlobalOpenTelemetry.resetForTest()
+        OpenTelemetrySdk.builder()
+            .setTracerProvider(SdkTracerProvider.builder().setSampler(Sampler.alwaysOff()).addSpanProcessor(SimpleSpanProcessor.create(kept)).build())
+            .buildAndRegisterGlobal()
+        assertEquals(null, Telemetry.received("job:claimed", null, null))
+        assertEquals(emptyList<SpanData>(), kept.spans)
+        assertUnsampledAndFresh(freshTrace(), freshTrace())
+    }
+
+    @Test
+    fun withNoTracerInstalledAClaimsReplyGivesTheJobAFreshUnsampledTrace() {
+        GlobalOpenTelemetry.resetForTest()
+        assertEquals(null, Telemetry.received("job:claimed", null, null))
+        assertUnsampledAndFresh(freshTrace(), freshTrace())
+    }
+
+    /** Each of two fresh traces is written unsampled with valid ids, and neither's ids are the other's. */
+    private fun assertUnsampledAndFresh(one: TraceCarrier, other: TraceCarrier) {
+        val first = one.traceparent.split('-')
+        val second = other.traceparent.split('-')
+        for (fresh in listOf(first, second)) {
+            assertEquals(4, fresh.size)
+            assertEquals("00", fresh[0])
+            assertTrue(TraceId.isValid(fresh[1]) && SpanId.isValid(fresh[2]), fresh.joinToString("-"))
+            assertEquals("00", fresh[3])
+        }
+        assertNotEquals(first[1], second[1])
+        assertNotEquals(first[2], second[2])
     }
 
     @Test
