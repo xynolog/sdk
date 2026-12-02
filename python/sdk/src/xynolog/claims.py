@@ -904,7 +904,7 @@ class Claims:
             return ClaimRefusal(code=None, message=error.message)
         claimed = answer.payload.response
         metadata = claimed.metadata
-        # A reply that arrived in no trace begins one of its own, here, which the job is in (T1).
+        # A reply that arrived in no trace, and whose arrival no tracer recorded, begins one of its own, here, which the job is in (T1).
         trace = telemetry.begun() if answer.trace is None else answer.trace
         anchored = _anchor_of(metadata.type, claimed.params)
         if isinstance(anchored, _NotItsParams):

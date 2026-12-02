@@ -29,7 +29,7 @@ from xynolog.types import (
 __all__ = ["YieldNamespace", "generation_stall_deadline_ms"]
 
 
-def generation_stall_deadline_ms(max_tokens: float | None) -> int:
+def generation_stall_deadline_ms(max_tokens: int | None) -> int:
     """How long a followed generation may say nothing before its follower gives up on it.
 
     A floor, and a wait that grows with the length asked for: a generation

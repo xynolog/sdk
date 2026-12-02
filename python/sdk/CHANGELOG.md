@@ -92,7 +92,28 @@ the coming release's, and gathers its changes as they land.
   Every message the SDK sends for a job on its own, a failure for params
   that are not its job type's, and the failure a worker that stops while it
   holds the job sends, is sent in the job's trace, whatever span the caller
-  is in.
+  is in. The trace is the one the reply's arrival began: its
+  `bus.recv:job:claimed` span, of no parent, begun through the tracer the
+  process installed, so the operator's sampler sets its sampled flag. With
+  no tracer installed it is written unsampled (`-00`), and its ids come from
+  a cryptographic random source (`secrets`), never `random`.
+- A frame that arrived in no trace is marked by a `bus.recv` span of no
+  parent, where its span took whatever span was current where the stream
+  was read as its parent.
+- **Breaking:** a member that counts things is an `int`, where it was a
+  `float`, as Protocol types it a bounded integer (protocol#144):
+  `ListResourcesResponse`'s `total`, `offset` and `limit`, the `total` of
+  `GetAnnotationsResponse`, `GetEventsResponse` and
+  `GetAnnotationHistoryResponse`, `InferenceLimits`'s `context_tokens` and
+  `max_output_tokens`, and `GenerationJobRequest`'s and
+  `GenerationJobParams`'s `max_tokens`.
+  `xynolog.namespaces.yield_.generation_stall_deadline_ms` takes an
+  `int | None`. A count with a fractional part, a `limit` of 0, or one past
+  2^53−1 is refused as malformed.
+- A whole number is written as an integer (`0`, never `0.0`), whatever
+  Python type holds it: a `number` member pydantic read into a `float` is
+  written back as it was read. The corpus walk holds a written-back integer
+  to the same JSON integer, not a float equal to it.
 - The bus log's `LINGER` line says the `lingerNote` of Protocol's
   `service-telemetry/log-lines.json`, where the SDK wrote the note by hand,
   and a test holds each operation a line names to the table's `ops`.

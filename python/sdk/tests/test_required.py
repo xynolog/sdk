@@ -8,12 +8,12 @@ from xynolog.model import WireModel
 from xynolog.required import UNDECODED, Bounds, bounds_of, fault_of, read_as, reader_of, said
 from xynolog.types import (
     BrowseProfilesRequest,
-    BrowseResourcesResult,
     BusPingMessage,
     ConformanceStep,
     Fault,
     GatherAnnotationOptions,
     GenerationJobParams,
+    GenerationJobRequest,
     Inference,
     Metadata,
     RunInstance,
@@ -49,7 +49,7 @@ def test_a_text_that_is_no_json_and_a_value_its_decoder_refuses_are_malformed_an
     ("declared", "text"),
     [
         # A number is any number: pydantic takes no int as a float that a float cannot hold.
-        (BrowseResourcesResult, b'{"response":{"resources":[],"offset":0,"limit":10,"total":1' + b"0" * 400 + b"}}"),
+        (GenerationJobRequest, b'{"title":"A summary","storageUri":"file://a-summary.md","temperature":1' + b"0" * 400 + b"}"),
     ],
 )
 def test_a_value_the_table_passes_that_its_generated_decoder_refuses_is_malformed(declared: type[WireModel], text: bytes) -> None:

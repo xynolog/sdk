@@ -786,7 +786,7 @@ def test_how_long_a_generation_may_be_silent_grows_with_what_was_asked_of_it() -
     assert generation_stall_deadline_ms(None) == GENERATION_STALL_FLOOR_MS
     assert generation_stall_deadline_ms(100) == GENERATION_STALL_FLOOR_MS
     assert generation_stall_deadline_ms(4000) == 300_000
-    assert generation_stall_deadline_ms(4000.4) == 300_030
+    assert generation_stall_deadline_ms(4001) == 300_075
     assert generation_stall_deadline_ms(-5) == GENERATION_STALL_FLOOR_MS
 
 

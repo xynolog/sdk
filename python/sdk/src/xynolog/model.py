@@ -2,7 +2,7 @@
 
 from typing import final
 
-from pydantic import BaseModel, JsonValue
+from pydantic import BaseModel, JsonValue, SerializerFunctionWrapHandler, model_serializer
 
 __all__ = ["Empty", "Response", "WireModel", "stated", "written"]
 
@@ -17,7 +17,15 @@ class WireModel(BaseModel, frozen=True, validate_by_name=True, validate_by_alias
     Every subclass says `frozen=True` for itself: a type checker reads it from
     the class's own line, and refuses one that leaves it out. A class's
     configuration is its class keywords, here and in every subclass.
+
+    A whole number is written as an integer (`0`, never `0.0`), whatever
+    Python type holds it: pydantic reads a `number` member's `0` into a
+    `float`, and it is written back as it was read.
     """
+
+    @model_serializer(mode="wrap", when_used="json")
+    def _whole_numbers_as_integers(self, handler: SerializerFunctionWrapHandler) -> JsonValue:
+        return _integral(handler(self))
 
 
 @final
@@ -30,6 +38,19 @@ class Response[T](WireModel, frozen=True):
     """The payload of a reply that wraps what it answers with: `{ response }`."""
 
     response: T
+
+
+def _integral(value: JsonValue) -> JsonValue:
+    """`value` with each whole number it holds an integer."""
+    match value:
+        case float() if value.is_integer():
+            return int(value)
+        case dict():
+            return {name: _integral(member) for name, member in value.items()}
+        case list():
+            return [_integral(item) for item in value]
+        case _:
+            return value
 
 
 def written(model: WireModel) -> dict[str, JsonValue]:

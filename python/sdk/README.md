@@ -648,7 +648,11 @@ async def work(gateway: str, issuer: str, client_id: str, key: str) -> None:
   A job whose reply arrived in no trace has one all the same, begun for it
   alone as its reply is read, and every message the SDK sends for it on its
   own, a failure for params that are not its job type's or a stop's, is sent
-  in the job's trace.
+  in the job's trace. That trace is the one the reply's arrival began: its
+  `bus.recv:job:claimed` span, of no parent, begun through the tracer the
+  process installed, so that tracer's sampler says whether it is sampled.
+  With none installed, its ids come from a cryptographic random source and
+  it is unsampled (`-00`).
 - **`claims.vitals()`** is what the worker can say of itself: when it last
   heard an announcement, claimed, was active and settled, the job it holds,
   and how many it has completed, as a `WorkerVitals`: an engine's
