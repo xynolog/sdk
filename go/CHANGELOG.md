@@ -69,6 +69,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- The conformance driver sets each timing row a case overrides by its name,
+  from tables generated from Protocol's `client/timing.json`: the client's,
+  the transport's, and the waits a worker's claims keep (`ClaimOptions`).
 - The corpus walk holds every case of Protocol's conformance corpora to
   `ConformanceCase`, through the Required table, as the OCaml SDK's does.
 - A service account's client secret form posts the grant the generated
