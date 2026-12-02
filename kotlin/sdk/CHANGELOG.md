@@ -68,6 +68,8 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- The bus log (`XYNOLOG_BUS_LOG`) writes to stderr, where it wrote to
+  stdout, as every Xynolog SDK now does: a program's stdout is its own.
 - **Breaking:** the `"refused"` branch of a conformance step's `turnedAway` is
   a type of its one value, generated from Protocol's `ConformanceStep.json`,
   so no other text reads as it: the enum

@@ -120,6 +120,8 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- The bus log (`XYNOLOG_BUS_LOG`) writes to stderr, where it wrote to
+  stdout, as every Xynolog SDK now does: a program's stdout is its own.
 - A frame that carried no trace, on any channel, is received in a
   `bus.recv:{channel}` span with no parent, begun through the OpenTelemetry
   tracer the process installed (`Opentelemetry.Trace_provider`), the ambient

@@ -132,6 +132,10 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- In Node, the bus log (`XYNOLOG_BUS_LOG`) writes to stderr with
+  `console.error`, where it wrote to stdout with `console.debug`, as every
+  Xynolog SDK now does: a program's stdout is its own. A browser's console
+  still has it at the debug level.
 - **Breaking:** a `FrameSink` takes a frame whole, `emitFrame(channel,
   frame)`, where it took `emit(channel, payload, envelope)`, and
   `relayFrames` hands it each frame as it was delivered, its trace included,

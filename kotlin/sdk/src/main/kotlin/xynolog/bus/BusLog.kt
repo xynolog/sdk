@@ -22,7 +22,7 @@ private val PARTS: List<Pair<ServiceTelemetryLogLinesBusPartsItem, BusPart>> =
 
 /**
  * The bus log: with `XYNOLOG_BUS_LOG` set to anything but nothing, a line on
- * standard output for each frame a transport sends or receives, each read
+ * standard error for each frame a transport sends or receives, each read
  * and each upload.
  *
  *     [bus EMIT] mark:create-request scope=res-1 cid=a89a670a trace=8f3ca4ed {"resourceId":"res-1"}
@@ -51,9 +51,9 @@ internal object BusLog {
     }
 
     private fun say(line: String) {
-        synchronized(System.out) {
-            println(line)
-            System.out.flush()
+        synchronized(System.err) {
+            System.err.println(line)
+            System.err.flush()
         }
     }
 }

@@ -3,7 +3,7 @@
  *
  * The `__XYNOLOG_BUS_LOG__` flag (or `XYNOLOG_BUS_LOG=1` env var)
  * makes `EventBus.emit(channel, payload)` also emit a
- * `[bus EMIT] <channel> ...` line on `console.debug`. This is what
+ * `[bus EMIT] <channel> ...` line on `console.error` (stderr). This is what
  * makes local-only fan-out signals (`beckon.hover`, `beckon.sparkle`,
  * `mark.request`, etc.) visible to the e2e bus capture and to a
  * developer's DevTools console.
@@ -22,12 +22,12 @@ const RID = resourceId('res-1');
 
 describe('EventBus busLog integration', () => {
   let savedFlag: unknown;
-  let debugSpy: ReturnType<typeof vi.spyOn>;
+  let stderrSpy: ReturnType<typeof vi.spyOn>;
 
   beforeEach(() => {
     savedFlag = (globalThis as { __XYNOLOG_BUS_LOG__?: boolean })
       .__XYNOLOG_BUS_LOG__;
-    debugSpy = vi.spyOn(console, 'debug').mockImplementation(() => {});
+    stderrSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
   });
 
   afterEach(() => {
@@ -38,18 +38,18 @@ describe('EventBus busLog integration', () => {
       (globalThis as { __XYNOLOG_BUS_LOG__?: boolean }).__XYNOLOG_BUS_LOG__ =
         savedFlag as boolean;
     }
-    debugSpy.mockRestore();
+    stderrSpy.mockRestore();
   });
 
-  it('emits a [bus EMIT] line on console.debug when the flag is set', () => {
+  it('emits a [bus EMIT] line on console.error when the flag is set', () => {
     (globalThis as { __XYNOLOG_BUS_LOG__?: boolean }).__XYNOLOG_BUS_LOG__ =
       true;
 
     const bus = new EventBus();
     bus.emit('beckon:hover', { annotationId: 'ann-1' as never });
 
-    expect(debugSpy).toHaveBeenCalled();
-    const line = debugSpy.mock.calls[0]?.[0] as string;
+    expect(stderrSpy).toHaveBeenCalled();
+    const line = stderrSpy.mock.calls[0]?.[0] as string;
     expect(line).toContain('[bus EMIT]');
     expect(line).toContain('beckon:hover');
   });
@@ -61,7 +61,7 @@ describe('EventBus busLog integration', () => {
     const bus = new EventBus();
     bus.emit('beckon:hover', { annotationId: 'ann-1' as never });
 
-    expect(debugSpy).not.toHaveBeenCalled();
+    expect(stderrSpy).not.toHaveBeenCalled();
   });
 
   it('still delivers payloads to subscribers when the flag is set', () => {
@@ -85,8 +85,8 @@ describe('EventBus busLog integration', () => {
       .scope(RID)
       .emit('beckon:hover', { annotationId: annotationId('ann-1') });
 
-    expect(debugSpy).toHaveBeenCalledTimes(1);
-    const line = debugSpy.mock.calls[0]?.[0] as string;
+    expect(stderrSpy).toHaveBeenCalledTimes(1);
+    const line = stderrSpy.mock.calls[0]?.[0] as string;
     expect(line).toContain('[bus EMIT] beckon:hover');
     expect(line).toContain('scope=res-1');
   });

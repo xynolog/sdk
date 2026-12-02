@@ -1,4 +1,4 @@
-"""The bus log: with `XYNOLOG_BUS_LOG` set, a line on stdout for each frame a transport sends or receives, each read and each upload.
+"""The bus log: with `XYNOLOG_BUS_LOG` set, a line on stderr for each frame a transport sends or receives, each read and each upload.
 
     [bus EMIT] mark:create-request scope=res-1 cid=a89a670a trace=8f3ca4ed {"resourceId":"res-1"}
 
@@ -9,7 +9,8 @@ Protocol's `service-telemetry/log-lines.json` `bus` states: its head, the op
 and the frame's channel, or `content` for a read or an upload; then each of
 its parts, in the table's order and as many of its characters as the table
 shows, where there is one: the resource's scope, the correlation id, and the
-id of the trace the line was written in; and the payload, as JSON.
+id of the trace the line was written in; and the payload, as JSON. It goes
+to stderr: a program's stdout is its own.
 
 Set is any value that is not empty. The variable is read once, when the
 first line would be written, and it is the one environment variable this
@@ -24,6 +25,7 @@ bus log writes it (`protocol/specs/src/bus/log-cases.json`).
 
 import json
 import os
+import sys
 from collections.abc import Mapping
 from functools import cache
 from typing import Final, assert_never
@@ -97,7 +99,7 @@ def _value(part: BusPart, scope: ResourceId | None, correlation_id: str | None) 
 def bus_lingered(channel: str) -> None:
     """Write the `LINGER` line of a frame on `channel` that a retired connection delivered: its head, and the table's `lingerNote`."""
     if enabled():
-        print(f"{_head('LINGER', channel)} {_BUS.linger_note}", flush=True)
+        print(f"{_head('LINGER', channel)} {_BUS.linger_note}", file=sys.stderr, flush=True)
 
 
 def bus_log(
@@ -117,4 +119,4 @@ def bus_log(
         if value:
             # A row with no `characters` shows all of it.
             said += row.text.replace(_placeholder(part), value[: row.characters])
-    print(f"{said} {json.dumps(_shown(dict(payload)), ensure_ascii=False, separators=(',', ':'))}", flush=True)
+    print(f"{said} {json.dumps(_shown(dict(payload)), ensure_ascii=False, separators=(',', ':'))}", file=sys.stderr, flush=True)

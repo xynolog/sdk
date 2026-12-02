@@ -167,13 +167,13 @@ private func deliverOnARetiredConnection(_ channel: String) async throws {
   // The bus log reads its variable once, when it first would write, so the transport runs in a
   // process of its own that sets it first.
   let result = try await #require(
-    processExitsWith: .success, observing: [\.standardOutputContent]
+    processExitsWith: .success, observing: [\.standardErrorContent]
   ) {
     setenv(ServiceEnvironmentVariable.xynologBusLog, "1", 1)
     try await deliverOnARetiredConnection(Channels.beckonFocus.name)
   }
   let channel = Channels.beckonFocus.name
-  let lines = String(decoding: result.standardOutputContent, as: UTF8.self)
+  let lines = String(decoding: result.standardErrorContent, as: UTF8.self)
     .split(separator: "\n").map(String.init)
   let received = try #require(
     lines.firstIndex { $0.hasPrefix(tablesHead(.recv, channel) + " ") }, "\(lines)")
@@ -194,7 +194,8 @@ private func tracedBy(_ traceparent: String) throws -> String {
 }
 
 /// Reads a resource's content whole, then as a stream, from a gateway in this process, and writes
-/// to standard output the `traceparent` each read was asked under, in turn.
+/// to standard error, beside the bus log's lines, the `traceparent` each read was asked under, in
+/// turn.
 private func readContentTwice() async throws {
   let asked = Mutex<[String]>([])
   let resource = try ResourceId("res-1")
@@ -212,18 +213,18 @@ private func readContentTwice() async throws {
       for try await _ in streamed.stream {}
     })
   for traceparent in asked.withLock({ $0 }) {
-    FileHandle.standardOutput.write(Data("asked under \(traceparent)\n".utf8))
+    FileHandle.standardError.write(Data("asked under \(traceparent)\n".utf8))
   }
 }
 
 @Test func aReadOfContentIsWrittenInTheTraceItIsAskedIn() async throws {
   let result = try await #require(
-    processExitsWith: .success, observing: [\.standardOutputContent]
+    processExitsWith: .success, observing: [\.standardErrorContent]
   ) {
     setenv(ServiceEnvironmentVariable.xynologBusLog, "1", 1)
     try await readContentTwice()
   }
-  let lines = String(decoding: result.standardOutputContent, as: UTF8.self)
+  let lines = String(decoding: result.standardErrorContent, as: UTF8.self)
     .split(separator: "\n").map(String.init)
   let written = lines.filter { $0.hasPrefix(tablesHead(.get, "content")) }
   let asked = "asked under "

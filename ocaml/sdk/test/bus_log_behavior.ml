@@ -74,18 +74,18 @@ let parts_left_out () =
     ^ Yojson.Safe.to_string payload)
     (Bus_log.line Bus_log.Emit ~channel ~scope:"" ~trace payload)
 
-(* The lines written to stdout while [f] runs. *)
+(* The lines written to stderr while [f] runs. *)
 let captured f =
   let path = Filename.temp_file "bus-log" ".txt" in
   let file = Unix.openfile path [ Unix.O_WRONLY; Unix.O_TRUNC ] 0o600 in
-  let saved = Unix.dup Unix.stdout in
-  flush stdout;
-  Unix.dup2 file Unix.stdout;
+  let saved = Unix.dup Unix.stderr in
+  flush stderr;
+  Unix.dup2 file Unix.stderr;
   Unix.close file;
   Fun.protect
     ~finally:(fun () ->
-      flush stdout;
-      Unix.dup2 saved Unix.stdout;
+      flush stderr;
+      Unix.dup2 saved Unix.stderr;
       Unix.close saved)
     f;
   let text = In_channel.with_open_text path In_channel.input_all in

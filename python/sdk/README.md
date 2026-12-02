@@ -1171,7 +1171,7 @@ holds either for as long as its `with` block lasts.
 
 With `XYNOLOG_BUS_LOG` set to any value that is not empty, a transport over
 HTTP also writes the [bus log][bus-log], as every Xynolog SDK does: one line
-on stdout for each frame it sends and each it receives, and for each read and
+on stderr for each frame it sends and each it receives, and for each read and
 each upload of content. A line says the channel, the resource's scope, the
 first eight characters of the correlation id and of the trace's id, and the
 payload as JSON:

@@ -22,25 +22,25 @@ const BUS = SERVICE_TELEMETRY_LOG_LINES.bus;
 
 const flag = globalThis as { __XYNOLOG_BUS_LOG__?: boolean };
 let saved: boolean | undefined;
-let debug: ReturnType<typeof vi.spyOn>;
+let stderr: ReturnType<typeof vi.spyOn>;
 
 beforeEach(() => {
   saved = flag.__XYNOLOG_BUS_LOG__;
   flag.__XYNOLOG_BUS_LOG__ = true;
-  debug = vi.spyOn(console, 'debug').mockImplementation(() => {});
+  stderr = vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 
 afterEach(() => {
   if (saved === undefined) delete flag.__XYNOLOG_BUS_LOG__;
   else flag.__XYNOLOG_BUS_LOG__ = saved;
   setBusLogTraceIdProvider(undefined);
-  debug.mockRestore();
+  stderr.mockRestore();
 });
 
 /** What the one line written says: its tag, and the payload beside it. */
 function writtenLine(): { tag: string; payload: unknown } {
-  expect(debug).toHaveBeenCalledTimes(1);
-  const [tag, payload] = debug.mock.calls[0] ?? [];
+  expect(stderr).toHaveBeenCalledTimes(1);
+  const [tag, payload] = stderr.mock.calls[0] ?? [];
   if (typeof tag !== 'string') throw new Error('busLog wrote no tag');
   return { tag, payload };
 }

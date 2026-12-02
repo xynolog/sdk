@@ -85,8 +85,8 @@ let linger_line ~channel =
 
 let write op ~channel ?scope ?correlation_id ?trace payload =
   if active () then
-    Printf.printf "%s\n%!"
+    Printf.eprintf "%s\n%!"
       (line op ~channel ?scope ?correlation_id ?trace payload)
 
 let write_linger ~channel =
-  if active () then Printf.printf "%s\n%!" (linger_line ~channel)
+  if active () then Printf.eprintf "%s\n%!" (linger_line ~channel)

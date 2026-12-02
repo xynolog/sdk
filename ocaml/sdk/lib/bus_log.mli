@@ -1,5 +1,5 @@
 (** The bus log (EVENT-BUS.md § Wire format: the bus log): one line for each
-    frame the process sends or receives, written to stdout while XYNOLOG_BUS_LOG
+    frame the process sends or receives, written to stderr while XYNOLOG_BUS_LOG
     is set, in the form Protocol's [service-telemetry/log-lines.json] [bus]
     states. *)
 

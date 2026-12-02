@@ -43,6 +43,17 @@ export type PayloadBusOp = Exclude<BusOp, 'LINGER'>;
 
 const BUS = SERVICE_TELEMETRY_LOG_LINES.bus;
 
+/**
+ * Where a line goes: stderr, through `console.error`, where the process has
+ * one (Node); a browser's console at its debug level where there is none.
+ */
+const written = (...line: unknown[]): void => {
+  // eslint-disable-next-line no-console
+  if (typeof process !== 'undefined' && process.stderr) console.error(...line);
+  // eslint-disable-next-line no-console
+  else console.debug(...line);
+};
+
 /** The placeholder a part or the head names in braces. */
 const placeholderOf = (name: string): string => `{${name}}`;
 
@@ -160,8 +171,7 @@ export function busLog(
     }
   }
   const tag = headOf(op, channel) + partsOf({ scope, correlationId, traceId });
-  // eslint-disable-next-line no-console
-  console.debug(tag, shown(payload, new Map()));
+  written(tag, shown(payload, new Map()));
 }
 
 /**
@@ -170,8 +180,7 @@ export function busLog(
  */
 export function busLogLinger(channel: string): void {
   if (!busLogEnabled()) return;
-  // eslint-disable-next-line no-console
-  console.debug(`${headOf('LINGER', channel)} ${BUS.lingerNote}`);
+  written(`${headOf('LINGER', channel)} ${BUS.lingerNote}`);
 }
 
 /** A line's tag as `busLog` writes it: the op, the channel, and what is stated beside them. */

@@ -12,7 +12,7 @@ func shownOnBus(_ value: JSONValue) -> JSONValue {
   default: value
   }
 }
-/// The bus log: with XYNOLOG_BUS_LOG set, a line on standard output for each frame the transport
+/// The bus log: with XYNOLOG_BUS_LOG set, a line on standard error for each frame the transport
 /// sends or receives, each read of content and each upload, in the form of
 /// protocol/specs/src/service-telemetry/log-lines.json's `bus`.
 struct BusLog {
@@ -77,6 +77,6 @@ struct BusLog {
     write(head(.linger, channel: channel) + " " + table.lingerNote)
   }
   private static func write(_ line: String) {
-    FileHandle.standardOutput.write(Data((line + "\n").utf8))
+    FileHandle.standardError.write(Data((line + "\n").utf8))
   }
 }

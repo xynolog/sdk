@@ -85,6 +85,8 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- The bus log (`XYNOLOG_BUS_LOG`) writes to stderr, where it wrote to
+  stdout, as every Xynolog SDK now does: a program's stdout is its own.
 - **Breaking:** a member that counts things is an `Int`, where it was a
   `Double` (protocol#144): `total` of `GetAnnotationsResponse`,
   `GetAnnotationHistoryResponse`, `GetEventsResponse` and

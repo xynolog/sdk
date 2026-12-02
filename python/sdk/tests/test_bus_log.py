@@ -1,4 +1,4 @@
-"""The bus log: with `XYNOLOG_BUS_LOG` set, a line on stdout for each frame a transport sends or receives, each read and each upload.
+"""The bus log: with `XYNOLOG_BUS_LOG` set, a line on stderr for each frame a transport sends or receives, each read and each upload.
 
 Every Xynolog SDK writes it, in one form, so that the lines of several
 processes read as one timeline (`protocol/contract/EVENT-BUS.md` § Wire format).
@@ -61,15 +61,15 @@ def not_logging_the_bus(monkeypatch: pytest.MonkeyPatch) -> Generator[None]:
 
 
 def written(capsys: pytest.CaptureFixture[str]) -> list[str]:
-    """Every line written to stdout so far."""
-    return capsys.readouterr().out.splitlines()
+    """Every line written to stderr so far."""
+    return capsys.readouterr().err.splitlines()
 
 
 # ── a line ──────────────────────────────────────────────────────────────
 
 
 @pytest.mark.usefixtures("logging_the_bus")
-def test_a_line_is_the_operation_the_channel_and_the_payload_as_json_all_on_one_line_of_stdout(
+def test_a_line_is_the_operation_the_channel_and_the_payload_as_json_all_on_one_line_of_stderr(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     bus_log(
@@ -78,10 +78,10 @@ def test_a_line_is_the_operation_the_channel_and_the_payload_as_json_all_on_one_
         {"resourceId": "res-1", "annotationId": "a-1", "said": "two\nlines", "naïve": [1, {"left": None, "right": True}]},
     )
     captured = capsys.readouterr()
-    assert captured.out == (
+    assert captured.err == (
         '[bus EMIT] beckon:focus {"resourceId":"res-1","annotationId":"a-1","said":"two\\nlines","naïve":[1,{"left":null,"right":true}]}\n'
     )
-    assert captured.err == ""
+    assert captured.out == ""
 
 
 @pytest.mark.usefixtures("logging_the_bus")
@@ -140,7 +140,7 @@ def test_a_line_is_the_tables_head_then_each_part_there_is_in_the_tables_order_a
 def test_unset_nothing_is_written(capsys: pytest.CaptureFixture[str]) -> None:
     bus_log("EMIT", "beckon:focus", {"resourceId": "res-1", "annotationId": "a-1"})
     bus_lingered("beckon:focus")
-    assert capsys.readouterr().out == ""
+    assert capsys.readouterr().err == ""
 
 
 @pytest.mark.parametrize(("value", "lines"), [("", 0), ("1", 1), ("0", 1), ("false", 1), (" ", 1)])
@@ -201,7 +201,7 @@ def shown_of(payload: JsonObject, capsys: pytest.CaptureFixture[str]) -> JsonVal
     """What the line this log writes of `payload` shows of it."""
     # The rule reads a name and no channel: every line here is written on this one.
     bus_log("EMIT", "yield:clone-create", payload)
-    line = capsys.readouterr().out
+    line = capsys.readouterr().err
     said = "[bus EMIT] yield:clone-create "
     assert line.startswith(said)
     assert line.endswith("\n")
@@ -450,7 +450,7 @@ def test_a_read_of_content_and_an_upload_are_each_a_line_that_says_what_was_aske
                 await transport.content.get_resource_graph(ResourceId("res-absent"))
 
     run(scenario())
-    captured = capsys.readouterr().out
+    captured = capsys.readouterr().err
     assert captured.splitlines() == [
         '[bus PUT] content {"name":"A name","format":"text/plain","storageUri":"file://uploads/a-name.txt","sizeBytes":16}',
         '[bus GET] content {"resourceId":"res-1"}',
@@ -479,4 +479,4 @@ def test_unset_a_transport_writes_nothing(capsys: pytest.CaptureFixture[str]) ->
             )
 
     run(scenario())
-    assert capsys.readouterr().out == ""
+    assert capsys.readouterr().err == ""

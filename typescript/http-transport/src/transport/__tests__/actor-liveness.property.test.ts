@@ -205,13 +205,13 @@ describe('L3 — delivery across lifecycle transitions', () => {
     mockFetch.mockReset();
     // [bus LINGER] breadcrumbs fire on superseded-connection deliveries —
     // expected under this property, so silenced here. The L4 describe below
-    // spies the same `console.debug` and asserts on it.
-    vi.spyOn(console, 'debug').mockImplementation(() => {});
+    // spies the same `console.error` and asserts on it.
+    vi.spyOn(console, 'error').mockImplementation(() => {});
   });
 
   afterEach(() => {
     vi.useRealTimers();
-    vi.mocked(console.debug).mockRestore();
+    vi.mocked(console.error).mockRestore();
   });
 
   it('teeth: the abort-at-handover stream double trips L3-lost', async () => {
@@ -256,7 +256,7 @@ describe('L4 — [bus LINGER] fires for a superseded-connection delivery', () =>
     mockFetch.mockReset();
     // Recording spy — the assertion surface. The breadcrumb is gated behind
     // busLogEnabled(); flip its runtime switch for this describe.
-    vi.spyOn(console, 'debug').mockImplementation(() => {});
+    vi.spyOn(console, 'error').mockImplementation(() => {});
     // The gate also turns on busLog's RECV/SSE lines — keep them off stdout.
     vi.spyOn(console, 'log').mockImplementation(() => {});
     busLogGlobal.__XYNOLOG_BUS_LOG__ = true;
@@ -264,7 +264,7 @@ describe('L4 — [bus LINGER] fires for a superseded-connection delivery', () =>
 
   afterEach(() => {
     delete busLogGlobal.__XYNOLOG_BUS_LOG__;
-    vi.mocked(console.debug).mockRestore();
+    vi.mocked(console.error).mockRestore();
     vi.mocked(console.log).mockRestore();
   });
 
@@ -308,7 +308,7 @@ describe('L4 — [bus LINGER] fires for a superseded-connection delivery', () =>
     // The frame's RECV line, as any received frame's, and right after it
     // the LINGER line: the table's head, then its lingerNote.
     const { bus } = SERVICE_TELEMETRY_LOG_LINES;
-    const lines = vi.mocked(console.debug).mock.calls.map((c) => String(c[0]));
+    const lines = vi.mocked(console.error).mock.calls.map((c) => String(c[0]));
     const recv = lines.findIndex((line) => {
       const tag = busLogTagOf(line);
       return tag?.op === 'RECV' && tag.channel === CHANNEL;
