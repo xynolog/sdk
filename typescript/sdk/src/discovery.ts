@@ -238,7 +238,6 @@ export function subscribeDiscovery(
           ),
         ];
         if (duplicated.length > 0) {
-          // eslint-disable-next-line no-console
           console.warn(
             `[discovery DUPLICATE] ${nextKbs.length - next.size} entr${nextKbs.length - next.size === 1 ? 'y' : 'ies'} share a merge key ` +
               `(${duplicated.join(', ')}); at most one claim can be true. Diff membership collapses them — ` +

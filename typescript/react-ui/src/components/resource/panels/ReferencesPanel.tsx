@@ -6,6 +6,7 @@ import React, {
   useEffect,
   useCallback,
   useMemo,
+  useEffectEvent,
 } from 'react';
 import { delegateProgressTranslations } from '../../../lib/delegate-progress-copy';
 import { useTranslations } from '../../../contexts/TranslationContext';
@@ -191,6 +192,8 @@ export function ReferencesPanel({
   );
 
   // Handle scrollToAnnotationId (click scroll)
+  const scrollCompleted = useEffectEvent(() => onScrollCompleted?.());
+
   useEffect(() => {
     if (!scrollToAnnotationId) return;
 
@@ -212,9 +215,7 @@ export function ReferencesPanel({
       element.classList.add('xynolog-annotation-pulse');
 
       // Notify completion
-      if (onScrollCompleted) {
-        onScrollCompleted();
-      }
+      scrollCompleted();
     } else {
       console.warn(
         '[ReferencesPanel] Element not found for scrollToAnnotationId:',

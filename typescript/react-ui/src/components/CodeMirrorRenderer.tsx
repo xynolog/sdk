@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useEffectEvent, useMemo, useRef } from 'react';
 import {
   EditorView,
   Decoration,
@@ -212,7 +212,6 @@ export function CodeMirrorRenderer({
 }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
-  const contentRef = useRef(content);
 
   // A segment is at offsets into the content, in code points. The editor's
   // document is indexed in UTF-16 code units and holds each line break as one,
@@ -238,30 +237,26 @@ export function CodeMirrorRenderer({
   sessionRef.current = session;
   getTargetResourceNameRef.current = getTargetResourceName;
 
-  // Initialize CodeMirror view once
-  useEffect(() => {
-    if (!containerRef.current || viewRef.current) return;
+  const changed = useEffectEvent((newContent: string) =>
+    onChange?.(newContent),
+  );
 
-    // Create annotation decorations field
-    const annotationDecorationsField = createAnnotationDecorationsField();
-
-    // Create CodeMirror state with markdown mode
-    const state = EditorState.create({
+  // The editor's first state. The effects below carry later changes of
+  // content and line numbers into it; editable, enableWidgets and sourceView
+  // keep the values it was made with.
+  const initialState = useEffectEvent(() =>
+    EditorState.create({
       doc: content,
       extensions: [
         markdown(),
         lineNumbersCompartment.current.of(showLineNumbers ? lineNumbers() : []),
         EditorView.editable.of(editable),
         EditorView.lineWrapping,
-        annotationDecorationsField,
+        createAnnotationDecorationsField(),
         enableWidgets ? widgetDecorationsField : [],
         // Call onChange when content changes
         EditorView.updateListener.of((update) => {
-          if (update.docChanged && onChange) {
-            const newContent = update.state.doc.toString();
-            contentRef.current = newContent; // Update ref to prevent cursor jumping
-            onChange(newContent);
-          }
+          if (update.docChanged) changed(update.state.doc.toString());
         }),
         // Handle clicks on annotations (logic in lib/codemirror-handlers)
         EditorView.domEventHandlers({
@@ -321,16 +316,20 @@ export function CodeMirrorRenderer({
           },
         }),
       ],
-    });
+    }),
+  );
+
+  // Initialize CodeMirror view once
+  useEffect(() => {
+    if (!containerRef.current || viewRef.current) return;
 
     // Create editor view
     const view = new EditorView({
-      state,
+      state: initialState(),
       parent: containerRef.current,
     });
 
     viewRef.current = view;
-    contentRef.current = content;
 
     // Attach hover event listeners using native DOM events with delegation
     const container = view.dom;
@@ -424,8 +423,6 @@ export function CodeMirrorRenderer({
       // Restore cursor position if possible
       selection: selection.from <= content.length ? selection : undefined,
     });
-
-    contentRef.current = content;
   }, [content]);
 
   // Update line numbers when showLineNumbers changes

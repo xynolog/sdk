@@ -1,6 +1,8 @@
 (* The timing as the Kotlin SDK reads it: in xynolog.Timings a constant per
    entry no caller sets, [emitTimeoutMs] as [EMIT_TIMEOUT_MS], a budget a
-   RetryBudget; and beside it the data classes of what a caller may set. *)
+   RetryBudget; and beside it the data classes of what a caller may set,
+   each serializable, a member under its entry's name, so that a set of
+   entries named as the table names them reads as one. *)
 
 module K = Kotlin_syntax
 
@@ -50,6 +52,7 @@ let parameter (e : Table.entry) =
 let record (t : Table.t) record =
   K.class_
     ~about:(K.Doc (Table.record_docs record))
+    ~annotations:[ K.annotation "Serializable" ]
     ~visibility:K.Public
     ~constructor:
       (K.constructor
@@ -59,7 +62,8 @@ let record (t : Table.t) record =
 
 let file (t : Table.t) =
   Kotlin_sdk.table ~from_:Table.file __FILE__ ~package:"xynolog" ~name:"Timings"
-    ~imports:[ "xynolog.types.RetryBudget" ]
+    ~imports:
+      [ "kotlinx.serialization.Serializable"; "xynolog.types.RetryBudget" ]
     ([
        K.class_
          ~about:

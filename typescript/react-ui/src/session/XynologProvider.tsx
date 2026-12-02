@@ -68,23 +68,32 @@ function builtBrowser({
 }
 
 export function XynologProvider(props: XynologProviderProps) {
+  if ('browser' in props) {
+    return (
+      <XynologContext.Provider value={props.browser}>
+        {props.children}
+      </XynologContext.Provider>
+    );
+  }
+  return <BuildingProvider {...props} />;
+}
+
+function BuildingProvider({
+  children,
+  storage,
+  sessionFactory,
+  clientTiming,
+  transportTiming,
+}: XynologProviderBuilds & { children: ReactNode }) {
   // `useMemo` here is a stable read, not a factory: `getBrowser()` returns
   // the module singleton, so re-renders observe the same instance. The
   // first call to `getBrowser` wins; subsequent renders see the same
   // instance regardless of prop changes.
-  const builds = 'browser' in props ? undefined : props;
   const value = useMemo(
-    () => ('browser' in props ? props.browser : builtBrowser(props)),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `props` is a new object each render; these are what it holds
-    [
-      'browser' in props ? props.browser : undefined,
-      builds?.storage,
-      builds?.sessionFactory,
-      builds?.clientTiming,
-      builds?.transportTiming,
-    ],
+    () =>
+      builtBrowser({ storage, sessionFactory, clientTiming, transportTiming }),
+    [storage, sessionFactory, clientTiming, transportTiming],
   );
-  const { children } = props;
   return (
     <XynologContext.Provider value={value}>{children}</XynologContext.Provider>
   );

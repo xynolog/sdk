@@ -205,8 +205,9 @@ let rec named state name =
 and declare_named state name =
   let d = state.find name in
   let wired = wire state ~in_place:false name (T.Named name) in
-  (* A schema whose value is a value of another type is a model of its own
-     that holds it, so a value of it is held to its own schema. *)
+  (* A schema whose value is a value of another type
+     ([Typing.holds_another]) is a model of its own that holds it, so a value
+     of it is held to its own schema. *)
   let holding held =
     if List.mem name (T.keys state.typings) then
       refuse "%s holds a value of another type, and keys a map" name;
@@ -218,18 +219,24 @@ and declare_named state name =
   in
   match d.form with
   | T.Identifier _ -> C.T ("global::Xynolog.Identifiers." ^ name)
-  | T.Alias (T.List (Some items)) when wired ->
-      holding (fun () ->
-          generic "IReadOnlyList"
-            [
-              type_of state name "Item" (items, items_of (validated state name));
-            ])
-  | T.Map { key; value } when wired ->
-      holding (fun () -> map_of state name "" key value (validated state name))
   | form when Option.is_some (T.several_vocabularies form) -> several_code name
-  | T.Alias (T.Scalar (T.Text _ | T.Integer _ | T.Number | T.Boolean))
-    when wired ->
-      holding (fun () -> Option.get (plain state d.form))
+  | form when T.holds_another state.typings name ->
+      holding (fun () ->
+          match form with
+          | T.Alias (T.List (Some items)) ->
+              generic "IReadOnlyList"
+                [
+                  type_of state name "Item"
+                    (items, items_of (validated state name));
+                ]
+          | T.Map { key; value } ->
+              map_of state name "" key value (validated state name)
+          | form -> (
+              match plain state form with
+              | Some held -> held
+              | None ->
+                  refuse "%s holds a value of a type this writer does not write"
+                    name))
   | form -> (
       match plain state form with
       | Some type_ -> type_

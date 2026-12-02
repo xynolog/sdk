@@ -669,7 +669,7 @@ describe('useRovingTabIndex', () => {
       );
 
       const container = document.createElement('div');
-      let buttons = [
+      const buttons = [
         document.createElement('button'),
         document.createElement('button'),
       ];

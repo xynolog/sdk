@@ -3,6 +3,7 @@
 
 package xynolog
 
+import kotlinx.serialization.Serializable
 import xynolog.types.RetryBudget
 
 /** The timing a client keeps (protocol/specs/src/client/timing.json). */
@@ -40,6 +41,7 @@ internal object Timings {
 }
 
 /** What a caller may set of the timing a client keeps: each member is the entry of protocol/specs/src/client/timing.json that its name says, and has the table's value unless the caller states another. */
+@Serializable
 public data class ClientTiming @JvmOverloads constructor(
     /** How long a bus request has, from the call, to be answered: the wait for the stream to open, the emit with its retries and the waits between them, and the wait for the reply. When it falls due the request fails as timed out, and an emit still in flight is given up, with no attempt after it. The gateway keeps a reply for redelivery at least twice this long (`replyRetentionSeconds` on POST /bus/subscribe), so a reply published during an outage is still there when the requester reconnects inside its own deadline. */
     public val busRequestTimeoutMs: Long = 30000,
@@ -52,6 +54,7 @@ public data class ClientTiming @JvmOverloads constructor(
 )
 
 /** What a caller may set of the timing a transport keeps: each member is the entry of protocol/specs/src/client/timing.json that its name says, and has the table's value unless the caller states another. */
+@Serializable
 public data class TransportTiming @JvmOverloads constructor(
     /** The retry budget of ONE emit. Per request, never per boot pass: re-running a whole catch-up pass to recover from one refusal re-sends hundreds of emits that already succeeded. Small on purpose: an emit a caller awaits must fail while the caller still cares, and the patience for a gateway that is down belongs to the pass above it. */
     public val emitRetry: RetryBudget = RetryBudget(attempts = 4, initialDelayMs = 1000, maxDelayMs = 4000),

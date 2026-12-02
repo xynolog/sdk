@@ -1,5 +1,5 @@
 (* Generated from protocol/specs/src/client/timing.json. Do not edit.
-   Regenerate: make generate (codegen/lib/timing/ocaml.ml) *)
+   Regenerate: make generate (codegen/lib/ocaml_sdk/client_timing.ml) *)
 
 val emit_timeout_ms : int
 val request_retry_pause_ms : int
@@ -52,3 +52,11 @@ type transport = {
 }
 
 val transport_defaults : transport
+
+type 'holder row =
+  | Amount of ('holder -> int -> 'holder)
+  | Budget of ('holder -> Records.Retry_budget.t -> 'holder)
+
+val client_rows : (string * client row) list
+val transport_rows : (string * transport row) list
+val claim_options_rows : (string * Records.Claim_options.t row) list

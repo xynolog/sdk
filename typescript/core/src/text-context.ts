@@ -19,7 +19,7 @@ const CONTEXT_LENGTH = 64;
 const MAX_EXTENSION = 32;
 
 /** What a context is not lengthened past: white space, or one of eighteen marks. */
-const BOUNDARY = /[\s.,;:!?'"()\[\]{}<>\/\\]/;
+const BOUNDARY = /[\s.,;:!?'"()[\]{}<>/\\]/;
 
 /**
  * Extract prefix and suffix context for a `TextQuoteSelector` from

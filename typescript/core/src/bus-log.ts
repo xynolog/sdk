@@ -31,6 +31,7 @@
 
 import { RESOURCE_SCOPED_CHANNELS } from './bridged-channels';
 import { BRIDGED_CHANNELS } from './bridging';
+import { BUS_OPERATIONS } from './bus-operations';
 import { CREDENTIALS } from './bus-log-credentials';
 import { ServiceEnvironmentVariable } from './service-environment';
 import { SERVICE_TELEMETRY_LOG_LINES } from './service-tables';
@@ -226,7 +227,8 @@ const unobservedReplyWarned = new Set<string>();
  * out 30 s later with no error logged anywhere.
  *
  * Emits one WARN per channel naming the likely fix. Ignored (no warning):
- * non-reply emits (no `correlationId`), emits with observers, the channels of
+ * non-reply emits (no `correlationId`), emits with observers, a request (it
+ * carries the correlationId its reply will echo, and is no reply), the channels of
  * a resource's scope (an event of the record carries the correlationId of the
  * request that caused it, and is no reply), and — crucially — channels already
  * in `BRIDGED_CHANNELS`: a 0-observer emit there is a redundant copy, not a
@@ -240,6 +242,7 @@ export function warnIfUnobservedReply(
 ): void {
   if (observerCount > 0) return;
   if (correlationId === undefined || correlationId.length === 0) return;
+  if (Object.hasOwn(BUS_OPERATIONS, channel)) return;
   // A 0-observer emit on a *bridged* channel is a redundant copy (a global +
   // resource-scoped dual-emit, or an SSE reconnect replay), not a missing
   // forwarder — the first copy already reached the awaiting `take(1)`
@@ -251,7 +254,6 @@ export function warnIfUnobservedReply(
   if ((RESOURCE_SCOPED_CHANNELS as readonly string[]).includes(channel)) return;
   if (unobservedReplyWarned.has(channel)) return;
   unobservedReplyWarned.add(channel);
-  // eslint-disable-next-line no-console
   console.warn(
     `[bus DROP] ${channel} cid=${correlationId.slice(0, 8)} emitted with 0 subscribers and not in ` +
       `BRIDGED_CHANNELS — a correlation reply with no forwarder is dropped, so the awaiting ` +
