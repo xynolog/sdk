@@ -43,7 +43,7 @@ struct BusLog {
     correlationID: String?, traceparent: String?
   ) -> String? {
     let encoder = JSONEncoder()
-    encoder.outputFormatting = .sortedKeys
+    encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
     guard let data = try? encoder.encode(shownOnBus(.object(payload))) else { return nil }
     var line = head(op, channel: channel)
     for (part, row) in parts {
@@ -52,7 +52,8 @@ struct BusLog {
         case .scope: scope?.value
         case .correlationId: correlationID
         // A traceparent's second field is the trace's id.
-        case .traceId: traceparent.flatMap { $0.split(separator: "-").dropFirst().first.map(String.init) }
+        case .traceId:
+          traceparent.flatMap { $0.split(separator: "-").dropFirst().first.map(String.init) }
         }
       guard let value, !value.isEmpty else { continue }
       let shown = row.characters.map { String(value.prefix($0)) } ?? value

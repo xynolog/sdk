@@ -91,6 +91,8 @@ the coming release's, and gathers its changes as they land.
   `service-telemetry/log-lines.json` states: an emit's, an upload's and a
   read's, the trace the traceparent it is sent with names, and none when it
   is sent with none; a frame's, the trace it is delivered in.
+- A bus log line's payload writes `/` as it is, where it wrote `\/`, as
+  the other eight SDKs write it.
 - **Breaking:** a member that counts things is an `Int`, where it was a
   `Double` (protocol#144): `total` of `GetAnnotationsResponse`,
   `GetAnnotationHistoryResponse`, `GetEventsResponse` and
