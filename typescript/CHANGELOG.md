@@ -650,6 +650,19 @@ cachePersistence? })`, `GatherNamespace`, `MatchNamespace` and
   source's own failure, and what it opened is released; a release that fails
   changes nothing of the upload. It held a source to no length, and failed
   with the source's failure as it came.
+- `@xynolog/react-ui` components act on the props of their latest render:
+  `CodeMirrorRenderer`'s `onChange`, each annotation panel's
+  `onScrollCompleted`, the session and resource `SvgDrawingCanvas` and
+  `AnnotateView` mark through, and the announcements
+  `CollapsibleResourceNavigation` and `SettingsPanel` make. Each kept those
+  of the render it was first made in.
+- `HighlightPanel` submits a highlight once, when its pending annotation
+  arrives, for the resource it shows then. It submitted the same highlight
+  again whenever the session changed.
+- `usePanelWidth` reads the saved width again when its `storageKey`,
+  `minWidth` or `maxWidth` changes; it read it on mount alone.
+- `assertStateUnitAxioms` in `@xynolog/core` gives the failure it reports as
+  its error's `cause`, as the liveness axioms now do too.
 
 ## 0.8.1
 

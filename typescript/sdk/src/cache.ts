@@ -209,7 +209,6 @@ export function createCache<K, V>(
  * (`session.save-refused`).
  */
 export function warnRefusedSave(cause: unknown): void {
-  // eslint-disable-next-line no-console
   console.warn(
     '[cache PERSIST] the storage refused the save; it is owed until the next change or disposal:',
     cause instanceof Error ? cause.message : cause,
@@ -406,7 +405,6 @@ export function createPersistableCache<K, V>(
         // Always-on breadcrumb: a failure swallowed with zero trace is how lost
         // replies starve silently. Not deduped — a spamming retry line means
         // fetches are failing repeatedly, which is itself the signal.
-        // eslint-disable-next-line no-console
         console.warn(
           `[cache RETRY] SWR fetch failed for key ${String(key)}; re-issuing once (B14):`,
           failure instanceof Error ? failure.message : failure,
@@ -414,7 +412,6 @@ export function createPersistableCache<K, V>(
         runFetchSWR(key, 'again');
         return;
       case 'again':
-        // eslint-disable-next-line no-console
         console.warn(
           `[cache IDLE] retry also failed for key ${String(key)}; going idle until the ` +
             `next observe()/invalidate() (B14):`,

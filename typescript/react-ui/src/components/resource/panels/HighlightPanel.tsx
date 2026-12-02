@@ -1,6 +1,13 @@
 'use client';
 
-import { useEffect, useState, useRef, useCallback, useMemo } from 'react';
+import {
+  useEffect,
+  useState,
+  useRef,
+  useCallback,
+  useMemo,
+  useEffectEvent,
+} from 'react';
 import { useTranslations } from '../../../contexts/TranslationContext';
 import type {
   MarkStateUnit,
@@ -102,6 +109,8 @@ export function HighlightPanel({
   );
 
   // Handle scrollToAnnotationId (click scroll)
+  const scrollCompleted = useEffectEvent(() => onScrollCompleted?.());
+
   useEffect(() => {
     if (!scrollToAnnotationId) return;
     const element = entryRefs.current.get(scrollToAnnotationId);
@@ -114,7 +123,7 @@ export function HighlightPanel({
       element.classList.remove('xynolog-annotation-pulse');
       void element.offsetWidth;
       element.classList.add('xynolog-annotation-pulse');
-      if (onScrollCompleted) onScrollCompleted();
+      scrollCompleted();
     }
   }, [scrollToAnnotationId]);
 
@@ -159,15 +168,18 @@ export function HighlightPanel({
   // immediately emit mark:submit event. Highlights carry no body —
   // motivation:'highlighting' on a target is a complete annotation
   // per the W3C Web Annotation Model.
+  const submitHighlight = useEffectEvent((annotation: PendingAnnotation) =>
+    session?.client.mark.submit({
+      source: resourceId,
+      motivation: 'highlighting',
+      selector: annotation.selector,
+    }),
+  );
   useEffect(() => {
     if (pendingAnnotation && pendingAnnotation.motivation === 'highlighting') {
-      session?.client.mark.submit({
-        source: resourceId,
-        motivation: 'highlighting',
-        selector: pendingAnnotation.selector,
-      });
+      submitHighlight(pendingAnnotation);
     }
-  }, [pendingAnnotation, session]);
+  }, [pendingAnnotation]);
 
   return (
     <div className="xynolog-panel">

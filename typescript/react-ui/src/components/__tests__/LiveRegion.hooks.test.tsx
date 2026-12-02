@@ -119,9 +119,9 @@ describe('announcement hooks say only what they are given', () => {
 
   it('useDocumentAnnouncements takes the annotators whose words it uses', () => {
     // @ts-expect-error no annotators
-    const withoutAnnotators = () => useDocumentAnnouncements();
+    const useWithoutAnnotators = () => useDocumentAnnouncements();
 
-    expect(withoutAnnotators).toBeTypeOf('function');
+    expect(useWithoutAnnotators).toBeTypeOf('function');
   });
 
   it('useDocumentAnnouncements fails on an annotation no annotator matches', () => {
