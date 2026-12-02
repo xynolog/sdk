@@ -300,20 +300,18 @@ def test_an_upload_its_caller_cancels_while_its_source_is_being_sent_closes_the_
     assert (counted.opened, counted.closed) == (1, 1)
 
 
-# Larger than a connection's socket buffers can take in: its sending blocks on the wire.
+# Larger than a connection's socket buffers can take in: its sending cannot end while the gateway stalls.
 STALLED_FILE: Final = 32 * 1024 * 1024
 _STALLED_PIECE: Final = bytes(64 * 1024)
 
 
 @final
 class Openings:
-    """`STALLED_FILE` bytes, its length stated: it counts how often it is opened, how often an opening is released, and the bytes
-    it has given."""
+    """`STALLED_FILE` bytes, its length stated: it counts how often it is opened, and how often an opening is released."""
 
     def __init__(self) -> None:
         self.opened = 0
         self.released = 0
-        self.given = 0
         self.all_released = asyncio.Event()
         """Set whenever every opening has been released."""
         self.source: ByteSource = ProducedBytes(open=self._open, length=STALLED_FILE)
@@ -325,7 +323,6 @@ class Openings:
         self.opened += 1
         try:
             for _ in range(STALLED_FILE // len(_STALLED_PIECE)):
-                self.given += len(_STALLED_PIECE)
                 yield _STALLED_PIECE
         finally:
             self.released += 1
@@ -391,15 +388,6 @@ class ToStalling(httpx.AsyncBaseTransport):
         await self._sending.aclose()
 
 
-async def given_once_still(openings: Openings) -> int:
-    """The bytes `openings` has given, once that has not grown for 150 ms: its sending is blocked."""
-    given = -1
-    while given != openings.given:
-        given = openings.given
-        await asyncio.sleep(0.15)
-    return given
-
-
 def test_an_upload_cancelled_while_its_connection_is_stalled_releases_its_opening() -> None:
     openings = Openings()
 
@@ -414,8 +402,8 @@ def test_an_upload_cancelled_while_its_connection_is_stalled_releases_its_openin
 
                 uploading = asyncio.ensure_future(created())
                 await soon(stalling.stalled.wait())
-                # Blocked on the socket, its buffers full: not done sending.
-                assert await soon(given_once_still(openings)) < STALLED_FILE
+                # How much of the source the HTTP stack has taken by now is the host's: that its opening is held is not.
+                assert not uploading.done()
                 assert (openings.opened, openings.released) == (1, 0)
                 uploading.cancel()
                 with pytest.raises(asyncio.CancelledError):
