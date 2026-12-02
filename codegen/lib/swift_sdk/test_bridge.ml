@@ -113,8 +113,7 @@ let decls ~(models : M.t) ~identifiers =
                    };
                  S.Return
                    (Some
-                      (S.Try
-                         (call (member encoder "encode") [ name "value" ])));
+                      (S.Try (call (member encoder "encode") [ name "value" ])));
                ];
          })
   in
