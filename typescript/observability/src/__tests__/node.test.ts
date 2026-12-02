@@ -115,20 +115,14 @@ describe('initObservabilityNode — the sampler', () => {
   });
 
   /** Whether a root span records, under the sampler the variables name. */
-  async function recordsARoot(
-    sampler: string,
-    arg?: string,
-  ): Promise<boolean> {
+  async function recordsARoot(sampler: string, arg?: string): Promise<boolean> {
     process.env.OTEL_TRACES_SAMPLER = sampler;
     if (arg !== undefined) process.env.OTEL_TRACES_SAMPLER_ARG = arg;
     trace.disable();
     const mod = await loadFresh();
     expect(mod.initObservabilityNode(CONFIG)).toBe(true);
     // Left unended, so there is nothing for the shutdown to export.
-    const recording = trace
-      .getTracer('probe')
-      .startSpan('probe')
-      .isRecording();
+    const recording = trace.getTracer('probe').startSpan('probe').isRecording();
     await mod.shutdownObservabilityNode();
     return recording;
   }

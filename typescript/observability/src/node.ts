@@ -67,9 +67,7 @@ function samplerRatio(arg: string | undefined): number {
  * `parentbased_always_on` when the variable is unset. A value it does not
  * name is refused.
  */
-function samplerFromEnvironment(
-  environment: NodeJS.ProcessEnv,
-): Sampler {
+function samplerFromEnvironment(environment: NodeJS.ProcessEnv): Sampler {
   const name = environment.OTEL_TRACES_SAMPLER;
   const arg = environment.OTEL_TRACES_SAMPLER_ARG;
   switch (name) {
