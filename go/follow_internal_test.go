@@ -17,17 +17,15 @@ import (
 )
 
 func TestHowLongAGenerationMayBeSilentGrowsWithWhatWasAskedOfIt(t *testing.T) {
-	tokens := func(n float64) *float64 { return &n }
 	for _, c := range []struct {
 		name      string
-		maxTokens *float64
+		maxTokens *int
 		wantMs    int64
 	}{
 		{"nothing stated", nil, timing.GenerationStallFloor.Milliseconds()},
-		{"a short length", tokens(100), timing.GenerationStallFloor.Milliseconds()},
-		{"a long length", tokens(4000), 300_000},
-		{"a length with a fraction", tokens(4000.4), 300_030},
-		{"a length below nothing", tokens(-5), timing.GenerationStallFloor.Milliseconds()},
+		{"a short length", new(100), timing.GenerationStallFloor.Milliseconds()},
+		{"a long length", new(4000), 300_000},
+		{"a length below nothing", new(-5), timing.GenerationStallFloor.Milliseconds()},
 	} {
 		if got := generationStallDeadline(c.maxTokens).Milliseconds(); got != c.wantMs {
 			t.Errorf("%s: a generation may be silent for %dms, want %dms", c.name, got, c.wantMs)

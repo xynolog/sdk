@@ -1285,6 +1285,10 @@ func TestAJobWhoseReplyArrivedInNoTraceSendsEachMessageInATraceOfItsOwn(t *testi
 			t.Errorf("%s of %s was sent under no trace", sent.channel, of.JobId)
 			continue
 		}
+		// No tracer is installed to sample it: the trace is written unsampled.
+		if flags := strings.Split(sent.trace.Traceparent, "-")[3]; flags != "00" {
+			t.Errorf("%s of %s was sent in %s, flagged %s", sent.channel, of.JobId, sent.trace.Traceparent, flags)
+		}
 		if jobs[of.JobId] == nil {
 			jobs[of.JobId] = map[string]bool{}
 		}

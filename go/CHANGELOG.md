@@ -263,7 +263,13 @@ the coming release's, and gathers its changes as they land.
   begun for it where its reply is read (`HeldJob.Trace`), where it stated
   none, and every message it sends under a context in no trace is sent in
   it, the `job:fail` the SDK says for params that are not its job type's
-  among them. An event that adds an annotation to a resource's annotation
+  among them. That trace is the reply's arrival span
+  (`bus.recv:job:claimed`), a root the installed OpenTelemetry tracer
+  begins, so its sampler says whether it is sampled; with no tracer
+  installed it is written unsampled (`-00`), its ids drawn from a
+  cryptographic source. A frame sent under no trace states its arrival
+  span's trace (`Frame.Trace`) whenever a tracer is installed, whatever
+  propagator is, where with no W3C propagator it stated none. An event that adds an annotation to a resource's annotation
   list the client holds adds one to the list's `total`; one that replaces
   an annotation keeps it. The bus log's `LINGER` line says
   `log-lines.json`'s `lingerNote`, read from `servicetables`, where it
@@ -278,6 +284,18 @@ the coming release's, and gathers its changes as they land.
   step that states it (`api.ConformanceStepBackend`'s `TurnedAway`), where
   it kept a table of its own, and names a member it reads without by its
   dot-joined way (`code`, not `$.code`).
+- **Breaking:** The SDK takes protocol#143 and #144, pinned at #144's
+  merge. A count is an `int`, where it was a `float64`:
+  `GetAnnotationsResponse.Total`, `GetAnnotationHistoryResponse.Total`,
+  `GetEventsResponse.Total`, `ListResourcesResponse`'s `Total`, `Offset`
+  and `Limit`, `GenerationJobRequest.MaxTokens` and
+  `GenerationJobParams.MaxTokens` (`*int`), and `InferenceLimits`'
+  `ContextTokens` and `MaxOutputTokens`. A value whose count has a
+  fractional part, or is below the count's least (a `limit` of `0`), is
+  malformed, and a count is written as an integer. A generation's stall
+  deadline grows with its whole `maxTokens`. The corpus walk holds an
+  integer a payload states to be written back as that integer, not as a
+  number with a fraction that equals it.
 - **Breaking:** A claimed job whose params are not its job type's is
   never run: `MarkJobParams` for `mark`, `GenerationJobParams` for `yield`,
   with the dispatcher's `resourceId` and `schema` left out. `Claims` fails
