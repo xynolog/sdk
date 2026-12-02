@@ -405,9 +405,7 @@ func TestAnAbandonedUploadIsNotSentAgain(t *testing.T) {
 
 // An upload is sent once more at most. Answered 503, then closed unanswered
 // on the connection the first attempt left open, it fails as unanswered after
-// two attempts. net/http sends a keyed request again by itself on a reused
-// connection the server closed, when it can rewind the body; it makes no
-// third attempt here.
+// two attempts.
 func TestAnUploadIsSentOnceMoreAtMost(t *testing.T) {
 	gateway := newUploadGateway(t, refuse(http.StatusServiceUnavailable), hangUp(t))
 	_, err := waitFor(t, uploader(t, gateway).PutBinary(context.Background(), anUpload()))
@@ -1219,4 +1217,74 @@ func TestAnUploadCancelledWhileItsConnectionIsStalledReleasesItsOpening(t *testi
 		t.Errorf("the cancelled upload failed with %v, want its caller's cancellation", err)
 	}
 	counted.releasedAll(t, 1)
+}
+
+// net/http sends a request again by itself when a connection it reused closes
+// before any answer, if it may: a GET, or a request that carries an
+// Idempotency-Key and can make its body again. The SDK's own resends are the
+// only ones (TRANSPORT-CONTRACT § Failures). Over a connection a first answer
+// left open, a read the gateway never answers reaches it twice, an emit as
+// many times as its budget allows, and an upload twice.
+func TestARequestTheGatewayNeverAnswersReachesItOnlyAsOftenAsTheSDKSendsIt(t *testing.T) {
+	timing := xynolog.DefaultTransportTiming()
+	timing.EmitRetry = api.RetryBudget{Attempts: 2, InitialDelayMs: 1, MaxDelayMs: 1}
+	for _, row := range []struct {
+		why  string
+		sent string
+		make func(context.Context, *xynolog.HTTPTransport) error
+		want int
+	}{
+		{"a read", "GET /resources/r1/annotations", func(ctx context.Context, transport *xynolog.HTTPTransport) error {
+			resource, err := api.ParseResourceId("r1")
+			if err != nil {
+				return err
+			}
+			_, err = xynolog.NewHTTPContentTransport(transport).GetAnnotations(ctx, resource)
+			return err
+		}, 2},
+		{"an emit", "POST /bus/emit", func(ctx context.Context, transport *xynolog.HTTPTransport) error {
+			_, _, err := transport.Emit(ctx, "beckon:focus", map[string]any{}, api.Envelope{})
+			return err
+		}, timing.EmitRetry.Attempts},
+		{"an upload", "POST /resources", func(ctx context.Context, transport *xynolog.HTTPTransport) error {
+			_, err := xynolog.NewHTTPContentTransport(transport).PutBinary(ctx, anUpload()).Wait(ctx)
+			return err
+		}, 2},
+	} {
+		t.Run(row.why, func(t *testing.T) {
+			var mu sync.Mutex
+			sent := map[string]int{}
+			gateway := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.URL.Path == "/warm" {
+					w.WriteHeader(http.StatusOK)
+					return
+				}
+				_, _ = io.Copy(io.Discard, r.Body)
+				mu.Lock()
+				sent[r.Method+" "+r.URL.Path]++
+				mu.Unlock()
+				hangUp(t)(w, r)
+			}))
+			defer gateway.Close()
+			client := &http.Client{Transport: &http.Transport{}}
+			warm, err := client.Get(gateway.URL + "/warm")
+			if err != nil {
+				t.Fatal(err)
+			}
+			_, _ = io.Copy(io.Discard, warm.Body)
+			_ = warm.Body.Close()
+			transport := xynolog.NewHTTPTransport(xynolog.HTTPTransportConfig{BaseURL: gateway.URL, Token: xynolog.NewVariable(""), HTTP: client, Timing: timing})
+			defer transport.Close()
+			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+			defer cancel()
+			if err := row.make(ctx, transport); err == nil {
+				t.Fatal("a request the gateway never answered succeeded")
+			}
+			mu.Lock()
+			defer mu.Unlock()
+			if sent[row.sent] != row.want {
+				t.Errorf("the gateway was sent %v, want %s %d times", sent, row.sent, row.want)
+			}
+		})
+	}
 }

@@ -530,6 +530,19 @@ the coming release's, and gathers its changes as they land.
   T1). A job whose claim's reply arrived in no trace, as it does when no
   OpenTelemetry propagator is installed, states a fresh trace of its own.
   Before, it stated none.
+- **Breaking:** every request is made with OkHttp, and the HTTP client every
+  part that makes requests takes as `http` is an `okhttp3.OkHttpClient`, where
+  it was a `java.net.http.HttpClient`: `HttpTransport`, `sessionFromKept` and
+  `HttpSessionFactory`, `signInDevice`, `signOut` and `renewKept`,
+  `beginAuthorization`, `completeAuthorization`, `beginSignIn`,
+  `completeSignIn` and `describeConnection`, `ServiceToken` and `AgentToken`,
+  and `httpDiscovery`. `com.squareup.okhttp3:okhttp` is an API dependency. A
+  caller's client is used through `newBuilder()`, sharing its connections and
+  threads, with its retries of a failed connection and its own timeouts
+  turned off, whatever it says: the SDK owns every attempt and keeps every
+  deadline. The SDK's own client speaks HTTP/1.1, follows no redirect but the
+  discovery reader's, and keeps the JVM's default proxy selector and SSL
+  context.
 
 ### Removed
 
@@ -574,6 +587,12 @@ the coming release's, and gathers its changes as they land.
   an ask that got no answer (its connection failed or closed before any
   response) is sent once more. It was sent again on every status the
   `transport` retry rule retries.
+- A read that got no answer reaches the gateway twice, the SDK's send and
+  its one resend (TRANSPORT-CONTRACT.md, Failures), not four times: the JDK's
+  client sent a GET whose connection closed before any response again
+  beneath the SDK. A who-am-I ask that got no answer is sent twice, where the
+  gateway received four. No client beneath the SDK follows a 503 that says to
+  come back at once (`Retry-After: 0`) either.
 
 ## 0.8.1
 

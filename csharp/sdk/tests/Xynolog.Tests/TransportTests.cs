@@ -349,7 +349,9 @@ public sealed partial class TransportTests
                 Assert.Equal(wire.GetProperty("wire").GetString(), request.Method.Method + " " + request.RequestUri?.AbsolutePath);
                 if (wire.TryGetProperty("token", out _)) Assert.Equal("credential", request.Headers.Authorization?.Parameter);
                 if (method == "protectedResourceMetadata") Assert.Null(request.Headers.Authorization);
-                using var body = JsonDocument.Parse(request.Content is null ? "{}" : await request.Content.ReadAsStringAsync(cancellation));
+                // A request with no body is sent with empty content (HttpTransport.SendAsync); its case sends {}.
+                var sent = request.Content is null ? "" : await request.Content.ReadAsStringAsync(cancellation);
+                using var body = JsonDocument.Parse(sent.Length == 0 ? "{}" : sent);
                 Assert.True(JsonElement.DeepEquals(example.GetProperty("sends"), body.RootElement));
                 return new HttpResponseMessage((HttpStatusCode)wire.GetProperty("status").GetInt32()) { Content = new StringContent(reply) };
             },

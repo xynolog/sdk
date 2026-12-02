@@ -3,6 +3,7 @@ import Foundation
 import NIOCore
 import NIOHTTP1
 import NIOPosix
+import Synchronization
 import Testing
 
 @testable import Xynolog
@@ -63,6 +64,71 @@ private final class BreakingOffHandler: ChannelInboundHandler {
     context.writeAndFlush(wrapOutboundOut(.body(.byteBuffer(begun))), promise: nil)
     context.close(promise: nil)
   }
+}
+/// A request a server was sent: its path, and the connection it came on, numbered from 0 in the
+/// order the server took them.
+struct Sent: Equatable, Sendable {
+  let path: String
+  let connection: Int
+}
+/// Tells `sent` of each request, and answers it with an empty 200 on its kept-open connection where
+/// `sent` says it was the server's first, or else closes its connection before any response.
+private final class FirstAnsweringHandler: ChannelInboundHandler {
+  typealias InboundIn = HTTPServerRequestPart
+  typealias OutboundOut = HTTPServerResponsePart
+  let connection: Int
+  let sent: @Sendable (Sent) -> Bool
+  var head: HTTPRequestHead?
+  init(connection: Int, sent: @escaping @Sendable (Sent) -> Bool) {
+    self.connection = connection
+    self.sent = sent
+  }
+  func channelRead(context: ChannelHandlerContext, data: NIOAny) {
+    switch unwrapInboundIn(data) {
+    case .head(let head): self.head = head
+    case .body: break
+    case .end: answer(context: context)
+    }
+  }
+  private func answer(context: ChannelHandlerContext) {
+    guard let head else { return }
+    guard sent(Sent(path: head.uri, connection: connection)) else {
+      context.close(promise: nil)
+      return
+    }
+    let response = HTTPResponseHead(
+      version: .http1_1, status: .ok, headers: HTTPHeaders([("Content-Length", "0")]))
+    context.write(wrapOutboundOut(.head(response)), promise: nil)
+    context.writeAndFlush(wrapOutboundOut(.end(nil)), promise: nil)
+  }
+}
+/// `run` with the base URL of an HTTP server in this process and a client of it. The server
+/// answers the first request it is sent with an empty 200 on a connection it keeps open, so the
+/// client pools that connection and sends its next request on it; every later request it reads,
+/// and closes its connection before any response. It tells `sent` of each request where it
+/// arrives, so a request a library beneath the SDK sends again is told of too.
+func firstAnsweringServer<Value: Sendable>(
+  sent: @escaping @Sendable (Sent) -> Void,
+  run: @Sendable (String, HTTPClient) async throws -> Value
+) async throws -> Value {
+  let connections = Mutex(0)
+  let requests = Mutex(0)
+  return try await serving(
+    { channel in
+      let connection = connections.withLock { taken in
+        defer { taken += 1 }
+        return taken
+      }
+      try channel.pipeline.syncOperations.configureHTTPServerPipeline()
+      try channel.pipeline.syncOperations.addHandler(
+        FirstAnsweringHandler(connection: connection) { request in
+          sent(request)
+          return requests.withLock { told in
+            defer { told += 1 }
+            return told == 0
+          }
+        })
+    }, run: run)
 }
 /// `run` with the base URL of an HTTP server in this process that answers each request as
 /// `respond` says (none, the connection closed before any response), and a client of it.

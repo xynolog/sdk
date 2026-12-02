@@ -2,6 +2,7 @@ package xynolog.http
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import okhttp3.OkHttpClient
 import xynolog.TransportTiming
 import xynolog.bus.faultIn
 import xynolog.errors.SignInError
@@ -19,7 +20,6 @@ import xynolog.types.wireJson
 import java.net.URI
 import java.net.URISyntaxException
 import java.net.URLDecoder
-import java.net.http.HttpClient
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.Base64
@@ -47,7 +47,7 @@ private fun queryOf(pairs: List<Pair<String, String>>): String = pairs.joinToStr
  * host's name, before anything is asked or remembered, and as finding the
  * issuer does.
  */
-public suspend fun beginAuthorization(options: BeginAuthorizationOptions, pending: SessionStorage, timing: TransportTiming, http: HttpClient = ownHttp): String {
+public suspend fun beginAuthorization(options: BeginAuthorizationOptions, pending: SessionStorage, timing: TransportTiming, http: OkHttpClient = ownHttp): String {
     val baseUrl = try {
         gatewayUrl(options.target)
     } catch (invalid: IllegalArgumentException) {
@@ -86,7 +86,7 @@ public fun beginAuthorizationFuture(
     options: BeginAuthorizationOptions,
     pending: SessionStorage,
     timing: TransportTiming,
-    http: HttpClient = ownHttp,
+    http: OkHttpClient = ownHttp,
     context: CoroutineContext = Dispatchers.Default,
 ): CompletableFuture<String> = CoroutineScope(context).futureOf { beginAuthorization(options, pending, timing, http) }
 
@@ -124,7 +124,7 @@ private fun said(query: String?): Map<String, List<String>> =
  * or answered without what was asked for. The issuer is asked with `http`,
  * within `timing`'s request deadline.
  */
-public suspend fun completeAuthorization(callbackUrl: String, pending: SessionStorage, timing: TransportTiming, http: HttpClient = ownHttp): Pair<PendingAuthorization, IssuedTokens> {
+public suspend fun completeAuthorization(callbackUrl: String, pending: SessionStorage, timing: TransportTiming, http: OkHttpClient = ownHttp): Pair<PendingAuthorization, IssuedTokens> {
     val record = taken(pending) ?: throw SignInError(SignInErrorCode.NoPending, "No sign-in is pending here")
     val callback = try {
         URI(callbackUrl)
@@ -165,6 +165,6 @@ public fun completeAuthorizationFuture(
     callbackUrl: String,
     pending: SessionStorage,
     timing: TransportTiming,
-    http: HttpClient = ownHttp,
+    http: OkHttpClient = ownHttp,
     context: CoroutineContext = Dispatchers.Default,
 ): CompletableFuture<Pair<PendingAuthorization, IssuedTokens>> = CoroutineScope(context).futureOf { completeAuthorization(callbackUrl, pending, timing, http) }
