@@ -7,11 +7,6 @@ private func json(_ text: String) throws -> JSONValue {
   try JSONDecoder().decode(JSONValue.self, from: Data(text.utf8))
 }
 
-/// `value` as the model of `schema` reads it and writes it back.
-private func writtenBack(_ schema: String, _ value: JSONValue) throws -> JSONValue {
-  try JSONDecoder().decode(JSONValue.self, from: roundTripModel(schema, value))
-}
-
 @Test func optionalMembersAreAbsentOrAValueAndANullIsRefused() throws {
   let model = GetAnnotationsResponse(annotations: [], total: 0)
   let absent = try JSONDecoder().decode(JSONValue.self, from: JSONEncoder().encode(model))

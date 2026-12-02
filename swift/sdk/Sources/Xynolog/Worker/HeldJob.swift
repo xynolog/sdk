@@ -29,10 +29,16 @@ extension HeldJob {
 }
 
 public protocol HeldMarkJob: HeldJob {
+  /// Its params as the worker read them, `MarkJobParams`, without what the dispatcher adds
+  /// (WORKER-CONTRACT R3): read them here, not from `record.params`.
+  var description: MarkJobParams { get }
   func complete(_ result: MarkJobResult) async throws
 }
 
 public protocol HeldYieldJob: HeldJob {
+  /// Its params as the worker read them, `GenerationJobParams`, without what the dispatcher adds
+  /// (WORKER-CONTRACT R3): read them here, not from `record.params`.
+  var description: GenerationJobParams { get }
   func complete(_ result: YieldJobResult) async throws
 }
 
@@ -50,8 +56,9 @@ protocol WorkerLease: HeldJob, AnyObject {
   func signalCancellation() async
 }
 
-actor HeldWork<Result: Sendable>: WorkerLease {
+actor HeldWork<Result: Sendable, Description: Sendable>: WorkerLease {
   nonisolated let record: HeldJobRecord
+  nonisolated let description: Description
   nonisolated var attempt: Int { attemptAfter(retryCount: record.retryCount) }
   nonisolated let annotationId: AnnotationId?
   nonisolated let trace: TraceCarrier
@@ -68,8 +75,9 @@ actor HeldWork<Result: Sendable>: WorkerLease {
   private var durability: DurabilityEvidence?
 
   init(
-    record: JobRunning, annotationId: AnnotationId?, trace: TraceCarrier,
-    transport: any Transport, owner: Claims, options: ClaimOptions, clock: any Clock<Duration>
+    record: JobRunning, description: Description, annotationId: AnnotationId?,
+    trace: TraceCarrier, transport: any Transport, owner: Claims, options: ClaimOptions,
+    clock: any Clock<Duration>
   ) {
     let metadata = record.metadata
     self.record = HeldJobRecord(
@@ -77,6 +85,7 @@ actor HeldWork<Result: Sendable>: WorkerLease {
       params: record.params, completedUnits: metadata.completedUnits ?? [],
       unitCursors: metadata.unitCursors ?? [:], retryCount: metadata.retryCount,
       maxRetries: metadata.maxRetries)
+    self.description = description
     self.annotationId = annotationId
     self.transport = transport
     self.owner = owner
@@ -251,7 +260,7 @@ actor HeldWork<Result: Sendable>: WorkerLease {
   }
 }
 
-extension HeldWork: HeldMarkJob where Result == MarkJobResult {
+extension HeldWork: HeldMarkJob where Result == MarkJobResult, Description == MarkJobParams {
   func complete(_ result: MarkJobResult) async throws {
     await enter()
     defer { leave() }
@@ -265,7 +274,8 @@ extension HeldWork: HeldMarkJob where Result == MarkJobResult {
   }
 }
 
-extension HeldWork: HeldYieldJob where Result == YieldJobResult {
+extension HeldWork: HeldYieldJob
+where Result == YieldJobResult, Description == GenerationJobParams {
   func complete(_ result: YieldJobResult) async throws {
     await enter()
     defer { leave() }

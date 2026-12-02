@@ -8,6 +8,12 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- A held job gives its params as the worker read them, typed by its verb and
+  without what the dispatcher adds: `HeldMarkJob.description` is a
+  `MarkJobParams`, `HeldYieldJob.description` a `GenerationJobParams`
+  (WORKER-CONTRACT R3, protocol#148). Read them there rather than decoding
+  `record.params` again. A type of your own that conforms to either protocol
+  gives it.
 - `ClientTiming.timingRows`, `TransportTiming.timingRows` and
   `ClaimOptions.timingRows`: each member, by the name of its entry of
   Protocol's `client/timing.json`, as a key path, generated from the table.

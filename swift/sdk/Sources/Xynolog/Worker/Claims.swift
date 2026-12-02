@@ -66,19 +66,25 @@ private func params<Params: Held & Decodable>(
 }
 
 /// A claimed job's params read as its job type's schema, with what the dispatcher adds left out
-/// (WORKER-CONTRACT R3): the annotation the job is anchored to, the one a `yield` job's context is
-/// focused on. A `yield` job focused on a resource is anchored to none, and so is a `mark` job.
-private func anchor(of record: JobRunning) throws(NotItsParams) -> AnnotationId? {
-  let sent = JSONValue.object(record.params.rest)
-  switch record.metadata.type {
-  case .mark:
-    _ = try params(MarkJobParams.self, sent, of: .mark)
-    return nil
-  case .yield:
-    let generation = try params(GenerationJobParams.self, sent, of: .yield)
-    guard case .annotation(let focus) = generation.context.focus else { return nil }
-    return focus.annotation.id
+/// (WORKER-CONTRACT R3): the held job's `description`.
+private enum ReadParams {
+  case mark(MarkJobParams)
+  case yield(GenerationJobParams)
+
+  init(of record: JobRunning) throws(NotItsParams) {
+    let sent = JSONValue.object(record.params.rest)
+    switch record.metadata.type {
+    case .mark: self = .mark(try params(MarkJobParams.self, sent, of: .mark))
+    case .yield: self = .yield(try params(GenerationJobParams.self, sent, of: .yield))
+    }
   }
+}
+
+/// The annotation a `yield` job is anchored to: the one its context is focused on. One focused on
+/// a resource is anchored to none, and so is a `mark` job.
+private func anchor(of generation: GenerationJobParams) -> AnnotationId? {
+  guard case .annotation(let focus) = generation.context.focus else { return nil }
+  return focus.annotation.id
 }
 
 /// Claims wake when the stream opens, a matching announcement arrives, or the held job settles.
@@ -280,23 +286,23 @@ public actor Claims: AsyncSequence {
   /// params are not its job type's is failed here and never run (WORKER-CONTRACT R3): params that
   /// are wrong are wrong at every attempt.
   private func take(_ record: JobRunning, trace: TraceCarrier) async {
-    let annotationId: AnnotationId?
+    let read: ReadParams
     do throws(NotItsParams) {
-      annotationId = try anchor(of: record)
+      read = try ReadParams(of: record)
     } catch {
       await failUnrun(record, error, trace: trace)
       return
     }
     let job: any WorkerLease
-    switch record.metadata.type {
-    case .mark:
-      job = HeldWork<MarkJobResult>(
-        record: record, annotationId: annotationId, trace: trace, transport: transport,
-        owner: self, options: options, clock: clock)
-    case .yield:
-      job = HeldWork<YieldJobResult>(
-        record: record, annotationId: annotationId, trace: trace, transport: transport,
-        owner: self, options: options, clock: clock)
+    switch read {
+    case .mark(let description):
+      job = HeldWork<MarkJobResult, MarkJobParams>(
+        record: record, description: description, annotationId: nil, trace: trace,
+        transport: transport, owner: self, options: options, clock: clock)
+    case .yield(let description):
+      job = HeldWork<YieldJobResult, GenerationJobParams>(
+        record: record, description: description, annotationId: anchor(of: description),
+        trace: trace, transport: transport, owner: self, options: options, clock: clock)
     }
     if stopped {
       try? await job.fail("The worker stopped while it held the job", failure: nil)

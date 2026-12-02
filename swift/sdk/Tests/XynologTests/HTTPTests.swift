@@ -1245,7 +1245,7 @@ extension InstalledTelemetry {
       traces.shutdown()
       OpenTelemetry.registerTracerProvider(tracerProvider: DefaultTracerProvider.instance)
     }
-    try await server(.emits(EmitLog())) { base, http in
+    let jobTrace = try await server(.emits(EmitLog())) { base, http in
       let transport = HttpTransport(
         baseUrl: base, httpClient: http, token: nil, channels: jobClaimChannels,
         timing: TransportTiming())
@@ -1278,14 +1278,18 @@ extension InstalledTelemetry {
         id: "e-claimed")
       let job = try #require(try await withinTestDeadline { await reading.value })
       await claims.stop()
-      traces.forceFlush()
-      let received = exported.named("bus.recv:\(Operations.jobClaim.result.name)")
-      #expect(received.count == 1, "\(received.map(\.spanId))")
-      let span = try #require(received.first)
-      #expect(span.parentSpanId == nil, "a reply sent under no trace is received in a root")
-      #expect(
-        job.trace.traceparent == "00-\(span.traceId.hexString)-\(span.spanId.hexString)-01")
+      return job.trace
     }
+    traces.forceFlush()
+    // The provider is the process's, so other tests' recv spans are exported here too.
+    let jobTraceId = try #require(jobTrace.traceparent.split(separator: "-").dropFirst().first)
+    let received = exported.named("bus.recv:\(Operations.jobClaim.result.name)").filter {
+      $0.traceId.hexString == jobTraceId
+    }
+    #expect(received.count == 1, "\(received.map(\.spanId))")
+    let span = try #require(received.first)
+    #expect(span.parentSpanId == nil, "a reply sent under no trace is received in a root")
+    #expect(jobTrace.traceparent == "00-\(span.traceId.hexString)-\(span.spanId.hexString)-01")
   }
 }
 
