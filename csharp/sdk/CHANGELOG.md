@@ -68,6 +68,11 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- A request to the gateway that got no answer reaches it only as often as the
+  SDK sends it (TRANSPORT-CONTRACT § Failures): one with no content is sent
+  with empty content, so `SocketsHttpHandler` does not send it again by
+  itself. A read the gateway closed unanswered reached it four times for
+  each time the SDK sent it.
 - A service account's client secret form posts the grant the generated
   `ClientSecretFormGrantType.ClientCredentials` names, where it spelled
   `client_credentials` by hand.
