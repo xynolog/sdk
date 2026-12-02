@@ -34,7 +34,9 @@ package final class NetworkWaits: Sendable {
 
   package init() {}
 
-  package func tally(_ wait: NetworkWait) -> Tally { waits.withLock { $0.tallies[wait] ?? Tally() } }
+  package func tally(_ wait: NetworkWait) -> Tally {
+    waits.withLock { $0.tallies[wait] ?? Tally() }
+  }
 
   /// How many waits are still open though their task was cancelled: the network's own stack has
   /// yet to hand the cancellation back, off every executor.

@@ -293,7 +293,9 @@ func askWhoIs(
         do {
           let data = try await waitingOnNetwork(.body) {
             var data = Data()
-            for try await chunk in response.body { data.append(contentsOf: chunk.readableBytesView) }
+            for try await chunk in response.body {
+              data.append(contentsOf: chunk.readableBytesView)
+            }
             return data
           }
           return (response, .success(data))

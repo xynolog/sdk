@@ -227,7 +227,9 @@ public actor HttpTransport: Transport, GatewayOperations {
         request.headers.add(name: "Accept", value: GatewayMedia.subscribeToBusAnswers)
         request.body = .bytes(try JSONEncoder().encode(body))
         let response = try await within(.milliseconds(deadline), on: clock) { [request] in
-          try await waitingOnNetwork(.head) { try await http.execute(request, deadline: .distantFuture) }
+          try await waitingOnNetwork(.head) {
+            try await http.execute(request, deadline: .distantFuture)
+          }
         }
         if !(200..<300).contains(Int(response.status.code)) {
           let failure = await Self.refusal(

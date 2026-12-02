@@ -96,7 +96,9 @@ extension HttpTransport {
       do {
         let http = self.http
         let response = try await within(deadline, on: clock) { [request] in
-          try await waitingOnNetwork(.head) { try await http.execute(request, deadline: .distantFuture) }
+          try await waitingOnNetwork(.head) {
+            try await http.execute(request, deadline: .distantFuture)
+          }
         }
         if (200..<300).contains(Int(response.status.code)) {
           return Exchange(response: response, remaining: { deadline - elapsed() })
@@ -281,7 +283,9 @@ extension HttpTransport {
           }
           let data = try await waitingOnNetwork(.body) {
             var data = Data()
-            for try await chunk in response.body { data.append(contentsOf: chunk.readableBytesView) }
+            for try await chunk in response.body {
+              data.append(contentsOf: chunk.readableBytesView)
+            }
             return data
           }
           return try JSONDecoder().decode(BusEmitAccepted.self, from: data)
