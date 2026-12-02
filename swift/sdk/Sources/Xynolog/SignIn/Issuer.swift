@@ -34,9 +34,14 @@ func issuerRequest(
         ).utf8))
   }
   return try await within(.milliseconds(timing.httpRequestTimeoutMs), on: clock) { [request] in
-    let response = try await http.execute(request, deadline: .distantFuture)
-    var data = Data()
-    for try await chunk in response.body { data.append(contentsOf: chunk.readableBytesView) }
+    let response = try await waitingOnNetwork(.head) {
+      try await http.execute(request, deadline: .distantFuture)
+    }
+    let data = try await waitingOnNetwork(.body) {
+      var data = Data()
+      for try await chunk in response.body { data.append(contentsOf: chunk.readableBytesView) }
+      return data
+    }
     return (response, data)
   }
 }

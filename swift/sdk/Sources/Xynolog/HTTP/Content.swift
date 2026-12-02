@@ -52,10 +52,12 @@ extension ResourceRepresentationStream {
       }
       var failure: (any Error)?
       do {
-        var source = response.body.makeAsyncIterator()
-        for await _ in demands {
-          guard let buffer = try await source.next() else { break }
-          continuation.yield(Data(buffer.readableBytesView))
+        try await waitingOnNetwork(.body) {
+          var source = response.body.makeAsyncIterator()
+          for await _ in demands {
+            guard let buffer = try await source.next() else { break }
+            continuation.yield(Data(buffer.readableBytesView))
+          }
         }
       } catch { failure = error }
       await onEnd()
@@ -403,7 +405,9 @@ extension HttpTransport: ContentTransport {
       do {
         let response: HTTPClientResponse
         do {
-          response = try await http.execute(wire, deadline: .distantFuture)
+          response = try await waitingOnNetwork(.head) {
+            try await http.execute(wire, deadline: .distantFuture)
+          }
         } catch {
           if Task.isCancelled || lifetime.ended { throw CancellationError() }
           // A source that failed ends the upload: it is not the network's failure to answer.
@@ -429,8 +433,11 @@ extension HttpTransport: ContentTransport {
           }
           throw failure
         }
-        var data = Data()
-        for try await chunk in response.body { data.append(contentsOf: chunk.readableBytesView) }
+        let data = try await waitingOnNetwork(.body) {
+          var data = Data()
+          for try await chunk in response.body { data.append(contentsOf: chunk.readableBytesView) }
+          return data
+        }
         let created = try JSONDecoder().decode(CreateResourceResponse.self, from: data)
         progress.yield(.finished(UploadProgressFinished(resourceId: created.resourceId)))
         return created

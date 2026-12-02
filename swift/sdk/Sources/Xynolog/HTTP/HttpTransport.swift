@@ -227,7 +227,7 @@ public actor HttpTransport: Transport, GatewayOperations {
         request.headers.add(name: "Accept", value: GatewayMedia.subscribeToBusAnswers)
         request.body = .bytes(try JSONEncoder().encode(body))
         let response = try await within(.milliseconds(deadline), on: clock) { [request] in
-          try await http.execute(request, deadline: .distantFuture)
+          try await waitingOnNetwork(.head) { try await http.execute(request, deadline: .distantFuture) }
         }
         if !(200..<300).contains(Int(response.status.code)) {
           let failure = await Self.refusal(
@@ -238,11 +238,13 @@ public actor HttpTransport: Transport, GatewayOperations {
         }
         await self?.opened(id)
         var parser = SSEParser()
-        for try await bytes in response.body {
-          try Task.checkCancellation()
-          for event in parser.feed(bytes.readableBytesView)
-          where event.event == BusEventMessageEvent.busEvent.rawValue && !event.data.isEmpty {
-            await self?.received(event, connection: id)
+        try await waitingOnNetwork(.body) {
+          for try await bytes in response.body {
+            try Task.checkCancellation()
+            for event in parser.feed(bytes.readableBytesView)
+            where event.event == BusEventMessageEvent.busEvent.rawValue && !event.data.isEmpty {
+              await self?.received(event, connection: id)
+            }
           }
         }
       } catch {}

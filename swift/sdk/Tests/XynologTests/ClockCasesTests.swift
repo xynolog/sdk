@@ -14,7 +14,9 @@ import Testing
 // it, at this SDK's timings, which are the table's, and with a random source whose every draw is
 // the lowest it can give. A `pass` moves the clock to each instant a sleeper falls due on the way,
 // in turn, and lets what falls due run there, so a wait ends at the instant it was set to end, or
-// the case fails. What the table may say is held by its schema,
+// the case fails. Each case runs on a CaseExecutor of its own, so a settle sees everything the case
+// has made ready; what a network still owes it, NetworkWaits and the network's ledger say. What
+// the table may say is held by its schema,
 // protocol/specs/src/client/ClientClockCases.json, which
 // Protocol's reader, protocol/reader, holds it to.
 
@@ -49,7 +51,7 @@ private func tally<Value: Sendable>(
 ) -> (Counter, Task<Void, Never>) {
   let counter = Counter()
   let values = watched.observations()
-  let reader = Task {
+  let reader = spawn {
     for await value in values where counts(value) { counter.add() }
   }
   return (counter, reader)
@@ -57,57 +59,36 @@ private func tally<Value: Sendable>(
 
 // ── Settling ────────────────────────────────────────────────────────────
 
-private struct Stillness: Equatable {
-  let wakes: [TestClock.Instant]
-  let activity: Int
-}
-
-/// Lets what is ready run, and what that makes ready, without moving the clock: until neither the
-/// clock's sleepers nor what the subject has done have changed over `settleLooks` looks in a row,
-/// and `pending` names nothing. What runs is real work on real threads, the faked network's
-/// included, so a settle waits real time. Stillness alone cannot tell slow work from none: on a
-/// loaded runner a client can take longer than any number of looks to read an answer or to close a
-/// stream, and neither shows in the clock or the network until it is done. What the runner knows
-/// is owed, `pending` names, and the settle waits it out however long it takes, the clock still.
-private func waitUntilStill(
-  _ clock: TestClock, _ activity: @Sendable () -> Int,
-  pending: @Sendable () async -> String?
-) async throws {
-  var seen = Stillness(wakes: clock.wakes, activity: activity())
-  var still = 0
-  var looks = 0
-  while still < settleLooks {
-    try await Task.sleep(for: settleLook)
-    looks += 1
-    let owed = await pending()
-    guard looks < settleLookLimit else {
-      if let owed { throw ClockCaseFailure("it did not settle: \(owed)") }
-      throw ClockCaseFailure("it did not settle")
+/// Lets what is ready run, and what that makes ready, without moving the clock, until nothing more
+/// is: the case's executor has nothing left to run, and `owed` names nothing a network owes the
+/// case. A network's work runs on threads of its own, which the executor does not see, so while a
+/// network owes the case something the settle looks again, in real time, until it does not; a case
+/// whose network still owes it something after testDeadlineMs is hung.
+private func settled(_ executor: CaseExecutor, owed: () -> String?) async throws {
+  let began = ContinuousClock.now
+  while true {
+    await executor.settle()
+    guard let owing = owed() else { return }
+    guard ContinuousClock.now - began < .milliseconds(testDeadlineMs) else {
+      throw ClockCaseFailure("it did not settle: \(owing)")
     }
-    let now = Stillness(wakes: clock.wakes, activity: activity())
-    still = now == seen && owed == nil ? still + 1 : 0
-    seen = now
+    try await Task.sleep(for: .milliseconds(1))
   }
 }
-private let settleLook = Duration.milliseconds(5)
-private let settleLooks = 8
-private let settleLookLimit = 1000
 
 // ── What a case drives ──────────────────────────────────────────────────
 
 private struct Subject: Sendable {
   /// How many times what the subject counts has happened since the case began.
   let counted: @Sendable () -> Int
-  /// A count that grows with everything the subject does that a settle waits out: what it counts,
-  /// and what its network has been asked.
-  let activity: @Sendable () -> Int
-  /// What the subject has been handed and has yet to finish, or nil once it has finished it all.
-  let pending: @Sendable () async -> String?
+  /// What the network the subject speaks over owes it, or nil once it owes nothing.
+  let owed: @Sendable () -> String?
   let act: (@Sendable () async throws -> Void)?
   let close: @Sendable () async throws -> Void
 }
 
-private typealias Build = @Sendable ([String: JSONValue], TestClock) async throws -> Subject
+private typealias Build =
+  @Sendable ([String: JSONValue], TestClock, CaseExecutor) async throws -> Subject
 
 private func givenSeconds(_ given: [String: JSONValue], _ name: String) throws -> Int? {
   try given[name].map(stateCaseInteger)
@@ -138,13 +119,22 @@ private enum Reply: Sendable {
 }
 
 /// What a network in this process answers, and what it has heard: each request answered at once,
-/// as `route` has it.
+/// as `route` has it. Each count is taken before what it counts reaches the client.
 private final class Ledger: Sendable {
   private struct Heard: Sendable {
     var asked: [String: Int] = [:]
+    /// Requests heard to their end.
+    var arrived = 0
+    /// Requests answered whole.
+    var answered = 0
+    /// Requests answered with a stream held open, and how many of those its readers have closed.
     var held = 0
-    var closed = 0
-    var events = 0
+    var heldClosed = 0
+    /// Requests never answered, and how many of those their senders have closed.
+    var silent = 0
+    var silentClosed = 0
+    /// Connections failed as they were made.
+    var failed = 0
     var unrouted: [String] = []
   }
   private let route: @Sendable (Asked) -> Reply?
@@ -153,37 +143,78 @@ private final class Ledger: Sendable {
 
   func answer(path: String, origin: String) -> Reply {
     let nth = heard.withLock { heard in
-      heard.events += 1
+      heard.arrived += 1
       heard.asked[path, default: 0] += 1
       return heard.asked[path, default: 0]
     }
-    if let reply = route(Asked(path: path, origin: origin, nth: nth)) {
-      if case .held = reply { heard.withLock { $0.held += 1 } }
-      return reply
-    }
-    heard.withLock { $0.unrouted.append(path) }
-    return .json(404, [:], .object(["error": .string("No route for \(path)")]))
-  }
-  func closedStream() {
+    let reply =
+      route(Asked(path: path, origin: origin, nth: nth))
+      ?? {
+        heard.withLock { $0.unrouted.append(path) }
+        return .json(404, [:], .object(["error": .string("No route for \(path)")]))
+      }()
     heard.withLock { heard in
-      heard.closed += 1
-      heard.events += 1
+      switch reply {
+      case .json: heard.answered += 1
+      case .held: heard.held += 1
+      case .silent: heard.silent += 1
+      }
     }
+    return reply
   }
+  func closedStream() { heard.withLock { $0.heldClosed += 1 } }
+  func closedUnanswered() { heard.withLock { $0.silentClosed += 1 } }
   /// A connection the network failed as it was made, counted as a request of `connectionPath`.
   func failedConnection() {
     heard.withLock { heard in
-      heard.events += 1
+      heard.failed += 1
       heard.asked[connectionPath, default: 0] += 1
     }
   }
   func asked(_ path: String) -> Int { heard.withLock { $0.asked[path, default: 0] } }
   /// How many of the streams it held open their readers have closed.
-  var closed: Int { heard.withLock { $0.closed } }
-  /// How many streams it holds open that their readers have not closed.
-  var heldOpen: Int { heard.withLock { $0.held - $0.closed } }
-  var events: Int { heard.withLock { $0.events } }
+  var closed: Int { heard.withLock { $0.heldClosed } }
   var unrouted: [String] { heard.withLock { $0.unrouted } }
+
+  /// What this network owes a client whose waits on it `waits` counts, or nil once it owes nothing.
+  /// Each of the client's waits for a head is for a request the network has heard, or a connection
+  /// it failed; each that ended with its head, for an answer the network gave; each that ended
+  /// without, for a request it never answered whose connection it has seen closed, or a connection
+  /// it failed. Each of its reads of a body to its end is of an answer the network gave whole; each
+  /// it stopped, of a stream whose close the network has seen; and each it is still reading, of a
+  /// stream the network holds open.
+  func owed(_ waits: NetworkWaits) -> String? {
+    let head = waits.tally(.head)
+    let body = waits.tally(.body)
+    return heard.withLock { heard in
+      if head.begun != heard.arrived + heard.failed {
+        return "the client sent \(head.begun) requests, and the network heard \(heard.arrived)"
+          + " and failed \(heard.failed) connections"
+      }
+      if head.met != heard.answered + heard.held {
+        return "the network answered \(heard.answered + heard.held) requests, and the client took"
+          + " in \(head.met) answers"
+      }
+      if head.unmet != heard.silentClosed + heard.failed {
+        return "the client gave up on \(head.unmet) requests, and the network saw"
+          + " \(heard.silentClosed) unanswered ones closed and failed \(heard.failed) connections"
+      }
+      if body.met != heard.answered {
+        return "the network answered \(heard.answered) requests whole, and the client read"
+          + " \(body.met) bodies"
+      }
+      if body.unmet != heard.heldClosed {
+        return "the client stopped reading \(body.unmet) streams, and the network saw"
+          + " \(heard.heldClosed) closed"
+      }
+      let reading = body.begun - body.met - body.unmet
+      if reading != heard.held - heard.heldClosed {
+        return "the client reads \(reading) streams, and the network holds"
+          + " \(heard.held - heard.heldClosed) open"
+      }
+      return nil
+    }
+  }
 }
 
 private final class Answering: ChannelInboundHandler {
@@ -192,6 +223,7 @@ private final class Answering: ChannelInboundHandler {
   private let ledger: Ledger
   private var head: HTTPRequestHead?
   private var holding = false
+  private var unanswered = false
   init(_ ledger: Ledger) { self.ledger = ledger }
   func channelRead(context: ChannelHandlerContext, data: NIOAny) {
     switch unwrapInboundIn(data) {
@@ -201,7 +233,7 @@ private final class Answering: ChannelInboundHandler {
       guard let head, let host = head.headers.first(name: "Host") else { return }
       let path = String(head.uri.prefix { $0 != "?" })
       switch ledger.answer(path: path, origin: "http://" + host) {
-      case .silent: break
+      case .silent: unanswered = true
       case .held:
         holding = true
         let headers = HTTPHeaders([
@@ -227,16 +259,24 @@ private final class Answering: ChannelInboundHandler {
   }
   func channelInactive(context: ChannelHandlerContext) {
     if holding { ledger.closedStream() }
+    if unanswered { ledger.closedUnanswered() }
     context.fireChannelInactive()
   }
 }
 
+/// A network in this process, over loopback, and a client of it whose waits on it the case's
+/// NetworkWaits counts.
 private struct Loopback: Sendable {
   let base: String
   let port: Int
   let http: HTTPClient
   let server: any NIOCore.Channel
+  let ledger: Ledger
+  let waits: NetworkWaits
   static func open(_ ledger: Ledger) async throws -> Loopback {
+    guard let waits = NetworkWaits.bound else {
+      throw ClockCaseFailure("A network was opened outside a case, which counts no waits on it")
+    }
     let server = try await ServerBootstrap(group: MultiThreadedEventLoopGroup.singleton)
       .childChannelInitializer { channel in
         channel.eventLoop.makeCompletedFuture {
@@ -253,8 +293,11 @@ private struct Loopback: Sendable {
     }
     return Loopback(
       base: "http://127.0.0.1:\(port)", port: port,
-      http: HTTPClient(eventLoopGroupProvider: .singleton), server: server)
+      http: HTTPClient(eventLoopGroupProvider: .singleton), server: server, ledger: ledger,
+      waits: waits)
   }
+  /// What the network owes the client, or nil once it owes nothing.
+  func owed() -> String? { ledger.owed(waits) }
   func close() async throws {
     try await http.shutdown()
     try await server.close().get()
@@ -303,21 +346,6 @@ private struct Gateway: Sendable {
     return Gateway(stream: stream, ledger: ledger, loopback: loopback, transport: transport)
   }
 
-  /// What the client has yet to finish of what passed between it and the gateway, or nil once it
-  /// has finished it all: a stream the gateway answered that the client has not taken in, or a
-  /// stream the client let go whose close the gateway has not seen. A gateway that never answers a
-  /// stream leaves an opening stream nothing to take in.
-  func unfinished() async -> String? {
-    guard stream != .never else { return nil }
-    if await transport.connecting != nil { return "the client is opening a stream" }
-    let streams = await transport.connections.count
-    let held = ledger.heldOpen
-    guard streams == held else {
-      return "the client keeps \(streams) streams and the gateway holds \(held) open"
-    }
-    return nil
-  }
-
   func close() async throws {
     transport.dispose()
     try await loopback.close()
@@ -328,92 +356,84 @@ private struct Gateway: Sendable {
   }
 }
 
-private func refusedStream(_ given: [String: JSONValue], _ clock: TestClock) async throws -> Subject
+private func refusedStream(_ given: [String: JSONValue], _ clock: TestClock, _: CaseExecutor) async throws -> Subject
 {
   let gateway = try await Gateway.open(
     .refuses, retryAfterSeconds: givenSeconds(given, "retryAfterSeconds"), clock: clock)
   return Subject(
-    counted: { gateway.ledger.asked(subscribePath) }, activity: { gateway.ledger.events },
-    pending: { await gateway.unfinished() }, act: nil,
+    counted: { gateway.ledger.asked(subscribePath) }, owed: gateway.loopback.owed, act: nil,
     close: gateway.close)
 }
 
-private func unansweredStream(_ given: [String: JSONValue], _ clock: TestClock) async throws
+private func unansweredStream(_ given: [String: JSONValue], _ clock: TestClock, _: CaseExecutor) async throws
   -> Subject
 {
   let gateway = try await Gateway.open(.never, clock: clock)
   return Subject(
-    counted: { gateway.ledger.asked(subscribePath) }, activity: { gateway.ledger.events },
-    pending: { await gateway.unfinished() }, act: nil,
+    counted: { gateway.ledger.asked(subscribePath) }, owed: gateway.loopback.owed, act: nil,
     close: gateway.close)
 }
 
-private func degradedStream(_ given: [String: JSONValue], _ clock: TestClock) async throws
+private func degradedStream(_ given: [String: JSONValue], _ clock: TestClock, _: CaseExecutor) async throws
   -> Subject
 {
   let gateway = try await Gateway.open(
     .refuses, retryAfterSeconds: givenSeconds(given, "retryAfterSeconds"), clock: clock)
   let (degraded, reader) = tally(gateway.transport.state) { $0 == .degraded }
   return Subject(
-    counted: { degraded.count }, activity: { gateway.ledger.events + degraded.count },
-    pending: { await gateway.unfinished() }, act: nil,
+    counted: { degraded.count }, owed: gateway.loopback.owed, act: nil,
     close: {
       reader.cancel()
       try await gateway.close()
     })
 }
 
-private func scopeTaken(_ given: [String: JSONValue], _ clock: TestClock) async throws -> Subject {
+private func scopeTaken(_ given: [String: JSONValue], _ clock: TestClock, _: CaseExecutor) async throws -> Subject {
   let gateway = try await Gateway.open(.holds, clock: clock)
   let holding = Holding()
   let resource = try ResourceId("res-1")
   return Subject(
-    counted: { gateway.ledger.asked(subscribePath) }, activity: { gateway.ledger.events },
-    pending: { await gateway.unfinished() },
+    counted: { gateway.ledger.asked(subscribePath) }, owed: gateway.loopback.owed,
     act: { holding.keep(await gateway.transport.subscribeToResource(resource)) },
     close: gateway.close)
 }
 
-private func scopeLetGo(_ given: [String: JSONValue], _ clock: TestClock) async throws -> Subject {
+private func scopeLetGo(_ given: [String: JSONValue], _ clock: TestClock, _ executor: CaseExecutor) async throws -> Subject {
   let gateway = try await Gateway.open(.holds, clock: clock)
-  try await waitUntilStill(
-    clock, { gateway.ledger.events }, pending: { await gateway.unfinished() })
+  try await settled(executor, owed: gateway.loopback.owed)
   guard gateway.transport.state.value == .open else {
     throw ClockCaseFailure("The stream did not open: it is \(gateway.transport.state.value)")
   }
   let hold = await gateway.transport.subscribeToResource(try ResourceId("res-1"))
   return Subject(
-    counted: { gateway.ledger.asked(subscribePath) }, activity: { gateway.ledger.events },
-    pending: { await gateway.unfinished() },
+    counted: { gateway.ledger.asked(subscribePath) }, owed: gateway.loopback.owed,
     act: { hold.dispose() }, close: gateway.close)
 }
 
-private func handoffLinger(_ given: [String: JSONValue], _ clock: TestClock) async throws
+private func handoffLinger(_ given: [String: JSONValue], _ clock: TestClock, _: CaseExecutor) async throws
   -> Subject
 {
   let gateway = try await Gateway.open(.holds, clock: clock)
   let holding = Holding()
   let resource = try ResourceId("res-1")
   return Subject(
-    counted: { gateway.ledger.closed }, activity: { gateway.ledger.events },
-    pending: { await gateway.unfinished() },
+    counted: { gateway.ledger.closed }, owed: gateway.loopback.owed,
     act: { holding.keep(await gateway.transport.subscribeToResource(resource)) },
     close: gateway.close)
 }
 
-private func unansweredRequest(_ given: [String: JSONValue], _ clock: TestClock) async throws
+private func unansweredRequest(_ given: [String: JSONValue], _ clock: TestClock, _: CaseExecutor) async throws
   -> Subject
 {
   let gateway = try await Gateway.open(.holds, unanswered: [healthPath], clock: clock)
   let unanswered = Counter()
-  let asking = Task {
+  let asking = spawn {
     do { _ = try await gateway.transport.healthCheck() } catch let failure as TransportError
       where failure.status == nil
     { unanswered.add() }
   }
   return Subject(
-    counted: { unanswered.count }, activity: { gateway.ledger.events + unanswered.count },
-    pending: { await gateway.unfinished() },
+    counted: { unanswered.count }, owed: gateway.loopback.owed,
     act: nil,
     close: {
       asking.cancel()
@@ -421,18 +441,17 @@ private func unansweredRequest(_ given: [String: JSONValue], _ clock: TestClock)
     })
 }
 
-private func unansweredEmit(_ given: [String: JSONValue], _ clock: TestClock) async throws
+private func unansweredEmit(_ given: [String: JSONValue], _ clock: TestClock, _: CaseExecutor) async throws
   -> Subject
 {
   let gateway = try await Gateway.open(.holds, unanswered: [emitPath], clock: clock)
-  let emitting = Task {
+  let emitting = spawn {
     try await gateway.transport.emit(
       channel: Channels.beckonHover.name, payload: ["annotationId": .string("ann-1")], scope: nil,
       correlationId: nil, trace: nil)
   }
   return Subject(
-    counted: { gateway.ledger.asked(emitPath) }, activity: { gateway.ledger.events },
-    pending: { await gateway.unfinished() }, act: nil,
+    counted: { gateway.ledger.asked(emitPath) }, owed: gateway.loopback.owed, act: nil,
     close: {
       emitting.cancel()
       try await gateway.close()
@@ -463,7 +482,7 @@ private func refusedRequest(_ given: [String: JSONValue], _ clock: TestClock) as
     clock: clock)
   let ended = Ended()
   let bus = Bus(gateway.transport, timing: ClientTiming(), clock: clock)
-  let asking = Task {
+  let asking = spawn {
     do {
       _ = try await bus.request(
         Operations.browseEventsRequested, BrowseEventsRequest(resourceId: try ResourceId("res-1")))
@@ -477,28 +496,26 @@ private func refusedRequest(_ given: [String: JSONValue], _ clock: TestClock) as
   return (gateway, ended, asking)
 }
 
-private func refusedBusRequest(_ given: [String: JSONValue], _ clock: TestClock) async throws
+private func refusedBusRequest(_ given: [String: JSONValue], _ clock: TestClock, _: CaseExecutor) async throws
   -> Subject
 {
   // How the request fails is what timedOutBusRequest counts.
   let (gateway, _, asking) = try await refusedRequest(given, clock)
   return Subject(
-    counted: { gateway.ledger.asked(emitPath) }, activity: { gateway.ledger.events },
-    pending: { await gateway.unfinished() }, act: nil,
+    counted: { gateway.ledger.asked(emitPath) }, owed: gateway.loopback.owed, act: nil,
     close: {
       asking.cancel()
       try await gateway.close()
     })
 }
 
-private func timedOutBusRequest(_ given: [String: JSONValue], _ clock: TestClock) async throws
+private func timedOutBusRequest(_ given: [String: JSONValue], _ clock: TestClock, _: CaseExecutor) async throws
   -> Subject
 {
   let (gateway, ended, asking) = try await refusedRequest(given, clock)
   return Subject(
     counted: { ended.value == .timedOut ? 1 : 0 },
-    activity: { gateway.ledger.events + (ended.value == nil ? 0 : 1) },
-    pending: { await gateway.unfinished() }, act: nil,
+    owed: gateway.loopback.owed, act: nil,
     close: {
       asking.cancel()
       try await gateway.close()
@@ -515,7 +532,7 @@ private let issuerPath = "/realms/xynolog"
 /// A knowledge base that trusts an issuer, and the issuer: what a device grant asks. Its code lives
 /// 900 seconds, with the interval the case states, and its token endpoint answers each ask with the
 /// next of the case's answers, the last repeating.
-private func deviceGrant(_ given: [String: JSONValue], _ clock: TestClock) async throws -> Subject {
+private func deviceGrant(_ given: [String: JSONValue], _ clock: TestClock, _: CaseExecutor) async throws -> Subject {
   let interval = try givenSeconds(given, "intervalSeconds")
   let answers = try required(given, "answers").array.map { try $0.text }
   guard !answers.isEmpty else { throw ClockCaseFailure("The token endpoint has no answers") }
@@ -554,7 +571,7 @@ private func deviceGrant(_ given: [String: JSONValue], _ clock: TestClock) async
   let kb = KbTarget(
     id: "kb-alpha", label: "Alpha",
     endpoint: .httpEndpoint(HttpEndpoint(host: "127.0.0.1", port: loopback.port, protocol: .http)))
-  let signingIn = Task {
+  let signingIn = spawn {
     try await signInDevice(
       kb: kb, kept: MemorySignIn(), httpClient: loopback.http, timing: TransportTiming(),
       clock: clock
@@ -563,7 +580,7 @@ private func deviceGrant(_ given: [String: JSONValue], _ clock: TestClock) async
     }
   }
   return Subject(
-    counted: { ledger.asked(issuerPath + "/token") }, activity: { ledger.events }, pending: { nil },
+    counted: { ledger.asked(issuerPath + "/token") }, owed: loopback.owed,
     act: nil,
     close: {
       signingIn.cancel()
@@ -659,11 +676,11 @@ private func agentSignIn(grantStatus: Int?, namingStatus: Int?, unreachable: Boo
   let agent = AgentToken(
     gateway: gateway, service: service, httpClient: loopback.http, timing: TransportTiming(),
     random: LowestDraw())
-  let signingIn = Task { try await agent.signIn() }
+  let signingIn = spawn { try await agent.signIn() }
   return Subject(
     counted: {
       ledger.asked(issuerPath + "/token") + ledger.asked(namingPath) + ledger.asked(connectionPath)
-    }, activity: { ledger.events }, pending: { nil }, act: nil,
+    }, owed: loopback.owed, act: nil,
     close: {
       signingIn.cancel()
       agent.dispose()
@@ -681,20 +698,20 @@ private func givenStatus(_ given: [String: JSONValue]) throws -> Int {
   try stateCaseInteger(required(given, "status"))
 }
 
-private func refusedAgentSignIn(_ given: [String: JSONValue], _ clock: TestClock) async throws
+private func refusedAgentSignIn(_ given: [String: JSONValue], _ clock: TestClock, _: CaseExecutor) async throws
   -> Subject
 {
   try await agentSignIn(
     grantStatus: nil, namingStatus: givenStatus(given), unreachable: false, clock: clock)
 }
 
-private func unreachableAgentSignIn(_ given: [String: JSONValue], _ clock: TestClock) async throws
+private func unreachableAgentSignIn(_ given: [String: JSONValue], _ clock: TestClock, _: CaseExecutor) async throws
   -> Subject
 {
   try await agentSignIn(grantStatus: nil, namingStatus: nil, unreachable: true, clock: clock)
 }
 
-private func refusedAgentGrant(_ given: [String: JSONValue], _ clock: TestClock) async throws
+private func refusedAgentGrant(_ given: [String: JSONValue], _ clock: TestClock, _: CaseExecutor) async throws
   -> Subject
 {
   try await agentSignIn(
@@ -709,7 +726,7 @@ private let alphaKb = KbTarget(
 
 /// A session signed in on a token issued now, by the wall clock, that lives `lifetimeSeconds`, and
 /// renewed every time with a token that lives as long, issued when it renews.
-private func renewal(_ given: [String: JSONValue], _ clock: TestClock) async throws -> Subject {
+private func renewal(_ given: [String: JSONValue], _ clock: TestClock, _: CaseExecutor) async throws -> Subject {
   guard let lifetime = try givenSeconds(given, "lifetimeSeconds") else {
     throw ClockCaseFailure("A renewal's case states how long its tokens live")
   }
@@ -743,7 +760,7 @@ private func renewal(_ given: [String: JSONValue], _ clock: TestClock) async thr
     }, reconnectMs: TransportTiming().reconnectMs, random: RandomSource(LowestDraw()))
   await session.start()
   return Subject(
-    counted: { renewals.count }, activity: { renewals.count }, pending: { nil }, act: nil,
+    counted: { renewals.count }, owed: { nil }, act: nil,
     close: {
       session.dispose()
       client.dispose()
@@ -754,7 +771,7 @@ private func renewal(_ given: [String: JSONValue], _ clock: TestClock) async thr
 
 /// A worker's claims over a transport that answers `job:claim` with one job, claimed as the case
 /// begins; `act` reports that job's progress.
-private func heldJobStall(_ given: [String: JSONValue], _ clock: TestClock) async throws -> Subject
+private func heldJobStall(_ given: [String: JSONValue], _ clock: TestClock, _: CaseExecutor) async throws -> Subject
 {
   let probe = ProbeTransport(channels: jobClaimChannels)
   surfaceReplies(probe, cloneAnswer: nil)
@@ -772,9 +789,9 @@ private func heldJobStall(_ given: [String: JSONValue], _ clock: TestClock) asyn
   guard let job = await jobs.next() else { throw ClockCaseFailure("No job was claimed") }
   let stalled = claims.stalled()
   let stalls = Counter()
-  let reader = Task { for try await _ in stalled { stalls.add() } }
+  let reader = spawn { for try await _ in stalled { stalls.add() } }
   return Subject(
-    counted: { stalls.count }, activity: { stalls.count + probe.calls.count }, pending: { nil },
+    counted: { stalls.count }, owed: { nil },
     act: { try await job.progress(JobProgress(percentage: 50)) },
     close: {
       reader.cancel()
@@ -800,13 +817,13 @@ private final class LauncherDocument: DiscoveryTransport {
   }
 }
 
-private func discovery(_ given: [String: JSONValue], _ clock: TestClock) async throws -> Subject {
+private func discovery(_ given: [String: JSONValue], _ clock: TestClock, _: CaseExecutor) async throws -> Subject {
   let document = LauncherDocument()
-  let following = Task {
+  let following = spawn {
     for await _ in subscribeDiscovery(document, interval: discoveryInterval, clock: clock) {}
   }
   return Subject(
-    counted: { document.reads.count }, activity: { document.reads.count }, pending: { nil },
+    counted: { document.reads.count }, owed: { nil },
     act: nil,
     close: { following.cancel() })
 }
@@ -819,7 +836,7 @@ private func requested(_ probe: ProbeTransport, _ operation: String) -> Int {
 
 /// A client observing the `events` query of one resource, whose every request is answered; `act`
 /// delivers from the wire a `mark:added` frame of that resource.
-private func invalidationWindow(_ given: [String: JSONValue], _ clock: TestClock) async throws
+private func invalidationWindow(_ given: [String: JSONValue], _ clock: TestClock, _: CaseExecutor) async throws
   -> Subject
 {
   let probe = ProbeTransport(channels: bridgedChannels)
@@ -827,11 +844,11 @@ private func invalidationWindow(_ given: [String: JSONValue], _ clock: TestClock
   let client = try await XynologClient(transport: probe, timing: ClientTiming(), clock: clock)
   let resource = try ResourceId("res-1")
   let events = client.browse.events(resource)
-  let observing = Task { for await _ in events {} }
+  let observing = spawn { for await _ in events {} }
   let added = Counter()
   let asked = Operations.browseEventsRequested.request.name
   return Subject(
-    counted: { requested(probe, asked) }, activity: { probe.calls.count }, pending: { nil },
+    counted: { requested(probe, asked) }, owed: { nil },
     act: {
       let sequence = added.add()
       let event = StoredEventResponse(
@@ -863,7 +880,7 @@ private final class Saves: SessionStorage {
   func subscribe(_ key: String) -> AsyncStream<String?>? { nil }
 }
 
-private func saveDebounce(_ given: [String: JSONValue], _ clock: TestClock) async throws -> Subject
+private func saveDebounce(_ given: [String: JSONValue], _ clock: TestClock, _: CaseExecutor) async throws -> Subject
 {
   let saves = Saves()
   let cache = Cache<String, Int>(
@@ -872,14 +889,13 @@ private func saveDebounce(_ given: [String: JSONValue], _ clock: TestClock) asyn
   ) { key in throw ClockCaseFailure("A cache that is only written fetched \(key)") }
   let changes = Counter()
   return Subject(
-    counted: { saves.saved.count }, activity: { saves.saved.count + changes.count },
-    pending: { nil },
+    counted: { saves.saved.count }, owed: { nil },
     act: { await cache.set("a key", value: changes.add()) }, close: { cache.dispose() })
 }
 
 /// A client's `mark.delegate`, over a transport that answers `job:create` with a job and every
 /// status request with that job running; `act` delivers from the wire a progress report of it.
-private func jobFollower(_ given: [String: JSONValue], _ clock: TestClock) async throws -> Subject {
+private func jobFollower(_ given: [String: JSONValue], _ clock: TestClock, _: CaseExecutor) async throws -> Subject {
   let probe = ProbeTransport(channels: bridgedChannels)
   probe.handle { operation, _ in
     switch operation {
@@ -892,10 +908,10 @@ private func jobFollower(_ given: [String: JSONValue], _ clock: TestClock) async
   let client = try await XynologClient(transport: probe, timing: ClientTiming(), clock: clock)
   let delegation = try client.mark.delegate(
     resourceId: try ResourceId("res-1"), params: try markParams())
-  let following = Task { for try await _ in delegation {} }
+  let following = spawn { for try await _ in delegation {} }
   let asked = Operations.jobStatusRequested.request.name
   return Subject(
-    counted: { requested(probe, asked) }, activity: { probe.calls.count }, pending: { nil },
+    counted: { requested(probe, asked) }, owed: { nil },
     act: {
       probe.deliver(
         .frame(
@@ -925,7 +941,7 @@ private func polling(_ clock: TestClock) async throws -> (
   }
   let client = try await XynologClient(transport: probe, timing: ClientTiming(), clock: clock)
   let ended = Ended()
-  let asking = Task {
+  let asking = spawn {
     do {
       _ = try await client.job.pollUntilComplete(JobId("job-1"))
       ended.tell(.answered)
@@ -938,12 +954,12 @@ private func polling(_ clock: TestClock) async throws -> (
   return (probe, client, ended, asking)
 }
 
-private func jobPoll(_ given: [String: JSONValue], _ clock: TestClock) async throws -> Subject {
+private func jobPoll(_ given: [String: JSONValue], _ clock: TestClock, _: CaseExecutor) async throws -> Subject {
   // How the poll ends is what jobPollTimeout counts.
   let (probe, client, _, asking) = try await polling(clock)
   let asked = Operations.jobStatusRequested.request.name
   return Subject(
-    counted: { requested(probe, asked) }, activity: { probe.calls.count }, pending: { nil },
+    counted: { requested(probe, asked) }, owed: { nil },
     act: nil,
     close: {
       asking.cancel()
@@ -951,13 +967,13 @@ private func jobPoll(_ given: [String: JSONValue], _ clock: TestClock) async thr
     })
 }
 
-private func jobPollTimeout(_ given: [String: JSONValue], _ clock: TestClock) async throws
+private func jobPollTimeout(_ given: [String: JSONValue], _ clock: TestClock, _: CaseExecutor) async throws
   -> Subject
 {
   let (probe, client, ended, asking) = try await polling(clock)
   return Subject(
     counted: { ended.value == .timedOut ? 1 : 0 },
-    activity: { probe.calls.count + (ended.value == nil ? 0 : 1) }, pending: { nil }, act: nil,
+    owed: { nil }, act: nil,
     close: {
       asking.cancel()
       client.dispose()
@@ -996,20 +1012,20 @@ private let subjects: [String: Build] = [
 
 private final class Played {
   let clock: TestClock
+  let executor: CaseExecutor
   let start: TestClock.Instant
   let subject: Subject
   /// How far the case has moved the clock.
   private(set) var at = Duration.zero
 
-  init(_ subject: Subject, on clock: TestClock) {
+  init(_ subject: Subject, on clock: TestClock, _ executor: CaseExecutor) {
     self.subject = subject
     self.clock = clock
+    self.executor = executor
     start = clock.now
   }
 
-  func settle() async throws {
-    try await waitUntilStill(clock, subject.activity, pending: subject.pending)
-  }
+  func settle() async throws { try await settled(executor, owed: subject.owed) }
 
   /// Settles, then moves the clock `duration` on: to each instant a sleeper falls due on the way,
   /// in turn, letting what falls due run there.
@@ -1048,25 +1064,37 @@ private final class Played {
   }
 }
 
-private func play(_ row: [String: JSONValue]) async throws {
+/// Plays the case `row` on an executor of its own, which it returns, stopped, once the case ends.
+private func play(_ row: [String: JSONValue]) async throws -> CaseExecutor {
   let name = try required(row, "subject").text
   guard let build = subjects[name] else { throw ClockCaseFailure("No subject \(name)") }
   let given: [String: JSONValue]
   if let stated = row["given"] { given = try stated.object } else { given = [:] }
+  let steps = try required(row, "steps").array
   let clock = TestClock()
-  let subject = try await withinTestDeadline { try await build(given, clock) }
-  let played = Played(subject, on: clock)
-  do {
-    for (index, step) in try required(row, "steps").array.enumerated() {
-      do { try await played.perform(step) } catch let failure as ClockCaseFailure {
-        throw ClockCaseFailure("steps[\(index)] \(step), at \(played.at): \(failure)")
+  let executor = CaseExecutor()
+  defer { executor.stop() }
+  try await executor.run {
+    try await NetworkWaits.$bound.withValue(NetworkWaits()) {
+      let subject = try await withinTestDeadline { try await build(given, clock, executor) }
+      let played = Played(subject, on: clock, executor)
+      do {
+        for (index, step) in steps.enumerated() {
+          do { try await played.perform(step) } catch let failure as ClockCaseFailure {
+            throw ClockCaseFailure("steps[\(index)] \(step), at \(played.at): \(failure)")
+          }
+        }
+      } catch {
+        try await subject.close()
+        throw error
       }
+      try await subject.close()
     }
-  } catch {
-    try await subject.close()
-    throw error
   }
-  try await subject.close()
+  guard clock.strays == 0 else {
+    throw ClockCaseFailure("\(clock.strays) sleeps began off the case's executor")
+  }
+  return executor
 }
 
 // ── The tests ───────────────────────────────────────────────────────────
@@ -1077,9 +1105,15 @@ private func play(_ row: [String: JSONValue]) async throws {
 }
 
 @Test func everyClockCaseEndsEachWaitWhenItSays() async throws {
+  var ended: [(name: String, executor: CaseExecutor)] = []
   for row in try clockCases() {
     let named = "\(try required(row, "subject").text): \(try required(row, "case").text)"
-    do { try await play(row) } catch { Issue.record("\(named): \(error)") }
+    do { ended.append((named, try await play(row))) } catch { Issue.record("\(named): \(error)") }
+  }
+  // A job is late only once its case's thread has ended, so each case is held to none once every
+  // case has run: the longest any could take to come.
+  for (name, executor) in ended {
+    #expect(executor.late == 0, "\(name) — jobs made ready after the case ended")
   }
 }
 
@@ -1092,7 +1126,7 @@ private func play(_ row: [String: JSONValue]) async throws {
   steps[2] = .object(["counted": .number(2)])
   told["steps"] = .array(steps)
   do {
-    try await play(told)
+    _ = try await play(told)
     Issue.record("A stream said to open a millisecond early passed")
   } catch let failure as ClockCaseFailure {
     #expect(failure.description.hasPrefix("steps[2]"))
