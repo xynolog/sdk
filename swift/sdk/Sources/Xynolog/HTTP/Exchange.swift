@@ -243,7 +243,7 @@ extension HttpTransport {
     sent(channel: channel, scope: scope)
     let trace = traceCarrier(emission)
     BusLog.line(
-      .eMIT, channel: channel, payload: payload, scope: scope, correlationID: correlationId,
+      .emit, channel: channel, payload: payload, scope: scope, correlationID: correlationId,
       traceparent: trace["traceparent"])
     let body = try wireJSON(
       BusEmitRequest(

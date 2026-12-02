@@ -1801,9 +1801,9 @@ public struct ArchivistMessagesHttpItem: Codable, Sendable, Hashable {
 }
 
 public enum ArchivistMessagesHttpItemMethod: String, Codable, Sendable, CaseIterable {
-  case gET = "GET"
-  case pUT = "PUT"
-  case pOST = "POST"
+  case get = "GET"
+  case put = "PUT"
+  case post = "POST"
 }
 
 public struct ArchivistMessagesLoggedItem: Codable, Sendable, Hashable {
@@ -10277,8 +10277,8 @@ public struct GatewayMediaTokenHeader: Codable, Sendable, Hashable {
   public let alg: GatewayMediaTokenHeaderAlg
   public let typ: GatewayMediaTokenHeaderTyp
   public init() {
-    self.alg = .hS256
-    self.typ = .jWT
+    self.alg = .hs256
+    self.typ = .jwt
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
@@ -10294,11 +10294,11 @@ public struct GatewayMediaTokenHeader: Codable, Sendable, Hashable {
 }
 
 public enum GatewayMediaTokenHeaderAlg: String, Codable, Sendable, CaseIterable {
-  case hS256 = "HS256"
+  case hs256 = "HS256"
 }
 
 public enum GatewayMediaTokenHeaderTyp: String, Codable, Sendable, CaseIterable {
-  case jWT = "JWT"
+  case jwt = "JWT"
 }
 
 public struct GatewayMessages: Codable, Sendable, Hashable {
@@ -22141,12 +22141,12 @@ public struct ServiceTelemetryLogLinesBus: Codable, Sendable, Hashable {
 }
 
 public enum ServiceTelemetryLogLinesBusOpsItem: String, Codable, Sendable, CaseIterable {
-  case eMIT = "EMIT"
-  case rECV = "RECV"
-  case sSE = "SSE"
-  case pUT = "PUT"
-  case gET = "GET"
-  case lINGER = "LINGER"
+  case emit = "EMIT"
+  case recv = "RECV"
+  case sse = "SSE"
+  case put = "PUT"
+  case get = "GET"
+  case linger = "LINGER"
 }
 
 public struct ServiceTelemetryLogLinesBusPartsItem: Codable, Sendable, Hashable {
