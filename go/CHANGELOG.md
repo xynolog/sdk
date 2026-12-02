@@ -75,6 +75,11 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- A bus log line shows the trace what it says travels in, as Protocol's
+  `service-telemetry/log-lines.json` states: an emit's, an upload's and a
+  read's, the trace the traceparent it is sent with names; a frame's, the
+  trace it is delivered in, where it showed the trace of the context the line
+  was written in. What travels in no trace has no `trace=` part.
 - **Breaking:** `xynologtest.FaultyTransport` gives a frame emitted through
   it, the one that comes back to its listeners and the one `Emitted` keeps,
   the trace it was sent in, written as W3C trace context, as a gateway stamps
