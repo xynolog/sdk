@@ -368,6 +368,19 @@ httpCases root fixtures = do
           afterExplicitUpload <- readState peer
           let explicitUploads = drop 4 (values "uploads" afterExplicitUpload)
           require "explicit upload inherited or retried a credential" (map (field "token") explicitUploads == [Just (String "Bearer content-override"), Just (String "Bearer refused-content-override")])
+          -- An upload carrying a caller's token is sent again as the transport rule says, as any upload is.
+          postControl peer "/test/config" (object ["uploadStatuses" .= ([503] :: [Int])])
+          explicitRetryAt <- (+ Timing.requestRetryPauseMs * 1000000) <$> readTVarIO clock
+          retriedExplicitUpload <- async (Content.putBinary contents (Just "content-override") metadata source (const (pure ())))
+          waitForDeadline waits explicitRetryAt
+          atomically (writeTVar clock explicitRetryAt)
+          wait retriedExplicitUpload >>= require "an explicit upload sent once more returned another resource" . (== uploaded)
+          afterRetriedExplicitUpload <- readState peer
+          case drop 6 (values "uploads" afterRetriedExplicitUpload) of
+            [first, second] -> do
+              require "an explicit upload sent once more changed its key" (field "key" first == field "key" second)
+              require "an explicit upload sent once more changed its token" (map (field "token") [first, second] == replicate 2 (Just (String "Bearer content-override")))
+            _ -> ioError (userError "an explicit upload answered 503 was not sent exactly once more")
           Content.getBinary contents Nothing resource >>= require "explicit refusal quarantined the held credential" . (\value -> binaryValue (resourceRepresentationData value) == encodeUtf8 "hello λ")
           let invalidSource = Produced (Just (-1)) (openingOf bytes)
           invalidUpload <- try (Content.putBinary contents Nothing metadata invalidSource (const (pure ()))) :: IO (Either TransportError CreateResourceResponse)
