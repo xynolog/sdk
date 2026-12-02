@@ -226,9 +226,6 @@ let exchange t ~auth ?timeout_ms ?(headers = []) ?(body = whole "")
 
 let read_text _ stream = body_text stream
 
-let around t row attributes run =
-  Telemetry.around t.telemetry ~clock:t.clock row attributes run
-
 let emit t ~client_id ?scope ?correlation_id ?trace channel source =
   let body =
     match
@@ -280,24 +277,15 @@ let emit t ~client_id ?scope ?correlation_id ?trace channel source =
              ("content-type", Gateway_http.Media.emit_on_bus_sends);
              (Gateway_http.Header.idempotency_key, t.key ());
            ]
-          @ Option.fold ~none:[]
-              ~some:(fun trace ->
-                match Records.Trace_carrier.to_json trace with
-                | `Assoc members ->
-                    List.filter_map
-                      (function
-                        | header, `String value -> Some (header, value)
-                        | _ -> None)
-                      members
-                | _ -> [])
-              trace)
+          @ Option.fold ~none:[] ~some:Traced.headers trace)
         ~attempts:retry.attempts ~initial_delay:retry.initial_delay_ms
         ~max_delay:retry.max_delay_ms ~jitter:true Gateway_http.emit_on_bus
         read_text)
 
-let json_get t ?(auth = true) path =
-  exchange t ~auth ~timeout_ms:t.timing.http_request_timeout_ms ~attempts:2
-    ~initial_delay:Client_timing.request_retry_pause_ms path read_text
+let json_get t ?(auth = true) ?headers path =
+  exchange t ~auth ?headers ~timeout_ms:t.timing.http_request_timeout_ms
+    ~attempts:2 ~initial_delay:Client_timing.request_retry_pause_ms path
+    read_text
 
 let health t = json_get t ~auth:false Gateway_http.get_health
 let status t = json_get t Gateway_http.get_status
@@ -377,20 +365,49 @@ let resource_attrs resource =
       Telemetry.String (Identifiers.Resource_id.to_string resource) );
   ]
 
-let resource_json t row path resource =
-  around t row (resource_attrs resource) (fun () ->
-      json_get t (on_resource path resource))
+(* A content request's client span, begun through the installed tracer under
+   the ambient span, and handed to the telemetry sink in the trace it is in.
+   [f] is handed that trace: the request carries it, and its bus log line shows
+   it. *)
+let traced t row attributes f =
+  Traced.within ~root:false row attributes (fun trace ->
+      Telemetry.around ?trace t.telemetry ~clock:t.clock row attributes
+        (fun () -> f trace))
+
+let sent_in trace = Option.fold ~none:[] ~some:Traced.headers trace
+
+let content_line op ?trace payload =
+  if Bus_log.active () then
+    Bus_log.write op ~channel:"content"
+      ?trace:
+        (Option.bind trace (fun (trace : Records.Trace_carrier.t) ->
+             Bus_log.trace_id trace.traceparent))
+      (payload ())
+
+(* A read's bus log line names the resource and, beside it, which read it is
+   ([asked]), when it is other than the resource's content whole. *)
+let read_line ?trace resource asked =
+  content_line Service_telemetry_log_lines.G_e_t ?trace (fun () ->
+      `Assoc
+        (("resourceId", `String (Identifiers.Resource_id.to_string resource))
+        :: Option.to_list (Option.map (fun asked -> (asked, `Bool true)) asked)
+        ))
+
+let resource_json t row asked path resource =
+  traced t row (resource_attrs resource) (fun trace ->
+      read_line ?trace resource (Some asked);
+      json_get t ~headers:(sent_in trace) (on_resource path resource))
 
 let graph t =
-  resource_json t Telemetry_facts.content_get_graph
+  resource_json t Telemetry_facts.content_get_graph "graph"
     Gateway_http.get_resource_json_ld
 
 let annotations t =
-  resource_json t Telemetry_facts.content_get_annotations
+  resource_json t Telemetry_facts.content_get_annotations "annotations"
     Gateway_http.get_resource_annotations
 
 let anchored_text t =
-  resource_json t Telemetry_facts.content_get_anchored_text
+  resource_json t Telemetry_facts.content_get_anchored_text "anchoredText"
     Gateway_http.get_resource_anchored_text
 
 let media_token t resource =
@@ -407,18 +424,17 @@ let media_token t resource =
     Gateway_http.create_media_token read_text
 
 let with_content t ?(streaming = true) resource consume =
-  Bus_log.write Service_telemetry_log_lines.G_e_t ~channel:"content"
-    ~scope:(Identifiers.Resource_id.to_string resource)
-    (`Assoc []);
   let attrs = resource_attrs resource in
   let attrs =
     if streaming then
       (Telemetry_facts.attr_content_stream, Telemetry.Bool true) :: attrs
     else attrs
   in
-  around t Telemetry_facts.content_get attrs (fun () ->
-      exchange t ~auth:true ~timeout_ms:t.timing.http_request_timeout_ms
-        ~attempts:2 ~initial_delay:Client_timing.request_retry_pause_ms
+  traced t Telemetry_facts.content_get attrs (fun trace ->
+      read_line ?trace resource (if streaming then Some "stream" else None);
+      exchange t ~auth:true ~headers:(sent_in trace)
+        ~timeout_ms:t.timing.http_request_timeout_ms ~attempts:2
+        ~initial_delay:Client_timing.request_retry_pause_ms
         (on_resource Gateway_http.get_resource_representation resource)
         (fun headers stream ->
           let content_type =
@@ -623,9 +639,6 @@ let put t (request : Records.Put_binary_request.t) ~on_progress =
      sending took it. *)
   Switch.run @@ fun upload ->
   let fields = upload_parts request in
-  if Bus_log.active () then
-    Bus_log.write Service_telemetry_log_lines.P_u_t ~channel:"content"
-      (`Assoc (List.map (fun (key, value) -> (key, `String value)) fields));
   let format =
     (Telemetry_facts.attr_content_format, Telemetry.String request.format)
   in
@@ -635,7 +648,7 @@ let put t (request : Records.Put_binary_request.t) ~on_progress =
     | exception Source_failed (how, cause) ->
         (* A held file that cannot be opened has no size: its upload begins
            stating none, and ends with its source's failure. *)
-        around t Telemetry_facts.content_put [ format ] (fun () ->
+        traced t Telemetry_facts.content_put [ format ] (fun _ ->
             on_progress (Records.Upload_progress.Started { total_bytes = None });
             fail_with t (source_failure how cause))
   in
@@ -647,7 +660,18 @@ let put t (request : Records.Put_binary_request.t) ~on_progress =
               (Telemetry_facts.attr_content_size_bytes, Telemetry.Int length))
             length)
   in
-  around t Telemetry_facts.content_put attrs (fun () ->
+  traced t Telemetry_facts.content_put attrs (fun trace ->
+      (* An upload's line names it, where it is stored, and the size its
+         source states. *)
+      content_line Service_telemetry_log_lines.P_u_t ?trace (fun () ->
+          `Assoc
+            ([
+               ("name", `String request.name);
+               ("format", `String request.format);
+               ("storageUri", `String request.storage_uri);
+             ]
+            @ Option.to_list
+                (Option.map (fun length -> ("sizeBytes", `Int length)) length)));
       let key = t.key () in
       let boundary = t.key () in
       let before =
@@ -694,12 +718,13 @@ let put t (request : Records.Put_binary_request.t) ~on_progress =
       let answer =
         exchange t ~auth:true ~body
           ~headers:
-            [
-              ( "content-type",
-                Gateway_http.Media.upload_resource_sends ^ "; boundary="
-                ^ boundary );
-              (Gateway_http.Header.idempotency_key, key);
-            ]
+            ([
+               ( "content-type",
+                 Gateway_http.Media.upload_resource_sends ^ "; boundary="
+                 ^ boundary );
+               (Gateway_http.Header.idempotency_key, key);
+             ]
+            @ sent_in trace)
           ~attempts:2 ~initial_delay:Client_timing.request_retry_pause_ms
           Gateway_http.upload_resource read_text
       in

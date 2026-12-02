@@ -4,6 +4,11 @@
  (libraries eio cstruct))
 
 (library
+ (name recorded_tracer)
+ (modules recorded_tracer)
+ (libraries opentelemetry))
+
+(library
  (name table_storage)
  (modules table_storage)
  (libraries xynolog))
@@ -87,7 +92,7 @@
 (test
  (name registry_behavior)
  (modules registry_behavior)
- (libraries table_storage protocol_cases xynolog served_body eio.mock mtime yojson base64 opentelemetry alcotest))
+ (libraries table_storage protocol_cases recorded_tracer xynolog served_body eio.mock mtime yojson base64 opentelemetry alcotest))
 
 (test
  (name state_behavior)
@@ -143,4 +148,4 @@
 (test
  (name bus_log_behavior)
  (modules bus_log_behavior)
- (libraries xynolog served_body eio.mock mtime yojson alcotest unix str))
+ (libraries xynolog served_body recorded_tracer eio.mock mtime yojson opentelemetry alcotest unix str))

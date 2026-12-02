@@ -120,6 +120,19 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- A content request is made in a client span begun through the installed
+  OpenTelemetry tracer, under the ambient span, and is sent with that span's
+  W3C Trace Context when the tracer records it, as the other eight SDKs send
+  one. Its bus log line shows that trace. With no tracer installed, or one
+  that does not record the span, it is sent and written in none, as before.
+- A content read's bus log line names the resource and which read it is
+  (`"stream"`, `"graph"`, `"annotations"` or `"anchoredText": true`), where it
+  put the resource in `scope=` with a payload of `{}`, and a read of a
+  resource's graph, annotations or anchored text writes one, where it wrote
+  none. An upload's line names the upload, where it is stored and the size
+  its source states (`name`, `format`, `storageUri`, `sizeBytes`), where it
+  listed every multipart field, and is written in its span, once its size is
+  known: an upload whose held file cannot be opened writes none.
 - **Breaking:** the SDK takes protocol#150, which states the bus log's ops as
   an enum. `Service_tables.Service_telemetry_log_lines.ops_item` is that enum,
   generated with the table, and the table's `bus.ops` holds it, where it held

@@ -54,7 +54,7 @@ newContent http = do
           ((attributeResourceId, toAttribute (resourceIdValue resource)) : [(attributeContentStream, toAttribute True) | streaming])
         $ do
           trace <- Telemetry.outgoingHeaders
-          BusLog.content (logger http) ServiceTelemetryLogLinesBusOpsItemGET (object ["resourceId" .= resource]) (Telemetry.sentTrace trace)
+          BusLog.content (logger http) ServiceTelemetryLogLinesBusOpsItemGET (object (("resourceId" .= resource) : ["stream" .= True | streaming])) (Telemetry.sentTrace trace)
           exchange http GetResourceRepresentation (Just resource) (pure (RequestBodyBS Bytes.empty)) Nothing Nothing AsTheRuleSays trace [] $ \response -> do
             media <-
               maybe
@@ -87,7 +87,18 @@ newContent http = do
               Held path -> (Just <$> measured path) `catch` \(failed :: TransportError) -> progress (UploadProgressStarted (MkUploadProgressStarted UploadProgressStartedPhaseStarted Nothing)) >> throwIO failed
         (`finally` (taken >>= mapM_ release)) $ Telemetry.withUpload (resourceUploadMetadataFormat metadata) stating $ \stated -> do
           trace <- Telemetry.outgoingHeaders
-          BusLog.content (logger http) ServiceTelemetryLogLinesBusOpsItemPUT (toJSON metadata) (Telemetry.sentTrace trace)
+          BusLog.content
+            (logger http)
+            ServiceTelemetryLogLinesBusOpsItemPUT
+            ( object
+                ( [ "name" .= resourceUploadMetadataName metadata,
+                    "format" .= resourceUploadMetadataFormat metadata,
+                    "storageUri" .= resourceUploadMetadataStorageUri metadata
+                  ]
+                    <> ["sizeBytes" .= size | Just size <- [stated]]
+                )
+            )
+            (Telemetry.sentTrace trace)
           _ <- checked metadata
           when
             (maybe False (< 0) stated)
@@ -179,21 +190,22 @@ newContent http = do
             created <- readAnswer uploadRoute bytes
             progress (UploadProgressFinished (MkUploadProgressFinished UploadProgressFinishedPhaseFinished (createResourceResponseResourceId created)))
             pure created
-  -- A read of JSON, in its span, written in the trace its request is sent with.
-  let reading :: (FromJSON answer) => Text.Text -> HttpRoute () answer -> ResourceId -> IO answer
-      reading named route resource =
+  -- A read of JSON, in its span, written in the trace its request is sent with. Its bus log line names what
+  -- it reads (asked) beside the resource.
+  let reading :: (FromJSON answer) => Text.Text -> Key.Key -> HttpRoute () answer -> ResourceId -> IO answer
+      reading named asked route resource =
         Telemetry.withSpan Trace.Client named [(attributeResourceId, toAttribute (resourceIdValue resource))] $ do
           trace <- Telemetry.outgoingHeaders
-          BusLog.content (logger http) ServiceTelemetryLogLinesBusOpsItemGET (object ["resourceId" .= resource]) (Telemetry.sentTrace trace)
+          BusLog.content (logger http) ServiceTelemetryLogLinesBusOpsItemGET (object ["resourceId" .= resource, asked .= True]) (Telemetry.sentTrace trace)
           report http $ exchange http route (Just resource) (jsonBody route ()) Nothing Nothing AsTheRuleSays trace [] (readJson route)
   pure
     Content.ContentTransport
       { Content.putBinary = upload,
         Content.getBinaryStream = \resource consume -> stream True resource (\media chunks -> consume ResourceRepresentationStream {resourceRepresentationStreamStream = chunks, resourceRepresentationStreamContentType = media}),
         Content.getBinary = \resource -> stream False resource (\media chunks -> deadline http (Settings.httpRequestTimeoutMs (httpTiming (options http))) ((\bytes -> ResourceRepresentation {resourceRepresentationData = Binary bytes, resourceRepresentationContentType = media}) . Bytes.concat <$> Stream.toList_ chunks)),
-        Content.getResourceGraph = \resource -> owned (reading spanContentGetGraph GetResourceJsonLd resource),
-        Content.getAnnotations = \resource -> owned (reading spanContentGetAnnotations GetResourceAnnotations resource),
-        Content.getAnchoredText = \resource -> owned (reading spanContentGetAnchoredText GetResourceAnchoredText resource),
+        Content.getResourceGraph = \resource -> owned (reading spanContentGetGraph "graph" GetResourceJsonLd resource),
+        Content.getAnnotations = \resource -> owned (reading spanContentGetAnnotations "annotations" GetResourceAnnotations resource),
+        Content.getAnchoredText = \resource -> owned (reading spanContentGetAnchoredText "anchoredText" GetResourceAnchoredText resource),
         Content.dispose = Lifetime.close life
       }
 

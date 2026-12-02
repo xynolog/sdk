@@ -107,6 +107,12 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- A content read's bus log line names which read it is beside the resource,
+  as the other eight SDKs write it: `"stream": true` for a read as a stream,
+  and `"graph"`, `"annotations"` or `"anchoredText": true` for those reads,
+  where it named the resource alone. An upload's line names the upload,
+  where it is stored and the size its source states (`name`, `format`,
+  `storageUri`, `sizeBytes`), where it wrote every member of its metadata.
 - **Breaking:** the SDK takes protocol#150, which states the bus log's ops as
   an enum. `ServiceTelemetryLogLinesBusOpsItem` is that enum, generated with
   the other Protocol types, and the log-lines table's `bus.ops` holds it,

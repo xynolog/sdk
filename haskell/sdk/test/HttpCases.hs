@@ -82,8 +82,12 @@ busLinePrefix = encodeUtf8 (fst (Text.breakOn "{op}" (serviceTelemetryLogLinesBu
 carriedTraceparent :: Text
 carriedTraceparent = "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01"
 
-withBusLogs :: IO () -> IO ()
-withBusLogs work = do
+-- | A line written in a live span's trace: its op, its channel, and the
+-- span's trace id, as the test that made it recorded them.
+type LiveLine = (ServiceTelemetryLogLinesBusOpsItem, Text, Text)
+
+withBusLogs :: IORef [LiveLine] -> IO () -> IO ()
+withBusLogs live work = do
   temporary <- getTemporaryDirectory
   bracket
     (openBinaryTempFile temporary "xynolog-http-bus-log")
@@ -133,7 +137,32 @@ withBusLogs work = do
       require
         ("the propagated emit was not written once, in the trace its request was sent with: " ++ show propagatedEmits)
         (map (Bytes.isInfixOf tracePart) propagatedEmits == [True])
-      require "HTTP bus log did not exercise credential withholding" ("[withheld]" `Bytes.isInfixOf` bytes)
+      -- A content line's payload names what it reads or uploads, and nothing
+      -- else: a GET the resource and which read it is, a PUT the upload's
+      -- name, format, storage URI and, when its source states one, size.
+      let payloadOf line = case eitherDecodeStrict' (Bytes.drop 1 (snd (Bytes.breakSubstring " {" line))) of
+            Right (Object fields) -> fields
+            _ -> error "a content line has no JSON object payload"
+          contentPayloads op = [payloadOf line | line <- linesSeen, Bytes.isPrefixOf (encodeUtf8 (busLineHead op "content")) line]
+          named = Set.fromList . map Key.fromText
+          asked fields = and [value == Bool True | (key, value) <- KM.toList fields, key /= "resourceId"]
+          readKinds = [named ["resourceId"], named ["resourceId", "stream"], named ["resourceId", "graph"], named ["resourceId", "annotations"], named ["resourceId", "anchoredText"]]
+          uploads = [named ["name", "format", "storageUri"], named ["name", "format", "storageUri", "sizeBytes"]]
+          gets = contentPayloads ServiceTelemetryLogLinesBusOpsItemGET
+          puts = contentPayloads ServiceTelemetryLogLinesBusOpsItemPUT
+      require
+        ("the GET lines are not each read's resource and which read it is: " ++ show gets)
+        (Set.fromList (map (Set.fromList . KM.keys) gets) == Set.fromList readKinds && all asked gets)
+      require
+        ("the PUT lines are not each upload's name, format, storage URI and stated size: " ++ show puts)
+        (Set.fromList (map (Set.fromList . KM.keys) puts) == Set.fromList uploads)
+      -- A line made in a recorded span shows that span's trace.
+      written <- readIORef live
+      require "no bus log line was held to a live span's trace" (not (null written))
+      forM_ written $ \(op, liveChannel, traceId) ->
+        require
+          ("no " ++ Text.unpack (busLineHead op liveChannel) ++ " line was written in its live span's trace " ++ Text.unpack traceId)
+          (any (\line -> Bytes.isPrefixOf (encodeUtf8 (busLineHead op liveChannel)) line && Bytes.isInfixOf (encodeUtf8 (tableParts (\part -> if part == BusPartTraceId then Just traceId else Nothing))) line) linesSeen)
       require "HTTP bus log printed a credential" (not ("credential-not-for-bus-log" `Bytes.isInfixOf` bytes) && not ("proof-credential-not-for-log" `Bytes.isInfixOf` bytes))
 
 -- What an upload reports: that it began, of its size if its source states
@@ -159,8 +188,9 @@ require label good = unless good (ioError (userError label))
 httpCases :: FilePath -> Map.Map Text Value -> IO ()
 httpCases root fixtures = do
   reached <- newIORef "the client's opening"
-  result <- timeout 60000000 $ withBusLogs $ withPeer root fixtures reached $ \peer -> do
-    exercised <- timeout 20000000 (exercise peer)
+  live <- newIORef []
+  result <- timeout 60000000 $ withBusLogs live $ withPeer root fixtures reached $ \peer -> do
+    exercised <- timeout 20000000 (exercise live peer)
     unless (exercised == Just ()) $
       readIORef reached >>= \step ->
         ioError (userError ("real HTTP integration liveness deadline expired at " ++ step))
@@ -168,7 +198,7 @@ httpCases root fixtures = do
   require ("real HTTP cases did not end within 60 s; the last step begun was " ++ step) (result == Just ())
   putStrLn "PASS real HTTP/SSE, typed client, content scopes, upload renewal and ownership"
   where
-    exercise peer = do
+    exercise live peer = do
       let origin = peerOrigin peer
       clock <- newTVarIO (0 :: Integer)
       waits <- newTVarIO Set.empty
@@ -362,6 +392,21 @@ httpCases root fixtures = do
           require
             ("a frame's receipt was not recorded as one root span whose trace the frame was given: " ++ show (recorded, sampled))
             (case recorded of Just [(context, True)] -> sampled == Just (w3cTrace context) && Trace.isSampled (Trace.traceFlags context); _ -> False)
+          -- The emit the frame answers and the frame's receipt were each
+          -- recorded in a span: their lines are written in those spans' traces.
+          answered <- readTVarIO receipts
+          let emits = [context | (name, context, _) <- answered, name == emitName]
+              traceIdOf = Id.traceIdBaseEncodedText Id.Base16 . Trace.traceId
+          case (emits, recorded) of
+            ([emitted], Just [(received, _)]) ->
+              modifyIORef'
+                live
+                ( ++
+                    [ (ServiceTelemetryLogLinesBusOpsItemEMIT, channelName FrameAddEntityType, traceIdOf emitted),
+                      (ServiceTelemetryLogLinesBusOpsItemRECV, channelName FrameEntityTypeAddOk, traceIdOf received)
+                    ]
+                )
+            _ -> ioError (userError ("the emit a frame answers was not recorded as one span: " ++ show emits))
           dropped <- receivedUnder [recordingReceipts] alwaysOff
           droppedReceipts <- readTVarIO receipts
           require ("a frame whose receipt the sampler dropped was given a trace: " ++ show dropped) (dropped == Nothing && null [() | (name, _, _) <- droppedReceipts, name == receiptName])

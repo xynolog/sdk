@@ -473,7 +473,8 @@ extension HttpTransport: ContentTransport {
       do {
         let trace = await read.headers()
         BusLog.line(
-          .get, channel: "content", payload: ["resourceId": .string(resource.value)], scope: nil,
+          .get, channel: "content",
+          payload: ["resourceId": .string(resource.value), "stream": .bool(true)], scope: nil,
           correlationID: nil, traceparent: trace["traceparent"])
         let exchange = try await owner.begin(
           method: GatewayRoute.getResourceRepresentation.method,
@@ -523,6 +524,10 @@ extension HttpTransport: ContentTransport {
     let read = transportSpan(
       .contentGetGraph, attributes: [attributeResourceId: .string(resource.value)])
     defer { read.end() }
+    BusLog.line(
+      .get, channel: "content",
+      payload: ["resourceId": .string(resource.value), "graph": .bool(true)], scope: nil,
+      correlationID: nil, traceparent: traceCarrier(read)["traceparent"])
     return try await answer(
       GetResourceResponse.self, method: GatewayRoute.getResourceJsonLd.method,
       path: GatewayRoute.getResourceJsonLd.path(for: resource),
@@ -532,6 +537,10 @@ extension HttpTransport: ContentTransport {
     let read = transportSpan(
       .contentGetAnnotations, attributes: [attributeResourceId: .string(resource.value)])
     defer { read.end() }
+    BusLog.line(
+      .get, channel: "content",
+      payload: ["resourceId": .string(resource.value), "annotations": .bool(true)], scope: nil,
+      correlationID: nil, traceparent: traceCarrier(read)["traceparent"])
     return try await answer(
       GetAnnotationsResponse.self, method: GatewayRoute.getResourceAnnotations.method,
       path: GatewayRoute.getResourceAnnotations.path(for: resource),
@@ -541,6 +550,10 @@ extension HttpTransport: ContentTransport {
     let read = transportSpan(
       .contentGetAnchoredText, attributes: [attributeResourceId: .string(resource.value)])
     defer { read.end() }
+    BusLog.line(
+      .get, channel: "content",
+      payload: ["resourceId": .string(resource.value), "anchoredText": .bool(true)], scope: nil,
+      correlationID: nil, traceparent: traceCarrier(read)["traceparent"])
     return try await answer(
       AnchoredTextAnswer.self, method: GatewayRoute.getResourceAnchoredText.method,
       path: GatewayRoute.getResourceAnchoredText.path(for: resource),
