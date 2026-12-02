@@ -673,7 +673,7 @@ the coming release's, and gathers its changes as they land.
   - The worker conformance driver reads only the timing rows a worker case
     may override, the transport's and `ClaimOptions`' members, and a test
     holds that set to `client/timing.json`. It read the client's too.
-- Protocol is pinned at protocol#144, which takes in protocol#143:
+- Protocol is pinned at protocol#148, which takes in protocol#143 to #147:
   - **Breaking:** a count is a `u64`, where it was an `f64`:
     `ListResourcesResponse`'s `total`, `offset` and `limit`, the `total` of
     `GetAnnotationsResponse`, `GetEventsResponse` and
@@ -697,6 +697,13 @@ the coming release's, and gathers its changes as they land.
   - The corpus walk holds a member its channel's schema says is an integer
     to be written back as the integer the corpus states, never a float that
     equals it. It compared every number by its value alone.
+  - **Breaking:** a held job is typed by its description, its params as its
+    verb's schema read them when it was claimed, without the resource the
+    dispatcher adds: `Held<MarkJobParams>` (`HeldMarkJob`) and
+    `Held<GenerationJobParams>` (`HeldYieldJob`), each with
+    `description()`. Whoever holds the job reads its params there, never
+    decoding `params()` again. The verb markers `claims::Mark` and
+    `claims::Yield` are gone.
 
 ## 0.8.1
 

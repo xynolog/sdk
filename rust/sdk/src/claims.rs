@@ -92,7 +92,6 @@ use crate::types::{ConnectionState, Envelope};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::future::Future;
-use std::marker::PhantomData;
 use std::pin::Pin;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -524,25 +523,23 @@ impl Drop for Core {
     }
 }
 
-/// A `mark` job's verb, as a held job is typed by it.
-pub struct Mark;
-/// A `yield` job's verb, as a held job is typed by it.
-pub struct Yield;
-
-/// A job this worker holds, of the verb `V`, from its claim until it settles
-/// it. `complete`, `fail` and `cancel` take it by value: each says the outcome
-/// and releases the job together, and there is no settling it twice. A settle
-/// the gateway did not take still releases the job, and is the error
-/// returned.
+/// A job this worker holds, from its claim until it settles it, typed by
+/// its verb's description `V`: `MarkJobParams` for a `mark` job,
+/// `GenerationJobParams` for a `yield` job. `complete`, `fail` and `cancel`
+/// take it by value: each says the outcome and releases the job together,
+/// and there is no settling it twice. A settle the gateway did not take
+/// still releases the job, and is the error returned.
 pub struct Held<V> {
     core: Core,
-    verb: PhantomData<fn() -> V>,
+    // Boxed: a `yield` job's description is many times a `mark` job's, and
+    // the two are the variants of one `HeldJob`.
+    description: Box<V>,
 }
 
 /// A `mark` job this worker holds.
-pub type HeldMarkJob = Held<Mark>;
+pub type HeldMarkJob = Held<MarkJobParams>;
 /// A `yield` job this worker holds.
-pub type HeldYieldJob = Held<Yield>;
+pub type HeldYieldJob = Held<GenerationJobParams>;
 
 /// A job as a filter is compared with it: its type and its parameters
 /// (jobs/filter-cases.json's `job`).
@@ -572,6 +569,13 @@ impl<V> Held<V> {
             .accepts
             .iter()
             .any(|filter| job_matches_filter(filter, &job))
+    }
+
+    /// The job's params as its verb's schema reads them, with what the
+    /// dispatcher adds left out: read once, as the job was claimed
+    /// (WORKER-CONTRACT R3), and never decoded again.
+    pub fn description(&self) -> &V {
+        &self.description
     }
 
     /// Which attempt this is, 1-based. Every lifecycle message states it.
@@ -790,7 +794,7 @@ impl<V> Held<V> {
     }
 }
 
-impl Held<Mark> {
+impl Held<MarkJobParams> {
     /// Settle: `job:complete`, with what a `mark` job reports, and how its
     /// commits were established.
     pub async fn complete(self, result: MarkJobResult) -> Result<(), XynologError> {
@@ -810,7 +814,7 @@ impl Held<Mark> {
     }
 }
 
-impl Held<Yield> {
+impl Held<GenerationJobParams> {
     /// Settle: `job:complete`, with what a `yield` job reports, and how its
     /// commits were established.
     pub async fn complete(self, result: YieldJobResult) -> Result<(), XynologError> {
@@ -918,12 +922,31 @@ impl HeldJob {
     }
 }
 
-/// A claimed job's params read as its job type's schema, with what the
-/// dispatcher adds left out (WORKER-CONTRACT R3): the annotation the job is
-/// anchored to, the one a `yield` job's context is focused on, or what its
-/// `job:fail` says of the first fault. A `yield` job focused on a resource
-/// is anchored to none, and so is a `mark` job.
-fn anchor_of(job_type: JobType, params: &JobParams) -> Result<Option<AnnotationId>, String> {
+/// A claimed job's params as its job type's schema reads them, with what
+/// the dispatcher adds left out.
+enum Description {
+    Mark(Box<MarkJobParams>),
+    Yield(Box<GenerationJobParams>),
+}
+
+impl Description {
+    /// The annotation the job is anchored to: the one a `yield` job's
+    /// context is focused on. A `yield` job focused on a resource is
+    /// anchored to none, and so is a `mark` job.
+    fn anchor(&self) -> Option<AnnotationId> {
+        match self {
+            Description::Mark(_) => None,
+            Description::Yield(generation) => match &generation.context.focus {
+                GatheredContextFocus::Annotation(focus) => Some(focus.annotation.id.clone()),
+                GatheredContextFocus::Resource(_) => None,
+            },
+        }
+    }
+}
+
+/// A claimed job's params read as its job type's schema (WORKER-CONTRACT
+/// R3), or what its `job:fail` says of the first fault.
+fn description_of(job_type: JobType, params: &JobParams) -> Result<Description, String> {
     let sent = Value::Object(params.rest.clone());
     let not_its = |schema: &str, fault: String| {
         format!(
@@ -933,16 +956,11 @@ fn anchor_of(job_type: JobType, params: &JobParams) -> Result<Option<AnnotationI
     };
     match job_type {
         JobType::Mark => read_as::<MarkJobParams>(sent)
-            .map(|_| None)
+            .map(|description| Description::Mark(Box::new(description)))
             .map_err(|fault| not_its(MarkJobParams::NAME, fault)),
-        JobType::Yield => {
-            let generation = read_as::<GenerationJobParams>(sent)
-                .map_err(|fault| not_its(GenerationJobParams::NAME, fault))?;
-            Ok(match generation.context.focus {
-                GatheredContextFocus::Annotation(focus) => Some(focus.annotation.id),
-                GatheredContextFocus::Resource(_) => None,
-            })
-        }
+        JobType::Yield => read_as::<GenerationJobParams>(sent)
+            .map(|description| Description::Yield(Box::new(description)))
+            .map_err(|fault| not_its(GenerationJobParams::NAME, fault)),
     }
 }
 
@@ -953,18 +971,18 @@ fn attempt_of(metadata: &JobMetadata) -> i64 {
         .saturating_add(1)
 }
 
-/// Hold the job a claim was answered with, as its verb's, in `trace`, its
-/// own.
+/// Hold the job a claim was answered with, as its verb's, described as its
+/// params were read, in `trace`, its own.
 fn held(
     inner: &Arc<Inner>,
     metadata: JobMetadata,
     params: JobParams,
-    annotation_id: Option<AnnotationId>,
+    description: Description,
     trace: TraceCarrier,
 ) -> (Arc<Holding>, HeldJob) {
     let holding = Arc::new(Holding {
         attempt: attempt_of(&metadata),
-        annotation_id,
+        annotation_id: description.anchor(),
         trace,
         settled: AtomicBool::new(false),
         cancelled: watch::channel(false).0,
@@ -988,15 +1006,9 @@ fn held(
         holding: holding.clone(),
         begun: AtomicBool::new(false),
     };
-    let job = match holding.record.job_type {
-        JobType::Mark => HeldJob::Mark(Held {
-            core,
-            verb: PhantomData,
-        }),
-        JobType::Yield => HeldJob::Yield(Held {
-            core,
-            verb: PhantomData,
-        }),
+    let job = match description {
+        Description::Mark(description) => HeldJob::Mark(Held { core, description }),
+        Description::Yield(description) => HeldJob::Yield(Held { core, description }),
     };
     (holding, job)
 }
@@ -1031,9 +1043,9 @@ async fn claim_next(inner: Arc<Inner>) -> ClaimOutcome {
             let JobRunning {
                 metadata, params, ..
             } = claimed.payload.response;
-            match anchor_of(metadata.r#type, &params) {
-                Ok(annotation_id) => {
-                    let (holding, job) = held(&inner, metadata, params, annotation_id, trace);
+            match description_of(metadata.r#type, &params) {
+                Ok(description) => {
+                    let (holding, job) = held(&inner, metadata, params, description, trace);
                     ClaimOutcome::Job(holding, Box::new(job))
                 }
                 Err(error) => {

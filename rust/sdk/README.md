@@ -338,8 +338,10 @@ builders to the same answers.
 - **A job whose params are not its verb's is never held.** Its params are
   read as `MarkJobParams` or `GenerationJobParams`, and one with a fault is
   failed at once as `Deterministic`, its fault as the error, and the worker
-  claims again. A held `yield` job's `annotation_id` is the annotation its
-  `GenerationJobParams`' context is focused on.
+  claims again. A held job keeps what was read as its `description()`, a
+  `MarkJobParams` or a `GenerationJobParams`, so its params are never
+  decoded again. A held `yield` job's `annotation_id` is the annotation its
+  description's context is focused on.
 - **A held job commits for itself.** `job.commit(&resource_id, annotations)`
   sends the batch as `mark:commit`, citing the job, and returns once the
   record has it. When no acknowledgement arrives it asks whether the batch's
