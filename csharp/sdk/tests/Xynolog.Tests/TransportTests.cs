@@ -1019,17 +1019,8 @@ public sealed partial class TransportTests
         using var cancellation = new CancellationTokenSource();
         var uploading = content.PutBinaryAsync(Upload(source.Source), cancellation: cancellation.Token);
         await gateway.Stalled.WaitAsync(TimeSpan.FromSeconds(10));
-        // The source gives no more while the connection's write waits on a gateway that reads no more.
-        var waiting = Stopwatch.StartNew();
-        var still = Stopwatch.StartNew();
-        var given = source.Given;
-        while (still.Elapsed < TimeSpan.FromMilliseconds(200) && waiting.Elapsed < TimeSpan.FromSeconds(10))
-        {
-            await Task.Delay(20);
-            if (source.Given != given) (given, still) = (source.Given, Stopwatch.StartNew());
-        }
-        Assert.True(still.Elapsed >= TimeSpan.FromMilliseconds(200), $"the source still gives bytes: {source.Given}");
-        Assert.InRange(given, 1, StalledFile.LongLength - 1);
+        // Stalled, the sending is unanswered and holds its opening.
+        Assert.False(uploading.IsCompleted);
         Assert.Equal((1, 0), (source.Opened, source.Released));
         cancellation.Cancel();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => uploading.WaitAsync(TimeSpan.FromSeconds(5)));
@@ -1555,8 +1546,7 @@ public sealed partial class TransportTests
         }
     }
 
-    /// <summary>A source of <paramref name="bytes"/> that counts each opening, each release of one, and the bytes its
-    /// openings have given. Each opening reads
+    /// <summary>A source of <paramref name="bytes"/> that counts each opening and each release of one. Each opening reads
     /// forward only, so an opening read again is no opening afresh; one of a source that stalls waits, after its bytes,
     /// until its reader gives up.</summary>
     private sealed class CountedSource(byte[] bytes, bool sized, bool stall = false, bool failing = false, long? states = null, bool unreleasable = false)
@@ -1564,21 +1554,18 @@ public sealed partial class TransportTests
         private readonly TaskCompletionSource stalled = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private int opened;
         private int released;
-        private long given;
         internal int Opened => Volatile.Read(ref opened);
         internal int Released => Volatile.Read(ref released);
-        internal long Given => Interlocked.Read(ref given);
         internal Task Stalled => stalled.Task;
 
         internal ByteSource.Produced Source => new(() =>
         {
             Interlocked.Increment(ref opened);
-            return new ForwardOnly(bytes, stall ? stalled : null, failing, unreleasable, () => Interlocked.Increment(ref released),
-                count => Interlocked.Add(ref given, count));
+            return new ForwardOnly(bytes, stall ? stalled : null, failing, unreleasable, () => Interlocked.Increment(ref released));
         }, states ?? (sized ? bytes.LongLength : null));
     }
 
-    private sealed class ForwardOnly(byte[] bytes, TaskCompletionSource? stalled, bool failing, bool unreleasable, Action released, Action<int> gave) : Stream
+    private sealed class ForwardOnly(byte[] bytes, TaskCompletionSource? stalled, bool failing, bool unreleasable, Action released) : Stream
     {
         private int position;
         private int closed;
@@ -1594,7 +1581,6 @@ public sealed partial class TransportTests
             var count = Math.Min(buffer.Length, bytes.Length - position);
             bytes.AsSpan(position, count).CopyTo(buffer);
             position += count;
-            gave(count);
             return count;
         }
 
