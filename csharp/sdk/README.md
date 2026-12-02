@@ -461,7 +461,8 @@ A typed request returns the channel's declared reply model; a reply whose payloa
 its channel's fails it with a `TransportError` saying "a payload on `<channel>` is not that
 channel's: " and the payload's first fault. A typed read gives a `Heard<T>` for each frame:
 a `Heard<T>.Delivered`, whose `Frame` is the `Delivered` Protocol states: the frame's
-payload decoded, its envelope, who emitted it and the trace it was sent under, or, in the place of a frame the transport refused or whose payload is not its
+payload decoded, its envelope, who emitted it and the trace its reader's work continues (the one it was
+sent under, or, for one sent under none, its `bus.recv` span's when the installed tracer records it), or, in the place of a frame the transport refused or whose payload is not its
 channel's, a `Heard<T>.Refused` holding its `FrameRefusal`, the type Protocol states. The
 refusal names the channel, the `Member` the frame's first fault is at, its way from the
 frame (`payload.resourceId`, or `payload` for the payload itself), and the `Reason`, `FrameRefusalReason.Lacks` or

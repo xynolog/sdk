@@ -27,7 +27,7 @@ internal static class SdkTelemetry
         return Activities.StartActivity(name.Replace(TelemetrySpans.Channel, channel ?? "", StringComparison.Ordinal), kind, parent, attributes);
     }
 
-    /// <summary>A trace of its own where the installed tracing began none: not recorded, its ids drawn from a
+    /// <summary>A trace of its own where the installed tracing recorded none: not recorded, its ids drawn from a
     /// cryptographic source.</summary>
     internal static ActivityContext UnrecordedTrace() => new(
         ActivityTraceId.CreateFromBytes(RandomNumberGenerator.GetBytes(16)),

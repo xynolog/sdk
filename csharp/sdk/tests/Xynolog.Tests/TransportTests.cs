@@ -202,6 +202,69 @@ public sealed partial class TransportTests
         Assert.Null(delivered.Trace);
     }
 
+    // EVENT-BUS § Trace context on a relayed frame: a frame that carried no trace is received in a bus.recv span with no
+    // parent, and is delivered in that span's trace, written as W3C and sampled, when the installed tracer records it. With
+    // nothing listening, or a sampler that drops the span, it is delivered in none: the dropped span's ids are handed on
+    // to nothing. The transport's frame, its typed read and the client's bus, which bridges it, each hold the same trace.
+    [Theory]
+    [InlineData(null)]
+    [InlineData(ActivitySamplingResult.AllDataAndRecorded)]
+    [InlineData(ActivitySamplingResult.AllData)]
+    [InlineData(ActivitySamplingResult.PropagationData)]
+    [InlineData(ActivitySamplingResult.None)]
+    public async Task AFrameThatCarriedNoTraceIsDeliveredInItsRecvSpansTraceOnlyWhenTheTracerRecordsIt(ActivitySamplingResult? decision)
+    {
+        using var table = ReadSpec("bus/frame-cases.json");
+        var frame = table.RootElement.GetProperty("cases").EnumerateArray()
+            .First(row => !row.TryGetProperty("refused", out _) && Text(row.GetProperty("frame"), "channel") == BusChannels.BeckonFocus.Name)
+            .GetProperty("frame");
+        Assert.False(frame.GetProperty("payload").TryGetProperty(ProtocolFacts.TraceField, out _), "the case's frame carries a trace");
+        var received = TelemetrySpans.BusRecv.Replace(TelemetrySpans.Channel, BusChannels.BeckonFocus.Name, StringComparison.Ordinal);
+        var begun = new List<Activity>();
+        using var listener = decision is { } sampled
+            ? new ActivityListener
+            {
+                ShouldListenTo = source => source.Name == "xynolog",
+                Sample = (ref ActivityCreationOptions<ActivityContext> options) =>
+                    options.Name == received && options.Parent == default ? sampled : ActivitySamplingResult.None,
+                ActivityStarted = activity => { lock (begun) begun.Add(activity); },
+            }
+            : null;
+        if (listener is not null) ActivitySource.AddActivityListener(listener);
+        using var server = new Handler();
+        using var http = new HttpClient(server);
+        using var client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming(), "token", http);
+        await OpenAsync(client.Transport);
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        await using var carried = new Reading<Carried>(client.Transport.Frames(BusChannels.BeckonFocus.Name, deadline.Token));
+        await using var typed = new Reading<Heard<BeckonFocusEvent>>(client.Wire.Frames(BusChannels.BeckonFocus, cancellation: deadline.Token));
+        await using var bridged = new Reading<Heard<BeckonFocusEvent>>(client.Bus.Frames(BusChannels.BeckonFocus, cancellation: deadline.Token));
+        Carry(server, "e-1", JsonSerializer.Serialize(frame));
+
+        var trace = Assert.IsType<ReceivedBusFrame>(await carried.NextAsync()).Trace;
+        var typedTrace = Assert.IsType<Heard<BeckonFocusEvent>.Delivered>(await typed.NextAsync()).Frame.Trace;
+        var bridgedTrace = Assert.IsType<Heard<BeckonFocusEvent>.Delivered>(await bridged.NextAsync()).Frame.Trace;
+        Assert.Equal(typedTrace, bridgedTrace);
+        Activity[] spans;
+        lock (begun) spans = [.. begun];
+        if (decision == ActivitySamplingResult.AllDataAndRecorded)
+        {
+            var span = Assert.Single(spans, begunSpan => begunSpan.Context == trace);
+            Assert.True(span.Recorded);
+            Assert.Equal(default, span.ParentSpanId);
+            Assert.Equal(span.Context, trace);
+            Assert.Equal($"00-{span.TraceId}-{span.SpanId}-{(byte)span.ActivityTraceFlags:x2}", typedTrace?.Traceparent);
+        }
+        else
+        {
+            // The sampler that drops the span with an activity begins it all the same, unrecorded: its ids are not handed on.
+            Assert.Equal(decision is ActivitySamplingResult.AllData or ActivitySamplingResult.PropagationData, spans.Length > 0);
+            Assert.All(spans, span => Assert.False(span.Recorded));
+            Assert.Equal(default, trace);
+            Assert.Null(typedTrace);
+        }
+    }
+
     [Fact]
     public async Task TypedScopedFramesHoldAndReleaseTheResourceAndFilterOtherScopes()
     {

@@ -56,9 +56,10 @@ public closed record Carried
     public abstract string? CorrelationId { get; }
 }
 
-/// <summary>A frame a transport delivered, with the trace it was emitted in.</summary>
+/// <summary>A frame a transport delivered, with the trace its reader's work continues.</summary>
 /// <param name="Frame">The frame as it came.</param>
-/// <param name="Trace">The trace context the frame carried, which work done for it continues.</param>
+/// <param name="Trace">The trace work done for the frame continues: the one it carried, or, for one that carried none,
+/// that of the <c>bus.recv</c> span it was received in when the installed tracer recorded it; none otherwise.</param>
 public sealed record ReceivedBusFrame(BusFrame Frame, ActivityContext Trace) : Carried
 {
     /// <inheritdoc/>
@@ -67,9 +68,6 @@ public sealed record ReceivedBusFrame(BusFrame Frame, ActivityContext Trace) : C
     public override string? CorrelationId => Frame.CorrelationId;
     internal string? EventId { get; init; }
     internal long Sequence { get; init; }
-    /// <summary>The context of the <c>bus.recv</c> span the transport received the frame in; none when the installed
-    /// tracing began none.</summary>
-    internal ActivityContext Received { get; init; }
 
     /// <summary>The user the gateway stamped on the frame's payload as its sender, if it stamped one.</summary>
     public UserId? UserId =>
@@ -93,7 +91,8 @@ public sealed record RefusedBusFrame(FrameRefusal Refusal) : Carried
 /// (<see cref="Refused"/>).</summary>
 public closed record Heard<T> where T : class
 {
-    /// <summary>A frame, its payload decoded: with its envelope, who emitted it and the trace it was sent under.</summary>
+    /// <summary>A frame, its payload decoded: with its envelope, who emitted it and the trace its reader's work
+    /// continues.</summary>
     /// <param name="Frame">The frame, as Protocol's Delivered states it.</param>
     public sealed record Delivered(Types.Delivered<T> Frame) : Heard<T>;
     /// <summary>The refusal of a frame, in its place.</summary>
@@ -157,7 +156,7 @@ public sealed class Bus
     }
 
     /// <summary>The W3C trace context <paramref name="trace"/> is, as a frame carries it; null for the default
-    /// context, a frame sent under none.</summary>
+    /// context, a frame delivered in none.</summary>
     private static TraceCarrier? Carrier(ActivityContext trace) => trace == default
         ? null
         : new TraceCarrier

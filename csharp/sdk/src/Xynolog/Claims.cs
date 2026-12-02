@@ -293,11 +293,9 @@ public sealed class Claims
             replySequence = reply.Sequence;
             var record = Bus.Decoded<JobClaimedResult>(reply.Frame.Channel, reply.Frame.Payload).Response;
             // A job whose reply carried no trace has one of its own all the same, which is no claim's and no other job's:
-            // the trace the reply's bus.recv span began, its flag set by the installed sampler, or, with none begun, an
-            // unrecorded one. Every message the job sends is in it.
-            var trace = reply.Trace != default ? reply.Trace
-                : reply.Received != default ? reply.Received
-                : SdkTelemetry.UnrecordedTrace();
+            // the trace of the reply's bus.recv span when the installed tracer recorded it, or else an unrecorded one.
+            // Every message the job sends is in it.
+            var trace = reply.Trace != default ? reply.Trace : SdkTelemetry.UnrecordedTrace();
             string? fault;
             acquired = record.Metadata.Type switch
             {

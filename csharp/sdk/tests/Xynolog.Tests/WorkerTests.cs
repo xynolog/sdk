@@ -350,9 +350,9 @@ public sealed partial class TransportTests
     }
 
     // WORKER-CONTRACT T1: the fresh trace of a job whose reply carried none is the one the reply's bus.recv span began, in
-    // no other, through the tracing the process installed, so its sampler decides whether the trace is recorded (the
-    // sampled flag, 01; the tracer may set others, as .NET's does its random trace id's 02). With nothing listening it is
-    // written unsampled, -00.
+    // no other, when the tracing the process installed records that span (the sampled flag, 01; the tracer may set
+    // others, as .NET's does its random trace id's 02). With nothing listening, or a sampler that drops the span, it is
+    // a trace of the job's own, written unsampled, -00: the dropped span's ids are handed on to nothing.
     [Theory]
     [InlineData(null, false)]
     [InlineData(ActivitySamplingResult.AllDataAndRecorded, true)]
@@ -400,13 +400,12 @@ public sealed partial class TransportTests
         var flags = Convert.ToByte(traceparent[3], 16);
         Assert.Equal((byte)job.Trace.TraceFlags, flags);
         Assert.Equal(recorded, (flags & (byte)ActivityTraceFlags.Recorded) != 0);
-        if (listener is null)
+        if (!recorded) Assert.Equal("00", traceparent[3]);
+        lock (begun)
         {
-            Assert.Equal("00", traceparent[3]);
-        }
-        else
-        {
-            lock (begun) Assert.Contains(job.Trace, begun);
+            Assert.Equal(listener is not null, begun.Count > 0);
+            if (recorded) Assert.Contains(job.Trace, begun);
+            else Assert.DoesNotContain(begun, context => context.TraceId == job.Trace.TraceId);
         }
     }
 

@@ -247,9 +247,9 @@ the coming release's, and gathers its changes as they land.
   `client/types/Delivered.json` as `Xynolog.Types.Delivered<P>`, a record of
   `init` properties. `Heard<T>.Delivered` holds it as its `Frame`, where it
   held the five members itself: a reader matches `{ Frame.Payload: var p }`.
-  Its `Trace` is the `TraceCarrier` the frame was sent under, null when it
-  was sent under none, where it was an `ActivityContext`, the default one
-  when none. Its own census is gone.
+  Its `Trace` is the `TraceCarrier` its reader's work continues, null when
+  the frame is delivered in none, where it was an `ActivityContext`, the
+  default one when none. Its own census is gone.
 - A value the live cache kept is held to the Required table as it is loaded,
   as every SDK holds it: an entry whose value has a fault as its type's
   schema states it, such as a `ResourceDescriptor` whose `description` is
@@ -567,6 +567,14 @@ the coming release's, and gathers its changes as they land.
   the gateway's stall, not on its source going quiet, and holds no bound on
   what the source gave: how much the HTTP stack takes before it blocks is
   the host's.
+- A frame that carried no trace is delivered in the trace of the `bus.recv`
+  span it was received in when the installed tracer records that span, as
+  Protocol's `Delivered.trace` states it: `ReceivedBusFrame.Trace` is that
+  span's context and `Delivered<T>.Trace` its `traceparent`, sampled, where
+  each was none. With no tracer listening, or a sampler that drops the span
+  (an activity begun but not `Recorded`), it is still delivered in none, and
+  the dropped span's ids are handed on to nothing. The client's bus, which
+  bridges the frame, keeps its trace.
 
 ### Removed
 
@@ -601,10 +609,10 @@ the coming release's, and gathers its changes as they land.
   begun as the reply is read: `IHeldJob.Trace` states it, and the failure the
   SDK sends for params not the job's type's, a stop's failure and every
   lifecycle message the job sends are in it. They were sent under no trace.
-  It is the trace the reply's `bus.recv:job:claimed` span begins, so the
-  sampler the process installed decides whether it is recorded; with nothing
-  listening it is not recorded (`-00`), its ids drawn from a cryptographic
-  source. A held job's lifecycle message sent from code in another trace, or
+  It is the trace the reply's `bus.recv:job:claimed` span begins when the
+  tracer the process installed records that span; with nothing listening, or
+  a sampler that drops the span, it is a trace not recorded (`-00`), its ids
+  drawn from a cryptographic source, never the dropped span's. A held job's lifecycle message sent from code in another trace, or
   in none, is sent in the job's trace.
 - A frame that carried no trace is received in a `bus.recv` span begun in no
   other trace, the root of its own; it continued whatever trace the stream's
