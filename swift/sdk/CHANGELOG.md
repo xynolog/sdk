@@ -96,12 +96,13 @@ the coming release's, and gathers its changes as they land.
 - A held job is in the trace its claim's reply was received in, the
   `bus.recv:job:claimed` span (Protocol's `bus.recv:{channel}`): every message
   the job sends is sent in it, and the SDK begins no span of its own for the
-  job. A reply its transport delivers in no trace, as the HTTP transport does
-  when no tracer records its span and a transport of your own may, is
-  received in such a span begun by the worker, the root of a fresh trace,
-  unsampled (`-00`) when no tracer records it either. The SDK began a
-  `job:<jobType>` span, which Protocol's telemetry table does not name, with a
-  `job.id` attribute it does not name either.
+  job. A reply is received in at most one such span, its transport's: one its
+  transport delivers in no trace, as the HTTP transport does when no tracer
+  records its span, and the testing kit's `ScriptedTransport` and a transport
+  of your own may, gives the job a fresh trace begun through no tracer, its
+  ids drawn from the system's secure random source, unsampled (`-00`). The
+  SDK began a `job:<jobType>` span, which Protocol's telemetry table does not
+  name, with a `job.id` attribute it does not name either.
 - A frame the HTTP transport receives is received in a `bus.recv:{channel}`
   span, a child of the trace it was sent under, or, for one sent under none or
   under a trace the table refuses, the root of a trace of its own, never a

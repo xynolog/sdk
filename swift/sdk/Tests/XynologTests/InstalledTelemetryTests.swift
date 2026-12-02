@@ -22,13 +22,16 @@ private func idAndFlags(_ trace: TraceCarrier) -> (id: Substring, flags: Substri
   return (parts[1], parts[3])
 }
 
-/// The trace a claim's reply sent under `trace` is received in, and so the trace the job it hands
-/// over sends its messages in: its `bus.recv:job:claimed` span's, begun while `ambient` is the
-/// active span.
+/// The trace the job a claim's reply sent under `trace` hands over sends its messages in, the reply
+/// received while `ambient` is the active span: the trace the HTTP transport delivers it in, from
+/// its one `bus.recv:job:claimed` span, or, when it delivers it in none, the job's fresh trace, as
+/// the worker takes it.
 private func jobTraceBegun(in trace: TraceCarrier?, under ambient: any Span) -> TraceCarrier {
   OpenTelemetry.instance.contextProvider.withActiveSpan(ambient) {
-    wireTrace(
-      receivedSpan(channel: Operations.jobClaim.result.name, scope: nil, sentUnder: trace))
+    let received = receivedSpan(
+      channel: Operations.jobClaim.result.name, scope: nil, sentUnder: trace)
+    defer { received.end() }
+    return deliveredTrace(received, sentUnder: trace) ?? freshTrace()
   }
 }
 
@@ -44,9 +47,9 @@ private func installDefaultTelemetry() {
 }
 
 extension InstalledTelemetry {
-  // WORKER-CONTRACT T1: with no tracer installed, a job whose reply carried no trace begins a fresh
-  // one, unsampled (`-00`), whose ids OpenTelemetry draws from the system's random generator
-  // (TraceId.random, SpanId.random). It is no other job's, and not the active span's.
+  // WORKER-CONTRACT T1: with no tracer installed, a job whose reply carried no trace is in a fresh
+  // one, begun through no tracer, unsampled (`-00`), whose ids are drawn from the system's secure
+  // random source. It is no other job's, and not the active span's.
   @Test func aTracelessJobBeginsAnUnsampledFreshTraceWithNoTracerInstalled() {
     let ambient = workersSpan()
     let first = idAndFlags(jobTraceBegun(in: nil, under: ambient))
@@ -60,9 +63,10 @@ extension InstalledTelemetry {
     #expect(first.id != Substring(TraceId.invalid.hexString))
   }
 
-  // WORKER-CONTRACT T1: with a tracer installed, a job whose reply carried no trace begins its
-  // fresh trace through that tracer, so its sampler says whether it is sampled, and a trace the
-  // sampler drops is still a fresh one, not the active span's.
+  // WORKER-CONTRACT T1: with a tracer installed, a job whose reply carried no trace is in the trace
+  // its reply's recv span roots when the sampler records that span, sampled; when the sampler drops
+  // it, the job is in a fresh trace begun through no tracer, unsampled. Neither is the active
+  // span's.
   @Test func aTracelessJobsFreshTraceIsSampledAsTheInstalledTracersSamplerSays() {
     for (sampler, flags) in [(Samplers.alwaysOn, "01"), (Samplers.alwaysOff, "00")] {
       let traces = TracerProviderBuilder().with(sampler: sampler).build()

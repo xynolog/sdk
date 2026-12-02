@@ -1383,13 +1383,105 @@ extension InstalledTelemetry {
       OpenTelemetry.registerTracerProvider(tracerProvider: DefaultTracerProvider.instance)
     }
     let second = try await heldOverHttpUntraced()
-    for trace in [first, second] {
-      let fields = trace.traceparent.split(separator: "-")
-      try #require(fields.count == 4, "\(trace)")
-      #expect(fields[3] == "00", "\(trace)")
-      #expect(fields[1] != Substring(TraceId.invalid.hexString), "\(trace)")
-    }
+    for trace in [first, second] { try expectFreshUnsampled(trace) }
     #expect(first.traceparent != second.traceparent, "two traceless jobs share one trace")
+  }
+
+  // WORKER-CONTRACT T1 and Protocol's telemetry table: a claim's reply is received in one span, its
+  // transport's `bus.recv:job:claimed`. When the sampler drops that span, the reply is delivered in
+  // no trace and the job is in a fresh one begun through no tracer, unsampled (`-00`): no second
+  // `bus.recv:job:claimed` span is begun for it, though this sampler, as a ratio sampler may, would
+  // record one.
+  @Test func aJobWhoseRecvSpanTheSamplerDroppedIsInAFreshTraceAndNoSecondRecvSpan() async throws {
+    let exported = RecordedSpans()
+    let sampler = DropsTheFirstClaimedRecvSpan()
+    let traces = TracerProviderBuilder().with(sampler: sampler).add(
+      spanProcessor: SimpleSpanProcessor(spanExporter: exported)
+    ).build()
+    OpenTelemetry.registerTracerProvider(tracerProvider: traces)
+    defer {
+      traces.shutdown()
+      OpenTelemetry.registerTracerProvider(tracerProvider: DefaultTracerProvider.instance)
+    }
+    let job = try await heldOverHttpUntraced()
+    traces.forceFlush()
+    try expectFreshUnsampled(job)
+    #expect(sampler.claimedRecvSpans == 1, "the reply was received in more than one span")
+    #expect(exported.named(claimedRecvSpan).isEmpty, "\(exported.named(claimedRecvSpan))")
+  }
+
+  // WORKER-CONTRACT T1: the testing kit's transport, as Go's, Python's and Rust's, delivers a
+  // claim's reply in no trace and begins no span for it, so the job it hands over is in a fresh
+  // trace begun through no tracer, unsampled (`-00`), even under a tracer that records every span,
+  // and no `bus.recv:job:claimed` span is begun for it.
+  @Test func aJobOverTheTestingKitsTransportIsInAFreshUnsampledTraceAndNoRecvSpan() async throws {
+    let exported = RecordedSpans()
+    let traces = TracerProviderBuilder().with(sampler: Samplers.alwaysOn).add(
+      spanProcessor: SimpleSpanProcessor(spanExporter: exported)
+    ).build()
+    OpenTelemetry.registerTracerProvider(tracerProvider: traces)
+    defer {
+      traces.shutdown()
+      OpenTelemetry.registerTracerProvider(tracerProvider: DefaultTracerProvider.instance)
+    }
+    let transport = ScriptedTransport(channels: jobClaimChannels)
+    transport.queue(Operations.jobClaim.request.name, reply: try jobClaimedFixture("job-1"))
+    let client = try await XynologClient(transport: transport, timing: ClientTiming())
+    defer { client.dispose() }
+    let accepts = try decoded(
+      [JobFilter].self,
+      .array([
+        .object([
+          "jobType": .string("mark"), "params": .object(["motivation": .string("highlighting")]),
+        ])
+      ]))
+    let claims = client.job.claim(ClaimOptions(accepts: accepts))
+    let reading = Task {
+      var jobs = claims.makeAsyncIterator()
+      return await jobs.next()
+    }
+    let job = try #require(try await withinTestDeadline { await reading.value })
+    await claims.stop()
+    traces.forceFlush()
+    try expectFreshUnsampled(job.trace)
+    #expect(exported.named(claimedRecvSpan).isEmpty, "\(exported.named(claimedRecvSpan))")
+  }
+}
+
+/// That `trace` is a valid trace, written unsampled (`-00`).
+private func expectFreshUnsampled(_ trace: TraceCarrier) throws {
+  let fields = trace.traceparent.split(separator: "-")
+  try #require(fields.count == 4, "\(trace)")
+  #expect(fields[3] == "00", "\(trace)")
+  #expect(fields[1] != Substring(TraceId.invalid.hexString), "\(trace)")
+}
+
+/// The name of the span a claim's reply is received in, Protocol's `bus.recv:{channel}`.
+private let claimedRecvSpan = "bus.recv:\(Operations.jobClaim.result.name)"
+
+/// A sampler that drops the first `bus.recv:job:claimed` span it is asked to sample and records
+/// every other span, as a ratio sampler may record a second span after dropping a first. It counts
+/// the `bus.recv:job:claimed` spans begun through it.
+private final class DropsTheFirstClaimedRecvSpan: Sampler {
+  private let asked = Mutex(0)
+  let description = "drops the first \(claimedRecvSpan) span and records every other"
+  /// How many `bus.recv:job:claimed` spans it was asked to sample.
+  var claimedRecvSpans: Int { asked.withLock { $0 } }
+  func shouldSample(
+    parentContext: SpanContext?, traceId: TraceId, name: String, kind: SpanKind,
+    attributes: [String: AttributeValue], parentLinks: [SpanData.Link]
+  ) -> Decision {
+    var sampler = Samplers.alwaysOn
+    if name == claimedRecvSpan {
+      let nth = asked.withLock {
+        $0 += 1
+        return $0
+      }
+      if nth == 1 { sampler = Samplers.alwaysOff }
+    }
+    return sampler.shouldSample(
+      parentContext: parentContext, traceId: traceId, name: name, kind: kind,
+      attributes: attributes, parentLinks: parentLinks)
   }
 }
 
