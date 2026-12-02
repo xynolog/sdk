@@ -9,6 +9,8 @@ source "$ROOT/scripts/generator-workspace.sh"
 source "$ROOT/scripts/checkout-archive.sh"
 source "$ROOT/scripts/checkout-build-dir.sh"
 
+prune_checkout_dirs
+
 usage() {
   echo 'Usage: make-target.sh test-<language>|haskell-dependencies|test-tooling' >&2
   echo '       make-target.sh test-codegen|generate|check-generated [DIRECTORY]' >&2

@@ -5,14 +5,15 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd -P)"
 source "$ROOT/build-tools/container-runtime.sh"
 source "$ROOT/scripts/run-container-quietly.sh"
 source "$ROOT/scripts/checkout-archive.sh"
+source "$ROOT/scripts/local-state.sh"
 RUNTIME="$(detect_container_runtime)"
-STATE_ROOT="${XDG_CACHE_HOME:-$HOME/.cache}/xynolog-sdk/local"
+prune_checkout_dirs
 
-mkdir -p "$STATE_ROOT/npm/packages" "$STATE_ROOT/python/packages" \
-  "$STATE_ROOT/rust/packages" "$STATE_ROOT/uv-cache" \
-  "$STATE_ROOT/rust/cargo-home" "$STATE_ROOT/rust/target"
-chmod 0777 "$STATE_ROOT/npm/packages" "$STATE_ROOT/python/packages" \
-  "$STATE_ROOT/rust/packages" "$STATE_ROOT/rust/cargo-home" "$STATE_ROOT/rust/target"
+mkdir -p "$LOCAL_PACKAGES/npm/packages" "$LOCAL_PACKAGES/python/packages" \
+  "$LOCAL_PACKAGES/rust/packages" "$LOCAL_CACHES/uv-cache" \
+  "$LOCAL_CACHES/rust/cargo-home" "$LOCAL_CACHES/rust/target"
+chmod 0777 "$LOCAL_PACKAGES/npm/packages" "$LOCAL_PACKAGES/python/packages" \
+  "$LOCAL_PACKAGES/rust/packages" "$LOCAL_CACHES/rust/cargo-home" "$LOCAL_CACHES/rust/target"
 
 LANGUAGE="${1:-all}"
 if [[ "$LANGUAGE" == all ]]; then
@@ -62,7 +63,7 @@ if has_language typescript; then
   typescript_version="$(python3 "$ROOT/scripts/sdk_version.py" typescript)"
   checkout_archive "$ROOT" version.json LICENSE typescript protocol |
     run_container_quietly "$RUNTIME" run --rm --interactive \
-    --volume "$STATE_ROOT/npm/packages:/artifacts" \
+    --volume "$LOCAL_PACKAGES/npm/packages:/artifacts" \
     --env "XYNOLOG_SDK_VERSION=$typescript_version" \
     --workdir /tmp \
     node:26-bookworm bash -euc '
@@ -85,8 +86,8 @@ if has_language python; then
   python_version="$(python3 "$ROOT/scripts/sdk_version.py" python)"
   checkout_archive "$ROOT" . |
     run_container_quietly "$RUNTIME" run --rm --interactive \
-    --volume "$STATE_ROOT/uv-cache:/root/.cache/uv" \
-    --volume "$STATE_ROOT/python/packages:/artifacts" \
+    --volume "$LOCAL_CACHES/uv-cache:/root/.cache/uv" \
+    --volume "$LOCAL_PACKAGES/python/packages:/artifacts" \
     --env "XYNOLOG_SDK_VERSION=$python_version" \
     --workdir /tmp \
     python:3.12-bookworm bash -euc "$UNPACK_SOURCE"'
@@ -101,9 +102,9 @@ if has_language rust; then
   echo 'Building and packaging Rust crates in a Rust container…'
   checkout_archive "$ROOT" . |
     run_container_quietly "$RUNTIME" run --rm --interactive --memory 4g \
-    --volume "$STATE_ROOT/rust/packages:/artifacts" \
-    --volume "$STATE_ROOT/rust/cargo-home:/cargo-home" \
-    --volume "$STATE_ROOT/rust/target:/cargo-target" \
+    --volume "$LOCAL_PACKAGES/rust/packages:/artifacts" \
+    --volume "$LOCAL_CACHES/rust/cargo-home:/cargo-home" \
+    --volume "$LOCAL_CACHES/rust/target:/cargo-target" \
     --env CARGO_HOME=/cargo-home \
     --env CARGO_TARGET_DIR=/cargo-target \
     --workdir /tmp \
@@ -119,7 +120,7 @@ done
 
 if has_language codegen; then
   echo 'Building the generator in the OCaml toolchain container…'
-  bash "$ROOT/scripts/make-target.sh" codegen-binary "$STATE_ROOT/codegen"
+  bash "$ROOT/scripts/make-target.sh" codegen-binary "$LOCAL_PACKAGES/codegen"
 fi
 
 python3 "$ROOT/scripts/create-artifact-bundle.py" "${LANGUAGES[@]}"
@@ -128,29 +129,29 @@ if [[ "$ALL_LANGUAGES" == true ]]; then
   cat <<EOF
 
 SDK artifacts are ready under:
-  TypeScript (npm archives): $STATE_ROOT/npm/packages
-  Python (wheel and sdist):  $STATE_ROOT/python/packages
-  Rust (.crate archives):    $STATE_ROOT/rust/packages
-  Go (module proxy):         $STATE_ROOT/go-proxy
-  C# (NuGet packages):       $STATE_ROOT/nuget
-  Haskell (sdist):           $STATE_ROOT/haskell
-  Kotlin (Maven repository): $STATE_ROOT/kotlin-maven
-  OCaml (opam repository):   $STATE_ROOT/opam-repo/repo
-  Swift (source archive):    $STATE_ROOT/swift
+  TypeScript (npm archives): $LOCAL_PACKAGES/npm/packages
+  Python (wheel and sdist):  $LOCAL_PACKAGES/python/packages
+  Rust (.crate archives):    $LOCAL_PACKAGES/rust/packages
+  Go (module proxy):         $LOCAL_PACKAGES/go-proxy
+  C# (NuGet packages):       $LOCAL_PACKAGES/nuget
+  Haskell (sdist):           $LOCAL_PACKAGES/haskell
+  Kotlin (Maven repository): $LOCAL_PACKAGES/kotlin-maven
+  OCaml (opam repository):   $LOCAL_PACKAGES/opam-repo/repo
+  Swift (source archive):    $LOCAL_PACKAGES/swift
 
 EOF
 else
   printf 'Native SDK artifacts staged for: %s\n' "${LANGUAGES[*]}"
   case "$LANGUAGE" in
-    typescript) echo "TypeScript npm archives are ready under: $STATE_ROOT/npm/packages" ;;
-    python) echo "Python archives are ready under: $STATE_ROOT/python/packages" ;;
-    rust) echo "Rust crate archives are ready under: $STATE_ROOT/rust/packages" ;;
-    go) echo "Go module proxy artifacts are ready under: $STATE_ROOT/go-proxy" ;;
-    csharp) echo "NuGet package artifacts are ready under: $STATE_ROOT/nuget" ;;
-    haskell) echo "Haskell source distribution is ready under: $STATE_ROOT/haskell" ;;
-    kotlin) echo "Kotlin Maven artifacts are ready under: $STATE_ROOT/kotlin-maven" ;;
-    ocaml) echo "OCaml package repository is ready under: $STATE_ROOT/opam-repo/repo" ;;
-    swift) echo "Swift package archive is ready under: $STATE_ROOT/swift" ;;
-    codegen) echo "The generator is ready under: $STATE_ROOT/codegen" ;;
+    typescript) echo "TypeScript npm archives are ready under: $LOCAL_PACKAGES/npm/packages" ;;
+    python) echo "Python archives are ready under: $LOCAL_PACKAGES/python/packages" ;;
+    rust) echo "Rust crate archives are ready under: $LOCAL_PACKAGES/rust/packages" ;;
+    go) echo "Go module proxy artifacts are ready under: $LOCAL_PACKAGES/go-proxy" ;;
+    csharp) echo "NuGet package artifacts are ready under: $LOCAL_PACKAGES/nuget" ;;
+    haskell) echo "Haskell source distribution is ready under: $LOCAL_PACKAGES/haskell" ;;
+    kotlin) echo "Kotlin Maven artifacts are ready under: $LOCAL_PACKAGES/kotlin-maven" ;;
+    ocaml) echo "OCaml package repository is ready under: $LOCAL_PACKAGES/opam-repo/repo" ;;
+    swift) echo "Swift package archive is ready under: $LOCAL_PACKAGES/swift" ;;
+    codegen) echo "The generator is ready under: $LOCAL_PACKAGES/codegen" ;;
   esac
 fi

@@ -6,8 +6,8 @@ source "$ROOT/scripts/run-container-quietly.sh"
 source "$ROOT/scripts/checkout-archive.sh"
 source "$ROOT/scripts/require-protocol-pin.sh"
 source "$ROOT/scripts/ocaml-opam-switch.sh"
+source "$ROOT/scripts/local-state.sh"
 RUNTIME="$(detect_container_runtime)"
-STATE_ROOT="${XDG_CACHE_HOME:-$HOME/.cache}/xynolog-sdk/local"
 PROTOCOL="$ROOT/protocol"
 LANGUAGE="${1:-all}"
 case "$LANGUAGE" in
@@ -15,7 +15,8 @@ case "$LANGUAGE" in
   *) echo "Unsupported language for this artifact script: $LANGUAGE" >&2; exit 2 ;;
 esac
 PROTOCOL_REVISION="$(require_protocol_pin "$ROOT")"
-mkdir -p "$STATE_ROOT"/{go-proxy,nuget,nuget-cache,haskell,kotlin-maven,gradle-cache,opam-repo,swift,swift-cache,go-mod-cache,go-build-cache}
+mkdir -p "$LOCAL_PACKAGES"/{go-proxy,nuget,haskell,kotlin-maven,opam-repo,swift} \
+  "$LOCAL_CACHES"/{nuget-cache,gradle-cache,swift-cache,go-mod-cache,go-build-cache}
 # The version this build gives a language's packages: the release's, or a
 # development version. Each container is handed its own.
 version_of() { python3 "$ROOT/scripts/sdk_version.py" "$1"; }
@@ -39,8 +40,8 @@ git -C "$ROOT" ls-files -z --cached --others --exclude-standard -- go LICENSE .g
   | tar -C "$ROOT" --null -T - -cf - | tar -C "$GO_MODULE_SOURCE" -xf -
 checkout_archive "$ROOT" . | run_container_quietly "$RUNTIME" run --rm --interactive \
   --volume "$GO_MODULE_SOURCE:/module-source:ro" \
-  --volume "$STATE_ROOT/go-proxy:/out" --volume "$STATE_ROOT/go-mod-cache:/go/pkg/mod" \
-  --volume "$STATE_ROOT/go-build-cache:/root/.cache/go-build" \
+  --volume "$LOCAL_PACKAGES/go-proxy:/out" --volume "$LOCAL_CACHES/go-mod-cache:/go/pkg/mod" \
+  --volume "$LOCAL_CACHES/go-build-cache:/root/.cache/go-build" \
   --env "SDK_SOURCE_TIME=$SDK_SOURCE_TIME" --env "XYNOLOG_SDK_VERSION=$go_package_version" \
   --workdir /tmp "golang:$(sh "$ROOT/go/scripts/go-toolchain.sh")-bookworm" bash -euc '
     version="$XYNOLOG_SDK_VERSION"
@@ -63,7 +64,7 @@ echo 'Packing the .NET SDK in a .NET container…'
 csharp_package_version="$(version_of csharp)"
 dotnet_version="$(sh "$ROOT/csharp/scripts/dotnet-version.sh" --image-tag)"
 checkout_archive "$ROOT" . | run_container_quietly "$RUNTIME" run --rm --interactive \
-  --volume "$STATE_ROOT/nuget:/out" --volume "$STATE_ROOT/nuget-cache:/root/.nuget/packages" --workdir /tmp \
+  --volume "$LOCAL_PACKAGES/nuget:/out" --volume "$LOCAL_CACHES/nuget-cache:/root/.nuget/packages" --workdir /tmp \
   --env "XYNOLOG_SDK_VERSION=$csharp_package_version" \
   "mcr.microsoft.com/dotnet/sdk:$dotnet_version" bash -euc '
     version="$XYNOLOG_SDK_VERSION"
@@ -84,7 +85,7 @@ haskell_package_version="$(version_of haskell)"
 # it on the newest GHC tested-with names, and the tests job builds the
 # package on cabal.project's.
 checkout_archive "$ROOT" haskell/sdk haskell/scripts/cabal-version.sh |
-  run_container_quietly "$RUNTIME" run --rm --interactive --volume "$STATE_ROOT/haskell:/out" --workdir /tmp \
+  run_container_quietly "$RUNTIME" run --rm --interactive --volume "$LOCAL_PACKAGES/haskell:/out" --workdir /tmp \
   --env "XYNOLOG_SDK_VERSION=$haskell_package_version" \
   "haskell:$(bash "$ROOT/haskell/toolchain/toolchain.sh" --ghc)" bash -euc 'mkdir /tmp/checkout && tar -C /tmp/checkout -xf - && mv /tmp/checkout/haskell/sdk /tmp/sdk && bash /tmp/checkout/haskell/scripts/cabal-version.sh "$XYNOLOG_SDK_VERSION" /tmp/sdk/xynolog.cabal && cd /tmp/sdk && printf "packages: .\\n" > cabal.project && cabal sdist --output-directory=/out'
 fi
@@ -96,8 +97,8 @@ echo 'Building and publishing the Kotlin SDK to a local Maven repository in a JD
 kotlin_package_version="$(version_of kotlin)"
 jdk="$(sh "$ROOT/kotlin/scripts/jdk-version.sh")"
 checkout_archive "$ROOT" . | run_container_quietly "$RUNTIME" run --rm --interactive --memory 4g \
-  --volume "$STATE_ROOT/kotlin-maven:/out" \
-  --volume "$STATE_ROOT/gradle-cache:/root/.gradle" \
+  --volume "$LOCAL_PACKAGES/kotlin-maven:/out" \
+  --volume "$LOCAL_CACHES/gradle-cache:/root/.gradle" \
   --env "XYNOLOG_SDK_VERSION=$kotlin_package_version" \
   --workdir /tmp eclipse-temurin:"$jdk"-jdk bash -euc '
     mkdir /tmp/sdk && tar -C /tmp/sdk -xf -
@@ -111,7 +112,7 @@ if [[ "$LANGUAGE" == all || "$LANGUAGE" == ocaml ]]; then
 echo 'Building and archiving the OCaml SDK in an OCaml container…'
 ocaml_package_version="$(version_of ocaml)"
 ocaml_image="$(ocaml_opam_switch_image)"
-opam_archive_uri="file://$STATE_ROOT/opam-repo/repo/archives/xynolog.$ocaml_package_version.tar.gz"
+opam_archive_uri="file://$LOCAL_PACKAGES/opam-repo/repo/archives/xynolog.$ocaml_package_version.tar.gz"
 opam_archive_uri="${opam_archive_uri// /%20}"
 if ! "$RUNTIME" volume inspect "$OCAML_OPAM_SWITCH" >/dev/null 2>&1; then
   "$RUNTIME" volume create "$OCAML_OPAM_SWITCH" >/dev/null
@@ -123,9 +124,9 @@ if ! run_container_quietly "$RUNTIME" run --rm --volume "$OCAML_OPAM_SWITCH:/cac
     "$ocaml_image" bash -euc 'cp -R /home/opam/.opam/. /cache/ && chown -R opam:opam /cache'
 fi
 # The OCaml image runs as its opam user, who writes the repository here.
-chmod 0777 "$STATE_ROOT/opam-repo"
+chmod 0777 "$LOCAL_PACKAGES/opam-repo"
 checkout_archive "$ROOT" ocaml/sdk | run_container_quietly "$RUNTIME" run --rm --interactive --memory 4g \
-  --volume "$STATE_ROOT/opam-repo:/out" \
+  --volume "$LOCAL_PACKAGES/opam-repo:/out" \
   --volume "$OCAML_OPAM_SWITCH:/home/opam/.opam" \
   --env "XYNOLOG_SDK_VERSION=$ocaml_package_version" --env "XYNOLOG_OPAM_ARCHIVE_URI=$opam_archive_uri" \
   --workdir /tmp \
@@ -158,7 +159,7 @@ swift_version="$(cat "$ROOT/swift/sdk/.swift-version")"
 # Package.swift allows; the tests job builds against Package.resolved.
 checkout_archive "$ROOT" LICENSE swift |
   run_container_quietly "$RUNTIME" run --rm --interactive --memory "$(sh "$ROOT/swift/scripts/container-memory.sh")" \
-  --volume "$STATE_ROOT/swift:/out" --volume "$STATE_ROOT/swift-cache:/root/.cache" \
+  --volume "$LOCAL_PACKAGES/swift:/out" --volume "$LOCAL_CACHES/swift-cache:/root/.cache" \
   --env "XYNOLOG_SDK_VERSION=$swift_package_version" --workdir /tmp "swift:$swift_version" bash -euc '
     apt-get update -qq && apt-get install -y -qq --no-install-recommends python3 zip >/dev/null
     mkdir /tmp/sdk
