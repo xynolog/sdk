@@ -607,7 +607,10 @@ async fn held_to(world: &World, at: usize, via: &Map<String, Value>, sends: &Val
     }
 }
 
-#[tokio::test]
+// On a paused clock a second passes only once nothing is left to run, so a
+// wait for what is published ends at what is published, however slow the
+// host.
+#[tokio::test(start_paused = true)]
 async fn every_method_does_what_its_row_says() {
     let table = table();
     let fixtures = &table["fixtures"];
