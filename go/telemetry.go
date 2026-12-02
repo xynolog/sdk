@@ -85,10 +85,10 @@ func activeTrace(ctx context.Context) *api.TraceCarrier {
 
 // asTheWireCarries is begun written as the wire carries a trace, W3C's
 // TraceContext, whatever propagator the process has installed.
-func asTheWireCarries(begun trace.SpanContext) *api.TraceCarrier {
+func asTheWireCarries(begun trace.SpanContext) api.TraceCarrier {
 	carrier := propagation.MapCarrier{}
 	propagation.TraceContext{}.Inject(trace.ContextWithSpanContext(context.Background(), begun), carrier)
-	return &api.TraceCarrier{Traceparent: carrier.Get("traceparent"), Tracestate: optional.Text(carrier.Get("tracestate"))}
+	return api.TraceCarrier{Traceparent: carrier.Get("traceparent"), Tracestate: optional.Text(carrier.Get("tracestate"))}
 }
 
 // freshTrace is a trace begun for a job whose reply carried none and was read
@@ -96,7 +96,7 @@ func asTheWireCarries(begun trace.SpanContext) *api.TraceCarrier {
 // arrival span (received): its ids are drawn here from a cryptographic
 // source, and it is written unsampled, as the flag says the caller may have
 // recorded it and nothing did.
-func freshTrace() *api.TraceCarrier {
+func freshTrace() api.TraceCarrier {
 	var traceID trace.TraceID
 	var spanID trace.SpanID
 	_, _ = rand.Read(traceID[:])
@@ -185,7 +185,8 @@ func received(channel bus.Channel, scope *api.ResourceId, sentUnder *api.TraceCa
 	// installed: the trace a job a reply hands over is in (WORKER-CONTRACT
 	// T1). With no tracer installed, it is read in none.
 	if sentUnder == nil && span.SpanContext().IsValid() {
-		return asTheWireCarries(span.SpanContext())
+		begun := asTheWireCarries(span.SpanContext())
+		return &begun
 	}
 	return sentUnder
 }

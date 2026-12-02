@@ -18,6 +18,7 @@ import (
 	"iter"
 	"maps"
 	"os"
+	"path/filepath"
 	"reflect"
 	"slices"
 	"strings"
@@ -1253,8 +1254,9 @@ func TestAJobWhoseReplyArrivedInNoTraceSendsEachMessageInATraceOfItsOwn(t *testi
 	claims := w.client.Job.Claim(claiming(t, everything))
 	defer claims.Close()
 	job := pulling(t, claims).held(t)
-	if job.JobId().String() != "job-2" || job.Trace() == nil {
-		t.Fatalf("held %s, in the trace %+v", job.JobId(), job.Trace())
+	held := job.Trace()
+	if job.JobId().String() != "job-2" || held.Traceparent == "" {
+		t.Fatalf("held %s, in the trace %+v", job.JobId(), held)
 	}
 	ctx := context.Background()
 	if err := job.Start(ctx); err != nil {
@@ -1300,8 +1302,8 @@ func TestAJobWhoseReplyArrivedInNoTraceSendsEachMessageInATraceOfItsOwn(t *testi
 	if maps.Equal(jobs["job-1"], jobs["job-2"]) {
 		t.Errorf("two jobs sent their messages in one trace: %v", jobs)
 	}
-	if !jobs["job-2"][traceOf(job.Trace())] {
-		t.Errorf("job-2 states the trace %+v, and sent its messages in %v", job.Trace(), jobs["job-2"])
+	if !jobs["job-2"][traceOf(&held)] {
+		t.Errorf("job-2 states the trace %+v, and sent its messages in %v", held, jobs["job-2"])
 	}
 	for _, claimed := range claimsIn {
 		if jobs["job-1"][claimed] || jobs["job-2"][claimed] {
@@ -1316,7 +1318,68 @@ func TestAHeldJobStatesTheTraceItsReplyArrivedIn(t *testing.T) {
 	w.offer(running("job-1", "mark", "", highlighting))
 	claims := w.client.Job.Claim(claiming(t, everything))
 	defer claims.Close()
-	if job := pulling(t, claims).held(t); !reflect.DeepEqual(job.Trace(), w.wire.replyTrace) {
+	if job := pulling(t, claims).held(t); !reflect.DeepEqual(job.Trace(), *w.wire.replyTrace) {
 		t.Fatalf("the job states %+v", job.Trace())
+	}
+}
+
+// WORKER-CONTRACT R3: a held job gives its params as the worker read them,
+// typed by its verb, without what the dispatcher adds (the members JobParams
+// names). Each case's reply is handed over, and the held job describes the
+// params that reply carried.
+func TestAHeldJobDescribesItsParamsAsItsVerbReadThem(t *testing.T) {
+	for _, name := range []string{"lifecycle", "anchored-job"} {
+		text, err := os.ReadFile(filepath.Join("..", "protocol", "conformance", "worker", "cases", name+".json"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		var stating struct {
+			Steps []map[string]any `json:"steps"`
+		}
+		if err := json.Unmarshal(text, &stating); err != nil {
+			t.Fatal(err)
+		}
+		names := corpusBound()
+		var reply json.RawMessage
+		for _, step := range stating.Steps {
+			if bindings, ok := step["let"].(map[string]any); ok {
+				boundBy(t, names, bindings)
+			}
+			with, _ := step["with"].(map[string]any)
+			if step["backend"] == "emit" && with["channel"] == string(bus.JobClaim.Replies().Result) {
+				reply = statedAs[json.RawMessage](t, names, with["payload"].(map[string]any)["response"])
+				break
+			}
+		}
+		if reply == nil {
+			t.Fatalf("%s hands over no job", name)
+		}
+		var handedOver api.JobRunning
+		if err := json.Unmarshal(reply, &handedOver); err != nil {
+			t.Fatal(err)
+		}
+		sent, err := json.Marshal(handedOver.Params.AdditionalProperties)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		w := newClaimWorld(t)
+		w.offer(string(reply))
+		claims := w.client.Job.Claim(claiming(t, everything))
+		var description any
+		switch job := pulling(t, claims).held(t).(type) {
+		case *HeldMarkJob:
+			description = job.Description()
+		case *HeldYieldJob:
+			description = job.Description()
+		}
+		claims.Close()
+		described, err := json.Marshal(description)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !sameJSON(t, string(described), string(sent)) {
+			t.Errorf("%s: the held job describes %s, and its reply carried %s", name, described, sent)
+		}
 	}
 }

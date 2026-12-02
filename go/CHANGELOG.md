@@ -66,6 +66,12 @@ the coming release's, and gathers its changes as they land.
   and the double closes what it opened.
 - `bus.Operation.Replies()`: an operation's replies, as `bus.Operations`
   holds them by its request channel.
+- `HeldMarkJob.Description()` and `HeldYieldJob.Description()`: a held job's
+  params as the worker read them, `api.MarkJobParams` for a `mark` job and
+  `api.GenerationJobParams` for a `yield` job, without what the dispatcher
+  adds (protocol#148, WORKER-CONTRACT R3). The params are read once, when the
+  job is claimed; whoever holds the job reads them here, not from
+  `Record().Params`.
 
 ### Changed
 
@@ -546,10 +552,11 @@ the coming release's, and gathers its changes as they land.
   scope and correlation id are `Scope` and `CorrelationId`, nil when it names
   none, in place of its embedded `Envelope`. Its `Payload` is the frame's
   payload as it came, a `json.RawMessage`, nil when it carried none.
-- A trace is `*api.TraceCarrier`, the type Protocol states, in place of
-  `TraceContext`, which is gone: `Frame.Trace`, `Delivered.Trace` and
-  `HeldJob.Trace` are nil for none, where they were the zero `TraceContext`,
-  and `Continuing` takes one. A trace with no tracestate has a nil
+- A trace is `api.TraceCarrier`, the type Protocol states, in place of
+  `TraceContext`, which is gone: `Frame.Trace` and `Delivered.Trace` are a
+  `*api.TraceCarrier`, nil for none, where they were the zero
+  `TraceContext`, and `Continuing` takes one. `HeldJob.Trace` is an
+  `api.TraceCarrier`: a held job always states a trace (protocol#145). A trace with no tracestate has a nil
   `Tracestate`, where it was "".
 - A held job's members as its claim handed it (`JobId`, `JobType`,
   `ResourceId`, `Params`, `CompletedUnits`, `UnitCursors`, `RetryCount` and

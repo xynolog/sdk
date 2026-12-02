@@ -740,8 +740,13 @@ func Run(ctx context.Context, client *xynolog.Client) error {
 - **A cancellation is signalled.** `job.Cancelled()` becomes true when a
   cancellation names the held job: the work stops where it can, and says
   `job.Cancel`.
+- **A job's params are read once.** A `*xynolog.HeldMarkJob`'s
+  `Description()` is its params as an `api.MarkJobParams`, and a
+  `*xynolog.HeldYieldJob`'s as an `api.GenerationJobParams`, without what the
+  dispatcher adds: read them there, not from `Record().Params`.
 - **Each job has a trace of its own.** `job.Trace()` is the trace its reply
-  arrived in, and `xynolog.Continuing(ctx, job.Trace())` is a context whose
+  arrived in, or one begun for it where its reply was read, never none; with
+  `trace := job.Trace()`, `xynolog.Continuing(ctx, &trace)` is a context whose
   spans continue it.
 - **`claims.Vitals()`** is what the worker can say of itself: when it last
   heard an announcement, claimed, was active and settled, the job it holds,
