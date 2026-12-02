@@ -254,11 +254,11 @@ let received_traced () =
       Alcotest.failf "%d bus.recv:job:created spans were recorded"
         (List.length spans)
 
-(* An upload, then a read of a resource's content whole, as a stream, and as
-   its graph, annotations and anchored text, from a gateway that answers each;
-   gives the traceparent each request was sent with, in turn, and the bus log
-   lines written. *)
-let content () =
+(* An emit given no trace, an upload, then a read of a resource's content
+   whole, as a stream, and as its graph, annotations and anchored text, from a
+   gateway that answers each; gives the traceparent each request was sent with,
+   in turn, and the bus log lines written. *)
+let requests () =
   Eio_mock.Backend.run_full @@ fun env ->
   Switch.run @@ fun sw ->
   let clock =
@@ -310,6 +310,9 @@ let content () =
   let resource = Result.get_ok (Identifiers.Resource_id.of_string "res-1") in
   let lines =
     captured (fun () ->
+        ignore
+          (Http_wire.emit http ~client_id:"requests-test"
+             Bus_registry.Channels.beckon_sparkle {|{"annotationId":"ann-1"}|});
         ignore (Http_wire.put http request ~on_progress:ignore);
         Http_wire.with_content http ~streaming:false resource
           (fun ~content_type:_ _ -> ());
@@ -322,19 +325,24 @@ let content () =
   Session.close session;
   (!sent_with, lines)
 
-(* What each content request's line says: an upload's name, where it is
-   stored and the size its source states, and a read's resource and which
-   read it is. *)
+(* What each request's line says, on its channel: an emit's payload, an
+   upload's name, where it is stored and the size its source states, and a
+   read's resource and which read it is. *)
 let said =
   let read asked =
     ( Lines.G_e_t,
+      "content",
       `Assoc
         (("resourceId", `String "res-1")
         :: Option.to_list (Option.map (fun asked -> (asked, `Bool true)) asked)
         ) )
   in
   [
+    ( Lines.E_m_i_t,
+      "beckon:sparkle",
+      `Assoc [ ("annotationId", `String "ann-1") ] );
     ( Lines.P_u_t,
+      "content",
       `Assoc
         [
           ("name", `String "A name");
@@ -349,36 +357,36 @@ let said =
     read (Some "anchoredText");
   ]
 
-(* Each content request is written once, on content, in the trace it is sent
-   with, and says what it reads or uploads. *)
+(* Each request is written once, on its channel, in the trace it is sent with,
+   and says what it emits, reads or uploads. *)
 let written_in sent lines =
   Alcotest.(check (list string))
     "each request's line, in the trace it is sent with"
     (List.map2
-       (fun (op, payload) sent ->
-         Bus_log.line op ~channel:"content"
+       (fun (op, channel, payload) sent ->
+         Bus_log.line op ~channel
            ?trace:(Option.bind sent Bus_log.trace_id)
            payload)
        said sent)
     lines
 
-(* With no OpenTelemetry tracer installed, a content request is sent in no
-   trace, and its line shows none. *)
-let content_untraced () =
-  let sent, lines = content () in
+(* With no OpenTelemetry tracer installed, an emit given no trace and a content
+   request are sent in no trace, and their lines show none. *)
+let untraced () =
+  let sent, lines = requests () in
   Alcotest.(check (list (option string)))
     "each request is sent once, with no traceparent"
     (List.map (fun _ -> None) said)
     sent;
   written_in sent lines
 
-(* With a tracer installed that records them, each content request is sent in
-   the trace of the client span the tracer recorded for it, and its line is
-   written in that trace. *)
-let content_traced () =
+(* With a tracer installed that records them, an emit given no trace and each
+   content request are sent in the trace of the span the tracer recorded for
+   it, and its line is written in that trace. *)
+let traced () =
   Recorded_tracer.with_tracer Opentelemetry.Trace_sampler.always_on
     (fun recorded ->
-      let sent, lines = content () in
+      let sent, lines = requests () in
       Alcotest.(check (list string))
         "each request is sent in its recorded span's context"
         (List.map Recorded_tracer.trace_of (recorded ()))
@@ -399,9 +407,9 @@ let () =
         [
           Alcotest.test_case "in its recorded root span" `Quick received_traced;
         ] );
-      ( "content",
+      ( "requests",
         [
-          Alcotest.test_case "untraced" `Quick content_untraced;
-          Alcotest.test_case "traced" `Quick content_traced;
+          Alcotest.test_case "untraced" `Quick untraced;
+          Alcotest.test_case "traced" `Quick traced;
         ] );
     ]

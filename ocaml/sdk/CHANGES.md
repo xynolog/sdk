@@ -120,11 +120,13 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
-- A content request is made in a client span begun through the installed
-  OpenTelemetry tracer, under the ambient span, and is sent with that span's
-  W3C Trace Context when the tracer records it, as the other eight SDKs send
-  one. Its bus log line shows that trace. With no tracer installed, or one
-  that does not record the span, it is sent and written in none, as before.
+- A content request, and an emit given no trace (`Http_wire.emit` without
+  `~trace`, as a client's emits are), is made in a span begun through the
+  installed OpenTelemetry tracer, under the ambient span, and is sent with
+  that span's W3C Trace Context when the tracer records it, as the other eight
+  SDKs send one. Its bus log line shows that trace. With no tracer installed,
+  or one that does not record the span, it is sent and written in none, as
+  before. An emit given a trace, a held job's, is sent in it, as before.
 - A content read's bus log line names the resource and which read it is
   (`"stream"`, `"graph"`, `"annotations"` or `"anchoredText": true`), where it
   put the resource in `scope=` with a payload of `{}`, and a read of a

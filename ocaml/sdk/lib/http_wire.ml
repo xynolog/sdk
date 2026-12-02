@@ -226,6 +226,16 @@ let exchange t ~auth ?timeout_ms ?(headers = []) ?(body = whole "")
 
 let read_text _ stream = body_text stream
 
+(* A request's client span, begun through the installed tracer under the
+   ambient span, and handed to the telemetry sink in the trace it is in. [f] is
+   handed that trace: the request carries it, and its bus log line shows it. *)
+let traced t row attributes f =
+  Traced.within ~root:false row attributes (fun trace ->
+      Telemetry.around ?trace t.telemetry ~clock:t.clock row attributes
+        (fun () -> f trace))
+
+let sent_in trace = Option.fold ~none:[] ~some:Traced.headers trace
+
 let emit t ~client_id ?scope ?correlation_id ?trace channel source =
   let body =
     match
@@ -238,14 +248,6 @@ let emit t ~client_id ?scope ?correlation_id ?trace channel source =
   in
   let open Telemetry_facts in
   let name = Bus_registry.name channel in
-  if Bus_log.active () then
-    Bus_log.write Service_telemetry_log_lines.E_m_i_t ~channel:name
-      ?scope:(Option.map Identifiers.Resource_id.to_string scope)
-      ?correlation_id
-      ?trace:
-        (Option.bind trace (fun (trace : Records.Trace_carrier.t) ->
-             Bus_log.trace_id trace.traceparent))
-      (Yojson.Safe.from_string source);
   let attributes =
     (attr_bus_channel, Telemetry.String name)
     :: Option.to_list
@@ -256,10 +258,25 @@ let emit t ~client_id ?scope ?correlation_id ?trace channel source =
             scope)
   in
   let prefix, kind = bus_emit in
-  Telemetry.around ?trace t.telemetry ~clock:t.clock
-    (prefix ^ name, kind)
-    attributes
-    (fun () ->
+  let row = (prefix ^ name, kind) in
+  (* An emit given a trace, a held job's, is sent in it; one given none in its
+     own span's, begun through the installed tracer. *)
+  let within f =
+    match trace with
+    | Some _ ->
+        Telemetry.around ?trace t.telemetry ~clock:t.clock row attributes
+          (fun () -> f trace)
+    | None -> traced t row attributes f
+  in
+  within (fun trace ->
+      if Bus_log.active () then
+        Bus_log.write Service_telemetry_log_lines.E_m_i_t ~channel:name
+          ?scope:(Option.map Identifiers.Resource_id.to_string scope)
+          ?correlation_id
+          ?trace:
+            (Option.bind trace (fun (trace : Records.Trace_carrier.t) ->
+                 Bus_log.trace_id trace.traceparent))
+          (Yojson.Safe.from_string source);
       Option.iter
         (fun (sink : Telemetry.t) ->
           sink.increment
@@ -277,7 +294,7 @@ let emit t ~client_id ?scope ?correlation_id ?trace channel source =
              ("content-type", Gateway_http.Media.emit_on_bus_sends);
              (Gateway_http.Header.idempotency_key, t.key ());
            ]
-          @ Option.fold ~none:[] ~some:Traced.headers trace)
+          @ sent_in trace)
         ~attempts:retry.attempts ~initial_delay:retry.initial_delay_ms
         ~max_delay:retry.max_delay_ms ~jitter:true Gateway_http.emit_on_bus
         read_text)
@@ -364,17 +381,6 @@ let resource_attrs resource =
     ( Telemetry_facts.attr_resource_id,
       Telemetry.String (Identifiers.Resource_id.to_string resource) );
   ]
-
-(* A content request's client span, begun through the installed tracer under
-   the ambient span, and handed to the telemetry sink in the trace it is in.
-   [f] is handed that trace: the request carries it, and its bus log line shows
-   it. *)
-let traced t row attributes f =
-  Traced.within ~root:false row attributes (fun trace ->
-      Telemetry.around ?trace t.telemetry ~clock:t.clock row attributes
-        (fun () -> f trace))
-
-let sent_in trace = Option.fold ~none:[] ~some:Traced.headers trace
 
 let content_line op ?trace payload =
   if Bus_log.active () then
