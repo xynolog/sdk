@@ -649,6 +649,13 @@ the coming release's, and gathers its changes as they land.
   agent's naming request and an emit reached the gateway once more than
   Protocol counts. Each is now made with a body `net/http` cannot make again;
   a GET's is empty and sent as none.
+- The job-follow, cache-refresh, live-query and claims tests that waited on
+  the wall clock run on testing/synctest's clock: each wait ends at the
+  instant it is due, and a settle waits until every goroutine is blocked.
+  They slept for set times, which a loaded host could outlast. The test of
+  an upload cancelled while its connection is stalled waits on the gateway's
+  stall, not on its source going quiet, and holds no bound on what the
+  source gave: how much the HTTP stack takes before it blocks is the host's.
 
 ## 0.8.1
 

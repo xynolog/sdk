@@ -995,6 +995,10 @@ describe('Cache semantics — behaviors B1–B16, B19 and B20 against Browse', (
 
       expect(requests(emitSpy, 'browse:resource-requested')).toBe(0);
       sub.unsubscribe();
+      // The import leaves the list's window owing a refetch, on the real
+      // clock. Left open, it fires a second later, into whatever test is
+      // running then, and opens its next window on that test's clock.
+      browse.dispose();
     });
 
     it('a value the cache still holds is refreshed though its observer has left', async () => {

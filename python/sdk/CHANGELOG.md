@@ -590,6 +590,19 @@ the coming release's, and gathers its changes as they land.
   twice, so the SDK's one resend is the only one and httpx sends none
   beneath it (`TRANSPORT-CONTRACT.md` § Failures). The test gateway says
   which connection each request came on (`Asked.connection`).
+- The save-debounce, job-silence, refresh-window, request-deadline and
+  device-grant tests run on the still clock (`run_still`), where only the
+  test moves time: each holds that a wait has not ended a millisecond before
+  it is due, and has at the instant it is due. They ran on a clock real time
+  moved too, so a loaded host could outlast their margins. The device
+  grant's tests settle on the grant waiting out its interval, the loop's
+  next timer, not on 30 ms of real time. The exactly-once delivery case over
+  the wire settles once every stream a handoff retired is closed and a last
+  event is delivered after the rest, not on a quarter second of quiet. The
+  test of an upload cancelled while its connection is stalled waits on the
+  gateway's stall, not on its source going quiet, and holds no bound on what
+  the source gave: how much the HTTP stack takes before it blocks is the
+  host's.
 
 ### Fixed
 

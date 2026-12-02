@@ -269,10 +269,10 @@ func (w *liveWorld) everyHolderAsked(t *testing.T) {
 }
 
 // reopen drops the stream and opens it again. The refresher reads only the
-// latest state, so it is given a while to see the drop.
+// latest state, so the bubble settles between the two, and it sees the drop.
 func (w *liveWorld) reopen() {
 	w.transport.SetState(api.ConnectionStateReconnecting)
-	time.Sleep(settling)
+	synctest.Wait()
 	w.transport.SetState(api.ConnectionStateOpen)
 }
 
@@ -538,83 +538,85 @@ func payloadsOn(fake *xynologtest.FaultyTransport, channel bus.Channel) []string
 }
 
 func TestWatchingAQueryOfAResourceHoldsItsScopeUntilTheWatcherLeaves(t *testing.T) {
-	w := newLiveWorld(t, liveSetup{window: time.Millisecond, silent: true})
-	c := w.client
-	res1, res2 := resourceOf(t, "res-1"), resourceOf(t, "res-2")
-	query := c.Browse.Events(res1)
-	// Naming a query touches nothing.
-	time.Sleep(settling)
-	if w.transport.Holds(res1) != 0 || len(w.askedSince(askedMark{})) != 0 {
-		t.Fatal("naming a query held a scope or asked something")
-	}
-	live := watch(t, query)
-	isPending(t, live.now(t))
-	if holds := w.transport.Holds(res1); holds != 1 {
-		t.Fatalf("a watcher holds the scope %d times", holds)
-	}
-	w.asksCome(t, askedMark{}, map[string]int{asks[xynolog.CacheQueryEvents][0]: 1})
-
-	// A second watcher, of the same query or of another of the resource, is a second hold.
-	more := []*watcher{watch(t, query), watch(t, c.Browse.Annotation(res1, annotationIdOf(t, "ann-1"))), watch(t, c.Gather.ReferencedBy(res2))}
-	for _, each := range more {
-		each.now(t)
-	}
-	if one, other := w.transport.Holds(res1), w.transport.Holds(res2); one != 3 || other != 1 {
-		t.Fatalf("the scopes are held %d and %d times, want 3 and 1", one, other)
-	}
-	for _, each := range more {
-		each.close()
-	}
-	if one, other := w.transport.Holds(res1), w.transport.Holds(res2); one != 1 || other != 0 {
-		t.Fatalf("the scopes are held %d and %d times, want 1 and 0", one, other)
-	}
-	live.close()
-	if holds := w.transport.Holds(res1); holds != 0 {
-		t.Fatalf("the scope is held %d times after its watchers left", holds)
-	}
-
-	// Every query of a resource holds its scope while it is watched.
-	for _, of := range []aQuery{
-		queryOf("resource", c.Browse.Resource(res2)),
-		queryOf("annotations", c.Browse.Annotations(res2)),
-		queryOf("annotation", c.Browse.Annotation(res2, annotationIdOf(t, "ann-1"))),
-		queryOf("events", c.Browse.Events(res2)),
-		queryOf("references", c.Gather.ReferencedBy(res2)),
-	} {
-		watching := watchStates(t, of.query)
-		watching.now(t)
-		if holds := w.transport.Holds(res2); holds != 1 {
-			t.Fatalf("watching the %s holds its resource's scope %d times", of.name, holds)
+	synctest.Test(t, func(t *testing.T) {
+		w := newLiveWorld(t, liveSetup{window: time.Millisecond, silent: true})
+		c := w.client
+		res1, res2 := resourceOf(t, "res-1"), resourceOf(t, "res-2")
+		query := c.Browse.Events(res1)
+		// Naming a query touches nothing.
+		time.Sleep(settling)
+		if w.transport.Holds(res1) != 0 || len(w.askedSince(askedMark{})) != 0 {
+			t.Fatal("naming a query held a scope or asked something")
 		}
-		watching.close()
-		if holds := w.transport.Holds(res2); holds != 0 {
-			t.Fatalf("the %s left holding its resource's scope %d times", of.name, holds)
+		live := watch(t, query)
+		isPending(t, live.now(t))
+		if holds := w.transport.Holds(res1); holds != 1 {
+			t.Fatalf("a watcher holds the scope %d times", holds)
 		}
-	}
+		w.asksCome(t, askedMark{}, map[string]int{asks[xynolog.CacheQueryEvents][0]: 1})
 
-	// A query of the knowledge base holds no scope, and neither does a read of any query.
-	for _, of := range []aQuery{
-		queryOf("resources", c.Browse.Resources(nil)),
-		queryOf("a search", c.Match.Resources("text", nil)),
-		queryOf("entity types", c.Browse.EntityTypes()),
-		queryOf("tag schemas", c.Browse.TagSchemas()),
-		queryOf("engines", c.Browse.Engines()),
-	} {
-		watchStates(t, of.query).now(t)
-		if holds := w.transport.Holds(res1) + w.transport.Holds(res2); holds != 0 {
-			t.Fatalf("watching the %s holds a scope", of.name)
+		// A second watcher, of the same query or of another of the resource, is a second hold.
+		more := []*watcher{watch(t, query), watch(t, c.Browse.Annotation(res1, annotationIdOf(t, "ann-1"))), watch(t, c.Gather.ReferencedBy(res2))}
+		for _, each := range more {
+			each.now(t)
 		}
-	}
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-	res3 := resourceOf(t, "res-3")
-	go func() { _, _ = c.Browse.Resource(res3).Fresh(ctx) }()
-	waitUntil(t, "the read asked", 2*time.Second, func() bool {
-		return slices.Contains(payloadsOn(w.transport, bus.BrowseResourceRequested.Request().Channel()), `{"resourceId":"res-3"}`)
+		if one, other := w.transport.Holds(res1), w.transport.Holds(res2); one != 3 || other != 1 {
+			t.Fatalf("the scopes are held %d and %d times, want 3 and 1", one, other)
+		}
+		for _, each := range more {
+			each.close()
+		}
+		if one, other := w.transport.Holds(res1), w.transport.Holds(res2); one != 1 || other != 0 {
+			t.Fatalf("the scopes are held %d and %d times, want 1 and 0", one, other)
+		}
+		live.close()
+		if holds := w.transport.Holds(res1); holds != 0 {
+			t.Fatalf("the scope is held %d times after its watchers left", holds)
+		}
+
+		// Every query of a resource holds its scope while it is watched.
+		for _, of := range []aQuery{
+			queryOf("resource", c.Browse.Resource(res2)),
+			queryOf("annotations", c.Browse.Annotations(res2)),
+			queryOf("annotation", c.Browse.Annotation(res2, annotationIdOf(t, "ann-1"))),
+			queryOf("events", c.Browse.Events(res2)),
+			queryOf("references", c.Gather.ReferencedBy(res2)),
+		} {
+			watching := watchStates(t, of.query)
+			watching.now(t)
+			if holds := w.transport.Holds(res2); holds != 1 {
+				t.Fatalf("watching the %s holds its resource's scope %d times", of.name, holds)
+			}
+			watching.close()
+			if holds := w.transport.Holds(res2); holds != 0 {
+				t.Fatalf("the %s left holding its resource's scope %d times", of.name, holds)
+			}
+		}
+
+		// A query of the knowledge base holds no scope, and neither does a read of any query.
+		for _, of := range []aQuery{
+			queryOf("resources", c.Browse.Resources(nil)),
+			queryOf("a search", c.Match.Resources("text", nil)),
+			queryOf("entity types", c.Browse.EntityTypes()),
+			queryOf("tag schemas", c.Browse.TagSchemas()),
+			queryOf("engines", c.Browse.Engines()),
+		} {
+			watchStates(t, of.query).now(t)
+			if holds := w.transport.Holds(res1) + w.transport.Holds(res2); holds != 0 {
+				t.Fatalf("watching the %s holds a scope", of.name)
+			}
+		}
+		ctx, cancel := context.WithCancel(context.Background())
+		defer cancel()
+		res3 := resourceOf(t, "res-3")
+		go func() { _, _ = c.Browse.Resource(res3).Fresh(ctx) }()
+		waitUntil(t, "the read asked", 2*time.Second, func() bool {
+			return slices.Contains(payloadsOn(w.transport, bus.BrowseResourceRequested.Request().Channel()), `{"resourceId":"res-3"}`)
+		})
+		if holds := w.transport.Holds(res3); holds != 0 {
+			t.Fatalf("a read holds the scope %d times", holds)
+		}
 	})
-	if holds := w.transport.Holds(res3); holds != 0 {
-		t.Fatalf("a read holds the scope %d times", holds)
-	}
 }
 
 func TestAWatcherThatLeavesEarlyIsNotLeftHoldingAnything(t *testing.T) {
@@ -685,41 +687,43 @@ func TestInvalidatingAQueryAsksAgainAndShowsItsValueMeanwhile(t *testing.T) {
 }
 
 func TestAResourcesAnnotationsAreTheListAndAListOrASearchIsOneQueryPerSetOfFilters(t *testing.T) {
-	w := newLiveWorld(t, liveSetup{window: time.Millisecond})
-	c := w.client
-	listed, err := c.Browse.Annotations(resourceOf(t, "res-1")).Fresh(context.Background())
-	if err != nil || len(listed) != 1 || listed[0].Id.String() != "ann-1" {
-		t.Fatalf("the annotations are %v, %v", listed, err)
-	}
+	synctest.Test(t, func(t *testing.T) {
+		w := newLiveWorld(t, liveSetup{window: time.Millisecond})
+		c := w.client
+		listed, err := c.Browse.Annotations(resourceOf(t, "res-1")).Fresh(context.Background())
+		if err != nil || len(listed) != 1 || listed[0].Id.String() != "ann-1" {
+			t.Fatalf("the annotations are %v, %v", listed, err)
+		}
 
-	archived, person := true, "Person"
-	for _, filters := range []api.BrowseResourcesRequest{{}, {Limit: new(100)}, {Archived: &archived}, {EntityType: &person}, {Limit: new(5)}} {
-		watch(t, c.Browse.Resources(&filters)).now(t)
-	}
-	lists := bus.BrowseResourcesRequested.Request().Channel()
-	waitUntil(t, "the lists asked for", 2*time.Second, func() bool { return len(requestsOn(w.transport, lists)) >= 5 })
-	time.Sleep(settling)
-	// What is not stated is not sent: stating a limit is another list than
-	// stating none.
-	asked := payloadsOn(w.transport, lists)
-	slices.Sort(asked)
-	want := []string{`{"archived":true}`, `{"entityType":"Person"}`, `{"limit":100}`, `{"limit":5}`, `{}`}
-	if !slices.Equal(asked, want) {
-		t.Fatalf("the lists asked for are %v, want %v", asked, want)
-	}
+		archived, person := true, "Person"
+		for _, filters := range []api.BrowseResourcesRequest{{}, {Limit: new(100)}, {Archived: &archived}, {EntityType: &person}, {Limit: new(5)}} {
+			watch(t, c.Browse.Resources(&filters)).now(t)
+		}
+		lists := bus.BrowseResourcesRequested.Request().Channel()
+		waitUntil(t, "the lists asked for", 2*time.Second, func() bool { return len(requestsOn(w.transport, lists)) >= 5 })
+		time.Sleep(settling)
+		// What is not stated is not sent: stating a limit is another list than
+		// stating none.
+		asked := payloadsOn(w.transport, lists)
+		slices.Sort(asked)
+		want := []string{`{"archived":true}`, `{"entityType":"Person"}`, `{"limit":100}`, `{"limit":5}`, `{}`}
+		if !slices.Equal(asked, want) {
+			t.Fatalf("the lists asked for are %v, want %v", asked, want)
+		}
 
-	searches := bus.MatchResourcesRequested.Request().Channel()
-	notArchived := false
-	watch(t, c.Match.Resources("a", nil)).now(t)
-	waitUntil(t, "the first search", 2*time.Second, func() bool { return len(requestsOn(w.transport, searches)) == 1 })
-	watch(t, c.Match.Resources("a", nil)).now(t)
-	watch(t, c.Match.Resources("b", &api.ResourceSearchFilters{Archived: &notArchived})).now(t)
-	waitUntil(t, "the second search", 2*time.Second, func() bool { return len(requestsOn(w.transport, searches)) >= 2 })
-	time.Sleep(settling)
-	searched := payloadsOn(w.transport, searches)
-	if want := []string{`{"search":"a"}`, `{"archived":false,"search":"b"}`}; !slices.Equal(searched, want) {
-		t.Fatalf("the searches are %v, want %v", searched, want)
-	}
+		searches := bus.MatchResourcesRequested.Request().Channel()
+		notArchived := false
+		watch(t, c.Match.Resources("a", nil)).now(t)
+		waitUntil(t, "the first search", 2*time.Second, func() bool { return len(requestsOn(w.transport, searches)) == 1 })
+		watch(t, c.Match.Resources("a", nil)).now(t)
+		watch(t, c.Match.Resources("b", &api.ResourceSearchFilters{Archived: &notArchived})).now(t)
+		waitUntil(t, "the second search", 2*time.Second, func() bool { return len(requestsOn(w.transport, searches)) >= 2 })
+		time.Sleep(settling)
+		searched := payloadsOn(w.transport, searches)
+		if want := []string{`{"search":"a"}`, `{"archived":false,"search":"b"}`}; !slices.Equal(searched, want) {
+			t.Fatalf("the searches are %v, want %v", searched, want)
+		}
+	})
 }
 
 // namesOf is each engine as "<provider> <model>".
@@ -1008,31 +1012,33 @@ func TestAClientIsSettledUnlessAQueryItKeepsIsBeingFetchedOrIsOwedToStorage(t *t
 // a refetch, the client is not settled, though no cache is fetching or owes a
 // save.
 func TestAClientIsNotSettledWhileItsRefresherOwesARefetch(t *testing.T) {
-	const window = time.Second
-	w := newLiveWorld(t, liveSetup{window: window, persistence: &xynolog.CachePersistence{Storage: xynolog.NewMemoryStorage(), KbID: "kb", PersonKey: keptForAlice}})
-	c := w.client
-	resources := bus.BrowseResourceRequested.Request().Channel()
-	asked := func() int { return len(requestsOn(w.transport, resources)) }
-	updated := func() { w.transport.Deliver(eventOf(t, xynolog.CacheRefreshYieldUpdated, "", "res-1", "ann-1")) }
-	untilReady(t, watch(t, c.Browse.Resource(resourceOf(t, "res-1"))))
-	waitUntil(t, "the client settled", 2*time.Second, c.PersistenceSettled)
+	synctest.Test(t, func(t *testing.T) {
+		const window = time.Second
+		w := newLiveWorld(t, liveSetup{window: window, persistence: &xynolog.CachePersistence{Storage: xynolog.NewMemoryStorage(), KbID: "kb", PersonKey: keptForAlice}})
+		c := w.client
+		resources := bus.BrowseResourceRequested.Request().Channel()
+		asked := func() int { return len(requestsOn(w.transport, resources)) }
+		updated := func() { w.transport.Deliver(eventOf(t, xynolog.CacheRefreshYieldUpdated, "", "res-1", "ann-1")) }
+		untilReady(t, watch(t, c.Browse.Resource(resourceOf(t, "res-1"))))
+		waitUntil(t, "the client settled", 2*time.Second, c.PersistenceSettled)
 
-	// The first refetch runs at once, and opens the window.
-	updated()
-	waitUntil(t, "the first refetch", time.Second, func() bool { return asked() == 2 })
-	waitUntil(t, "the first refetch kept", time.Second, c.PersistenceSettled)
-	// The next is owed to the window.
-	updated()
-	time.Sleep(settling)
-	if asked() != 2 {
-		t.Fatalf("asked %d resources inside the window, want 2", asked())
-	}
-	if c.PersistenceSettled() {
-		t.Fatal("a client whose refresher owes a refetch is settled")
-	}
-	// The window closed: what it owed ran, and was kept.
-	waitUntil(t, "what the window owed", 2*window, func() bool { return asked() == 3 })
-	waitUntil(t, "the client settled", time.Second, c.PersistenceSettled)
+		// The first refetch runs at once, and opens the window.
+		updated()
+		waitUntil(t, "the first refetch", time.Second, func() bool { return asked() == 2 })
+		waitUntil(t, "the first refetch kept", time.Second, c.PersistenceSettled)
+		// The next is owed to the window.
+		updated()
+		time.Sleep(settling)
+		if asked() != 2 {
+			t.Fatalf("asked %d resources inside the window, want 2", asked())
+		}
+		if c.PersistenceSettled() {
+			t.Fatal("a client whose refresher owes a refetch is settled")
+		}
+		// The window closed: what it owed ran, and was kept.
+		waitUntil(t, "what the window owed", 2*window, func() bool { return asked() == 3 })
+		waitUntil(t, "the client settled", time.Second, c.PersistenceSettled)
+	})
 }
 
 // notingStorage is storage where a write under key first calls note.

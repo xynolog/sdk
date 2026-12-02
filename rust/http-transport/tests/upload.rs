@@ -1159,10 +1159,22 @@ async fn an_upload_cancelled_while_its_connection_is_stalled_releases_its_openin
         _ = &mut sending => panic!("the upload ended before it was cancelled"),
         () = gateway.began.notified() => {}
     }
-    // Dropping the upload is its cancelling.
+    assert_eq!(
+        openings.opened.load(Ordering::SeqCst),
+        1,
+        "the source is opened once"
+    );
+    assert_eq!(
+        openings.released.load(Ordering::SeqCst),
+        0,
+        "its opening is held"
+    );
+    // Dropping the upload is its cancelling. The gateway is never let go
+    // on, so it holds the connection still.
     drop(sending);
 
     assert_eq!(openings.all_released().await, 1);
+    assert_eq!(openings.released.load(Ordering::SeqCst), 1);
 }
 
 /// `bytes` a piece of 64 KiB at a time.

@@ -8,7 +8,7 @@ from collections.abc import Mapping
 from typing import assert_never
 
 import pytest
-from aio import pass_time, run, soon, turns
+from aio import pass_time, run, run_still, soon, turns
 from kb import refusing, silent
 from pydantic import JsonValue
 from shown import CARRIED, parts_of, printed
@@ -396,7 +396,7 @@ def test_a_silent_job_is_asked_for_its_status_until_its_status_is_an_end() -> No
         assert (done.data.job_id, done.data.resource_id, done.data.job_type, done.data.result) == ("job-1", "res-1", "mark", None)
         await client.close()
 
-    run(scenario())
+    run_still(scenario())
 
 
 def refusing_first_ask(code: str | None) -> Refuse:

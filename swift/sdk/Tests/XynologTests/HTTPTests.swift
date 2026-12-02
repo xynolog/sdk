@@ -362,9 +362,8 @@ private let sampleUpload = PutBinaryRequest(
   storageUri: "file://uploads/sample.txt")
 private let sampleLength = Int64(sampleBytes.count)
 private struct SourceBroke: Error, Equatable {}
-/// A source that counts each opening, each opening released, and the bytes its openings have
-/// given. Each opening gives `chunks`, one each time its reader asks, then ends as `end` says, and
-/// states `length`.
+/// A source that counts each opening and each opening released. Each opening gives `chunks`, one
+/// each time its reader asks, then ends as `end` says, and states `length`.
 private final class CountedSource: Sendable {
   enum End: Sendable {
     case finishing
@@ -379,7 +378,6 @@ private final class CountedSource: Sendable {
   }
   let openings = Mutex(0)
   let released = Mutex(Set<Int>())
-  let given = Mutex(0)
   func source(_ chunks: [Data], then end: End, length: Int64?) -> ByteSource {
     .produced(
       open: { [self] in
@@ -391,7 +389,7 @@ private final class CountedSource: Sendable {
         let (stream, continuation) = AsyncThrowingStream<Data, any Error>.makeStream()
         return Events(
           stream,
-          demand: { [self] in
+          demand: {
             guard let chunk = remaining.chunks.withLock({ $0.popFirst() }) else {
               switch end {
               case .finishing: continuation.finish()
@@ -400,7 +398,6 @@ private final class CountedSource: Sendable {
               }
               return
             }
-            given.withLock { $0 += chunk.count }
             continuation.yield(chunk)
           },
           stop: { [self] in
@@ -607,18 +604,7 @@ func aSourceThatFailsEndsItsUploadUnsentAgainAndReleasesWhatItOpened(
     try await withinTestDeadline {
       for await count in stalling.stalled where count == 1 { return }
     }
-    // Stalled, the sending holds its opening, and its source gives no more than the connection
-    // takes: it is blocked on the connection, not done sending.
-    let given = try await withinTestDeadline {
-      var given = counted.given.withLock { $0 }
-      while true {
-        try await Task.sleep(for: .milliseconds(150))
-        let now = counted.given.withLock { $0 }
-        if now == given { return now }
-        given = now
-      }
-    }
-    #expect(given < heldBackBytes.count)
+    // Stalled, the sending holds its opening.
     #expect(counted.openedAndReleased == (1, []))
     completing.cancel()
     do {

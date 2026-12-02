@@ -2,6 +2,7 @@
 
 import asyncio
 import heapq
+import time
 from collections.abc import AsyncIterable, Awaitable, Callable, Coroutine
 from contextvars import Context
 from typing import Final, final, override
@@ -104,6 +105,18 @@ async def soon[T](wanted: Awaitable[T], within: float = 5.0) -> T:
     """`wanted`, which is to complete within `within` seconds."""
     async with asyncio.timeout(within):
         return await wanted
+
+
+async def until(holds: Callable[[], bool], within: float = 5.0) -> None:
+    """Give the loop turns until `holds` does, which it is to do within `within` seconds of real time.
+
+    For what work on this machine brings about, a still loop's included: its
+    clock bounds no wait, and the real one bounds this one.
+    """
+    give_up = time.monotonic() + within
+    while not holds():
+        assert time.monotonic() < give_up, f"it did not come about within {within}s"
+        await asyncio.sleep(0)
 
 
 async def turns(count: int = 10) -> None:

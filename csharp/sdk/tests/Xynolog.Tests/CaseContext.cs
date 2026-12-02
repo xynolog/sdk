@@ -9,17 +9,16 @@ namespace Xynolog.Tests;
 /// never run inside the code that completed it. The SDK's <see cref="Spawning"/> keeps the case's work on its turns, so
 /// once the queue is empty nothing the case made ready is left to run. Work of the case that runs anywhere else is an
 /// escape, and fails the case: a thread other than the case's taking up the case's execution context, or posting to its
-/// queue, which a hop that carries no execution context still does.
+/// queue, which a hop that carries no execution context still does. Only a post wakes the case's thread, so a case whose
+/// queue is empty before it ends is hung: what would wake it is an escape.
 /// </summary>
 internal sealed class CaseContext : SynchronizationContext
 {
-    /// <summary>How long a case may take, on the wall clock, before it fails as hung.</summary>
-    private static readonly TimeSpan Limit = TimeSpan.FromSeconds(25);
-
     private readonly object gate = new();
     private readonly Queue<(SendOrPostCallback Callback, object? State)> queue = new();
     private readonly ConcurrentQueue<string> escapes = new();
     private readonly AsyncLocal<CaseContext?> marked;
+    private readonly TaskCompletionSource played = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly Thread thread;
     private bool ended;
 
@@ -31,15 +30,17 @@ internal sealed class CaseContext : SynchronizationContext
 
     /// <summary>
     /// Plays <paramref name="body"/> on a context of its own. The case fails, naming the first escape and its stack, if
-    /// any of its work ran on another thread, and fails as hung if it has not ended within <see cref="Limit"/>.
+    /// any of its work ran on another thread, and fails as hung if its queue is empty before it ends.
     /// </summary>
     internal static async Task PlayAsync(Func<CaseContext, Task> body)
     {
         var context = new CaseContext();
-        var played = context.Start(body);
-        try { await played.WaitAsync(Limit); }
+        context.Start(body);
+        // The case completes played on its own thread, in its own execution context. Resumed on the test's
+        // synchronization context, the rest of this method would be posted there with that context, which a thread
+        // other than the case's would then take up.
+        try { await context.played.Task.ConfigureAwait(false); }
         catch (Exception failure) when (!context.escapes.IsEmpty) { throw context.Escape(failure); }
-        catch (TimeoutException) when (!played.IsCompleted) { throw new TimeoutException($"The case did not end within {Limit.TotalSeconds} s"); }
         context.ThrowIfEscaped();
     }
 
@@ -74,12 +75,10 @@ internal sealed class CaseContext : SynchronizationContext
     private InvalidOperationException Escape(Exception? failure) =>
         new($"Work of the case ran off its thread, {escapes.Count} time(s); the first: {escapes.First()}", failure);
 
-    private Task Start(Func<CaseContext, Task> body)
+    private void Start(Func<CaseContext, Task> body)
     {
-        var played = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         Enqueue(_ => _ = RunAsync(), null);
         thread.Start();
-        return played.Task;
 
         async Task RunAsync()
         {
@@ -91,7 +90,7 @@ internal sealed class CaseContext : SynchronizationContext
                 played.SetResult();
             }
             catch (Exception failure) { played.SetException(failure); }
-            finally { lock (gate) { ended = true; Monitor.Pulse(gate); } }
+            finally { lock (gate) ended = true; }
         }
     }
 
@@ -101,7 +100,6 @@ internal sealed class CaseContext : SynchronizationContext
         {
             if (ended) return;
             queue.Enqueue((callback, state));
-            Monitor.Pulse(gate);
         }
     }
 
@@ -112,8 +110,15 @@ internal sealed class CaseContext : SynchronizationContext
             (SendOrPostCallback Callback, object? State) next;
             lock (gate)
             {
-                while (queue.Count == 0 && !ended) Monitor.Wait(gate);
-                if (queue.Count == 0) return;
+                if (queue.Count == 0)
+                {
+                    if (!ended)
+                    {
+                        ended = true;
+                        played.SetException(new InvalidOperationException("The case is hung: its queue emptied before it ended, so nothing of its own is left to run what it awaits."));
+                    }
+                    return;
+                }
                 next = queue.Dequeue();
             }
             SetSynchronizationContext(new Turn(this));

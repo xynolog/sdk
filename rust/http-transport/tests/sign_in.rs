@@ -26,6 +26,7 @@ use serde_json::{Value, json};
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::error::Error;
 use std::path::Path;
+use std::pin::pin;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -133,6 +134,9 @@ struct Staged {
     silent: Mutex<HashSet<&'static str>>,
     /// Told when the test answers from now on what it held silent.
     unsilenced: tokio::sync::Notify,
+    /// Told each time it holds a request it has not answered: one it holds
+    /// silent, and an upload before it has taken as long as it takes.
+    holding: tokio::sync::Notify,
     /// The status with which, asked who a token is, it begins its answer and
     /// never finishes it; none when it answers.
     trails_off: Mutex<Option<StatusCode>>,
@@ -190,6 +194,7 @@ impl Staged {
             if !self.silent.lock().unwrap().contains(what) {
                 return;
             }
+            self.holding.notify_one();
             unsilenced.await;
         }
     }
@@ -424,6 +429,7 @@ async fn content(State(staged): State<Arc<Staged>>, Named(id): Named<String>) ->
 /// An upload, answered once it has taken as long as the test said.
 async fn upload(State(staged): State<Arc<Staged>>) -> Response {
     let takes = *staged.upload_takes.lock().unwrap();
+    staged.holding.notify_one();
     tokio::time::sleep(takes).await;
     json_answer(201, json!({ "resourceId": "res-new" }))
 }
@@ -461,12 +467,32 @@ struct World {
     /// For a test whose runtime starts paused: a request that is on its way
     /// arrives long before its deadline.
     clock: Option<QuickClock>,
+    /// For a test whose runtime starts paused: its clock moves only when the
+    /// test moves it.
+    still: Option<Still>,
 }
 
 /// Whether `elapsed` is `expected`: no less, and no more than the quick
 /// clock moves while the requests before and after it are answered.
 fn took(elapsed: Duration, expected: Duration) -> bool {
     elapsed >= expected && elapsed < expected + Duration::from_secs(2)
+}
+
+/// A blocking task that lasts until this is dropped. While one is in flight
+/// a paused runtime does not move its clock by itself.
+struct Still {
+    _release: std::sync::mpsc::Sender<()>,
+}
+
+impl Still {
+    fn hold() -> Still {
+        let (release, released) = std::sync::mpsc::channel::<()>();
+        tokio::task::spawn_blocking(move || {
+            // Ends when the sender is dropped.
+            let _ = released.recv();
+        });
+        Still { _release: release }
+    }
 }
 
 impl Drop for World {
@@ -482,6 +508,34 @@ impl World {
         let mut world = World::start().await;
         world.clock = Some(clock);
         world
+    }
+
+    /// For a test whose runtime starts paused and whose requests are held
+    /// until a deadline: a request on its way moves no clock, so it arrives
+    /// at the instant it was sent.
+    async fn on_a_still_clock() -> World {
+        let still = Still::hold();
+        let mut world = World::start().await;
+        world.still = Some(still);
+        world
+    }
+
+    /// What `asked` comes to on a still clock, once the gateway holds the
+    /// request it makes: nothing a millisecond before `after` has passed,
+    /// and its outcome as `after` passes.
+    async fn held_for<T>(&self, asked: impl Future<Output = T>, after: Duration) -> T {
+        let mut asked = pin!(asked);
+        tokio::select! {
+            _ = &mut asked => panic!("it ended before the gateway held it"),
+            () = self.staged.holding.notified() => {}
+        }
+        tokio::time::advance(after - Duration::from_millis(1)).await;
+        assert!(
+            (&mut asked).now_or_never().is_none(),
+            "it ended before {after:?}"
+        );
+        tokio::time::advance(Duration::from_millis(1)).await;
+        asked.await
     }
 
     async fn start() -> World {
@@ -518,6 +572,7 @@ impl World {
             who_statuses: Mutex::default(),
             silent: Mutex::default(),
             unsilenced: tokio::sync::Notify::new(),
+            holding: tokio::sync::Notify::new(),
             trails_off: Mutex::default(),
             upload_takes: Mutex::default(),
             describes: Mutex::new(Describes::As(
@@ -558,6 +613,7 @@ impl World {
             server,
             http: reqwest::Client::new(),
             clock: None,
+            still: None,
         }
     }
 
@@ -3720,22 +3776,17 @@ async fn a_refusal_with_no_body_is_worded_as_the_typescript_transport_words_it()
 
 #[tokio::test(start_paused = true)]
 async fn a_gateway_operation_that_is_never_answered_fails_at_the_deadline_and_is_not_asked_again() {
-    let world = World::on_a_quick_clock().await;
+    let world = World::on_a_still_clock().await;
     world.never_answers("who");
     let client = world.client("a-token");
-    let started = tokio::time::Instant::now();
+    let deadline = TransportTiming::default().http_request_timeout;
 
     let auth = client.auth.as_ref().expect("a gateway");
-    let unanswered = ends(auth.me()).await.expect_err("nobody answered");
+    let unanswered = world
+        .held_for(auth.me(), deadline)
+        .await
+        .expect_err("nobody answered");
 
-    assert!(
-        took(
-            started.elapsed(),
-            TransportTiming::default().http_request_timeout
-        ),
-        "{:?}",
-        started.elapsed()
-    );
     assert_eq!(
         unanswered.request_failure_code().map(|code| code.as_str()),
         Some("unavailable")
@@ -3746,12 +3797,21 @@ async fn a_gateway_operation_that_is_never_answered_fails_at_the_deadline_and_is
     );
     // A deadline is not a dropped connection: the request is not made again.
     assert_eq!(world.staged.asked_who.lock().unwrap().len(), 1);
+    client.close().await;
+}
 
-    // An answer that begins and never ends has the same deadline again.
-    world.staged.silent.lock().unwrap().clear();
+// The deadline on an answer's body runs from when its head arrives, which
+// the gateway does not see: a quick clock, not a still one.
+#[tokio::test(start_paused = true)]
+async fn an_answer_that_begins_and_never_ends_fails_at_the_deadline() {
+    let world = World::on_a_quick_clock().await;
     *world.staged.trails_off.lock().unwrap() = Some(StatusCode::OK);
+    let client = world.client("a-token");
     let started = tokio::time::Instant::now();
+
+    let auth = client.auth.as_ref().expect("a gateway");
     let unfinished = ends(auth.me()).await.expect_err("it never finished");
+
     assert!(
         took(
             started.elapsed(),
@@ -4301,14 +4361,13 @@ async fn a_session_whose_gateway_never_says_who_it_is_is_ready_at_the_deadline_a
 #[tokio::test(start_paused = true)]
 async fn a_resources_bytes_that_never_begin_fail_at_the_deadline_and_an_upload_takes_as_long_as_it_takes()
  {
-    let world = World::on_a_quick_clock().await;
+    let world = World::on_a_still_clock().await;
     let client = world.client("a-token");
+    let deadline = TransportTiming::default().http_request_timeout;
 
     // Longer than the deadline, and answered: an upload has none.
-    *world.staged.upload_takes.lock().unwrap() =
-        TransportTiming::default().http_request_timeout * 3;
-    let started = tokio::time::Instant::now();
-    let created = ends(async {
+    *world.staged.upload_takes.lock().unwrap() = deadline * 3;
+    let uploading = async {
         client
             .yield_
             .resource(PutBinaryRequest::new(
@@ -4318,17 +4377,11 @@ async fn a_resources_bytes_that_never_begin_fail_at_the_deadline_and_an_upload_t
                 "file://a-note.txt",
             ))
             .await
-    })
-    .await
-    .expect("the upload is answered");
-    assert!(
-        took(
-            started.elapsed(),
-            TransportTiming::default().http_request_timeout * 3
-        ),
-        "{:?}",
-        started.elapsed()
-    );
+    };
+    let created = world
+        .held_for(uploading, deadline * 3)
+        .await
+        .expect("the upload is answered");
     assert_eq!(created.resource_id, "res-new");
 
     assert_eq!(
@@ -4340,18 +4393,10 @@ async fn a_resources_bytes_that_never_begin_fail_at_the_deadline_and_an_upload_t
         "the bytes of res-1"
     );
     world.never_answers("content");
-    let started = tokio::time::Instant::now();
-    let unanswered = ends(client.browse.resource_content(&as_id("res-1")))
+    let unanswered = world
+        .held_for(client.browse.resource_content(&as_id("res-1")), deadline)
         .await
         .expect_err("nobody answered");
-    assert!(
-        took(
-            started.elapsed(),
-            TransportTiming::default().http_request_timeout
-        ),
-        "{:?}",
-        started.elapsed()
-    );
     assert_eq!(
         message(unanswered),
         "GET /resources/res-1 got no answer within 30000ms"
@@ -4370,48 +4415,54 @@ fn slow_issuer() -> TransportTiming {
 
 #[tokio::test(start_paused = true)]
 async fn an_issuer_that_never_answers_fails_each_request_at_the_callers_deadline() {
-    let world = World::on_a_quick_clock().await;
+    let world = World::on_a_still_clock().await;
     let timing = slow_issuer();
     let deadline = timing.http_request_timeout;
 
     world.never_answers("token");
-    let started = tokio::time::Instant::now();
-    let grant = ends(refresh_at_issuer(
-        &world.http,
-        &timing,
-        &format!("{}/token", world.issuer()),
-        "xynolog-browser",
-        "r1",
-    ))
-    .await
-    .expect_err("nobody answered");
-    assert!(took(started.elapsed(), deadline), "{:?}", started.elapsed());
+    let grant = world
+        .held_for(
+            refresh_at_issuer(
+                &world.http,
+                &timing,
+                &format!("{}/token", world.issuer()),
+                "xynolog-browser",
+                "r1",
+            ),
+            deadline,
+        )
+        .await
+        .expect_err("nobody answered");
     assert_eq!(code(&grant), (SignInErrorCode::Exchange, None));
     assert_eq!(grant.message, "The issuer did not answer within 7500ms");
 
     world.never_answers("revoke");
-    let started = tokio::time::Instant::now();
-    let revocation = ends(revoke_at_issuer(
-        &world.http,
-        &timing,
-        &format!("{}/revoke", world.issuer()),
-        "xynolog-browser",
-        "r1",
-    ))
-    .await
-    .expect_err("nobody answered");
-    assert!(took(started.elapsed(), deadline), "{:?}", started.elapsed());
+    let revocation = world
+        .held_for(
+            revoke_at_issuer(
+                &world.http,
+                &timing,
+                &format!("{}/revoke", world.issuer()),
+                "xynolog-browser",
+                "r1",
+            ),
+            deadline,
+        )
+        .await
+        .expect_err("nobody answered");
     assert_eq!(
         revocation.message,
         "The issuer did not answer within 7500ms"
     );
 
     world.never_answers("issuer");
-    let started = tokio::time::Instant::now();
-    let discovery = ends(discover_issuer(&world.target(), &world.http, &timing))
+    let discovery = world
+        .held_for(
+            discover_issuer(&world.target(), &world.http, &timing),
+            deadline,
+        )
         .await
         .expect_err("nobody answered");
-    assert!(took(started.elapsed(), deadline), "{:?}", started.elapsed());
     assert_eq!(code(&discovery), (SignInErrorCode::Discovery, None));
     assert_eq!(
         discovery.message,
@@ -4422,17 +4473,19 @@ async fn an_issuer_that_never_answers_fails_each_request_at_the_callers_deadline
     );
 
     world.never_answers("metadata");
-    let started = tokio::time::Instant::now();
-    let metadata = ends(discover_issuer(&world.target(), &world.http, &timing))
+    let metadata = world
+        .held_for(
+            discover_issuer(&world.target(), &world.http, &timing),
+            deadline,
+        )
         .await
         .expect_err("nobody answered");
-    assert!(took(started.elapsed(), deadline), "{:?}", started.elapsed());
     assert_eq!(code(&metadata), (SignInErrorCode::Discovery, None));
 }
 
 #[tokio::test(start_paused = true)]
 async fn a_timeout_the_callers_own_client_keeps_is_that_clients_and_not_the_deadline() {
-    let world = World::on_a_quick_clock().await;
+    let world = World::on_a_still_clock().await;
     let timing = slow_issuer();
     let impatient = Duration::from_secs(1);
     let http = reqwest::Client::builder()
@@ -4441,21 +4494,19 @@ async fn a_timeout_the_callers_own_client_keeps_is_that_clients_and_not_the_dead
         .expect("a client");
 
     world.never_answers("token");
-    let started = tokio::time::Instant::now();
-    let grant = ends(refresh_at_issuer(
-        &http,
-        &timing,
-        &format!("{}/token", world.issuer()),
-        "xynolog-browser",
-        "r1",
-    ))
-    .await
-    .expect_err("nobody answered");
-    assert!(
-        took(started.elapsed(), impatient),
-        "{:?}",
-        started.elapsed()
-    );
+    let grant = world
+        .held_for(
+            refresh_at_issuer(
+                &http,
+                &timing,
+                &format!("{}/token", world.issuer()),
+                "xynolog-browser",
+                "r1",
+            ),
+            impatient,
+        )
+        .await
+        .expect_err("nobody answered");
     assert_eq!(code(&grant), (SignInErrorCode::Exchange, None));
     assert!(
         grant.message.starts_with("The issuer did not answer: ")
@@ -4467,19 +4518,18 @@ async fn a_timeout_the_callers_own_client_keeps_is_that_clients_and_not_the_dead
 
 #[tokio::test(start_paused = true)]
 async fn a_service_whose_sign_in_is_never_answered_fails_at_the_callers_deadline() {
-    let world = World::on_a_quick_clock().await;
+    let world = World::on_a_still_clock().await;
     let timing = slow_issuer();
     let deadline = timing.http_request_timeout;
 
     // The gateway's answer to who the agent is.
     world.answers([granted(&agent_jwt(3600, 1, INDEXER), None)]);
     world.never_answers("who");
-    let started = tokio::time::Instant::now();
-    let named = ends(world.sign_agent_in("xynolog-indexer", &timing))
+    let named = world
+        .held_for(world.sign_agent_in("xynolog-indexer", &timing), deadline)
         .await
         .err()
         .expect("nobody answered");
-    assert!(took(started.elapsed(), deadline), "{:?}", started.elapsed());
     assert!(
         named.to_string().contains("got no answer within 7500ms"),
         "{named}"
@@ -4487,12 +4537,11 @@ async fn a_service_whose_sign_in_is_never_answered_fails_at_the_callers_deadline
 
     // The issuer's grant to the account.
     world.never_answers("token");
-    let started = tokio::time::Instant::now();
-    let grant = ends(world.sign_agent_in("xynolog-indexer", &timing))
+    let grant = world
+        .held_for(world.sign_agent_in("xynolog-indexer", &timing), deadline)
         .await
         .err()
         .expect("nobody answered");
-    assert!(took(started.elapsed(), deadline), "{:?}", started.elapsed());
     assert!(
         grant.to_string().contains("got no answer within 7500ms"),
         "{grant}"
@@ -4500,12 +4549,11 @@ async fn a_service_whose_sign_in_is_never_answered_fails_at_the_callers_deadline
 
     // The issuer's own description.
     world.never_answers("issuer");
-    let started = tokio::time::Instant::now();
-    let discovery = ends(world.sign_agent_in("xynolog-indexer", &timing))
+    let discovery = world
+        .held_for(world.sign_agent_in("xynolog-indexer", &timing), deadline)
         .await
         .err()
         .expect("nobody answered");
-    assert!(took(started.elapsed(), deadline), "{:?}", started.elapsed());
     assert!(
         discovery
             .to_string()
@@ -4516,7 +4564,7 @@ async fn a_service_whose_sign_in_is_never_answered_fails_at_the_callers_deadline
 
 #[tokio::test(start_paused = true)]
 async fn a_launchers_document_that_is_never_served_is_unreadable_at_the_callers_deadline() {
-    let world = World::on_a_quick_clock().await;
+    let world = World::on_a_still_clock().await;
     let timing = slow_issuer();
     let deadline = timing.http_request_timeout;
     world.never_answers("document");
@@ -4525,11 +4573,9 @@ async fn a_launchers_document_that_is_never_served_is_unreadable_at_the_callers_
         world.http.clone(),
         &timing,
     );
-    let started = tokio::time::Instant::now();
 
-    let read = ends(reader.read()).await;
+    let read = world.held_for(reader.read(), deadline).await;
 
-    assert!(took(started.elapsed(), deadline), "{:?}", started.elapsed());
     assert_eq!(absent_for(&read), Some(DiscoveryAbsentReason::Unreadable));
     match read {
         DiscoveryRead::DiscoveryAbsent(absent) => assert_eq!(

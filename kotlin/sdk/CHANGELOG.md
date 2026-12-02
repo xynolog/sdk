@@ -569,6 +569,17 @@ the coming release's, and gathers its changes as they land.
   deadline. The SDK's own client speaks HTTP/1.1, follows no redirect but the
   discovery reader's, and keeps the JVM's default proxy selector and SSL
   context.
+- The job-follow tests run on `runTest`'s scheduler, which the client they
+  follow is given as its context and its clock: each wait ends at the
+  instant it is due, and the times they hold are exact. They slept for set
+  times on the wall clock and held each time to a margin, which a loaded
+  host could outlast. The test of what is open in a knowledge base, written
+  by another context while a session comes up, holds the session until the
+  write is made. It waited 50 ms against a session that answered after
+  300 ms. The test of an upload cancelled while its connection is stalled
+  waits on the gateway's stall, not on its source going quiet, and holds no
+  bound on what the source gave: how much the HTTP stack takes before it
+  blocks is the host's, and on a starved host it can take the whole body.
 
 ### Removed
 

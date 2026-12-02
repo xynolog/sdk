@@ -550,6 +550,19 @@ the coming release's, and gathers its changes as they land.
   retired delivers, read for `lingerMs` after its replacement opened, is
   written as received and then once more as `LINGER` with the table's
   `lingerNote`. Each line is written before the span of what it says starts.
+- **Breaking:** a value is held to a schema's `pattern` as ECMA-262 reads it,
+  by code point, as the other eight SDKs hold it. `\s` and `\S` are
+  ECMA-262's white space, so a text of U+00A0, U+2028, U+3000 or U+FEFF alone
+  is refused where a pattern asks for a non-blank character, and U+0085 is
+  not white space; `.` matches no U+000D, U+2028 or U+2029; and `$` ends the
+  text, so `abc\n` is refused by `^[a-z]+$`. Each pattern is compiled once,
+  with `RegexOptions.NonBacktracking`, which matches in time linear in the
+  text: the 1 s timeout each match had, which a starved machine could exceed
+  while reading Protocol's tables, is gone.
+- A state, clock or worker case fails as hung once nothing is left on its
+  queue before it ends, since only work posted from another thread, which
+  fails the case, could wake it. It failed after 25 s of wall-clock time,
+  which on a loaded machine the first case spent reading Protocol's tables.
 
 ### Removed
 

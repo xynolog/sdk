@@ -1704,26 +1704,45 @@ describe('job.claim — a held job commits for itself', () => {
       markCommitTimeoutMs: 60,
     });
 
-    const began = performance.now();
-    const failed = await commitObserving(h, job, 'probe-unreachable');
-    const waited = performance.now() - began;
+    // The commit's two waits are setTimeout's. Held once the job is, they move
+    // only as the test moves them, so each ends at the instant it is due,
+    // however slowly the machine runs it. The bus's own turns stay real.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      let settled = false;
+      const failure = commitObserving(h, job, 'probe-unreachable').finally(
+        () => {
+          settled = true;
+        },
+      );
 
-    expect(failed).toBeInstanceOf(BusRequestError);
-    expect(failed).toMatchObject({
-      code: 'bus.timeout',
-      message: 'Bus request timed out after 60ms on mark:commit-ok',
-      details: { channel: 'mark:commit' },
-    });
-    expect(h.questions()).toHaveLength(1);
-    expect(
-      waited,
-      "the acknowledgement's wait, and then the answer's",
-    ).toBeGreaterThanOrEqual(110);
+      await vi.advanceTimersByTimeAsync(59);
+      expect(h.questions(), "the acknowledgement's wait").toEqual([]);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(h.questions(), 'asked as it ends, at 60 ms').toHaveLength(1);
+      await vi.advanceTimersByTimeAsync(59);
+      expect(settled, "the answer's wait, as long again").toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(settled, 'failed as it ends, at 120 ms').toBe(true);
 
-    await job.fail('the commit was not established');
-    expect(settle().payload).toMatchObject({ durability: 'probe-unreachable' });
+      const failed = await failure;
+      expect(failed).toBeInstanceOf(BusRequestError);
+      expect(failed).toMatchObject({
+        code: 'bus.timeout',
+        message: 'Bus request timed out after 60ms on mark:commit-ok',
+        details: { channel: 'mark:commit' },
+      });
+      expect(h.questions()).toHaveLength(1);
 
-    subscription.unsubscribe();
+      await job.fail('the commit was not established');
+      expect(settle().payload).toMatchObject({
+        durability: 'probe-unreachable',
+      });
+
+      subscription.unsubscribe();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   // The question's failure is read by the code it carries, never by its
@@ -2023,21 +2042,26 @@ describe('job.claim — vitals', () => {
   });
 
   it('count a progress report and a checkpoint as activity', async () => {
-    const { job, claims, subscription } = await holding(h);
-    const claimedAt = claims.vitals().lastActivityAt!;
+    // A stamp reads Date. Held, it moves only as the test moves it, so each
+    // stamp is the instant the test says, however slowly the machine runs it.
+    // The bus's own turns stay real.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      const { job, claims, subscription } = await holding(h);
+      const claimedAt = Date.parse(claims.vitals().lastActivityAt!);
 
-    await after(5);
-    await job.progress({ percentage: 10 });
-    const reported = claims.vitals().lastActivityAt!;
-    expect(Date.parse(reported)).toBeGreaterThan(Date.parse(claimedAt));
+      vi.advanceTimersByTime(5);
+      await job.progress({ percentage: 10 });
+      expect(Date.parse(claims.vitals().lastActivityAt!)).toBe(claimedAt + 5);
 
-    await after(5);
-    await job.checkpoint({ completedUnits: [] });
-    expect(Date.parse(claims.vitals().lastActivityAt!)).toBeGreaterThan(
-      Date.parse(reported),
-    );
+      vi.advanceTimersByTime(5);
+      await job.checkpoint({ completedUnits: [] });
+      expect(Date.parse(claims.vitals().lastActivityAt!)).toBe(claimedAt + 10);
 
-    subscription.unsubscribe();
+      subscription.unsubscribe();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('a failure and a cancel stamp the finish and count no completion', async () => {

@@ -540,6 +540,14 @@ the coming release's, and gathers its changes as they land.
   having read the request's head and 64 KiB of a 32 MiB body and nothing
   more, and holds that the upload releases its source's opening while the
   gateway still holds the connection.
+- The clock cases settle once the case's executor has nothing ready and the
+  network owes the client nothing, as the state cases settle. They settled
+  once eight looks, 5 ms apart, found nothing new, which a loaded host could
+  pass before an answer arrived. The SDK counts its waits on the network,
+  each answer's head and body, begun, ended with it or without it, and
+  cancelled and not yet ended, for a test that binds a count; an application
+  binds none. Each case's gateway counts the requests it heard and how it
+  answered each, and the case compares the two.
 
 ### Fixed
 

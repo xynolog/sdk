@@ -168,12 +168,19 @@ runCase fixtures row = do
           (pure Map.empty)
           (\_ _ -> pure ())
   bracket (Browser.newXynologBrowser (Browser.XynologBrowserConfig store (Sessions.factory scripted) http Settings.protocolClientTiming (pure 1800000000))) Browser.dispose $ \browser -> do
+    let asks = do
+          requests <- Sessions.transports scripted kbId >>= fmap concat . mapM Faulty.requestLog
+          pure [entry | entry <- requests, Faulty.requestLogEntryChannel entry == Channel.channelName Channel.BrowseResourceRequested]
+        -- Settled is not yet asked: a check blocked on a timer or a wakeup on its way to its ask
+        -- counts as stopped. So the case waits on the asks themselves, then settles what their
+        -- answers start.
+        everyAsk = do
+          Time.settle
+          made <- asks
+          unless (length made >= length asked) everyAsk
+    everyAsk
     Time.settle
-    requests <- Sessions.transports scripted kbId >>= fmap concat . mapM Faulty.requestLog
-    askedAbout <-
-      forM
-        [entry | entry <- requests, Faulty.requestLogEntryChannel entry == Channel.channelName Channel.BrowseResourceRequested]
-        (resourceOf why . Faulty.requestLogEntryPayload)
+    askedAbout <- asks >>= mapM (resourceOf why . Faulty.requestLogEntryPayload)
     held <- map (resourceIdValue . openResourceId) <$> atomically (State.current (Browser.openResources browser))
     agree why "asked about" askedAbout asked
     agree why "kept open" held stillOpen

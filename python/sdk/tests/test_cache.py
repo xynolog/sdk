@@ -932,10 +932,10 @@ def test_b17_values_are_saved_once_they_have_stopped_changing_and_only_values() 
         await pass_time((SAVE_DEBOUNCE_MS - 10) / 1000, step=0.01)
         cache.set("b", 2)
         # The wait begins again with each change: a burst is one save.
-        await pass_time((SAVE_DEBOUNCE_MS - 10) / 1000, step=0.01)
+        await pass_time((SAVE_DEBOUNCE_MS - 1) / 1000, step=0.01)
         assert persister.saves == []
         assert owing(cache)
-        await pass_time(0.02, step=0.01)
+        await pass_time(0.001)
         # A failure is not a value, and is not kept.
         assert persister.saves == [{"a": 1, "b": 2}]
         assert not owing(cache)
@@ -954,7 +954,7 @@ def test_b17_values_are_saved_once_they_have_stopped_changing_and_only_values() 
         assert persister.saves[2:] == [{"b": 2, "c": 3}]
         await tasks.close()
 
-    run(scenario())
+    run_still(scenario())
 
 
 def test_b17_a_fetch_is_in_flight_no_more_by_the_time_its_caller_has_its_value() -> None:
