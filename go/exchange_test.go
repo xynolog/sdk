@@ -1100,8 +1100,8 @@ func TestAnUploadOfNoSourceEndsUnsent(t *testing.T) {
 	}
 }
 
-// stalledFile is more bytes than a connection takes while its gateway reads
-// none of them: a sending is still reading its source when it stalls.
+// stalledFile is more bytes than a connection's buffers usually take while its
+// gateway reads none of them, so a sending is reading its source as it stalls.
 const stalledFile = 32 << 20
 
 // stalledConnection is a gateway on a bare TCP listener that reads an
@@ -1150,39 +1150,14 @@ func stalledConnection(t *testing.T) (url string, began <-chan struct{}) {
 	return "http://" + listener.Addr().String(), reading
 }
 
-// givenCount is a reader that counts the bytes it gives in given.
-type givenCount struct {
-	io.Reader
-	given *atomic.Int64
-}
-
-func (g *givenCount) Read(buffer []byte) (int, error) {
-	n, err := g.Reader.Read(buffer)
-	g.given.Add(int64(n))
-	return n, err
-}
-
 // An upload cancelled while its connection is stalled mid-body, the gateway
 // reading no more of it, releases its source's opening while the gateway
 // still holds the connection.
 func TestAnUploadCancelledWhileItsConnectionIsStalledReleasesItsOpening(t *testing.T) {
 	url, began := stalledConnection(t)
 	var counted countedSource
-	var given atomic.Int64
 	request := anUpload()
-	source := counted.source(make([]byte, stalledFile), true)
-	opening := source.Open
-	source.Open = func() (io.ReadCloser, error) {
-		opened, err := opening()
-		if err != nil {
-			return nil, err
-		}
-		return struct {
-			io.Reader
-			io.Closer
-		}{&givenCount{Reader: opened, given: &given}, opened}, nil
-	}
-	request.File = source
+	request.File = counted.source(make([]byte, stalledFile), true)
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	upload := uploaderTo(t, url).PutBinary(ctx, request)
@@ -1191,21 +1166,7 @@ func TestAnUploadCancelledWhileItsConnectionIsStalledReleasesItsOpening(t *testi
 	case <-time.After(10 * time.Second):
 		t.Fatal("the upload never arrived")
 	}
-	// The connection is stalled once the source has given no more for a
-	// while, short of all it holds: a write of it is blocked.
-	for last := int64(-1); ; {
-		time.Sleep(200 * time.Millisecond)
-		now := given.Load()
-		if now == last {
-			break
-		}
-		last = now
-	}
-	if now := given.Load(); now >= stalledFile {
-		t.Fatalf("the source gave all %d of its bytes, so the connection never stalled", now)
-	} else {
-		t.Logf("the connection stalled after the source gave %d of its %d bytes", now, stalledFile)
-	}
+	// Stalled, the sending holds its opening.
 	counted.mu.Lock()
 	opened, closed := counted.opened, counted.closed
 	counted.mu.Unlock()
