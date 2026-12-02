@@ -579,6 +579,13 @@ the coming release's, and gathers its changes as they land.
 - The open-resource cases read the requests they made once every check the
   case expects has asked. They read them once the runtime settled, which a
   check blocked on a timer on its way to its ask passed.
+- The test of an upload cancelled while its connection is stalled waits on
+  the peer's stall, not on its source going quiet, and holds no bound on
+  what the source gave: how much the HTTP stack takes before it blocks is
+  the host's. The HTTP peer cuts or stalls only an upload over the length a
+  case sets (`faultedUploadsOver`). An upload an earlier case abandoned
+  could reach the peer after a later case set a cut, and take it: on a
+  starved host the cut upload was sent whole on its retry.
 
 - **Breaking:** `Xynolog.Worker.trace` gives a `TraceCarrier`, where it gave
   a `Maybe TraceCarrier`: a job whose claim's reply carried no trace has one
