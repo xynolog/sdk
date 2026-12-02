@@ -563,7 +563,19 @@ the coming release's, and gathers its changes as they land.
   a `Maybe TraceCarrier`: a job whose claim's reply carried no trace has one
   begun afresh where the reply is read, and the failure the worker sends for
   params that are not its job type's, and a stop's, are sent in it
-  (WORKER-CONTRACT T1, protocol#138).
+  (WORKER-CONTRACT T1, protocol#138). The installed OpenTelemetry tracer
+  begins it, as the root span of the reply's receipt
+  (`bus.recv:job:claimed`), so the tracer's sampler decides whether it is
+  sampled. With no tracer installed, its ids are drawn from a cryptographic
+  source and it is written unsampled (`-00`): nothing may have recorded it.
+- **Breaking:** A count is an `Integer`, where it was a `Scientific`
+  (protocol#144): `ListResourcesResponse`'s `total`, `offset` and `limit`;
+  the `total` of `GetAnnotationsResponse`, `GetAnnotationHistoryResponse` and
+  `GetEventsResponse`; `GenerationJobParams`' and `GenerationJobRequest`'s
+  `maxTokens`; and `InferenceLimits`' `contextTokens` and `maxOutputTokens`.
+  Each is read only as a whole number within its bounds (a `limit` of at
+  least 1), and is written as an integer. `Delegation.deriveStallDeadlineMs`
+  takes `maxTokens` as a `Maybe Integer` and gives an `Integer`.
 - **Breaking:** `Xynolog.Gateway.GatewayOperations` has `getCurrentUserOnce`,
   which asks who a token is once, as an agent's naming request is
   (TRANSPORT-HTTP § An agent's sign-in), beside `getCurrentUser`. A

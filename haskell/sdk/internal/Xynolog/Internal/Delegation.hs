@@ -89,11 +89,11 @@ data Event
   | Status Integer (Either SomeException JobStatusResponse)
   | Stalled Integer
 
-deriveStallDeadlineMs :: Maybe Scientific -> Scientific
+deriveStallDeadlineMs :: Maybe Integer -> Integer
 deriveStallDeadlineMs tokens =
   max
-    (fromInteger Base.generationStallFloorMs)
-    (fromMaybe (fromInteger Base.generationStallAssumedTokensCount) tokens * fromInteger Base.generationStallPerTokenMs)
+    Base.generationStallFloorMs
+    (fromMaybe Base.generationStallAssumedTokensCount tokens * Base.generationStallPerTokenMs)
 
 newFollower :: Bus.Bus -> Local.EventBus -> Bus.BusOptions -> Timing.Settings -> IO Follower
 newFollower wire local clock timing = do

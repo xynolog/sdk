@@ -24,6 +24,7 @@ import OpenTelemetry.Context.ThreadLocal (attachContext, detachContext, getConte
 import OpenTelemetry.Metric.Core qualified as Metric
 import OpenTelemetry.Propagator qualified as Propagator
 import OpenTelemetry.Trace.Core qualified as Trace
+import OpenTelemetry.Trace.Id qualified as Id
 import Paths_xynolog (version)
 import Xynolog.Internal.Generated.TelemetryKeys (attributeBusChannel, attributeBusScope, attributeContentFormat, attributeContentSizeBytes)
 import Xynolog.Internal.Generated.TelemetryNames (metricXynologBusSent, spanBusEmit, spanBusRecv, spanContentPut, telemetryChannel)
@@ -100,16 +101,40 @@ inTrace carrier action = do
   context <- Propagator.extract propagator (carried (Just carrier)) Context.empty
   bracket (attachContext context) detachContext (const action)
 
--- | A trace begun afresh, as W3C Trace Context states one: a random trace id
--- and parent id, sampled. It is no other's, whatever the process has set up.
-freshTrace :: IO TraceCarrier
-freshTrace = do
-  trace <- getRandomBytes 16
-  parent <- getRandomBytes 8
-  pure (TraceCarrier {traceCarrierTraceparent = "00-" <> hex trace <> "-" <> hex parent <> "-01", traceCarrierTracestate = Nothing})
+-- | A trace begun afresh for a reply on @channel@ that carried none, written
+-- as W3C Trace Context states one, whatever propagator the process installed.
+-- The installed tracer begins it, as the root span of the reply's receipt, so
+-- its sampler decides whether the trace is sampled. A tracer that begins no
+-- span in a valid trace, as when none is installed, leaves a trace id and
+-- parent id drawn from a cryptographic source, unsampled: W3C's flag says the
+-- caller may have recorded, and nothing has. It is no other's trace, whatever
+-- the process was doing.
+freshTrace :: Text -> IO TraceCarrier
+freshTrace channel = do
+  provider <- Trace.getGlobalTracerProvider
+  tracer <- Trace.getTracer provider scope Trace.tracerOptions
+  receipt <-
+    Trace.createSpanWithoutCallStack
+      tracer
+      Context.empty
+      (Text.replace telemetryChannel channel spanBusRecv)
+      Trace.defaultSpanArguments
+        { Trace.kind = Trace.Consumer,
+          Trace.attributes = HashMap.fromList [(attributeBusChannel, toAttribute channel)]
+        }
+  begun <- Trace.getSpanContext receipt
+  Trace.endSpan receipt Nothing
+  if Trace.isValid begun
+    then pure (traceparent (Id.traceIdBaseEncodedText Id.Base16 (Trace.traceId begun)) (Id.spanIdBaseEncodedText Id.Base16 (Trace.spanId begun)) (Trace.isSampled (Trace.traceFlags begun)))
+    else do
+      trace <- getRandomBytes 16
+      parent <- getRandomBytes 8
+      pure (traceparent (hex trace) (hex parent) False)
   where
     hex :: Bytes.ByteString -> Text
     hex = decodeUtf8 . convertToBase Base16
+    traceparent trace parent sampled =
+      TraceCarrier {traceCarrierTraceparent = "00-" <> trace <> "-" <> parent <> (if sampled then "-01" else "-00"), traceCarrierTracestate = Nothing}
 
 carried :: Maybe TraceCarrier -> Propagator.TextMap
 carried carrier = case toJSON <$> carrier of

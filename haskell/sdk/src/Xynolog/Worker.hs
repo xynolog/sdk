@@ -370,7 +370,7 @@ claimLoop claims = forever $ mask $ \restore -> do
     Right delivered -> do
       let running = jobClaimedResultResponse (Bus.deliveredPayload delivered)
           metadata = jobRunningMetadata running
-      carrier <- maybe (restore freshTrace) pure (Bus.deliveredTrace delivered)
+      carrier <- maybe (restore (freshTrace (channelName JobClaimed))) pure (Bus.deliveredTrace delivered)
       -- Params that are not the job type's are wrong at every attempt: the job
       -- is failed at once, in its trace, never handed out, and the worker
       -- claims again (R3).

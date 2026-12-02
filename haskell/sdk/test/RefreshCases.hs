@@ -313,9 +313,10 @@ disposalCases fixtures = do
 
 -- | An annotation a live event carries is written into its resource's
 -- annotation list as conformance/sdk/live/body-updated-appends holds: one the
--- list lacks is added at its end and the list's total grows by one; one it
--- holds is replaced where it is and the total stays. The case's annotations,
--- the list fetched and each list it reaches are read from the case.
+-- list lacks is added at its end; one it holds is replaced where it is. The
+-- case's annotations, the response fetched and each list it reaches, the list
+-- view an observer is shown, are read from the case. The response's total
+-- grows by one for each annotation added, as client/refresh.json says.
 annotationsWrittenCases :: FilePath -> IO ()
 annotationsWrittenCases root = do
   stated <- Bytes.readFile (root </> "protocol/conformance/sdk/live/body-updated-appends.json") >>= either (ioError . userError) pure . eitherDecodeStrict'
@@ -342,7 +343,10 @@ annotationsWrittenCases root = do
       written <- traverse read' carried
       lists <- traverse read' expected
       let held = drop 1 (scanl (flip Browse.writtenInto) start written)
-      require ("annotations written into a list are not the lists body-updated-appends reaches: " ++ show held) (held == (lists :: [GetAnnotationsResponse]))
+          shown = map getAnnotationsResponseAnnotations held
+          grown response = getAnnotationsResponseTotal response - getAnnotationsResponseTotal start == toInteger (length (getAnnotationsResponseAnnotations response) - length (getAnnotationsResponseAnnotations start))
+      require ("annotations written into a list are not the lists body-updated-appends reaches: " ++ show shown) (shown == (lists :: [[Annotation]]))
+      require ("a list's total did not grow by the annotations added to it: " ++ show held) (all grown held)
     _ -> ioError (userError "body-updated-appends is not a fetched list, the annotations written into it and the lists each reaches")
 
 refreshCases :: FilePath -> Map.Map Text Value -> IO ()

@@ -10,20 +10,26 @@ import Control.Concurrent (yield)
 import Control.Concurrent.Async (async, cancel, concurrently, wait, withAsync)
 import Control.Concurrent.MVar
 import Control.Concurrent.STM
-import Control.Exception (IOException, bracket, try)
+import Control.Exception (IOException, bracket, finally, try)
 import Control.Monad (forM_, unless, when)
 import ControlledTime qualified as Time
 import Data.Aeson (FromJSON, Result (..), Value (..), fromJSON, toJSON)
 import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KM
 import Data.Char (isHexDigit)
+import Data.IORef (atomicModifyIORef', newIORef, readIORef, writeIORef)
 import Data.Map.Strict qualified as Map
 import Data.Set qualified as Set
 import Data.Text (Text)
 import Data.Text qualified as T
 import OpenTelemetry.Context qualified as Context
 import OpenTelemetry.Context.ThreadLocal (getContext)
+import OpenTelemetry.Processor.Span (FlushResult (..), ShutdownResult (..), SpanProcessor (..))
 import OpenTelemetry.Propagator qualified as Propagator
+import OpenTelemetry.Trace.Core (ImmutableSpan (..), SpanHot (..))
+import OpenTelemetry.Trace.Core qualified as Trace
+import OpenTelemetry.Trace.Id qualified as Id
+import OpenTelemetry.Trace.Sampler (alwaysOff, alwaysOn)
 import Streaming.Prelude qualified as Stream
 import System.Timeout (timeout)
 import Xynolog.Bus qualified as Bus
@@ -31,6 +37,7 @@ import Xynolog.Channels hiding (JobCheckpoint, JobComplete)
 import Xynolog.Channels qualified as Ch
 import Xynolog.ErrorCodes qualified as Code
 import Xynolog.Errors (BusRequestError (..))
+import Xynolog.Internal.Generated.TelemetryNames (spanBusRecv, telemetryChannel)
 import Xynolog.Timing (errorsKeptForFirstReaderCount)
 import Xynolog.Timing.Settings qualified as Settings
 import Xynolog.Transport qualified as Transport
@@ -182,7 +189,7 @@ heldCases fixtures = do
           >> idleAndStalled fixtures
           >> yieldJob fixtures
           >> malformedParams fixtures
-          >> tracelessJobs fixtures
+          >> freshTraces fixtures
           >> refusalsKept fixtures
           >> stallsKept fixtures
       )
@@ -467,14 +474,15 @@ malformedParamsIn fixtures carrier inCarriedTrace = rig fixtures $ \rigValue@(Ri
 -- | A job whose claim's reply carried no trace has one of its own all the same, begun afresh as the reply was read:
 -- what the SDK sends of it, the failure R3 makes and a stop's among them, is sent in that trace, which is the trace the
 -- held job states and no other job's (WORKER-CONTRACT T1, conformance/worker/cases/job-trace-traceless.json).
-tracelessJobs :: Map.Map Text Value -> IO ()
-tracelessJobs fixtures = do
+-- Each fresh trace is written with @flag@; the trace job-2 is held in is returned.
+tracelessJobs :: Map.Map Text Value -> Text -> IO Text
+tracelessJobs fixtures flag = do
   tracedKey <- Context.newKey "the trace a context is in"
   let traceparent = "traceparent" :: Text
       -- A host's propagator: what it extracts is the context of the traceparent it is given.
       propagator = Propagator.Propagator [traceparent] (\fields context -> pure (maybe context (\parent -> Context.insert tracedKey parent context) (lookup traceparent (Propagator.textMapToList fields)))) (\_ fields -> pure fields)
       wellFormed parent = case T.splitOn "-" parent of
-        ["00", identity, parentId, "01"] -> T.length identity == 32 && T.length parentId == 16 && T.all isHexDigit (identity <> parentId) && T.any (/= '0') identity && T.any (/= '0') parentId
+        ["00", identity, parentId, written] -> written == flag && T.length identity == 32 && T.length parentId == 16 && T.all isHexDigit (identity <> parentId) && T.any (/= '0') identity && T.any (/= '0') parentId
         _ -> False
   bracket Propagator.getGlobalTextMapPropagator Propagator.setGlobalTextMapPropagator $ \_ -> do
     Propagator.setGlobalTextMapPropagator propagator
@@ -496,6 +504,43 @@ tracelessJobs fixtures = do
       Worker.stop worker
       (_, stoppedIn) <- outgoingIn rigValue (channelName JobFail)
       require "a traceless job held when the worker stopped was not failed in the trace it states" (Context.lookup tracedKey stoppedIn == Just held)
+      pure held
+
+-- | A traceless job's fresh trace is begun by the installed tracer, as the
+-- root span of its reply's receipt, and is written sampled as the tracer's
+-- sampler decided. With no tracer installed, its ids are drawn afresh and it
+-- is written unsampled.
+freshTraces :: Map.Map Text Value -> IO ()
+freshTraces fixtures = do
+  ended <- newIORef []
+  let recording =
+        SpanProcessor
+          { spanProcessorOnStart = \_ _ -> pure (),
+            spanProcessorOnEnd = \receipt -> atomicModifyIORef' ended (\held -> (held ++ [receipt], ())),
+            spanProcessorShutdown = pure ShutdownSuccess,
+            spanProcessorForceFlush = pure FlushSuccess
+          }
+      install processors sampler = Trace.createTracerProvider processors Trace.emptyTracerProviderOptions {Trace.tracerProviderOptionsSampler = sampler} >>= Trace.setGlobalTracerProvider
+      receiptName = T.replace telemetryChannel (channelName JobClaimed) spanBusRecv
+      written context = "00-" <> Id.traceIdBaseEncodedText Id.Base16 (Trace.traceId context) <> "-" <> Id.spanIdBaseEncodedText Id.Base16 (Trace.spanId context) <> (if Trace.isSampled (Trace.traceFlags context) then "-01" else "-00")
+      -- Each root span of a reply's receipt the tracer ended, as the trace it begins is written.
+      receipts = do
+        spans <- readIORef ended
+        names <- traverse (fmap hotName . readIORef . spanHot) spans
+        pure [written (spanContext receipt) | (receipt, name) <- zip spans names, name == receiptName, null (spanParent receipt), spanKind receipt == Trace.Consumer]
+  ambient <- Trace.getGlobalTracerProvider
+  flip finally (Trace.setGlobalTracerProvider ambient) $ do
+    install [] alwaysOn
+    _ <- tracelessJobs fixtures "00"
+    install [recording] alwaysOn
+    sampled <- tracelessJobs fixtures "01"
+    begun <- receipts
+    require ("the installed tracer did not begin a traceless job's trace " ++ show sampled ++ " as a root span of its reply's receipt: " ++ show begun) (sampled `elem` begun)
+    writeIORef ended []
+    install [recording] alwaysOff
+    _ <- tracelessJobs fixtures "00"
+    dropped <- receipts
+    require ("a receipt the installed tracer's sampler dropped was recorded: " ++ show dropped) (null dropped)
 
 -- Public worker owner for the heldJobStall subjects of client/clock-cases.json.
 heldClockCases :: FilePath -> Map.Map Text Value -> IO [Text]

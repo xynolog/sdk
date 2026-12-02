@@ -4,6 +4,7 @@ module Xynolog.Internal.Yield (YieldNamespace, newYield, resource, delegate, clo
 
 import Data.Aeson (ToJSON, encode)
 import Data.ByteString.Lazy qualified as Lazy
+import Data.Maybe (fromMaybe)
 import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Text.Encoding (decodeUtf8, encodeUtf8)
@@ -62,7 +63,7 @@ delegate (YieldNamespace _ _ _ follower) params stall =
     (JobCreateCommandYieldJobCreateCommand (YieldJobCreateCommand {yieldJobCreateCommandRoles = Nothing, yieldJobCreateCommandUserId = Nothing, yieldJobCreateCommandJobType = YieldJobCreateCommandJobTypeYield, yieldJobCreateCommandParams = params}))
     Verb.yield
     identity
-    (Just (maybe (Delegation.deriveStallDeadlineMs (generationJobParamsMaxTokens params)) fromInteger stall))
+    (Just (fromInteger (fromMaybe (Delegation.deriveStallDeadlineMs (generationJobParamsMaxTokens params)) stall)))
   where
     identity = case gatheredContextFocus (generationJobParamsContext params) of
       GatheredContextFocusAnnotation focus -> resourceDescriptorId (gatheredContextFocusAnnotationSourceResource focus)
