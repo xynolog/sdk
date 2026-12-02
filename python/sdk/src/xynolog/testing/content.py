@@ -157,22 +157,26 @@ class InMemoryContent(ContentTransport):
         async def stored(report: Callable[[UploadProgress], None]) -> CreateResourceResponse:
             try:
                 try:
-                    source = await produced(request.file)
+                    given = await produced(request.file)
                 except SourceFailed:
                     # A held file that cannot be opened has no size: the upload begins stating none, and ends with its failure.
                     report(UploadProgressStarted(phase="started"))
                     raise
+                source = given.bytes
                 length = source.length
                 report(
                     UploadProgressStarted(phase="started") if length is None else UploadProgressStarted(phase="started", total_bytes=length)
                 )
-                opened = opening(source)
                 try:
-                    data = b"".join([piece async for piece in read(source, opened)])
+                    opened = opening(source)
+                    try:
+                        data = b"".join([piece async for piece in read(source, opened)])
+                    finally:
+                        # A close that fails changes nothing of the upload, and this double has no error stream to report it on.
+                        with suppress(Exception):
+                            await opened.aclose()
                 finally:
-                    # A close that fails changes nothing of the upload, and this double has no error stream to report it on.
-                    with suppress(Exception):
-                        await opened.aclose()
+                    given.close()
             except SourceFailed as failed:
                 raise unsent(f"InMemoryContent: the upload of {request.name}", failed) from failed.error
             resource_id = ResourceId(f"test-content-{len(self._stored) + 1}")

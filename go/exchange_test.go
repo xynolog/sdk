@@ -853,34 +853,55 @@ func TestAHeldFileIsSentWholeWithItsSizeAndReadAgainWhenSentOnceMore(t *testing.
 }
 
 // A held file whose size or bytes cannot be read ends the upload under the
-// code error, not retried, with the file's own error as its cause: one
-// already closed cannot be sized, so begins stating no size and is never
-// sent; one opened only for writing is sized, then cannot be read.
+// code error, not retried: one already closed cannot be sized, its own error
+// the cause, and a directory is no regular file, so each begins stating no
+// size and is never sent; one opened only for writing is sized, then cannot
+// be read, its own error the cause.
 func TestAHeldFileThatCannotBeReadEndsTheUploadUnretried(t *testing.T) {
-	t.Run("closed", func(t *testing.T) {
-		gateway := newUploadGateway(t)
-		file, _ := heldFile(t, []byte("closed"), 0)
-		if err := file.Close(); err != nil {
-			t.Fatal(err)
-		}
-		request := anUpload()
-		request.File = api.HeldBytes{File: file}
-		upload := uploader(t, gateway).PutBinary(context.Background(), request)
-		reports := reported(t, upload)
-		_, err := waitFor(t, upload)
-		if failed := failedOnce(t, gateway, nil, err); !errors.Is(failed, os.ErrClosed) {
-			t.Errorf("the failure %v does not carry the file's own error", failed)
-		}
-		if len(reports) != 1 {
-			t.Fatalf("the upload reported %+v, want that it began, and no more", reports)
-		}
-		if started, ok := reports[0].(api.UploadProgressStarted); !ok || started.TotalBytes != nil {
-			t.Errorf("the upload began by reporting %+v, want no size", reports[0])
-		}
-		if begun := gateway.begun(); begun != 0 {
-			t.Errorf("the upload was begun %d times, want never", begun)
-		}
-	})
+	for _, c := range []struct {
+		name   string
+		held   func(t *testing.T) *os.File
+		caused func(failed *xynolog.TransportError) bool
+	}{
+		{"closed", func(t *testing.T) *os.File {
+			file, _ := heldFile(t, []byte("closed"), 0)
+			if err := file.Close(); err != nil {
+				t.Fatal(err)
+			}
+			return file
+		}, func(failed *xynolog.TransportError) bool { return errors.Is(failed, os.ErrClosed) }},
+		{"a directory", func(t *testing.T) *os.File {
+			directory, err := os.Open(t.TempDir())
+			if err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(func() { _ = directory.Close() })
+			return directory
+		}, func(failed *xynolog.TransportError) bool {
+			return strings.HasSuffix(failed.Message, "its source failed: it is not a regular file") && errors.Unwrap(failed) == nil
+		}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			gateway := newUploadGateway(t)
+			request := anUpload()
+			request.File = api.HeldBytes{File: c.held(t)}
+			upload := uploader(t, gateway).PutBinary(context.Background(), request)
+			reports := reported(t, upload)
+			_, err := waitFor(t, upload)
+			if failed := failedOnce(t, gateway, nil, err); !c.caused(failed) {
+				t.Errorf("the failure %v is not the file's own", failed)
+			}
+			if len(reports) != 1 {
+				t.Fatalf("the upload reported %+v, want that it began, and no more", reports)
+			}
+			if started, ok := reports[0].(api.UploadProgressStarted); !ok || started.TotalBytes != nil {
+				t.Errorf("the upload began by reporting %+v, want no size", reports[0])
+			}
+			if begun := gateway.begun(); begun != 0 {
+				t.Errorf("the upload was begun %d times, want never", begun)
+			}
+		})
+	}
 	t.Run("write-only", func(t *testing.T) {
 		gateway := newUploadGateway(t)
 		_, path := heldFile(t, []byte("written, never read"), 0)

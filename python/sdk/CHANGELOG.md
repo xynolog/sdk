@@ -514,11 +514,14 @@ the coming release's, and gathers its changes as they land.
   either kind of an upload's bytes, `os.PathLike[str] | ProducedBytes`.
   - A held file is its path, an `os.PathLike[str]` such as a
     `pathlib.Path`. Its length is the size of the file the SDK opens as the
-    upload begins, and each sending opens it afresh, reads it from its first
-    byte, and closes it however the sending ends.
-  - A file that cannot be found or opened, a directory among them, ends the
-    upload with a `TransportError` of code `error`, its cause the error that
-    said so, and it is not sent. It has no size: its upload reports
+    upload begins, and the first sending reads that opening. Each later
+    sending opens it afresh and reads it from its first byte. Each opening
+    is closed however its sending ends, or once the upload is over when no
+    sending read it.
+  - A file that cannot be found or opened, or that is not a regular file, a
+    directory or a device among them, ends the upload with a
+    `TransportError` of code `error`, its cause the error that said so,
+    where one did, and it is not sent. It has no size: its upload reports
     `started` with no `total_bytes`, in a `content.put` span with no
     `content.size_bytes`, before it fails, over the transport and the
     testing double alike. A file whose size changes as it is sent gives

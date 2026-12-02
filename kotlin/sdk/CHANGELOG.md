@@ -495,7 +495,10 @@ the coming release's, and gathers its changes as they land.
     or fewer bytes fails as a length other than stated. A held file that
     cannot be found, opened or read ends the upload as a produced source
     that cannot does: a `TransportError` of code `error`, with its cause,
-    reported and never sent again. One that cannot be opened reports
+    reported and never sent again. One that opens and is not a regular
+    file, a directory among them, cannot be opened as one, on every
+    platform alike: its path's attributes say so once it is open, since the
+    JDK reads no file's kind from a channel. One that cannot be opened reports
     `started` with no `totalBytes`, in a `content.put` span with no
     `content.size_bytes`, before it fails. Its progress counts its bytes, of
     its size. Every upload's `started` progress is reported once its upload

@@ -272,6 +272,18 @@ class DoublesTest {
     }
 
     @Test
+    fun contentInMemoryGivenAHeldDirectoryBeginsStatingNoSizeAndFailsAsNoRegularFile(@TempDir directory: Path) = runTest(timeout = 10.seconds) {
+        val content = InMemoryContent()
+        val upload = content.putBinary(PutBinaryRequest(name = "a.txt", file = ByteSource.Held(directory), format = "text/plain", storageUri = "file://a.txt"))
+        val failed = assertThrows<TransportError> { upload.await() }
+        assertEquals(TransportErrorCode.Error, failed.reason)
+        assertEquals("the upload's source could not be opened: it is not a regular file", failed.message)
+        assertNull(failed.cause)
+        assertEquals(listOf(UploadProgressStarted(totalBytes = null)), upload.progress.toList())
+        assertTrue(content.calls.isEmpty())
+    }
+
+    @Test
     fun contentInMemoryKeepsWhatItIsGivenGivesItBackAndRefusesWhatNobodyStored() = runTest(timeout = 10.seconds) {
         val content = InMemoryContent()
         val upload = content.putBinary(PutBinaryRequest(name = "a.txt", file = byteSourceOf("the words".toByteArray()), format = "text/plain", storageUri = "file://a.txt"))
