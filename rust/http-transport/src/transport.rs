@@ -524,8 +524,18 @@ impl Shared {
     /// retried: it is sent again once, at once, with a renewed token that is
     /// not the one refused, under a budget of its own. Any other refusal is
     /// final. Every attempt, the renewed one too, carries the emit's one
-    /// `Idempotency-Key`.
+    /// `Idempotency-Key`. The body is written as `xynolog::json_number`
+    /// writes JSON, each number as every Xynolog SDK writes it.
     async fn emit(&self, body: &BusEmitRequest) -> Result<Option<u64>, TransportError> {
+        let body = match xynolog::json_number::to_vec(body) {
+            Ok(written) => bytes::Bytes::from(written),
+            Err(error) => {
+                return Err(self.failed(TransportError::without_response(
+                    format!("an emit that does not serialize: {error}"),
+                    TransportErrorCode::Error,
+                )));
+            }
+        };
         let url = format!("{}{}", self.base_url, EMIT_ON_BUS.path);
         let trace = xynolog::trace::active_trace();
         let key = idempotency_key();
@@ -540,7 +550,8 @@ impl Shared {
                     .bearer_auth(sent.unwrap_or_default())
                     .header(IDEMPOTENCY_KEY, key.as_str())
                     .timeout(timing::EMIT_TIMEOUT)
-                    .json(body);
+                    .header(reqwest::header::CONTENT_TYPE, "application/json")
+                    .body(body.clone());
                 if let Some(TraceCarrier {
                     traceparent,
                     tracestate,

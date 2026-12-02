@@ -7,7 +7,7 @@ import Control.Concurrent.STM
 import Control.Exception (Exception, IOException, SomeAsyncException, SomeException (..), bracket, bracket_, catch, displayException, finally, fromException, throwIO, toException, try)
 import Control.Monad (unless, when)
 import Control.Monad.IO.Class (liftIO)
-import Data.Aeson (FromJSON, Value (..), encode, object, toJSON, (.=))
+import Data.Aeson (FromJSON, Value (..), object, toJSON, (.=))
 import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KM
 import Data.ByteString qualified as Bytes
@@ -31,6 +31,7 @@ import Xynolog.ErrorCodes qualified as Code
 import Xynolog.Errors
 import Xynolog.Http.Routes
 import Xynolog.Internal.BusLog qualified as BusLog
+import Xynolog.Internal.Codec (wireJson)
 import Xynolog.Internal.Generated.TelemetryKeys (attributeContentStream, attributeResourceId)
 import Xynolog.Internal.Generated.TelemetryNames (spanContentGet, spanContentGetAnchoredText, spanContentGetAnnotations, spanContentGetGraph)
 import Xynolog.Internal.Http
@@ -110,7 +111,7 @@ newContent http = do
           fields <- case toJSON metadata of Object fields -> pure fields; _ -> throwIO (TransportError Code.TransportBadRequest "Upload metadata is not an object" Nothing Nothing)
           when (KM.member "file" fields) (throwIO (TransportError Code.TransportBadRequest "Upload metadata includes the file part" Nothing Nothing))
           let prefix =
-                Bytes.concat [part (Key.toText name) (case value of String text -> encodeUtf8 text; _ -> Lazy.toStrict (encode value)) | (name, value) <- KM.toList fields]
+                Bytes.concat [part (Key.toText name) (case value of String text -> encodeUtf8 text; _ -> Lazy.toStrict (wireJson value)) | (name, value) <- KM.toList fields]
                   <> "--"
                   <> marker
                   <> "\r\nContent-Disposition: form-data; name=\"file\"; filename=\""

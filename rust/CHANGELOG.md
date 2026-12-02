@@ -80,6 +80,11 @@ the coming release's, and gathers its changes as they land.
 - The wire driver's `upload-held`, an upload of `bytes` the driver writes to
   a file of its own and gives as `ByteSource::Held`, and `resize-held`, which
   rewrites that file.
+- `json_number::to_vec(value)`, JSON text with each number in it written as
+  every Xynolog SDK writes a number.
+- The wire driver's frame line states `trace`, the trace the frame was
+  delivered in (`Frame::trace`, Protocol's `Delivered.trace`), when it was
+  delivered in one (protocol#151).
 
 ### Changed
 
@@ -93,13 +98,24 @@ the coming release's, and gathers its changes as they land.
   frame's, the trace it is delivered in. `bus_log::bus_log` takes that trace
   (`Option<&TraceCarrier>`) where it read the active span's, and each line is
   written inside the span of what it says. `trace::active_trace_id` is gone.
-- **Breaking:** a `number` member whose value is whole and below 2^53 in
-  magnitude is written as an integer (`3`, not `3.0`), as every other Xynolog
-  SDK writes it, and `-0.0` as `0`; any other is written as before
-  (`0.5`, `91.5`). Each generated field that holds a number (`f64`,
-  `Option<f64>`, `Vec<Vec<f64>>`) is written by one function of the SDK's,
-  so a `JobProgress` of `40.0` is sent as `{"percentage":40}`, where it was
-  `{"percentage":40.0}`. Reading is unchanged.
+- **Breaking:** a `number` member is written as ECMA-262's Number::toString
+  writes the double it holds, as RFC 8785 writes a number and every Xynolog
+  SDK writes it (protocol#153, Protocol's `json/number-cases.json`): a whole
+  number below 10^21 in magnitude as its digits (`3`, not `3.0`;
+  `123456789012345680000`, not `1.2345678901234568e+20`), a number of at
+  least 10^-6 and below 10^21 as a decimal with no trailing zero
+  (`0.000001`, not `1e-6`), any other with a signed exponent (`1e+21`,
+  `1e-7`), each in the fewest digits that read back as its double, and
+  `-0.0` as `0`. Each generated field that holds a number (`f64`,
+  `Option<f64>`, `Vec<Vec<f64>>`) is serialized by one function of the
+  SDK's, so a `JobProgress` of `40.0` is sent as `{"percentage":40}`, where
+  it was `{"percentage":40.0}`, and the HTTP transport writes an emit's body
+  with `json_number::to_vec`, where it wrote it with serde_json's own
+  writer. Every float an emitted payload holds is written so, one the
+  payload carries without reading it among them: an open extension's
+  `1.0` is sent as `1`. A number is read as the double nearest its text:
+  the workspace takes serde_json's `float_roundtrip`, without which a
+  number of many digits could be read one unit in the last place off it.
 - **Breaking:** a trace is read and written as the wire carries one, W3C
   Trace Context, whatever OpenTelemetry propagator the process installed,
   or none (EVENT-BUS § Trace context on a relayed frame).

@@ -2,7 +2,7 @@
 
 module Xynolog.Internal.Yield (YieldNamespace, newYield, resource, delegate, cloneToken, fromToken, createFromToken, clone) where
 
-import Data.Aeson (ToJSON, encode)
+import Data.Aeson (ToJSON)
 import Data.ByteString.Lazy qualified as Lazy
 import Data.Maybe (fromMaybe)
 import Data.Text (Text)
@@ -11,6 +11,7 @@ import Data.Text.Encoding (decodeUtf8, encodeUtf8)
 import Xynolog.Bus qualified as Bus
 import Xynolog.Channels
 import Xynolog.Content qualified as Content
+import Xynolog.Internal.Codec (wireJson)
 import Xynolog.Internal.DelegatedVerbs qualified as Verb
 import Xynolog.Internal.Delegation qualified as Delegation
 import Xynolog.Internal.Generated.Namespaces (YieldNamespaceClone, YieldNamespaceCloneToken, YieldNamespaceCreateFromToken, YieldNamespaceDelegate, YieldNamespaceFromToken, YieldNamespaceResource)
@@ -54,7 +55,7 @@ formOf upload =
     said = (>>= \text -> if T.null text then Nothing else Just text)
     flag value = if value then "true" else "false"
     json :: (ToJSON value) => value -> Text
-    json = decodeUtf8 . Lazy.toStrict . encode
+    json = decodeUtf8 . Lazy.toStrict . wireJson
 
 delegate :: YieldNamespace -> YieldNamespaceDelegate
 delegate (YieldNamespace _ _ _ follower) params stall =

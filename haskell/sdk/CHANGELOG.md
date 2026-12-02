@@ -120,10 +120,22 @@ the coming release's, and gathers its changes as they land.
   anchored text, and an upload, are written inside their spans, where they
   were written before them. A frame's line no longer shows the `_trace` its
   payload carried.
-- **Breaking:** a model reads each JSON number in its shortest form, so one
-  read as `3.0`, `-0.0` or `91.50` is written back `3`, `0` or `91.5`, where
-  it was written back as read. A whole number below 2^53 is written as its
-  digits, as every Xynolog SDK writes one.
+- **Breaking:** a `number` member is read as the double nearest it, and
+  written as ECMA-262's Number::toString writes that double, as RFC 8785
+  writes a number and as every Xynolog SDK writes one (protocol#153). One
+  read as `3.0`, `-0.0` or `91.50` is written `3`, `0` or `91.5`, where it was
+  written back as read. These are written in a new form: a whole number of
+  10^21 or more, `1e+21` where it was `1000000000000000000000`; a number below
+  10^-6, `1e-7` where it was `1.0e-7`; one from 10^-6 to below 0.1, `0.05`
+  where it was `5.0e-2`; one of 10^7 or more with a fraction, `12345678.5`
+  where it was `1.23456785e7`; and one no double holds, as the double nearest
+  it, `9007199254740993` as `9007199254740992`. Every JSON body and JSON form
+  part the SDK sends is written so. An `integer` member, and a value a model
+  carries without reading it, keep the value they were read as, laid out the
+  same way.
+- The wire conformance driver's frame line carries the trace the frame was
+  delivered in, its `frameTrace`, and none when it was delivered in none
+  (protocol#151).
 - **Breaking:** `Testing.Transport`'s carrier relays a frame it was given to
   emit back to its listeners in the trace it was sent in, as a gateway
   stamps the trace its request's headers carry. That trace is the active
