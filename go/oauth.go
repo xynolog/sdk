@@ -30,6 +30,7 @@ import (
 	"time"
 
 	"github.com/xynolog/sdk/go/api"
+	"github.com/xynolog/sdk/go/internal/once"
 	"github.com/xynolog/sdk/go/internal/optional"
 	"github.com/xynolog/sdk/go/internal/timing"
 )
@@ -133,8 +134,10 @@ func (i Issuer) postForm(ctx context.Context, endpoint string, form url.Values) 
 	return i.do(request)
 }
 
+// do sends request to the issuer once: net/http sends it again on no
+// reused connection, and follows the redirects i.HTTP follows.
 func (i Issuer) do(request *http.Request) (int, issuerAnswer, error) {
-	response, err := i.HTTP.Do(request)
+	response, err := once.Client(i.HTTP).Do(request)
 	if err != nil {
 		return 0, nil, err
 	}
