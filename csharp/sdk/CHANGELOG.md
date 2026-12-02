@@ -87,6 +87,14 @@ the coming release's, and gathers its changes as they land.
   so no other text reads as it: `ConformanceStepBackendTurnedAway.Refused`
   holds `ConformanceStepBackendTurnedAwayRefused.Refused`, where
   `ConformanceStepBackendTurnedAway.Text` held a `string`.
+- **Breaking:** the HTTP transport reads a frame's trace as W3C Trace
+  Context reads one, as every SDK does. A `traceparent` of a version above
+  `00` is read as `00` for its first four fields when what follows its
+  flags begins with `-`, where one with more than four was no trace; a `00`
+  has exactly four, and version `ff` and an all-zero trace-id or parent-id
+  are no trace, as before. A `tracestate` that does not parse is discarded,
+  and never affects the `traceparent`, where it was kept and handed on as
+  the frame's `Trace.Tracestate`.
 - The analyzer's `SEM005` lets the SDK read from the environment each
   variable Protocol's `service-environment/variables.json` marks `sdk`, from
   a list generated from the table, where it named `XYNOLOG_BUS_LOG` by hand.
