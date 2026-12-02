@@ -289,7 +289,7 @@ let dispatch t event =
           attributes deliver
     | _ -> deliver ()
 
-let read_stream t input =
+let read_stream t ~retired input =
   let rec loop () =
     if Promise.is_resolved t.closing then ()
     else
@@ -300,14 +300,17 @@ let read_stream t input =
           (match event with
           | Ok (Wire_stream.Frame { route; payload = Ok payload; trace; _ })
             when Bus_log.active () ->
-              Bus_log.write "RECV" ~channel:route.channel
+              Bus_log.write Bus_log.Recv ~channel:route.channel
                 ?correlation_id:route.correlation_id
                 ?scope:
                   (Option.map Identifiers.Resource_id.to_string route.scope)
                 ?trace:
                   (Option.bind trace (fun (trace : Records.Trace_carrier.t) ->
                        Bus_log.trace_id trace.traceparent))
-                (Yojson.Safe.from_string (Bus_registry.encode payload))
+                (Yojson.Safe.from_string (Bus_registry.encode payload));
+              (* What closing a retired stream at once would have lost. *)
+              if Promise.is_resolved retired then
+                Bus_log.write_linger ~channel:route.channel
           | _ -> ());
           dispatch t event;
           loop ()
@@ -332,6 +335,7 @@ type stream = {
   ready : (unit, open_error) result Promise.t;
   ended : unit Promise.t;
   read : unit -> unit;
+  retire : unit -> unit;
   stop : unit -> unit;
 }
 
@@ -340,6 +344,7 @@ let spawn_stream t lifetime =
   let requested = snapshot t in
   let ready, opened = Promise.create () in
   let begin_read, read_now = Promise.create () in
+  let retired, retire_now = Promise.create () in
   let stopping, stop_now = Promise.create () in
   let ended, mark_ended = Promise.create () in
   let resolve promise resolver =
@@ -357,7 +362,7 @@ let spawn_stream t lifetime =
               | Ok input ->
                   Promise.resolve opened (Ok ());
                   Promise.await begin_read;
-                  read_stream t input)
+                  read_stream t ~retired input)
             (fun () -> Promise.await stopping));
       `Stop_daemon);
   {
@@ -365,6 +370,7 @@ let spawn_stream t lifetime =
     ready;
     ended;
     read = (fun () -> resolve begin_read read_now);
+    retire = (fun () -> resolve retired retire_now);
     stop = (fun () -> resolve stopping stop_now);
   }
 
@@ -480,6 +486,7 @@ let run t =
               schedule_scope_change t ~addition:false;
             serve active
         | Ok () ->
+            active.retire ();
             activate candidate;
             Fiber.fork_daemon ~sw:lifetime (fun () ->
                 sleep t (float t.timing.linger_ms);

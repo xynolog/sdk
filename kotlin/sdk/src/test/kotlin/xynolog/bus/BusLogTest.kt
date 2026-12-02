@@ -4,6 +4,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -31,6 +32,21 @@ class BusLogTest {
 
     private val traceparent = "00-8f3ca4ed5a6b7c8d9e0f112233445566-b7ad6b7169203331-01"
 
+    private val bus = Spec.read("service-telemetry/log-lines.json").jsonObject.getValue("bus").jsonObject
+    private val rows = bus.getValue("parts").jsonArray.map { it.jsonObject }
+
+    /** The table's row that holds `part`'s placeholder. */
+    private fun row(part: BusPart): JsonObject = rows.single { "{${part.text}}" in it.getValue("text").jsonPrimitive.content }
+
+    /** How many characters of `part` the table shows, where it says. */
+    private fun characters(part: BusPart): Int? = row(part)["characters"]?.jsonPrimitive?.int
+
+    /** The table's head of a line about `op` on `channel`. */
+    private fun head(op: BusOp, channel: String): String = bus.getValue("line").jsonPrimitive.content.replace("{op}", op.text).replace("{channel}", channel)
+
+    /** What `part` adds to a line, `shownOfIt` being what of its value the line shows. */
+    private fun partOfLine(part: BusPart, shownOfIt: String): String = row(part).getValue("text").jsonPrimitive.content.replace("{${part.text}}", shownOfIt)
+
     @Test
     fun aLineIsTheOperationTheChannelAndThePayloadAsJsonOnOneLine() {
         val payload = JsonObject(
@@ -41,37 +57,50 @@ class BusLogTest {
             ),
         )
         assertEquals(
-            """[bus EMIT] beckon:focus {"resourceId":"res-1","said":"two\nlines","naïve":[1,{"left":null,"right":true}]}""",
-            busLine(Logged.EMIT, "beckon:focus", payload, null, null, null),
+            """${head(BusOp.Emit, "beckon:focus")} {"resourceId":"res-1","said":"two\nlines","naïve":[1,{"left":null,"right":true}]}""",
+            busLine(BusOp.Emit, "beckon:focus", payload, null, null, null),
         )
     }
 
     @Test
-    fun aLineSaysTheScopeAndTheFirstEightOfTheCorrelationIdAndOfTheTraceEachWhereThereIsOne() {
+    fun aLineSaysEachPartThereIsOneOfInTheTablesOrderWithAsManyOfItsCharactersAsTheTableShows() {
         val empty = JsonObject(emptyMap())
         val resource = ResourceId.parse("res-1")!!
         val correlation = "a89a670a-1b2c-4d3e-8f90-123456789abc"
-        assertEquals("[bus RECV] mark:added scope=res-1 {}", busLine(Logged.RECV, "mark:added", empty, resource, null, null))
-        assertEquals("[bus EMIT] job:claim cid=a89a670a {}", busLine(Logged.EMIT, "job:claim", empty, null, correlation, null))
-        // A correlation id that is nothing is none.
-        assertEquals("[bus EMIT] job:claim {}", busLine(Logged.EMIT, "job:claim", empty, null, "", null))
-        assertEquals("[bus GET] content trace=8f3ca4ed {}", busLine(Logged.GET, "content", empty, null, null, traceparent))
+        val trace = traceparent.split('-')[1]
+        // Each value is longer than its row's characters, where the row has any: the line shows that many, and no more.
+        val cid = characters(BusPart.CorrelationId)!!
+        val traced = characters(BusPart.TraceId)!!
+        assertTrue(correlation.length > cid && trace.length > traced)
+        val shownCid = partOfLine(BusPart.CorrelationId, correlation.take(cid))
+        val shownTrace = partOfLine(BusPart.TraceId, trace.take(traced))
+        // A part whose row has no characters is shown whole.
+        assertEquals(null, characters(BusPart.Scope))
+        val shownScope = partOfLine(BusPart.Scope, resource.value)
+
+        assertEquals("${head(BusOp.Recv, "mark:added")}$shownScope {}", busLine(BusOp.Recv, "mark:added", empty, resource, null, null))
+        assertEquals("${head(BusOp.Emit, "job:claim")}$shownCid {}", busLine(BusOp.Emit, "job:claim", empty, null, correlation, null))
+        assertEquals("${head(BusOp.Get, "content")}$shownTrace {}", busLine(BusOp.Get, "content", empty, null, null, traceparent))
+        // All three, in the table's order.
+        val ordered = BusPart.entries.sortedBy { rows.indexOf(row(it)) }
+        val shownOf = mapOf(BusPart.Scope to shownScope, BusPart.CorrelationId to shownCid, BusPart.TraceId to shownTrace)
         assertEquals(
-            "[bus RECV] mark:added scope=res-1 cid=a89a670a trace=8f3ca4ed {}",
-            busLine(Logged.RECV, "mark:added", empty, resource, correlation, traceparent),
+            "${head(BusOp.Recv, "mark:added")}${ordered.joinToString("") { shownOf.getValue(it) }} {}",
+            busLine(BusOp.Recv, "mark:added", empty, resource, correlation, traceparent),
         )
     }
 
     @Test
-    fun everyOpALineIsAboutIsOneTheLogLinesTableNames() {
-        val ops = Spec.read("service-telemetry/log-lines.json").jsonObject.getValue("bus").jsonObject.getValue("ops").jsonArray.map { it.jsonPrimitive.content }
-        assertTrue(ops.containsAll(Logged.entries.map { it.name }), "$ops")
+    fun aPartWithNoValueOrAnEmptyOneIsLeftOut() {
+        val empty = JsonObject(emptyMap())
+        val bare = "${head(BusOp.Emit, "job:claim")} {}"
+        assertEquals(bare, busLine(BusOp.Emit, "job:claim", empty, null, null, null))
+        assertEquals(bare, busLine(BusOp.Emit, "job:claim", empty, null, "", null))
     }
 
     @Test
     fun aFrameReceivedOnARetiredConnectionIsSaidOnceMoreAsLingeringWithTheTablesNoteInPlaceOfItsParts() {
-        val bus = Spec.read("service-telemetry/log-lines.json").jsonObject.getValue("bus").jsonObject
-        assertEquals("[bus LINGER] mark:added ${bus.getValue("lingerNote").jsonPrimitive.content}", lingerLine("mark:added"))
+        assertEquals("${head(BusOp.Linger, "mark:added")} ${bus.getValue("lingerNote").jsonPrimitive.content}", lingerLine("mark:added"))
     }
 
     @Test

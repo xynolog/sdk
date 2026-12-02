@@ -1,4 +1,5 @@
 public final class xynolog/ClientTiming {
+	public static final field Companion Lxynolog/ClientTiming$Companion;
 	public fun <init> ()V
 	public fun <init> (J)V
 	public fun <init> (JJ)V
@@ -18,6 +19,21 @@ public final class xynolog/ClientTiming {
 	public final fun getJobStatusPollMs ()J
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class xynolog/ClientTiming$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lxynolog/ClientTiming$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lxynolog/ClientTiming;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lxynolog/ClientTiming;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class xynolog/ClientTiming$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
 public final class xynolog/Delegation : kotlinx/coroutines/flow/Flow {
@@ -43,6 +59,7 @@ public abstract interface class xynolog/StateUnit : java/lang/AutoCloseable {
 }
 
 public final class xynolog/TransportTiming {
+	public static final field Companion Lxynolog/TransportTiming$Companion;
 	public fun <init> ()V
 	public fun <init> (Lxynolog/types/RetryBudget;)V
 	public fun <init> (Lxynolog/types/RetryBudget;J)V
@@ -71,6 +88,21 @@ public final class xynolog/TransportTiming {
 	public final fun getStreamOpenTimeoutMs ()J
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class xynolog/TransportTiming$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lxynolog/TransportTiming$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lxynolog/TransportTiming;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lxynolog/TransportTiming;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class xynolog/TransportTiming$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
 public final class xynolog/XynologClient : java/lang/AutoCloseable {

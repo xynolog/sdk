@@ -1,7 +1,14 @@
 'use client';
 
 import type { AnnotationId } from '@xynolog/core';
-import { useState, useEffect, useCallback, useRef } from 'react';
+import {
+  useState,
+  useEffect,
+  useEffectEvent,
+  useCallback,
+  useMemo,
+  useRef,
+} from 'react';
 import {
   Dialog,
   DialogPanel,
@@ -219,18 +226,19 @@ export function ReferenceWizardModal({
   const seededTitle = useRef(defaultTitle);
 
   // Reset to gather step when modal opens
+  const resetForOpen = useEffectEvent(() => {
+    seededTitle.current = defaultTitle;
+    setWizardStep({ step: 'gather' });
+    setSearchConfig({ limit: MATCH_SEARCH_LIMIT, useSemanticScoring: true });
+    setGenerationDraft(freshGenerationDraft(defaultTitle, locale));
+    setIsSearching(false);
+    setSearchError(null);
+    setUserHint('');
+    setComposeDraft(freshComposeDraft());
+    setShowDiscardPrompt(false);
+  });
   useEffect(() => {
-    if (isOpen) {
-      seededTitle.current = defaultTitle;
-      setWizardStep({ step: 'gather' });
-      setSearchConfig({ limit: MATCH_SEARCH_LIMIT, useSemanticScoring: true });
-      setGenerationDraft(freshGenerationDraft(defaultTitle, locale));
-      setIsSearching(false);
-      setSearchError(null);
-      setUserHint('');
-      setComposeDraft(freshComposeDraft());
-      setShowDiscardPrompt(false);
-    }
+    if (isOpen) resetForOpen();
   }, [isOpen]);
 
   // Subscribe to search results (only react while open and for the current annotation)
@@ -275,11 +283,15 @@ export function ReferenceWizardModal({
    * LLM-scoring passage (matcher.ts), and generation's prompt builder
    * renders it in the annotation section (resource-generation.ts).
    */
-  const contextWithHint = !context
-    ? null
-    : userHint
-      ? { ...context, focus: { ...context.focus, userHint } }
-      : context;
+  const contextWithHint = useMemo(
+    () =>
+      !context
+        ? null
+        : userHint
+          ? { ...context, focus: { ...context.focus, userHint } }
+          : context,
+    [context, userHint],
+  );
 
   const handleGenerate = useCallback(() => {
     setWizardStep({ step: 'configure-generation' });

@@ -188,6 +188,59 @@ let csharp (t : T.t) =
         };
   }
 
+(* The variables an SDK reads, the rows marked [sdk], for the C# SDK's
+   analyzer: SEM005 lets the SDK read these from the environment and no
+   other. *)
+let csharp_analyzer (t : T.t) =
+  let module C = Csharp_syntax in
+  {
+    Output.path =
+      "csharp/sdk/analyzers/Xynolog.Analyzers/SdkEnvironmentVariables.g.cs";
+    text =
+      C.text
+        {
+          header = Banner.lines ~from_ __FILE__;
+          nullable = false;
+          usings = [];
+          namespace = "Xynolog.Analyzers";
+          decls =
+            [
+              C.Type
+                {
+                  attributes = [];
+                  modifiers = [ Internal; Static ];
+                  kind = Class;
+                  name = "SdkEnvironmentVariables";
+                  generics = [];
+                  params = None;
+                  base = None;
+                  body =
+                    Some
+                      ( Spaced,
+                        [
+                          C.Documented
+                            ( "The variables every Xynolog SDK reads, each by \
+                               its name: the rows of " ^ from_ ^ " marked sdk.",
+                              C.Field
+                                {
+                                  modifiers = [ Internal; Static; Readonly ];
+                                  type_ = C.Array (C.T "string");
+                                  name = "Names";
+                                  value =
+                                    Some
+                                      (C.Collection
+                                         (List.filter_map
+                                            (fun (v : T.variables_item) ->
+                                              if v.sdk then Some (C.Str v.name)
+                                              else None)
+                                            t.variables));
+                                } );
+                        ] );
+                };
+            ];
+        };
+  }
+
 let haskell (t : T.t) =
   let module H = Haskell_syntax in
   Haskell_syntax.file ~under:"src"
@@ -278,6 +331,7 @@ let files ~root:_ (spec : Spec.t) =
           rust t;
           swift t;
           csharp t;
+          csharp_analyzer t;
           haskell t;
           haskell_values t;
           ocaml t;

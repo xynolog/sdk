@@ -279,9 +279,9 @@ and in_place st what (i : T.inline) =
   | (T.Alias _ | T.Identifier _ | T.Json), None -> shape what
 
 and declaration st name ~parameters ~wire (form : T.form) doc =
-  (* A type of its own, not an alias, that holds a value of [held]: the
-     required table holds a value of it to whatever rules its schema
-     states. *)
+  (* A type of its own, not an alias, that holds a value of [held]
+     ([Typing.holds_another]): the required table holds a value of it to
+     whatever rules its schema states. *)
   let holding held =
     if List.mem name (T.keys st.typing) then
       refuse "%s holds a value of another type, and keys a map" name;
@@ -298,14 +298,16 @@ and declaration st name ~parameters ~wire (form : T.form) doc =
   | T.Enum { base; values; docs } -> enumeration name base values docs doc
   | form when Option.is_some (T.several_vocabularies form) ->
       several_vocabularies name (Option.get (T.several_vocabularies form)) doc
-  | T.Alias (T.Source { held }) -> source st name ~held doc
-  | T.Alias ((T.Scalar _ | T.List _) as ty) when wire ->
+  | T.Alias ty when T.holds_another st.typing name ->
       holding (type_of st name ty)
-  | T.Alias ((T.Scalar _ | T.List _ | T.Stream) as ty) ->
+  | T.Map { key; value } when T.holds_another st.typing name ->
+      holding (map_of st name key value)
+  | T.Alias (T.Source { held }) -> source st name ~held doc
+  | T.Alias ((T.Scalar _ | T.List _ | T.Stream) as ty) when not wire ->
       (* Never JSON, a read-once stream: nothing to hold it to. *)
       [ G.Aliases { doc; specs = [ (name, type_of st name ty) ] } ]
-  | T.Empty { rest = T.Open | T.Of _; none = false } ->
-      holding (G.Map (string_, any))
+  | T.Map _ | T.Empty { rest = T.Open | T.Of _; none = false } ->
+      refuse "%s: a map that holds no value of another type" name
   | T.Empty _ ->
       (* One that holds no member, or says nothing of the members it does
          not name, which are read past. *)
@@ -318,7 +320,6 @@ and declaration st name ~parameters ~wire (form : T.form) doc =
             def = G.Struct { fields = []; spacing = Packed };
           };
       ]
-  | T.Map { key; value } -> holding (map_of st name key value)
   | T.Alias _ | T.Identifier _ | T.Json -> shape name
 
 (* A source of bytes. Produced, a struct, since Go has no type expression of

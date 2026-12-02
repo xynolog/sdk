@@ -1,12 +1,27 @@
+using System.Diagnostics;
+using System.Net;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Xynolog.Http;
+using Xynolog.Identifiers;
+using Xynolog.Protocol;
+using Xynolog.Serialization;
+using Xynolog.Services;
+using Xynolog.Types;
 using Xunit;
 
 namespace Xynolog.Tests;
 
+/// <summary>What sets the bus log's variable and takes standard error for its lines runs alone, so that no other test's
+/// lines land among the ones it reads.</summary>
+[CollectionDefinition(nameof(BusLogWritten), DisableParallelization = true)]
+public sealed class BusLogWritten;
+
+[Collection(nameof(BusLogWritten))]
 public sealed class BusLogTests
 {
+    private static readonly ServiceTelemetryLogLinesBus Table = ServiceTables.ServiceTelemetryLogLines.Bus;
+
     [Fact]
     public void EverySharedPayloadWithholdsExactlyTheDeclaredMembers()
     {
@@ -28,4 +43,136 @@ public sealed class BusLogTests
     [InlineData("[{\"password\":null},\"token\"]", "[{\"password\":\"[withheld]\"},\"token\"]")]
     public void OtherJsonValuesFollowTheSameRule(string payload, string shown) =>
         Assert.True(JsonNode.DeepEquals(JsonNode.Parse(shown), BusLog.Shown(JsonNode.Parse(payload))));
+
+    [Fact]
+    public void ALineIsTheTablesHeadThenEachPartInTheTablesOrderThenThePayload()
+    {
+        var scope = ResourceId.Parse("res-1");
+        const string correlationId = "a89a670a-5d2c-4b8e-9f0e-0123456789ab";
+        using var trace = new Activity("bus-log").SetIdFormat(ActivityIdFormat.W3C).Start();
+        var values = new Dictionary<BusPart, string>
+        {
+            [BusPart.Scope] = scope.Value,
+            [BusPart.CorrelationId] = correlationId,
+            [BusPart.TraceId] = trace.TraceId.ToHexString(),
+        };
+        var payload = JsonSerializer.SerializeToElement(new { resourceId = "res-1", token = "a-clone-token" });
+
+        var expected = Head(BusOp.Emit, "mark:create-request");
+        foreach (var row in Table.Parts)
+        {
+            var (part, value) = values.Single(entry => row.Text.Contains(Placeholder(entry.Key), StringComparison.Ordinal));
+            expected += row.Text.Replace(Placeholder(part), row.Characters is long characters ? value[..(int)characters] : value, StringComparison.Ordinal);
+        }
+        expected += """ {"resourceId":"res-1","token":"[withheld]"}""";
+
+        Assert.Equal(expected, BusLog.Text(BusOp.Emit, "mark:create-request", scope, correlationId, payload));
+    }
+
+    [Fact]
+    public void APartWithNoValueIsLeftOut()
+    {
+        Assert.Null(Activity.Current);
+        var payload = JsonSerializer.SerializeToElement(new { annotationId = "ann-1" });
+        Assert.Equal(Head(BusOp.Recv, "beckon:hover") + """ {"annotationId":"ann-1"}""",
+            BusLog.Text(BusOp.Recv, "beckon:hover", null, "", payload));
+    }
+
+    [Fact]
+    public void ALingeringLineIsTheHeadAndTheTablesNote() =>
+        Assert.Equal(Head(BusOp.Linger, "mark:added") + " " + Table.LingerNote, BusLog.LingerText("mark:added"));
+
+    [Fact]
+    public async Task AFrameARetiredConnectionDeliversIsWrittenAsReceivedThenAsLingering()
+    {
+        var clock = new TestClock();
+        using var server = new TransportTests.Handler();
+        using var client = new HttpClient(server);
+        using var transport = new HttpTransport("http://unit.test", "token", ["beckon:focus"], new TransportTiming(), httpClient: client, timeProvider: clock);
+        await TransportTests.OpenAsync(transport);
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        await server.Subscriptions.Reader.ReadAsync(deadline.Token);
+        var retired = server.Stream;
+
+        var written = await WrittenAsync(async () =>
+        {
+            // A scope taken opens a stream in place of the first: the handoff that retires it.
+            using var hold = transport.SubscribeToResource(ResourceId.Parse("r1"));
+            var debounce = TimeSpan.FromMilliseconds(Timings.ReconnectDebounceMs);
+            await clock.WaitForAsync(debounce);
+            clock.Advance(debounce);
+            await server.Subscriptions.Reader.ReadAsync(deadline.Token);
+            await using var frames = transport.Frames("beckon:focus", deadline.Token).GetAsyncEnumerator();
+            // A frame the new stream delivers is read once the first is retired; the clock never reaches lingerMs.
+            var replaced = frames.MoveNextAsync().AsTask();
+            server.Stream.Push("event: bus-event\ndata: {\"channel\":\"beckon:focus\",\"payload\":{\"on\":\"new\"}}\n\n");
+            Assert.True(await replaced);
+            var lingered = frames.MoveNextAsync().AsTask();
+            retired.Push("event: bus-event\ndata: {\"channel\":\"beckon:focus\",\"payload\":{\"on\":\"retired\"}}\n\n");
+            Assert.True(await lingered);
+        });
+
+        Assert.Equal(
+            [
+                Head(BusOp.Recv, "beckon:focus") + """ {"on":"new"}""",
+                Head(BusOp.Recv, "beckon:focus") + """ {"on":"retired"}""",
+                Head(BusOp.Linger, "beckon:focus") + " " + Table.LingerNote,
+            ],
+            written);
+    }
+
+    [Fact]
+    public async Task ReadsOfContentAreWrittenAsGetsOnContent()
+    {
+        using var server = new TransportTests.Handler();
+        server.Other = (request, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent(request.RequestUri?.AbsolutePath switch
+            {
+                "/resources/r1/jsonld" => "{\"resource\":{\"@context\":\"https://schema.org/\",\"@id\":\"r1\",\"name\":\"one\",\"representations\":[]},\"annotations\":[]}",
+                "/resources/r1/annotations" => "{\"annotations\":[],\"total\":0}",
+                var path => throw new InvalidOperationException("Unexpected path " + path),
+            }),
+        });
+        using var client = new HttpClient(server);
+        using var transport = new HttpTransport("http://unit.test", "token", ["beckon:focus"], new TransportTiming(), httpClient: client);
+        using var content = new HttpContentTransport(transport);
+        var resource = ResourceId.Parse("r1");
+
+        var written = await WrittenAsync(async () =>
+        {
+            await content.GetResourceGraphAsync(resource);
+            await content.GetAnnotationsAsync(resource);
+        });
+
+        Assert.Equal(
+            [
+                Head(BusOp.Get, "content") + """ {"resourceId":"r1","graph":true}""",
+                Head(BusOp.Get, "content") + """ {"resourceId":"r1","annotations":true}""",
+            ],
+            written);
+    }
+
+    private static string Head(BusOp op, string channel) => Table.Line
+        .Replace("{op}", WireEnumConverter<BusOp>.Wire(op), StringComparison.Ordinal)
+        .Replace("{channel}", channel, StringComparison.Ordinal);
+
+    private static string Placeholder(BusPart part) => "{" + WireEnumConverter<BusPart>.Wire(part) + "}";
+
+    /// <summary>The lines the bus log writes while <paramref name="act"/> runs, with its variable set.</summary>
+    private static async Task<string[]> WrittenAsync(Func<Task> act)
+    {
+        var was = Environment.GetEnvironmentVariable(ServiceEnvironmentVariable.XynologBusLog);
+        var error = Console.Error;
+        using var written = new StringWriter();
+        Environment.SetEnvironmentVariable(ServiceEnvironmentVariable.XynologBusLog, "1");
+        Console.SetError(written);
+        try { await act(); }
+        finally
+        {
+            Console.SetError(error);
+            Environment.SetEnvironmentVariable(ServiceEnvironmentVariable.XynologBusLog, was);
+        }
+        return written.ToString().Split('\n', StringSplitOptions.RemoveEmptyEntries);
+    }
 }

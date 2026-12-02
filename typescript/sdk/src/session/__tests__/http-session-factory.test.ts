@@ -380,7 +380,7 @@ describe('a session over HTTP whose stored sign-in cannot be read as its client 
       lastEventIdKey(KB.id, jo),
       ...PERSISTED_QUERIES.map((query) => cacheKey(KB.id, jo, query)),
     ];
-    let josBefore: (string | null)[] = [];
+    let josBefore: (string | null)[];
     storage.set(
       sessionKey(KB.id),
       JSON.stringify({ ...testSession(freshJwt(), 'r'), personKey: jo }),
