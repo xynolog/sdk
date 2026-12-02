@@ -33,11 +33,11 @@ from typing import Final, assert_never
 from pydantic import JsonValue
 
 from xynolog._bus_log_credentials import CREDENTIALS
-from xynolog._bus_log_line import BUS_PARTS, BusOp, BusPart
+from xynolog._bus_log_line import BUS_PARTS, BusPart
 from xynolog.identifiers import ResourceId
 from xynolog.service_environment import XYNOLOG_BUS_LOG
 from xynolog.service_tables import SERVICE_TELEMETRY_LOG_LINES
-from xynolog.types import ServiceTelemetryLogLinesBusPartsItem, TraceCarrier
+from xynolog.types import ServiceTelemetryLogLinesBusOpsItem, ServiceTelemetryLogLinesBusPartsItem, TraceCarrier
 
 _BUS: Final = SERVICE_TELEMETRY_LOG_LINES.bus
 
@@ -75,7 +75,7 @@ def _shown(value: JsonValue) -> JsonValue:
     return value
 
 
-def _head(op: BusOp, channel: str) -> str:
+def _head(op: ServiceTelemetryLogLinesBusOpsItem, channel: str) -> str:
     """The table's `line`, of `op` on `channel`."""
     return _BUS.line.replace("{op}", op).replace("{channel}", channel)
 
@@ -101,7 +101,7 @@ def bus_lingered(channel: str) -> None:
 
 
 def bus_log(
-    op: BusOp,
+    op: ServiceTelemetryLogLinesBusOpsItem,
     channel: str,
     payload: Mapping[str, JsonValue],
     *,

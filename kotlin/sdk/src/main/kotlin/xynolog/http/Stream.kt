@@ -22,7 +22,6 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import xynolog.Timings
 import xynolog.TransportTiming
 import xynolog.bus.BusLog
-import xynolog.bus.BusOp
 import xynolog.bus.UNDECODED
 import xynolog.bus.faultOf
 import xynolog.bus.readOf
@@ -55,6 +54,7 @@ import xynolog.types.ConnectionState
 import xynolog.types.Fault
 import xynolog.types.FrameRefusal
 import xynolog.types.PersistedEventId
+import xynolog.types.ServiceTelemetryLogLinesBusOpsItem
 import xynolog.types.TraceCarrier
 import xynolog.types.wireJson
 import java.io.IOException
@@ -419,7 +419,7 @@ internal class Stream(
         }
         val frame = Frame(channel, payload, correlationId, scope, Telemetry.received(channel, scope, sentUnder))
         // Written in the trace the frame is delivered in.
-        BusLog.line(BusOp.Recv, channel, payload, scope, correlationId, frame.trace)
+        BusLog.line(ServiceTelemetryLogLinesBusOpsItem.RECV, channel, payload, scope, correlationId, frame.trace)
         // What closing a retired connection at once would have lost.
         if (conn in superseded) BusLog.linger(channel)
         router.route(frame)

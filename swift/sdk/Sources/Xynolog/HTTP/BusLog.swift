@@ -32,15 +32,15 @@ struct BusLog {
 
   /// The table's head of a line: `op`, and the frame's channel, or `content` for an upload or a
   /// read of content.
-  private static func head(_ op: BusOp, channel: String) -> String {
+  private static func head(_ op: ServiceTelemetryLogLinesBusOpsItem, channel: String) -> String {
     table.line.replacingOccurrences(of: "{op}", with: op.rawValue)
       .replacingOccurrences(of: "{channel}", with: channel)
   }
   /// The line of one frame sent or received, or of one read or upload of content: its head, each
   /// part there is one of, and the payload as it is shown; nil for a payload that is not JSON.
   static func text(
-    _ op: BusOp, channel: String, payload: [String: JSONValue], scope: ResourceId?,
-    correlationID: String?, traceparent: String?
+    _ op: ServiceTelemetryLogLinesBusOpsItem, channel: String, payload: [String: JSONValue],
+    scope: ResourceId?, correlationID: String?, traceparent: String?
   ) -> String? {
     let encoder = JSONEncoder()
     encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
@@ -62,8 +62,8 @@ struct BusLog {
     return line + " " + String(decoding: data, as: UTF8.self)
   }
   static func line(
-    _ op: BusOp, channel: String, payload: [String: JSONValue], scope: ResourceId?,
-    correlationID: String?, traceparent: String?
+    _ op: ServiceTelemetryLogLinesBusOpsItem, channel: String, payload: [String: JSONValue],
+    scope: ResourceId?, correlationID: String?, traceparent: String?
   ) {
     guard enabled,
       let line = text(
@@ -76,7 +76,7 @@ struct BusLog {
   /// receipt: its head, and the table's note in place of the parts and the payload.
   static func linger(channel: String) {
     guard enabled else { return }
-    write(head(.linger, channel: channel) + " " + table.lingerNote)
+    write(head(.lINGER, channel: channel) + " " + table.lingerNote)
   }
   private static func write(_ line: String) {
     FileHandle.standardError.write(Data((line + "\n").utf8))

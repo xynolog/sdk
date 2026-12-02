@@ -58,7 +58,7 @@ import Xynolog.Gateway qualified as Gateway
 import Xynolog.Http qualified as Http
 import Xynolog.Http.Routes qualified as Routes
 import Xynolog.Identity qualified as Principal
-import Xynolog.Internal.Generated.BusLogLine (BusOp (..), BusPart (..))
+import Xynolog.Internal.Generated.BusLogLine (BusPart (..))
 import Xynolog.Internal.Generated.TelemetryKeys (attributeContentSizeBytes)
 import Xynolog.Internal.Generated.TelemetryNames (spanBusEmit, spanBusRecv, spanContentPut, telemetryChannel)
 import Xynolog.Registry.Identity qualified as Identity
@@ -110,12 +110,12 @@ withBusLogs work = do
       bytes <- Bytes.readFile filename
       let linesSeen = filter (Bytes.isPrefixOf busLinePrefix) (Bytes.split 10 bytes)
           lingerNote = encodeUtf8 (" " <> serviceTelemetryLogLinesBusLingerNote (serviceTelemetryLogLinesBus serviceTelemetryLogLines))
-          (lingerLines, payloadLines) = partition (Bytes.isPrefixOf (encodeUtf8 (busLineHead BusOpLinger ""))) linesSeen
-      forM_ [BusOpEmit, BusOpRecv, BusOpGet, BusOpPut, BusOpLinger] $ \op ->
+          (lingerLines, payloadLines) = partition (Bytes.isPrefixOf (encodeUtf8 (busLineHead ServiceTelemetryLogLinesBusOpsItemLINGER ""))) linesSeen
+      forM_ [ServiceTelemetryLogLinesBusOpsItemEMIT, ServiceTelemetryLogLinesBusOpsItemRECV, ServiceTelemetryLogLinesBusOpsItemGET, ServiceTelemetryLogLinesBusOpsItemPUT, ServiceTelemetryLogLinesBusOpsItemLINGER] $ \op ->
         require "HTTP transport omitted a bus-log choke point" (any (Bytes.isPrefixOf (encodeUtf8 (busLineHead op ""))) linesSeen)
       let channel = channelName FrameEntityTypeAddOk
-          lingeredLine = encodeUtf8 (busLineHead BusOpLinger channel) <> lingerNote
-          retiredDelivery received = Bytes.isPrefixOf (encodeUtf8 (busLineHead BusOpRecv channel)) received && Bytes.isInfixOf "lingered" received
+          lingeredLine = encodeUtf8 (busLineHead ServiceTelemetryLogLinesBusOpsItemLINGER channel) <> lingerNote
+          retiredDelivery received = Bytes.isPrefixOf (encodeUtf8 (busLineHead ServiceTelemetryLogLinesBusOpsItemRECV channel)) received && Bytes.isInfixOf "lingered" received
       require
         "a frame a retired stream delivered was not written as RECV and then LINGER"
         (any (\(received, after) -> retiredDelivery received && after == lingeredLine) (zip linesSeen (drop 1 linesSeen)))
@@ -129,7 +129,7 @@ withBusLogs work = do
             _ : identity : _ -> identity
             _ -> error "the carried traceparent names no trace"
           tracePart = encodeUtf8 (tableParts (\part -> if part == BusPartTraceId then Just sentIn else Nothing))
-          propagatedEmits = filter (\line -> Bytes.isPrefixOf (encodeUtf8 (busLineHead BusOpEmit "")) line && "\"Propagated\"" `Bytes.isInfixOf` line) linesSeen
+          propagatedEmits = filter (\line -> Bytes.isPrefixOf (encodeUtf8 (busLineHead ServiceTelemetryLogLinesBusOpsItemEMIT "")) line && "\"Propagated\"" `Bytes.isInfixOf` line) linesSeen
       require
         ("the propagated emit was not written once, in the trace its request was sent with: " ++ show propagatedEmits)
         (map (Bytes.isInfixOf tracePart) propagatedEmits == [True])

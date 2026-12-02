@@ -4,18 +4,6 @@
 
 package xynolog
 
-// busOp: What a bus log line says was done: each of the table's ops.
-type busOp string
-
-const (
-	busOpEmit   busOp = "EMIT"
-	busOpRecv   busOp = "RECV"
-	busOpSse    busOp = "SSE"
-	busOpPut    busOp = "PUT"
-	busOpGet    busOp = "GET"
-	busOpLinger busOp = "LINGER"
-)
-
 // busPart: What may follow a bus log line's head, in the table's order: each
 // part's placeholder, which the part's text holds in braces after its label.
 type busPart string

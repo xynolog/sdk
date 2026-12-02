@@ -159,7 +159,7 @@ func (t *HTTPTransport) Emit(ctx context.Context, channel bus.Channel, payload m
 	body := api.BusEmitRequest{Channel: string(channel), Payload: payload, ClientId: &clientID, CorrelationId: envelope.CorrelationId, Scope: envelope.Scope}
 	ctx, span := emitting(ctx, channel, envelope.Scope)
 	defer span.End()
-	busLog(busOpEmit, string(channel), payload, envelope, wiretrace.Active(ctx))
+	busLog(api.ServiceTelemetryLogLinesBusOpsItemEMIT, string(channel), payload, envelope, wiretrace.Active(ctx))
 	return t.shared.emit(ctx, body)
 }
 

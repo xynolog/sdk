@@ -5,17 +5,6 @@
 namespace Xynolog.Http;
 
 [global::Xynolog.Serialization.WireEnum]
-internal enum BusOp
-{
-    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("EMIT")] Emit,
-    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("RECV")] Recv,
-    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("SSE")] Sse,
-    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("PUT")] Put,
-    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("GET")] Get,
-    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("LINGER")] Linger,
-}
-
-[global::Xynolog.Serialization.WireEnum]
 internal enum BusPart
 {
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("scope")] Scope,

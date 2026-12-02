@@ -14560,7 +14560,7 @@ type ServiceTelemetryLogLinesBus struct {
 	// Parts What follows the head, in order, each where there is one.
 	Parts []ServiceTelemetryLogLinesBusPartsItem `json:"parts"`
 	// Ops Each operation a line names.
-	Ops []string `json:"ops"`
+	Ops []ServiceTelemetryLogLinesBusOpsItem `json:"ops"`
 	// LingerNote What a LINGER line says after its channel.
 	LingerNote string `json:"lingerNote"`
 }
@@ -14572,6 +14572,27 @@ func (v ServiceTelemetryLogLinesBus) MarshalJSON() ([]byte, error) {
 	v.Parts = listOf(v.Parts)
 	v.Ops = listOf(v.Ops)
 	return json.Marshal(written(v))
+}
+
+type ServiceTelemetryLogLinesBusOpsItem string
+
+// The values of ServiceTelemetryLogLinesBusOpsItem.
+const (
+	ServiceTelemetryLogLinesBusOpsItemEMIT   ServiceTelemetryLogLinesBusOpsItem = "EMIT"
+	ServiceTelemetryLogLinesBusOpsItemRECV   ServiceTelemetryLogLinesBusOpsItem = "RECV"
+	ServiceTelemetryLogLinesBusOpsItemSSE    ServiceTelemetryLogLinesBusOpsItem = "SSE"
+	ServiceTelemetryLogLinesBusOpsItemPUT    ServiceTelemetryLogLinesBusOpsItem = "PUT"
+	ServiceTelemetryLogLinesBusOpsItemGET    ServiceTelemetryLogLinesBusOpsItem = "GET"
+	ServiceTelemetryLogLinesBusOpsItemLINGER ServiceTelemetryLogLinesBusOpsItem = "LINGER"
+)
+
+// Valid is whether e is one of ServiceTelemetryLogLinesBusOpsItem's values.
+func (e ServiceTelemetryLogLinesBusOpsItem) Valid() bool {
+	switch e {
+	case ServiceTelemetryLogLinesBusOpsItemEMIT, ServiceTelemetryLogLinesBusOpsItemRECV, ServiceTelemetryLogLinesBusOpsItemSSE, ServiceTelemetryLogLinesBusOpsItemPUT, ServiceTelemetryLogLinesBusOpsItemGET, ServiceTelemetryLogLinesBusOpsItemLINGER:
+		return true
+	}
+	return false
 }
 
 type ServiceTelemetryLogLinesBusPartsItem struct {

@@ -25,12 +25,13 @@
  *   - Node:     `XYNOLOG_BUS_LOG=1` in the process env (read at module load)
  */
 
-import { BUS_OPS, BUS_PARTS, type BusOp, type BusPart } from './bus-log-line';
+import { BUS_PARTS, type BusPart } from './bus-log-line';
 import { CREDENTIALS } from './bus-log-credentials';
 import { ServiceEnvironmentVariable } from './service-environment';
 import { SERVICE_TELEMETRY_LOG_LINES } from './service-tables';
 import { isObject } from './type-guards';
 import type { TraceCarrier } from './payload-types';
+import type { ServiceTelemetryLogLinesBusOpsItem } from './types';
 
 const NODE_BUS_LOG =
   typeof process !== 'undefined' &&
@@ -40,7 +41,10 @@ const NODE_BUS_LOG =
  * An op whose line shows the frame's payload: every op but LINGER, whose
  * line ends in the table's words.
  */
-export type PayloadBusOp = Exclude<BusOp, 'LINGER'>;
+export type PayloadBusOp = Exclude<
+  ServiceTelemetryLogLinesBusOpsItem,
+  'LINGER'
+>;
 
 const BUS = SERVICE_TELEMETRY_LOG_LINES.bus;
 
@@ -65,8 +69,10 @@ const filled = (text: string, values: Record<string, string>): string =>
   );
 
 /** A line's head, as the table writes it: the op and the channel. */
-const headOf = (op: BusOp, channel: string): string =>
-  filled(BUS.line, { op, channel });
+const headOf = (
+  op: ServiceTelemetryLogLinesBusOpsItem,
+  channel: string,
+): string => filled(BUS.line, { op, channel });
 
 /** The one part whose placeholder a row of the table's `parts` holds. */
 function partOf(text: string): BusPart {
@@ -173,7 +179,7 @@ export function busLogLinger(channel: string): void {
 
 /** A line's tag as `busLog` writes it: the op, the channel, and what is stated beside them. */
 export interface BusLogTag {
-  op: BusOp;
+  op: ServiceTelemetryLogLinesBusOpsItem;
   channel: string;
   scope?: string;
   /** As many of the frame's correlation id's first characters as the line shows. */
@@ -209,7 +215,7 @@ const patternOf = (text: string, groups: Record<string, string>): string =>
 
 /** What the head's placeholders are read as. */
 const HEAD_GROUPS = {
-  op: `(?<op>${BUS_OPS.map(literal).join('|')})`,
+  op: `(?<op>${BUS.ops.map(literal).join('|')})`,
   channel: '(?<channel>\\S+)',
 };
 
@@ -221,8 +227,8 @@ const TAG = new RegExp(
   `^${patternOf(BUS.line, HEAD_GROUPS)}${PARTS.map(partPattern).join('')}`,
 );
 
-const isBusOp = (op: string): op is BusOp =>
-  (BUS_OPS as readonly string[]).includes(op);
+const isBusOp = (op: string): op is ServiceTelemetryLogLinesBusOpsItem =>
+  (BUS.ops as readonly string[]).includes(op);
 
 /** The tag of a line `busLog` wrote; nothing, for a line it did not. */
 export function busLogTagOf(line: string): BusLogTag | undefined {

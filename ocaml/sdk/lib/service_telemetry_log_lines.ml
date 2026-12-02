@@ -53,10 +53,22 @@ let parts_item_json (r : parts_item) =
          Option.map (fun v -> ("characters", (fun n -> `Int n) v)) r.characters;
        ])
 
+type ops_item = E_m_i_t | R_e_c_v | S_s_e | P_u_t | G_e_t | L_i_n_g_e_r
+
+let ops_item_value = function
+  | (E_m_i_t : ops_item) -> "EMIT"
+  | (R_e_c_v : ops_item) -> "RECV"
+  | (S_s_e : ops_item) -> "SSE"
+  | (P_u_t : ops_item) -> "PUT"
+  | (G_e_t : ops_item) -> "GET"
+  | (L_i_n_g_e_r : ops_item) -> "LINGER"
+
+let ops_item_json v = `String (ops_item_value v)
+
 type bus = {
   line : string;
   parts : parts_item list;
-  ops : string list;
+  ops : ops_item list;
   linger_note : string;
 }
 
@@ -67,8 +79,7 @@ let bus_json (r : bus) =
          Option.Some ("line", (fun s -> `String s) r.line);
          Option.Some
            ("parts", (fun l -> `List (List.map parts_item_json l)) r.parts);
-         Option.Some
-           ("ops", (fun l -> `List (List.map (fun s -> `String s) l)) r.ops);
+         Option.Some ("ops", (fun l -> `List (List.map ops_item_json l)) r.ops);
          Option.Some ("lingerNote", (fun s -> `String s) r.linger_note);
        ])
 
@@ -117,11 +128,16 @@ let table : t =
         the line has any fields, a space and the JSON object of them, \
         `requestId` and the trace's among them. THE BUS LOG (EVENT-BUS.md \
         \194\167 Wire format: the bus log), switched on by XYNOLOG_BUS_LOG, \
-        writes one line for each frame its process sends or receives: `line`, \
-        with `{op}` one of `ops` and `{channel}` the frame's channel, or \
-        `content` for an upload or a read of bytes; then each of `parts` there \
-        is one of, with the first `characters` of it; then a space and the \
-        payload, as bus/log-cases.json says it is shown. A frame received on a \
+        writes to stderr one line for each frame its process sends or \
+        receives: `line`, with `{op}` one of `ops` and `{channel}` the frame's \
+        channel, or `content` for an upload or a read of bytes; then each of \
+        `parts` there is one of, with the first `characters` of it; then a \
+        space and the payload, as bus/log-cases.json says it is shown. A \
+        line's trace is the one its frame or request travels in: for what is \
+        sent (an emit, an upload, a read), the trace the traceparent it is \
+        sent with names; for a frame received, the trace it is delivered in \
+        (EVENT-BUS.md \194\167 Trace context on a relayed frame). A line of \
+        what travels in no trace has no trace part. A frame received on a \
         connection a handoff retired, which is read for lingerMs after the new \
         one opens (contract/TRANSPORT-HTTP.md \194\167 Abort discipline), is \
         written once as any received frame is, and then once more as `LINGER`: \
@@ -169,13 +185,21 @@ let table : t =
                }
                 : parts_item);
               ({
-                 part = "the active trace's id";
+                 part = "the trace the frame or request travels in";
                  text = " trace={traceId}";
                  characters = Some 8;
                }
                 : parts_item);
             ];
-          ops = [ "EMIT"; "RECV"; "SSE"; "PUT"; "GET"; "LINGER" ];
+          ops =
+            [
+              (E_m_i_t : ops_item);
+              (R_e_c_v : ops_item);
+              (S_s_e : ops_item);
+              (P_u_t : ops_item);
+              (G_e_t : ops_item);
+              (L_i_n_g_e_r : ops_item);
+            ];
           linger_note = "delivered on superseded connection";
         }
          : bus);

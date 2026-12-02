@@ -14,8 +14,9 @@ import {
   type BusLogTag,
   type PayloadBusOp,
 } from '../bus-log';
-import { BUS_OPS, BUS_PARTS, type BusOp, type BusPart } from '../bus-log-line';
+import { BUS_PARTS, type BusPart } from '../bus-log-line';
 import { SERVICE_TELEMETRY_LOG_LINES } from '../service-tables';
+import type { ServiceTelemetryLogLinesBusOpsItem } from '../types';
 
 const BUS = SERVICE_TELEMETRY_LOG_LINES.bus;
 
@@ -47,7 +48,7 @@ function writtenLine(): { tag: string; payload: unknown } {
 const written = (): string => writtenLine().tag;
 
 /** The ops whose line shows a payload: every one but LINGER. */
-const PAYLOAD_OPS = BUS_OPS.filter((op): op is PayloadBusOp => op !== 'LINGER');
+const PAYLOAD_OPS = BUS.ops.filter((op): op is PayloadBusOp => op !== 'LINGER');
 
 /** The table's head of a line naming `op`. */
 const headOf = (op: string, channel: string): string =>
@@ -66,7 +67,7 @@ const shown = (part: BusPart, value: string): string =>
 
 /** The table's line for these values: its head, then each part with one. */
 const lineOf = (
-  op: BusOp,
+  op: ServiceTelemetryLogLinesBusOpsItem,
   channel: string,
   values: Record<BusPart, string | undefined>,
 ): string =>

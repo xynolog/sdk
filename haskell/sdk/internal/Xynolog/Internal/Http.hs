@@ -65,7 +65,6 @@ import Xynolog.ErrorCodes qualified as Code
 import Xynolog.Errors
 import Xynolog.Http.Routes
 import Xynolog.Internal.BusLog qualified as BusLog
-import Xynolog.Internal.Generated.BusLogLine (BusOp (..))
 import Xynolog.Internal.Lifetime qualified as Lifetime
 import Xynolog.Internal.Required qualified as Required
 import Xynolog.Internal.RetryPolicy (repeatableMethod)
@@ -470,7 +469,7 @@ emit :: Http -> BusFrame -> IO (Maybe Integer)
 emit http frame = Telemetry.sending frame $ do
   -- Written in the emit's span: in the trace its request is sent with.
   trace <- Telemetry.outgoingHeaders
-  BusLog.frame (logger http) BusOpEmit frame (Telemetry.sentTrace trace)
+  BusLog.frame (logger http) ServiceTelemetryLogLinesBusOpsItemEMIT frame (Telemetry.sentTrace trace)
   key <- UUID.toText <$> httpNewId (options http)
   let body =
         BusEmitRequest {busEmitRequestChannel = (busFrameChannel frame), busEmitRequestClientId = (Just (clientId http)), busEmitRequestCorrelationId = (busFrameCorrelationId frame), busEmitRequestPayload = (BusEmitRequestPayload (busFramePayloadAdditionalProperties (busFramePayload frame))), busEmitRequestScope = (busFrameScope frame)}

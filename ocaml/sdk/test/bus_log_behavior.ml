@@ -8,7 +8,7 @@ let fill text placeholder value =
   Str.global_substitute (Str.regexp_string placeholder) (fun _ -> value) text
 
 let head op channel =
-  fill (fill bus.line "{op}" (Bus_log.op_text op)) "{channel}" channel
+  fill (fill bus.line "{op}" (Lines.ops_item_value op)) "{channel}" channel
 
 let placeholder part = "{" ^ Bus_log.part_text part ^ "}"
 
@@ -56,11 +56,11 @@ let every_part () =
   Alcotest.(check string)
     "head, every part in the table's order with its characters, payload"
     (String.concat ""
-       (head Bus_log.Recv channel
+       (head Lines.R_e_c_v channel
        :: List.map (fun (part, _) -> written part (value part)) rows)
     ^ " "
     ^ Yojson.Safe.to_string payload)
-    (Bus_log.line Bus_log.Recv ~channel ~scope:(value Bus_log.Scope)
+    (Bus_log.line Lines.R_e_c_v ~channel ~scope:(value Bus_log.Scope)
        ~correlation_id:(value Bus_log.Correlation_id)
        ~trace:(value Bus_log.Trace_id) payload)
 
@@ -68,11 +68,11 @@ let parts_left_out () =
   let trace = "4bf92f3577b34da6a3ce929d0e0e4736" in
   Alcotest.(check string)
     "a part with no value, or an empty one, is left out"
-    (head Bus_log.Emit channel
+    (head Lines.E_m_i_t channel
     ^ written Bus_log.Trace_id trace
     ^ " "
     ^ Yojson.Safe.to_string payload)
-    (Bus_log.line Bus_log.Emit ~channel ~scope:"" ~trace payload)
+    (Bus_log.line Lines.E_m_i_t ~channel ~scope:"" ~trace payload)
 
 (* The lines written to stderr while [f] runs. *)
 let captured f =
@@ -171,8 +171,8 @@ let linger () =
   Alcotest.(check (list string))
     "RECV, then the head with LINGER and the table's lingerNote"
     [
-      Bus_log.line Bus_log.Recv ~channel:"job:created" ~correlation_id reply;
-      head Bus_log.Linger "job:created" ^ " " ^ bus.linger_note;
+      Bus_log.line Lines.R_e_c_v ~channel:"job:created" ~correlation_id reply;
+      head Lines.L_i_n_g_e_r "job:created" ^ " " ^ bus.linger_note;
     ]
     lines
 
@@ -228,10 +228,10 @@ let upload () =
   Session.close session;
   Alcotest.(check (list (option string)))
     "the upload is sent once, with no traceparent" [ None ] !sent_with;
-  let tag = head Bus_log.Put "content" ^ " " in
+  let tag = head Lines.P_u_t "content" ^ " " in
   match
     List.filter
-      (fun line -> String.starts_with ~prefix:(head Bus_log.Put "content") line)
+      (fun line -> String.starts_with ~prefix:(head Lines.P_u_t "content") line)
       lines
   with
   | [ line ] ->

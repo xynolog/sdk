@@ -92,7 +92,7 @@ func shownText(payload any) (string, error) {
 // busLine is the line of one frame sent or received, or of one read or upload
 // of content, that travels in trace: its head, then each of the table's parts
 // that has a value, then the payload.
-func busLine(op busOp, channel string, payload any, envelope api.Envelope, trace *api.TraceCarrier) string {
+func busLine(op api.ServiceTelemetryLogLinesBusOpsItem, channel string, payload any, envelope api.Envelope, trace *api.TraceCarrier) string {
 	var line strings.Builder
 	line.WriteString(busHead(op, channel))
 	for _, row := range servicetables.ServiceTelemetryLogLines.Bus.Parts {
@@ -116,7 +116,7 @@ func busLine(op busOp, channel string, payload any, envelope api.Envelope, trace
 }
 
 // busHead is the table's head of a line: op, and the channel it was done on.
-func busHead(op busOp, channel string) string {
+func busHead(op api.ServiceTelemetryLogLinesBusOpsItem, channel string) string {
 	return strings.NewReplacer("{op}", string(op), "{channel}", channel).Replace(servicetables.ServiceTelemetryLogLines.Bus.Line)
 }
 
@@ -158,7 +158,7 @@ func busPartValue(part busPart, envelope api.Envelope, trace *api.TraceCarrier) 
 // upload of content, when the bus log is written. trace is the one it travels
 // in: for what is sent, the trace its request is sent with; for a frame
 // received, the trace it is delivered in.
-func busLog(op busOp, channel string, payload any, envelope api.Envelope, trace *api.TraceCarrier) {
+func busLog(op api.ServiceTelemetryLogLinesBusOpsItem, channel string, payload any, envelope api.Envelope, trace *api.TraceCarrier) {
 	if busLogged() {
 		fmt.Fprintln(os.Stderr, busLine(op, channel, payload, envelope, trace))
 	}
@@ -170,6 +170,6 @@ func busLog(op busOp, channel string, payload any, envelope api.Envelope, trace 
 // (protocol/specs/src/service-telemetry/log-lines.json, `lingerNote`).
 func busLingered(channel string) {
 	if busLogged() {
-		fmt.Fprintln(os.Stderr, busHead(busOpLinger, channel)+" "+servicetables.ServiceTelemetryLogLines.Bus.LingerNote)
+		fmt.Fprintln(os.Stderr, busHead(api.ServiceTelemetryLogLinesBusOpsItemLINGER, channel)+" "+servicetables.ServiceTelemetryLogLines.Bus.LingerNote)
 	}
 }

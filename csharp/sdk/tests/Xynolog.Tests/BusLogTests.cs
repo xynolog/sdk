@@ -58,7 +58,7 @@ public sealed class BusLogTests
         };
         var payload = JsonSerializer.SerializeToElement(new { resourceId = "res-1", token = "a-clone-token" });
 
-        var expected = Head(BusOp.Emit, "mark:create-request");
+        var expected = Head(ServiceTelemetryLogLinesBusOpsItem.EMIT, "mark:create-request");
         foreach (var row in Table.Parts)
         {
             var (part, value) = values.Single(entry => row.Text.Contains(Placeholder(entry.Key), StringComparison.Ordinal));
@@ -66,20 +66,20 @@ public sealed class BusLogTests
         }
         expected += """ {"resourceId":"res-1","token":"[withheld]"}""";
 
-        Assert.Equal(expected, BusLog.Text(BusOp.Emit, "mark:create-request", scope, correlationId, payload, trace.Context));
+        Assert.Equal(expected, BusLog.Text(ServiceTelemetryLogLinesBusOpsItem.EMIT, "mark:create-request", scope, correlationId, payload, trace.Context));
     }
 
     [Fact]
     public void APartWithNoValueIsLeftOut()
     {
         var payload = JsonSerializer.SerializeToElement(new { annotationId = "ann-1" });
-        Assert.Equal(Head(BusOp.Recv, "beckon:hover") + """ {"annotationId":"ann-1"}""",
-            BusLog.Text(BusOp.Recv, "beckon:hover", null, "", payload, default));
+        Assert.Equal(Head(ServiceTelemetryLogLinesBusOpsItem.RECV, "beckon:hover") + """ {"annotationId":"ann-1"}""",
+            BusLog.Text(ServiceTelemetryLogLinesBusOpsItem.RECV, "beckon:hover", null, "", payload, default));
     }
 
     [Fact]
     public void ALingeringLineIsTheHeadAndTheTablesNote() =>
-        Assert.Equal(Head(BusOp.Linger, "mark:added") + " " + Table.LingerNote, BusLog.LingerText("mark:added"));
+        Assert.Equal(Head(ServiceTelemetryLogLinesBusOpsItem.LINGER, "mark:added") + " " + Table.LingerNote, BusLog.LingerText("mark:added"));
 
     [Fact]
     public async Task AFrameARetiredConnectionDeliversIsWrittenAsReceivedThenAsLingering()
@@ -113,9 +113,9 @@ public sealed class BusLogTests
 
         Assert.Equal(
             [
-                Head(BusOp.Recv, "beckon:focus") + """ {"on":"new"}""",
-                Head(BusOp.Recv, "beckon:focus") + """ {"on":"retired"}""",
-                Head(BusOp.Linger, "beckon:focus") + " " + Table.LingerNote,
+                Head(ServiceTelemetryLogLinesBusOpsItem.RECV, "beckon:focus") + """ {"on":"new"}""",
+                Head(ServiceTelemetryLogLinesBusOpsItem.RECV, "beckon:focus") + """ {"on":"retired"}""",
+                Head(ServiceTelemetryLogLinesBusOpsItem.LINGER, "beckon:focus") + " " + Table.LingerNote,
             ],
             written);
     }
@@ -146,8 +146,8 @@ public sealed class BusLogTests
 
         Assert.Equal(
             [
-                Head(BusOp.Get, "content") + """ {"resourceId":"r1","graph":true}""",
-                Head(BusOp.Get, "content") + """ {"resourceId":"r1","annotations":true}""",
+                Head(ServiceTelemetryLogLinesBusOpsItem.GET, "content") + """ {"resourceId":"r1","graph":true}""",
+                Head(ServiceTelemetryLogLinesBusOpsItem.GET, "content") + """ {"resourceId":"r1","annotations":true}""",
             ],
             written);
     }
@@ -188,7 +188,7 @@ public sealed class BusLogTests
         Assert.True(server.EmitTraces.Reader.TryRead(out var emittedWith));
 
         // The payload of the one line of op on channel, written in the trace traceparent names.
-        JsonNode? Shown(BusOp op, string channel, string? traceparent)
+        JsonNode? Shown(ServiceTelemetryLogLinesBusOpsItem op, string channel, string? traceparent)
         {
             Assert.NotNull(traceparent);
             // A traceparent's second field is the trace's id.
@@ -202,14 +202,14 @@ public sealed class BusLogTests
             return JsonNode.Parse(line[tag.Length..]);
         }
 
-        Assert.True(JsonNode.DeepEquals(JsonNode.Parse("""{"annotationId":"a-1"}"""), Shown(BusOp.Emit, "beckon:hover", emittedWith)));
+        Assert.True(JsonNode.DeepEquals(JsonNode.Parse("""{"annotationId":"a-1"}"""), Shown(ServiceTelemetryLogLinesBusOpsItem.EMIT, "beckon:hover", emittedWith)));
         Assert.True(JsonNode.DeepEquals(
             JsonNode.Parse("""{"name":"A name","format":"text/plain","storageUri":"file://uploads/a-name.txt","sizeBytes":16}"""),
-            Shown(BusOp.Put, "content", Assert.Single(uploadedWith))));
+            Shown(ServiceTelemetryLogLinesBusOpsItem.PUT, "content", Assert.Single(uploadedWith))));
     }
 
-    private static string Head(BusOp op, string channel) => Table.Line
-        .Replace("{op}", WireEnumConverter<BusOp>.Wire(op), StringComparison.Ordinal)
+    private static string Head(ServiceTelemetryLogLinesBusOpsItem op, string channel) => Table.Line
+        .Replace("{op}", WireEnumConverter<ServiceTelemetryLogLinesBusOpsItem>.Wire(op), StringComparison.Ordinal)
         .Replace("{channel}", channel, StringComparison.Ordinal);
 
     private static string Placeholder(BusPart part) => "{" + WireEnumConverter<BusPart>.Wire(part) + "}";

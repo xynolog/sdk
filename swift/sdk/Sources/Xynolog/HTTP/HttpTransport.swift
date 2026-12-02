@@ -325,7 +325,7 @@ public actor HttpTransport: Transport, GatewayOperations {
     }
     // Written in the trace the frame is delivered in.
     BusLog.line(
-      .recv, channel: frame.channel, payload: frame.payload, scope: frame.scope,
+      .rECV, channel: frame.channel, payload: frame.payload, scope: frame.scope,
       correlationID: frame.correlationId, traceparent: frame.trace?.traceparent)
     // What closing a retired connection at once would have lost.
     if lingering { BusLog.linger(channel: frame.channel) }

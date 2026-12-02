@@ -390,7 +390,7 @@ extension HttpTransport: ContentTransport {
         }
         progress.yield(.started(UploadProgressStarted(totalBytes: total)))
         BusLog.line(
-          .put, channel: "content", payload: logged, scope: nil, correlationID: nil,
+          .pUT, channel: "content", payload: logged, scope: nil, correlationID: nil,
           traceparent: traceCarrier(upload)["traceparent"])
       }
       let report: @Sendable (Int) -> Void = { sent in
@@ -473,7 +473,7 @@ extension HttpTransport: ContentTransport {
       do {
         let trace = await read.headers()
         BusLog.line(
-          .get, channel: "content", payload: ["resourceId": .string(resource.value)], scope: nil,
+          .gET, channel: "content", payload: ["resourceId": .string(resource.value)], scope: nil,
           correlationID: nil, traceparent: trace["traceparent"])
         let exchange = try await owner.begin(
           method: GatewayRoute.getResourceRepresentation.method,
@@ -492,7 +492,7 @@ extension HttpTransport: ContentTransport {
         .contentGet, attributes: [attributeResourceId: .string(resource.value)])
       defer { read.end() }
       BusLog.line(
-        .get, channel: "content", payload: ["resourceId": .string(resource.value)], scope: nil,
+        .gET, channel: "content", payload: ["resourceId": .string(resource.value)], scope: nil,
         correlationID: nil, traceparent: traceCarrier(read)["traceparent"])
       let exchange = try await owner.begin(
         method: GatewayRoute.getResourceRepresentation.method,

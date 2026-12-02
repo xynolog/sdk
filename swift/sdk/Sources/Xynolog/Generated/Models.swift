@@ -22117,10 +22117,11 @@ public struct ServiceTelemetryLogLines: Codable, Sendable, Hashable {
 public struct ServiceTelemetryLogLinesBus: Codable, Sendable, Hashable {
   public var line: String
   public var parts: [ServiceTelemetryLogLinesBusPartsItem]
-  public var ops: [String]
+  public var ops: [ServiceTelemetryLogLinesBusOpsItem]
   public var lingerNote: String
   public init(
-    line: String, parts: [ServiceTelemetryLogLinesBusPartsItem], ops: [String], lingerNote: String
+    line: String, parts: [ServiceTelemetryLogLinesBusPartsItem],
+    ops: [ServiceTelemetryLogLinesBusOpsItem], lingerNote: String
   ) {
     self.line = line
     self.parts = parts
@@ -22142,6 +22143,15 @@ public struct ServiceTelemetryLogLinesBus: Codable, Sendable, Hashable {
     try c.encode(self.ops, as: "ops")
     try c.encode(self.lingerNote, as: "lingerNote")
   }
+}
+
+public enum ServiceTelemetryLogLinesBusOpsItem: String, Codable, Sendable, CaseIterable {
+  case eMIT = "EMIT"
+  case rECV = "RECV"
+  case sSE = "SSE"
+  case pUT = "PUT"
+  case gET = "GET"
+  case lINGER = "LINGER"
 }
 
 public struct ServiceTelemetryLogLinesBusPartsItem: Codable, Sendable, Hashable {
