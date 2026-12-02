@@ -1,7 +1,6 @@
 package xynolog.registry
 
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
@@ -300,15 +299,16 @@ class OpenResourcesTest {
         val world = World().with(kbOfA())
         world.opened(KB_A, "gone")
         world.factory.behind.gone += "gone"
-        // The session takes a moment to come up, so the other context writes before it is up.
-        world.factory.sessions.answersAfter(300)
+        // The factory holds the session, so the other context writes while the registry is building it.
+        val held = HeldSessions(world.factory.sessions)
         val elsewhere = world.storage.context()
-        world.browser().use { browser ->
-            delay(50)
+        XynologBrowser(XynologBrowserConfig(world.storage, held)).use { browser ->
+            soon { held.asked.await() }
             elsewhere.set(
                 OPEN_RESOURCES_BY_KB_KEY,
                 """{"kb-a":[{"id":"gone","name":"stale-gone","openedAt":0,"order":0},{"id":"sibling","name":"Sibling","openedAt":9,"order":9}]}""",
             )
+            held.letGo()
             live(browser)
             eventually("what is gone is closed and the sibling stays") { shown(browser) == listOf("sibling") }
             assertEquals(listOf("sibling"), world.storedOpen(KB_A))
