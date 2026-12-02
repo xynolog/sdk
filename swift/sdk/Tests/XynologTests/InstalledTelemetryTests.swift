@@ -40,7 +40,8 @@ private func workersSpan() -> any Span {
   DefaultTracer.instance.spanBuilder(spanName: "the worker's code").setNoParent().startSpan()
 }
 
-private func installDefaultTelemetry() {
+/// The process's telemetry as OpenTelemetry's defaults leave it: no tracer, and W3C's propagators.
+func installDefaultTelemetry() {
   OpenTelemetry.registerTracerProvider(tracerProvider: DefaultTracerProvider.instance)
   OpenTelemetry.registerPropagators(
     textPropagators: [W3CTraceContextPropagator()], baggagePropagator: W3CBaggagePropagator())
@@ -101,6 +102,38 @@ extension InstalledTelemetry {
       let job = idAndFlags(jobTraceBegun(in: replyTrace(flags), under: workersSpan()))
       #expect(job.id == Substring(replyTraceId), "a reply sampled \(flags)")
       #expect(job.flags == Substring(flags))
+    }
+  }
+
+  // EVENT-BUS § Trace context on a relayed frame: the trace of the span its caller is in, which a
+  // bus's emit and request carry, and the headers a request carries it in, are what W3C trace
+  // context writes of the span's own context, whatever propagator the process installed: none, or
+  // one that writes none (B3's). A span begun in a carried trace is its child.
+  @Test func theActiveSpansTraceIsWrittenAsW3CWhateverPropagatorIsInstalled() {
+    let traces = TracerProviderBuilder().build()
+    OpenTelemetry.registerTracerProvider(tracerProvider: traces)
+    defer {
+      traces.shutdown()
+      installDefaultTelemetry()
+    }
+    let reply = replyTrace("01")
+    let propagators: [[any TextMapPropagator]] = [[], [B3Propagator()]]
+    for installed in propagators {
+      OpenTelemetry.registerPropagators(
+        textPropagators: installed, baggagePropagator: W3CBaggagePropagator())
+      let span = transportSpan(
+        .busEmitChannel, channel: Channels.beckonSparkle.name, parent: propagated(reply))
+      defer { span.end() }
+      #expect(span.context.traceId.hexString == replyTraceId, "\(installed)")
+      #expect(span.context.spanId.hexString != "b7ad6b7169203331", "\(installed)")
+      let written = wireTrace(span.context)
+      #expect(
+        written.traceparent.hasPrefix("00-\(replyTraceId)-\(span.context.spanId.hexString)-"),
+        "\(installed)")
+      #expect(
+        OpenTelemetry.instance.contextProvider.withActiveSpan(span) { activeTrace() } == written,
+        "\(installed)")
+      #expect(carried(traceCarrier(span)) == written, "\(installed)")
     }
   }
 }

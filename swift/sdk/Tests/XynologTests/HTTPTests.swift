@@ -131,10 +131,12 @@ private final class StallingEndpoint: ChannelInboundHandler {
     }
   }
 }
-/// What a test's gateway heard of each emit: its channel, and the `traceparent` it was sent in.
+/// What a test's gateway heard of each emit: its channel, and the `traceparent` and `tracestate`
+/// it was sent in.
 private struct EmitArrival: Sendable, Equatable {
   let channel: String
   let traceparent: String?
+  let tracestate: String?
 }
 /// The emits a test's gateway took, in the order they arrived.
 private final class EmitLog: Sendable {
@@ -162,7 +164,9 @@ private final class EmitEndpoint: ChannelInboundHandler {
         let emitted = try? JSONDecoder().decode(BusEmitRequest.self, from: body)
       else { return }
       log.took(
-        EmitArrival(channel: emitted.channel, traceparent: head.headers.first(name: "traceparent")))
+        EmitArrival(
+          channel: emitted.channel, traceparent: head.headers.first(name: "traceparent"),
+          tracestate: head.headers.first(name: "tracestate")))
       let bytes = ByteBuffer(string: #"{"subscribers":1}"#)
       let headers = HTTPHeaders([
         ("Content-Type", "application/json"), ("Content-Length", String(bytes.readableBytes)),
@@ -1237,8 +1241,8 @@ extension HttpTransport {
   }
   fileprivate func pendingIDForTest() -> String? { pending.keys.first }
 }
-// A trace is carried as each SDK carries one: the `traceparent` and `tracestate` a propagator
-// writes, and none when it writes no `traceparent`, as a propagator other than W3C's does.
+// A trace is carried as each SDK carries one: the `traceparent` and `tracestate` W3C trace context
+// writes, and none when it writes no `traceparent`, whatever else is beside them.
 @Test func aTraceIsCarriedAsItsTraceparentAndTracestateOrNotAtAll() {
   let traceparent = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"
   #expect(carried([:]) == nil)
@@ -1445,6 +1449,64 @@ extension InstalledTelemetry {
     traces.forceFlush()
     try expectFreshUnsampled(job.trace)
     #expect(exported.named(claimedRecvSpan).isEmpty, "\(exported.named(claimedRecvSpan))")
+  }
+}
+
+// EVENT-BUS § Trace context on a relayed frame: an emit made inside a span is sent in its own
+// `bus.emit` span, that span's child, and carries to the gateway what W3C trace context writes of
+// the emit span's context, its `traceparent` and `tracestate`, whatever propagator the process
+// installed: none, or one that writes none (B3's).
+extension InstalledTelemetry {
+  @Test func anEmitFromInsideASpanCarriesItsTraceToTheGatewayWhateverPropagatorIsInstalled()
+    async throws
+  {
+    let exported = RecordedSpans()
+    let traces = TracerProviderBuilder().add(
+      spanProcessor: SimpleSpanProcessor(spanExporter: exported)
+    ).build()
+    OpenTelemetry.registerTracerProvider(tracerProvider: traces)
+    defer {
+      traces.shutdown()
+      installDefaultTelemetry()
+    }
+    let carried = try #require(
+      W3CTraceContextPropagator().extract(
+        carrier: ["traceparent": "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01"],
+        getter: TraceMap()))
+    let propagators: [[any TextMapPropagator]] = [[], [B3Propagator()]]
+    for installed in propagators {
+      OpenTelemetry.registerPropagators(
+        textPropagators: installed, baggagePropagator: W3CBaggagePropagator())
+      let log = EmitLog()
+      let work = traces.get(instrumentationName: "a worker").spanBuilder(spanName: "work")
+        .setParent(carried).startSpan()
+      // The emit is made inside `work`, the active span.
+      try await OpenTelemetry.instance.contextProvider.withActiveSpan(work) {
+        try await server(.emits(log)) { base, http in
+          let transport = HttpTransport(
+            baseUrl: base, httpClient: http, token: nil, channels: [Channels.beckonSparkle.name],
+            timing: TransportTiming())
+          defer { transport.dispose() }
+          _ = try await Bus(transport, timing: ClientTiming()).emit(
+            Channels.beckonSparkle, BeckonSparkleEvent(annotationId: try AnnotationId("a-1")))
+        }
+      }
+      work.end()
+      traces.forceFlush()
+      let arrival = try #require(log.arrivals.value.first, "\(installed)")
+      // The provider is the process's, so other tests' emit spans are exported here too.
+      let emission = try #require(
+        exported.named("bus.emit:\(Channels.beckonSparkle.name)").first {
+          $0.parentSpanId == work.context.spanId
+        }, "\(installed)")
+      let written = wireTrace(
+        SpanContext.create(
+          traceId: emission.traceId, spanId: emission.spanId, traceFlags: emission.traceFlags,
+          traceState: emission.traceState))
+      #expect(arrival.traceparent == written.traceparent, "\(installed)")
+      #expect(arrival.tracestate == written.tracestate, "\(installed)")
+      #expect(emission.traceId.hexString == "0af7651916cd43dd8448eb211c80319c", "\(installed)")
+    }
   }
 }
 

@@ -85,6 +85,16 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** every request to the gateway, an emit among them, carries
+  the `traceparent` and `tracestate` of the trace it is made in written as
+  W3C trace context, whatever propagator the process installed, or none
+  (EVENT-BUS § Trace context on a relayed frame), where it carried what the
+  installed propagator wrote: nothing under one that writes no
+  `traceparent`, such as B3's. Headers other propagators write, `baggage`
+  among them, no longer travel to the gateway, which reads W3C trace
+  context alone. The trace the bus hands a transport for an emit or a
+  request, the caller's active span's, is written the same way. A carried
+  trace was already read as W3C trace context.
 - **Breaking:** a member that counts things is an `Int`, where it was a
   `Double` (protocol#144): `total` of `GetAnnotationsResponse`,
   `GetAnnotationHistoryResponse`, `GetEventsResponse` and
@@ -215,8 +225,8 @@ the coming release's, and gathers its changes as they land.
     in, where it gave the payload alone;
   - `enqueued` is told once the request is handed to the wire.
   The bus sends in the trace of the caller's active span, as its
-  `traceparent` and `tracestate`: a propagator that writes no `traceparent`
-  sends in none, where `HttpTransport` parented on the active span. A
+  `traceparent` and `tracestate`, where `HttpTransport` parented on the
+  active span. A
   worker sends a claim in none, and a held job's messages and commits, and
   the failure of a job whose params are not its job type's, in the job's
   trace, over any transport: only `HttpTransport` carried a trace before.

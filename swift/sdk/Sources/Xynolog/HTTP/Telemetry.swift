@@ -91,7 +91,7 @@ func spanBuilder(
   return builder
 }
 
-/// `carried`'s members by their wire names, as the propagator reads a carrier.
+/// `carried`'s members by their wire names, as W3C trace context reads a carrier.
 func propagated(_ carried: TraceCarrier) -> [String: String] {
   do {
     return try JSONDecoder().decode(
@@ -101,7 +101,7 @@ func propagated(_ carried: TraceCarrier) -> [String: String] {
   }
 }
 
-/// The trace the propagator's `fields` carry, as the wire states one: its `traceparent` and
+/// The trace W3C trace context's `fields` carry, as the wire states one: its `traceparent` and
 /// `tracestate`, or none when it wrote no `traceparent`, as each SDK reads a trace to carry.
 func carried(_ fields: [String: String]) -> TraceCarrier? {
   fields["traceparent"].map { TraceCarrier(traceparent: $0, tracestate: fields["tracestate"]) }
@@ -140,9 +140,11 @@ func freshTrace() -> TraceCarrier {
       traceFlags: TraceFlags(), traceState: TraceState()))
 }
 
+/// The headers that carry the trace `span` is in to the gateway: W3C's `traceparent` and
+/// `tracestate`, whatever propagator the process installed, as the gateway reads a trace.
 func traceCarrier(_ span: any Span) -> [String: String] {
   var fields: [String: String] = [:]
-  OpenTelemetry.instance.propagators.textMapPropagator.inject(
+  W3CTraceContextPropagator().inject(
     spanContext: span.context, carrier: &fields, setter: TraceMap())
   return fields
 }
