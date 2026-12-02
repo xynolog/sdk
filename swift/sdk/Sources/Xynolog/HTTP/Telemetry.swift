@@ -40,10 +40,94 @@ private func started(_ builder: any SpanBuilder, under: SpanContext??) -> any Sp
   return builder.startSpan()
 }
 
-/// The context a trace as the wire carries one names, read as W3C's `traceparent` whatever
-/// propagator the process installed: none when it names no valid one.
+/// The context a trace as the wire carries one names, read as W3C trace context whatever
+/// propagator the process installed: none when its `traceparent` names no valid trace. The SDK
+/// reads it itself and hands OpenTelemetry only the ids it read, as OpenTelemetry's own reader
+/// stops the process on a `traceparent` whose version is not hex.
 private func sentContext(_ carried: [String: String]) -> SpanContext? {
-  W3CTraceContextPropagator().extract(carrier: carried, getter: TraceMap())
+  guard let parent = carried["traceparent"].flatMap(TraceParent.init) else { return nil }
+  return SpanContext.createFromRemoteParent(
+    traceId: parent.traceId, spanId: parent.spanId, traceFlags: parent.flags,
+    traceState: carried["tracestate"].flatMap(traceState) ?? TraceState())
+}
+
+/// A `traceparent` as W3C trace context reads one (Trace Context § 3.2): two lowercase hex digits
+/// of version, never `ff`, then a trace id of 32, a parent id of 16 and flags of 2, each field
+/// lowercase hex of its exact length after a `-`, and neither id all zero. Version `00` has those
+/// four fields alone; a higher version is read as `00` for them, and anything it carries after its
+/// flags begins with `-`.
+private struct TraceParent {
+  let traceId: TraceId
+  let spanId: SpanId
+  let flags: TraceFlags
+
+  init?(_ text: String) {
+    let wire = Array(text.utf8)
+    let dash = UInt8(ascii: "-")
+    guard wire.count >= 55, wire[2] == dash, wire[35] == dash, wire[52] == dash,
+      let version = lowercaseHex(wire[0..<2]), version != 0xff,
+      version == 0 ? wire.count == 55 : wire.count == 55 || wire[55] == dash,
+      let traceHi = lowercaseHex(wire[3..<19]), let traceLo = lowercaseHex(wire[19..<35]),
+      let span = lowercaseHex(wire[36..<52]), let flags = lowercaseHex(wire[53..<55]),
+      traceHi != 0 || traceLo != 0, span != 0
+    else { return nil }
+    traceId = TraceId(idHi: traceHi, idLo: traceLo)
+    spanId = SpanId(id: span)
+    self.flags = TraceFlags(fromByte: UInt8(truncatingIfNeeded: flags))
+  }
+}
+
+/// The number at most 16 lowercase hex `digits` write: none when any is not one.
+private func lowercaseHex(_ digits: ArraySlice<UInt8>) -> UInt64? {
+  var value: UInt64 = 0
+  for digit in digits {
+    switch digit {
+    case UInt8(ascii: "0")...UInt8(ascii: "9"):
+      value = value << 4 | UInt64(digit - UInt8(ascii: "0"))
+    case UInt8(ascii: "a")...UInt8(ascii: "f"):
+      value = value << 4 | UInt64(digit - UInt8(ascii: "a") + 10)
+    default: return nil
+    }
+  }
+  return value
+}
+
+/// A `tracestate` as W3C trace context reads one (Trace Context § 3.3): at most 32 list members,
+/// each a key and a value, no key twice, apart by commas and optional white space, empty members
+/// skipped. One that does not parse is none, discarded whole, and never touches the
+/// `traceparent`.
+private func traceState(_ text: String) -> TraceState? {
+  let key = #/[a-z][a-z0-9_*/-]{0,255}|[a-z0-9][a-z0-9_*/-]{0,240}@[a-z][a-z0-9_*/-]{0,13}/#
+  let value = #/[\x20-\x2B\x2D-\x3C\x3E-\x7E]{0,255}[\x21-\x2B\x2D-\x3C\x3E-\x7E]/#
+  var entries: [TraceState.Entry] = []
+  for listed in text.split(separator: ",", omittingEmptySubsequences: false) {
+    let member = listed.trimmingCharacters(in: CharacterSet(charactersIn: " \t"))
+    if member.isEmpty { continue }
+    guard let equals = member.firstIndex(of: "=") else { return nil }
+    let named = member[..<equals]
+    let said = member[member.index(after: equals)...]
+    guard named.wholeMatch(of: key) != nil, said.wholeMatch(of: value) != nil,
+      !entries.contains(where: { $0.key == named }),
+      let entry = TraceState.Entry(key: String(named), value: String(said))
+    else { return nil }
+    entries.append(entry)
+  }
+  return TraceState(entries: entries)
+}
+
+/// Run `body` in the trace `trace` names: a span begun in it continues that trace, as the work done
+/// for a frame continues the trace it was delivered in (`ReceivedFrame.trace`), and a held job's
+/// the trace it states (`HeldJob.trace`). `trace` is read as W3C's `traceparent` and `tracestate`,
+/// whatever propagator the process installed, or none. It begins no span of its own. With no
+/// trace, or one W3C trace context does not read, `body` runs in the context it was called in.
+public func continuing<T>(
+  _ trace: TraceCarrier?, _ body: () async throws -> T
+) async rethrows -> T {
+  guard let parent = trace.flatMap({ sentContext(propagated($0)) }) else {
+    return try await body()
+  }
+  let held = DefaultTracer.instance.spanBuilder(spanName: "").setParent(parent).startSpan()
+  return try await OpenTelemetry.instance.contextProvider.withActiveSpan(held, body)
 }
 
 /// The span of a frame received on `channel`, Protocol's `bus.recv:{channel}`: a child of the trace

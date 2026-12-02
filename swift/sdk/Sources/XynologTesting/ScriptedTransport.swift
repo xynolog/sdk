@@ -53,8 +53,10 @@ package final class Subscription: Sendable {
 /// It keeps no deadline: a dropped reply never comes, and the bus that asked fails the request at
 /// its own. As a real transport, it is given its global channels and assumes none of its own: it
 /// delivers those, and a resource-scoped frame only while its scope is held, and refuses a read or a
-/// request of another. It delivers a reply in no trace and begins no span for it, so a job a claim
-/// is answered with is in a fresh trace of its own (WORKER-CONTRACT T1).
+/// request of another. As a gateway relays a frame to the streams that name it, it delivers what is
+/// emitted through it, and each request before its reply, in the trace it was sent under; a request
+/// the wire rejects is not delivered. It delivers a reply in no trace and begins no span for it, so
+/// a job a claim is answered with is in a fresh trace of its own (WORKER-CONTRACT T1).
 public final class ScriptedTransport: Transport {
   private struct State: Sendable {
     var requestLog: [RequestLogEntry] = []
@@ -133,6 +135,11 @@ public final class ScriptedTransport: Transport {
   ) async throws -> Int? {
     try Task.checkCancellation()
     guard !wire.withLock({ $0.closed }) else { throw closed() }
+    deliver(
+      .frame(
+        ReceivedFrame(
+          channel: channel, correlationId: correlationId, payload: payload, scope: scope,
+          trace: trace)))
     return 1
   }
 
@@ -156,6 +163,12 @@ public final class ScriptedTransport: Transport {
           retryKey: try retryKey(operation, payload), payload: payload))
       let reply = wire.queued[operation]?.first
       if reply != nil { wire.queued[operation]?.removeFirst() }
+      if action != .rejectEmit {
+        deliver(
+          .frame(
+            ReceivedFrame(
+              channel: operation, correlationId: id.uuidString, payload: payload, trace: trace)))
+      }
       let task = spawn { [clock, respond, events, subscription] in
         switch action {
         case .rejectEmit:

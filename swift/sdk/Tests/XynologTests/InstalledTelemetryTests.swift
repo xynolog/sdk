@@ -136,4 +136,54 @@ extension InstalledTelemetry {
       #expect(carried(traceCarrier(span)) == written, "\(installed)")
     }
   }
+
+  // An app continues a trace it holds, a frame's or a held job's: a span it begins inside
+  // `continuing` is a child of the carried trace, read as W3C trace context whatever propagator the
+  // process installed, none or one that reads none (B3's), whatever span was active around it.
+  // With no trace, or one W3C trace context does not read, the span is the active span's child.
+  @Test func aSpanContinuingACarriedTraceIsItsChildWhateverPropagatorIsInstalled() async throws {
+    let traces = TracerProviderBuilder().build()
+    OpenTelemetry.registerTracerProvider(tracerProvider: traces)
+    defer {
+      traces.shutdown()
+      installDefaultTelemetry()
+    }
+    let propagators: [[any TextMapPropagator]] = [[], [B3Propagator()]]
+    for installed in propagators {
+      OpenTelemetry.registerPropagators(
+        textPropagators: installed, baggagePropagator: W3CBaggagePropagator())
+      let ambient = appsTracer().spanBuilder(spanName: "the app's own").setNoParent().startSpan()
+      defer { ambient.end() }
+
+      let work = await appsWork(continuing: replyTrace("01"), under: ambient)
+      let continued = try #require(work as? any ReadableSpan).toSpanData()
+      #expect(continued.traceId.hexString == replyTraceId, "\(installed)")
+      #expect(continued.parentSpanId?.hexString == "b7ad6b7169203331", "\(installed)")
+
+      let unread: [TraceCarrier?] = [nil, TraceCarrier(traceparent: "not a traceparent")]
+      for trace in unread {
+        let ownWork = await appsWork(continuing: trace, under: ambient)
+        let own = try #require(ownWork as? any ReadableSpan).toSpanData()
+        #expect(own.traceId == ambient.context.traceId, "\(installed) \(String(describing: trace))")
+        #expect(own.parentSpanId == ambient.context.spanId, "\(installed)")
+      }
+    }
+  }
+}
+
+/// The tracer an application begins its own spans with, from the installed provider.
+private func appsTracer() -> any Tracer {
+  OpenTelemetry.instance.tracerProvider.get(instrumentationName: "the app")
+}
+
+/// The span an application begins inside `continuing(trace)` while `ambient` is the active span,
+/// ended.
+private func appsWork(
+  continuing trace: TraceCarrier?, under ambient: any Span
+) async -> any Span {
+  let work = await OpenTelemetry.instance.contextProvider.withActiveSpan(ambient) {
+    await continuing(trace) { appsTracer().spanBuilder(spanName: "the app's work").startSpan() }
+  }
+  work.end()
+  return work
 }
