@@ -326,18 +326,27 @@ describe('HttpContentTransport.putBinary — XHR path', () => {
     const first = FakeXHR.instances[0]!;
     expect((await formOf(first)).get('file')).toBeInstanceOf(Blob);
     await fireFileProgress(first, HUNDRED, 60);
-    first.fireNetworkError();
-    await vi.waitFor(() => expect(FakeXHR.instances).toHaveLength(2));
-    const second = FakeXHR.instances[1]!;
-    expect(await (second.sendCalls[0] as Blob).text()).toBe(
-      await (first.sendCalls[0] as Blob).text(),
-    );
-    await fireFileProgress(second, HUNDRED, 100);
-    second.fireSuccess(202, { resourceId: 'r' });
+    vi.useFakeTimers();
+    try {
+      first.fireNetworkError();
+      await vi.advanceTimersByTimeAsync(REQUEST_RETRY_PAUSE_MS);
+      await vi.waitFor(() => expect(FakeXHR.instances).toHaveLength(2));
+      const second = FakeXHR.instances[1]!;
+      expect(await (second.sendCalls[0] as Blob).text()).toBe(
+        await (first.sendCalls[0] as Blob).text(),
+      );
+      await fireFileProgress(second, HUNDRED, 100);
+      second.fireSuccess(202, { resourceId: 'r' });
 
-    await expect(promise).resolves.toEqual({ resourceId: 'r' });
-    expect(opened).toBe(2);
-    expect(progress).toEqual([{ bytesUploaded: 60 }, { bytesUploaded: 100 }]);
+      await expect(promise).resolves.toEqual({ resourceId: 'r' });
+      expect(opened).toBe(2);
+      expect(progress).toEqual([
+        { bytesUploaded: 60 },
+        { bytesUploaded: 100 },
+      ]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   test('cancelled while it reads a source it opens, it releases the opening and sends nothing', async () => {
@@ -741,29 +750,36 @@ describe('HttpContentTransport.putBinary — XHR path', () => {
 
   test('refused 503 on both sendings, it rejects with APIError classified "unavailable"', async () => {
     const { content } = makeTransportAndContent();
+    vi.useFakeTimers();
+    try {
+      const promise = content.putBinary(
+        {
+          name: 'a',
+          file: new Blob(['xx']),
+          format: 'text/plain',
+          storageUri: 'file://a',
+        },
+        { onProgress: vi.fn() },
+      );
 
-    const promise = content.putBinary(
-      {
-        name: 'a',
-        file: new Blob(['xx']),
-        format: 'text/plain',
-        storageUri: 'file://a',
-      },
-      { onProgress: vi.fn() },
-    );
+      FakeXHR.instances[0]!.fireFailure(503, 'Service Unavailable', {
+        error: 'down',
+      });
+      await vi.advanceTimersByTimeAsync(REQUEST_RETRY_PAUSE_MS - 1);
+      expect(FakeXHR.instances).toHaveLength(1);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(FakeXHR.instances).toHaveLength(2);
+      FakeXHR.instances[1]!.fireFailure(503, 'Service Unavailable', {
+        error: 'down',
+      });
 
-    FakeXHR.instances[0]!.fireFailure(503, 'Service Unavailable', {
-      error: 'down',
-    });
-    await vi.waitFor(() => expect(FakeXHR.instances).toHaveLength(2));
-    FakeXHR.instances[1]!.fireFailure(503, 'Service Unavailable', {
-      error: 'down',
-    });
-
-    const err = (await promise.catch((e) => e)) as APIError;
-    expect(err).toBeInstanceOf(APIError);
-    expect(err.status).toBe(503);
-    expect(err.code).toBe('unavailable');
+      const err = (await promise.catch((e) => e)) as APIError;
+      expect(err).toBeInstanceOf(APIError);
+      expect(err.status).toBe(503);
+      expect(err.code).toBe('unavailable');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   test('unanswered on both sendings, it rejects with APIError classified "unavailable", reported once', async () => {
@@ -771,27 +787,34 @@ describe('HttpContentTransport.putBinary — XHR path', () => {
 
     const errors: unknown[] = [];
     transport.errors$.subscribe((e) => errors.push(e));
+    vi.useFakeTimers();
+    try {
+      const promise = content.putBinary(
+        {
+          name: 'a',
+          file: new Blob(['xx']),
+          format: 'text/plain',
+          storageUri: 'file://a',
+        },
+        { onProgress: vi.fn() },
+      );
 
-    const promise = content.putBinary(
-      {
-        name: 'a',
-        file: new Blob(['xx']),
-        format: 'text/plain',
-        storageUri: 'file://a',
-      },
-      { onProgress: vi.fn() },
-    );
+      FakeXHR.instances[0]!.fireNetworkError();
+      await vi.advanceTimersByTimeAsync(REQUEST_RETRY_PAUSE_MS - 1);
+      expect(FakeXHR.instances).toHaveLength(1);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(FakeXHR.instances).toHaveLength(2);
+      FakeXHR.instances[1]!.fireNetworkError();
 
-    FakeXHR.instances[0]!.fireNetworkError();
-    await vi.waitFor(() => expect(FakeXHR.instances).toHaveLength(2));
-    FakeXHR.instances[1]!.fireNetworkError();
-
-    const err = (await promise.catch((e) => e)) as APIError;
-    expect(err).toBeInstanceOf(APIError);
-    expect(err.status).toBe(0);
-    expect(err.statusText).toBe('network-error');
-    expect(err.code).toBe('unavailable');
-    expect(errors).toEqual([err]);
+      const err = (await promise.catch((e) => e)) as APIError;
+      expect(err).toBeInstanceOf(APIError);
+      expect(err.status).toBe(0);
+      expect(err.statusText).toBe('network-error');
+      expect(err.code).toBe('unavailable');
+      expect(errors).toEqual([err]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   describe('sent once more, with the same key and form, when a repeat is answered as the first was', () => {
@@ -816,46 +839,63 @@ describe('HttpContentTransport.putBinary — XHR path', () => {
       });
       const first = FakeXHR.instances[0]!;
       await fireFileProgress(first, HUNDRED, 60);
-      first.fireFailure(503, 'Service Unavailable', {
-        error: 'The Archivist is not answering',
-      });
+      vi.useFakeTimers();
+      try {
+        first.fireFailure(503, 'Service Unavailable', {
+          error: 'The Archivist is not answering',
+        });
 
-      await vi.waitFor(() => expect(FakeXHR.instances).toHaveLength(2));
-      const second = FakeXHR.instances[1]!;
-      expect(keyOf(first)).toEqual(expect.any(String));
-      expect(keyOf(second), 'the second sending is the same upload').toBe(
-        keyOf(first),
-      );
-      expect(
-        await (second.sendCalls[0] as Blob).text(),
-        'the same fields and bytes',
-      ).toBe(await (first.sendCalls[0] as Blob).text());
-      await fireFileProgress(second, HUNDRED, 30);
-      await fireFileProgress(second, HUNDRED, 100);
-      second.fireSuccess(202, { resourceId: 'r-1' });
+        await vi.advanceTimersByTimeAsync(REQUEST_RETRY_PAUSE_MS - 1);
+        expect(FakeXHR.instances).toHaveLength(1);
+        await vi.advanceTimersByTimeAsync(1);
+        expect(FakeXHR.instances).toHaveLength(2);
+        const second = FakeXHR.instances[1]!;
+        expect(keyOf(first)).toEqual(expect.any(String));
+        expect(keyOf(second), 'the second sending is the same upload').toBe(
+          keyOf(first),
+        );
+        expect(
+          await (second.sendCalls[0] as Blob).text(),
+          'the same fields and bytes',
+        ).toBe(await (first.sendCalls[0] as Blob).text());
+        await fireFileProgress(second, HUNDRED, 30);
+        await fireFileProgress(second, HUNDRED, 100);
+        second.fireSuccess(202, { resourceId: 'r-1' });
 
-      await expect(promise).resolves.toEqual({ resourceId: 'r-1' });
-      expect(
-        errors,
-        'an upload accepted the second time reports nothing',
-      ).toEqual([]);
-      expect(progress).toEqual([60, 100]);
+        await expect(promise).resolves.toEqual({ resourceId: 'r-1' });
+        expect(
+          errors,
+          'an upload accepted the second time reports nothing',
+        ).toEqual([]);
+        expect(progress).toEqual([60, 100]);
+      } finally {
+        vi.useRealTimers();
+      }
     });
 
     test('given no answer, then 202: it resolves, and the failure is not reported', async () => {
       const { content, transport } = makeTransportAndContent();
       const errors: unknown[] = [];
       transport.errors$.subscribe((e) => errors.push(e));
+      vi.useFakeTimers();
+      try {
+        const promise = content.putBinary(note, { onProgress: vi.fn() });
+        FakeXHR.instances[0]!.fireNetworkError();
 
-      const promise = content.putBinary(note, { onProgress: vi.fn() });
-      FakeXHR.instances[0]!.fireNetworkError();
+        await vi.advanceTimersByTimeAsync(REQUEST_RETRY_PAUSE_MS - 1);
+        expect(FakeXHR.instances).toHaveLength(1);
+        await vi.advanceTimersByTimeAsync(1);
+        expect(FakeXHR.instances).toHaveLength(2);
+        expect(keyOf(FakeXHR.instances[1]!)).toBe(
+          keyOf(FakeXHR.instances[0]!),
+        );
+        FakeXHR.instances[1]!.fireSuccess(202, { resourceId: 'r-2' });
 
-      await vi.waitFor(() => expect(FakeXHR.instances).toHaveLength(2));
-      expect(keyOf(FakeXHR.instances[1]!)).toBe(keyOf(FakeXHR.instances[0]!));
-      FakeXHR.instances[1]!.fireSuccess(202, { resourceId: 'r-2' });
-
-      await expect(promise).resolves.toEqual({ resourceId: 'r-2' });
-      expect(errors).toEqual([]);
+        await expect(promise).resolves.toEqual({ resourceId: 'r-2' });
+        expect(errors).toEqual([]);
+      } finally {
+        vi.useRealTimers();
+      }
     });
 
     for (const [stated, waited] of [
