@@ -619,6 +619,9 @@ the coming release's, and gathers its changes as they land.
 - The corpus walk holds each number written back to the text ECMA-262's
   Number::toString writes for it (protocol#153): `3`, not `3.0`; `0.5`, not
   `0.50`. It compared a number with a fraction by value.
+- The worker conformance driver runs each job in a `job:{jobType}` span
+  carrying `job.id`, opened in the trace the job states and ended once the
+  driver has settled the job, as the other eight SDKs' drivers do.
 
 ### Fixed
 
