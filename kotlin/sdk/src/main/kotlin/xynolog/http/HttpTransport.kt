@@ -16,7 +16,6 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import xynolog.Timings
 import xynolog.TransportTiming
 import xynolog.bus.BusLog
-import xynolog.bus.BusOp
 import xynolog.bus.faultIn
 import xynolog.channels.RESOURCE_SCOPED_CHANNELS
 import xynolog.errors.TransportError
@@ -46,6 +45,7 @@ import xynolog.types.HealthResponse
 import xynolog.types.MediaTokenRequest
 import xynolog.types.MediaTokenResponse
 import xynolog.types.ProtectedResourceMetadata
+import xynolog.types.ServiceTelemetryLogLinesBusOpsItem
 import xynolog.types.StatusResponse
 import xynolog.types.UserResponse
 import xynolog.types.wireJson
@@ -113,7 +113,7 @@ public class HttpTransport @JvmOverloads constructor(
 
     override suspend fun emit(channel: String, payload: JsonObject, scope: ResourceId?, correlationId: String?): Long? = Telemetry.emitting(channel, scope) {
         // Written in the emit's span: in the trace the emit is sent with.
-        BusLog.line(BusOp.Emit, channel, payload, scope, correlationId, Telemetry.active())
+        BusLog.line(ServiceTelemetryLogLinesBusOpsItem.EMIT, channel, payload, scope, correlationId, Telemetry.active())
         sent(channel, payload, scope, correlationId)
     }
 

@@ -2,7 +2,7 @@
 -- Regenerate: make generate (codegen/lib/haskell_sdk/haskell_sdk.ml)
 {-# LANGUAGE OverloadedStrings #-}
 
-module Xynolog.Internal.Generated.Models.ServiceTelemetryLogLines (ServiceTelemetryLogLines (..), ServiceTelemetryLogLinesBus (..), ServiceTelemetryLogLinesBusPartsItem (..), ServiceTelemetryLogLinesLogger (..), ServiceTelemetryLogLinesLoggerJson (..), ServiceTelemetryLogLinesLoggerServicesItem (..), serviceTelemetryLogLinesLoggerServicesItemText, ServiceTelemetryLogLinesSupervisor (..)) where
+module Xynolog.Internal.Generated.Models.ServiceTelemetryLogLines (ServiceTelemetryLogLines (..), ServiceTelemetryLogLinesBus (..), ServiceTelemetryLogLinesBusOpsItem (..), serviceTelemetryLogLinesBusOpsItemText, ServiceTelemetryLogLinesBusPartsItem (..), ServiceTelemetryLogLinesLogger (..), ServiceTelemetryLogLinesLoggerJson (..), ServiceTelemetryLogLinesLoggerServicesItem (..), serviceTelemetryLogLinesLoggerServicesItemText, ServiceTelemetryLogLinesSupervisor (..)) where
 
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
@@ -24,7 +24,7 @@ instance ToJSON ServiceTelemetryLogLines where toJSON value = Object (KM.fromLis
 data ServiceTelemetryLogLinesBus = ServiceTelemetryLogLinesBus
   { serviceTelemetryLogLinesBusLine :: Text,
     serviceTelemetryLogLinesBusParts :: [ServiceTelemetryLogLinesBusPartsItem],
-    serviceTelemetryLogLinesBusOps :: [Text],
+    serviceTelemetryLogLinesBusOps :: [ServiceTelemetryLogLinesBusOpsItem],
     serviceTelemetryLogLinesBusLingerNote :: Text
   }
   deriving (Eq, Show)
@@ -32,6 +32,26 @@ data ServiceTelemetryLogLinesBus = ServiceTelemetryLogLinesBus
 instance FromJSON ServiceTelemetryLogLinesBus where parseJSON = withObject "ServiceTelemetryLogLinesBus" (\fields -> ServiceTelemetryLogLinesBus <$> (fields .: "line") <*> (fields .: "parts") <*> (fields .: "ops") <*> (fields .: "lingerNote"))
 
 instance ToJSON ServiceTelemetryLogLinesBus where toJSON value = Object (KM.fromList (concat [[("line", toJSON (serviceTelemetryLogLinesBusLine value))], [("parts", toJSON (serviceTelemetryLogLinesBusParts value))], [("ops", toJSON (serviceTelemetryLogLinesBusOps value))], [("lingerNote", toJSON (serviceTelemetryLogLinesBusLingerNote value))]]))
+
+data ServiceTelemetryLogLinesBusOpsItem = ServiceTelemetryLogLinesBusOpsItemEMIT | ServiceTelemetryLogLinesBusOpsItemRECV | ServiceTelemetryLogLinesBusOpsItemSSE | ServiceTelemetryLogLinesBusOpsItemPUT | ServiceTelemetryLogLinesBusOpsItemGET | ServiceTelemetryLogLinesBusOpsItemLINGER deriving (Eq, Show)
+
+instance FromJSON ServiceTelemetryLogLinesBusOpsItem where parseJSON = \value -> if value == String "EMIT" then pure ServiceTelemetryLogLinesBusOpsItemEMIT else if value == String "RECV" then pure ServiceTelemetryLogLinesBusOpsItemRECV else if value == String "SSE" then pure ServiceTelemetryLogLinesBusOpsItemSSE else if value == String "PUT" then pure ServiceTelemetryLogLinesBusOpsItemPUT else if value == String "GET" then pure ServiceTelemetryLogLinesBusOpsItemGET else if value == String "LINGER" then pure ServiceTelemetryLogLinesBusOpsItemLINGER else fail "unknown enumeration member"
+
+instance ToJSON ServiceTelemetryLogLinesBusOpsItem where
+  toJSON ServiceTelemetryLogLinesBusOpsItemEMIT = String "EMIT"
+  toJSON ServiceTelemetryLogLinesBusOpsItemRECV = String "RECV"
+  toJSON ServiceTelemetryLogLinesBusOpsItemSSE = String "SSE"
+  toJSON ServiceTelemetryLogLinesBusOpsItemPUT = String "PUT"
+  toJSON ServiceTelemetryLogLinesBusOpsItemGET = String "GET"
+  toJSON ServiceTelemetryLogLinesBusOpsItemLINGER = String "LINGER"
+
+serviceTelemetryLogLinesBusOpsItemText :: ServiceTelemetryLogLinesBusOpsItem -> Text
+serviceTelemetryLogLinesBusOpsItemText ServiceTelemetryLogLinesBusOpsItemEMIT = "EMIT"
+serviceTelemetryLogLinesBusOpsItemText ServiceTelemetryLogLinesBusOpsItemRECV = "RECV"
+serviceTelemetryLogLinesBusOpsItemText ServiceTelemetryLogLinesBusOpsItemSSE = "SSE"
+serviceTelemetryLogLinesBusOpsItemText ServiceTelemetryLogLinesBusOpsItemPUT = "PUT"
+serviceTelemetryLogLinesBusOpsItemText ServiceTelemetryLogLinesBusOpsItemGET = "GET"
+serviceTelemetryLogLinesBusOpsItemText ServiceTelemetryLogLinesBusOpsItemLINGER = "LINGER"
 
 data ServiceTelemetryLogLinesBusPartsItem = ServiceTelemetryLogLinesBusPartsItem
   { serviceTelemetryLogLinesBusPartsItemPart :: Text,

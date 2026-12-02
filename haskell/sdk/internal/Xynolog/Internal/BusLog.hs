@@ -13,7 +13,7 @@ import Data.Text.Encoding (decodeUtf8, encodeUtf8)
 import System.Environment (lookupEnv)
 import System.IO (hFlush, stderr)
 import Xynolog.Internal.Generated.BusLog qualified as Policy
-import Xynolog.Internal.Generated.BusLogLine (BusOp (..), BusPart (..), busOpText, busPartText)
+import Xynolog.Internal.Generated.BusLogLine (BusPart (..), busPartText)
 import Xynolog.ServiceEnvironment (xynologBusLog)
 import Xynolog.ServiceTables (serviceTelemetryLogLines)
 import Xynolog.Types
@@ -36,8 +36,8 @@ shown value = value
 bus :: ServiceTelemetryLogLinesBus
 bus = serviceTelemetryLogLinesBus serviceTelemetryLogLines
 
-heading :: BusOp -> Text -> Text
-heading op channel = Text.replace "{channel}" channel (Text.replace "{op}" (busOpText op) (serviceTelemetryLogLinesBusLine bus))
+heading :: ServiceTelemetryLogLinesBusOpsItem -> Text -> Text
+heading op channel = Text.replace "{channel}" channel (Text.replace "{op}" (serviceTelemetryLogLinesBusOpsItemText op) (serviceTelemetryLogLinesBusLine bus))
 
 placeholder :: BusPart -> Text
 placeholder part = "{" <> busPartText part <> "}"
@@ -54,7 +54,7 @@ parts =
 -- | The line of one frame sent or received, or of one read or upload of
 -- content, that travels in @trace@: for what is sent, the trace it is sent
 -- with; for a frame received, the trace it is delivered in.
-line :: Logger -> BusOp -> Text -> Maybe ResourceId -> Maybe Text -> Value -> Maybe TraceCarrier -> IO ()
+line :: Logger -> ServiceTelemetryLogLinesBusOpsItem -> Text -> Maybe ResourceId -> Maybe Text -> Value -> Maybe TraceCarrier -> IO ()
 line (Logger False _) _ _ _ _ _ _ = pure ()
 line (Logger True write) op channel scope correlation payload trace = do
   let valued BusPartScope = resourceIdValue <$> scope
@@ -77,9 +77,9 @@ line (Logger True write) op channel scope correlation payload trace = do
 -- | What a connection a handoff retired delivered, said after its RECV line.
 lingered :: Logger -> Text -> IO ()
 lingered (Logger False _) _ = pure ()
-lingered (Logger True write) channel = write (heading BusOpLinger channel <> " " <> serviceTelemetryLogLinesBusLingerNote bus)
+lingered (Logger True write) channel = write (heading ServiceTelemetryLogLinesBusOpsItemLINGER channel <> " " <> serviceTelemetryLogLinesBusLingerNote bus)
 
-frame :: Logger -> BusOp -> BusFrame -> Maybe TraceCarrier -> IO ()
+frame :: Logger -> ServiceTelemetryLogLinesBusOpsItem -> BusFrame -> Maybe TraceCarrier -> IO ()
 frame logger op value =
   line
     logger
@@ -89,5 +89,5 @@ frame logger op value =
     (busFrameCorrelationId value)
     (Object (busFramePayloadAdditionalProperties (busFramePayload value)))
 
-content :: Logger -> BusOp -> Value -> Maybe TraceCarrier -> IO ()
+content :: Logger -> ServiceTelemetryLogLinesBusOpsItem -> Value -> Maybe TraceCarrier -> IO ()
 content logger op = line logger op "content" Nothing Nothing

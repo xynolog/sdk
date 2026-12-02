@@ -481,7 +481,7 @@ func (s *stream) frame(conn uint64, id string, hasID bool, data string) {
 	frame.Payload = payload
 	frame.Trace = received(frame.Channel, frame.Scope, sentUnder)
 	// Written in the trace the frame is delivered in.
-	busLog(busOpRecv, string(frame.Channel), payload, frame.Envelope, frame.Trace)
+	busLog(api.ServiceTelemetryLogLinesBusOpsItemRECV, string(frame.Channel), payload, frame.Envelope, frame.Trace)
 	if _, retired := s.superseded[conn]; retired {
 		// What closing a retired connection at once would have lost.
 		busLingered(string(frame.Channel))

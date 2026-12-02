@@ -40,7 +40,7 @@ internal static class BusLog
     /// <summary>Writes the line of one frame sent or received on <paramref name="channel"/>, or of one read or upload of
     /// content, that travels in <paramref name="trace"/>, when the bus log is written: for what is sent, the trace it is
     /// sent with; for a frame received, the trace it is delivered in; <c>default</c> for none.</summary>
-    internal static void Line(BusOp op, string channel, ResourceId? scope, string? correlationId, JsonElement payload, ActivityContext trace)
+    internal static void Line(ServiceTelemetryLogLinesBusOpsItem op, string channel, ResourceId? scope, string? correlationId, JsonElement payload, ActivityContext trace)
     {
         if (Written) Console.Error.WriteLine(Text(op, channel, scope, correlationId, payload, trace));
     }
@@ -53,7 +53,7 @@ internal static class BusLog
     }
 
     /// <summary>The line of one frame or content operation that travels in <paramref name="trace"/>.</summary>
-    internal static string Text(BusOp op, string channel, ResourceId? scope, string? correlationId, JsonElement payload, ActivityContext trace)
+    internal static string Text(ServiceTelemetryLogLinesBusOpsItem op, string channel, ResourceId? scope, string? correlationId, JsonElement payload, ActivityContext trace)
     {
         var line = new StringBuilder(Head(op, channel));
         foreach (var (row, part) in Parts)
@@ -72,12 +72,12 @@ internal static class BusLog
     }
 
     /// <summary>The line of a frame a retired connection delivered: its head, and the table's note.</summary>
-    internal static string LingerText(string channel) => Head(BusOp.Linger, channel) + " " + Bus.LingerNote;
+    internal static string LingerText(string channel) => Head(ServiceTelemetryLogLinesBusOpsItem.LINGER, channel) + " " + Bus.LingerNote;
 
     private static bool Written => !string.IsNullOrEmpty(Environment.GetEnvironmentVariable(ServiceEnvironmentVariable.XynologBusLog));
 
-    private static string Head(BusOp op, string channel) => Bus.Line
-        .Replace("{op}", WireEnumConverter<BusOp>.Wire(op), StringComparison.Ordinal)
+    private static string Head(ServiceTelemetryLogLinesBusOpsItem op, string channel) => Bus.Line
+        .Replace("{op}", WireEnumConverter<ServiceTelemetryLogLinesBusOpsItem>.Wire(op), StringComparison.Ordinal)
         .Replace("{channel}", channel, StringComparison.Ordinal);
 
     private static string Placeholder(BusPart part) => "{" + WireEnumConverter<BusPart>.Wire(part) + "}";

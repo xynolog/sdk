@@ -665,7 +665,7 @@ SERVICE_ENVIRONMENT_VARIABLES: Final = ServiceEnvironmentVariables.model_validat
     'me":"XYNOLOG_BUS_LOG","services":["gateway","dispatcher","archivist","librarian"'
     ',"weaver","smelter","worker"],"readBy":"service","sdk":true,"providedBy":"operat'
     'or","required":false,"effect":"Any non-empty value writes one `[bus <op>] <chann'
-    "el> \\u2026` line to the process's output for each frame it sends, accepts, recei"
+    "el> \\u2026` line to the process's stderr for each frame it sends, accepts, recei"
     "ves or delivers, and each content read: a service's, and any other process an SD"
     "K runs in, a client's or a script's (contract/EVENT-BUS.md \\u00a7 Wire format: t"
     'he bus log)."},{"name":"SUPERVISE_EVENTS","services":["gateway","dispatcher","ar'
@@ -693,28 +693,32 @@ SERVICE_TELEMETRY_LOG_LINES: Final = ServiceTelemetryLogLines.model_validate_jso
     "stamp}` the moment in UTC as `YYYY-MM-DD hh:mm:ss`, `{LEVEL}` the level's name i"
     "n upper case, and then, when the line has any fields, a space and the JSON objec"
     "t of them, `requestId` and the trace's among them. THE BUS LOG (EVENT-BUS.md \\u0"
-    "0a7 Wire format: the bus log), switched on by XYNOLOG_BUS_LOG, writes one line f"
-    "or each frame its process sends or receives: `line`, with `{op}` one of `ops` an"
-    "d `{channel}` the frame's channel, or `content` for an upload or a read of bytes"
-    "; then each of `parts` there is one of, with the first `characters` of it; then "
-    "a space and the payload, as bus/log-cases.json says it is shown. A frame receive"
-    "d on a connection a handoff retired, which is read for lingerMs after the new on"
-    "e opens (contract/TRANSPORT-HTTP.md \\u00a7 Abort discipline), is written once as"
-    " any received frame is, and then once more as `LINGER`: `line`, with `{channel}`"
-    " the frame's channel, then a space and `lingerNote`, and nothing else. THE SUPER"
-    "VISOR writes `line` each time it starts the service, with `{time}` the moment in"
-    " UTC as `YYYY-MM-DDThh:mm:ssZ`, `{name}` SUPERVISE_NAME and `{count}` the rapid "
-    "failures so far, to the file SUPERVISE_EVENTS names; a service counts each line "
-    'of that file that holds `counted` as one of its lives.","logger":{"services":["a'
-    'rchivist","dispatcher","gateway"],"json":{"first":["level","message"],"requestId'
-    '":"requestId","trace":["trace_id","span_id"],"last":"timestamp"},"simple":"{time'
-    'stamp} [{LEVEL}] {message}"},"bus":{"line":"[bus {op}] {channel}","parts":[{"par'
-    't":"the frame\'s scope","text":" scope={scope}"},{"part":"the frame\'s correlation'
-    'Id","text":" cid={correlationId}","characters":8},{"part":"the active trace\'s id'
-    '","text":" trace={traceId}","characters":8}],"ops":["EMIT","RECV","SSE","PUT","G'
-    'ET","LINGER"],"lingerNote":"delivered on superseded connection"},"supervisor":{"'
-    'line":"[supervise {time}] starting {name} (rapid failures so far: {count})","cou'
-    'nted":"starting {name}"}}'
+    "0a7 Wire format: the bus log), switched on by XYNOLOG_BUS_LOG, writes to stderr "
+    "one line for each frame its process sends or receives: `line`, with `{op}` one o"
+    "f `ops` and `{channel}` the frame's channel, or `content` for an upload or a rea"
+    "d of bytes; then each of `parts` there is one of, with the first `characters` of"
+    " it; then a space and the payload, as bus/log-cases.json says it is shown. A lin"
+    "e's trace is the one its frame or request travels in: for what is sent (an emit,"
+    " an upload, a read), the trace the traceparent it is sent with names; for a fram"
+    "e received, the trace it is delivered in (EVENT-BUS.md \\u00a7 Trace context on a"
+    " relayed frame). A line of what travels in no trace has no trace part. A frame r"
+    "eceived on a connection a handoff retired, which is read for lingerMs after the "
+    "new one opens (contract/TRANSPORT-HTTP.md \\u00a7 Abort discipline), is written o"
+    "nce as any received frame is, and then once more as `LINGER`: `line`, with `{cha"
+    "nnel}` the frame's channel, then a space and `lingerNote`, and nothing else. THE"
+    " SUPERVISOR writes `line` each time it starts the service, with `{time}` the mom"
+    "ent in UTC as `YYYY-MM-DDThh:mm:ssZ`, `{name}` SUPERVISE_NAME and `{count}` the "
+    "rapid failures so far, to the file SUPERVISE_EVENTS names; a service counts each"
+    ' line of that file that holds `counted` as one of its lives.","logger":{"service'
+    's":["archivist","dispatcher","gateway"],"json":{"first":["level","message"],"req'
+    'uestId":"requestId","trace":["trace_id","span_id"],"last":"timestamp"},"simple":'
+    '"{timestamp} [{LEVEL}] {message}"},"bus":{"line":"[bus {op}] {channel}","parts":'
+    '[{"part":"the frame\'s scope","text":" scope={scope}"},{"part":"the frame\'s corre'
+    'lationId","text":" cid={correlationId}","characters":8},{"part":"the trace the f'
+    'rame or request travels in","text":" trace={traceId}","characters":8}],"ops":["E'
+    'MIT","RECV","SSE","PUT","GET","LINGER"],"lingerNote":"delivered on superseded co'
+    'nnection"},"supervisor":{"line":"[supervise {time}] starting {name} (rapid failu'
+    'res so far: {count})","counted":"starting {name}"}}'
 )
 """protocol/specs/src/service-telemetry/log-lines.json, read as `ServiceTelemetryLogLines`."""
 

@@ -226,7 +226,7 @@ public sealed partial class HttpTransport : IDisposable
     {
         using var activity = SdkTelemetry.Start(TelemetrySpans.BusEmit, SdkTelemetry.BusTags(channel, scope), channel);
         // Written in the trace the emit is sent with.
-        BusLog.Line(BusOp.Emit, channel, scope, correlationId, payload, Activity.Current?.Context ?? default);
+        BusLog.Line(ServiceTelemetryLogLinesBusOpsItem.EMIT, channel, scope, correlationId, payload, Activity.Current?.Context ?? default);
         SdkTelemetry.Sent(channel, scope);
         try { return await SentAsync(channel, payload, scope, correlationId, cancellation).ConfigureAwait(Spawning.Captures); }
         catch (TransportError error) { failures.Publish(error); throw; }
@@ -531,7 +531,7 @@ public sealed partial class HttpTransport : IDisposable
         if (parent == default) Activity.Current = null;
         using var activity = SdkTelemetry.Start(TelemetrySpans.BusRecv, SdkTelemetry.BusTags(frame.Channel, frame.Scope), frame.Channel, parent);
         var deliveredIn = parent != default ? parent : activity is { Recorded: true } ? activity.Context : default;
-        BusLog.Line(BusOp.Recv, frame.Channel, frame.Scope, frame.CorrelationId, frame.Payload, deliveredIn);
+        BusLog.Line(ServiceTelemetryLogLinesBusOpsItem.RECV, frame.Channel, frame.Scope, frame.CorrelationId, frame.Payload, deliveredIn);
         // What closing a retired connection at once would have lost.
         if (connection.Retired) BusLog.Lingered(frame.Channel);
         Deliver(new ReceivedBusFrame(frame, deliveredIn) { EventId = id, Sequence = ++receivedSequence });

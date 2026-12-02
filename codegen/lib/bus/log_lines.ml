@@ -1,20 +1,16 @@
-(* The words of a bus log line (service-telemetry/log-lines.json, [bus]), as
-   each SDK's bus log names them: each op a line names, and each part's
-   placeholder, every one a closed type of its text, in the table's order.
-   Every SDK writes a line from the table itself; these are what its own code
-   names of it. *)
+(* The parts of a bus log line (service-telemetry/log-lines.json, [bus]), as
+   each SDK's bus log names them: each part's placeholder, a closed type of its
+   text, in the table's order. Every SDK writes a line from the table itself;
+   these are what its own code names of it. Its ops are the table schema's
+   enum, which each SDK's types carry. *)
 
 module T = Tables.Service_telemetry_log_lines
 
 let file = "service-telemetry/log-lines.json"
 let from_ = "protocol/specs/src/" ^ file
 
-type vocabulary = {
-  ops : string list;
-  parts : string list;  (** Each part's placeholder, in order. *)
-}
-
-let about_ops = "What a bus log line says was done: each of the table's ops."
+(* Each part's placeholder, in order. *)
+type vocabulary = string list
 
 let about_parts =
   "What may follow a bus log line's head, in the table's order: each part's \
@@ -37,19 +33,11 @@ let placeholder (p : T.parts_item) =
   | _ -> None
 
 let occurrences ~of_ text = List.length (Text.split ~sub:of_ text) - 1
-
-(* A word of the table's as a name's: [EMIT] is [Emit], [correlationId]
-   [CorrelationId]. *)
-let pascal text =
-  if String.for_all (function 'A' .. 'Z' -> true | _ -> false) text then
-    String.capitalize_ascii (String.lowercase_ascii text)
-  else Text.pascal text
-
-let camel text = String.uncapitalize_ascii (pascal text)
+let camel text = String.uncapitalize_ascii (Text.pascal text)
 
 let distinct pointer what names =
   if
-    List.length (List.sort_uniq String.compare (List.map pascal names))
+    List.length (List.sort_uniq String.compare (List.map Text.pascal names))
     <> List.length names
   then Error [ error pointer (what ^ " would name two members alike") ]
   else Ok names
@@ -81,18 +69,15 @@ let vocabulary (t : T.t) =
   in
   if refused <> [] then Error refused
   else
-    let parts = List.filter_map Result.to_option parts in
-    Result.bind (distinct "/bus/ops" "the ops" bus.ops) (fun ops ->
-        Result.map
-          (fun parts -> { ops; parts })
-          (distinct "/bus/parts" "the parts' placeholders" parts))
+    distinct "/bus/parts" "the parts' placeholders"
+      (List.filter_map Result.to_option parts)
 
 (* ---- Go: go/buslogline_gen.go ---- *)
 
 let go v =
   let module G = Go_syntax in
   let closed type_name about values =
-    let constant value = type_name ^ pascal value in
+    let constant value = type_name ^ Text.pascal value in
     [
       G.Type
         {
@@ -127,8 +112,7 @@ let go v =
           package = "xynolog";
           imports = [];
           decls =
-            closed "busOp" about_ops v.ops
-            @ closed "busPart" about_parts v.parts
+            closed "busPart" about_parts v
             @ [
                 G.Var
                   (G.spec
@@ -137,8 +121,9 @@ let go v =
                      "busParts"
                      (G.inline ~of_:(G.Slice (G.Named "busPart"))
                         (List.map
-                           (fun p -> G.item (G.Name ("busPart" ^ pascal p)))
-                           v.parts)));
+                           (fun p ->
+                             G.item (G.Name ("busPart" ^ Text.pascal p)))
+                           v)));
               ];
         };
   }
@@ -160,9 +145,7 @@ let typescript v =
       S.text
         {
           banner = Banner.typescript_lines ~authority:[ from_ ] __FILE__;
-          body =
-            closed "BUS_OPS" "BusOp" about_ops v.ops
-            @ closed "BUS_PARTS" "BusPart" about_parts v.parts;
+          body = closed "BUS_PARTS" "BusPart" about_parts v;
         };
   }
 
@@ -179,7 +162,7 @@ let python v =
       P.text
         {
           header = Banner.python_lines ~from_ __FILE__;
-          doc = As_is "The words of a bus log line: its ops and its parts.";
+          doc = As_is "The parts of a bus log line.";
           imports = [ [ P.From ("typing", [ "Final"; "Literal" ]) ] ];
           body =
             [
@@ -189,9 +172,8 @@ let python v =
                      (P.items
                         (List.map
                            (fun n -> P.item (P.Str n))
-                           [ "BUS_PARTS"; "BusOp"; "BusPart" ])));
-              P.alias "BusOp" ~doc:(As_is about_ops) (literal v.ops);
-              P.alias "BusPart" ~doc:(As_is about_parts) (literal v.parts);
+                           [ "BUS_PARTS"; "BusPart" ])));
+              P.alias "BusPart" ~doc:(As_is about_parts) (literal v);
               P.assign
                 ~annotation:
                   (P.sub "Final"
@@ -200,7 +182,7 @@ let python v =
                          (P.sub "tuple"
                             [ P.item (P.Name "BusPart"); P.item P.Ellipsis ]);
                      ])
-                ~value:(P.strings v.parts)
+                ~value:(P.strings v)
                 ~doc:(As_is "Every BusPart, in the table's order.") "BUS_PARTS";
             ];
         };
@@ -217,10 +199,9 @@ let rust v =
           (fun d -> R.Word [ d ])
           [ "Debug"; "Clone"; "Copy"; "PartialEq"; "Eq"; "Hash" ] )
   in
-  (* [listed]: with [ALL], every one in the table's order, which a line's
-     writer walks. *)
-  let closed ~listed name about values =
-    let variant value = pascal value in
+  (* With [ALL], every one in the table's order, which a line's writer walks. *)
+  let closed name about values =
+    let variant value = Text.pascal value in
     let all =
       R.I_const
         {
@@ -253,24 +234,24 @@ let rust v =
           trait_ = None;
           for_ = R.named name;
           items =
-            (if listed then [ all; R.I_blank ] else [])
-            @ [
-                R.I_fn
-                  (R.fn_
-                     ~doc:[ "Its text, as the table writes it." ]
-                     ~vis:Pub ~const:true "text" ~params:[ R.Self_value ]
-                     ~ret:R.static_str
-                     [
-                       R.Tail
-                         (R.Match
-                            ( R.p "self",
-                              List.map
-                                (fun value ->
-                                  ( R.p (name ^ "::" ^ variant value),
-                                    R.Str value ))
-                                values ));
-                     ]);
-              ];
+            [
+              all;
+              R.I_blank;
+              R.I_fn
+                (R.fn_
+                   ~doc:[ "Its text, as the table writes it." ]
+                   ~vis:Pub ~const:true "text" ~params:[ R.Self_value ]
+                   ~ret:R.static_str
+                   [
+                     R.Tail
+                       (R.Match
+                          ( R.p "self",
+                            List.map
+                              (fun value ->
+                                (R.p (name ^ "::" ^ variant value), R.Str value))
+                              values ));
+                   ]);
+            ];
         };
     ]
   in
@@ -279,9 +260,7 @@ let rust v =
     text =
       R.text
         ~header:(Banner.lines ~from_ __FILE__)
-        (closed ~listed:false "BusOp" about_ops v.ops
-        @ [ R.Blank ]
-        @ closed ~listed:true "BusPart" about_parts v.parts);
+        (closed "BusPart" about_parts v);
   }
 
 (* ---- Kotlin: xynolog/bus/BusLogLine.kt ---- *)
@@ -299,13 +278,13 @@ let kotlin v =
            ])
       ~entries:
         (List.map
-           (fun value -> K.entry ~args:[ K.Str value ] (pascal value))
+           (fun value -> K.entry ~args:[ K.Str value ] (Text.pascal value))
            values)
       K.Enum_class name
   in
   Kotlin_sdk.table ~from_:file __FILE__ ~package:"xynolog.bus"
     ~name:"BusLogLine" ~imports:[]
-    [ closed "BusOp" about_ops v.ops; closed "BusPart" about_parts v.parts ]
+    [ closed "BusPart" about_parts v ]
 
 (* ---- C#: csharp/sdk/src/Xynolog/Generated/BusLogLine.g.cs ---- *)
 
@@ -329,7 +308,7 @@ let csharp v =
                     args = [ Str value ];
                   };
                 ],
-                pascal value ))
+                Text.pascal value ))
             values;
       }
   in
@@ -342,7 +321,7 @@ let csharp v =
           nullable = true;
           usings = [];
           namespace = "Xynolog.Http";
-          decls = [ closed "BusOp" v.ops; closed "BusPart" v.parts ];
+          decls = [ closed "BusPart" v ];
         };
   }
 
@@ -352,7 +331,7 @@ let csharp v =
 let haskell v =
   let module H = Haskell_syntax in
   let closed name about values =
-    let constructor value = name ^ pascal value in
+    let constructor value = name ^ Text.pascal value in
     [
       H.data ~about:[ about ]
         ~deriving:[ "Bounded"; "Enum"; "Eq"; "Show" ]
@@ -379,7 +358,7 @@ let haskell v =
     extensions = [ "OverloadedStrings" ];
     name = "Xynolog.Internal.Generated.BusLogLine";
     imports = [ H.import "Data.Text" ~items:[ Plain "Text" ] ];
-    body = closed "BusOp" about_ops v.ops @ closed "BusPart" about_parts v.parts;
+    body = closed "BusPart" about_parts v;
   }
 
 (* ---- Swift: swift/sdk/Sources/Xynolog/Generated/BusLogLine.swift ---- *)
@@ -420,11 +399,7 @@ let swift v =
         {
           banner = Banner.lines ~from_ __FILE__;
           imports = [ { S.module_ = "Foundation"; testable = false } ];
-          decls =
-            [
-              closed "BusOp" about_ops v.ops;
-              closed "BusPart" about_parts v.parts;
-            ];
+          decls = [ closed "BusPart" about_parts v ];
         };
   }
 
@@ -432,7 +407,9 @@ let swift v =
 
 let ocaml v =
   let module O = Ocaml_syntax in
-  let constructor value = String.capitalize_ascii (Text.snake (pascal value)) in
+  let constructor value =
+    String.capitalize_ascii (Text.snake (Text.pascal value))
+  in
   let closed name values =
     [
       O.type_item
@@ -451,10 +428,10 @@ let ocaml v =
   in
   O.implementation ~path:"ocaml/sdk/lib/bus_log_line.ml"
     ~banner:(Banner.ocaml ~from_ __FILE__)
-    (closed "op" v.ops @ closed "part" v.parts
+    (closed "part" v
     @ [
         O.let_ "parts"
-          (O.list (List.map (fun p -> O.construct (constructor p)) v.parts));
+          (O.list (List.map (fun p -> O.construct (constructor p)) v));
       ])
 
 let files (t : T.t) =

@@ -6,8 +6,14 @@ let json = Yojson.Safe.to_string
 (* Shared bus/log-cases.json. Exercise the emitted line, including nested redaction. *)
 let log (row : Protocol_cases.Bus_log_cases.cases_item) =
   let channel = Option.value row.channel ~default:"test" in
-  let prefix = Bus_log.head Bus_log.Emit ~channel ^ " " in
-  let line = Bus_log.line Bus_log.Emit ~channel (`Assoc row.payload) in
+  let prefix =
+    Bus_log.head Service_tables.Service_telemetry_log_lines.E_m_i_t ~channel
+    ^ " "
+  in
+  let line =
+    Bus_log.line Service_tables.Service_telemetry_log_lines.E_m_i_t ~channel
+      (`Assoc row.payload)
+  in
   check row.why (prefix ^ json (`Assoc row.shown)) line
 
 (* Shared kb-identity/cases.json. An SDK derives identity from a domain

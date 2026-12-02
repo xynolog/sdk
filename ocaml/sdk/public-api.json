@@ -128,9 +128,9 @@
     "lib/browse.ml": "55e22837fb20ed84f5180925719eee40faba83a7d0fda2d67ecae3dddbd4308d",
     "lib/browse.mli": "f6696bb09f1dc22bb489b60952994106581947f337a01a06d8c39ec1cf477dd4",
     "lib/bus.ml": "ad01d4cc50ce74af78eb923d91fedfa318e5efbcadfc30209ae27dcc5a6b637b",
-    "lib/bus_log.ml": "aa96cbd145980c5fc053fdad25387890154b7054ddc746e77c2114878754a896",
-    "lib/bus_log.mli": "7b55e161a07ba708ad99fc7bee3c84d211b9c0e3e525bd1178c777c9be372b9c",
-    "lib/bus_log_line.ml": "44cebae3ce62beea030191190665a6c90a412df6e1a1f25a374ddf837ace1071",
+    "lib/bus_log.ml": "8c05e8d55891f837a0c197878c53646119a6897181f9f7247675acb7070fdd6c",
+    "lib/bus_log.mli": "8527628f428f11c13f7b2934b50ff7016328da11bb287544fcb5f7e5967afd8b",
+    "lib/bus_log_line.ml": "8667a136fb317a311744cd86faba10e56050a95af515215d31fc8d140b0e3160",
     "lib/bus_registry.ml": "774b546fe1a08bd92e870d4ec63452c7c287ea8ce54d0db46aec0f838a4c481a",
     "lib/bus_registry.mli": "cc1a1822db770fca84ba3263e7513ea6318bc998652d03ae9ace8b3b13aebfdf",
     "lib/bus_reply_bounds.ml": "f2b227aadf8284d8a8060f036e4d159f057d26f7ee21dc97af938c699b53d66c",
@@ -178,7 +178,7 @@
     "lib/hover_dwell.ml": "3c70cee22156d1ee46a85645c28e723b8458157d470a52634e0f6c80c78bf22f",
     "lib/hover_dwell.mli": "3bf63911f6482ad960a6e4d3881e4a637caa0d9929dc8d62dbf7b69421fa19af",
     "lib/http_facts.ml": "22bb288902aa4a0b628b9d02e7b694480c375b2b9e7ae856c3e27965055271d8",
-    "lib/http_wire.ml": "8125088fbe6ffc10f0b271c6dcbc230dc9733a9e21df887a19dee6032b404103",
+    "lib/http_wire.ml": "7f70b07191ff174de02c9721f321fd766f1ccd13eb523e84c6e51bf85305e2bc",
     "lib/http_wire.mli": "d63c361fffbdc4644b3691bb9a080f6bfaf9163fb923b7a95f854dfe934ea957",
     "lib/identifiers.ml": "1ee61e8298715512590d2e8045869efb0687ace6df642970da0d54baffe26448",
     "lib/identifiers.mli": "d344831d9323c9ab0934e9027f4e8269b5d3554ef347c1d71b04cedc65d6a92b",
@@ -248,9 +248,9 @@
     "lib/selector_codec.mli": "877510c3925a038d673f6c617d4d7c057603d4a72c7d8f1e8e996d84c1363068",
     "lib/service_environment.ml": "c296da92b69dd0116b0b688d8af30f4ed01829d78c6114ac6c1c8c24a97cfc1f",
     "lib/service_environment_boot_refusals.ml": "1c9eda3e55439b222f025be9a1e4d7100ef80b6f03e09725bf5f104400837612",
-    "lib/service_environment_variables.ml": "11dfe9f27015d2886d9969d2f62447c7ab62283d61c9a3fbf67cf161a4f12676",
+    "lib/service_environment_variables.ml": "7c892314db5b5f5f479bd94cc3fd9a7d0885fe30997c8a88a158b06e78df1732",
     "lib/service_tables.ml": "15c15003c3f7582e961bb16753426919a1e8ab0ade52e84d11553ab5fd6496cb",
-    "lib/service_telemetry_log_lines.ml": "6d8e602a6b68790fb4c58e3647134119b73cebe91c555c5b94a318a5f011153f",
+    "lib/service_telemetry_log_lines.ml": "5bc6b29035e2b3c9c60a5a4fea5b4eaf21e45015cc53b42ab148af162ee4bacc",
     "lib/service_telemetry_telemetry.ml": "334813031472f0949a1bc90ead76a0b60a226d423752a68e0dd388b771590a31",
     "lib/service_token.ml": "320d5ae69fbaae583e5b917b35f9137258c7fde6b3a13d1deea9f4dd1609b09c",
     "lib/service_token.mli": "bcb7204497bee5af0b1dc3642e09c211dfcd2f82dbb3b7165cbb3b3a2f5925e7",
@@ -280,7 +280,7 @@
     "lib/store_policy.ml": "7bfd8187be45e4f0c13ed8ccfd0fb3de109e7437ad66d00f4e1de1cd4cbf68a6",
     "lib/strict_json.ml": "19a2f3c4c5a828e0fe55cd36eb25b685e965f0b79c21cd57cc4a17c53d0112d6",
     "lib/strict_json.mli": "818f38488855a5ce525bbf7fa483feb6aad993670115a63065029201999b50a7",
-    "lib/subscription.ml": "6d7ea94212dfea00dfe2d4e7fe1c291a64e3d52a214c0527f09b5e2f1ee97db4",
+    "lib/subscription.ml": "acf10aaeeb6adc334ac2834ef1152ecae57441dd1ed383b5d4122cd7febefbd0",
     "lib/subscription.mli": "e8d48f50068f35a7fbe748b7a83c90a97f1f89a43d7daaeeb02fc51803e095ea",
     "lib/subscription_intf.ml": "321f576032563fa1948e932f02d22862239093ca25739d74135c2b6b3b8e32b6",
     "lib/system.ml": "2f16fcfcfd61896b7cc514d518af2c79ceeeb9e1f24be300d71f05bd2ac4deb0",
@@ -42891,8 +42891,64 @@
     },
     {
       "kind": "type",
+      "path": "Xynolog.Service_tables.Service_telemetry_log_lines.ops_item",
+      "declaration": "type ops_item = E_m_i_t | R_e_c_v | S_s_e | P_u_t | G_e_t | L_i_n_g_e_r",
+      "representation": "variant",
+      "constructors": [
+        "E_m_i_t",
+        "R_e_c_v",
+        "S_s_e",
+        "P_u_t",
+        "G_e_t",
+        "L_i_n_g_e_r"
+      ],
+      "variants": [
+        {
+          "name": "E_m_i_t",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "R_e_c_v",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "S_s_e",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "P_u_t",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "G_e_t",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "L_i_n_g_e_r",
+          "fields": [],
+          "unit": true
+        }
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_tables.Service_telemetry_log_lines.ops_item_value",
+      "declaration": "val ops_item_value : ops_item -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_tables.Service_telemetry_log_lines.ops_item_json",
+      "declaration": "val ops_item_json : ops_item -> [> `String of string ]"
+    },
+    {
+      "kind": "type",
       "path": "Xynolog.Service_tables.Service_telemetry_log_lines.bus",
-      "declaration": "type bus = {\n  line : string;\n  parts : parts_item list;\n  ops : string list;\n  linger_note : string;\n}",
+      "declaration": "type bus = {\n  line : string;\n  parts : parts_item list;\n  ops : ops_item list;\n  linger_note : string;\n}",
       "representation": "record",
       "fields": [
         "line",
@@ -44098,57 +44154,6 @@
     },
     {
       "kind": "type",
-      "path": "Xynolog.Bus_log.op",
-      "declaration": "type op = Xynolog__Bus_log_line.op = Emit | Recv | Sse | Put | Get | Linger",
-      "representation": "variant",
-      "constructors": [
-        "Emit",
-        "Recv",
-        "Sse",
-        "Put",
-        "Get",
-        "Linger"
-      ],
-      "variants": [
-        {
-          "name": "Emit",
-          "fields": [],
-          "unit": true
-        },
-        {
-          "name": "Recv",
-          "fields": [],
-          "unit": true
-        },
-        {
-          "name": "Sse",
-          "fields": [],
-          "unit": true
-        },
-        {
-          "name": "Put",
-          "fields": [],
-          "unit": true
-        },
-        {
-          "name": "Get",
-          "fields": [],
-          "unit": true
-        },
-        {
-          "name": "Linger",
-          "fields": [],
-          "unit": true
-        }
-      ]
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Bus_log.op_text",
-      "declaration": "val op_text : op -> string"
-    },
-    {
-      "kind": "type",
       "path": "Xynolog.Bus_log.part",
       "declaration": "type part = Xynolog__Bus_log_line.part = Scope | Correlation_id | Trace_id",
       "representation": "variant",
@@ -44208,12 +44213,12 @@
     {
       "kind": "value",
       "path": "Xynolog.Bus_log.head",
-      "declaration": "val head : op -> channel:string -> string"
+      "declaration": "val head :\n  Xynolog__.Service_telemetry_log_lines.ops_item -> channel:string -> string"
     },
     {
       "kind": "value",
       "path": "Xynolog.Bus_log.line",
-      "declaration": "val line :\n  op ->\n  channel:string ->\n  ?scope:string ->\n  ?correlation_id:string -> ?trace:string -> Yojson.Safe.t -> string"
+      "declaration": "val line :\n  Xynolog__.Service_telemetry_log_lines.ops_item ->\n  channel:string ->\n  ?scope:string ->\n  ?correlation_id:string -> ?trace:string -> Yojson.Safe.t -> string"
     },
     {
       "kind": "value",
@@ -44223,7 +44228,7 @@
     {
       "kind": "value",
       "path": "Xynolog.Bus_log.write",
-      "declaration": "val write :\n  op ->\n  channel:string ->\n  ?scope:string ->\n  ?correlation_id:string -> ?trace:string -> Yojson.Safe.t -> unit"
+      "declaration": "val write :\n  Xynolog__.Service_telemetry_log_lines.ops_item ->\n  channel:string ->\n  ?scope:string ->\n  ?correlation_id:string -> ?trace:string -> Yojson.Safe.t -> unit"
     },
     {
       "kind": "value",

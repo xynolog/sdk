@@ -17,7 +17,7 @@ import Data.Vector qualified as Vector
 import System.FilePath ((</>))
 import Xynolog.Channels (Channel (FrameEntityTypeAddOk), channelName)
 import Xynolog.Internal.BusLog qualified as Log
-import Xynolog.Internal.Generated.BusLogLine (BusOp (..), BusPart (..), busOpText, busPartText)
+import Xynolog.Internal.Generated.BusLogLine (BusPart (..), busPartText)
 import Xynolog.Internal.Generated.ChannelRoundTrip (roundTripChannel)
 import Xynolog.ServiceTables (serviceTelemetryLogLines)
 import Xynolog.Types
@@ -33,12 +33,12 @@ busTable :: ServiceTelemetryLogLinesBus
 busTable = serviceTelemetryLogLinesBus serviceTelemetryLogLines
 
 -- | A bus line's head as the table writes it, for an op and a channel.
-busLineHead :: BusOp -> Text -> Text
-busLineHead op channel = Text.replace "{channel}" channel (Text.replace "{op}" (busOpText op) (serviceTelemetryLogLinesBusLine busTable))
+busLineHead :: ServiceTelemetryLogLinesBusOpsItem -> Text -> Text
+busLineHead op channel = Text.replace "{channel}" channel (Text.replace "{op}" (serviceTelemetryLogLinesBusOpsItemText op) (serviceTelemetryLogLinesBusLine busTable))
 
 -- | The line the table writes: its head, then each of its parts that has a
 -- value, then the payload.
-tableLine :: BusOp -> Text -> (BusPart -> Maybe Text) -> Value -> Text
+tableLine :: ServiceTelemetryLogLinesBusOpsItem -> Text -> (BusPart -> Maybe Text) -> Value -> Text
 tableLine op channel valued payload =
   busLineHead op channel <> tableParts valued <> " " <> decodeUtf8 (Lazy.toStrict (encode payload))
 
@@ -77,16 +77,16 @@ lineCases = do
       onlyCorrelation BusPartScope = Nothing
       onlyCorrelation BusPartCorrelationId = Just correlation
       onlyCorrelation BusPartTraceId = Nothing
-  Log.frame logger BusOpEmit scoped (Just traced)
-  Log.frame logger BusOpRecv unscoped Nothing
+  Log.frame logger ServiceTelemetryLogLinesBusOpsItemEMIT scoped (Just traced)
+  Log.frame logger ServiceTelemetryLogLinesBusOpsItemRECV unscoped Nothing
   Log.lingered logger channel
   written <- readIORef linesSeen
   require
     "a bus line is not the table's head, parts and payload"
     ( written
-        == [ tableLine BusOpEmit channel everyPart payload,
-             tableLine BusOpRecv channel onlyCorrelation payload,
-             busLineHead BusOpLinger channel <> " " <> serviceTelemetryLogLinesBusLingerNote busTable
+        == [ tableLine ServiceTelemetryLogLinesBusOpsItemEMIT channel everyPart payload,
+             tableLine ServiceTelemetryLogLinesBusOpsItemRECV channel onlyCorrelation payload,
+             busLineHead ServiceTelemetryLogLinesBusOpsItemLINGER channel <> " " <> serviceTelemetryLogLinesBusLingerNote busTable
            ]
     )
 
@@ -112,13 +112,13 @@ busLogCases root = do
     require "bus log changed a scalar/array or exposed a nested credential" (Log.shown payload == case payload of Array _ -> shownList; _ -> payload)
   linesSeen <- newIORef []
   let write value = modifyIORef' linesSeen (<> [value])
-  Log.content (Log.Logger False write) BusOpGet (object ["token" .= String "not-logged"]) Nothing
+  Log.content (Log.Logger False write) ServiceTelemetryLogLinesBusOpsItemGET (object ["token" .= String "not-logged"]) Nothing
   require "disabled logger wrote a line" . null =<< readIORef linesSeen
-  Log.content (Log.Logger True write) BusOpPut (object ["name" .= String "document", "token" .= String "secret-payload"]) Nothing
+  Log.content (Log.Logger True write) ServiceTelemetryLogLinesBusOpsItemPUT (object ["name" .= String "document", "token" .= String "secret-payload"]) Nothing
   written <- readIORef linesSeen
   require "enabled logger did not write exactly one line" (length written == 1)
   forM_ written $ \line -> do
-    require "logger omitted operation/channel" ((busLineHead BusOpPut "content" <> " ") `Text.isPrefixOf` line)
+    require "logger omitted operation/channel" ((busLineHead ServiceTelemetryLogLinesBusOpsItemPUT "content" <> " ") `Text.isPrefixOf` line)
     let (_, payload) = Text.breakOn " {" line
     actual <- either (ioError . userError) pure (eitherDecodeStrict' (encodeUtf8 (Text.drop 1 payload)))
     require "logger serialized an unredacted payload" (actual == object ["name" .= String "document", "token" .= String "[withheld]"])

@@ -132,6 +132,13 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** the SDK takes protocol#150, which states the bus log's ops as
+  an enum. `ServiceTelemetryLogLinesBusOpsItem` is that enum, generated with
+  the other Protocol types, and the log-lines table's `bus.ops` holds it,
+  where it held strings. `@xynolog/core` no longer exports `BUS_OPS` or
+  `BusOp`: `SERVICE_TELEMETRY_LOG_LINES.bus.ops` and
+  `ServiceTelemetryLogLinesBusOpsItem` are them. `PayloadBusOp` is every one
+  of the enum's ops but `LINGER`.
 - In Node, the bus log (`XYNOLOG_BUS_LOG`) writes to stderr with
   `console.error`, where it wrote to stdout with `console.debug`, as every
   Xynolog SDK now does: a program's stdout is its own. A browser's console

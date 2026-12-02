@@ -31,7 +31,6 @@ import Xynolog.ErrorCodes qualified as Code
 import Xynolog.Errors
 import Xynolog.Http.Routes
 import Xynolog.Internal.BusLog qualified as BusLog
-import Xynolog.Internal.Generated.BusLogLine (BusOp (..))
 import Xynolog.Internal.Generated.TelemetryKeys (attributeContentStream, attributeResourceId)
 import Xynolog.Internal.Generated.TelemetryNames (spanContentGet, spanContentGetAnchoredText, spanContentGetAnnotations, spanContentGetGraph)
 import Xynolog.Internal.Http
@@ -55,7 +54,7 @@ newContent http = do
           ((attributeResourceId, toAttribute (resourceIdValue resource)) : [(attributeContentStream, toAttribute True) | streaming])
         $ do
           trace <- Telemetry.outgoingHeaders
-          BusLog.content (logger http) BusOpGet (object ["resourceId" .= resource]) (Telemetry.sentTrace trace)
+          BusLog.content (logger http) ServiceTelemetryLogLinesBusOpsItemGET (object ["resourceId" .= resource]) (Telemetry.sentTrace trace)
           exchange http GetResourceRepresentation (Just resource) (pure (RequestBodyBS Bytes.empty)) Nothing override AsTheRuleSays trace [] $ \response -> do
             media <-
               maybe
@@ -88,7 +87,7 @@ newContent http = do
               Held path -> (Just <$> measured path) `catch` \(failed :: TransportError) -> progress (UploadProgressStarted (MkUploadProgressStarted UploadProgressStartedPhaseStarted Nothing)) >> throwIO failed
         (`finally` (taken >>= mapM_ release)) $ Telemetry.withUpload (resourceUploadMetadataFormat metadata) stating $ \stated -> do
           trace <- Telemetry.outgoingHeaders
-          BusLog.content (logger http) BusOpPut (toJSON metadata) (Telemetry.sentTrace trace)
+          BusLog.content (logger http) ServiceTelemetryLogLinesBusOpsItemPUT (toJSON metadata) (Telemetry.sentTrace trace)
           _ <- checked metadata
           when
             (maybe False (< 0) stated)
@@ -185,7 +184,7 @@ newContent http = do
       reading named route override resource =
         Telemetry.withSpan Trace.Client named [(attributeResourceId, toAttribute (resourceIdValue resource))] $ do
           trace <- Telemetry.outgoingHeaders
-          BusLog.content (logger http) BusOpGet (object ["resourceId" .= resource]) (Telemetry.sentTrace trace)
+          BusLog.content (logger http) ServiceTelemetryLogLinesBusOpsItemGET (object ["resourceId" .= resource]) (Telemetry.sentTrace trace)
           report http $ exchange http route (Just resource) (jsonBody route ()) Nothing override AsTheRuleSays trace [] (readJson route)
   pure
     Content.ContentTransport

@@ -7,6 +7,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import xynolog.identifiers.ResourceId
 import xynolog.services.ServiceEnvironmentVariable
 import xynolog.services.ServiceTables
+import xynolog.types.ServiceTelemetryLogLinesBusOpsItem
 import xynolog.types.ServiceTelemetryLogLinesBusPartsItem
 import xynolog.types.TraceCarrier
 
@@ -44,7 +45,7 @@ internal object BusLog {
      * Write the line of one frame sent or received, or of one read or upload of content, that travels in `trace`: for
      * what is sent, the trace it is sent with; for a frame received, the trace it is delivered in.
      */
-    fun line(op: BusOp, channel: String, payload: JsonObject, scope: ResourceId?, correlationId: String?, trace: TraceCarrier?) {
+    fun line(op: ServiceTelemetryLogLinesBusOpsItem, channel: String, payload: JsonObject, scope: ResourceId?, correlationId: String?, trace: TraceCarrier?) {
         if (enabled) say(busLine(op, channel, payload, scope, correlationId, trace?.traceparent))
     }
 
@@ -62,13 +63,13 @@ internal object BusLog {
 }
 
 /** What every line begins with: its op and its channel. */
-private fun headed(op: BusOp, channel: String): String = BUS.line.replace("{op}", op.text).replace("{channel}", channel)
+private fun headed(op: ServiceTelemetryLogLinesBusOpsItem, channel: String): String = BUS.line.replace("{op}", op.value).replace("{channel}", channel)
 
 /** The line of a frame received on a connection a handoff retired. */
-internal fun lingerLine(channel: String): String = "${headed(BusOp.Linger, channel)} ${BUS.lingerNote}"
+internal fun lingerLine(channel: String): String = "${headed(ServiceTelemetryLogLinesBusOpsItem.LINGER, channel)} ${BUS.lingerNote}"
 
 /** The line of one frame or content operation, written in the trace `traceparent` names. */
-internal fun busLine(op: BusOp, channel: String, payload: JsonObject, scope: ResourceId?, correlationId: String?, traceparent: String?): String =
+internal fun busLine(op: ServiceTelemetryLogLinesBusOpsItem, channel: String, payload: JsonObject, scope: ResourceId?, correlationId: String?, traceparent: String?): String =
     buildString {
         append(headed(op, channel))
         for ((row, part) in PARTS) {

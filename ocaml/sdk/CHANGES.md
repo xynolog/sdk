@@ -120,6 +120,11 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** the SDK takes protocol#150, which states the bus log's ops as
+  an enum. `Service_tables.Service_telemetry_log_lines.ops_item` is that enum,
+  generated with the table, and the table's `bus.ops` holds it, where it held
+  strings. `Bus_log.op` and its constructors are gone: `Bus_log.head`, `line`
+  and `write` take an `ops_item`.
 - The bus log (`XYNOLOG_BUS_LOG`) writes to stderr, where it wrote to
   stdout, as every Xynolog SDK now does: a program's stdout is its own.
 - A received frame's bus log line shows the trace the frame is delivered

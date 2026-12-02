@@ -66,7 +66,7 @@ public sealed class HttpContentTransport(HttpTransport transport) : IDisposable
             put["sizeBytes"] = size;
             activity?.SetTag(TelemetryKeys.ContentSizeBytes, size);
         }
-        BusLog.Line(BusOp.Put, Channel, null, null, JsonSerializer.SerializeToElement(put), Activity.Current?.Context ?? default);
+        BusLog.Line(ServiceTelemetryLogLinesBusOpsItem.PUT, Channel, null, null, JsonSerializer.SerializeToElement(put), Activity.Current?.Context ?? default);
         progress?.Report(new UploadProgress.Started(new UploadProgressStarted { TotalBytes = stated.Length }));
         // An upload sent again reports nothing less than it has: its progress is the most any sending of it has sent.
         long? most = null;
@@ -138,7 +138,7 @@ public sealed class HttpContentTransport(HttpTransport transport) : IDisposable
         using var linked = Link(cancellation);
         cancellation = linked.Token;
         using var activity = SdkTelemetry.Start(TelemetrySpans.ContentGet, new ActivityTagsCollection { { TelemetryKeys.ResourceId, resource.Value } });
-        BusLog.Line(BusOp.Get, Channel, null, null, Asked(resource, null), Activity.Current?.Context ?? default);
+        BusLog.Line(ServiceTelemetryLogLinesBusOpsItem.GET, Channel, null, null, Asked(resource, null), Activity.Current?.Context ?? default);
         using var response = await transport.ExchangeAsync(GatewayRoute.GetResourceRepresentation.Method, PathOf(GatewayRoute.GetResourceRepresentation, resource), cancellation: cancellation).ConfigureAwait(Spawning.Captures);
         return new ResourceRepresentation { Data = new Binary(await response.Content.ReadAsByteArrayAsync(cancellation).ConfigureAwait(Spawning.Captures)), ContentType = ContentType(response.Content) };
     }
@@ -149,7 +149,7 @@ public sealed class HttpContentTransport(HttpTransport transport) : IDisposable
         using var linked = Link(cancellation);
         cancellation = linked.Token;
         var activity = SdkTelemetry.Start(TelemetrySpans.ContentGet, new ActivityTagsCollection { { TelemetryKeys.ResourceId, resource.Value }, { TelemetryKeys.ContentStream, true } });
-        BusLog.Line(BusOp.Get, Channel, null, null, Asked(resource, "stream"), Activity.Current?.Context ?? default);
+        BusLog.Line(ServiceTelemetryLogLinesBusOpsItem.GET, Channel, null, null, Asked(resource, "stream"), Activity.Current?.Context ?? default);
         var response = await transport.ExchangeAsync(GatewayRoute.GetResourceRepresentation.Method, PathOf(GatewayRoute.GetResourceRepresentation, resource), cancellation: cancellation).ConfigureAwait(Spawning.Captures);
         try
         {
@@ -171,7 +171,7 @@ public sealed class HttpContentTransport(HttpTransport transport) : IDisposable
         using var linked = Link(cancellation);
         cancellation = linked.Token;
         using var activity = SdkTelemetry.Start(TelemetrySpans.ContentGetGraph, new ActivityTagsCollection { { TelemetryKeys.ResourceId, resource.Value } });
-        BusLog.Line(BusOp.Get, Channel, null, null, Asked(resource, "graph"), Activity.Current?.Context ?? default);
+        BusLog.Line(ServiceTelemetryLogLinesBusOpsItem.GET, Channel, null, null, Asked(resource, "graph"), Activity.Current?.Context ?? default);
         return await transport.AnswerAsync<GetResourceResponse>(GatewayRoute.GetResourceJsonLd.Method, PathOf(GatewayRoute.GetResourceJsonLd, resource), cancellation: cancellation).ConfigureAwait(Spawning.Captures);
     }
     /// <summary>Reads the annotations on a resource.</summary>
@@ -180,7 +180,7 @@ public sealed class HttpContentTransport(HttpTransport transport) : IDisposable
         using var linked = Link(cancellation);
         cancellation = linked.Token;
         using var activity = SdkTelemetry.Start(TelemetrySpans.ContentGetAnnotations, new ActivityTagsCollection { { TelemetryKeys.ResourceId, resource.Value } });
-        BusLog.Line(BusOp.Get, Channel, null, null, Asked(resource, "annotations"), Activity.Current?.Context ?? default);
+        BusLog.Line(ServiceTelemetryLogLinesBusOpsItem.GET, Channel, null, null, Asked(resource, "annotations"), Activity.Current?.Context ?? default);
         return await transport.AnswerAsync<GetAnnotationsResponse>(GatewayRoute.GetResourceAnnotations.Method, PathOf(GatewayRoute.GetResourceAnnotations, resource), cancellation: cancellation).ConfigureAwait(Spawning.Captures);
     }
     /// <summary>Reads a resource's text with the page locations of its items.</summary>
@@ -189,7 +189,7 @@ public sealed class HttpContentTransport(HttpTransport transport) : IDisposable
         using var linked = Link(cancellation);
         cancellation = linked.Token;
         using var activity = SdkTelemetry.Start(TelemetrySpans.ContentGetAnchoredText, new ActivityTagsCollection { { TelemetryKeys.ResourceId, resource.Value } });
-        BusLog.Line(BusOp.Get, Channel, null, null, Asked(resource, "anchoredText"), Activity.Current?.Context ?? default);
+        BusLog.Line(ServiceTelemetryLogLinesBusOpsItem.GET, Channel, null, null, Asked(resource, "anchoredText"), Activity.Current?.Context ?? default);
         return await transport.AnswerAsync<AnchoredTextAnswer>(GatewayRoute.GetResourceAnchoredText.Method, PathOf(GatewayRoute.GetResourceAnchoredText, resource), cancellation: cancellation).ConfigureAwait(Spawning.Captures);
     }
     /// <summary>What a bus log line of a read of <paramref name="resource"/> shows: the resource, and which of its reads

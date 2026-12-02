@@ -15,7 +15,7 @@ import Testing
 private let bus = serviceTelemetryLogLines.bus
 
 /// The table's head, with `op`'s text and `channel` in it.
-private func tablesHead(_ op: BusOp, _ channel: String) -> String {
+private func tablesHead(_ op: ServiceTelemetryLogLinesBusOpsItem, _ channel: String) -> String {
   bus.line.replacingOccurrences(of: "{op}", with: op.rawValue)
     .replacingOccurrences(of: "{channel}", with: channel)
 }
@@ -39,7 +39,7 @@ private func tablesParts(_ values: [String: String]) throws -> String {
   let trace = "8f3ca4ed0b1c2d3e4f5a6b7c8d9e0f1a"
   let payload: [String: JSONValue] = ["resourceId": .string("res-1"), "token": .string("t")]
   let shown = #"{"resourceId":"res-1","token":"[withheld]"}"#
-  for op in BusOp.allCases {
+  for op in bus.ops {
     let values = Dictionary(
       uniqueKeysWithValues: BusPart.allCases.map { part in
         let value =
@@ -64,13 +64,13 @@ private func tablesParts(_ values: [String: String]) throws -> String {
   let parts = try tablesParts([BusPart.traceId.rawValue: trace])
   #expect(
     BusLog.text(
-      .put, channel: "content", payload: [:], scope: nil, correlationID: "",
+      .pUT, channel: "content", payload: [:], scope: nil, correlationID: "",
       traceparent: "00-\(trace)-b7ad6b7169203331-01")
-      == tablesHead(.put, "content") + parts + " {}")
+      == tablesHead(.pUT, "content") + parts + " {}")
   #expect(
     BusLog.text(
-      .get, channel: "content", payload: [:], scope: nil, correlationID: nil, traceparent: nil)
-      == tablesHead(.get, "content") + " {}")
+      .gET, channel: "content", payload: [:], scope: nil, correlationID: nil, traceparent: nil)
+      == tablesHead(.gET, "content") + " {}")
 }
 
 // ── A handoff's lingering connection, over a gateway in this process ─────
@@ -177,8 +177,8 @@ private func deliverOnARetiredConnection(_ channel: String) async throws {
   let lines = String(decoding: result.standardErrorContent, as: UTF8.self)
     .split(separator: "\n").map(String.init)
   let received = try #require(
-    lines.firstIndex { $0.hasPrefix(tablesHead(.recv, channel) + " ") }, "\(lines)")
-  let lingered = tablesHead(.linger, channel) + " " + bus.lingerNote
+    lines.firstIndex { $0.hasPrefix(tablesHead(.rECV, channel) + " ") }, "\(lines)")
+  let lingered = tablesHead(.lINGER, channel) + " " + bus.lingerNote
   #expect(lines.indices.contains(received + 1) && lines[received + 1] == lingered, "\(lines)")
   #expect(lines.filter { $0 == lingered }.count == 1, "\(lines)")
 }
@@ -227,7 +227,7 @@ private func readContentTwice() async throws {
   }
   let lines = String(decoding: result.standardErrorContent, as: UTF8.self)
     .split(separator: "\n").map(String.init)
-  let written = lines.filter { $0.hasPrefix(tablesHead(.get, "content")) }
+  let written = lines.filter { $0.hasPrefix(tablesHead(.gET, "content")) }
   let asked = "asked under "
   let traces = try lines.compactMap { line in
     try line.hasPrefix(asked) ? tracedBy(String(line.dropFirst(asked.count))) : nil
@@ -235,7 +235,7 @@ private func readContentTwice() async throws {
   #expect(written.count == 2 && traces.count == 2, "\(lines)")
   for (line, trace) in zip(written, traces) {
     let parts = try tablesParts([BusPart.traceId.rawValue: trace])
-    #expect(line == tablesHead(.get, "content") + parts + #" {"resourceId":"res-1"}"#)
+    #expect(line == tablesHead(.gET, "content") + parts + #" {"resourceId":"res-1"}"#)
   }
 }
 
@@ -274,7 +274,7 @@ private func uploadOnce() async throws {
   }
   let lines = String(decoding: result.standardErrorContent, as: UTF8.self)
     .split(separator: "\n").map(String.init)
-  let written = lines.filter { $0.hasPrefix(tablesHead(.put, "content")) }
+  let written = lines.filter { $0.hasPrefix(tablesHead(.pUT, "content")) }
   let asked = "asked under "
   let traces = try lines.compactMap { line in
     try line.hasPrefix(asked) ? tracedBy(String(line.dropFirst(asked.count))) : nil
@@ -282,7 +282,7 @@ private func uploadOnce() async throws {
   #expect(written.count == 1 && traces.count == 1, "\(lines)")
   let parts = try tablesParts([BusPart.traceId.rawValue: try #require(traces.first)])
   #expect(
-    written.first == tablesHead(.put, "content") + parts
+    written.first == tablesHead(.pUT, "content") + parts
       + #" {"format":"text/plain","name":"A name","sizeBytes":16,"storageUri":"file://uploads/a-name.txt"}"#,
     "\(lines)")
 }

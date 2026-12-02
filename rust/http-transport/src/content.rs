@@ -26,7 +26,7 @@ use futures::{StreamExt, TryStreamExt};
 use serde_json::json;
 use std::sync::{Arc, Mutex};
 use tokio::sync::mpsc;
-use xynolog::bus_log::{BusOp, bus_log};
+use xynolog::bus_log::bus_log;
 use xynolog::errors::{TransportError, TransportErrorCode};
 use xynolog::gateway_http::{
     GET_RESOURCE_ANCHORED_TEXT, GET_RESOURCE_ANNOTATIONS, GET_RESOURCE_JSON_LD,
@@ -41,6 +41,7 @@ use xynolog::types::GetResourceResponse;
 use xynolog::types::ResourceId;
 use xynolog::types::ResourceRepresentation;
 use xynolog::types::ResourceRepresentationStream;
+use xynolog::types::ServiceTelemetryLogLinesBusOpsItem;
 use xynolog::types::{AnnotationId, JobId};
 use xynolog::types::{ByteSource, ByteStream, Opened, PutBinaryRequest};
 use xynolog::types::{UploadProgress, UploadProgressProgress, UploadProgressStarted};
@@ -278,7 +279,7 @@ impl ContentTransport for HttpContentTransport {
             let lent = Lent::default();
             xynolog_telemetry::content_put(&request.format, size, async {
                 bus_log(
-                    BusOp::Put,
+                    ServiceTelemetryLogLinesBusOpsItem::PUT,
                     "content",
                     &logged,
                     None,
@@ -349,7 +350,7 @@ impl ContentTransport for HttpContentTransport {
         Box::pin(async move {
             xynolog_telemetry::content_get(resource_id, false, async {
                 bus_log(
-                    BusOp::Get,
+                    ServiceTelemetryLogLinesBusOpsItem::GET,
                     "content",
                     &json!({ "resourceId": resource_id }),
                     None,
@@ -378,7 +379,7 @@ impl ContentTransport for HttpContentTransport {
         Box::pin(async move {
             xynolog_telemetry::content_get(resource_id, true, async {
                 bus_log(
-                    BusOp::Get,
+                    ServiceTelemetryLogLinesBusOpsItem::GET,
                     "content",
                     &json!({ "resourceId": resource_id, "stream": true }),
                     None,
@@ -408,7 +409,7 @@ impl ContentTransport for HttpContentTransport {
         Box::pin(async move {
             xynolog_telemetry::content_get_graph(resource_id, async {
                 bus_log(
-                    BusOp::Get,
+                    ServiceTelemetryLogLinesBusOpsItem::GET,
                     "content",
                     &json!({ "resourceId": resource_id, "graph": true }),
                     None,
@@ -435,7 +436,7 @@ impl ContentTransport for HttpContentTransport {
         Box::pin(async move {
             xynolog_telemetry::content_get_annotations(resource_id, async {
                 bus_log(
-                    BusOp::Get,
+                    ServiceTelemetryLogLinesBusOpsItem::GET,
                     "content",
                     &json!({ "resourceId": resource_id, "annotations": true }),
                     None,
@@ -465,7 +466,7 @@ impl ContentTransport for HttpContentTransport {
             // (`TransportTiming::http_request_timeout`) must outlast it.
             xynolog_telemetry::content_get_anchored_text(resource_id, async {
                 bus_log(
-                    BusOp::Get,
+                    ServiceTelemetryLogLinesBusOpsItem::GET,
                     "content",
                     &json!({ "resourceId": resource_id, "anchoredText": true }),
                     None,

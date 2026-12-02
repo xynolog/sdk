@@ -27,12 +27,12 @@ use tokio::sync::{mpsc, oneshot, watch};
 use tokio_stream::StreamExt;
 use tokio_stream::wrappers::UnboundedReceiverStream;
 use xynolog::bus::{self, operation};
-use xynolog::bus_log::BusOp;
 use xynolog::errors::{TransportError, TransportErrorCode};
 use xynolog::gateway_http::{EMIT_ON_BUS, SUBSCRIBE_TO_BUS};
 use xynolog::testing::as_id;
 use xynolog::testing::liveness::{DeliverySubject, assert_exactly_once_delivery_on};
 use xynolog::transport::{BoxFuture, ResourceHold, Transport};
+use xynolog::types::ServiceTelemetryLogLinesBusOpsItem;
 use xynolog::types::{ConnectionState, RetryBudget};
 use xynolog_http_transport::transport::{HttpTransport, HttpTransportConfig, TransportTiming};
 
@@ -459,17 +459,21 @@ async fn a_frame_from_a_superseded_connection_leaves_a_breadcrumb() {
     let bus = xynolog::service_tables::service_telemetry_log_lines()
         .expect("the log-lines table")
         .bus;
-    let head = |op: BusOp| {
+    let head = |op: ServiceTelemetryLogLinesBusOpsItem| {
         bus.line
-            .replace("{op}", op.text())
+            .replace("{op}", op.as_str())
             .replace("{channel}", "beckon:focus")
     };
-    let lingered = format!("{} {}", head(BusOp::Linger), bus.linger_note);
+    let lingered = format!(
+        "{} {}",
+        head(ServiceTelemetryLogLinesBusOpsItem::LINGER),
+        bus.linger_note
+    );
     let lingered_at = lines
         .iter()
         .position(|line| *line == lingered)
         .unwrap_or_else(|| panic!("no {lingered:?} in {lines:?}"));
-    let received = format!("{} ", head(BusOp::Recv));
+    let received = format!("{} ", head(ServiceTelemetryLogLinesBusOpsItem::RECV));
     let received_at = lines
         .iter()
         .position(|line| line.starts_with(&received) && line.contains("only-the-old"))

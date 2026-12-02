@@ -29,7 +29,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import xynolog.Spec
 import xynolog.TransportTiming
-import xynolog.bus.BusOp
 import xynolog.bus.BusPart
 import xynolog.channels.Channels
 import xynolog.identifiers.ResourceId
@@ -38,6 +37,7 @@ import xynolog.transport.Frame
 import xynolog.types.BusEventMessageEvent
 import xynolog.types.ConnectionState
 import xynolog.types.PutBinaryRequest
+import xynolog.types.ServiceTelemetryLogLinesBusOpsItem
 import xynolog.types.byteSourceOf
 import java.io.IOException
 import java.net.InetAddress
@@ -208,7 +208,7 @@ class BusLogTransportTest {
     private val bus = Spec.read("service-telemetry/log-lines.json").jsonObject.getValue("bus").jsonObject
 
     /** The table's head, with `op`'s text and `channel` in it. */
-    private fun head(op: BusOp, channel: String): String = bus.getValue("line").jsonPrimitive.content.replace("{op}", op.text).replace("{channel}", channel)
+    private fun head(op: ServiceTelemetryLogLinesBusOpsItem, channel: String): String = bus.getValue("line").jsonPrimitive.content.replace("{op}", op.value).replace("{channel}", channel)
 
     /**
      * What `main` says on its standard output, and then on its standard error, run in a process of its own that sets
@@ -230,14 +230,14 @@ class BusLogTransportTest {
 
     @Test
     fun aFrameARetiredConnectionDeliversIsWrittenAsReceivedThenAsLingering() {
-        assertTrue(bus.getValue("ops").jsonArray.any { it.jsonPrimitive.content == BusOp.Linger.text })
+        assertTrue(bus.getValue("ops").jsonArray.any { it.jsonPrimitive.content == ServiceTelemetryLogLinesBusOpsItem.LINGER.value })
         val (_, lines) = logged(RetiredDelivery)
-        val lingered = "${head(BusOp.Linger, CHANNEL)} ${bus.getValue("lingerNote").jsonPrimitive.content}"
-        val received = lines.indexOfFirst { it.startsWith("${head(BusOp.Recv, CHANNEL)} ") && "\"lingering\"" in it }
+        val lingered = "${head(ServiceTelemetryLogLinesBusOpsItem.LINGER, CHANNEL)} ${bus.getValue("lingerNote").jsonPrimitive.content}"
+        val received = lines.indexOfFirst { it.startsWith("${head(ServiceTelemetryLogLinesBusOpsItem.RECV, CHANNEL)} ") && "\"lingering\"" in it }
         assertTrue(received >= 0, "no RECV line of the lingering frame: $lines")
         assertEquals(lingered, lines.getOrNull(received + 1), "$lines")
         assertEquals(1, lines.count { it == lingered }, "$lines")
-        val handedOff = lines.indexOfFirst { it.startsWith("${head(BusOp.Recv, CHANNEL)} ") && "\"handed-off\"" in it }
+        val handedOff = lines.indexOfFirst { it.startsWith("${head(ServiceTelemetryLogLinesBusOpsItem.RECV, CHANNEL)} ") && "\"handed-off\"" in it }
         assertTrue(handedOff >= 0, "no RECV line of the frame the new stream delivered: $lines")
         assertTrue(lines.getOrNull(handedOff + 1) != lingered, "a frame the new stream delivered was said to linger: $lines")
     }
@@ -250,7 +250,7 @@ class BusLogTransportTest {
         val traced = bus.getValue("parts").jsonArray.map { it.jsonObject }.single { placeholder in it.getValue("text").jsonPrimitive.content }
 
         /** The payload of the one line of `op` on `channel`, which is written in the trace of the one traceparent sent to `path`. */
-        fun written(op: BusOp, channel: String, path: String): JsonElement {
+        fun written(op: ServiceTelemetryLogLinesBusOpsItem, channel: String, path: String): JsonElement {
             val traceparents = sentWith.filter { it[0] == path }.map { it[1] }
             assertEquals(1, traceparents.size, "$path was sent with $said")
             // A traceparent's second field is the trace's id.
@@ -263,10 +263,10 @@ class BusLogTransportTest {
             return Json.parseToJsonElement(of.single().removePrefix(tag))
         }
 
-        assertEquals(Json.parseToJsonElement("""{"annotationId":"a-1"}"""), written(BusOp.Emit, HOVERED, EMIT_ON_BUS.path))
+        assertEquals(Json.parseToJsonElement("""{"annotationId":"a-1"}"""), written(ServiceTelemetryLogLinesBusOpsItem.EMIT, HOVERED, EMIT_ON_BUS.path))
         assertEquals(
             Json.parseToJsonElement("""{"name":"A name","format":"text/plain","storageUri":"file://uploads/a-name.txt","sizeBytes":16}"""),
-            written(BusOp.Put, "content", UPLOAD_RESOURCE.path),
+            written(ServiceTelemetryLogLinesBusOpsItem.PUT, "content", UPLOAD_RESOURCE.path),
         )
     }
 }
