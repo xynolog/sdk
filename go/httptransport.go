@@ -23,6 +23,7 @@ import (
 	"github.com/xynolog/sdk/go/api"
 	"github.com/xynolog/sdk/go/bus"
 	"github.com/xynolog/sdk/go/internal/kept"
+	"github.com/xynolog/sdk/go/internal/once"
 	"github.com/xynolog/sdk/go/internal/required"
 	"github.com/xynolog/sdk/go/internal/timing"
 )
@@ -338,7 +339,7 @@ func (s *transportShared) emitOnce(ctx context.Context, token, key string, body 
 	request.Header.Set("Authorization", "Bearer "+token)
 	request.Header.Set(HeaderIdempotencyKey, key)
 	carryTrace(ctx, request.Header)
-	unreplayable(request)
+	once.Request(request)
 	response, err := s.http.Do(request)
 	if err != nil {
 		if ctx.Err() != nil {

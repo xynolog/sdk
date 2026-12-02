@@ -193,12 +193,12 @@ clientCases fixtures = do
       options = configuration identifier
       contents =
         Content.ContentTransport
-          (\_ _ _ _ -> ioError (userError "Unexpected upload"))
-          (\_ _ -> ioError (userError "Unexpected binary read"))
-          (\_ _ _ -> ioError (userError "Unexpected streamed read"))
-          (\_ _ -> fixture fixtures "GetResourceResponse")
-          (\_ _ -> fixture fixtures "GetAnnotationsResponse")
-          (\_ _ -> fixture fixtures "AnchoredTextAnswer")
+          (\_ _ _ -> ioError (userError "Unexpected upload"))
+          (\_ -> ioError (userError "Unexpected binary read"))
+          (\_ _ -> ioError (userError "Unexpected streamed read"))
+          (\_ -> fixture fixtures "GetResourceResponse")
+          (\_ -> fixture fixtures "GetAnnotationsResponse")
+          (\_ -> fixture fixtures "AnchoredTextAnswer")
           (pure ())
       connection name blocked requests = do
         inputCell <- newEmptyTMVarIO

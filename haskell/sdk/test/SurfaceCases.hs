@@ -82,7 +82,7 @@ withAnswers fixtures answerOverride action = do
       recordContent name identity = atomically (writeTQueue calls (Called ("content:" <> name) (Object (KM.singleton "resourceId" (toJSON identity)))))
       contents =
         Content.ContentTransport
-          ( \_ metadata source progress -> do
+          ( \metadata source progress -> do
               bytes <- case source of
                 Held path -> Bytes.readFile path
                 Produced {byteSourceOpen = opening} -> do
@@ -100,11 +100,11 @@ withAnswers fixtures answerOverride action = do
               progress (UploadProgressFinished (MkUploadProgressFinished UploadProgressFinishedPhaseFinished (createResourceResponseResourceId created)))
               pure created
           )
-          (\_ identity -> recordContent "getBinary" identity >> pure (ResourceRepresentation {resourceRepresentationData = Binary "surface", resourceRepresentationContentType = "text/plain"}))
-          (\_ identity consume -> recordContent "getBinaryStream" identity >> consume ResourceRepresentationStream {resourceRepresentationStreamStream = Stream.yield "surface", resourceRepresentationStreamContentType = "text/plain"})
-          (\_ identity -> recordContent "getResourceGraph" identity >> fixture fixtures "GetResourceResponse")
-          (\_ identity -> recordContent "getAnnotations" identity >> fixture fixtures "GetAnnotationsResponse")
-          (\_ identity -> recordContent "getAnchoredText" identity >> fixture fixtures "AnchoredTextAnswer")
+          (\identity -> recordContent "getBinary" identity >> pure (ResourceRepresentation {resourceRepresentationData = Binary "surface", resourceRepresentationContentType = "text/plain"}))
+          (\identity consume -> recordContent "getBinaryStream" identity >> consume ResourceRepresentationStream {resourceRepresentationStreamStream = Stream.yield "surface", resourceRepresentationStreamContentType = "text/plain"})
+          (\identity -> recordContent "getResourceGraph" identity >> fixture fixtures "GetResourceResponse")
+          (\identity -> recordContent "getAnnotations" identity >> fixture fixtures "GetAnnotationsResponse")
+          (\identity -> recordContent "getAnchoredText" identity >> fixture fixtures "AnchoredTextAnswer")
           (pure ())
       gatewayCall :: (FromJSON result) => Text -> Value -> Text -> IO result
       gatewayCall name input schema = atomically (writeTQueue calls (Called ("gateway:" <> name) input)) >> fixture fixtures schema

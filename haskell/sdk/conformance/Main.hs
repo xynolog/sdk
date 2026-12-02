@@ -209,7 +209,7 @@ upload driver identifier progress sourceOf args = do
           $ ConformanceDriverLineProgress (MkConformanceDriverLineProgress (ConformanceDriverLineProgressProgress {conformanceDriverLineProgressProgressBytesUploaded = uploadProgressProgressBytesUploaded sent, conformanceDriverLineProgressProgressTotalBytes = uploadProgressProgressTotalBytes sent, conformanceDriverLineProgressProgressUpload = identifier}))
       notice _ = pure ()
   source <- sourceOf bytes
-  created <- Content.putBinary (Http.content http) Nothing metadata source notice
+  created <- Content.putBinary (Http.content http) metadata source notice
   pure (toJSON created)
 
 -- The same opening, with no length stated.
@@ -276,12 +276,12 @@ perform driver identifier operation args = case operation of
   "get" -> Just $ do
     contents <- Http.content <$> opened driver
     resource <- need args "resource"
-    binary <- Content.getBinary contents Nothing resource
+    binary <- Content.getBinary contents resource
     pure (bytesAnswer (resourceRepresentationContentType binary) (binaryValue (resourceRepresentationData binary)))
   "get-stream" -> Just $ do
     contents <- Http.content <$> opened driver
     resource <- need args "resource"
-    Content.getBinaryStream contents Nothing resource $ \(ResourceRepresentationStream chunks media) -> bytesAnswer media . Bytes.concat <$> Stream.toList_ chunks
+    Content.getBinaryStream contents resource $ \(ResourceRepresentationStream chunks media) -> bytesAnswer media . Bytes.concat <$> Stream.toList_ chunks
   "graph" -> Just $ contentRead Content.getResourceGraph
   "annotations" -> Just $ contentRead Content.getAnnotations
   "anchored-text" -> Just $ contentRead Content.getAnchoredText
@@ -301,11 +301,11 @@ perform driver identifier operation args = case operation of
   _ -> Nothing
   where
     bytesAnswer media bytes = object ["contentType" .= media, "bytes" .= decodeUtf8 (Base64.encode bytes)]
-    contentRead :: (ToJSON answer) => (Content.ContentTransport -> Maybe Text -> ResourceId -> IO answer) -> IO Value
+    contentRead :: (ToJSON answer) => (Content.ContentTransport -> ResourceId -> IO answer) -> IO Value
     contentRead readContent = do
       contents <- Http.content <$> opened driver
       resource <- need args "resource"
-      toJSON <$> readContent contents Nothing resource
+      toJSON <$> readContent contents resource
     gatewayRead :: (ToJSON answer) => (Gateway.GatewayOperations -> IO answer) -> IO Value
     gatewayRead readGateway = opened driver >>= fmap toJSON . readGateway . Http.gateway
 
