@@ -53,7 +53,8 @@ package final class Subscription: Sendable {
 /// It keeps no deadline: a dropped reply never comes, and the bus that asked fails the request at
 /// its own. As a real transport, it is given its global channels and assumes none of its own: it
 /// delivers those, and a resource-scoped frame only while its scope is held, and refuses a read or a
-/// request of another.
+/// request of another. It delivers a reply in no trace and begins no span for it, so a job a claim
+/// is answered with is in a fresh trace of its own (WORKER-CONTRACT T1).
 public final class ScriptedTransport: Transport {
   private struct State: Sendable {
     var requestLog: [RequestLogEntry] = []

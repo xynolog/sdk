@@ -801,12 +801,17 @@ A renewed emit credential starts a fresh retry budget and backoff.
 
 ## Telemetry
 
-The SDK uses the application's OpenTelemetry tracer/meter providers and text-map
-propagator. It creates no provider or exporter. Bus sends and receives, uploads,
-and content reads record the spans and counter declared by the shared telemetry
-table. Outgoing HTTP requests carry the host's injected headers; incoming frames
-are processed under its extracted context. Caller context also crosses request
-work, operation producers and callback tasks using the standard propagation API.
+The SDK uses the application's OpenTelemetry tracer and meter providers. It
+creates no provider or exporter. Bus sends and receives, uploads, and content
+reads record the spans and counter declared by the shared telemetry table. A
+trace travels as W3C Trace Context, as the gateway reads it, whatever text-map
+propagator the application installed, or none: each outgoing HTTP request, an
+emit among them, carries the active span's `traceparent` and `tracestate`, and
+a frame's trace, and a held job's, is read as W3C Trace Context states it. A
+propagator the application installs is for its own requests; its headers
+(`baggage`, B3's) are not sent to the gateway. Caller context also crosses
+request work, operation producers and callback tasks using the standard
+propagation API.
 
 
 ## Testing applications

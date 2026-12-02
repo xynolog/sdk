@@ -96,6 +96,19 @@ the coming release's, and gathers its changes as they land.
   anchored text, and an upload, are written inside their spans, where they
   were written before them. A frame's line no longer shows the `_trace` its
   payload carried.
+- **Breaking:** a trace is read and written as the wire carries one, W3C
+  Trace Context, whatever OpenTelemetry text-map propagator the application
+  installed, or none (EVENT-BUS § Trace context on a relayed frame). Every
+  HTTP request, an emit among them, carries the `traceparent` and
+  `tracestate` of the span it is made in, written as W3C Trace Context
+  states them, where it carried what the installed propagator injected: with
+  none, or one that writes no W3C Trace Context, a request carried no trace.
+  Headers other propagators write no longer travel to the gateway, which
+  reads W3C Trace Context alone: `baggage` among them, which
+  OpenTelemetry's default propagators write beside the trace. What a held
+  job sends is sent in the trace the job states, read as W3C Trace Context
+  states it, where it was read with the installed propagator, and so was in
+  no trace with none installed.
 - **Breaking:** the `"refused"` branch of a conformance step's `turnedAway` is
   a type of its one value, generated from Protocol's `ConformanceStep.json`,
   so no other text reads as it: the constructor

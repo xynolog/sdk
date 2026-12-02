@@ -476,7 +476,9 @@ A delegation's events tell a refused `job:report-progress`, `job:fail` or `job:c
 `JobEvent<T>.Refused`, its `Data` naming the channel, member and reason: it names no job, is no word of
 the job, and starts the silence again neither for the follower nor for a `MarkStateUnit`.
 
-`client.Bus` carries local signals and receives frames from the wire.
+`client.Bus` carries local signals and receives frames from the wire. A
+local signal carries no trace, whatever activity it is emitted in; a frame
+from the wire keeps the trace its transport delivered it in.
 Read an existing resource scope through the local bus, or use
 `client.Wire.Frames` to hold the scope during the read. Bind initiation and
 Beckon hover and sparkle stay local. Beckon attention and its other remote

@@ -646,7 +646,7 @@
     "internal/Xynolog/Internal/StateValue.hs": "b606d06bc98038a3ac06fc2146b5626933c43e90e07b45686d445b0e33ac29c9",
     "internal/Xynolog/Internal/Stored.hs": "054d874eec135b81c66f047c9f22b1f338e5103b20b285e22e57eecbe4e936a8",
     "internal/Xynolog/Internal/StreamFrame.hs": "9151cf17b59d9c5c78866397b7201dea92062b75f91be243a84f37da0ec00acb",
-    "internal/Xynolog/Internal/Telemetry.hs": "b6449129869d12275bea217d063dac4bca3e3248ecd18190761d24bd3d50a1b2",
+    "internal/Xynolog/Internal/Telemetry.hs": "0d3dceb5d5f28b6c914fc3f15975fbf59876a7c5e6e6418fd1d9d39bae791e3a",
     "internal/Xynolog/Internal/Text.hs": "0299e35162f447e7c7e5cb521e0e75593351d413ff8041ab93bf2236fab1a11b",
     "internal/Xynolog/Internal/Transport.hs": "389c297356b45536cf47a6c16666588be6a5280b510c6cb6770ed917575521cf",
     "internal/Xynolog/Internal/UnicodeCase.hs": "db22ac7faa38045f0ee0331885d93caae5c7fc41df56d1d825da16e096ef450e",

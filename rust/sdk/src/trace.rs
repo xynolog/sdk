@@ -1,31 +1,24 @@
 //! A trace as the wire carries one (`TraceCarrier`), and as the context work
 //! runs in: the trace a frame arrived in, which what is done for it
 //! continues, and the active span's, which a transport puts on what it sends.
-//! Each is read and written with whatever OpenTelemetry propagator the
-//! process installed: with none installed, no trace context travels.
+//! Each is read and written as W3C trace context, as the wire carries it,
+//! whatever OpenTelemetry propagator the process installed, or none.
 
 use crate::types::TraceCarrier;
+use opentelemetry::Context;
 use opentelemetry::context::FutureExt;
 use opentelemetry::trace::{SpanContext, SpanId, TraceContextExt, TraceFlags, TraceId, TraceState};
-use opentelemetry::{Context, global};
-use std::collections::HashMap;
 use std::future::Future;
 use std::str::FromStr;
 
-/// The W3C trace context a caller sent (`traceparent`, `tracestate`), as the
-/// parent of what is done for it; the current context when it sent none, or
-/// when the process installed no propagator.
+/// The W3C trace context a caller sent (`traceparent`, `tracestate`), read
+/// as W3C writes it, as the parent of what is done for it; the current
+/// context when it sent none, or one W3C does not read.
 pub fn continued(traceparent: Option<&str>, tracestate: Option<&str>) -> Context {
-    let Some(traceparent) = traceparent else {
-        return Context::current();
-    };
-    let mut carrier = HashMap::from([("traceparent".to_owned(), traceparent.to_owned())]);
-    if let Some(state) = tracestate {
-        carrier.insert("tracestate".to_owned(), state.to_owned());
+    match traceparent.and_then(|traceparent| w3c(traceparent, tracestate)) {
+        Some(sent) => Context::current().with_remote_span_context(sent),
+        None => Context::current(),
     }
-    global::get_text_map_propagator(|propagator| {
-        propagator.extract_with_context(&Context::current(), &carrier)
-    })
 }
 
 /// Run `work` in the trace a frame arrived in: what is done for it, and what
@@ -43,7 +36,7 @@ pub async fn continuing<T>(trace: Option<&TraceCarrier>, work: impl Future<Outpu
 /// the process installed), or no parent at all, never the active span, when
 /// it carried none or one W3C does not read.
 pub fn received(trace: Option<&TraceCarrier>) -> Context {
-    match trace.and_then(w3c) {
+    match trace.and_then(|trace| w3c(&trace.traceparent, trace.tracestate.as_deref())) {
         Some(sent) => Context::new().with_remote_span_context(sent),
         None => Context::new(),
     }
@@ -51,17 +44,13 @@ pub fn received(trace: Option<&TraceCarrier>) -> Context {
 
 /// The span context a W3C `traceparent` and `tracestate` write, when they
 /// read as one.
-fn w3c(trace: &TraceCarrier) -> Option<SpanContext> {
-    let [version, trace_id, span_id, flags] = trace
-        .traceparent
-        .split('-')
-        .collect::<Vec<_>>()
-        .try_into()
-        .ok()?;
+fn w3c(traceparent: &str, tracestate: Option<&str>) -> Option<SpanContext> {
+    let [version, trace_id, span_id, flags] =
+        traceparent.split('-').collect::<Vec<_>>().try_into().ok()?;
     if version != "00" || trace_id.len() != 32 || span_id.len() != 16 || flags.len() != 2 {
         return None;
     }
-    let state = match &trace.tracestate {
+    let state = match tracestate {
         Some(state) => TraceState::from_str(state).ok()?,
         None => TraceState::default(),
     };
@@ -103,19 +92,11 @@ pub(crate) fn begun() -> TraceCarrier {
     }
 }
 
-/// The active span's W3C trace context, when a span is active: what a
-/// transport puts on what it sends.
+/// The active span's trace context, written as W3C writes it, when a span
+/// is active: what a transport puts on what it sends.
 pub fn active_trace() -> Option<TraceCarrier> {
     let context = Context::current();
-    if !context.span().span_context().is_valid() {
-        return None;
-    }
-    let mut carrier: HashMap<String, String> = HashMap::new();
-    global::get_text_map_propagator(|propagator| {
-        propagator.inject_context(&context, &mut carrier);
-    });
-    Some(TraceCarrier {
-        traceparent: carrier.remove("traceparent")?,
-        tracestate: carrier.remove("tracestate").filter(|s| !s.is_empty()),
-    })
+    let span = context.span();
+    let span_context = span.span_context();
+    span_context.is_valid().then(|| written(span_context))
 }

@@ -75,6 +75,23 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** a trace is read and written as the wire carries one, W3C
+  trace context, whatever propagator the process installed, or none (EVENT-BUS
+  § Trace context on a relayed frame). `Continuing` continues a carried trace
+  with no propagator installed, or one that writes no W3C trace context,
+  where it gave back the context as it came. Every request, an emit among
+  them, carries the `traceparent` and `tracestate` of the trace it is made
+  in, where it carried what the installed propagator wrote: nothing with none
+  installed, as OpenTelemetry's default is. Headers other propagators write,
+  `baggage` among them, no longer travel to the gateway, which reads W3C
+  trace context alone. A frame's arrival span is a child of the trace the
+  frame brought, whatever propagator is installed, and `Frame.Trace` and
+  `Delivered.Trace` state that span's trace when the installed tracer
+  records it, where with no propagator installed its arrival span began a
+  trace of its own. When the tracer does not record it, as a sampler that
+  follows its parent does not for a trace sent unsampled, they state the
+  trace as the frame brought it, where they stated the unrecorded span's
+  ids. The conformance driver installs no propagator.
 - **Breaking:** the SDK takes protocol#149, pinned at its merge. A frame
   sent under no trace, on any channel, whose arrival span
   (`bus.recv:{channel}`) the installed tracer's sampler drops is delivered

@@ -9,7 +9,6 @@
 use opentelemetry::KeyValue;
 use opentelemetry_sdk::Resource;
 use opentelemetry_sdk::metrics::SdkMeterProvider;
-use opentelemetry_sdk::propagation::TraceContextPropagator;
 use opentelemetry_sdk::trace::SdkTracerProvider;
 use serde_json::{Map, Value};
 use std::collections::HashMap;
@@ -327,8 +326,9 @@ struct Exporting {
 
 impl Exporting {
     /// The process's telemetry, installed as an application turns tracing
-    /// on: its providers, and W3C's propagator, which the SDK reads to carry
-    /// a trace. None when the suite names nowhere: nothing is installed.
+    /// on: its providers. No propagator: the SDK carries a trace as W3C trace
+    /// context whatever is installed. None when the suite names nowhere:
+    /// nothing is installed.
     fn installed() -> Option<Exporting> {
         std::env::var_os(OTEL_EXPORTER_OTLP_ENDPOINT)?;
         let spans = opentelemetry_otlp::SpanExporter::builder()
@@ -358,7 +358,6 @@ impl Exporting {
             .build();
         opentelemetry::global::set_tracer_provider(tracers.clone());
         opentelemetry::global::set_meter_provider(meters.clone());
-        opentelemetry::global::set_text_map_propagator(TraceContextPropagator::new());
         Some(Exporting { tracers, meters })
     }
 

@@ -156,6 +156,18 @@ the coming release's, and gathers its changes as they land.
   tracer installed, or a sampler that drops the span, it is delivered in
   none, as before. A held job whose reply is delivered so continues that
   trace, as it did.
+- **Breaking:** a trace is read and written as W3C trace context whatever
+  OpenTelemetry propagator the process installed, or none (EVENT-BUS.md,
+  Trace context on a relayed frame). `withTraceparent` reads its carrier, and
+  `getActiveTraceparent` writes the active span, with W3C's trace-context
+  propagator, where both went through the installed one. So under no
+  propagator, or one that reads and writes no W3C trace context (B3 alone,
+  baggage alone), an emit and every content request carry the active span
+  in `traceparent` and `tracestate`, and a frame that carried a trace is
+  received in a `bus.recv:{channel}` span that is its child, which its held
+  job continues. In v0.8.1 they carried no trace there, and the recv span
+  was no child of the trace the frame carried. A process that installs W3C's
+  propagator, as `initObservabilityNode` does, sees no change.
 - **Breaking:** the `"refused"` branch of a conformance step's `turnedAway` is
   a type of its one value, generated from Protocol's `ConformanceStep.json`,
   so no other text reads as it: `ConformanceStepBackendTurnedAway` is

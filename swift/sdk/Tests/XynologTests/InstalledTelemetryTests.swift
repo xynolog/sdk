@@ -22,13 +22,16 @@ private func idAndFlags(_ trace: TraceCarrier) -> (id: Substring, flags: Substri
   return (parts[1], parts[3])
 }
 
-/// The trace a claim's reply sent under `trace` is received in, and so the trace the job it hands
-/// over sends its messages in: its `bus.recv:job:claimed` span's, begun while `ambient` is the
-/// active span.
+/// The trace the job a claim's reply sent under `trace` hands over sends its messages in, the reply
+/// received while `ambient` is the active span: the trace the HTTP transport delivers it in, from
+/// its one `bus.recv:job:claimed` span, or, when it delivers it in none, the job's fresh trace, as
+/// the worker takes it.
 private func jobTraceBegun(in trace: TraceCarrier?, under ambient: any Span) -> TraceCarrier {
   OpenTelemetry.instance.contextProvider.withActiveSpan(ambient) {
-    wireTrace(
-      receivedSpan(channel: Operations.jobClaim.result.name, scope: nil, sentUnder: trace))
+    let received = receivedSpan(
+      channel: Operations.jobClaim.result.name, scope: nil, sentUnder: trace)
+    defer { received.end() }
+    return deliveredTrace(received, sentUnder: trace) ?? freshTrace()
   }
 }
 
@@ -37,16 +40,17 @@ private func workersSpan() -> any Span {
   DefaultTracer.instance.spanBuilder(spanName: "the worker's code").setNoParent().startSpan()
 }
 
-private func installDefaultTelemetry() {
+/// The process's telemetry as OpenTelemetry's defaults leave it: no tracer, and W3C's propagators.
+func installDefaultTelemetry() {
   OpenTelemetry.registerTracerProvider(tracerProvider: DefaultTracerProvider.instance)
   OpenTelemetry.registerPropagators(
     textPropagators: [W3CTraceContextPropagator()], baggagePropagator: W3CBaggagePropagator())
 }
 
 extension InstalledTelemetry {
-  // WORKER-CONTRACT T1: with no tracer installed, a job whose reply carried no trace begins a fresh
-  // one, unsampled (`-00`), whose ids OpenTelemetry draws from the system's random generator
-  // (TraceId.random, SpanId.random). It is no other job's, and not the active span's.
+  // WORKER-CONTRACT T1: with no tracer installed, a job whose reply carried no trace is in a fresh
+  // one, begun through no tracer, unsampled (`-00`), whose ids are drawn from the system's secure
+  // random source. It is no other job's, and not the active span's.
   @Test func aTracelessJobBeginsAnUnsampledFreshTraceWithNoTracerInstalled() {
     let ambient = workersSpan()
     let first = idAndFlags(jobTraceBegun(in: nil, under: ambient))
@@ -60,9 +64,10 @@ extension InstalledTelemetry {
     #expect(first.id != Substring(TraceId.invalid.hexString))
   }
 
-  // WORKER-CONTRACT T1: with a tracer installed, a job whose reply carried no trace begins its
-  // fresh trace through that tracer, so its sampler says whether it is sampled, and a trace the
-  // sampler drops is still a fresh one, not the active span's.
+  // WORKER-CONTRACT T1: with a tracer installed, a job whose reply carried no trace is in the trace
+  // its reply's recv span roots when the sampler records that span, sampled; when the sampler drops
+  // it, the job is in a fresh trace begun through no tracer, unsampled. Neither is the active
+  // span's.
   @Test func aTracelessJobsFreshTraceIsSampledAsTheInstalledTracersSamplerSays() {
     for (sampler, flags) in [(Samplers.alwaysOn, "01"), (Samplers.alwaysOff, "00")] {
       let traces = TracerProviderBuilder().with(sampler: sampler).build()
@@ -97,6 +102,38 @@ extension InstalledTelemetry {
       let job = idAndFlags(jobTraceBegun(in: replyTrace(flags), under: workersSpan()))
       #expect(job.id == Substring(replyTraceId), "a reply sampled \(flags)")
       #expect(job.flags == Substring(flags))
+    }
+  }
+
+  // EVENT-BUS § Trace context on a relayed frame: the trace of the span its caller is in, which a
+  // bus's emit and request carry, and the headers a request carries it in, are what W3C trace
+  // context writes of the span's own context, whatever propagator the process installed: none, or
+  // one that writes none (B3's). A span begun in a carried trace is its child.
+  @Test func theActiveSpansTraceIsWrittenAsW3CWhateverPropagatorIsInstalled() {
+    let traces = TracerProviderBuilder().build()
+    OpenTelemetry.registerTracerProvider(tracerProvider: traces)
+    defer {
+      traces.shutdown()
+      installDefaultTelemetry()
+    }
+    let reply = replyTrace("01")
+    let propagators: [[any TextMapPropagator]] = [[], [B3Propagator()]]
+    for installed in propagators {
+      OpenTelemetry.registerPropagators(
+        textPropagators: installed, baggagePropagator: W3CBaggagePropagator())
+      let span = transportSpan(
+        .busEmitChannel, channel: Channels.beckonSparkle.name, parent: propagated(reply))
+      defer { span.end() }
+      #expect(span.context.traceId.hexString == replyTraceId, "\(installed)")
+      #expect(span.context.spanId.hexString != "b7ad6b7169203331", "\(installed)")
+      let written = wireTrace(span.context)
+      #expect(
+        written.traceparent.hasPrefix("00-\(replyTraceId)-\(span.context.spanId.hexString)-"),
+        "\(installed)")
+      #expect(
+        OpenTelemetry.instance.contextProvider.withActiveSpan(span) { activeTrace() } == written,
+        "\(installed)")
+      #expect(carried(traceCarrier(span)) == written, "\(installed)")
     }
   }
 }

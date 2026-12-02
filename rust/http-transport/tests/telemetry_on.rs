@@ -3,7 +3,8 @@
 //! (protocol/specs/src/sdk-telemetry/telemetry.json) reach what was installed, an emit
 //! carries its span's trace, a frame's span continues its sender's, and a
 //! frame sent under none is received in a span of no parent, the trace the
-//! transport's readers and the client's own bus are both handed. Its own
+//! transport's readers and the client's own bus are both handed. It installs
+//! no propagator: a trace travels as W3C trace context all the same. Its own
 //! binary, because what a process installed is the process's.
 
 mod telemetry_gateway;
@@ -12,7 +13,6 @@ use opentelemetry::global;
 use opentelemetry::trace::{SpanId, SpanKind};
 use opentelemetry_sdk::metrics::data::{AggregatedMetrics, MetricData};
 use opentelemetry_sdk::metrics::{InMemoryMetricExporter, SdkMeterProvider};
-use opentelemetry_sdk::propagation::TraceContextPropagator;
 use opentelemetry_sdk::trace::{InMemorySpanExporter, Sampler, SdkTracerProvider, SpanData};
 use serde_json::json;
 use telemetry_gateway::{Gateway, HEARD, SENT, an_upload, sparkle};
@@ -94,7 +94,6 @@ async fn telemetry_installed_after_the_client_opened_is_what_the_transport_repor
     let meter_provider = SdkMeterProvider::builder()
         .with_periodic_exporter(metrics.clone())
         .build();
-    global::set_text_map_propagator(TraceContextPropagator::new());
     global::set_tracer_provider(
         SdkTracerProvider::builder()
             .with_simple_exporter(spans.clone())
@@ -127,7 +126,7 @@ async fn telemetry_installed_after_the_client_opened_is_what_the_transport_repor
         );
     }
     let mut left: Vec<(String, String)> = gateway
-        .traceparents()
+        .emitted("traceparent")
         .into_iter()
         .map(|traceparent| ids(&traceparent.expect("an emit carries a traceparent")))
         .collect();
@@ -208,7 +207,7 @@ async fn telemetry_installed_after_the_client_opened_is_what_the_transport_repor
         .put_binary(an_upload())
         .await
         .expect("the upload is accepted");
-    let uploaded = gateway.upload_traceparents();
+    let uploaded = gateway.uploaded("traceparent");
     assert_eq!(uploaded.len(), 1, "one upload");
     let (uploaded_in, _) = ids(uploaded[0]
         .as_deref()
@@ -219,7 +218,7 @@ async fn telemetry_installed_after_the_client_opened_is_what_the_transport_repor
     // delivered in.
     let emit_lines = lines_of(BusOp::Emit, SENT);
     assert_eq!(emit_lines.len(), EMITS, "one EMIT line an emit");
-    for (line, traceparent) in emit_lines.iter().zip(gateway.traceparents()) {
+    for (line, traceparent) in emit_lines.iter().zip(gateway.emitted("traceparent")) {
         let (sent_in, _) = ids(&traceparent.expect("an emit carries a traceparent"));
         assert!(
             line.contains(&trace_part(&sent_in)),

@@ -580,6 +580,12 @@ the coming release's, and gathers its changes as they land.
   (an activity begun but not `Recorded`), it is still delivered in none, and
   the dropped span's ids are handed on to nothing. The client's bus, which
   bridges the frame, keeps its trace.
+- **Breaking:** a frame emitted on the client's own bus (`EventBus.Emit`, and
+  so every local signal: `Beckon.Sparkle`, `Bind.Initiate` and the rest)
+  carries no trace, as in the other SDKs: its `ReceivedBusFrame.Trace` is the
+  default context and a typed read's `Trace` is null. It was the activity it
+  was emitted in. A frame from the wire, which the bus bridges, keeps the
+  trace its transport delivered it in.
 
 ### Removed
 
@@ -617,8 +623,9 @@ the coming release's, and gathers its changes as they land.
   It is the trace the reply's `bus.recv:job:claimed` span begins when the
   tracer the process installed records that span; with nothing listening, or
   a sampler that drops the span, it is a trace not recorded (`-00`), its ids
-  drawn from a cryptographic source, never the dropped span's. A held job's lifecycle message sent from code in another trace, or
-  in none, is sent in the job's trace.
+  drawn from a cryptographic source, never the dropped span's. A held job's
+  lifecycle message sent from code in another trace, or in none, is sent in
+  the job's trace.
 - A frame that carried no trace is received in a `bus.recv` span begun in no
   other trace, the root of its own; it continued whatever trace the stream's
   reader was in.

@@ -1,6 +1,7 @@
 //! A process that installed no OpenTelemetry: the work is done, nothing is
-//! recorded and no trace context travels. Its own binary, because what a
-//! process installed is the process's.
+//! recorded, and a trace that came in, with a frame or from a caller, travels
+//! on as it came, read and written as W3C trace context. Its own binary,
+//! because what a process installed is the process's.
 
 use opentelemetry::trace::TraceContextExt;
 use xynolog::trace::{active_trace, continued, continuing};
@@ -11,12 +12,14 @@ use xynolog_telemetry::{
 };
 
 const SENDER: &str = "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01";
+const SENDERS_SPAN: &str = "b7ad6b7169203331";
+const SENDERS_STATE: &str = "congo=t61rcWkgMzE";
 
 #[tokio::test]
-async fn with_nothing_installed_the_work_is_done_and_no_trace_travels() {
+async fn with_nothing_installed_the_work_is_done_and_only_a_trace_that_came_in_travels() {
     let sent_under = TraceCarrier {
         traceparent: SENDER.to_owned(),
-        tracestate: None,
+        tracestate: Some(SENDERS_STATE.to_owned()),
     };
 
     assert_eq!(
@@ -38,14 +41,25 @@ async fn with_nothing_installed_the_work_is_done_and_no_trace_travels() {
         Some(sent_under.clone())
     );
     assert_eq!(bus_recv("beckon:focus", None, None), None);
-    assert!(
-        !continued(Some(SENDER), None)
-            .span()
-            .span_context()
-            .is_valid()
+
+    // What is done for a caller or a frame is in the trace it came in, read
+    // as W3C writes it with no propagator installed, and what is sent from
+    // it, an emit's too, carries that trace as it came.
+    let caller = continued(Some(SENDER), Some(SENDERS_STATE));
+    assert_eq!(
+        caller.span().span_context().span_id().to_string(),
+        SENDERS_SPAN
     );
     assert_eq!(
         continuing(Some(&sent_under), async { active_trace() }).await,
-        None
+        Some(sent_under.clone())
+    );
+    assert_eq!(
+        continuing(
+            Some(&sent_under),
+            bus_emit("beckon:sparkle", None, async { active_trace() })
+        )
+        .await,
+        Some(sent_under)
     );
 }

@@ -8,9 +8,11 @@ public protocol HeldJob: Sendable {
   var record: HeldJobRecord { get }
   var attempt: Int { get }
   var annotationId: AnnotationId? { get }
-  /// The trace its claim's reply was received in, its `bus.recv:job:claimed` span's: a child of
-  /// the trace the reply was sent under, or, when it was sent under none, a fresh one of its own
-  /// (WORKER-CONTRACT T1). Every message the job sends is sent in it.
+  /// The trace its claim's reply was delivered in (WORKER-CONTRACT T1): the trace the reply was
+  /// sent under, or, for one sent under none, its transport's `bus.recv:job:claimed` span's when
+  /// the installed tracer records it. A reply its transport delivered in none gives the job a fresh
+  /// trace of its own, begun through no tracer, unsampled (`-00`). Every message the job sends is
+  /// sent in it.
   var trace: TraceCarrier { get }
   var cancelled: Watched<Bool> { get }
   var settled: Bool { get async }

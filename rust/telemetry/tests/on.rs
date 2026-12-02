@@ -2,14 +2,14 @@
 //! telemetry table (protocol/specs/src/sdk-telemetry/telemetry.json) is what one of
 //! this crate's functions records, of the row's kind and with its attributes,
 //! and nothing else is recorded under a row's name: a row added to the table
-//! with no function here fails this. Its own binary, because what a process
-//! installed is the process's.
+//! with no function here fails this. It installs no propagator: a trace
+//! travels as W3C trace context all the same. Its own binary, because what
+//! a process installed is the process's.
 
 use opentelemetry::global;
 use opentelemetry::trace::{SpanId, SpanKind, TraceContextExt};
 use opentelemetry_sdk::metrics::data::{AggregatedMetrics, MetricData};
 use opentelemetry_sdk::metrics::{InMemoryMetricExporter, SdkMeterProvider};
-use opentelemetry_sdk::propagation::TraceContextPropagator;
 use opentelemetry_sdk::trace::{InMemorySpanExporter, SdkTracerProvider, SpanData};
 use serde_json::Value;
 use xynolog::testing::examples::assert_readme_shows;
@@ -93,9 +93,8 @@ async fn every_row_of_the_sdk_telemetry_table_is_what_a_function_here_records() 
         .with_simple_exporter(spans.clone())
         .build();
     // <readme:install>
-    // A tracer provider, a meter provider and the W3C propagator, as the
-    // process's: what this crate, and so the transport, reports to.
-    global::set_text_map_propagator(TraceContextPropagator::new());
+    // A tracer provider and a meter provider, as the process's: what this
+    // crate, and so the transport, reports to.
     global::set_tracer_provider(tracer_provider);
     global::set_meter_provider(meter_provider.clone());
     // </readme:install>
@@ -263,6 +262,14 @@ async fn every_row_of_the_sdk_telemetry_table_is_what_a_function_here_records() 
         active_trace_id,
     );
     assert_eq!(within, Some(SENDERS_TRACE.to_owned()));
+    // With no propagator installed, the span is a child of the caller's.
+    let finished = spans.get_finished_spans().expect("the spans exported");
+    let services = finished
+        .iter()
+        .find(|span| span.name == "a service's own")
+        .expect("the service's span");
+    assert_eq!(services.span_context.trace_id().to_string(), SENDERS_TRACE);
+    assert_eq!(services.parent_span_id.to_string(), SENDERS_SPAN);
 }
 
 #[test]

@@ -27,8 +27,6 @@ import (
 	"testing/synctest"
 	"time"
 
-	"go.opentelemetry.io/otel/propagation"
-
 	"github.com/xynolog/sdk/go/api"
 	"github.com/xynolog/sdk/go/bus"
 	"github.com/xynolog/sdk/go/internal/timing"
@@ -1267,7 +1265,6 @@ func (w *claimWorld) claimEachAnnounced(t *testing.T, count int) {
 // sends is sent in it, the job:fail the SDK says for params that are not the
 // job type's among them; it is no claim's, and no other job's.
 func TestAJobWhoseReplyArrivedInNoTraceSendsEachMessageInATraceOfItsOwn(t *testing.T) {
-	propagating(t, propagation.TraceContext{})
 	w := newClaimWorld(t)
 	resource := `{"@context": "https://schema.org", "@id": "res-1", "name": "A resource", "representations": []}`
 	w.offer(running("job-1", "yield", `"maxRetries": 3`, `"storageUri": "file://generated/one.md", "context": {"focus": {"kind": "resource", "resource": `+resource+`},
@@ -1350,7 +1347,6 @@ func TestAHeldJobStatesTheTraceItsReplyArrivedIn(t *testing.T) {
 // read in no trace, and the job is begun in a fresh trace of its own, written
 // unsampled, whose ids are not the dropped span's.
 func TestAHeldJobWhoseRepliesArrivalSpanWasDroppedStatesAFreshTrace(t *testing.T) {
-	propagating(t, propagation.TraceContext{})
 	dropping := &samplingTracer{samples: false}
 	tracing(t, samplingProvider{tracer: dropping})
 	reply := bus.JobClaim.Replies().Result

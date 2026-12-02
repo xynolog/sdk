@@ -8,7 +8,7 @@ import Control.Concurrent.Async (async, cancel, race, wait)
 import Control.Concurrent.STM
 import Control.Exception (IOException, bracket, bracket_, finally, onException, try)
 import Control.Monad (forM_, forever, unless, void, when)
-import Data.Aeson (Result (..), Value (..), eitherDecode, eitherDecodeStrict', encode, fromJSON, object, toJSON, (.=))
+import Data.Aeson (Result (..), Value (..), eitherDecode, eitherDecodeStrict', encode, fromJSON, object, (.=))
 import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KM
 import Data.ByteString qualified as Bytes
@@ -35,6 +35,7 @@ import OpenTelemetry.Trace.Core (ImmutableSpan (..), SpanHot (..))
 import OpenTelemetry.Trace.Core qualified as Trace
 import OpenTelemetry.Trace.Id qualified as Id
 import OpenTelemetry.Trace.Sampler (alwaysOff, alwaysOn)
+import OpenTelemetry.Trace.TraceState qualified as TraceState
 import Streaming.Prelude qualified as Stream
 import System.Directory (createDirectory, getTemporaryDirectory, removeDirectory, removeFile)
 import System.Environment (lookupEnv, setEnv, unsetEnv)
@@ -46,7 +47,7 @@ import TestProcess (python)
 import Text.Read (readMaybe)
 import Xynolog.Auth qualified as Auth
 import Xynolog.Bus qualified as Bus
-import Xynolog.Channels (Channel (BrowseKbRequested, FrameEntityTypeAddOk), ScopeArg (NoScope), channelName, globalChannels)
+import Xynolog.Channels (Channel (BrowseKbRequested, FrameAddEntityType, FrameEntityTypeAddOk), ScopeArg (NoScope), channelName, globalChannels)
 import Xynolog.Client qualified as Client
 import Xynolog.Content qualified as Content
 import Xynolog.ErrorCodes qualified as Code
@@ -59,7 +60,7 @@ import Xynolog.Http.Routes qualified as Routes
 import Xynolog.Identity qualified as Principal
 import Xynolog.Internal.Generated.BusLogLine (BusOp (..), BusPart (..))
 import Xynolog.Internal.Generated.TelemetryKeys (attributeContentSizeBytes)
-import Xynolog.Internal.Generated.TelemetryNames (spanBusRecv, spanContentPut, telemetryChannel)
+import Xynolog.Internal.Generated.TelemetryNames (spanBusEmit, spanBusRecv, spanContentPut, telemetryChannel)
 import Xynolog.Registry.Identity qualified as Identity
 import Xynolog.Retry qualified as Retry
 import Xynolog.ServiceTables (serviceTelemetryLogLines)
@@ -75,10 +76,10 @@ import Xynolog.Types
 busLinePrefix :: Bytes.ByteString
 busLinePrefix = encodeUtf8 (fst (Text.breakOn "{op}" (serviceTelemetryLogLinesBusLine (serviceTelemetryLogLinesBus serviceTelemetryLogLines))))
 
--- | The traceparent the propagation case's propagator writes, in W3C's form,
--- so that the bus log line of the emit it is sent with names its trace.
-propagatedTraceparent :: Text
-propagatedTraceparent = "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01"
+-- | The trace the propagation case's emits are made in, as an application
+-- continues one: their bus log lines name it too.
+carriedTraceparent :: Text
+carriedTraceparent = "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01"
 
 withBusLogs :: IO () -> IO ()
 withBusLogs work = do
@@ -121,11 +122,11 @@ withBusLogs work = do
         let (_, payload) = Bytes.breakSubstring " {" line
         require "HTTP bus-log line has no complete JSON payload" (case eitherDecodeStrict' (Bytes.drop 1 payload) :: Either String Value of Right (Object _) -> True; _ -> False)
       require "an HTTP LINGER line is not its head and the table's note" (all (Bytes.isSuffixOf lingerNote) lingerLines)
-      -- The emit the propagation case makes is written in the trace its
-      -- request is sent with. A traceparent's second field is the trace's id.
-      let sentIn = case Text.splitOn "-" propagatedTraceparent of
+      -- The propagation case's emit is written in the trace its request is
+      -- sent with. A traceparent's second field is the trace's id.
+      let sentIn = case Text.splitOn "-" carriedTraceparent of
             _ : identity : _ -> identity
-            _ -> error "the propagated traceparent names no trace"
+            _ -> error "the carried traceparent names no trace"
           tracePart = encodeUtf8 (tableParts (\part -> if part == BusPartTraceId then Just sentIn else Nothing))
           propagatedEmits = filter (\line -> Bytes.isPrefixOf (encodeUtf8 (busLineHead BusOpEmit "")) line && "\"Propagated\"" `Bytes.isInfixOf` line) linesSeen
       require
@@ -241,33 +242,74 @@ httpCases root fixtures = do
           void $ Frame.addEntityTypes (Client.frame client) ["One", "Two"]
           void $ Frame.addTagSchema (Client.frame client) (fromFixture "TagSchema")
           reach peer "trace propagation"
-          propagationKey <- Context.newKey "HTTP propagator caller"
-          injectedContexts <- newIORef ([] :: [Maybe Text])
-          extractions <- newIORef (0 :: Int)
-          let carrier = (fromFixture "TraceCarrier" :: TraceCarrier) {traceCarrierTraceparent = propagatedTraceparent}
-              carrierPairs = case toJSON carrier of
-                Object fields -> [(Key.toText key, value) | (key, String value) <- KM.toList fields]
-                _ -> error "generated trace carrier is not an object"
-              propagator =
-                Propagator.Propagator
-                  (map fst carrierPairs)
-                  (\_ context -> modifyIORef' extractions (+ 1) >> pure context)
-                  ( \context _ -> do
-                      modifyIORef' injectedContexts (++ [Context.lookup propagationKey context])
-                      pure (Propagator.textMapFromList (("other-host-field", "not a trace field") : carrierPairs))
+          -- A trace travels to the gateway as W3C Trace Context, whatever
+          -- propagator the host installed, or none: an emit made in a carried
+          -- trace, continued as an application continues one, is a span of
+          -- that trace, and its request carries that span's traceparent and
+          -- tracestate and no header of the host's propagator, which the
+          -- transport never calls.
+          hostCalls <- newIORef (0 :: Int)
+          emitSpans <- newTVarIO []
+          let hostPropagator = Propagator.Propagator ["x-host-trace"] (\_ context -> modifyIORef' hostCalls (+ 1) >> pure context) (\_ fields -> modifyIORef' hostCalls (+ 1) >> pure (Propagator.textMapFromList (("x-host-trace", "not a trace field") : Propagator.textMapToList fields)))
+              noPropagator = Propagator.Propagator [] (\_ context -> pure context) (\_ fields -> pure fields)
+              recordingEmits =
+                SpanProcessor
+                  { spanProcessorOnStart = \_ _ -> pure (),
+                    spanProcessorOnEnd = \finishedSpan -> do
+                      hot <- readIORef (spanHot finishedSpan)
+                      parentContext <- traverse Trace.getSpanContext (spanParent finishedSpan)
+                      atomically (modifyTVar' emitSpans (++ [(hotName hot, spanContext finishedSpan, parentContext)])),
+                    spanProcessorShutdown = pure ShutdownSuccess,
+                    spanProcessorForceFlush = pure FlushSuccess
+                  }
+              emitName = Text.replace telemetryChannel (channelName FrameAddEntityType) spanBusEmit
+              propagatedUnder (propagatorName, installedPropagator, emitTag) = do
+                atomically (writeTVar emitSpans [])
+                carriedSpan <- case Id.decodeTraceparent (encodeUtf8 carriedTraceparent) of
+                  Just (_, carriedTrace, carriedParent, carriedFlags) -> pure (Trace.wrapSpanContext (Trace.SpanContext {Trace.traceFlags = Trace.traceFlagsFromWord8 carriedFlags, Trace.isRemote = True, Trace.traceId = carriedTrace, Trace.spanId = carriedParent, Trace.traceState = TraceState.fromList [(TraceState.Key "congo", TraceState.Value "t61rcWkgMzE")]}))
+                  Nothing -> ioError (userError "the carried trace is not W3C Trace Context")
+                appContext <- getContext
+                ambientTracer <- Trace.getGlobalTracerProvider
+                recordingTracer <- Trace.createTracerProvider [recordingEmits] Trace.emptyTracerProviderOptions
+                bracket_ (Trace.setGlobalTracerProvider recordingTracer) (Trace.setGlobalTracerProvider ambientTracer) $
+                  bracket Propagator.getGlobalTextMapPropagator Propagator.setGlobalTextMapPropagator $ \_ -> do
+                    Propagator.setGlobalTextMapPropagator installedPropagator
+                    bracket (attachContext (Context.insertSpan carriedSpan appContext)) detachContext $ \_ ->
+                      Frame.addEntityType (Client.frame client) emitTag
+                emitted <- timeout 5000000 (atomically (readTVar emitSpans >>= \held -> let named = [(emitContext, parentContext) | (name, emitContext, parentContext) <- held, name == emitName] in check (not (null named)) >> pure named))
+                emitContext <- case emitted of
+                  Just [(emitContext, Just parentContext)]
+                    | traceCarrierTraceparent (w3cTrace parentContext) == carriedTraceparent && Trace.traceId emitContext == Trace.traceId parentContext -> pure emitContext
+                  _ -> ioError (userError ("with " ++ propagatorName ++ ", an emit made in a carried trace was not one span, a child of the carried one: " ++ show emitted))
+                emitRequests <- values "requests" <$> readState peer
+                let emitHeaders =
+                      [ fields
+                      | Object record <- emitRequests,
+                        Just (Object body) <- [KM.lookup "body" record],
+                        KM.lookup "channel" body == Just (String (channelName FrameAddEntityType)),
+                        Just (Object payload) <- [KM.lookup "payload" body],
+                        KM.lookup "tag" payload == Just (String emitTag),
+                        Just (Object fields) <- [KM.lookup "headers" record]
+                      ]
+                    leftWith = w3cTrace emitContext
+                require
+                  ("with " ++ propagatorName ++ ", an emit did not carry its span's W3C trace and no other: " ++ show (emitHeaders, leftWith))
+                  ( case emitHeaders of
+                      [fields] ->
+                        KM.lookup "traceparent" fields == Just (String (traceCarrierTraceparent leftWith))
+                          && KM.lookup "tracestate" fields == fmap String (traceCarrierTracestate leftWith)
+                          && KM.lookup "x-host-trace" fields == Nothing
+                      _ -> False
                   )
+          callerKey <- Context.newKey "HTTP propagation caller"
           callerContext <- getContext
-          bracket Propagator.getGlobalTextMapPropagator Propagator.setGlobalTextMapPropagator $ \_ -> do
-            Propagator.setGlobalTextMapPropagator propagator
-            bracket (attachContext (Context.insert propagationKey ("caller" :: Text) callerContext)) detachContext $ \_ ->
-              void $ Frame.addEntityType (Client.frame client) "Propagated"
-          injected <- readIORef injectedContexts
-          require ("transport injection lost the caller's context, or injected more than once: " ++ show injected) (injected == [Just "caller"])
-          readIORef extractions >>= require "transport read a received frame's trace with the host's extractor, where the wire carries W3C Trace Context" . (== 0)
+          bracket (attachContext (Context.insert callerKey ("caller" :: Text) callerContext)) detachContext $ \_ ->
+            mapM_ propagatedUnder [("no propagator", noPropagator, "Propagated"), ("a host's propagator that writes no W3C Trace Context", hostPropagator, "Hosted")]
+          readIORef hostCalls >>= require "transport read or wrote a trace with the host's propagator, where the wire carries W3C Trace Context" . (== 0)
           restoredContext <- getContext
           require
             "transport propagation changed the caller's context"
-            (Context.lookup propagationKey restoredContext == Context.lookup propagationKey callerContext)
+            (Context.lookup callerKey restoredContext == Context.lookup callerKey callerContext)
           propagated <- readState peer
           let traces =
                 [ trace
@@ -276,17 +318,7 @@ httpCases root fixtures = do
                   Just (Object payload) <- [KM.lookup "payload" body],
                   Just trace <- [KM.lookup (Key.fromText traceField) payload]
                 ]
-              headers = [fields | Object record <- values "requests" propagated, Just (Object fields) <- [KM.lookup "headers" record]]
           require "transport changed the domain payload to propagate a trace" (null traces)
-          require
-            "transport did not use the host's HTTP propagation headers"
-            ( any
-                ( \fields ->
-                    all (\(key, value) -> KM.lookup (Key.fromText key) fields == Just (String value)) carrierPairs
-                      && KM.lookup "other-host-field" fields == Just (String "not a trace field")
-                )
-                headers
-            )
           -- A frame that carries no trace is received in a span of its own
           -- with no parent, begun through the installed tracer: its trace is
           -- the frame's when the tracer records the span, and none otherwise.
@@ -300,7 +332,6 @@ httpCases root fixtures = do
                     spanProcessorForceFlush = pure FlushSuccess
                   }
               receiptName = Text.replace telemetryChannel (channelName FrameEntityTypeAddOk) spanBusRecv
-              written context = "00-" <> Id.traceIdBaseEncodedText Id.Base16 (Trace.traceId context) <> "-" <> Id.spanIdBaseEncodedText Id.Base16 (Trace.spanId context) <> (if Trace.isSampled (Trace.traceFlags context) then "-01" else "-00")
               -- The trace the frame a request is answered with is delivered
               -- in, which the client's bus the transport is bridged into is
               -- given too.
@@ -333,7 +364,7 @@ httpCases root fixtures = do
           recorded <- timeout 5000000 (atomically (readTVar receipts >>= \held -> let named = [(context, rooted) | (name, context, rooted) <- held, name == receiptName] in check (not (null named)) >> pure named))
           require
             ("a frame's receipt was not recorded as one root span whose trace the frame was given: " ++ show (recorded, sampled))
-            (case recorded of Just [(context, True)] -> sampled == Just (TraceCarrier (written context) Nothing) && Trace.isSampled (Trace.traceFlags context); _ -> False)
+            (case recorded of Just [(context, True)] -> sampled == Just (w3cTrace context) && Trace.isSampled (Trace.traceFlags context); _ -> False)
           dropped <- receivedUnder [recordingReceipts] alwaysOff
           droppedReceipts <- readTVarIO receipts
           require ("a frame whose receipt the sampler dropped was given a trace: " ++ show dropped) (dropped == Nothing && null [() | (name, _, _) <- droppedReceipts, name == receiptName])
@@ -921,6 +952,16 @@ postControl :: Peer -> String -> Value -> IO ()
 postControl peer suffix value = do
   base <- parseRequest (Text.unpack (peerOrigin peer) ++ suffix)
   void (httpLbs base {method = "POST", requestHeaders = [("Content-Type", "application/json")], requestBody = RequestBodyLBS (encode value)} (peerControl peer))
+
+-- | A span context's trace, written as W3C Trace Context states one.
+w3cTrace :: Trace.SpanContext -> TraceCarrier
+w3cTrace context =
+  TraceCarrier
+    { traceCarrierTraceparent = "00-" <> Id.traceIdBaseEncodedText Id.Base16 (Trace.traceId context) <> "-" <> Id.spanIdBaseEncodedText Id.Base16 (Trace.spanId context) <> (if Trace.isSampled (Trace.traceFlags context) then "-01" else "-00"),
+      traceCarrierTracestate = case TraceState.toList (Trace.traceState context) of
+        [] -> Nothing
+        members -> Just (Text.intercalate "," [key <> "=" <> value | (TraceState.Key key, TraceState.Value value) <- members])
+    }
 
 field :: Key.Key -> Value -> Maybe Value
 field key (Object fields) = KM.lookup key fields

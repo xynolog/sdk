@@ -3,11 +3,11 @@
 The conformance suite holds it from outside, through an exporter. This holds
 it here, in memory: every row arrives, of its kind, with the attributes every
 one of them carries; nothing arrives under a row's name with an attribute the
-row does not list; a trace crosses the wire in both directions; a request's
-travels by the propagator the process is configured with, or not at all; and
-a frame that arrived in no trace is delivered in the trace its arrival began
-when that span is recorded, and in none when no tracer is installed or the
-sampler drops it.
+row does not list; a trace crosses the wire in both directions, as W3C Trace
+Context whichever propagator the process installed, or none; and a frame that
+arrived in no trace is delivered in the trace its arrival began when that
+span is recorded, and in none when no tracer is installed or the sampler
+drops it.
 """
 
 import re
@@ -20,8 +20,10 @@ import pytest
 from aio import run, soon
 from gateway_server import GatewayServer
 from opentelemetry import metrics, trace
+from opentelemetry.baggage.propagation import W3CBaggagePropagator
 from opentelemetry.propagate import get_global_textmap, set_global_textmap
 from opentelemetry.propagators.composite import CompositePropagator
+from opentelemetry.propagators.textmap import TextMapPropagator
 from opentelemetry.sdk.metrics import MeterProvider
 from opentelemetry.sdk.metrics.export import InMemoryMetricReader, Sum
 from opentelemetry.sdk.trace import ReadableSpan, TracerProvider
@@ -41,6 +43,7 @@ from xynolog.identifiers import ResourceId
 from xynolog.telemetry_table import (
     ATTR_CONTENT_FORMAT,
     ATTR_CONTENT_SIZE_BYTES,
+    BUS_EMIT,
     BUS_RECV,
     CONTENT_PUT,
     METRICS,
@@ -57,6 +60,7 @@ from xynolog.watched import Variable, reached
 KINDS: dict[SpanKindName, SpanKind] = {"client": SpanKind.CLIENT, "consumer": SpanKind.CONSUMER, "producer": SpanKind.PRODUCER}
 RESOURCE = ResourceId("res-1")
 SENT_UNDER = "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01"
+TRACESTATE = "congo=t61rcWkgMzE"
 
 
 @pytest.fixture(scope="session")
@@ -252,20 +256,78 @@ def test_the_emits_sent_are_counted(exported: tuple[InMemorySpanExporter, InMemo
     assert sent() - before == 2
 
 
-def test_with_no_propagator_no_trace_travels(exported: tuple[InMemorySpanExporter, InMemoryMetricReader]) -> None:
-    """Which propagator carries a trace is the application's: with none configured, none travels, and a frame keeps the trace it brought."""
-    configured = get_global_textmap()
-    set_global_textmap(CompositePropagator([]))
+# What a process may configure that writes no W3C Trace Context: no propagator, and one of baggage alone.
+NOT_W3C: tuple[TextMapPropagator, ...] = (CompositePropagator([]), W3CBaggagePropagator())
+
+
+@pytest.mark.parametrize("configured", NOT_W3C, ids=lambda propagator: type(propagator).__name__)
+def test_a_carried_trace_is_read_and_written_as_w3c_whichever_propagator_is_installed(
+    exported: tuple[InMemorySpanExporter, InMemoryMetricReader], configured: TextMapPropagator
+) -> None:
+    """A trace crosses the wire as W3C Trace Context: with no propagator, or one that writes none, it is continued and carried."""
+    exporter, _ = exported
+    exporter.clear()
+    installed = get_global_textmap()
+    set_global_textmap(configured)
     try:
-        with trace.get_tracer("test").start_as_current_span("work"):
-            assert telemetry.trace_headers() == {}, "a request made in a trace carries one with no propagator to write it"
-            assert telemetry.active() is None
-        # What a frame brought is W3C Trace Context, as the wire carries a trace, whichever propagator is installed.
+        with (
+            telemetry.continuing(TraceCarrier(traceparent=SENT_UNDER, tracestate=TRACESTATE)),
+            trace.get_tracer("test").start_as_current_span("work") as work,
+        ):
+            written = f"00-{work.get_span_context().trace_id:032x}-{work.get_span_context().span_id:016x}-01"
+            assert telemetry.trace_headers() == {"traceparent": written, "tracestate": TRACESTATE}
+            assert telemetry.active() == TraceCarrier(traceparent=written, tracestate=TRACESTATE)
         continued = telemetry.received("beckon:focus", None, TraceCarrier(traceparent=SENT_UNDER, tracestate=None))
-        assert continued is not None
-        assert continued.traceparent.split("-")[1] == SENT_UNDER.split("-")[1], "a frame is continued in another trace than it brought"
     finally:
-        set_global_textmap(configured)
+        set_global_textmap(installed)
+    spans = exporter.get_finished_spans()
+    (started,) = [span for span in spans if span.name == "work"]
+    assert started.parent is not None, "a span started continuing a carried trace has no parent"
+    assert started.context is not None
+    assert f"{started.context.trace_id:032x}" == SENT_UNDER.split("-")[1]
+    assert f"{started.parent.span_id:016x}" == SENT_UNDER.split("-")[2], "a span started continuing a carried trace is not its child"
+    (arrival,) = of(BUS_RECV, spans)
+    assert arrival.parent is not None
+    assert arrival.context is not None
+    assert f"{arrival.parent.span_id:016x}" == SENT_UNDER.split("-")[2], "a frame's arrival is not a child of the trace it brought"
+    assert continued == TraceCarrier(traceparent=f"00-{arrival.context.trace_id:032x}-{arrival.context.span_id:016x}-01")
+
+
+async def emitted_in_a_span() -> str | None:
+    """The traceparent an emit made inside a span carries to the gateway."""
+    async with (
+        GatewayServer() as gateway,
+        HttpTransport(gateway.origin, token=Variable[str | None]("t"), channels=("beckon:sparkle",), timing=TransportTiming()) as transport,
+    ):
+        await soon(reached(transport.state, lambda state: state == "open"))
+        with trace.get_tracer("test").start_as_current_span("work"):
+            await transport.emit("beckon:sparkle", {"annotationId": "a-2"})
+        return gateway.of("POST", "/bus/emit")[0].headers.get("traceparent")
+
+
+@pytest.mark.parametrize("configured", NOT_W3C, ids=lambda propagator: type(propagator).__name__)
+def test_an_emit_from_inside_a_span_carries_its_trace_whichever_propagator_is_installed(
+    exported: tuple[InMemorySpanExporter, InMemoryMetricReader], configured: TextMapPropagator
+) -> None:
+    exporter, _ = exported
+    exporter.clear()
+    installed = get_global_textmap()
+    set_global_textmap(configured)
+    try:
+        carried = run(emitted_in_a_span())
+    finally:
+        set_global_textmap(installed)
+    spans = exporter.get_finished_spans()
+    (work,) = [span for span in spans if span.name == "work"]
+    (sent,) = of(BUS_EMIT, spans)
+    assert work.context is not None
+    assert sent.context is not None
+    assert sent.parent is not None
+    assert sent.parent.span_id == work.context.span_id, "an emit made inside a span is not its child"
+    # W3C writes the span's own flags: sampled, and whatever else its tracer states (W3C's random flag).
+    assert carried == f"00-{sent.context.trace_id:032x}-{sent.context.span_id:016x}-{sent.context.trace_flags:02x}", (
+        "an emit carries another trace than its own"
+    )
 
 
 async def delivered_in_no_trace() -> Frame:

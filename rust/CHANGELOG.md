@@ -89,6 +89,20 @@ the coming release's, and gathers its changes as they land.
   frame's, the trace it is delivered in. `bus_log::bus_log` takes that trace
   (`Option<&TraceCarrier>`) where it read the active span's, and each line is
   written inside the span of what it says. `trace::active_trace_id` is gone.
+- **Breaking:** a trace is read and written as the wire carries one, W3C
+  Trace Context, whatever OpenTelemetry propagator the process installed,
+  or none (EVENT-BUS § Trace context on a relayed frame).
+  `trace::continued` and `trace::continuing` continue a carried trace with
+  no propagator installed, or one that writes no W3C Trace Context, where
+  they read it with the installed one and, with none, continued nothing.
+  `trace::active_trace` is the active span's trace written as W3C writes
+  it, and so is what every request the HTTP transport sends, an emit among
+  them, carries as `traceparent` and `tracestate`, where it took what the
+  installed propagator wrote, and with none, or one that writes no
+  `traceparent`, a request carried no trace. A carried trace is read by
+  the one W3C reader a frame's trace is read by (`trace::received`): a
+  `traceparent` of a version other than `00`, or a `tracestate` that does
+  not read, is no trace. The conformance driver installs no propagator.
 - **Breaking:** the `"refused"` branch of a conformance step's `turnedAway` is
   a type of its one value, generated from Protocol's `ConformanceStep.json`,
   so no other text reads as it: `ConformanceStepBackendTurnedAway::Refused`

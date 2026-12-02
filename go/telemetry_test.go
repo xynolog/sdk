@@ -3,8 +3,9 @@ package xynolog
 // What the conformance suite's telemetry case cannot see: the trace a frame
 // brings, taken off its payload, and the trace the work done for it
 // continues, with no provider installed, with a tracer that records its
-// arrival span and one whose sampler drops it, and with and without a
-// propagator; and the fresh trace a traceless job is begun in.
+// arrival span and one whose sampler drops it, and whatever propagator is
+// installed, since a trace is read and written as W3C trace context; and the
+// fresh trace a traceless job is begun in.
 // The spans and the count are the suite's to hold, from what a driver exports.
 
 import (
@@ -88,51 +89,139 @@ func propagating(t *testing.T, propagator propagation.TextMapPropagator) {
 	t.Cleanup(func() { otel.SetTextMapPropagator(propagation.NewCompositeTextMapPropagator()) })
 }
 
-func TestWorkContinuingATraceIsInThatTrace(t *testing.T) {
-	propagating(t, propagation.TraceContext{})
+// eachPropagator is each propagator an application may install, as the SDK
+// sees it: W3C trace context's, none, and one that carries baggage and no
+// trace.
+var eachPropagator = []propagation.TextMapPropagator{
+	propagation.TraceContext{},
+	propagation.NewCompositeTextMapPropagator(),
+	propagation.Baggage{},
+}
+
+// inASpan is a context whose span is the one aTraceparent and aTracestate
+// write, begun here rather than carried.
+func inASpan(t *testing.T) context.Context {
+	t.Helper()
+	traceID, err := trace.TraceIDFromHex("0af7651916cd43dd8448eb211c80319c")
+	if err != nil {
+		t.Fatal(err)
+	}
+	spanID, err := trace.SpanIDFromHex("b7ad6b7169203331")
+	if err != nil {
+		t.Fatal(err)
+	}
+	state, err := trace.ParseTraceState(aTracestate)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return trace.ContextWithSpanContext(context.Background(), trace.NewSpanContext(trace.SpanContextConfig{
+		TraceID: traceID, SpanID: spanID, TraceFlags: trace.FlagsSampled, TraceState: state,
+	}))
+}
+
+// A trace is read and written as the wire carries one, W3C trace context,
+// whatever propagator the application installed, or none.
+func TestWorkContinuingATraceIsInThatTraceWhateverPropagatorIsInstalled(t *testing.T) {
 	sent := aTrace()
-	if got := activeTrace(Continuing(context.Background(), sent)); !reflect.DeepEqual(got, sent) {
-		t.Fatalf("work continuing %+v is in %+v", sent, got)
-	}
-	if got := activeTrace(Continuing(context.Background(), nil)); got != nil {
-		t.Fatalf("work continuing no trace is in %+v", got)
-	}
-	header := http.Header{}
-	carryTrace(Continuing(context.Background(), sent), header)
-	if header.Get("traceparent") != aTraceparent {
-		t.Errorf("a request made in a trace carries %q", header.Get("traceparent"))
+	for _, propagator := range eachPropagator {
+		propagating(t, propagator)
+		if got := activeTrace(Continuing(context.Background(), sent)); !reflect.DeepEqual(got, sent) {
+			t.Errorf("propagating with %T: work continuing %+v is in %+v", propagator, sent, got)
+		}
+		if got := activeTrace(Continuing(context.Background(), nil)); got != nil {
+			t.Errorf("propagating with %T: work continuing no trace is in %+v", propagator, got)
+		}
+		if got := activeTrace(inASpan(t)); !reflect.DeepEqual(got, sent) {
+			t.Errorf("propagating with %T: work in a span says it is in %+v", propagator, got)
+		}
+		header := http.Header{}
+		carryTrace(inASpan(t), header)
+		if header.Get("traceparent") != aTraceparent || header.Get("tracestate") != aTracestate {
+			t.Errorf("propagating with %T: a request made in a span carries %v", propagator, header)
+		}
+		header = http.Header{}
+		carryTrace(context.Background(), header)
+		if len(header) != 0 {
+			t.Errorf("propagating with %T: a request made in no trace carries %v", propagator, header)
+		}
 	}
 }
 
-// Which propagator carries a trace is the application's to say: with none
-// installed, no trace travels, and a frame keeps the one it brought.
-func TestWithNoPropagatorNoTraceTravels(t *testing.T) {
-	propagating(t, propagation.NewCompositeTextMapPropagator())
+// With no propagator installed, or one that writes no W3C trace context, a
+// span started continuing a carried trace is its child, and a frame that
+// brought a trace is read in its arrival's span, a child of that trace.
+func TestACarriedTraceIsContinuedWithNoW3CPropagatorInstalled(t *testing.T) {
 	sent := aTrace()
-	if got := activeTrace(Continuing(context.Background(), sent)); got != nil {
-		t.Errorf("with no propagator, work continuing a trace is in %+v", got)
+	focus := bus.BeckonFocus.Channel()
+	for _, propagator := range eachPropagator[1:] {
+		propagating(t, propagator)
+		tracer := &samplingTracer{samples: true}
+		tracing(t, samplingProvider{tracer: tracer})
+		continued := Continuing(context.Background(), sent)
+		parent := trace.SpanContextFromContext(continued)
+		if !parent.IsRemote() || traceparentOf(parent) != aTraceparent || parent.TraceState().String() != aTracestate {
+			t.Fatalf("propagating with %T: continuing %+v holds %+v", propagator, sent, parent)
+		}
+		_, work := otel.Tracer("test").Start(continued, "work")
+		work.End()
+		begun := work.SpanContext()
+		if begun.TraceID() != parent.TraceID() || begun.SpanID() == parent.SpanID() || len(tracer.rootsNamed("work")) != 0 {
+			t.Errorf("propagating with %T: a span started continuing %s is %s, and the tracer began %v", propagator, aTraceparent, traceparentOf(begun), tracer.rootsNamed("work"))
+		}
+		got := received(focus, nil, sent)
+		arrivals := tracer.rootsNamed(spanBusRecv.named(focus))
+		if got == nil || len(arrivals) != 0 {
+			t.Fatalf("propagating with %T: a frame sent under %s is read in %+v, and the tracer began %v", propagator, aTraceparent, got, arrivals)
+		}
+		if parts := strings.Split(got.Traceparent, "-"); len(parts) != 4 || parts[1] != parent.TraceID().String() || parts[2] == parent.SpanID().String() {
+			t.Errorf("propagating with %T: a frame sent under %s is read in %s, not its arrival's span", propagator, aTraceparent, got.Traceparent)
+		}
 	}
-	// Work that is in a trace, however it came to be: still none travels.
-	traceID, _ := trace.TraceIDFromHex("0af7651916cd43dd8448eb211c80319c")
-	spanID, _ := trace.SpanIDFromHex("b7ad6b7169203331")
-	inTrace := trace.ContextWithRemoteSpanContext(context.Background(), trace.NewSpanContext(trace.SpanContextConfig{
-		TraceID: traceID, SpanID: spanID, TraceFlags: trace.FlagsSampled, Remote: true,
-	}))
-	if got := activeTrace(inTrace); got != nil {
-		t.Errorf("with no propagator, work in a trace says it is in %+v", got)
+}
+
+// A frame that brought a trace whose arrival span the installed sampler drops,
+// as a sampler that follows its parent drops a child of a trace sent
+// unsampled, is delivered in the trace it brought, as it brought it: the
+// dropped span's ids are never handed on.
+func TestACarriedTraceWhoseArrivalSpanIsDroppedIsDeliveredAsItCame(t *testing.T) {
+	tracestate := aTracestate
+	sent := &api.TraceCarrier{Traceparent: "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-00", Tracestate: &tracestate}
+	for _, propagator := range eachPropagator {
+		propagating(t, propagator)
+		tracing(t, samplingProvider{tracer: &samplingTracer{samples: true}})
+		if got := received(bus.BeckonFocus.Channel(), nil, sent); !reflect.DeepEqual(got, sent) {
+			t.Errorf("propagating with %T: a frame sent under %+v, whose arrival span was dropped, is delivered in %+v", propagator, sent, got)
+		}
 	}
-	header := http.Header{}
-	carryTrace(inTrace, header)
-	if len(header) != 0 {
-		t.Errorf("with no propagator, a request made in a trace carries %v", header)
+}
+
+// An emit from inside a span carries that span's trace in its traceparent and
+// tracestate headers, whatever propagator the application installed.
+func TestAnEmitCarriesItsSpansTraceWhateverPropagatorIsInstalled(t *testing.T) {
+	tracing(t, noop.NewTracerProvider())
+	focus := bus.BeckonFocus.Channel()
+	gateway := newRecordingGateway(t)
+	transport := gateway.transport(nil, []bus.Channel{focus})
+	defer transport.Close()
+	until(t, "the stream to open", func() bool { return transport.State().Value() == api.ConnectionStateOpen })
+	for _, propagator := range eachPropagator {
+		propagating(t, propagator)
+		if _, _, err := transport.Emit(inASpan(t), focus, map[string]any{}, api.Envelope{}); err != nil {
+			t.Fatalf("propagating with %T: emit: %v", propagator, err)
+		}
 	}
-	if got := received(bus.Channel("beckon:focus"), nil, sent); !reflect.DeepEqual(got, sent) {
-		t.Errorf("with no propagator, a frame sent under %+v is continued in %+v, not what it brought", sent, got)
+	carried := gateway.tracesEmitted()
+	if len(carried) != len(eachPropagator) {
+		t.Fatalf("the gateway was sent %d emits", len(carried))
+	}
+	for at, header := range carried {
+		if header.Get("traceparent") != aTraceparent || header.Get("tracestate") != aTracestate {
+			t.Errorf("propagating with %T: an emit made in a span carries %v", eachPropagator[at], header)
+		}
 	}
 }
 
 func TestWithNoProviderAFrameIsContinuedInTheTraceItBrought(t *testing.T) {
-	propagating(t, propagation.TraceContext{})
 	scope, err := api.ParseResourceId("r-1")
 	if err != nil {
 		t.Fatal(err)
@@ -265,12 +354,11 @@ func TestWithNoTracerAJobsFreshTraceIsWrittenUnsampled(t *testing.T) {
 // records that span, whatever propagator is installed: that is the trace the
 // work done for it continues, and the trace a job a reply hands over is in. A
 // sampler that drops the span leaves the frame in no trace: the dropped
-// span's ids are never handed on. A frame that brought a trace is read in it
-// when no propagator is installed to continue it.
+// span's ids are never handed on.
 func TestAFrameThatBroughtNoTraceIsInItsArrivalsSpanOnlyWhenTheInstalledTracerRecordsIt(t *testing.T) {
 	reply := bus.JobClaim.Replies().Result
 	for _, channel := range []bus.Channel{bus.BeckonFocus.Channel(), reply} {
-		for _, propagator := range []propagation.TextMapPropagator{propagation.TraceContext{}, propagation.NewCompositeTextMapPropagator()} {
+		for _, propagator := range eachPropagator {
 			propagating(t, propagator)
 			for _, samples := range []bool{true, false} {
 				tracer := &samplingTracer{samples: samples}
@@ -291,11 +379,6 @@ func TestAFrameThatBroughtNoTraceIsInItsArrivalsSpanOnlyWhenTheInstalledTracerRe
 				}
 			}
 		}
-	}
-	propagating(t, propagation.NewCompositeTextMapPropagator())
-	tracing(t, samplingProvider{tracer: &samplingTracer{samples: true}})
-	if sent := aTrace(); !reflect.DeepEqual(received(reply, nil, sent), sent) {
-		t.Errorf("with no propagator, a reply sent under %+v is read in another trace", sent)
 	}
 }
 
@@ -324,7 +407,6 @@ func TestATracelessFrameIsDeliveredInItsArrivalsTraceOnlyWhenTheInstalledTracerR
 		t.Fatalf("the table's frame %s brings a trace", line)
 	}
 
-	propagating(t, propagation.TraceContext{})
 	gateway := newRecordingGateway(t)
 	transport := gateway.transport(nil, []bus.Channel{focus})
 	defer transport.Close()

@@ -99,6 +99,19 @@ the coming release's, and gathers its changes as they land.
   read's, the trace the traceparent it is sent with names; a frame's, the
   trace it is delivered in. A frame's line no longer shows the `_trace` its
   payload carried.
+- **Breaking:** a trace is read and written as the wire carries one, W3C
+  Trace Context, whichever propagator the process installed, or none
+  (EVENT-BUS § Trace context on a relayed frame).
+  `xynolog.telemetry.continuing` continues a carried trace with no
+  propagator installed, or one that writes no W3C Trace Context, where it
+  read the trace with the installed one. `xynolog.telemetry.trace_headers()`,
+  and so every request, an emit among them, carries the `traceparent` and
+  `tracestate` of the trace it is made in, and `active()` states that trace,
+  where both took what the installed propagator wrote, and with no
+  propagator a request carried no trace. Headers other propagators write
+  no longer travel to the gateway, which reads W3C Trace Context alone:
+  `baggage` among them, which OpenTelemetry's default propagators write
+  beside the trace.
 - **Breaking:** the `"refused"` branch of a conformance step's `turnedAway` is
   a type of its one value, generated from Protocol's `ConformanceStep.json`,
   so no other text reads as it: `ConformanceStepBackend.turned_away` is a

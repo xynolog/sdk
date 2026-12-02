@@ -1,5 +1,4 @@
 import Foundation
-import OpenTelemetryApi
 import Synchronization
 
 /// Each wait a claiming keeps: the one its options name, else client/timing.json's of that name.
@@ -274,7 +273,7 @@ public actor Claims: AsyncSequence {
         } catch {
           throw TransportError(.error, notTheChannels(claimed.name, error))
         }
-        await self?.take(answer.response, trace: frame.trace ?? receivedUntraced(claimed.name))
+        await self?.take(answer.response, trace: frame.trace ?? freshTrace())
       } catch {
         if !Task.isCancelled { await self?.refuse(error) }
       }
@@ -412,17 +411,4 @@ public actor Claims: AsyncSequence {
     refusals.finish()
     stalls.finish()
   }
-}
-
-/// The trace a held job whose claim's reply its transport delivered on `channel` in none states
-/// (WORKER-CONTRACT T1): a `bus.recv:{channel}` span's, with no parent, the root of a trace of its
-/// own, as the installed tracer samples it; or, when no tracer is installed or its sampler drops
-/// the span, a fresh trace no tracer began, unsampled (`-00`), its ids drawn from the system's
-/// random generator. The HTTP transport delivers a reply in none when it was sent under none and
-/// its own recv span is not recorded; a transport of the caller's own, or the testing kit's, may
-/// deliver any so.
-private func receivedUntraced(_ channel: String) -> TraceCarrier {
-  let received = receivedSpan(channel: channel, scope: nil, sentUnder: nil)
-  defer { received.end() }
-  return wireTrace(received)
 }

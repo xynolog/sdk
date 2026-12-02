@@ -65,15 +65,15 @@ async fn upload(State(staged): State<Arc<Staged>>, headers: HeaderMap) -> Respon
         .into_response()
 }
 
-/// The `traceparent` each request arrived with, in the order they came.
-fn traceparents_of(arrived: &Mutex<Vec<HeaderMap>>) -> Vec<Option<String>> {
+/// The `header` each request arrived with, in the order they came.
+fn arrived_with(arrived: &Mutex<Vec<HeaderMap>>, header: &str) -> Vec<Option<String>> {
     arrived
         .lock()
         .unwrap()
         .iter()
         .map(|headers| {
             headers
-                .get("traceparent")
+                .get(header)
                 .and_then(|value| value.to_str().ok())
                 .map(str::to_owned)
         })
@@ -149,14 +149,14 @@ impl Gateway {
         transport
     }
 
-    /// The `traceparent` each emit arrived with, in the order they came.
-    pub fn traceparents(&self) -> Vec<Option<String>> {
-        traceparents_of(&self.staged.emits)
+    /// The `header` each emit arrived with, in the order they came.
+    pub fn emitted(&self, header: &str) -> Vec<Option<String>> {
+        arrived_with(&self.staged.emits, header)
     }
 
-    /// The `traceparent` each upload arrived with, in the order they came.
-    pub fn upload_traceparents(&self) -> Vec<Option<String>> {
-        traceparents_of(&self.staged.uploads)
+    /// The `header` each upload arrived with, in the order they came.
+    pub fn uploaded(&self, header: &str) -> Vec<Option<String>> {
+        arrived_with(&self.staged.uploads, header)
     }
 
     /// Write a frame on `HEARD`, its `_trace` `trace` or none, under an id no
