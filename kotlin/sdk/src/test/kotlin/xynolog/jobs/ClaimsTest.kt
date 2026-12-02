@@ -8,8 +8,6 @@ import io.opentelemetry.api.trace.SpanContext
 import io.opentelemetry.api.trace.TraceFlags
 import io.opentelemetry.api.trace.TraceId
 import io.opentelemetry.api.trace.TraceState
-import io.opentelemetry.api.trace.propagation.W3CTraceContextPropagator
-import io.opentelemetry.context.propagation.ContextPropagators
 import io.opentelemetry.sdk.OpenTelemetrySdk
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
@@ -545,9 +543,9 @@ class ClaimsTest {
 
     @Test
     fun aJobWhoseParamsAreNotItsJobTypesIsFailedInTheTraceItsReplyArrivedIn() = runTest(timeout = LIMIT) {
-        // A trace travels by the process's propagators: W3C's, as a worker's OpenTelemetry names them.
+        // A worker's OpenTelemetry, which names no propagator: a trace travels as W3C trace context all the same.
         GlobalOpenTelemetry.resetForTest()
-        OpenTelemetrySdk.builder().setPropagators(ContextPropagators.create(W3CTraceContextPropagator.getInstance())).buildAndRegisterGlobal()
+        OpenTelemetrySdk.builder().buildAndRegisterGlobal()
         try {
             // The first claim's own answer is lost on the wire, and the test answers it by hand.
             val w = World(this, WORKER, listOf(DropReply, Deliver, Deliver))
@@ -921,7 +919,7 @@ class ClaimsTest {
     @Test
     fun aStopFailsTheJobItHoldsInTheJobsTraceNotInTheTraceOfWhoeverStopped() = runTest(timeout = LIMIT) {
         GlobalOpenTelemetry.resetForTest()
-        OpenTelemetrySdk.builder().setPropagators(ContextPropagators.create(W3CTraceContextPropagator.getInstance())).buildAndRegisterGlobal()
+        OpenTelemetrySdk.builder().buildAndRegisterGlobal()
         try {
             // The claim's own answer is lost on the wire, and the test answers it by hand, in a trace.
             val w = World(this, WORKER, listOf(DropReply))

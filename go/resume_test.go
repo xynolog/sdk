@@ -11,6 +11,7 @@ import (
 	"maps"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"sync"
 	"testing"
 	"time"
@@ -179,14 +180,18 @@ func TestAPlaceThatIsNotAResourcesIdAndAPersistedEventsIdIsSkipped(t *testing.T)
 	}
 }
 
-// recordingGateway records each subscription and each emit it is sent,
-// answers no emit, and gives the newest stream what a test sends.
+// recordingGateway records each subscription and each emit it is sent, with
+// the trace headers the emit carried, answers no emit, and gives the newest
+// stream what a test sends.
 type recordingGateway struct {
 	*httptest.Server
 	mu            sync.Mutex
 	subscriptions []api.BusSubscribeRequest
 	emits         []api.BusEmitRequest
-	streams       []chan string
+	// emitTraces is the traceparent and tracestate headers of each emit, in
+	// the order of emits.
+	emitTraces []http.Header
+	streams    []chan string
 }
 
 func newRecordingGateway(t *testing.T) *recordingGateway {
@@ -200,6 +205,7 @@ func newRecordingGateway(t *testing.T) *recordingGateway {
 			}
 			g.mu.Lock()
 			g.emits = append(g.emits, emit)
+			g.emitTraces = append(g.emitTraces, http.Header{"Traceparent": r.Header.Values("traceparent"), "Tracestate": r.Header.Values("tracestate")})
 			g.mu.Unlock()
 			w.Header().Set("Content-Type", "application/json")
 			w.WriteHeader(http.StatusAccepted)
@@ -292,6 +298,14 @@ func (g *recordingGateway) transport(bookmarks Bookmarks, channels []bus.Channel
 		Timing:    timing,
 		Bookmarks: bookmarks,
 	})
+}
+
+// tracesEmitted is the trace headers of each emit the gateway was sent, in
+// order.
+func (g *recordingGateway) tracesEmitted() []http.Header {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	return slices.Clone(g.emitTraces)
 }
 
 // emittedOn is the emits the gateway was sent on channel, in order.
