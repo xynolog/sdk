@@ -44,8 +44,7 @@ let wrappers =
   ]
 
 (* Kotlin's own types, and the first part of a name written in full. *)
-let unimported =
-  [ "String"; "Boolean"; "Double"; "Long"; "Unit"; "kotlin"; "xynolog" ]
+let unimported = [ "String"; "Boolean"; "Long"; "Unit"; "kotlin"; "xynolog" ]
 
 (* What an [Upload] gives once awaited (transport/Content.kt). *)
 let upload_gives = "CreateResourceResponse"
@@ -61,7 +60,7 @@ let written (spec : Spec.t) (methods : M.method_ list) =
   in
   let st = Types.state types_spec in
   let declared =
-    List.map fst (Types.generate types_spec).types
+    (Types.wire_number :: List.map fst (Types.generate types_spec).types)
     @ Types.identifiers types_spec
   in
   (* A value's type, and whether its schema admits null. *)

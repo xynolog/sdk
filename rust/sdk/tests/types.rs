@@ -459,7 +459,7 @@ fn each_member_of_a_union_is_read_and_written_as_itself() {
         vec![
             member::<AnchoredTextExtractedEntry, _>(json!({
                 "v": 3, "stamp": "s", "text": "a", "method": "ocr",
-                "lines": [{ "p": 1, "y": 0.5, "h": 0.25, "words": [[0.0, 0.5]] }],
+                "lines": [{ "p": 1, "y": 0.5, "h": 0.25, "words": [[0, 0.5]] }],
             })),
             member::<AnchoredTextDeclinedEntry, _>(
                 json!({ "v": 3, "stamp": "s", "declined": "encrypted" }),

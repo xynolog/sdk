@@ -173,6 +173,38 @@ let cases =
                  {|{"type":"object","properties":{"_userId":{"type":"string"},"userId":{"type":"string"}}}|}
                );
              ]));
+    case
+      "a number is a WireNumber: alone, left out, in a list and as a union's \
+       member" (fun () ->
+        let code =
+          generated
+            [
+              ( "Measured",
+                {|{"type":"object","required":["mean","words"],"properties":{"mean":{"type":"number"},"low":{"type":"number"},"words":{"type":"array","items":{"type":"array","items":{"type":"number"}}}}}|}
+              );
+              ("Amount", {|{"oneOf":[{"type":"string"},{"type":"number"}]}|});
+            ]
+        in
+        says ~what:"member" "public val mean: WireNumber," code;
+        says ~what:"optional member" "public val low: WireNumber? = null," code;
+        says ~what:"list"
+          "public val words: \
+           kotlin.collections.List<kotlin.collections.List<WireNumber>>,"
+          code;
+        says ~what:"union member"
+          "WrapperSerializer<Number, WireNumber>(Number::class, \
+           WireNumberSerializer, { Number(it) }, Number::value)"
+          code;
+        if contains code "Double" then Alcotest.failf "wrote %s" code);
+    case "a union member that holds numbers within a list is refused" (fun () ->
+        says ~what:"refusal"
+          "Amounts.List: a union member that holds numbers within another value"
+          (refused
+             [
+               ( "Amounts",
+                 {|{"oneOf":[{"type":"string"},{"type":"array","items":{"type":"number"}}]}|}
+               );
+             ]));
     case "a schema named as the SDK's own declaration is refused" (fun () ->
         says ~what:"refusal" "InvalidIdentifier"
           (refused [ ("InvalidIdentifier", {|{"type":"string"}|}) ]));

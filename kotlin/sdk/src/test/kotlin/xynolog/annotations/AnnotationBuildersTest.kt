@@ -17,7 +17,6 @@ import xynolog.Spec
 import xynolog.errors.SpanRefusal
 import xynolog.errors.SpanRefusedError
 import xynolog.identifiers.ResourceId
-import xynolog.sameJson
 import xynolog.types.Agent
 import xynolog.types.AnchoredText
 import xynolog.types.Annotation
@@ -100,7 +99,7 @@ class AnnotationBuildersTest {
     fun anAnnotationOfASpanIsBuiltAsTheTableSays(): List<DynamicTest> = cases.filter { "annotation" in it }.map { case ->
         DynamicTest.dynamicTest(case.why()) {
             val built = withoutItsMoment(build(case, checkNotNull(span(case))))
-            assertTrue(sameJson(case.getValue("annotation"), built), "built as $built")
+            assertEquals(case.getValue("annotation"), built, "built as $built")
         }
     }
 
@@ -127,7 +126,7 @@ class AnnotationBuildersTest {
     fun anAnnotationOfAResourceIsBuiltAsTheTableSays(): List<DynamicTest> = resources.map { case ->
         DynamicTest.dynamicTest(case.why()) {
             val built = withoutItsMoment(annotationOfResource(ResourceId(case.text("resourceId")), motivation(case), generator(case), body(case)))
-            assertTrue(sameJson(case.getValue("annotation"), built), "built as $built")
+            assertEquals(case.getValue("annotation"), built, "built as $built")
         }
     }
 

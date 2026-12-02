@@ -63,7 +63,7 @@ let haskell_enumeration (s : Schema.schema) = Option.is_some s.enum
 
 (* Kotlin describes as Rust and Go do ([node_description]), and holds a union
    every member of which is text as a [String] ([text_union]). It holds an
-   enumeration in place of numbers as a [Double], dropping its values. *)
+   enumeration in place of numbers as a [WireNumber], dropping its values. *)
 
 (* Swift holds an [allOf] of one schema as that schema, reading past what is
    stated beside it (a const of the schema's values), where [Typing] has

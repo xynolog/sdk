@@ -22,7 +22,7 @@ import Data.ByteString (ByteString)
 import Data.ByteString.Base64 qualified as Base64
 import Data.Either (isRight)
 import Data.List (find)
-import Data.Scientific (isInteger)
+import Data.Scientific (isInteger, normalize)
 import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Text.Encoding (decodeLatin1, encodeUtf8)
@@ -39,9 +39,16 @@ base64Value = String . decodeLatin1 . Base64.encode
 
 -- | A value of the schema @name@ the Required table holds, held to it and
 -- read by @parser@ as the table reads it, or refused as every SDK says of
--- its first fault.
+-- its first fault. Each number is read as every SDK writes it back: @3.0@
+-- as @3@, @91.50@ as @91.5@.
 checked :: Text -> (Value -> Parser value) -> Value -> Parser value
-checked name parser = either (fail . T.unpack) parser . readNamed name
+checked name parser = either (fail . T.unpack) (parser . normalized) . readNamed name
+
+normalized :: Value -> Value
+normalized (Number number) = Number (normalize number)
+normalized (Object members) = Object (KM.map normalized members)
+normalized (Array items) = Array (fmap normalized items)
+normalized value = value
 
 optional :: (FromJSON value) => Object -> Key -> Parser (Maybe value)
 optional fields key = traverse parseJSON (KM.lookup key fields)

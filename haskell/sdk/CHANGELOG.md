@@ -120,6 +120,11 @@ the coming release's, and gathers its changes as they land.
   anchored text, and an upload, are written inside their spans, where they
   were written before them. A frame's line no longer shows the `_trace` its
   payload carried.
+- **Breaking:** a model reads each JSON number in its shortest form, so one
+  read as `3.0`, `-0.0` or `91.50` is written back `3`, `0` or `91.5`, where
+  it was written back as read. A whole number below 2^53 is written as its
+  digits and any other as the shortest decimal that reads back as it, as
+  every Xynolog SDK writes one.
 - **Breaking:** `Testing.Transport`'s carrier relays a frame it was given to
   emit back to its listeners in the trace it was sent in, as a gateway
   stamps the trace its request's headers carry. That trace is the active

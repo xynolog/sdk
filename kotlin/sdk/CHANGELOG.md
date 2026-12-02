@@ -163,6 +163,14 @@ the coming release's, and gathers its changes as they land.
   deadline is counted from `maxTokens` in whole tokens. The corpus walk
   holds each such member written back to the same JSON integer it was read
   as.
+- **Breaking:** a `number` member whose value is whole and below 2^53 in
+  magnitude is written as an integer (`3`, not `3.0`; `-0.0` as `0`), as
+  every other Xynolog SDK writes it. Any other is written as a `Double` was.
+  A generated type holds each `number` as `xynolog.types.WireNumber`, a
+  `Double` whose serializer writes it so: alone, left out, in a list, or as
+  a union's member. Its Kotlin and Java type is still `Double`, and it is
+  read as a `Double` was. The tests compare JSON as it is written, so a
+  number written back other than as it was read fails them.
 - **Breaking:** the client's namespaces are the interfaces Protocol's
   `client/surface.json` states, generated: `xynolog.namespaces.BrowseNamespace`
   and the rest are interfaces, and the classes behind them, which the

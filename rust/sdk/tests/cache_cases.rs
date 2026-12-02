@@ -117,24 +117,6 @@ fn stored_text(case: &Value) -> String {
     }
 }
 
-/// Whether two JSON values are one: a number is one equal to it in value,
-/// as JSON has one kind of number.
-fn same(one: &Value, other: &Value) -> bool {
-    match (one, other) {
-        (Value::Number(one), Value::Number(other)) => one.as_f64() == other.as_f64(),
-        (Value::Array(one), Value::Array(other)) => {
-            one.len() == other.len() && one.iter().zip(other).all(|(one, other)| same(one, other))
-        }
-        (Value::Object(one), Value::Object(other)) => {
-            one.len() == other.len()
-                && one
-                    .iter()
-                    .all(|(name, member)| other.get(name).is_some_and(|held| same(member, held)))
-        }
-        _ => one == other,
-    }
-}
-
 /// An entry as the table states it: its `key` and its `value`, and nothing
 /// else.
 fn key_and_value(entry: &Value) -> (&Value, &Value) {
@@ -168,7 +150,7 @@ fn assert_entries(case: &str, got: &BTreeMap<String, Value>, expected: &BTreeMap
     );
     for (key, value) in expected {
         assert!(
-            same(&got[key], value),
+            got[key] == *value,
             "{case}: {key} is {} and not {value}",
             got[key]
         );

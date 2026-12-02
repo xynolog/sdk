@@ -143,6 +143,13 @@ the coming release's, and gathers its changes as they land.
   that drops the span, the frame is still delivered in none, a `job:claimed`
   frame among them, never the dropped span's ids. The `bus.recv` span
   handed to `Telemetry.t` for the frame carries the trace it is delivered in.
+- **Breaking:** a JSON number is written as every Xynolog SDK writes it: a
+  whole one below 2^53 as its digits, any other as the shortest decimal that
+  reads back as it. A `number` member a record holds as `float` is written `3`,
+  where it was `3.0`, and a model read with `3.0` or `91.50` is written back
+  `3` or `91.5`, where it was kept as read. A literal no float holds exactly
+  is still kept as read. `Storage_persister.float` writes `0.1`, where it
+  wrote `0.10000000000000001`.
 - **Breaking:** the `"refused"` branch of a conformance step's `turnedAway` is
   a type of its one value, generated from Protocol's `ConformanceStep.json`,
   so no other text reads as it: `Conformance_step_backend_turned_away.t`'s

@@ -13,7 +13,7 @@ import xynolog.identifiers.AnnotationId
 @JsonIgnoreUnknownKeys
 public data class JobProgress(
     /** Completion percentage (0-100) */
-    public val percentage: Double,
+    public val percentage: WireNumber,
     /** What the job is doing right now, as a code plus typed params; the client renders the sentence. Optional: pure percentage heartbeats carry none, and consumers render nothing message-shaped when it is absent. */
     public val message: JobProgressMessage? = null,
     /** Annotation this job is attached to, when applicable. Echoed inside JobProgress (in addition to the outer command envelope) so consumers that only see the inner progress object (e.g. what `yield.delegate` returns) can still route visual feedback to a specific annotation. */
@@ -38,7 +38,7 @@ public data class JobProgress(
 ) : JobStoredProgress {
     /** How Java makes a `JobProgress`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */
     public class Builder internal constructor(
-        private val percentage: Double,
+        private val percentage: WireNumber,
     ) {
         private var message: JobProgressMessage? = null
         private var annotationId: AnnotationId? = null
@@ -71,6 +71,6 @@ public data class JobProgress(
     public companion object {
         /** A builder of a `JobProgress` that states these, and what its setters add. */
         @JvmStatic
-        public fun builder(percentage: Double): Builder = Builder(percentage)
+        public fun builder(percentage: WireNumber): Builder = Builder(percentage)
     }
 }

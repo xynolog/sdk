@@ -50,6 +50,11 @@ let open_object_serializer = "OpenObjectSerializer"
 let constant_serializer = "ConstantSerializer"
 let rest = "rest"
 
+(* What a [number] is held as: a [Double] its serializer writes as an
+   integer where it is a whole one (Wire.kt). *)
+let wire_number = "WireNumber"
+let wire_number_serializer = "WireNumberSerializer"
+
 (* The names a generated file imports: no schema may be named as one. *)
 let imported =
   [
@@ -231,6 +236,15 @@ let serial_name ~name wire =
 let supers unions = List.map (fun u -> K.super (t u)) unions
 let serializer_of type_ = K.call (K.Name (type_ ^ ".serializer")) []
 
+(* Whether a value of [type_] holds a number, as itself or within it. *)
+let rec holds_number = function
+  | K.Type name -> name = wire_number
+  | K.Generic (_, args) -> List.exists holds_number args
+  | K.Nullable inner -> holds_number inner
+  | K.Function_type (params, result) ->
+      List.exists holds_number (result :: params)
+  | K.Star | K.Type_parameter _ -> false
+
 let empty_json_object =
   K.call (K.Name "JsonObject") [ K.call (K.Name "emptyMap") [] ]
 
@@ -356,7 +370,7 @@ and type_of st what (ty : T.ty) =
         what
         (String.concat ", " vocabularies)
   | T.Scalar T.Boolean -> t "Boolean"
-  | T.Scalar T.Number -> t "Double"
+  | T.Scalar T.Number -> t wire_number
   | T.Scalar (T.Integer _) -> t "Long"
   | T.List (Some items) -> list_of (type_of st what items)
   | T.List None -> refuse "%s: a list that states no items" what
@@ -371,7 +385,7 @@ and in_place st what (i : T.inline) =
       if Deviations.text_union u then t "String" else inline st i
   | T.Enum { base = Some (T.Text _); _ }, None -> inline st i
   | T.Enum { base = Some (T.Integer _ | T.Boolean); _ }, None -> inline st i
-  | T.Enum { base = Some T.Number; _ }, None -> t "Double"
+  | T.Enum { base = Some T.Number; _ }, None -> t wire_number
   | (T.Empty _ as form), None when T.holds_none form -> the_empty_object st
   | T.Empty _, None -> t "JsonObject"
   | T.Map { key; value }, None -> map_of st what key value
@@ -448,7 +462,7 @@ and declaration st name ~parameters ~wire (form : T.form) about : written =
       holding ~bytes:true (t "ByteArray")
   | T.Alias (T.Scalar (T.Text _)) -> holding (t "String")
   | T.Alias (T.Scalar (T.Integer _)) -> holding (t "Long")
-  | T.Alias (T.Scalar T.Number) -> holding (t "Double")
+  | T.Alias (T.Scalar T.Number) -> holding (t wire_number)
   | T.Alias (T.Scalar T.Boolean) -> holding (t "Boolean")
   | T.Alias T.Stream -> holding (type_of st name T.Stream)
   | T.Alias (T.Source { held }) -> source_declaration name ~held about
@@ -1161,7 +1175,7 @@ and union_declaration st name (u : T.union) about : written =
       | T.Scalar (T.Integer _) ->
           variant b.variant (wrapped name b.variant (t "Long"))
       | T.Scalar T.Number ->
-          variant b.variant (wrapped name b.variant (t "Double"))
+          variant b.variant (wrapped name b.variant (t wire_number))
       | T.Scalar T.Boolean ->
           (* Within the member, a bare [Boolean] is the member itself. *)
           variant b.variant (wrapped name b.variant (t "kotlin.Boolean"))
@@ -1334,6 +1348,9 @@ and tagged_declaration st name ~parameters ~wire (u : T.union) (tag : T.tag)
    itself. [type_] is qualified where the variant is named as it is, which
    would shadow it. *)
 and wrapped union variant type_ =
+  if type_ <> t wire_number && holds_number type_ then
+    refuse "%s.%s: a union member that holds numbers within another value" union
+      variant;
   K.class_
     ~about:
       (K.Doc
@@ -1349,8 +1366,13 @@ and wrapped union variant type_ =
     K.Data_class variant
 
 (* The serializer of [name], which holds a value of [type_], as the value
-   itself. *)
+   itself. A number's is named, as the serializer a type parameter is
+   inferred to has none of what the number's alias states. *)
 and value_serializer name type_ =
+  let value =
+    if type_ = t wire_number then K.Name wire_number_serializer
+    else K.call (K.Name "kotlinx.serialization.serializer") []
+  in
   K.class_ ~visibility:K.Internal
     ~supers:
       [
@@ -1358,7 +1380,7 @@ and value_serializer name type_ =
           ~args:
             [
               K.arg (K.Class_literal name);
-              K.arg (K.call (K.Name "kotlinx.serialization.serializer") []);
+              K.arg value;
               K.arg (K.Lambda ([], K.call (K.Name name) [ K.Name "it" ]));
               K.arg (K.Reference (name, "value"));
             ]
@@ -1402,6 +1424,8 @@ let generate spec =
             wrapper_serializer;
             open_object_serializer;
             constant_serializer;
+            wire_number;
+            wire_number_serializer;
           ]
       then refuse "%s is a schema's name, and one the SDK declares by hand" name)
     spec.names;
@@ -1471,7 +1495,7 @@ let value_type_of spec ~component ~member =
    the JSON library's it names unqualified. *)
 let rec imports_of spec = function
   | K.Type name when String.contains name '.' -> []
-  | K.Type ("String" | "Boolean" | "Double" | "Long") -> []
+  | K.Type ("String" | "Boolean" | "Long") -> []
   | K.Type (("JsonElement" | "JsonObject") as name) ->
       [ "kotlinx.serialization.json." ^ name ]
   | K.Type name when is_identifier spec name ->

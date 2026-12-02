@@ -33,7 +33,6 @@ import xynolog.cache.PERSISTED_QUERIES
 import xynolog.errors.BusRequestError
 import xynolog.registry.cacheKey
 import xynolog.registry.lastEventIdKey
-import xynolog.sameJson
 import xynolog.storage.CachePersistence
 import xynolog.storage.CoupledBookmarks
 import xynolog.storage.MemoryStorage
@@ -282,9 +281,9 @@ class LiveQueriesTest {
         for (unkept in CacheQuery.entries - KEPT) assertNull(kept(unkept.wire), unkept.wire)
         // As the wire had it: by the wire's names, and without what the knowledge base never said.
         val (resource) = checkNotNull(kept(CacheQuery.Resource.wire)).getValue("entries").jsonArray.map { it.jsonArray }
-        assertTrue(sameJson(JsonArray(listOf(JsonPrimitive(RESOURCE.value), descriptor(RESOURCE))), JsonArray(resource.take(2))))
+        assertEquals(JsonArray(listOf(JsonPrimitive(RESOURCE.value), descriptor(RESOURCE))), JsonArray(resource.take(2)))
         val (listed) = checkNotNull(kept(CacheQuery.Annotations.wire)).getValue("entries").jsonArray.map { it.jsonArray }
-        assertTrue(sameJson(json("""{"annotations":[${annotation(ANNOTATION, RESOURCE)}],"total":1}"""), listed[1]))
+        assertEquals(json("""{"annotations":[${annotation(ANNOTATION, RESOURCE)}],"total":1}"""), listed[1])
 
         // The next client of the same knowledge base, over the same storage: shown at once, with no pending before it, and asked for anew, once.
         val again = KbWorld(Dispatchers.Default, TimeSource.Monotonic, persistence = persistence)

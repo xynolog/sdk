@@ -11,8 +11,6 @@ let rec normalized = function
         (List.sort compare
            (List.map (fun (name, value) -> (name, normalized value)) fields))
   | `List values -> `List (List.map normalized values)
-  | `Float value when Float.is_integer value && abs_float value < 1e15 ->
-      `Int (int_of_float value)
   | value -> value
 
 let check label expected actual =

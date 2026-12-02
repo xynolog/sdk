@@ -36,7 +36,6 @@ import xynolog.errors.TransportError
 import xynolog.errors.TransportErrorCode
 import xynolog.errors.XynologError
 import xynolog.frame
-import xynolog.sameJson
 import xynolog.transport.Carried
 import xynolog.transport.Frame
 import xynolog.transport.Heard
@@ -159,10 +158,10 @@ class FrameCasesTest {
                 gateway.send("e-1", stated.toString())
                 gateway.send("e-2", NAMES_NO_CHANNEL)
                 val frame = withTimeout(5_000) { frames.firstOf(1) }.single().frame()
-                assertTrue(sameJson(stated, written(frame)), "it is delivered as $frame")
+                assertEquals(stated, written(frame), "it is delivered as $frame")
                 if (typed != null) {
                     val payload = typed()
-                    assertTrue(sameJson(read ?: stated.getValue("payload"), payload), "its typed reader reads $payload")
+                    assertEquals(read ?: stated.getValue("payload"), payload, "its typed reader reads $payload")
                 }
                 assertEquals(listOf(told(UNDECODED)), withTimeout(5_000) { failures.firstOf(1) }.map(::said))
             }
