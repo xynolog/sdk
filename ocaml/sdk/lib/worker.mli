@@ -41,13 +41,14 @@ val claim :
     when its failure has none (ClaimRefusal). *)
 
 val trace : held -> Records.Trace_carrier.t
-(** The trace the job's [job:claimed] reply arrived in, or, when the reply
-    carried none, the fresh one its [bus.recv:job:claimed] span began where the
-    reply was read: every message the job sends carries it, the [job:fail] the
-    SDK sends for params that are not its job type's among them (WORKER-CONTRACT
-    T1). That span begins with no parent through the installed OpenTelemetry
-    tracer, whose sampler decides it; one it does not record, or no tracer
-    installed, gives a trace of cryptographically random ids, unsampled. *)
+(** The trace the job's [job:claimed] reply was delivered in, or, when it was
+    delivered in none, a fresh one begun where the reply was read: every message
+    the job sends carries it, the [job:fail] the SDK sends for params that are
+    not its job type's among them (WORKER-CONTRACT T1). A reply that carried no
+    trace is delivered in the trace of its [bus.recv:job:claimed] span, begun
+    with no parent through the installed OpenTelemetry tracer, when that tracer
+    records the span; one it does not record, or no tracer installed, leaves the
+    job a trace of cryptographically random ids, unsampled. *)
 
 val description : held -> description
 (** The job's params as the worker read them when it was claimed, typed by its

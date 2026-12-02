@@ -120,6 +120,17 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- A frame that carried no trace, on any channel, is received in a
+  `bus.recv:{channel}` span with no parent, begun through the OpenTelemetry
+  tracer the process installed (`Opentelemetry.Trace_provider`), the ambient
+  span left out, so that the installed sampler decides it (protocol#149,
+  `Subscription`). When the tracer records the span, the frame is delivered in
+  its trace (`Wire_stream.frame`'s `trace`, written as W3C Trace Context,
+  sampled), and the code that handles the frame runs in it. It was delivered
+  in none, in no OpenTelemetry span. With no tracer installed, or a sampler
+  that drops the span, the frame is still delivered in none, a `job:claimed`
+  frame among them, never the dropped span's ids. The `bus.recv` span
+  handed to `Telemetry.t` for the frame carries the trace it is delivered in.
 - **Breaking:** the `"refused"` branch of a conformance step's `turnedAway` is
   a type of its one value, generated from Protocol's `ConformanceStep.json`,
   so no other text reads as it: `Conformance_step_backend_turned_away.t`'s
@@ -234,18 +245,12 @@ the coming release's, and gathers its changes as they land.
     (`client/surface.json`'s held job `description`; WORKER-CONTRACT R3).
     The params a claim reads for R3 are the ones it gives, so whoever holds
     the job never decodes them again.
-  - A `job:claimed` frame that carried no trace is received in a trace its
-    `bus.recv:job:claimed` span begins (`Subscription`): the transport's one
-    recv span for the frame, begun through the OpenTelemetry tracer the
-    process installed (`Opentelemetry.Trace_provider`) with no parent, the
-    ambient span left out, so that the installed sampler
-    (`Opentelemetry.Trace_sampler`) decides it. A span it records gives the
-    held job its context. One it does not record, or no tracer installed,
-    gives a W3C traceparent of ids drawn from the system's cryptographic
-    source (`Mirage_crypto_rng_unix.getrandom`, which needs no initialising),
-    written unsampled (`-00`), never the active span's. Each frame's
-    `bus.recv` span handed to `Telemetry.t` carries the trace the frame was
-    received in, where it carried none.
+  - A held job whose `job:claimed` reply carried no trace is in the trace
+    its `bus.recv:job:claimed` span begins when the installed tracer records
+    that span (above). One it does not record, or no tracer installed, leaves
+    the job (`Worker.claim`) a W3C traceparent of ids drawn from the system's
+    cryptographic source (`Mirage_crypto_rng_unix.getrandom`, which needs no
+    initialising), written unsampled (`-00`), never the active span's.
   - A member that counts things is an `int`, as its schema now states it:
     `Records.Get_annotations_response.total`,
     `Get_annotation_history_response.total`, `Get_events_response.total`,

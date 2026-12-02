@@ -315,6 +315,26 @@ let fail ?failure job ~error =
              durability = durability job;
            }))
 
+(* The trace of a job whose job:claimed reply was delivered in none
+   (WORKER-CONTRACT T1): a W3C traceparent of a trace id and a span id drawn
+   from the system's cryptographic source, never all zeros, unsampled. *)
+let fresh_trace () =
+  let rec nonzero bytes =
+    let id = Mirage_crypto_rng_unix.getrandom bytes in
+    if String.for_all (Char.equal '\000') id then nonzero bytes else id
+  in
+  let hex id =
+    String.concat ""
+      (List.map
+         (fun byte -> Printf.sprintf "%02x" (Char.code byte))
+         (List.of_seq (String.to_seq id)))
+  in
+  {
+    Records.Trace_carrier.traceparent =
+      String.concat "-" [ "00"; hex (nonzero 16); hex (nonzero 8); "00" ];
+    tracestate = None;
+  }
+
 let claim subscription http ~client_id ~correlation_id ?trace
     ?(on_activity = ignore) ?(on_settled = ignore)
     ?(timeout_ms = Client_timing.job_claim_timeout_ms)
@@ -381,10 +401,7 @@ let claim subscription http ~client_id ~correlation_id ?trace
               let job_trace =
                 match arrived with
                 | Some trace -> trace
-                | None ->
-                    invalid_arg
-                      "the transport receives a job:claimed reply in a trace \
-                       (Subscription.dispatch)"
+                | None -> fresh_trace ()
               in
               let job described ~on_activity ~on_settled =
                 {

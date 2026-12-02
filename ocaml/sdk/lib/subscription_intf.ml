@@ -74,7 +74,7 @@ module type S = sig
     | Result of {
         value : 'result Bus_registry.decoded;
         trace : Records.Trace_carrier.t option;
-            (** The trace the reply's frame arrived in. *)
+            (** The trace the reply's frame was delivered in. *)
       }
     | Failure of 'failure Bus_registry.decoded
 

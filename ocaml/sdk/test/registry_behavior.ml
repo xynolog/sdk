@@ -2056,14 +2056,11 @@ let traceless ~sampled () =
    is unsampled. *)
 let claims_traceless () = ignore (traceless ~sampled:false ())
 
-(* With an OpenTelemetry tracer installed, a fresh trace's root is the
-   transport's bus.recv:job:claimed span, the one span recorded for each
-   traceless claim, begun through the tracer with no parent, not even the span
-   the worker's code has open; its sampler decides it. A sampled one is
-   recorded and gives the job its context; an unsampled one is not recorded,
-   and the job's trace is unsampled. *)
-let claims_traceless_traced () =
-  let module Otel = Opentelemetry in
+module Otel = Opentelemetry
+
+(* Runs [f] with an OpenTelemetry tracer installed whose sampler is
+   [sampler], handed what gives the spans the tracer has recorded. *)
+let with_tracer sampler f =
   let recorded = ref [] in
   let tracer =
     {
@@ -2074,37 +2071,51 @@ let claims_traceless_traced () =
       clock = (Otel.Trace_provider.get ()).clock;
     }
   in
-  let root span =
-    ( Otel.Proto.Trace.(span.name),
-      Otel.Span.kind span = Some Otel.Span_kind.Span_kind_consumer,
-      Otel.Proto.Trace.span_has_parent_span_id span )
-  in
-  let trace_of span =
-    "00-"
-    ^ Otel.Trace_id.to_hex (Otel.Span.trace_id span)
-    ^ "-"
-    ^ Otel.Span_id.to_hex (Otel.Span.id span)
-  in
   Fun.protect
     ~finally:(fun () ->
       Otel.Trace_provider.clear ();
       Otel.Trace_sampler.set None)
     (fun () ->
       Otel.Trace_provider.set tracer;
-      Otel.Trace_sampler.set (Some Otel.Trace_sampler.always_on);
+      Otel.Trace_sampler.set (Some sampler);
+      f (fun () -> !recorded))
+
+(* A recorded span's name, whether it is a consumer span, and whether it has a
+   parent. *)
+let root span =
+  ( Otel.Proto.Trace.(span.name),
+    Otel.Span.kind span = Some Otel.Span_kind.Span_kind_consumer,
+    Otel.Proto.Trace.span_has_parent_span_id span )
+
+(* A recorded span's context as a W3C traceparent writes it, its flags left
+   out. *)
+let trace_of span =
+  "00-"
+  ^ Otel.Trace_id.to_hex (Otel.Span.trace_id span)
+  ^ "-"
+  ^ Otel.Span_id.to_hex (Otel.Span.id span)
+
+(* With an OpenTelemetry tracer installed, a fresh trace's root is the
+   transport's bus.recv:job:claimed span, the one span recorded for each
+   traceless claim, begun through the tracer with no parent, not even the span
+   the worker's code has open; its sampler decides it. A sampled one is
+   recorded and gives the job its context; an unsampled one is not recorded,
+   and the job's trace is unsampled. *)
+let claims_traceless_traced () =
+  with_tracer Otel.Trace_sampler.always_on (fun recorded ->
       Otel.Trace_provider.with_ "the worker's own" (fun open_ ->
           let traces = traceless ~sampled:true () in
           Alcotest.(check (list string))
             "each trace is the context of the span recorded for it"
             (List.map (fun trace -> String.sub trace 0 52) traces)
-            (List.map trace_of !recorded);
+            (List.map trace_of (recorded ()));
           Alcotest.(check (list (triple string bool bool)))
             "one root bus.recv:job:claimed consumer span for each claim"
             [
               ("bus.recv:job:claimed", true, false);
               ("bus.recv:job:claimed", true, false);
             ]
-            (List.map root !recorded);
+            (List.map root (recorded ()));
           Alcotest.(check bool)
             "neither is in the trace of the span the worker's code has open"
             false
@@ -2113,12 +2124,12 @@ let claims_traceless_traced () =
                  Otel.Trace_id.compare (Otel.Span.trace_id span)
                    (Otel.Span.trace_id open_)
                  = 0)
-               !recorded));
-      recorded := [];
-      Otel.Trace_sampler.set (Some Otel.Trace_sampler.always_off);
+               (recorded ()))));
+  with_tracer Otel.Trace_sampler.always_off (fun recorded ->
       ignore (traceless ~sampled:false ());
       Alcotest.(check int)
-        "an unsampled root is not recorded" 0 (List.length !recorded))
+        "an unsampled root is not recorded" 0
+        (List.length (recorded ())))
 
 (* Every job:claimed reply the worker cases send, as the case states it, with
    the record the case says the worker holds from it: a reply the backend
@@ -2470,11 +2481,9 @@ let job_cancel_failed () =
   | Ok _ -> Alcotest.fail "the cancel did not fail");
   Client.close client
 
-(* A wire case's requests, read from the case as the corpus states it: each
-   request's operation and payload, the reply the backend emits to it, and
-   what it settles with, a value returned or the code it fails with. A value
-   the suite binds ($var) is its name. *)
-let case_requests file =
+(* A value as a wire case states it. A value the suite binds ($var) is its
+   name. *)
+let case_value value =
   let rec bound : Yojson.Safe.t -> Yojson.Safe.t = function
     | `Assoc [ ("$var", `String name) ] -> `String name
     | `Assoc members ->
@@ -2482,24 +2491,29 @@ let case_requests file =
     | `List items -> `List (List.map bound items)
     | value -> value
   in
-  let raw value =
-    bound (Yojson.Safe.from_string (Yojson.Raw.to_string value))
-  in
-  let member name members =
-    match List.assoc_opt name members with
-    | Some value -> raw value
-    | None -> Alcotest.failf "%s: a step has no %s" file name
-  in
-  let case =
-    match
-      List.assoc_opt
-        ("conformance/sdk/wire/" ^ file)
-        Protocol_cases.Conformance_corpus.cases
-    with
-    | Some case ->
-        Records.Conformance_case.of_model (decode Models.conformance_case case)
-    | None -> Alcotest.failf "the corpus has no %s" file
-  in
+  bound (Yojson.Safe.from_string (Yojson.Raw.to_string value))
+
+(* The member [name] of a step of the wire case [file]. *)
+let step_member file name members =
+  match List.assoc_opt name members with
+  | Some value -> case_value value
+  | None -> Alcotest.failf "%s: a step has no %s" file name
+
+let wire_case file =
+  match
+    List.assoc_opt
+      ("conformance/sdk/wire/" ^ file)
+      Protocol_cases.Conformance_corpus.cases
+  with
+  | Some case ->
+      Records.Conformance_case.of_model (decode Models.conformance_case case)
+  | None -> Alcotest.failf "the corpus has no %s" file
+
+(* A wire case's requests, read from the case as the corpus states it: each
+   request's operation and payload, the reply the backend emits to it, and
+   what it settles with, a value returned or the code it fails with. *)
+let case_requests file =
+  let member = step_member file in
   let requests, _, _ =
     List.fold_left
       (fun (requests, asked, reply) (step : Records.Conformance_step.t) ->
@@ -2515,9 +2529,9 @@ let case_requests file =
         | Settles { returns; fails; _ } -> (
             let settled =
               match (returns, fails) with
-              | Types.Present value, _ -> `Returns (raw value)
+              | Types.Present value, _ -> `Returns (case_value value)
               | _, Types.Present failure -> (
-                  match J.member "code" (raw failure) with
+                  match J.member "code" (case_value failure) with
                   | `String code -> `Fails code
                   | _ -> Alcotest.failf "%s: a failure names no code" file)
               | _ -> Alcotest.failf "%s: a request settles with nothing" file
@@ -2531,7 +2545,7 @@ let case_requests file =
                 Alcotest.failf "%s: a request settles unasked or unanswered"
                   file)
         | _ -> (requests, asked, reply))
-      ([], None, None) case.steps
+      ([], None, None) (wire_case file).steps
   in
   List.rev requests
 
@@ -2624,6 +2638,130 @@ let wire_request_case file () =
         (said settled) (said outcome))
     requests;
   Client.close client
+
+(* EVENT-BUS § Trace context on a relayed frame: a frame that carried no
+   trace is received in a bus.recv span of its own with no parent, begun
+   through the installed OpenTelemetry tracer. The frame is the one the
+   backend emits in conformance/sdk/wire/telemetry.json, on a channel other
+   than job:claimed, received through the transport. Gives its traceparent
+   and tracestate as it is delivered, and as each bus.recv span the client's
+   Telemetry.t is handed for it carries them. *)
+let received_traceless () =
+  let member = step_member "telemetry.json" in
+  let channel, payload =
+    match
+      List.find_map
+        (fun (step : Records.Conformance_step.t) ->
+          match step with
+          | Backend { backend = Emit; with_ = Some with_; _ } ->
+              Some (member "channel" with_, member "payload" with_)
+          | _ -> None)
+        (wire_case "telemetry.json").steps
+    with
+    | Some (`String channel, payload) -> (channel, payload)
+    | _ -> Alcotest.fail "telemetry.json: the backend emits no frame"
+  in
+  let carried =
+    Option.map (fun ({ traceparent; tracestate } : Records.Trace_carrier.t) ->
+        (traceparent, tracestate))
+  in
+  let handed = ref [] in
+  let telemetry =
+    {
+      Telemetry.span =
+        (fun (span : Telemetry.span) ->
+          if span.name = "bus.recv:" ^ channel then
+            handed := carried span.trace :: !handed);
+      increment = ignore;
+    }
+  in
+  let delivered =
+    Eio_mock.Backend.run @@ fun () ->
+    Switch.run @@ fun sw ->
+    let _, clock = mock_clock () in
+    let testing =
+      Testing.transport ~sw ~clock ~schedule:[] ~respond:(fun ~channel:_ _ ->
+          None)
+    in
+    let session =
+      Session.start ~timing:Client_timing.transport_defaults ~sw ~clock
+        ~initial_token:(Some "token")
+        ~renew:(fun ~holding:_ -> Session.Refused)
+        ()
+    in
+    let delivered = Eio.Stream.create 1 in
+    let client =
+      Client.connect ~client_timing:Client_timing.client_defaults
+        ~transport_timing:Client_timing.transport_defaults ~telemetry ~sw ~clock
+        ~session ~client_id:"received"
+        ~key:(fun () -> "received-1")
+        ~call:(Testing.call testing) ~global:Bus_registry.bridged_channels
+        ~on_event:(function
+          | Ok (Wire_stream.Frame { route; trace; _ })
+            when route.channel = channel ->
+              Eio.Stream.add delivered (carried trace)
+          | _ -> ())
+        ()
+    in
+    let bus = Client.subscription client in
+    let rec await_open () =
+      match Subscription.state bus with
+      | Enums.Connection_state.Open -> ()
+      | Closed -> Alcotest.fail "the stream closed"
+      | from ->
+          ignore (Subscription.await_state_change bus ~from);
+          await_open ()
+    in
+    await_open ();
+    Testing.deliver testing channel payload;
+    let trace = Eio.Stream.take delivered in
+    Client.close client;
+    Client.await_closed client;
+    trace
+  in
+  (delivered, !handed)
+
+let carrier = Alcotest.(option (pair string (option string)))
+
+(* (a) With no tracer installed, the frame is delivered in no trace. *)
+let received_untraced () =
+  let delivered, handed = received_traceless () in
+  Alcotest.check carrier "delivered in no trace" None delivered;
+  Alcotest.(check (list carrier))
+    "its bus.recv span handed to Telemetry.t is in none" [ None ] handed
+
+(* (b) A tracer that records the frame's bus.recv span delivers the frame in
+   that span's trace, sampled. *)
+let received_recorded () =
+  with_tracer Otel.Trace_sampler.always_on (fun recorded ->
+      let delivered, handed = received_traceless () in
+      Alcotest.(check (list (triple string bool bool)))
+        "one root bus.recv consumer span"
+        [ ("bus.recv:beckon:focus", true, false) ]
+        (List.map root (recorded ()));
+      (match delivered with
+      | None -> Alcotest.fail "delivered in no trace"
+      | Some (traceparent, _) ->
+          Alcotest.(check string)
+            "delivered in the recorded span's trace"
+            (trace_of (List.hd (recorded ())))
+            (String.sub traceparent 0 52);
+          Alcotest.(check bool)
+            "sampled" true
+            (int_of_string ("0x" ^ String.sub traceparent 53 2) land 1 = 1));
+      Alcotest.(check (list carrier))
+        "its bus.recv span handed to Telemetry.t is in that trace" [ delivered ]
+        handed)
+
+(* (c) A tracer whose sampler drops the frame's bus.recv span delivers the
+   frame in no trace, never the dropped span's ids. *)
+let received_dropped () =
+  with_tracer Otel.Trace_sampler.always_off (fun recorded ->
+      let delivered, handed = received_traceless () in
+      Alcotest.(check int) "nothing is recorded" 0 (List.length (recorded ()));
+      Alcotest.check carrier "delivered in no trace" None delivered;
+      Alcotest.(check (list carrier))
+        "its bus.recv span handed to Telemetry.t is in none" [ None ] handed)
 
 (* protocol/specs/src/session/registry-errors-cases.json: a registry reads the
    errors of each session it activates, from the first thing the session said,
@@ -3612,6 +3750,15 @@ let () =
         ] );
       ( "queries",
         [ Alcotest.test_case "refused by the bus" `Quick query_refused ] );
+      ( "a frame received in no trace",
+        [
+          Alcotest.test_case "with no tracer installed, none" `Quick
+            received_untraced;
+          Alcotest.test_case "recorded, its bus.recv span's" `Quick
+            received_recorded;
+          Alcotest.test_case "dropped by the sampler, none" `Quick
+            received_dropped;
+        ] );
       ( "claims",
         [
           Alcotest.test_case "refusals kept for the first reader" `Quick
