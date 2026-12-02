@@ -2,24 +2,26 @@ package xynolog
 
 // A client hands on what it was sent: every payload Protocol's conformance
 // corpora state (protocol/conformance/sdk/wire, sdk/live and worker/cases),
-// read as its channel reads it and written back, is the JSON it was (an
-// integer the same integer, not a number with a fraction that equals it), and
-// every case is a ConformanceCase. A frame's payload is read as its channel's type, by the reader every typed
-// read of the channel uses (payloadAs); a recorded event's payload, which a
-// `record` step hands the backend to record, as its event's own payload, by
-// the channel's Event. Which channel is of which type and kind is
-// channel_readers_gen_test.go's, from the registry. What a payload states is
-// resolved as the suite resolves it (protocol/conformance/sdk/README.md,
-// Values): `$var` is a value the suite binds before a case begins or a `let`
-// step binds, and `$join` the text its parts make. A payload that captures
-// what only a run tells (an unbound `$var`, or `_`) states nothing to
-// compare, and is passed over. So is a frame a `carry` step writes: the
-// gateway never sends it, it is written for a client to refuse, and its case
-// holds the refusal. A member that a gateway stamps (its name begins with
-// `_`) and the type does not name is left out as it is read. A payload an
-// `emit` step marks `turnedAway` is one a client turns away, as the mark
-// says, read off the step as its generated type reads it: refused, or read
-// without the members it names; every other is read whole.
+// read as its channel reads it and written back, is the JSON it was, each
+// number in the text it was read as, which is the text every SDK writes it in,
+// and every case is a ConformanceCase. A frame's payload is read as its
+// channel's type, by the reader every typed read of the channel uses
+// (payloadAs); a recorded event's payload, which a `record` step hands the
+// backend to record, as its event's own payload, by the channel's Event. Which
+// channel is of which type and kind is channel_readers_gen_test.go's, from the
+// registry. What a payload states is resolved as the suite resolves it
+// (protocol/conformance/sdk/README.md, Values): `$var` is a value the suite
+// binds before a case begins or a `let` step binds, and `$join` the text its
+// parts make. A payload that captures what only a run tells (an unbound
+// `$var`, or `_`) states nothing to compare, and is passed over. So is a frame
+// a `carry` step writes: one the gateway never sends, such as one BusFrame
+// refuses or one whose payload is not its channel's, or one it sends only when
+// it exports, its payload's trace field carrying the trace it was sent in. A
+// member that a gateway stamps (its name begins with `_`) and the type does
+// not name is left out as it is read. A payload an `emit` step marks
+// `turnedAway` is one a client turns away, as the mark says, read off the step
+// as its generated type reads it: refused, or read without the members it
+// names; every other is read whole.
 
 import (
 	"bytes"

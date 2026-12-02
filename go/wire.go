@@ -238,10 +238,12 @@ func heardAs[P any](frame Frame, refused error) (api.Delivered[P], error) {
 	return read, nil
 }
 
-// payloadOf is payload as the JSON object the untyped wire carries, its
-// numbers kept exactly as they were written. A payload that does not encode,
-// or is no object, is refused as a *TransportError coded error, as every SDK
-// refuses one.
+// payloadOf is payload as the JSON object the untyped wire carries, each
+// number as ECMA-262's Number::toString writes it (TRANSPORT-CONTRACT.md, a
+// payload's numbers). encoding/json writes a float64 so, but for negative
+// zero, which it writes `-0`. A payload that does not encode, or is no
+// object, is refused as a *TransportError coded error, as every SDK refuses
+// one.
 func payloadOf(payload any) (map[string]any, *TransportError) {
 	encoded, err := json.Marshal(payload)
 	if err != nil {
@@ -253,7 +255,28 @@ func payloadOf(payload any) (map[string]any, *TransportError) {
 	if err := decoder.Decode(&object); err != nil {
 		return nil, transportErrorWithoutResponse(fmt.Sprintf("a payload of %T is not a JSON object: %v", payload, err), api.TransportErrorCodeError)
 	}
+	unsignedZeros(object)
 	return object, nil
+}
+
+// unsignedZeros is value with each number written `-0` written `0`, the
+// objects and lists within it changed in place.
+func unsignedZeros(value any) any {
+	switch held := value.(type) {
+	case map[string]any:
+		for name, member := range held {
+			held[name] = unsignedZeros(member)
+		}
+	case []any:
+		for i, item := range held {
+			held[i] = unsignedZeros(item)
+		}
+	case json.Number:
+		if held == "-0" {
+			return json.Number("0")
+		}
+	}
+	return value
 }
 
 // Emit sends one frame on c: how many subscribers the gateway reached, or

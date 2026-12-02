@@ -26,7 +26,9 @@ import (
 // where, and gives what sends the last of it, which the driver calls before it
 // exits. exporting is false when the suite names nowhere: nothing is
 // installed, and there is nothing to send. The exporters read the endpoint
-// from the environment themselves.
+// from the environment themselves, and the tracer provider reads its sampler
+// from OTEL_TRACES_SAMPLER: under `always_off` no span is exported, and the
+// metrics are.
 func Exporting() (flush func(), exporting bool) {
 	if _, named := os.LookupEnv(string(xynolog.ServiceEnvironmentVariableOtelExporterOtlpEndpoint)); !named {
 		return nil, false

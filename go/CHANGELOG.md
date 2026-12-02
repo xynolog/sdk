@@ -75,6 +75,21 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** the SDK takes protocol#153: a payload's `number` member is
+  written as ECMA-262's Number::toString writes its double (RFC 8785
+  § 3.2.2.3), as Protocol's `json/number-cases.json` states. A payload
+  emitted, or sent as a request, writes negative zero as `0`, where it wrote
+  `-0`; every other number it already wrote so. A test holds every case of
+  the table on the emit path.
+- **Breaking:** the SDK takes protocol#151. `api.ConformanceCaseTelemetry` is
+  a text, `recorded` or `dropped` (`api.ConformanceCaseTelemetryRecorded`,
+  `api.ConformanceCaseTelemetryDropped`), where it was the boolean `true`,
+  and `api.ConformanceCaseTelemetryTrue` is gone.
+  `api.ConformanceDriverLineFrameFrame` has `Trace`: the wire driver's frame
+  line carries the trace the frame was delivered in, its `Frame.Trace`, and
+  none when it was delivered in none. A driver's tracer takes its sampler
+  from `OTEL_TRACES_SAMPLER`, which OpenTelemetry's SDK reads: under
+  `always_off` it exports no span, and its metrics all the same.
 - **Breaking:** the SDK takes protocol#150, which states the bus log's ops as
   an enum. `ServiceTelemetryLogLinesBusOpsItem` is that enum, generated with
   the other Protocol types, and the log-lines table's `bus.ops` holds it,
@@ -707,7 +722,8 @@ the coming release's, and gathers its changes as they land.
   stall, not on its source going quiet, and holds no bound on what the
   source gave: how much the HTTP stack takes before it blocks is the host's.
 - The corpus walk holds each number written back to the text it was read
-  as: `0.5` read is `0.5` written, not `0.50`. It compared a number with a
+  as, the text the corpora state it in being the one every SDK writes:
+  `0.5` read is `0.5` written, not `0.50`. It compared a number with a
   fraction by value.
 
 ## 0.8.1
