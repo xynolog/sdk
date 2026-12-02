@@ -486,8 +486,9 @@ httpCases root fixtures = do
             require
               ("a failed release on a failure path was not reported beside the failure: " ++ show noticed)
               (any (Text.isInfixOf "the handle would not close" . transportErrorMessage) noticed && problem `elem` noticed)
-          -- The network failing mid-body is retried once, then unavailable.
-          postControl peer "/test/config" (object ["uploadsCut" .= (2 :: Int)])
+          -- The network failing mid-body is retried once, then unavailable. Only an upload over 1 MiB is cut: the
+          -- small ones the cases above abandoned can reach the peer's handler after this is set.
+          postControl peer "/test/config" (object ["uploadsCut" .= (2 :: Int), "faultedUploadsOver" .= (1048576 :: Int)])
           cutOpened <- newIORef 0
           cutReleased <- newIORef 0
           let piece = Bytes.replicate 262144 120
@@ -499,7 +500,10 @@ httpCases root fixtures = do
           let cutRetryAt = cutBegan + Timing.requestRetryPauseMs * 1000000
           race (waitForDeadline waits cutRetryAt) (wait cutUpload) >>= either pure (\outcome -> ioError (userError ("a network failure mid-body was not retried: " ++ show outcome)))
           atomically (writeTVar clock cutRetryAt)
-          wait cutUpload >>= require "a network failure mid-body did not end unavailable after its one retry" . either ((== Code.TransportUnavailable) . transportErrorCode) (const False)
+          cutOutcome <- wait cutUpload
+          require
+            ("a network failure mid-body did not end unavailable after its one retry: " ++ show cutOutcome)
+            (either ((== Code.TransportUnavailable) . transportErrorCode) (const False) cutOutcome)
           openings "an upload the network failed mid-body" cutOpened cutReleased 2
           -- Cancelled mid-body, the opening is released.
           stalledOpened <- newIORef 0
@@ -511,8 +515,9 @@ httpCases root fixtures = do
           cancel stalledUpload
           openings "an upload cancelled mid-body" stalledOpened stalledReleased 1
           -- An upload cancelled while its connection is stalled releases its opening: the peer reads the body's
-          -- first 64 KiB and then nothing more, holding the connection. The case waits on the peer's stall.
-          postControl peer "/test/config" (object ["uploadsStalled" .= (1 :: Int)])
+          -- first 64 KiB and then nothing more, holding the connection. The case waits on the peer's stall. Only an
+          -- upload over 1 MiB is stalled, not the one cancelled mid-body above.
+          postControl peer "/test/config" (object ["uploadsStalled" .= (1 :: Int), "faultedUploadsOver" .= (1048576 :: Int)])
           blockedOpened <- newIORef 0
           blockedReleased <- newIORef 0
           let block = Bytes.replicate 65536 120

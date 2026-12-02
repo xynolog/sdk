@@ -31,6 +31,10 @@ class Controls(TypedDict):
     uploadsUnanswered: int
     uploadsCut: int
     uploadsStalled: int
+    # The Content-Length an upload must exceed for uploadsCut or uploadsStalled to take it. An upload an earlier case
+    # abandoned can reach its handler only after a later case sets those, so a case gives its own upload a length
+    # none of the earlier ones has.
+    faultedUploadsOver: int
     emitStatuses: list[int]
     subscribeFailures: list[int]
     subscribeRetryAfter: str
@@ -56,6 +60,7 @@ controls: Controls = {
     "uploadsUnanswered": 0,
     "uploadsCut": 0,
     "uploadsStalled": 0,
+    "faultedUploadsOver": 0,
     "emitStatuses": [],
     "subscribeFailures": [],
     "subscribeRetryAfter": "0",
@@ -116,11 +121,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         upload = self.path == routes["uploadResource"][1]
         if upload:
+            stated = int(self.headers.get("Content-Length", 0))
             with gate:
-                cut = controls["uploadsCut"] > 0
+                faultable = stated > controls["faultedUploadsOver"]
+                cut = faultable and controls["uploadsCut"] > 0
                 if cut:
                     controls["uploadsCut"] -= 1
-                stall = not cut and controls["uploadsStalled"] > 0
+                stall = faultable and not cut and controls["uploadsStalled"] > 0
                 if stall:
                     controls["uploadsStalled"] -= 1
             if cut:
