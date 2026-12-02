@@ -670,6 +670,14 @@ the coming release's, and gathers its changes as they land.
 
 ### Removed
 
+- **Breaking:** `ContentTransport`'s operations take no token of the caller's.
+  Each content read and upload carries the transport's token, renewed and
+  quarantined as any request's, as in the other eight SDKs and as
+  TRANSPORT-CONTRACT § Content and the gateway's own operations says. It was
+  `Content.getBinary contents (Just token) resource`; it is
+  `Content.getBinary contents resource`, and so for `putBinary`,
+  `getBinaryStream`, `getResourceGraph`, `getAnnotations` and
+  `getAnchoredText`.
 - **Breaking:** `Xynolog.Types` no longer exports `EmitOnBusHeader0` or
   `UploadResourceHeader0`, which nothing constructed: a route holds a
   required header to its schema by name. The Archivist's
@@ -709,10 +717,6 @@ the coming release's, and gathers its changes as they land.
 - An event that carries an annotation a resource's annotation list lacks adds
   it at the list's end and grows the list's `total` by one, where the total
   stayed what the gateway answered (`client/refresh.json`, protocol#138).
-- A content read or upload that carries a token of the caller's is sent again
-  as the transport rule says, as one carrying the transport's token is: once
-  more when it got no answer, and once more on a status the rule retries
-  (TRANSPORT-CONTRACT § Failures). It was never sent again.
 
 ## 0.8.1
 

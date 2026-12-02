@@ -731,12 +731,6 @@ wait, and the last failure is raised when the budget is exhausted.
 
 ## The bus and transport
 
-Every `ContentTransport` read and upload takes `Maybe Text` immediately after
-the transport. `Nothing` uses its held credential and normal renewal policy.
-`Just accessToken` makes one explicit-credential attempt; refusal never renews
-or quarantines the held credential. Scoped streams and uploads from a `ByteSource` keep
-the same ownership rules in either mode.
-
 `Xynolog.Transport.newTransport` gives a carrier its input handle and the
 transport its consumers use. The carrier supplies sending and teardown, feeds
 received frames through `receive`, frame refusals through `receiveRefusal`, and publishes valid connection transitions

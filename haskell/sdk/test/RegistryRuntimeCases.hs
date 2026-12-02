@@ -79,12 +79,12 @@ rig time fixtures = do
       options = Bus.BusOptions (Time.now time) (Time.waitUntil time) (UUID.toText <$> fresh)
       contents =
         Content.ContentTransport
-          (\_ _ _ _ -> ioError (userError "Unexpected upload"))
-          (\_ _ -> ioError (userError "Unexpected binary read"))
-          (\_ _ _ -> ioError (userError "Unexpected streamed read"))
-          (\_ _ -> fixture fixtures "GetResourceResponse")
-          (\_ _ -> fixture fixtures "GetAnnotationsResponse")
-          (\_ _ -> fixture fixtures "AnchoredTextAnswer")
+          (\_ _ _ -> ioError (userError "Unexpected upload"))
+          (\_ -> ioError (userError "Unexpected binary read"))
+          (\_ _ -> ioError (userError "Unexpected streamed read"))
+          (\_ -> fixture fixtures "GetResourceResponse")
+          (\_ -> fixture fixtures "GetAnnotationsResponse")
+          (\_ -> fixture fixtures "AnchoredTextAnswer")
           (pure ())
       open inputs = do
         let kb = Factory.sessionFactoryOptionsKb inputs
