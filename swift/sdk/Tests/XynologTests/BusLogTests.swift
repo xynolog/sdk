@@ -194,10 +194,10 @@ private func tracedBy(_ traceparent: String) throws -> String {
   return String(fields[1])
 }
 
-/// Reads a resource's content whole, then as a stream, from a gateway in this process, and writes
-/// to standard error, beside the bus log's lines, the `traceparent` each read was asked under, in
-/// turn.
-private func readContentTwice() async throws {
+/// Reads a resource's content whole, as a stream, and as its graph, annotations and anchored text,
+/// from a gateway in this process, and writes to standard error, beside the bus log's lines, the
+/// `traceparent` each read was asked under, in turn.
+private func readContentEachWay() async throws {
   let asked = Mutex<[String]>([])
   let resource = try ResourceId("res-1")
   try await httpServer(
@@ -212,6 +212,11 @@ private func readContentTwice() async throws {
       _ = try await transport.getBinary(resource)
       let streamed = try await transport.getBinaryStream(resource)
       for try await _ in streamed.stream {}
+      // A read's line is written before it is asked, so what the gateway answers it does not
+      // matter here.
+      _ = try? await transport.getResourceGraph(resource)
+      _ = try? await transport.getAnnotations(resource)
+      _ = try? await transport.getAnchoredText(resource)
     })
   for traceparent in asked.withLock({ $0 }) {
     FileHandle.standardError.write(Data("asked under \(traceparent)\n".utf8))
@@ -223,7 +228,7 @@ private func readContentTwice() async throws {
     processExitsWith: .success, observing: [\.standardErrorContent]
   ) {
     setenv(ServiceEnvironmentVariable.xynologBusLog, "1", 1)
-    try await readContentTwice()
+    try await readContentEachWay()
   }
   let lines = String(decoding: result.standardErrorContent, as: UTF8.self)
     .split(separator: "\n").map(String.init)
@@ -232,10 +237,15 @@ private func readContentTwice() async throws {
   let traces = try lines.compactMap { line in
     try line.hasPrefix(asked) ? tracedBy(String(line.dropFirst(asked.count))) : nil
   }
-  #expect(written.count == 2 && traces.count == 2, "\(lines)")
-  for (line, trace) in zip(written, traces) {
+  let payloads = [
+    #"{"resourceId":"res-1"}"#, #"{"resourceId":"res-1","stream":true}"#,
+    #"{"graph":true,"resourceId":"res-1"}"#, #"{"annotations":true,"resourceId":"res-1"}"#,
+    #"{"anchoredText":true,"resourceId":"res-1"}"#,
+  ]
+  #expect(written.count == payloads.count && traces.count == payloads.count, "\(lines)")
+  for ((line, trace), payload) in zip(zip(written, traces), payloads) {
     let parts = try tablesParts([BusPart.traceId.rawValue: trace])
-    #expect(line == tablesHead(.get, "content") + parts + #" {"resourceId":"res-1"}"#)
+    #expect(line == tablesHead(.get, "content") + parts + " " + payload, "\(lines)")
   }
 }
 

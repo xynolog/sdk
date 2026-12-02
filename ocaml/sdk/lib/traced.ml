@@ -1,0 +1,55 @@
+(* A span begun through the OpenTelemetry tracer the process installed, so
+   that the installed sampler decides it: with no parent when [root], and under
+   the ambient span otherwise. [f] runs in the span, handed the trace it is in:
+   the span's context, as W3C Trace Context, when the tracer records it, and
+   none when it does not or no tracer is installed. *)
+let within ~root (name, kind) attributes f =
+  let module Otel = Opentelemetry in
+  if Otel.Tracer.enabled (Otel.Trace_provider.get ()) then
+    let begun () =
+      Otel.Trace_provider.with_
+        ~kind:
+          (match kind with
+          | Telemetry.Client -> Otel.Span_kind.Span_kind_client
+          | Producer -> Span_kind_producer
+          | Consumer -> Span_kind_consumer)
+        ~attrs:
+          (List.map
+             (fun (key, value) ->
+               ( key,
+                 match value with
+                 | Telemetry.String text -> `String text
+                 | Int number -> `Int number
+                 | Bool flag -> `Bool flag ))
+             attributes)
+        name
+        (fun span ->
+          let context = Otel.Span.to_span_ctx span in
+          f
+            (if Otel.Span.is_recording span && Otel.Span_ctx.is_valid context
+             then
+               Some
+                 {
+                   Records.Trace_carrier.traceparent =
+                     Bytes.to_string
+                       (Otel.Span_ctx.to_w3c_trace_context context);
+                   tracestate =
+                     (match Otel.Span_ctx.trace_state context with
+                     | "" -> None
+                     | stated -> Some stated);
+                 }
+             else None))
+    in
+    if root then
+      Opentelemetry_ambient_context.with_key_unbound Otel.Span.k_ambient begun
+    else begun ()
+  else f None
+
+(* The headers a request sent in [trace] carries. *)
+let headers (trace : Records.Trace_carrier.t) =
+  match Records.Trace_carrier.to_json trace with
+  | `Assoc members ->
+      List.filter_map
+        (function header, `String value -> Some (header, value) | _ -> None)
+        members
+  | _ -> []
