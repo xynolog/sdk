@@ -103,7 +103,9 @@ private actor HTTPDiscovery: DiscoveryTransport {
       let (found, etag) = try await within(
         .milliseconds(timing.httpRequestTimeoutMs), on: clock
       ) { [request] in
-        let response = try await http.execute(request, deadline: .distantFuture)
+        let response = try await waitingOnNetwork(.head) {
+          try await http.execute(request, deadline: .distantFuture)
+        }
         if response.status.code == 304 {
           return (DiscoveryRead.discoveryUnchanged(DiscoveryUnchanged()), nil as String?)
         }
@@ -116,8 +118,11 @@ private actor HTTPDiscovery: DiscoveryTransport {
             nil
           )
         }
-        var data = Data()
-        for try await chunk in response.body { data.append(contentsOf: chunk.readableBytesView) }
+        let data = try await waitingOnNetwork(.body) {
+          var data = Data()
+          for try await chunk in response.body { data.append(contentsOf: chunk.readableBytesView) }
+          return data
+        }
         return (
           discoveryRead(of: parseDiscoveryDocument(String(decoding: data, as: UTF8.self))),
           response.headers.first(name: "ETag")
