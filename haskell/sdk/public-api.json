@@ -607,7 +607,7 @@
     "internal/Xynolog/Internal/Annotations/Spans.hs": "d048dd396f39b4e623d4178f83797135b3c6d1b5498aad27316885773981d820",
     "internal/Xynolog/Internal/Auth.hs": "82cc5244b137e5ce5edeef4bd0c73d0494b768ab4e8d13b0ed4bbecd11db72f2",
     "internal/Xynolog/Internal/Broadcast.hs": "336246ac6d68e996f3a618dc295e2ca88445c7c04c6aa189b8271a763bc19ee8",
-    "internal/Xynolog/Internal/Browse.hs": "1b6f4caff59d16020414c7c085cc4bf0f3c979c06a851ac3e590a313de531b91",
+    "internal/Xynolog/Internal/Browse.hs": "dd7a74f3b5a19ab26b1785e56dce9836714f529cbba9dc4cd80be33c708872eb",
     "internal/Xynolog/Internal/Bus.hs": "7332009ab5b2ae49051e1f507f2b821799af0672a4587e42f944d55ae418c250",
     "internal/Xynolog/Internal/BusLog.hs": "ab751ae67ebebca7cb3c643af4bc1e5874cf4f4adff91104201a84fdf0cee132",
     "internal/Xynolog/Internal/Cache.hs": "855d98e05eadbfbf75ffc6451e76264d182ae33999cdaa5c3c6ed65df8510100",
@@ -623,7 +623,7 @@
     "internal/Xynolog/Internal/Held.hs": "833b7427e455f7ae49a0b9487f5ee417e709eb855469da7bc305275f182b190b",
     "internal/Xynolog/Internal/Http.hs": "206fa9f9173105384e296d1db842e54ce5213a51914facf29ce436a3429d517e",
     "internal/Xynolog/Internal/HttpActor.hs": "c84731cfc840475cc7ef8b67d92b8f2415bd84a9ed22181c1441abdea9d99067",
-    "internal/Xynolog/Internal/HttpContent.hs": "2e04ba525b3e2972ea3955398dd0b72f3c344c31922ff06ba7d765ddf47f5811",
+    "internal/Xynolog/Internal/HttpContent.hs": "b24a1477a8bd1bab1be00311d575ca9227f6a55a8ac69a5958bb309cbb65856c",
     "internal/Xynolog/Internal/Issuer.hs": "0284cfe81d703f6027a2792d450d04864f25e833e854b18aa702d6c9d70d82fc",
     "internal/Xynolog/Internal/Kept.hs": "339bd720c2bcc56a0b9b520a64e45e9d6cf689b875b503090fec59dc2e55e274",
     "internal/Xynolog/Internal/Lifetime.hs": "8aa05d5f71298716125c02c54846fcbc9dfc34f50f85fc43d6ffafdabca804d9",
@@ -651,7 +651,7 @@
     "internal/Xynolog/Internal/Transport.hs": "389c297356b45536cf47a6c16666588be6a5280b510c6cb6770ed917575521cf",
     "internal/Xynolog/Internal/UnicodeCase.hs": "db22ac7faa38045f0ee0331885d93caae5c7fc41df56d1d825da16e096ef450e",
     "internal/Xynolog/Internal/Utf8.hs": "109a7cb49bc473d5e423a8a63a4e311063c862dc966a98fa5b35bc5943ab79d4",
-    "internal/Xynolog/Internal/Yield.hs": "46bc660a8a75dd7a0e90b661e223782cacf7b5cc0ca4bb43b9d43b22323d24bf",
+    "internal/Xynolog/Internal/Yield.hs": "aeafee118177449ceb78d64f636adb7fbaefdab85cdbc85987ff423d948bace6",
     "public-api.inputs.json": "e88f293799bdd5010b5faeda50a0c66fd97922d3c88c20af310d5e58cfb1fd83",
     "src/Xynolog/Annotations.hs": "6b50360e2bc32db8935897b219a56ead1ab62078c70f59ab41105b48bacef421",
     "src/Xynolog/Archivist/Routes.hs": "03fa200e9b592b0afb2f799caad25404b8e77d893d873f76a961f0ed514fcd1f",
@@ -665,7 +665,7 @@
     "src/Xynolog/Claims.hs": "890ec782704b0b52cec69c66b224ef8146f738759d5c757c654d6a5c7ecd0204",
     "src/Xynolog/Client.hs": "3304ad38bcdd908a6209b98ea3b59caa22340180f2b6bd9c2e0f6c90c669e9e1",
     "src/Xynolog/ClientAssertion.hs": "005c48b41c7a88d97d4ca368e705575c165bc184f10e75e2a180d42f608865dc",
-    "src/Xynolog/Content.hs": "3120c50e1b4e33b8933ce2636a77bc07c10210239a2caf15f28718b9f32d3fb9",
+    "src/Xynolog/Content.hs": "067e96e8448b4a9687adbad19bb4fb927f4e39c026e7102df9c13b3be6064559",
     "src/Xynolog/Control.hs": "a680ac5131d705babb5e52ec41d26285755f881fb4598043c3141cf5f59cb875",
     "src/Xynolog/Delegation.hs": "d08fea0af534892d4747fba614f1fb6164d0f79bc455b5bd450a5d761e7b75f7",
     "src/Xynolog/Discovery.hs": "501dff705848dba36e48eae042f0572935ce73861bd2873d306ae7760399c8d3",
@@ -1526,15 +1526,15 @@
         }
       },
       "values": {
-        "ContentTransport": "(Maybe Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.ResourceUploadMetadata.ResourceUploadMetadata -> Xynolog.Internal.Generated.Models.ByteSource.ByteSource -> (Xynolog.Internal.Generated.Models.UploadProgress.UploadProgress -> IO ()) -> IO Xynolog.Internal.Generated.Models.CreateResourceResponse.CreateResourceResponse) -> (Maybe Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> IO Xynolog.Internal.Generated.Models.ResourceRepresentation.ResourceRepresentation) -> (forall result. Maybe Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> (Xynolog.Internal.Generated.Models.ResourceRepresentationStream.ResourceRepresentationStream -> IO result) -> IO result) -> (Maybe Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> IO Xynolog.Internal.Generated.Models.GetResourceResponse.GetResourceResponse) -> (Maybe Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> IO Xynolog.Internal.Generated.Models.GetAnnotationsResponse.GetAnnotationsResponse) -> (Maybe Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> IO Xynolog.Internal.Generated.Models.AnchoredTextAnswer.AnchoredTextAnswer) -> IO () -> Xynolog.Content.ContentTransport",
+        "ContentTransport": "(Xynolog.Internal.Generated.Models.ResourceUploadMetadata.ResourceUploadMetadata -> Xynolog.Internal.Generated.Models.ByteSource.ByteSource -> (Xynolog.Internal.Generated.Models.UploadProgress.UploadProgress -> IO ()) -> IO Xynolog.Internal.Generated.Models.CreateResourceResponse.CreateResourceResponse) -> (Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> IO Xynolog.Internal.Generated.Models.ResourceRepresentation.ResourceRepresentation) -> (forall result. Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> (Xynolog.Internal.Generated.Models.ResourceRepresentationStream.ResourceRepresentationStream -> IO result) -> IO result) -> (Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> IO Xynolog.Internal.Generated.Models.GetResourceResponse.GetResourceResponse) -> (Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> IO Xynolog.Internal.Generated.Models.GetAnnotationsResponse.GetAnnotationsResponse) -> (Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> IO Xynolog.Internal.Generated.Models.AnchoredTextAnswer.AnchoredTextAnswer) -> IO () -> Xynolog.Content.ContentTransport",
         "byteSourceOf": "Data.ByteString.Internal.Type.ByteString -> Xynolog.Internal.Generated.Models.ByteSource.ByteSource",
         "dispose": "Xynolog.Content.ContentTransport -> IO ()",
-        "getAnchoredText": "Xynolog.Content.ContentTransport -> Maybe Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> IO Xynolog.Internal.Generated.Models.AnchoredTextAnswer.AnchoredTextAnswer",
-        "getAnnotations": "Xynolog.Content.ContentTransport -> Maybe Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> IO Xynolog.Internal.Generated.Models.GetAnnotationsResponse.GetAnnotationsResponse",
-        "getBinary": "Xynolog.Content.ContentTransport -> Maybe Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> IO Xynolog.Internal.Generated.Models.ResourceRepresentation.ResourceRepresentation",
-        "getBinaryStream": "Xynolog.Content.ContentTransport -> forall result. Maybe Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> (Xynolog.Internal.Generated.Models.ResourceRepresentationStream.ResourceRepresentationStream -> IO result) -> IO result",
-        "getResourceGraph": "Xynolog.Content.ContentTransport -> Maybe Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> IO Xynolog.Internal.Generated.Models.GetResourceResponse.GetResourceResponse",
-        "putBinary": "Xynolog.Content.ContentTransport -> Maybe Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.ResourceUploadMetadata.ResourceUploadMetadata -> Xynolog.Internal.Generated.Models.ByteSource.ByteSource -> (Xynolog.Internal.Generated.Models.UploadProgress.UploadProgress -> IO ()) -> IO Xynolog.Internal.Generated.Models.CreateResourceResponse.CreateResourceResponse"
+        "getAnchoredText": "Xynolog.Content.ContentTransport -> Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> IO Xynolog.Internal.Generated.Models.AnchoredTextAnswer.AnchoredTextAnswer",
+        "getAnnotations": "Xynolog.Content.ContentTransport -> Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> IO Xynolog.Internal.Generated.Models.GetAnnotationsResponse.GetAnnotationsResponse",
+        "getBinary": "Xynolog.Content.ContentTransport -> Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> IO Xynolog.Internal.Generated.Models.ResourceRepresentation.ResourceRepresentation",
+        "getBinaryStream": "Xynolog.Content.ContentTransport -> forall result. Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> (Xynolog.Internal.Generated.Models.ResourceRepresentationStream.ResourceRepresentationStream -> IO result) -> IO result",
+        "getResourceGraph": "Xynolog.Content.ContentTransport -> Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> IO Xynolog.Internal.Generated.Models.GetResourceResponse.GetResourceResponse",
+        "putBinary": "Xynolog.Content.ContentTransport -> Xynolog.Internal.Generated.Models.ResourceUploadMetadata.ResourceUploadMetadata -> Xynolog.Internal.Generated.Models.ByteSource.ByteSource -> (Xynolog.Internal.Generated.Models.UploadProgress.UploadProgress -> IO ()) -> IO Xynolog.Internal.Generated.Models.CreateResourceResponse.CreateResourceResponse"
       }
     },
     "Xynolog.Control": {

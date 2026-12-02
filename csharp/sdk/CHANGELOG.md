@@ -611,6 +611,12 @@ the coming release's, and gathers its changes as they land.
 
 ### Fixed
 
+- On .NET 11, a held file that opens and is not a regular file, a character
+  device or a FIFO among them, ends the upload before it is sent, with no
+  cause: "could not be opened: it is not a regular file", as in the other
+  eight SDKs. .NET 11 reads a file's kind from its handle
+  (`SafeFileHandle.Type`); .NET 10 reads none, so there a held directory is
+  still refused as it opens and any other kind is sent.
 - `MarkStateUnit` and `YieldStateUnit` end a delegated job's display however
   its follower ends. A follower that threw an error that is no
   `IDelegationFailure` cleared the job's id and its busy state but left its

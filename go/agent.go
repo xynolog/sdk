@@ -33,6 +33,7 @@ import (
 	"time"
 
 	"github.com/xynolog/sdk/go/api"
+	"github.com/xynolog/sdk/go/internal/once"
 	"github.com/xynolog/sdk/go/internal/required"
 	"github.com/xynolog/sdk/go/internal/timing"
 )
@@ -369,7 +370,7 @@ func named(ctx context.Context, config AgentConfig, token string) (api.UserId, e
 		return api.UserId{}, err
 	}
 	request.Header.Set("Authorization", "Bearer "+token)
-	unreplayable(request)
+	once.Request(request)
 	response, err := config.HTTP.Do(request)
 	if err != nil {
 		return api.UserId{}, transportErrorWithoutResponse(fmt.Sprintf("%s got no answer: %v", target, err), api.TransportErrorCodeUnavailable)

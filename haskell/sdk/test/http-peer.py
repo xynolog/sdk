@@ -299,9 +299,6 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return
         content_prefix = routes["getResourceRepresentation"][1].split("{id}")[0]
         if self.path.startswith(content_prefix):
-            if record["token"] == "Bearer refused-content-override":
-                self.reply({"error": "explicit content credential refused"}, 401)
-                return
             suffix = self.path.rsplit("/", 1)[-1]
             schemas = {"jsonld": "GetResourceResponse", "annotations": "GetAnnotationsResponse", "anchored-text": "AnchoredTextAnswer"}
             if suffix in schemas:

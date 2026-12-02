@@ -264,12 +264,12 @@ scriptedOver fixtures store = do
       contents _ =
         pure
           ( Content.ContentTransport
-              (\_ _ _ _ -> unread)
-              (\_ _ -> unread)
               (\_ _ _ -> unread)
+              (\_ -> unread)
               (\_ _ -> unread)
-              (\_ _ -> unread)
-              (\_ _ -> unread)
+              (\_ -> unread)
+              (\_ -> unread)
+              (\_ -> unread)
               (pure ()),
             Nothing
           )

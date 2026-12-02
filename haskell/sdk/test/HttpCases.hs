@@ -378,34 +378,21 @@ httpCases root fixtures = do
             Just statusNamespace -> do
               System.healthCheck statusNamespace >>= require "typed health changed" . (== fromFixture "HealthResponse")
               System.status statusNamespace >>= require "typed status changed" . (== fromFixture "StatusResponse")
-          Content.getResourceGraph contents Nothing resource >>= require "typed resource graph changed" . (== fromFixture "GetResourceResponse")
-          Content.getAnnotations contents Nothing resource >>= require "typed annotation response changed" . (== fromFixture "GetAnnotationsResponse")
-          Content.getAnchoredText contents Nothing resource >>= require "anchored text sum changed" . (== fromFixture "AnchoredTextAnswer")
-          beforeOverrideRenewals <- readIORef renewals
-          Content.getResourceGraph contents (Just "content-override") resource >>= require "explicit graph response changed" . (== fromFixture "GetResourceResponse")
-          Content.getAnnotations contents (Just "content-override") resource >>= require "explicit annotations response changed" . (== fromFixture "GetAnnotationsResponse")
-          Content.getAnchoredText contents (Just "content-override") resource >>= require "explicit anchored text response changed" . (== fromFixture "AnchoredTextAnswer")
-          explicitBinary <- Content.getBinary contents (Just "content-override") resource
-          require "explicit download changed bytes" (binaryValue (resourceRepresentationData explicitBinary) == encodeUtf8 "hello λ")
-          Content.getBinaryStream contents (Just "content-override") resource (Stream.effects . resourceRepresentationStreamStream)
-          overrideState <- readState peer
-          let explicitReads = [value | value <- values "requests" overrideState, field "token" value == Just (String "Bearer content-override")]
-          require "not every content reader sent its explicit credential" (length explicitReads == 5)
-          refusedOverride <- try (Content.getBinary contents (Just "refused-content-override") resource) :: IO (Either TransportError ResourceRepresentation)
-          require "explicit content credential refusal was not final" (case refusedOverride of Left problem -> transportErrorCode problem == Code.TransportUnauthorized; Right _ -> False)
-          readIORef renewals >>= require "an explicit content credential renewed the held token" . (== beforeOverrideRenewals)
+          Content.getResourceGraph contents resource >>= require "typed resource graph changed" . (== fromFixture "GetResourceResponse")
+          Content.getAnnotations contents resource >>= require "typed annotation response changed" . (== fromFixture "GetAnnotationsResponse")
+          Content.getAnchoredText contents resource >>= require "anchored text sum changed" . (== fromFixture "AnchoredTextAnswer")
           contextKey <- Context.newKey "HTTP consumer context"
           beforeContext <- getContext
           bracket (attachContext (Context.insert contextKey ("consumer" :: Text) beforeContext)) detachContext $ \_ ->
-            Content.getBinaryStream contents Nothing resource $ \(ResourceRepresentationStream chunks _) -> do
+            Content.getBinaryStream contents resource $ \(ResourceRepresentationStream chunks _) -> do
               actualContext <- getContext
               require "HTTP callback lost the caller's trace context" (Context.lookup contextKey actualContext == Just "consumer")
               Stream.effects chunks
           afterContext <- getContext
           require "HTTP callback leaked its context to the caller" (Context.lookup contextKey afterContext == Context.lookup contextKey beforeContext)
-          binary <- Content.getBinary contents Nothing resource
+          binary <- Content.getBinary contents resource
           require "download did not preserve bytes/media type" (binaryValue (resourceRepresentationData binary) == encodeUtf8 "hello λ" && resourceRepresentationContentType binary == "text/plain; charset=utf-8")
-          escaped <- Content.getBinaryStream contents Nothing resource (pure . resourceRepresentationStreamStream)
+          escaped <- Content.getBinaryStream contents resource (pure . resourceRepresentationStreamStream)
           outside <- try (Stream.effects escaped) :: IO (Either TransportError ())
           require "escaped content reader was usable" (either (const True) (const False) outside)
           reach peer "uploads"
@@ -421,7 +408,7 @@ httpCases root fixtures = do
                   }
               bytes = encodeUtf8 "complete upload λ"
               source = Produced (Just (fromIntegral (Bytes.length bytes))) (\consume -> modifyIORef' opens (+ 1) >> openingOf bytes consume)
-          uploaded <- Content.putBinary contents Nothing metadata source (\value -> modifyIORef' progress (++ [value]))
+          uploaded <- Content.putBinary contents metadata source (\value -> modifyIORef' progress (++ [value]))
           require "upload response changed" (uploaded == fromFixture "CreateResourceResponse")
           readIORef opens >>= require "renewal did not reopen the complete upload" . (== 2)
           readIORef renewals >>= require "renewal did not receive the refused token exactly once" . (== ["renew-upload"])
@@ -441,7 +428,7 @@ httpCases root fixtures = do
           postControl peer "/test/config" (object ["uploadStatuses" .= ([503] :: [Int])])
           retryProgress <- newIORef []
           began <- readTVarIO clock
-          retriedUpload <- async (Content.putBinary contents Nothing metadata source (\value -> modifyIORef' retryProgress (++ [value])))
+          retriedUpload <- async (Content.putBinary contents metadata source (\value -> modifyIORef' retryProgress (++ [value])))
           let retryAt = began + Timing.requestRetryPauseMs * 1000000
           waitForDeadline waits retryAt
           atomically (writeTVar clock retryAt)
@@ -456,31 +443,8 @@ httpCases root fixtures = do
             _ -> ioError (userError "keyed upload did not have exactly one retry")
           retriedNotices <- readIORef retryProgress
           require "upload progress decreased across retry" (and (zipWith (<=) (sent retriedNotices) (drop 1 (sent retriedNotices))))
-          beforeExplicitUpload <- readIORef renewals
-          Content.putBinary contents (Just "content-override") metadata source (const (pure ())) >>= require "explicit upload returned another resource" . (== uploaded)
-          postControl peer "/test/config" (object ["uploadStatuses" .= ([401] :: [Int])])
-          failedExplicitUpload <- try (Content.putBinary contents (Just "refused-content-override") metadata source (const (pure ()))) :: IO (Either TransportError CreateResourceResponse)
-          require "explicit upload credential refusal was not final" (case failedExplicitUpload of Left problem -> transportErrorCode problem == Code.TransportUnauthorized; Right _ -> False)
-          readIORef renewals >>= require "explicit upload refusal renewed the held token" . (== beforeExplicitUpload)
-          afterExplicitUpload <- readState peer
-          let explicitUploads = drop 4 (values "uploads" afterExplicitUpload)
-          require "explicit upload inherited or retried a credential" (map (field "token") explicitUploads == [Just (String "Bearer content-override"), Just (String "Bearer refused-content-override")])
-          -- An upload carrying a caller's token is sent again as the transport rule says, as any upload is.
-          postControl peer "/test/config" (object ["uploadStatuses" .= ([503] :: [Int])])
-          explicitRetryAt <- (+ Timing.requestRetryPauseMs * 1000000) <$> readTVarIO clock
-          retriedExplicitUpload <- async (Content.putBinary contents (Just "content-override") metadata source (const (pure ())))
-          waitForDeadline waits explicitRetryAt
-          atomically (writeTVar clock explicitRetryAt)
-          wait retriedExplicitUpload >>= require "an explicit upload sent once more returned another resource" . (== uploaded)
-          afterRetriedExplicitUpload <- readState peer
-          case drop 6 (values "uploads" afterRetriedExplicitUpload) of
-            [first, second] -> do
-              require "an explicit upload sent once more changed its key" (field "key" first == field "key" second)
-              require "an explicit upload sent once more changed its token" (map (field "token") [first, second] == replicate 2 (Just (String "Bearer content-override")))
-            _ -> ioError (userError "an explicit upload answered 503 was not sent exactly once more")
-          Content.getBinary contents Nothing resource >>= require "explicit refusal quarantined the held credential" . (\value -> binaryValue (resourceRepresentationData value) == encodeUtf8 "hello λ")
           let invalidSource = Produced (Just (-1)) (openingOf bytes)
-          invalidUpload <- try (Content.putBinary contents Nothing metadata invalidSource (const (pure ()))) :: IO (Either TransportError CreateResourceResponse)
+          invalidUpload <- try (Content.putBinary contents metadata invalidSource (const (pure ()))) :: IO (Either TransportError CreateResourceResponse)
           require "negative upload size was accepted" (either ((== Code.TransportBadRequest) . transportErrorCode) (const False) invalidUpload)
           -- protocol's wire cases upload-unsized-progress and upload-unsized-unanswered, held here.
           unsizedOpens <- newIORef (0 :: Int)
@@ -489,7 +453,7 @@ httpCases root fixtures = do
               unsized = Produced Nothing (\consume -> modifyIORef' unsizedOpens (+ 1) >> openingOf unsizedBytes consume)
               unsizedUploads = filter ((== Just (Bool False)) . field "sized") . values "uploads"
               whole value = case field "parts" value of Just (Object fields) -> KM.lookup "file" fields == Just (String "no length stated, every byte sent"); _ -> False
-          Content.putBinary contents Nothing metadata unsized (\value -> modifyIORef' unsizedProgress (++ [value])) >>= require "unsized upload returned another resource" . (== uploaded)
+          Content.putBinary contents metadata unsized (\value -> modifyIORef' unsizedProgress (++ [value])) >>= require "unsized upload returned another resource" . (== uploaded)
           unsizedNotices <- readIORef unsizedProgress
           let unsizedSent = [uploadProgressProgressBytesUploaded done | UploadProgressProgress done <- unsizedNotices]
           require "an unsized upload stated a total" (all (\notice -> case notice of UploadProgressStarted opened -> uploadProgressStartedTotalBytes opened == Nothing; UploadProgressProgress done -> uploadProgressProgressTotalBytes done == Nothing; UploadProgressFinished _ -> True) unsizedNotices)
@@ -501,7 +465,7 @@ httpCases root fixtures = do
           require "an unsized upload stated a length or lost bytes" (length sentUnsized == 1 && all whole sentUnsized)
           postControl peer "/test/config" (object ["uploadsUnanswered" .= (1 :: Int)])
           unansweredBegan <- readTVarIO clock
-          resent <- async (Content.putBinary contents Nothing metadata unsized (const (pure ())))
+          resent <- async (Content.putBinary contents metadata unsized (const (pure ())))
           let resendAt = unansweredBegan + Timing.requestRetryPauseMs * 1000000
           waitForDeadline waits resendAt
           atomically (writeTVar clock resendAt)
@@ -530,7 +494,7 @@ httpCases root fixtures = do
                 opened <- newIORef 0
                 released <- newIORef 0
                 reported <- newIORef []
-                Content.putBinary contents Nothing metadata (counted opened released empty) (\value -> modifyIORef' reported (++ [value])) >>= require (what ++ " returned another resource") . (== uploaded)
+                Content.putBinary contents metadata (counted opened released empty) (\value -> modifyIORef' reported (++ [value])) >>= require (what ++ " returned another resource") . (== uploaded)
                 readIORef reported >>= require (what ++ " did not report its start and then 0 bytes") . (== expected)
                 openings what opened released 1
           ambient <- Trace.getGlobalTracerProvider
@@ -544,7 +508,7 @@ httpCases root fixtures = do
           let sourceFails what failing said = do
                 opened <- newIORef 0
                 released <- newIORef 0
-                outcome <- timeout 10000000 (try (Content.putBinary contents Nothing metadata (counted opened released failing) (const (pure ()))))
+                outcome <- timeout 10000000 (try (Content.putBinary contents metadata (counted opened released failing) (const (pure ()))))
                 problem <- case outcome of
                   Nothing -> ioError (userError (what ++ " was retried"))
                   Just (Right _) -> ioError (userError (what ++ " was uploaded"))
@@ -565,14 +529,14 @@ httpCases root fixtures = do
           -- A release that fails never changes the upload's outcome: it is reported as the source's error.
           Transport.errors (Client.transport client) $ \failures -> do
             let releaseFails = Produced (Just stated) (\consume -> openingOf bytes consume >> ioError (userError "the handle would not close"))
-            Content.putBinary contents Nothing metadata releaseFails (const (pure ())) >>= require "an upload whose source's release failed did not resolve with its resource" . (== uploaded)
+            Content.putBinary contents metadata releaseFails (const (pure ())) >>= require "an upload whose source's release failed did not resolve with its resource" . (== uploaded)
             noticed <- Stream.toList_ (Stream.take 1 failures)
             require
               ("a failed release was not reported as the source's error: " ++ show noticed)
               (map transportErrorCode noticed == [Code.TransportError] && all (Text.isInfixOf "the handle would not close" . transportErrorMessage) noticed)
           Transport.errors (Client.transport client) $ \failures -> do
             let bothFail = Produced (Just stated) (\consume -> consume (ioError (userError "the disk failed")) `finally` ioError (userError "the handle would not close"))
-            outcome <- timeout 10000000 (try (Content.putBinary contents Nothing metadata bothFail (const (pure ()))))
+            outcome <- timeout 10000000 (try (Content.putBinary contents metadata bothFail (const (pure ()))))
             problem <- case outcome of
               Just (Left problem) -> pure problem
               _ -> ioError (userError "a source whose read and release failed did not end with its read's failure")
@@ -593,7 +557,7 @@ httpCases root fixtures = do
                 left <- newIORef (64 :: Int)
                 consume (atomicModifyIORef' left (\n -> (n - 1, if n > 0 then piece else Bytes.empty)))
           cutBegan <- readTVarIO clock
-          cutUpload <- async (try (Content.putBinary contents Nothing metadata (counted cutOpened cutReleased large) (const (pure ()))) :: IO (Either TransportError CreateResourceResponse))
+          cutUpload <- async (try (Content.putBinary contents metadata (counted cutOpened cutReleased large) (const (pure ()))) :: IO (Either TransportError CreateResourceResponse))
           let cutRetryAt = cutBegan + Timing.requestRetryPauseMs * 1000000
           race (waitForDeadline waits cutRetryAt) (wait cutUpload) >>= either pure (\outcome -> ioError (userError ("a network failure mid-body was not retried: " ++ show outcome)))
           atomically (writeTVar clock cutRetryAt)
@@ -607,7 +571,7 @@ httpCases root fixtures = do
           stalledReleased <- newIORef 0
           inBody <- newEmptyTMVarIO
           let stalled = Produced (Just 8) (\consume -> consume (atomically (putTMVar inBody ()) >> forever (threadDelay 1000000)))
-          stalledUpload <- async (Content.putBinary contents Nothing metadata (counted stalledOpened stalledReleased stalled) (const (pure ())))
+          stalledUpload <- async (Content.putBinary contents metadata (counted stalledOpened stalledReleased stalled) (const (pure ())))
           atomically (takeTMVar inBody)
           cancel stalledUpload
           openings "an upload cancelled mid-body" stalledOpened stalledReleased 1
@@ -622,7 +586,7 @@ httpCases root fixtures = do
                 left <- newIORef (512 :: Int)
                 consume (atomicModifyIORef' left (\n -> (n - 1, if n > 0 then block else Bytes.empty)))
               releasedAll = readIORef blockedReleased >>= \released -> unless (released == 1) (threadDelay 1000 >> releasedAll)
-          blockedUpload <- async (Content.putBinary contents Nothing metadata (counted blockedOpened blockedReleased stalledFile) (const (pure ())))
+          blockedUpload <- async (Content.putBinary contents metadata (counted blockedOpened blockedReleased stalledFile) (const (pure ())))
           void (awaitState peer ((== 1) . count "stalled"))
           readIORef blockedOpened >>= require "an upload whose connection is stalled was not opened once" . (== 1)
           readIORef blockedReleased >>= require "an upload whose connection is stalled was released before its cancel" . (== 0)
@@ -642,7 +606,7 @@ httpCases root fixtures = do
               -- A held file that cannot be opened has no size: its upload begins stating none, and fails.
               uploadFails what held said = do
                 heard <- newIORef []
-                outcome <- timeout 10000000 (try (Content.putBinary contents Nothing metadata held (\value -> modifyIORef' heard (++ [value]))))
+                outcome <- timeout 10000000 (try (Content.putBinary contents metadata held (\value -> modifyIORef' heard (++ [value]))))
                 problem <- case outcome of
                   Just (Left problem) -> pure problem
                   _ -> ioError (userError (what ++ " was uploaded or retried"))
@@ -657,7 +621,7 @@ httpCases root fixtures = do
           heldBefore <- length . sizedUploads <$> readState peer
           postControl peer "/test/config" (object ["uploadsUnanswered" .= (1 :: Int)])
           heldBegan <- readTVarIO clock
-          heldUpload <- async (Content.putBinary contents Nothing metadata (Held heldPath) (\value -> modifyIORef' heldProgress (++ [value])))
+          heldUpload <- async (Content.putBinary contents metadata (Held heldPath) (\value -> modifyIORef' heldProgress (++ [value])))
           let heldResendAt = heldBegan + Timing.requestRetryPauseMs * 1000000
           waitForDeadline waits heldResendAt
           atomically (writeTVar clock heldResendAt)
@@ -687,7 +651,7 @@ httpCases root fixtures = do
                   first <- atomicModifyIORef' grown (\was -> (True, not was))
                   when first (callProcess "sh" ["-c", "printf grown >> \"$1\"", "sh", heldPath])
                 _ -> pure ()
-          grew <- timeout 10000000 (try (Content.putBinary contents Nothing metadata (Held heldPath) grow))
+          grew <- timeout 10000000 (try (Content.putBinary contents metadata (Held heldPath) grow))
           case grew of
             Just (Left problem) ->
               require
@@ -699,7 +663,7 @@ httpCases root fixtures = do
           let stall notice = case notice of
                 UploadProgressProgress (MkUploadProgressProgress _ done _) | done > 0 -> atomically (putTMVar inHeldBody ()) >> forever (threadDelay 1000000)
                 _ -> pure ()
-          stalledHeld <- async (Content.putBinary contents Nothing metadata (Held heldPath) stall)
+          stalledHeld <- async (Content.putBinary contents metadata (Held heldPath) stall)
           atomically (takeTMVar inHeldBody)
           writable >>= require "a held file mid-send could be opened for writing, so whether it is closed goes unseen" . either (const True) (const False)
           cancel stalledHeld
@@ -712,7 +676,7 @@ httpCases root fixtures = do
             resizedProgress <- newIORef []
             postControl peer "/test/config" (object ["uploadsUnanswered" .= (1 :: Int)])
             resizedBegan <- readTVarIO clock
-            resizedUpload <- async (try (Content.putBinary contents Nothing metadata (Held heldPath) (\value -> modifyIORef' resizedProgress (++ [value]))) :: IO (Either TransportError CreateResourceResponse))
+            resizedUpload <- async (try (Content.putBinary contents metadata (Held heldPath) (\value -> modifyIORef' resizedProgress (++ [value]))) :: IO (Either TransportError CreateResourceResponse))
             let resizedResendAt = resizedBegan + Timing.requestRetryPauseMs * 1000000
             race (waitForDeadline waits resizedResendAt) (wait resizedUpload) >>= either pure (\outcome -> ioError (userError ("an unanswered held file was not to be sent again: " ++ show outcome)))
             callProcess "sh" ["-c", "printf resized >> \"$1\"", "sh", heldPath]
@@ -739,11 +703,11 @@ httpCases root fixtures = do
           closedFile "a held file found resized"
           removeFile heldPath
           malformed <- either (ioError . userError) pure (mkResourceId "malformed")
-          malformedAnswer <- try (Content.getResourceGraph contents Nothing malformed) :: IO (Either TransportError GetResourceResponse)
+          malformedAnswer <- try (Content.getResourceGraph contents malformed) :: IO (Either TransportError GetResourceResponse)
           require "malformed HTTP JSON was accepted" (either ((== Code.TransportError) . transportErrorCode) (const False) malformedAnswer)
           refused <- either (ioError . userError) pure (mkResourceId "refused")
           Transport.errors (Client.transport client) $ \failures -> do
-            answer <- try (Content.getBinary contents Nothing refused) :: IO (Either TransportError ResourceRepresentation)
+            answer <- try (Content.getBinary contents refused) :: IO (Either TransportError ResourceRepresentation)
             case answer of
               Right _ -> ioError (userError "HTTP refusal became content")
               Left problem -> do
@@ -752,7 +716,7 @@ httpCases root fixtures = do
                 require "HTTP refusal was not observed before throw" (noticed == [problem])
           readIORef hookRequests >>= require "caller HTTP hooks were not used" . (> 10)
           Content.dispose contents
-          closedContent <- try (Content.getBinary contents Nothing resource) :: IO (Either BusRequestError ResourceRepresentation)
+          closedContent <- try (Content.getBinary contents resource) :: IO (Either BusRequestError ResourceRepresentation)
           require "disposed content still performed I/O" (either ((== Code.BusRequestClosed) . busRequestErrorCode) (const False) closedContent)
           Gateway.healthCheck (Http.gateway http) >>= require "disposing content closed the caller's HTTP pool" . (== fromFixture "HealthResponse")
         )
@@ -854,7 +818,7 @@ httpFaults peer http client resource clock waits = do
     reach peer "a request unanswered at its deadline"
     headerResource <- either (ioError . userError) pure (mkResourceId "headers")
     headerStart <- readTVarIO clock
-    stalled <- async (try (Content.getBinary (Http.content http) Nothing headerResource) :: IO (Either TransportError ResourceRepresentation))
+    stalled <- async (try (Content.getBinary (Http.content http) headerResource) :: IO (Either TransportError ResourceRepresentation))
     let headerDeadline = headerStart + (Settings.httpRequestTimeoutMs Settings.protocolTransportTiming) * 1000000
     waitForDeadline waits headerDeadline
     let headerPath = Text.replace "{id}" (resourceIdValue headerResource) (Routes.routePath Routes.GetResourceRepresentation)
@@ -870,7 +834,7 @@ httpFaults peer http client resource clock waits = do
     entered <- newEmptyTMVarIO
     reader <-
       async
-        ( Content.getBinaryStream (Http.content http) Nothing bodyResource $ \(ResourceRepresentationStream chunks _) -> do
+        ( Content.getBinaryStream (Http.content http) bodyResource $ \(ResourceRepresentationStream chunks _) -> do
             first <- Stream.next chunks
             case first of
               Left () -> ioError (userError "body stream ended before its first byte")

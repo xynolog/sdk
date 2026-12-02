@@ -16,6 +16,7 @@ import (
 
 	xynolog "github.com/xynolog/sdk/go"
 	"github.com/xynolog/sdk/go/api"
+	"github.com/xynolog/sdk/go/internal/once"
 )
 
 type httpDiscovery struct {
@@ -81,11 +82,12 @@ func (h *httpDiscovery) Read(ctx context.Context) (api.DiscoveryRead, error) {
 }
 
 // HttpDiscovery is a transport that reads the discovery document at url, each
-// read within timing's HttpRequestTimeout. A zero timing is refused:
-// HttpDiscovery panics.
+// read within timing's HttpRequestTimeout, with client: following the
+// redirects it follows, and sending each read once, never again on a reused
+// connection. A zero timing is refused: HttpDiscovery panics.
 func HttpDiscovery(url string, client *http.Client, timing xynolog.TransportTiming) DiscoveryTransport {
 	if err := timing.Refused(); err != nil {
 		panic(err)
 	}
-	return &httpDiscovery{url: url, http: client, timing: timing}
+	return &httpDiscovery{url: url, http: once.Client(client), timing: timing}
 }

@@ -90,12 +90,12 @@ withClient time action = do
   let unused = ioError (userError "the session used a client operation its case never called")
       contents =
         Content.ContentTransport
-          (\_ _ _ _ -> unused)
-          (\_ _ -> unused)
           (\_ _ _ -> unused)
+          (\_ -> unused)
           (\_ _ -> unused)
-          (\_ _ -> unused)
-          (\_ _ -> unused)
+          (\_ -> unused)
+          (\_ -> unused)
+          (\_ -> unused)
           (pure ())
       options = Bus.BusOptions (Time.now time) (Time.waitUntil time) (pure "session-case")
   (transport, input) <- Transport.newTransport (Transport.TransportOptions "http://localhost:4000" Set.empty (const unused) (pure ()))
@@ -555,12 +555,12 @@ sessionClockCases root fixtures = clockCasesFor root ["renewal"] $ \time row -> 
       unused = ioError (userError "renewal clock unexpectedly used the client")
       contents =
         Content.ContentTransport
-          (\_ _ _ _ -> unused)
-          (\_ _ -> unused)
           (\_ _ _ -> unused)
+          (\_ -> unused)
           (\_ _ -> unused)
-          (\_ _ -> unused)
-          (\_ _ -> unused)
+          (\_ -> unused)
+          (\_ -> unused)
+          (\_ -> unused)
           (pure ())
       busOptions = Bus.BusOptions (Time.now time) (Time.waitUntil time) (pure "session-clock")
   (transport, _) <- Transport.newTransport (Transport.TransportOptions "http://localhost:4000" Set.empty (const unused) (pure ()))

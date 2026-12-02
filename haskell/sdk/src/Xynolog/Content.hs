@@ -5,7 +5,6 @@ module Xynolog.Content (ContentTransport (..), byteSourceOf) where
 import Data.ByteString (ByteString)
 import Data.ByteString qualified as Bytes
 import Data.IORef
-import Data.Text (Text)
 import Xynolog.Types
 
 -- Each opening reads the bytes afresh, from the first.
@@ -18,11 +17,11 @@ byteSourceOf bytes = Produced (Just (fromIntegral (Bytes.length bytes))) $ \cons
 -- sent as it goes, and the resource the gateway's answer names once it has
 -- answered. An upload that fails reports no resource.
 data ContentTransport = ContentTransport
-  { putBinary :: Maybe Text -> ResourceUploadMetadata -> ByteSource -> (UploadProgress -> IO ()) -> IO CreateResourceResponse,
-    getBinary :: Maybe Text -> ResourceId -> IO ResourceRepresentation,
-    getBinaryStream :: forall result. Maybe Text -> ResourceId -> (ResourceRepresentationStream -> IO result) -> IO result,
-    getResourceGraph :: Maybe Text -> ResourceId -> IO GetResourceResponse,
-    getAnnotations :: Maybe Text -> ResourceId -> IO GetAnnotationsResponse,
-    getAnchoredText :: Maybe Text -> ResourceId -> IO AnchoredTextAnswer,
+  { putBinary :: ResourceUploadMetadata -> ByteSource -> (UploadProgress -> IO ()) -> IO CreateResourceResponse,
+    getBinary :: ResourceId -> IO ResourceRepresentation,
+    getBinaryStream :: forall result. ResourceId -> (ResourceRepresentationStream -> IO result) -> IO result,
+    getResourceGraph :: ResourceId -> IO GetResourceResponse,
+    getAnnotations :: ResourceId -> IO GetAnnotationsResponse,
+    getAnchoredText :: ResourceId -> IO AnchoredTextAnswer,
     dispose :: IO ()
   }

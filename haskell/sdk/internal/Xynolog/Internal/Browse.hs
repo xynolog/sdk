@@ -97,7 +97,7 @@ newBrowse bus signals carrier contents clock = do
       (\identity -> browseResourceResultResponseResource . browseResourceResultResponse <$> ask BrowseResourceRequestedOperation (BrowseResourceRequest identity))
       scoped
   pages <- Cache.newCache (fmap browseResourcesResultResponse . ask BrowseResourcesRequestedOperation) unscoped
-  lists <- Cache.newCache (Content.getAnnotations contents Nothing) scoped
+  lists <- Cache.newCache (Content.getAnnotations contents) scoped
   details <-
     Cache.newCache
       (\(AnnotationKey identity mark) -> getAnnotationResponseAnnotation . browseAnnotationResultResponse <$> ask BrowseAnnotationRequestedOperation (BrowseAnnotationRequest {browseAnnotationRequestAnnotationId = mark, browseAnnotationRequestResourceId = identity}))
@@ -177,20 +177,20 @@ events namespace = Cache.query (eventsCache namespace)
 
 resourceContent :: BrowseNamespace -> BrowseNamespaceResourceContent
 resourceContent namespace identity = do
-  binary <- Content.getBinary (content namespace) Nothing identity
+  binary <- Content.getBinary (content namespace) identity
   Resources.decodeRepresentation (binaryValue (resourceRepresentationData binary)) (resourceRepresentationContentType binary)
 
 resourceGraph :: BrowseNamespace -> BrowseNamespaceResourceGraph
-resourceGraph namespace identity = Content.getResourceGraph (content namespace) Nothing identity
+resourceGraph namespace identity = Content.getResourceGraph (content namespace) identity
 
 resourceAnchoredText :: BrowseNamespace -> BrowseNamespaceResourceAnchoredText
-resourceAnchoredText namespace identity = Content.getAnchoredText (content namespace) Nothing identity
+resourceAnchoredText namespace identity = Content.getAnchoredText (content namespace) identity
 
 resourceRepresentation :: BrowseNamespace -> BrowseNamespaceResourceRepresentation
-resourceRepresentation namespace identity = Content.getBinary (content namespace) Nothing identity
+resourceRepresentation namespace identity = Content.getBinary (content namespace) identity
 
 resourceRepresentationStream :: BrowseNamespace -> BrowseNamespaceResourceRepresentationStream result
-resourceRepresentationStream namespace identity consume = Content.getBinaryStream (content namespace) Nothing identity consume
+resourceRepresentationStream namespace identity consume = Content.getBinaryStream (content namespace) identity consume
 
 resourceEvents :: BrowseNamespace -> BrowseNamespaceResourceEvents
 resourceEvents namespace identity =

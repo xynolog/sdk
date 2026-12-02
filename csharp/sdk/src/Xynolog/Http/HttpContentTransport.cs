@@ -240,6 +240,14 @@ public sealed class HttpContentTransport(HttpTransport transport) : IDisposable
         private static Sending Held(FileInfo file, Action<Exception> unreleased)
         {
             var first = Opened(() => OpenRead(file));
+#if NET11_0_OR_GREATER
+            // .NET 11 reads a file's kind from its handle; .NET 10 reads none, and refuses only a directory, as it opens.
+            if (first.SafeFileHandle.Type != FileHandleType.RegularFile)
+            {
+                Released(first, unreleased);
+                throw new SourceFailure("could not be opened: it is not a regular file", null);
+            }
+#endif
             var size = Measured(first, unreleased);
             return new(() => Sized(OpenRead(file), size, unreleased), size, first, unreleased);
         }
@@ -270,7 +278,7 @@ public sealed class HttpContentTransport(HttpTransport transport) : IDisposable
             }
         }
 
-        private static Stream Opened(Func<Stream> open)
+        private static T Opened<T>(Func<T> open) where T : Stream
         {
             try { return open(); }
             catch (Exception error) when (error is not SourceFailure) { throw new SourceFailure("could not be opened", error); }

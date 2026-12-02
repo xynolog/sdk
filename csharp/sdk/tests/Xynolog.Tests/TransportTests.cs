@@ -1374,9 +1374,10 @@ public sealed partial class TransportTests
     [Theory]
     [InlineData("missing")]
     [InlineData("directory")]
+    [InlineData("character device")]
     public async Task AHeldFileThatCannotBeOpenedEndsTheUploadAsAnErrorAndIsNotSentAgain(string what)
     {
-        var path = Path.Combine(Path.GetTempPath(), "xynolog-held-" + Guid.NewGuid().ToString("N"));
+        var path = what == "character device" ? "/dev/null" : Path.Combine(Path.GetTempPath(), "xynolog-held-" + Guid.NewGuid().ToString("N"));
         if (what == "directory") Directory.CreateDirectory(path);
         try
         {
@@ -1397,7 +1398,8 @@ public sealed partial class TransportTests
             Assert.Equal(TransportErrorCode.Error, error.Code);
             Assert.Contains("the upload's source could not be opened", error.Message);
             if (what == "missing") Assert.IsType<FileNotFoundException>(error.InnerException);
-            else Assert.IsType<UnauthorizedAccessException>(error.InnerException);
+            else if (what == "directory") Assert.IsType<UnauthorizedAccessException>(error.InnerException);
+            else Assert.Null(error.InnerException);
             Assert.Equal(0, calls);
             Assert.Null(Assert.IsType<UploadProgress.Started>(Assert.Single(progress.Values)).Value.TotalBytes);
             Assert.True(await errors.MoveNextAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(10)));

@@ -693,6 +693,12 @@ the coming release's, and gathers its changes as they land.
   agent's naming request and an emit reached the gateway once more than
   Protocol counts. Each is now made with a body `net/http` cannot make again;
   a GET's is empty and sent as none.
+- An issuer's documents and a launcher's discovery document are asked once:
+  `net/http` sent a GET of either again by itself when a connection it
+  reused closed before any answer. `Issuer` and `discovery.HttpDiscovery`
+  send each request through the caller's client with a transport that hands
+  `net/http` a body it cannot make again, so the client still follows the
+  redirects it follows, a 307 and a 308 among them. The wire is unchanged.
 - The job-follow, cache-refresh, live-query and claims tests that waited on
   the wall clock run on testing/synctest's clock: each wait ends at the
   instant it is due, and a settle waits until every goroutine is blocked.
