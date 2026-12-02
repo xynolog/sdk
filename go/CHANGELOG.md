@@ -235,7 +235,9 @@ the coming release's, and gathers its changes as they land.
   a file that is then another size, or gives more or fewer bytes than that
   size, fails as a length mismatch. A file whose size or bytes cannot be read
   (one already closed, or opened only for writing) ends the upload with a
-  `*TransportError` coded `error`, its cause kept, not sent again. One whose
+  `*TransportError` coded `error`, its cause kept, not sent again. A file
+  that `Stat` finds is not a regular file, a directory among them, has no
+  size either, on every platform alike, and fails with no cause. One whose
   size cannot be read begins stating no `TotalBytes`, in a `content.put`
   span with no `content.size_bytes`, before it fails, over the transport and
   in `xynologtest.InMemoryContent` alike.
