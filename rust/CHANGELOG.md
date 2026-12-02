@@ -83,6 +83,11 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** the `"refused"` branch of a conformance step's `turnedAway` is
+  a type of its one value, generated from Protocol's `ConformanceStep.json`,
+  so no other text reads as it: `ConformanceStepBackendTurnedAway::Refused`
+  holds a `ConformanceStepBackendTurnedAwayRefused`, where
+  `ConformanceStepBackendTurnedAway::Text` held a `String`.
 - A test counts at a gateway on a real socket what a session's ask of who
   its token is, and a read, send when the connection the `reqwest::Client`
   pooled is closed with no answer, and again on the next: each reaches the

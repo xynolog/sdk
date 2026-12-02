@@ -53,11 +53,10 @@ private enum Reading: Equatable {
   case refused
   case readWithout(Set<String>)
 
-  init(_ marker: ConformanceStepBackendTurnedAway?) throws {
+  init(_ marker: ConformanceStepBackendTurnedAway?) {
     switch marker {
     case nil: self = .whole
-    case .text("refused"): self = .refused
-    case .text(let other): throw SpecFailure.shape("a payload turned away as \(other)")
+    case .refused: self = .refused
     case .object(let object): self = .readWithout(Set(object.readWithout))
     }
   }

@@ -79,6 +79,11 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** the `"refused"` branch of a conformance step's `turnedAway` is
+  a type of its one value, generated from Protocol's `ConformanceStep.json`,
+  so no other text reads as it: `ConformanceStepBackendTurnedAway.refused`
+  holds a `ConformanceStepBackendTurnedAwayRefused`, where `.text` held a
+  `String`.
 - A test counts at a gateway on a real socket what `whoAmI`, a session's ask
   of who its token is, and a read of the transport send when the connection
   the `HTTPClient` pooled is closed with no answer, and again on the next:

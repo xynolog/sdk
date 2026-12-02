@@ -140,7 +140,7 @@
     "generated/Xynolog/Internal/Generated/Models/ConformanceFailure.hs": "7ae60e87d5cad3039b375b0efd38e736e1f2d007b1e8951b8b8e95cc02618246",
     "generated/Xynolog/Internal/Generated/Models/ConformanceHttpFetch.hs": "7ff23dc2b6beefdc735f86ff0a4661ad533cae069eaac95b2379acde3f3f86df",
     "generated/Xynolog/Internal/Generated/Models/ConformanceImplementations.hs": "1d580826a8956c3ff43a46002eeacdefdff355b6a3f37ac636b4f4902eb34a17",
-    "generated/Xynolog/Internal/Generated/Models/ConformanceStep.hs": "8f0ee31bef7fb6bb0e9251ddd7fdc859d36317e8ca5ffcf312b09ee8402aa86f",
+    "generated/Xynolog/Internal/Generated/Models/ConformanceStep.hs": "fdd3ce8cdcc63488288aab19e56f3daeb9207812b6e9b01da34ed2f6ff967eb9",
     "generated/Xynolog/Internal/Generated/Models/ConnectionIdentity.hs": "c998acf9bcc9c5482b5872256da70e1b5af509a802d6569620a73945b619c5fa",
     "generated/Xynolog/Internal/Generated/Models/ConnectionState.hs": "e65bfe5090918b819dccc194d380eb6e15c64a2436ba0aba105de3215f54c211",
     "generated/Xynolog/Internal/Generated/Models/ContentFormat.hs": "1847c1999c825d1fb783985aa033196de36b8e043fba9c893a1d779ceb654a69",
@@ -588,7 +588,7 @@
     "generated/Xynolog/Internal/Generated/OptionDefaults.hs": "4d6950720d47f262b8dd982b6b012b7d0e847b4349341366ab548ccb48e90da2",
     "generated/Xynolog/Internal/Generated/Principals.hs": "02fd2fd7b956e96bcda03bb7685472bf1a029666bf21fe32c1ff3e0ab217ceb9",
     "generated/Xynolog/Internal/Generated/Required.hs": "6ebeee5a4cfad60e8ee75f55bac2a6df2efc7f321e26e2fb7bc101826ec0f4cd",
-    "generated/Xynolog/Internal/Generated/Schemas.hs": "4cb4a81eb2ed88526c81ec3763a0c2fc8f5f2b4ad03fef0e7ca4fdc6775f0704",
+    "generated/Xynolog/Internal/Generated/Schemas.hs": "535c7c52804112f6c2d3a543913dc9c3fd1ae55fc8b448ce8ead31946439a4a6",
     "generated/Xynolog/Internal/Generated/ServiceProof.hs": "38c863af259feeb1e7c03c9ac405cb46e586ad86c1439d6c2469b7dd78e4f6f8",
     "generated/Xynolog/Internal/Generated/SessionFactoryOptions.hs": "1378c790f4a48832e1a0a938eb64c8759870e4ebf73f2445e8ba81c354334c45",
     "generated/Xynolog/Internal/Generated/SignInStore.hs": "cf9e2aab7df377a0e6d4a343b63cc23a7171a48325bb04b1d68df86c75766a26",
@@ -4429,6 +4429,10 @@
           "definition": "data Xynolog.Internal.Generated.Models.ConformanceStep.ConformanceStepBackendTurnedAwayObject = ...",
           "kind": "*"
         },
+        "ConformanceStepBackendTurnedAwayRefused": {
+          "definition": "data Xynolog.Internal.Generated.Models.ConformanceStep.ConformanceStepBackendTurnedAwayRefused = ...",
+          "kind": "*"
+        },
         "ConformanceStepCarried": {
           "definition": "data Xynolog.Internal.Generated.Models.ConformanceStep.ConformanceStepCarried = ...",
           "kind": "*"
@@ -8065,7 +8069,8 @@
         "ConformanceStepBackendBackendUp": "Xynolog.Internal.Generated.Models.ConformanceStep.ConformanceStepBackendBackend",
         "ConformanceStepBackendBackendUploaded": "Xynolog.Internal.Generated.Models.ConformanceStep.ConformanceStepBackendBackend",
         "ConformanceStepBackendTurnedAwayObject": "Xynolog.Internal.Generated.Models.ConformanceStep.ConformanceStepBackendTurnedAwayObject -> Xynolog.Internal.Generated.Models.ConformanceStep.ConformanceStepBackendTurnedAway",
-        "ConformanceStepBackendTurnedAwayText": "Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.ConformanceStep.ConformanceStepBackendTurnedAway",
+        "ConformanceStepBackendTurnedAwayRefused": "Xynolog.Internal.Generated.Models.ConformanceStep.ConformanceStepBackendTurnedAwayRefused -> Xynolog.Internal.Generated.Models.ConformanceStep.ConformanceStepBackendTurnedAway",
+        "ConformanceStepBackendTurnedAwayRefusedRefused": "Xynolog.Internal.Generated.Models.ConformanceStep.ConformanceStepBackendTurnedAwayRefused",
         "ConformanceStepCarried": "Xynolog.Internal.Generated.Models.ConformanceStep.ConformanceStepCarried -> Xynolog.Internal.Generated.Models.ConformanceStep.ConformanceStep",
         "ConformanceStepClaimed": "Xynolog.Internal.Generated.Models.ConformanceStep.ConformanceStepClaimed -> Xynolog.Internal.Generated.Models.ConformanceStep.ConformanceStep",
         "ConformanceStepClosed": "Xynolog.Internal.Generated.Models.ConformanceStep.ConformanceStepClosed -> Xynolog.Internal.Generated.Models.ConformanceStep.ConformanceStep",
@@ -10011,6 +10016,7 @@
         "conformanceStepBackendBackendText": "Xynolog.Internal.Generated.Models.ConformanceStep.ConformanceStepBackendBackend -> Data.Text.Internal.Text",
         "conformanceStepBackendTurnedAway": "Xynolog.Internal.Generated.Models.ConformanceStep.ConformanceStepBackend -> Maybe Xynolog.Internal.Generated.Models.ConformanceStep.ConformanceStepBackendTurnedAway",
         "conformanceStepBackendTurnedAwayObjectReadWithout": "Xynolog.Internal.Generated.Models.ConformanceStep.ConformanceStepBackendTurnedAwayObject -> [Data.Text.Internal.Text]",
+        "conformanceStepBackendTurnedAwayRefusedText": "Xynolog.Internal.Generated.Models.ConformanceStep.ConformanceStepBackendTurnedAwayRefused -> Data.Text.Internal.Text",
         "conformanceStepBackendWith": "Xynolog.Internal.Generated.Models.ConformanceStep.ConformanceStepBackend -> Maybe (Data.Aeson.KeyMap.KeyMap Data.Aeson.Types.Internal.Value)",
         "conformanceStepCarriedCarried": "Xynolog.Internal.Generated.Models.ConformanceStep.ConformanceStepCarried -> Data.Text.Internal.Text",
         "conformanceStepCarriedIs": "Xynolog.Internal.Generated.Models.ConformanceStep.ConformanceStepCarried -> Data.Aeson.Types.Internal.Value",

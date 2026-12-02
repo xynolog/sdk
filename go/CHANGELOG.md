@@ -69,6 +69,11 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** the `"refused"` branch of a conformance step's `turnedAway` is
+  a type of its one value, generated from Protocol's `ConformanceStep.json`,
+  so no other text reads as it: `api.ConformanceStepBackendTurnedAwayRefused`,
+  whose one value is `api.ConformanceStepBackendTurnedAwayRefusedRefused`, is
+  the member where `api.ConformanceStepBackendTurnedAwayText` was.
 - The conformance driver sets each timing row a case overrides by its name,
   from tables generated from Protocol's `client/timing.json`: the client's,
   the transport's, and the waits a worker's claims keep (`ClaimOptions`).

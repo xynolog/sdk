@@ -110,6 +110,10 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** the `"refused"` branch of a conformance step's `turnedAway` is
+  a type of its one value, generated from Protocol's `ConformanceStep.json`,
+  so no other text reads as it: `ConformanceStepBackendTurnedAway` is
+  `'refused'` or the object, where it was a `string` or the object.
 - **Breaking:** `BUS_OPS` and `BusOp` take in `LINGER`, as
   `service-telemetry/log-lines.json`'s `ops` states them, and are generated
   from it (`bus-log-line.ts`). `busLog` takes a `PayloadBusOp`, every op but

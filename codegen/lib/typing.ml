@@ -616,16 +616,16 @@ and union st ~register ~name (n : D.node) members =
       | D.Ref { name = target; _ } -> (target, Named target)
       | D.Node { type_ = Some (D.One Object); max_properties = Some 0; _ } ->
           ("Empty", classify st ~register (at "Empty") m)
-      (* Text of one value is text in a union: the table holds it to that
-         value ([Required]), as it holds text to a pattern. *)
+      (* Text of one value is that value in a union, named for it: no other
+         text is a member of the type. *)
       | D.Node
-          ({
-             type_ = Some (D.One String);
-             enum = Some [ Schema.String_literal _ ];
-             _;
-           } as n) ->
-          ( "Text",
-            classify st ~register (at "Text") (D.Node { n with enum = None }) )
+          {
+            type_ = Some (D.One String);
+            enum = Some [ Schema.String_literal value ];
+            _;
+          } ->
+          let variant = Text.pascal value in
+          (variant, classify st ~register (at variant) m)
       | _ when is_text st m -> ("Text", classify st ~register (at "Text") m)
       | D.Node { type_ = Some (D.One Array); _ } ->
           ("List", classify st ~register (at "") m)

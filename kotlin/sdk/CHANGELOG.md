@@ -62,6 +62,11 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** the `"refused"` branch of a conformance step's `turnedAway` is
+  a type of its one value, generated from Protocol's `ConformanceStep.json`,
+  so no other text reads as it: the enum
+  `ConformanceStepBackendTurnedAwayRefused` is the member where
+  `ConformanceStepBackendTurnedAway.Text` held a `String`.
 - The bus log writes each line from the `bus` of Protocol's
   `service-telemetry/log-lines.json`, where the SDK spelled ` scope=`,
   ` cid=` and ` trace=` by hand: its head the table's `line`, its parts the

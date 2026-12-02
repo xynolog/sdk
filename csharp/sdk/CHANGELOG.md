@@ -68,6 +68,14 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** the `"refused"` branch of a conformance step's `turnedAway` is
+  a type of its one value, generated from Protocol's `ConformanceStep.json`,
+  so no other text reads as it: `ConformanceStepBackendTurnedAway.Refused`
+  holds `ConformanceStepBackendTurnedAwayRefused.Refused`, where
+  `ConformanceStepBackendTurnedAway.Text` held a `string`.
+- The analyzer's `SEM005` lets the SDK read from the environment each
+  variable Protocol's `service-environment/variables.json` marks `sdk`, from
+  a list generated from the table, where it named `XYNOLOG_BUS_LOG` by hand.
 - A request to the gateway that got no answer reaches it only as often as the
   SDK sends it (TRANSPORT-CONTRACT § Failures): one with no content is sent
   with empty content, so `SocketsHttpHandler` does not send it again by
