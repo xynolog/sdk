@@ -309,9 +309,10 @@ func busLogLines(t *testing.T) func() []string {
 	}
 }
 
-// An upload is written once, as PUT, in the trace its request is sent with:
-// the trace the traceparent it carries names.
-func TestAnUploadIsWrittenOnceInTheTraceItIsSentIn(t *testing.T) {
+// What is sent is written in the trace its request is sent with: the trace
+// the traceparent it carries names. An emit is written once, as EMIT on its
+// channel, and an upload once, as PUT on content.
+func TestWhatIsSentIsWrittenOnceInTheTraceItIsSentWith(t *testing.T) {
 	if !busLogged() {
 		again := exec.Command(os.Args[0], "-test.run=^"+t.Name()+"$", "-test.count=1")
 		again.Env = append(os.Environ(), string(ServiceEnvironmentVariableXynologBusLog)+"=1")
@@ -324,50 +325,66 @@ func TestAnUploadIsWrittenOnceInTheTraceItIsSentIn(t *testing.T) {
 	lines := busLogLines(t)
 
 	var mu sync.Mutex
-	var sentWith []string
+	sentWith := map[string][]string{}
 	gateway := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		mu.Lock()
-		sentWith = append(sentWith, r.Header.Get("traceparent"))
+		sentWith[r.URL.Path] = append(sentWith[r.URL.Path], r.Header.Get("traceparent"))
 		mu.Unlock()
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusAccepted)
-		_, _ = w.Write([]byte(`{"resourceId":"res-1"}`))
+		if r.URL.Path == RouteUploadResource.Path {
+			_, _ = w.Write([]byte(`{"resourceId":"res-1"}`))
+		} else {
+			_, _ = w.Write([]byte(`{}`))
+		}
 	}))
 	t.Cleanup(gateway.Close)
 	transport := NewHTTPTransport(HTTPTransportConfig{BaseURL: gateway.URL, Token: NewVariable("a-token"), HTTP: &http.Client{Transport: &http.Transport{}}, Timing: DefaultTransportTiming()})
 	t.Cleanup(transport.Close)
-	putting := api.PutBinaryRequest{Name: "A name", File: api.ByteSourceOf([]byte("sixteen bytes!!!")), Format: "text/plain", StorageUri: "file://uploads/a-name.txt"}
 	ctx, cancel := context.WithTimeout(Continuing(context.Background(), aTrace()), 10*time.Second)
 	defer cancel()
+	if _, _, err := transport.Emit(ctx, bus.BeckonHover.Channel(), map[string]any{"annotationId": "a-1"}, api.Envelope{}); err != nil {
+		t.Fatal(err)
+	}
+	putting := api.PutBinaryRequest{Name: "A name", File: api.ByteSourceOf([]byte("sixteen bytes!!!")), Format: "text/plain", StorageUri: "file://uploads/a-name.txt"}
 	if _, err := NewHTTPContentTransport(transport).PutBinary(ctx, putting).Wait(ctx); err != nil {
 		t.Fatal(err)
 	}
 
-	mu.Lock()
-	sent := slices.Clone(sentWith)
-	mu.Unlock()
-	if len(sent) != 1 {
-		t.Fatalf("the upload was sent with %v, want one traceparent", sent)
-	}
-	fields := strings.Split(sent[0], "-")
-	if len(fields) != 4 {
-		t.Fatalf("the upload was sent with traceparent %q", sent[0])
-	}
-	tag := tablesHead(busOpPut, "content") + partsLine(t, map[string]string{"traceId": fields[1]}) + " "
-	var put []string
-	for _, line := range lines() {
-		if strings.HasPrefix(line, tablesHead(busOpPut, "content")) {
-			put = append(put, line)
+	// The one line of op on channel, sent with the one traceparent the
+	// gateway saw on path: its tag and the payload after it.
+	written := func(op busOp, channel, path string) any {
+		t.Helper()
+		mu.Lock()
+		sent := slices.Clone(sentWith[path])
+		mu.Unlock()
+		if len(sent) != 1 {
+			t.Fatalf("%s was sent with %v, want one traceparent", path, sent)
 		}
+		fields := strings.Split(sent[0], "-")
+		if len(fields) != 4 {
+			t.Fatalf("%s was sent with traceparent %q", path, sent[0])
+		}
+		tag := tablesHead(op, channel) + partsLine(t, map[string]string{"traceId": fields[1]}) + " "
+		var of []string
+		for _, line := range lines() {
+			if strings.HasPrefix(line, tablesHead(op, channel)) {
+				of = append(of, line)
+			}
+		}
+		if len(of) != 1 || !strings.HasPrefix(of[0], tag) {
+			t.Fatalf("the bus log wrote %q, want one line beginning %q", of, tag)
+		}
+		var payload any
+		if err := json.Unmarshal([]byte(of[0][len(tag):]), &payload); err != nil {
+			t.Fatalf("the line's payload is not JSON: %q", of[0])
+		}
+		return payload
 	}
-	if len(put) != 1 || !strings.HasPrefix(put[0], tag) {
-		t.Fatalf("the bus log wrote %q, want one line beginning %q", put, tag)
+	if got, want := written(busOpEmit, "beckon:hover", RouteEmitOnBus.Path), map[string]any{"annotationId": "a-1"}; !reflect.DeepEqual(got, want) {
+		t.Errorf("the EMIT line shows %v, want %v", got, want)
 	}
-	var written any
-	if err := json.Unmarshal([]byte(put[0][len(tag):]), &written); err != nil {
-		t.Fatalf("the line's payload is not JSON: %q", put[0])
-	}
-	if want := map[string]any{"name": "A name", "format": "text/plain", "storageUri": "file://uploads/a-name.txt", "sizeBytes": float64(16)}; !reflect.DeepEqual(written, want) {
-		t.Errorf("the line shows %v, want %v", written, want)
+	if got, want := written(busOpPut, "content", RouteUploadResource.Path), map[string]any{"name": "A name", "format": "text/plain", "storageUri": "file://uploads/a-name.txt", "sizeBytes": float64(16)}; !reflect.DeepEqual(got, want) {
+		t.Errorf("the PUT line shows %v, want %v", got, want)
 	}
 }

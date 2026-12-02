@@ -60,11 +60,11 @@ The bus log is one line for everything that crosses the wire, in the same form i
 [bus GET] content { resourceId: 'res-7f3a' }
 ```
 
-`EMIT` is a frame this transport sent, `RECV` one it received, and `PUT` and `GET` a write and a read of content. `scope` is the resource a frame is about, where it has one. `cid` is the first eight characters of the correlation id that ties a reply to its request. `trace` is the first eight of the active trace, present when the process has telemetry running. The rest of the line is the payload. One thing in a payload is never shown: the value of a member whose name is one a credential goes by (`token`, `password`, `apiKey` and the rest of the list in `protocol/specs/src/bus/log-cases.json`) is written as `[withheld]`.
+`EMIT` is a frame this transport sent, `RECV` one it received, and `PUT` and `GET` a write and a read of content. `scope` is the resource a frame is about, where it has one. `cid` is the first eight characters of the correlation id that ties a reply to its request. `trace` is the first eight of the id of the trace what the line says travels in: the trace an emit, an upload or a read is sent with, and the trace a received frame is delivered in. A line of what travels in no trace has none. The rest of the line is the payload. One thing in a payload is never shown: the value of a member whose name is one a credential goes by (`token`, `password`, `apiKey` and the rest of the list in `protocol/specs/src/bus/log-cases.json`) is written as `[withheld]`.
 
 It is off until switched on, for the whole process:
 
 - **Node:** `XYNOLOG_BUS_LOG` set to anything, in the environment the process starts with.
 - **A browser:** `window.__XYNOLOG_BUS_LOG__ = true`, in the console.
 
-It is written with `console.debug`, not to the logger. Unlike the logger's lines, it shows payloads: a tool for following one action across processes, not something to leave on.
+In Node it is written to stderr with `console.error`, and in a browser with `console.debug`, not to the logger. Unlike the logger's lines, it shows payloads: a tool for following one action across processes, not something to leave on.

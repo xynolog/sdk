@@ -14,6 +14,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -46,8 +48,11 @@ import kotlin.concurrent.thread
 private val CHANNEL = Channels.BECKON_FOCUS.name
 private const val RESOURCE = "res-1"
 
-/** What [TracedUpload] says on its standard output before the traceparent its upload carried. */
-private const val SENT_WITH = "sent with "
+/** What [TracedSending] says on its standard output before the path and the traceparent of what it sent. */
+private const val SENT_WITH = "sent "
+
+/** The channel [TracedSending] emits on. */
+private val HOVERED = Channels.BECKON_HOVER.name
 
 /**
  * A gateway that answers each subscribe with an event stream it holds open, and each other
@@ -143,11 +148,11 @@ internal object RetiredDelivery {
 }
 
 /**
- * Uploads sixteen bytes to a gateway in this process, which answers that the resource is made, with
- * OpenTelemetry installed as an application installs it, so that the upload is sent in its span's
- * trace. Says on its standard output the traceparent the upload carried.
+ * Emits a frame and uploads sixteen bytes to a gateway in this process, which accepts both, with
+ * OpenTelemetry installed as an application installs it, so that each is sent in its span's trace.
+ * Says on its standard output, for each, the path it was sent to and the traceparent it carried.
  */
-internal object TracedUpload {
+internal object TracedSending {
     @JvmStatic
     fun main(args: Array<String>): Unit = runBlocking {
         OpenTelemetrySdk.builder()
@@ -156,20 +161,25 @@ internal object TracedUpload {
             .buildAndRegisterGlobal()
         val sentWith = CopyOnWriteArrayList<String>()
         val gateway = HttpServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0)
-        gateway.createContext("/") { exchange ->
-            exchange.requestHeaders.getFirst("traceparent")?.let { sentWith += it }
-            exchange.requestBody.readAllBytes()
-            val created = """{"resourceId":"res-2"}""".toByteArray()
-            exchange.responseHeaders.add("Content-Type", "application/json")
-            exchange.sendResponseHeaders(202, created.size.toLong())
-            exchange.responseBody.use { it.write(created) }
+        for ((path, answer) in listOf(EMIT_ON_BUS.path to "{}", UPLOAD_RESOURCE.path to """{"resourceId":"res-2"}""")) {
+            gateway.createContext(path) { exchange ->
+                sentWith += "$path ${exchange.requestHeaders.getFirst("traceparent")}"
+                exchange.requestBody.readAllBytes()
+                val answered = answer.toByteArray()
+                exchange.responseHeaders.add("Content-Type", "application/json")
+                exchange.sendResponseHeaders(202, answered.size.toLong())
+                exchange.responseBody.use { it.write(answered) }
+            }
         }
         gateway.start()
         try {
             HttpTransport("http://127.0.0.1:${gateway.address.port}", MutableStateFlow<String?>("a-token"), emptyList(), TransportTiming()).use { transport ->
                 HttpContentTransport(transport).use { content ->
                     val upload = PutBinaryRequest(name = "A name", file = byteSourceOf("sixteen bytes!!!".toByteArray()), format = "text/plain", storageUri = "file://uploads/a-name.txt")
-                    withTimeout(20_000) { content.putBinary(upload).use { it.await() } }
+                    withTimeout(20_000) {
+                        transport.emit(HOVERED, JsonObject(mapOf("annotationId" to JsonPrimitive("a-1"))))
+                        content.putBinary(upload).use { it.await() }
+                    }
                 }
             }
         } finally {
@@ -219,22 +229,30 @@ class BusLogTransportTest {
     }
 
     @Test
-    fun anUploadIsWrittenOnceInTheTraceItIsSentIn() {
-        val (said, lines) = logged(TracedUpload)
-        val sentWith = said.filter { it.startsWith(SENT_WITH) }.map { it.removePrefix(SENT_WITH) }
-        assertEquals(1, sentWith.size, "the upload was sent with $said")
-        // A traceparent's second field is the trace's id.
-        val traceId = sentWith.single().split('-')[1]
+    fun whatIsSentIsWrittenOnceInTheTraceItIsSentWith() {
+        val (said, lines) = logged(TracedSending)
+        val sentWith = said.filter { it.startsWith(SENT_WITH) }.map { it.removePrefix(SENT_WITH).split(' ', limit = 2) }
         val placeholder = "{${BusPart.TraceId.text}}"
         val traced = bus.getValue("parts").jsonArray.map { it.jsonObject }.single { placeholder in it.getValue("text").jsonPrimitive.content }
-        val shownOfIt = traced["characters"]?.jsonPrimitive?.content?.toInt()?.let { traceId.take(it) } ?: traceId
-        val tag = "${head(BusOp.Put, "content")}${traced.getValue("text").jsonPrimitive.content.replace(placeholder, shownOfIt)} "
-        val put = lines.filter { it.startsWith(head(BusOp.Put, "content")) }
-        assertEquals(1, put.size, "$lines")
-        assertTrue(put.single().startsWith(tag), "${put.single()} does not begin $tag")
+
+        /** The payload of the one line of `op` on `channel`, which is written in the trace of the one traceparent sent to `path`. */
+        fun written(op: BusOp, channel: String, path: String): JsonElement {
+            val traceparents = sentWith.filter { it[0] == path }.map { it[1] }
+            assertEquals(1, traceparents.size, "$path was sent with $said")
+            // A traceparent's second field is the trace's id.
+            val traceId = traceparents.single().split('-')[1]
+            val shownOfIt = traced["characters"]?.jsonPrimitive?.content?.toInt()?.let { traceId.take(it) } ?: traceId
+            val tag = "${head(op, channel)}${traced.getValue("text").jsonPrimitive.content.replace(placeholder, shownOfIt)} "
+            val of = lines.filter { it.startsWith(head(op, channel)) }
+            assertEquals(1, of.size, "$lines")
+            assertTrue(of.single().startsWith(tag), "${of.single()} does not begin $tag")
+            return Json.parseToJsonElement(of.single().removePrefix(tag))
+        }
+
+        assertEquals(Json.parseToJsonElement("""{"annotationId":"a-1"}"""), written(BusOp.Emit, HOVERED, EMIT_ON_BUS.path))
         assertEquals(
             Json.parseToJsonElement("""{"name":"A name","format":"text/plain","storageUri":"file://uploads/a-name.txt","sizeBytes":16}"""),
-            Json.parseToJsonElement(put.single().removePrefix(tag)),
+            written(BusOp.Put, "content", UPLOAD_RESOURCE.path),
         )
     }
 }
