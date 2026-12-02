@@ -43,7 +43,7 @@ use xynolog::errors::{
 };
 use xynolog::gateway_http::{
     EMIT_ON_BUS, GET_CURRENT_USER, GET_PROTECTED_RESOURCE_METADATA, GET_RESOURCE_REPRESENTATION,
-    SUBSCRIBE_TO_BUS, UPLOAD_RESOURCE,
+    GET_STATUS, SUBSCRIBE_TO_BUS, UPLOAD_RESOURCE,
 };
 use xynolog::identity::agent_did;
 use xynolog::prelude::*;
@@ -3866,6 +3866,192 @@ async fn a_who_am_i_ask_whose_connection_closed_before_any_answer_is_sent_once_m
         "the ask is sent once, and once more"
     );
     opened.close().await;
+    serving.abort();
+}
+
+/// Each request a stand-in gateway was sent: its path, and the connection
+/// it came on, numbered from 0 in the order the gateway took them.
+type Sent = Arc<Mutex<Vec<(String, usize)>>>;
+
+/// A stand-in gateway spoken by hand over HTTP/1.1 on a real socket. It
+/// answers the first request it is sent with an empty 200 on a connection it
+/// keeps open, so the client pools that connection and sends its next
+/// request on it; every later request it reads, and closes its connection
+/// with no answer at all. It counts what it is sent where it arrives, so a
+/// request a library beneath the SDK sends again is counted too. Its origin,
+/// and what it was sent.
+async fn a_gateway_that_answers_only_its_first_request()
+-> (String, Sent, tokio::task::JoinHandle<()>) {
+    use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let origin = format!("http://{}", listener.local_addr().unwrap());
+    let sent = Sent::default();
+    let serving = tokio::spawn({
+        let sent = sent.clone();
+        async move {
+            let mut taken = 0;
+            while let Ok((connection, _)) = listener.accept().await {
+                let (number, sent) = (taken, sent.clone());
+                taken += 1;
+                tokio::spawn(async move {
+                    let mut connection = BufReader::new(connection);
+                    loop {
+                        let mut request = String::new();
+                        let mut line = String::new();
+                        while connection.read_line(&mut line).await.unwrap_or(0) > 0
+                            && !line.trim_end().is_empty()
+                        {
+                            if request.is_empty() {
+                                request = line.trim_end().to_owned();
+                            }
+                            line.clear();
+                        }
+                        let Some(path) = request.split(' ').nth(1) else {
+                            return;
+                        };
+                        let first = {
+                            let mut sent = sent.lock().unwrap();
+                            sent.push((path.to_owned(), number));
+                            sent.len() == 1
+                        };
+                        if !first {
+                            // Closed with no answer at all.
+                            return;
+                        }
+                        if connection
+                            .write_all(b"HTTP/1.1 200 OK\r\ncontent-length: 0\r\n\r\n")
+                            .await
+                            .is_err()
+                        {
+                            return;
+                        }
+                    }
+                });
+            }
+        }
+    });
+    (origin, sent, serving)
+}
+
+/// One read through `http` that the gateway answers, read to its end, so
+/// the connection it came on is pooled for the next request.
+async fn warmed(http: &reqwest::Client, origin: &str) {
+    http.get(format!("{origin}/warm"))
+        .send()
+        .await
+        .expect("the gateway answers its first request")
+        .bytes()
+        .await
+        .expect("its answer is read");
+}
+
+/// The connections the requests to `path` came on, in the order they came,
+/// once the first request was the read that warmed connection 0.
+fn sent_to(sent: &Sent, path: &str) -> Vec<usize> {
+    let sent = sent.lock().unwrap().clone();
+    assert_eq!(sent.first(), Some(&("/warm".to_owned(), 0)), "{sent:?}");
+    sent.into_iter()
+        .filter(|(to, _)| to == path)
+        .map(|(_, connection)| connection)
+        .collect()
+}
+
+/// TRANSPORT-CONTRACT § Failures: a session's ask of who its token is, closed
+/// unanswered every time, is sent once more by the SDK and by nothing beneath
+/// it. The first ask goes out on a connection reqwest pooled, where a library
+/// that resends on a reused connection would send it again.
+#[tokio::test]
+async fn a_who_am_i_ask_closed_unanswered_every_time_on_a_pooled_connection_reaches_the_gateway_twice()
+ {
+    let _ = rustls::crypto::ring::default_provider().install_default();
+    let (origin, sent, serving) = a_gateway_that_answers_only_its_first_request().await;
+    let port = origin.rsplit(':').next().unwrap().parse().unwrap();
+    let http = reqwest::Client::new();
+    warmed(&http, &origin).await;
+    let kept = Arc::new(MemorySignIn::new());
+    kept.keep(StoredSession {
+        access: AccessToken(jwt(3600, 1)),
+        refresh: "r1".to_owned(),
+        client_id: "xynolog-browser".to_owned(),
+        token_endpoint: format!("{origin}/token"),
+        revocation_endpoint: None,
+        person_key: None,
+    })
+    .await
+    .expect("kept");
+
+    let opened = session_from_kept(SessionFromKept {
+        kb: KbTarget::http(
+            "a-script",
+            "KB A",
+            "127.0.0.1",
+            port,
+            HttpEndpointProtocol::Http,
+        ),
+        kept,
+        validate: Some(true),
+        storage: None,
+        on_auth_failed: None,
+        http,
+        client_timing: ClientTiming::default(),
+        transport_timing: TransportTiming::default(),
+        random: None,
+    })
+    .await
+    .expect("a session");
+
+    let asks = sent_to(&sent, GET_CURRENT_USER.path);
+    assert_eq!(asks.len(), 2, "the ask is sent once, and once more");
+    assert_eq!(asks[0], 0, "the first ask is sent on the pooled connection");
+    assert!(opened.session().user().borrow().is_none());
+    opened.close().await;
+    serving.abort();
+}
+
+/// TRANSPORT-CONTRACT § Failures: a read closed unanswered every time is
+/// sent once more by the SDK and by nothing beneath it, its first sending on
+/// a connection reqwest pooled.
+#[tokio::test]
+async fn a_read_closed_unanswered_every_time_on_a_pooled_connection_reaches_the_gateway_twice() {
+    let _ = rustls::crypto::ring::default_provider().install_default();
+    let (origin, sent, serving) = a_gateway_that_answers_only_its_first_request().await;
+    let http = reqwest::Client::new();
+    warmed(&http, &origin).await;
+    let client = client(
+        HttpTransportConfig {
+            base_url: origin,
+            token: tokio::sync::watch::channel(Some("a-token".to_owned())).1,
+            refresher: None,
+            channels: Vec::new(),
+            http,
+            timing: TransportTiming::default(),
+            random: None,
+        },
+        ClientOptions {
+            timing: ClientTiming::default(),
+            cache_persistence: None,
+        },
+    );
+
+    let unanswered = client
+        .system
+        .as_ref()
+        .expect("a gateway")
+        .status()
+        .await
+        .expect_err("nobody answered");
+
+    assert_eq!(
+        unanswered.request_failure_code().map(|code| code.as_str()),
+        Some("unavailable")
+    );
+    let reads = sent_to(&sent, GET_STATUS.path);
+    assert_eq!(reads.len(), 2, "the read is sent once, and once more");
+    assert_eq!(
+        reads[0], 0,
+        "the first read is sent on the pooled connection"
+    );
+    client.close().await;
     serving.abort();
 }
 
