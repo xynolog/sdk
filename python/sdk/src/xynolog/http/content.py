@@ -266,12 +266,20 @@ class HttpContentTransport(ContentTransport):
 
     async def _put(self, request: PutBinaryRequest, report: Callable[[UploadProgress], None]) -> CreateResourceResponse:
         try:
-            source = await produced(request.file)
+            given = await produced(request.file)
         except SourceFailed as failed:
             # A held file that cannot be opened has no size: the upload begins stating none, and ends with its failure.
             with telemetry.putting(request.format, None):
                 report(UploadProgressStarted(phase="started"))
                 raise self._exchange.failed(unsent(_UPLOADING, failed)) from failed.error
+        try:
+            return await self._send(request, given.bytes, report)
+        finally:
+            given.close()
+
+    async def _send(
+        self, request: PutBinaryRequest, source: ProducedBytes, report: Callable[[UploadProgress], None]
+    ) -> CreateResourceResponse:
         form = _Form(request, source)
         sendings = _Sendings(form, _Progress(source.length, report), self._exchange.failed)
         stated = {"name": request.name, "format": request.format, "storageUri": request.storage_uri}
