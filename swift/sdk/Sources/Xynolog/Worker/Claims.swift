@@ -268,7 +268,7 @@ public actor Claims: AsyncSequence {
         } catch {
           throw TransportError(.error, notTheChannels(claimed.name, error))
         }
-        await self?.take(answer.response, trace: frame.trace)
+        await self?.take(answer.response, trace: frame.trace ?? receivedUntraced(claimed.name))
       } catch {
         if !Task.isCancelled { await self?.refuse(error) }
       }
@@ -276,9 +276,10 @@ public actor Claims: AsyncSequence {
     }
   }
 
-  /// Hold the job a claim was answered with. One whose params are not its job type's is failed
-  /// here and never run (WORKER-CONTRACT R3): params that are wrong are wrong at every attempt.
-  private func take(_ record: JobRunning, trace: TraceCarrier?) async {
+  /// Hold the job a claim was answered with, in the trace the reply was received in. One whose
+  /// params are not its job type's is failed here and never run (WORKER-CONTRACT R3): params that
+  /// are wrong are wrong at every attempt.
+  private func take(_ record: JobRunning, trace: TraceCarrier) async {
     let annotationId: AnnotationId?
     do throws(NotItsParams) {
       annotationId = try anchor(of: record)
@@ -311,9 +312,9 @@ public actor Claims: AsyncSequence {
     jobs.yield(job)
   }
 
-  /// Settle at once a job that is never run, in the trace its claim's reply arrived in, and claim
-  /// again.
-  private func failUnrun(_ record: JobRunning, _ refused: NotItsParams, trace: TraceCarrier?)
+  /// Settle at once a job that is never run, in the trace its claim's reply was received in, and
+  /// claim again.
+  private func failUnrun(_ record: JobRunning, _ refused: NotItsParams, trace: TraceCarrier)
     async
   {
     let metadata = record.metadata
@@ -325,9 +326,7 @@ public actor Claims: AsyncSequence {
       willRetry: willRetryAfter(
         retryCount: metadata.retryCount, maxRetries: metadata.maxRetries,
         failureClass: failureClass))
-    let span = jobSpan(jobId: metadata.id, jobType: metadata.type, trace: trace)
-    try? await sayAsJob(Channels.jobFail, failed, over: transport, in: jobTrace(span))
-    span.end()
+    try? await sayAsJob(Channels.jobFail, failed, over: transport, in: trace)
     pull()
   }
 
@@ -407,4 +406,13 @@ public actor Claims: AsyncSequence {
     refusals.finish()
     stalls.finish()
   }
+}
+
+/// The trace a frame on `channel` its transport delivered in none is received in: its
+/// `bus.recv:{channel}` span's, the root of a fresh trace, as the HTTP transport receives a frame
+/// sent under none. A transport of the caller's own, or the testing kit's, may deliver one so.
+private func receivedUntraced(_ channel: String) -> TraceCarrier {
+  let received = receivedSpan(channel: channel, scope: nil, sentUnder: nil)
+  defer { received.end() }
+  return wireTrace(received)
 }

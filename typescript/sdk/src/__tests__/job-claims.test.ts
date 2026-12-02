@@ -157,7 +157,17 @@ function fakeBus(initialState: ConnectionState = 'open') {
   const bus: BusPrimitive = {
     stream: <K extends keyof EventMap>(channel: K) =>
       eventBus.frames(channel).pipe(map((frame) => frame.payload)),
-    frames: <K extends keyof EventMap>(channel: K) => eventBus.frames(channel),
+    // As a transport delivers a frame: in the trace it was sent under, which
+    // the frame states; a frame pushed in no trace was sent under none.
+    frames: <K extends keyof EventMap>(channel: K) =>
+      eventBus.frames(channel).pipe(
+        map((frame) => {
+          const sentUnder = getActiveTraceparent();
+          return sentUnder === undefined
+            ? frame
+            : { ...frame, trace: sentUnder };
+        }),
+      ),
     isSubscribed: (channel) => !unnamed.has(channel),
     trackReply: () => () => {},
     subscribeToResource: () => () => {},
@@ -2281,6 +2291,19 @@ describe('job.claim — each job has a trace of its own', () => {
     );
     expect(own, "nor that of the worker's code").not.toBe('7'.repeat(32));
 
+    r.subscription.unsubscribe();
+  });
+
+  // This file installs propagation and no tracer: no sampler says the trace
+  // is sampled, so it is written unsampled.
+  it('a trace begun for a reply that arrived in none is unsampled where no tracer is installed', async () => {
+    const r = readingTraces();
+    h.grant(0, 'j1');
+    await tick();
+
+    expect(r.held[0]!.trace?.traceparent).toMatch(
+      /^00-[0-9a-f]{32}-[0-9a-f]{16}-00$/,
+    );
     r.subscription.unsubscribe();
   });
 

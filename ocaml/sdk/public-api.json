@@ -155,7 +155,7 @@
     "lib/discovery.mli": "e6586a0ebc2fbd8529b253677c619bf90b1f0f1c9ca7adab7f1a70807f58450a",
     "lib/discovery_url_path.ml": "68d586e56767a12ccba8624b58da93855c8b0a8f38230b38dd223c6a442b6ceb",
     "lib/dispatcher_messages.ml": "de3216f424fe297f08f80696f2aa490f004c8995568fca13ee3f3bdccd5065d8",
-    "lib/dune": "f2cc943c51395495bf4c75694e8d88dab7aaf7d4fbddbc84097408101888d8ea",
+    "lib/dune": "b0b4ad44ab3f67d2435e78522fab6c85b29b30dcf1f7798cbf64967669bee8b1",
     "lib/embedding_requests.ml": "cae3ff1469b45d5421de0048d70e2fea9d2f0e5f5a060de176910b70aefec950",
     "lib/encoding_facts.ml": "dc9602d08894d9a3bd5334cb3254218f7a74dad0528d552acb00cec4061bb9bb",
     "lib/enums.ml": "4b1255508aee4b92c10a5c626033063a1fbfac5b952849510e21901a5e471bd0",
@@ -218,8 +218,8 @@
     "lib/pattern.ml": "12ed6cf3cfc66a5fcf191d72d25367f6b3279244fc45f647c98d5a4fe8d2f58f",
     "lib/record_reader.ml": "2ba77ff167980b557410a0cadcb3b83bea47593a52904ff6513e856c8004acf1",
     "lib/record_reader.mli": "a14cbaa76b5a05c6cacca54ab85396fb6ace8c19037f2c963424e7df05e289fa",
-    "lib/records.ml": "cbd977187b35e1657cd9f804295266d44d27c4318451514a97cf63f47e35550f",
-    "lib/records.mli": "7a3be267697d63c1170280a61b3fb3ad98af1468434f6665c468fb1750f3fd85",
+    "lib/records.ml": "3b151e3c4b57b0034f820c54299d3b620a6a7d5f8004a8b7e0032ad425781de3",
+    "lib/records.mli": "f867e474532663dc028e79ae659ad13f5548f6577378eca6e3c47351adefd686",
     "lib/redirect_sign_in.ml": "df84e85252e72cddc032e0841aa58bc3a0efc253dfa2c942102272bf77bfeb1f",
     "lib/refusals.ml": "559461e9d4961e6bd28a96b4d4317a7ac8f1c6e29a85df13da180ddcd4898807",
     "lib/registry.ml": "dfd10cffaafe9f80720a0f8dcd1966a82531f45a62de2ec590fc08740caacbbc",
@@ -233,12 +233,12 @@
     "lib/resources.mli": "7b71ab09f4646f345f241bb264ae5377a42a622c28409ddef1aae227a578a53e",
     "lib/retry.ml": "14358245b4525ec83d89e549ed4cf08ecfdb71a0ccee41f8913ed63e051e8ecd",
     "lib/retry.mli": "e329ee866bf22805536a6844e756a78de589e4a812ceef8ec3c2b4fc2ffff207",
-    "lib/retry_rules.ml": "100019b299e8348daabba5e94b14349cea11329e700527d983a1cea252a9a5be",
+    "lib/retry_rules.ml": "b54df6dabe119be2b7ff978856f17408805dc0d236b08a0386797b13be779463",
     "lib/running.ml": "d1e491aa088ca534f4668aa784ce843b98aea9c83b0dfe42c8f679dbb8c0cb03",
     "lib/running.mli": "74bef29c19b9b132888e875f77ea4fec64855a7bb7c6e119e0fb8346a47176f9",
     "lib/schema_codec.ml": "1910be333768864403b63eb541afe40fce5e27c11af69aa6e09d96494620bc32",
     "lib/schema_shape.ml": "d81d5e9313ecb2bb7cb3613072538c36290c95c879c9cfe168d6f2b7e97b74ee",
-    "lib/schema_shapes.ml": "96b4adc499106a5b9402348f20d3e2845c60fce727b27b6f87a948ba487df55a",
+    "lib/schema_shapes.ml": "438bd4d0c119a9b766fd7f97c91c0bf02ed0f15f0379050821b56cff2c0b514a",
     "lib/search_pipeline.ml": "d3b30139c78f3be181f6dfbf89dfd6c8c5ceb6c0386f5d0863eee81dd7c49be5",
     "lib/search_pipeline.mli": "d1253e2058ae7ec06184cfc11913546822ba7aaf845a353c6896badc05ebc75a",
     "lib/selector.ml": "b10c2da229716a9a301a268734ba5312310654f360e06c1ccc5639c8a464573a",
@@ -299,15 +299,15 @@
     "lib/upload.mli": "5e510fb95782d188c6033b01cc5185471fad5925e824c4d944f5bfe0178cf4b3",
     "lib/wire_stream.ml": "d59b5b73ca01b697255453c3b3ea300cc93fc27fdfbe0ec5ca13dce7de1123eb",
     "lib/wire_stream.mli": "7ce0f79568ca6c33097f06716bfc84e2c86983f8614bb3f6d089b0aeb859b37c",
-    "lib/worker.ml": "d12a5621239ba1b1ac270e429e43d6cc06535948a4dccf05f5f0e4215d6b0c4d",
-    "lib/worker.mli": "d0555180c83b56aa46b89ff44da2e67b87b003cae8c6c68de7449c2cebb0c41d",
+    "lib/worker.ml": "d8f01d5c221a3907a2dbeb9a229e63582cd55d163feb86d073f43c7c72e9beff",
+    "lib/worker.mli": "32023ef0519548d95ebd4bff7db62ad9fa4b1fd669283904e6f24ecad6fa41e3",
     "lib/worker_answer_formats.ml": "4d307bad21e411d5e903006af57ac2f1cfdf1c9fd6f62282e1d5b4132d360278",
     "lib/worker_facts.ml": "2d7077df05d7d6f8099e878b30a29fefadb5d78f4078a57e9aa878cacb81557e",
     "lib/worker_messages.ml": "f1afd7b85f6a93528e39a878d15d51c8047c00320f07417fd85ccef28554cfc7",
     "lib/xynolog.ml": "c2900dc4295398da5a5ff49cea1ead7e0f663784257131cde130494adee46161",
     "lib/xynolog.mli": "c96e9fee42d19f0343653fd4ac2730e3b19be842a29ec79219bf69f3cbdbefc1",
-    "lib/yield.ml": "a353b351b7ebfb133b622b0fe2400b67dcba42fc88cded44dac8fc01a6076352",
-    "lib/yield.mli": "da750a5c380d0f033cd6e5e77065d941c5289f67cf1a7deb93affc33291b115b",
+    "lib/yield.ml": "7f35fb716dca2b2c8b99a59a97b7ef5836c03fb4e148c7bd8e18ff8103e66141",
+    "lib/yield.mli": "b5975c6ad32d98d2ef4164a90fa690f17894ce3ec922c1600976cd4d2634bf0f",
     "lib/yield_state.ml": "1044fa628338b0d450a35f3e50ab6261072f588e98c75fb0751edc79cc56bb97",
     "lib/yield_state.mli": "7685f122def18109b730df1533a028cdf00ef128179801a6ae41c920656ea091",
     "probes/api_inventory.ml": "97b819335b2d6d55f2f4a7c73422ad4df34ca5e459fe4df300f01a0ff5efb36a",
@@ -13148,12 +13148,12 @@
     {
       "kind": "module",
       "path": "Xynolog.Records.Inference_limits",
-      "declaration": "module Inference_limits :\n  sig\n    type t = {\n      context_tokens : float;\n      max_output_tokens : float;\n      accepts_temperature : bool option;\n    }\n    val of_model : [ `InferenceLimits ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `InferenceLimits ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
+      "declaration": "module Inference_limits :\n  sig\n    type t = {\n      context_tokens : int;\n      max_output_tokens : int;\n      accepts_temperature : bool option;\n    }\n    val of_model : [ `InferenceLimits ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `InferenceLimits ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
     },
     {
       "kind": "type",
       "path": "Xynolog.Records.Inference_limits.t",
-      "declaration": "type t = {\n  context_tokens : float;\n  max_output_tokens : float;\n  accepts_temperature : bool option;\n}",
+      "declaration": "type t = {\n  context_tokens : int;\n  max_output_tokens : int;\n  accepts_temperature : bool option;\n}",
       "representation": "record",
       "fields": [
         "context_tokens",
@@ -16720,12 +16720,12 @@
     {
       "kind": "module",
       "path": "Xynolog.Records.Generation_job_request",
-      "declaration": "module Generation_job_request :\n  sig\n    type t = {\n      title : string;\n      storage_uri : string;\n      prompt : string option;\n      entity_types : string list option;\n      language : string option;\n      source_language : string option;\n      temperature : float option;\n      max_tokens : float option;\n      output_media_type : Xynolog__.Enums.Supported_media_type.t option;\n      task : string option;\n      structure : string option;\n      cite : bool option;\n    }\n    val of_model : [ `GenerationJobRequest ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `GenerationJobRequest ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
+      "declaration": "module Generation_job_request :\n  sig\n    type t = {\n      title : string;\n      storage_uri : string;\n      prompt : string option;\n      entity_types : string list option;\n      language : string option;\n      source_language : string option;\n      temperature : float option;\n      max_tokens : int option;\n      output_media_type : Xynolog__.Enums.Supported_media_type.t option;\n      task : string option;\n      structure : string option;\n      cite : bool option;\n    }\n    val of_model : [ `GenerationJobRequest ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `GenerationJobRequest ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
     },
     {
       "kind": "type",
       "path": "Xynolog.Records.Generation_job_request.t",
-      "declaration": "type t = {\n  title : string;\n  storage_uri : string;\n  prompt : string option;\n  entity_types : string list option;\n  language : string option;\n  source_language : string option;\n  temperature : float option;\n  max_tokens : float option;\n  output_media_type : Xynolog__.Enums.Supported_media_type.t option;\n  task : string option;\n  structure : string option;\n  cite : bool option;\n}",
+      "declaration": "type t = {\n  title : string;\n  storage_uri : string;\n  prompt : string option;\n  entity_types : string list option;\n  language : string option;\n  source_language : string option;\n  temperature : float option;\n  max_tokens : int option;\n  output_media_type : Xynolog__.Enums.Supported_media_type.t option;\n  task : string option;\n  structure : string option;\n  cite : bool option;\n}",
       "representation": "record",
       "fields": [
         "title",
@@ -30873,12 +30873,12 @@
     {
       "kind": "module",
       "path": "Xynolog.Records.Get_annotation_history_response",
-      "declaration": "module Get_annotation_history_response :\n  sig\n    type t = {\n      events : Attributed_event.t list;\n      total : float;\n      annotation_id : string;\n      resource_id : string;\n    }\n    val of_model : [ `GetAnnotationHistoryResponse ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `GetAnnotationHistoryResponse ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
+      "declaration": "module Get_annotation_history_response :\n  sig\n    type t = {\n      events : Attributed_event.t list;\n      total : int;\n      annotation_id : string;\n      resource_id : string;\n    }\n    val of_model : [ `GetAnnotationHistoryResponse ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `GetAnnotationHistoryResponse ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
     },
     {
       "kind": "type",
       "path": "Xynolog.Records.Get_annotation_history_response.t",
-      "declaration": "type t = {\n  events : Attributed_event.t list;\n  total : float;\n  annotation_id : string;\n  resource_id : string;\n}",
+      "declaration": "type t = {\n  events : Attributed_event.t list;\n  total : int;\n  annotation_id : string;\n  resource_id : string;\n}",
       "representation": "record",
       "fields": [
         "events",
@@ -30905,12 +30905,12 @@
     {
       "kind": "module",
       "path": "Xynolog.Records.Get_events_response",
-      "declaration": "module Get_events_response :\n  sig\n    type t = {\n      events : Attributed_event.t list;\n      total : float;\n      resource_id : string;\n    }\n    val of_model : [ `GetEventsResponse ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `GetEventsResponse ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
+      "declaration": "module Get_events_response :\n  sig\n    type t = {\n      events : Attributed_event.t list;\n      total : int;\n      resource_id : string;\n    }\n    val of_model : [ `GetEventsResponse ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `GetEventsResponse ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
     },
     {
       "kind": "type",
       "path": "Xynolog.Records.Get_events_response.t",
-      "declaration": "type t = {\n  events : Attributed_event.t list;\n  total : float;\n  resource_id : string;\n}",
+      "declaration": "type t = {\n  events : Attributed_event.t list;\n  total : int;\n  resource_id : string;\n}",
       "representation": "record",
       "fields": [
         "events",
@@ -32996,12 +32996,12 @@
     {
       "kind": "module",
       "path": "Xynolog.Records.List_resources_response",
-      "declaration": "module List_resources_response :\n  sig\n    type t = {\n      resources : Resource_descriptor.t list;\n      total : float;\n      offset : float;\n      limit : float;\n    }\n    val of_model : [ `ListResourcesResponse ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `ListResourcesResponse ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
+      "declaration": "module List_resources_response :\n  sig\n    type t = {\n      resources : Resource_descriptor.t list;\n      total : int;\n      offset : int;\n      limit : int;\n    }\n    val of_model : [ `ListResourcesResponse ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `ListResourcesResponse ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
     },
     {
       "kind": "type",
       "path": "Xynolog.Records.List_resources_response.t",
-      "declaration": "type t = {\n  resources : Resource_descriptor.t list;\n  total : float;\n  offset : float;\n  limit : float;\n}",
+      "declaration": "type t = {\n  resources : Resource_descriptor.t list;\n  total : int;\n  offset : int;\n  limit : int;\n}",
       "representation": "record",
       "fields": [
         "resources",
@@ -34759,12 +34759,12 @@
     {
       "kind": "module",
       "path": "Xynolog.Records.Get_annotations_response",
-      "declaration": "module Get_annotations_response :\n  sig\n    type t = {\n      annotations : Annotation.t list;\n      total : float;\n      motivation : Xynolog__.Enums.Motivation.t option;\n    }\n    val of_model : [ `GetAnnotationsResponse ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `GetAnnotationsResponse ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
+      "declaration": "module Get_annotations_response :\n  sig\n    type t = {\n      annotations : Annotation.t list;\n      total : int;\n      motivation : Xynolog__.Enums.Motivation.t option;\n    }\n    val of_model : [ `GetAnnotationsResponse ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `GetAnnotationsResponse ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
     },
     {
       "kind": "type",
       "path": "Xynolog.Records.Get_annotations_response.t",
-      "declaration": "type t = {\n  annotations : Annotation.t list;\n  total : float;\n  motivation : Xynolog__.Enums.Motivation.t option;\n}",
+      "declaration": "type t = {\n  annotations : Annotation.t list;\n  total : int;\n  motivation : Xynolog__.Enums.Motivation.t option;\n}",
       "representation": "record",
       "fields": [
         "annotations",
@@ -35383,12 +35383,12 @@
     {
       "kind": "module",
       "path": "Xynolog.Records.Generation_job_params",
-      "declaration": "module Generation_job_params :\n  sig\n    type t = {\n      title : string;\n      storage_uri : string;\n      prompt : string option;\n      entity_types : string list option;\n      language : string option;\n      source_language : string option;\n      temperature : float option;\n      max_tokens : float option;\n      output_media_type : Xynolog__.Enums.Supported_media_type.t option;\n      task : string option;\n      structure : string option;\n      cite : bool option;\n      context : Gathered_context.t;\n    }\n    val of_model : [ `GenerationJobParams ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `GenerationJobParams ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
+      "declaration": "module Generation_job_params :\n  sig\n    type t = {\n      title : string;\n      storage_uri : string;\n      prompt : string option;\n      entity_types : string list option;\n      language : string option;\n      source_language : string option;\n      temperature : float option;\n      max_tokens : int option;\n      output_media_type : Xynolog__.Enums.Supported_media_type.t option;\n      task : string option;\n      structure : string option;\n      cite : bool option;\n      context : Gathered_context.t;\n    }\n    val of_model : [ `GenerationJobParams ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `GenerationJobParams ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
     },
     {
       "kind": "type",
       "path": "Xynolog.Records.Generation_job_params.t",
-      "declaration": "type t = {\n  title : string;\n  storage_uri : string;\n  prompt : string option;\n  entity_types : string list option;\n  language : string option;\n  source_language : string option;\n  temperature : float option;\n  max_tokens : float option;\n  output_media_type : Xynolog__.Enums.Supported_media_type.t option;\n  task : string option;\n  structure : string option;\n  cite : bool option;\n  context : Gathered_context.t;\n}",
+      "declaration": "type t = {\n  title : string;\n  storage_uri : string;\n  prompt : string option;\n  entity_types : string list option;\n  language : string option;\n  source_language : string option;\n  temperature : float option;\n  max_tokens : int option;\n  output_media_type : Xynolog__.Enums.Supported_media_type.t option;\n  task : string option;\n  structure : string option;\n  cite : bool option;\n  context : Gathered_context.t;\n}",
       "representation": "record",
       "fields": [
         "title",
@@ -37441,7 +37441,7 @@
     {
       "kind": "value",
       "path": "Xynolog.Yield.stall_deadline_ms",
-      "declaration": "val stall_deadline_ms : float option -> int"
+      "declaration": "val stall_deadline_ms : int option -> int"
     },
     {
       "kind": "module",

@@ -14,7 +14,15 @@
  * file runs in its own worker, but resetting is hygienic).
  */
 
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import {
   context,
   metrics,
@@ -26,6 +34,7 @@ import {
 import { AsyncLocalStorageContextManager } from '@opentelemetry/context-async-hooks';
 import { W3CTraceContextPropagator } from '@opentelemetry/core';
 import {
+  AlwaysOffSampler,
   InMemorySpanExporter,
   SimpleSpanProcessor,
   TracerProvider,
@@ -297,20 +306,80 @@ describe('withoutTrace', () => {
 describe('beginTrace', () => {
   const traceOf = (carrier: ReturnType<typeof beginTrace>) =>
     carrier?.traceparent.split('-')[1];
+  const UNSAMPLED = /^00-[0-9a-f]{32}-[0-9a-f]{16}-00$/;
 
-  it('is a trace of its own each time, of no span active where it is begun', async () => {
-    let outer: string | undefined;
-    let begun: ReturnType<typeof beginTrace>[] = [];
-    await withSpan('unit.outer', () => {
-      outer = traceOf(getActiveTraceparent());
-      begun = [beginTrace(), beginTrace()];
+  /** Run `fn` with `provider` the installed tracer, or none, and the file's own installed again after. */
+  function installed<T>(provider: TracerProvider | undefined, fn: () => T): T {
+    trace.disable();
+    if (provider !== undefined) trace.setGlobalTracerProvider(provider);
+    try {
+      return fn();
+    } finally {
+      trace.disable();
+      trace.setGlobalTracerProvider(tracerProvider);
+    }
+  }
+
+  it('is the trace of the recorded span the frame was received in, and begins no span', async () => {
+    let received: string | undefined;
+    let begun: ReturnType<typeof beginTrace>;
+    await withSpan('unit.received', () => {
+      received = getActiveTraceparent()?.traceparent;
+      begun = beginTrace();
     });
 
-    const [first, second] = begun.map(traceOf);
-    expect(first).toMatch(/^[0-9a-f]{32}$/);
-    expect(second).toMatch(/^[0-9a-f]{32}$/);
-    expect(first).not.toBe(second);
-    expect(first).not.toBe(outer);
+    expect(begun).toEqual({ traceparent: received });
+    expect(spanExporter.getFinishedSpans().map((span) => span.name)).toEqual([
+      'unit.received',
+    ]);
+  });
+
+  it('is a fresh unsampled trace, not the active one, under a span that is not recorded', () => {
+    const sentUnder = `00-${'1'.repeat(32)}-${'2'.repeat(16)}-01`;
+    const begun = withTraceparent({ traceparent: sentUnder }, () =>
+      beginTrace(),
+    );
+
+    expect(begun?.traceparent).toMatch(UNSAMPLED);
+    expect(traceOf(begun)).not.toBe('1'.repeat(32));
+  });
+
+  it("is a fresh unsampled trace, not the span's, where the installed tracer's sampler records nothing", () => {
+    const off = new TracerProvider({
+      sampler: new AlwaysOffSampler(),
+      idGenerator: {
+        generateTraceId: () => 'a'.repeat(32),
+        generateSpanId: () => 'b'.repeat(16),
+      },
+    });
+
+    const begun = installed(off, () =>
+      trace
+        .getTracer('unit')
+        .startActiveSpan('unit.received', { root: true }, (span) => {
+          span.end();
+          return beginTrace();
+        }),
+    );
+
+    expect(begun?.traceparent).toMatch(UNSAMPLED);
+    expect(traceOf(begun)).not.toBe('a'.repeat(32));
+  });
+
+  it('is unsampled, of ids from a cryptographic source, fresh each time, where no tracer is installed', async () => {
+    const drawn = vi.spyOn(globalThis.crypto, 'getRandomValues');
+    try {
+      const [first, second] = await installed(undefined, () =>
+        withSpan('unit.received', () => [beginTrace(), beginTrace()]),
+      );
+
+      expect(first?.traceparent).toMatch(UNSAMPLED);
+      expect(second?.traceparent).toMatch(UNSAMPLED);
+      expect(traceOf(first)).not.toBe(traceOf(second));
+      expect(drawn).toHaveBeenCalledTimes(4);
+    } finally {
+      drawn.mockRestore();
+    }
   });
 
   it('is continued by what runs in it: a span started there is of that trace', async () => {

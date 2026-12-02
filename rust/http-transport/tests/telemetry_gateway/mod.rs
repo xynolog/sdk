@@ -119,18 +119,17 @@ impl Gateway {
             .collect()
     }
 
-    /// Write a frame on `HEARD`, its `_trace` `trace`, to the client's
-    /// stream, and answer it as `transport` delivers it.
-    pub async fn deliver(&self, transport: &HttpTransport, trace: Value) -> Frame {
+    /// Write a frame on `HEARD`, its `_trace` `trace` or none, to the
+    /// client's stream, and answer it as `transport` delivers it.
+    pub async fn deliver(&self, transport: &HttpTransport, trace: Option<Value>) -> Frame {
         let mut frames = transport.frames(HEARD).expect("frames");
-        let frame = json!({
+        let mut frame = json!({
             "channel": HEARD,
-            "payload": {
-                "resourceId": "res-1",
-                "annotationId": "a-1",
-                "_trace": trace
-            },
+            "payload": { "resourceId": "res-1", "annotationId": "a-1" },
         });
+        if let Some(trace) = trace {
+            frame["payload"]["_trace"] = trace;
+        }
         let event = Bytes::from(format!("event: bus-event\nid: e-1\ndata: {frame}\n\n"));
         for stream in self.staged.streams.lock().unwrap().iter() {
             let _ = stream.send(event.clone());

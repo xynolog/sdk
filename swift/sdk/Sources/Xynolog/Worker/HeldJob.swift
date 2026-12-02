@@ -1,6 +1,4 @@
 import Foundation
-import OpenTelemetryApi
-import Synchronization
 
 /// A job a worker holds. Each member of its `record` is the held job's own: `job.jobId` is
 /// `job.record.jobId`.
@@ -10,8 +8,9 @@ public protocol HeldJob: Sendable {
   var record: HeldJobRecord { get }
   var attempt: Int { get }
   var annotationId: AnnotationId? { get }
-  /// The trace its claim's reply arrived in, or, when that reply carried none, the fresh one the
-  /// SDK began for the job as it read the reply (WORKER-CONTRACT T1).
+  /// The trace its claim's reply was received in, its `bus.recv:job:claimed` span's: a child of
+  /// the trace the reply was sent under, or, when it was sent under none, a fresh one of its own
+  /// (WORKER-CONTRACT T1). Every message the job sends is sent in it.
   var trace: TraceCarrier { get }
   var cancelled: Watched<Bool> { get }
   var settled: Bool { get async }
@@ -35,24 +34,6 @@ public protocol HeldMarkJob: HeldJob {
 
 public protocol HeldYieldJob: HeldJob {
   func complete(_ result: YieldJobResult) async throws
-}
-
-/// A claimed job's span, `job:<jobType>`, a child of the trace its claim's reply arrived in: every
-/// message the job sends is sent in it (WORKER-CONTRACT T1). A reply that carried no trace leaves
-/// the job a fresh trace of its own, begun here: never the trace of whatever span is active.
-func jobSpan(jobId: JobId, jobType: JobType, trace: TraceCarrier?) -> any Span {
-  let builder = OpenTelemetry.instance.tracerProvider.get(instrumentationName: "Xynolog")
-    .spanBuilder(spanName: "job:\(jobType.rawValue)")
-    .setAttribute(key: "job.id", value: jobId.value)
-  if let trace,
-    let parent = OpenTelemetry.instance.propagators.textMapPropagator.extract(
-      carrier: propagated(trace), getter: TraceMap())
-  {
-    builder.setParent(parent)
-  } else {
-    builder.setNoParent()
-  }
-  return builder.startSpan()
 }
 
 /// Say `payload` on `channel`, a job's message, over `transport` in the job's trace `trace`.
@@ -81,15 +62,13 @@ actor HeldWork<Result: Sendable>: WorkerLease {
   private weak var owner: Claims?
   private let options: ClaimOptions
   private let clock: any Clock<Duration>
-  private let span: Mutex<(any Span)?>
-  private let workingTrace: TraceCarrier
   private var begun = false
   private var operating = false
   private var waiters: [CheckedContinuation<Void, Never>] = []
   private var durability: DurabilityEvidence?
 
   init(
-    record: JobRunning, annotationId: AnnotationId?, trace: TraceCarrier?,
+    record: JobRunning, annotationId: AnnotationId?, trace: TraceCarrier,
     transport: any Transport, owner: Claims, options: ClaimOptions, clock: any Clock<Duration>
   ) {
     let metadata = record.metadata
@@ -103,23 +82,11 @@ actor HeldWork<Result: Sendable>: WorkerLease {
     self.owner = owner
     self.options = options
     self.clock = clock
-    let span = jobSpan(jobId: metadata.id, jobType: metadata.type, trace: trace)
-    workingTrace = jobTrace(span)
-    // A job whose reply carried no trace states the fresh one its span began.
-    self.trace = trace ?? workingTrace
-    self.span = Mutex(span)
+    self.trace = trace
   }
 
   deinit {
-    endSpan()
     cancelled.finish()
-  }
-
-  private nonisolated func endSpan() {
-    span.withLock {
-      $0?.end()
-      $0 = nil
-    }
   }
 
   func signalCancellation() {
@@ -160,7 +127,7 @@ actor HeldWork<Result: Sendable>: WorkerLease {
       JobStartCommand(
         resourceId: record.resourceId, jobId: record.jobId, jobType: record.jobType,
         annotationId: annotationId,
-        attempt: attempt), over: transport, in: workingTrace)
+        attempt: attempt), over: transport, in: trace)
   }
 
   func progress(_ progress: JobProgress) async throws {
@@ -177,7 +144,7 @@ actor HeldWork<Result: Sendable>: WorkerLease {
         resourceId: record.resourceId, jobId: record.jobId, jobType: record.jobType,
         attempt: attempt,
         annotationId: annotationId, percentage: progress.percentage, progress: progress),
-      over: transport, in: workingTrace)
+      over: transport, in: trace)
   }
 
   func checkpoint(_ checkpoint: JobCheckpoint) async throws {
@@ -190,7 +157,7 @@ actor HeldWork<Result: Sendable>: WorkerLease {
       Channels.jobCheckpoint,
       JobCheckpointCommand(
         jobId: record.jobId, completedUnits: checkpoint.completedUnits,
-        unitCursors: checkpoint.unitCursors), over: transport, in: workingTrace)
+        unitCursors: checkpoint.unitCursors), over: transport, in: trace)
   }
 
   func commit(resourceId: ResourceId, annotations: [Annotation]) async throws {
@@ -203,7 +170,7 @@ actor HeldWork<Result: Sendable>: WorkerLease {
         Operations.markCommit.request.name,
         wirePayload(
           MarkCommitCommand(jobId: record.jobId, resourceId: resourceId, annotations: annotations)),
-        over: transport, timeoutMs: options.commitTimeoutMs, clock: clock, trace: workingTrace,
+        over: transport, timeoutMs: options.commitTimeoutMs, clock: clock, trace: trace,
         enqueued: nil)
       observed(.acknowledged)
     } catch let timeout as BusRequestError where timeout.reason == .busTimeout {
@@ -211,7 +178,7 @@ actor HeldWork<Result: Sendable>: WorkerLease {
         _ = try await resultOf(
           Operations.browseAnnotationRequested.request.name,
           wirePayload(BrowseAnnotationRequest(resourceId: resourceId, annotationId: last.id)),
-          over: transport, timeoutMs: options.commitTimeoutMs, clock: clock, trace: workingTrace,
+          over: transport, timeoutMs: options.commitTimeoutMs, clock: clock, trace: trace,
           enqueued: nil)
         observed(.probeConfirmed)
       } catch {
@@ -242,7 +209,7 @@ actor HeldWork<Result: Sendable>: WorkerLease {
     try requireUnsettled()
     settled = true
     do {
-      try await sayAsJob(channel, payload, over: transport, in: workingTrace)
+      try await sayAsJob(channel, payload, over: transport, in: trace)
     } catch {
       await release(completed: completed)
       throw error
@@ -251,7 +218,6 @@ actor HeldWork<Result: Sendable>: WorkerLease {
   }
 
   private func release(completed: Bool) async {
-    endSpan()
     cancelled.finish()
     await owner?.released(self, completed: completed)
   }

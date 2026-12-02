@@ -5,10 +5,58 @@ struct TraceMap: Getter, Setter {
   func get(carrier: [String: String], key: String) -> [String]? { carrier[key].map { [$0] } }
   func set(carrier: inout [String: String], key: String, value: String) { carrier[key] = value }
 }
+/// `role`'s span, begun by the installed tracer. With `parent`, a trace as the wire carries one,
+/// it is a child of the trace `parent` holds, read as W3C's `traceparent` whatever propagator the
+/// process installed, or the root of a fresh trace when it holds none; without, a child of the
+/// active span.
 func transportSpan(
   _ role: TransportSpan, channel: String? = nil, scope: ResourceId? = nil,
   attributes: [String: AttributeValue] = [:], parent: [String: String]? = nil
 ) -> any Span {
+  let under = parent.map {
+    W3CTraceContextPropagator().extract(carrier: $0, getter: TraceMap())
+  }
+  let span = started(
+    spanBuilder(
+      role, channel: channel, scope: scope, attributes: attributes,
+      from: OpenTelemetry.instance.tracerProvider.get(instrumentationName: "Xynolog")),
+    under: under)
+  if span.isRecording { return span }
+  // OpenTelemetry's SDK gives a span its sampler drops the active span's context, or a fresh one
+  // when none is active, whatever parent it was given (SpanBuilderSdk.prepareSpan). The span it
+  // does not record is begun again, unrecorded, where it was asked to be.
+  return started(
+    spanBuilder(
+      role, channel: channel, scope: scope, attributes: attributes, from: DefaultTracer.instance),
+    under: under)
+}
+
+/// The span `builder` begins: when `under` is nil, a child of the active span; else a child of the
+/// context it holds, or the root of a fresh trace when it holds none.
+private func started(_ builder: any SpanBuilder, under: SpanContext??) -> any Span {
+  switch under {
+  case .some(.some(let parent)): builder.setParent(parent)
+  case .some(.none): builder.setNoParent()
+  case .none: break
+  }
+  return builder.startSpan()
+}
+
+/// The span of a frame received on `channel`, Protocol's `bus.recv:{channel}`: a child of the trace
+/// it was sent under, or, when it was sent under none, the root of a fresh trace, never a child of
+/// the active span. The work done for the frame continues its trace (``wireTrace(_:)``): a job a
+/// claim's reply hands over is in it (WORKER-CONTRACT T1).
+func receivedSpan(channel: String, scope: ResourceId?, sentUnder: TraceCarrier?) -> any Span {
+  transportSpan(
+    .busRecvChannel, channel: channel, scope: scope, parent: sentUnder.map(propagated) ?? [:])
+}
+
+/// The builder of `role`'s span from `tracer`, its name, kind and attributes as Protocol's
+/// telemetry table states them.
+func spanBuilder(
+  _ role: TransportSpan, channel: String?, scope: ResourceId?,
+  attributes: [String: AttributeValue], from tracer: any Tracer
+) -> any SpanBuilder {
   guard let row = telemetrySpans.first(where: { $0.name == role.rawValue }),
     let kind = SpanKind(rawValue: row.kind)
   else {
@@ -21,22 +69,11 @@ func transportSpan(
     precondition(!role.rawValue.contains("{channel}"), "A bus span needs its channel")
     name = role.rawValue
   }
-  let builder = OpenTelemetry.instance.tracerProvider.get(instrumentationName: "Xynolog")
-    .spanBuilder(spanName: name)
-    .setSpanKind(spanKind: kind)
-  if let parent {
-    if let context = OpenTelemetry.instance.propagators.textMapPropagator.extract(
-      carrier: parent, getter: TraceMap())
-    {
-      builder.setParent(context)
-    } else {
-      builder.setNoParent()
-    }
-  }
+  let builder = tracer.spanBuilder(spanName: name).setSpanKind(spanKind: kind)
   if let channel { builder.setAttribute(key: attributeBusChannel, value: channel) }
   if let scope { builder.setAttribute(key: attributeBusScope, value: scope.value) }
   for (key, value) in attributes { builder.setAttribute(key: key, value: value) }
-  return builder.startSpan()
+  return builder
 }
 
 /// `carried`'s members by their wire names, as the propagator reads a carrier.
@@ -60,15 +97,15 @@ func activeTrace() -> TraceCarrier? {
   OpenTelemetry.instance.contextProvider.activeSpan.flatMap { carried(traceCarrier($0)) }
 }
 
-/// The trace a job's `span` is in, written as the wire carries a trace, W3C's `traceparent` and
+/// The trace `span` is in, written as the wire carries a trace, W3C's `traceparent` and
 /// `tracestate`, whatever propagator the process installed. A started span is in a valid trace, the
 /// noop tracer's root among them: one in none is a tracer that breaks OpenTelemetry's contract.
-func jobTrace(_ span: any Span) -> TraceCarrier {
+func wireTrace(_ span: any Span) -> TraceCarrier {
   var fields: [String: String] = [:]
   W3CTraceContextPropagator().inject(
     spanContext: span.context, carrier: &fields, setter: TraceMap())
   guard let trace = carried(fields) else {
-    preconditionFailure("The tracer began a job's span in no valid trace: \(span.context)")
+    preconditionFailure("The tracer began a span in no valid trace: \(span.context)")
   }
   return trace
 }

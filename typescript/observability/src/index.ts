@@ -18,8 +18,8 @@
  *     traceparent as the parent context.
  *   - `withoutTrace(fn)` — run `fn` in no trace, so that what it starts
  *     begins a trace of its own.
- *   - `beginTrace()` — the carrier of a trace of its own, begun where it is
- *     called, for work that arrived in none.
+ *   - `beginTrace()` — the trace of work a frame that arrived in none hands
+ *     over: the recorded span it was received in, or a fresh, unsampled one.
  *   - `getActiveTraceparent()` — read the active span's traceparent, for
  *     an outbound request's `traceparent` header.
  *   - `recordBusSent(channel, scope?)` — count an emit a client sent.
@@ -42,6 +42,7 @@ import {
   trace,
   TraceFlags,
   type Attributes,
+  type Context,
   type Counter,
   type Span,
 } from '@opentelemetry/api';
@@ -109,8 +110,13 @@ export async function withSpan<T>(
  * `undefined` if no span is active.
  */
 export function getActiveTraceparent(): TraceCarrier | undefined {
+  return carrierOf(context.active());
+}
+
+/** The trace `traced` is in, as the installed propagation writes it: none when it writes none. */
+function carrierOf(traced: Context): TraceCarrier | undefined {
   const carrier: Record<string, string> = {};
-  propagation.inject(context.active(), carrier);
+  propagation.inject(traced, carrier);
   const traceparent = carrier['traceparent'];
   if (!traceparent) return undefined;
   return carrier['tracestate']
@@ -172,21 +178,27 @@ const randomHex = (count: number): string =>
   ).join('');
 
 /**
- * A trace of its own, begun here: the carrier of a context of new ids, the
- * trace of nothing that came before it, which work continues by
- * `withTraceparent`. None in a process that has set up no OpenTelemetry,
+ * The trace of work a frame that arrived in no trace hands over, which work
+ * continues by `withTraceparent`. It is the trace of the span its transport
+ * received the frame in (`bus.recv:{channel}`, begun with no parent through
+ * the installed tracer, so the tracer's sampler says whether it is sampled)
+ * when that span is the active one and is recorded. Otherwise, under a span
+ * that is not recorded, under none, or with no tracer installed, it is a
+ * fresh trace of its own, never that of whatever span is active: its ids
+ * are drawn from a cryptographic random source, and it is unsampled
+ * (`-00`), since W3C's flag says only that the caller may have recorded it.
+ * It begins no span. None in a process that has set up no OpenTelemetry,
  * whose propagation carries no trace.
  */
 export function beginTrace(): TraceCarrier | undefined {
-  const begun = trace.setSpanContext(ROOT_CONTEXT, {
-    traceId: randomHex(16),
-    spanId: randomHex(8),
-    traceFlags: TraceFlags.SAMPLED,
-  });
-  const carrier: Record<string, string> = {};
-  propagation.inject(begun, carrier);
-  const traceparent = carrier['traceparent'];
-  return traceparent === undefined ? undefined : { traceparent };
+  if (trace.getActiveSpan()?.isRecording()) return carrierOf(context.active());
+  return carrierOf(
+    trace.setSpanContext(ROOT_CONTEXT, {
+      traceId: randomHex(16),
+      spanId: randomHex(8),
+      traceFlags: TraceFlags.NONE,
+    }),
+  );
 }
 
 // ── Metrics ────────────────────────────────────────────────────────────

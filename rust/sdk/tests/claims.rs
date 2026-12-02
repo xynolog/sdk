@@ -2171,8 +2171,8 @@ async fn a_held_job_states_the_trace_its_reply_arrived_in_and_one_of_its_own_whe
     let (version, rest) = begun.traceparent.split_at(3);
     assert_eq!(version, "00-", "a W3C traceparent: {}", begun.traceparent);
     assert!(
-        rest.len() == 32 + 1 + 16 + 3 && rest.ends_with("-01"),
-        "a sampled trace and span of it: {}",
+        rest.len() == 32 + 1 + 16 + 3 && rest.ends_with("-00"),
+        "a trace and a span of it, unsampled where no tracer is installed: {}",
         begun.traceparent
     );
     assert!(

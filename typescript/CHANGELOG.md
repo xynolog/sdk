@@ -100,9 +100,12 @@ the coming release's, and gathers its changes as they land.
   `releaseFailure` are the `TransportError`s coded `error` that an upload's
   source fails with and that releasing an opening of it fails with. The HTTP
   transport and `inMemoryContent` read a source and fail it by them.
-- `beginTrace()` in `@xynolog/observability`: the carrier of a trace of its
-  own, of new ids, for work that arrived in no trace. None where no
-  OpenTelemetry is set up.
+- `beginTrace()` in `@xynolog/observability`: the trace of work a frame
+  that arrived in no trace hands over. It is the trace of the span the
+  frame was received in when the installed tracer recorded it, and
+  otherwise a fresh one, unsampled (`-00`), of ids from a cryptographic
+  random source, never the active span's. It begins no span. None where no
+  OpenTelemetry propagation is set up.
 - `busLogLinger(channel)` in `@xynolog/core`: the bus log's LINGER line, the
   head `service-telemetry/log-lines.json` writes and its `lingerNote`. The
   HTTP transport writes it for a frame a retired connection delivered, where
@@ -119,7 +122,13 @@ the coming release's, and gathers its changes as they land.
   members a reader leaves out), where the test kept a table of its own.
 - The conformance worker driver takes a timing override whose name is a
   `ClaimOptions` member to the worker, and leaves the client's timing as
-  the table's.
+  the table's. A test holds its split to every timing override the worker
+  suite's cases state, read from the case files, and to refusing a row only
+  the client reads.
+- A total, an offset, a limit and a count of tokens are each a whole number
+  within the bounds Protocol states (protocol#144): a value read refuses one
+  with a fractional part, a `limit` or a count of tokens below 1, and any
+  below 0, as malformed. Their types are `number`, as they were.
 
 - **Breaking:** each schema that holds a text, a number, a list or a map is
   a type of its own, as the Go, Rust, Kotlin, Swift, Haskell and C# SDKs
@@ -632,7 +641,16 @@ cachePersistence? })`, `GatherNamespace`, `MatchNamespace` and
   trace of whoever called `stop()`, and the second in none.
 - A job whose claim's reply arrived in no trace has a trace begun for it
   (WORKER-CONTRACT T1): its messages are sent in that trace, and each such
-  job in its own. They were sent in no trace, or in the caller's.
+  job in its own. They were sent in no trace, or in the caller's. The trace
+  is that of the transport's `bus.recv:job:claimed` span for the reply,
+  begun with no parent through the installed tracer, when its sampler
+  records it, and a fresh unsampled one when it does not or no tracer is
+  installed.
+- The HTTP transport receives a frame sent under no trace in none: its
+  `bus.recv:{channel}` span has no parent. It was a child of whatever span
+  was active where the stream was opened or reopened, so a worker's
+  traceless job could be run in the trace of what the worker's code was
+  doing.
 - A live annotations list keeps its `total`: one more for an annotation a
   patch adds at its end, the same for one it replaces where it is
   (`client/refresh.json`). A patch left the total as it was.

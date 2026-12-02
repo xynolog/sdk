@@ -48,7 +48,10 @@
  * worker opens around a job, and every message the job sends, continue the
  * trace that began with its claim. A reply that arrived in no trace has one
  * begun for its job as it is read, which is no claim's and no other job's, so
- * every message the job sends is in a trace all the same. The held job
+ * every message the job sends is in a trace all the same: the trace of the
+ * span the transport received the reply in, which has no parent, when the
+ * installed tracer's sampler recorded it, and otherwise a fresh, unsampled
+ * one (`beginTrace`). The held job
  * states its trace too (`trace`), as a value, for what is done for the job
  * where the hand-over does not reach.
  */
@@ -779,7 +782,7 @@ class ClaimLoop implements Holder {
     // A reply that names no job is refused where the claim's answer is read (C9).
     this.arrivals = this.bus
       .frames('job:claimed')
-      .subscribe(({ payload: reply }) => {
+      .subscribe(({ payload: reply, trace: sentUnder }) => {
         if (reply instanceof Refused) return;
         const response: unknown = reply.response;
         const metadata = isObject(response) ? response['metadata'] : undefined;
@@ -790,7 +793,7 @@ class ClaimLoop implements Holder {
         )
           this.arrivedIn.set(
             metadata['id'],
-            getActiveTraceparent() ?? beginTrace(),
+            sentUnder === undefined ? beginTrace() : getActiveTraceparent(),
           );
       });
 

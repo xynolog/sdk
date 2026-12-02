@@ -297,26 +297,62 @@ let anchor_of (record : Records.Held_job_record.t) =
                   invalid_arg "a read annotation's id is an AnnotationId")
           | Resource _ -> None)
 
-(* A trace begun for a job whose reply carried none (WORKER-CONTRACT T1): a
-   W3C traceparent of a random trace id and span id, sampled. Each is drawn
-   from a generator seeded from the system's entropy, so that no two jobs
-   share one. *)
-let fresh_trace () =
-  let random = Random.State.make_self_init () in
-  let hex bytes =
-    String.concat ""
-      (List.init bytes (fun _ ->
-           Printf.sprintf "%02x" (Random.State.int random 256)))
-  in
+(* A trace nothing records: a W3C traceparent of a trace id and a span id
+   drawn from the system's cryptographic source, never all zeros,
+   unsampled. *)
+let unrecorded_trace () =
   let rec nonzero bytes =
-    let id = hex bytes in
-    if String.for_all (fun c -> c = '0') id then nonzero bytes else id
+    let id = Mirage_crypto_rng_unix.getrandom bytes in
+    if String.for_all (Char.equal '\000') id then nonzero bytes else id
+  in
+  let hex id =
+    String.concat ""
+      (List.map
+         (fun byte -> Printf.sprintf "%02x" (Char.code byte))
+         (List.of_seq (String.to_seq id)))
   in
   {
     Records.Trace_carrier.traceparent =
-      "00-" ^ nonzero 16 ^ "-" ^ nonzero 8 ^ "-01";
+      String.concat "-" [ "00"; hex (nonzero 16); hex (nonzero 8); "00" ];
     tracestate = None;
   }
+
+(* A trace begun for a job whose reply carried none (WORKER-CONTRACT T1).
+   With an OpenTelemetry tracer installed, its root is the SDK's
+   bus.recv:job:claimed span (sdk-telemetry/telemetry.json), begun through
+   that tracer with no parent, the ambient span left out, so that the
+   installed sampler decides it: a span it records gives the trace its
+   context, and one it does not, or none installed, a trace nothing records,
+   never the ambient span's. *)
+let fresh_trace () =
+  let module Otel = Opentelemetry in
+  if Otel.Tracer.enabled (Otel.Trace_provider.get ()) then
+    let prefix, kind = Telemetry_facts.bus_recv in
+    let channel = B.name B.Channels.job_claimed in
+    Opentelemetry_ambient_context.with_key_unbound Otel.Span.k_ambient
+      (fun () ->
+        Otel.Trace_provider.with_
+          ~kind:
+            (match kind with
+            | Telemetry.Client -> Otel.Span_kind.Span_kind_client
+            | Producer -> Span_kind_producer
+            | Consumer -> Span_kind_consumer)
+          ~attrs:[ (Telemetry_facts.attr_bus_channel, `String channel) ]
+          (prefix ^ channel)
+          (fun span ->
+            let context = Otel.Span.to_span_ctx span in
+            if Otel.Span.is_recording span && Otel.Span_ctx.is_valid context
+            then
+              {
+                Records.Trace_carrier.traceparent =
+                  Bytes.to_string (Otel.Span_ctx.to_w3c_trace_context context);
+                tracestate =
+                  (match Otel.Span_ctx.trace_state context with
+                  | "" -> None
+                  | stated -> Some stated);
+              }
+            else unrecorded_trace ()))
+  else unrecorded_trace ()
 
 let claim subscription http ~client_id ~correlation_id ?trace
     ?(on_activity = ignore) ?(on_settled = ignore)

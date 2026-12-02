@@ -109,7 +109,7 @@ windowCases fixtures = withCarrier $ \carrier input local -> do
       applied <- bracket (attachContext (Context.insert key ("frame-owner" :: Text) caller)) detachContext $ \_ -> do
         parent <- getContext
         atomically $ do
-          Internal.receiveContextSTM (Just parent) input (event resource)
+          Internal.receiveContextSTM (Just parent) Nothing input (event resource)
           Cache.persistencePending cache
       require "cache effects did not land in the frame's transaction" applied
       Time.settle

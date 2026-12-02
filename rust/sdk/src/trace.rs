@@ -6,10 +6,11 @@
 
 use crate::types::TraceCarrier;
 use opentelemetry::context::FutureExt;
-use opentelemetry::trace::TraceContextExt;
+use opentelemetry::trace::{SpanContext, SpanId, TraceContextExt, TraceFlags, TraceId, TraceState};
 use opentelemetry::{Context, global};
 use std::collections::HashMap;
 use std::future::Future;
+use std::str::FromStr;
 
 /// The W3C trace context a caller sent (`traceparent`, `tracestate`), as the
 /// parent of what is done for it; the current context when it sent none, or
@@ -37,13 +38,67 @@ pub async fn continuing<T>(trace: Option<&TraceCarrier>, work: impl Future<Outpu
     work.with_context(context).await
 }
 
-/// A trace of its own, begun for what arrived in none: a new trace and a new
-/// span of it, sampled, as W3C's `traceparent` writes them.
+/// The parent of the span a frame is received in: the trace the frame
+/// carried, read as W3C writes it (the wire carries W3C whatever propagator
+/// the process installed), or no parent at all, never the active span, when
+/// it carried none or one W3C does not read.
+pub fn received(trace: Option<&TraceCarrier>) -> Context {
+    match trace.and_then(w3c) {
+        Some(sent) => Context::new().with_remote_span_context(sent),
+        None => Context::new(),
+    }
+}
+
+/// The span context a W3C `traceparent` and `tracestate` write, when they
+/// read as one.
+fn w3c(trace: &TraceCarrier) -> Option<SpanContext> {
+    let [version, trace_id, span_id, flags] = trace
+        .traceparent
+        .split('-')
+        .collect::<Vec<_>>()
+        .try_into()
+        .ok()?;
+    if version != "00" || trace_id.len() != 32 || span_id.len() != 16 || flags.len() != 2 {
+        return None;
+    }
+    let state = match &trace.tracestate {
+        Some(state) => TraceState::from_str(state).ok()?,
+        None => TraceState::default(),
+    };
+    let sent = SpanContext::new(
+        TraceId::from_hex(trace_id).ok()?,
+        SpanId::from_hex(span_id).ok()?,
+        TraceFlags::new(u8::from_str_radix(flags, 16).ok()?),
+        true,
+        state,
+    );
+    sent.is_valid().then_some(sent)
+}
+
+/// `span` as W3C's `traceparent` and `tracestate` write it: the trace a
+/// frame received in it is handed on in.
+pub fn written(span: &SpanContext) -> TraceCarrier {
+    let tracestate = span.trace_state().header();
+    TraceCarrier {
+        traceparent: format!(
+            "00-{}-{}-{:02x}",
+            span.trace_id(),
+            span.span_id(),
+            span.trace_flags() & TraceFlags::SAMPLED
+        ),
+        tracestate: (!tracestate.is_empty()).then_some(tracestate),
+    }
+}
+
+/// A trace of its own, begun for what arrived in none and was received in
+/// no span that recorded one: a new trace and a new span of it, their ids
+/// drawn from the system's random source, unsampled (`-00`), since nothing
+/// recorded it.
 pub(crate) fn begun() -> TraceCarrier {
     let (trace, span) = (uuid::Uuid::new_v4(), uuid::Uuid::new_v4());
     let span = span.simple().to_string();
     TraceCarrier {
-        traceparent: format!("00-{}-{}-01", trace.simple(), &span[..16]),
+        traceparent: format!("00-{}-{}-00", trace.simple(), &span[..16]),
         tracestate: None,
     }
 }

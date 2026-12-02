@@ -37,7 +37,11 @@ val trace : held -> Records.Trace_carrier.t
 (** The trace the job's [job:claimed] reply arrived in, or, when the reply
     carried none, a fresh one begun for the job where its reply was read: every
     message the job sends carries it, the [job:fail] the SDK sends for params
-    that are not its job type's among them (WORKER-CONTRACT T1). *)
+    that are not its job type's among them (WORKER-CONTRACT T1). A fresh trace's
+    root is the SDK's [bus.recv:job:claimed] span, begun with no parent through
+    the installed OpenTelemetry tracer, whose sampler sets its sampled flag;
+    with no tracer installed its ids are cryptographically random and it is
+    unsampled. *)
 
 val id : held -> string
 val start : held -> unit

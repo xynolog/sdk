@@ -190,7 +190,7 @@ extension ProbeTransport: ContentTransport {
   func getAnnotations(_ resource: ResourceId) async throws -> GetAnnotationsResponse {
     recordContent("getAnnotations", resource: resource)
     let annotations = storage.withLock { $0.annotations }
-    return GetAnnotationsResponse(annotations: annotations, total: Double(annotations.count))
+    return GetAnnotationsResponse(annotations: annotations, total: annotations.count)
   }
   func getResourceGraph(_ resource: ResourceId) async throws -> GetResourceResponse {
     recordContent("getResourceGraph", resource: resource)

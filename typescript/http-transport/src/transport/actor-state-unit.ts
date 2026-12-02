@@ -46,6 +46,7 @@ import {
   getActiveTraceparent,
   withSpan,
   withTraceparent,
+  withoutTrace,
 } from '@xynolog/observability';
 import {
   APIError,
@@ -798,26 +799,31 @@ export function createActorStateUnit(
               // dropped read loop is re-processed rather than silently
               // swallowed by its own claim.
               if (currentId !== undefined) rememberEventId(currentId);
-              try {
-                await withTraceparent(carrier, () =>
-                  withSpan(
-                    SPAN_BUS_RECV.replace(TELEMETRY_CHANNEL, parsed.channel),
-                    () => {
-                      events$.next(
-                        carrier ? { ...parsed, trace: carrier } : parsed,
-                      );
+              const received = () =>
+                withSpan(
+                  SPAN_BUS_RECV.replace(TELEMETRY_CHANNEL, parsed.channel),
+                  () => {
+                    events$.next(
+                      carrier ? { ...parsed, trace: carrier } : parsed,
+                    );
+                  },
+                  {
+                    kind: SpanKind.CONSUMER,
+                    attrs: {
+                      [ATTR_BUS_CHANNEL]: parsed.channel,
+                      ...(parsed.scope
+                        ? { [ATTR_BUS_SCOPE]: parsed.scope }
+                        : {}),
                     },
-                    {
-                      kind: SpanKind.CONSUMER,
-                      attrs: {
-                        [ATTR_BUS_CHANNEL]: parsed.channel,
-                        ...(parsed.scope
-                          ? { [ATTR_BUS_SCOPE]: parsed.scope }
-                          : {}),
-                      },
-                    },
-                  ),
+                  },
                 );
+              try {
+                // A frame sent under no trace is received in none: its span
+                // has no parent, whatever span was active where the stream
+                // was opened, so a trace it begins is its own.
+                await (carrier
+                  ? withTraceparent(carrier, received)
+                  : withoutTrace(received));
               } catch (err) {
                 if (currentId !== undefined) forgetEventId(currentId);
                 throw err;

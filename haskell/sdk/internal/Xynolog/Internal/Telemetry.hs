@@ -25,6 +25,7 @@ import OpenTelemetry.Metric.Core qualified as Metric
 import OpenTelemetry.Propagator qualified as Propagator
 import OpenTelemetry.Trace.Core qualified as Trace
 import OpenTelemetry.Trace.Id qualified as Id
+import OpenTelemetry.Trace.TraceState qualified as TraceState
 import Paths_xynolog (version)
 import Xynolog.Internal.Generated.TelemetryKeys (attributeBusChannel, attributeBusScope, attributeContentFormat, attributeContentSizeBytes)
 import Xynolog.Internal.Generated.TelemetryNames (metricXynologBusSent, spanBusEmit, spanBusRecv, spanContentPut, telemetryChannel)
@@ -85,14 +86,54 @@ busAttributes frame =
   (attributeBusChannel, toAttribute (busFrameChannel frame))
     : maybe [] (\resource -> [(attributeBusScope, toAttribute (resourceIdValue resource))]) (busFrameScope frame)
 
-withReceived :: BusFrame -> IO result -> IO result
+-- | Receive a frame in its own span, @bus.recv:{channel}@, begun through the
+-- installed tracer: a child of the trace the frame carries, read as W3C Trace
+-- Context states it (the wire carries W3C, whatever propagator the process
+-- installed), and with no parent when it carries none, whatever span is
+-- active. The action is given the trace of that span when the tracer records
+-- it, as the wire carries a trace.
+withReceived :: BusFrame -> (Maybe TraceCarrier -> IO result) -> IO result
 withReceived frame action = do
-  parent <- getContext
-  propagator <- Propagator.getGlobalTextMapPropagator
+  provider <- Trace.getGlobalTracerProvider
+  tracer <- Trace.getTracer provider scope Trace.tracerOptions
   let fields = busFramePayloadAdditionalProperties (busFramePayload frame)
-  context <- Propagator.extract propagator (carried (KM.lookup (Key.fromText traceField) fields >>= traceCarrier)) parent
-  bracket (attachContext context) detachContext $ \_ ->
-    withSpan Trace.Consumer (Text.replace telemetryChannel (busFrameChannel frame) spanBusRecv) (busAttributes frame) action
+      parent = maybe Context.empty (\remote -> Context.insertSpan (Trace.wrapSpanContext remote) Context.empty) (KM.lookup (Key.fromText traceField) fields >>= traceCarrier >>= remoteContext)
+  bracket (attachContext parent) detachContext $ \_ ->
+    Trace.inSpan''
+      tracer
+      (Text.replace telemetryChannel (busFrameChannel frame) spanBusRecv)
+      Trace.defaultSpanArguments
+        { Trace.kind = Trace.Consumer,
+          Trace.attributes = HashMap.fromList (busAttributes frame)
+        }
+      $ \receipt -> do
+        recording <- Trace.isRecording receipt
+        begun <- Trace.getSpanContext receipt
+        action (if recording && Trace.isValid begun then Just (written begun) else Nothing)
+
+-- | The remote span context a W3C carrier states, or none when its
+-- traceparent is not W3C's.
+remoteContext :: TraceCarrier -> Maybe Trace.SpanContext
+remoteContext carrier = do
+  (_, trace, parent, flags) <- Id.decodeTraceparent (encodeUtf8 (traceCarrierTraceparent carrier))
+  pure
+    Trace.SpanContext
+      { Trace.traceFlags = Trace.traceFlagsFromWord8 flags,
+        Trace.isRemote = True,
+        Trace.traceId = trace,
+        Trace.spanId = parent,
+        Trace.traceState = TraceState.fromList [(TraceState.Key key, TraceState.Value value) | member <- maybe [] (Text.splitOn ",") (traceCarrierTracestate carrier), let (key, rest) = Text.breakOn "=" (Text.strip member), not (Text.null key), Just value <- [Text.stripPrefix "=" rest]]
+      }
+
+-- | A span context written as W3C Trace Context states it, sampled or not.
+written :: Trace.SpanContext -> TraceCarrier
+written context =
+  TraceCarrier
+    { traceCarrierTraceparent = decodeUtf8 (Id.encodeTraceparent 0 (Trace.traceId context) (Trace.spanId context) (if Trace.isSampled (Trace.traceFlags context) then 1 else 0)),
+      traceCarrierTracestate = case TraceState.toList (Trace.traceState context) of
+        [] -> Nothing
+        members -> Just (Text.intercalate "," [key <> "=" <> value | (TraceState.Key key, TraceState.Value value) <- members])
+    }
 
 -- | Run an action in the trace a carrier states, apart from the caller's.
 inTrace :: TraceCarrier -> IO result -> IO result
@@ -101,40 +142,18 @@ inTrace carrier action = do
   context <- Propagator.extract propagator (carried (Just carrier)) Context.empty
   bracket (attachContext context) detachContext (const action)
 
--- | A trace begun afresh for a reply on @channel@ that carried none, written
--- as W3C Trace Context states one, whatever propagator the process installed.
--- The installed tracer begins it, as the root span of the reply's receipt, so
--- its sampler decides whether the trace is sampled. A tracer that begins no
--- span in a valid trace, as when none is installed, leaves a trace id and
--- parent id drawn from a cryptographic source, unsampled: W3C's flag says the
--- caller may have recorded, and nothing has. It is no other's trace, whatever
--- the process was doing.
-freshTrace :: Text -> IO TraceCarrier
-freshTrace channel = do
-  provider <- Trace.getGlobalTracerProvider
-  tracer <- Trace.getTracer provider scope Trace.tracerOptions
-  receipt <-
-    Trace.createSpanWithoutCallStack
-      tracer
-      Context.empty
-      (Text.replace telemetryChannel channel spanBusRecv)
-      Trace.defaultSpanArguments
-        { Trace.kind = Trace.Consumer,
-          Trace.attributes = HashMap.fromList [(attributeBusChannel, toAttribute channel)]
-        }
-  begun <- Trace.getSpanContext receipt
-  Trace.endSpan receipt Nothing
-  if Trace.isValid begun
-    then pure (traceparent (Id.traceIdBaseEncodedText Id.Base16 (Trace.traceId begun)) (Id.spanIdBaseEncodedText Id.Base16 (Trace.spanId begun)) (Trace.isSampled (Trace.traceFlags begun)))
-    else do
-      trace <- getRandomBytes 16
-      parent <- getRandomBytes 8
-      pure (traceparent (hex trace) (hex parent) False)
+-- | A trace begun afresh for a job whose reply arrived in no recorded trace:
+-- a trace id and parent id drawn from a cryptographic source, written as W3C
+-- Trace Context states one, unsampled. W3C's flag says the caller may have
+-- recorded, and nothing has. It is no other's trace, whatever span is active.
+freshTrace :: IO TraceCarrier
+freshTrace = do
+  trace <- getRandomBytes 16
+  parent <- getRandomBytes 8
+  pure (TraceCarrier {traceCarrierTraceparent = "00-" <> hex trace <> "-" <> hex parent <> "-00", traceCarrierTracestate = Nothing})
   where
     hex :: Bytes.ByteString -> Text
     hex = decodeUtf8 . convertToBase Base16
-    traceparent trace parent sampled =
-      TraceCarrier {traceCarrierTraceparent = "00-" <> trace <> "-" <> parent <> (if sampled then "-01" else "-00"), traceCarrierTracestate = Nothing}
 
 carried :: Maybe TraceCarrier -> Propagator.TextMap
 carried carrier = case toJSON <$> carrier of

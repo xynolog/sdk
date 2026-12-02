@@ -53,11 +53,12 @@ struct YieldNamespace: YieldNamespaceProtocol {
   }
   func clone() throws { try bus.emit(Channels.yieldClone, BusEmptyPayload()) }
 }
-func generationStallDeadline(maxTokens: Double?) throws -> Int {
-  let tokens = max(0, maxTokens ?? Double(Timings.generationStallAssumedTokensCount))
-  let computed = (Double(Timings.generationStallPerTokenMs) * tokens).rounded()
-  guard computed.isFinite, computed < Double(Int.max) else {
+func generationStallDeadline(maxTokens: Int?) throws -> Int {
+  let tokens = max(0, maxTokens ?? Timings.generationStallAssumedTokensCount)
+  let (computed, overflowed) = Timings.generationStallPerTokenMs.multipliedReportingOverflow(
+    by: tokens)
+  guard !overflowed else {
     throw TransportError(.error, "The generation's stall deadline cannot be represented")
   }
-  return max(Timings.generationStallFloorMs, Int(computed))
+  return max(Timings.generationStallFloorMs, computed)
 }

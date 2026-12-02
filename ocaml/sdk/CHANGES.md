@@ -97,8 +97,7 @@ the coming release's, and gathers its changes as they land.
   job's failed params name as the schema they are not.
 - `Yield.stall_deadline_ms`, how long a followed generation asked for
   `maxTokens` may say nothing: the `generationStall` timings' floor, or
-  their wait per token when that is longer, rounded to the millisecond, as
-  the other SDKs derive it.
+  their wait per token when that is longer, as the other SDKs derive it.
 - `Live_query.closed`, what a fetch of a cache that is closed fails with.
 
 - `Registry.remove`: forgets a knowledge base, its entry, its stored sign-in,
@@ -139,8 +138,9 @@ the coming release's, and gathers its changes as they land.
     completion is its record. `Mark.delegate` takes the resource first;
     `Yield.delegate` finds it in its context's focus and takes its stall
     deadline as `?stall_deadline_ms`. `Yield_state.generate` sends the
-    parameters as their record writes them, so a whole `maxTokens` or
-    `temperature` is written as a float (`900.0`), the same JSON number.
+    parameters as their record writes them, so a whole `temperature` is
+    written as a float (`1.0`), the same JSON number, and `maxTokens` as an
+    integer.
   - `Browse.resource_content` gives the content decoded as text, where it gave
     its media type and bytes; a media type or charset it cannot decode is a
     failure of the transport. `Resources.resource_text`, which decoded it, is
@@ -201,6 +201,17 @@ the coming release's, and gathers its changes as they land.
   raised `Invalid_argument` for text that is no object by knowledge base:
   such text, and a deletion, leave what it holds as it is. `Registry.close`
   stops following.
+- Protocol is pinned at protocol#144, which takes in protocol#143:
+  - A member that counts things is an `int`, as its schema now states it:
+    `Records.Get_annotations_response.total`,
+    `Get_annotation_history_response.total`, `Get_events_response.total`,
+    `List_resources_response`'s `total`, `offset` and `limit`,
+    `Inference_limits`' `context_tokens` and `max_output_tokens`, and
+    `Generation_job_request.max_tokens` and `Generation_job_params.max_tokens`.
+    Each was a `float`. Each is written as an integer (`0`, never `0.0`), and
+    one with a fractional part, or below its schema's minimum (a `limit` of
+    `0`), is malformed (`client/shape-cases.json`).
+    `Yield.stall_deadline_ms` takes the `maxTokens` as an `int option`.
 - Protocol is pinned at protocol#142, which takes in protocol#138:
   - **Breaking:** `Registry.xynolog_browser_config` holds `http`, the
     adapter of every request the registry makes of an issuer, and `sw`, the
@@ -219,10 +230,17 @@ the coming release's, and gathers its changes as they land.
     sign-in store revokes as the script's client.
   - **Breaking:** `Worker.trace` is `Records.Trace_carrier.t`: a job whose
     `job:claimed` reply carried no trace has a fresh one, begun where its
-    reply is read, a W3C traceparent of ids drawn from a
-    `Random.State.make_self_init` generator. Every message the job sends is
-    in it, the `job:fail` the SDK sends for params not its job type's among
-    them (WORKER-CONTRACT T1). Such a job sent under no trace.
+    reply is read. With an OpenTelemetry tracer installed
+    (`Opentelemetry.Trace_provider`), its root is the SDK's
+    `bus.recv:job:claimed` span (`sdk-telemetry/telemetry.json`), begun
+    through that tracer with no parent, the ambient span left out, so that the
+    installed sampler (`Opentelemetry.Trace_sampler`) decides it: a span it
+    records gives the trace its context. One it does not record, or no
+    tracer installed, gives a W3C traceparent of ids drawn from the system's
+    cryptographic source (`Mirage_crypto_rng_unix.getrandom`, which needs no
+    initialising), written unsampled (`-00`), never the active span's. Every message the job sends is in it, the `job:fail` the SDK sends for
+    params not its job type's among them (WORKER-CONTRACT T1). Such a job sent
+    under no trace.
   - `Http_wire.check_user`, the session's ask of who its token is, is a
     read: one whose connection failed or closed before any response came is
     sent once more, after `requestRetryPauseMs`, and the two are one ask

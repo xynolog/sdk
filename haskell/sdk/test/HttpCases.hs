@@ -31,6 +31,8 @@ import OpenTelemetry.Processor.Span (FlushResult (..), ShutdownResult (..), Span
 import OpenTelemetry.Propagator qualified as Propagator
 import OpenTelemetry.Trace.Core (ImmutableSpan (..), SpanHot (..))
 import OpenTelemetry.Trace.Core qualified as Trace
+import OpenTelemetry.Trace.Id qualified as Id
+import OpenTelemetry.Trace.Sampler (alwaysOff, alwaysOn)
 import Streaming.Prelude qualified as Stream
 import System.Directory (createDirectory, getTemporaryDirectory, removeDirectory, removeFile)
 import System.Environment (lookupEnv, setEnv, unsetEnv)
@@ -42,7 +44,7 @@ import TestProcess (python)
 import Text.Read (readMaybe)
 import Xynolog.Auth qualified as Auth
 import Xynolog.Bus qualified as Bus
-import Xynolog.Channels (Channel (BrowseKbRequested, FrameEntityTypeAddOk), channelName, globalChannels)
+import Xynolog.Channels (Channel (BrowseKbRequested, FrameEntityTypeAddOk), ScopeArg (NoScope), channelName, globalChannels)
 import Xynolog.Client qualified as Client
 import Xynolog.Content qualified as Content
 import Xynolog.ErrorCodes qualified as Code
@@ -53,7 +55,7 @@ import Xynolog.Http qualified as Http
 import Xynolog.Http.Routes qualified as Routes
 import Xynolog.Identity qualified as Principal
 import Xynolog.Internal.Generated.TelemetryKeys (attributeContentSizeBytes)
-import Xynolog.Internal.Generated.TelemetryNames (spanContentPut)
+import Xynolog.Internal.Generated.TelemetryNames (spanBusRecv, spanContentPut, telemetryChannel)
 import Xynolog.Registry.Identity qualified as Identity
 import Xynolog.Retry qualified as Retry
 import Xynolog.StateValue qualified as State
@@ -227,7 +229,7 @@ httpCases root fixtures = do
             bracket (attachContext (Context.insert propagationKey ("caller" :: Text) callerContext)) detachContext $ \_ ->
               void $ Frame.addEntityType (Client.frame client) "Propagated"
           readIORef injectedContexts >>= require "transport injection lost the caller's context" . (== [Just "caller"])
-          readIORef extractions >>= require "transport ignored the host's extractor" . (> 0)
+          readIORef extractions >>= require "transport read a received frame's trace with the host's extractor, where the wire carries W3C Trace Context" . (== 0)
           restoredContext <- getContext
           require
             "transport propagation changed the caller's context"
@@ -251,6 +253,42 @@ httpCases root fixtures = do
                 )
                 headers
             )
+          -- A frame that carries no trace is received in a span of its own
+          -- with no parent, begun through the installed tracer: its trace is
+          -- the frame's when the tracer records the span, and none otherwise.
+          reach peer "the trace a received frame is in"
+          receipts <- newTVarIO []
+          let recordingReceipts =
+                SpanProcessor
+                  { spanProcessorOnStart = \_ _ -> pure (),
+                    spanProcessorOnEnd = \ended -> readIORef (spanHot ended) >>= \hot -> atomically (modifyTVar' receipts (++ [(hotName hot, spanContext ended, null (spanParent ended))])),
+                    spanProcessorShutdown = pure ShutdownSuccess,
+                    spanProcessorForceFlush = pure FlushSuccess
+                  }
+              receiptName = Text.replace telemetryChannel (channelName FrameEntityTypeAddOk) spanBusRecv
+              written context = "00-" <> Id.traceIdBaseEncodedText Id.Base16 (Trace.traceId context) <> "-" <> Id.spanIdBaseEncodedText Id.Base16 (Trace.spanId context) <> (if Trace.isSampled (Trace.traceFlags context) then "-01" else "-00")
+              receivedUnder processors sampler = do
+                atomically (writeTVar receipts [])
+                ambientTracer <- Trace.getGlobalTracerProvider
+                installed <- Trace.createTracerProvider processors Trace.emptyTracerProviderOptions {Trace.tracerProviderOptionsSampler = sampler}
+                bracket_ (Trace.setGlobalTracerProvider installed) (Trace.setGlobalTracerProvider ambientTracer)
+                  $ Bus.frames (Client.wire client) FrameEntityTypeAddOk NoScope
+                  $ \heard -> do
+                    Frame.addEntityType (Client.frame client) "Received"
+                    next <- Stream.next heard
+                    case next of
+                      Right (Bus.Heard delivered, _) -> pure (Bus.deliveredTrace delivered)
+                      _ -> ioError (userError "the frame a request was answered with was not heard")
+          untraced <- receivedUnder [] alwaysOn
+          require ("a frame received with no tracer installed was given a trace: " ++ show untraced) (untraced == Nothing)
+          sampled <- receivedUnder [recordingReceipts] alwaysOn
+          recorded <- timeout 5000000 (atomically (readTVar receipts >>= \held -> let named = [(context, root) | (name, context, root) <- held, name == receiptName] in check (not (null named)) >> pure named))
+          require
+            ("a frame's receipt was not recorded as one root span whose trace the frame was given: " ++ show (recorded, sampled))
+            (case recorded of Just [(context, True)] -> sampled == Just (TraceCarrier (written context) Nothing) && Trace.isSampled (Trace.traceFlags context); _ -> False)
+          dropped <- receivedUnder [recordingReceipts] alwaysOff
+          droppedReceipts <- readTVarIO receipts
+          require ("a frame whose receipt the sampler dropped was given a trace: " ++ show dropped) (dropped == Nothing && null [() | (name, _, _) <- droppedReceipts, name == receiptName])
           httpFaults peer http client resource clock waits
           reach peer "the typed namespaces and content reads"
           case Client.auth client of

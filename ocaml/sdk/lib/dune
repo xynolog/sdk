@@ -48,6 +48,9 @@
   digestif
   x509
   mirage-crypto-pk
+  mirage-crypto-rng.unix
+  opentelemetry
+  opentelemetry.ambient-context
   ptime
   unix)
  (instrumentation

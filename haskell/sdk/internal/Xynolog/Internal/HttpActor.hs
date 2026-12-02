@@ -230,7 +230,7 @@ runActor http = do
                 saved <-
                   Telemetry.withReceived
                     frame
-                    ( do
+                    ( \receipt -> do
                         BusLog.frame (logger http) "RECV" frame
                         context <- getContext
                         atomically $ do
@@ -238,7 +238,7 @@ runActor http = do
                           if closed
                             then pure Nothing
                             else do
-                              Transport.receiveContextSTM (Just context) (input http) frame
+                              Transport.receiveContextSTM (Just context) receipt (input http) frame
                               case (busFrameScope frame, identity) of
                                 (Just scope, Just value) | isPosition value -> do
                                   modifyTVar' (positions http) (Map.insert scope value)

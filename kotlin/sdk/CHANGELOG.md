@@ -523,11 +523,15 @@ the coming release's, and gathers its changes as they land.
 - **Breaking:** `HeldJob.trace` is a `TraceCarrier`, never null (WORKER-CONTRACT
   T1). A job whose claim's reply arrived in no trace, as it does when no
   OpenTelemetry propagator is installed, states a fresh trace of its own.
-  Before, it stated none. The fresh trace is begun through the installed
-  OpenTelemetry tracer, as a `bus.recv:job:claimed` span of no parent, so
-  the process's sampler decides its sampled flag; with no tracer installed
-  its ids are drawn from a cryptographic source and it is written unsampled
-  (`-00`).
+  Before, it stated none. The reply's arrival is marked by its one
+  `bus.recv:job:claimed` span, begun through the installed OpenTelemetry
+  tracer with no parent, never under the span active as it is read, so the
+  process's sampler decides the sampled flag, and the job takes that span's
+  trace. Where the tracer records no span (none is installed, or its sampler
+  drops it) the job's trace is fresh, its ids drawn from a cryptographic
+  source, and written unsampled (`-00`). A frame's trace is read, and the
+  trace its work continues written, as the wire carries one (W3C's),
+  whatever propagator the process has installed.
 
 ### Removed
 

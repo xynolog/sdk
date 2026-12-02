@@ -53,7 +53,11 @@
 //! the job in that trace, so the span, and every message the job sends from
 //! inside it, continue the trace that began with the claim. A job whose
 //! reply arrived in no trace has one of its own all the same, begun where
-//! its reply is read: the trace of no claim and of no other job. A job never
+//! its reply is read: the trace of no claim and of no other job. Over a
+//! transport that records the reply's `bus.recv:job:claimed` span, which a
+//! reply in no trace begins with no parent, the reply arrives in that span's
+//! trace, sampled as the installed sampler says; one received in no span that
+//! recorded it is given a fresh trace, unsampled. A job never
 //! sends under no trace: what it sends from code in none, and what the SDK
 //! sends for it on its own, a failure for params that are not its job type's
 //! or for a stop, is sent in the job's trace.

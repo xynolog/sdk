@@ -1,17 +1,18 @@
 //! The transport in a process that installs its own OpenTelemetry, after the
 //! client is open: the spans and the count of the SDK telemetry table
 //! (protocol/specs/src/sdk-telemetry/telemetry.json) reach what was installed, an emit
-//! carries its span's trace, and a frame's span continues its sender's. Its
-//! own binary, because what a process installed is the process's.
+//! carries its span's trace, a frame's span continues its sender's, and a
+//! frame sent under none is received in a span of no parent. Its own binary,
+//! because what a process installed is the process's.
 
 mod telemetry_gateway;
 
 use opentelemetry::global;
-use opentelemetry::trace::SpanKind;
+use opentelemetry::trace::{SpanId, SpanKind};
 use opentelemetry_sdk::metrics::data::{AggregatedMetrics, MetricData};
 use opentelemetry_sdk::metrics::{InMemoryMetricExporter, SdkMeterProvider};
 use opentelemetry_sdk::propagation::TraceContextPropagator;
-use opentelemetry_sdk::trace::{InMemorySpanExporter, SdkTracerProvider, SpanData};
+use opentelemetry_sdk::trace::{InMemorySpanExporter, Sampler, SdkTracerProvider, SpanData};
 use serde_json::json;
 use telemetry_gateway::{Gateway, HEARD, SENT, sparkle};
 use xynolog::transport::Transport;
@@ -59,7 +60,7 @@ async fn telemetry_installed_after_the_client_opened_is_what_the_transport_repor
             .expect("the emit is accepted");
     }
     let frame = gateway
-        .deliver(&transport, json!({ "traceparent": SENDER }))
+        .deliver(&transport, Some(json!({ "traceparent": SENDER })))
         .await;
     let finished = spans.get_finished_spans().expect("the spans exported");
 
@@ -115,6 +116,26 @@ async fn telemetry_installed_after_the_client_opened_is_what_the_transport_repor
         (senders_trace, received.span_context.span_id().to_string())
     );
 
+    // A frame sent under no trace, as a claim's reply can be, is received in
+    // one span of no parent, and is handed on in that span's trace.
+    let untraced = gateway.deliver(&transport, None).await;
+    let finished = spans.get_finished_spans().expect("the spans exported");
+    let received: Vec<&SpanData> = finished
+        .iter()
+        .filter(|span| span.name == format!("bus.recv:{HEARD}"))
+        .collect();
+    assert_eq!(received.len(), 2, "one bus.recv span a frame");
+    let rooted = received[1];
+    assert_eq!(rooted.parent_span_id, SpanId::INVALID, "a root");
+    assert_eq!(
+        untraced.trace.expect("the span's trace").traceparent,
+        format!(
+            "00-{}-{}-01",
+            rooted.span_context.trace_id(),
+            rooted.span_context.span_id()
+        )
+    );
+
     // The emits are one count, not one a call.
     meter_provider.force_flush().expect("the metrics exported");
     let exported = metrics.get_finished_metrics().expect("the metrics");
@@ -147,4 +168,13 @@ async fn telemetry_installed_after_the_client_opened_is_what_the_transport_repor
             vec![("bus.channel".to_owned(), SENT.to_owned())]
         )]
     );
+
+    // A sampler that records nothing leaves a frame sent under no trace in
+    // none: no unrecorded span's trace is handed on.
+    global::set_tracer_provider(
+        SdkTracerProvider::builder()
+            .with_sampler(Sampler::AlwaysOff)
+            .build(),
+    );
+    assert_eq!(gateway.deliver(&transport, None).await.trace, None);
 }

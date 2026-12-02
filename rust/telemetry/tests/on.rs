@@ -6,7 +6,7 @@
 //! installed is the process's.
 
 use opentelemetry::global;
-use opentelemetry::trace::{SpanKind, TraceContextExt};
+use opentelemetry::trace::{SpanId, SpanKind, TraceContextExt};
 use opentelemetry_sdk::metrics::data::{AggregatedMetrics, MetricData};
 use opentelemetry_sdk::metrics::{InMemoryMetricExporter, SdkMeterProvider};
 use opentelemetry_sdk::propagation::TraceContextPropagator;
@@ -104,7 +104,12 @@ async fn every_row_of_the_sdk_telemetry_table_is_what_a_function_here_records() 
         }),
     )
     .expect("a frame's trace is handed on");
-    bus_recv("mark:added", Some(SCOPE), None);
+    // A frame sent under no trace is received in a span of no parent, though
+    // a span is active as it arrives, and is handed on in that span's trace.
+    let untraced = {
+        let _within = continued(Some(SENDER), None).attach();
+        bus_recv("mark:added", Some(SCOPE), None).expect("a recorded span's trace")
+    };
     let upload = async { "res-2" };
     // <readme:row>
     // The span's name, its kind and its attributes are the table's.
@@ -209,6 +214,21 @@ async fn every_row_of_the_sdk_telemetry_table_is_what_a_function_here_records() 
     assert_eq!(
         handed_on.traceparent,
         format!("00-{SENDERS_TRACE}-{}-01", received.span_context.span_id())
+    );
+
+    let rooted = finished
+        .iter()
+        .find(|span| span.name == "bus.recv:mark:added")
+        .expect("the untraced frame's span");
+    assert_eq!(rooted.parent_span_id, SpanId::INVALID, "a root");
+    assert_ne!(rooted.span_context.trace_id().to_string(), SENDERS_TRACE);
+    assert_eq!(
+        untraced.traceparent,
+        format!(
+            "00-{}-{}-01",
+            rooted.span_context.trace_id(),
+            rooted.span_context.span_id()
+        )
     );
 
     // What is done for a frame, or for a caller, is in the trace it came in.

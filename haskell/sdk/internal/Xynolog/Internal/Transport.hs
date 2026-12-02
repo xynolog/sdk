@@ -346,18 +346,20 @@ bridgeInto (Transport runtime) bus = mask_ $ do
 receive :: TransportInput -> BusFrame -> IO ()
 receive source raw = do
   context <- getContext
-  atomically (receiveContextSTM (Just context) source raw)
+  atomically (receiveContextSTM (Just context) Nothing source raw)
 
 receiveSTM :: TransportInput -> BusFrame -> STM ()
-receiveSTM = receiveContextSTM Nothing
+receiveSTM = receiveContextSTM Nothing Nothing
 
-receiveContextSTM :: Maybe Context.Context -> TransportInput -> BusFrame -> STM ()
-receiveContextSTM context (TransportInput runtime) raw = do
+-- | Deliver a frame received in @context@. A frame that carries no trace is in
+-- @receipt@, the trace of the span its receipt was recorded in, if any.
+receiveContextSTM :: Maybe Context.Context -> Maybe TraceCarrier -> TransportInput -> BusFrame -> STM ()
+receiveContextSTM context receipt (TransportInput runtime) raw = do
   over <- readTVar (closing runtime)
   unless over $ do
     let payload = busFramePayloadAdditionalProperties (busFramePayload raw)
         carrier = KM.lookup (Key.fromText traceField) payload >>= traceCarrier
-        frame = Frame (raw {busFramePayload = BusFramePayload (KM.delete (Key.fromText traceField) payload)}) carrier
+        frame = Frame (raw {busFramePayload = BusFramePayload (KM.delete (Key.fromText traceField) payload)}) (maybe receipt Just carrier)
     targets <- nub . Map.elems <$> readTVar (bridges runtime)
     forM_ targets $ \(EventBus _ held) -> writeTVar held context
     Delivery.deliver (received runtime : [hub | EventBus hub _ <- targets]) (replies runtime) (Arrived frame)
