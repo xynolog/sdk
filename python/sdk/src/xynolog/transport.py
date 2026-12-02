@@ -79,7 +79,12 @@ class Frame:
     scope: ResourceId | None = None
     """The resource whose scope the frame was delivered on."""
     trace: TraceCarrier | None = None
-    """The trace the work done for this frame continues, when the frame was sent under one."""
+    """The trace the work done for this frame continues: the one it was sent under, or, for one sent under none, the one its arrival began.
+
+    A frame sent under none is in a trace only when the installed tracer
+    recorded its arrival's span (`bus.recv:{channel}`): with no tracer
+    installed, or a sampler that drops the span, it is in none.
+    """
 
 
 def _unscoped(carried: Frame | FrameRefusal) -> Frame | FrameRefusal:

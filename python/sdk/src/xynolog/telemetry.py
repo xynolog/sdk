@@ -2,17 +2,19 @@
 
 It takes OpenTelemetry's API and nothing more, so every OpenTelemetry choice is
 the application's: every call here does nothing until the process it runs in
-installs a provider, and a trace travels by whichever propagator the process
-is configured with (OpenTelemetry's API takes W3C's `traceparent` and
-`tracestate`, and baggage, unless `OTEL_PROPAGATORS` says otherwise). What is
-told is the table's: a span for each frame sent and each received, a span for
-each upload and each read, and a count of the emits sent.
+installs a provider, and a request's trace travels by whichever propagator
+the process is configured with (OpenTelemetry's API takes W3C's `traceparent`
+and `tracestate`, and baggage, unless `OTEL_PROPAGATORS` says otherwise). What
+is told is the table's: a span for each frame sent and each received, a span
+for each upload and each read, and a count of the emits sent.
 
 A request carries the context it was made in. A frame brings the context it was
-sent under, and the span that marks its arrival continues that trace. Work
-done for a frame, or for a job a worker holds, is done `continuing` the trace
-it brought. What is nobody's to continue is done `untraced`, and begins a
-trace of its own.
+sent under, as W3C Trace Context, and the span that marks its arrival continues
+that trace. One sent under none is delivered in the trace its arrival began
+when the installed tracer records that span, and in none otherwise. Work done
+for a frame, or for a job a worker holds, is done `continuing` the trace it
+brought. What is nobody's to continue is done `untraced`, and begins a trace
+of its own.
 """
 
 import secrets
@@ -23,7 +25,8 @@ from typing import Final, assert_never
 from opentelemetry import metrics, trace
 from opentelemetry.context import Context, attach, detach, get_current
 from opentelemetry.propagate import extract, inject
-from opentelemetry.trace import SpanKind
+from opentelemetry.trace import Span, SpanKind
+from opentelemetry.trace.propagation.tracecontext import TraceContextTextMapPropagator
 
 from xynolog.telemetry_table import (
     ATTR_BUS_CHANNEL,
@@ -64,6 +67,7 @@ _SCOPE: Final = "xynolog"
 _TRACER: Final = trace.get_tracer(_SCOPE)
 _SENT: Final = metrics.get_meter(_SCOPE).create_counter(XYNOLOG_BUS_SENT.name, description="Emits the client sent")
 _CHANNEL: Final = "{channel}"
+_W3C: Final = TraceContextTextMapPropagator()
 
 # What an attribute of this SDK's telemetry is.
 type _Attribute = str | bool | int
@@ -109,6 +113,13 @@ def active() -> TraceCarrier | None:
     return None if traceparent is None else TraceCarrier(traceparent=traceparent, tracestate=carrier.get("tracestate") or None)
 
 
+def _written(span: Span) -> TraceCarrier:
+    """`span`'s context as W3C Trace Context writes it, whichever propagator the process installed: as the wire carries a trace."""
+    carrier: dict[str, str] = {}
+    _W3C.inject(carrier, trace.set_span_in_context(span))
+    return TraceCarrier(traceparent=carrier["traceparent"], tracestate=carrier.get("tracestate") or None)
+
+
 def _carrier(trace: TraceCarrier) -> dict[str, str]:
     """`trace` as the headers that carry it."""
     carrier = {"traceparent": trace.traceparent}
@@ -129,13 +140,14 @@ def begun() -> TraceCarrier:
     """A trace of its own, for work that must be in one when what it was handed brought none and nothing recorded one.
 
     A frame that arrived in no trace is marked by a span of no parent, which
-    begins one through the tracer the process installed, its sampler saying
-    whether it is sampled (`received`). Where no tracer is installed nothing
-    begins one, and this does: its ids are drawn from a cryptographic random
-    source, and it is unsampled (`-00`), since W3C's flag says the caller may
-    have recorded and nothing did. A worker's held job whose reply arrived in
-    no trace is in the trace its reply's arrival began, or in one of these
-    (WORKER-CONTRACT T1).
+    begins one when the tracer the process installed records it (`received`).
+    Where no tracer is installed, or its sampler drops that span, nothing
+    recorded one, and this begins one: its ids are drawn from a cryptographic
+    random source, and it is unsampled (`-00`), since W3C's flag says the
+    caller may have recorded and nothing did. A worker's held job whose reply
+    arrived in no trace is in the trace its reply's arrival began, or in one
+    of these (WORKER-CONTRACT T1). A frame delivered to its readers never is:
+    one nothing recorded is delivered in no trace.
     """
     return TraceCarrier(traceparent=f"00-{_nonzero_bits(128):032x}-{_nonzero_bits(64):016x}-00")
 
@@ -182,12 +194,17 @@ def emitting(channel: str, scope: str | None) -> AbstractContextManager[None]:
 def received(channel: str, scope: str | None, sent_under: TraceCarrier | None) -> TraceCarrier | None:
     """Mark a frame's arrival, in the trace it was sent under: one sent under none begins a trace of its own, of no parent.
 
-    Returns the trace the work done for the frame continues: the arrival's
-    own span when one was recorded, and what the frame brought otherwise.
+    What a frame brought is W3C Trace Context, as the wire carries a trace,
+    and is read as one whichever propagator the process installed. Returns the
+    trace the work done for the frame continues: the arrival's own span,
+    written as W3C Trace Context, when the installed tracer recorded it; and
+    what the frame brought otherwise, which is none for a frame sent under
+    none. The ids of a span nothing recorded are never handed on.
     """
-    parent = Context() if sent_under is None else extract(_carrier(sent_under))
+    parent = Context() if sent_under is None else _W3C.extract(_carrier(sent_under))
     with _span(BUS_RECV, _on_the_bus(channel, scope), channel=channel, parent=parent):
-        return active() or sent_under
+        arrival = trace.get_current_span()
+        return _written(arrival) if arrival.is_recording() else sent_under
 
 
 def putting(media_type: str, size_bytes: int | None) -> AbstractContextManager[None]:

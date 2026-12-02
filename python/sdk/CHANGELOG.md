@@ -111,6 +111,18 @@ the coming release's, and gathers its changes as they land.
 - A frame that arrived in no trace is marked by a `bus.recv` span of no
   parent, where its span took whatever span was current where the stream
   was read as its parent.
+- **Breaking:** a frame that arrived in no trace, on any channel, is
+  delivered in the trace its `bus.recv:{channel}` span began only when the
+  installed tracer records that span (protocol#149): `Frame.trace`, and so
+  `Delivered.trace`, is `None` when the sampler drops it, where it was that
+  unrecorded span's ids written unsampled (`-00`). With no tracer installed
+  it stays `None`. A recorded span's trace is written as W3C Trace Context
+  whichever propagator the process installed, where a propagator that writes
+  no `traceparent` left the frame in none. A frame's own trace is read as
+  W3C Trace Context the same way, and one whose arrival nothing recorded is
+  delivered in the trace it brought, never the unrecorded span's. A held job
+  whose reply arrived in no trace still states one (WORKER-CONTRACT T1): one
+  begun for it alone when nothing recorded the reply's arrival.
 - **Breaking:** a member that counts things is an `int`, where it was a
   `float`, as Protocol types it a bounded integer (protocol#144):
   `ListResourcesResponse`'s `total`, `offset` and `limit`, the `total` of
