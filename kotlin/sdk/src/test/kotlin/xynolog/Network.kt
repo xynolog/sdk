@@ -1,121 +1,142 @@
 package xynolog
 
 import kotlinx.serialization.json.JsonObject
+import okhttp3.Call
+import okhttp3.Dispatcher
+import okhttp3.EventListener
+import okhttp3.Interceptor
+import okhttp3.OkHttpClient
+import okhttp3.Protocol
+import okhttp3.Request
+import okhttp3.Response
+import okhttp3.ResponseBody.Companion.asResponseBody
+import okhttp3.ResponseBody.Companion.toResponseBody
+import okio.Buffer
+import okio.Source
+import okio.Timeout
+import okio.buffer
 import java.io.IOException
-import java.net.Authenticator
-import java.net.CookieHandler
-import java.net.ProxySelector
-import java.net.URI
-import java.net.http.HttpClient
-import java.net.http.HttpHeaders
-import java.net.http.HttpRequest
-import java.net.http.HttpResponse
-import java.nio.ByteBuffer
-import java.time.Duration
-import java.util.Optional
-import java.util.concurrent.CompletableFuture
-import java.util.concurrent.Executor
-import java.util.concurrent.Flow
-import javax.net.ssl.SSLContext
-import javax.net.ssl.SSLParameters
-import javax.net.ssl.SSLSession
+import java.util.concurrent.AbstractExecutorService
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Semaphore
+import java.util.concurrent.TimeUnit
 
 /** What the network answers a request with: a status, headers and a body. A body `heldOpen` never ends, and tells it when its reader closes it. */
 internal class Reply(val status: Int, val headers: Map<String, List<String>>, val body: String, val heldOpen: (() -> Unit)?)
 
 internal fun json(status: Int, body: JsonObject) = Reply(status, mapOf("content-type" to listOf("application/json")), body.toString(), null)
 
-private class Info(private val reply: Reply) : HttpResponse.ResponseInfo {
-    override fun statusCode(): Int = reply.status
+/** Once its call is cancelled: `then`, once, whichever of its waits learns it first. */
+private class Cancelled(call: Call, private val then: () -> Unit) {
+    private val latch = CountDownLatch(1)
 
-    override fun headers(): HttpHeaders = HttpHeaders.of(reply.headers) { _, _ -> true }
-
-    override fun version(): HttpClient.Version = HttpClient.Version.HTTP_1_1
-}
-
-/** A body as its reader takes it: all of it at the first ask, then its end; held open, nothing, until the reader closes it. */
-private class Body(private val reader: Flow.Subscriber<List<ByteBuffer>>, private val reply: Reply) : Flow.Subscription {
-    private var given = false
-    private var closed = false
-
-    override fun request(n: Long) {
-        if (given || reply.heldOpen != null) return
-        given = true
-        if (reply.body.isNotEmpty()) reader.onNext(listOf(ByteBuffer.wrap(reply.body.toByteArray())))
-        reader.onComplete()
+    init {
+        call.addEventListener(
+            object : EventListener() {
+                override fun canceled(call: Call) = end()
+            },
+        )
+        if (call.isCanceled()) end()
     }
 
-    override fun cancel() {
-        val told = reply.heldOpen ?: return
-        if (closed) return
-        closed = true
-        told()
+    @Synchronized
+    fun end() {
+        if (latch.count == 0L) return
+        latch.countDown()
+        then()
     }
+
+    fun await(): Unit = latch.await()
 }
 
-private class Response<T>(private val request: HttpRequest, private val info: Info, private val body: T) : HttpResponse<T> {
-    override fun statusCode(): Int = info.statusCode()
+/** A body that never ends: a read of it waits until its call is cancelled, or the body closed, and then fails as a broken stream does. */
+private class HeldOpen(private val ended: Cancelled) : Source {
+    override fun read(sink: Buffer, byteCount: Long): Long {
+        ended.await()
+        throw IOException("the stream was closed")
+    }
 
-    override fun request(): HttpRequest = request
+    override fun timeout(): Timeout = Timeout.NONE
 
-    override fun previousResponse(): Optional<HttpResponse<T>> = Optional.empty()
+    override fun close() = ended.end()
+}
 
-    override fun headers(): HttpHeaders = info.headers()
+/**
+ * Where the network's calls run: each on a thread of its own, the thread
+ * that sent it waiting until the call has been answered, or until the network
+ * has left it unanswered. So a call sent on the test's thread is answered
+ * before that thread goes on, and one that is never answered holds no thread
+ * the test's clock waits on. What the call threw, an answer's failed
+ * assertion among it, is thrown where it was sent.
+ */
+private class Settling : AbstractExecutorService() {
+    /** Told, on a call's thread, that its call is left unanswered. */
+    val unanswered = ThreadLocal<Semaphore>()
 
-    override fun body(): T = body
+    override fun execute(command: Runnable) {
+        val settled = Semaphore(0)
+        var threw: Throwable? = null
+        Thread {
+            unanswered.set(settled)
+            try {
+                command.run()
+            } catch (thrown: Throwable) {
+                threw = thrown
+            } finally {
+                settled.release()
+            }
+        }.apply { isDaemon = true }.start()
+        settled.acquire()
+        threw?.let { throw it }
+    }
 
-    override fun sslSession(): Optional<SSLSession> = Optional.empty()
+    override fun shutdown() {}
 
-    override fun uri(): URI = request.uri()
+    override fun shutdownNow(): MutableList<Runnable> = mutableListOf()
 
-    override fun version(): HttpClient.Version = info.version()
+    override fun isShutdown(): Boolean = false
+
+    override fun isTerminated(): Boolean = false
+
+    override fun awaitTermination(timeout: Long, unit: TimeUnit): Boolean = true
 }
 
 /**
  * A network in this process: each request is answered at once, as `answer`
  * says, or never, when it says nothing, or fails at once, when it throws an
- * `IOException`. It opens no socket and starts no thread, so it takes no time
- * the test's clock does not give.
+ * `IOException`. It opens no socket, and a request sent on the test's thread
+ * is answered before that thread goes on, so it takes no time the test's
+ * clock does not give.
  */
-internal class Network(private val answer: (HttpRequest) -> Reply?) : HttpClient() {
-    override fun <T> sendAsync(request: HttpRequest, handler: HttpResponse.BodyHandler<T>): CompletableFuture<HttpResponse<T>> {
-        val reply = try {
-            answer(request)
-        } catch (unreachable: IOException) {
-            return CompletableFuture.failedFuture(unreachable)
-        }
-        if (reply == null) return CompletableFuture()
-        val info = Info(reply)
-        val reader = handler.apply(info)
-        val read = reader.body.toCompletableFuture()
-        reader.onSubscribe(Body(reader, reply))
-        return read.thenApply<HttpResponse<T>> { Response(request, info, it) }
-    }
-
-    override fun <T> sendAsync(
-        request: HttpRequest,
-        handler: HttpResponse.BodyHandler<T>,
-        pushPromiseHandler: HttpResponse.PushPromiseHandler<T>?,
-    ): CompletableFuture<HttpResponse<T>> = sendAsync(request, handler)
-
-    override fun <T> send(request: HttpRequest, handler: HttpResponse.BodyHandler<T>): HttpResponse<T> =
-        throw AssertionError("the SDK sends every request asynchronously: no thread of it waits on the network")
-
-    override fun cookieHandler(): Optional<CookieHandler> = Optional.empty()
-
-    override fun connectTimeout(): Optional<Duration> = Optional.empty()
-
-    override fun followRedirects(): HttpClient.Redirect = HttpClient.Redirect.NEVER
-
-    override fun proxy(): Optional<ProxySelector> = Optional.empty()
-
-    override fun sslContext(): SSLContext = SSLContext.getDefault()
-
-    override fun sslParameters(): SSLParameters = SSLParameters()
-
-    override fun authenticator(): Optional<Authenticator> = Optional.empty()
-
-    override fun version(): HttpClient.Version = HttpClient.Version.HTTP_1_1
-
-    override fun executor(): Optional<Executor> = Optional.empty()
+internal fun network(answer: (Request) -> Reply?): OkHttpClient {
+    val settling = Settling()
+    return OkHttpClient.Builder()
+        .dispatcher(
+            Dispatcher(settling).apply {
+                maxRequests = Int.MAX_VALUE
+                maxRequestsPerHost = Int.MAX_VALUE
+            },
+        )
+        .addInterceptor(
+            Interceptor { chain ->
+                val reply = answer(chain.request())
+                if (reply == null) {
+                    val cancelled = Cancelled(chain.call()) {}
+                    settling.unanswered.get().release()
+                    cancelled.await()
+                    throw IOException("the request was cancelled unanswered")
+                }
+                val held = reply.heldOpen
+                val body = if (held == null) reply.body.toResponseBody() else HeldOpen(Cancelled(chain.call(), held)).buffer().asResponseBody()
+                Response.Builder()
+                    .request(chain.request())
+                    .protocol(Protocol.HTTP_1_1)
+                    .code(reply.status)
+                    .message("")
+                    .apply { reply.headers.forEach { (name, values) -> values.forEach { addHeader(name, it) } } }
+                    .body(body)
+                    .build()
+            },
+        )
+        .build()
 }

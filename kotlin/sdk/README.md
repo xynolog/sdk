@@ -240,16 +240,17 @@ The SDK installs nothing and reads no setting of its own but `XYNOLOG_BUS_LOG`. 
 
 ## The JVM's settings
 
-Every part that makes requests takes the `java.net.http.HttpClient` it makes them with as `http`: `HttpTransport`, and with it `HttpContentTransport`; `sessionFromKept` and `HttpSessionFactory`; `signInDevice`, `signOut` and `renewKept`; `beginAuthorization`, `completeAuthorization`, `beginSignIn`, `completeSignIn` and `describeConnection`; `ServiceToken` and `AgentToken`; and `httpDiscovery`. An application that needs another trust store, a proxy of its own, or anything else a client is built with builds the client, `HttpClient.newBuilder().sslContext(sslContext).build()`, and passes it, `sessionFromKept(kb, kept, clientTiming, transportTiming, http = http)`: what that client trusts, and the proxy it goes through, are the SDK's requests'.
+Every part that makes requests takes the `okhttp3.OkHttpClient` it makes them with as `http`: `HttpTransport`, and with it `HttpContentTransport`; `sessionFromKept` and `HttpSessionFactory`; `signInDevice`, `signOut` and `renewKept`; `beginAuthorization`, `completeAuthorization`, `beginSignIn`, `completeSignIn` and `describeConnection`; `ServiceToken` and `AgentToken`; and `httpDiscovery`. An application that needs another trust store, a proxy of its own, or anything else a client is built with builds the client, `OkHttpClient.Builder().sslSocketFactory(sslSocketFactory, trustManager).build()`, and passes it, `sessionFromKept(kb, kept, clientTiming, transportTiming, http = http)`: what that client trusts, and the proxy it goes through, are the SDK's requests'.
 
-Given none, a part uses the SDK's own client: the JDK's, with the JDK's default proxy selector and trust store, so it honours the system properties an application sets for them. The discovery reader's own client follows a redirect; a caller's client follows its own policy.
+The SDK makes its requests with `http.newBuilder()`, so they share the client's connections and threads, and it turns two things off there whatever the client says: retrying a request whose connection failed, and following a 503 that says to come back at once, so no request is sent again beneath the SDK (the SDK owns every attempt); and the client's own connect, read, write and call timeouts, since every deadline is the SDK's, kept on its caller's context and clock. A redirect is followed as the client says.
+
+Given none, a part uses the SDK's own client: OkHttp's, with the JVM's default proxy selector and default SSL context, so it honours the system properties an application sets for them. It speaks HTTP/1.1, and its threads keep no process alive. The discovery reader's own client follows a redirect; the others follow none.
 
 | For | Properties |
 |---|---|
 | A proxy | `https.proxyHost`, `https.proxyPort`, `http.proxyHost`, `http.proxyPort`, `http.nonProxyHosts`; or `java.net.useSystemProxies=true`, for the system's own |
 | The certificates it trusts | `javax.net.ssl.trustStore`, `javax.net.ssl.trustStorePassword`, `javax.net.ssl.trustStoreType` |
 | A certificate it presents | `javax.net.ssl.keyStore`, `javax.net.ssl.keyStorePassword`, `javax.net.ssl.keyStoreType` |
-| The client itself | the JDK's `jdk.httpclient.*` properties |
 
 ## Android
 

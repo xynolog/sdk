@@ -15,6 +15,7 @@ import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
+import okhttp3.OkHttpClient
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -34,24 +35,12 @@ import xynolog.types.HttpEndpointProtocol
 import xynolog.types.KbTarget
 import xynolog.types.StoredSession
 import java.io.OutputStream
-import java.net.Authenticator
-import java.net.CookieHandler
 import java.net.InetAddress
 import java.net.InetSocketAddress
-import java.net.ProxySelector
 import java.net.URLDecoder
-import java.net.http.HttpClient
-import java.net.http.HttpRequest
-import java.net.http.HttpResponse
-import java.time.Duration
 import java.util.Base64
-import java.util.Optional
-import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentLinkedDeque
 import java.util.concurrent.CopyOnWriteArrayList
-import java.util.concurrent.Executor
-import javax.net.ssl.SSLContext
-import javax.net.ssl.SSLParameters
 
 /** One answer of the fake: its status and its JSON body. */
 internal class Said(val status: Int, val body: JsonObject)
@@ -198,47 +187,15 @@ internal class Realm(trustsAnIssuer: Boolean = true) : AutoCloseable {
     override fun close(): Unit = server.stop(0)
 }
 
-/** An HTTP client a caller built: a JDK client underneath, which keeps the path of each request it is asked to make. */
-internal class CallersHttp : HttpClient() {
-    private val underneath: HttpClient = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build()
+/** An HTTP client a caller built, which keeps the path of each request it is asked to make. */
+internal class CallersHttp {
     val made = CopyOnWriteArrayList<String>()
-
-    override fun cookieHandler(): Optional<CookieHandler> = underneath.cookieHandler()
-
-    override fun connectTimeout(): Optional<Duration> = underneath.connectTimeout()
-
-    override fun followRedirects(): HttpClient.Redirect = underneath.followRedirects()
-
-    override fun proxy(): Optional<ProxySelector> = underneath.proxy()
-
-    override fun sslContext(): SSLContext = underneath.sslContext()
-
-    override fun sslParameters(): SSLParameters = underneath.sslParameters()
-
-    override fun authenticator(): Optional<Authenticator> = underneath.authenticator()
-
-    override fun version(): HttpClient.Version = underneath.version()
-
-    override fun executor(): Optional<Executor> = underneath.executor()
-
-    override fun <T> send(request: HttpRequest, responseBodyHandler: HttpResponse.BodyHandler<T>): HttpResponse<T> {
-        made += request.uri().path
-        return underneath.send(request, responseBodyHandler)
-    }
-
-    override fun <T> sendAsync(request: HttpRequest, responseBodyHandler: HttpResponse.BodyHandler<T>): CompletableFuture<HttpResponse<T>> {
-        made += request.uri().path
-        return underneath.sendAsync(request, responseBodyHandler)
-    }
-
-    override fun <T> sendAsync(
-        request: HttpRequest,
-        responseBodyHandler: HttpResponse.BodyHandler<T>,
-        pushPromiseHandler: HttpResponse.PushPromiseHandler<T>?,
-    ): CompletableFuture<HttpResponse<T>> {
-        made += request.uri().path
-        return underneath.sendAsync(request, responseBodyHandler, pushPromiseHandler)
-    }
+    val client: OkHttpClient = OkHttpClient.Builder()
+        .addInterceptor { chain ->
+            made += chain.request().url.encodedPath
+            chain.proceed(chain.request())
+        }
+        .build()
 }
 
 /** Every request the realm was asked, `http` made: none reached it through another client. */
@@ -740,7 +697,7 @@ class SignInTest {
         realm.script("/device", devicesCode)
         realm.script("/token", issued(tokenFor("access-1"), "refresh-1"))
         val http = CallersHttp()
-        signInDevice(kb(realm), MemorySignIn(), TransportTiming(), http) {}
+        signInDevice(kb(realm), MemorySignIn(), TransportTiming(), http.client) {}
         assertEquals(listOf("/.well-known/oauth-protected-resource", "/.well-known/openid-configuration", "/device", "/token"), http.made.toList())
         assertEquals(realm.asked.map { it.path }, http.made.toList())
     }
@@ -753,8 +710,8 @@ class SignInTest {
         val access = tokenFor("access-1")
         val kept = MemorySignIn(StoredSession(AccessToken(access), "refresh-1", SCRIPT_CLIENT_ID, "${realm.origin}/token", "${realm.origin}/revoke", null))
         val http = CallersHttp()
-        renewKept(kept, access, TransportTiming(), http)
-        signOut(kept, TransportTiming(), http)
+        renewKept(kept, access, TransportTiming(), http.client)
+        signOut(kept, TransportTiming(), http.client)
         assertEquals(listOf("/token", "/revoke"), http.made.toList())
         assertEquals(realm.asked.map { it.path }, http.made.toList())
     }
@@ -765,7 +722,7 @@ class SignInTest {
         realm.script("/token", issued(tokenFor("service-1")))
         realm.script("/api/users/me", named(AGENT_DID))
         val http = CallersHttp()
-        AgentToken(realm.origin, ServiceToken(SecretCredential(realm.origin, "worker", "the-secret"), TransportTiming(), http), TransportTiming(), http).use { agent -> agent.signIn() }
+        AgentToken(realm.origin, ServiceToken(SecretCredential(realm.origin, "worker", "the-secret"), TransportTiming(), http.client), TransportTiming(), http.client).use { agent -> agent.signIn() }
         assertEquals(listOf("/.well-known/openid-configuration", "/token", "/api/users/me"), http.made.toList())
         assertEquals(realm.asked.map { it.path }, http.made.toList())
     }

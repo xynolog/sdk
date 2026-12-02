@@ -10,12 +10,14 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.consumeAsFlow
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.jdk9.asFlow
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
+import okhttp3.MediaType
+import okhttp3.RequestBody
+import okio.BufferedSink
 import xynolog.bus.BusLog
 import xynolog.bus.BusOp
 import xynolog.errors.TransportError
@@ -35,7 +37,6 @@ import xynolog.types.GetAnnotationsResponse
 import xynolog.types.GetResourceResponse
 import xynolog.types.OneOrMoreAgents
 import xynolog.types.Opening
-import xynolog.types.PIECE_BYTES
 import xynolog.types.PutBinaryRequest
 import xynolog.types.ResourceRepresentation
 import xynolog.types.ResourceRepresentationStream
@@ -48,11 +49,8 @@ import xynolog.types.UploadProgressStarted
 import xynolog.types.opening
 import xynolog.types.wireJson
 import java.io.IOException
-import java.net.http.HttpRequest
-import java.nio.ByteBuffer
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
-import java.util.concurrent.Flow
 import java.util.concurrent.atomic.AtomicReference
 
 /** Where the route reads a resource: its `{id}`, the id as it is, which the rule an id is held to keeps a segment. */
@@ -139,27 +137,45 @@ private class Form(request: PutBinaryRequest, private val unreleased: (Throwable
      * many of the source's bytes have been taken to be sent, of how many it
      * states: a body sent again counts from its first byte again.
      */
-    fun publisher(sent: (Long, Long?) -> Unit): HttpRequest.BodyPublisher {
+    fun body(sent: (Long, Long?) -> Unit): RequestBody {
         failure?.let { throw it }
         if (unread.get() == null) unread.set(open())
         val stated = length
-        val pieces = Flow.Publisher<ByteBuffer> { subscriber ->
-            // A source that failed is not opened again: the upload ends with it.
-            failure?.let { failed ->
-                subscriber.onSubscribe(Unopened)
-                subscriber.onError(failed)
-                return@Publisher
+        return object : RequestBody() {
+            override fun contentType(): MediaType? = null
+
+            override fun contentLength(): Long = stated?.let { before.size + it + after.size } ?: -1
+
+            // Each sending is made by the SDK, which makes the body afresh for it.
+            override fun isOneShot(): Boolean = true
+
+            override fun writeTo(sink: BufferedSink) {
+                // A source that failed is not opened again: the upload ends with it.
+                failure?.let { throw IOException(it.why, it) }
+                val opened = try {
+                    unread.getAndSet(null) ?: open()
+                } catch (failed: SourceFailed) {
+                    throw IOException(failed.why, failed)
+                }
+                try {
+                    sink.write(before)
+                    while (true) {
+                        val bytes = try {
+                            opened.next()
+                        } catch (failed: SourceFailed) {
+                            throw IOException(failed.why, kept(failed))
+                        } ?: break
+                        sink.write(bytes)
+                        sent(opened.read, stated)
+                    }
+                    // Said once its bytes are all read, so a source of none says all of it, none, was sent.
+                    sent(opened.read, stated)
+                    sink.write(after)
+                } finally {
+                    opened.release(unreleased)
+                }
             }
-            val opened = try {
-                unread.getAndSet(null) ?: open()
-            } catch (failed: SourceFailed) {
-                subscriber.onSubscribe(Unopened)
-                subscriber.onError(failed)
-                return@Publisher
-            }
-            subscriber.onSubscribe(Sending(opened, stated, subscriber, sent))
         }
-        return if (stated == null) HttpRequest.BodyPublishers.fromPublisher(pieces) else HttpRequest.BodyPublishers.fromPublisher(pieces, before.size + stated + after.size)
     }
 
     /** Close the opening no sending took, if one is left. */
@@ -186,84 +202,6 @@ private class Form(request: PutBinaryRequest, private val unreleased: (Throwable
 
     /** The source's first failure, which every later one is taken as. */
     private fun kept(failed: SourceFailed): SourceFailed = failure ?: failed.also { failure = it }
-
-    /** A source that could not be opened: there is nothing to send, or to close. */
-    private object Unopened : Flow.Subscription {
-        override fun request(n: Long) {}
-
-        override fun cancel() {}
-    }
-
-    /** One sending of the body: the part before the bytes, the `stated` bytes as `opened` reads them, and the part after. */
-    private inner class Sending(
-        private val opened: Opening,
-        private val stated: Long?,
-        private val subscriber: Flow.Subscriber<in ByteBuffer>,
-        private val sent: (Long, Long?) -> Unit,
-    ) : Flow.Subscription {
-        private var beforeAt = 0
-        private var fileRead = false
-        private var ofTheSource = false
-        private var afterAt = 0
-        private var done = false
-
-        @Synchronized
-        override fun request(n: Long) {
-            var left = n
-            try {
-                while (left > 0 && !done) {
-                    val piece = next()
-                    if (piece == null) {
-                        release()
-                        subscriber.onComplete()
-                        return
-                    }
-                    subscriber.onNext(piece)
-                    if (ofTheSource) sent(opened.read, stated)
-                    left--
-                }
-            } catch (failed: SourceFailed) {
-                release()
-                subscriber.onError(failed)
-            }
-        }
-
-        /** The next piece to send, or null once all of it is sent. */
-        private fun next(): ByteBuffer? {
-            ofTheSource = false
-            if (beforeAt < before.size) return piece(before, beforeAt).also { beforeAt += it.remaining() }
-            if (!fileRead) {
-                val bytes = try {
-                    opened.next()
-                } catch (failed: SourceFailed) {
-                    throw kept(failed)
-                }
-                if (bytes != null) {
-                    ofTheSource = true
-                    return ByteBuffer.wrap(bytes)
-                }
-                fileRead = true
-                // Said once its bytes are all read, so a source of none says all of it, none, was sent.
-                sent(opened.read, stated)
-            }
-            if (afterAt < after.size) return piece(after, afterAt).also { afterAt += it.remaining() }
-            return null
-        }
-
-        private fun piece(part: ByteArray, at: Int): ByteBuffer = ByteBuffer.wrap(part, at, minOf(PIECE_BYTES, part.size - at))
-
-        @Synchronized
-        override fun cancel() {
-            release()
-        }
-
-        /** Close what was opened, once; a close that fails is told to `unreleased`, and the sending goes on as it would. */
-        private fun release() {
-            if (done) return
-            done = true
-            opened.release(unreleased)
-        }
-    }
 }
 
 /** What a read asks, as its bus log line shows it: the resource, and which of its parts when not its bytes whole. */
@@ -319,7 +257,7 @@ public class HttpContentTransport(private val transport: HttpTransport) : Conten
                         UPLOAD_RESOURCE.method,
                         UPLOAD_RESOURCE.path,
                         headers = mapOf("Content-Type" to "$UPLOAD_RESOURCE_SENDS; boundary=${form.boundary}", IDEMPOTENCY_KEY to key),
-                        body = { form.publisher(report) },
+                        body = { form.body(report) },
                         atLength = true,
                     )
                 }
@@ -337,10 +275,10 @@ public class HttpContentTransport(private val transport: HttpTransport) : Conten
         return Upload(sending, Events(progress.consumeAsFlow()) { progress.close() })
     }
 
-    private suspend fun arriving(resourceId: ResourceId): Pair<String, Flow.Publisher<List<ByteBuffer>>> {
-        val response = exchange.begin(GET_RESOURCE_REPRESENTATION.method, GET_RESOURCE_REPRESENTATION.pathOf(resourceId))
-        return response.headers().firstValue("content-type").orElse("application/octet-stream") to response.body()
-    }
+    private suspend fun arriving(resourceId: ResourceId, streamed: Boolean): Arriving =
+        exchange.begin(GET_RESOURCE_REPRESENTATION.method, GET_RESOURCE_REPRESENTATION.pathOf(resourceId), streamed = streamed)
+
+    private fun Arriving.contentType(): String = header("content-type") ?: "application/octet-stream"
 
     override suspend fun getBinary(resourceId: ResourceId): ResourceRepresentation {
         BusLog.line(BusOp.Get, "content", asked(resourceId, null), null, null)
@@ -348,13 +286,13 @@ public class HttpContentTransport(private val transport: HttpTransport) : Conten
     }
 
     private suspend fun whole(resourceId: ResourceId): ResourceRepresentation {
-        val (contentType, body) = arriving(resourceId)
+        val arrived = arriving(resourceId, streamed = false)
         val bytes = try {
-            readAll(body)
+            arrived.bytes()
         } catch (error: IOException) {
             throw exchange.failed(TransportError.withoutResponse("${GET_RESOURCE_REPRESENTATION.method} ${GET_RESOURCE_REPRESENTATION.pathOf(resourceId)} ended before its bytes did: ${error.message}"))
         }
-        return ResourceRepresentation(data = Binary(bytes), contentType = contentType)
+        return ResourceRepresentation(data = Binary(bytes), contentType = arrived.contentType())
     }
 
     @JvmExposeBoxed
@@ -366,21 +304,22 @@ public class HttpContentTransport(private val transport: HttpTransport) : Conten
     }
 
     private suspend fun stream(resourceId: ResourceId): ResourceRepresentationStream {
-        val (contentType, body) = arriving(resourceId)
+        val arrived = arriving(resourceId, streamed = true)
         val pieces = flow {
-            try {
-                body.asFlow().collect { buffers ->
-                    for (buffer in buffers) {
-                        val bytes = ByteArray(buffer.remaining())
-                        buffer.get(bytes)
-                        emit(bytes)
-                    }
+            arrived.use {
+                while (true) {
+                    val piece = try {
+                        it.piece()
+                    } catch (error: IOException) {
+                        // Closed by its reader, it ends: nothing failed.
+                        if (it.closed) break
+                        throw exchange.failed(TransportError.withoutResponse("${GET_RESOURCE_REPRESENTATION.method} ${GET_RESOURCE_REPRESENTATION.pathOf(resourceId)} ended before its bytes did: ${error.message}"))
+                    } ?: break
+                    emit(piece)
                 }
-            } catch (error: IOException) {
-                throw exchange.failed(TransportError.withoutResponse("${GET_RESOURCE_REPRESENTATION.method} ${GET_RESOURCE_REPRESENTATION.pathOf(resourceId)} ended before its bytes did: ${error.message}"))
             }
         }
-        return ResourceRepresentationStream(stream = Events(pieces) {}, contentType = contentType)
+        return ResourceRepresentationStream(stream = Events(pieces, arrived::close), contentType = arrived.contentType())
     }
 
     @JvmExposeBoxed
