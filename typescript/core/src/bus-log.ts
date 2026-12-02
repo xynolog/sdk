@@ -219,7 +219,6 @@ export function warnIfUnobservedReply(
   if ((RESOURCE_SCOPED_CHANNELS as readonly string[]).includes(channel)) return;
   if (unobservedReplyWarned.has(channel)) return;
   unobservedReplyWarned.add(channel);
-  // eslint-disable-next-line no-console
   console.warn(
     `[bus DROP] ${channel} cid=${correlationId.slice(0, 8)} emitted with 0 subscribers and not in ` +
       `BRIDGED_CHANNELS — a correlation reply with no forwarder is dropped, so the awaiting ` +

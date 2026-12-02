@@ -62,7 +62,7 @@ function checkDependencies() {
   requiredPackages.forEach(pkg => {
     try {
       require.resolve(pkg);
-    } catch (e) {
+    } catch {
       missingPackages.push(pkg);
     }
   });

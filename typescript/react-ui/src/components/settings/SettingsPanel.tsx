@@ -72,7 +72,7 @@ export function SettingsPanel({
       announceLanguageChanged(localeName);
       setPreviousLocale(locale);
     }
-  }, [locale, previousLocale, isPendingLocaleChange]);
+  }, [locale, previousLocale, isPendingLocaleChange, announceLanguageChanged]);
 
   return (
     <div className="xynolog-settings-panel">

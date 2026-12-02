@@ -91,8 +91,10 @@ async function runLabeled(
     await assertion();
   } catch (e) {
     const detail = e instanceof Error ? e.message : String(e);
-    if (slot.violation) throw new Error(`${slot.violation.message}\n${detail}`);
-    throw new Error(`${fallback}: ${detail}`);
+    if (slot.violation) {
+      throw new Error(`${slot.violation.message}\n${detail}`, { cause: e });
+    }
+    throw new Error(`${fallback}: ${detail}`, { cause: e });
   }
 }
 

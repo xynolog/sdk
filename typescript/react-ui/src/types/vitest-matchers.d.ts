@@ -18,8 +18,11 @@ import 'vitest';
 import type { TestingLibraryMatchers } from '@testing-library/jest-dom/matchers';
 
 declare module 'vitest' {
+  // Merging into vitest's Matchers takes its type parameters as it declares
+  // them, T among them, though these matchers do not read T.
   interface Matchers<
     R extends void | Promise<void> = void | Promise<void>,
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     T = unknown,
   > extends TestingLibraryMatchers<unknown, R> {
     toHaveNoViolations(): R;

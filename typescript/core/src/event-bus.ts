@@ -82,8 +82,13 @@ export type BusEnvelope = Readonly<records['Envelope']>;
  * eventBus.destroy();
  * ```
  */
+/** Each channel's Subject, made when the channel is first read. */
+type Subjects<K extends keyof EventMap> = {
+  [C in K]?: Subject<BusFrame<EventMap[C] | Refused>>;
+};
+
 export class EventBus {
-  private subjects: Map<keyof EventMap, Subject<any>>;
+  private subjects: Subjects<keyof EventMap>;
   private isDestroyed: boolean;
   /**
    * Observers per (channel, scope). One Subject carries every scope of a
@@ -96,7 +101,7 @@ export class EventBus {
   private everyScopeCounts: Map<keyof EventMap, number> = new Map();
 
   constructor() {
-    this.subjects = new Map();
+    this.subjects = {};
     this.isDestroyed = false;
   }
 
@@ -196,13 +201,10 @@ export class EventBus {
         `Cannot access event '${String(channel)}' on destroyed bus`,
       );
     }
-    if (!this.subjects.has(channel)) {
-      this.subjects.set(
-        channel,
-        new Subject<BusFrame<EventMap[K] | Refused>>(),
-      );
-    }
-    return this.subjects.get(channel)!;
+    const subjects: Subjects<K> = this.subjects;
+    return (subjects[channel] ??= new Subject<
+      BusFrame<EventMap[K] | Refused>
+    >());
   }
 
   /**
@@ -241,11 +243,11 @@ export class EventBus {
       return;
     }
 
-    for (const subject of this.subjects.values()) {
+    for (const subject of Object.values(this.subjects)) {
       subject.complete();
     }
 
-    this.subjects.clear();
+    this.subjects = {};
     this.isDestroyed = true;
   }
 

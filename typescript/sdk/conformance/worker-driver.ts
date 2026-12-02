@@ -136,7 +136,7 @@ const isClaimTiming = (name: string): name is keyof ClaimTiming =>
 let transport: HttpTransport | undefined;
 let client: XynologClient | undefined;
 /** The claims' timing the case stated at `open`. */
-let claimTiming: ClaimTiming = {};
+const claimTiming: ClaimTiming = {};
 let claims: ClaimsObservable | undefined;
 /** The job the worker last came to hold, as its claims handed it out. */
 let held: HeldJob | undefined;

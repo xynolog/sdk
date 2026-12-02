@@ -140,7 +140,7 @@ function hasFocusStyles(selector, root) {
   // Also check if it's a variant class that extends a base
   if (!hasFocus && (selector.includes('--') || selector.includes('__'))) {
     // Extract base from BEM-style class
-    const parts = selector.split(/--|\__/);
+    const parts = selector.split(/--|__/);
     if (parts.length > 1) {
       const baseClass = parts[0];
       return hasFocusStyles(baseClass, root);
