@@ -1662,18 +1662,24 @@ module Pending_authorization = struct
 end
 
 module Last_event_ids = struct
-  type t = Last_event_ids of (string * Persisted_event_id.t) list
+  type t =
+    | Last_event_ids of (Identifiers.Resource_id.t * Persisted_event_id.t) list
 
   let of_json : Yojson.Safe.t -> (t, Fault.t) result =
     let open Table_codec in
     fun json ->
       Result.map
         (fun value -> Last_event_ids value)
-        ((assoc (record Persisted_event_id.of_json)) "" json)
+        ((identified_assoc Identifiers.Resource_id.of_string
+            (record Persisted_event_id.of_json))
+           "" json)
 
   let to_json : t -> Yojson.Safe.t =
     let open Table_codec in
-    fun (Last_event_ids value) -> (json_map Persisted_event_id.to_json) value
+    fun (Last_event_ids value) ->
+      (json_identified_map Identifiers.Resource_id.to_string
+         Persisted_event_id.to_json)
+        value
 end
 
 module Delivered = struct
@@ -14980,8 +14986,15 @@ module Client_refresh_refresh_item_on = struct
 end
 
 module Conformance_step_backend_turned_away = struct
+  module Refused = struct
+    type t = Refused
+
+    let to_string = function Refused -> "refused"
+    let of_string = function "refused" -> Some Refused | _ -> None
+  end
+
   type t =
-    | Text of string
+    | Refused of Refused.t
     | Object of Conformance_step_backend_turned_away_object.t
 
   let members =
@@ -14992,7 +15005,7 @@ module Conformance_step_backend_turned_away = struct
           required = [];
           allowed = None;
           fixed = [];
-          values = None;
+          values = Some [ Text_value "refused" ];
         };
       ];
       [
@@ -15008,14 +15021,14 @@ module Conformance_step_backend_turned_away = struct
 
   let read value =
     match member members value with
-    | 0 -> Text (string value)
+    | 0 -> Refused ((enum Refused.of_string) value)
     | 1 ->
         Object
           ((record Conformance_step_backend_turned_away_object.project) value)
     | _ -> assert false
 
   let to_json = function
-    | Text value -> json_string value
+    | Refused value -> (json_enum Refused.to_string) value
     | Object value -> Conformance_step_backend_turned_away_object.to_json value
 end
 

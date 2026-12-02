@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useEffectEvent } from 'react';
 import { useTranslations } from '../../../contexts/TranslationContext';
 import type { components, JobId, ResourceId } from '@xynolog/core';
 type JobProgress = components['schemas']['JobProgress'];
@@ -183,10 +183,11 @@ export function UnifiedAnnotationsPanel(props: UnifiedAnnotationsPanelProps) {
 
   // Switch to initialTab when generation counter changes (e.g., when clicking annotations with different motivations)
   // Using generation counter ensures we can switch to the same tab multiple times
+  const switchToInitialTab = useEffectEvent(() => {
+    if (props.initialTab) setActiveTab(props.initialTab);
+  });
   useEffect(() => {
-    if (props.initialTab && props.initialTabGeneration !== undefined) {
-      setActiveTab(props.initialTab);
-    }
+    if (props.initialTabGeneration !== undefined) switchToInitialTab();
   }, [props.initialTabGeneration]); // Only watch generation counter, not the tab itself
 
   // Auto-switch to the appropriate tab when creating a new annotation. Tab

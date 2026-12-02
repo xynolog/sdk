@@ -6796,11 +6796,11 @@ public enum ConformanceStepBackendBackend: String, Codable, Sendable, CaseIterab
 }
 
 public indirect enum ConformanceStepBackendTurnedAway: Codable, Sendable, Hashable {
-  case text(String)
+  case refused(ConformanceStepBackendTurnedAwayRefused)
   case object(ConformanceStepBackendTurnedAwayObject)
   static let members: [[UnionSignature]] = [
     [
-      UnionSignature(kind: .text, required: [], allowed: nil, fixed: [], values: nil)
+      UnionSignature(kind: .text, required: [], allowed: nil, fixed: [], values: [.text("refused")])
     ],
     [
       UnionSignature(
@@ -6811,7 +6811,10 @@ public indirect enum ConformanceStepBackendTurnedAway: Codable, Sendable, Hashab
     self = try UnionSignature.decode(
       from: decoder, union: "ConformanceStepBackendTurnedAway", members: Self.members,
       variants: [
-        ("text", { decoder in try Self.text(String(from: decoder)) }),
+        (
+          "refused",
+          { decoder in try Self.refused(ConformanceStepBackendTurnedAwayRefused(from: decoder)) }
+        ),
         (
           "object",
           { decoder in try Self.object(ConformanceStepBackendTurnedAwayObject(from: decoder)) }
@@ -6820,7 +6823,7 @@ public indirect enum ConformanceStepBackendTurnedAway: Codable, Sendable, Hashab
   }
   public func encode(to encoder: any Encoder) throws {
     switch self {
-    case .text(let value): try value.encode(to: encoder)
+    case .refused(let value): try value.encode(to: encoder)
     case .object(let value): try value.encode(to: encoder)
     }
   }
@@ -6840,6 +6843,10 @@ public struct ConformanceStepBackendTurnedAwayObject: Codable, Sendable, Hashabl
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.readWithout, as: "readWithout")
   }
+}
+
+public enum ConformanceStepBackendTurnedAwayRefused: String, Codable, Sendable, CaseIterable {
+  case refused = "refused"
 }
 
 public struct ConformanceStepCarried: Codable, Sendable, Hashable {
@@ -27647,6 +27654,36 @@ public struct TransportTiming: Sendable {
     self.seenEventIdsCount = seenEventIdsCount
     self.lazyRemoveMs = lazyRemoveMs
   }
+}
+extension ClientTiming {
+  /// Each member of ClientTiming, by the name of its entry of protocol/specs/src/client/timing.json.
+  public static let timingRows: [String: PartialKeyPath<ClientTiming> & Sendable] = [
+    "busRequestTimeoutMs": \ClientTiming.busRequestTimeoutMs,
+    "invalidationWindowMs": \ClientTiming.invalidationWindowMs,
+    "jobSilenceMs": \ClientTiming.jobSilenceMs,
+    "jobStatusPollMs": \ClientTiming.jobStatusPollMs,
+  ]
+}
+extension TransportTiming {
+  /// Each member of TransportTiming, by the name of its entry of protocol/specs/src/client/timing.json.
+  public static let timingRows: [String: PartialKeyPath<TransportTiming> & Sendable] = [
+    "emitRetry": \TransportTiming.emitRetry,
+    "httpRequestTimeoutMs": \TransportTiming.httpRequestTimeoutMs,
+    "streamOpenTimeoutMs": \TransportTiming.streamOpenTimeoutMs,
+    "reconnectMs": \TransportTiming.reconnectMs,
+    "lingerMs": \TransportTiming.lingerMs,
+    "seenEventIdsCount": \TransportTiming.seenEventIdsCount,
+    "lazyRemoveMs": \TransportTiming.lazyRemoveMs,
+  ]
+}
+extension ClaimOptions {
+  /// Each wait a worker's claims keep, by the name of its entry of protocol/specs/src/client/timing.json, at the member of ClaimOptions that holds it.
+  public static let timingRows: [String: PartialKeyPath<ClaimOptions> & Sendable] = [
+    "jobClaimTimeoutMs": \ClaimOptions.jobClaimTimeoutMs,
+    "heldJobStallMs": \ClaimOptions.heldJobStallMs,
+    "heldJobStallCheckMs": \ClaimOptions.heldJobStallCheckMs,
+    "markCommitTimeoutMs": \ClaimOptions.markCommitTimeoutMs,
+  ]
 }
 public enum TransportSpan: String, Codable, Sendable, CaseIterable {
   case busEmitChannel = "bus.emit:{channel}"

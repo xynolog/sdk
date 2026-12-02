@@ -388,9 +388,9 @@ class RegistryHttpTest {
             realm.script("/token", issued(tokenFor("access"), "a-refresh-token"))
             realm.script("/revoke", Said(200, JsonObject(emptyMap())))
             val http = CallersHttp()
-            XynologBrowser(XynologBrowserConfig(MemoryStorage(), HttpSessionFactory(ClientTiming(), TransportTiming(), http))).use { browser ->
-                val address = beginSignIn(browser, BeginAuthorizationOptions(realm.endpoint(), CALLBACK), TransportTiming(), http)
-                val outcome = withTimeout(10_000) { completeSignIn(browser, "$CALLBACK?state=${asked(address).getValue("state")}&code=the-code", ClientTiming(), TransportTiming(), http) }
+            XynologBrowser(XynologBrowserConfig(MemoryStorage(), HttpSessionFactory(ClientTiming(), TransportTiming(), http.client))).use { browser ->
+                val address = beginSignIn(browser, BeginAuthorizationOptions(realm.endpoint(), CALLBACK), TransportTiming(), http.client)
+                val outcome = withTimeout(10_000) { completeSignIn(browser, "$CALLBACK?state=${asked(address).getValue("state")}&code=the-code", ClientTiming(), TransportTiming(), http.client) }
                 live(browser).ready()
                 browser.signOut(outcome.kb.id)
                 until("the issuer was told") { realm.of("/revoke").isNotEmpty() }

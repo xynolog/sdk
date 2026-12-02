@@ -60,12 +60,7 @@ public sealed class RoundTripTests
                     var type = Assembly.Load("Xynolog").GetType("Xynolog.Types." + schema);
                     Assert.NotNull(type);
                     var stated = Path.GetFileName(file) + " " + frame.Channel;
-                    var refused = frame.TurnedAway switch
-                    {
-                        ConformanceStepBackendTurnedAway.Text { Value: "refused" } => true,
-                        ConformanceStepBackendTurnedAway.Text { Value: var said } => throw new InvalidOperationException(stated + " is turned away as " + said),
-                        _ => false,
-                    };
+                    var refused = frame.TurnedAway is ConformanceStepBackendTurnedAway.Refused;
                     string[] readWithout = frame.TurnedAway is ConformanceStepBackendTurnedAway.Object { Value: var without }
                         ? [.. without.ReadWithout.Order(StringComparer.Ordinal)]
                         : [];

@@ -10,6 +10,9 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.doubleOrNull
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import xynolog.Timings
 import xynolog.TransportTiming
 import xynolog.errors.SignInError
@@ -35,23 +38,12 @@ import xynolog.types.PendingAuthorizationIssuer
 import xynolog.types.ProtectedResourceMetadata
 import xynolog.types.StoredSession
 import java.io.IOException
-import java.net.URI
-import java.net.http.HttpClient
-import java.net.http.HttpRequest
-import java.net.http.HttpResponse
 import java.util.concurrent.CompletableFuture
 import java.util.function.Consumer
 import kotlin.coroutines.CoroutineContext
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
-
-/**
- * The SDK's own HTTP client, which a part given no client of its caller's
- * makes its requests with: the JDK's, keeping its default proxy selector and
- * trust store, as a transport's own does.
- */
-internal val ownHttp: HttpClient by lazy { HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build() }
 
 /** An issuer's answer: its status, and its body when that was a JSON object. */
 internal class Answer(val status: Int, private val body: JsonObject?) {
@@ -86,22 +78,22 @@ internal fun objectIn(body: String): JsonObject? = try {
 private fun form(pairs: List<Pair<String, String>>): String = pairs.joinToString("&") { (name, value) -> "$name=${encodeUriComponent(value)}" }
 
 /** One form posted to an issuer. No answer at all, by `timing`'s request deadline or ever, is a failure with no status. */
-internal suspend fun postForm(endpoint: String, pairs: List<Pair<String, String>>, timing: TransportTiming, http: HttpClient): Answer {
-    val request = HttpRequest.newBuilder(URI.create(endpoint))
-        .POST(HttpRequest.BodyPublishers.ofString(form(pairs)))
+internal suspend fun postForm(endpoint: String, pairs: List<Pair<String, String>>, timing: TransportTiming, http: OkHttpClient): Answer {
+    val request = Request.Builder().url(endpoint)
+        .post(form(pairs).toByteArray().toRequestBody())
         .header("Content-Type", "application/x-www-form-urlencoded")
         .header("Accept", "application/json")
         .build()
     val response = try {
-        withTimeoutOrNull(timing.httpRequestTimeoutMs) { http.exchange(request, HttpResponse.BodyHandlers.ofString()) }
+        withTimeoutOrNull(timing.httpRequestTimeoutMs) { http.read(request) }
     } catch (error: IOException) {
         throw SignInError(SignInErrorCode.Exchange, "The issuer did not answer: ${error.message ?: error::class.simpleName}")
     } ?: throw SignInError(SignInErrorCode.Exchange, "The issuer did not answer within ${timing.httpRequestTimeoutMs}ms")
-    return Answer(response.statusCode(), objectIn(response.body()))
+    return Answer(response.status, objectIn(response.body.toString(Charsets.UTF_8)))
 }
 
 /** The refresh grant. An issuer that does not rotate refresh tokens returns none, and the one spent stays current. */
-internal suspend fun refreshAtIssuer(tokenEndpoint: String, clientId: String, refreshToken: String, timing: TransportTiming, http: HttpClient): IssuedTokens {
+internal suspend fun refreshAtIssuer(tokenEndpoint: String, clientId: String, refreshToken: String, timing: TransportTiming, http: OkHttpClient): IssuedTokens {
     val answer = postForm(tokenEndpoint, listOf("grant_type" to "refresh_token", "refresh_token" to refreshToken, "client_id" to clientId), timing, http)
     val access = answer.text("access_token")
     if (answer.status != 200 || access == null) {
@@ -127,7 +119,7 @@ internal suspend fun refreshAtIssuer(tokenEndpoint: String, clientId: String, re
  * The issuer is asked with `http`, each request within `timing`'s request
  * deadline, and each retry's jitter is drawn from `random`.
  */
-public suspend fun renewKept(kept: SignInKept, holding: String?, timing: TransportTiming, http: HttpClient = ownHttp, random: Random = Random.Default): String? {
+public suspend fun renewKept(kept: SignInKept, holding: String?, timing: TransportTiming, http: OkHttpClient = ownHttp, random: Random = Random.Default): String? {
     val held = kept.held() ?: return null
     if (held.access.value != holding && !isTokenExpired(held.access.value, System.currentTimeMillis() / 1000.0)) return held.access.value
     var attempts = 0
@@ -150,7 +142,7 @@ public fun renewKeptFuture(
     kept: SignInKept,
     holding: String?,
     timing: TransportTiming,
-    http: HttpClient = ownHttp,
+    http: OkHttpClient = ownHttp,
     context: CoroutineContext = Dispatchers.Default,
     random: Random = Random.Default,
 ): CompletableFuture<String?> = CoroutineScope(context).futureOf { renewKept(kept, holding, timing, http, random) }
@@ -167,7 +159,7 @@ private fun noIssuer() = SignInError(SignInErrorCode.NoIssuer, "The knowledge ba
 private fun expired() = SignInError(SignInErrorCode.Expired, "The code expired before it was approved")
 
 /** Ask the knowledge base at `baseUrl` which issuer it trusts, and the issuer where its endpoints are, each with `http` and within `timing`'s request deadline. */
-internal suspend fun discoverIssuer(baseUrl: String, timing: TransportTiming, http: HttpClient): PendingAuthorizationIssuer {
+internal suspend fun discoverIssuer(baseUrl: String, timing: TransportTiming, http: OkHttpClient): PendingAuthorizationIssuer {
     // Its resource metadata is public: asked with no token.
     val asking = Exchange(baseUrl.trimEnd('/'), http, MutableStateFlow(null), null, Broadcast(), timing.httpRequestTimeoutMs, retriesStatuses = true) { false }
     val metadata = try {
@@ -178,15 +170,15 @@ internal suspend fun discoverIssuer(baseUrl: String, timing: TransportTiming, ht
     }
     val issuer = metadata.authorizationServers.firstOrNull() ?: throw noIssuer()
     val url = "${issuer.trimEnd('/')}/.well-known/openid-configuration"
-    val request = HttpRequest.newBuilder(URI.create(url)).GET().header("Accept", "application/json").build()
+    val request = Request.Builder().url(url).header("Accept", "application/json").build()
     val response = try {
-        withTimeoutOrNull(timing.httpRequestTimeoutMs) { http.exchange(request, HttpResponse.BodyHandlers.ofString()) }
+        withTimeoutOrNull(timing.httpRequestTimeoutMs) { http.read(request) }
     } catch (error: IOException) {
         throw SignInError(SignInErrorCode.Discovery, "Issuer $issuer: discovery was not answered: ${error.message ?: error::class.simpleName}")
     } ?: throw SignInError(SignInErrorCode.Discovery, "Issuer $issuer: discovery was not answered within ${timing.httpRequestTimeoutMs}ms")
-    val status = response.statusCode()
+    val status = response.status
     if (status !in 200..299) throw SignInError(SignInErrorCode.Discovery, "Issuer $issuer: discovery answered HTTP $status", status)
-    val document = Answer(status, objectIn(response.body()))
+    val document = Answer(status, objectIn(response.body.toString(Charsets.UTF_8)))
     val authorization = document.text("authorization_endpoint")
     val token = document.text("token_endpoint")
     if (document.text("issuer") != issuer || authorization == null || token == null) {
@@ -196,7 +188,7 @@ internal suspend fun discoverIssuer(baseUrl: String, timing: TransportTiming, ht
 }
 
 /** RFC 7009. The issuer answers 200 for a token it has already forgotten, so revoking twice is revoking once. */
-internal suspend fun revokeAtIssuer(revocationEndpoint: String, clientId: String, refreshToken: String, timing: TransportTiming, http: HttpClient) {
+internal suspend fun revokeAtIssuer(revocationEndpoint: String, clientId: String, refreshToken: String, timing: TransportTiming, http: OkHttpClient) {
     val answer = postForm(revocationEndpoint, listOf("token" to refreshToken, "token_type_hint" to "refresh_token", "client_id" to clientId), timing, http)
     if (answer.status != 200) throw SignInError(SignInErrorCode.Exchange, "The issuer refused the revocation (HTTP ${answer.status})", answer.status)
 }
@@ -209,7 +201,7 @@ internal suspend fun revokeAtIssuer(revocationEndpoint: String, clientId: String
  * `timing`'s request deadline. The code's expiry is measured by `clock`.
  * Cancelling it abandons the sign-in.
  */
-internal suspend fun signInWithDeviceGrant(baseUrl: String, timing: TransportTiming, http: HttpClient, clock: TimeSource, onCode: (DeviceCode) -> Unit): Pair<PendingAuthorizationIssuer, IssuedTokens> {
+internal suspend fun signInWithDeviceGrant(baseUrl: String, timing: TransportTiming, http: OkHttpClient, clock: TimeSource, onCode: (DeviceCode) -> Unit): Pair<PendingAuthorizationIssuer, IssuedTokens> {
     val issuer = discoverIssuer(baseUrl, timing, http)
     val device = issuer.device ?: throw SignInError(
         SignInErrorCode.Discovery,
@@ -257,7 +249,7 @@ internal suspend fun signInWithDeviceGrant(baseUrl: String, timing: TransportTim
  * knowledge base that is not reached over HTTP or whose host is no host's
  * name.
  */
-public suspend fun signInDevice(kb: KbTarget, kept: SignInKept, timing: TransportTiming, http: HttpClient = ownHttp, clock: TimeSource = TimeSource.Monotonic, onCode: (DeviceCode) -> Unit) {
+public suspend fun signInDevice(kb: KbTarget, kept: SignInKept, timing: TransportTiming, http: OkHttpClient = ownHttp, clock: TimeSource = TimeSource.Monotonic, onCode: (DeviceCode) -> Unit) {
     val endpoint = kb.endpoint as? HttpEndpoint
         ?: throw SignInError(SignInErrorCode.Discovery, "The device grant needs an HTTP endpoint; this knowledge base's is \"${(kb.endpoint as LocalEndpoint).kind.value}\"")
     val baseUrl = try {
@@ -276,7 +268,7 @@ public fun signInDeviceFuture(
     kept: SignInKept,
     onCode: Consumer<DeviceCode>,
     timing: TransportTiming,
-    http: HttpClient = ownHttp,
+    http: OkHttpClient = ownHttp,
     context: CoroutineContext = Dispatchers.Default,
     clock: TimeSource = TimeSource.Monotonic,
 ): CompletableFuture<Unit> = CoroutineScope(context).futureOf { signInDevice(kb, kept, timing, http, clock, onCode::accept) }
@@ -288,7 +280,7 @@ public fun signInDeviceFuture(
  * told forgets the token when it expires. The issuer is told with `http`,
  * within `timing`'s request deadline.
  */
-public suspend fun signOut(kept: SignInKept, timing: TransportTiming, http: HttpClient = ownHttp) {
+public suspend fun signOut(kept: SignInKept, timing: TransportTiming, http: OkHttpClient = ownHttp) {
     val held = kept.held() ?: return
     try {
         held.revocationEndpoint?.let { endpoint ->
@@ -305,5 +297,5 @@ public suspend fun signOut(kept: SignInKept, timing: TransportTiming, http: Http
 
 /** `signOut`, for Java, on `context`. */
 @JvmOverloads
-public fun signOutFuture(kept: SignInKept, timing: TransportTiming, http: HttpClient = ownHttp, context: CoroutineContext = Dispatchers.Default): CompletableFuture<Unit> =
+public fun signOutFuture(kept: SignInKept, timing: TransportTiming, http: OkHttpClient = ownHttp, context: CoroutineContext = Dispatchers.Default): CompletableFuture<Unit> =
     CoroutineScope(context).futureOf { signOut(kept, timing, http) }

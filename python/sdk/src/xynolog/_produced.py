@@ -11,13 +11,16 @@ in-memory double alike.
 
 import asyncio
 import os
+import stat
 from collections.abc import AsyncGenerator
+from contextlib import ExitStack
+from io import BufferedReader
 from typing import Final, final
 
 from xynolog.errors import TransportError
 from xynolog.types import ByteSource, ByteStream, ProducedBytes
 
-__all__ = ["SourceFailed", "opening", "produced", "read", "unsent"]
+__all__ = ["Source", "SourceFailed", "opening", "produced", "read", "unsent"]
 
 # How much of a held file one read takes.
 _READ_BYTES: Final = 64 * 1024
@@ -46,28 +49,56 @@ def unsent(uploading: str, failed: SourceFailed) -> TransportError:
     return TransportError("error", f"{uploading} was not sent: its source {failed.why}")
 
 
-async def produced(source: ByteSource) -> ProducedBytes:
-    """`source` as bytes the SDK opens. A held file's length is the size of the file opened now; each opening reads it afresh.
+@final
+class Source:
+    """An upload's bytes as the SDK opens them, `bytes`, and a held file's first opening, which the first sending reads.
 
-    Each opening reads it from its first byte. One upload has one length:
-    the size the file has as it begins. A file that cannot be opened fails
-    here, a directory among them. An opening that finds the file another
-    size fails before it gives a byte, and one that then reads other than
-    that size gives other than the length it states, as any source can.
+    That opening is the one the upload's length was taken from. Whoever made
+    the upload closes it once the upload is over (`close`): no sending may
+    have read it.
+    """
+
+    def __init__(self, opened: ProducedBytes, lent: list[BufferedReader]) -> None:
+        self.bytes: Final = opened
+        self._lent = lent
+
+    def close(self) -> None:
+        """Close the held file's first opening, when no sending took it."""
+        while self._lent:
+            self._lent.pop().close()
+
+
+async def produced(source: ByteSource) -> Source:
+    """`source` as bytes the SDK opens. A held file is opened now: its length is that opening's size, and its first sending reads it.
+
+    Each later sending opens it afresh, from its first byte. One upload has
+    one length: the size the file has as it begins. A file that cannot be
+    opened fails here, as does one that is not a regular file, a directory
+    among them. A later opening that finds the file another size fails before
+    it gives a byte, and one that then reads other than that size gives other
+    than the length it states, as any source can.
     """
     if isinstance(source, ProducedBytes):
-        return source
+        return Source(source, [])
     try:
-        size = await asyncio.to_thread(_size_of, source)
+        first, size = await asyncio.to_thread(_opened, source)
+    except SourceFailed:
+        raise
     except Exception as error:
         raise SourceFailed(f"could not be opened: {error!r}", error) from error
-    return ProducedBytes(open=lambda: _held(source, size), length=size)
+    lent = [first]
+    return Source(ProducedBytes(open=lambda: _held(source, size, lent), length=size), lent)
 
 
-def _size_of(path: os.PathLike[str]) -> int:
-    """The size of the file at `path`, read from the file opened, and closed again."""
-    with open(path, "rb") as file:
-        return os.fstat(file.fileno()).st_size
+def _opened(path: os.PathLike[str]) -> tuple[BufferedReader, int]:
+    """The file at `path`, opened, and its size, read from the file opened: one that is not a regular file is closed again, and fails."""
+    with ExitStack() as opening:
+        file = opening.enter_context(open(path, "rb"))
+        found = os.fstat(file.fileno())
+        if not stat.S_ISREG(found.st_mode):
+            raise SourceFailed("could not be opened: it is not a regular file", None)
+        opening.pop_all()
+    return file, found.st_size
 
 
 def opening(source: ProducedBytes) -> ByteStream:
@@ -90,6 +121,8 @@ async def read(source: ProducedBytes, opened: ByteStream) -> AsyncGenerator[byte
             data = await anext(opened)
         except StopAsyncIteration:
             break
+        except SourceFailed:
+            raise
         except Exception as error:
             raise SourceFailed(f"failed after {given} bytes: {error!r}", error) from error
         if source.length is not None and given + len(data) > source.length:
@@ -100,13 +133,20 @@ async def read(source: ProducedBytes, opened: ByteStream) -> AsyncGenerator[byte
         raise SourceFailed(f"gave {given} bytes of the {source.length} it states", None)
 
 
-async def _held(path: os.PathLike[str], size: int) -> AsyncGenerator[bytes]:
-    """The bytes of the file at `path`, which is `size` bytes: opened when they are first asked for, and closed however the reading ends."""
-    file = await asyncio.to_thread(open, path, "rb")
-    try:
-        found = (await asyncio.to_thread(os.fstat, file.fileno())).st_size
+async def _held(path: os.PathLike[str], size: int, lent: list[BufferedReader]) -> AsyncGenerator[bytes]:
+    """The bytes of the file at `path`, which is `size` bytes, closed however the reading ends.
+
+    They are its first opening while no sending has taken it, else an opening
+    made when they are first asked for.
+    """
+    if lent:
+        file = lent.pop()
+    else:
+        file, found = await asyncio.to_thread(_opened, path)
         if found != size:
+            file.close()
             raise ValueError(f"the file is {found} bytes, not the {size} it states")
+    try:
         while data := await asyncio.to_thread(file.read, _READ_BYTES):
             yield data
     finally:

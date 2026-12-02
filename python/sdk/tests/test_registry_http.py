@@ -23,7 +23,9 @@ from pydantic import JsonValue, TypeAdapter
 from spec import JsonObject, text
 from tokens import expired, token
 
-from xynolog.errors import IdentityUnverifiableError, SignInError
+from xynolog.errors import IdentityUnverifiableError, SignInError, TransportError
+from xynolog.http import HttpTransport
+from xynolog.http.gateway_http import GET_HEALTH, GET_STATUS
 from xynolog.http.oauth import (
     BeginAuthorizationOptions,
     IssuedTokens,
@@ -41,13 +43,14 @@ from xynolog.stored import PENDING_AUTHORIZATION_KEY
 from xynolog.timing import REQUEST_RETRY_PAUSE_MS, ClientTiming, TransportTiming
 from xynolog.transport import Transport
 from xynolog.types import AccessToken, CacheStateReady, HttpEndpoint, KnowledgeBase, LocalEndpoint, PendingAuthorization, StoredSession
-from xynolog.watched import reached
+from xynolog.watched import Variable, reached
 
 _JSON = TypeAdapter[JsonValue](JsonValue)
 
 DID_A: Final = "did:web:example.org:kb-a"
 REDIRECT: Final = "http://127.0.0.1:9/callback"
 DESCRIBED: Final[JsonObject] = {"name": "KB A", "domain": "example.org:kb-a", "gitBranch": "main"}
+HEALTHY: Final[JsonObject] = {"status": "ok", "message": "serving", "version": "1", "timestamp": "2026-12-01T00:00:00Z"}
 ALICE_KEY: Final = person_key(text(ALICE["did"], "Alice's did"))
 """The key of the person the gateway names for every token."""
 PLACES: Final = last_event_id_key("kb-a", ALICE_KEY)
@@ -149,6 +152,14 @@ async def until(what: str, seen: Callable[[], bool]) -> None:
             return
         await asyncio.sleep(0.01)
     raise AssertionError(f"{what} did not happen")
+
+
+async def warmed(gateway: GatewayServer) -> HttpTransport:
+    """A transport over the HTTP client it builds itself, which keeps the connection a read was answered on."""
+    gateway.answers[GET_HEALTH.path] = HEALTHY
+    transport = HttpTransport(gateway.origin, token=Variable[str | None](token(3600, 1)), channels=(), timing=TransportTiming())
+    await soon(transport.health_check())
+    return transport
 
 
 async def sent_back(gateway: GatewayServer, browser: XynologBrowser, options: BeginAuthorizationOptions) -> str:
@@ -393,6 +404,42 @@ def test_a_sessions_ask_of_who_its_token_is_that_got_no_answer_twice_is_not_sent
                 assert len(gateway.of("GET", ME)) == 2
                 # Unanswered is not refused: the sign-in is kept.
                 assert stored_session(storage, "kb-a") is not None
+
+    run(scenario())
+
+
+def test_a_sessions_ask_of_who_its_token_is_closed_unanswered_on_a_warm_connection_reaches_the_gateway_twice() -> None:
+    async def scenario() -> None:
+        async with GatewayServer() as gateway:
+            transport = await warmed(gateway)
+            try:
+                gateway.scripted[("GET", ME)] = [Answer(hang_up=True)] * 3
+                with pytest.raises(TransportError) as unanswered:
+                    await soon(transport.ask_who_its_token_is())
+                assert unanswered.value.code == "unavailable"
+                warm = gateway.of("GET", GET_HEALTH.path)[0].connection
+                # On the warm connection, then on the one the SDK's resend opened: nothing beneath it sent the ask again.
+                assert [asked.connection for asked in gateway.of("GET", ME)] == [warm, warm + 1]
+            finally:
+                await transport.close()
+
+    run(scenario())
+
+
+def test_a_read_closed_unanswered_on_a_warm_connection_reaches_the_gateway_twice() -> None:
+    async def scenario() -> None:
+        async with GatewayServer() as gateway:
+            transport = await warmed(gateway)
+            try:
+                gateway.scripted[("GET", GET_STATUS.path)] = [Answer(hang_up=True)] * 3
+                with pytest.raises(TransportError) as unanswered:
+                    await soon(transport.get_status())
+                assert unanswered.value.code == "unavailable"
+                warm = gateway.of("GET", GET_HEALTH.path)[0].connection
+                # On the warm connection, then on the one the SDK's resend opened: nothing beneath it sent the read again.
+                assert [asked.connection for asked in gateway.of("GET", GET_STATUS.path)] == [warm, warm + 1]
+            finally:
+                await transport.close()
 
     run(scenario())
 

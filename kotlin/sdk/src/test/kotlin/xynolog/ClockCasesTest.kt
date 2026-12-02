@@ -29,6 +29,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
 import kotlinx.serialization.json.put
 import kotlinx.serialization.serializer
+import okhttp3.Request
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DynamicTest
@@ -84,7 +85,6 @@ import xynolog.types.RetryBudget
 import xynolog.types.StoredSession
 import xynolog.types.wireJson
 import java.net.ConnectException
-import java.net.http.HttpRequest
 import kotlin.random.Random
 import kotlin.time.TimeSource
 
@@ -183,12 +183,12 @@ private class Gateway(
     /** How many requests of `path` it has been asked. */
     fun asked(path: String): Int = asked.getOrDefault(path, 0)
 
-    private fun answer(request: HttpRequest): Reply? {
-        val path = request.uri().path
+    private fun answer(request: Request): Reply? {
+        val path = request.url.encodedPath
         asked.merge(path, 1, Int::plus)
         if (path in unanswered) return null
         if (path in refused) return refusal()
-        if (path != SUBSCRIBE) throw AssertionError("the gateway was asked ${request.method()} $path, which this subject does not have it answer")
+        if (path != SUBSCRIBE) throw AssertionError("the gateway was asked ${request.method} $path, which this subject does not have it answer")
         return when (streams) {
             Streams.HOLDS -> Reply(200, mapOf("content-type" to listOf("text/event-stream")), "") { closed += 1 }
             Streams.REFUSES -> refusal()
@@ -205,7 +205,7 @@ private class Gateway(
 
     /** A transport to this gateway, holding a token, so its stream is set going. */
     fun transport(bench: Bench): HttpTransport = bench.held(
-        HttpTransport(GATEWAY, MutableStateFlow<String?>("a-token"), BRIDGED_CHANNELS, TransportTiming(), http = Network(::answer), context = bench.context, clock = bench.clock, random = LowestDraw),
+        HttpTransport(GATEWAY, MutableStateFlow<String?>("a-token"), BRIDGED_CHANNELS, TransportTiming(), http = network(::answer), context = bench.context, clock = bench.clock, random = LowestDraw),
     )
 }
 
@@ -324,9 +324,9 @@ private class Issuer(private val intervalSeconds: Long?, private val answers: Li
     var tokenAsks = 0
         private set
 
-    fun answer(request: HttpRequest): Reply {
-        val uri = request.uri()
-        return when (val where = "${uri.scheme}://${uri.authority}${uri.path}") {
+    fun answer(request: Request): Reply {
+        val where = request.url.newBuilder().query(null).build().toString()
+        return when (where) {
             "$GATEWAY/.well-known/oauth-protected-resource" -> json(
                 200,
                 buildJsonObject {
@@ -359,14 +359,14 @@ private class Issuer(private val intervalSeconds: Long?, private val answers: Li
                 tokenAsks += 1
                 json(400, buildJsonObject { put("error", said) })
             }
-            else -> throw AssertionError("the issuer was asked ${request.method()} $where, which a device grant does not ask")
+            else -> throw AssertionError("the issuer was asked ${request.method} $where, which a device grant does not ask")
         }
     }
 }
 
 private suspend fun deviceGrant(given: JsonObject, bench: Bench): Subject {
     val issuer = Issuer(given["intervalSeconds"]?.jsonPrimitive?.long, given.getValue("answers").jsonArray.map { it.text() })
-    bench.work.launch { signInDevice(TARGET, MemorySignIn(), TransportTiming(), Network(issuer::answer), bench.clock) {} }
+    bench.work.launch { signInDevice(TARGET, MemorySignIn(), TransportTiming(), network(issuer::answer), bench.clock) {} }
     return Subject({ issuer.tokenAsks }, null)
 }
 
@@ -400,9 +400,9 @@ private class AgentServers(private val grantStatus: Int?, private val namingStat
     var sent = 0
         private set
 
-    fun answer(request: HttpRequest): Reply {
-        val uri = request.uri()
-        return when (val where = "${uri.scheme}://${uri.authority}${uri.path}") {
+    fun answer(request: Request): Reply {
+        val where = request.url.newBuilder().query(null).build().toString()
+        return when (where) {
             "$ISSUER/.well-known/openid-configuration" -> json(
                 200,
                 buildJsonObject {
@@ -430,14 +430,14 @@ private class AgentServers(private val grantStatus: Int?, private val namingStat
                 if (unreachable) throw ConnectException("the gateway cannot be reached")
                 json(namingStatus ?: throw AssertionError("the gateway was asked after a refused grant"), JsonObject(emptyMap()))
             }
-            else -> throw AssertionError("the agent's sign-in asked ${request.method()} $where, which it does not ask")
+            else -> throw AssertionError("the agent's sign-in asked ${request.method} $where, which it does not ask")
         }
     }
 }
 
 /** An agent's sign-in at `servers`, set going as the case begins. Every way it ends here is a failure, thrown to its caller. */
 private fun agentSignIn(servers: AgentServers, bench: Bench): Subject {
-    val network = Network(servers::answer)
+    val network = network(servers::answer)
     val service = ServiceToken(SecretCredential(ISSUER, "smelter", "a-client-secret"), TransportTiming(), network, bench.context, bench.clock)
     val agent = bench.held(AgentToken(GATEWAY, service, TransportTiming(), network, bench.context, LowestDraw))
     val signingIn = bench.work.async { agent.signIn() }

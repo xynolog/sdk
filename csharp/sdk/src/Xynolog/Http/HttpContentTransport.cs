@@ -2,6 +2,7 @@ using Xynolog.Errors;
 using System.Diagnostics;
 using System.Net;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Net.Http.Headers;
 using Xynolog.Identifiers;
 using Xynolog.Types;
@@ -15,6 +16,9 @@ public sealed class HttpContentTransport(HttpTransport transport) : IDisposable
     private readonly object gate = new();
     private readonly HashSet<Stream> streams = [];
     private bool closed;
+
+    /// <summary>The channel a bus log line of an upload or a read of content names.</summary>
+    private const string Channel = "content";
 
     /// <summary>Ends every read in progress, closing the streams it handed out.</summary>
     public void Dispose()
@@ -56,7 +60,13 @@ public sealed class HttpContentTransport(HttpTransport transport) : IDisposable
         cancellation = linked.Token;
         using var activity = SdkTelemetry.Start(TelemetrySpans.ContentPut, new ActivityTagsCollection { { TelemetryKeys.ContentFormat, request.Format } });
         using var stated = Begin(request.File, progress);
-        if (stated.Length is long size) activity?.SetTag(TelemetryKeys.ContentSizeBytes, size);
+        var put = new JsonObject { ["name"] = request.Name, ["format"] = request.Format, ["storageUri"] = request.StorageUri };
+        if (stated.Length is long size)
+        {
+            put["sizeBytes"] = size;
+            activity?.SetTag(TelemetryKeys.ContentSizeBytes, size);
+        }
+        BusLog.Line(BusOp.Put, Channel, null, null, JsonSerializer.SerializeToElement(put));
         progress?.Report(new UploadProgress.Started(new UploadProgressStarted { TotalBytes = stated.Length }));
         // An upload sent again reports nothing less than it has: its progress is the most any sending of it has sent.
         long? most = null;
@@ -127,6 +137,7 @@ public sealed class HttpContentTransport(HttpTransport transport) : IDisposable
     {
         using var linked = Link(cancellation);
         cancellation = linked.Token;
+        BusLog.Line(BusOp.Get, Channel, null, null, Asked(resource, null));
         using var activity = SdkTelemetry.Start(TelemetrySpans.ContentGet, new ActivityTagsCollection { { TelemetryKeys.ResourceId, resource.Value } });
         using var response = await transport.ExchangeAsync(GatewayRoute.GetResourceRepresentation.Method, PathOf(GatewayRoute.GetResourceRepresentation, resource), cancellation: cancellation).ConfigureAwait(Spawning.Captures);
         return new ResourceRepresentation { Data = new Binary(await response.Content.ReadAsByteArrayAsync(cancellation).ConfigureAwait(Spawning.Captures)), ContentType = ContentType(response.Content) };
@@ -137,6 +148,7 @@ public sealed class HttpContentTransport(HttpTransport transport) : IDisposable
     {
         using var linked = Link(cancellation);
         cancellation = linked.Token;
+        BusLog.Line(BusOp.Get, Channel, null, null, Asked(resource, "stream"));
         var activity = SdkTelemetry.Start(TelemetrySpans.ContentGet, new ActivityTagsCollection { { TelemetryKeys.ResourceId, resource.Value }, { TelemetryKeys.ContentStream, true } });
         var response = await transport.ExchangeAsync(GatewayRoute.GetResourceRepresentation.Method, PathOf(GatewayRoute.GetResourceRepresentation, resource), cancellation: cancellation).ConfigureAwait(Spawning.Captures);
         try
@@ -158,6 +170,7 @@ public sealed class HttpContentTransport(HttpTransport transport) : IDisposable
     {
         using var linked = Link(cancellation);
         cancellation = linked.Token;
+        BusLog.Line(BusOp.Get, Channel, null, null, Asked(resource, "graph"));
         using var activity = SdkTelemetry.Start(TelemetrySpans.ContentGetGraph, new ActivityTagsCollection { { TelemetryKeys.ResourceId, resource.Value } });
         return await transport.AnswerAsync<GetResourceResponse>(GatewayRoute.GetResourceJsonLd.Method, PathOf(GatewayRoute.GetResourceJsonLd, resource), cancellation: cancellation).ConfigureAwait(Spawning.Captures);
     }
@@ -166,6 +179,7 @@ public sealed class HttpContentTransport(HttpTransport transport) : IDisposable
     {
         using var linked = Link(cancellation);
         cancellation = linked.Token;
+        BusLog.Line(BusOp.Get, Channel, null, null, Asked(resource, "annotations"));
         using var activity = SdkTelemetry.Start(TelemetrySpans.ContentGetAnnotations, new ActivityTagsCollection { { TelemetryKeys.ResourceId, resource.Value } });
         return await transport.AnswerAsync<GetAnnotationsResponse>(GatewayRoute.GetResourceAnnotations.Method, PathOf(GatewayRoute.GetResourceAnnotations, resource), cancellation: cancellation).ConfigureAwait(Spawning.Captures);
     }
@@ -174,9 +188,19 @@ public sealed class HttpContentTransport(HttpTransport transport) : IDisposable
     {
         using var linked = Link(cancellation);
         cancellation = linked.Token;
+        BusLog.Line(BusOp.Get, Channel, null, null, Asked(resource, "anchoredText"));
         using var activity = SdkTelemetry.Start(TelemetrySpans.ContentGetAnchoredText, new ActivityTagsCollection { { TelemetryKeys.ResourceId, resource.Value } });
         return await transport.AnswerAsync<AnchoredTextAnswer>(GatewayRoute.GetResourceAnchoredText.Method, PathOf(GatewayRoute.GetResourceAnchoredText, resource), cancellation: cancellation).ConfigureAwait(Spawning.Captures);
     }
+    /// <summary>What a bus log line of a read of <paramref name="resource"/> shows: the resource, and which of its reads
+    /// it is, when it is not of its bytes whole.</summary>
+    private static JsonElement Asked(ResourceId resource, string? read)
+    {
+        var asked = new JsonObject { ["resourceId"] = resource.Value };
+        if (read is not null) asked[read] = true;
+        return JsonSerializer.SerializeToElement(asked);
+    }
+
     private static string ContentType(HttpContent content) =>
         (content.Headers.NonValidated.TryGetValues("Content-Type", out var values) ? values.FirstOrDefault() : null)
         ?? throw new TransportError(TransportErrorCode.Error, "The content response has no media type");

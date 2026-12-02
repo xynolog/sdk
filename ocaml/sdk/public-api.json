@@ -128,7 +128,9 @@
     "lib/browse.ml": "55e22837fb20ed84f5180925719eee40faba83a7d0fda2d67ecae3dddbd4308d",
     "lib/browse.mli": "f6696bb09f1dc22bb489b60952994106581947f337a01a06d8c39ec1cf477dd4",
     "lib/bus.ml": "ad01d4cc50ce74af78eb923d91fedfa318e5efbcadfc30209ae27dcc5a6b637b",
-    "lib/bus_log.ml": "00e4974f4e6dd715a28ae8e7a7488e122a5cc961103db1dafa34119489216731",
+    "lib/bus_log.ml": "d03dc9a95c13c2cb4ad0b1bfd427ed54870d59924418792665248f57339c43a8",
+    "lib/bus_log.mli": "0801b02b7ea4504252b1664ee1e45adb83a44c297686de8a7d1374eb723db32e",
+    "lib/bus_log_line.ml": "44cebae3ce62beea030191190665a6c90a412df6e1a1f25a374ddf837ace1071",
     "lib/bus_registry.ml": "774b546fe1a08bd92e870d4ec63452c7c287ea8ce54d0db46aec0f838a4c481a",
     "lib/bus_registry.mli": "cc1a1822db770fca84ba3263e7513ea6318bc998652d03ae9ace8b3b13aebfdf",
     "lib/bus_reply_bounds.ml": "f2b227aadf8284d8a8060f036e4d159f057d26f7ee21dc97af938c699b53d66c",
@@ -144,8 +146,8 @@
     "lib/client_core.mli": "f8c6aab063eb62475ddf228813ff50e39bfa56474d56e5ee9c36cf4319ecc79c",
     "lib/client_query.ml": "216831ee256742612ba598497fda50798baa6f925529cde6abf5aac84c551b3d",
     "lib/client_record.ml": "35fade505a0020f728ebe972f9297f753056dabedca2421f316864f79cfcbdcd",
-    "lib/client_timing.ml": "4864cea0fc85d7cf29ebec45f3f70ce5e2c73d5fec7d17c185fd0a08699be03e",
-    "lib/client_timing.mli": "5e25767afc9b5f688c9a99d98606e622e27da952497185a7c3e7abd1b5f3e770",
+    "lib/client_timing.ml": "4066ec00312976c85b82acdfd50e612333b39fa07a90f3a49e5fe16b772a1a41",
+    "lib/client_timing.mli": "3e59049f4f2187a7912ddd2dac7a9117c5136d1cacea43b65472fcce68fd73a5",
     "lib/clock.ml": "71063b036aa3069ad2ed649ba8a73505b4eb4a00631c48af43a01f732c6623ab",
     "lib/clock.mli": "5333b1d2447f81415c54bfc99d87ae98362a4ce249695d7783c35df41cdab364",
     "lib/control.ml": "1a8991f00221f2d47425beb0992ca7189631df63f0db36a895390b8968c78b31",
@@ -155,7 +157,7 @@
     "lib/discovery.mli": "e6586a0ebc2fbd8529b253677c619bf90b1f0f1c9ca7adab7f1a70807f58450a",
     "lib/discovery_url_path.ml": "68d586e56767a12ccba8624b58da93855c8b0a8f38230b38dd223c6a442b6ceb",
     "lib/dispatcher_messages.ml": "de3216f424fe297f08f80696f2aa490f004c8995568fca13ee3f3bdccd5065d8",
-    "lib/dune": "b0b4ad44ab3f67d2435e78522fab6c85b29b30dcf1f7798cbf64967669bee8b1",
+    "lib/dune": "d664b213289ceb8ce6cce6b8d285595b2ea5cd60f2456034651de7568d74021a",
     "lib/embedding_requests.ml": "cae3ff1469b45d5421de0048d70e2fea9d2f0e5f5a060de176910b70aefec950",
     "lib/encoding_facts.ml": "dc9602d08894d9a3bd5334cb3254218f7a74dad0528d552acb00cec4061bb9bb",
     "lib/enums.ml": "4b1255508aee4b92c10a5c626033063a1fbfac5b952849510e21901a5e471bd0",
@@ -176,7 +178,7 @@
     "lib/hover_dwell.ml": "3c70cee22156d1ee46a85645c28e723b8458157d470a52634e0f6c80c78bf22f",
     "lib/hover_dwell.mli": "3bf63911f6482ad960a6e4d3881e4a637caa0d9929dc8d62dbf7b69421fa19af",
     "lib/http_facts.ml": "22bb288902aa4a0b628b9d02e7b694480c375b2b9e7ae856c3e27965055271d8",
-    "lib/http_wire.ml": "eb5b707ee0a6be9187b26a886f33bb7f60a78618b1a2cd189d628dbf5701b3c3",
+    "lib/http_wire.ml": "8125088fbe6ffc10f0b271c6dcbc230dc9733a9e21df887a19dee6032b404103",
     "lib/http_wire.mli": "d63c361fffbdc4644b3691bb9a080f6bfaf9163fb923b7a95f854dfe934ea957",
     "lib/identifiers.ml": "1ee61e8298715512590d2e8045869efb0687ace6df642970da0d54baffe26448",
     "lib/identifiers.mli": "d344831d9323c9ab0934e9027f4e8269b5d3554ef347c1d71b04cedc65d6a92b",
@@ -218,8 +220,8 @@
     "lib/pattern.ml": "12ed6cf3cfc66a5fcf191d72d25367f6b3279244fc45f647c98d5a4fe8d2f58f",
     "lib/record_reader.ml": "2ba77ff167980b557410a0cadcb3b83bea47593a52904ff6513e856c8004acf1",
     "lib/record_reader.mli": "a14cbaa76b5a05c6cacca54ab85396fb6ace8c19037f2c963424e7df05e289fa",
-    "lib/records.ml": "3b151e3c4b57b0034f820c54299d3b620a6a7d5f8004a8b7e0032ad425781de3",
-    "lib/records.mli": "f867e474532663dc028e79ae659ad13f5548f6577378eca6e3c47351adefd686",
+    "lib/records.ml": "42d275097ea3ea82cb8f7d189e6efb8f6b40b675e89893e19226579d947b80bf",
+    "lib/records.mli": "4d26b2d7451f3b7a7f4a390bbb89a280cc6acc402d59e6da108e8ee6311b9fa4",
     "lib/redirect_sign_in.ml": "df84e85252e72cddc032e0841aa58bc3a0efc253dfa2c942102272bf77bfeb1f",
     "lib/refusals.ml": "559461e9d4961e6bd28a96b4d4317a7ac8f1c6e29a85df13da180ddcd4898807",
     "lib/registry.ml": "dfd10cffaafe9f80720a0f8dcd1966a82531f45a62de2ec590fc08740caacbbc",
@@ -278,11 +280,11 @@
     "lib/store_policy.ml": "7bfd8187be45e4f0c13ed8ccfd0fb3de109e7437ad66d00f4e1de1cd4cbf68a6",
     "lib/strict_json.ml": "19a2f3c4c5a828e0fe55cd36eb25b685e965f0b79c21cd57cc4a17c53d0112d6",
     "lib/strict_json.mli": "818f38488855a5ce525bbf7fa483feb6aad993670115a63065029201999b50a7",
-    "lib/subscription.ml": "b0ba2b7ac1c2ce3ee7ad42e075d579c075989064596069b82c99a0a018b8da87",
+    "lib/subscription.ml": "6c0818d7787c4c9f62f3d66a447b52cedcbf14768384d7a4d9495323b83baeef",
     "lib/subscription.mli": "e8d48f50068f35a7fbe748b7a83c90a97f1f89a43d7daaeeb02fc51803e095ea",
     "lib/subscription_intf.ml": "4205334716787e481dfa6e040bf63abf987ed5ebfe7faf527baf86b2ff6bfd29",
     "lib/system.ml": "2f16fcfcfd61896b7cc514d518af2c79ceeeb9e1f24be300d71f05bd2ac4deb0",
-    "lib/table_codec.ml": "962a3698c5b6a87649f40349ca5483f219ac30ce4abd0bf2b88099016b7ed900",
+    "lib/table_codec.ml": "cd08313bbc3f9d257f73ae9c3701eb8c7b91b8f1d777b1ce3f279ec84e2c1478",
     "lib/telemetry.ml": "34a37e065b0e01d85e631334204d4f6df3432544a3909227ee3e9722841c6e61",
     "lib/telemetry.mli": "621a2b22cc1c772d6759995561e88c666d566da26e7fdfc026459912b0b5d6db",
     "lib/telemetry_facts.ml": "abd1ec8dd54a246db71223dcf1cb7b4085df79c48de53dca7a36f5a747ee0f83",
@@ -10954,12 +10956,12 @@
     {
       "kind": "module",
       "path": "Xynolog.Records.Last_event_ids",
-      "declaration": "module Last_event_ids :\n  sig\n    type t = Last_event_ids of (string * Persisted_event_id.t) list\n    val of_json : Yojson.Safe.t -> (t, Xynolog__.Fault.t) result\n    val to_json : t -> Yojson.Safe.t\n  end"
+      "declaration": "module Last_event_ids :\n  sig\n    type t =\n        Last_event_ids of\n          (Xynolog__.Identifiers.Resource_id.t * Persisted_event_id.t) list\n    val of_json : Yojson.Safe.t -> (t, Xynolog__.Fault.t) result\n    val to_json : t -> Yojson.Safe.t\n  end"
     },
     {
       "kind": "type",
       "path": "Xynolog.Records.Last_event_ids.t",
-      "declaration": "type t = Last_event_ids of (string * Persisted_event_id.t) list",
+      "declaration": "type t =\n    Last_event_ids of\n      (Xynolog__.Identifiers.Resource_id.t * Persisted_event_id.t) list",
       "representation": "variant",
       "constructors": [
         "Last_event_ids"
@@ -27048,20 +27050,51 @@
     {
       "kind": "module",
       "path": "Xynolog.Records.Conformance_step_backend_turned_away",
-      "declaration": "module Conformance_step_backend_turned_away :\n  sig\n    type t =\n        Text of string\n      | Object of Conformance_step_backend_turned_away_object.t\n    val to_json : t -> Yojson.Raw.t\n  end"
+      "declaration": "module Conformance_step_backend_turned_away :\n  sig\n    module Refused :\n      sig\n        type t = Refused\n        val to_string : t -> string\n        val of_string : string -> t option\n      end\n    type t =\n        Refused of Refused.t\n      | Object of Conformance_step_backend_turned_away_object.t\n    val to_json : t -> Yojson.Raw.t\n  end"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Records.Conformance_step_backend_turned_away.Refused",
+      "declaration": "module Refused :\n  sig\n    type t = Refused\n    val to_string : t -> string\n    val of_string : string -> t option\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Conformance_step_backend_turned_away.Refused.t",
+      "declaration": "type t = Refused",
+      "representation": "variant",
+      "constructors": [
+        "Refused"
+      ],
+      "variants": [
+        {
+          "name": "Refused",
+          "fields": [],
+          "unit": true
+        }
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Conformance_step_backend_turned_away.Refused.to_string",
+      "declaration": "val to_string : t -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Conformance_step_backend_turned_away.Refused.of_string",
+      "declaration": "val of_string : string -> t option"
     },
     {
       "kind": "type",
       "path": "Xynolog.Records.Conformance_step_backend_turned_away.t",
-      "declaration": "type t =\n    Text of string\n  | Object of Conformance_step_backend_turned_away_object.t",
+      "declaration": "type t =\n    Refused of Refused.t\n  | Object of Conformance_step_backend_turned_away_object.t",
       "representation": "variant",
       "constructors": [
-        "Text",
+        "Refused",
         "Object"
       ],
       "variants": [
         {
-          "name": "Text",
+          "name": "Refused",
           "fields": [],
           "unit": false
         },
@@ -40473,6 +40506,43 @@
       "declaration": "val transport_defaults : transport"
     },
     {
+      "kind": "type",
+      "path": "Xynolog.Client_timing.row",
+      "declaration": "type 'holder row =\n    Amount of ('holder -> int -> 'holder)\n  | Budget of ('holder -> Xynolog__.Records.Retry_budget.t -> 'holder)",
+      "representation": "variant",
+      "constructors": [
+        "Amount",
+        "Budget"
+      ],
+      "variants": [
+        {
+          "name": "Amount",
+          "fields": [],
+          "unit": false
+        },
+        {
+          "name": "Budget",
+          "fields": [],
+          "unit": false
+        }
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Client_timing.client_rows",
+      "declaration": "val client_rows : (string * client row) list"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Client_timing.transport_rows",
+      "declaration": "val transport_rows : (string * transport row) list"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Client_timing.claim_options_rows",
+      "declaration": "val claim_options_rows :\n  (string * Xynolog__.Records.Claim_options.t row) list"
+    },
+    {
       "kind": "module",
       "path": "Xynolog.Option_defaults",
       "declaration": "module Option_defaults = Xynolog__.Option_defaults",
@@ -44000,9 +44070,98 @@
       "alias": "Xynolog__.Bus_log"
     },
     {
+      "kind": "type",
+      "path": "Xynolog.Bus_log.op",
+      "declaration": "type op = Xynolog__Bus_log_line.op = Emit | Recv | Sse | Put | Get | Linger",
+      "representation": "variant",
+      "constructors": [
+        "Emit",
+        "Recv",
+        "Sse",
+        "Put",
+        "Get",
+        "Linger"
+      ],
+      "variants": [
+        {
+          "name": "Emit",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Recv",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Sse",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Put",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Get",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Linger",
+          "fields": [],
+          "unit": true
+        }
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Bus_log.op_text",
+      "declaration": "val op_text : op -> string"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Bus_log.part",
+      "declaration": "type part = Xynolog__Bus_log_line.part = Scope | Correlation_id | Trace_id",
+      "representation": "variant",
+      "constructors": [
+        "Scope",
+        "Correlation_id",
+        "Trace_id"
+      ],
+      "variants": [
+        {
+          "name": "Scope",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Correlation_id",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Trace_id",
+          "fields": [],
+          "unit": true
+        }
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Bus_log.part_text",
+      "declaration": "val part_text : part -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Bus_log.parts",
+      "declaration": "val parts : part list"
+    },
+    {
       "kind": "value",
       "path": "Xynolog.Bus_log.shown",
-      "declaration": "val shown :\n  ([> `Assoc of (string * 'a) list | `List of 'a list | `String of string ]\n   as 'a) ->\n  'a"
+      "declaration": "val shown : Yojson.Safe.t -> Yojson.Safe.t"
     },
     {
       "kind": "value",
@@ -44016,23 +44175,33 @@
     },
     {
       "kind": "value",
-      "path": "Xynolog.Bus_log.short",
-      "declaration": "val short : string -> string"
-    },
-    {
-      "kind": "value",
       "path": "Xynolog.Bus_log.trace_id",
       "declaration": "val trace_id : string -> string option"
     },
     {
       "kind": "value",
+      "path": "Xynolog.Bus_log.head",
+      "declaration": "val head : op -> channel:string -> string"
+    },
+    {
+      "kind": "value",
       "path": "Xynolog.Bus_log.line",
-      "declaration": "val line :\n  string ->\n  channel:string ->\n  ?scope:string ->\n  ?correlation_id:string -> ?trace:string -> Yojson.Safe.t -> string"
+      "declaration": "val line :\n  op ->\n  channel:string ->\n  ?scope:string ->\n  ?correlation_id:string -> ?trace:string -> Yojson.Safe.t -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Bus_log.linger_line",
+      "declaration": "val linger_line : channel:string -> string"
     },
     {
       "kind": "value",
       "path": "Xynolog.Bus_log.write",
-      "declaration": "val write :\n  string ->\n  channel:string ->\n  ?scope:string ->\n  ?correlation_id:string -> ?trace:string -> Yojson.Safe.t -> unit"
+      "declaration": "val write :\n  op ->\n  channel:string ->\n  ?scope:string ->\n  ?correlation_id:string -> ?trace:string -> Yojson.Safe.t -> unit"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Bus_log.write_linger",
+      "declaration": "val write_linger : channel:string -> unit"
     },
     {
       "kind": "module",

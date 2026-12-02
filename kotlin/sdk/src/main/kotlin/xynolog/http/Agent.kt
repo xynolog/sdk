@@ -16,6 +16,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
+import okhttp3.OkHttpClient
+import okhttp3.Request
 import xynolog.Timings
 import xynolog.TransportTiming
 import xynolog.bus.UNDECODED
@@ -39,10 +41,6 @@ import xynolog.types.ClientSecretFormGrantType
 import xynolog.types.UserResponse
 import xynolog.types.wireJson
 import java.io.IOException
-import java.net.URI
-import java.net.http.HttpClient
-import java.net.http.HttpRequest
-import java.net.http.HttpResponse
 import java.security.KeyFactory
 import java.security.interfaces.RSAPrivateCrtKey
 import java.security.spec.InvalidKeySpecException
@@ -140,7 +138,7 @@ private fun proof(credential: Credential, tokenEndpoint: String): List<Pair<Stri
 public class ServiceToken @JvmOverloads constructor(
     private val credential: Credential,
     private val timing: TransportTiming,
-    private val http: HttpClient = ownHttp,
+    private val http: OkHttpClient = ownHttp,
     private val context: CoroutineContext = Dispatchers.Default,
     private val clock: TimeSource = TimeSource.Monotonic,
 ) {
@@ -155,15 +153,15 @@ public class ServiceToken @JvmOverloads constructor(
         tokenEndpoint?.let { return it }
         val issuer = credential.issuer
         val url = "${if (issuer.endsWith('/')) issuer else "$issuer/"}.well-known/openid-configuration"
-        val request = HttpRequest.newBuilder(URI.create(url)).GET().build()
+        val request = Request.Builder().url(url).build()
         val response = try {
-            withTimeoutOrNull(timing.httpRequestTimeoutMs) { http.exchange(request, HttpResponse.BodyHandlers.ofString()) }
+            withTimeoutOrNull(timing.httpRequestTimeoutMs) { http.read(request) }
         } catch (error: IOException) {
             throw SignInError(SignInErrorCode.Discovery, "OIDC discovery for $issuer got no answer: ${error.message ?: error::class.simpleName}")
         } ?: throw SignInError(SignInErrorCode.Discovery, "OIDC discovery for $issuer got no answer within ${timing.httpRequestTimeoutMs}ms")
-        val status = response.statusCode()
+        val status = response.status
         if (status !in 200..299) throw SignInError(SignInErrorCode.Discovery, "OIDC discovery for $issuer failed: HTTP $status from $url", status)
-        val found = Answer(status, objectIn(response.body())).text("token_endpoint")
+        val found = Answer(status, objectIn(response.body.toString(Charsets.UTF_8))).text("token_endpoint")
             ?: throw SignInError(SignInErrorCode.Discovery, "OIDC discovery for $issuer returned no `token_endpoint`", status)
         tokenEndpoint = found
         return found
@@ -229,7 +227,7 @@ public class AgentToken @JvmOverloads constructor(
     gateway: String,
     private val service: ServiceToken,
     private val timing: TransportTiming,
-    private val http: HttpClient = ownHttp,
+    private val http: OkHttpClient = ownHttp,
     context: CoroutineContext = Dispatchers.Default,
     private val random: Random = Random.Default,
 ) : TokenRefresher,
@@ -331,20 +329,20 @@ public class AgentToken @JvmOverloads constructor(
     /** The DID the gateway names the bearer of `token` by: [GET_CURRENT_USER]. */
     private suspend fun named(token: String): UserId {
         val url = "$gateway${GET_CURRENT_USER.path}"
-        val request = HttpRequest.newBuilder(URI.create(url))
-            .method(GET_CURRENT_USER.method, HttpRequest.BodyPublishers.noBody())
+        val request = Request.Builder().url(url)
+            .method(GET_CURRENT_USER.method, null)
             .header("Authorization", "Bearer $token")
             .build()
         val response = try {
-            withTimeoutOrNull(timing.httpRequestTimeoutMs) { http.exchange(request, HttpResponse.BodyHandlers.ofByteArray()) }
+            withTimeoutOrNull(timing.httpRequestTimeoutMs) { http.read(request) }
         } catch (error: IOException) {
             throw TransportError.withoutResponse("$url got no answer: ${error.message ?: error::class.simpleName}")
         } ?: throw TransportError.withoutResponse("$url got no answer within ${timing.httpRequestTimeoutMs}ms")
-        val status = response.statusCode()
+        val status = response.status
         if (status !in 200..299) {
-            throw refusal("the gateway refused the agent's token (HTTP $status)", status, response.body(), retryAfterMs(response.headers().firstValue(RETRY_AFTER).orElse(null)))
+            throw refusal("the gateway refused the agent's token (HTTP $status)", status, response.body, retryAfterMs(response.header(RETRY_AFTER)))
         }
-        val text = response.body().toString(Charsets.UTF_8)
+        val text = response.body.toString(Charsets.UTF_8)
         val fault = faultIn(UserResponse.serializer().descriptor, text) ?: try {
             return wireJson.decodeFromString(UserResponse.serializer(), text).did
         } catch (_: IllegalArgumentException) {

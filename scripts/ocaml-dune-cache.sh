@@ -19,21 +19,28 @@ ocaml_dune_cache_dir() {
   printf '%s\n' "$HOME/.cache/xynolog/ocaml-dune/$1"
 }
 
-# ocaml_dune_options WORKSPACE: trim the workspace's cache, in a container of
-# the OCaml toolchain's image on RUNTIME, and set OCAML_DUNE_OPTIONS to the
-# options a container that builds the workspace runs with: the workspace's
-# cache, and curl's retries for the fetches dune makes.
+# ocaml_dune_options WORKSPACE: trim the workspace's cache when it is due, in
+# a container of the OCaml toolchain's image on RUNTIME, and set
+# OCAML_DUNE_OPTIONS to the options a container that builds the workspace runs
+# with: the workspace's cache, and curl's retries for the fetches dune makes.
 #
 # Each build adds what it built to the cache, the workspace's own rules too,
-# so a cache never trimmed grows without bound. Before each build it is
-# trimmed to 50 GB, least recently used first: dune trims by an entry's
-# ctime (trimmer.ml), and restoring an entry by copy updates it.
+# so a cache never trimmed grows without bound. A container holds a host file
+# open for each mounted file it reads until it exits, and a trim reads every
+# entry: on a full cache it holds over 100,000, and a few at once fill the
+# host's file table. So the host measures the cache, which holds nothing open,
+# and only past 55 GB is it trimmed, to 40 GB, so that the builds after it add
+# 15 GB before the next trim. Dune trims least recently used first, by an
+# entry's ctime (trimmer.ml), and restoring an entry by copy updates it.
 ocaml_dune_options() {
-  local cache
+  local cache kib
   cache="$(ocaml_dune_cache_dir "$1")"
   mkdir -p "$cache"
-  "$RUNTIME" run --rm --volume "$cache:/home/opam/.cache/dune" \
-    xynolog-ocaml-toolchain dune cache trim --size=50GB
+  kib="$(du -sk "$cache" | cut -f1)"
+  if ((kib > 55 * 1000 * 1000 * 1000 / 1024)); then
+    "$RUNTIME" run --rm --volume "$cache:/home/opam/.cache/dune" \
+      xynolog-ocaml-toolchain dune cache trim --size=40GB
+  fi
   OCAML_DUNE_OPTIONS=(
     --volume "$cache:/home/opam/.cache/dune"
     --env DUNE_CACHE=enabled

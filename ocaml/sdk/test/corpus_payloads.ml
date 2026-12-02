@@ -230,14 +230,11 @@ let payloads () =
           | Some channel, Some payload -> (
               let shown = Yojson.Safe.to_string payload in
               match (read_back channel payload, marked) with
-              | Ok back, Some (Turned_away.Text "refused") ->
+              | Ok back, Some (Turned_away.Refused _) ->
                   fail "%s %s: %s is marked refused, and was read as %s" file
                     name shown
                     (Yojson.Safe.to_string back)
-              | Error _, Some (Turned_away.Text "refused") -> incr refused
-              | _, Some (Turned_away.Text mark) ->
-                  fail "%s %s: %s is marked %s, which is no mark" file name
-                    shown mark
+              | Error _, Some (Turned_away.Refused _) -> incr refused
               | Ok back, Some (Turned_away.Object { read_without = paths }) ->
                   incr read_without;
                   if

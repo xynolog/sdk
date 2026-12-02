@@ -349,7 +349,9 @@ public sealed partial class TransportTests
                 Assert.Equal(wire.GetProperty("wire").GetString(), request.Method.Method + " " + request.RequestUri?.AbsolutePath);
                 if (wire.TryGetProperty("token", out _)) Assert.Equal("credential", request.Headers.Authorization?.Parameter);
                 if (method == "protectedResourceMetadata") Assert.Null(request.Headers.Authorization);
-                using var body = JsonDocument.Parse(request.Content is null ? "{}" : await request.Content.ReadAsStringAsync(cancellation));
+                // A request with no body is sent with empty content (HttpTransport.SendAsync); its case sends {}.
+                var sent = request.Content is null ? "" : await request.Content.ReadAsStringAsync(cancellation);
+                using var body = JsonDocument.Parse(sent.Length == 0 ? "{}" : sent);
                 Assert.True(JsonElement.DeepEquals(example.GetProperty("sends"), body.RootElement));
                 return new HttpResponseMessage((HttpStatusCode)wire.GetProperty("status").GetInt32()) { Content = new StringContent(reply) };
             },
@@ -1839,7 +1841,7 @@ public sealed partial class TransportTests
         }
     }
 
-    private static async Task OpenAsync(HttpTransport transport)
+    internal static async Task OpenAsync(HttpTransport transport)
     {
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await foreach (var state in transport.States(deadline.Token))
@@ -1849,7 +1851,7 @@ public sealed partial class TransportTests
         throw new InvalidOperationException("Transport ended before opening");
     }
 
-    private sealed class Handler : HttpMessageHandler
+    internal sealed class Handler : HttpMessageHandler
     {
         internal ByteStream Stream { get; private set; } = new();
         internal Channel<JsonElement> Subscriptions { get; } = Channel.CreateUnbounded<JsonElement>();
@@ -1894,7 +1896,7 @@ public sealed partial class TransportTests
 
 
 
-    private sealed class ByteStream : Stream
+    internal sealed class ByteStream : Stream
     {
         private readonly Channel<byte[]> chunks = Channel.CreateUnbounded<byte[]>();
         private byte[] current = [];

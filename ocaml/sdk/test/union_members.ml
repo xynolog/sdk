@@ -779,7 +779,7 @@ let unions =
             required = [];
             allowed = None;
             fixed = [];
-            values = None;
+            values = Some [ Text_value "refused" ];
           };
         ];
         [

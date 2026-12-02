@@ -132,12 +132,15 @@ extension HttpTransport {
 
 actor StreamingReadTrace {
   private let span: any Span
+  /// The id of the trace the read is in.
+  nonisolated let traceID: String
   init(_ resource: ResourceId) {
     span = transportSpan(
       .contentGet,
       attributes: [
         attributeResourceId: .string(resource.value), attributeContentStream: .bool(true),
       ])
+    traceID = span.context.traceId.hexString
   }
   func headers() -> [String: String] { traceCarrier(span) }
   func end() { span.end() }

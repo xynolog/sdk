@@ -1,6 +1,6 @@
 {-# LANGUAGE OverloadedStrings #-}
 
-module Xynolog.Internal.BusLog (Logger (..), environmentLogger, shown, frame, content) where
+module Xynolog.Internal.BusLog (Logger (..), environmentLogger, shown, frame, content, lingered) where
 
 import Data.Aeson (Value (..), encode)
 import Data.Aeson.Key qualified as Key
@@ -17,7 +17,9 @@ import OpenTelemetry.Trace.Id qualified as TraceId
 import System.Environment (lookupEnv)
 import System.IO (hFlush, stderr)
 import Xynolog.Internal.Generated.BusLog qualified as Policy
+import Xynolog.Internal.Generated.BusLogLine (BusOp (..), BusPart (..), busOpText, busPartText)
 import Xynolog.ServiceEnvironment (xynologBusLog)
+import Xynolog.ServiceTables (serviceTelemetryLogLines)
 import Xynolog.Types
 
 -- The existing cross-SDK switch is read at the HTTP owner's creation. It is
@@ -34,27 +36,52 @@ shown (Object fields) = Object (KM.mapWithKey (\key value -> if Key.toText key `
 shown (Array values) = Array (fmap shown values)
 shown value = value
 
-line :: Logger -> Text -> Text -> Maybe ResourceId -> Maybe Text -> Value -> IO ()
+-- | The table's bus line.
+bus :: ServiceTelemetryLogLinesBus
+bus = serviceTelemetryLogLinesBus serviceTelemetryLogLines
+
+heading :: BusOp -> Text -> Text
+heading op channel = Text.replace "{channel}" channel (Text.replace "{op}" (busOpText op) (serviceTelemetryLogLinesBusLine bus))
+
+placeholder :: BusPart -> Text
+placeholder part = "{" <> busPartText part <> "}"
+
+-- | Each of the table's parts, in its order, with the part its text holds.
+parts :: [(BusPart, ServiceTelemetryLogLinesBusPartsItem)]
+parts =
+  [ case [part | part <- [minBound .. maxBound], placeholder part `Text.isInfixOf` serviceTelemetryLogLinesBusPartsItemText row] of
+      [part] -> (part, row)
+      _ -> error ("service-telemetry/log-lines.json bus part " ++ show (serviceTelemetryLogLinesBusPartsItemText row) ++ " holds no one BusPart")
+  | row <- serviceTelemetryLogLinesBusParts bus
+  ]
+
+line :: Logger -> BusOp -> Text -> Maybe ResourceId -> Maybe Text -> Value -> IO ()
 line (Logger False _) _ _ _ _ _ = pure ()
 line (Logger True write) op channel scope correlation payload = do
   active <- Context.lookupSpan <$> getContext >>= traverse Trace.getSpanContext
   let trace =
         active >>= \context ->
           let identity = Trace.traceId context
-           in if TraceId.isEmptyTraceId identity then Nothing else Just (Text.take 8 (TraceId.traceIdBaseEncodedText TraceId.Base16 identity))
-  write
-    ( "[bus "
-        <> op
-        <> "] "
-        <> channel
-        <> maybe "" ((" scope=" <>) . resourceIdValue) scope
-        <> maybe "" ((" cid=" <>) . Text.take 8) correlation
-        <> maybe "" (" trace=" <>) trace
-        <> " "
-        <> decodeUtf8 (Lazy.toStrict (encode (shown payload)))
-    )
+           in if TraceId.isEmptyTraceId identity then Nothing else Just (TraceId.traceIdBaseEncodedText TraceId.Base16 identity)
+      valued BusPartScope = resourceIdValue <$> scope
+      valued BusPartCorrelationId = correlation
+      valued BusPartTraceId = trace
+      written (part, row) = case valued part of
+        Just value
+          | not (Text.null value) ->
+              Text.replace
+                (placeholder part)
+                (maybe value (\characters -> Text.take (fromInteger characters) value) (serviceTelemetryLogLinesBusPartsItemCharacters row))
+                (serviceTelemetryLogLinesBusPartsItemText row)
+        _ -> ""
+  write (heading op channel <> foldMap written parts <> " " <> decodeUtf8 (Lazy.toStrict (encode (shown payload))))
 
-frame :: Logger -> Text -> BusFrame -> IO ()
+-- | What a connection a handoff retired delivered, said after its RECV line.
+lingered :: Logger -> Text -> IO ()
+lingered (Logger False _) _ = pure ()
+lingered (Logger True write) channel = write (heading BusOpLinger channel <> " " <> serviceTelemetryLogLinesBusLingerNote bus)
+
+frame :: Logger -> BusOp -> BusFrame -> IO ()
 frame logger op value =
   line
     logger
@@ -64,5 +91,5 @@ frame logger op value =
     (busFrameCorrelationId value)
     (Object (busFramePayloadAdditionalProperties (busFramePayload value)))
 
-content :: Logger -> Text -> Value -> IO ()
+content :: Logger -> BusOp -> Value -> IO ()
 content logger op = line logger op "content" Nothing Nothing

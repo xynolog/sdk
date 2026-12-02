@@ -1,8 +1,8 @@
 //! `XYNOLOG_BUS_LOG`: with any non-empty value, one line per frame a process
 //! sends or receives, and per read or upload of content, grep-able alike across
-//! processes:
-//! `[bus <op>] <channel> scope=<resource> cid=<first 8> trace=<first 8> <payload>`,
-//! with `scope=`, `cid=` and `trace=` each written where there is one.
+//! processes: the head the table names (protocol/specs/src/service-telemetry/log-lines.json,
+//! `bus.line`) with its op and channel, then each of the table's parts that has
+//! a value, in the table's order and cut to its `characters`, then the payload.
 //! On stderr, so the log lines on stdout stay one format.
 //!
 //! The trace is the active span's, when one is active.
@@ -18,11 +18,12 @@ use std::sync::OnceLock;
 
 use crate::service_tables::service_telemetry_log_lines;
 use crate::trace::active_trace_id;
-use crate::types::ServiceTelemetryLogLinesBus;
+use crate::types::{ServiceTelemetryLogLinesBus, ServiceTelemetryLogLinesBusPartsItem};
 
 static ENABLED: OnceLock<bool> = OnceLock::new();
 
 include!("generated/bus_log_credentials.rs");
+include!("generated/bus_log_line.rs");
 
 /// What a line says in place of a credential.
 const WITHHELD: &str = "[withheld]";
@@ -70,10 +71,6 @@ fn write(line: String) {
     let _ = writeln!(stderr, "{line}");
 }
 
-/// The op a frame delivered on a retired connection is written under a second
-/// time: one of the table's `ops`, as a test holds.
-const LINGER: &str = "LINGER";
-
 /// What the table says the bus log writes
 /// (protocol/specs/src/service-telemetry/log-lines.json, `bus`). Its text is
 /// the crate's own, so a table that does not read is a defect of the build.
@@ -94,10 +91,33 @@ fn bus_lines() -> &'static ServiceTelemetryLogLinesBus {
 pub fn bus_lingered(channel: &str) {
     if enabled() {
         write(format!(
-            "[bus {LINGER}] {channel} {}",
+            "{} {}",
+            head(BusOp::Linger, channel),
             bus_lines().linger_note
         ));
     }
+}
+
+/// The table's head with `op` and `channel` in it. The channel goes in last,
+/// so no text of its own is read as a placeholder.
+fn head(op: BusOp, channel: &str) -> String {
+    bus_lines()
+        .line
+        .replace("{op}", op.text())
+        .replace("{channel}", channel)
+}
+
+/// The placeholder a part's row holds its value in.
+fn placeholder(part: BusPart) -> String {
+    format!("{{{}}}", part.text())
+}
+
+/// The one part whose placeholder `row` holds.
+fn part_of(row: &ServiceTelemetryLogLinesBusPartsItem) -> BusPart {
+    BusPart::ALL
+        .into_iter()
+        .find(|part| row.text.contains(&placeholder(*part)))
+        .unwrap_or_else(|| panic!("the bus part {:?} holds no BusPart's placeholder", row.text))
 }
 
 /// A payload as a line shows it: as it is, less the value of each credential.
@@ -122,7 +142,7 @@ fn shown(value: &Value) -> Value {
 }
 
 pub fn bus_log(
-    op: &str,
+    op: BusOp,
     channel: &str,
     payload: &Value,
     scope: Option<&str>,
@@ -131,27 +151,53 @@ pub fn bus_log(
     if !enabled() {
         return;
     }
-    let mut tag = format!("[bus {op}] {channel}");
-    if let Some(scope) = scope.filter(|s| !s.is_empty()) {
-        tag.push_str(&format!(" scope={scope}"));
+    let mut line = head(op, channel);
+    for row in &bus_lines().parts {
+        let part = part_of(row);
+        let value = match part {
+            BusPart::Scope => scope.map(str::to_owned),
+            BusPart::CorrelationId => correlation_id.map(str::to_owned),
+            BusPart::TraceId => active_trace_id(),
+        };
+        let Some(value) = value.filter(|value| !value.is_empty()) else {
+            continue;
+        };
+        let cut: String = match row.characters {
+            Some(characters) => value
+                .chars()
+                .take(usize::try_from(characters).unwrap_or_else(|_| {
+                    panic!(
+                        "the bus part {:?} cuts to {characters} characters, more than a usize counts",
+                        row.text
+                    )
+                }))
+                .collect(),
+            None => value,
+        };
+        line.push_str(&row.text.replace(&placeholder(part), &cut));
     }
-    if let Some(cid) = correlation_id.filter(|c| !c.is_empty()) {
-        tag.push_str(&format!(" cid={}", cid.chars().take(8).collect::<String>()));
-    }
-    if let Some(trace) = active_trace_id() {
-        tag.push_str(&format!(
-            " trace={}",
-            trace.chars().take(8).collect::<String>()
-        ));
-    }
-    write(format!("{tag} {}", shown(payload)));
+    write(format!("{line} {}", shown(payload)));
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use opentelemetry::Context;
+    use opentelemetry::trace::{
+        SpanContext, SpanId, TraceContextExt, TraceFlags, TraceId, TraceState,
+    };
     use serde_json::json;
     use std::sync::Once;
+
+    /// The table's head with `op` and `channel` in it, read off the table.
+    fn table_head(op: BusOp, channel: &str) -> String {
+        service_telemetry_log_lines()
+            .expect("the table")
+            .bus
+            .line
+            .replace("{op}", op.text())
+            .replace("{channel}", channel)
+    }
 
     /// The lines of this file's tests are kept, from the first of them on.
     fn capturing() {
@@ -172,8 +218,8 @@ mod tests {
     /// What the line `bus_log` writes on `channel` shows of `payload`.
     fn shown_of(channel: &str, payload: &Value) -> Value {
         capturing();
-        bus_log("EMIT", channel, payload, None, None);
-        let tag = format!("[bus EMIT] {channel} ");
+        bus_log(BusOp::Emit, channel, payload, None, None);
+        let tag = format!("{} ", table_head(BusOp::Emit, channel));
         let line = line_under(&tag);
         serde_json::from_str(&line[tag.len()..])
             .unwrap_or_else(|error| panic!("{line}: its payload is not JSON: {error}"))
@@ -258,29 +304,84 @@ mod tests {
     fn a_frame_delivered_on_a_retired_connection_is_written_again_under_the_tables_op_and_note() {
         capturing();
         let bus = service_telemetry_log_lines().expect("the table").bus;
-        assert!(bus.ops.iter().any(|op| op == LINGER), "{:?}", bus.ops);
         bus_lingered("lingered:channel");
+        let head = table_head(BusOp::Linger, "lingered:channel");
+        assert_eq!(line_under(&head), format!("{head} {}", bus.linger_note));
+    }
+
+    #[test]
+    fn a_line_is_the_tables_head_then_each_part_cut_to_its_characters_then_the_payload() {
+        capturing();
+        let bus = service_telemetry_log_lines().expect("the table").bus;
+        assert!(
+            bus.parts.iter().any(|row| row.characters.is_some()),
+            "no part of the table is cut, so this test proves no cut"
+        );
+        let (scope, correlation_id) = ("res-1", "a89a670a-1b2c-4d3e-8f90-123456789abc");
+        let trace_id = "0af7651916cd43dd8448eb211c80319c";
+        let context = Context::current().with_remote_span_context(SpanContext::new(
+            TraceId::from_hex(trace_id).expect("a trace id"),
+            SpanId::from_hex("b7ad6b7169203331").expect("a span id"),
+            TraceFlags::SAMPLED,
+            true,
+            TraceState::default(),
+        ));
+        let _active = context.attach();
+        bus_log(
+            BusOp::Recv,
+            "yield:clone-token-generated",
+            &json!({ "response": { "expiresAt": "2026-10-11T00:00:00.000Z", "token": "clone-token" } }),
+            Some(scope),
+            Some(correlation_id),
+        );
+        let head = table_head(BusOp::Recv, "yield:clone-token-generated");
+        let parts: String = bus
+            .parts
+            .iter()
+            .map(|row| {
+                let part = BusPart::ALL
+                    .into_iter()
+                    .find(|part| row.text.contains(&format!("{{{}}}", part.text())))
+                    .expect("a row's part");
+                let value = match part {
+                    BusPart::Scope => scope,
+                    BusPart::CorrelationId => correlation_id,
+                    BusPart::TraceId => trace_id,
+                };
+                let cut: String = match row.characters {
+                    Some(characters) => value
+                        .chars()
+                        .take(usize::try_from(characters).expect("a count"))
+                        .collect(),
+                    None => value.to_owned(),
+                };
+                row.text.replace(&format!("{{{}}}", part.text()), &cut)
+            })
+            .collect();
+        // The members are given in the order of their names, so the line is
+        // the same whether or not a build keeps a payload's own order.
         assert_eq!(
-            line_under("[bus LINGER] lingered:channel"),
-            format!("[bus LINGER] lingered:channel {}", bus.linger_note)
+            line_under(&format!("{head} ")),
+            format!(
+                r#"{head}{parts} {{"response":{{"expiresAt":"2026-10-11T00:00:00.000Z","token":"[withheld]"}}}}"#
+            )
         );
     }
 
     #[test]
-    fn a_line_is_its_tag_and_the_payload_as_the_rule_shows_it() {
+    fn a_part_with_no_value_or_an_empty_one_is_left_out() {
         capturing();
         bus_log(
-            "RECV",
-            "yield:clone-token-generated",
-            &json!({ "response": { "expiresAt": "2026-10-11T00:00:00.000Z", "token": "clone-token" } }),
-            Some("res-1"),
-            Some("a89a670a-1b2c-4d3e-8f90-123456789abc"),
+            BusOp::Get,
+            "content:bare",
+            &json!({ "resourceId": "res-2" }),
+            Some(""),
+            None,
         );
-        // The members are given in the order of their names, so the line is
-        // the same whether or not a build keeps a payload's own order.
+        let head = table_head(BusOp::Get, "content:bare");
         assert_eq!(
-            line_under("[bus RECV] yield:clone-token-generated "),
-            r#"[bus RECV] yield:clone-token-generated scope=res-1 cid=a89a670a {"response":{"expiresAt":"2026-10-11T00:00:00.000Z","token":"[withheld]"}}"#
+            line_under(&format!("{head} ")),
+            format!(r#"{head} {{"resourceId":"res-2"}}"#)
         );
     }
 }

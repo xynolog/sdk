@@ -31,8 +31,8 @@ actor WorkerDriver {
   var transport: HttpTransport?
   /// Ends the failures `transport` told, once it is disposed.
   var telling: AsyncStream<TransportError>.Continuation?
-  /// The waits `open` named that its claims keep, as `ClaimOptions` members.
-  var claimWaits: [String: JSONValue] = [:]
+  /// The waits `open` named that its claims keep.
+  var claimWaits = ClaimOptions(accepts: [])
   var claims: Claims?
   var held: (any HeldJob)?
   var scopes: [ResourceHold] = []
@@ -45,19 +45,23 @@ actor WorkerDriver {
 
   private func open(_ args: [String: JSONValue]) async throws {
     guard client == nil else { throw Misuse(description: "The worker is already open") }
-    let timing = try timings(args.timingRows())
-    // A worker case's other rows are waits its claims keep, members of `ClaimOptions`, whose
-    // reading refuses any other name (conformance/worker/README.md).
-    claimWaits = timing.rest
-    _ = try claimOptions(["accepts": .array([])])
+    // A worker case names only its transport's rows and the waits its claims keep
+    // (conformance/worker/README.md).
+    var transportTiming = TransportTiming()
+    var waits = ClaimOptions(accepts: [])
+    try refuseUnheld(
+      setting(
+        &waits, ClaimOptions.timingRows,
+        from: setting(&transportTiming, TransportTiming.timingRows, from: args.timingRows())))
+    claimWaits = waits
     var channels = jobClaimChannels
     if try args.optionalBool("commits") == true { channels += jobCommitChannels }
     let transport = HttpTransport(
       baseUrl: try args.text("baseUrl"), httpClient: http, token: try args.text("token"),
-      channels: channels.sorted(), timing: timing.transport)
+      channels: channels.sorted(), timing: transportTiming)
     let (failures, telling) = failuresTold(by: transport)
     do {
-      client = try await XynologClient(transport: transport, timing: timing.client)
+      client = try await XynologClient(transport: transport, timing: ClientTiming())
     } catch {
       transport.dispose()
       throw error
@@ -95,10 +99,11 @@ actor WorkerDriver {
   /// The options a claim of what `args` accepts is given: those accepts, and the waits `open` named.
   private func claimOptions(_ args: [String: JSONValue]) throws -> ClaimOptions {
     var options = claimWaits
-    options["accepts"] = args["accepts"]
     do {
-      return try JSONDecoder().decode(ClaimOptions.self, from: JSONEncoder().encode(options))
-    } catch { throw Misuse(description: "The claim's options are invalid: \(error)") }
+      options.accepts = try JSONDecoder().decode(
+        [JobFilter].self, from: JSONEncoder().encode(args["accepts"]))
+    } catch { throw Misuse(description: "The claim's accepts are invalid: \(error)") }
+    return options
   }
 
   private func startClaims(_ options: ClaimOptions) throws {

@@ -10,6 +10,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -29,6 +30,7 @@ type agentWorld struct {
 	refuse bool           // the issuer refuses every grant
 	takes  time.Duration  // how long the issuer takes to answer a grant
 	user   map[string]any // what the gateway answers of the agent; nil: its UserResponse
+	silent bool           // the gateway closes every naming request's connection unanswered
 }
 
 // agentDID is the DID the gateway names the worker's account by.
@@ -66,6 +68,17 @@ func newAgentWorld(t *testing.T) *agentWorld {
 		w.mu.Unlock()
 		if r.Method != http.MethodGet || r.URL.Path != "/api/users/me" {
 			http.NotFound(rw, r)
+			return
+		}
+		w.mu.Lock()
+		silent := w.silent
+		w.mu.Unlock()
+		if silent {
+			conn, _, err := http.NewResponseController(rw).Hijack()
+			if err != nil {
+				panic(err)
+			}
+			_ = conn.Close()
 			return
 		}
 		user := map[string]any{"did": agentDID, "email": nil, "name": nil, "image": nil, "domain": "kb.example"}
@@ -267,6 +280,33 @@ func TestAnAgentTheGatewayDoesNotNameIsNotSignedIn(t *testing.T) {
 	var failed *TransportError
 	if !errors.As(err, &failed) {
 		t.Errorf("signed in, or failed as %v, with no gateway to name it", err)
+	}
+}
+
+// A naming request the gateway never answers is not sent again
+// (TRANSPORT-HTTP.md § An agent's sign-in): not by the SDK, and not by
+// net/http over the connection a first answer left open.
+func TestANamingRequestThatGotNoAnswerIsNotSentAgain(t *testing.T) {
+	w := newAgentWorld(t)
+	w.silent = true
+	client := &http.Client{Transport: &http.Transport{}}
+	warm, err := client.Get(w.gateway.URL + "/warm")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _ = io.Copy(io.Discard, warm.Body)
+	_ = warm.Body.Close()
+	issuer := Issuer{HTTP: &http.Client{}, Timing: quickTiming()}
+	service := NewServiceToken(SecretCredential{Issuer: w.issuer.URL + "/realms/xynolog", ClientID: "xynolog-worker", ClientSecret: "s3cret"}, issuer)
+	_, err = SignInAgent(context.Background(), AgentConfig{Gateway: w.gateway.URL, Service: service, HTTP: client, Timing: quickTiming()})
+	var failed *TransportError
+	if !errors.As(err, &failed) || failed.Code != api.TransportErrorCodeUnavailable {
+		t.Errorf("signed in, or failed as %v, with a gateway that never answers", err)
+	}
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	if want := []string{"GET /warm ", "GET /api/users/me Bearer " + signedToken(101)}; !slices.Equal(w.asked, want) {
+		t.Errorf("the gateway was asked %v, want %v", w.asked, want)
 	}
 }
 

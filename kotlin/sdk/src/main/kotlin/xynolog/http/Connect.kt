@@ -5,6 +5,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.MutableStateFlow
+import okhttp3.OkHttpClient
 import xynolog.ClientTiming
 import xynolog.TransportTiming
 import xynolog.XynologClient
@@ -20,7 +21,6 @@ import xynolog.telemetry.futureOf
 import xynolog.types.ConnectionIdentity
 import xynolog.types.HttpEndpoint
 import xynolog.types.KbDescription
-import java.net.http.HttpClient
 import java.util.concurrent.CompletableFuture
 import kotlin.coroutines.CoroutineContext
 import kotlin.random.Random
@@ -42,7 +42,7 @@ public suspend fun describeConnection(
     access: String,
     clientTiming: ClientTiming,
     transportTiming: TransportTiming,
-    http: HttpClient = ownHttp,
+    http: OkHttpClient = ownHttp,
     clock: TimeSource = TimeSource.Monotonic,
     random: Random = Random.Default,
 ): ConnectionIdentity {
@@ -82,7 +82,7 @@ public fun describeConnectionFuture(
     access: String,
     clientTiming: ClientTiming,
     transportTiming: TransportTiming,
-    http: HttpClient = ownHttp,
+    http: OkHttpClient = ownHttp,
     context: CoroutineContext = Dispatchers.Default,
     clock: TimeSource = TimeSource.Monotonic,
     random: Random = Random.Default,

@@ -174,6 +174,61 @@ private func askedWhoAmI(closes: [Bool], status: Int) async throws -> (
   #expect(error.reason == .error)
   #expect(error.status == 200)
 }
+/// One read through `http` that the server answers, read to its end, so the connection it came on
+/// is pooled for the next request.
+private func warmed(_ base: String, _ http: HTTPClient) async throws {
+  let response = try await http.execute(
+    HTTPClientRequest(url: base + "/warm"), timeout: .seconds(10))
+  #expect(response.status == .ok)
+  _ = try await response.body.collect(upTo: 1024)
+}
+/// The connections the requests to `path` came on, in the order they came, once the first request
+/// was the read that warmed connection 0.
+private func sent(to path: String, of sent: [Sent]) -> [Int] {
+  #expect(sent.first == Sent(path: "/warm", connection: 0))
+  return sent.filter { $0.path == path }.map(\.connection)
+}
+// TRANSPORT-CONTRACT § Failures: a session's ask of who its token is, closed unanswered every time,
+// is sent once more by the SDK and by nothing beneath it. The first ask goes out on a connection
+// AsyncHTTPClient pooled, where a library that resends on a reused connection would send it again.
+@Test func whoAmIClosedUnansweredEachTimeOnAPooledConnectionReachesTheGatewayTwice() async throws {
+  let requests = Mutex<[Sent]>([])
+  let unanswered = try await firstAnsweringServer(
+    sent: { request in requests.withLock { $0.append(request) } },
+    run: { base, http in
+      try await warmed(base, http)
+      do {
+        _ = try await whoAmI(
+          baseUrl: base, token: "token", httpClient: http, timing: TransportTiming())
+        return TransportError?.none
+      } catch let error as TransportError { return error }
+    })
+  let asks = sent(to: GatewayRoute.getCurrentUser.path, of: requests.withLock { $0 })
+  #expect(asks.count == 2, "the ask is sent once, and once more")
+  #expect(asks.first == 0, "the first ask is sent on the pooled connection")
+  #expect(try #require(unanswered, "An ask nobody answered was answered").reason == .unavailable)
+}
+// TRANSPORT-CONTRACT § Failures: a read closed unanswered every time is sent once more by the SDK
+// and by nothing beneath it, its first sending on a connection AsyncHTTPClient pooled.
+@Test func aReadClosedUnansweredEachTimeOnAPooledConnectionReachesTheGatewayTwice() async throws {
+  let requests = Mutex<[Sent]>([])
+  let unanswered = try await firstAnsweringServer(
+    sent: { request in requests.withLock { $0.append(request) } },
+    run: { base, http in
+      try await warmed(base, http)
+      let transport = HttpTransport(
+        baseUrl: base, httpClient: http, token: "token", channels: [], timing: TransportTiming())
+      defer { transport.dispose() }
+      do {
+        _ = try await transport.getStatus()
+        return TransportError?.none
+      } catch let error as TransportError { return error }
+    })
+  let reads = sent(to: GatewayRoute.getStatus.path, of: requests.withLock { $0 })
+  #expect(reads.count == 2, "the read is sent once, and once more")
+  #expect(reads.first == 0, "the first read is sent on the pooled connection")
+  #expect(try #require(unanswered, "A read nobody answered was answered").reason == .unavailable)
+}
 @Test func deviceSignInPollsThenKeepsRotatedTokensAndSignOutForgetsThem() async throws {
   let origin = Mutex("")
   let polls = Mutex(0)

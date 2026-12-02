@@ -197,8 +197,7 @@ class RoundTripTest {
                 }
                 val schema = payload.first
                 val type: KSerializer<Any> = serializer(Class.forName("xynolog.types.$schema"))
-                // The text one is `"refused"`, the schema's one text.
-                val refused = turnedAway is ConformanceStepBackendTurnedAway.Text
+                val refused = turnedAway == ConformanceStepBackendTurnedAwayRefused.Refused
                 val readWithout = (turnedAway as? ConformanceStepBackendTurnedAwayObject)?.readWithout.orEmpty().toSet()
                 if (turnedAway != null) marked += 1
                 val asRead = readOf(type.descriptor, unstamped(type, sent))

@@ -6556,7 +6556,7 @@ impl ConformanceStepBackendBackend {
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize)]
 #[serde(untagged)]
 pub enum ConformanceStepBackendTurnedAway {
-    Text(String),
+    Refused(ConformanceStepBackendTurnedAwayRefused),
     Object(ConformanceStepBackendTurnedAwayObject),
 }
 
@@ -6568,7 +6568,7 @@ impl ConformanceStepBackendTurnedAway {
             required: &[],
             allowed: None,
             fixed: &[],
-            values: None,
+            values: Some(&[Literal::Text("refused")]),
         }],
         &[Signature {
             kind: Kind::Object,
@@ -6580,7 +6580,7 @@ impl ConformanceStepBackendTurnedAway {
     ];
 }
 
-union!(ConformanceStepBackendTurnedAway, Text, Object);
+union!(ConformanceStepBackendTurnedAway, Refused, Object);
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
@@ -6588,6 +6588,24 @@ pub struct ConformanceStepBackendTurnedAwayObject {
     /// The members a client reads the payload without, each named by the names of the members it is within and its own joined by dots: what it holds there is no value it recognizes, which a reader leaves out.
     #[serde(rename = "readWithout")]
     pub read_without: Vec<String>,
+}
+
+/// A client refuses the payload: it reads none of it.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum ConformanceStepBackendTurnedAwayRefused {
+    #[serde(rename = "refused")]
+    Refused,
+}
+
+impl ConformanceStepBackendTurnedAwayRefused {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            ConformanceStepBackendTurnedAwayRefused::Refused => "refused",
+        }
+    }
 }
 
 /// The stream a wire step named has carried this frame to the client.

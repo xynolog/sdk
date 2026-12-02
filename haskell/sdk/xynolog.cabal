@@ -137,6 +137,7 @@ library internal
     Xynolog.Identity
     Xynolog.Internal.Generated.Principals
     Xynolog.Internal.Generated.BusLog
+    Xynolog.Internal.Generated.BusLogLine
     Xynolog.Internal.Generated.TelemetryKeys
     Xynolog.Internal.Generated.TelemetryNames
     Xynolog.Internal.BusLog

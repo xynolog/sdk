@@ -563,7 +563,8 @@ module Pending_authorization : sig
 end
 
 module Last_event_ids : sig
-  type t = Last_event_ids of (string * Persisted_event_id.t) list
+  type t =
+    | Last_event_ids of (Identifiers.Resource_id.t * Persisted_event_id.t) list
 
   val of_json : Yojson.Safe.t -> (t, Fault.t) result
   val to_json : t -> Yojson.Safe.t
@@ -5857,8 +5858,15 @@ module Client_refresh_refresh_item_on : sig
 end
 
 module Conformance_step_backend_turned_away : sig
+  module Refused : sig
+    type t = Refused
+
+    val to_string : t -> string
+    val of_string : string -> t option
+  end
+
   type t =
-    | Text of string
+    | Refused of Refused.t
     | Object of Conformance_step_backend_turned_away_object.t
 
   val to_json : t -> Yojson.Raw.t

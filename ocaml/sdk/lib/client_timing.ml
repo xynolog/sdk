@@ -1,5 +1,5 @@
 (* Generated from protocol/specs/src/client/timing.json. Do not edit.
-   Regenerate: make generate (codegen/lib/timing/ocaml.ml) *)
+   Regenerate: make generate (codegen/lib/ocaml_sdk/client_timing.ml) *)
 
 let emit_timeout_ms = 30000
 let request_retry_pause_ms = 300
@@ -79,3 +79,51 @@ let transport_defaults : transport =
     seen_event_ids_count = 512;
     lazy_remove_ms = 5000;
   }
+
+type 'holder row =
+  | Amount of ('holder -> int -> 'holder)
+  | Budget of ('holder -> Records.Retry_budget.t -> 'holder)
+
+let client_rows : (string * client row) list =
+  [
+    ( "busRequestTimeoutMs",
+      Amount (fun t v -> { t with bus_request_timeout_ms = v }) );
+    ( "invalidationWindowMs",
+      Amount (fun t v -> { t with invalidation_window_ms = v }) );
+    ("jobSilenceMs", Amount (fun t v -> { t with job_silence_ms = v }));
+    ("jobStatusPollMs", Amount (fun t v -> { t with job_status_poll_ms = v }));
+  ]
+
+let transport_rows : (string * transport row) list =
+  [
+    ("emitRetry", Budget (fun t v -> { t with emit_retry = v }));
+    ( "httpRequestTimeoutMs",
+      Amount (fun t v -> { t with http_request_timeout_ms = v }) );
+    ( "streamOpenTimeoutMs",
+      Amount (fun t v -> { t with stream_open_timeout_ms = v }) );
+    ("reconnectMs", Amount (fun t v -> { t with reconnect_ms = v }));
+    ("lingerMs", Amount (fun t v -> { t with linger_ms = v }));
+    ( "seenEventIdsCount",
+      Amount (fun t v -> { t with seen_event_ids_count = v }) );
+    ("lazyRemoveMs", Amount (fun t v -> { t with lazy_remove_ms = v }));
+  ]
+
+let claim_options_rows : (string * Records.Claim_options.t row) list =
+  [
+    ( "jobClaimTimeoutMs",
+      Amount
+        (fun t v ->
+          { t with Records.Claim_options.job_claim_timeout_ms = Some v }) );
+    ( "heldJobStallMs",
+      Amount
+        (fun t v -> { t with Records.Claim_options.held_job_stall_ms = Some v })
+    );
+    ( "heldJobStallCheckMs",
+      Amount
+        (fun t v ->
+          { t with Records.Claim_options.held_job_stall_check_ms = Some v }) );
+    ( "markCommitTimeoutMs",
+      Amount
+        (fun t v ->
+          { t with Records.Claim_options.mark_commit_timeout_ms = Some v }) );
+  ]

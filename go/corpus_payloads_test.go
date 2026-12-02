@@ -145,7 +145,7 @@ func turnedAwayOf(t *testing.T, step api.ConformanceStep) *turnedAway {
 		t.Fatal(err)
 	}
 	switch how := how.(type) {
-	case api.ConformanceStepBackendTurnedAwayText:
+	case api.ConformanceStepBackendTurnedAwayRefused:
 		return &turnedAway{refused: true}
 	case api.ConformanceStepBackendTurnedAwayObject:
 		return &turnedAway{readWithout: how.ReadWithout}

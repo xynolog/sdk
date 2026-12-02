@@ -72,9 +72,11 @@ configurations.named(fromJava.runtimeOnlyConfigurationName) { extendsFrom(config
 
 dependencies {
     // The public API takes and returns their types (JsonObject, KSerializer,
-    // StateFlow, FlowCollector: api/sdk.api), so a consumer compiles against them.
+    // StateFlow, FlowCollector, OkHttpClient: api/sdk.api), so a consumer
+    // compiles against them.
     api(libs.kotlinx.serialization.json)
     api(libs.kotlinx.coroutines.core)
+    api(libs.okhttp)
     implementation(libs.kotlinx.coroutines.jdk9)
     // OpenTelemetry's API alone: what is exported, and where, is the application's.
     implementation(platform(libs.opentelemetry.bom))

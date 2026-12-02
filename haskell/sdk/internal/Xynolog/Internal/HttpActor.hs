@@ -28,6 +28,7 @@ import Xynolog.ErrorCodes qualified as Code
 import Xynolog.Errors
 import Xynolog.Http.Routes
 import Xynolog.Internal.BusLog qualified as BusLog
+import Xynolog.Internal.Generated.BusLogLine (BusOp (..))
 import Xynolog.Internal.Http
 import Xynolog.Internal.Required qualified as Required
 import Xynolog.Internal.Sse qualified as SSE
@@ -40,13 +41,18 @@ import Xynolog.Timing qualified as Timing
 import Xynolog.Timing.Settings qualified as Settings
 import Xynolog.Types
 
-data Connection = Connection (Async ()) (TMVar (Either HttpFailure ()))
+-- | A stream's reader, its opening, and whether a handoff retired it: a
+-- retired stream is still read for lingerMs after its replacement opened.
+data Connection = Connection (Async ()) (TMVar (Either HttpFailure ())) (TVar Bool)
 
 done :: Connection -> STM ()
-done (Connection worker _) = void (waitCatchSTM worker)
+done (Connection worker _ _) = void (waitCatchSTM worker)
 
 stop :: Connection -> IO ()
-stop (Connection worker _) = cancel worker
+stop (Connection worker _ _) = cancel worker
+
+retire :: Connection -> IO ()
+retire (Connection _ _ retired) = atomically (writeTVar retired True)
 
 runActor :: Http -> IO ()
 runActor http = do
@@ -105,7 +111,7 @@ runActor http = do
                     BusSubscribeRequest {busSubscribeRequestClientId = (clientId http), busSubscribeRequestGlobal = (Just (Set.toAscList (httpGlobalChannels (options http)))), busSubscribeRequestPendingReplies = (Just pending), busSubscribeRequestScoped = (Just [BusSubscribeRequestScopedItem {busSubscribeRequestScopedItemChannels = scopedChannels, busSubscribeRequestScopedItemLastEventId = (Map.lookup scope saved), busSubscribeRequestScopedItemScope = scope} | scope <- scopes])}
               connection <- connect seen token body
               let awaitOpen = case connection of
-                    Connection worker opened ->
+                    Connection worker opened _ ->
                       atomically
                         ( readTMVar opened `orElse` do
                             outcome <- waitCatchSTM worker
@@ -148,7 +154,9 @@ runActor http = do
                   forM_ retiring cancel
                   draining <- case live of
                     Nothing -> pure Nothing
-                    Just current -> Just <$> spawn http (pause http (Settings.lingerMs (httpTiming (options http))) `finally` stop current)
+                    Just current -> do
+                      retire current
+                      Just <$> spawn http (pause http (Settings.lingerMs (httpTiming (options http))) `finally` stop current)
                   transition ConnectionStateOpen
                   let changed = atomically $ do
                         (_, actual, _, _) <- Transport.subscriptions (input http)
@@ -186,6 +194,7 @@ runActor http = do
 
     connect seen token body = do
       opened <- newEmptyTMVarIO
+      retired <- newTVarIO False
       worker <- spawn http $ do
         encoded <- jsonBody SubscribeToBus body
         asked <- request http SubscribeToBus Nothing token encoded
@@ -198,14 +207,14 @@ runActor http = do
                 (fmap media (lookup "Content-Type" (responseHeaders response)) == Just (routeMediaType SubscribeToBus))
                 (throwIO (HttpFailure (TransportError Code.TransportError "HTTP subscribe did not return an event stream" (Just (routeStatus SubscribeToBus)) Nothing) False))
               atomically (putTMVar opened (Right ()))
-              readChunks seen SSE.newParser response
+              readChunks retired seen SSE.newParser response
         result <- try (openScoped http (Settings.streamOpenTimeoutMs (httpTiming (options http))) asked consume)
         case result of
           Left problem -> atomically (void (tryPutTMVar opened (Left problem)))
           Right () -> pure ()
-      pure (Connection worker opened)
+      pure (Connection worker opened retired)
 
-    readChunks seen parser response = do
+    readChunks retired seen parser response = do
       bytes <- brRead (responseBody response)
       unless (Bytes.null bytes) $ do
         let (next, messages) = SSE.feed parser bytes
@@ -231,7 +240,9 @@ runActor http = do
                   Telemetry.withReceived
                     frame
                     ( \receipt -> do
-                        BusLog.frame (logger http) "RECV" frame
+                        BusLog.frame (logger http) BusOpRecv frame
+                        lingering <- readTVarIO retired
+                        when lingering (BusLog.lingered (logger http) (busFrameChannel frame))
                         context <- getContext
                         atomically $ do
                           closed <- (== ConnectionStateClosed) <$> State.current (Transport.state (transport http))
@@ -248,7 +259,7 @@ runActor http = do
                     `onException` atomically (forM_ identity $ \value -> modifyTVar' seen (Seq.filter (/= value)))
                 forM_ saved (uncurry (httpSavePosition (options http)))
           _ -> pure ()
-        readChunks seen next response
+        readChunks retired seen next response
     trim queue =
       let keep = Settings.seenEventIdsCount (httpTiming (options http))
        in if toInteger (Seq.length queue) > keep then Seq.drop (Seq.length queue - fromInteger keep) queue else queue

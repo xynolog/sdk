@@ -8,6 +8,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `ClientTiming.timingRows`, `TransportTiming.timingRows` and
+  `ClaimOptions.timingRows`: each member, by the name of its entry of
+  Protocol's `client/timing.json`, as a key path, generated from the table.
 - `persistedEventPayloads`: each event of the record, by its type, and the
   component schema of the payload it carries, generated from the bus
   registry, as the other SDKs offer a recorded event's payload by its
@@ -98,6 +101,16 @@ the coming release's, and gathers its changes as they land.
   (`-00`) with no tracer installed. It stated the trace the frame was sent
   under, or none, and a frame sent under none was received in a child of
   whatever span was active.
+- **Breaking:** the `"refused"` branch of a conformance step's `turnedAway` is
+  a type of its one value, generated from Protocol's `ConformanceStep.json`,
+  so no other text reads as it: `ConformanceStepBackendTurnedAway.refused`
+  holds a `ConformanceStepBackendTurnedAwayRefused`, where `.text` held a
+  `String`.
+- A test counts at a gateway on a real socket what `whoAmI`, a session's ask
+  of who its token is, and a read of the transport send when the connection
+  the `HTTPClient` pooled is closed with no answer, and again on the next:
+  each reaches the gateway twice, so the SDK's one resend is the only one and
+  AsyncHTTPClient sends none beneath it (`TRANSPORT-CONTRACT.md` § Failures).
 - **Breaking:** `HeldJob.trace` is a `TraceCarrier`, where it was a
   `TraceCarrier?`: a held job always has a trace (WORKER-CONTRACT T1), the
   trace its claim's reply was received in, a child of the one the reply was
@@ -208,7 +221,9 @@ the coming release's, and gathers its changes as they land.
   close that fails changes nothing of the upload, and is told to the
   transport's failure listeners as `.error`. An upload reports `started`
   once its first sending has opened its source, so a held file's size is its
-  total. A held file that cannot be opened has no size: its upload reports
+  total, read with `fstat` from the file opened. A held file that cannot be
+  opened, or that is not a regular file, a directory among them, on every
+  platform alike, has no size: its upload reports
   `started` with no `totalBytes`, in a `content.put` span with no
   `content.size_bytes`, then its failure.
 - **Breaking:** the testing kit builds no timing record of its own.
@@ -552,6 +567,14 @@ the coming release's, and gathers its changes as they land.
   the root of a fresh unsampled trace. OpenTelemetry's SDK gave such a span
   the active span's trace, or a fresh one, whatever parent it was given, so a
   job whose reply was sent under an unsampled trace left it.
+- The bus log writes a frame a connection a handoff retired delivered, while
+  it lingers, once more after its `RECV` line: a `LINGER` line, the table's
+  head with the frame's channel, and `service-telemetry/log-lines.json`'s
+  `lingerNote`. It wrote no such line. Every line's op is the generated
+  `BusOp`, its head the table's `line` and its parts the table's `parts`, in
+  their order, each with its first `characters`. An upload's `PUT` line and a
+  read's `GET` line carry the first eight characters of the id of the trace
+  the upload or read is in, as every other line does; they carried none.
 
 ### Removed
 

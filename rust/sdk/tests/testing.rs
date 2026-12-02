@@ -742,31 +742,47 @@ async fn an_upload_to_the_content_double_fails_as_its_source_fails() {
         assert!(content.calls().is_empty(), "{case}");
     }
 
-    let content = InMemoryContent::new();
-    let mut upload = content.put_binary(PutBinaryRequest::new(
-        "Notes",
-        ByteSource::Held(std::env::temp_dir().join("xynolog-no-such-file")),
-        "text/plain",
-        "file://notes.txt",
-    ));
-    let mut reports = Vec::new();
-    while let Some(report) = tokio_stream::StreamExt::next(&mut upload).await {
-        reports.push(report);
+    // A file that is not there fails with its own error; a directory, which
+    // is no regular file, with none.
+    let missing = std::env::temp_dir().join("xynolog-no-such-file");
+    for held in [missing.clone(), std::env::temp_dir()] {
+        let content = InMemoryContent::new();
+        let mut upload = content.put_binary(PutBinaryRequest::new(
+            "Notes",
+            ByteSource::Held(held.clone()),
+            "text/plain",
+            "file://notes.txt",
+        ));
+        let mut reports = Vec::new();
+        while let Some(report) = tokio_stream::StreamExt::next(&mut upload).await {
+            reports.push(report);
+        }
+        let unopened = upload.await.expect_err("the file cannot be opened");
+        assert_eq!(
+            reports,
+            [UploadProgress::Started(UploadProgressStarted::new())],
+            "{held:?} begins stating no length"
+        );
+        assert_eq!(unopened.code, xynolog::errors::TransportErrorCode::Error);
+        if held == missing {
+            assert!(
+                unopened.cause.is_some_and(|cause| cause
+                    .downcast_ref::<std::io::Error>()
+                    .is_some_and(|cause| cause.kind() == std::io::ErrorKind::NotFound)),
+                "the cause is the file's own failure"
+            );
+        } else {
+            assert!(
+                unopened
+                    .message
+                    .ends_with("could not be opened: it is not a regular file"),
+                "{}",
+                unopened.message
+            );
+            assert!(unopened.cause.is_none(), "{:?}", unopened.cause);
+        }
+        assert!(content.calls().is_empty());
     }
-    let unopened = upload.await.expect_err("the file is not there");
-    assert_eq!(
-        reports,
-        [UploadProgress::Started(UploadProgressStarted::new())],
-        "it begins stating no length"
-    );
-    assert_eq!(unopened.code, xynolog::errors::TransportErrorCode::Error);
-    assert!(
-        unopened.cause.is_some_and(|cause| cause
-            .downcast_ref::<std::io::Error>()
-            .is_some_and(|cause| cause.kind() == std::io::ErrorKind::NotFound)),
-        "the cause is the file's own failure"
-    );
-    assert!(content.calls().is_empty());
 }
 
 // ── A transport's failures ──────────────────────────────────────────────

@@ -262,6 +262,7 @@ __all__ = [
     "ConformanceStepBackend",
     "ConformanceStepBackendBackend",
     "ConformanceStepBackendTurnedAwayObject",
+    "ConformanceStepBackendTurnedAwayRefused",
     "ConformanceStepCarried",
     "ConformanceStepClaimed",
     "ConformanceStepClosed",
@@ -4175,6 +4176,10 @@ type ConformanceStepBackendBackend = Annotated[
     Field(description="The directive."),
 ]
 
+type ConformanceStepBackendTurnedAwayRefused = Annotated[
+    Literal["refused"], Field(description="A client refuses the payload: it reads none of it.")
+]
+
 
 class ConformanceStepBackendTurnedAwayObject(WireModel, frozen=True, extra="forbid"):
     read_without: Annotated[
@@ -4194,7 +4199,7 @@ class ConformanceStepBackend(WireModel, frozen=True, extra="forbid"):
     backend: ConformanceStepBackendBackend
     with_: Annotated[dict[str, JsonValue] | None, Field(alias="with", description="The directive's arguments.")] = None
     turned_away: Annotated[
-        str | ConformanceStepBackendTurnedAwayObject | None,
+        ConformanceStepBackendTurnedAwayRefused | ConformanceStepBackendTurnedAwayObject | None,
         Field(
             alias="turnedAway",
             description='On an `emit` alone: its payload is one a client turns away, and how (conformance/sdk/README.md, "Backend directives"). Every corpus walk reads it, and reads every other payload whole.',

@@ -69,6 +69,14 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** the `"refused"` branch of a conformance step's `turnedAway` is
+  a type of its one value, generated from Protocol's `ConformanceStep.json`,
+  so no other text reads as it: `api.ConformanceStepBackendTurnedAwayRefused`,
+  whose one value is `api.ConformanceStepBackendTurnedAwayRefusedRefused`, is
+  the member where `api.ConformanceStepBackendTurnedAwayText` was.
+- The conformance driver sets each timing row a case overrides by its name,
+  from tables generated from Protocol's `client/timing.json`: the client's,
+  the transport's, and the waits a worker's claims keep (`ClaimOptions`).
 - The corpus walk holds every case of Protocol's conformance corpora to
   `ConformanceCase`, through the Required table, as the OCaml SDK's does.
 - A service account's client secret form posts the grant the generated
@@ -235,7 +243,9 @@ the coming release's, and gathers its changes as they land.
   a file that is then another size, or gives more or fewer bytes than that
   size, fails as a length mismatch. A file whose size or bytes cannot be read
   (one already closed, or opened only for writing) ends the upload with a
-  `*TransportError` coded `error`, its cause kept, not sent again. One whose
+  `*TransportError` coded `error`, its cause kept, not sent again. A file
+  that `Stat` finds is not a regular file, a directory among them, has no
+  size either, on every platform alike, and fails with no cause. One whose
   size cannot be read begins stating no `TotalBytes`, in a `content.put`
   span with no `content.size_bytes`, before it fails, over the transport and
   in `xynologtest.InMemoryContent` alike.
@@ -271,10 +281,12 @@ the coming release's, and gathers its changes as they land.
   span's trace (`Frame.Trace`) whenever a tracer is installed, whatever
   propagator is, where with no W3C propagator it stated none. An event that adds an annotation to a resource's annotation
   list the client holds adds one to the list's `total`; one that replaces
-  an annotation keeps it. The bus log's `LINGER` line says
-  `log-lines.json`'s `lingerNote`, read from `servicetables`, where it
-  restated it, and a test holds the ops the lines say, with the gateway's
-  `SSE`, to be the table's `ops`. A session's ask of who its token is that
+  an annotation keeps it. A bus log line is `log-lines.json`'s `bus`, read
+  from `servicetables`, where the SDK restated it: its op one of the table's
+  `ops`, generated into `buslogline_gen.go`; its head the table's `line`; its
+  parts the table's `parts`, in their order, each with its first
+  `characters`; and a `LINGER` line the table's `lingerNote`. Every line is
+  as it was. A session's ask of who its token is that
   is answered, a 503 among the answers, is not asked again, as
   `session/cases.json`'s `startup` says; it was asked again on a status the
   `transport` retry rule tries again. One that got no answer is still sent
@@ -623,6 +635,13 @@ the coming release's, and gathers its changes as they land.
 - `discovery.DiscoveryInterval` is a constant, where it was a variable.
 - `JWTBearer` and `AssertionLifetimeSeconds` are generated from Protocol's
   `session/client-assertion-cases.json`. Their values are unchanged.
+- A request to the gateway that got no answer reaches it only as often as the
+  SDK sends it. `net/http` sent a GET, and a request that carries an
+  `Idempotency-Key`, again by itself when a connection it reused closed
+  before any answer, so a read, a session's ask of who its token is, an
+  agent's naming request and an emit reached the gateway once more than
+  Protocol counts. Each is now made with a body `net/http` cannot make again;
+  a GET's is empty and sent as none.
 
 ## 0.8.1
 

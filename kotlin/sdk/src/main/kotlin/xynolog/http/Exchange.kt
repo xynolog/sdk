@@ -2,11 +2,12 @@ package xynolog.http
 
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.jdk9.asFlow
-import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.KSerializer
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody
 import xynolog.Timings
 import xynolog.bus.UNDECODED
 import xynolog.bus.faultIn
@@ -23,32 +24,7 @@ import xynolog.transport.Broadcast
 import xynolog.types.ErrorResponse
 import xynolog.types.LimitRefusal
 import xynolog.types.wireJson
-import java.io.ByteArrayOutputStream
 import java.io.IOException
-import java.net.URI
-import java.net.http.HttpClient
-import java.net.http.HttpRequest
-import java.net.http.HttpResponse
-import java.nio.ByteBuffer
-import java.util.concurrent.CompletionException
-import java.util.concurrent.Flow.Publisher
-import kotlin.coroutines.resume
-import kotlin.coroutines.resumeWithException
-
-/**
- * `request`'s response, once its head has come. Cancelled, it aborts the
- * exchange: the JDK's client closes the connection of a request it is sending
- * only when its future is cancelled with `mayInterruptIfRunning`.
- */
-internal suspend fun <T> HttpClient.exchange(request: HttpRequest, handler: HttpResponse.BodyHandler<T>): HttpResponse<T> {
-    val sending = sendAsync(request, handler)
-    return suspendCancellableCoroutine { waiting ->
-        waiting.invokeOnCancellation { sending.cancel(true) }
-        sending.whenComplete { response, error ->
-            if (error == null) waiting.resume(response) else waiting.resumeWithException((error as? CompletionException)?.cause ?: error)
-        }
-    }
-}
 
 /**
  * How a transport renews its token when the gateway refuses the one it has:
@@ -59,22 +35,6 @@ internal suspend fun <T> HttpClient.exchange(request: HttpRequest, handler: Http
  */
 public interface TokenRefresher {
     public suspend fun refresh(refused: String?): String?
-}
-
-/** A response whose body arrives as it is read. */
-internal typealias Arriving = HttpResponse<Publisher<List<ByteBuffer>>>
-
-/** Every byte of `body`. */
-internal suspend fun readAll(body: Publisher<List<ByteBuffer>>): ByteArray {
-    val out = ByteArrayOutputStream()
-    body.asFlow().collect { buffers ->
-        for (buffer in buffers) {
-            val bytes = ByteArray(buffer.remaining())
-            buffer.get(bytes)
-            out.write(bytes)
-        }
-    }
-    return out.toByteArray()
 }
 
 /**
@@ -128,7 +88,7 @@ internal fun said(body: ByteArray?): String? {
  */
 internal class Exchange(
     private val baseUrl: String,
-    private val http: HttpClient,
+    private val http: OkHttpClient,
     private val token: StateFlow<String?>,
     private val refresher: TokenRefresher?,
     private val failures: Broadcast<TransportError>,
@@ -152,8 +112,8 @@ internal class Exchange(
         return renewed?.takeIf { it != refused }
     }
 
-    fun request(path: String, token: String?): HttpRequest.Builder {
-        val builder = HttpRequest.newBuilder(URI.create("$baseUrl$path"))
+    fun request(path: String, token: String?): Request.Builder {
+        val builder = Request.Builder().url("$baseUrl$path")
         if (token != null) builder.header("Authorization", "Bearer $token")
         Telemetry.headers().forEach { (name, value) -> builder.header(name, value) }
         return builder
@@ -161,16 +121,18 @@ internal class Exchange(
 
     /**
      * Make a request, and return its answer once it has begun, its body not
-     * yet read. A refusal is read here and thrown. The answer is to begin
-     * within the transport's deadline, unless the request is made `atLength`.
+     * yet read: a piece at a time, when it is `streamed`. A refusal is read
+     * here and thrown. The answer is to begin within the transport's deadline,
+     * unless the request is made `atLength`.
      */
     suspend fun begin(
         method: String,
         path: String,
         authenticated: Boolean = true,
         headers: Map<String, String> = emptyMap(),
-        body: (() -> HttpRequest.BodyPublisher)? = null,
+        body: (() -> RequestBody)? = null,
         atLength: Boolean = false,
+        streamed: Boolean = false,
     ): Arriving {
         val keyed = headers.keys.any { it.equals(IDEMPOTENCY_KEY, ignoreCase = true) }
         val repeatable = TRANSPORT.retryable(RetryFacts(503, method, keyed))
@@ -179,14 +141,14 @@ internal class Exchange(
         var renewed = false
         while (true) {
             if (closing()) throw failed(TransportError(TransportErrorCode.Error, "$method $path was not sent: the transport is closed"))
-            val builder = request(path, sent).method(method, body?.invoke() ?: HttpRequest.BodyPublishers.noBody())
+            val builder = request(path, sent).method(method, body?.invoke())
             headers.forEach { (name, value) -> builder.header(name, value) }
             val built = builder.build()
             val begun = try {
                 if (atLength) {
-                    http.exchange(built, HttpResponse.BodyHandlers.ofPublisher())
+                    http.arriving(built, streamed)
                 } else {
-                    withTimeoutOrNull(deadlineMs) { http.exchange(built, HttpResponse.BodyHandlers.ofPublisher()) }
+                    withTimeoutOrNull(deadlineMs) { http.arriving(built, streamed) }
                 }
             } catch (error: IOException) {
                 if (repeatable && !retried && !closing()) {
@@ -197,12 +159,12 @@ internal class Exchange(
                 throw failed(TransportError.withoutResponse("$method $path got no answer: ${error.message ?: error::class.simpleName}"))
             }
             val response = begun ?: throw failed(TransportError.withoutResponse("$method $path got no answer within ${deadlineMs}ms"))
-            val status = response.statusCode()
+            val status = response.status
             if (status in 200..299) return response
-            val stated = retryAfterMs(response.headers().firstValue(RETRY_AFTER).orElse(null))
+            val stated = retryAfterMs(response.header(RETRY_AFTER))
             // A refusal's body is read within the deadline too: one not read by then says nothing.
             val read = try {
-                if (atLength) readAll(response.body()) else withTimeoutOrNull(deadlineMs) { readAll(response.body()) }
+                if (atLength) response.bytes() else withTimeoutOrNull(deadlineMs) { response.bytes() }
             } catch (_: IOException) {
                 null
             }
@@ -234,12 +196,12 @@ internal class Exchange(
         path: String,
         authenticated: Boolean = true,
         headers: Map<String, String> = emptyMap(),
-        body: (() -> HttpRequest.BodyPublisher)? = null,
+        body: (() -> RequestBody)? = null,
         atLength: Boolean = false,
     ): T {
-        val response = begin(method, path, authenticated, headers, body, atLength)
+        val response = begin(method, path, authenticated, headers, body, atLength, streamed = false)
         val read = try {
-            if (atLength) readAll(response.body()) else withTimeout(deadlineMs) { readAll(response.body()) }
+            if (atLength) response.bytes() else withTimeout(deadlineMs) { response.bytes() }
         } catch (_: kotlinx.coroutines.TimeoutCancellationException) {
             throw failed(TransportError.withoutResponse("$method $path got no answer within ${deadlineMs}ms"))
         } catch (error: IOException) {
