@@ -111,9 +111,15 @@ the coming release's, and gathers its changes as they land.
 ### Changed
 
 - **Breaking:** `BUS_OPS` and `BusOp` take in `LINGER`, as
-  `service-telemetry/log-lines.json`'s `ops` states them, and a test holds
-  them to it. `busLog` takes a `PayloadBusOp`, every op but `LINGER`, whose
-  line `busLogLinger` writes: a `BusOp` is no longer one `busLog` takes.
+  `service-telemetry/log-lines.json`'s `ops` states them, and are generated
+  from it (`bus-log-line.ts`). `busLog` takes a `PayloadBusOp`, every op but
+  `LINGER`, whose line `busLogLinger` writes: a `BusOp` is no longer one
+  `busLog` takes.
+- The bus log writes a line's parts from the table's `parts`, in their order,
+  each cut to the table's `characters`, valued by the generated `BusPart`,
+  where it spelled ` scope=`, ` cid=` and ` trace=` by hand. `busLogTagOf`
+  reads a line back by a pattern built from the table's head and parts.
+  Every line is as it was.
 - The marks the corpus test of payloads reads are each case step's
   `turnedAway`, as Protocol states it (`"refused"`, or `readWithout` the
   members a reader leaves out), where the test kept a table of its own.
