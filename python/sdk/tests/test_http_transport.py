@@ -35,6 +35,8 @@ QUICK = TransportTiming(
     reconnect_ms=10, lazy_remove_ms=10, linger_ms=10, emit_retry=RetryBudget(attempts=2, initial_delay_ms=1, max_delay_ms=1)
 )
 CHANNELS = ("beckon:focus", "browse:resource-result", "browse:resource-failed")
+LAST: Final = "last"
+"""The event `OverTheWire` writes once every stream but the live one is closed: delivered after every event written before it."""
 
 
 def test_the_wait_before_a_connect_doubles_per_failure_up_to_the_ceiling() -> None:
@@ -405,12 +407,17 @@ class OverTheWire(DeliverySubject):
         self._frames: Final = transport.frames("beckon:focus")
         self._holds: Final[list[ResourceHold]] = []
         self._delivered: Final[list[str]] = []
+        self._last_read: Final = asyncio.Event()
 
     async def read(self) -> None:
         """Take each frame the transport delivers, as it comes."""
         async for frame in self._frames:
             assert isinstance(frame, Frame), frame
-            self._delivered.append(str(frame.payload["annotationId"]))
+            event_id = str(frame.payload["annotationId"])
+            if event_id == LAST:
+                self._last_read.set()
+            else:
+                self._delivered.append(event_id)
 
     @override
     def write(self, event_id: str) -> None:
@@ -425,11 +432,10 @@ class OverTheWire(DeliverySubject):
 
     @override
     async def delivered(self) -> Sequence[str]:
-        # Until nothing more arrives for longer than a stream lingers.
-        seen = -1
-        while len(self._delivered) != seen:
-            seen = len(self._delivered)
-            await asyncio.sleep(0.25)
+        # A stream a handoff retired is read until it is closed: once all are, none is left to deliver an event again.
+        await soon(self._gateway.streams_left_open(1))
+        self.write(LAST)
+        await soon(self._last_read.wait())
         return list(self._delivered)
 
 

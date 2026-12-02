@@ -134,6 +134,7 @@ class GatewayServer:
         self._connections: set[asyncio.StreamWriter] = set()
         self._accepted = 0
         self._streaming: Variable[int] = Variable(0)
+        self._streams_ended: Variable[int] = Variable(0)
         self._arrived: Variable[int] = Variable(0)
         self._leaving = asyncio.Event()
         self._server: asyncio.Server | None = None
@@ -183,6 +184,10 @@ class GatewayServer:
     async def streams(self, count: int) -> None:
         """Wait until `count` subscribe requests have been answered with a stream."""
         await reached(self._streaming, lambda streaming: streaming >= count)
+
+    async def streams_left_open(self, count: int) -> None:
+        """Wait until no more than `count` of the streams it has answered are still open."""
+        await reached(self._streams_ended, lambda ended: self._streaming.value - ended <= count)
 
     async def arrived(self, method: str, path: str, count: int = 1) -> None:
         """Wait until `count` requests of a method and path have arrived."""
@@ -268,7 +273,10 @@ class GatewayServer:
                     self._streams.append(writer)
                     self._streaming.set(self._streaming.value + 1)
                     # The stream is the response: it lasts until one side closes the connection.
-                    await reader.read()
+                    try:
+                        await reader.read()
+                    finally:
+                        self._streams_ended.set(self._streams_ended.value + 1)
                     return
                 answer = scripted.pop(0) if scripted else self._own(asked)
                 if answer.after is not None and not await self._released(answer.after):

@@ -15,7 +15,7 @@ from urllib.parse import parse_qs
 
 import httpx
 import pytest
-from aio import Heard, hurried, pass_time, run, settle, soon, turns
+from aio import Heard, StillLoop, hurried, pass_time, run, run_still, settle, soon, turns, until
 from gateway_server import NOT_FOUND, Answer, Asked, GatewayServer, Recording
 from issuer import (
     ALICE,
@@ -254,30 +254,35 @@ def test_the_refresh_grant_is_one_form_and_an_issuer_that_does_not_rotate_leaves
 
 def test_each_request_of_the_issuer_is_given_up_at_its_callers_deadline() -> None:
     caller = TransportTiming(http_request_timeout_ms=4250)
+    deadline = caller.http_request_timeout_ms / 1000
 
-    async def given_up_after(asking: Coroutine[object, object, object]) -> tuple[float, str]:
-        loop = asyncio.get_running_loop()
-        started = loop.time()
-        with pytest.raises(SignInError) as given_up:
-            await hurried(asking)
-        return loop.time() - started, given_up.value.message
-
-    async def scenario() -> list[tuple[float, str]]:
+    async def scenario() -> tuple[str, str]:
         async with GatewayServer() as gateway, issuer_client() as http:
             trusting(gateway)
             gateway.scripted[("GET", CONFIGURATION)] = [Answer(hold=True)]
             gateway.scripted[("POST", TOKEN)] = [Answer(hold=True)]
-            return [
-                await given_up_after(discover_issuer(gateway.origin, timing=caller)),
-                await given_up_after(refresh_at_issuer(http, f"{gateway.origin}{TOKEN}", "xynolog-cli", "refresh-2", timing=caller)),
-            ]
 
-    discovery, grant = run(scenario())
+            async def given_up(asking: Coroutine[object, object, object], method: str, path: str) -> str:
+                """What `asking` says once it is given up: at the deadline from when its request arrived, and not a moment before."""
+                task = asyncio.ensure_future(asking)
+                await soon(gateway.arrived(method, path))
+                await pass_time(deadline - 0.001)
+                assert not task.done()
+                await pass_time(0.001)
+                with pytest.raises(SignInError) as refused:
+                    await soon(task)
+                return refused.value.message
+
+            discovery = await given_up(discover_issuer(gateway.origin, timing=caller), "GET", CONFIGURATION)
+            grant = await given_up(
+                refresh_at_issuer(http, f"{gateway.origin}{TOKEN}", "xynolog-cli", "refresh-2", timing=caller), "POST", TOKEN
+            )
+            return discovery, grant
+
+    discovery, grant = run_still(scenario())
     # Each says the deadline it was not answered within, as every SDK says its own deadline.
-    assert discovery[1].endswith("discovery was not answered within 4250ms")
-    assert grant[1] == "The issuer did not answer within 4250ms"
-    for took, _ in (discovery, grant):
-        assert 4.25 <= took < 4.25 + 2, f"took {took}s"
+    assert discovery.endswith("discovery was not answered within 4250ms")
+    assert grant == "The issuer did not answer within 4250ms"
 
 
 def test_a_renewal_the_issuer_did_not_refuse_is_tried_again_inside_its_budget() -> None:
@@ -367,6 +372,25 @@ def test_what_is_kept_of_a_sign_in_is_its_tokens_its_client_and_where_its_issuer
     assert stored_session_of("xynolog-script", unrevoking, tokens).revocation_endpoint is None
 
 
+def still() -> StillLoop:
+    """The running loop, whose clock moves only when the scenario moves it."""
+    loop = asyncio.get_running_loop()
+    assert isinstance(loop, StillLoop), "the scenario is run by `run_still`"
+    return loop
+
+
+async def waiting_out(seconds: float) -> float:
+    """When the device grant's wait of `seconds` falls due, once it waits it out from this instant of the still clock.
+
+    It has had the answer to what it last asked by then: an ask in flight
+    waits on its request's deadline, which falls due later.
+    """
+    loop = still()
+    due = loop.time() + seconds
+    await until(lambda: loop.next_due() == due)
+    return due
+
+
 def test_the_device_grant_shows_the_code_and_asks_at_the_issuers_interval_until_the_tokens_arrive() -> None:
     async def scenario() -> None:
         async with GatewayServer() as gateway:
@@ -384,9 +408,9 @@ def test_the_device_grant_shows_the_code_and_asks_at_the_issuers_interval_until_
             def polls() -> int:
                 return len(gateway.of("POST", TOKEN))
 
+            loop = still()
             signing = asyncio.create_task(sign_in_with_device_grant(gateway.origin, shown.append, timing=TransportTiming()))
-            await soon(gateway.arrived("POST", DEVICE))
-            await settle()
+            due = await waiting_out(2)
             # The person is shown where to approve before the token endpoint is asked anything.
             assert shown == [
                 DeviceCode(
@@ -399,34 +423,35 @@ def test_the_device_grant_shows_the_code_and_asks_at_the_issuers_interval_until_
             assert form(gateway.of("POST", DEVICE)[0]) == {"client_id": "xynolog-cli", "scope": "openid email profile offline_access"}
             assert polls() == 0
 
-            # Not before the interval the issuer stated.
-            await pass_time(1.8)
-            await settle()
+            # Not a moment before the interval the issuer stated: it is still waiting it out.
+            await pass_time(2 - 0.001)
+            assert loop.next_due() == due
             assert polls() == 0
-            await pass_time(0.3)
+            await pass_time(0.001)
             await soon(gateway.arrived("POST", TOKEN, 1))
-            await settle()
             assert form(gateway.of("POST", TOKEN)[0]) == {
                 "grant_type": "urn:ietf:params:oauth:grant-type:device_code",
                 "device_code": "the-device-code",
                 "client_id": "xynolog-cli",
             }
 
-            await pass_time(2.1)
+            await waiting_out(2)
+            await pass_time(2)
             await soon(gateway.arrived("POST", TOKEN, 2))
-            await settle()
             # Told to slow down, it leaves `deviceSlowDownMs` more between asks.
-            await pass_time(2 + DEVICE_SLOW_DOWN_MS / 1000 - 0.2)
-            await settle()
+            slower = 2 + DEVICE_SLOW_DOWN_MS / 1000
+            due = await waiting_out(slower)
+            await pass_time(slower - 0.001)
+            assert loop.next_due() == due
             assert polls() == 2
-            await pass_time(0.3)
+            await pass_time(0.001)
             await soon(gateway.arrived("POST", TOKEN, 3))
 
             issuer, tokens = await soon(signing)
             assert issuer.token == f"{gateway.origin}{TOKEN}"
             assert tokens == IssuedTokens(access="access-1", refresh="refresh-1")
 
-    run(scenario())
+    run_still(scenario())
 
 
 def test_an_issuer_that_states_no_interval_is_asked_every_device_poll_until_the_code_has_expired() -> None:
@@ -438,16 +463,30 @@ def test_an_issuer_that_states_no_interval_is_asked_every_device_poll_until_the_
             gateway.scripted[("POST", DEVICE)] = [minted(expires_in=30)]
             gateway.scripted[("POST", TOKEN)] = [PENDING] * 20
 
+            def polls() -> int:
+                return len(gateway.of("POST", TOKEN))
+
             loop = asyncio.get_running_loop()
             began = loop.time()
+            signing = asyncio.create_task(sign_in_with_device_grant(gateway.origin, lambda _: None, timing=TransportTiming()))
+
+            async def waited_out() -> None:
+                """The grant's next wait waited out: it ends with an ask, or with the sign-in given up."""
+                await waiting_out(poll)
+                asked = polls()
+                await pass_time(poll)
+                await until(lambda: signing.done() or polls() > asked)
+
+            while not signing.done():
+                await waited_out()
             with pytest.raises(SignInError, match="expired before it was approved") as over:
-                await hurried(sign_in_with_device_grant(gateway.origin, lambda _: None, timing=TransportTiming()))
+                await signing
             assert (over.value.code, over.value.status) == ("expired", None)
             # One ask each `devicePollMs` of the half minute, and none once it is over.
-            assert 30 / poll - 1 <= len(gateway.of("POST", TOKEN)) <= 30 / poll
+            assert 30 / poll - 1 <= polls() <= 30 / poll
             assert 30 <= loop.time() - began < 30 + poll + 1
 
-    run(scenario())
+    run_still(scenario())
 
 
 def test_an_issuer_that_states_no_lifetime_has_answered_without_what_was_asked_for() -> None:

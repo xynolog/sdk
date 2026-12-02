@@ -6,7 +6,7 @@ from typing import Final, final, override
 
 import httpx
 import pytest
-from aio import hurried, pass_time, run, run_still
+from aio import pass_time, run, run_still, soon
 from gateway_server import Answer, GatewayServer
 from pydantic import JsonValue, TypeAdapter
 from spec import JsonObject
@@ -359,17 +359,19 @@ def test_what_is_not_a_document_at_the_address_is_absent() -> None:
 
 
 def test_a_launchers_document_that_is_never_served_is_unreadable_at_its_callers_deadline_which_it_names() -> None:
-    async def scenario() -> tuple[DiscoveryRead, float]:
+    async def scenario() -> DiscoveryRead:
         async with GatewayServer() as gateway:
             gateway.scripted[("GET", DISCOVERY_URL_PATH)] = [Answer(hold=True)]
             reader = http_discovery(f"{gateway.origin}{DISCOVERY_URL_PATH}", timing=TransportTiming(http_request_timeout_ms=7250))
-            loop = asyncio.get_running_loop()
-            started = loop.time()
-            read = await hurried(reader.read())
-            return read, loop.time() - started
+            reading = asyncio.ensure_future(reader.read())
+            await soon(gateway.arrived("GET", DISCOVERY_URL_PATH))
+            # Given up at the deadline, and not a moment before.
+            await pass_time(7.25 - 0.001)
+            assert not reading.done()
+            await pass_time(0.001)
+            return await soon(reading)
 
-    read, took = run(scenario())
-    assert 7.25 <= took < 7.25 + 2, f"took {took}s"
+    read = run_still(scenario())
     assert read == DiscoveryAbsent(kind="absent", reason="unreadable", diagnostic="the document was not served within 7250ms")
 
 
