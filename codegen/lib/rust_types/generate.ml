@@ -481,13 +481,13 @@ and in_place st what (i : T.inline) =
       shape what
 
 and declaration st name ~parameters ~wire (form : T.form) doc =
-  (* A schema whose value is a value of another type is a type of its own
-     that holds it, so a value of it is held to its own schema, which the
-     table must state; one that is never JSON, a read-once stream, states
-     nothing to hold it to, and is the type it names. *)
+  (* A schema whose value is a value of another type
+     ([Typing.holds_another]) is a type of its own that holds it, so a value
+     of it is held to its own schema, which the table must state; one that is
+     never JSON, a read-once stream, states nothing to hold it to, and is the
+     type it names. *)
   let holding held =
-    if not wire then [ R.Type_alias { doc; vis = Pub; name; ty = held } ]
-    else if not (List.mem name st.held) then
+    if not (List.mem name st.held) then
       refuse
         "%s holds a value of another type, and the table holds no value to it"
         name
@@ -495,6 +495,7 @@ and declaration st name ~parameters ~wire (form : T.form) doc =
       refuse "%s holds a value of another type, and keys a map" name
     else newtype name held doc
   in
+  let alias held = [ R.Type_alias { doc; vis = Pub; name; ty = held } ] in
   match form with
   | T.Record { members; rest } ->
       structure st name ~parameters ~wire members rest doc
@@ -527,10 +528,15 @@ and declaration st name ~parameters ~wire (form : T.form) doc =
   | T.Identifier { pattern } -> identifier name pattern doc
   | form when Option.is_some (T.several_vocabularies form) ->
       several_codes name (Option.get (T.several_vocabularies form)) doc
-  | T.Alias ((T.Scalar _ | T.List _ | T.Stream) as held) ->
+  | T.Alias held when T.holds_another st.typing name ->
       holding (type_of st name held)
+  | T.Map { key; value } when T.holds_another st.typing name ->
+      holding (map_of st name key value)
+  | T.Alias ((T.Scalar _ | T.List _ | T.Stream) as held) when not wire ->
+      alias (type_of st name held)
+  | T.Map { key; value } when not wire -> alias (map_of st name key value)
+  | T.Map _ -> refuse "%s: a map that holds no value of another type" name
   | T.Alias (T.Source { held }) -> source st name ~held doc
-  | T.Map { key; value } -> holding (map_of st name key value)
   | T.Empty { rest; _ } -> structure st name ~parameters:[] ~wire [] rest doc
   | T.Alias _ | T.Json -> shape name
 
