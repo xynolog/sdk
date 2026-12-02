@@ -60,9 +60,10 @@ line (Logger True write) op channel scope correlation payload trace = do
   let valued BusPartScope = resourceIdValue <$> scope
       valued BusPartCorrelationId = correlation
       -- A traceparent's second field is the trace's id.
-      valued BusPartTraceId = trace >>= \carrier -> case Text.splitOn "-" (traceCarrierTraceparent carrier) of
-        _ : identity : _ -> Just identity
-        _ -> Nothing
+      valued BusPartTraceId =
+        trace >>= \carrier -> case Text.splitOn "-" (traceCarrierTraceparent carrier) of
+          _ : identity : _ -> Just identity
+          _ -> Nothing
       written (part, row) = case valued part of
         Just value
           | not (Text.null value) ->

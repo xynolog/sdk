@@ -2,7 +2,7 @@
 
 module HttpCases (httpCases) where
 
-import BusLogCases (busLineHead)
+import BusLogCases (busLineHead, tableParts)
 import Control.Concurrent (threadDelay)
 import Control.Concurrent.Async (async, cancel, race, wait)
 import Control.Concurrent.STM
@@ -57,7 +57,7 @@ import Xynolog.Gateway qualified as Gateway
 import Xynolog.Http qualified as Http
 import Xynolog.Http.Routes qualified as Routes
 import Xynolog.Identity qualified as Principal
-import Xynolog.Internal.Generated.BusLogLine (BusOp (..))
+import Xynolog.Internal.Generated.BusLogLine (BusOp (..), BusPart (..))
 import Xynolog.Internal.Generated.TelemetryKeys (attributeContentSizeBytes)
 import Xynolog.Internal.Generated.TelemetryNames (spanBusRecv, spanContentPut, telemetryChannel)
 import Xynolog.Registry.Identity qualified as Identity
@@ -74,6 +74,11 @@ import Xynolog.Types
 -- | What every bus-log line begins with: the table's line before its op.
 busLinePrefix :: Bytes.ByteString
 busLinePrefix = encodeUtf8 (fst (Text.breakOn "{op}" (serviceTelemetryLogLinesBusLine (serviceTelemetryLogLinesBus serviceTelemetryLogLines))))
+
+-- | The traceparent the propagation case's propagator writes, in W3C's form,
+-- so that the bus log line of the emit it is sent with names its trace.
+propagatedTraceparent :: Text
+propagatedTraceparent = "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01"
 
 withBusLogs :: IO () -> IO ()
 withBusLogs work = do
@@ -116,6 +121,16 @@ withBusLogs work = do
         let (_, payload) = Bytes.breakSubstring " {" line
         require "HTTP bus-log line has no complete JSON payload" (case eitherDecodeStrict' (Bytes.drop 1 payload) :: Either String Value of Right (Object _) -> True; _ -> False)
       require "an HTTP LINGER line is not its head and the table's note" (all (Bytes.isSuffixOf lingerNote) lingerLines)
+      -- The emit the propagation case makes is written in the trace its
+      -- request is sent with. A traceparent's second field is the trace's id.
+      let sentIn = case Text.splitOn "-" propagatedTraceparent of
+            _ : identity : _ -> identity
+            _ -> error "the propagated traceparent names no trace"
+          tracePart = encodeUtf8 (tableParts (\part -> if part == BusPartTraceId then Just sentIn else Nothing))
+          propagatedEmits = filter (\line -> Bytes.isPrefixOf (encodeUtf8 (busLineHead BusOpEmit "")) line && "\"Propagated\"" `Bytes.isInfixOf` line) linesSeen
+      require
+        ("the propagated emit was not written once, in the trace its request was sent with: " ++ show propagatedEmits)
+        (map (Bytes.isInfixOf tracePart) propagatedEmits == [True])
       require "HTTP bus log did not exercise credential withholding" ("[withheld]" `Bytes.isInfixOf` bytes)
       require "HTTP bus log printed a credential" (not ("credential-not-for-bus-log" `Bytes.isInfixOf` bytes) && not ("proof-credential-not-for-log" `Bytes.isInfixOf` bytes))
 
@@ -229,7 +244,7 @@ httpCases root fixtures = do
           propagationKey <- Context.newKey "HTTP propagator caller"
           injectedContexts <- newIORef ([] :: [Maybe Text])
           extractions <- newIORef (0 :: Int)
-          let carrier = fromFixture "TraceCarrier" :: TraceCarrier
+          let carrier = (fromFixture "TraceCarrier" :: TraceCarrier) {traceCarrierTraceparent = propagatedTraceparent}
               carrierPairs = case toJSON carrier of
                 Object fields -> [(Key.toText key, value) | (key, String value) <- KM.toList fields]
                 _ -> error "generated trace carrier is not an object"
@@ -246,7 +261,8 @@ httpCases root fixtures = do
             Propagator.setGlobalTextMapPropagator propagator
             bracket (attachContext (Context.insert propagationKey ("caller" :: Text) callerContext)) detachContext $ \_ ->
               void $ Frame.addEntityType (Client.frame client) "Propagated"
-          readIORef injectedContexts >>= require "transport injection lost the caller's context" . (== [Just "caller"])
+          injected <- readIORef injectedContexts
+          require ("transport injection lost the caller's context, or injected more than once: " ++ show injected) (injected == [Just "caller"])
           readIORef extractions >>= require "transport read a received frame's trace with the host's extractor, where the wire carries W3C Trace Context" . (== 0)
           restoredContext <- getContext
           require

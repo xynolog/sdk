@@ -197,7 +197,8 @@ runActor http = do
       retired <- newTVarIO False
       worker <- spawn http $ do
         encoded <- jsonBody SubscribeToBus body
-        asked <- request http SubscribeToBus Nothing token encoded
+        trace <- Telemetry.outgoingHeaders
+        asked <- request http SubscribeToBus Nothing token trace encoded
         let consume response = do
               when
                 (statusCode (responseStatus response) /= routeStatus SubscribeToBus)

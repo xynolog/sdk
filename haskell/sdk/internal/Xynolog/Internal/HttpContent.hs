@@ -7,7 +7,7 @@ import Control.Concurrent.STM
 import Control.Exception (Exception, IOException, SomeAsyncException, SomeException (..), bracket, bracket_, catch, displayException, finally, fromException, throwIO, toException, try)
 import Control.Monad (unless, when)
 import Control.Monad.IO.Class (liftIO)
-import Data.Aeson (Value (..), encode, object, toJSON, (.=))
+import Data.Aeson (FromJSON, Value (..), encode, object, toJSON, (.=))
 import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KM
 import Data.ByteString qualified as Bytes
@@ -54,8 +54,9 @@ newContent http = do
           spanContentGet
           ((attributeResourceId, toAttribute (resourceIdValue resource)) : [(attributeContentStream, toAttribute True) | streaming])
         $ do
-          Telemetry.activeTrace >>= BusLog.content (logger http) BusOpGet (object ["resourceId" .= resource])
-          exchange http GetResourceRepresentation (Just resource) (pure (RequestBodyBS Bytes.empty)) Nothing override AsTheRuleSays [] $ \response -> do
+          trace <- Telemetry.outgoingHeaders
+          BusLog.content (logger http) BusOpGet (object ["resourceId" .= resource]) (Telemetry.sentTrace trace)
+          exchange http GetResourceRepresentation (Just resource) (pure (RequestBodyBS Bytes.empty)) Nothing override AsTheRuleSays trace [] $ \response -> do
             media <-
               maybe
                 (throwIO (TransportError Code.TransportError "Content response has no media type" Nothing Nothing))
@@ -86,7 +87,8 @@ newContent http = do
               Produced {byteSourceLength = stated} -> pure stated
               Held path -> (Just <$> measured path) `catch` \(failed :: TransportError) -> progress (UploadProgressStarted (MkUploadProgressStarted UploadProgressStartedPhaseStarted Nothing)) >> throwIO failed
         (`finally` (taken >>= mapM_ release)) $ Telemetry.withUpload (resourceUploadMetadataFormat metadata) stating $ \stated -> do
-          Telemetry.activeTrace >>= BusLog.content (logger http) BusOpPut (toJSON metadata)
+          trace <- Telemetry.outgoingHeaders
+          BusLog.content (logger http) BusOpPut (toJSON metadata) (Telemetry.sentTrace trace)
           _ <- checked metadata
           when
             (maybe False (< 0) stated)
@@ -173,24 +175,26 @@ newContent http = do
           media <- case routeRequestMediaType uploadRoute of
             Just value | value == "multipart/form-data" -> pure value
             _ -> throwIO (TransportError Code.TransportBadRequest "Upload route no longer accepts multipart" Nothing Nothing)
-          exchange http uploadRoute Nothing body (Just key) override AsTheRuleSays [("Content-Type", media <> "; boundary=" <> marker)] $ \response -> do
+          exchange http uploadRoute Nothing body (Just key) override AsTheRuleSays trace [("Content-Type", media <> "; boundary=" <> marker)] $ \response -> do
             bytes <- deadline http (Settings.httpRequestTimeoutMs (httpTiming (options http))) (Bytes.concat <$> brConsume (responseBody response))
             created <- readAnswer uploadRoute bytes
             progress (UploadProgressFinished (MkUploadProgressFinished UploadProgressFinishedPhaseFinished (createResourceResponseResourceId created)))
             pure created
-  -- A read of JSON, in its span, written in the trace it is sent with.
-  let reading :: Text.Text -> ResourceId -> IO result -> IO result
-      reading named resource action =
-        Telemetry.withSpan Trace.Client named [(attributeResourceId, toAttribute (resourceIdValue resource))] $
-          (Telemetry.activeTrace >>= BusLog.content (logger http) BusOpGet (object ["resourceId" .= resource])) >> action
+  -- A read of JSON, in its span, written in the trace its request is sent with.
+  let reading :: (FromJSON answer) => Text.Text -> HttpRoute () answer -> Maybe Text.Text -> ResourceId -> IO answer
+      reading named route override resource =
+        Telemetry.withSpan Trace.Client named [(attributeResourceId, toAttribute (resourceIdValue resource))] $ do
+          trace <- Telemetry.outgoingHeaders
+          BusLog.content (logger http) BusOpGet (object ["resourceId" .= resource]) (Telemetry.sentTrace trace)
+          report http $ exchange http route (Just resource) (jsonBody route ()) Nothing override AsTheRuleSays trace [] (readJson route)
   pure
     Content.ContentTransport
       { Content.putBinary = upload,
         Content.getBinaryStream = \override resource consume -> stream True override resource (\media chunks -> consume ResourceRepresentationStream {resourceRepresentationStreamStream = chunks, resourceRepresentationStreamContentType = media}),
         Content.getBinary = \override resource -> stream False override resource (\media chunks -> deadline http (Settings.httpRequestTimeoutMs (httpTiming (options http))) ((\bytes -> ResourceRepresentation {resourceRepresentationData = Binary bytes, resourceRepresentationContentType = media}) . Bytes.concat <$> Stream.toList_ chunks)),
-        Content.getResourceGraph = \override resource -> owned (reading spanContentGetGraph resource (json http GetResourceJsonLd (Just resource) override AsTheRuleSays ())),
-        Content.getAnnotations = \override resource -> owned (reading spanContentGetAnnotations resource (json http GetResourceAnnotations (Just resource) override AsTheRuleSays ())),
-        Content.getAnchoredText = \override resource -> owned (reading spanContentGetAnchoredText resource (json http GetResourceAnchoredText (Just resource) override AsTheRuleSays ())),
+        Content.getResourceGraph = \override resource -> owned (reading spanContentGetGraph GetResourceJsonLd override resource),
+        Content.getAnnotations = \override resource -> owned (reading spanContentGetAnnotations GetResourceAnnotations override resource),
+        Content.getAnchoredText = \override resource -> owned (reading spanContentGetAnchoredText GetResourceAnchoredText override resource),
         Content.dispose = Lifetime.close life
       }
 

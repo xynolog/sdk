@@ -1,6 +1,6 @@
 {-# LANGUAGE OverloadedStrings #-}
 
-module BusLogCases (busLogCases, busLineHead) where
+module BusLogCases (busLogCases, busLineHead, tableParts) where
 
 import Control.Monad (forM_, unless)
 import Data.Aeson (Value (..), eitherDecodeStrict', encode, object, (.=))
@@ -37,21 +37,24 @@ busLineHead :: BusOp -> Text -> Text
 busLineHead op channel = Text.replace "{channel}" channel (Text.replace "{op}" (busOpText op) (serviceTelemetryLogLinesBusLine busTable))
 
 -- | The line the table writes: its head, then each of its parts that has a
--- value, in the table's order, cut to its characters, then the payload.
+-- value, then the payload.
 tableLine :: BusOp -> Text -> (BusPart -> Maybe Text) -> Value -> Text
 tableLine op channel valued payload =
-  busLineHead op channel
-    <> Text.concat
-      [ Text.replace holder (maybe value (\characters -> Text.take (fromInteger characters) value) (serviceTelemetryLogLinesBusPartsItemCharacters row)) (serviceTelemetryLogLinesBusPartsItemText row)
-      | row <- serviceTelemetryLogLinesBusParts busTable,
-        part <- [minBound .. maxBound],
-        let holder = "{" <> busPartText part <> "}",
-        holder `Text.isInfixOf` serviceTelemetryLogLinesBusPartsItemText row,
-        Just value <- [valued part],
-        not (Text.null value)
-      ]
-    <> " "
-    <> decodeUtf8 (Lazy.toStrict (encode payload))
+  busLineHead op channel <> tableParts valued <> " " <> decodeUtf8 (Lazy.toStrict (encode payload))
+
+-- | Each of the table's parts that has a value, in the table's order, cut to
+-- its characters.
+tableParts :: (BusPart -> Maybe Text) -> Text
+tableParts valued =
+  Text.concat
+    [ Text.replace holder (maybe value (\characters -> Text.take (fromInteger characters) value) (serviceTelemetryLogLinesBusPartsItemCharacters row)) (serviceTelemetryLogLinesBusPartsItemText row)
+    | row <- serviceTelemetryLogLinesBusParts busTable,
+      part <- [minBound .. maxBound],
+      let holder = "{" <> busPartText part <> "}",
+      holder `Text.isInfixOf` serviceTelemetryLogLinesBusPartsItemText row,
+      Just value <- [valued part],
+      not (Text.null value)
+    ]
 
 -- | Each line is the table's form: the head, the parts in the table's order
 -- with their characters, a part without a value left out, and the payload;
