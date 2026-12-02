@@ -13,6 +13,7 @@ import (
 	"maps"
 	"slices"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	xynolog "github.com/xynolog/sdk/go"
@@ -118,64 +119,66 @@ func expectedAsks(queries []xynolog.CacheQuery, reach xynolog.CacheRefreshReach)
 }
 
 func TestEachRowOfTheRefreshTableDoesWhatItStatesToWhatIsHeld(t *testing.T) {
-	for _, trigger := range slices.Sorted(maps.Keys(xynolog.CacheRefreshTable)) {
-		for _, row := range xynolog.CacheRefreshTable[trigger] {
-			name := string(trigger)
-			if row.When != "" {
-				name += " " + string(row.When)
+	synctest.Test(t, func(t *testing.T) {
+		for _, trigger := range slices.Sorted(maps.Keys(xynolog.CacheRefreshTable)) {
+			for _, row := range xynolog.CacheRefreshTable[trigger] {
+				name := string(trigger)
+				if row.When != "" {
+					name += " " + string(row.When)
+				}
+				t.Run(name, func(t *testing.T) {
+					w := newLiveWorld(t, liveSetup{window: time.Second})
+					for _, each := range everything(t, w.client) {
+						untilReady(t, watchStates(t, each.query))
+					}
+					w.everyHolderAsked(t)
+					res1, ann1 := resourceOf(t, "res-1"), annotationIdOf(t, "ann-1")
+					one := watch(t, w.client.Browse.Annotation(res1, ann1))
+					untilReady(t, one)
+					listed := watch(t, w.client.Browse.Annotations(res1))
+					untilReady(t, listed)
+
+					m := w.mark()
+					if trigger == xynolog.CacheRefreshReopened {
+						w.reopen()
+					} else {
+						w.transport.Deliver(eventOf(t, trigger, row.When, "res-1", "ann-1"))
+					}
+					w.asksCome(t, m, expectedAsks(row.Refetches, row.Reach))
+
+					const modified = "2026-10-06T01:00:00.000Z"
+					if slices.Contains(row.Writes, xynolog.CacheQueryAnnotation) {
+						// The event carried the annotation: it is the value, and nobody was asked.
+						if written := valueIn[api.Annotation](t, one.now(t)); written.Id != ann1 || modifiedOf(written) != modified {
+							t.Fatalf("the annotation is %s modified %s", written.Id, modifiedOf(written))
+						}
+					}
+					if slices.Contains(row.Writes, xynolog.CacheQueryAnnotations) {
+						if written := valueIn[[]api.Annotation](t, listed.now(t)); len(written) != 1 || written[0].Id != ann1 || modifiedOf(written[0]) != modified {
+							t.Fatalf("the annotations are %v", written)
+						}
+					}
+					if slices.Contains(row.Removes, xynolog.CacheQueryAnnotation) {
+						failed, ok := one.now(t).(api.CacheStateFailed[api.Annotation])
+						if !ok || codeOf(failed.Error) != string(api.BusRequestErrorCodeNotFound) {
+							t.Fatal("the annotation removed is not failed as not found")
+						}
+					}
+					// What this test checks of writes and removes is every one the table states.
+					for _, written := range row.Writes {
+						if written != xynolog.CacheQueryAnnotation && written != xynolog.CacheQueryAnnotations {
+							t.Fatalf("this test does not check a write of %s", written)
+						}
+					}
+					for _, removed := range row.Removes {
+						if removed != xynolog.CacheQueryAnnotation {
+							t.Fatalf("this test does not check a removal of %s", removed)
+						}
+					}
+				})
 			}
-			t.Run(name, func(t *testing.T) {
-				w := newLiveWorld(t, liveSetup{window: time.Second})
-				for _, each := range everything(t, w.client) {
-					untilReady(t, watchStates(t, each.query))
-				}
-				w.everyHolderAsked(t)
-				res1, ann1 := resourceOf(t, "res-1"), annotationIdOf(t, "ann-1")
-				one := watch(t, w.client.Browse.Annotation(res1, ann1))
-				untilReady(t, one)
-				listed := watch(t, w.client.Browse.Annotations(res1))
-				untilReady(t, listed)
-
-				m := w.mark()
-				if trigger == xynolog.CacheRefreshReopened {
-					w.reopen()
-				} else {
-					w.transport.Deliver(eventOf(t, trigger, row.When, "res-1", "ann-1"))
-				}
-				w.asksCome(t, m, expectedAsks(row.Refetches, row.Reach))
-
-				const modified = "2026-10-06T01:00:00.000Z"
-				if slices.Contains(row.Writes, xynolog.CacheQueryAnnotation) {
-					// The event carried the annotation: it is the value, and nobody was asked.
-					if written := valueIn[api.Annotation](t, one.now(t)); written.Id != ann1 || modifiedOf(written) != modified {
-						t.Fatalf("the annotation is %s modified %s", written.Id, modifiedOf(written))
-					}
-				}
-				if slices.Contains(row.Writes, xynolog.CacheQueryAnnotations) {
-					if written := valueIn[[]api.Annotation](t, listed.now(t)); len(written) != 1 || written[0].Id != ann1 || modifiedOf(written[0]) != modified {
-						t.Fatalf("the annotations are %v", written)
-					}
-				}
-				if slices.Contains(row.Removes, xynolog.CacheQueryAnnotation) {
-					failed, ok := one.now(t).(api.CacheStateFailed[api.Annotation])
-					if !ok || codeOf(failed.Error) != string(api.BusRequestErrorCodeNotFound) {
-						t.Fatal("the annotation removed is not failed as not found")
-					}
-				}
-				// What this test checks of writes and removes is every one the table states.
-				for _, written := range row.Writes {
-					if written != xynolog.CacheQueryAnnotation && written != xynolog.CacheQueryAnnotations {
-						t.Fatalf("this test does not check a write of %s", written)
-					}
-				}
-				for _, removed := range row.Removes {
-					if removed != xynolog.CacheQueryAnnotation {
-						t.Fatalf("this test does not check a removal of %s", removed)
-					}
-				}
-			})
 		}
-	}
+	})
 }
 
 func TestEveryChannelOfTheRefreshTableIsOneAClientHearsAndEveryOtherTriggerIsOneTheRefresherApplies(t *testing.T) {
@@ -200,110 +203,114 @@ func TestEveryChannelOfTheRefreshTableIsOneAClientHearsAndEveryOtherTriggerIsOne
 }
 
 func TestB19TheRefetchesEventsAskOfOneKeyInsideAWindowAreOneRefetch(t *testing.T) {
-	const window = 600 * time.Millisecond
-	w := newLiveWorld(t, liveSetup{window: window})
-	c := w.client
-	resources := bus.BrowseResourceRequested.Request().Channel()
-	asked := func() int { return len(requestsOn(w.transport, resources)) }
-	listsAndSearches := func() [2]int {
-		return [2]int{len(requestsOn(w.transport, bus.BrowseResourcesRequested.Request().Channel())), len(requestsOn(w.transport, bus.MatchResourcesRequested.Request().Channel()))}
-	}
-	updated := func(resource string) {
-		w.transport.Deliver(eventOf(t, xynolog.CacheRefreshYieldUpdated, "", resource, "ann-1"))
-	}
-	untilReady(t, watch(t, c.Browse.Resource(resourceOf(t, "res-1"))))
-	untilReady(t, watch(t, c.Browse.Resource(resourceOf(t, "res-2"))))
-	untilReady(t, watch(t, c.Browse.Resources(nil)))
-	untilReady(t, watch(t, c.Match.Resources("text", nil)))
-	if asked() != 2 || listsAndSearches() != [2]int{1, 1} {
-		t.Fatalf("asked %d resources, and %v lists and searches", asked(), listsAndSearches())
-	}
+	synctest.Test(t, func(t *testing.T) {
+		const window = 600 * time.Millisecond
+		w := newLiveWorld(t, liveSetup{window: window})
+		c := w.client
+		resources := bus.BrowseResourceRequested.Request().Channel()
+		asked := func() int { return len(requestsOn(w.transport, resources)) }
+		listsAndSearches := func() [2]int {
+			return [2]int{len(requestsOn(w.transport, bus.BrowseResourcesRequested.Request().Channel())), len(requestsOn(w.transport, bus.MatchResourcesRequested.Request().Channel()))}
+		}
+		updated := func(resource string) {
+			w.transport.Deliver(eventOf(t, xynolog.CacheRefreshYieldUpdated, "", resource, "ann-1"))
+		}
+		untilReady(t, watch(t, c.Browse.Resource(resourceOf(t, "res-1"))))
+		untilReady(t, watch(t, c.Browse.Resource(resourceOf(t, "res-2"))))
+		untilReady(t, watch(t, c.Browse.Resources(nil)))
+		untilReady(t, watch(t, c.Match.Resources("text", nil)))
+		if asked() != 2 || listsAndSearches() != [2]int{1, 1} {
+			t.Fatalf("asked %d resources, and %v lists and searches", asked(), listsAndSearches())
+		}
 
-	// The first runs at once, and opens the key's window.
-	opened := time.Now()
-	updated("res-1")
-	waitUntil(t, "the first refetch", time.Second, func() bool { return asked() == 3 && listsAndSearches() == [2]int{2, 2} })
-	// Any more inside it are owed, and are one.
-	for range 5 {
+		// The first runs at once, and opens the key's window.
+		opened := time.Now()
 		updated("res-1")
-	}
-	time.Sleep(settling)
-	if asked() != 3 {
-		t.Fatalf("asked %d resources inside the window, want 3", asked())
-	}
-	// A window is one key's: another key's first runs at once. The lists are one key and the searches another,
-	// whichever resource an event names: each was asked for again by the first, and owes one more whatever came after.
-	updated("res-2")
-	waitUntil(t, "another key's refetch", time.Second, func() bool { return asked() == 4 })
-	time.Sleep(settling)
-	if listsAndSearches() != [2]int{2, 2} {
-		t.Fatalf("asked %v lists and searches inside their windows, want 2 and 2", listsAndSearches())
-	}
+		waitUntil(t, "the first refetch", time.Second, func() bool { return asked() == 3 && listsAndSearches() == [2]int{2, 2} })
+		// Any more inside it are owed, and are one.
+		for range 5 {
+			updated("res-1")
+		}
+		time.Sleep(settling)
+		if asked() != 3 {
+			t.Fatalf("asked %d resources inside the window, want 3", asked())
+		}
+		// A window is one key's: another key's first runs at once. The lists are one key and the searches another,
+		// whichever resource an event names: each was asked for again by the first, and owes one more whatever came after.
+		updated("res-2")
+		waitUntil(t, "another key's refetch", time.Second, func() bool { return asked() == 4 })
+		time.Sleep(settling)
+		if listsAndSearches() != [2]int{2, 2} {
+			t.Fatalf("asked %v lists and searches inside their windows, want 2 and 2", listsAndSearches())
+		}
 
-	time.Sleep(time.Until(opened.Add(window - 150*time.Millisecond)))
-	if asked() != 4 {
-		t.Fatalf("asked %d resources before the window closed, want 4", asked())
-	}
-	// The window closed: what it owed ran, once, and that opened the next.
-	waitUntil(t, "what the window owed", time.Second, func() bool { return asked() == 5 && listsAndSearches() == [2]int{3, 3} })
-	if last := payloadsOn(w.transport, resources)[4]; last != `{"resourceId":"res-1"}` {
-		t.Fatalf("what the window owed asked %s", last)
-	}
-	updated("res-1")
-	time.Sleep(settling)
-	if asked() != 5 {
-		t.Fatalf("asked %d resources inside the next window, want 5", asked())
-	}
-	waitUntil(t, "what the next window owed", 2*window, func() bool { return asked() == 6 })
+		time.Sleep(time.Until(opened.Add(window - 150*time.Millisecond)))
+		if asked() != 4 {
+			t.Fatalf("asked %d resources before the window closed, want 4", asked())
+		}
+		// The window closed: what it owed ran, once, and that opened the next.
+		waitUntil(t, "what the window owed", time.Second, func() bool { return asked() == 5 && listsAndSearches() == [2]int{3, 3} })
+		if last := payloadsOn(w.transport, resources)[4]; last != `{"resourceId":"res-1"}` {
+			t.Fatalf("what the window owed asked %s", last)
+		}
+		updated("res-1")
+		time.Sleep(settling)
+		if asked() != 5 {
+			t.Fatalf("asked %d resources inside the next window, want 5", asked())
+		}
+		waitUntil(t, "what the next window owed", 2*window, func() bool { return asked() == 6 })
 
-	// A window that owed nothing closes, and the next event runs at once.
-	time.Sleep(window + 150*time.Millisecond)
-	if asked() != 6 {
-		t.Fatalf("asked %d resources with nothing owed, want 6", asked())
-	}
-	updated("res-1")
-	waitUntil(t, "the refetch, at once", window/2, func() bool { return asked() == 7 })
+		// A window that owed nothing closes, and the next event runs at once.
+		time.Sleep(window + 150*time.Millisecond)
+		if asked() != 6 {
+			t.Fatalf("asked %d resources with nothing owed, want 6", asked())
+		}
+		updated("res-1")
+		waitUntil(t, "the refetch, at once", window/2, func() bool { return asked() == 7 })
 
-	// What a window owes when the client closes is dropped.
-	updated("res-1")
-	time.Sleep(settling)
-	c.Close()
-	time.Sleep(window + 150*time.Millisecond)
-	if asked() != 7 {
-		t.Fatalf("asked %d resources after the client closed, want 7", asked())
-	}
+		// What a window owes when the client closes is dropped.
+		updated("res-1")
+		time.Sleep(settling)
+		c.Close()
+		time.Sleep(window + 150*time.Millisecond)
+		if asked() != 7 {
+			t.Fatalf("asked %d resources after the client closed, want 7", asked())
+		}
+	})
 }
 
 func TestB20AnEventAsksAgainOnlyForWhatTheCacheHolds(t *testing.T) {
-	w := newLiveWorld(t, liveSetup{window: time.Millisecond})
-	// The stream carries both resources' scopes whatever the cache holds, so
-	// every event below reaches the client, and what is asked is the cache's
-	// doing alone.
-	for _, resource := range []string{"res-1", "res-2"} {
-		t.Cleanup(w.transport.SubscribeToResource(resourceOf(t, resource)))
-	}
-	// Nothing is held: no event of any kind asks for anything.
-	for trigger := range xynolog.CacheRefreshTable {
-		if trigger != xynolog.CacheRefreshReopened {
-			w.transport.Deliver(eventOf(t, trigger, "", "res-1", "ann-1"))
+	synctest.Test(t, func(t *testing.T) {
+		w := newLiveWorld(t, liveSetup{window: time.Millisecond})
+		// The stream carries both resources' scopes whatever the cache holds, so
+		// every event below reaches the client, and what is asked is the cache's
+		// doing alone.
+		for _, resource := range []string{"res-1", "res-2"} {
+			t.Cleanup(w.transport.SubscribeToResource(resourceOf(t, resource)))
 		}
-	}
-	w.reopen()
-	w.asksCome(t, askedMark{}, map[string]int{})
-	if sent := w.transport.Emitted(); len(sent) != 0 {
-		t.Fatalf("sent %v", sent)
-	}
+		// Nothing is held: no event of any kind asks for anything.
+		for trigger := range xynolog.CacheRefreshTable {
+			if trigger != xynolog.CacheRefreshReopened {
+				w.transport.Deliver(eventOf(t, trigger, "", "res-1", "ann-1"))
+			}
+		}
+		w.reopen()
+		w.asksCome(t, askedMark{}, map[string]int{})
+		if sent := w.transport.Emitted(); len(sent) != 0 {
+			t.Fatalf("sent %v", sent)
+		}
 
-	untilReady(t, watch(t, w.client.Browse.Events(resourceOf(t, "res-1"))))
-	m := w.mark()
-	// Of what mark:added names, the events are held and the annotations are not; and no other resource's are.
-	w.transport.Deliver(eventOf(t, xynolog.CacheRefreshMarkAdded, "", "res-1", "ann-1"))
-	w.transport.Deliver(eventOf(t, xynolog.CacheRefreshMarkAdded, "", "res-2", "ann-1"))
-	events := asks[xynolog.CacheQueryEvents][0]
-	w.asksCome(t, m, map[string]int{events: 1})
-	if asked := payloadsOn(w.transport, bus.Channel(events)); asked[len(asked)-1] != `{"resourceId":"res-1"}` {
-		t.Fatalf("asked %s", asked[len(asked)-1])
-	}
+		untilReady(t, watch(t, w.client.Browse.Events(resourceOf(t, "res-1"))))
+		m := w.mark()
+		// Of what mark:added names, the events are held and the annotations are not; and no other resource's are.
+		w.transport.Deliver(eventOf(t, xynolog.CacheRefreshMarkAdded, "", "res-1", "ann-1"))
+		w.transport.Deliver(eventOf(t, xynolog.CacheRefreshMarkAdded, "", "res-2", "ann-1"))
+		events := asks[xynolog.CacheQueryEvents][0]
+		w.asksCome(t, m, map[string]int{events: 1})
+		if asked := payloadsOn(w.transport, bus.Channel(events)); asked[len(asked)-1] != `{"resourceId":"res-1"}` {
+			t.Fatalf("asked %s", asked[len(asked)-1])
+		}
+	})
 }
 
 func TestB20AKeyThatIsFailedOrBeingFetchedIsHeld(t *testing.T) {
@@ -377,232 +384,242 @@ func TestAnEventThatCannotBeReadAsksAgainForEverythingHeld(t *testing.T) {
 }
 
 func TestB13OnlyAStreamThatLeftOpenAndReturnedHasReopened(t *testing.T) {
-	w := newLiveWorld(t, liveSetup{window: time.Millisecond, opening: true})
-	entityTypes := bus.BrowseEntityTypesRequested.Request().Channel()
-	asked := func() int { return len(requestsOn(w.transport, entityTypes)) }
+	synctest.Test(t, func(t *testing.T) {
+		w := newLiveWorld(t, liveSetup{window: time.Millisecond, opening: true})
+		entityTypes := bus.BrowseEntityTypesRequested.Request().Channel()
+		asked := func() int { return len(requestsOn(w.transport, entityTypes)) }
 
-	// Its first opening is no reopening: nothing was missed. What was watched before it waits for it, and asks once.
-	live := watch(t, w.client.Browse.EntityTypes())
-	isPending(t, live.now(t))
-	w.transport.SetState(api.ConnectionStateConnecting)
-	time.Sleep(settling)
-	if asked() != 0 {
-		t.Fatalf("asked %d times before the stream opened", asked())
-	}
-	w.transport.SetState(api.ConnectionStateOpen)
-	if types := valueIn[[]string](t, untilReady(t, live)); !slices.Equal(types, []string{"Person"}) {
-		t.Fatalf("the entity types are %v", types)
-	}
-	time.Sleep(settling)
-	if asked() != 1 {
-		t.Fatalf("asked %d times once the stream first opened, want 1", asked())
-	}
-
-	// Down, and a failed attempt to return, and then back: one reopening.
-	for _, state := range []api.ConnectionState{api.ConnectionStateReconnecting, api.ConnectionStateConnecting, api.ConnectionStateReconnecting, api.ConnectionStateConnecting} {
-		w.transport.SetState(state)
+		// Its first opening is no reopening: nothing was missed. What was watched before it waits for it, and asks once.
+		live := watch(t, w.client.Browse.EntityTypes())
+		isPending(t, live.now(t))
+		w.transport.SetState(api.ConnectionStateConnecting)
 		time.Sleep(settling)
-	}
-	if asked() != 1 {
-		t.Fatalf("asked %d times while the stream was down, want 1", asked())
-	}
-	w.transport.SetState(api.ConnectionStateOpen)
-	waitUntil(t, "the reopening's refetch", time.Second, func() bool { return asked() == 2 })
-	time.Sleep(settling)
-	if asked() != 2 {
-		t.Fatalf("asked %d times once the stream reopened, want 2", asked())
-	}
+		if asked() != 0 {
+			t.Fatalf("asked %d times before the stream opened", asked())
+		}
+		w.transport.SetState(api.ConnectionStateOpen)
+		if types := valueIn[[]string](t, untilReady(t, live)); !slices.Equal(types, []string{"Person"}) {
+			t.Fatalf("the entity types are %v", types)
+		}
+		time.Sleep(settling)
+		if asked() != 1 {
+			t.Fatalf("asked %d times once the stream first opened, want 1", asked())
+		}
 
-	// And each drop after it is another.
-	w.reopen()
-	waitUntil(t, "the next reopening's refetch", time.Second, func() bool { return asked() == 3 })
-	time.Sleep(settling)
-	if asked() != 3 {
-		t.Fatalf("asked %d times once the stream reopened again, want 3", asked())
-	}
+		// Down, and a failed attempt to return, and then back: one reopening.
+		for _, state := range []api.ConnectionState{api.ConnectionStateReconnecting, api.ConnectionStateConnecting, api.ConnectionStateReconnecting, api.ConnectionStateConnecting} {
+			w.transport.SetState(state)
+			time.Sleep(settling)
+		}
+		if asked() != 1 {
+			t.Fatalf("asked %d times while the stream was down, want 1", asked())
+		}
+		w.transport.SetState(api.ConnectionStateOpen)
+		waitUntil(t, "the reopening's refetch", time.Second, func() bool { return asked() == 2 })
+		time.Sleep(settling)
+		if asked() != 2 {
+			t.Fatalf("asked %d times once the stream reopened, want 2", asked())
+		}
+
+		// And each drop after it is another.
+		w.reopen()
+		waitUntil(t, "the next reopening's refetch", time.Second, func() bool { return asked() == 3 })
+		time.Sleep(settling)
+		if asked() != 3 {
+			t.Fatalf("asked %d times once the stream reopened again, want 3", asked())
+		}
+	})
 }
 
 func TestB13bAnEventThatCarriesAnAnnotationWritesItWhereItWasOrAtTheEndAndAsksNothing(t *testing.T) {
-	w := newLiveWorld(t, liveSetup{window: time.Millisecond})
-	res1, ann1 := resourceOf(t, "res-1"), annotationIdOf(t, "ann-1")
-	listed := watch(t, w.client.Browse.Annotations(res1))
-	untilReady(t, listed)
-	before := w.mark()
-	shownAs := func(annotations []api.Annotation) []string {
-		var shown []string
-		for _, each := range annotations {
-			shown = append(shown, each.Id.String()+" "+modifiedOf(each))
+	synctest.Test(t, func(t *testing.T) {
+		w := newLiveWorld(t, liveSetup{window: time.Millisecond})
+		res1, ann1 := resourceOf(t, "res-1"), annotationIdOf(t, "ann-1")
+		listed := watch(t, w.client.Browse.Annotations(res1))
+		untilReady(t, listed)
+		before := w.mark()
+		shownAs := func(annotations []api.Annotation) []string {
+			var shown []string
+			for _, each := range annotations {
+				shown = append(shown, each.Id.String()+" "+modifiedOf(each))
+			}
+			return shown
 		}
-		return shown
-	}
 
-	// One the list does not hold is added at its end, and is then an annotation the client holds.
-	added := recordedEvent(string(xynolog.CacheRefreshMarkBodyUpdated), "res-1", map[string]any{"annotationId": "ann-new"})
-	added["annotation"] = json.RawMessage(annotating("ann-new", "res-1", "2026-10-06T02:00:00.000Z"))
-	w.transport.Deliver(frameOf(t, bus.MarkBodyUpdated.Channel(), added, api.Envelope{Scope: &res1}))
-	if shown := shownAs(valueIn[[]api.Annotation](t, listed.now(t))); !slices.Equal(shown, []string{"ann-1 never", "ann-new 2026-10-06T02:00:00.000Z"}) {
-		t.Fatalf("the list is %v", shown)
-	}
-	// One it holds is replaced where it was.
-	w.transport.Deliver(eventOf(t, xynolog.CacheRefreshMarkBodyUpdated, xynolog.CacheRefreshWhenEnriched, "res-1", "ann-1"))
-	if shown := shownAs(valueIn[[]api.Annotation](t, listed.now(t))); !slices.Equal(shown, []string{"ann-1 2026-10-06T01:00:00.000Z", "ann-new 2026-10-06T02:00:00.000Z"}) {
-		t.Fatalf("the list is %v", shown)
-	}
-	w.asksCome(t, before, map[string]int{})
+		// One the list does not hold is added at its end, and is then an annotation the client holds.
+		added := recordedEvent(string(xynolog.CacheRefreshMarkBodyUpdated), "res-1", map[string]any{"annotationId": "ann-new"})
+		added["annotation"] = json.RawMessage(annotating("ann-new", "res-1", "2026-10-06T02:00:00.000Z"))
+		w.transport.Deliver(frameOf(t, bus.MarkBodyUpdated.Channel(), added, api.Envelope{Scope: &res1}))
+		if shown := shownAs(valueIn[[]api.Annotation](t, listed.now(t))); !slices.Equal(shown, []string{"ann-1 never", "ann-new 2026-10-06T02:00:00.000Z"}) {
+			t.Fatalf("the list is %v", shown)
+		}
+		// One it holds is replaced where it was.
+		w.transport.Deliver(eventOf(t, xynolog.CacheRefreshMarkBodyUpdated, xynolog.CacheRefreshWhenEnriched, "res-1", "ann-1"))
+		if shown := shownAs(valueIn[[]api.Annotation](t, listed.now(t))); !slices.Equal(shown, []string{"ann-1 2026-10-06T01:00:00.000Z", "ann-new 2026-10-06T02:00:00.000Z"}) {
+			t.Fatalf("the list is %v", shown)
+		}
+		w.asksCome(t, before, map[string]int{})
 
-	// The annotation it carried is the value of that annotation's own query, though nobody had asked for it.
-	one := watch(t, w.client.Browse.Annotation(res1, ann1))
-	if written := valueIn[api.Annotation](t, one.now(t)); modifiedOf(written) != "2026-10-06T01:00:00.000Z" {
-		t.Fatalf("the annotation was modified %s", modifiedOf(written))
-	}
-	w.asksCome(t, before, map[string]int{})
+		// The annotation it carried is the value of that annotation's own query, though nobody had asked for it.
+		one := watch(t, w.client.Browse.Annotation(res1, ann1))
+		if written := valueIn[api.Annotation](t, one.now(t)); modifiedOf(written) != "2026-10-06T01:00:00.000Z" {
+			t.Fatalf("the annotation was modified %s", modifiedOf(written))
+		}
+		w.asksCome(t, before, map[string]int{})
 
-	// And the annotation the first event carried is one of its resource's, though no query of it was ever named:
-	// what is asked again of the resource's annotations is asked of it too, by a request that names the resource.
-	w.transport.Deliver(eventOf(t, xynolog.CacheRefreshBusResumeGap, "", "res-1", "ann-1"))
-	annotation := bus.BrowseAnnotationRequested.Request().Channel()
-	waitUntil(t, "ann-new asked for again", time.Second, func() bool {
-		return slices.Contains(payloadsOn(w.transport, annotation), `{"annotationId":"ann-new","resourceId":"res-1"}`)
+		// And the annotation the first event carried is one of its resource's, though no query of it was ever named:
+		// what is asked again of the resource's annotations is asked of it too, by a request that names the resource.
+		w.transport.Deliver(eventOf(t, xynolog.CacheRefreshBusResumeGap, "", "res-1", "ann-1"))
+		annotation := bus.BrowseAnnotationRequested.Request().Channel()
+		waitUntil(t, "ann-new asked for again", time.Second, func() bool {
+			return slices.Contains(payloadsOn(w.transport, annotation), `{"annotationId":"ann-new","resourceId":"res-1"}`)
+		})
+		time.Sleep(settling)
+		before = w.mark()
+
+		// An event about a resource whose list is not held writes no list. The
+		// stream carries that resource's scope all the same, so the event reaches
+		// the client.
+		res2 := resourceOf(t, "res-2")
+		t.Cleanup(w.transport.SubscribeToResource(res2))
+		elsewhere := recordedEvent(string(xynolog.CacheRefreshMarkBodyUpdated), "res-2", map[string]any{"annotationId": "ann-2"})
+		elsewhere["annotation"] = json.RawMessage(annotating("ann-2", "res-2", ""))
+		w.transport.Deliver(frameOf(t, bus.MarkBodyUpdated.Channel(), elsewhere, api.Envelope{Scope: &res2}))
+		w.asksCome(t, before, map[string]int{})
+		// Its first watcher is shown what the knowledge base answers, never the annotation the event carried.
+		if ready, ok := watch(t, w.client.Browse.Annotations(res2)).now(t).(api.CacheStateReady[[]api.Annotation]); ok {
+			if shown := shownAs(ready.Value); slices.Contains(shown, "ann-2 never") {
+				t.Fatalf("the list of a resource whose list was not held is %v", shown)
+			}
+		}
 	})
-	time.Sleep(settling)
-	before = w.mark()
-
-	// An event about a resource whose list is not held writes no list. The
-	// stream carries that resource's scope all the same, so the event reaches
-	// the client.
-	res2 := resourceOf(t, "res-2")
-	t.Cleanup(w.transport.SubscribeToResource(res2))
-	elsewhere := recordedEvent(string(xynolog.CacheRefreshMarkBodyUpdated), "res-2", map[string]any{"annotationId": "ann-2"})
-	elsewhere["annotation"] = json.RawMessage(annotating("ann-2", "res-2", ""))
-	w.transport.Deliver(frameOf(t, bus.MarkBodyUpdated.Channel(), elsewhere, api.Envelope{Scope: &res2}))
-	w.asksCome(t, before, map[string]int{})
-	// Its first watcher is shown what the knowledge base answers, never the annotation the event carried.
-	if ready, ok := watch(t, w.client.Browse.Annotations(res2)).now(t).(api.CacheStateReady[[]api.Annotation]); ok {
-		if shown := shownAs(ready.Value); slices.Contains(shown, "ann-2 never") {
-			t.Fatalf("the list of a resource whose list was not held is %v", shown)
-		}
-	}
 }
 
 func TestB13aAnAnnotationThatIsGoneEndsAsNotFoundAndItsNextWatcherAsksNamingItsResource(t *testing.T) {
-	w := newLiveWorld(t, liveSetup{window: time.Millisecond})
-	res1, ann1 := resourceOf(t, "res-1"), annotationIdOf(t, "ann-1")
-	one := watch(t, w.client.Browse.Annotation(res1, ann1))
-	untilReady(t, one)
-	annotation := bus.BrowseAnnotationRequested.Request().Channel()
-	asked := len(requestsOn(w.transport, annotation))
+	synctest.Test(t, func(t *testing.T) {
+		w := newLiveWorld(t, liveSetup{window: time.Millisecond})
+		res1, ann1 := resourceOf(t, "res-1"), annotationIdOf(t, "ann-1")
+		one := watch(t, w.client.Browse.Annotation(res1, ann1))
+		untilReady(t, one)
+		annotation := bus.BrowseAnnotationRequested.Request().Channel()
+		asked := len(requestsOn(w.transport, annotation))
 
-	// One nobody holds is nobody's to end.
-	w.transport.Deliver(eventOf(t, xynolog.CacheRefreshMarkDeleteOk, "", "res-1", "ann-2"))
-	w.transport.Deliver(eventOf(t, xynolog.CacheRefreshMarkDeleteOk, "", "res-1", "ann-1"))
-	failed, ok := one.now(t).(api.CacheStateFailed[api.Annotation])
-	if !ok || codeOf(failed.Error) != string(api.BusRequestErrorCodeNotFound) || failed.Error.Error() != "Annotation ann-1 was removed" {
-		t.Fatalf("the annotation removed is %#v", failed)
-	}
-	time.Sleep(settling)
-	if now := len(requestsOn(w.transport, annotation)); now != asked {
-		t.Fatalf("asked %d times after the removal, want %d", now, asked)
-	}
+		// One nobody holds is nobody's to end.
+		w.transport.Deliver(eventOf(t, xynolog.CacheRefreshMarkDeleteOk, "", "res-1", "ann-2"))
+		w.transport.Deliver(eventOf(t, xynolog.CacheRefreshMarkDeleteOk, "", "res-1", "ann-1"))
+		failed, ok := one.now(t).(api.CacheStateFailed[api.Annotation])
+		if !ok || codeOf(failed.Error) != string(api.BusRequestErrorCodeNotFound) || failed.Error.Error() != "Annotation ann-1 was removed" {
+			t.Fatalf("the annotation removed is %#v", failed)
+		}
+		time.Sleep(settling)
+		if now := len(requestsOn(w.transport, annotation)); now != asked {
+			t.Fatalf("asked %d times after the removal, want %d", now, asked)
+		}
 
-	// Which resource it was of is kept, so the request an arriving watcher makes can name it.
-	watch(t, w.client.Browse.Annotation(res1, ann1)).now(t)
-	if one.now(t).Discriminator() == string(api.CacheStatusFailed) {
-		t.Fatal("the annotation is still failed once a watcher arrived")
-	}
-	waitUntil(t, "the arriving watcher's request", time.Second, func() bool { return len(requestsOn(w.transport, annotation)) == asked+1 })
-	if last := payloadsOn(w.transport, annotation)[asked]; last != `{"annotationId":"ann-1","resourceId":"res-1"}` {
-		t.Fatalf("the arriving watcher asked %s", last)
-	}
+		// Which resource it was of is kept, so the request an arriving watcher makes can name it.
+		watch(t, w.client.Browse.Annotation(res1, ann1)).now(t)
+		if one.now(t).Discriminator() == string(api.CacheStatusFailed) {
+			t.Fatal("the annotation is still failed once a watcher arrived")
+		}
+		waitUntil(t, "the arriving watcher's request", time.Second, func() bool { return len(requestsOn(w.transport, annotation)) == asked+1 })
+		if last := payloadsOn(w.transport, annotation)[asked]; last != `{"annotationId":"ann-1","resourceId":"res-1"}` {
+			t.Fatalf("the arriving watcher asked %s", last)
+		}
+	})
 }
 
 func TestAnEventThatNamesAnAnnotationAsksForThatOneAndOneThatNamesNoneForEachHeldOfItsResource(t *testing.T) {
-	w := newLiveWorld(t, liveSetup{window: time.Millisecond})
-	annotation := bus.BrowseAnnotationRequested.Request().Channel()
-	askedFor := func(since int) []string {
-		var named []string
-		for _, request := range requestsOn(w.transport, annotation)[since:] {
-			var asked struct {
-				AnnotationId string `json:"annotationId"`
+	synctest.Test(t, func(t *testing.T) {
+		w := newLiveWorld(t, liveSetup{window: time.Millisecond})
+		annotation := bus.BrowseAnnotationRequested.Request().Channel()
+		askedFor := func(since int) []string {
+			var named []string
+			for _, request := range requestsOn(w.transport, annotation)[since:] {
+				var asked struct {
+					AnnotationId string `json:"annotationId"`
+				}
+				if err := json.Unmarshal(request.Payload, &asked); err != nil {
+					t.Fatal(err)
+				}
+				named = append(named, asked.AnnotationId)
 			}
-			if err := json.Unmarshal(request.Payload, &asked); err != nil {
-				t.Fatal(err)
-			}
-			named = append(named, asked.AnnotationId)
+			slices.Sort(named)
+			return named
 		}
-		slices.Sort(named)
-		return named
-	}
 
-	// Two annotations of one resource, and one of another.
-	for _, held := range [][2]string{{"res-1", "ann-1"}, {"res-1", "ann-3"}, {"res-2", "ann-2"}} {
-		untilReady(t, watch(t, w.client.Browse.Annotation(resourceOf(t, held[0]), annotationIdOf(t, held[1]))))
-	}
-	settled := func() int {
+		// Two annotations of one resource, and one of another.
+		for _, held := range [][2]string{{"res-1", "ann-1"}, {"res-1", "ann-3"}, {"res-2", "ann-2"}} {
+			untilReady(t, watch(t, w.client.Browse.Annotation(resourceOf(t, held[0]), annotationIdOf(t, held[1]))))
+		}
+		settled := func() int {
+			time.Sleep(settling)
+			return len(requestsOn(w.transport, annotation))
+		}
+
+		// Its body was updated, and the event does not carry it: that annotation is asked for, and no other.
+		since := settled()
+		w.transport.Deliver(eventOf(t, xynolog.CacheRefreshMarkBodyUpdated, xynolog.CacheRefreshWhenUnenriched, "res-1", "ann-1"))
+		waitUntil(t, "the annotation named asked for", time.Second, func() bool { return len(askedFor(since)) >= 1 })
 		time.Sleep(settling)
-		return len(requestsOn(w.transport, annotation))
-	}
+		if named := askedFor(since); !slices.Equal(named, []string{"ann-1"}) {
+			t.Fatalf("asked for %v", named)
+		}
 
-	// Its body was updated, and the event does not carry it: that annotation is asked for, and no other.
-	since := settled()
-	w.transport.Deliver(eventOf(t, xynolog.CacheRefreshMarkBodyUpdated, xynolog.CacheRefreshWhenUnenriched, "res-1", "ann-1"))
-	waitUntil(t, "the annotation named asked for", time.Second, func() bool { return len(askedFor(since)) >= 1 })
-	time.Sleep(settling)
-	if named := askedFor(since); !slices.Equal(named, []string{"ann-1"}) {
-		t.Fatalf("asked for %v", named)
-	}
-
-	// The stream missed what was recorded of the resource: each annotation held of it is asked for, and no other resource's.
-	since = settled()
-	w.transport.Deliver(eventOf(t, xynolog.CacheRefreshBusResumeGap, "", "res-1", "ann-1"))
-	waitUntil(t, "the annotations held asked for", time.Second, func() bool { return len(askedFor(since)) >= 2 })
-	time.Sleep(settling)
-	if named := askedFor(since); !slices.Equal(named, []string{"ann-1", "ann-3"}) {
-		t.Fatalf("asked for %v", named)
-	}
+		// The stream missed what was recorded of the resource: each annotation held of it is asked for, and no other resource's.
+		since = settled()
+		w.transport.Deliver(eventOf(t, xynolog.CacheRefreshBusResumeGap, "", "res-1", "ann-1"))
+		waitUntil(t, "the annotations held asked for", time.Second, func() bool { return len(askedFor(since)) >= 2 })
+		time.Sleep(settling)
+		if named := askedFor(since); !slices.Equal(named, []string{"ann-1", "ann-3"}) {
+			t.Fatalf("asked for %v", named)
+		}
+	})
 }
 
 func TestClosingAClientEndsEveryQuerysWatcherAndFailsEveryReadStillWaitingAsClosed(t *testing.T) {
-	// The knowledge base has answered nothing when the client closes: every watcher is pending, and every read waiting.
-	w := newLiveWorld(t, liveSetup{window: time.Millisecond, silent: true})
-	queries := everything(t, w.client)
-	var watching []*watcher
-	for _, each := range queries {
-		live := watchStates(t, each.query)
-		isPending(t, live.now(t))
-		watching = append(watching, live)
-	}
-	reads := make([]chan error, len(queries))
-	for i, each := range queries {
-		reads[i] = make(chan error, 1)
-		go func() { reads[i] <- each.read(context.Background()) }()
-	}
-	time.Sleep(settling)
-	w.client.Close()
-	for _, live := range watching {
-		live.ended(t)
-	}
-	for i, read := range reads {
-		select {
-		case err := <-read:
-			if err == nil || codeOf(err) != string(api.BusRequestErrorCodeClosed) {
-				t.Fatalf("the read of the %s ended with %v, want bus.closed", queries[i].name, err)
+	synctest.Test(t, func(t *testing.T) {
+		// The knowledge base has answered nothing when the client closes: every watcher is pending, and every read waiting.
+		w := newLiveWorld(t, liveSetup{window: time.Millisecond, silent: true})
+		queries := everything(t, w.client)
+		var watching []*watcher
+		for _, each := range queries {
+			live := watchStates(t, each.query)
+			isPending(t, live.now(t))
+			watching = append(watching, live)
+		}
+		reads := make([]chan error, len(queries))
+		for i, each := range queries {
+			reads[i] = make(chan error, 1)
+			go func() { reads[i] <- each.read(context.Background()) }()
+		}
+		time.Sleep(settling)
+		w.client.Close()
+		for _, live := range watching {
+			live.ended(t)
+		}
+		for i, read := range reads {
+			select {
+			case err := <-read:
+				if err == nil || codeOf(err) != string(api.BusRequestErrorCodeClosed) {
+					t.Fatalf("the read of the %s ended with %v, want bus.closed", queries[i].name, err)
+				}
+			case <-time.After(2 * time.Second):
+				t.Fatalf("the read of the %s did not end", queries[i].name)
 			}
-		case <-time.After(2 * time.Second):
-			t.Fatalf("the read of the %s did not end", queries[i].name)
 		}
-	}
-	// Each watcher's hold on its resource's scope is let go once its states end, whatever became of the client.
-	if holds := w.transport.Holds(resourceOf(t, "res-1")) + w.transport.Holds(resourceOf(t, "res-2")); holds != 0 {
-		t.Fatalf("the scopes are held %d times after every watcher ended", holds)
-	}
+		// Each watcher's hold on its resource's scope is let go once its states end, whatever became of the client.
+		if holds := w.transport.Holds(resourceOf(t, "res-1")) + w.transport.Holds(resourceOf(t, "res-2")); holds != 0 {
+			t.Fatalf("the scopes are held %d times after every watcher ended", holds)
+		}
 
-	// Closed, it gives a watcher of any query nothing, refuses a read of any as closed, and asks the knowledge base nothing.
-	m := w.mark()
-	for _, each := range everything(t, w.client) {
-		watchStates(t, each.query).ended(t)
-		if err := each.read(context.Background()); err == nil || codeOf(err) != string(api.BusRequestErrorCodeClosed) {
-			t.Fatalf("the read of the %s ended with %v, want bus.closed", each.name, err)
+		// Closed, it gives a watcher of any query nothing, refuses a read of any as closed, and asks the knowledge base nothing.
+		m := w.mark()
+		for _, each := range everything(t, w.client) {
+			watchStates(t, each.query).ended(t)
+			if err := each.read(context.Background()); err == nil || codeOf(err) != string(api.BusRequestErrorCodeClosed) {
+				t.Fatalf("the read of the %s ended with %v, want bus.closed", each.name, err)
+			}
 		}
-	}
-	w.asksCome(t, m, map[string]int{})
+		w.asksCome(t, m, map[string]int{})
+	})
 }

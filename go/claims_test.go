@@ -23,6 +23,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"go.opentelemetry.io/otel/propagation"
@@ -390,7 +391,8 @@ func eventually(t *testing.T, what string, seen func() bool) {
 }
 
 // settledFor is long enough for what a test waits not to happen.
-func settledFor() { time.Sleep(50 * time.Millisecond) }
+// settledFor lets the bubble's every goroutine run until each is blocked.
+func settledFor() { synctest.Wait() }
 
 func finish(t *testing.T, job HeldJob) {
 	t.Helper()
@@ -491,206 +493,220 @@ func TestEveryFailureClassAndEveryObservationTheSpecNamesIsAnswered(t *testing.T
 }
 
 func TestClaimsNothingUntilRangedThenHoldsTheJobAsTheRecordStatesIt(t *testing.T) {
-	w := newClaimWorld(t)
-	cursor := `{"next": 1200, "size": 800, "found": 4, "emitted": 3, "errors": 0}`
-	w.offer(running("job-1", "mark", `"retryCount": 1, "maxRetries": 3, "completedUnits": ["Person"], "unitCursors": {"Place": `+cursor+`}`,
-		`"motivation": "highlighting", "density": 3`))
-	claims := w.client.Job.Claim(claiming(t, `[{"jobType": "mark", "params": {"motivation": "highlighting"}}]`))
-	defer claims.Close()
-	settledFor()
-	if sent := w.wire.sent(bus.JobClaim.Request().Channel()); len(sent) != 0 {
-		t.Fatalf("claimed before the claims were ranged over: %v", sent)
-	}
-	job := pulling(t, claims).held(t)
-	sent := w.wire.sent(bus.JobClaim.Request().Channel())
-	if len(sent) != 1 || !sameJSON(t, sent[0], `{"accepts": [{"jobType": "mark", "params": {"motivation": "highlighting"}}]}`) {
-		t.Fatalf("the claim sent %v", sent)
-	}
-	if job.JobId().String() != "job-1" || job.JobType() != api.JobTypeMark || job.ResourceId().String() != "res-1" {
-		t.Errorf("held %s, a %s job of %s", job.JobId(), job.JobType(), job.ResourceId())
-	}
-	if job.RetryCount() != 1 || job.MaxRetries() != 3 || job.Attempt() != 2 {
-		t.Errorf("retries %d of %d, attempt %d", job.RetryCount(), job.MaxRetries(), job.Attempt())
-	}
-	if !slices.Equal(job.CompletedUnits(), []string{"Person"}) || job.UnitCursors()["Place"].Next != 1200 {
-		t.Errorf("resumes from %v and %v", job.CompletedUnits(), job.UnitCursors())
-	}
-	if !job.AnnotationId().IsZero() || job.Cancelled().Value() || job.Settled() {
-		t.Errorf("anchored to %q, cancelled %v, settled %v", job.AnnotationId(), job.Cancelled().Value(), job.Settled())
-	}
-	finish(t, job)
+	synctest.Test(t, func(t *testing.T) {
+		w := newClaimWorld(t)
+		cursor := `{"next": 1200, "size": 800, "found": 4, "emitted": 3, "errors": 0}`
+		w.offer(running("job-1", "mark", `"retryCount": 1, "maxRetries": 3, "completedUnits": ["Person"], "unitCursors": {"Place": `+cursor+`}`,
+			`"motivation": "highlighting", "density": 3`))
+		claims := w.client.Job.Claim(claiming(t, `[{"jobType": "mark", "params": {"motivation": "highlighting"}}]`))
+		defer claims.Close()
+		settledFor()
+		if sent := w.wire.sent(bus.JobClaim.Request().Channel()); len(sent) != 0 {
+			t.Fatalf("claimed before the claims were ranged over: %v", sent)
+		}
+		job := pulling(t, claims).held(t)
+		sent := w.wire.sent(bus.JobClaim.Request().Channel())
+		if len(sent) != 1 || !sameJSON(t, sent[0], `{"accepts": [{"jobType": "mark", "params": {"motivation": "highlighting"}}]}`) {
+			t.Fatalf("the claim sent %v", sent)
+		}
+		if job.JobId().String() != "job-1" || job.JobType() != api.JobTypeMark || job.ResourceId().String() != "res-1" {
+			t.Errorf("held %s, a %s job of %s", job.JobId(), job.JobType(), job.ResourceId())
+		}
+		if job.RetryCount() != 1 || job.MaxRetries() != 3 || job.Attempt() != 2 {
+			t.Errorf("retries %d of %d, attempt %d", job.RetryCount(), job.MaxRetries(), job.Attempt())
+		}
+		if !slices.Equal(job.CompletedUnits(), []string{"Person"}) || job.UnitCursors()["Place"].Next != 1200 {
+			t.Errorf("resumes from %v and %v", job.CompletedUnits(), job.UnitCursors())
+		}
+		if !job.AnnotationId().IsZero() || job.Cancelled().Value() || job.Settled() {
+			t.Errorf("anchored to %q, cancelled %v, settled %v", job.AnnotationId(), job.Cancelled().Value(), job.Settled())
+		}
+		finish(t, job)
+	})
 }
 
 func TestClaimsAgainWhenAJobIsSettledAndAnAnnouncementWhileOneIsHeldIsIgnored(t *testing.T) {
-	w := newClaimWorld(t)
-	w.offer(running("job-1", "mark", "", highlighting), running("job-2", "mark", "", highlighting), running("job-3", "mark", "", highlighting))
-	claims := w.client.Job.Claim(claiming(t, everything))
-	defer claims.Close()
-	pull := pulling(t, claims)
-	claimsSent := func() int { return len(w.wire.sent(bus.JobClaim.Request().Channel())) }
-	first := pull.held(t)
-	w.wire.relay(bus.JobQueued.Channel(), queuedOf("highlighting"))
-	settledFor()
-	if claimsSent() != 1 {
-		t.Fatalf("%d claims while holding a job", claimsSent())
-	}
-	finish(t, first)
-	second := pull.held(t)
-	if claimsSent() != 2 || second.JobId().String() != "job-2" {
-		t.Fatalf("%d claims, holding %s", claimsSent(), second.JobId())
-	}
-	if err := second.Fail(context.Background(), "kaboom", api.JobFailure{}); err != nil {
-		t.Fatal(err)
-	}
-	third := pull.held(t)
-	if err := third.Cancel(context.Background(), api.JobReached{}); err != nil {
-		t.Fatal(err)
-	}
-	eventually(t, "the settle asks, and is told nothing is pending", func() bool { return claimsSent() == 4 })
+	synctest.Test(t, func(t *testing.T) {
+		w := newClaimWorld(t)
+		w.offer(running("job-1", "mark", "", highlighting), running("job-2", "mark", "", highlighting), running("job-3", "mark", "", highlighting))
+		claims := w.client.Job.Claim(claiming(t, everything))
+		defer claims.Close()
+		pull := pulling(t, claims)
+		claimsSent := func() int { return len(w.wire.sent(bus.JobClaim.Request().Channel())) }
+		first := pull.held(t)
+		w.wire.relay(bus.JobQueued.Channel(), queuedOf("highlighting"))
+		settledFor()
+		if claimsSent() != 1 {
+			t.Fatalf("%d claims while holding a job", claimsSent())
+		}
+		finish(t, first)
+		second := pull.held(t)
+		if claimsSent() != 2 || second.JobId().String() != "job-2" {
+			t.Fatalf("%d claims, holding %s", claimsSent(), second.JobId())
+		}
+		if err := second.Fail(context.Background(), "kaboom", api.JobFailure{}); err != nil {
+			t.Fatal(err)
+		}
+		third := pull.held(t)
+		if err := third.Cancel(context.Background(), api.JobReached{}); err != nil {
+			t.Fatal(err)
+		}
+		eventually(t, "the settle asks, and is told nothing is pending", func() bool { return claimsSent() == 4 })
+	})
 }
 
 func TestAMatchingAnnouncementClaimsAndOneThatMatchesNoFilterDoesNot(t *testing.T) {
-	w := newClaimWorld(t)
-	claims := w.client.Job.Claim(claiming(t, `[{"jobType": "mark", "params": {"motivation": "tagging"}}]`))
-	defer claims.Close()
-	claimsSent := func() int { return len(w.wire.sent(bus.JobClaim.Request().Channel())) }
-	pull := pulling(t, claims)
-	reading := make(chan HeldJob, 1)
-	go func() {
-		job, _, _ := pull.next()
-		reading <- job
-	}()
-	eventually(t, "the first claim, answered with nothing pending", func() bool { return claimsSent() == 1 })
-	w.wire.relay(bus.JobQueued.Channel(), queuedOf("highlighting"))
-	settledFor()
-	if claimsSent() != 1 {
-		t.Fatal("a round trip for a job this worker does not take")
-	}
-	w.offer(running("job-1", "mark", "", tagging))
-	w.wire.relay(bus.JobQueued.Channel(), queuedOf("tagging"))
-	select {
-	case job := <-reading:
-		finish(t, job)
-	case <-time.After(2 * time.Second):
-		t.Fatal("the matching announcement claimed nothing")
-	}
-	eventually(t, "the settle asks", func() bool { return claimsSent() == 3 })
+	synctest.Test(t, func(t *testing.T) {
+		w := newClaimWorld(t)
+		claims := w.client.Job.Claim(claiming(t, `[{"jobType": "mark", "params": {"motivation": "tagging"}}]`))
+		defer claims.Close()
+		claimsSent := func() int { return len(w.wire.sent(bus.JobClaim.Request().Channel())) }
+		pull := pulling(t, claims)
+		reading := make(chan HeldJob, 1)
+		go func() {
+			job, _, _ := pull.next()
+			reading <- job
+		}()
+		eventually(t, "the first claim, answered with nothing pending", func() bool { return claimsSent() == 1 })
+		w.wire.relay(bus.JobQueued.Channel(), queuedOf("highlighting"))
+		settledFor()
+		if claimsSent() != 1 {
+			t.Fatal("a round trip for a job this worker does not take")
+		}
+		w.offer(running("job-1", "mark", "", tagging))
+		w.wire.relay(bus.JobQueued.Channel(), queuedOf("tagging"))
+		select {
+		case job := <-reading:
+			finish(t, job)
+		case <-time.After(2 * time.Second):
+			t.Fatal("the matching announcement claimed nothing")
+		}
+		eventually(t, "the settle asks", func() bool { return claimsSent() == 3 })
+	})
 }
 
 // An announcement its transport refused was received all the same, and is
 // stamped; no filter can be compared with what cannot be read, so it wakes
 // an idle worker as a matching one would.
 func TestARefusedAnnouncementIsStampedAndClaimsForAnIdleWorker(t *testing.T) {
-	w := newClaimWorld(t)
-	claims := w.client.Job.Claim(claiming(t, `[{"jobType": "mark", "params": {"motivation": "tagging"}}]`))
-	defer claims.Close()
-	claimsSent := func() int { return len(w.wire.sent(bus.JobClaim.Request().Channel())) }
-	came := pulling(t, claims).asking()
-	eventually(t, "the first claim, answered with nothing pending", func() bool { return claimsSent() == 1 })
-	if stamped := claims.Vitals().LastQueuedEventAt; stamped != nil {
-		t.Fatalf("stamped %s before any announcement", *stamped)
-	}
-	w.offer(running("job-1", "mark", "", tagging))
-	w.wire.refuse(bus.JobQueued.Channel())
-	one := cameWithin(t, came)
-	if !one.ok || one.err != nil {
-		t.Fatalf("the refused announcement claimed nothing: ended %v, refused %v", !one.ok, one.err)
-	}
-	if claims.Vitals().LastQueuedEventAt == nil {
-		t.Error("the refused announcement was not stamped")
-	}
-	finish(t, one.job)
+	synctest.Test(t, func(t *testing.T) {
+		w := newClaimWorld(t)
+		claims := w.client.Job.Claim(claiming(t, `[{"jobType": "mark", "params": {"motivation": "tagging"}}]`))
+		defer claims.Close()
+		claimsSent := func() int { return len(w.wire.sent(bus.JobClaim.Request().Channel())) }
+		came := pulling(t, claims).asking()
+		eventually(t, "the first claim, answered with nothing pending", func() bool { return claimsSent() == 1 })
+		if stamped := claims.Vitals().LastQueuedEventAt; stamped != nil {
+			t.Fatalf("stamped %s before any announcement", *stamped)
+		}
+		w.offer(running("job-1", "mark", "", tagging))
+		w.wire.refuse(bus.JobQueued.Channel())
+		one := cameWithin(t, came)
+		if !one.ok || one.err != nil {
+			t.Fatalf("the refused announcement claimed nothing: ended %v, refused %v", !one.ok, one.err)
+		}
+		if claims.Vitals().LastQueuedEventAt == nil {
+			t.Error("the refused announcement was not stamped")
+		}
+		finish(t, one.job)
+	})
 }
 
 // A refused announcement that arrives while a claim is in flight is owed
 // exactly one more claim, and one that arrives while a job is held is
 // ignored: the settle claims.
 func TestARefusedAnnouncementClaimsOnceMoreAfterAClaimInFlightAndNotWhileAJobIsHeld(t *testing.T) {
-	w := newClaimWorld(t)
-	turns := make(chan struct{})
-	w.claimTurns = turns
-	claims := w.client.Job.Claim(claiming(t, everything))
-	defer claims.Close()
-	// Before the claims close: what is in flight is answered.
-	defer close(turns)
-	claimsSent := func() int { return len(w.wire.sent(bus.JobClaim.Request().Channel())) }
-	came := pulling(t, claims).asking()
-	eventually(t, "the first claim", func() bool { return claimsSent() == 1 })
-	w.wire.refuse(bus.JobQueued.Channel())
-	settledFor()
-	if claimsSent() != 1 {
-		t.Fatalf("%d claims while one was in flight", claimsSent())
-	}
-	turns <- struct{}{}
-	eventually(t, "the claim the refused announcement is owed", func() bool { return claimsSent() == 2 })
-	turns <- struct{}{}
-	settledFor()
-	if claimsSent() != 2 {
-		t.Fatalf("%d claims, and one more was owed", claimsSent())
-	}
-	w.offer(running("job-1", "mark", "", highlighting))
-	w.wire.refuse(bus.JobQueued.Channel())
-	eventually(t, "the claim of an idle worker", func() bool { return claimsSent() == 3 })
-	turns <- struct{}{}
-	if one := cameWithin(t, came); !one.ok || one.err != nil {
-		t.Fatalf("a job was not handed out: ended %v, refused %v", !one.ok, one.err)
-	}
-	w.wire.refuse(bus.JobQueued.Channel())
-	settledFor()
-	if claimsSent() != 3 {
-		t.Fatalf("%d claims while holding a job", claimsSent())
-	}
+	synctest.Test(t, func(t *testing.T) {
+		w := newClaimWorld(t)
+		turns := make(chan struct{})
+		w.claimTurns = turns
+		claims := w.client.Job.Claim(claiming(t, everything))
+		defer claims.Close()
+		// Before the claims close: what is in flight is answered.
+		defer close(turns)
+		claimsSent := func() int { return len(w.wire.sent(bus.JobClaim.Request().Channel())) }
+		came := pulling(t, claims).asking()
+		eventually(t, "the first claim", func() bool { return claimsSent() == 1 })
+		w.wire.refuse(bus.JobQueued.Channel())
+		settledFor()
+		if claimsSent() != 1 {
+			t.Fatalf("%d claims while one was in flight", claimsSent())
+		}
+		turns <- struct{}{}
+		eventually(t, "the claim the refused announcement is owed", func() bool { return claimsSent() == 2 })
+		turns <- struct{}{}
+		settledFor()
+		if claimsSent() != 2 {
+			t.Fatalf("%d claims, and one more was owed", claimsSent())
+		}
+		w.offer(running("job-1", "mark", "", highlighting))
+		w.wire.refuse(bus.JobQueued.Channel())
+		eventually(t, "the claim of an idle worker", func() bool { return claimsSent() == 3 })
+		turns <- struct{}{}
+		if one := cameWithin(t, came); !one.ok || one.err != nil {
+			t.Fatalf("a job was not handed out: ended %v, refused %v", !one.ok, one.err)
+		}
+		w.wire.refuse(bus.JobQueued.Channel())
+		settledFor()
+		if claimsSent() != 3 {
+			t.Fatalf("%d claims while holding a job", claimsSent())
+		}
+	})
 }
 
 func TestClaimsWhenTheStreamOpensAndWhenItOpensAgain(t *testing.T) {
-	w := newClaimWorld(t)
-	w.wire.state.Set(api.ConnectionStateConnecting)
-	claims := w.client.Job.Claim(claiming(t, everything))
-	defer claims.Close()
-	claimsSent := func() int { return len(w.wire.sent(bus.JobClaim.Request().Channel())) }
-	go func() {
-		for range claims.All() {
+	synctest.Test(t, func(t *testing.T) {
+		w := newClaimWorld(t)
+		w.wire.state.Set(api.ConnectionStateConnecting)
+		claims := w.client.Job.Claim(claiming(t, everything))
+		defer claims.Close()
+		claimsSent := func() int { return len(w.wire.sent(bus.JobClaim.Request().Channel())) }
+		go func() {
+			for range claims.All() {
+			}
+		}()
+		settledFor()
+		if claimsSent() != 0 {
+			t.Fatal("a claim on a closed stream would only be refused here")
 		}
-	}()
-	settledFor()
-	if claimsSent() != 0 {
-		t.Fatal("a claim on a closed stream would only be refused here")
-	}
-	w.wire.state.Set(api.ConnectionStateOpen)
-	eventually(t, "the stream opening asks", func() bool { return claimsSent() == 1 })
-	w.wire.state.Set(api.ConnectionStateReconnecting)
-	settledFor()
-	if claimsSent() != 1 {
-		t.Fatal("losing the stream claimed")
-	}
-	w.wire.state.Set(api.ConnectionStateOpen)
-	eventually(t, "regaining it asks", func() bool { return claimsSent() == 2 })
+		w.wire.state.Set(api.ConnectionStateOpen)
+		eventually(t, "the stream opening asks", func() bool { return claimsSent() == 1 })
+		w.wire.state.Set(api.ConnectionStateReconnecting)
+		settledFor()
+		if claimsSent() != 1 {
+			t.Fatal("losing the stream claimed")
+		}
+		w.wire.state.Set(api.ConnectionStateOpen)
+		eventually(t, "regaining it asks", func() bool { return claimsSent() == 2 })
+	})
 }
 
 func TestARefusalIsHandedOutWithItsCodeAndAReplyThatNamesNoJobIsRefusedHere(t *testing.T) {
-	w := newClaimWorld(t)
-	w.refusals = append(w.refusals, `{"message": "the caller is not a worker for this knowledge base", "code": "unauthorized"}`)
-	claims := w.client.Job.Claim(claiming(t, everything))
-	defer claims.Close()
-	pull := pulling(t, claims)
-	var refused *api.ClaimRefusal
-	if one := pull.take(t); !errors.As(one.err, &refused) || refused.Code == nil || *refused.Code != api.BusRequestErrorCodeUnauthorized ||
-		refused.Message != "the caller is not a worker for this knowledge base" {
-		t.Fatalf("handed out %+v", one)
-	}
-	settledFor()
-	if sent := w.wire.sent(bus.JobClaim.Request().Channel()); len(sent) != 1 {
-		t.Fatalf("it asked again by itself: %d claims", len(sent))
-	}
-	// WORKER-CONTRACT C9: a worker must not run what it cannot read, and goes on claiming.
-	w.offer(`{"status": "running"}`)
-	w.wire.relay(bus.JobQueued.Channel(), queuedOf("highlighting"))
-	if one := pull.take(t); !errors.As(one.err, &refused) || refused.Code != nil {
-		t.Fatalf("a reply that names no job was handed out as %+v", one)
-	}
-	w.offer(running("job-1", "mark", "", highlighting))
-	w.wire.relay(bus.JobQueued.Channel(), queuedOf("highlighting"))
-	finish(t, pull.held(t))
+	synctest.Test(t, func(t *testing.T) {
+		w := newClaimWorld(t)
+		w.refusals = append(w.refusals, `{"message": "the caller is not a worker for this knowledge base", "code": "unauthorized"}`)
+		claims := w.client.Job.Claim(claiming(t, everything))
+		defer claims.Close()
+		pull := pulling(t, claims)
+		var refused *api.ClaimRefusal
+		if one := pull.take(t); !errors.As(one.err, &refused) || refused.Code == nil || *refused.Code != api.BusRequestErrorCodeUnauthorized ||
+			refused.Message != "the caller is not a worker for this knowledge base" {
+			t.Fatalf("handed out %+v", one)
+		}
+		settledFor()
+		if sent := w.wire.sent(bus.JobClaim.Request().Channel()); len(sent) != 1 {
+			t.Fatalf("it asked again by itself: %d claims", len(sent))
+		}
+		// WORKER-CONTRACT C9: a worker must not run what it cannot read, and goes on claiming.
+		w.offer(`{"status": "running"}`)
+		w.wire.relay(bus.JobQueued.Channel(), queuedOf("highlighting"))
+		if one := pull.take(t); !errors.As(one.err, &refused) || refused.Code != nil {
+			t.Fatalf("a reply that names no job was handed out as %+v", one)
+		}
+		w.offer(running("job-1", "mark", "", highlighting))
+		w.wire.relay(bus.JobQueued.Channel(), queuedOf("highlighting"))
+		finish(t, pull.held(t))
+	})
 }
 
 func TestAStreamThatDoesNotNameWhatClaimingReadsCannotCarryAWorkersClaims(t *testing.T) {
@@ -891,24 +907,26 @@ func TestAFailureSaysWhetherItWillBeRetriedAndACancelSaysOnlyWhatItsCommandNames
 }
 
 func TestACancellationThatNamesTheHeldJobIsSignalledAndAnyOtherIsNot(t *testing.T) {
-	w := newClaimWorld(t)
-	w.offer(running("job-1", "mark", "", highlighting))
-	claims := w.client.Job.Claim(claiming(t, everything))
-	defer claims.Close()
-	job := pulling(t, claims).held(t)
-	w.wire.relay(bus.JobCancelRequested.Request().Channel(), `{"jobId": "job-7"}`)
-	settledFor()
-	if job.Cancelled().Value() {
-		t.Fatal("a cancellation of another job was signalled")
-	}
-	w.wire.relay(bus.JobCancelRequested.Request().Channel(), `{"jobId": "job-1"}`)
-	eventually(t, "the cancellation", job.Cancelled().Value)
-	if err := job.Cancel(context.Background(), api.JobReached{}); err != nil {
-		t.Fatal(err)
-	}
-	// Settled: whoever watches for a cancellation is told there is no more.
-	for range job.Cancelled().Changes(context.Background()) {
-	}
+	synctest.Test(t, func(t *testing.T) {
+		w := newClaimWorld(t)
+		w.offer(running("job-1", "mark", "", highlighting))
+		claims := w.client.Job.Claim(claiming(t, everything))
+		defer claims.Close()
+		job := pulling(t, claims).held(t)
+		w.wire.relay(bus.JobCancelRequested.Request().Channel(), `{"jobId": "job-7"}`)
+		settledFor()
+		if job.Cancelled().Value() {
+			t.Fatal("a cancellation of another job was signalled")
+		}
+		w.wire.relay(bus.JobCancelRequested.Request().Channel(), `{"jobId": "job-1"}`)
+		eventually(t, "the cancellation", job.Cancelled().Value)
+		if err := job.Cancel(context.Background(), api.JobReached{}); err != nil {
+			t.Fatal(err)
+		}
+		// Settled: whoever watches for a cancellation is told there is no more.
+		for range job.Cancelled().Changes(context.Background()) {
+		}
+	})
 }
 
 // WORKER-CONTRACT L8.
@@ -936,14 +954,16 @@ func TestAWorkerThatClosesFailsTheJobItHoldsAndClaimsNothingMore(t *testing.T) {
 }
 
 func TestClosingTheClientEndsTheClaimsForWhoeverRangesOverThem(t *testing.T) {
-	w := newClaimWorld(t)
-	claims := w.client.Job.Claim(claiming(t, everything))
-	came := pulling(t, claims).asking()
-	eventually(t, "a claim", func() bool { return len(w.wire.sent(bus.JobClaim.Request().Channel())) == 1 })
-	w.client.Close()
-	if one := cameWithin(t, came); one.ok {
-		t.Fatalf("the claims of a closed client handed out %+v", one)
-	}
+	synctest.Test(t, func(t *testing.T) {
+		w := newClaimWorld(t)
+		claims := w.client.Job.Claim(claiming(t, everything))
+		came := pulling(t, claims).asking()
+		eventually(t, "a claim", func() bool { return len(w.wire.sent(bus.JobClaim.Request().Channel())) == 1 })
+		w.client.Close()
+		if one := cameWithin(t, came); one.ok {
+			t.Fatalf("the claims of a closed client handed out %+v", one)
+		}
+	})
 }
 
 func TestACommitIsEstablishedWhenTheRecordAcknowledgesItOrSaysItsLastAnnotationIsThere(t *testing.T) {
@@ -1078,43 +1098,45 @@ func TestACommitIsEstablishedWhenTheRecordAcknowledgesItOrSaysItsLastAnnotationI
 }
 
 func TestVitalsSayWhatTheWorkerHoldsAndHasDoneAndASilentHeldJobIsStalled(t *testing.T) {
-	w := newClaimWorld(t)
-	w.offer(running("job-1", "mark", "", highlighting))
-	options := claiming(t, everything)
-	options.HeldJobStallMs, options.HeldJobStallCheckMs = new(50), new(10)
-	claims := w.client.Job.Claim(options)
-	defer claims.Close()
-	if vitals := claims.Vitals(); vitals.ActiveJob != nil || vitals.LastClaimAt != nil || vitals.JobsCompleted != 0 {
-		t.Fatalf("before any claim, %+v", vitals)
-	}
-	pull := pulling(t, claims)
-	job := pull.held(t)
-	vitals := claims.Vitals()
-	if vitals.ActiveJob == nil || vitals.ActiveJob.JobId != job.JobId() || vitals.LastClaimAt == nil {
-		t.Fatalf("holding a job, %+v", vitals)
-	}
-	w.wire.relay(bus.JobQueued.Channel(), queuedOf("tagging"))
-	eventually(t, "the announcement is stamped", func() bool { return claims.Vitals().LastQueuedEventAt != nil })
-	stalled := make(chan *api.HeldJobStall, 1)
-	go func() {
-		for stall := range claims.Stalled() {
-			stalled <- stall
-			return
+	synctest.Test(t, func(t *testing.T) {
+		w := newClaimWorld(t)
+		w.offer(running("job-1", "mark", "", highlighting))
+		options := claiming(t, everything)
+		options.HeldJobStallMs, options.HeldJobStallCheckMs = new(50), new(10)
+		claims := w.client.Job.Claim(options)
+		defer claims.Close()
+		if vitals := claims.Vitals(); vitals.ActiveJob != nil || vitals.LastClaimAt != nil || vitals.JobsCompleted != 0 {
+			t.Fatalf("before any claim, %+v", vitals)
 		}
-	}()
-	select {
-	case stall := <-stalled:
-		// Silent for longer than the threshold, which whole milliseconds may round to it.
-		if stall.JobId != job.JobId() || stall.ThresholdMs != *options.HeldJobStallMs || stall.SilentForMs < stall.ThresholdMs {
-			t.Fatalf("stalled %+v", stall)
+		pull := pulling(t, claims)
+		job := pull.held(t)
+		vitals := claims.Vitals()
+		if vitals.ActiveJob == nil || vitals.ActiveJob.JobId != job.JobId() || vitals.LastClaimAt == nil {
+			t.Fatalf("holding a job, %+v", vitals)
 		}
-	case <-time.After(2 * time.Second):
-		t.Fatal("the held job's stall was not reported")
-	}
-	finish(t, job)
-	if vitals := claims.Vitals(); vitals.ActiveJob != nil || vitals.JobsCompleted != 1 || vitals.LastFinishedAt == nil {
-		t.Fatalf("after the settle, %+v", vitals)
-	}
+		w.wire.relay(bus.JobQueued.Channel(), queuedOf("tagging"))
+		eventually(t, "the announcement is stamped", func() bool { return claims.Vitals().LastQueuedEventAt != nil })
+		stalled := make(chan *api.HeldJobStall, 1)
+		go func() {
+			for stall := range claims.Stalled() {
+				stalled <- stall
+				return
+			}
+		}()
+		select {
+		case stall := <-stalled:
+			// Silent for longer than the threshold, which whole milliseconds may round to it.
+			if stall.JobId != job.JobId() || stall.ThresholdMs != *options.HeldJobStallMs || stall.SilentForMs < stall.ThresholdMs {
+				t.Fatalf("stalled %+v", stall)
+			}
+		case <-time.After(2 * time.Second):
+			t.Fatal("the held job's stall was not reported")
+		}
+		finish(t, job)
+		if vitals := claims.Vitals(); vitals.ActiveJob != nil || vitals.JobsCompleted != 1 || vitals.LastFinishedAt == nil {
+			t.Fatalf("after the settle, %+v", vitals)
+		}
+	})
 }
 
 // The first reader of the stalls is given, of those reported before it came,
