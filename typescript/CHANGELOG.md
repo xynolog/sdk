@@ -661,6 +661,11 @@ cachePersistence? })`, `GatherNamespace`, `MatchNamespace` and
 
 ### Removed
 
+- The `[bus DROP]` warning, which no other SDK writes and Protocol's bus
+  log does not name. In Node it warned when a reply carrying a correlation
+  id was emitted with no observer on a channel no transport bridges. Every
+  reply the registry declares is bridged, so only a channel made by hand
+  could set it off, and its advice was to edit generated files.
 - **Breaking:** `@xynolog/observability/node` reads no `OTEL_*` variable
   itself, as no other Xynolog SDK does; they are OpenTelemetry's SDK's to
   read. `initObservabilityNode` installs spans and metrics exported over

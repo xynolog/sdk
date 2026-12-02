@@ -218,8 +218,6 @@ describe('relayFrames', () => {
       from.emit(CHANNEL, PAYLOAD, { correlationId: 'cid-after' });
       await new Promise((r) => setTimeout(r, 20));
       expect(seen, 'a torn-down relay kept forwarding').toHaveLength(1);
-      // The `[bus DROP]` line this prints is expected, and is itself the
-      // evidence: the bus reports 0 subscribers because the relay detached.
     } finally {
       from.destroy();
     }

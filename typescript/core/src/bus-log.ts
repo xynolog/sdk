@@ -25,10 +25,7 @@
  *   - Node:     `XYNOLOG_BUS_LOG=1` in the process env (read at module load)
  */
 
-import { RESOURCE_SCOPED_CHANNELS } from './bridged-channels';
-import { BRIDGED_CHANNELS } from './bridging';
 import { BUS_OPS, BUS_PARTS, type BusOp, type BusPart } from './bus-log-line';
-import { BUS_OPERATIONS } from './bus-operations';
 import { CREDENTIALS } from './bus-log-credentials';
 import { ServiceEnvironmentVariable } from './service-environment';
 import { SERVICE_TELEMETRY_LOG_LINES } from './service-tables';
@@ -37,8 +34,6 @@ import { isObject } from './type-guards';
 const NODE_BUS_LOG =
   typeof process !== 'undefined' &&
   !!process.env?.[ServiceEnvironmentVariable.XYNOLOG_BUS_LOG];
-
-const IS_NODE = typeof process !== 'undefined' && !!process.versions?.node;
 
 /**
  * An op whose line shows the frame's payload: every op but LINGER, whose
@@ -245,69 +240,4 @@ export function busLogTagOf(line: string): BusLogTag | undefined {
     if (value !== undefined) tag[TAG_FIELD[part]] = value;
   }
   return tag;
-}
-
-/**
- * Whether to run the unobserved-reply check on every local emit.
- *
- * On in Node (a process on an SDK session), where a dropped reply is a real
- * delivery bug; off in the browser, where a 0-observer bridged reply just
- * means the awaiting `Bus.request` already resolved/timed out (benign).
- *
- * Always-on (no env flag) by design: the failure it catches is rare and
- * high-signal, and the whole point is that it fires with zero setup — a
- * flag-gated check stays silent in every process running with bus-logging off.
- */
-export function warnUnobservedRepliesEnabled(): boolean {
-  return IS_NODE;
-}
-
-/** One line per channel per process — a missing fan-in wiring is a config
- *  bug, so the first dropped reply is enough; we don't spam on retries. */
-const unobservedReplyWarned = new Set<string>();
-
-/**
- * The silent-dropped-reply detector.
- *
- * A correlation-bearing payload is a request/reply *reply* (`*-result`,
- * `*-complete`, `*-failed`, …). If one is emitted on a service's bus with
- * **zero local observers**, nothing forwards it — no SSE subscription, no
- * in-process consumer — so the awaiting client never receives it and times
- * out 30 s later with no error logged anywhere.
- *
- * Emits one WARN per channel naming the likely fix. Ignored (no warning):
- * non-reply emits (no `correlationId`), emits with observers, a request (it
- * carries the correlationId its reply will echo, and is no reply), the channels of
- * a resource's scope (an event of the record carries the correlationId of the
- * request that caused it, and is no reply), and — crucially — channels already
- * in `BRIDGED_CHANNELS`: a 0-observer emit there is a redundant copy, not a
- * gap. So the detector fires only for a genuine missing forwarder, and its
- * remediation text is always correct.
- */
-export function warnIfUnobservedReply(
-  channel: string,
-  correlationId: string | undefined,
-  observerCount: number,
-): void {
-  if (observerCount > 0) return;
-  if (correlationId === undefined || correlationId.length === 0) return;
-  if (Object.hasOwn(BUS_OPERATIONS, channel)) return;
-  // A 0-observer emit on a *bridged* channel is a redundant copy (a global +
-  // resource-scoped dual-emit, or an SSE reconnect replay), not a missing
-  // forwarder — the first copy already reached the awaiting `take(1)`
-  // subscriber. Only a NOT-bridged channel is a genuine drop. (A `Bus.request`
-  // reply channel comes from the registry, and every registry reply derives
-  // into `BRIDGED_CHANNELS`; this runtime check covers non-`Bus.request`
-  // correlation emits.)
-  if ((BRIDGED_CHANNELS as readonly string[]).includes(channel)) return;
-  if ((RESOURCE_SCOPED_CHANNELS as readonly string[]).includes(channel)) return;
-  if (unobservedReplyWarned.has(channel)) return;
-  unobservedReplyWarned.add(channel);
-  console.warn(
-    `[bus DROP] ${channel} cid=${correlationId.slice(0, 8)} emitted with 0 subscribers and not in ` +
-      `BRIDGED_CHANNELS — a correlation reply with no forwarder is dropped, so the awaiting ` +
-      `client times out (no error). Bridge it by declaring its operation in BUS_OPERATIONS ` +
-      `(typescript/core/src/bus-operations.ts) — or, if it is a non-reply broadcast, add it to ` +
-      `BRIDGED_BROADCASTS (typescript/core/src/bridged-channels.ts) — so transports subscribe to it.`,
-  );
 }
