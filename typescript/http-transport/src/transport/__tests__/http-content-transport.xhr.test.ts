@@ -340,10 +340,7 @@ describe('HttpContentTransport.putBinary — XHR path', () => {
 
       await expect(promise).resolves.toEqual({ resourceId: 'r' });
       expect(opened).toBe(2);
-      expect(progress).toEqual([
-        { bytesUploaded: 60 },
-        { bytesUploaded: 100 },
-      ]);
+      expect(progress).toEqual([{ bytesUploaded: 60 }, { bytesUploaded: 100 }]);
     } finally {
       vi.useRealTimers();
     }
@@ -886,9 +883,7 @@ describe('HttpContentTransport.putBinary — XHR path', () => {
         expect(FakeXHR.instances).toHaveLength(1);
         await vi.advanceTimersByTimeAsync(1);
         expect(FakeXHR.instances).toHaveLength(2);
-        expect(keyOf(FakeXHR.instances[1]!)).toBe(
-          keyOf(FakeXHR.instances[0]!),
-        );
+        expect(keyOf(FakeXHR.instances[1]!)).toBe(keyOf(FakeXHR.instances[0]!));
         FakeXHR.instances[1]!.fireSuccess(202, { resourceId: 'r-2' });
 
         await expect(promise).resolves.toEqual({ resourceId: 'r-2' });
