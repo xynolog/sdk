@@ -1,7 +1,8 @@
 (* The C# SDK's group: its models (Models), the client types among them, and
    why no launcher was found (Types/DiscoveryAbsentReason.g.cs); each schema
    the models are made from as
-   the SDK validates a value against it (WireSchemas.g.cs), the code each of
+   the SDK validates a value against it, with each pattern they state as
+   .NET reads it (WireSchemas.g.cs), the code each of
    the wire's own failure codes becomes (FailureCodes.g.cs), every failure
    vocabulary's codes (ErrorCodes.g.cs), the timing a client keeps
    (Timings.g.cs), the services' tables and the archivist's routes
@@ -162,6 +163,69 @@ let model_file (name, decls) =
     (types ^ "/" ^ name ^ ".g.cs")
     decls
 
+(* [terms] ([Required.Shape.terms_of]) as a .NET regular expression that
+   admits a whole UTF-16 text just when the text's code points are of them:
+   a code point past U+FFFF is spelled as its surrogate pair, and no class
+   escape is left for .NET to read as its own. A set that holds some code
+   points past U+FFFF but not all is [Unspellable]. *)
+let dotnet_pattern terms =
+  let point = Printf.sprintf "\\u%04X" in
+  let set ranges =
+    "["
+    ^ String.concat ""
+        (List.map
+           (fun (low, high) ->
+             if low = high then point low else point low ^ "-" ^ point high)
+           ranges)
+    ^ "]"
+  in
+  let within (low, high) ranges =
+    List.filter_map
+      (fun (from, to_) ->
+        let from = max from low and to_ = min to_ high in
+        if from <= to_ then Some (from, to_) else None)
+      ranges
+  in
+  (* Every code point past U+FFFF, the one such range a set of a pattern Protocol
+     states holds, as a surrogate pair. *)
+  let pairs = function
+    | 0x10000, to_ when to_ = Ecma_classes.last ->
+        [ set [ (0xD800, 0xDBFF) ] ^ set [ (0xDC00, 0xDFFF) ] ]
+    | _ -> raise Required.Shape.Unspellable
+  in
+  let quantified text min max =
+    text
+    ^
+    match (min, max) with
+    | 1, Some 1 -> ""
+    | 0, Some 1 -> "?"
+    | 0, None -> "*"
+    | 1, None -> "+"
+    | n, Some m when n = m -> Printf.sprintf "{%d}" n
+    | n, None -> Printf.sprintf "{%d,}" n
+    | n, Some m -> Printf.sprintf "{%d,%d}" n m
+  in
+  let rec series terms = String.concat "" (List.map term terms)
+  and term = function
+    | Required.Shape.Step { of_; min; max } ->
+        let units =
+          (match within (0, 0xD7FF) of_ @ within (0xE000, 0xFFFF) of_ with
+            | [] -> []
+            | basic -> [ set basic ])
+          @ List.concat_map pairs (within (0x10000, Ecma_classes.last) of_)
+        in
+        quantified
+          (match units with
+          | [ one ] -> one
+          | units -> "(?:" ^ String.concat "|" units ^ ")")
+          min max
+    | Group { either; min; max } ->
+        quantified
+          ("(?:" ^ String.concat "|" (List.map series either) ^ ")")
+          min max
+  in
+  "\\A" ^ series terms ^ "\\z"
+
 let wire_schemas ids records (models : Models.t) =
   let source =
     `Assoc
@@ -170,23 +234,53 @@ let wire_schemas ids records (models : Models.t) =
            (name, Schema.runtime (titled ids records schema)))
          models.schemas)
   in
-  file ~namespace:"Xynolog.Serialization"
-    ~from_:"the schemas of protocol/specs/src the C# SDK models"
-    (generated ^ "WireSchemas.g.cs")
-    [
-      static_class
-        ~modifiers:[ Internal; Static; Partial ]
-        "WireJson"
-        [
-          C.Field
-            {
-              modifiers = [ Private; Const ];
-              type_ = T "string";
-              name = "SchemaSource";
-              value = Some (Str (Yojson.Safe.to_string source));
-            };
-        ];
-    ]
+  let stated =
+    List.sort_uniq String.compare
+      (List.concat_map
+         (fun (_, schema) ->
+           Schema.cata
+             ~boolean:(fun _ -> [])
+             ~schema:(fun layer ->
+               Option.to_list layer.Schema.pattern
+               @ List.concat (Schema.children layer))
+             schema)
+         models.schemas)
+  in
+  let* patterns =
+    Spec.all
+      (List.map
+         (fun pattern ->
+           match dotnet_pattern (Required.Shape.terms_of pattern) with
+           | spelled -> Ok (pattern, `String spelled)
+           | exception Required.Shape.Unspellable ->
+               Error
+                 (refused
+                    ("states the pattern " ^ pattern
+                   ^ ", which the C# SDK cannot spell for .NET")))
+         stated)
+  in
+  let source_field name value =
+    C.Field
+      {
+        modifiers = [ Private; Const ];
+        type_ = T "string";
+        name;
+        value = Some (Str (Yojson.Safe.to_string value));
+      }
+  in
+  Ok
+    (file ~namespace:"Xynolog.Serialization"
+       ~from_:"the schemas of protocol/specs/src the C# SDK models"
+       (generated ^ "WireSchemas.g.cs")
+       [
+         static_class
+           ~modifiers:[ Internal; Static; Partial ]
+           "WireJson"
+           [
+             source_field "SchemaSource" source;
+             source_field "PatternSource" (`Assoc patterns);
+           ];
+       ])
 
 (* The tables the SDK reads as their schemas' types ([Roots.all] roots each
    one's schema), each named as its type is. The client tables
@@ -788,13 +882,14 @@ let files ~root (spec : Spec.t) =
   let* tables = protocol_tables ~root spec in
   let* services = Services.file ~root spec in
   let* control = Control.file models spec in
+  let* wire_schemas = wire_schemas spec.ids records models in
   let written = List.map model_file models.models in
   match Output.stale ~root ~directory:types written with
   | [] ->
       Ok
         (written
         @ [
-            wire_schemas spec.ids records models;
+            wire_schemas;
             failures;
             error_codes;
             timings timing;
