@@ -30,6 +30,7 @@ import (
 	"github.com/xynolog/sdk/go/api"
 	"github.com/xynolog/sdk/go/bus"
 	"github.com/xynolog/sdk/go/internal/timing"
+	"github.com/xynolog/sdk/go/internal/wiretrace"
 )
 
 // workerWire is a transport a test answers by hand: every request goes to
@@ -81,7 +82,7 @@ func (w *workerWire) Emit(ctx context.Context, channel bus.Channel, payload map[
 	}
 	w.mu.Lock()
 	sent := sentFrame{channel, string(encoded)}
-	w.sentIn = append(w.sentIn, tracedFrame{sent, activeTrace(ctx)})
+	w.sentIn = append(w.sentIn, tracedFrame{sent, wiretrace.Active(ctx)})
 	if envelope.CorrelationId == nil {
 		w.said = append(w.said, sent)
 	} else {

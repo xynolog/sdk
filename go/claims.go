@@ -85,6 +85,7 @@ import (
 	"github.com/xynolog/sdk/go/internal/kept"
 	"github.com/xynolog/sdk/go/internal/required"
 	"github.com/xynolog/sdk/go/internal/timing"
+	"github.com/xynolog/sdk/go/internal/wiretrace"
 )
 
 // stoppedWhileHeld is the error of a job failed because its worker stopped,
@@ -298,7 +299,7 @@ func (h *heldJob) anchor() *api.AnnotationId {
 
 // inTrace is ctx, in the job's trace when ctx is in none.
 func (h *heldJob) inTrace(ctx context.Context) context.Context {
-	if activeTrace(ctx) == nil {
+	if wiretrace.Active(ctx) == nil {
 		return Continuing(ctx, &h.trace)
 	}
 	return ctx

@@ -29,6 +29,7 @@ import (
 
 	"github.com/xynolog/sdk/go/api"
 	"github.com/xynolog/sdk/go/bus"
+	"github.com/xynolog/sdk/go/internal/wiretrace"
 )
 
 const (
@@ -125,13 +126,13 @@ func TestWorkContinuingATraceIsInThatTraceWhateverPropagatorIsInstalled(t *testi
 	sent := aTrace()
 	for _, propagator := range eachPropagator {
 		propagating(t, propagator)
-		if got := activeTrace(Continuing(context.Background(), sent)); !reflect.DeepEqual(got, sent) {
+		if got := wiretrace.Active(Continuing(context.Background(), sent)); !reflect.DeepEqual(got, sent) {
 			t.Errorf("propagating with %T: work continuing %+v is in %+v", propagator, sent, got)
 		}
-		if got := activeTrace(Continuing(context.Background(), nil)); got != nil {
+		if got := wiretrace.Active(Continuing(context.Background(), nil)); got != nil {
 			t.Errorf("propagating with %T: work continuing no trace is in %+v", propagator, got)
 		}
-		if got := activeTrace(inASpan(t)); !reflect.DeepEqual(got, sent) {
+		if got := wiretrace.Active(inASpan(t)); !reflect.DeepEqual(got, sent) {
 			t.Errorf("propagating with %T: work in a span says it is in %+v", propagator, got)
 		}
 		header := http.Header{}

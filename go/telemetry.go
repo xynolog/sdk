@@ -31,8 +31,8 @@ import (
 
 	"github.com/xynolog/sdk/go/api"
 	"github.com/xynolog/sdk/go/bus"
-	"github.com/xynolog/sdk/go/internal/optional"
 	"github.com/xynolog/sdk/go/internal/required"
+	"github.com/xynolog/sdk/go/internal/wiretrace"
 )
 
 // instrumentationScope is the scope every span and count here is made under.
@@ -73,25 +73,6 @@ func Continuing(ctx context.Context, trace *api.TraceCarrier) context.Context {
 	return propagation.TraceContext{}.Extract(ctx, carrierOf(trace))
 }
 
-// activeTrace is the trace ctx is in, as the wire carries one: nil when it is
-// in none.
-func activeTrace(ctx context.Context) *api.TraceCarrier {
-	active := trace.SpanContextFromContext(ctx)
-	if !active.IsValid() {
-		return nil
-	}
-	written := asTheWireCarries(active)
-	return &written
-}
-
-// asTheWireCarries is begun written as the wire carries a trace, W3C's
-// TraceContext, whatever propagator the process has installed.
-func asTheWireCarries(begun trace.SpanContext) api.TraceCarrier {
-	carrier := propagation.MapCarrier{}
-	propagation.TraceContext{}.Inject(trace.ContextWithSpanContext(context.Background(), begun), carrier)
-	return api.TraceCarrier{Traceparent: carrier.Get("traceparent"), Tracestate: optional.Text(carrier.Get("tracestate"))}
-}
-
 // freshTrace is a trace begun for a job whose reply carried none and was read
 // in none, which is so when no tracer is installed to record the reply's
 // arrival span, or its sampler dropped that span (received): its ids are
@@ -103,7 +84,7 @@ func freshTrace() api.TraceCarrier {
 	var spanID trace.SpanID
 	_, _ = rand.Read(traceID[:])
 	_, _ = rand.Read(spanID[:])
-	return asTheWireCarries(trace.NewSpanContext(trace.SpanContextConfig{TraceID: traceID, SpanID: spanID}))
+	return wiretrace.Written(trace.NewSpanContext(trace.SpanContextConfig{TraceID: traceID, SpanID: spanID}))
 }
 
 // carryTrace puts the trace ctx is in on a request's headers, as W3C trace
@@ -187,7 +168,7 @@ func received(channel bus.Channel, scope *api.ResourceId, sentUnder *api.TraceCa
 	if !span.IsRecording() {
 		return sentUnder
 	}
-	begun := asTheWireCarries(span.SpanContext())
+	begun := wiretrace.Written(span.SpanContext())
 	return &begun
 }
 
