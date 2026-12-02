@@ -210,8 +210,8 @@ let dotnet_pattern terms =
     | Required.Shape.Step { of_; min; max } ->
         let units =
           (match within (0, 0xD7FF) of_ @ within (0xE000, 0xFFFF) of_ with
-          | [] -> []
-          | basic -> [ set basic ])
+            | [] -> []
+            | basic -> [ set basic ])
           @ List.concat_map pairs (within (0x10000, Ecma_classes.last) of_)
         in
         quantified
