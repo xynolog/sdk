@@ -30,7 +30,7 @@ use std::sync::Arc;
 use std::time::Duration;
 use tokio::sync::{mpsc, oneshot, watch};
 use tokio::time::Instant;
-use xynolog::bus_log::{bus_lingered, bus_log};
+use xynolog::bus_log::{BusOp, bus_lingered, bus_log};
 use xynolog::channels::{RESOURCE_SCOPED_CHANNELS, TRACE_FIELD};
 use xynolog::errors::{TransportError, TransportErrorCode};
 use xynolog::gateway_http::SUBSCRIBE_TO_BUS;
@@ -397,7 +397,7 @@ impl Actor {
             .and_then(|carrier| read_as::<TraceCarrier>(carrier).ok());
 
         bus_log(
-            "RECV",
+            BusOp::Recv,
             &bus_frame.channel,
             &Value::Object(bus_frame.payload.clone()),
             bus_frame.scope.as_deref(),

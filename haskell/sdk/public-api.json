@@ -5,6 +5,7 @@
     "cabal.project": "a78c42390bcc40515ea91788294ad2523aa66d2cd7d8603e60575315ecc8f3b9",
     "cabal.project.freeze": "0024a91f18ede6289799c8778268f45a484f674db24937f997fe4de37aa507c7",
     "generated/Xynolog/Internal/Generated/BusLog.hs": "bf2c6e20abd40ccb3fd7dd60006fdce4265c9515d7b2944103260c6c617d0e12",
+    "generated/Xynolog/Internal/Generated/BusLogLine.hs": "981252b51890cd03f0ba9d3062c98b75ebf9e391f692745e83144f7d9f92e9e2",
     "generated/Xynolog/Internal/Generated/CachePersistence.hs": "f12a2c070cbf3432bbca5ee824c1a60f03605ace3e3f3162a7c5448cbe8a23fb",
     "generated/Xynolog/Internal/Generated/CacheRefresh.hs": "73ae177078330aad325840d4707590a9f51aa101ee301fd2a12eda1f5aed640c",
     "generated/Xynolog/Internal/Generated/ClientAssertion.hs": "4ffafa6ed2f9bedcb20ed8e2e116b68cf15ce584f2651fe25240573a7f12ef81",
@@ -608,7 +609,7 @@
     "internal/Xynolog/Internal/Broadcast.hs": "336246ac6d68e996f3a618dc295e2ca88445c7c04c6aa189b8271a763bc19ee8",
     "internal/Xynolog/Internal/Browse.hs": "1b6f4caff59d16020414c7c085cc4bf0f3c979c06a851ac3e590a313de531b91",
     "internal/Xynolog/Internal/Bus.hs": "7332009ab5b2ae49051e1f507f2b821799af0672a4587e42f944d55ae418c250",
-    "internal/Xynolog/Internal/BusLog.hs": "0ad7baef1b416579ad51a626ce85cbdbc9989418bb74303207b1419833bba32e",
+    "internal/Xynolog/Internal/BusLog.hs": "a22589ab2bf9bccbed6fcba2f9767f7f6bbb7198fcb5e8b263b0050f1eadcd89",
     "internal/Xynolog/Internal/Cache.hs": "855d98e05eadbfbf75ffc6451e76264d182ae33999cdaa5c3c6ed65df8510100",
     "internal/Xynolog/Internal/CacheDocument.hs": "2fc480b4263d4ee660ab958b7b3579c3aaef9cd6c905e83b28749d77dac1f807",
     "internal/Xynolog/Internal/CarriedTable.hs": "d58bb1bcc4f208ea2e175d227442344b14a69536365da901b34c667ee90c7e6e",
@@ -620,9 +621,9 @@
     "internal/Xynolog/Internal/Digest.hs": "3a15236d56a7f9d7522cd60566ba1673653fd541da28f09b879c6df7e104d77f",
     "internal/Xynolog/Internal/Gather.hs": "ffb135ba56138c4793123dbc713dae895c03640571e8d431680b3469c0b18c3e",
     "internal/Xynolog/Internal/Held.hs": "833b7427e455f7ae49a0b9487f5ee417e709eb855469da7bc305275f182b190b",
-    "internal/Xynolog/Internal/Http.hs": "934f0d63f52edba09df732b5b47db9dc8192713cb1ee20696d5c42e1b34cf27c",
-    "internal/Xynolog/Internal/HttpActor.hs": "c5832b25b5bb62074daff7df5480f27c7072eea9198f5fb8e13a1b04391571b5",
-    "internal/Xynolog/Internal/HttpContent.hs": "b55896889e0c252d3b2102f603eafcd93c863803508ded95804f28d2c5d3734d",
+    "internal/Xynolog/Internal/Http.hs": "67e12b1df3b1d13b8c5392fc472f0f773cf903425389fcd06ec97839627905a3",
+    "internal/Xynolog/Internal/HttpActor.hs": "c124ab1eebf2491de7819023bfe0e633cb8ac156adc17acad2d15cdd6c8c9686",
+    "internal/Xynolog/Internal/HttpContent.hs": "270c2ba21d79bb156d81c50b43f556a481635e6dee7dd8bf9635008d60cf33d8",
     "internal/Xynolog/Internal/Issuer.hs": "0284cfe81d703f6027a2792d450d04864f25e833e854b18aa702d6c9d70d82fc",
     "internal/Xynolog/Internal/Kept.hs": "339bd720c2bcc56a0b9b520a64e45e9d6cf689b875b503090fec59dc2e55e274",
     "internal/Xynolog/Internal/Lifetime.hs": "8aa05d5f71298716125c02c54846fcbc9dfc34f50f85fc43d6ffafdabca804d9",
@@ -726,7 +727,7 @@
     "src/Xynolog/Types.hs": "7e8db1aeb68124ce0d0f6dab9b91c584f7fc9ab76f188e2319d003dbdcc29188",
     "src/Xynolog/Worker.hs": "fbca1cbb248dd497b25b71c50ee5d44e929a91f6e5d5b35a15bcabb2ecf429d1",
     "src/Xynolog/Yield.hs": "c6b735ced9d17e2e896b6e2656d80bfccdb1e7f924089dbd1a4db1ccb4b0551c",
-    "xynolog.cabal.in": "73a5526b1ada79bf643df3c238afb53793d463eea0d7ac526aae5264cd14c9e6"
+    "xynolog.cabal.in": "0a438d98fdd92e569fc8fb86396b68c9b9a3660bc537e2515d74bfc93b6f0094"
   },
   "modules": {
     "Xynolog.Annotations": {

@@ -223,9 +223,9 @@ public sealed partial class HttpTransport : IDisposable
     /// and returns how many subscribers the gateway says it reached, when it says.</summary>
     public async Task<long?> EmitAsync(string channel, JsonElement payload, ResourceId? scope = null, string? correlationId = null, CancellationToken cancellation = default)
     {
+        BusLog.Line(BusOp.Emit, channel, scope, correlationId, payload);
         using var activity = SdkTelemetry.Start(TelemetrySpans.BusEmit, SdkTelemetry.BusTags(channel, scope), channel);
         SdkTelemetry.Sent(channel, scope);
-        BusLog.Line("EMIT", channel, payload);
         try { return await SentAsync(channel, payload, scope, correlationId, cancellation).ConfigureAwait(Spawning.Captures); }
         catch (TransportError error) { failures.Publish(error); throw; }
     }
@@ -348,7 +348,7 @@ public sealed partial class HttpTransport : IDisposable
 
     private async Task RunAsync()
     {
-        CancellationTokenSource? previous = null;
+        Connection? previous = null;
         Task? read = null;
         var cap = TimeSpan.FromMilliseconds(timing.ReconnectMs);
         try
@@ -419,10 +419,15 @@ public sealed partial class HttpTransport : IDisposable
                     }
                     continue;
                 }
-                var current = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
-                var drain = DrainAsync(response, current.Token);
-                var retiring = previous;
-                if (retiring is not null) _ = RetireAsync(retiring);
+                var current = new Connection(CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token));
+                // The one this stream replaces is retired before this one is read, so what it delivers once this one has is
+                // read as what a retired connection delivered.
+                if (previous is not null)
+                {
+                    lock (gate) { previous.Retired = true; }
+                    _ = RetireAsync(previous.Reading);
+                }
+                var drain = DrainAsync(response, current);
                 previous = current;
                 read = drain;
                 cap = TimeSpan.FromMilliseconds(timing.ReconnectMs);
@@ -439,7 +444,7 @@ public sealed partial class HttpTransport : IDisposable
                 }
                 else
                 {
-                    current.Dispose();
+                    current.Reading.Dispose();
                     previous = null;
                     lock (gate) { attached = NewCompletion(); }
                     Transition(ConnectionState.Reconnecting);
@@ -450,14 +455,15 @@ public sealed partial class HttpTransport : IDisposable
         catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
         finally
         {
-            previous?.Cancel();
-            previous?.Dispose();
+            previous?.Reading.Cancel();
+            previous?.Reading.Dispose();
             if (read is not null) await read.ConfigureAwait(Spawning.Captures);
         }
     }
 
-    private async Task DrainAsync(HttpResponseMessage response, CancellationToken cancellation)
+    private async Task DrainAsync(HttpResponseMessage response, Connection connection)
     {
+        var cancellation = connection.Reading.Token;
         using (response)
         {
             try
@@ -484,7 +490,7 @@ public sealed partial class HttpTransport : IDisposable
                             switch (line)
                             {
                                 case Line.Framed(var frame):
-                                    Receive(frame, message.Id);
+                                    Receive(frame, message.Id, connection);
                                     break;
                                 case Line.Refused(var refusal):
                                     Deliver(new RefusedBusFrame(refusal));
@@ -502,9 +508,9 @@ public sealed partial class HttpTransport : IDisposable
         }
     }
 
-    /// <summary>Takes in <paramref name="frame"/>, carried under <paramref name="id"/>, and delivers it. Called holding
-    /// the gate.</summary>
-    private void Receive(BusFrame frame, string? id)
+    /// <summary>Takes in <paramref name="frame"/>, carried under <paramref name="id"/> on <paramref name="connection"/>,
+    /// and delivers it. Called holding the gate.</summary>
+    private void Receive(BusFrame frame, string? id, Connection connection)
     {
         // A scope's position is the last persisted event delivered on it: an id LastEventIds does not hold in the scope,
         // an ephemeral one among them, leaves the position before it.
@@ -519,8 +525,10 @@ public sealed partial class HttpTransport : IDisposable
             payload.Remove(ProtocolFacts.TraceField);
             frame = frame with { Payload = JsonSerializer.SerializeToElement(payload) };
         }
+        BusLog.Line(BusOp.Recv, frame.Channel, frame.Scope, frame.CorrelationId, frame.Payload);
+        // What closing a retired connection at once would have lost.
+        if (connection.Retired) BusLog.Lingered(frame.Channel);
         using var activity = SdkTelemetry.Start(TelemetrySpans.BusRecv, SdkTelemetry.BusTags(frame.Channel, frame.Scope), frame.Channel, parent);
-        BusLog.Line("RECV", frame.Channel, frame.Payload);
         Deliver(new ReceivedBusFrame(frame, parent) { EventId = id, Sequence = ++receivedSequence });
     }
 
@@ -750,6 +758,14 @@ public sealed partial class HttpTransport : IDisposable
     private sealed record FrameView(HashSet<string> Channels)
     {
         internal Broadcast<Carried> Stream { get; } = new();
+    }
+
+    /// <summary>An opened stream: what ends its reading, and whether a handoff retired it, which is read and set holding
+    /// the gate.</summary>
+    private sealed class Connection(CancellationTokenSource reading)
+    {
+        internal CancellationTokenSource Reading { get; } = reading;
+        internal bool Retired { get; set; }
     }
 
     private sealed record Pending(string Result, string Failure)

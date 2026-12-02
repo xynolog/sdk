@@ -21,7 +21,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 use tokio::sync::{broadcast, mpsc, oneshot, watch};
-use xynolog::bus_log::bus_log;
+use xynolog::bus_log::{BusOp, bus_log};
 use xynolog::channels::RESOURCE_SCOPED_CHANNELS;
 use xynolog::errors::{BusRequestError, TransportError, TransportErrorCode};
 use xynolog::event_bus::EventBus;
@@ -750,7 +750,7 @@ impl Transport for HttpTransport {
             let shared = &self.inner.shared;
             let scope = envelope.scope.filter(|scope| !scope.is_empty());
             bus_log(
-                "EMIT",
+                BusOp::Emit,
                 channel,
                 &Value::Object(payload.clone()),
                 scope.as_deref(),
