@@ -146,8 +146,8 @@
     "lib/client_core.mli": "f8c6aab063eb62475ddf228813ff50e39bfa56474d56e5ee9c36cf4319ecc79c",
     "lib/client_query.ml": "216831ee256742612ba598497fda50798baa6f925529cde6abf5aac84c551b3d",
     "lib/client_record.ml": "35fade505a0020f728ebe972f9297f753056dabedca2421f316864f79cfcbdcd",
-    "lib/client_timing.ml": "4864cea0fc85d7cf29ebec45f3f70ce5e2c73d5fec7d17c185fd0a08699be03e",
-    "lib/client_timing.mli": "5e25767afc9b5f688c9a99d98606e622e27da952497185a7c3e7abd1b5f3e770",
+    "lib/client_timing.ml": "4066ec00312976c85b82acdfd50e612333b39fa07a90f3a49e5fe16b772a1a41",
+    "lib/client_timing.mli": "3e59049f4f2187a7912ddd2dac7a9117c5136d1cacea43b65472fcce68fd73a5",
     "lib/clock.ml": "71063b036aa3069ad2ed649ba8a73505b4eb4a00631c48af43a01f732c6623ab",
     "lib/clock.mli": "5333b1d2447f81415c54bfc99d87ae98362a4ce249695d7783c35df41cdab364",
     "lib/control.ml": "1a8991f00221f2d47425beb0992ca7189631df63f0db36a895390b8968c78b31",
@@ -220,8 +220,8 @@
     "lib/pattern.ml": "12ed6cf3cfc66a5fcf191d72d25367f6b3279244fc45f647c98d5a4fe8d2f58f",
     "lib/record_reader.ml": "2ba77ff167980b557410a0cadcb3b83bea47593a52904ff6513e856c8004acf1",
     "lib/record_reader.mli": "a14cbaa76b5a05c6cacca54ab85396fb6ace8c19037f2c963424e7df05e289fa",
-    "lib/records.ml": "cbd977187b35e1657cd9f804295266d44d27c4318451514a97cf63f47e35550f",
-    "lib/records.mli": "7a3be267697d63c1170280a61b3fb3ad98af1468434f6665c468fb1750f3fd85",
+    "lib/records.ml": "cbb09966c5f8d51279ad16b5b2d5bcc55aa9e5711cdf19964c832e3b100787c8",
+    "lib/records.mli": "246a5e3024453c6a878975164ce7fe5c5613f4b1757c97f4cbc4cbaee8e432ad",
     "lib/redirect_sign_in.ml": "df84e85252e72cddc032e0841aa58bc3a0efc253dfa2c942102272bf77bfeb1f",
     "lib/refusals.ml": "559461e9d4961e6bd28a96b4d4317a7ac8f1c6e29a85df13da180ddcd4898807",
     "lib/registry.ml": "dfd10cffaafe9f80720a0f8dcd1966a82531f45a62de2ec590fc08740caacbbc",
@@ -284,7 +284,7 @@
     "lib/subscription.mli": "e8d48f50068f35a7fbe748b7a83c90a97f1f89a43d7daaeeb02fc51803e095ea",
     "lib/subscription_intf.ml": "4205334716787e481dfa6e040bf63abf987ed5ebfe7faf527baf86b2ff6bfd29",
     "lib/system.ml": "2f16fcfcfd61896b7cc514d518af2c79ceeeb9e1f24be300d71f05bd2ac4deb0",
-    "lib/table_codec.ml": "962a3698c5b6a87649f40349ca5483f219ac30ce4abd0bf2b88099016b7ed900",
+    "lib/table_codec.ml": "cd08313bbc3f9d257f73ae9c3701eb8c7b91b8f1d777b1ce3f279ec84e2c1478",
     "lib/telemetry.ml": "34a37e065b0e01d85e631334204d4f6df3432544a3909227ee3e9722841c6e61",
     "lib/telemetry.mli": "621a2b22cc1c772d6759995561e88c666d566da26e7fdfc026459912b0b5d6db",
     "lib/telemetry_facts.ml": "abd1ec8dd54a246db71223dcf1cb7b4085df79c48de53dca7a36f5a747ee0f83",
@@ -10956,12 +10956,12 @@
     {
       "kind": "module",
       "path": "Xynolog.Records.Last_event_ids",
-      "declaration": "module Last_event_ids :\n  sig\n    type t = Last_event_ids of (string * Persisted_event_id.t) list\n    val of_json : Yojson.Safe.t -> (t, Xynolog__.Fault.t) result\n    val to_json : t -> Yojson.Safe.t\n  end"
+      "declaration": "module Last_event_ids :\n  sig\n    type t =\n        Last_event_ids of\n          (Xynolog__.Identifiers.Resource_id.t * Persisted_event_id.t) list\n    val of_json : Yojson.Safe.t -> (t, Xynolog__.Fault.t) result\n    val to_json : t -> Yojson.Safe.t\n  end"
     },
     {
       "kind": "type",
       "path": "Xynolog.Records.Last_event_ids.t",
-      "declaration": "type t = Last_event_ids of (string * Persisted_event_id.t) list",
+      "declaration": "type t =\n    Last_event_ids of\n      (Xynolog__.Identifiers.Resource_id.t * Persisted_event_id.t) list",
       "representation": "variant",
       "constructors": [
         "Last_event_ids"
@@ -40473,6 +40473,43 @@
       "kind": "value",
       "path": "Xynolog.Client_timing.transport_defaults",
       "declaration": "val transport_defaults : transport"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Client_timing.row",
+      "declaration": "type 'holder row =\n    Amount of ('holder -> int -> 'holder)\n  | Budget of ('holder -> Xynolog__.Records.Retry_budget.t -> 'holder)",
+      "representation": "variant",
+      "constructors": [
+        "Amount",
+        "Budget"
+      ],
+      "variants": [
+        {
+          "name": "Amount",
+          "fields": [],
+          "unit": false
+        },
+        {
+          "name": "Budget",
+          "fields": [],
+          "unit": false
+        }
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Client_timing.client_rows",
+      "declaration": "val client_rows : (string * client row) list"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Client_timing.transport_rows",
+      "declaration": "val transport_rows : (string * transport row) list"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Client_timing.claim_options_rows",
+      "declaration": "val claim_options_rows :\n  (string * Xynolog__.Records.Claim_options.t row) list"
     },
     {
       "kind": "module",

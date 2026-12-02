@@ -408,7 +408,9 @@ type base =
   | Record_base of string  (** its module *)
   | Model_base of string  (** its component *)
   | List_base of base
-  | Map_base of base  (** an object of no named member, each of [base] *)
+  | Map_base of string option * base
+      (** an object of no named member, each of [base], its members named by an
+          identifier of the module of Identifiers it names, or by any text *)
   | Json_base  (** any value, as it is given *)
   | Parameter_base of string
       (** a type parameter of its record, read and written as its caller says *)
@@ -520,9 +522,9 @@ let tabled (typing : T.t) ~written ~enum_of ~rooted =
     | T.List (Some item) ->
         let item, need = base_of key at ~named item in
         (List_base item, need)
-    | T.Inline { form = T.Map { value; _ }; _ } ->
+    | T.Inline { form = T.Map { key = names; value }; _ } ->
         let value, need = base_of key at ~named:(named ^ "_value") value in
-        (Map_base value, need)
+        (Map_base (names_of key at names, value), need)
     | T.Inline { form = T.Record { members = ms; _ }; _ } ->
         let fields, fixed, needs = members key at ~owner:named ms in
         stated :=
@@ -538,6 +540,15 @@ let tabled (typing : T.t) ~written ~enum_of ~rooted =
     | T.Any -> (Json_base, None)
     | _ -> refuse key at "is no member the OCaml SDK has a type for"
   (* A member, and the module of the table record it names. *)
+  (* What names a map's members: an identifier, by its module of
+     Identifiers, or any text. *)
+  and names_of key at = function
+    | None -> None
+    | Some names -> (
+        match base_of key at ~named:"" names with
+        | Id_base m, None -> Some m
+        | Text_base, None -> None
+        | _ -> refuse key at "names a map's members by other than text")
   and member key at ~owner (m : T.member) =
     let at = at ^ "/properties/" ^ Decode.escape m.wire in
     let ty, nullable =
@@ -594,12 +605,12 @@ let tabled (typing : T.t) ~written ~enum_of ~rooted =
     match declared.form with
     | _ when T.holds_another typing title -> (
         match declared.form with
-        | T.Map { value; _ } ->
+        | T.Map { key = names; value } ->
             let base, need =
               base_of key "/additionalProperties" ~named:(module_ ^ "_value")
                 value
             in
-            held (Map_base base) need
+            held (Map_base (names_of key "/propertyNames" names, base)) need
         | T.Alias ((T.Scalar _ | T.List _) as ty) ->
             let base, need = base_of key "" ~named:(module_ ^ "_item") ty in
             held base need
@@ -715,7 +726,7 @@ let tabled (typing : T.t) ~written ~enum_of ~rooted =
   let derived = List.map derive written in
   let rec parameters_of = function
     | Parameter_base p -> [ p ]
-    | List_base b | Map_base b -> parameters_of b
+    | List_base b | Map_base (_, b) -> parameters_of b
     | _ -> []
   in
   List.iter
@@ -1178,8 +1189,18 @@ let rec base_type = function
   | Record_base m -> O.type_ (m ^ ".t")
   | Model_base c -> O.type_ "Models.t" ~args:[ O.tags [ c ] ]
   | List_base b -> O.type_ "list" ~args:[ base_type b ]
-  | Map_base b ->
-      O.type_ "list" ~args:[ O.type_tuple [ O.type_ "string"; base_type b ] ]
+  | Map_base (names, b) ->
+      O.type_ "list"
+        ~args:
+          [
+            O.type_tuple
+              [
+                (match names with
+                | Some m -> O.type_ ("Identifiers." ^ m ^ ".t")
+                | None -> O.type_ "string");
+                base_type b;
+              ];
+          ]
   | Json_base -> O.type_ "Yojson.Safe.t"
   | Parameter_base p -> O.type_var p
   | Stream_base ->
@@ -1205,7 +1226,10 @@ let rec base_reader = function
   | Record_base m -> O.call "record" [ O.ident (m ^ ".of_json") ]
   | Model_base c -> O.call "model" [ descriptor c ]
   | List_base b -> O.call "list" [ base_reader b ]
-  | Map_base b -> O.call "assoc" [ base_reader b ]
+  | Map_base (None, b) -> O.call "assoc" [ base_reader b ]
+  | Map_base (Some m, b) ->
+      O.call "identified_assoc"
+        [ O.ident ("Identifiers." ^ m ^ ".of_string"); base_reader b ]
   | Json_base -> O.ident "any"
   | Parameter_base p -> O.call "record" [ O.ident ("read_" ^ p) ]
   | Stream_base | Sdk_error_base -> no_json ()
@@ -1222,7 +1246,10 @@ let rec base_writer = function
   | Record_base m -> O.ident (m ^ ".to_json")
   | Model_base _ -> O.ident "json_model"
   | List_base b -> O.call "json_list" [ base_writer b ]
-  | Map_base b -> O.call "json_map" [ base_writer b ]
+  | Map_base (None, b) -> O.call "json_map" [ base_writer b ]
+  | Map_base (Some m, b) ->
+      O.call "json_identified_map"
+        [ O.ident ("Identifiers." ^ m ^ ".to_string"); base_writer b ]
   | Json_base -> O.ident "json_any"
   | Parameter_base p -> O.ident ("write_" ^ p)
   | Stream_base | Sdk_error_base -> no_json ()

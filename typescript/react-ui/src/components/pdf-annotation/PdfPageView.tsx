@@ -182,7 +182,7 @@ export function PdfPageView({
       if (imageRef.current) {
         resizeObserver.observe(imageRef.current);
       }
-    } catch (error) {
+    } catch {
       // Fallback for browsers without ResizeObserver support
       console.warn(
         'ResizeObserver not supported, falling back to window resize listener',

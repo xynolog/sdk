@@ -1,6 +1,13 @@
 'use client';
 
-import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import {
+  useState,
+  useEffect,
+  useRef,
+  useCallback,
+  useMemo,
+  useEffectEvent,
+} from 'react';
 import { useTranslations } from '../../../contexts/TranslationContext';
 import type {
   MarkStateUnit,
@@ -124,6 +131,8 @@ export function AssessmentPanel({
   );
 
   // Handle scrollToAnnotationId (click scroll)
+  const scrollCompleted = useEffectEvent(() => onScrollCompleted?.());
+
   useEffect(() => {
     if (!scrollToAnnotationId) return;
     const element = entryRefs.current.get(scrollToAnnotationId);
@@ -136,7 +145,7 @@ export function AssessmentPanel({
       element.classList.remove('xynolog-annotation-pulse');
       void element.offsetWidth;
       element.classList.add('xynolog-annotation-pulse');
-      if (onScrollCompleted) onScrollCompleted();
+      scrollCompleted();
     }
   }, [scrollToAnnotationId]);
 

@@ -8,6 +8,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `ClientTiming` and `TransportTiming` are serializable, each member under
+  the name of its entry of Protocol's `client/timing.json`, so that entries
+  named as the table names them read as one.
 - `xynolog.channels.PERSISTED_EVENT_PAYLOADS`: each event of the record, by
   its type, and the component schema of the payload it carries, generated
   from the bus registry, as the other SDKs offer a recorded event's payload
