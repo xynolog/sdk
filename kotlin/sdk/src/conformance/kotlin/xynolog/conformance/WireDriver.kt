@@ -272,5 +272,9 @@ internal inline fun <reified T> encode(value: T): JsonElement {
     return wire.encodeToJsonElement(serializer, value)
 }
 
-/** How the driver writes the SDK's values: as the SDK writes them, defaults left out. */
-internal val wire = kotlinx.serialization.json.Json { encodeDefaults = false }
+/**
+ * How the driver writes the SDK's values: as the SDK writes them, defaults
+ * left out. The driver reaches the SDK only through what it makes public, so
+ * this restates the SDK's own configuration; WireTest holds the two equal.
+ */
+public val wire: kotlinx.serialization.json.Json = kotlinx.serialization.json.Json { encodeDefaults = false }

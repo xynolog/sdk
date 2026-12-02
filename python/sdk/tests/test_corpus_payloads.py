@@ -67,18 +67,14 @@ def shown(value: JsonValue) -> str:
 def same(value: JsonValue, other: JsonValue) -> bool:
     """Whether `other`, written back, is the JSON value `value` was read as.
 
-    An integer is written back as the same integer, not a float equal to it,
-    and no boolean is a number.
+    Each number is written back as it was read: an integer as that integer,
+    not a float equal to it, and a float as that float. No boolean is a number.
     """
     match value, other:
         case dict(), dict():
             return value.keys() == other.keys() and all(same(member, other[name]) for name, member in value.items())
         case list(), list():
             return len(value) == len(other) and all(same(item, written_) for item, written_ in zip(value, other, strict=True))
-        case bool(), _:
-            return other is value
-        case float(), int() | float() if not isinstance(other, bool):
-            return value == other
         case _:
             return type(value) is type(other) and value == other
 

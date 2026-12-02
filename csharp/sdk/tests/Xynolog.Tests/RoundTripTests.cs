@@ -122,7 +122,7 @@ public sealed class RoundTripTests
         {
             var source = JsonNode.Parse(File.ReadAllText(file));
             var back = JsonSerializer.SerializeToNode(source.Deserialize<ConformanceCase>());
-            Assert.True(JsonNode.DeepEquals(source, back), Path.GetFileName(file) + " became " + back);
+            Assert.True(WrittenAsRead(source, back), Path.GetFileName(file) + " became " + back);
         });
     }
 
@@ -157,16 +157,17 @@ public sealed class RoundTripTests
     }
 
     [Fact]
-    public void AnIntegerIsWrittenBackAsTheSameInteger()
+    public void ANumberIsWrittenBackAsItWasRead()
     {
         Assert.True(WrittenAsRead(JsonNode.Parse("""{"total":1,"ratio":0.5}"""), JsonNode.Parse("""{"ratio":0.5,"total":1}""")));
         Assert.True(JsonNode.DeepEquals(JsonNode.Parse("1"), JsonNode.Parse("1.0")));
         Assert.False(WrittenAsRead(JsonNode.Parse("""{"total":1}"""), JsonNode.Parse("""{"total":1.0}""")));
         Assert.False(WrittenAsRead(JsonNode.Parse("""[100]"""), JsonNode.Parse("""[1e2]""")));
+        Assert.False(WrittenAsRead(JsonNode.Parse("""{"ratio":0.5}"""), JsonNode.Parse("""{"ratio":0.50}""")));
     }
 
-    /// <summary>Whether <paramref name="written"/> is <paramref name="read"/>, where each integer <paramref name="read"/>
-    /// holds is written as the same JSON integer, not as a number with a fraction or an exponent that equals it.</summary>
+    /// <summary>Whether <paramref name="written"/> is <paramref name="read"/>, where each number <paramref name="read"/>
+    /// holds is written as it was read: <c>1</c> is not <c>1.0</c>, and <c>0.5</c> is not <c>0.50</c>.</summary>
     private static bool WrittenAsRead(JsonNode? read, JsonNode? written) => (read, written) switch
     {
         (JsonObject before, JsonObject after) => before.Count == after.Count
@@ -174,7 +175,7 @@ public sealed class RoundTripTests
         (JsonArray before, JsonArray after) => before.Count == after.Count
             && before.Zip(after).All(pair => WrittenAsRead(pair.First, pair.Second)),
         (JsonValue before, JsonValue after) when before.GetValueKind() == JsonValueKind.Number
-            && before.ToJsonString().IndexOfAny(['.', 'e', 'E']) < 0 => before.ToJsonString() == after.ToJsonString(),
+            => after.GetValueKind() == JsonValueKind.Number && before.ToJsonString() == after.ToJsonString(),
         _ => JsonNode.DeepEquals(read, written),
     };
 
