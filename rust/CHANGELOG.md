@@ -83,6 +83,11 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- A test counts at a gateway on a real socket what a session's ask of who
+  its token is, and a read, send when the connection the `reqwest::Client`
+  pooled is closed with no answer, and again on the next: each reaches the
+  gateway twice, so the SDK's one resend is the only one and reqwest sends
+  none beneath it (`TRANSPORT-CONTRACT.md` § Failures).
 - The corpus walk holds every case of Protocol's conformance corpora to
   `ConformanceCase`, through the Required table (`required::read_as`), as
   the OCaml SDK's does.
