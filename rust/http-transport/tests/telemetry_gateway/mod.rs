@@ -121,8 +121,8 @@ impl Gateway {
         transport
     }
 
-    /// The `traceparent` each emit arrived with, in the order they came.
-    pub fn traceparents(&self) -> Vec<Option<String>> {
+    /// The `header` each emit arrived with, in the order they came.
+    pub fn emitted(&self, header: &str) -> Vec<Option<String>> {
         self.staged
             .emits
             .lock()
@@ -130,7 +130,7 @@ impl Gateway {
             .iter()
             .map(|headers| {
                 headers
-                    .get("traceparent")
+                    .get(header)
                     .and_then(|value| value.to_str().ok())
                     .map(str::to_owned)
             })

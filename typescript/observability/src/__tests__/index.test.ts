@@ -12,6 +12,11 @@
  * The SDK install runs in `beforeAll`; teardown in `afterAll` resets the
  * globals so we don't bleed state into other test files (each Vitest
  * file runs in its own worker, but resetting is hygienic).
+ *
+ * It installs no propagator: the SDK reads and writes a trace on the wire as
+ * W3C trace context whatever propagator the process installed, or none. The
+ * reader and the writer are run under each kind of propagator a process may
+ * install (`PROPAGATORS`).
  */
 
 import {
@@ -30,9 +35,13 @@ import {
   SpanKind,
   SpanStatusCode,
   trace,
+  type TextMapPropagator,
 } from '@opentelemetry/api';
 import { AsyncLocalStorageContextManager } from '@opentelemetry/context-async-hooks';
-import { W3CTraceContextPropagator } from '@opentelemetry/core';
+import {
+  W3CBaggagePropagator,
+  W3CTraceContextPropagator,
+} from '@opentelemetry/core';
 import {
   AlwaysOffSampler,
   InMemorySpanExporter,
@@ -71,7 +80,6 @@ beforeAll(() => {
   context.setGlobalContextManager(
     new AsyncLocalStorageContextManager().enable(),
   );
-  propagation.setGlobalPropagator(new W3CTraceContextPropagator());
 
   tracerProvider = new TracerProvider({
     spanProcessors: [new SimpleSpanProcessor({ exporter: spanExporter })],
@@ -158,23 +166,6 @@ describe('withSpan', () => {
   });
 });
 
-describe('getActiveTraceparent', () => {
-  it('returns undefined outside a span', () => {
-    expect(getActiveTraceparent()).toBeUndefined();
-  });
-
-  it('returns a W3C traceparent inside a span', async () => {
-    let observed: ReturnType<typeof getActiveTraceparent>;
-    await withSpan('unit.tp', async () => {
-      observed = getActiveTraceparent();
-    });
-    expect(observed).toBeDefined();
-    expect(observed!.traceparent).toMatch(
-      /^00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$/,
-    );
-  });
-});
-
 describe('extractTraceparent', () => {
   it('returns the carrier and strips the field from the payload', () => {
     const traceparent =
@@ -215,42 +206,95 @@ describe('extractTraceparent', () => {
   });
 });
 
-describe('withTraceparent', () => {
-  it('passes through to fn when carrier is undefined', () => {
-    const result = withTraceparent(undefined, () => 'value');
-    expect(result).toBe('value');
-  });
+/**
+ * Each kind of propagator a process may install: W3C trace context's own,
+ * none, and one that carries no trace context, W3C baggage's alone.
+ */
+const PROPAGATORS: ReadonlyArray<{
+  installed: string;
+  propagator: TextMapPropagator | undefined;
+}> = [
+  {
+    installed: "W3C trace context's propagator",
+    propagator: new W3CTraceContextPropagator(),
+  },
+  { installed: 'no propagator', propagator: undefined },
+  {
+    installed: "W3C baggage's propagator alone",
+    propagator: new W3CBaggagePropagator(),
+  },
+];
 
-  it('makes inner spans children of the supplied traceparent', async () => {
-    // Synthesize a traceparent (24 zero-bytes for traceId, 8 for spanId).
-    const traceId = '0123456789abcdef0123456789abcdef';
-    const carrier = { traceparent: `00-${traceId}-1234567890abcdef-01` };
+/** A trace a frame carried, as the gateway writes it, with a tracestate. */
+const CARRIED_TRACE_ID = '0123456789abcdef0123456789abcdef';
+const CARRIED_SPAN_ID = '1234567890abcdef';
+const CARRIED_WITH_STATE = {
+  traceparent: `00-${CARRIED_TRACE_ID}-${CARRIED_SPAN_ID}-01`,
+  tracestate: 'vendor=value',
+};
 
-    let innerTraceId: string | undefined;
-    await withTraceparent(carrier, async () => {
-      await withSpan('unit.child', async () => {
-        const tp = getActiveTraceparent();
-        innerTraceId = tp?.traceparent.split('-')[1];
+describe.each(PROPAGATORS)(
+  'a trace on the wire, with $installed installed',
+  ({ propagator }) => {
+    beforeAll(() => {
+      propagation.disable();
+      if (propagator !== undefined) propagation.setGlobalPropagator(propagator);
+    });
+    afterAll(() => propagation.disable());
+
+    describe('getActiveTraceparent', () => {
+      it('returns undefined outside a span', () => {
+        expect(getActiveTraceparent()).toBeUndefined();
+      });
+
+      it("is the active span's exact traceparent and tracestate, written as W3C trace context", async () => {
+        let active: { traceId: string; spanId: string } | undefined;
+        let observed: ReturnType<typeof getActiveTraceparent>;
+        await withTraceparent(CARRIED_WITH_STATE, () =>
+          withSpan('unit.tp', (span) => {
+            active = span.spanContext();
+            observed = getActiveTraceparent();
+          }),
+        );
+
+        expect(active?.traceId).toBe(CARRIED_TRACE_ID);
+        expect(observed).toEqual({
+          traceparent: `00-${active?.traceId}-${active?.spanId}-01`,
+          tracestate: 'vendor=value',
+        });
       });
     });
 
-    expect(innerTraceId).toBe(traceId);
-  });
+    describe('withTraceparent', () => {
+      it('passes through to fn when carrier is undefined', () => {
+        const result = withTraceparent(undefined, () => 'value');
+        expect(result).toBe('value');
+      });
 
-  it('propagates tracestate when supplied', async () => {
-    const carrier = {
-      traceparent: '00-0123456789abcdef0123456789abcdef-1234567890abcdef-01',
-      tracestate: 'vendor=value',
-    };
-    let observed: ReturnType<typeof getActiveTraceparent>;
-    await withTraceparent(carrier, async () => {
-      await withSpan('unit.ts', async () => {
-        observed = getActiveTraceparent();
+      it('makes a span started inside it a child of the carried trace, its tracestate kept', async () => {
+        await withTraceparent(CARRIED_WITH_STATE, () =>
+          withSpan('unit.child', () => undefined),
+        );
+
+        const child = findSpan('unit.child');
+        expect(child?.spanContext().traceId).toBe(CARRIED_TRACE_ID);
+        expect(child?.spanContext().spanId).not.toBe(CARRIED_SPAN_ID);
+        expect(child?.parentSpanContext?.spanId).toBe(CARRIED_SPAN_ID);
+        expect(child?.spanContext().traceState?.serialize()).toBe(
+          'vendor=value',
+        );
+      });
+
+      it('makes the carried trace the active one, as it was written, where no span is started', () => {
+        const active = withTraceparent(CARRIED_WITH_STATE, () =>
+          getActiveTraceparent(),
+        );
+
+        expect(active).toEqual(CARRIED_WITH_STATE);
       });
     });
-    expect(observed?.tracestate).toBe('vendor=value');
-  });
-});
+  },
+);
 
 describe('withoutTrace', () => {
   it('returns what fn returns', () => {
@@ -328,36 +372,20 @@ const samplingNothing = () =>
   });
 
 describe('recordedTrace', () => {
-  it('is the trace of the recorded span the frame was received in, and begins no span', async () => {
-    let received: string | undefined;
+  it('is the trace of the recorded span the frame was received in, written as W3C trace context, and begins no span', async () => {
+    let received: { traceId: string; spanId: string } | undefined;
     let recorded: ReturnType<typeof recordedTrace>;
     await withSpan('unit.received', (span) => {
-      received = getActiveTraceparent()?.traceparent;
+      received = span.spanContext();
       recorded = recordedTrace(span);
     });
 
-    expect(recorded).toEqual({ traceparent: received });
+    expect(recorded).toEqual({
+      traceparent: `00-${received?.traceId}-${received?.spanId}-01`,
+    });
     expect(spanExporter.getFinishedSpans().map((span) => span.name)).toEqual([
       'unit.received',
     ]);
-  });
-
-  it('is written as W3C trace context where no propagation is set up', async () => {
-    propagation.disable();
-    try {
-      let received: { traceId: string; spanId: string } | undefined;
-      let recorded: ReturnType<typeof recordedTrace>;
-      await withSpan('unit.received', (span) => {
-        received = span.spanContext();
-        recorded = recordedTrace(span);
-      });
-
-      expect(recorded).toEqual({
-        traceparent: `00-${received?.traceId}-${received?.spanId}-01`,
-      });
-    } finally {
-      propagation.setGlobalPropagator(new W3CTraceContextPropagator());
-    }
   });
 
   it("is none, not the span's ids, where the installed tracer's sampler records nothing", () => {
@@ -453,15 +481,6 @@ describe('beginTrace', () => {
 
     expect(continued).toBe(traceOf(begun));
   });
-
-  it('is written as W3C trace context where no propagation is set up: always one', () => {
-    propagation.disable();
-    try {
-      expect(beginTrace().traceparent).toMatch(UNSAMPLED);
-    } finally {
-      propagation.setGlobalPropagator(new W3CTraceContextPropagator());
-    }
-  });
 });
 
 describe('continuedTrace', () => {
@@ -500,20 +519,17 @@ describe('continuedTrace', () => {
     expect(continuedTrace(CARRIED)).toBe(CARRIED);
   });
 
-  it('is the trace the frame carried, as it was written, where no propagation is set up', async () => {
-    propagation.disable();
-    try {
-      let continued: ReturnType<typeof continuedTrace> | undefined;
-      await withTraceparent(CARRIED, () =>
-        withSpan('unit.received', () => {
-          continued = continuedTrace(CARRIED);
+  it("is the trace the frame carried, as it was written, not the span's ids, where the installed tracer's sampler drops the span it was received in", () => {
+    const continued = installed(samplingNothing(), () =>
+      withTraceparent(CARRIED, () =>
+        trace.getTracer('unit').startActiveSpan('unit.received', (span) => {
+          span.end();
+          return continuedTrace(CARRIED);
         }),
-      );
+      ),
+    );
 
-      expect(continued).toBe(CARRIED);
-    } finally {
-      propagation.setGlobalPropagator(new W3CTraceContextPropagator());
-    }
+    expect(continued).toBe(CARRIED);
   });
 });
 

@@ -2296,10 +2296,11 @@ describe('job.claim — what refused$ and stalled$ keep for a first reader', () 
 });
 
 // WORKER-CONTRACT T1. A trace crosses an await only where a context manager
-// is installed, and is read as a `traceparent` only where a propagator is: a
-// process that exports installs both, and so does this block, for as long as
-// it runs. A frame is delivered inside the span of its arrival, which is what
-// `inTrace` stands in for; so is a span of the worker's own code.
+// is installed: a process that exports installs one, and so does this block,
+// for as long as it runs. It installs no propagator: the SDK reads and writes
+// a trace as W3C trace context whatever propagator is installed, or none. A
+// frame is delivered inside the span of its arrival, which is what `inTrace`
+// stands in for; so is a span of the worker's own code.
 describe('job.claim — each job has a trace of its own', () => {
   const trace = (digit: number) =>
     `00-${String(digit).repeat(32)}-${String(digit).repeat(16)}-01`;
@@ -2314,12 +2315,8 @@ describe('job.claim — each job has a trace of its own', () => {
     context.setGlobalContextManager(
       new AsyncLocalStorageContextManager().enable(),
     );
-    propagation.setGlobalPropagator(new W3CTraceContextPropagator());
   });
-  afterAll(() => {
-    propagation.disable();
-    context.disable();
-  });
+  afterAll(() => context.disable());
   beforeEach(() => {
     h = fakeBus();
   });
@@ -2378,8 +2375,8 @@ describe('job.claim — each job has a trace of its own', () => {
     r.subscription.unsubscribe();
   });
 
-  // This file installs propagation and no tracer: no sampler says the trace
-  // is sampled, so it is written unsampled.
+  // This file installs no tracer: no sampler says the trace is sampled, so it
+  // is written unsampled.
   it('a trace begun for a reply that arrived in none is unsampled where no tracer is installed', async () => {
     const r = readingTraces();
     h.grant(0, 'j1');
@@ -2391,30 +2388,19 @@ describe('job.claim — each job has a trace of its own', () => {
     r.subscription.unsubscribe();
   });
 
-  it('a held job states a trace of its own, unsampled, where no propagation is set up', async () => {
-    propagation.disable();
-    try {
-      const r = readingTraces();
-      h.grant(0, 'j1');
-      await tick();
-
-      expect(r.held[0]!.trace.traceparent).toMatch(
-        /^00-[0-9a-f]{32}-[0-9a-f]{16}-00$/,
-      );
-      r.subscription.unsubscribe();
-    } finally {
-      propagation.setGlobalPropagator(new W3CTraceContextPropagator());
-    }
-  });
-
-  it("the trace a held job states is a carrier OpenTelemetry's propagation takes as it is", async () => {
+  it("the trace a held job states is a carrier OpenTelemetry's W3C trace-context propagation takes as it is", async () => {
     const r = readingTraces();
     inTrace(trace(1), () => h.grant(0, 'j1'));
     await tick();
 
-    const continued = propagation.extract(ROOT_CONTEXT, r.held[0]!.trace);
+    propagation.setGlobalPropagator(new W3CTraceContextPropagator());
+    try {
+      const continued = propagation.extract(ROOT_CONTEXT, r.held[0]!.trace);
 
-    expect(otelTrace.getSpanContext(continued)?.traceId).toBe('1'.repeat(32));
+      expect(otelTrace.getSpanContext(continued)?.traceId).toBe('1'.repeat(32));
+    } finally {
+      propagation.disable();
+    }
     r.subscription.unsubscribe();
   });
 

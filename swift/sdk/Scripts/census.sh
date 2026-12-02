@@ -8,8 +8,9 @@ while IFS= read -r file; do
     if sed -E 's/ProcessInfo\.processInfo\.environment\[ServiceEnvironmentVariable\.xynologBusLog\]//g; s/self\.environment//g' "$file" | grep -nE '\.environment|getenv[[:space:]]*\('; then exit 1; fi
     if grep -nE '\b(setenv|unsetenv|putenv|environ)\b' "$file"; then exit 1; fi
     # Every wait and interval keeps the clock its caller gives, and every jitter draws from the
-    # caller's random source; the system's are their default arguments alone. A secret (the PKCE
-    # verifier and state) stays the system's secure source.
+    # caller's random source; the system's are their default arguments alone. What must be
+    # cryptographic (the PKCE verifier and state, and a fresh trace's ids, WORKER-CONTRACT T1)
+    # stays the system's secure source.
     if sed -E 's/: any Clock<Duration> = ContinuousClock\(\)//g; s/: any RandomNumberGenerator & Sendable = SystemRandomNumberGenerator\(\)//g; s/var secret = SystemRandomNumberGenerator\(\)//g' "$file" | grep -nE 'ContinuousClock|SuspendingClock|SystemRandomNumberGenerator|Task\.sleep|asyncAfter|DispatchTime|Thread\.sleep'; then exit 1; fi
     if grep -nE '\.random\(|\.randomElement\(|\.shuffled?\(' "$file" | grep -v 'using:'; then exit 1; fi
     # AsyncHTTPClient keeps no deadline: each is the SDK's own wait, on the caller's clock.

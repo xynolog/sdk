@@ -61,9 +61,9 @@ func receivedSpan(channel: String, scope: ResourceId?, sentUnder: TraceCarrier?)
 /// asked to be (``transportSpan(_:channel:scope:attributes:parent:)``), so it is in the trace the
 /// frame was sent under, or in one no tracer began.
 func deliveredTrace(_ received: any Span, sentUnder: TraceCarrier?) -> TraceCarrier? {
-  if received.isRecording { return wireTrace(received) }
+  if received.isRecording { return wireTrace(received.context) }
   guard let sentUnder, sentContext(propagated(sentUnder)) != nil else { return nil }
-  return wireTrace(received)
+  return wireTrace(received.context)
 }
 
 /// The builder of `role`'s span from `tracer`, its name, kind and attributes as Protocol's
@@ -91,7 +91,7 @@ func spanBuilder(
   return builder
 }
 
-/// `carried`'s members by their wire names, as the propagator reads a carrier.
+/// `carried`'s members by their wire names, as W3C trace context reads a carrier.
 func propagated(_ carried: TraceCarrier) -> [String: String] {
   do {
     return try JSONDecoder().decode(
@@ -101,7 +101,7 @@ func propagated(_ carried: TraceCarrier) -> [String: String] {
   }
 }
 
-/// The trace the propagator's `fields` carry, as the wire states one: its `traceparent` and
+/// The trace W3C trace context's `fields` carry, as the wire states one: its `traceparent` and
 /// `tracestate`, or none when it wrote no `traceparent`, as each SDK reads a trace to carry.
 func carried(_ fields: [String: String]) -> TraceCarrier? {
   fields["traceparent"].map { TraceCarrier(traceparent: $0, tracestate: fields["tracestate"]) }
@@ -112,22 +112,39 @@ func activeTrace() -> TraceCarrier? {
   OpenTelemetry.instance.contextProvider.activeSpan.flatMap { carried(traceCarrier($0)) }
 }
 
-/// The trace `span` is in, written as the wire carries a trace, W3C's `traceparent` and
+/// The trace `context` names, written as the wire carries a trace, W3C's `traceparent` and
 /// `tracestate`, whatever propagator the process installed. A started span is in a valid trace, the
-/// noop tracer's root among them: one in none is a tracer that breaks OpenTelemetry's contract.
-func wireTrace(_ span: any Span) -> TraceCarrier {
+/// noop tracer's root among them, and a fresh trace's ids are never all zero: a context of none is
+/// a tracer that breaks OpenTelemetry's contract.
+func wireTrace(_ context: SpanContext) -> TraceCarrier {
   var fields: [String: String] = [:]
-  W3CTraceContextPropagator().inject(
-    spanContext: span.context, carrier: &fields, setter: TraceMap())
+  W3CTraceContextPropagator().inject(spanContext: context, carrier: &fields, setter: TraceMap())
   guard let trace = carried(fields) else {
-    preconditionFailure("The tracer began a span in no valid trace: \(span.context)")
+    preconditionFailure("A trace to carry names no valid one: \(context)")
   }
   return trace
 }
 
+/// A trace of its own, begun through no tracer and in no span, for a held job whose claim's reply
+/// its transport delivered in none (WORKER-CONTRACT T1): a reply is received in at most one span,
+/// its transport's, and one no tracer recorded leaves nothing for the job to join. Its trace id and
+/// span id are drawn from the system's secure random source, each 64-bit word of them never zero,
+/// so neither is all zero, and it is written unsampled (`-00`), as W3C's flag says only that the
+/// caller may have recorded it and nothing did.
+func freshTrace() -> TraceCarrier {
+  var secret = SystemRandomNumberGenerator()
+  func drawn() -> UInt64 { UInt64.random(in: 1 ... .max, using: &secret) }
+  return wireTrace(
+    SpanContext.create(
+      traceId: TraceId(idHi: drawn(), idLo: drawn()), spanId: SpanId(id: drawn()),
+      traceFlags: TraceFlags(), traceState: TraceState()))
+}
+
+/// The headers that carry the trace `span` is in to the gateway: W3C's `traceparent` and
+/// `tracestate`, whatever propagator the process installed, as the gateway reads a trace.
 func traceCarrier(_ span: any Span) -> [String: String] {
   var fields: [String: String] = [:]
-  OpenTelemetry.instance.propagators.textMapPropagator.inject(
+  W3CTraceContextPropagator().inject(
     spanContext: span.context, carrier: &fields, setter: TraceMap())
   return fields
 }

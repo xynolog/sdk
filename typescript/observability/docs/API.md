@@ -64,7 +64,7 @@ await withSpan(
 
 ### Trace-context propagation
 
-Trace context crosses the bus in two forms. An outbound request (a bus emit, a content read or write) carries the active span in its W3C `traceparent` header, read with `getActiveTraceparent`. A frame the gateway relays over SSE has no headers of its own, so the gateway puts the context in the payload's trace field, which the bus registry names and `@xynolog/core` exports as `TRACE_FIELD`: the receiver takes it off with `extractTraceparent` and runs its handlers under it with `withTraceparent`. `@xynolog/http-transport` does both, so code that goes through a transport calls none of these:
+Trace context crosses the bus in two forms. An outbound request (a bus emit, a content read or write) carries the active span in its W3C `traceparent` header, read with `getActiveTraceparent`. A frame the gateway relays over SSE has no headers of its own, so the gateway puts the context in the payload's trace field, which the bus registry names and `@xynolog/core` exports as `TRACE_FIELD`: the receiver takes it off with `extractTraceparent` and runs its handlers under it with `withTraceparent`. Both forms are W3C trace context, which the gateway speaks, so `getActiveTraceparent` writes and `withTraceparent` reads W3C trace context whatever OpenTelemetry propagator the process installed, or none: a B3, baggage or composite propagator changes nothing the gateway is sent or a handler runs under. `@xynolog/http-transport` does both, so code that goes through a transport calls none of these:
 
 ```ts
 import {
@@ -114,6 +114,6 @@ recordBusSent('mark:create-request', resourceId);  // channel, and the scope it 
 
 ## Implementation notes
 
-This package wires `TracerProvider` (from `@opentelemetry/sdk-trace`) and `MeterProvider` (from `@opentelemetry/sdk-metrics`) directly, each exporting over OTLP/HTTP, plus `AsyncLocalStorageContextManager` for Node async-context propagation and W3C's trace-context propagator. It reads no `OTEL_*` variable itself: the sampler is `sdk-trace`'s default (parent-based, always on), and metrics export at `sdk-metrics`' default interval. A program that wants every `OTEL_*` variable read sets up `@opentelemetry/sdk-node` itself instead of calling `initObservabilityNode`.
+This package wires `TracerProvider` (from `@opentelemetry/sdk-trace`) and `MeterProvider` (from `@opentelemetry/sdk-metrics`) directly, each exporting over OTLP/HTTP, plus `AsyncLocalStorageContextManager` for Node async-context propagation and W3C's trace-context propagator, for the program's own `propagation` calls (the transport needs none). It reads no `OTEL_*` variable itself: the sampler is `sdk-trace`'s default (parent-based, always on), and metrics export at `sdk-metrics`' default interval. A program that wants every `OTEL_*` variable read sets up `@opentelemetry/sdk-node` itself instead of calling `initObservabilityNode`.
 
 `initObservabilityNode` is idempotent — calling twice is a no-op and returns `false` on the second call. Both providers shut down cleanly on `SIGTERM` / `SIGINT`, and `shutdownObservabilityNode` exports what is left before a process exits.

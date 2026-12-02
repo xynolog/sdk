@@ -3,15 +3,16 @@ package xynolog
 // What this SDK's transports tell OpenTelemetry: the spans and the count the
 // SDK telemetry table lists (telemetry_gen.go), a span for each frame sent and
 // each received, one for each upload and each read, and a count of the emits
-// sent. It takes OpenTelemetry's API alone, so every OpenTelemetry choice is
-// the application's: nothing here is recorded or sent until the process
-// installs a provider, and no trace context travels until it installs a
-// propagator (W3C's, for the traceparent and tracestate every Xynolog service
-// reads). The tracer, the meter and the propagator are taken at each use, so
+// sent. It takes OpenTelemetry's API alone, so the tracer and the meter are
+// the application's: nothing here is recorded or exported until the process
+// installs a provider. The tracer and the meter are taken at each use, so
 // what is installed after a client opened is used all the same.
 //
 // A request carries the trace it was made in. A frame brings the trace it was
-// sent under, and the span that marks its arrival continues it.
+// sent under, and the span that marks its arrival continues it. A trace is
+// read and written as the wire carries one, W3C trace context (traceparent and
+// tracestate, EVENT-BUS § Trace context on a relayed frame), whatever
+// propagator the process installed, or none.
 
 import (
 	"bytes"
@@ -51,7 +52,7 @@ type telemetryMetric struct {
 	meaning string
 }
 
-// carrierOf is trace as a propagator reads it.
+// carrierOf is trace as W3C trace context reads it.
 func carrierOf(trace *api.TraceCarrier) propagation.MapCarrier {
 	carrier := propagation.MapCarrier{"traceparent": trace.Traceparent}
 	if trace.Tracestate != nil {
@@ -62,25 +63,25 @@ func carrierOf(trace *api.TraceCarrier) propagation.MapCarrier {
 
 // Continuing is ctx holding trace: a span started under it continues that
 // trace, as the work done for a frame continues the trace the frame brought
-// (Frame.Trace). With no trace (nil), or no propagator installed to read one,
-// it is ctx.
+// (Frame.Trace). trace is read as W3C trace context, whatever propagator the
+// process installed, or none. With no trace (nil), or one W3C trace context
+// does not read, it is ctx.
 func Continuing(ctx context.Context, trace *api.TraceCarrier) context.Context {
 	if trace == nil {
 		return ctx
 	}
-	return otel.GetTextMapPropagator().Extract(ctx, carrierOf(trace))
+	return propagation.TraceContext{}.Extract(ctx, carrierOf(trace))
 }
 
 // activeTrace is the trace ctx is in, as the wire carries one: nil when it is
-// in none, or no propagator is installed to write one.
+// in none.
 func activeTrace(ctx context.Context) *api.TraceCarrier {
-	carrier := propagation.MapCarrier{}
-	otel.GetTextMapPropagator().Inject(ctx, carrier)
-	traceparent := carrier.Get("traceparent")
-	if traceparent == "" {
+	active := trace.SpanContextFromContext(ctx)
+	if !active.IsValid() {
 		return nil
 	}
-	return &api.TraceCarrier{Traceparent: traceparent, Tracestate: optional.Text(carrier.Get("tracestate"))}
+	written := asTheWireCarries(active)
+	return &written
 }
 
 // asTheWireCarries is begun written as the wire carries a trace, W3C's
@@ -105,10 +106,11 @@ func freshTrace() api.TraceCarrier {
 	return asTheWireCarries(trace.NewSpanContext(trace.SpanContextConfig{TraceID: traceID, SpanID: spanID}))
 }
 
-// carryTrace puts the trace ctx is in on a request's headers: none when it is
-// in none, or no propagator is installed to write one.
+// carryTrace puts the trace ctx is in on a request's headers, as W3C trace
+// context, whatever propagator the process installed: none when it is in
+// none.
 func carryTrace(ctx context.Context, header http.Header) {
-	otel.GetTextMapPropagator().Inject(ctx, propagation.HeaderCarrier(header))
+	propagation.TraceContext{}.Inject(ctx, propagation.HeaderCarrier(header))
 }
 
 // withoutTrace is a frame's payload without the trace it rides in, and that
@@ -173,24 +175,17 @@ func emitting(ctx context.Context, channel bus.Channel, scope *api.ResourceId) (
 }
 
 // received marks a frame's arrival, in the trace it was sent under, and is
-// the trace the work done for the frame continues. A frame sent under a trace
-// continues it in its arrival's span, or as it brought it when no propagator
-// is installed to continue it. A frame sent under none is read in its
-// arrival's span, a root of its own, when the installed tracer records that
-// span, whatever propagator is installed; with no tracer installed, or a
-// sampler that dropped the span, it is read in none (EVENT-BUS § Trace context
-// on a relayed frame).
+// the trace the work done for the frame continues: the arrival's span when
+// the installed tracer records it, and otherwise the trace the frame brought,
+// as it brought it, which is none for a frame sent under none. A frame sent
+// under none is marked by a root of its own. With no tracer installed, or a
+// sampler that dropped the span, the span's ids are never handed on
+// (EVENT-BUS § Trace context on a relayed frame).
 func received(channel bus.Channel, scope *api.ResourceId, sentUnder *api.TraceCarrier) *api.TraceCarrier {
-	ctx, span := startSpan(Continuing(context.Background(), sentUnder), spanBusRecv, spanBusRecv.named(channel), onTheBus(channel, scope)...)
+	_, span := startSpan(Continuing(context.Background(), sentUnder), spanBusRecv, spanBusRecv.named(channel), onTheBus(channel, scope)...)
 	defer span.End()
-	if sentUnder != nil {
-		if active := activeTrace(ctx); active != nil {
-			return active
-		}
-		return sentUnder
-	}
 	if !span.IsRecording() {
-		return nil
+		return sentUnder
 	}
 	begun := asTheWireCarries(span.SpanContext())
 	return &begun

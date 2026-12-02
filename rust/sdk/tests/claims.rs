@@ -8,14 +8,13 @@
 //! nothing pending, and the stand-in record answers each commit and each
 //! question a commit asks.
 
+use opentelemetry::Context;
 use opentelemetry::context::FutureExt;
 use opentelemetry::trace::{SpanContext, SpanId, TraceContextExt, TraceFlags, TraceId, TraceState};
-use opentelemetry::{Context, global};
-use opentelemetry_sdk::propagation::TraceContextPropagator;
 use serde_json::{Map, Value, json};
 use std::collections::VecDeque;
 use std::path::Path;
-use std::sync::{Arc, Mutex, Once};
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use xynolog::bus::reply_channels_for;
 use xynolog::claims::{Claims, HeldJob, JOB_CLAIM_CHANNELS, JOB_COMMIT_CHANNELS};
@@ -68,14 +67,6 @@ fn in_span(digit: char) -> Context {
         false,
         TraceState::default(),
     ))
-}
-
-/// Read the W3C trace context a reply carries, and write the one a frame is
-/// sent in, as a process that installed the propagator does. Process-wide,
-/// as what a process installed is.
-fn propagating() {
-    static INSTALLED: Once = Once::new();
-    INSTALLED.call_once(|| global::set_text_map_propagator(TraceContextPropagator::new()));
 }
 
 /// The trace a reply arrives in, and its id.
@@ -162,7 +153,6 @@ fn world_meeting(schedule: Vec<FaultAction>) -> World {
 
 /// The same, over a transport whose stream names `channels`.
 fn world_naming(channels: &[&str], schedule: Vec<FaultAction>) -> World {
-    propagating();
     let queue = Arc::new(Queue::default());
     let offered = queue.clone();
     let transport = FaultyTransport::answering(channels, schedule, move |operation, payload| {

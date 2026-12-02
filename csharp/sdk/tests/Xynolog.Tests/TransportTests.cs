@@ -158,6 +158,43 @@ public sealed partial class TransportTests
         Assert.False(await local.MoveNextAsync());
     }
 
+    // A frame emitted on the client's own bus carries no trace, whatever activity it is emitted in, as in the other SDKs;
+    // a frame from the wire, which the bus bridges, keeps the trace its transport delivered it in.
+    [Fact]
+    public async Task ALocalSignalCarriesNoTraceAndABridgedFrameKeepsItsTransportsTrace()
+    {
+        const string traceparent = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01";
+        using var server = new Handler();
+        using var http = new HttpClient(server);
+        using var client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming(), "token", http);
+        await OpenAsync(client.Transport);
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        using var carried = client.Bus.Listen([BusChannels.BeckonSparkle.Name]);
+        await using var typed = new Reading<Heard<BeckonSparkleEvent>>(client.Bus.Frames(BusChannels.BeckonSparkle, cancellation: deadline.Token));
+
+        using (var emitter = new Activity("local-signal").SetIdFormat(ActivityIdFormat.W3C).Start())
+        {
+            Assert.Same(emitter, Activity.Current);
+            Assert.NotEqual(default, emitter.Context);
+            client.Beckon.Sparkle(AnnotationId.Parse("ann-local"));
+        }
+        var local = Assert.IsType<ReceivedBusFrame>(await carried.Reader.ReadAsync(deadline.Token));
+        Assert.Equal(default, local.Trace);
+        var localTyped = Assert.IsType<Heard<BeckonSparkleEvent>.Delivered>(await typed.NextAsync()).Frame;
+        Assert.Equal("ann-local", localTyped.Payload.AnnotationId.Value);
+        Assert.Null(localTyped.Trace);
+
+        server.Stream.Push("event: bus-event\ndata: " + $$$$"""
+            {"channel":"beckon:sparkle","payload":{"annotationId":"ann-wire","_trace":{"traceparent":"{{{{traceparent}}}}"}}}
+            """ + "\n\n");
+        var bridged = Assert.IsType<ReceivedBusFrame>(await carried.Reader.ReadAsync(deadline.Token));
+        Assert.Equal(("4bf92f3577b34da6a3ce929d0e0e4736", "00f067aa0ba902b7", ActivityTraceFlags.Recorded),
+            (bridged.Trace.TraceId.ToHexString(), bridged.Trace.SpanId.ToHexString(), bridged.Trace.TraceFlags));
+        var bridgedTyped = Assert.IsType<Heard<BeckonSparkleEvent>.Delivered>(await typed.NextAsync()).Frame;
+        Assert.Equal("ann-wire", bridgedTyped.Payload.AnnotationId.Value);
+        Assert.Equal(traceparent, bridgedTyped.Trace?.Traceparent);
+    }
+
     [Fact]
     public async Task TypedFramesKeepAttributionAndRefuseMalformedPayloadsInPlace()
     {

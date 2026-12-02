@@ -68,6 +68,15 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** every request to the gateway, an emit among them, carries
+  the `traceparent` and `tracestate` of the trace it is made in written as
+  W3C trace context, whatever propagators the process's OpenTelemetry names,
+  or none (EVENT-BUS § Trace context on a relayed frame), where it carried
+  what the installed propagators wrote: nothing with none named. Headers
+  other propagators write, `baggage` among them, no longer travel to the
+  gateway, which reads W3C trace context alone. A `FaultyTransport`'s
+  `emitted` frames, and the bus log's `trace=`, state the trace the same
+  way. A carried trace was already read as W3C trace context.
 - **Breaking:** the `"refused"` branch of a conformance step's `turnedAway` is
   a type of its one value, generated from Protocol's `ConformanceStep.json`,
   so no other text reads as it: the enum

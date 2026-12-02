@@ -131,10 +131,12 @@ private final class StallingEndpoint: ChannelInboundHandler {
     }
   }
 }
-/// What a test's gateway heard of each emit: its channel, and the `traceparent` it was sent in.
+/// What a test's gateway heard of each emit: its channel, and the `traceparent` and `tracestate`
+/// it was sent in.
 private struct EmitArrival: Sendable, Equatable {
   let channel: String
   let traceparent: String?
+  let tracestate: String?
 }
 /// The emits a test's gateway took, in the order they arrived.
 private final class EmitLog: Sendable {
@@ -162,7 +164,9 @@ private final class EmitEndpoint: ChannelInboundHandler {
         let emitted = try? JSONDecoder().decode(BusEmitRequest.self, from: body)
       else { return }
       log.took(
-        EmitArrival(channel: emitted.channel, traceparent: head.headers.first(name: "traceparent")))
+        EmitArrival(
+          channel: emitted.channel, traceparent: head.headers.first(name: "traceparent"),
+          tracestate: head.headers.first(name: "tracestate")))
       let bytes = ByteBuffer(string: #"{"subscribers":1}"#)
       let headers = HTTPHeaders([
         ("Content-Type", "application/json"), ("Content-Length", String(bytes.readableBytes)),
@@ -1237,8 +1241,8 @@ extension HttpTransport {
   }
   fileprivate func pendingIDForTest() -> String? { pending.keys.first }
 }
-// A trace is carried as each SDK carries one: the `traceparent` and `tracestate` a propagator
-// writes, and none when it writes no `traceparent`, as a propagator other than W3C's does.
+// A trace is carried as each SDK carries one: the `traceparent` and `tracestate` W3C trace context
+// writes, and none when it writes no `traceparent`, whatever else is beside them.
 @Test func aTraceIsCarriedAsItsTraceparentAndTracestateOrNotAtAll() {
   let traceparent = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"
   #expect(carried([:]) == nil)
@@ -1383,13 +1387,163 @@ extension InstalledTelemetry {
       OpenTelemetry.registerTracerProvider(tracerProvider: DefaultTracerProvider.instance)
     }
     let second = try await heldOverHttpUntraced()
-    for trace in [first, second] {
-      let fields = trace.traceparent.split(separator: "-")
-      try #require(fields.count == 4, "\(trace)")
-      #expect(fields[3] == "00", "\(trace)")
-      #expect(fields[1] != Substring(TraceId.invalid.hexString), "\(trace)")
-    }
+    for trace in [first, second] { try expectFreshUnsampled(trace) }
     #expect(first.traceparent != second.traceparent, "two traceless jobs share one trace")
+  }
+
+  // WORKER-CONTRACT T1 and Protocol's telemetry table: a claim's reply is received in one span, its
+  // transport's `bus.recv:job:claimed`. When the sampler drops that span, the reply is delivered in
+  // no trace and the job is in a fresh one begun through no tracer, unsampled (`-00`): no second
+  // `bus.recv:job:claimed` span is begun for it, though this sampler, as a ratio sampler may, would
+  // record one.
+  @Test func aJobWhoseRecvSpanTheSamplerDroppedIsInAFreshTraceAndNoSecondRecvSpan() async throws {
+    let exported = RecordedSpans()
+    let sampler = DropsTheFirstClaimedRecvSpan()
+    let traces = TracerProviderBuilder().with(sampler: sampler).add(
+      spanProcessor: SimpleSpanProcessor(spanExporter: exported)
+    ).build()
+    OpenTelemetry.registerTracerProvider(tracerProvider: traces)
+    defer {
+      traces.shutdown()
+      OpenTelemetry.registerTracerProvider(tracerProvider: DefaultTracerProvider.instance)
+    }
+    let job = try await heldOverHttpUntraced()
+    traces.forceFlush()
+    try expectFreshUnsampled(job)
+    #expect(sampler.claimedRecvSpans == 1, "the reply was received in more than one span")
+    #expect(exported.named(claimedRecvSpan).isEmpty, "\(exported.named(claimedRecvSpan))")
+  }
+
+  // WORKER-CONTRACT T1: the testing kit's transport, as Go's, Python's and Rust's, delivers a
+  // claim's reply in no trace and begins no span for it, so the job it hands over is in a fresh
+  // trace begun through no tracer, unsampled (`-00`), even under a tracer that records every span,
+  // and no `bus.recv:job:claimed` span is begun for it.
+  @Test func aJobOverTheTestingKitsTransportIsInAFreshUnsampledTraceAndNoRecvSpan() async throws {
+    let exported = RecordedSpans()
+    let traces = TracerProviderBuilder().with(sampler: Samplers.alwaysOn).add(
+      spanProcessor: SimpleSpanProcessor(spanExporter: exported)
+    ).build()
+    OpenTelemetry.registerTracerProvider(tracerProvider: traces)
+    defer {
+      traces.shutdown()
+      OpenTelemetry.registerTracerProvider(tracerProvider: DefaultTracerProvider.instance)
+    }
+    let transport = ScriptedTransport(channels: jobClaimChannels)
+    transport.queue(Operations.jobClaim.request.name, reply: try jobClaimedFixture("job-1"))
+    let client = try await XynologClient(transport: transport, timing: ClientTiming())
+    defer { client.dispose() }
+    let accepts = try decoded(
+      [JobFilter].self,
+      .array([
+        .object([
+          "jobType": .string("mark"), "params": .object(["motivation": .string("highlighting")]),
+        ])
+      ]))
+    let claims = client.job.claim(ClaimOptions(accepts: accepts))
+    let reading = Task {
+      var jobs = claims.makeAsyncIterator()
+      return await jobs.next()
+    }
+    let job = try #require(try await withinTestDeadline { await reading.value })
+    await claims.stop()
+    traces.forceFlush()
+    try expectFreshUnsampled(job.trace)
+    #expect(exported.named(claimedRecvSpan).isEmpty, "\(exported.named(claimedRecvSpan))")
+  }
+}
+
+// EVENT-BUS § Trace context on a relayed frame: an emit made inside a span is sent in its own
+// `bus.emit` span, that span's child, and carries to the gateway what W3C trace context writes of
+// the emit span's context, its `traceparent` and `tracestate`, whatever propagator the process
+// installed: none, or one that writes none (B3's).
+extension InstalledTelemetry {
+  @Test func anEmitFromInsideASpanCarriesItsTraceToTheGatewayWhateverPropagatorIsInstalled()
+    async throws
+  {
+    let exported = RecordedSpans()
+    let traces = TracerProviderBuilder().add(
+      spanProcessor: SimpleSpanProcessor(spanExporter: exported)
+    ).build()
+    OpenTelemetry.registerTracerProvider(tracerProvider: traces)
+    defer {
+      traces.shutdown()
+      installDefaultTelemetry()
+    }
+    let carried = try #require(
+      W3CTraceContextPropagator().extract(
+        carrier: ["traceparent": "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01"],
+        getter: TraceMap()))
+    let propagators: [[any TextMapPropagator]] = [[], [B3Propagator()]]
+    for installed in propagators {
+      OpenTelemetry.registerPropagators(
+        textPropagators: installed, baggagePropagator: W3CBaggagePropagator())
+      let log = EmitLog()
+      let work = traces.get(instrumentationName: "a worker").spanBuilder(spanName: "work")
+        .setParent(carried).startSpan()
+      // The emit is made inside `work`, the active span.
+      try await OpenTelemetry.instance.contextProvider.withActiveSpan(work) {
+        try await server(.emits(log)) { base, http in
+          let transport = HttpTransport(
+            baseUrl: base, httpClient: http, token: nil, channels: [Channels.beckonSparkle.name],
+            timing: TransportTiming())
+          defer { transport.dispose() }
+          _ = try await Bus(transport, timing: ClientTiming()).emit(
+            Channels.beckonSparkle, BeckonSparkleEvent(annotationId: try AnnotationId("a-1")))
+        }
+      }
+      work.end()
+      traces.forceFlush()
+      let arrival = try #require(log.arrivals.value.first, "\(installed)")
+      // The provider is the process's, so other tests' emit spans are exported here too.
+      let emission = try #require(
+        exported.named("bus.emit:\(Channels.beckonSparkle.name)").first {
+          $0.parentSpanId == work.context.spanId
+        }, "\(installed)")
+      let written = wireTrace(
+        SpanContext.create(
+          traceId: emission.traceId, spanId: emission.spanId, traceFlags: emission.traceFlags,
+          traceState: emission.traceState))
+      #expect(arrival.traceparent == written.traceparent, "\(installed)")
+      #expect(arrival.tracestate == written.tracestate, "\(installed)")
+      #expect(emission.traceId.hexString == "0af7651916cd43dd8448eb211c80319c", "\(installed)")
+    }
+  }
+}
+
+/// That `trace` is a valid trace, written unsampled (`-00`).
+private func expectFreshUnsampled(_ trace: TraceCarrier) throws {
+  let fields = trace.traceparent.split(separator: "-")
+  try #require(fields.count == 4, "\(trace)")
+  #expect(fields[3] == "00", "\(trace)")
+  #expect(fields[1] != Substring(TraceId.invalid.hexString), "\(trace)")
+}
+
+/// The name of the span a claim's reply is received in, Protocol's `bus.recv:{channel}`.
+private let claimedRecvSpan = "bus.recv:\(Operations.jobClaim.result.name)"
+
+/// A sampler that drops the first `bus.recv:job:claimed` span it is asked to sample and records
+/// every other span, as a ratio sampler may record a second span after dropping a first. It counts
+/// the `bus.recv:job:claimed` spans begun through it.
+private final class DropsTheFirstClaimedRecvSpan: Sampler {
+  private let asked = Mutex(0)
+  let description = "drops the first \(claimedRecvSpan) span and records every other"
+  /// How many `bus.recv:job:claimed` spans it was asked to sample.
+  var claimedRecvSpans: Int { asked.withLock { $0 } }
+  func shouldSample(
+    parentContext: SpanContext?, traceId: TraceId, name: String, kind: SpanKind,
+    attributes: [String: AttributeValue], parentLinks: [SpanData.Link]
+  ) -> Decision {
+    var sampler = Samplers.alwaysOn
+    if name == claimedRecvSpan {
+      let nth = asked.withLock {
+        $0 += 1
+        return $0
+      }
+      if nth == 1 { sampler = Samplers.alwaysOff }
+    }
+    return sampler.shouldSample(
+      parentContext: parentContext, traceId: traceId, name: name, kind: kind,
+      attributes: attributes, parentLinks: parentLinks)
   }
 }
 

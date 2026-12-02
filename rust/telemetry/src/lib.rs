@@ -1,6 +1,7 @@
 //! The telemetry a Xynolog transport and a Xynolog service share, reported to
 //! whatever OpenTelemetry the process installed: nothing here exports, and
-//! with nothing installed no span is recorded and no trace context travels.
+//! with nothing installed no span is recorded, and the only trace context
+//! that travels is one that came in, with a frame or from a caller.
 //!
 //! A transport reports through one function per row of the SDK telemetry
 //! table (protocol/specs/src/sdk-telemetry/telemetry.json): [`bus_emit`], which is
@@ -15,9 +16,10 @@
 //! with [`xynolog::trace::continued`] and a frame's with
 //! [`xynolog::trace::continuing`].
 //!
-//! The tracer, the meter and the propagator are taken from
-//! `opentelemetry::global` at each use, so telemetry installed after a client
-//! opened is reported to all the same.
+//! The tracer and the meter are taken from `opentelemetry::global` at each
+//! use, so telemetry installed after a client opened is reported to all the
+//! same. A trace is read and written as W3C trace context, whatever
+//! propagator the process installed, or none.
 
 #![forbid(unsafe_code)]
 // A failure is a value its caller is given: outside the tests nothing

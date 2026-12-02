@@ -2,6 +2,7 @@ package xynolog.telemetry
 
 import com.sun.net.httpserver.HttpServer
 import io.opentelemetry.api.GlobalOpenTelemetry
+import io.opentelemetry.api.baggage.propagation.W3CBaggagePropagator
 import io.opentelemetry.api.common.AttributeKey
 import io.opentelemetry.api.trace.SpanId
 import io.opentelemetry.api.trace.SpanKind
@@ -70,6 +71,10 @@ private class Kept : SpanExporter {
 }
 
 private const val SENT_UNDER = "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01"
+private const val TRACESTATE = "congo=t61rcWkgMzE"
+
+/** What a process's OpenTelemetry may name that writes no W3C trace context: no propagator, and one of baggage alone. */
+private val NOT_W3C = listOf(ContextPropagators.noop(), ContextPropagators.create(W3CBaggagePropagator.getInstance()))
 
 /** The frames protocol/specs/src/bus/frame-cases.json delivers that were sent under no trace, each as the wire states it. */
 private val SENT_UNDER_NONE: List<JsonObject> = Spec.read("bus/frame-cases.json").jsonObject.getValue("cases").jsonArray
@@ -95,6 +100,65 @@ class TelemetryTest {
     @AfterEach
     fun uninstall() {
         GlobalOpenTelemetry.resetForTest()
+    }
+
+    /** Install, as the process's, an OpenTelemetry whose tracer keeps what it ends, naming `propagators`. */
+    private fun installed(propagators: ContextPropagators) {
+        GlobalOpenTelemetry.resetForTest()
+        kept.spans.clear()
+        OpenTelemetrySdk.builder()
+            .setTracerProvider(SdkTracerProvider.builder().addSpanProcessor(SimpleSpanProcessor.create(kept)).build())
+            .setPropagators(propagators)
+            .buildAndRegisterGlobal()
+    }
+
+    @Test
+    fun aSpanStartedContinuingACarriedTraceIsItsChildAndCarriesItWhateverPropagatorIsInstalled() = runBlocking {
+        for (propagators in NOT_W3C) {
+            installed(propagators)
+            val carried = withContext(continuing(TraceCarrier(SENT_UNDER, TRACESTATE))) {
+                val work = GlobalOpenTelemetry.getOrNoop().getTracer("a worker").spanBuilder("work").startSpan()
+                try {
+                    work.makeCurrent().use { Telemetry.headers() to Telemetry.active() }
+                } finally {
+                    work.end()
+                }
+            }
+            val work = kept.spans.single { it.name == "work" }
+            assertEquals("0af7651916cd43dd8448eb211c80319c", work.traceId, "$propagators")
+            assertEquals("b7ad6b7169203331", work.parentSpanId, "a span started continuing a carried trace is its child, with $propagators")
+            val written = "00-${work.traceId}-${work.spanId}-01"
+            assertEquals(mapOf("traceparent" to written, "tracestate" to TRACESTATE), carried.first, "$propagators")
+            assertEquals(TraceCarrier(written, TRACESTATE), carried.second, "$propagators")
+        }
+    }
+
+    @Test
+    fun anEmitFromInsideASpanCarriesItsTraceToTheGatewayWhateverPropagatorIsInstalled() {
+        for (propagators in NOT_W3C) {
+            installed(propagators)
+            val heard = CompletableFuture<Pair<String?, String?>>()
+            val gateway = HttpServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0)
+            gateway.createContext("/bus/emit") { exchange ->
+                heard.complete(exchange.requestHeaders.getFirst("traceparent") to exchange.requestHeaders.getFirst("tracestate"))
+                exchange.requestBody.readAllBytes()
+                exchange.sendResponseHeaders(202, -1)
+                exchange.close()
+            }
+            gateway.start()
+            try {
+                HttpTransport("http://127.0.0.1:${gateway.address.port}", MutableStateFlow<String?>(null), BRIDGED_CHANNELS, TransportTiming()).use { transport ->
+                    runBlocking {
+                        withContext(continuing(TraceCarrier(SENT_UNDER, TRACESTATE))) { transport.emit("beckon:sparkle", JsonObject(emptyMap())) }
+                    }
+                }
+                val span = kept.spans.single { it.name == "bus.emit:beckon:sparkle" }
+                assertEquals("b7ad6b7169203331", span.parentSpanId, "an emit made in a span is its child, with $propagators")
+                assertEquals("00-${span.traceId}-${span.spanId}-01" to TRACESTATE, heard.get(5, TimeUnit.SECONDS), "$propagators")
+            } finally {
+                gateway.stop(0)
+            }
+        }
     }
 
     @Test

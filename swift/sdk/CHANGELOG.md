@@ -85,6 +85,16 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** every request to the gateway, an emit among them, carries
+  the `traceparent` and `tracestate` of the trace it is made in written as
+  W3C trace context, whatever propagator the process installed, or none
+  (EVENT-BUS § Trace context on a relayed frame), where it carried what the
+  installed propagator wrote: nothing under one that writes no
+  `traceparent`, such as B3's. Headers other propagators write, `baggage`
+  among them, no longer travel to the gateway, which reads W3C trace
+  context alone. The trace the bus hands a transport for an emit or a
+  request, the caller's active span's, is written the same way. A carried
+  trace was already read as W3C trace context.
 - **Breaking:** a member that counts things is an `Int`, where it was a
   `Double` (protocol#144): `total` of `GetAnnotationsResponse`,
   `GetAnnotationHistoryResponse`, `GetEventsResponse` and
@@ -96,12 +106,13 @@ the coming release's, and gathers its changes as they land.
 - A held job is in the trace its claim's reply was received in, the
   `bus.recv:job:claimed` span (Protocol's `bus.recv:{channel}`): every message
   the job sends is sent in it, and the SDK begins no span of its own for the
-  job. A reply its transport delivers in no trace, as the HTTP transport does
-  when no tracer records its span and a transport of your own may, is
-  received in such a span begun by the worker, the root of a fresh trace,
-  unsampled (`-00`) when no tracer records it either. The SDK began a
-  `job:<jobType>` span, which Protocol's telemetry table does not name, with a
-  `job.id` attribute it does not name either.
+  job. A reply is received in at most one such span, its transport's: one its
+  transport delivers in no trace, as the HTTP transport does when no tracer
+  records its span, and the testing kit's `ScriptedTransport` and a transport
+  of your own may, gives the job a fresh trace begun through no tracer, its
+  ids drawn from the system's secure random source, unsampled (`-00`). The
+  SDK began a `job:<jobType>` span, which Protocol's telemetry table does not
+  name, with a `job.id` attribute it does not name either.
 - A frame the HTTP transport receives is received in a `bus.recv:{channel}`
   span, a child of the trace it was sent under, or, for one sent under none or
   under a trace the table refuses, the root of a trace of its own, never a
@@ -214,8 +225,8 @@ the coming release's, and gathers its changes as they land.
     in, where it gave the payload alone;
   - `enqueued` is told once the request is handed to the wire.
   The bus sends in the trace of the caller's active span, as its
-  `traceparent` and `tracestate`: a propagator that writes no `traceparent`
-  sends in none, where `HttpTransport` parented on the active span. A
+  `traceparent` and `tracestate`, where `HttpTransport` parented on the
+  active span. A
   worker sends a claim in none, and a held job's messages and commits, and
   the failure of a job whose params are not its job type's, in the job's
   trace, over any transport: only `HttpTransport` carried a trace before.

@@ -48,12 +48,13 @@ private val RESOURCE_ID = AttributeKey.stringKey(ATTR_RESOURCE_ID)
 /**
  * What this SDK's transports tell OpenTelemetry (protocol/specs/src/sdk-telemetry/telemetry.json).
  *
- * It takes OpenTelemetry's API and nothing more, so every OpenTelemetry choice
- * is the application's: every call here does nothing until the process
- * installs its OpenTelemetry as the global one, and a trace travels by the
- * propagators that one names. The global one is asked for each time it is
- * used, and never installed here, so a process that installs its own after
- * this SDK has begun is still told.
+ * It takes OpenTelemetry's API and nothing more, so the tracer and the meter
+ * are the application's: every call here does nothing until the process
+ * installs its OpenTelemetry as the global one. The global one is asked for
+ * each time it is used, and never installed here, so a process that installs
+ * its own after this SDK has begun is still told. A trace is read and written
+ * as the wire carries one, W3C trace context, whatever propagators the
+ * process's OpenTelemetry names, or none.
  *
  * A request carries the trace it was made in: work launched on a caller's
  * behalf runs in the caller's trace, and a span current while a request is
@@ -80,19 +81,20 @@ internal object Telemetry {
         }
     }
 
-    /** The headers that carry the trace the current work is in: none when it is in none. */
+    /** The headers that carry the trace the current work is in, as W3C trace context: none when it is in none. */
     fun headers(): Map<String, String> = carried(Context.current())
 
     /** The trace the current work is in, as the wire carries one: none when it is in none. */
     fun active(): TraceCarrier? = carrierOf(Context.current())
 
+    /** The trace `context` is in, written as W3C trace context, whatever propagators the process names. */
     private fun carried(context: Context): Map<String, String> {
         val carrier = mutableMapOf<String, String>()
-        otel().propagators.textMapPropagator.inject(context, carrier) { into, key, value -> into?.put(key, value) }
+        W3CTraceContextPropagator.getInstance().inject(context, carrier) { into, key, value -> into?.put(key, value) }
         return carrier
     }
 
-    /** The trace `context` is in, as the wire carries one: none when its propagators carry none. */
+    /** The trace `context` is in, as the wire carries one: none when it is in none. */
     private fun carrierOf(context: Context): TraceCarrier? {
         val carried = carried(context)
         val traceparent = carried["traceparent"] ?: return null

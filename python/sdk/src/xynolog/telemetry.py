@@ -1,17 +1,17 @@
 """What this SDK's transports tell OpenTelemetry (`protocol/specs/src/sdk-telemetry/telemetry.json`).
 
-It takes OpenTelemetry's API and nothing more, so every OpenTelemetry choice is
+It takes OpenTelemetry's API and nothing more, so the tracer and the meter are
 the application's: every call here does nothing until the process it runs in
-installs a provider, and a request's trace travels by whichever propagator
-the process is configured with (OpenTelemetry's API takes W3C's `traceparent`
-and `tracestate`, and baggage, unless `OTEL_PROPAGATORS` says otherwise). What
-is told is the table's: a span for each frame sent and each received, a span
-for each upload and each read, and a count of the emits sent.
+installs a provider. What is told is the table's: a span for each frame sent
+and each received, a span for each upload and each read, and a count of the
+emits sent.
 
-A request carries the context it was made in. A frame brings the context it was
-sent under, as W3C Trace Context, and the span that marks its arrival continues
-that trace. One sent under none is delivered in the trace its arrival began
-when the installed tracer records that span, and in none otherwise. Work done
+A trace is read and written as the wire carries one, W3C Trace Context's
+`traceparent` and `tracestate`, whichever propagator the process installed, or
+none. A request carries the trace it was made in. A frame brings the trace it
+was sent under, and the span that marks its arrival continues that trace. One
+sent under none is delivered in the trace its arrival began when the
+installed tracer records that span, and in none otherwise. Work done
 for a frame, or for a job a worker holds, is done `continuing` the trace it
 brought. What is nobody's to continue is done `untraced`, and begins a trace
 of its own.
@@ -24,7 +24,6 @@ from typing import Final, assert_never
 
 from opentelemetry import metrics, trace
 from opentelemetry.context import Context, attach, detach, get_current
-from opentelemetry.propagate import extract, inject
 from opentelemetry.trace import Span, SpanKind
 from opentelemetry.trace.propagation.tracecontext import TraceContextTextMapPropagator
 
@@ -100,9 +99,9 @@ def _on_the_bus(channel: str, scope: str | None) -> dict[str, _Attribute]:
 
 
 def trace_headers() -> dict[str, str]:
-    """The headers that carry the trace a request is made in: none when it is made in none."""
+    """The headers that carry the trace a request is made in, as W3C Trace Context: none when it is made in none."""
     carrier: dict[str, str] = {}
-    inject(carrier)
+    _W3C.inject(carrier)
     return carrier
 
 
@@ -157,12 +156,13 @@ def continuing(trace: TraceCarrier | None) -> Generator[None]:
     """Hold the trace `trace` names: a span started while this is held continues it. With no trace, nothing is entered.
 
     `trace` is what a frame brought (`frame.trace`), or what a job a worker
-    holds states (`job.trace`).
+    holds states (`job.trace`). It is read as W3C Trace Context, whichever
+    propagator the process installed.
     """
     if trace is None:
         yield
         return
-    held = attach(extract(_carrier(trace), get_current()))
+    held = attach(_W3C.extract(_carrier(trace), get_current()))
     try:
         yield
     finally:
