@@ -86,6 +86,11 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** the `"refused"` branch of a conformance step's `turnedAway` is
+  a type of its one value, generated from Protocol's `ConformanceStep.json`,
+  so no other text reads as it: `ConformanceStepBackend.turned_away` is a
+  `ConformanceStepBackendTurnedAwayRefused` (`Literal["refused"]`) or the
+  object, where it was a `str` or the object.
 - A held job whose claim's reply arrived in no trace has one of its own,
   begun for it alone as its reply is read (Protocol's WORKER-CONTRACT T1):
   `job.trace` is always a `TraceCarrier`, where it was `None` for such a job.

@@ -333,13 +333,10 @@ fn failure(
     said: Option<&ConformanceStepBackendTurnedAway>,
 ) -> Option<String> {
     match (read, said) {
-        (_, Some(ConformanceStepBackendTurnedAway::Text(word))) if word != "refused" => Some(
-            format!("{payload} is said to be turned away as {word:?}, which no walk reads"),
-        ),
-        (Ok(back), Some(ConformanceStepBackendTurnedAway::Text(_))) => Some(format!(
+        (Ok(back), Some(ConformanceStepBackendTurnedAway::Refused(_))) => Some(format!(
             "{payload} is said to be refused, and was read as {back}"
         )),
-        (Err(_), Some(ConformanceStepBackendTurnedAway::Text(_))) => None,
+        (Err(_), Some(ConformanceStepBackendTurnedAway::Refused(_))) => None,
         (Ok(back), Some(ConformanceStepBackendTurnedAway::Object(unread))) => {
             let left = ways(payload, &back, true);
             if left == unread.read_without && same(&without(payload, &back), &back) {

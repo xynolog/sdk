@@ -4448,7 +4448,7 @@ type ConformanceStepBackendTurnedAway struct {
 }
 
 // ConformanceStepBackendTurnedAwayMember is a member of
-// ConformanceStepBackendTurnedAway: ConformanceStepBackendTurnedAwayText,
+// ConformanceStepBackendTurnedAway: ConformanceStepBackendTurnedAwayRefused,
 // ConformanceStepBackendTurnedAwayObject.
 type ConformanceStepBackendTurnedAwayMember interface {
 	memberOfConformanceStepBackendTurnedAway()
@@ -4462,7 +4462,7 @@ func (u ConformanceStepBackendTurnedAway) Member() (any, error) {
 // conformanceStepBackendTurnedAwayMembers is what each member of
 // ConformanceStepBackendTurnedAway admits, and how a value of it is read.
 var conformanceStepBackendTurnedAwayMembers = []unionMember{
-	{"ConformanceStepBackendTurnedAwayText", readAs[ConformanceStepBackendTurnedAwayText], []signature{{kind: textKind}}},
+	{"ConformanceStepBackendTurnedAwayRefused", readAs[ConformanceStepBackendTurnedAwayRefused], []signature{{kind: textKind, values: []any{"refused"}}}},
 	{"ConformanceStepBackendTurnedAwayObject", readAs[ConformanceStepBackendTurnedAwayObject], []signature{{kind: objectKind, required: []string{"readWithout"}, allowed: []string{"readWithout"}}}},
 }
 
@@ -4483,11 +4483,26 @@ func (v ConformanceStepBackendTurnedAwayObject) MarshalJSON() ([]byte, error) {
 	return json.Marshal(written(v))
 }
 
-// ConformanceStepBackendTurnedAwayText is a ConformanceStepBackendTurnedAway
-// that is text.
-type ConformanceStepBackendTurnedAwayText string
+// ConformanceStepBackendTurnedAwayRefused A client refuses the payload: it
+// reads none of it.
+type ConformanceStepBackendTurnedAwayRefused string
 
-func (ConformanceStepBackendTurnedAwayText) memberOfConformanceStepBackendTurnedAway() {}
+// The values of ConformanceStepBackendTurnedAwayRefused.
+const (
+	ConformanceStepBackendTurnedAwayRefusedRefused ConformanceStepBackendTurnedAwayRefused = "refused"
+)
+
+// Valid is whether e is one of ConformanceStepBackendTurnedAwayRefused's
+// values.
+func (e ConformanceStepBackendTurnedAwayRefused) Valid() bool {
+	switch e {
+	case ConformanceStepBackendTurnedAwayRefusedRefused:
+		return true
+	}
+	return false
+}
+
+func (ConformanceStepBackendTurnedAwayRefused) memberOfConformanceStepBackendTurnedAway() {}
 
 // ConformanceStepCarried The stream a wire step named has carried this frame
 // to the client.

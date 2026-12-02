@@ -430,7 +430,7 @@ corpusCases root = do
         Array values -> Array <$> traverse (resolve names) values
         String "_" -> Nothing
         _ -> Just value
-      refused marker = marker == Just (Types.ConformanceStepBackendTurnedAwayText "refused")
+      refused marker = marker == Just (Types.ConformanceStepBackendTurnedAwayRefused Types.ConformanceStepBackendTurnedAwayRefusedRefused)
       readWithout marker = case marker of
         Just (Types.ConformanceStepBackendTurnedAwayObject members) -> Types.conformanceStepBackendTurnedAwayObjectReadWithout members
         _ -> []
@@ -439,7 +439,6 @@ corpusCases root = do
           step <- either (\problem -> ioError (userError (file ++ ": a Backend step is not ConformanceStep's: " ++ problem))) pure (parseEither parseJSON value)
           let stated = Types.conformanceStepBackendTurnedAway step
           case stated of
-            Just (Types.ConformanceStepBackendTurnedAwayText said) | said /= "refused" -> ioError (userError (file ++ ": turnedAway " ++ show said ++ " is no marker"))
             Just _ -> modifyIORef' marked (+ 1)
             Nothing -> pure ()
           -- A frame a carry step writes is one the gateway never sends: it is
