@@ -34,8 +34,8 @@ public typealias WireNumber =
 private val EXACT_BELOW: Double = 2.0.pow(53)
 
 /**
- * A `number` as every Xynolog SDK writes it: a whole one below 2^53 in
- * magnitude as the integer it is (`3`, not `3.0`; `-0.0` as `0`), and any
+ * A `number`: a whole one below 2^53 in magnitude as the integer it is
+ * (`3`, not `3.0`), as every Xynolog SDK writes it, and `-0.0` as `0`; any
  * other as a Double is written. It is read as a Double is.
  */
 internal object WireNumberSerializer : KSerializer<Double> {

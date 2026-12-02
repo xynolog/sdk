@@ -28,7 +28,6 @@ import (
 	"fmt"
 	"io/fs"
 	"maps"
-	"math/big"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -320,10 +319,8 @@ func plain(t *testing.T, value any) any {
 	return read
 }
 
-// writtenAsRead is whether written is the JSON read is. A number read as an
-// integer is written as the same integer, never as a number with a fraction
-// or an exponent that equals it; any other number is the same number however
-// it is written.
+// writtenAsRead is whether written is the JSON read is, each number written
+// as it was read: `1` is not `1.0`, and `0.5` is not `0.50`.
 func writtenAsRead(read, written any) bool {
 	switch read := read.(type) {
 	case map[string]any:
@@ -350,27 +347,15 @@ func writtenAsRead(read, written any) bool {
 		return true
 	case json.Number:
 		back, ok := written.(json.Number)
-		if !ok {
-			return false
-		}
-		if integer, isInteger := new(big.Int).SetString(read.String(), 10); isInteger {
-			other, isInteger := new(big.Int).SetString(back.String(), 10)
-			return isInteger && integer.Cmp(other) == 0
-		}
-		number, err := read.Float64()
-		if err != nil {
-			return false
-		}
-		other, err := back.Float64()
-		return err == nil && number == other
+		return ok && read == back
 	default:
 		return reflect.DeepEqual(read, written)
 	}
 }
 
-// The walk's compare is strict where a corpus states an integer: Go writes a
-// whole float64 as an integer, so the corpora alone never show it.
-func TestAnIntegerReadIsWrittenBackOnlyAsThatInteger(t *testing.T) {
+// The walk's compare is strict for every number: the corpora state each one
+// as every SDK writes it, so one written back otherwise is written wrong.
+func TestANumberReadIsWrittenBackOnlyAsItWasRead(t *testing.T) {
 	for _, c := range []struct {
 		read, written string
 		same          bool
@@ -380,8 +365,9 @@ func TestAnIntegerReadIsWrittenBackOnlyAsThatInteger(t *testing.T) {
 		{`{"total":1}`, `{"total":1e0}`, false},
 		{`{"total":1}`, `{"total":2}`, false},
 		{`{"total":9007199254740991}`, `{"total":9007199254740991}`, true},
-		{`{"score":1.0}`, `{"score":1}`, true},
-		{`{"score":0.50}`, `{"score":0.5}`, true},
+		{`{"score":1}`, `{"score":1.0}`, false},
+		{`{"score":0.5}`, `{"score":0.50}`, false},
+		{`{"score":0.5}`, `{"score":0.5}`, true},
 		{`{"score":0.5}`, `{"score":0.25}`, false},
 		{`[1, "1"]`, `[1, "1"]`, true},
 		{`[1]`, `["1"]`, false},

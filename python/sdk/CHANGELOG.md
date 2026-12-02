@@ -628,6 +628,9 @@ the coming release's, and gathers its changes as they land.
   gateway's stall, not on its source going quiet, and holds no bound on what
   the source gave: how much the HTTP stack takes before it blocks is the
   host's.
+- The corpus walk holds each number written back as it was read: a float
+  as that float and an integer as that integer. It took a float written back
+  for any number equal to it.
 
 ### Fixed
 

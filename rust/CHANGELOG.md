@@ -84,8 +84,8 @@ the coming release's, and gathers its changes as they land.
 ### Changed
 
 - **Breaking:** a `number` member whose value is whole and below 2^53 in
-  magnitude is written as an integer (`3`, not `3.0`; `-0.0` as `0`), as
-  every other Xynolog SDK writes it; any other is written as before
+  magnitude is written as an integer (`3`, not `3.0`), as every other Xynolog
+  SDK writes it, and `-0.0` as `0`; any other is written as before
   (`0.5`, `91.5`). Each generated field that holds a number (`f64`,
   `Option<f64>`, `Vec<Vec<f64>>`) is written by one function of the SDK's,
   so a `JobProgress` of `40.0` is sent as `{"percentage":40}`, where it was

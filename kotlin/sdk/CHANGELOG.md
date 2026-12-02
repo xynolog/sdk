@@ -152,8 +152,8 @@ the coming release's, and gathers its changes as they land.
   holds each such member written back to the same JSON integer it was read
   as.
 - **Breaking:** a `number` member whose value is whole and below 2^53 in
-  magnitude is written as an integer (`3`, not `3.0`; `-0.0` as `0`), as
-  every other Xynolog SDK writes it. Any other is written as a `Double` was.
+  magnitude is written as an integer (`3`, not `3.0`), as every other Xynolog
+  SDK writes it, and `-0.0` as `0`. Any other is written as a `Double` was.
   A generated type holds each `number` as `xynolog.types.WireNumber`, a
   `Double` whose serializer writes it so: alone, left out, in a list, or as
   a union's member. Its Kotlin and Java type is still `Double`, and it is

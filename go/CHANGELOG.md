@@ -696,6 +696,9 @@ the coming release's, and gathers its changes as they land.
   an upload cancelled while its connection is stalled waits on the gateway's
   stall, not on its source going quiet, and holds no bound on what the
   source gave: how much the HTTP stack takes before it blocks is the host's.
+- The corpus walk holds each number written back to the text it was read
+  as: `0.5` read is `0.5` written, not `0.50`. It compared a number with a
+  fraction by value.
 
 ## 0.8.1
 

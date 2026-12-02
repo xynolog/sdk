@@ -211,20 +211,15 @@ private struct WrittenReader {
     at += 1
   }
 }
-/// Whether `written` is the JSON `read` is. A number read as a whole number is written as that
-/// integer, never as a number with a fraction or an exponent that equals it; any other number is
-/// the same number however it is written.
+/// Whether `written` is the JSON `read` is, each number written as the corpus states it: a whole
+/// one as its digits, any other as the shortest decimal that reads back as it (`0.5`, not `0.50`).
 private func writtenAsRead(_ read: JSONValue, _ written: Written) -> Bool {
   switch (read, written) {
   case (.null, .null): return true
   case (.bool(let read), .bool(let written)): return read == written
   case (.string(let read), .string(let written)): return read == written
   case (.number(let read), .number(let written)):
-    if read.rounded() == read {
-      let digits = written.hasPrefix("-") ? written.dropFirst() : Substring(written)
-      guard !digits.isEmpty, digits.allSatisfy({ ("0"..."9").contains($0) }) else { return false }
-    }
-    return Double(written) == read
+    return written == (read.rounded() == read ? String(Int(read)) : String(read))
   case (.array(let read), .array(let written)):
     return read.count == written.count
       && zip(read, written).allSatisfy { writtenAsRead($0.0, $0.1) }

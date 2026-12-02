@@ -579,6 +579,10 @@ the coming release's, and gathers its changes as they land.
   cancelled and not yet ended, for a test that binds a count; an application
   binds none. Each case's gateway counts the requests it heard and how it
   answered each, and the case compares the two.
+- The corpus walk holds each number written back to the text the corpus
+  states: a whole one as its digits, any other as the shortest decimal that
+  reads back as it (`0.5`, not `0.50`). It compared a number with a fraction
+  by value.
 
 ### Fixed
 
