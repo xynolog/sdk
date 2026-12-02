@@ -79,6 +79,11 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- A test counts at a gateway on a real socket what `whoAmI`, a session's ask
+  of who its token is, and a read of the transport send when the connection
+  the `HTTPClient` pooled is closed with no answer, and again on the next:
+  each reaches the gateway twice, so the SDK's one resend is the only one and
+  AsyncHTTPClient sends none beneath it (`TRANSPORT-CONTRACT.md` § Failures).
 - **Breaking:** `HeldJob.trace` is a `TraceCarrier`, where it was a
   `TraceCarrier?`: a held job always has a trace (WORKER-CONTRACT T1). It is
   the trace its claim's reply arrived in, or, when that reply carried none,
