@@ -254,7 +254,7 @@ let run mode env =
     | None -> raise (Misuse "open first")
   in
   let report_frame = function
-    | Ok (Xynolog.Wire_stream.Frame { route; payload = Ok payload; _ })
+    | Ok (Xynolog.Wire_stream.Frame { route; payload = Ok payload; trace; _ })
       when Hashtbl.mem listens route.channel ->
         output_json
           (Line.Frame
@@ -269,6 +269,7 @@ let run mode env =
                    scope =
                      Option.map Xynolog.Identifiers.Resource_id.to_string
                        route.scope;
+                   trace;
                  };
              })
     | _ -> ()

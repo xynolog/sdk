@@ -131,6 +131,11 @@ the coming release's, and gathers its changes as they land.
   `Service_tables.Service_telemetry_log_lines.ops_item`, and `Get`, `Put`
   and `Post` of `Archivist_messages`' `method_`, where they were `E_m_i_t`,
   `G_e_t`, `P_o_s_t` and the like.
+- The conformance driver reports the trace each frame is delivered in, as
+  protocol#151's frame line states. Where it exports, it installs an
+  OpenTelemetry tracer whose sampler is the one `OTEL_TRACES_SAMPLER` names,
+  exports the spans that tracer records, and exports none of the SDK's
+  spans that sampler drops.
 - The bus log (`XYNOLOG_BUS_LOG`) writes to stderr, where it wrote to
   stdout, as every Xynolog SDK now does: a program's stdout is its own.
 - A received frame's bus log line shows the trace the frame is delivered

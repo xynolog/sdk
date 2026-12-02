@@ -74,7 +74,7 @@ describe('initObservabilityNode', () => {
     expect(initObservabilityNode(CONFIG)).toBe(false);
   });
 
-  it('records a span started with no parent: the sampler is the SDK default', async () => {
+  it('records a span started with no parent: parentbased_always_on, OTEL_TRACES_SAMPLER unset', async () => {
     // The global tracer provider is set once per process; this case installs its own.
     trace.disable();
     const { initObservabilityNode } = await loadFresh();
@@ -91,6 +91,77 @@ describe('initObservabilityNode', () => {
     // No propagator, no field it reads or writes.
     expect(propagation.fields()).toEqual([]);
   });
+});
+
+describe('initObservabilityNode — the sampler', () => {
+  const VARIABLES = ['OTEL_TRACES_SAMPLER', 'OTEL_TRACES_SAMPLER_ARG'] as const;
+  let saved: Partial<Record<(typeof VARIABLES)[number], string>>;
+
+  beforeEach(() => {
+    saved = {};
+    for (const name of VARIABLES) {
+      const value = process.env[name];
+      if (value !== undefined) saved[name] = value;
+      delete process.env[name];
+    }
+  });
+
+  afterEach(() => {
+    for (const name of VARIABLES) {
+      const value = saved[name];
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  });
+
+  /** Whether a root span records, under the sampler the variables name. */
+  async function recordsARoot(
+    sampler: string,
+    arg?: string,
+  ): Promise<boolean> {
+    process.env.OTEL_TRACES_SAMPLER = sampler;
+    if (arg !== undefined) process.env.OTEL_TRACES_SAMPLER_ARG = arg;
+    trace.disable();
+    const mod = await loadFresh();
+    expect(mod.initObservabilityNode(CONFIG)).toBe(true);
+    // Left unended, so there is nothing for the shutdown to export.
+    const recording = trace
+      .getTracer('probe')
+      .startSpan('probe')
+      .isRecording();
+    await mod.shutdownObservabilityNode();
+    return recording;
+  }
+
+  it.each([
+    ['always_on', undefined, true],
+    ['always_off', undefined, false],
+    ['traceidratio', undefined, true],
+    ['traceidratio', '1', true],
+    ['traceidratio', '0', false],
+    ['parentbased_always_on', undefined, true],
+    ['parentbased_always_off', undefined, false],
+    ['parentbased_traceidratio', '0', false],
+  ] as const)(
+    'OTEL_TRACES_SAMPLER=%s, OTEL_TRACES_SAMPLER_ARG=%s: a root span records is %s',
+    async (sampler, arg, records) => {
+      expect(await recordsARoot(sampler, arg)).toBe(records);
+    },
+  );
+
+  it.each([
+    ['jaeger_remote', undefined, 'OTEL_TRACES_SAMPLER is "jaeger_remote"'],
+    ['traceidratio', '1.5', 'OTEL_TRACES_SAMPLER_ARG is "1.5"'],
+    ['parentbased_traceidratio', 'half', 'OTEL_TRACES_SAMPLER_ARG is "half"'],
+  ] as const)(
+    'refuses OTEL_TRACES_SAMPLER=%s, OTEL_TRACES_SAMPLER_ARG=%s',
+    async (sampler, arg, refusal) => {
+      process.env.OTEL_TRACES_SAMPLER = sampler;
+      if (arg !== undefined) process.env.OTEL_TRACES_SAMPLER_ARG = arg;
+      const { initObservabilityNode } = await loadFresh();
+      expect(() => initObservabilityNode(CONFIG)).toThrow(refusal);
+    },
+  );
 });
 
 describe('shutdownObservabilityNode', () => {
