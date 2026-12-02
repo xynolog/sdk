@@ -36,7 +36,10 @@ internal sealed class CaseContext : SynchronizationContext
     {
         var context = new CaseContext();
         context.Start(body);
-        try { await context.played.Task; }
+        // The case completes played on its own thread, in its own execution context. Resumed on the test's
+        // synchronization context, the rest of this method would be posted there with that context, which a thread
+        // other than the case's would then take up.
+        try { await context.played.Task.ConfigureAwait(false); }
         catch (Exception failure) when (!context.escapes.IsEmpty) { throw context.Escape(failure); }
         context.ThrowIfEscaped();
     }
