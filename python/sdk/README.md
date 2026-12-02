@@ -620,6 +620,10 @@ async def work(gateway: str, issuer: str, client_id: str, key: str) -> None:
   wait before it, in order, the oldest dropped beyond them. A held job's
   `accepted` says whether its claim accepts it: the dispatcher hands out no
   other, so one it does not is a job the two disagree about.
+- **A held job describes its params**: `job.description` is what it was
+  given to do, as its verb's schema read it and without what the dispatcher
+  adds: a `MarkJobParams` on a `HeldMarkJob`, a `GenerationJobParams` on a
+  `HeldYieldJob`. Read the params there, not from `job.params`.
 - **A held job settles once**: `complete`, with what its verb reports,
   `fail`, or `cancel`. Each says the outcome and lets the job go, and a
   second is refused. `start` comes first, and `progress` and `checkpoint` as

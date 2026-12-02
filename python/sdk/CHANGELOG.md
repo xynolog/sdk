@@ -38,6 +38,12 @@ the coming release's, and gathers its changes as they land.
 - `xynolog.retry.JOB`, the `job` rule of the retry table: whether a job a
   worker failed with a status is tried again. `RETRY_RULES` holds it.
 - A held job's `accepted` says whether its claim accepts it.
+- A held job's `description` is its params as the worker read them, typed
+  by its verb (protocol#148, WORKER-CONTRACT R3): `HeldMarkJob.description`
+  is a `MarkJobParams` and `HeldYieldJob.description` a
+  `GenerationJobParams`, without what the dispatcher adds. They are the
+  params the SDK already read to check them, so whoever holds the job reads
+  them there and never decodes `params` again.
 - `xynolog.http.gateway_http`, the gateway's routes as `openapi.json`
   states them (was private).
 - `xynolog.error_codes.ControlErrorCode` and `CONTROL_ERROR_CODES`, why a
