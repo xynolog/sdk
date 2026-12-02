@@ -18,9 +18,12 @@
  *     traceparent as the parent context.
  *   - `withoutTrace(fn)` — run `fn` in no trace, so that what it starts
  *     begins a trace of its own.
- *   - `beginTrace()` — the trace of work a frame that arrived in none hands
- *     over: the recorded span it was received in, or a fresh, unsampled one,
- *     written as W3C trace context.
+ *   - `recordedTrace(received)` — the trace a frame that arrived in none is
+ *     delivered in: that of the span it was received in when the installed
+ *     tracer records it, written as W3C trace context, and none otherwise.
+ *   - `beginTrace()` — a fresh, unsampled trace, written as W3C trace
+ *     context, for a held job whose reply arrived in no trace a tracer
+ *     recorded.
  *   - `continuedTrace(carried)` — the trace of work a frame that arrived in
  *     `carried` hands over: the recorded span it was received in when that
  *     span is of `carried`'s trace, or `carried` as it was written.
@@ -201,30 +204,42 @@ function writtenW3C(begun: SpanContext): TraceCarrier {
     : { traceparent, tracestate };
 }
 
+/** The context of `span` when the installed tracer records it. */
+function recorded(span: Span | undefined): SpanContext | undefined {
+  return span?.isRecording() ? span.spanContext() : undefined;
+}
+
 /**
- * The trace of work a frame that arrived in no trace hands over, which work
- * continues by `withTraceparent`: always one. It is the trace of the span its
- * transport received the frame in (`bus.recv:{channel}`, begun with no
- * parent through the installed tracer, so the tracer's sampler says whether
- * it is sampled) when that span is the active one and is recorded.
- * Otherwise, under a span that is not recorded, under none, or with no
- * tracer installed, it is a fresh trace of its own, never that of whatever
- * span is active: its ids are drawn from a cryptographic random source, and
- * it is unsampled (`-00`), since W3C's flag says only that the caller may
- * have recorded it. It begins no span, and is written as W3C trace context
- * whatever propagation the process has installed, or none.
+ * The trace a frame that arrived in no trace is delivered in, and the work
+ * done for it continues by `withTraceparent`: that of `received`, the span
+ * its transport received it in (`bus.recv:{channel}`, begun with no parent
+ * through the installed tracer, so the tracer's sampler says whether it is
+ * recorded), when that span is recorded, written as W3C trace context
+ * whatever propagation the process has installed, or none. With no tracer
+ * installed, or under a sampler that drops the span, the frame is delivered
+ * in no trace: a trace nothing recorded has nothing to join, so an unrecorded
+ * span's ids are never handed on.
+ */
+export function recordedTrace(received: Span): TraceCarrier | undefined {
+  const recordedAs = recorded(received);
+  return recordedAs === undefined ? undefined : writtenW3C(recordedAs);
+}
+
+/**
+ * The trace of a held job whose claim reply arrived in no trace a tracer
+ * recorded (WORKER-CONTRACT T1), which work continues by `withTraceparent`: a
+ * fresh trace of its own, never that of whatever span is active. Its ids are
+ * drawn from a cryptographic random source, and it is unsampled (`-00`),
+ * since W3C's flag says only that the caller may have recorded it. It begins
+ * no span, and is written as W3C trace context whatever propagation the
+ * process has installed, or none.
  */
 export function beginTrace(): TraceCarrier {
-  const received = trace.getActiveSpan();
-  return writtenW3C(
-    received?.isRecording()
-      ? received.spanContext()
-      : {
-          traceId: randomHex(16),
-          spanId: randomHex(8),
-          traceFlags: TraceFlags.NONE,
-        },
-  );
+  return writtenW3C({
+    traceId: randomHex(16),
+    spanId: randomHex(8),
+    traceFlags: TraceFlags.NONE,
+  });
 }
 
 /**
@@ -237,13 +252,12 @@ export function beginTrace(): TraceCarrier {
  * W3C trace context whatever propagation the process has installed, or none.
  */
 export function continuedTrace(carried: TraceCarrier): TraceCarrier {
-  const received = trace.getActiveSpan();
+  const received = recorded(trace.getActiveSpan());
   const sent = trace.getSpanContext(
     W3C_TRACE_CONTEXT.extract(ROOT_CONTEXT, carried, defaultTextMapGetter),
   );
-  return received?.isRecording() &&
-    received.spanContext().traceId === sent?.traceId
-    ? writtenW3C(received.spanContext())
+  return received !== undefined && received.traceId === sent?.traceId
+    ? writtenW3C(received)
     : carried;
 }
 

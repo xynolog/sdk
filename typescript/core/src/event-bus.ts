@@ -37,9 +37,12 @@ import type { ResourceId } from './identifiers';
  * A handler cannot tell which fabric it is on — that is the property the
  * signal plane is built on — so the envelope it reads must not depend on the
  * fabric. This is the same frame the wire carries: its envelope is the wire
- * frame's, its payload the channel's own, and `trace` the trace the frame was
- * sent under as a wire transport received it (absent on a frame of this
- * process, and on one that carried none).
+ * frame's, its payload the channel's own, and `trace` the trace its reader's
+ * work continues as a wire transport received it: the trace it was sent
+ * under, or, for one sent under none, that of the `bus.recv:{channel}` span
+ * it was received in when the installed tracer recorded it. It is absent on a
+ * frame of this process, and on one sent under no trace that no tracer
+ * recorded.
  */
 export type BusFrame<T> = Readonly<
   Pick<components['schemas']['BusFrame'], 'correlationId' | 'scope'> & {
@@ -106,11 +109,11 @@ export class EventBus {
   }
 
   /**
-   * The one write path, a resource scope's included (`ScopedEventBus.emit`
-   * writes here with its scope on the envelope). An envelope is optional per
-   * FIELD, never per frame: an announcement simply carries no correlationId.
-   * A transport's bridge writes a `Refused` here in place of a payload
-   * that is not its channel's.
+   * Emit a frame of this process, a resource scope's included
+   * (`ScopedEventBus.emit` writes here with its scope on the envelope). An
+   * envelope is optional per FIELD, never per frame: an announcement simply
+   * carries no correlationId. The frame is published by `emitFrame`, and
+   * carries no trace.
    *
    * Returns the observers of the frame's own scope at dispatch, counted
    * before delivery: a subscriber that unsubscribes in its own handler was
@@ -121,22 +124,39 @@ export class EventBus {
     payload: EventMap[K] | Refused,
     envelope: BusEnvelope = {},
   ): number {
+    return this.emitFrame(channel, { ...envelope, payload });
+  }
+
+  /**
+   * The one write path: publish `frame` as it is, its envelope and its trace
+   * as given. A transport's bridge writes here what its stream delivered
+   * (`relayFrames`), with no scope and the trace it was delivered in, and a
+   * `Refused` in place of a payload that is not its channel's. Public because
+   * the transports that bridge into a bus are packages of their own.
+   *
+   * Returns the observers of the frame's own scope at dispatch, as `emit`
+   * does.
+   */
+  emitFrame<K extends keyof EventMap>(
+    channel: K,
+    frame: BusFrame<EventMap[K] | Refused>,
+  ): number {
     const stream = this.channel(channel);
-    const observers = this.observersOf(channel, envelope.scope);
+    const observers = this.observersOf(channel, frame.scope);
     // Observability rides the ONE write path, so it is installed once rather
     // than wrapped around `next` per channel and per holder.
     if (busLogEnabled())
       busLog(
         'EMIT',
         String(channel),
-        payload as object,
-        envelope.scope,
-        envelope.correlationId,
+        frame.payload as object,
+        frame.scope,
+        frame.correlationId,
       );
     if (warnUnobservedRepliesEnabled()) {
-      warnIfUnobservedReply(String(channel), envelope.correlationId, observers);
+      warnIfUnobservedReply(String(channel), frame.correlationId, observers);
     }
-    stream.next({ ...envelope, payload });
+    stream.next(frame);
     return observers;
   }
 

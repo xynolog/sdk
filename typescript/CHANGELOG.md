@@ -100,12 +100,20 @@ the coming release's, and gathers its changes as they land.
   `releaseFailure` are the `TransportError`s coded `error` that an upload's
   source fails with and that releasing an opening of it fails with. The HTTP
   transport and `inMemoryContent` read a source and fail it by them.
-- `beginTrace()` in `@xynolog/observability`: the trace of work a frame
-  that arrived in no trace hands over. It is the trace of the span the
-  frame was received in when the installed tracer recorded it, and
-  otherwise a fresh one, unsampled (`-00`), of ids from a cryptographic
-  random source, never the active span's. It begins no span, and is written
-  as W3C trace context whether or not OpenTelemetry propagation is set up.
+- `recordedTrace(received)` in `@xynolog/observability`: the trace a frame
+  that arrived in no trace is delivered in, read in `received`, the span it
+  was received in. It is that span's trace when the installed tracer records
+  it, written as W3C trace context whether or not OpenTelemetry propagation
+  is set up, and none otherwise, never an unrecorded span's ids.
+- `EventBus.emitFrame(channel, frame)`: the bus's one write path, which
+  publishes a frame as it is, its envelope and its trace as given. `emit`
+  publishes through it a frame of this process, which has no trace, and a
+  transport's bridge publishes through it the frames its stream delivered.
+- `beginTrace()` in `@xynolog/observability`: the trace of a held job whose
+  claim's reply was delivered in no trace (WORKER-CONTRACT T1), a fresh one,
+  unsampled (`-00`), of ids from a cryptographic random source, never the
+  active span's. It begins no span, and is written as W3C trace context
+  whether or not OpenTelemetry propagation is set up.
 - `continuedTrace(carried)` in `@xynolog/observability`: the trace of work a
   frame that arrived in `carried` hands over. It is the trace of the span the
   frame was received in when the installed tracer recorded it in `carried`'s
@@ -124,6 +132,19 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** a `FrameSink` takes a frame whole, `emitFrame(channel,
+  frame)`, where it took `emit(channel, payload, envelope)`, and
+  `relayFrames` hands it each frame as it was delivered, its trace included,
+  with no scope. An `ITransport` is no longer a `FrameSink`: a relay sinks
+  into an `EventBus`, or into a sink of its caller's making.
+- The SDK takes protocol#149. The HTTP transport delivers a frame sent under
+  no trace, on any channel, in the trace of the `bus.recv:{channel}` span it
+  was received in when the installed tracer records that span, written as
+  W3C trace context (EVENT-BUS.md, Trace context on a relayed frame): the
+  frame's `trace`, and a `Delivered`'s. It was delivered in none. With no
+  tracer installed, or a sampler that drops the span, it is delivered in
+  none, as before. A held job whose reply is delivered so continues that
+  trace, as it did.
 - **Breaking:** the `"refused"` branch of a conformance step's `turnedAway` is
   a type of its one value, generated from Protocol's `ConformanceStep.json`,
   so no other text reads as it: `ConformanceStepBackendTurnedAway` is
@@ -682,6 +703,9 @@ cachePersistence? })`, `GatherNamespace`, `MatchNamespace` and
 
 ### Fixed
 
+- A frame a transport bridges onto a client's own bus (`client.bus`) is in
+  the trace the transport delivered it in, as the other SDKs' bridges keep
+  it. It was published there with none.
 - The `[bus DROP]` warning passes over a request: it carries the
   correlationId its reply will echo, and is no reply. A request
   `FaultyTransport` makes observable on its own bus, where no test reads it,

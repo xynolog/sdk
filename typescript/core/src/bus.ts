@@ -10,14 +10,14 @@
  *
  * - `emit` sends a frame on a channel.
  * - `frames` reads a channel's frames, each with its envelope, who emitted
- *   it and the trace it was sent under. A channel of a resource's scope is
- *   read for one resource: the read holds that resource's scope while it is
- *   read, and is given that resource's frames and no other's. Read with no
- *   resource, such a channel does not compile, and is refused when called;
- *   so is any other channel read for a resource. A frame the transport
- *   refused, or whose payload has a fault as its channel's, is told the
- *   reader in its place, as a `Refused` (`asDeclared`), and the frames
- *   after it follow.
+ *   it and the trace its reader's work continues. A channel of a resource's
+ *   scope is read for one resource: the read holds that resource's scope
+ *   while it is read, and is given that resource's frames and no other's.
+ *   Read with no resource, such a channel does not compile, and is refused
+ *   when called; so is any other channel read for a resource. A frame the
+ *   transport refused, or whose payload has a fault as its channel's, is
+ *   told the reader in its place, as a `Refused` (`asDeclared`), and the
+ *   frames after it follow.
  * - `request` sends an operation's request and awaits its reply.
  */
 

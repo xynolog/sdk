@@ -122,10 +122,12 @@ export interface ITransport {
    * client → transport (the client owns the bus); transports never
    * construct or replace it. Concrete transports decide what "receives"
    * means: HTTP bridges every channel it observes on its SSE wire;
-   * a transport with no wire bridges from its own source. Each payload is
-   * published as its channel types it (`asDeclared`), and one that has a
-   * fault as its channel's is published as its frame's `Refused`, in
-   * its place, as a frame the transport refused is.
+   * a transport with no wire bridges from its own source. Each frame is
+   * published in the trace the transport delivered it in
+   * (`EventBus.emitFrame`), its payload as its channel types it
+   * (`asDeclared`), and one that has a fault as its channel's is published
+   * as its frame's `Refused`, in its place, as a frame the transport refused
+   * is.
    */
   bridgeInto(bus: EventBus): void;
 

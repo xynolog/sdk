@@ -2,10 +2,12 @@
  * The one frame relay.
  *
  * Every hop between two buses is this: subscribe a channel's frames, re-emit
- * them with their envelope intact. Written by hand it is three correct-looking
- * lines that typecheck whether or not the envelope survives — `stream()` is
- * payload-only, the envelope on `emit` is optional, and a relay that never
- * mentions `correlationId` drops it in silence.
+ * them as they were delivered, their envelope and their trace intact. Written
+ * by hand it is three correct-looking lines that typecheck whether or not the
+ * envelope survives — `stream()` is payload-only, the envelope on `emit` is
+ * optional, and a relay that never mentions `correlationId` drops it in
+ * silence. So does one that re-emits through `emit`, whose frame is this
+ * process's and carries no trace.
  *
  * `scope` deliberately does NOT cross. The transport flattens its scoped
  * fan-in into one delivery and consumers read those off the unscoped bus, so
@@ -14,7 +16,7 @@
  */
 import type { Observable, Subscription } from 'rxjs';
 import type { Refused } from './bus';
-import type { BusEnvelope, BusFrame } from './event-bus';
+import type { BusFrame } from './event-bus';
 import type { EventMap } from './bus-protocol';
 
 /**
@@ -29,15 +31,14 @@ export interface FrameSource {
 }
 
 /**
- * Anything that accepts an emitted frame. The envelope is REQUIRED here even
- * though both implementations take it optionally — a sink reached through this
- * type cannot be handed a payload alone.
+ * Anything that accepts a frame another bus delivered, whole: `EventBus`, or
+ * a transport's bridge to the buses it publishes on. A sink reached through
+ * this type cannot be handed a payload alone.
  */
 export interface FrameSink {
-  emit<K extends keyof EventMap>(
+  emitFrame<K extends keyof EventMap>(
     channel: K,
-    payload: EventMap[K] | Refused,
-    envelope: BusEnvelope,
+    frame: BusFrame<EventMap[K] | Refused>,
   ): unknown;
 }
 
@@ -48,17 +49,15 @@ function relayChannel<K extends keyof EventMap>(
   channel: K,
   onError: (channel: K, error: unknown) => void,
 ): Subscription {
-  return from.frames(channel).subscribe((frame) => {
-    const delivered = to.emit(channel, frame.payload, {
-      correlationId: frame.correlationId,
-    });
+  return from.frames(channel).subscribe(({ scope: _scope, ...unscoped }) => {
+    const delivered = to.emitFrame(channel, unscoped);
     if (delivered instanceof Promise)
       delivered.catch((error: unknown) => onError(channel, error));
   });
 }
 
 /**
- * Relay `channels` from one bus to another, envelope intact.
+ * Relay `channels` from one bus to another, envelope and trace intact.
  *
  * `onError` is REQUIRED and unconditional. An optional one, guarded by
  * `if (onError && ...)`, leaves an async sink's rejection uncaught whenever

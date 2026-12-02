@@ -521,21 +521,24 @@ export class HttpTransport implements ITransport, IGatewayOperations {
       // ONCE per event however many scopes are held (a bridge
       // subscription per scope would duplicate delivery N×).
       //
-      // `relayFrames` owns the hop itself (envelope carried, scope not). The
-      // sink fans out to `this.bridges`, which `bridgeInto` appends to after
-      // this is wired, so it must be read per frame rather than captured.
+      // `relayFrames` owns the hop itself (envelope and trace carried, scope
+      // not). The sink fans out to `this.bridges`, which `bridgeInto` appends
+      // to after this is wired, so it must be read per frame rather than
+      // captured.
       relayFrames(
         this._actor,
         {
-          emit: (channel, payload, envelope) => {
+          emitFrame: (channel, frame) => {
             // A payload that is not its channel's is published as its refusal.
-            const declared = asDeclared(channel, payload, envelope);
-            for (const bus of this.bridges)
-              bus.emit(channel, declared, envelope);
+            const declared = {
+              ...frame,
+              payload: asDeclared(channel, frame.payload, frame),
+            };
+            for (const bus of this.bridges) bus.emitFrame(channel, declared);
           },
         },
         [...this.config.channels, ...RESOURCE_SCOPED_CHANNELS],
-        // `EventBus.emit` is synchronous, so this never fires; it is the
+        // `EventBus.emitFrame` is synchronous, so this never fires; it is the
         // honest answer rather than an omission the relay has to guard against.
         (channel, error) =>
           this.logger?.error('Bridge relay failed', { channel, error }),

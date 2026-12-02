@@ -3,18 +3,107 @@
  * frame sent under none, whatever span was active where the stream was
  * opened (WORKER-CONTRACT T1: a job whose reply carried no trace has a trace
  * of its own, of nothing the worker's code was doing).
+ *
+ * And the trace a frame sent under none is delivered in (EVENT-BUS.md, Trace
+ * context on a relayed frame), on a channel that is no job's, taken from
+ * frame-cases.json: that of the `bus.recv:{channel}` span it was received
+ * in, a root, when the installed tracer records it, and none when no tracer
+ * is installed or the sampler drops the span. A frame the transport bridges
+ * onto a client's own bus is in the trace the transport delivered it in.
  */
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { context, propagation } from '@opentelemetry/api';
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+} from 'vitest';
+import { BehaviorSubject, firstValueFrom } from 'rxjs';
+import { context, propagation, trace } from '@opentelemetry/api';
 import { AsyncLocalStorageContextManager } from '@opentelemetry/context-async-hooks';
 import { W3CTraceContextPropagator } from '@opentelemetry/core';
-import { DEFAULT_TRANSPORT_TIMING, TRACE_FIELD } from '@xynolog/core';
-import { getActiveTraceparent, withTraceparent } from '@xynolog/observability';
+import {
+  AlwaysOffSampler,
+  AlwaysOnSampler,
+  InMemorySpanExporter,
+  SimpleSpanProcessor,
+  TracerProvider,
+  type Sampler,
+} from '@opentelemetry/sdk-trace';
+import {
+  AccessToken,
+  DEFAULT_TRANSPORT_TIMING,
+  EventBus,
+  TRACE_FIELD,
+  baseUrl,
+  isObject,
+  type EventMap,
+  type TraceCarrier,
+} from '@xynolog/core';
+import {
+  SPAN_BUS_RECV,
+  TELEMETRY_CHANNEL,
+  getActiveTraceparent,
+  withTraceparent,
+} from '@xynolog/observability';
 import { createActorStateUnit } from '../actor-state-unit';
+import { HttpTransport } from '../http-transport';
 import { mockFetch, mockSSEResponse, sseChunk } from './helpers/mock-conn';
+import { table, type Delivered } from '../../__tests__/cases/bus_frame_cases';
 
 const traceparent = (digit: string) =>
   `00-${digit.repeat(32)}-${digit.repeat(16)}-01`;
+
+const tracelessCase = table.cases.find(
+  (stated): stated is Delivered =>
+    !('refused' in stated) && !stated.frame.channel.startsWith('job:'),
+);
+if (tracelessCase === undefined)
+  throw new Error("frame-cases.json delivers no frame on a channel no job's");
+/** The first frame frame-cases.json delivers on a channel that is no job's: it carries no trace. */
+const TRACELESS = tracelessCase.frame;
+const TRACELESS_CHANNEL = TRACELESS.channel as keyof EventMap;
+const RECEIVED = SPAN_BUS_RECV.replace(TELEMETRY_CHANNEL, TRACELESS_CHANNEL);
+
+const exporter = new InMemorySpanExporter();
+
+/** The `bus.recv` spans of `TRACELESS`'s channel the installed tracer exported. */
+const receivedSpans = () =>
+  exporter.getFinishedSpans().filter((span) => span.name === RECEIVED);
+
+/** Install a tracer of `sampler`. */
+function installTracer(sampler: Sampler): void {
+  trace.disable();
+  trace.setGlobalTracerProvider(
+    new TracerProvider({
+      sampler,
+      spanProcessors: [new SimpleSpanProcessor({ exporter })],
+    }),
+  );
+}
+
+/** The frame the transport delivers for `TRACELESS`, its stream opened in a span of the caller's. */
+async function deliveredTraceless() {
+  mockFetch.mockReset();
+  const sse = mockSSEResponse();
+  const stateUnit = createActorStateUnit({
+    baseUrl: 'http://localhost:4000',
+    token: 'tok',
+    channels: [TRACELESS_CHANNEL],
+    timing: DEFAULT_TRANSPORT_TIMING,
+  });
+  const delivering = firstValueFrom(stateUnit.frames(TRACELESS_CHANNEL));
+  withTraceparent({ traceparent: traceparent('7') }, () => stateUnit.start());
+  await expect.poll(() => mockFetch.mock.calls.length).toBeGreaterThan(0);
+  sse.push(sseChunk('bus-event', JSON.stringify(TRACELESS)));
+  try {
+    return await delivering;
+  } finally {
+    stateUnit.dispose();
+  }
+}
 
 describe('the trace a frame is received in', () => {
   beforeAll(() => {
@@ -23,6 +112,8 @@ describe('the trace a frame is received in', () => {
     );
     propagation.setGlobalPropagator(new W3CTraceContextPropagator());
   });
+  beforeEach(() => exporter.reset());
+  afterEach(() => trace.disable());
   afterAll(() => {
     propagation.disable();
     context.disable();
@@ -62,5 +153,104 @@ describe('the trace a frame is received in', () => {
     await expect.poll(() => receivedIn.length).toBe(2);
     expect(receivedIn).toEqual([traceparent('1'), undefined]);
     stateUnit.dispose();
+  });
+
+  it('of a frame sent under none is none where no tracer is installed', async () => {
+    const delivered = await deliveredTraceless();
+
+    expect(delivered.trace).toBeUndefined();
+  });
+
+  it('of a frame sent under none is the trace of the recv span it was received in, a root, where the installed tracer records it', async () => {
+    installTracer(new AlwaysOnSampler());
+
+    const delivered = await deliveredTraceless();
+
+    await expect.poll(receivedSpans).toHaveLength(1);
+    const received = receivedSpans();
+    expect(received[0]!.parentSpanContext).toBeUndefined();
+    const { traceId, spanId } = received[0]!.spanContext();
+    expect(traceId).not.toBe('7'.repeat(32));
+    expect(delivered.trace).toEqual({
+      traceparent: `00-${traceId}-${spanId}-01`,
+    });
+  });
+
+  it("of a frame sent under none is the recv span's trace, written as W3C trace context, where no propagation is set up", async () => {
+    installTracer(new AlwaysOnSampler());
+    propagation.disable();
+    try {
+      const delivered = await deliveredTraceless();
+
+      await expect.poll(receivedSpans).toHaveLength(1);
+      const received = receivedSpans();
+      const { traceId, spanId } = received[0]!.spanContext();
+      expect(delivered.trace).toEqual({
+        traceparent: `00-${traceId}-${spanId}-01`,
+      });
+    } finally {
+      propagation.setGlobalPropagator(new W3CTraceContextPropagator());
+    }
+  });
+
+  it("of a frame sent under none is none, not the recv span's ids, where the installed tracer's sampler drops the span", async () => {
+    installTracer(new AlwaysOffSampler());
+
+    const delivered = await deliveredTraceless();
+
+    expect(delivered.trace).toBeUndefined();
+    expect(receivedSpans()).toEqual([]);
+  });
+
+  it("of a frame on a client's own bus is the one the transport delivered it in, carried or recorded", async () => {
+    installTracer(new AlwaysOnSampler());
+    mockFetch.mockReset();
+    const sse = mockSSEResponse();
+    const transport = new HttpTransport({
+      baseUrl: baseUrl('http://localhost:4000'),
+      token$: new BehaviorSubject<AccessToken | null>(AccessToken('tok')),
+      channels: [TRACELESS_CHANNEL],
+      timing: DEFAULT_TRANSPORT_TIMING,
+    });
+    const bus = new EventBus();
+    transport.bridgeInto(bus);
+    const delivered: Array<TraceCarrier | undefined> = [];
+    const bridged: Array<TraceCarrier | undefined> = [];
+    transport
+      .frames(TRACELESS_CHANNEL)
+      .subscribe((frame) => delivered.push(frame.trace));
+    bus
+      .frames(TRACELESS_CHANNEL)
+      .subscribe((frame) => bridged.push(frame.trace));
+    await expect.poll(() => mockFetch.mock.calls.length).toBeGreaterThan(0);
+
+    const carried = { traceparent: traceparent('1') };
+    const payload = TRACELESS.payload;
+    if (!isObject(payload)) throw new Error('the case carries no payload');
+    sse.push(
+      sseChunk(
+        'bus-event',
+        JSON.stringify({
+          ...TRACELESS,
+          payload: { ...payload, [TRACE_FIELD]: carried },
+        }),
+      ),
+    );
+    sse.push(sseChunk('bus-event', JSON.stringify(TRACELESS)));
+
+    await expect.poll(() => bridged.length).toBe(2);
+    await expect.poll(receivedSpans).toHaveLength(2);
+    const root = receivedSpans().find(
+      (span) => span.parentSpanContext === undefined,
+    );
+    expect(root, 'the traceless frame is received in a root').toBeDefined();
+    const { traceId, spanId } = root!.spanContext();
+    expect(delivered).toEqual([
+      carried,
+      { traceparent: `00-${traceId}-${spanId}-01` },
+    ]);
+    expect(bridged).toEqual(delivered);
+    transport.dispose();
+    bus.destroy();
   });
 });
