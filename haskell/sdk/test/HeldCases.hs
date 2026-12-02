@@ -23,11 +23,13 @@ import Data.Map.Strict qualified as Map
 import Data.Set qualified as Set
 import Data.Text (Text)
 import Data.Text qualified as T
+import Data.Text.Encoding (encodeUtf8)
 import OpenTelemetry.Context qualified as Context
 import OpenTelemetry.Context.ThreadLocal (getContext)
 import OpenTelemetry.Processor.Span (FlushResult (..), ShutdownResult (..), SpanProcessor (..))
 import OpenTelemetry.Propagator qualified as Propagator
 import OpenTelemetry.Trace.Core qualified as Trace
+import OpenTelemetry.Trace.Id qualified as Id
 import Streaming.Prelude qualified as Stream
 import System.FilePath ((<.>), (</>))
 import System.Timeout (timeout)
@@ -402,37 +404,42 @@ yieldJob fixtures = do
         pure ()
       _ -> ioError (userError "yield job was not handed over with its own result type")
 
--- | The fixture trace carrier, and whether a context is the trace it names, for as long as action runs under a host's
--- propagator that reads it.
-withCarriedTrace :: Map.Map Text Value -> (TraceCarrier -> (Context.Context -> Bool) -> IO ()) -> IO ()
-withCarriedTrace fixtures action = do
-  carriedKey <- Context.newKey "carried trace"
-  carrier <- fixture fixtures "TraceCarrier"
-  let carrierPairs = case toJSON (carrier :: TraceCarrier) of
-        Object fields -> [(Key.toText key, value) | (key, String value) <- KM.toList fields]
-        _ -> []
-      -- A host's propagator: what it extracts is the context the carrier's fields name.
-      propagator = Propagator.Propagator (map fst carrierPairs) (\fields context -> pure (Context.insert carriedKey (Propagator.textMapToList fields) context)) (\_ fields -> pure fields)
-  require "the trace carrier fixture names no field" (not (null carrierPairs))
-  bracket Propagator.getGlobalTextMapPropagator Propagator.setGlobalTextMapPropagator $ \_ -> do
-    Propagator.setGlobalTextMapPropagator propagator
-    action carrier (\context -> Context.lookup carriedKey context == Just carrierPairs)
+-- | Whether a context's span is the one a carrier's traceparent names, read as W3C Trace Context states it.
+inSpanOf :: TraceCarrier -> Context.Context -> IO Bool
+inSpanOf carrier context = do
+  active <- traverse Trace.getSpanContext (Context.lookupSpan context)
+  pure (case (active, Id.decodeTraceparent (encodeUtf8 (traceCarrierTraceparent carrier))) of (Just stated, Just (_, carriedTrace, carriedSpan, _)) -> Trace.traceId stated == carriedTrace && Trace.spanId stated == carriedSpan; _ -> False)
+
+-- | A trace a caller sent, as W3C Trace Context states one, and whether a context is in its span, for as long as action
+-- runs: once with no propagator installed, and once with a host's propagator that reads and writes no W3C Trace
+-- Context, which the SDK never calls. A carried trace is read as W3C Trace Context states it, whichever is installed.
+withCarriedTrace :: (TraceCarrier -> (Context.Context -> IO Bool) -> IO ()) -> IO ()
+withCarriedTrace action = do
+  hostCalls <- newTVarIO (0 :: Int)
+  let carrier = TraceCarrier {traceCarrierTraceparent = "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01", traceCarrierTracestate = Just "congo=t61rcWkgMzE"}
+      noPropagator = Propagator.Propagator [] (\_ context -> pure context) (\_ fields -> pure fields)
+      hostPropagator = Propagator.Propagator ["x-host-trace"] (\_ context -> atomically (modifyTVar' hostCalls (+ 1)) >> pure context) (\_ fields -> atomically (modifyTVar' hostCalls (+ 1)) >> pure fields)
+  forM_ [noPropagator, hostPropagator] $ \propagator ->
+    bracket Propagator.getGlobalTextMapPropagator Propagator.setGlobalTextMapPropagator $ \_ -> do
+      Propagator.setGlobalTextMapPropagator propagator
+      action carrier (inSpanOf carrier)
+  readTVarIO hostCalls >>= require "the SDK read or wrote a trace with the host's propagator" . (== 0)
 
 -- | A job held when the worker stops is failed in its own trace, the one its claim's reply arrived in, not in that of
 -- whoever stopped the worker (WORKER-CONTRACT T1).
 stoppingInTrace :: Map.Map Text Value -> IO ()
-stoppingInTrace fixtures = withCarriedTrace fixtures $ \carrier inCarriedTrace -> rig fixtures $ \rigValue@(Rig worker _ _ _ _) -> do
+stoppingInTrace fixtures = withCarriedTrace $ \carrier inCarriedTrace -> rig fixtures $ \rigValue@(Rig worker _ _ _ _) -> do
   _ <- acquireIn fixtures rigValue (Just carrier)
   Worker.stop worker
   (_, context) <- outgoingIn rigValue (channelName JobFail)
-  require "a job held when the worker stopped was not failed in its own trace" (inCarriedTrace context)
+  inCarriedTrace context >>= require "a job held when the worker stopped was not failed in its own trace"
 
 -- | A job whose params are not its job type's is failed at once, in the trace its claim's reply arrived in, said by its
 -- first fault, never handed out, and the worker claims again (WORKER-CONTRACT R3).
 malformedParams :: Map.Map Text Value -> IO ()
-malformedParams fixtures = withCarriedTrace fixtures (malformedParamsIn fixtures)
+malformedParams fixtures = withCarriedTrace (malformedParamsIn fixtures)
 
-malformedParamsIn :: Map.Map Text Value -> TraceCarrier -> (Context.Context -> Bool) -> IO ()
+malformedParamsIn :: Map.Map Text Value -> TraceCarrier -> (Context.Context -> IO Bool) -> IO ()
 malformedParamsIn fixtures carrier inCarriedTrace = rig fixtures $ \rigValue@(Rig worker _ sent _ _) -> do
   running <- record fixtures
   resource <- onResource fixtures
@@ -458,7 +465,8 @@ malformedParamsIn fixtures carrier inCarriedTrace = rig fixtures $ \rigValue@(Ri
         (said, context) <- outgoingIn rigValue (channelName JobFail)
         let payload = Object (busFramePayloadAdditionalProperties (busFramePayload said))
         require ("a malformed job's failure was not said as R3 says it: " ++ show payload) (payload == expected)
-        require "a malformed job's failure was not sent in the trace its claim's reply arrived in" (inCarriedTrace context == traced)
+        inCarried <- inCarriedTrace context
+        require "a malformed job's failure was not sent in the trace its claim's reply arrived in" (inCarried == traced)
   reader <- async (Worker.next worker)
   answerClaim rigValue (Just carrier) running "job-1" JobTypeYield 0 3 untitled
   saysFailed True (failed "job-1" "yield" 1 "the params of a `yield` job are not `GenerationJobParams`'s: it has no `title`")
@@ -478,33 +486,27 @@ malformedParamsIn fixtures carrier inCarriedTrace = rig fixtures $ \rigValue@(Ri
 -- A fresh trace is written unsampled.
 tracelessJobs :: Map.Map Text Value -> IO ()
 tracelessJobs fixtures = do
-  tracedKey <- Context.newKey "the trace a context is in"
-  let traceparent = "traceparent" :: Text
-      -- A host's propagator: what it extracts is the context of the traceparent it is given.
-      propagator = Propagator.Propagator [traceparent] (\fields context -> pure (maybe context (\parent -> Context.insert tracedKey parent context) (lookup traceparent (Propagator.textMapToList fields)))) (\_ fields -> pure fields)
-      wellFormed parent = case T.splitOn "-" parent of
+  let wellFormed parent = case T.splitOn "-" parent of
         ["00", identity, parentId, "00"] -> T.length identity == 32 && T.length parentId == 16 && T.all isHexDigit (identity <> parentId) && T.any (/= '0') identity && T.any (/= '0') parentId
         _ -> False
-  bracket Propagator.getGlobalTextMapPropagator Propagator.setGlobalTextMapPropagator $ \_ -> do
-    Propagator.setGlobalTextMapPropagator propagator
-    rig fixtures $ \rigValue@(Rig worker _ _ _ _) -> do
-      running <- record fixtures
-      resource <- onResource fixtures
-      untitled <- KM.delete "title" <$> generation fixtures resource
-      reader <- async (Worker.next worker)
-      answerClaim rigValue Nothing running "job-1" JobTypeYield 0 3 untitled
-      (_, failedIn) <- outgoingIn rigValue (channelName JobFail)
-      answerClaim rigValue Nothing running "job-2" JobTypeMark 0 3 highlighting
-      received <- wait reader
-      job <- case received of Just (Worker.HeldMark value) -> pure value; _ -> ioError (userError "the traceless job was not handed over")
-      let malformed = Context.lookup tracedKey failedIn
-          held = traceCarrierTraceparent (Worker.trace job)
-      require ("a traceless job's failure for its params was not sent in a trace begun afresh: " ++ show malformed) (maybe False wellFormed malformed)
-      require ("a traceless job held states no trace begun afresh: " ++ show held) (wellFormed held)
-      require "two traceless jobs are in one trace" (malformed /= Just held)
-      Worker.stop worker
-      (_, stoppedIn) <- outgoingIn rigValue (channelName JobFail)
-      require "a traceless job held when the worker stopped was not failed in the trace it states" (Context.lookup tracedKey stoppedIn == Just held)
+  rig fixtures $ \rigValue@(Rig worker _ _ _ _) -> do
+    running <- record fixtures
+    resource <- onResource fixtures
+    untitled <- KM.delete "title" <$> generation fixtures resource
+    reader <- async (Worker.next worker)
+    answerClaim rigValue Nothing running "job-1" JobTypeYield 0 3 untitled
+    (_, failedIn) <- outgoingIn rigValue (channelName JobFail)
+    answerClaim rigValue Nothing running "job-2" JobTypeMark 0 3 highlighting
+    received <- wait reader
+    job <- case received of Just (Worker.HeldMark value) -> pure value; _ -> ioError (userError "the traceless job was not handed over")
+    malformed <- traverse Trace.getSpanContext (Context.lookupSpan failedIn)
+    let held = traceCarrierTraceparent (Worker.trace job)
+    require ("a traceless job's failure for its params was not sent in a trace begun afresh: " ++ show malformed) (maybe False (\stated -> Trace.isValid stated && not (Trace.isSampled (Trace.traceFlags stated))) malformed)
+    require ("a traceless job held states no trace begun afresh: " ++ show held) (wellFormed held)
+    inSpanOf (Worker.trace job) failedIn >>= require "two traceless jobs are in one trace" . not
+    Worker.stop worker
+    (_, stoppedIn) <- outgoingIn rigValue (channelName JobFail)
+    inSpanOf (Worker.trace job) stoppedIn >>= require "a traceless job held when the worker stopped was not failed in the trace it states"
 
 -- | A job whose claim's reply arrived in no recorded trace has a fresh one,
 -- drawn afresh and unsampled, whatever tracer is installed: the rig receives

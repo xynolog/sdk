@@ -3,13 +3,13 @@
 module Xynolog.Internal.Telemetry (withSpan, withUpload, sending, withReceived, inTrace, freshTrace, traceCarrier, outgoingHeaders) where
 
 import Control.Exception (bracket)
+import Control.Monad (mfilter)
 import Crypto.Random (getRandomBytes)
-import Data.Aeson (Result (..), Value (..), fromJSON, toJSON)
+import Data.Aeson (Result (..), Value, fromJSON)
 import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KM
 import Data.ByteArray.Encoding (Base (Base16), convertToBase)
 import Data.ByteString qualified as Bytes
-import Data.CaseInsensitive qualified as CI
 import Data.HashMap.Strict qualified as HashMap
 import Data.Int (Int64)
 import Data.Text (Text)
@@ -22,7 +22,6 @@ import OpenTelemetry.Attributes qualified as Attributes
 import OpenTelemetry.Context qualified as Context
 import OpenTelemetry.Context.ThreadLocal (attachContext, detachContext, getContext)
 import OpenTelemetry.Metric.Core qualified as Metric
-import OpenTelemetry.Propagator qualified as Propagator
 import OpenTelemetry.Trace.Core qualified as Trace
 import OpenTelemetry.Trace.Id qualified as Id
 import OpenTelemetry.Trace.TraceState qualified as TraceState
@@ -97,7 +96,7 @@ withReceived frame action = do
   provider <- Trace.getGlobalTracerProvider
   tracer <- Trace.getTracer provider scope Trace.tracerOptions
   let fields = busFramePayloadAdditionalProperties (busFramePayload frame)
-      parent = maybe Context.empty (\remote -> Context.insertSpan (Trace.wrapSpanContext remote) Context.empty) (KM.lookup (Key.fromText traceField) fields >>= traceCarrier >>= remoteContext)
+      parent = carriedContext (KM.lookup (Key.fromText traceField) fields >>= traceCarrier)
   bracket (attachContext parent) detachContext $ \_ ->
     Trace.inSpan''
       tracer
@@ -110,6 +109,12 @@ withReceived frame action = do
         recording <- Trace.isRecording receipt
         begun <- Trace.getSpanContext receipt
         action (if recording && Trace.isValid begun then Just (written begun) else Nothing)
+
+-- | The context whose span is the one a carrier states, read as W3C Trace
+-- Context states it, apart from any other: the empty context when there is no
+-- carrier, or its traceparent is not W3C's.
+carriedContext :: Maybe TraceCarrier -> Context.Context
+carriedContext carrier = maybe Context.empty (\remote -> Context.insertSpan (Trace.wrapSpanContext remote) Context.empty) (carrier >>= remoteContext)
 
 -- | The remote span context a W3C carrier states, or none when its
 -- traceparent is not W3C's.
@@ -135,12 +140,11 @@ written context =
         members -> Just (Text.intercalate "," [key <> "=" <> value | (TraceState.Key key, TraceState.Value value) <- members])
     }
 
--- | Run an action in the trace a carrier states, apart from the caller's.
+-- | Run an action in the trace a carrier states, apart from the caller's,
+-- read as W3C Trace Context states it whatever propagator the process
+-- installed, or none.
 inTrace :: TraceCarrier -> IO result -> IO result
-inTrace carrier action = do
-  propagator <- Propagator.getGlobalTextMapPropagator
-  context <- Propagator.extract propagator (carried (Just carrier)) Context.empty
-  bracket (attachContext context) detachContext (const action)
+inTrace carrier action = bracket (attachContext (carriedContext (Just carrier))) detachContext (const action)
 
 -- | A trace begun afresh for a job whose reply arrived in no recorded trace:
 -- a trace id and parent id drawn from a cryptographic source, written as W3C
@@ -155,11 +159,6 @@ freshTrace = do
     hex :: Bytes.ByteString -> Text
     hex = decodeUtf8 . convertToBase Base16
 
-carried :: Maybe TraceCarrier -> Propagator.TextMap
-carried carrier = case toJSON <$> carrier of
-  Just (Object values) -> Propagator.textMapFromList [(Key.toText key, value) | (key, String value) <- KM.toList values]
-  _ -> Propagator.emptyTextMap
-
 -- | A relayed frame's trace field, read by the required table and then as its
 -- generated type: a value either refuses carries no trace.
 traceCarrier :: Value -> Maybe TraceCarrier
@@ -167,9 +166,14 @@ traceCarrier value = case faultOf "TraceCarrier" value of
   Just _ -> Nothing
   Nothing -> case fromJSON value of Success carrier -> Just carrier; Error _ -> Nothing
 
+-- | The trace every request to the gateway carries: the active span's, written
+-- as W3C Trace Context states it, the wire's, whatever propagator the process
+-- installed, or none; no header when no span is active.
 outgoingHeaders :: IO RequestHeaders
 outgoingHeaders = do
-  propagator <- Propagator.getGlobalTextMapPropagator
-  context <- getContext
-  injected <- Propagator.inject propagator context Propagator.emptyTextMap
-  pure [(CI.mk (encodeUtf8 key), encodeUtf8 value) | (key, value) <- Propagator.textMapToList injected]
+  active <- Context.lookupSpan <$> getContext >>= traverse Trace.getSpanContext
+  pure (maybe [] (traceHeaders . written) (mfilter Trace.isValid active))
+
+-- | A trace as the headers of a request state it.
+traceHeaders :: TraceCarrier -> RequestHeaders
+traceHeaders carrier = ("traceparent", encodeUtf8 (traceCarrierTraceparent carrier)) : [("tracestate", encodeUtf8 stated) | Just stated <- [traceCarrierTracestate carrier]]
