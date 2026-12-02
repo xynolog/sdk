@@ -589,6 +589,9 @@ the coming release's, and gathers its changes as they land.
   default context and a typed read's `Trace` is null. It was the activity it
   was emitted in. A frame from the wire, which the bus bridges, keeps the
   trace its transport delivered it in.
+- The corpus walk and the conformance-case round trip hold each number
+  written back to the text it was read as: `0.5` read is `0.5` written, not
+  `0.50`. They compared a number with a fraction by value.
 
 ### Removed
 
