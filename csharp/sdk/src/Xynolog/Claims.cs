@@ -301,10 +301,10 @@ public sealed class Claims
             string? fault;
             acquired = record.Metadata.Type switch
             {
-                JobType.Mark => TryReadParams<MarkJobParams>(record, out _, out fault)
-                    ? new HeldMarkJob(this, wire, record, trace) : null,
+                JobType.Mark => TryReadParams<MarkJobParams>(record, out var marking, out fault)
+                    ? new HeldMarkJob(this, wire, record, marking, trace) : null,
                 JobType.Yield => TryReadParams<GenerationJobParams>(record, out var generation, out fault)
-                    ? new HeldYieldJob(this, wire, record, AnchorOf(generation.Context), trace) : null,
+                    ? new HeldYieldJob(this, wire, record, generation, AnchorOf(generation.Context), trace) : null,
                 _ => throw new JsonException("Unknown claimed job type."),
             };
             if (fault is not null)

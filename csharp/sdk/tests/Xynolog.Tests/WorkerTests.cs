@@ -296,6 +296,59 @@ public sealed partial class TransportTests
         Assert.DoesNotContain(held, claimTraces);
     }
 
+    // WORKER-CONTRACT R3 (heldJob's description): a held job gives its params as the worker read them, typed by its
+    // verb, so whoever holds it reads them there. Each case's job is claimed, and its description is the params the
+    // case's claimed step states, without what the dispatcher adds: the members JobParams declares.
+    [Theory]
+    [InlineData("lifecycle.json")]
+    [InlineData("anchored-job.json")]
+    public async Task AHeldJobGivesItsParamsAsItsVerbsDescription(string name)
+    {
+        var corpus = JsonNode.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "corpus/worker/cases", name)))
+            ?? throw new InvalidOperationException(name + " is null");
+        var names = new Dictionary<string, JsonNode?>(StringComparer.Ordinal)
+        {
+            ["r1"] = "r1",
+            ["client"] = "did:web:example.org:users:client",
+        };
+        JsonNode? Resolved(JsonNode? node) => node switch
+        {
+            JsonObject { Count: 1 } bound when bound["$var"] is JsonValue variable => names[variable.GetValue<string>()]?.DeepClone(),
+            JsonObject members => new JsonObject(members.Select(member => KeyValuePair.Create(member.Key, Resolved(member.Value)))),
+            JsonArray items => new JsonArray(items.Select(Resolved).ToArray()),
+            _ => node?.DeepClone(),
+        };
+        JsonNode? claimed = null;
+        foreach (var step in (corpus["steps"] ?? throw new InvalidOperationException(name + " has no steps")).AsArray())
+        {
+            if (step?["let"] is JsonObject bindings)
+                foreach (var binding in bindings) names[binding.Key] = Resolved(binding.Value);
+            claimed ??= Resolved(step?["claimed"]);
+        }
+        var held = Required<JobParams>(JsonSerializer.SerializeToElement(claimed?["params"] ?? throw new InvalidOperationException(name + " claims no job")));
+        var stated = JsonSerializer.SerializeToNode(held.AdditionalProperties) ?? throw new InvalidOperationException(name + ": no params");
+
+        using var server = new Handler();
+        using var http = new HttpClient(server);
+        using var transport = new HttpTransport("http://unit.test", "token", WorkerRules.JobClaimChannels, new TransportTiming(), httpClient: http);
+        using var client = new XynologClient(transport, new ClientTiming());
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        await OpenAsync(transport);
+        var worker = client.Job.Claim(new ClaimOptions { Accepts = Required<JobFilter[]>(JsonSerializer.SerializeToElement(names["accepts"])) });
+        var next = worker.NextAsync(deadline.Token);
+        var (claim, _) = await server.Emits.Reader.ReadAsync(deadline.Token);
+        Reply(server, claim, BusOperations.JobClaim.Result.Name, new JsonObject { ["response"] = names["job"]?.DeepClone() });
+        JsonNode? description = await next switch
+        {
+            HeldMarkJob marking => JsonSerializer.SerializeToNode(marking.Description),
+            HeldYieldJob generating => JsonSerializer.SerializeToNode(generating.Description),
+            var other => throw new InvalidOperationException("Held as neither verb's: " + other),
+        };
+        await worker.StopAsync().WaitAsync(deadline.Token);
+
+        Assert.True(JsonNode.DeepEquals(stated, description), name + ": the description is " + description?.ToJsonString() + ", not " + stated.ToJsonString());
+    }
+
     // WORKER-CONTRACT T1: the fresh trace of a job whose reply carried none is the one the reply's bus.recv span began, in
     // no other, through the tracing the process installed, so its sampler decides whether the trace is recorded (the
     // sampled flag, 01; the tracer may set others, as .NET's does its random trace id's 02). With nothing listening it is
