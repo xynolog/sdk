@@ -27,7 +27,7 @@ newYield :: Bus.Bus -> LocalBus.EventBus -> Content.ContentTransport -> Delegati
 newYield = YieldNamespace
 
 resource :: YieldNamespace -> YieldNamespaceResource
-resource (YieldNamespace _ _ content follower) upload = Running.newRunning $ \report -> Delegation.run follower (Content.putBinary content Nothing (formOf upload) (putBinaryRequestFile upload) report)
+resource (YieldNamespace _ _ content follower) upload = Running.newRunning $ \report -> Delegation.run follower (Content.putBinary content (formOf upload) (putBinaryRequestFile upload) report)
 
 -- | An upload's members as its form states them beside its bytes, each as
 -- text: one with nothing to say is left out.
@@ -101,7 +101,7 @@ createFromToken namespace@(YieldNamespace _ _ content follower) (CreateFromToken
             putBinaryRequestCloneToken = Just token,
             putBinaryRequestArchiveOriginal = archiveOriginal
           }
-  Content.putBinary content Nothing (formOf upload) (putBinaryRequestFile upload) (const (pure ()))
+  Content.putBinary content (formOf upload) (putBinaryRequestFile upload) (const (pure ()))
 
 clone :: YieldNamespace -> YieldNamespaceClone
 clone (YieldNamespace _ local _ _) = Local.signal local YieldClone EmptyBusPayload NoScope

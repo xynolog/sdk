@@ -46,8 +46,8 @@ newContent http = do
   life <- Lifetime.newLifetime "HTTP transport is closed"
   let owned :: IO result -> IO result
       owned = Lifetime.run life
-      stream :: Bool -> Maybe Text.Text -> ResourceId -> (Text.Text -> Stream.Stream (Stream.Of Bytes.ByteString) IO () -> IO result) -> IO result
-      stream streaming override resource consume = owned
+      stream :: Bool -> ResourceId -> (Text.Text -> Stream.Stream (Stream.Of Bytes.ByteString) IO () -> IO result) -> IO result
+      stream streaming resource consume = owned
         $ report http
         $ Telemetry.withSpan
           Trace.Client
@@ -55,7 +55,7 @@ newContent http = do
           ((attributeResourceId, toAttribute (resourceIdValue resource)) : [(attributeContentStream, toAttribute True) | streaming])
         $ do
           BusLog.content (logger http) BusOpGet (object ["resourceId" .= resource])
-          exchange http GetResourceRepresentation (Just resource) (pure (RequestBodyBS Bytes.empty)) Nothing override AsTheRuleSays [] $ \response -> do
+          exchange http GetResourceRepresentation (Just resource) (pure (RequestBodyBS Bytes.empty)) Nothing Nothing AsTheRuleSays [] $ \response -> do
             media <-
               maybe
                 (throwIO (TransportError Code.TransportError "Content response has no media type" Nothing Nothing))
@@ -69,7 +69,7 @@ newContent http = do
                     brRead (responseBody response)
                   unless (Bytes.null bytes) (Stream.yield bytes >> chunks)
             bracket_ (pure ()) (atomically (writeTVar active False)) (consume (decodeUtf8With lenientDecode media) chunks)
-      upload override metadata source progress = owned $ report http $ do
+      upload metadata source progress = owned $ report http $ do
         BusLog.content (logger http) BusOpPut (toJSON metadata)
         -- The opening of a held file the next sending reads, made before its request is: none once a sending has taken it.
         unread <- newIORef Nothing
@@ -173,7 +173,7 @@ newContent http = do
           media <- case routeRequestMediaType uploadRoute of
             Just value | value == "multipart/form-data" -> pure value
             _ -> throwIO (TransportError Code.TransportBadRequest "Upload route no longer accepts multipart" Nothing Nothing)
-          exchange http uploadRoute Nothing body (Just key) override AsTheRuleSays [("Content-Type", media <> "; boundary=" <> marker)] $ \response -> do
+          exchange http uploadRoute Nothing body (Just key) Nothing AsTheRuleSays [("Content-Type", media <> "; boundary=" <> marker)] $ \response -> do
             bytes <- deadline http (Settings.httpRequestTimeoutMs (httpTiming (options http))) (Bytes.concat <$> brConsume (responseBody response))
             created <- readAnswer uploadRoute bytes
             progress (UploadProgressFinished (MkUploadProgressFinished UploadProgressFinishedPhaseFinished (createResourceResponseResourceId created)))
@@ -183,11 +183,11 @@ newContent http = do
   pure
     Content.ContentTransport
       { Content.putBinary = upload,
-        Content.getBinaryStream = \override resource consume -> stream True override resource (\media chunks -> consume ResourceRepresentationStream {resourceRepresentationStreamStream = chunks, resourceRepresentationStreamContentType = media}),
-        Content.getBinary = \override resource -> stream False override resource (\media chunks -> deadline http (Settings.httpRequestTimeoutMs (httpTiming (options http))) ((\bytes -> ResourceRepresentation {resourceRepresentationData = Binary bytes, resourceRepresentationContentType = media}) . Bytes.concat <$> Stream.toList_ chunks)),
-        Content.getResourceGraph = \override resource -> owned (readNote resource (Telemetry.withSpan Trace.Client spanContentGetGraph [(attributeResourceId, toAttribute (resourceIdValue resource))] (json http GetResourceJsonLd (Just resource) override AsTheRuleSays ()))),
-        Content.getAnnotations = \override resource -> owned (readNote resource (Telemetry.withSpan Trace.Client spanContentGetAnnotations [(attributeResourceId, toAttribute (resourceIdValue resource))] (json http GetResourceAnnotations (Just resource) override AsTheRuleSays ()))),
-        Content.getAnchoredText = \override resource -> owned (readNote resource (Telemetry.withSpan Trace.Client spanContentGetAnchoredText [(attributeResourceId, toAttribute (resourceIdValue resource))] (json http GetResourceAnchoredText (Just resource) override AsTheRuleSays ()))),
+        Content.getBinaryStream = \resource consume -> stream True resource (\media chunks -> consume ResourceRepresentationStream {resourceRepresentationStreamStream = chunks, resourceRepresentationStreamContentType = media}),
+        Content.getBinary = \resource -> stream False resource (\media chunks -> deadline http (Settings.httpRequestTimeoutMs (httpTiming (options http))) ((\bytes -> ResourceRepresentation {resourceRepresentationData = Binary bytes, resourceRepresentationContentType = media}) . Bytes.concat <$> Stream.toList_ chunks)),
+        Content.getResourceGraph = \resource -> owned (readNote resource (Telemetry.withSpan Trace.Client spanContentGetGraph [(attributeResourceId, toAttribute (resourceIdValue resource))] (json http GetResourceJsonLd (Just resource) Nothing AsTheRuleSays ()))),
+        Content.getAnnotations = \resource -> owned (readNote resource (Telemetry.withSpan Trace.Client spanContentGetAnnotations [(attributeResourceId, toAttribute (resourceIdValue resource))] (json http GetResourceAnnotations (Just resource) Nothing AsTheRuleSays ()))),
+        Content.getAnchoredText = \resource -> owned (readNote resource (Telemetry.withSpan Trace.Client spanContentGetAnchoredText [(attributeResourceId, toAttribute (resourceIdValue resource))] (json http GetResourceAnchoredText (Just resource) Nothing AsTheRuleSays ()))),
         Content.dispose = Lifetime.close life
       }
 

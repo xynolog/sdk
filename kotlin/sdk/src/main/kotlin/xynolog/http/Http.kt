@@ -73,11 +73,13 @@ private val restoringRetryAfter = Interceptor { chain ->
 
 /**
  * The client a request is sent with: `given`, sharing its connections and its
- * threads, sending nothing again on its own. Xynolog owns every attempt
- * (protocol/contract/TRANSPORT-CONTRACT.md, Failures), so OkHttp neither
- * retries a connection that failed nor follows a 503 that says to come back
- * at once, whatever `given` says. It keeps no deadline of its own: every
- * deadline is the SDK's, kept on its caller's context and clock.
+ * threads. Xynolog owns every attempt (protocol/contract/TRANSPORT-CONTRACT.md,
+ * Failures), so OkHttp neither retries a connection that failed nor follows a
+ * 503 that says to come back at once, whatever `given` says. What `given`
+ * states of its own, its `Authenticator` answering a 401 and the redirects it
+ * follows, it keeps, as a caller's client does in every SDK. It keeps no
+ * deadline of its own: every deadline is the SDK's, kept on its caller's
+ * context and clock.
  */
 private fun attemptingOnce(given: OkHttpClient): OkHttpClient = given.newBuilder()
     .retryOnConnectionFailure(false)
