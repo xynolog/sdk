@@ -557,8 +557,7 @@ let held_first_opening () =
         if n = 1 then raise End_of_file else created ())
   in
   resolved ended;
-  Alcotest.(check int)
-    "it is opened once as the upload begins" 1 !open_as_begun;
+  Alcotest.(check int) "it is opened once as the upload begins" 1 !open_as_begun;
   (match sendings with
   | [ sent; again ] ->
       Alcotest.(check bool)
