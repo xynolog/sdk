@@ -396,17 +396,6 @@ impl Actor {
             .remove(TRACE_FIELD)
             .and_then(|carrier| read_as::<TraceCarrier>(carrier).ok());
 
-        bus_log(
-            BusOp::Recv,
-            &bus_frame.channel,
-            &Value::Object(bus_frame.payload.clone()),
-            bus_frame.scope.as_deref(),
-            bus_frame.correlation_id.as_deref(),
-        );
-        if self.superseded.contains(&conn) {
-            // A frame an abort at the moment of handoff would have discarded.
-            bus_lingered(&bus_frame.channel);
-        }
         let stream_id = match (id, &bus_frame.scope) {
             (Some(event_id), Some(scope)) => Some(StreamId {
                 scope: scope.clone(),
@@ -416,6 +405,19 @@ impl Actor {
         };
         let trace =
             xynolog_telemetry::bus_recv(&bus_frame.channel, bus_frame.scope.as_deref(), trace);
+        // Written in the trace the frame is delivered in.
+        bus_log(
+            BusOp::Recv,
+            &bus_frame.channel,
+            &Value::Object(bus_frame.payload.clone()),
+            bus_frame.scope.as_deref(),
+            bus_frame.correlation_id.as_deref(),
+            trace.as_ref(),
+        );
+        if self.superseded.contains(&conn) {
+            // A frame an abort at the moment of handoff would have discarded.
+            bus_lingered(&bus_frame.channel);
+        }
         let frame = Frame {
             bus_frame,
             trace,

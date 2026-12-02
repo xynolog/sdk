@@ -1,6 +1,6 @@
 {-# LANGUAGE OverloadedStrings #-}
 
-module Xynolog.Internal.Telemetry (withSpan, withUpload, sending, withReceived, inTrace, freshTrace, traceCarrier, outgoingHeaders) where
+module Xynolog.Internal.Telemetry (withSpan, withUpload, sending, withReceived, inTrace, freshTrace, traceCarrier, outgoingHeaders, activeTrace) where
 
 import Control.Exception (bracket)
 import Crypto.Random (getRandomBytes)
@@ -167,9 +167,20 @@ traceCarrier value = case faultOf "TraceCarrier" value of
   Just _ -> Nothing
   Nothing -> case fromJSON value of Success carrier -> Just carrier; Error _ -> Nothing
 
-outgoingHeaders :: IO RequestHeaders
-outgoingHeaders = do
+-- | What the installed propagator writes of the active trace: what a request
+-- made now carries.
+injected :: IO [(Text, Text)]
+injected = do
   propagator <- Propagator.getGlobalTextMapPropagator
   context <- getContext
-  injected <- Propagator.inject propagator context Propagator.emptyTextMap
-  pure [(CI.mk (encodeUtf8 key), encodeUtf8 value) | (key, value) <- Propagator.textMapToList injected]
+  Propagator.textMapToList <$> Propagator.inject propagator context Propagator.emptyTextMap
+
+outgoingHeaders :: IO RequestHeaders
+outgoingHeaders = map (\(key, value) -> (CI.mk (encodeUtf8 key), encodeUtf8 value)) <$> injected
+
+-- | The trace a request made now is sent with: none when it carries no
+-- traceparent.
+activeTrace :: IO (Maybe TraceCarrier)
+activeTrace = do
+  fields <- injected
+  pure ((\parent -> TraceCarrier {traceCarrierTraceparent = parent, traceCarrierTracestate = lookup "tracestate" fields >>= \state -> if Text.null state then Nothing else Just state}) <$> lookup "traceparent" fields)

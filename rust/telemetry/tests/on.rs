@@ -13,12 +13,22 @@ use opentelemetry_sdk::propagation::TraceContextPropagator;
 use opentelemetry_sdk::trace::{InMemorySpanExporter, SdkTracerProvider, SpanData};
 use serde_json::Value;
 use xynolog::testing::examples::assert_readme_shows;
-use xynolog::trace::{active_trace, active_trace_id, continued, continuing};
+use xynolog::trace::{active_trace, continued, continuing};
 use xynolog::types::TraceCarrier;
 use xynolog_telemetry::{
     bus_emit, bus_recv, content_get, content_get_anchored_text, content_get_annotations,
     content_get_graph, content_put, in_span_now,
 };
+
+/// The active span's trace id, when a span is active.
+fn active_trace_id() -> Option<String> {
+    let context = opentelemetry::Context::current();
+    let span = context.span();
+    let span_context = span.span_context();
+    span_context
+        .is_valid()
+        .then(|| span_context.trace_id().to_string())
+}
 
 const SENDER: &str = "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01";
 const SENDERS_TRACE: &str = "0af7651916cd43dd8448eb211c80319c";

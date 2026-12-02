@@ -3,7 +3,7 @@
 //! process installed is the process's.
 
 use opentelemetry::trace::TraceContextExt;
-use xynolog::trace::{active_trace, active_trace_id, continued, continuing};
+use xynolog::trace::{active_trace, continued, continuing};
 use xynolog::types::TraceCarrier;
 use xynolog_telemetry::{
     bus_emit, bus_recv, content_get, content_get_anchored_text, content_get_annotations,
@@ -24,7 +24,7 @@ async fn with_nothing_installed_the_work_is_done_and_no_trace_travels() {
         None
     );
     assert_eq!(
-        content_put("image/png", Some(3), async { active_trace_id() }).await,
+        content_put("image/png", Some(3), async { active_trace() }).await,
         None
     );
     assert_eq!(content_get("res-1", true, async { 7 }).await, 7);

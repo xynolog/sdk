@@ -240,7 +240,9 @@ runActor http = do
                   Telemetry.withReceived
                     frame
                     ( \receipt -> do
-                        BusLog.frame (logger http) BusOpRecv frame
+                        -- Written in the trace the frame is delivered in.
+                        let delivered = Transport.delivered receipt frame
+                        BusLog.frame (logger http) BusOpRecv (Transport.wireFrame delivered) (Transport.frameTrace delivered)
                         lingering <- readTVarIO retired
                         when lingering (BusLog.lingered (logger http) (busFrameChannel frame))
                         context <- getContext

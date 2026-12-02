@@ -89,6 +89,13 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- A bus log line shows the trace what it says travels in, as Protocol's
+  `service-telemetry/log-lines.json` states: an emit's, an upload's and a
+  read's, the trace the traceparent it is sent with names; a frame's, the
+  trace it is delivered in. A read of a resource's graph, annotations or
+  anchored text, and an upload, are written inside their spans, where they
+  were written before them. A frame's line no longer shows the `_trace` its
+  payload carried.
 - **Breaking:** the `"refused"` branch of a conformance step's `turnedAway` is
   a type of its one value, generated from Protocol's `ConformanceStep.json`,
   so no other text reads as it: the constructor

@@ -54,7 +54,7 @@ private func tablesParts(_ values: [String: String]) throws -> String {
     #expect(
       BusLog.text(
         op, channel: "mark:create-request", payload: payload, scope: scope,
-        correlationID: correlation, traceID: trace)
+        correlationID: correlation, traceparent: "00-\(trace)-b7ad6b7169203331-01")
         == tablesHead(op, "mark:create-request") + parts + " " + shown)
   }
 }
@@ -64,11 +64,12 @@ private func tablesParts(_ values: [String: String]) throws -> String {
   let parts = try tablesParts([BusPart.traceId.rawValue: trace])
   #expect(
     BusLog.text(
-      .put, channel: "content", payload: [:], scope: nil, correlationID: "", traceID: trace)
+      .put, channel: "content", payload: [:], scope: nil, correlationID: "",
+      traceparent: "00-\(trace)-b7ad6b7169203331-01")
       == tablesHead(.put, "content") + parts + " {}")
   #expect(
     BusLog.text(
-      .get, channel: "content", payload: [:], scope: nil, correlationID: nil, traceID: nil)
+      .get, channel: "content", payload: [:], scope: nil, correlationID: nil, traceparent: nil)
       == tablesHead(.get, "content") + " {}")
 }
 
@@ -236,4 +237,52 @@ private func readContentTwice() async throws {
     let parts = try tablesParts([BusPart.traceId.rawValue: trace])
     #expect(line == tablesHead(.get, "content") + parts + #" {"resourceId":"res-1"}"#)
   }
+}
+
+// ── An upload, in its span ──────────────────────────────────────────────
+
+/// Uploads a few bytes to a gateway in this process, then writes to standard error, beside the bus
+/// log's lines, the `traceparent` each sending of the upload was asked under.
+private func uploadOnce() async throws {
+  let asked = Mutex<[String]>([])
+  try await httpServer(
+    { _, headers, _ in
+      asked.withLock { $0.append(headers.first(name: "traceparent") ?? "") }
+      return (201, ["resourceId": .string("uploaded")])
+    },
+    run: { base, http in
+      let transport = HttpTransport(
+        baseUrl: base, httpClient: http, token: "token", channels: [], timing: TransportTiming())
+      defer { transport.dispose() }
+      _ = try await transport.putBinary(
+        PutBinaryRequest(
+          name: "A name", file: byteSourceOf(Data("what is uploaded".utf8)), format: "text/plain",
+          storageUri: "file://uploads/a-name.txt")
+      ).completed()
+    })
+  for traceparent in asked.withLock({ $0 }) {
+    FileHandle.standardError.write(Data("asked under \(traceparent)\n".utf8))
+  }
+}
+
+@Test func anUploadIsWrittenOnceInTheTraceItIsSentIn() async throws {
+  let result = try await #require(
+    processExitsWith: .success, observing: [\.standardErrorContent]
+  ) {
+    setenv(ServiceEnvironmentVariable.xynologBusLog, "1", 1)
+    try await uploadOnce()
+  }
+  let lines = String(decoding: result.standardErrorContent, as: UTF8.self)
+    .split(separator: "\n").map(String.init)
+  let written = lines.filter { $0.hasPrefix(tablesHead(.put, "content")) }
+  let asked = "asked under "
+  let traces = try lines.compactMap { line in
+    try line.hasPrefix(asked) ? tracedBy(String(line.dropFirst(asked.count))) : nil
+  }
+  #expect(written.count == 1 && traces.count == 1, "\(lines)")
+  let parts = try tablesParts([BusPart.traceId.rawValue: try #require(traces.first)])
+  #expect(
+    written.first == tablesHead(.put, "content") + parts
+      + #" {"format":"text/plain","name":"A name","sizeBytes":16,"storageUri":"file://uploads/a-name.txt"}"#,
+    "\(lines)")
 }

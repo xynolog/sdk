@@ -9,9 +9,9 @@
  * then the payload. A LINGER line follows the RECV line of a frame a retired
  * connection delivered: its head, then the table's `lingerNote`.
  *
- * Tier 1 of the observability stack. With a Tier 2 trace-id provider
- * registered, each line also carries the active span's W3C trace-id, as the
- * table's `traceId` part.
+ * Tier 1 of the observability stack. A line also carries, as the table's
+ * `traceId` part, the trace what it says travels in: the one an emit, an
+ * upload or a read is sent with, or the one a frame received is delivered in.
  *
  * No line holds a credential. The value of a member whose whole name is one
  * a credential goes by (`token`, which is what a payload names the token a
@@ -30,6 +30,7 @@ import { CREDENTIALS } from './bus-log-credentials';
 import { ServiceEnvironmentVariable } from './service-environment';
 import { SERVICE_TELEMETRY_LOG_LINES } from './service-tables';
 import { isObject } from './type-guards';
+import type { TraceCarrier } from './payload-types';
 
 const NODE_BUS_LOG =
   typeof process !== 'undefined' &&
@@ -98,25 +99,6 @@ export function busLogEnabled(): boolean {
   return NODE_BUS_LOG;
 }
 
-/**
- * Optional active-span trace-id provider. When a Tier 2 OTel SDK is
- * initialized, `@xynolog/observability` registers a provider here that
- * returns the active span's W3C `trace_id`. busLog appends it to each
- * emitted line so the grep-timeline correlates with the span tree in
- * an APM UI.
- *
- * Decoupling: `@xynolog/core` does not depend on `@opentelemetry/api`.
- * If no provider is registered (Tier 1-only deployments, or before
- * `initObservabilityNode` runs), the field is omitted from the line.
- */
-let traceIdProvider: (() => string | undefined) | undefined;
-
-export function setBusLogTraceIdProvider(
-  fn: (() => string | undefined) | undefined,
-): void {
-  traceIdProvider = fn;
-}
-
 /** What a line says in place of a credential. */
 const WITHHELD = '[withheld]';
 
@@ -154,22 +136,29 @@ function shown(value: unknown, copies: Map<unknown, unknown>): unknown {
   return members;
 }
 
+/**
+ * The trace's id a W3C `traceparent` names: its second field
+ * (`00-<traceId>-<spanId>-<flags>`).
+ */
+const traceIdOf = (trace: TraceCarrier): string | undefined =>
+  trace.traceparent.split('-')[1];
+
+/**
+ * Write the line of one frame sent or received, or of one read or upload of
+ * content. `trace` is the trace it travels in: for what is sent, the one its
+ * `traceparent` is sent with; for a frame received, the one it is delivered
+ * in. The line of what travels in no trace has no trace part.
+ */
 export function busLog(
   op: PayloadBusOp,
   channel: string,
   payload: unknown,
   scope?: string,
   correlationId?: string,
+  trace?: TraceCarrier,
 ): void {
   if (!busLogEnabled()) return;
-  let traceId: string | undefined;
-  if (traceIdProvider) {
-    try {
-      traceId = traceIdProvider();
-    } catch {
-      /* noop */
-    }
-  }
+  const traceId = trace === undefined ? undefined : traceIdOf(trace);
   const tag = headOf(op, channel) + partsOf({ scope, correlationId, traceId });
   written(tag, shown(payload, new Map()));
 }
@@ -190,7 +179,7 @@ export interface BusLogTag {
   scope?: string;
   /** As many of the frame's correlation id's first characters as the line shows. */
   cid?: string;
-  /** As many of the active span's trace id's first characters as the line shows. */
+  /** As many of the first characters of the id of the trace the line's frame or request travels in as the line shows. */
   trace?: string;
 }
 

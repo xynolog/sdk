@@ -42,7 +42,6 @@ import {
   context,
   defaultTextMapGetter,
   defaultTextMapSetter,
-  isSpanContextValid,
   metrics,
   propagation,
   ROOT_CONTEXT,
@@ -58,24 +57,11 @@ import {
 import { W3CTraceContextPropagator } from '@opentelemetry/core';
 import {
   faultOf,
-  setBusLogTraceIdProvider,
   TRACE_FIELD,
   type TraceCarrier,
 } from '@xynolog/core';
 import { ATTR_BUS_CHANNEL, ATTR_BUS_SCOPE } from './telemetry-keys';
 import { METRIC_XYNOLOG_BUS_SENT } from './telemetry-names';
-
-// Wire `busLog`'s trace-id provider once at module load. When an OTel
-// SDK is initialized (and a span is active when `busLog` fires), the
-// emitted line gets a `trace=<8hex>` suffix that correlates the
-// grep-timeline with the trace UI. No-op when no SDK is active.
-setBusLogTraceIdProvider(() => {
-  const span = trace.getActiveSpan();
-  if (!span) return undefined;
-  const ctx = span.spanContext();
-  if (!isSpanContextValid(ctx)) return undefined;
-  return ctx.traceId;
-});
 
 const TRACER_NAME = 'xynolog';
 

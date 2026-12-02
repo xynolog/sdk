@@ -147,6 +147,7 @@ export class EventBus {
         frame.payload as object,
         frame.scope,
         frame.correlationId,
+        frame.trace,
       );
     stream.next(frame);
     return observers;

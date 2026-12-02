@@ -66,16 +66,15 @@ public sealed class BusLogTests
         }
         expected += """ {"resourceId":"res-1","token":"[withheld]"}""";
 
-        Assert.Equal(expected, BusLog.Text(BusOp.Emit, "mark:create-request", scope, correlationId, payload));
+        Assert.Equal(expected, BusLog.Text(BusOp.Emit, "mark:create-request", scope, correlationId, payload, trace.Context));
     }
 
     [Fact]
     public void APartWithNoValueIsLeftOut()
     {
-        Assert.Null(Activity.Current);
         var payload = JsonSerializer.SerializeToElement(new { annotationId = "ann-1" });
         Assert.Equal(Head(BusOp.Recv, "beckon:hover") + """ {"annotationId":"ann-1"}""",
-            BusLog.Text(BusOp.Recv, "beckon:hover", null, "", payload));
+            BusLog.Text(BusOp.Recv, "beckon:hover", null, "", payload, default));
     }
 
     [Fact]
@@ -151,6 +150,48 @@ public sealed class BusLogTests
                 Head(BusOp.Get, "content") + """ {"resourceId":"r1","annotations":true}""",
             ],
             written);
+    }
+
+    [Fact]
+    public async Task AnUploadIsWrittenOnceInTheTraceItIsSentIn()
+    {
+        using var listener = new ActivityListener
+        {
+            ShouldListenTo = source => source.Name == "xynolog",
+            Sample = (ref ActivityCreationOptions<ActivityContext> options) =>
+                options.Name == TelemetrySpans.ContentPut ? ActivitySamplingResult.AllDataAndRecorded : ActivitySamplingResult.None,
+        };
+        ActivitySource.AddActivityListener(listener);
+        var sentWith = new List<string>();
+        using var server = new TransportTests.Handler();
+        server.Other = (request, _) =>
+        {
+            lock (sentWith) sentWith.AddRange(request.Headers.TryGetValues("traceparent", out var values) ? values : []);
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.Accepted) { Content = new StringContent("{\"resourceId\":\"res-2\"}") });
+        };
+        using var client = new HttpClient(server);
+        using var transport = new HttpTransport("http://unit.test", "token", ["beckon:focus"], new TransportTiming(), httpClient: client);
+        using var content = new HttpContentTransport(transport);
+
+        var written = await WrittenAsync(() => content.PutBinaryAsync(new PutBinaryRequest
+        {
+            Name = "A name",
+            Format = "text/plain",
+            StorageUri = "file://uploads/a-name.txt",
+            File = ByteSources.ByteSourceOf("sixteen bytes!!!"u8.ToArray()),
+        }));
+
+        // A traceparent's second field is the trace's id.
+        var traceId = Assert.Single(sentWith).Split('-')[1];
+        var traced = Table.Parts.Single(row => row.Text.Contains(Placeholder(BusPart.TraceId), StringComparison.Ordinal));
+        var tag = Head(BusOp.Put, "content")
+            + traced.Text.Replace(Placeholder(BusPart.TraceId), traced.Characters is long characters ? traceId[..(int)characters] : traceId, StringComparison.Ordinal)
+            + " ";
+        var line = Assert.Single(written, line => line.StartsWith(Head(BusOp.Put, "content"), StringComparison.Ordinal));
+        Assert.StartsWith(tag, line, StringComparison.Ordinal);
+        Assert.True(JsonNode.DeepEquals(
+            JsonNode.Parse("""{"name":"A name","format":"text/plain","storageUri":"file://uploads/a-name.txt","sizeBytes":16}"""),
+            JsonNode.Parse(line[tag.Length..])), line);
     }
 
     private static string Head(BusOp op, string channel) => Table.Line

@@ -7,8 +7,8 @@ import kotlinx.serialization.json.JsonPrimitive
 import xynolog.identifiers.ResourceId
 import xynolog.services.ServiceEnvironmentVariable
 import xynolog.services.ServiceTables
-import xynolog.telemetry.Telemetry
 import xynolog.types.ServiceTelemetryLogLinesBusPartsItem
+import xynolog.types.TraceCarrier
 
 /** What a line says in place of a credential. */
 private const val WITHHELD = "[withheld]"
@@ -31,8 +31,8 @@ private val PARTS: List<Pair<ServiceTelemetryLogLinesBusPartsItem, BusPart>> =
  * processes read as one timeline (protocol/contract/EVENT-BUS.md, Wire format).
  * A line is written when what it says is done: the frame's channel, or
  * `content` for a read or an upload; each of the table's parts there is one
- * of (the resource's scope, the correlation id, the id of the trace it was
- * written in), as many of its characters as the table shows; and the
+ * of (the resource's scope, the correlation id, the id of the trace what it
+ * says travels in), as many of its characters as the table shows; and the
  * payload, as JSON, every credential's value withheld. The variable is read once, when
  * the first line would be written: it is the one environment variable this
  * SDK reads.
@@ -40,9 +40,12 @@ private val PARTS: List<Pair<ServiceTelemetryLogLinesBusPartsItem, BusPart>> =
 internal object BusLog {
     private val enabled: Boolean by lazy { !System.getenv(ServiceEnvironmentVariable.XYNOLOG_BUS_LOG).isNullOrEmpty() }
 
-    /** Write the line of one frame sent or received, or of one read or upload of content. */
-    fun line(op: BusOp, channel: String, payload: JsonObject, scope: ResourceId?, correlationId: String?) {
-        if (enabled) say(busLine(op, channel, payload, scope, correlationId, Telemetry.headers()["traceparent"]))
+    /**
+     * Write the line of one frame sent or received, or of one read or upload of content, that travels in `trace`: for
+     * what is sent, the trace it is sent with; for a frame received, the trace it is delivered in.
+     */
+    fun line(op: BusOp, channel: String, payload: JsonObject, scope: ResourceId?, correlationId: String?, trace: TraceCarrier?) {
+        if (enabled) say(busLine(op, channel, payload, scope, correlationId, trace?.traceparent))
     }
 
     /** Write the line of a frame received on a connection a handoff retired, after its own: the channel, and the table's note. */

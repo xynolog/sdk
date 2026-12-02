@@ -1,5 +1,5 @@
 //! A stand-in gateway for the telemetry tests: it keeps the headers each emit
-//! arrived with, and writes a frame to the stream a client holds, which the
+//! and each upload arrived with, and writes a frame to the stream a client holds, which the
 //! client's transport delivers to its readers and to the client's own bus.
 
 use axum::Json;
@@ -18,9 +18,11 @@ use tokio_stream::StreamExt;
 use tokio_stream::wrappers::UnboundedReceiverStream;
 use xynolog::channels::BeckonFocus;
 use xynolog::event_bus::EventBus;
-use xynolog::gateway_http::{EMIT_ON_BUS, SUBSCRIBE_TO_BUS};
+use xynolog::gateway_http::{EMIT_ON_BUS, SUBSCRIBE_TO_BUS, UPLOAD_RESOURCE};
 use xynolog::transport::{Frame, Transport};
-use xynolog::types::{BeckonFocusEvent, ConnectionState, Delivered};
+use xynolog::types::{
+    BeckonFocusEvent, ConnectionState, Delivered, PutBinaryRequest, byte_source_of,
+};
 use xynolog_http_transport::transport::{HttpTransport, HttpTransportConfig, TransportTiming};
 
 /// The channel the client's stream carries.
@@ -32,6 +34,7 @@ pub const SENT: &str = "beckon:sparkle";
 struct Staged {
     streams: Mutex<Vec<mpsc::UnboundedSender<Bytes>>>,
     emits: Mutex<Vec<HeaderMap>>,
+    uploads: Mutex<Vec<HeaderMap>>,
     /// How many frames were written: each is given an id of its own, since
     /// the transport delivers a frame whose id it has seen only once.
     written: Mutex<usize>,
@@ -51,6 +54,30 @@ async fn subscribe(State(staged): State<Arc<Staged>>) -> Response {
 async fn emit(State(staged): State<Arc<Staged>>, headers: HeaderMap) -> Response {
     staged.emits.lock().unwrap().push(headers);
     (StatusCode::ACCEPTED, Json(json!({}))).into_response()
+}
+
+async fn upload(State(staged): State<Arc<Staged>>, headers: HeaderMap) -> Response {
+    staged.uploads.lock().unwrap().push(headers);
+    (
+        StatusCode::ACCEPTED,
+        Json(json!({ "resourceId": "uploaded" })),
+    )
+        .into_response()
+}
+
+/// The `traceparent` each request arrived with, in the order they came.
+fn traceparents_of(arrived: &Mutex<Vec<HeaderMap>>) -> Vec<Option<String>> {
+    arrived
+        .lock()
+        .unwrap()
+        .iter()
+        .map(|headers| {
+            headers
+                .get("traceparent")
+                .and_then(|value| value.to_str().ok())
+                .map(str::to_owned)
+        })
+        .collect()
 }
 
 pub struct Gateway {
@@ -80,6 +107,7 @@ impl Gateway {
         let app = Router::new()
             .route(SUBSCRIBE_TO_BUS.path, post(subscribe))
             .route(EMIT_ON_BUS.path, post(emit))
+            .route(UPLOAD_RESOURCE.path, post(upload))
             .with_state(staged.clone());
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
             .await
@@ -123,18 +151,12 @@ impl Gateway {
 
     /// The `traceparent` each emit arrived with, in the order they came.
     pub fn traceparents(&self) -> Vec<Option<String>> {
-        self.staged
-            .emits
-            .lock()
-            .unwrap()
-            .iter()
-            .map(|headers| {
-                headers
-                    .get("traceparent")
-                    .and_then(|value| value.to_str().ok())
-                    .map(str::to_owned)
-            })
-            .collect()
+        traceparents_of(&self.staged.emits)
+    }
+
+    /// The `traceparent` each upload arrived with, in the order they came.
+    pub fn upload_traceparents(&self) -> Vec<Option<String>> {
+        traceparents_of(&self.staged.uploads)
     }
 
     /// Write a frame on `HEARD`, its `_trace` `trace` or none, under an id no
@@ -172,6 +194,16 @@ impl Gateway {
             .expect("it reads as beckon:focus");
         Heard { delivered, bridged }
     }
+}
+
+/// An upload of sixteen bytes of text.
+pub fn an_upload() -> PutBinaryRequest {
+    PutBinaryRequest::new(
+        "A name",
+        byte_source_of(Bytes::from_static(b"sixteen bytes!!!")),
+        "text/plain",
+        "file://uploads/a-name.txt",
+    )
 }
 
 /// A payload for an emit on `SENT`.

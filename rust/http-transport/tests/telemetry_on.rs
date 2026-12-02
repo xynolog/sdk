@@ -15,9 +15,12 @@ use opentelemetry_sdk::metrics::{InMemoryMetricExporter, SdkMeterProvider};
 use opentelemetry_sdk::propagation::TraceContextPropagator;
 use opentelemetry_sdk::trace::{InMemorySpanExporter, Sampler, SdkTracerProvider, SpanData};
 use serde_json::json;
-use telemetry_gateway::{Gateway, HEARD, SENT, sparkle};
-use xynolog::transport::Transport;
+use telemetry_gateway::{Gateway, HEARD, SENT, an_upload, sparkle};
+use xynolog::bus_log::{BusOp, BusPart, capture, captured};
+use xynolog::service_tables::service_telemetry_log_lines;
+use xynolog::transport::{ContentTransport, Transport};
 use xynolog::types::Envelope;
+use xynolog_http_transport::content::HttpContentTransport;
 
 const SENDER: &str = "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01";
 const EMITS: usize = 3;
@@ -29,6 +32,50 @@ fn ids(traceparent: &str) -> (String, String) {
     (parts[1].to_owned(), parts[2].to_owned())
 }
 
+/// The bus log table's head of a line, with `op` and `channel` in it.
+fn head(op: BusOp, channel: &str) -> String {
+    service_telemetry_log_lines()
+        .expect("the log-lines table")
+        .bus
+        .line
+        .replace("{op}", op.text())
+        .replace("{channel}", channel)
+}
+
+/// The bus log's lines of `op` on `channel`, in the order they were written.
+fn lines_of(op: BusOp, channel: &str) -> Vec<String> {
+    let head = head(op, channel);
+    captured()
+        .into_iter()
+        .filter(|line| {
+            line.strip_prefix(&head)
+                .is_some_and(|rest| rest.starts_with(' '))
+        })
+        .collect()
+}
+
+/// What a bus log line says of the trace whose id is `trace_id`: the table's
+/// trace part, cut to its characters.
+fn trace_part(trace_id: &str) -> String {
+    let placeholder = format!("{{{}}}", BusPart::TraceId.text());
+    let bus = service_telemetry_log_lines()
+        .expect("the log-lines table")
+        .bus;
+    let row = bus
+        .parts
+        .iter()
+        .find(|row| row.text.contains(&placeholder))
+        .expect("the table's trace part");
+    let cut: String = match row.characters {
+        Some(characters) => trace_id
+            .chars()
+            .take(usize::try_from(characters).expect("a count"))
+            .collect(),
+        None => trace_id.to_owned(),
+    };
+    row.text.replace(&placeholder, &cut)
+}
+
 fn attributes(span: &SpanData) -> Vec<(String, String)> {
     span.attributes
         .iter()
@@ -38,6 +85,7 @@ fn attributes(span: &SpanData) -> Vec<(String, String)> {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn telemetry_installed_after_the_client_opened_is_what_the_transport_reports_to() {
+    capture();
     let gateway = Gateway::start().await;
     let transport = gateway.client().await;
 
@@ -155,6 +203,50 @@ async fn telemetry_installed_after_the_client_opened_is_what_the_transport_repor
         rooted_in
     );
 
+    // An upload is in a trace of its own span's.
+    HttpContentTransport::new(&transport)
+        .put_binary(an_upload())
+        .await
+        .expect("the upload is accepted");
+    let uploaded = gateway.upload_traceparents();
+    assert_eq!(uploaded.len(), 1, "one upload");
+    let (uploaded_in, _) = ids(uploaded[0].as_deref().expect("an upload carries a traceparent"));
+
+    // A bus log line shows the trace what it says travels in: an emit's and
+    // an upload's, the one its traceparent names; a frame's, the one it is
+    // delivered in.
+    let emit_lines = lines_of(BusOp::Emit, SENT);
+    assert_eq!(emit_lines.len(), EMITS, "one EMIT line an emit");
+    for (line, traceparent) in emit_lines.iter().zip(gateway.traceparents()) {
+        let (sent_in, _) = ids(&traceparent.expect("an emit carries a traceparent"));
+        assert!(line.contains(&trace_part(&sent_in)), "{line}, sent in {sent_in}");
+    }
+    let recv_lines = lines_of(BusOp::Recv, HEARD);
+    assert_eq!(recv_lines.len(), 2, "one RECV line a frame");
+    for (line, delivered_in) in recv_lines.iter().zip([&delivered_in.traceparent, &rooted_in]) {
+        let (trace_id, _) = ids(delivered_in);
+        assert!(line.contains(&trace_part(&trace_id)), "{line}, delivered in {trace_id}");
+    }
+    let put_lines = lines_of(BusOp::Put, "content");
+    assert_eq!(put_lines.len(), 1, "one PUT line an upload");
+    let put_head = format!(
+        "{}{} ",
+        head(BusOp::Put, "content"),
+        trace_part(&uploaded_in)
+    );
+    let put_payload = put_lines[0]
+        .strip_prefix(&put_head)
+        .unwrap_or_else(|| panic!("{} does not begin {put_head}", put_lines[0]));
+    assert_eq!(
+        serde_json::from_str::<serde_json::Value>(put_payload).expect("the line's payload"),
+        json!({
+            "format": "text/plain",
+            "name": "A name",
+            "sizeBytes": 16,
+            "storageUri": "file://uploads/a-name.txt",
+        })
+    );
+
     // The emits are one count, not one a call.
     meter_provider.force_flush().expect("the metrics exported");
     let exported = metrics.get_finished_metrics().expect("the metrics");
@@ -198,4 +290,9 @@ async fn telemetry_installed_after_the_client_opened_is_what_the_transport_repor
     let unrecorded = gateway.deliver(&transport, None).await;
     assert_eq!(unrecorded.delivered.trace, None);
     assert_eq!(unrecorded.bridged.trace, None, "the client's own bus too");
+    // Its line, of what travels in no trace, has no trace part.
+    let recv_lines = lines_of(BusOp::Recv, HEARD);
+    assert_eq!(recv_lines.len(), 3, "one RECV line a frame");
+    let untraced_head = format!("{} {{", head(BusOp::Recv, HEARD));
+    assert!(recv_lines[2].starts_with(&untraced_head), "{}", recv_lines[2]);
 }

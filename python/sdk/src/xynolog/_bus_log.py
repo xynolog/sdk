@@ -9,7 +9,7 @@ Protocol's `service-telemetry/log-lines.json` `bus` states: its head, the op
 and the frame's channel, or `content` for a read or an upload; then each of
 its parts, in the table's order and as many of its characters as the table
 shows, where there is one: the resource's scope, the correlation id, and the
-id of the trace the line was written in; and the payload, as JSON. It goes
+id of the trace what it says travels in; and the payload, as JSON. It goes
 to stderr: a program's stdout is its own.
 
 Set is any value that is not empty. The variable is read once, when the
@@ -32,13 +32,12 @@ from typing import Final, assert_never
 
 from pydantic import JsonValue
 
-from xynolog import telemetry
 from xynolog._bus_log_credentials import CREDENTIALS
 from xynolog._bus_log_line import BUS_PARTS, BusOp, BusPart
 from xynolog.identifiers import ResourceId
 from xynolog.service_environment import XYNOLOG_BUS_LOG
 from xynolog.service_tables import SERVICE_TELEMETRY_LOG_LINES
-from xynolog.types import ServiceTelemetryLogLinesBusPartsItem
+from xynolog.types import ServiceTelemetryLogLinesBusPartsItem, TraceCarrier
 
 _BUS: Final = SERVICE_TELEMETRY_LOG_LINES.bus
 
@@ -81,7 +80,7 @@ def _head(op: BusOp, channel: str) -> str:
     return _BUS.line.replace("{op}", op).replace("{channel}", channel)
 
 
-def _value(part: BusPart, scope: ResourceId | None, correlation_id: str | None) -> str | None:
+def _value(part: BusPart, scope: ResourceId | None, correlation_id: str | None, trace: TraceCarrier | None) -> str | None:
     """What `part` shows of a line, in full: none where there is none."""
     match part:
         case "scope":
@@ -89,9 +88,8 @@ def _value(part: BusPart, scope: ResourceId | None, correlation_id: str | None) 
         case "correlationId":
             return correlation_id
         case "traceId":
-            within = telemetry.active()
             # A trace context's second field is the trace's id.
-            return None if within is None else within.traceparent.split("-")[1]
+            return None if trace is None else trace.traceparent.split("-")[1]
         case _:
             assert_never(part)
 
@@ -107,15 +105,20 @@ def bus_log(
     channel: str,
     payload: Mapping[str, JsonValue],
     *,
-    scope: ResourceId | None = None,
-    correlation_id: str | None = None,
+    scope: ResourceId | None,
+    correlation_id: str | None,
+    trace: TraceCarrier | None,
 ) -> None:
-    """Write the line of one frame sent or received, or of one read or upload of content."""
+    """Write the line of one frame sent or received, or of one read or upload of content.
+
+    `trace` is the one it travels in: for what is sent, the trace its request is
+    sent with; for a frame received, the trace it is delivered in.
+    """
     if not enabled():
         return
     said = _head(op, channel)
     for part, row in _PARTS:
-        value = _value(part, scope, correlation_id)
+        value = _value(part, scope, correlation_id, trace)
         if value:
             # A row with no `characters` shows all of it.
             said += row.text.replace(_placeholder(part), value[: row.characters])

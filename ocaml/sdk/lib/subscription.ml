@@ -307,8 +307,10 @@ let begin_root (name, kind) attributes f =
   else f None
 
 (* Each frame is received in its bus.recv span, in the trace it was sent
-   under, and one that carried none in the trace its recv span begins. *)
-let dispatch t event =
+   under, and one that carried none in the trace its recv span begins. Its bus
+   log line is written in the trace it is delivered in, and, when [retired]
+   delivered it, followed by its LINGER line. *)
+let dispatch t ~retired event =
   if first_delivery t event then
     let deliver event =
       (match Option.bind (route event) (fun route -> route.correlation_id) with
@@ -336,7 +338,22 @@ let dispatch t event =
         in
         let received trace event =
           Telemetry.around ?trace t.telemetry ~clock:t.clock span attributes
-            (fun () -> deliver event)
+            (fun () ->
+              (match frame.payload with
+              | Ok payload when Bus_log.active () ->
+                  Bus_log.write Bus_log.Recv ~channel:route.channel
+                    ?correlation_id:route.correlation_id
+                    ?scope:
+                      (Option.map Identifiers.Resource_id.to_string route.scope)
+                    ?trace:
+                      (Option.bind trace (fun (trace : Records.Trace_carrier.t) ->
+                           Bus_log.trace_id trace.traceparent))
+                    (Yojson.Safe.from_string (Bus_registry.encode payload));
+                  (* What closing a retired stream at once would have lost. *)
+                  if Promise.is_resolved retired then
+                    Bus_log.write_linger ~channel:route.channel
+              | _ -> ());
+              deliver event)
         in
         match frame.trace with
         | None ->
@@ -353,22 +370,7 @@ let read_stream t ~retired input =
       | exception Eio.Io _ -> ()
       | None -> ()
       | Some event ->
-          (match event with
-          | Ok (Wire_stream.Frame { route; payload = Ok payload; trace; _ })
-            when Bus_log.active () ->
-              Bus_log.write Bus_log.Recv ~channel:route.channel
-                ?correlation_id:route.correlation_id
-                ?scope:
-                  (Option.map Identifiers.Resource_id.to_string route.scope)
-                ?trace:
-                  (Option.bind trace (fun (trace : Records.Trace_carrier.t) ->
-                       Bus_log.trace_id trace.traceparent))
-                (Yojson.Safe.from_string (Bus_registry.encode payload));
-              (* What closing a retired stream at once would have lost. *)
-              if Promise.is_resolved retired then
-                Bus_log.write_linger ~channel:route.channel
-          | _ -> ());
-          dispatch t event;
+          dispatch t ~retired event;
           loop ()
   in
   loop ()

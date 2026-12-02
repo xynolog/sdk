@@ -2,7 +2,6 @@
 
 module BusLogCases (busLogCases, busLineHead) where
 
-import Control.Exception (bracket)
 import Control.Monad (forM_, unless)
 import Data.Aeson (Value (..), eitherDecodeStrict', encode, object, (.=))
 import Data.Aeson.Key qualified as Key
@@ -15,11 +14,6 @@ import Data.Text (Text)
 import Data.Text qualified as Text
 import Data.Text.Encoding (decodeUtf8, encodeUtf8)
 import Data.Vector qualified as Vector
-import OpenTelemetry.Context qualified as Context
-import OpenTelemetry.Context.ThreadLocal (attachContext, detachContext, getContext)
-import OpenTelemetry.Trace.Core qualified as Trace
-import OpenTelemetry.Trace.Id qualified as TraceId
-import OpenTelemetry.Trace.TraceState qualified as TraceState
 import System.FilePath ((</>))
 import Xynolog.Channels (Channel (FrameEntityTypeAddOk), channelName)
 import Xynolog.Internal.BusLog qualified as Log
@@ -66,8 +60,6 @@ lineCases :: IO ()
 lineCases = do
   scope <- either (ioError . userError) pure (mkResourceId "a-scope-longer-than-any-cut")
   let traceHex = "0af7651916cd43dd8448eb211c80319c" :: Text
-  traceIdentity <- either (ioError . userError) pure (TraceId.baseEncodedToTraceId TraceId.Base16 (encodeUtf8 traceHex))
-  spanIdentity <- either (ioError . userError) pure (TraceId.baseEncodedToSpanId TraceId.Base16 "b7ad6b7169203331")
   linesSeen <- newIORef []
   let logger = Log.Logger True (\value -> modifyIORef' linesSeen (<> [value]))
       channel = channelName FrameEntityTypeAddOk
@@ -75,16 +67,15 @@ lineCases = do
       payload = object ["name" .= String "document"]
       scoped = BusFrame channel (Just correlation) (BusFramePayload (KM.fromList [("name", String "document")])) (Just scope)
       unscoped = scoped {busFrameScope = Nothing}
-      traced = Trace.wrapSpanContext (Trace.SpanContext {Trace.traceFlags = Trace.defaultTraceFlags, Trace.isRemote = True, Trace.traceId = traceIdentity, Trace.spanId = spanIdentity, Trace.traceState = TraceState.empty})
+      traced = TraceCarrier {traceCarrierTraceparent = "00-" <> traceHex <> "-b7ad6b7169203331-01", traceCarrierTracestate = Nothing}
       everyPart BusPartScope = Just (resourceIdValue scope)
       everyPart BusPartCorrelationId = Just correlation
       everyPart BusPartTraceId = Just traceHex
       onlyCorrelation BusPartScope = Nothing
       onlyCorrelation BusPartCorrelationId = Just correlation
       onlyCorrelation BusPartTraceId = Nothing
-  outside <- getContext
-  bracket (attachContext (Context.insertSpan traced outside)) detachContext $ \_ -> Log.frame logger BusOpEmit scoped
-  Log.frame logger BusOpRecv unscoped
+  Log.frame logger BusOpEmit scoped (Just traced)
+  Log.frame logger BusOpRecv unscoped Nothing
   Log.lingered logger channel
   written <- readIORef linesSeen
   require
@@ -118,9 +109,9 @@ busLogCases root = do
     require "bus log changed a scalar/array or exposed a nested credential" (Log.shown payload == case payload of Array _ -> shownList; _ -> payload)
   linesSeen <- newIORef []
   let write value = modifyIORef' linesSeen (<> [value])
-  Log.content (Log.Logger False write) BusOpGet (object ["token" .= String "not-logged"])
+  Log.content (Log.Logger False write) BusOpGet (object ["token" .= String "not-logged"]) Nothing
   require "disabled logger wrote a line" . null =<< readIORef linesSeen
-  Log.content (Log.Logger True write) BusOpPut (object ["name" .= String "document", "token" .= String "secret-payload"])
+  Log.content (Log.Logger True write) BusOpPut (object ["name" .= String "document", "token" .= String "secret-payload"]) Nothing
   written <- readIORef linesSeen
   require "enabled logger did not write exactly one line" (length written == 1)
   forM_ written $ \line -> do

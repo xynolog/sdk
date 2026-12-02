@@ -154,11 +154,11 @@ func (t *HTTPTransport) send(c command) {
 // the number of subscribers the frame reached; counted is false when the
 // gateway gave no count.
 func (t *HTTPTransport) Emit(ctx context.Context, channel bus.Channel, payload map[string]any, envelope api.Envelope) (int, bool, error) {
-	busLog(ctx, busOpEmit, string(channel), payload, envelope)
 	clientID := t.shared.clientID
 	body := api.BusEmitRequest{Channel: string(channel), Payload: payload, ClientId: &clientID, CorrelationId: envelope.CorrelationId, Scope: envelope.Scope}
 	ctx, span := emitting(ctx, channel, envelope.Scope)
 	defer span.End()
+	busLog(busOpEmit, string(channel), payload, envelope, activeTrace(ctx))
 	return t.shared.emit(ctx, body)
 }
 

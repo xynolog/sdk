@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"maps"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -25,7 +26,7 @@ import (
 	"github.com/xynolog/sdk/go/api"
 	"github.com/xynolog/sdk/go/bus"
 	"github.com/xynolog/sdk/go/servicetables"
-	"go.opentelemetry.io/otel/trace"
+	"go.opentelemetry.io/otel/propagation"
 )
 
 type busLogTable struct {
@@ -129,13 +130,10 @@ func TestALineIsTheTablesHeadThenEachPartWithAValueInTheTablesOrderThenThePayloa
 	if err != nil {
 		t.Fatal(err)
 	}
-	traceID, err := trace.TraceIDFromHex("8f3ca4ed000000000000000000000001")
-	if err != nil {
-		t.Fatal(err)
-	}
-	within := trace.ContextWithSpanContext(context.Background(), trace.NewSpanContext(trace.SpanContextConfig{TraceID: traceID, SpanID: trace.SpanID{1}}))
+	traceID := "8f3ca4ed000000000000000000000001"
+	within := &api.TraceCarrier{Traceparent: "00-" + traceID + "-b7ad6b7169203331-01"}
 	correlationID := "a89a670a-1111-2222"
-	every := map[string]string{"scope": scope.String(), "correlationId": correlationID, "traceId": traceID.String()}
+	every := map[string]string{"scope": scope.String(), "correlationId": correlationID, "traceId": traceID}
 	head := tablesHead(busOpEmit, "mark:create-request")
 	payload := map[string]any{"resourceId": "res-1", "token": "a-credential", "note": "<a> & <b>"}
 
@@ -147,7 +145,7 @@ func TestALineIsTheTablesHeadThenEachPartWithAValueInTheTablesOrderThenThePayloa
 			t.Fatalf("the table's part %q is given no value here", row.Text)
 		}
 	}
-	line := busLine(within, busOpEmit, "mark:create-request", payload, api.Envelope{CorrelationId: &correlationID, Scope: &scope})
+	line := busLine(busOpEmit, "mark:create-request", payload, api.Envelope{CorrelationId: &correlationID, Scope: &scope}, within)
 	if !strings.HasPrefix(line, tag) {
 		t.Fatalf("the line is %q, want it to begin %q", line, tag)
 	}
@@ -165,23 +163,23 @@ func TestALineIsTheTablesHeadThenEachPartWithAValueInTheTablesOrderThenThePayloa
 	// A part with no value is left out, and the others are said as before.
 	for _, absent := range []struct {
 		name     string
-		ctx      context.Context
 		envelope api.Envelope
+		trace    *api.TraceCarrier
 	}{
-		{"scope", within, api.Envelope{CorrelationId: &correlationID}},
-		{"correlationId", within, api.Envelope{Scope: &scope}},
-		{"traceId", context.Background(), api.Envelope{CorrelationId: &correlationID, Scope: &scope}},
+		{"scope", api.Envelope{CorrelationId: &correlationID}, within},
+		{"correlationId", api.Envelope{Scope: &scope}, within},
+		{"traceId", api.Envelope{CorrelationId: &correlationID, Scope: &scope}, nil},
 	} {
 		rest := maps.Clone(every)
 		delete(rest, absent.name)
-		line := busLine(absent.ctx, busOpEmit, "mark:create-request", payload, absent.envelope)
+		line := busLine(busOpEmit, "mark:create-request", payload, absent.envelope, absent.trace)
 		if tag := head + partsLine(t, rest) + " "; !strings.HasPrefix(line, tag) {
 			t.Errorf("with no %s the line is %q, want it to begin %q", absent.name, line, tag)
 		}
 	}
 
 	// With no part, the line is its head and its payload.
-	bare := busLine(context.Background(), busOpGet, "content", map[string]any{"resourceId": "res-1"}, api.Envelope{})
+	bare := busLine(busOpGet, "content", map[string]any{"resourceId": "res-1"}, api.Envelope{}, nil)
 	if want := tablesHead(busOpGet, "content") + ` {"resourceId":"res-1"}`; bare != want {
 		t.Errorf("the line is %q, want %q", bare, want)
 	}
@@ -308,5 +306,68 @@ func busLogLines(t *testing.T) func() []string {
 		mu.Lock()
 		defer mu.Unlock()
 		return slices.Clone(written)
+	}
+}
+
+// An upload is written once, as PUT, in the trace its request is sent with:
+// the trace the traceparent it carries names.
+func TestAnUploadIsWrittenOnceInTheTraceItIsSentIn(t *testing.T) {
+	if !busLogged() {
+		again := exec.Command(os.Args[0], "-test.run=^"+t.Name()+"$", "-test.count=1")
+		again.Env = append(os.Environ(), string(ServiceEnvironmentVariableXynologBusLog)+"=1")
+		if said, err := again.CombinedOutput(); err != nil {
+			t.Fatalf("with the bus log written, the test failed: %v\n%s", err, said)
+		}
+		return
+	}
+	propagating(t, propagation.TraceContext{})
+	lines := busLogLines(t)
+
+	var mu sync.Mutex
+	var sentWith []string
+	gateway := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		sentWith = append(sentWith, r.Header.Get("traceparent"))
+		mu.Unlock()
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusAccepted)
+		_, _ = w.Write([]byte(`{"resourceId":"res-1"}`))
+	}))
+	t.Cleanup(gateway.Close)
+	transport := NewHTTPTransport(HTTPTransportConfig{BaseURL: gateway.URL, Token: NewVariable("a-token"), HTTP: &http.Client{Transport: &http.Transport{}}, Timing: DefaultTransportTiming()})
+	t.Cleanup(transport.Close)
+	putting := api.PutBinaryRequest{Name: "A name", File: api.ByteSourceOf([]byte("sixteen bytes!!!")), Format: "text/plain", StorageUri: "file://uploads/a-name.txt"}
+	ctx, cancel := context.WithTimeout(Continuing(context.Background(), aTrace()), 10*time.Second)
+	defer cancel()
+	if _, err := NewHTTPContentTransport(transport).PutBinary(ctx, putting).Wait(ctx); err != nil {
+		t.Fatal(err)
+	}
+
+	mu.Lock()
+	sent := slices.Clone(sentWith)
+	mu.Unlock()
+	if len(sent) != 1 {
+		t.Fatalf("the upload was sent with %v, want one traceparent", sent)
+	}
+	fields := strings.Split(sent[0], "-")
+	if len(fields) != 4 {
+		t.Fatalf("the upload was sent with traceparent %q", sent[0])
+	}
+	tag := tablesHead(busOpPut, "content") + partsLine(t, map[string]string{"traceId": fields[1]}) + " "
+	var put []string
+	for _, line := range lines() {
+		if strings.HasPrefix(line, tablesHead(busOpPut, "content")) {
+			put = append(put, line)
+		}
+	}
+	if len(put) != 1 || !strings.HasPrefix(put[0], tag) {
+		t.Fatalf("the bus log wrote %q, want one line beginning %q", put, tag)
+	}
+	var written any
+	if err := json.Unmarshal([]byte(put[0][len(tag):]), &written); err != nil {
+		t.Fatalf("the line's payload is not JSON: %q", put[0])
+	}
+	if want := map[string]any{"name": "A name", "format": "text/plain", "storageUri": "file://uploads/a-name.txt", "sizeBytes": float64(16)}; !reflect.DeepEqual(written, want) {
+		t.Errorf("the line shows %v, want %v", written, want)
 	}
 }

@@ -83,6 +83,12 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** a bus log line shows the trace what it says travels in, as
+  Protocol's `service-telemetry/log-lines.json` states: an emit's, an
+  upload's and a read's, the trace the traceparent it is sent with names; a
+  frame's, the trace it is delivered in. `bus_log::bus_log` takes that trace
+  (`Option<&TraceCarrier>`) where it read the active span's, and each line is
+  written inside the span of what it says. `trace::active_trace_id` is gone.
 - **Breaking:** the `"refused"` branch of a conformance step's `turnedAway` is
   a type of its one value, generated from Protocol's `ConformanceStep.json`,
   so no other text reads as it: `ConformanceStepBackendTurnedAway::Refused`

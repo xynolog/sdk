@@ -479,12 +479,13 @@ func (s *stream) frame(conn uint64, id string, hasID bool, data string) {
 	}
 	payload, sentUnder := withoutTrace(frame.Payload)
 	frame.Payload = payload
-	busLog(context.Background(), busOpRecv, string(frame.Channel), payload, frame.Envelope)
+	frame.Trace = received(frame.Channel, frame.Scope, sentUnder)
+	// Written in the trace the frame is delivered in.
+	busLog(busOpRecv, string(frame.Channel), payload, frame.Envelope, frame.Trace)
 	if _, retired := s.superseded[conn]; retired {
 		// What closing a retired connection at once would have lost.
 		busLingered(string(frame.Channel))
 	}
-	frame.Trace = received(frame.Channel, frame.Scope, sentUnder)
 	s.shared.router.Route(frame)
 	// A scope's position is the last recorded event delivered on it: only an
 	// id LastEventIds holds in its scope is one.

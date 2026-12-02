@@ -24,6 +24,7 @@ module Xynolog.Internal.Transport
     dispose,
     receiveSTM,
     receiveContextSTM,
+    delivered,
     receive,
     receiveRefusal,
     carriedChannel,
@@ -351,15 +352,22 @@ receive source raw = do
 receiveSTM :: TransportInput -> BusFrame -> STM ()
 receiveSTM = receiveContextSTM Nothing Nothing
 
+-- | A frame as it is delivered: without the trace its payload carried, in
+-- that trace, or, when it carried none, in @receipt@, the trace of the span its
+-- receipt was recorded in, if any.
+delivered :: Maybe TraceCarrier -> BusFrame -> Frame
+delivered receipt raw =
+  let payload = busFramePayloadAdditionalProperties (busFramePayload raw)
+      carrier = KM.lookup (Key.fromText traceField) payload >>= traceCarrier
+   in Frame (raw {busFramePayload = BusFramePayload (KM.delete (Key.fromText traceField) payload)}) (maybe receipt Just carrier)
+
 -- | Deliver a frame received in @context@. A frame that carries no trace is in
 -- @receipt@, the trace of the span its receipt was recorded in, if any.
 receiveContextSTM :: Maybe Context.Context -> Maybe TraceCarrier -> TransportInput -> BusFrame -> STM ()
 receiveContextSTM context receipt (TransportInput runtime) raw = do
   over <- readTVar (closing runtime)
   unless over $ do
-    let payload = busFramePayloadAdditionalProperties (busFramePayload raw)
-        carrier = KM.lookup (Key.fromText traceField) payload >>= traceCarrier
-        frame = Frame (raw {busFramePayload = BusFramePayload (KM.delete (Key.fromText traceField) payload)}) (maybe receipt Just carrier)
+    let frame = delivered receipt raw
     targets <- nub . Map.elems <$> readTVar (bridges runtime)
     forM_ targets $ \(EventBus _ held) -> writeTVar held context
     Delivery.deliver (received runtime : [hub | EventBus hub _ <- targets]) (replies runtime) (Arrived frame)

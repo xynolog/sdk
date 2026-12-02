@@ -40,7 +40,7 @@ struct BusLog {
   /// part there is one of, and the payload as it is shown; nil for a payload that is not JSON.
   static func text(
     _ op: BusOp, channel: String, payload: [String: JSONValue], scope: ResourceId?,
-    correlationID: String?, traceID: String?
+    correlationID: String?, traceparent: String?
   ) -> String? {
     let encoder = JSONEncoder()
     encoder.outputFormatting = .sortedKeys
@@ -51,7 +51,8 @@ struct BusLog {
         switch part {
         case .scope: scope?.value
         case .correlationId: correlationID
-        case .traceId: traceID
+        // A traceparent's second field is the trace's id.
+        case .traceId: traceparent.flatMap { $0.split(separator: "-").dropFirst().first.map(String.init) }
         }
       guard let value, !value.isEmpty else { continue }
       let shown = row.characters.map { String(value.prefix($0)) } ?? value
@@ -61,12 +62,12 @@ struct BusLog {
   }
   static func line(
     _ op: BusOp, channel: String, payload: [String: JSONValue], scope: ResourceId?,
-    correlationID: String?, traceID: String?
+    correlationID: String?, traceparent: String?
   ) {
     guard enabled,
       let line = text(
         op, channel: channel, payload: payload, scope: scope, correlationID: correlationID,
-        traceID: traceID)
+        traceparent: traceparent)
     else { return }
     write(line)
   }

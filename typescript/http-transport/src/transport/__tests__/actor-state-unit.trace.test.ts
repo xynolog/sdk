@@ -19,6 +19,7 @@ import {
   describe,
   expect,
   it,
+  vi,
 } from 'vitest';
 import { BehaviorSubject, firstValueFrom } from 'rxjs';
 import { context, propagation, trace } from '@opentelemetry/api';
@@ -38,6 +39,7 @@ import {
   EventBus,
   TRACE_FIELD,
   baseUrl,
+  busLogTagOf,
   isObject,
   type EventMap,
   type TraceCarrier,
@@ -49,6 +51,7 @@ import {
   withTraceparent,
 } from '@xynolog/observability';
 import { createActorStateUnit } from '../actor-state-unit';
+import { HttpContentTransport } from '../http-content-transport';
 import { HttpTransport } from '../http-transport';
 import { mockFetch, mockSSEResponse, sseChunk } from './helpers/mock-conn';
 import { table, type Delivered } from '../../__tests__/cases/bus_frame_cases';
@@ -252,5 +255,147 @@ describe('the trace a frame is received in', () => {
     expect(bridged).toEqual(delivered);
     transport.dispose();
     bus.destroy();
+  });
+});
+
+/**
+ * The trace a bus log line shows (service-telemetry/log-lines.json): the one
+ * its frame or request travels in. What is sent shows the trace its
+ * `traceparent` is sent with; a frame received shows the trace it is
+ * delivered in, and nothing where it is delivered in none.
+ */
+describe('the trace a bus log line shows', () => {
+  const flag = globalThis as { __XYNOLOG_BUS_LOG__?: boolean };
+  let saved: boolean | undefined;
+  let stderr: ReturnType<typeof vi.spyOn>;
+
+  /** The trace each line written so far shows, by op. */
+  const shown = (op: string) =>
+    stderr.mock.calls
+      .map((call) => busLogTagOf(String(call[0])))
+      .filter((tag) => tag?.op === op)
+      .map((tag) => tag?.trace);
+
+  /** The first eight characters of the trace's id a `traceparent` names. */
+  const shownOf = (sent: string | null | undefined) =>
+    sent?.split('-')[1]?.slice(0, 8);
+
+  beforeAll(() => {
+    context.setGlobalContextManager(
+      new AsyncLocalStorageContextManager().enable(),
+    );
+    propagation.setGlobalPropagator(new W3CTraceContextPropagator());
+  });
+  beforeEach(() => {
+    exporter.reset();
+    saved = flag.__XYNOLOG_BUS_LOG__;
+    flag.__XYNOLOG_BUS_LOG__ = true;
+    stderr = vi.spyOn(console, 'error').mockImplementation(() => {});
+  });
+  afterEach(() => {
+    if (saved === undefined) delete flag.__XYNOLOG_BUS_LOG__;
+    else flag.__XYNOLOG_BUS_LOG__ = saved;
+    stderr.mockRestore();
+    trace.disable();
+  });
+  afterAll(() => {
+    propagation.disable();
+    context.disable();
+  });
+
+  it('of an emit is the one its request is sent with', async () => {
+    mockFetch.mockReset();
+    mockFetch.mockResolvedValueOnce({ ok: true });
+    const stateUnit = createActorStateUnit({
+      baseUrl: 'http://localhost:4000',
+      token: 'tok',
+      channels: [],
+      timing: DEFAULT_TRANSPORT_TIMING,
+    });
+
+    await withTraceparent({ traceparent: traceparent('3') }, () =>
+      stateUnit.emit(TRACELESS_CHANNEL, TRACELESS.payload as never),
+    );
+
+    const [, sent] = mockFetch.mock.calls[0] as [
+      string,
+      { headers: Record<string, string> },
+    ];
+    expect(shownOf(sent.headers['traceparent'])).toBe('3'.repeat(8));
+    expect(shown('EMIT')).toEqual(['3'.repeat(8)]);
+    stateUnit.dispose();
+  });
+
+  it('of a frame received is the one it is delivered in: the trace it carried, the recorded recv span\'s, or none', async () => {
+    const delivered = await deliveredTraceless();
+    expect(delivered.trace).toBeUndefined();
+    expect(shown('RECV')).toEqual([undefined]);
+
+    stderr.mockClear();
+    installTracer(new AlwaysOnSampler());
+    const recorded = await deliveredTraceless();
+    expect(shown('RECV')).toEqual([shownOf(recorded.trace?.traceparent)]);
+    expect(shown('RECV')[0]).toBeDefined();
+
+    stderr.mockClear();
+    mockFetch.mockReset();
+    const sse = mockSSEResponse();
+    const stateUnit = createActorStateUnit({
+      baseUrl: 'http://localhost:4000',
+      token: 'tok',
+      channels: [TRACELESS_CHANNEL],
+      timing: DEFAULT_TRANSPORT_TIMING,
+    });
+    const delivering = firstValueFrom(stateUnit.frames(TRACELESS_CHANNEL));
+    stateUnit.start();
+    await expect.poll(() => mockFetch.mock.calls.length).toBeGreaterThan(0);
+    const payload = TRACELESS.payload;
+    if (!isObject(payload)) throw new Error('the case carries no payload');
+    sse.push(
+      sseChunk(
+        'bus-event',
+        JSON.stringify({
+          ...TRACELESS,
+          payload: {
+            ...payload,
+            [TRACE_FIELD]: { traceparent: traceparent('1') },
+          },
+        }),
+      ),
+    );
+    await delivering;
+    expect(shown('RECV')).toEqual(['1'.repeat(8)]);
+    const [line] = stderr.mock.calls.map((call) => call[1]);
+    expect(line, 'the line shows the payload as delivered').not.toHaveProperty(
+      TRACE_FIELD,
+    );
+    stateUnit.dispose();
+  });
+
+  it('of an upload is the one its request is sent with', async () => {
+    const sent: Array<string | null> = [];
+    const transport = new HttpTransport({
+      baseUrl: baseUrl('http://localhost:4000'),
+      channels: [],
+      timing: DEFAULT_TRANSPORT_TIMING,
+      fetch: async (input) => {
+        sent.push((input as Request).headers.get('traceparent'));
+        return Response.json({ resourceId: 'uploaded' }, { status: 202 });
+      },
+    });
+    const content = new HttpContentTransport(transport);
+
+    await withTraceparent({ traceparent: traceparent('4') }, () =>
+      content.putBinary({
+        name: 'A name',
+        file: new Blob(['what is uploaded']),
+        format: 'text/plain',
+        storageUri: 'file://uploads/a-name.txt',
+      }),
+    );
+
+    expect(sent.map(shownOf)).toEqual(['4'.repeat(8)]);
+    expect(shown('PUT')).toEqual(['4'.repeat(8)]);
+    transport.dispose();
   });
 });

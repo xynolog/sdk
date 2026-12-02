@@ -112,8 +112,11 @@ public class HttpTransport @JvmOverloads constructor(
     // ── the bus ──────────────────────────────────────────────────────────
 
     override suspend fun emit(channel: String, payload: JsonObject, scope: ResourceId?, correlationId: String?): Long? {
-        BusLog.line(BusOp.Emit, channel, payload, scope, correlationId)
-        return Telemetry.emitting(channel, scope) { sent(channel, payload, scope, correlationId) }
+        return Telemetry.emitting(channel, scope) {
+            // Written in the emit's span: in the trace the emit is sent with.
+            BusLog.line(BusOp.Emit, channel, payload, scope, correlationId, Telemetry.active())
+            sent(channel, payload, scope, correlationId)
+        }
     }
 
     /** One emit, made again inside the retry budget, its credential renewed once with a fresh budget after it, every attempt under the one key that names it. */

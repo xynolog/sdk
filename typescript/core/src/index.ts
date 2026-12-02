@@ -199,7 +199,6 @@ export {
   busLogEnabled,
   busLogLinger,
   busLogTagOf,
-  setBusLogTraceIdProvider,
   type BusLogTag,
   type PayloadBusOp,
 } from './bus-log';

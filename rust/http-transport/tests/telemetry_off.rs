@@ -1,14 +1,15 @@
 //! The transport in a process that installed no telemetry: no trace context
-//! leaves it, and a frame's own is handed on as it came, to the transport's
+//! leaves it, on an emit or an upload, and a frame's own is handed on as it came, to the transport's
 //! readers and to the client's own bus alike. Its own binary, because what a
 //! process installed is the process's.
 
 mod telemetry_gateway;
 
 use serde_json::json;
-use telemetry_gateway::{Gateway, SENT, sparkle};
-use xynolog::transport::Transport;
+use telemetry_gateway::{Gateway, SENT, an_upload, sparkle};
+use xynolog::transport::{ContentTransport, Transport};
 use xynolog::types::{Envelope, TraceCarrier};
+use xynolog_http_transport::content::HttpContentTransport;
 
 const SENDER: &str = "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01";
 
@@ -22,6 +23,11 @@ async fn with_no_telemetry_installed_no_trace_leaves_and_a_frames_own_is_handed_
         .await
         .expect("the emit is accepted");
     assert_eq!(gateway.traceparents(), [None]);
+    HttpContentTransport::new(&transport)
+        .put_binary(an_upload())
+        .await
+        .expect("the upload is accepted");
+    assert_eq!(gateway.upload_traceparents(), [None]);
 
     let heard = gateway
         .deliver(&transport, Some(json!({ "traceparent": SENDER })))

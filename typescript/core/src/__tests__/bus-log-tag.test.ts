@@ -11,7 +11,6 @@ import {
   busLog,
   busLogLinger,
   busLogTagOf,
-  setBusLogTraceIdProvider,
   type BusLogTag,
   type PayloadBusOp,
 } from '../bus-log';
@@ -33,7 +32,6 @@ beforeEach(() => {
 afterEach(() => {
   if (saved === undefined) delete flag.__XYNOLOG_BUS_LOG__;
   else flag.__XYNOLOG_BUS_LOG__ = saved;
-  setBusLogTraceIdProvider(undefined);
   stderr.mockRestore();
 });
 
@@ -84,14 +82,22 @@ const SCOPE = 'resource-0123456789abcdef';
 const CID = '0123456789abcdef0123456789';
 const TRACE = '4bf92f3577b34da6a3ce929d0e0e4736';
 
-/** Writes one line with these values, the trace as the active span's. */
+/** Writes one line with these values, the trace as the one it travels in. */
 function write(
   op: PayloadBusOp,
   values: Record<BusPart, string | undefined>,
 ): void {
   const { traceId } = values;
-  if (traceId !== undefined) setBusLogTraceIdProvider(() => traceId);
-  busLog(op, CHANNEL, { n: 1 }, values.scope, values.correlationId);
+  busLog(
+    op,
+    CHANNEL,
+    { n: 1 },
+    values.scope,
+    values.correlationId,
+    traceId === undefined
+      ? undefined
+      : { traceparent: `00-${traceId}-b7ad6b7169203331-01` },
+  );
 }
 
 describe('busLog', () => {

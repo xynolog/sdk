@@ -176,6 +176,87 @@ let linger () =
     ]
     lines
 
+(* An upload is written once, as PUT on content, in the trace it is sent
+   with: none, as it carries no traceparent. *)
+let upload () =
+  Eio_mock.Backend.run_full @@ fun env ->
+  Switch.run @@ fun sw ->
+  let clock =
+    Clock.make
+      ~monotonic:(Eio.Stdenv.mono_clock env)
+      ~wall:(Eio.Stdenv.clock env)
+      ~jitter:(Random.State.make [| 1 |])
+  in
+  let session =
+    Session.start ~timing:Client_timing.transport_defaults ~sw ~clock
+      ~initial_token:(Some "token")
+      ~renew:(fun ~holding:_ -> Session.Refused)
+      ()
+  in
+  let sent_with = ref [] in
+  let call ~sw:_ ~meth:_ ~path:_ ~headers ~body =
+    sent_with := !sent_with @ [ List.assoc_opt "traceparent" headers ];
+    ignore (Served_body.text body);
+    (202, [], Eio.Flow.string_source {|{"resourceId":"uploaded"}|})
+  in
+  let http =
+    Http_wire.make ~timing:Client_timing.transport_defaults ~clock ~session
+      ~key:(fun () -> "upload-key")
+      ~on_error:ignore ~call ()
+  in
+  let request : Records.Put_binary_request.t =
+    {
+      name = "A name";
+      file = Byte_source.byte_source_of "sixteen bytes!!!";
+      format = "text/plain";
+      storage_uri = "file://uploads/a-name.txt";
+      language = None;
+      entity_types = None;
+      source_annotation_id = None;
+      source_resource_id = None;
+      generation_prompt = None;
+      generator = None;
+      job_id = None;
+      is_draft = None;
+      clone_token = None;
+      archive_original = None;
+    }
+  in
+  let lines =
+    captured (fun () -> ignore (Http_wire.put http request ~on_progress:ignore))
+  in
+  Session.close session;
+  Alcotest.(check (list (option string)))
+    "the upload is sent once, with no traceparent" [ None ] !sent_with;
+  let tag = head Bus_log.Put "content" ^ " " in
+  match
+    List.filter
+      (fun line -> String.starts_with ~prefix:(head Bus_log.Put "content") line)
+      lines
+  with
+  | [ line ] ->
+      Alcotest.(check bool)
+        "the line has no part: no scope, no correlation id, no trace" true
+        (String.starts_with ~prefix:tag line);
+      let shown =
+        Yojson.Safe.from_string
+          (String.sub line (String.length tag)
+             (String.length line - String.length tag))
+      in
+      List.iter
+        (fun (member, value) ->
+          Alcotest.(check (option string))
+            member (Some value)
+            (match Yojson.Safe.Util.member member shown with
+            | `String said -> Some said
+            | _ -> None))
+        [
+          ("name", "A name");
+          ("format", "text/plain");
+          ("storageUri", "file://uploads/a-name.txt");
+        ]
+  | written -> Alcotest.failf "the PUT lines are [%s]" (String.concat "; " written)
+
 let () =
   Unix.putenv Service_environment.xynolog_bus_log "1";
   Alcotest.run "OCaml bus log"
@@ -186,4 +267,5 @@ let () =
           Alcotest.test_case "parts left out" `Quick parts_left_out;
         ] );
       ("handoff", [ Alcotest.test_case "linger" `Quick linger ]);
+      ("upload", [ Alcotest.test_case "put" `Quick upload ]);
     ]

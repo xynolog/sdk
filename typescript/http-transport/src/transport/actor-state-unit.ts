@@ -772,19 +772,6 @@ export function createActorStateUnit(
               if (currentId !== undefined) rememberEventId(currentId);
               events$.next(parsed);
             } else if (parsed !== undefined) {
-              busLog(
-                'RECV',
-                parsed.channel,
-                parsed.payload,
-                parsed.scope,
-                parsed.correlationId,
-              );
-              // Drain-window forensics: an event delivered by a SUPERSEDED
-              // (lingering) connection is one that an immediate handover abort
-              // would have discarded. Gated
-              // (per-event, bursty during overlap); flip bus logging on to
-              // see how real the window is.
-              if (superseded.has(controller)) busLogLinger(parsed.channel);
               // Tier 2: lift trace context off the SSE payload (the gateway's
               // stream route puts it there, as `TRACE_FIELD`). The synchronous
               // fan-out to subscribers happens inside the bus.recv span,
@@ -811,6 +798,23 @@ export function createActorStateUnit(
                   SPAN_BUS_RECV.replace(TELEMETRY_CHANNEL, parsed.channel),
                   (span) => {
                     const deliveredIn = carrier ?? recordedTrace(span);
+                    // The line of a frame received, in the trace it is
+                    // delivered in.
+                    busLog(
+                      'RECV',
+                      parsed.channel,
+                      parsed.payload,
+                      parsed.scope,
+                      parsed.correlationId,
+                      deliveredIn,
+                    );
+                    // Drain-window forensics: an event delivered by a
+                    // SUPERSEDED (lingering) connection is one that an
+                    // immediate handover abort would have discarded. Gated
+                    // (per-event, bursty during overlap); flip bus logging on
+                    // to see how real the window is.
+                    if (superseded.has(controller))
+                      busLogLinger(parsed.channel);
                     events$.next(
                       deliveredIn ? { ...parsed, trace: deliveredIn } : parsed,
                     );
@@ -1040,10 +1044,10 @@ export function createActorStateUnit(
       envelope?: BusEnvelope,
       signal?: AbortSignal,
     ): Promise<number | undefined> => {
-      // EMIT logging + bus.emit span live at the transport contract layer
-      // (`HttpTransport.emit`). ActorStateUnit is plumbing. We do propagate the
-      // active span's W3C traceparent on the outbound POST so the gateway
-      // can stitch the bus.dispatch server span as a child.
+      // The bus.emit span lives at the transport contract layer
+      // (`HttpTransport.emit`). This propagates the active span's W3C
+      // traceparent on the outbound POST so the gateway can stitch the
+      // bus.dispatch server span as a child, and writes the EMIT line with it.
       // The envelope's fields go on the REQUEST envelope, beside `clientId`:
       // routing is a wire concern and never enters a channel's domain type.
       const body: Record<string, unknown> = { channel, payload, clientId };
@@ -1061,6 +1065,16 @@ export function createActorStateUnit(
         headers['traceparent'] = trace.traceparent;
         if (trace.tracestate) headers['tracestate'] = trace.tracestate;
       }
+      // The line of what is sent, written once however many attempts it
+      // takes, in the trace its request is sent with.
+      busLog(
+        'EMIT',
+        channel as string,
+        payload,
+        envelope?.scope,
+        envelope?.correlationId,
+        trace,
+      );
       // Retried per request, so one refusal does not re-run the requests
       // that already succeeded: a 429/503/504, or no answer at all, gets
       // another attempt; a 400/403 rejects on the first, unretried. The

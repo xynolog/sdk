@@ -244,7 +244,7 @@ extension HttpTransport {
     let trace = traceCarrier(emission)
     BusLog.line(
       .emit, channel: channel, payload: payload, scope: scope, correlationID: correlationId,
-      traceID: emission.context.traceId.hexString)
+      traceparent: trace["traceparent"])
     let body = try JSONEncoder().encode(
       BusEmitRequest(
         channel: channel, payload: payload, scope: scope, clientId: clientID,
