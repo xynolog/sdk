@@ -208,6 +208,8 @@ final class WorkerTest {
             HeldYieldJob held = assertInstanceOf(HeldYieldJob.class, claims.nextFuture().get(10, SECONDS));
             assertEquals(JobType.Yield, held.getJobType());
             assertNotNull(held.getParams());
+            // Java reads the job's params as its verb's type, as the worker read them.
+            assertEquals("A summary", held.getDescription().getTitle());
             assertEquals(List.of(), held.getCompletedUnits());
             assertEquals(Map.of(), held.getUnitCursors());
             assertEquals(0L, held.getRetryCount());

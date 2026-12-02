@@ -21,6 +21,7 @@ import xynolog.bus.readAt
 import xynolog.bus.readOf
 import xynolog.bus.said
 import xynolog.bus.shapeOf
+import xynolog.resolved
 import xynolog.sameJson
 import kotlin.io.path.readText
 
@@ -47,11 +48,6 @@ private val WHOLE = Regex("-?[0-9]+")
 class RoundTripTest {
     private val corpora = listOf("sdk/wire", "sdk/live", "worker").map { Spec.conformance.resolve(it) }
 
-    /** The values the suite binds before every case begins, as values of their kinds. */
-    private val bound: Map<String, JsonElement> =
-        listOf("r1", "r2", "r3", "a1", "a2").associateWith { JsonPrimitive(it) } +
-            listOf("client", "participant").associateWith { JsonPrimitive("did:web:example.org:users:$it") }
-
     /** Each channel's payload schema, and where in a frame's payload a value of it is. */
     private val payloads: Map<String, Pair<String, (JsonElement) -> JsonElement?>> =
         Spec.read("bus/registry.json").jsonObject.getValue("channels").jsonArray.mapNotNull { entry ->
@@ -65,18 +61,6 @@ class RoundTripTest {
                 else -> null
             }
         }.toMap()
-
-    /** `value` with what it states resolved, or null when part of it is known only to a run. */
-    private fun resolved(value: JsonElement, names: Map<String, JsonElement>): JsonElement? = when (value) {
-        is JsonObject -> when {
-            "\$var" in value -> names[value.getValue("\$var").jsonPrimitive.content]
-            "\$join" in value -> value.getValue("\$join").jsonArray.map { resolved(it, names) as? JsonPrimitive ?: return null }
-                .joinToString("") { it.content }.let(::JsonPrimitive)
-            else -> JsonObject(value.mapValues { resolved(it.value, names) ?: return null })
-        }
-        is JsonArray -> JsonArray(value.map { resolved(it, names) ?: return null })
-        is JsonPrimitive -> if (value.isString && value.content == "_") null else value
-    }
 
     /** A frame a case states: its channel, its payload resolved, and how the step that sends it says a client turns it away. */
     private class Stated(val channel: String, val payload: JsonElement?, val turnedAway: ConformanceStepBackendTurnedAway?)
@@ -185,7 +169,7 @@ class RoundTripTest {
         for (file in corpora.flatMap(Spec::jsonFiles)) {
             val name = file.fileName.toString()
             val stated = mutableListOf<Stated>()
-            frames(Json.parseToJsonElement(file.readText()), bound.toMutableMap(), stated)
+            frames(Json.parseToJsonElement(file.readText()), Spec.bound.toMutableMap(), stated)
             for (frame in stated) {
                 val turnedAway = frame.turnedAway
                 val payload = payloads[frame.channel]

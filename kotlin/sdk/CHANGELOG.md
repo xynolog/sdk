@@ -8,6 +8,12 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `HeldMarkJob.description` and `HeldYieldJob.description`: a held job's
+  params as the worker read them, typed by its verb, `MarkJobParams` for a
+  `mark` job and `GenerationJobParams` for a `yield` one, without what the
+  dispatcher adds (protocol#148, WORKER-CONTRACT R3). They are the params the
+  claim already read to decide whether the job is its type's, so whoever
+  holds the job reads them there and never decodes `params` again.
 - `ClientTiming` and `TransportTiming` are serializable, each member under
   the name of its entry of Protocol's `client/timing.json`, so that entries
   named as the table names them read as one.

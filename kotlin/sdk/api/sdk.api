@@ -752,11 +752,13 @@ public abstract class xynolog/jobs/HeldJobRecordMembers {
 public final class xynolog/jobs/HeldMarkJob : xynolog/jobs/HeldJob {
 	public final fun complete (Lxynolog/types/MarkJobResult;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun completeFuture (Lxynolog/types/MarkJobResult;)Ljava/util/concurrent/CompletableFuture;
+	public final fun getDescription ()Lxynolog/types/MarkJobParams;
 }
 
 public final class xynolog/jobs/HeldYieldJob : xynolog/jobs/HeldJob {
 	public final fun complete (Lxynolog/types/YieldJobResult;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun completeFuture (Lxynolog/types/YieldJobResult;)Ljava/util/concurrent/CompletableFuture;
+	public final fun getDescription ()Lxynolog/types/GenerationJobParams;
 }
 
 public final class xynolog/jobs/JobFilterKt {
