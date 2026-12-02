@@ -135,8 +135,7 @@ struct Staged {
     /// Told when the test answers from now on what it held silent.
     unsilenced: tokio::sync::Notify,
     /// Told each time it holds a request it has not answered: one it holds
-    /// silent, one whose answer it begins and never finishes, and an upload
-    /// before it has taken as long as it takes.
+    /// silent, and an upload before it has taken as long as it takes.
     holding: tokio::sync::Notify,
     /// The status with which, asked who a token is, it begins its answer and
     /// never finishes it; none when it answers.
@@ -294,7 +293,6 @@ async fn me(State(staged): State<Arc<Staged>>, headers: HeaderMap) -> Response {
             b"{\"did\":",
         )))
         .chain(tokio_stream::pending());
-        staged.holding.notify_one();
         return (
             status,
             [(header::CONTENT_TYPE, "application/json")],
@@ -3798,14 +3796,29 @@ async fn a_gateway_operation_that_is_never_answered_fails_at_the_deadline_and_is
     );
     // A deadline is not a dropped connection: the request is not made again.
     assert_eq!(world.staged.asked_who.lock().unwrap().len(), 1);
+    client.close().await;
+}
 
-    // An answer that begins and never ends has the same deadline again.
-    world.staged.silent.lock().unwrap().clear();
+// The deadline on an answer's body runs from when its head arrives, which
+// the gateway does not see: a quick clock, not a still one.
+#[tokio::test(start_paused = true)]
+async fn an_answer_that_begins_and_never_ends_fails_at_the_deadline() {
+    let world = World::on_a_quick_clock().await;
     *world.staged.trails_off.lock().unwrap() = Some(StatusCode::OK);
-    let unfinished = world
-        .held_for(auth.me(), deadline)
-        .await
-        .expect_err("it never finished");
+    let client = world.client("a-token");
+    let started = tokio::time::Instant::now();
+
+    let auth = client.auth.as_ref().expect("a gateway");
+    let unfinished = ends(auth.me()).await.expect_err("it never finished");
+
+    assert!(
+        took(
+            started.elapsed(),
+            TransportTiming::default().http_request_timeout
+        ),
+        "{:?}",
+        started.elapsed()
+    );
     assert_eq!(
         message(unfinished),
         "GET /api/users/me got no answer within 30000ms"
