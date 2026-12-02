@@ -280,14 +280,7 @@ describe('the trace a bus log line shows', () => {
   const shownOf = (sent: string | null | undefined) =>
     sent?.split('-')[1]?.slice(0, 8);
 
-  beforeAll(() => {
-    context.setGlobalContextManager(
-      new AsyncLocalStorageContextManager().enable(),
-    );
-    propagation.setGlobalPropagator(new W3CTraceContextPropagator());
-  });
   beforeEach(() => {
-    exporter.reset();
     saved = flag.__XYNOLOG_BUS_LOG__;
     flag.__XYNOLOG_BUS_LOG__ = true;
     stderr = vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -296,11 +289,6 @@ describe('the trace a bus log line shows', () => {
     if (saved === undefined) delete flag.__XYNOLOG_BUS_LOG__;
     else flag.__XYNOLOG_BUS_LOG__ = saved;
     stderr.mockRestore();
-    trace.disable();
-  });
-  afterAll(() => {
-    propagation.disable();
-    context.disable();
   });
 
   it('of an emit is the one its request is sent with', async () => {
@@ -327,13 +315,13 @@ describe('the trace a bus log line shows', () => {
   });
 
   it("of a frame received is the one it is delivered in: the trace it carried, the recorded recv span's, or none", async () => {
-    const delivered = await deliveredTraceless();
+    const delivered = await deliveredOf(TRACELESS);
     expect(delivered.trace).toBeUndefined();
     expect(shown('RECV')).toEqual([undefined]);
 
     stderr.mockClear();
     installTracer(new AlwaysOnSampler());
-    const recorded = await deliveredTraceless();
+    const recorded = await deliveredOf(TRACELESS);
     expect(shown('RECV')).toEqual([shownOf(recorded.trace?.traceparent)]);
     expect(shown('RECV')[0]).toBeDefined();
 
