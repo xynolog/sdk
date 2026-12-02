@@ -23,9 +23,14 @@ func issuerRequest(
 ) async throws -> (HTTPClientResponse, Data) {
   let request = issuerHTTPRequest(url, form: form, bearer: bearer)
   return try await within(.milliseconds(timing.httpRequestTimeoutMs), on: clock) { [request] in
-    let response = try await http.execute(request, deadline: .distantFuture)
-    var data = Data()
-    for try await chunk in response.body { data.append(contentsOf: chunk.readableBytesView) }
+    let response = try await waitingOnNetwork(.head) {
+      try await http.execute(request, deadline: .distantFuture)
+    }
+    let data = try await waitingOnNetwork(.body) {
+      var data = Data()
+      for try await chunk in response.body { data.append(contentsOf: chunk.readableBytesView) }
+      return data
+    }
     return (response, data)
   }
 }
@@ -282,10 +287,17 @@ func askWhoIs(
     do {
       (response, read) = try await within(.milliseconds(timing.httpRequestTimeoutMs), on: clock) {
         [request] in
-        let response = try await httpClient.execute(request, deadline: .distantFuture)
+        let response = try await waitingOnNetwork(.head) {
+          try await httpClient.execute(request, deadline: .distantFuture)
+        }
         do {
-          var data = Data()
-          for try await chunk in response.body { data.append(contentsOf: chunk.readableBytesView) }
+          let data = try await waitingOnNetwork(.body) {
+            var data = Data()
+            for try await chunk in response.body {
+              data.append(contentsOf: chunk.readableBytesView)
+            }
+            return data
+          }
           return (response, .success(data))
         } catch { return (response, .failure(error)) }
       }
