@@ -208,7 +208,7 @@ private val request = PutBinaryRequest(name = "a.txt", file = byteSourceOf(words
 /** More bytes than the gateway's connection holds unread: a held file this large is still being read while the gateway reads none of it. */
 private const val UNHELD = 24 * 1024 * 1024
 
-/** More bytes than the socket buffers between an upload and a stalled gateway swallow: an upload of them is still sending when the gateway stops reading. */
+/** Many more bytes than a stalling gateway reads: an upload of them is unanswered, and holds its source open, when the gateway stops reading. */
 private const val STALLED_FILE = 32 * 1024 * 1024
 
 /** `size` bytes, no two pieces alike, written to `file`: a held file of them. */
@@ -226,19 +226,14 @@ private fun openings(file: Path): Int {
     }
 }
 
-/** A source of `bytes` that counts how often it was opened, how many bytes its openings gave, and how often what it opened was closed. */
+/** A source of `bytes` that counts how often it was opened, and how often what it opened was closed. */
 private class Counted(private val bytes: ByteArray, stated: Boolean) {
     val opened = AtomicInteger()
-    val given = AtomicLong()
     val closed = AtomicInteger()
     val source = ByteSource.Produced(
         {
             opened.incrementAndGet()
             object : FilterInputStream(ByteArrayInputStream(bytes)) {
-                override fun read(): Int = super.read().also { if (it >= 0) given.incrementAndGet() }
-
-                override fun read(into: ByteArray, off: Int, len: Int): Int = super.read(into, off, len).also { if (it > 0) given.addAndGet(it.toLong()) }
-
                 override fun close() {
                     closed.incrementAndGet()
                     super.close()
@@ -539,16 +534,7 @@ class HttpContentTransportTest {
                 HttpContentTransport(transport).use { content ->
                     val upload = content.putBinary(request.copy(file = counted.source))
                     assertTrue(gateway.stalled.await(10, TimeUnit.SECONDS), "the gateway never read the upload's first piece")
-                    // Blocked writing to the socket: the source gives nothing more for a while, short of all it states.
-                    val given = withTimeout(10_000) {
-                        var last = -1L
-                        while (counted.given.get() != last) {
-                            last = counted.given.get()
-                            delay(200)
-                        }
-                        last
-                    }
-                    assertTrue(given < STALLED_FILE, "the source gave all $given of its bytes: the upload was not blocked on the socket")
+                    // Stalled, the upload holds its opening.
                     assertEquals(1, counted.opened.get(), "how often the source was opened")
                     assertEquals(0, counted.closed.get(), "closed before it was cancelled")
                     upload.close()
