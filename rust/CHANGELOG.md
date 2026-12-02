@@ -586,6 +586,8 @@ the coming release's, and gathers its changes as they land.
     sent, fails as any source that gives other than its length does. A file that
     cannot be opened, measured or read fails the upload as `error`, with its
     `std::io::Error` as the cause, and it is not sent again. A file that
+    opens and is not a regular file, a directory among them, cannot be
+    opened as one, with no cause, on every platform alike. A file that
     cannot be opened fails before anything is sent: the upload reports
     `Started` with no `total_bytes`, in a `content.put` span with no
     `content.size_bytes`, then its failure, as the content double does too.

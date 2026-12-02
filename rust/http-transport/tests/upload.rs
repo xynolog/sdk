@@ -1023,41 +1023,45 @@ async fn a_held_file_that_cannot_be_opened_fails_as_error_with_its_cause_and_not
     assert_eq!(gateway.began(), 0, "nothing is sent");
 }
 
-/// A held file that opens and cannot be read, here a directory, fails the
-/// upload as `error`, its cause the read's own `std::io::Error`, and is not
-/// sent again.
+/// A held file that opens and is not a regular file, here a directory,
+/// cannot be opened as one, on every platform alike: the upload begins
+/// stating no length, then fails as `error` with no cause, reported on the
+/// error stream, and nothing is sent. What was opened is closed.
 #[tokio::test]
-async fn a_held_file_that_cannot_be_read_fails_as_error_with_its_cause_and_is_not_sent_again() {
+async fn a_held_directory_is_not_a_regular_file_and_nothing_is_sent() {
     let gateway = Scripted::start(Vec::new()).await;
     let transport = transport(gateway.origin.clone(), None);
-    let unreadable = Scratch::new();
-    std::fs::create_dir(&unreadable.0).expect("the directory is made");
+    let mut failures = transport.failures();
+    let directory = Scratch::new();
+    std::fs::create_dir(&directory.0).expect("the directory is made");
 
-    let failed = HttpContentTransport::new(&transport)
-        .put_binary(upload_of(ByteSource::Held(unreadable.0.clone())))
-        .await
-        .expect_err("the upload fails");
+    let (reports, failed) = reported(
+        HttpContentTransport::new(&transport)
+            .put_binary(upload_of(ByteSource::Held(directory.0.clone()))),
+    )
+    .await;
+    let failed = failed.expect_err("the upload fails");
 
     assert_eq!(failed.code, TransportErrorCode::Error);
     assert_eq!(failed.status, None);
-    assert!(
-        failed.message.starts_with("the upload's source failed: "),
-        "{}",
-        failed.message
+    assert_eq!(
+        failed.message,
+        format!(
+            "the upload's source failed: {} could not be opened: it is not a regular file",
+            directory.0.display()
+        )
     );
-    assert!(
-        failed
-            .cause
-            .as_deref()
-            .is_some_and(|cause| cause.is::<std::io::Error>()),
-        "its cause is the file's error: {:?}",
-        failed.cause
+    assert!(failed.cause.is_none(), "{:?}", failed.cause);
+    told_its_failure(&mut failures, &failed).await;
+    assert_eq!(
+        reports,
+        vec![UploadProgress::Started(UploadProgressStarted::new())],
+        "it begins stating no length"
     );
     tokio::time::sleep(REQUEST_RETRY_PAUSE * 3).await;
-    assert!(gateway.began() <= 1, "it is not sent again");
-    assert!(gateway.arrived().is_empty(), "no upload arrived whole");
+    assert_eq!(gateway.began(), 0, "nothing is sent");
     #[cfg(target_os = "linux")]
-    all_closed(&unreadable.0).await;
+    all_closed(&directory.0).await;
 }
 
 /// A stand-in gateway that reads an upload's head and the first `first`
