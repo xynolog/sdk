@@ -26,12 +26,13 @@ use futures::{StreamExt, TryStreamExt};
 use serde_json::json;
 use std::sync::{Arc, Mutex};
 use tokio::sync::mpsc;
-use xynolog::bus_log::{BusOp, bus_log};
+use xynolog::bus_log::bus_log;
 use xynolog::errors::{TransportError, TransportErrorCode};
 use xynolog::gateway_http::{
     GET_RESOURCE_ANCHORED_TEXT, GET_RESOURCE_ANNOTATIONS, GET_RESOURCE_JSON_LD,
     GET_RESOURCE_REPRESENTATION, IDEMPOTENCY_KEY, UPLOAD_RESOURCE, UploadField,
 };
+use xynolog::trace::active_trace;
 use xynolog::transport::{BoxFuture, ContentTransport, Upload};
 use xynolog::types::AnchoredTextAnswer;
 use xynolog::types::Binary;
@@ -40,6 +41,7 @@ use xynolog::types::GetResourceResponse;
 use xynolog::types::ResourceId;
 use xynolog::types::ResourceRepresentation;
 use xynolog::types::ResourceRepresentationStream;
+use xynolog::types::ServiceTelemetryLogLinesBusOpsItem;
 use xynolog::types::{AnnotationId, JobId};
 use xynolog::types::{ByteSource, ByteStream, Opened, PutBinaryRequest};
 use xynolog::types::{UploadProgress, UploadProgressProgress, UploadProgressStarted};
@@ -266,7 +268,6 @@ impl ContentTransport for HttpContentTransport {
             if let Some(size) = size {
                 logged["sizeBytes"] = json!(size);
             }
-            bus_log(BusOp::Put, "content", &logged, None, None);
             let form = Form::of(&request);
             // Once, before the first sending: one that repeats it does not
             // start the upload again.
@@ -277,6 +278,14 @@ impl ContentTransport for HttpContentTransport {
             let key = idempotency_key();
             let lent = Lent::default();
             xynolog_telemetry::content_put(&request.format, size, async {
+                bus_log(
+                    ServiceTelemetryLogLinesBusOpsItem::PUT,
+                    "content",
+                    &logged,
+                    None,
+                    None,
+                    active_trace().as_ref(),
+                );
                 let first = Mutex::new(Some(first.map_err(|failed| shared.failed(failed))?));
                 let (form, first, key, progress, reported, lent) =
                     (&form, &first, &key, &progress, &reported, &lent);
@@ -339,14 +348,15 @@ impl ContentTransport for HttpContentTransport {
         resource_id: &'a ResourceId,
     ) -> BoxFuture<'a, Result<ResourceRepresentation, TransportError>> {
         Box::pin(async move {
-            bus_log(
-                BusOp::Get,
-                "content",
-                &json!({ "resourceId": resource_id }),
-                None,
-                None,
-            );
             xynolog_telemetry::content_get(resource_id, false, async {
+                bus_log(
+                    ServiceTelemetryLogLinesBusOpsItem::GET,
+                    "content",
+                    &json!({ "resourceId": resource_id }),
+                    None,
+                    None,
+                    active_trace().as_ref(),
+                );
                 let response = self.read(resource_id).await?;
                 let content_type = content_type(&response);
                 let bytes = response
@@ -367,14 +377,15 @@ impl ContentTransport for HttpContentTransport {
         resource_id: &'a ResourceId,
     ) -> BoxFuture<'a, Result<ResourceRepresentationStream, TransportError>> {
         Box::pin(async move {
-            bus_log(
-                BusOp::Get,
-                "content",
-                &json!({ "resourceId": resource_id, "stream": true }),
-                None,
-                None,
-            );
             xynolog_telemetry::content_get(resource_id, true, async {
+                bus_log(
+                    ServiceTelemetryLogLinesBusOpsItem::GET,
+                    "content",
+                    &json!({ "resourceId": resource_id, "stream": true }),
+                    None,
+                    None,
+                    active_trace().as_ref(),
+                );
                 let response = self.read(resource_id).await?;
                 let content_type = content_type(&response);
                 let resource = resource_id.clone();
@@ -396,22 +407,24 @@ impl ContentTransport for HttpContentTransport {
         resource_id: &'a ResourceId,
     ) -> BoxFuture<'a, Result<GetResourceResponse, TransportError>> {
         Box::pin(async move {
-            bus_log(
-                BusOp::Get,
-                "content",
-                &json!({ "resourceId": resource_id, "graph": true }),
-                None,
-                None,
-            );
-            xynolog_telemetry::content_get_graph(
-                resource_id,
-                self.shared.answer(
-                    method_of(&GET_RESOURCE_JSON_LD),
-                    &GET_RESOURCE_JSON_LD.path_for(resource_id),
-                    true,
-                    |builder| builder,
-                ),
-            )
+            xynolog_telemetry::content_get_graph(resource_id, async {
+                bus_log(
+                    ServiceTelemetryLogLinesBusOpsItem::GET,
+                    "content",
+                    &json!({ "resourceId": resource_id, "graph": true }),
+                    None,
+                    None,
+                    active_trace().as_ref(),
+                );
+                self.shared
+                    .answer(
+                        method_of(&GET_RESOURCE_JSON_LD),
+                        &GET_RESOURCE_JSON_LD.path_for(resource_id),
+                        true,
+                        |builder| builder,
+                    )
+                    .await
+            })
             .await
         })
     }
@@ -421,22 +434,24 @@ impl ContentTransport for HttpContentTransport {
         resource_id: &'a ResourceId,
     ) -> BoxFuture<'a, Result<GetAnnotationsResponse, TransportError>> {
         Box::pin(async move {
-            bus_log(
-                BusOp::Get,
-                "content",
-                &json!({ "resourceId": resource_id, "annotations": true }),
-                None,
-                None,
-            );
-            xynolog_telemetry::content_get_annotations(
-                resource_id,
-                self.shared.answer(
-                    method_of(&GET_RESOURCE_ANNOTATIONS),
-                    &GET_RESOURCE_ANNOTATIONS.path_for(resource_id),
-                    true,
-                    |builder| builder,
-                ),
-            )
+            xynolog_telemetry::content_get_annotations(resource_id, async {
+                bus_log(
+                    ServiceTelemetryLogLinesBusOpsItem::GET,
+                    "content",
+                    &json!({ "resourceId": resource_id, "annotations": true }),
+                    None,
+                    None,
+                    active_trace().as_ref(),
+                );
+                self.shared
+                    .answer(
+                        method_of(&GET_RESOURCE_ANNOTATIONS),
+                        &GET_RESOURCE_ANNOTATIONS.path_for(resource_id),
+                        true,
+                        |builder| builder,
+                    )
+                    .await
+            })
             .await
         })
     }
@@ -446,25 +461,27 @@ impl ContentTransport for HttpContentTransport {
         resource_id: &'a ResourceId,
     ) -> BoxFuture<'a, Result<AnchoredTextAnswer, TransportError>> {
         Box::pin(async move {
-            bus_log(
-                BusOp::Get,
-                "content",
-                &json!({ "resourceId": resource_id, "anchoredText": true }),
-                None,
-                None,
-            );
             // The Archivist may hold this read while the Smelter settles the
             // content, and the gateway passes that wait through: the deadline
             // (`TransportTiming::http_request_timeout`) must outlast it.
-            xynolog_telemetry::content_get_anchored_text(
-                resource_id,
-                self.shared.answer(
-                    method_of(&GET_RESOURCE_ANCHORED_TEXT),
-                    &GET_RESOURCE_ANCHORED_TEXT.path_for(resource_id),
-                    true,
-                    |builder| builder,
-                ),
-            )
+            xynolog_telemetry::content_get_anchored_text(resource_id, async {
+                bus_log(
+                    ServiceTelemetryLogLinesBusOpsItem::GET,
+                    "content",
+                    &json!({ "resourceId": resource_id, "anchoredText": true }),
+                    None,
+                    None,
+                    active_trace().as_ref(),
+                );
+                self.shared
+                    .answer(
+                        method_of(&GET_RESOURCE_ANCHORED_TEXT),
+                        &GET_RESOURCE_ANCHORED_TEXT.path_for(resource_id),
+                        true,
+                        |builder| builder,
+                    )
+                    .await
+            })
             .await
         })
     }

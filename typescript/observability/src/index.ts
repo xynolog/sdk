@@ -133,8 +133,8 @@ export function getActiveTraceparent(): TraceCarrier | undefined {
   return writtenOf(context.active());
 }
 
-// `@xynolog/core`'s active trace, which the bus log's `trace=` part and the
-// testing kit's frames read, is this one, from the moment this module loads.
+// `@xynolog/core`'s active trace, which the testing kit's frames read, is
+// this one, from the moment this module loads.
 setActiveTraceProvider(getActiveTraceparent);
 
 const isTraceCarrier = (value: unknown): value is TraceCarrier =>

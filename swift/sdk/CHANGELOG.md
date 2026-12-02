@@ -91,6 +91,19 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** the SDK takes protocol#150, which states the bus log's ops as
+  an enum. `ServiceTelemetryLogLinesBusOpsItem` is that enum, generated with
+  the other Protocol types, and the log-lines table's `bus.ops` holds it,
+  where it held strings. The bus log names an op by it, where it named it by
+  its own `BusOp`.
+- The bus log (`XYNOLOG_BUS_LOG`) writes to stderr, where it wrote to
+  stdout, as every Xynolog SDK now does: a program's stdout is its own.
+- A bus log line shows the trace what it says travels in, as Protocol's
+  `service-telemetry/log-lines.json` states: an emit's, an upload's and a
+  read's, the trace the traceparent it is sent with names, and none when it
+  is sent with none; a frame's, the trace it is delivered in.
+- A bus log line's payload writes `/` as it is, where it wrote `\/`, as
+  the other eight SDKs write it.
 - **Breaking:** the testing kit's `ScriptedTransport` delivers what is
   emitted through it, and each request before its reply, as a gateway relays
   a frame: to a stream that names its channel, or holds its scope, in the

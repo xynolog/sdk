@@ -350,7 +350,7 @@ let table : t =
             required = false;
             effect_ =
               "Any non-empty value writes one `[bus <op>] <channel> \
-               \226\128\166` line to the process's output for each frame it \
+               \226\128\166` line to the process's stderr for each frame it \
                sends, accepts, receives or delivers, and each content read: a \
                service's, and any other process an SDK runs in, a client's or \
                a script's (contract/EVENT-BUS.md \194\167 Wire format: the bus \

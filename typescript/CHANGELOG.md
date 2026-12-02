@@ -132,6 +132,24 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** the SDK takes protocol#150, which states the bus log's ops as
+  an enum. `ServiceTelemetryLogLinesBusOpsItem` is that enum, generated with
+  the other Protocol types, and the log-lines table's `bus.ops` holds it,
+  where it held strings. `@xynolog/core` no longer exports `BUS_OPS` or
+  `BusOp`: `SERVICE_TELEMETRY_LOG_LINES.bus.ops` and
+  `ServiceTelemetryLogLinesBusOpsItem` are them. `PayloadBusOp` is every one
+  of the enum's ops but `LINGER`.
+- In Node, the bus log (`XYNOLOG_BUS_LOG`) writes to stderr with
+  `console.error`, where it wrote to stdout with `console.debug`, as every
+  Xynolog SDK now does: a program's stdout is its own. A browser's console
+  still has it at the debug level.
+- **Breaking:** a bus log line shows the trace what it says travels in, as
+  Protocol's `service-telemetry/log-lines.json` states: an emit's, an
+  upload's and a read's, the trace the traceparent it is sent with names; a
+  frame's, the trace it is delivered in. `busLog` takes that trace (a
+  `TraceCarrier`) as its last argument, where it asked a provider for the
+  active span's. A frame's line no longer shows the `_trace` its payload
+  carried.
 - **Breaking:** a `FrameSink` takes a frame whole, `emitFrame(channel,
   frame)`, where it took `emit(channel, payload, envelope)`, and
   `relayFrames` hands it each frame as it was delivered, its trace included,
@@ -160,8 +178,8 @@ the coming release's, and gathers its changes as they land.
 - **Breaking:** `setBusLogTraceIdProvider` is `setActiveTraceProvider`, and
   its provider answers the active trace as a W3C `TraceCarrier`, where it
   answered a trace-id. `@xynolog/observability` registers
-  `getActiveTraceparent`, its one W3C writer, when it loads; the bus log's
-  `trace=` part is that carrier's trace-id. `FaultyTransport` relays a frame
+  `getActiveTraceparent`, its one W3C writer, when it loads.
+  `FaultyTransport` relays a frame
   emitted on it, a request's echo among them, in that trace, the one it was
   sent under, through `emitFrame`, as the Python, Rust and Kotlin testing
   kits and a gateway do; it relayed it in none. With no provider registered
@@ -682,6 +700,11 @@ cachePersistence? })`, `GatherNamespace`, `MatchNamespace` and
 
 ### Removed
 
+- The `[bus DROP]` warning, which no other SDK writes and Protocol's bus
+  log does not name. In Node it warned when a reply carrying a correlation
+  id was emitted with no observer on a channel no transport bridges. Every
+  reply the registry declares is bridged, so only a channel made by hand
+  could set it off, and its advice was to edit generated files.
 - **Breaking:** `@xynolog/observability/node` reads no `OTEL_*` variable
   itself, as no other Xynolog SDK does; they are OpenTelemetry's SDK's to
   read. `initObservabilityNode` installs spans and metrics exported over

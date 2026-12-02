@@ -1,0 +1,272 @@
+package xynolog.http
+
+import com.sun.net.httpserver.HttpServer
+import io.opentelemetry.api.trace.propagation.W3CTraceContextPropagator
+import io.opentelemetry.context.propagation.ContextPropagators
+import io.opentelemetry.sdk.OpenTelemetrySdk
+import io.opentelemetry.sdk.common.CompletableResultCode
+import io.opentelemetry.sdk.trace.SdkTracerProvider
+import io.opentelemetry.sdk.trace.data.SpanData
+import io.opentelemetry.sdk.trace.export.SimpleSpanProcessor
+import io.opentelemetry.sdk.trace.export.SpanExporter
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import xynolog.Spec
+import xynolog.TransportTiming
+import xynolog.bus.BusPart
+import xynolog.channels.Channels
+import xynolog.identifiers.ResourceId
+import xynolog.services.ServiceEnvironmentVariable
+import xynolog.transport.Frame
+import xynolog.types.BusEventMessageEvent
+import xynolog.types.ConnectionState
+import xynolog.types.PutBinaryRequest
+import xynolog.types.ServiceTelemetryLogLinesBusOpsItem
+import xynolog.types.byteSourceOf
+import java.io.IOException
+import java.net.InetAddress
+import java.net.InetSocketAddress
+import java.net.ServerSocket
+import java.net.Socket
+import java.nio.file.Path
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
+
+private val CHANNEL = Channels.BECKON_FOCUS.name
+private const val RESOURCE = "res-1"
+
+/** What [TracedSending] says on its standard output before the path and the traceparent of what it sent. */
+private const val SENT_WITH = "sent "
+
+/** The channel [TracedSending] emits on. */
+private val HOVERED = Channels.BECKON_HOVER.name
+
+/**
+ * A gateway that answers each subscribe with an event stream it holds open, and each other
+ * request with a 404. A test writes to a stream it holds.
+ */
+private class HoldingGateway : AutoCloseable {
+    private val server = ServerSocket(0, 50, InetAddress.getLoopbackAddress())
+    val origin: String = "http://127.0.0.1:${server.localPort}"
+
+    /** The streams it holds open, in the order they were asked for. */
+    val streams = CopyOnWriteArrayList<Socket>()
+
+    init {
+        thread(isDaemon = true) {
+            while (!server.isClosed) {
+                val socket = try {
+                    server.accept()
+                } catch (_: IOException) {
+                    break
+                }
+                thread(isDaemon = true) { answer(socket) }
+            }
+        }
+    }
+
+    private fun answer(socket: Socket) {
+        try {
+            val reader = socket.getInputStream().bufferedReader()
+            val asked = reader.readLine() ?: return
+            while (reader.readLine()?.isNotEmpty() == true) {
+                // The rest of the request's head: a stream is answered whatever it says.
+            }
+            val out = socket.getOutputStream()
+            if (asked.split(" ").getOrNull(1) == "/bus/subscribe") {
+                out.write("HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nCache-Control: no-cache\r\n\r\n".toByteArray())
+                out.flush()
+                streams += socket
+            } else {
+                out.write("HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".toByteArray())
+                out.flush()
+                socket.close()
+            }
+        } catch (_: IOException) {
+            // Closed with the gateway.
+        }
+    }
+
+    /** Sends a frame on `channel` of the resource, saying `said`, as event `id`, on `stream` alone. */
+    fun send(stream: Socket, id: String, said: String) {
+        val data = """{"channel":"$CHANNEL","payload":{"annotationId":"$said"},"scope":"$RESOURCE"}"""
+        stream.getOutputStream().apply {
+            write("event: ${BusEventMessageEvent.BusEvent.value}\nid: $id\ndata: $data\n\n".toByteArray())
+            flush()
+        }
+    }
+
+    override fun close() {
+        server.close()
+        streams.forEach { it.close() }
+    }
+}
+
+/**
+ * Opens a transport's stream to a gateway in this process, and hands it off to a second stream by
+ * holding a resource. A frame the second stream delivers shows the handoff is done, so the first
+ * is retired and read for `lingerMs`; the gateway then sends a frame on the first alone. Exits once
+ * the transport has delivered both.
+ */
+internal object RetiredDelivery {
+    @JvmStatic
+    fun main(args: Array<String>): Unit = runBlocking {
+        HoldingGateway().use { gateway ->
+            HttpTransport(gateway.origin, MutableStateFlow<String?>("a-token"), listOf(CHANNEL), TransportTiming(lingerMs = 60_000)).use { transport ->
+                withTimeout(20_000) {
+                    val delivered = async(start = CoroutineStart.UNDISPATCHED) {
+                        transport.frames(CHANNEL).filterIsInstance<Frame>().first { it.payload["annotationId"] == JsonPrimitive("lingering") }
+                    }
+                    val handedOff = async(start = CoroutineStart.UNDISPATCHED) {
+                        transport.frames(CHANNEL).filterIsInstance<Frame>().first { it.payload["annotationId"] == JsonPrimitive("handed-off") }
+                    }
+                    while (transport.state.value != ConnectionState.Open) delay(5)
+                    transport.subscribeToResource(ResourceId(RESOURCE)).use {
+                        while (gateway.streams.size < 2) delay(5)
+                        gateway.send(gateway.streams[1], "e-handed-off", "handed-off")
+                        handedOff.await()
+                        gateway.send(gateway.streams[0], "e-lingering", "lingering")
+                        delivered.await()
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** An exporter that keeps none of the spans it is given. */
+private object Dropped : SpanExporter {
+    override fun export(spans: Collection<SpanData>): CompletableResultCode = CompletableResultCode.ofSuccess()
+
+    override fun flush(): CompletableResultCode = CompletableResultCode.ofSuccess()
+
+    override fun shutdown(): CompletableResultCode = CompletableResultCode.ofSuccess()
+}
+
+/**
+ * Emits a frame and uploads sixteen bytes to a gateway in this process, which accepts both, with
+ * OpenTelemetry installed as an application installs it, so that each is sent in its span's trace.
+ * Says on its standard output, for each, the path it was sent to and the traceparent it carried.
+ */
+internal object TracedSending {
+    @JvmStatic
+    fun main(args: Array<String>): Unit = runBlocking {
+        OpenTelemetrySdk.builder()
+            // A provider with no processor records nothing, and its spans carry no trace.
+            .setTracerProvider(SdkTracerProvider.builder().addSpanProcessor(SimpleSpanProcessor.create(Dropped)).build())
+            .setPropagators(ContextPropagators.create(W3CTraceContextPropagator.getInstance()))
+            .buildAndRegisterGlobal()
+        val sentWith = CopyOnWriteArrayList<String>()
+        val gateway = HttpServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0)
+        for ((path, answer) in listOf(EMIT_ON_BUS.path to "{}", UPLOAD_RESOURCE.path to """{"resourceId":"res-2"}""")) {
+            gateway.createContext(path) { exchange ->
+                sentWith += "$path ${exchange.requestHeaders.getFirst("traceparent")}"
+                exchange.requestBody.readAllBytes()
+                val answered = answer.toByteArray()
+                exchange.responseHeaders.add("Content-Type", "application/json")
+                exchange.sendResponseHeaders(202, answered.size.toLong())
+                exchange.responseBody.use { it.write(answered) }
+            }
+        }
+        gateway.start()
+        try {
+            HttpTransport("http://127.0.0.1:${gateway.address.port}", MutableStateFlow<String?>("a-token"), emptyList(), TransportTiming()).use { transport ->
+                HttpContentTransport(transport).use { content ->
+                    val upload = PutBinaryRequest(name = "A name", file = byteSourceOf("sixteen bytes!!!".toByteArray()), format = "text/plain", storageUri = "file://uploads/a-name.txt")
+                    withTimeout(20_000) {
+                        transport.emit(HOVERED, JsonObject(mapOf("annotationId" to JsonPrimitive("a-1"))))
+                        content.putBinary(upload).use { it.await() }
+                    }
+                }
+            }
+        } finally {
+            gateway.stop(0)
+        }
+        sentWith.forEach { println("$SENT_WITH$it") }
+    }
+}
+
+/** A transport's lines, as the bus log writes them. */
+class BusLogTransportTest {
+    private val bus = Spec.read("service-telemetry/log-lines.json").jsonObject.getValue("bus").jsonObject
+
+    /** The table's head, with `op`'s text and `channel` in it. */
+    private fun head(op: ServiceTelemetryLogLinesBusOpsItem, channel: String): String = bus.getValue("line").jsonPrimitive.content.replace("{op}", op.value).replace("{channel}", channel)
+
+    /**
+     * What `main` says on its standard output, and then on its standard error, run in a process of its own that sets
+     * the bus log's variable: the bus log reads it once, when it first would write.
+     */
+    private fun logged(main: Any): Pair<List<String>, List<String>> {
+        val java = Path.of(System.getProperty("java.home"), "bin", "java").toString()
+        val run = ProcessBuilder(java, "--enable-native-access=ALL-UNNAMED", "-cp", System.getProperty("java.class.path"), main::class.java.name)
+        run.environment()[ServiceEnvironmentVariable.XYNOLOG_BUS_LOG] = "1"
+        val process = run.start()
+        val written = CopyOnWriteArrayList<String>()
+        val reading = thread { process.errorStream.bufferedReader().forEachLine { written += it } }
+        val said = process.inputStream.bufferedReader().readLines()
+        assertTrue(process.waitFor(30, TimeUnit.SECONDS), "the transport's process did not end: $written")
+        reading.join()
+        assertEquals(0, process.exitValue(), "the transport's process failed: $written")
+        return said to written.toList()
+    }
+
+    @Test
+    fun aFrameARetiredConnectionDeliversIsWrittenAsReceivedThenAsLingering() {
+        assertTrue(bus.getValue("ops").jsonArray.any { it.jsonPrimitive.content == ServiceTelemetryLogLinesBusOpsItem.LINGER.value })
+        val (_, lines) = logged(RetiredDelivery)
+        val lingered = "${head(ServiceTelemetryLogLinesBusOpsItem.LINGER, CHANNEL)} ${bus.getValue("lingerNote").jsonPrimitive.content}"
+        val received = lines.indexOfFirst { it.startsWith("${head(ServiceTelemetryLogLinesBusOpsItem.RECV, CHANNEL)} ") && "\"lingering\"" in it }
+        assertTrue(received >= 0, "no RECV line of the lingering frame: $lines")
+        assertEquals(lingered, lines.getOrNull(received + 1), "$lines")
+        assertEquals(1, lines.count { it == lingered }, "$lines")
+        val handedOff = lines.indexOfFirst { it.startsWith("${head(ServiceTelemetryLogLinesBusOpsItem.RECV, CHANNEL)} ") && "\"handed-off\"" in it }
+        assertTrue(handedOff >= 0, "no RECV line of the frame the new stream delivered: $lines")
+        assertTrue(lines.getOrNull(handedOff + 1) != lingered, "a frame the new stream delivered was said to linger: $lines")
+    }
+
+    @Test
+    fun whatIsSentIsWrittenOnceInTheTraceItIsSentWith() {
+        val (said, lines) = logged(TracedSending)
+        val sentWith = said.filter { it.startsWith(SENT_WITH) }.map { it.removePrefix(SENT_WITH).split(' ', limit = 2) }
+        val placeholder = "{${BusPart.TraceId.text}}"
+        val traced = bus.getValue("parts").jsonArray.map { it.jsonObject }.single { placeholder in it.getValue("text").jsonPrimitive.content }
+
+        /** The payload of the one line of `op` on `channel`, which is written in the trace of the one traceparent sent to `path`. */
+        fun written(op: ServiceTelemetryLogLinesBusOpsItem, channel: String, path: String): JsonElement {
+            val traceparents = sentWith.filter { it[0] == path }.map { it[1] }
+            assertEquals(1, traceparents.size, "$path was sent with $said")
+            // A traceparent's second field is the trace's id.
+            val traceId = checkNotNull(traceparents.single().split('-').getOrNull(1)) { "$path was sent with no traceparent: $said, $lines" }
+            val shownOfIt = traced["characters"]?.jsonPrimitive?.content?.toInt()?.let { traceId.take(it) } ?: traceId
+            val tag = "${head(op, channel)}${traced.getValue("text").jsonPrimitive.content.replace(placeholder, shownOfIt)} "
+            val of = lines.filter { it.startsWith(head(op, channel)) }
+            assertEquals(1, of.size, "$lines")
+            assertTrue(of.single().startsWith(tag), "${of.single()} does not begin $tag")
+            return Json.parseToJsonElement(of.single().removePrefix(tag))
+        }
+
+        assertEquals(Json.parseToJsonElement("""{"annotationId":"a-1"}"""), written(ServiceTelemetryLogLinesBusOpsItem.EMIT, HOVERED, EMIT_ON_BUS.path))
+        assertEquals(
+            Json.parseToJsonElement("""{"name":"A name","format":"text/plain","storageUri":"file://uploads/a-name.txt","sizeBytes":16}"""),
+            written(ServiceTelemetryLogLinesBusOpsItem.PUT, "content", UPLOAD_RESOURCE.path),
+        )
+    }
+}

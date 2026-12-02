@@ -1,5 +1,5 @@
 (** The bus log (EVENT-BUS.md § Wire format: the bus log): one line for each
-    frame the process sends or receives, written to stdout while XYNOLOG_BUS_LOG
+    frame the process sends or receives, written to stderr while XYNOLOG_BUS_LOG
     is set, in the form Protocol's [service-telemetry/log-lines.json] [bus]
     states. *)
 
@@ -16,11 +16,11 @@ val active : unit -> bool
 val trace_id : string -> string option
 (** The trace's id a traceparent carries. *)
 
-val head : op -> channel:string -> string
+val head : Service_telemetry_log_lines.ops_item -> channel:string -> string
 (** The table's [line], with the op's text and the channel. *)
 
 val line :
-  op ->
+  Service_telemetry_log_lines.ops_item ->
   channel:string ->
   ?scope:string ->
   ?correlation_id:string ->
@@ -34,7 +34,7 @@ val linger_line : channel:string -> string
 (** The LINGER line of a frame received on a stream a handoff retired. *)
 
 val write :
-  op ->
+  Service_telemetry_log_lines.ops_item ->
   channel:string ->
   ?scope:string ->
   ?correlation_id:string ->

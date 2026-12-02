@@ -21,7 +21,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 use tokio::sync::{broadcast, mpsc, oneshot, watch};
-use xynolog::bus_log::{BusOp, bus_log};
+use xynolog::bus_log::bus_log;
 use xynolog::channels::RESOURCE_SCOPED_CHANNELS;
 use xynolog::errors::{BusRequestError, TransportError, TransportErrorCode};
 use xynolog::event_bus::EventBus;
@@ -32,6 +32,7 @@ use xynolog::transport::{
     BoxFuture, Events, FailureListener, FailureStream, Failures, FrameHub, Frames,
     GatewayOperations, PendingReply, ReplyRouter, ResourceHold, Transport, unsubscribed,
 };
+use xynolog::types::ServiceTelemetryLogLinesBusOpsItem;
 use xynolog::types::TraceCarrier;
 use xynolog::types::{
     BusEmitAccepted, BusEmitRequest, ErrorResponse, HealthResponse, LimitRefusal, LimitRefusalCode,
@@ -749,13 +750,7 @@ impl Transport for HttpTransport {
         Box::pin(async move {
             let shared = &self.inner.shared;
             let scope = envelope.scope.filter(|scope| !scope.is_empty());
-            bus_log(
-                BusOp::Emit,
-                channel,
-                &Value::Object(payload.clone()),
-                scope.as_deref(),
-                envelope.correlation_id.as_deref(),
-            );
+            let logged = Value::Object(payload.clone());
             let body = BusEmitRequest {
                 channel: channel.to_owned(),
                 payload,
@@ -763,7 +758,19 @@ impl Transport for HttpTransport {
                 client_id: Some(shared.client_id.clone()),
                 correlation_id: envelope.correlation_id,
             };
-            xynolog_telemetry::bus_emit(channel, body.scope.as_deref(), shared.emit(&body)).await
+            // Written in the emit's span: in the trace the emit is sent with.
+            xynolog_telemetry::bus_emit(channel, body.scope.as_deref(), async {
+                bus_log(
+                    ServiceTelemetryLogLinesBusOpsItem::EMIT,
+                    channel,
+                    &logged,
+                    body.scope.as_deref(),
+                    body.correlation_id.as_deref(),
+                    xynolog::trace::active_trace().as_ref(),
+                );
+                shared.emit(&body).await
+            })
+            .await
         })
     }
 

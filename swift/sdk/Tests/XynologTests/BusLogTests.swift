@@ -15,7 +15,7 @@ import Testing
 private let bus = serviceTelemetryLogLines.bus
 
 /// The table's head, with `op`'s text and `channel` in it.
-private func tablesHead(_ op: BusOp, _ channel: String) -> String {
+private func tablesHead(_ op: ServiceTelemetryLogLinesBusOpsItem, _ channel: String) -> String {
   bus.line.replacingOccurrences(of: "{op}", with: op.rawValue)
     .replacingOccurrences(of: "{channel}", with: channel)
 }
@@ -39,7 +39,7 @@ private func tablesParts(_ values: [String: String]) throws -> String {
   let trace = "8f3ca4ed0b1c2d3e4f5a6b7c8d9e0f1a"
   let payload: [String: JSONValue] = ["resourceId": .string("res-1"), "token": .string("t")]
   let shown = #"{"resourceId":"res-1","token":"[withheld]"}"#
-  for op in BusOp.allCases {
+  for op in bus.ops {
     let values = Dictionary(
       uniqueKeysWithValues: BusPart.allCases.map { part in
         let value =
@@ -54,7 +54,7 @@ private func tablesParts(_ values: [String: String]) throws -> String {
     #expect(
       BusLog.text(
         op, channel: "mark:create-request", payload: payload, scope: scope,
-        correlationID: correlation, traceID: trace)
+        correlationID: correlation, traceparent: "00-\(trace)-b7ad6b7169203331-01")
         == tablesHead(op, "mark:create-request") + parts + " " + shown)
   }
 }
@@ -64,12 +64,13 @@ private func tablesParts(_ values: [String: String]) throws -> String {
   let parts = try tablesParts([BusPart.traceId.rawValue: trace])
   #expect(
     BusLog.text(
-      .put, channel: "content", payload: [:], scope: nil, correlationID: "", traceID: trace)
-      == tablesHead(.put, "content") + parts + " {}")
+      .pUT, channel: "content", payload: [:], scope: nil, correlationID: "",
+      traceparent: "00-\(trace)-b7ad6b7169203331-01")
+      == tablesHead(.pUT, "content") + parts + " {}")
   #expect(
     BusLog.text(
-      .get, channel: "content", payload: [:], scope: nil, correlationID: nil, traceID: nil)
-      == tablesHead(.get, "content") + " {}")
+      .gET, channel: "content", payload: [:], scope: nil, correlationID: nil, traceparent: nil)
+      == tablesHead(.gET, "content") + " {}")
 }
 
 // ── A handoff's lingering connection, over a gateway in this process ─────
@@ -167,17 +168,17 @@ private func deliverOnARetiredConnection(_ channel: String) async throws {
   // The bus log reads its variable once, when it first would write, so the transport runs in a
   // process of its own that sets it first.
   let result = try await #require(
-    processExitsWith: .success, observing: [\.standardOutputContent]
+    processExitsWith: .success, observing: [\.standardErrorContent]
   ) {
     setenv(ServiceEnvironmentVariable.xynologBusLog, "1", 1)
     try await deliverOnARetiredConnection(Channels.beckonFocus.name)
   }
   let channel = Channels.beckonFocus.name
-  let lines = String(decoding: result.standardOutputContent, as: UTF8.self)
+  let lines = String(decoding: result.standardErrorContent, as: UTF8.self)
     .split(separator: "\n").map(String.init)
   let received = try #require(
-    lines.firstIndex { $0.hasPrefix(tablesHead(.recv, channel) + " ") }, "\(lines)")
-  let lingered = tablesHead(.linger, channel) + " " + bus.lingerNote
+    lines.firstIndex { $0.hasPrefix(tablesHead(.rECV, channel) + " ") }, "\(lines)")
+  let lingered = tablesHead(.lINGER, channel) + " " + bus.lingerNote
   #expect(lines.indices.contains(received + 1) && lines[received + 1] == lingered, "\(lines)")
   #expect(lines.filter { $0 == lingered }.count == 1, "\(lines)")
 }
@@ -194,7 +195,8 @@ private func tracedBy(_ traceparent: String) throws -> String {
 }
 
 /// Reads a resource's content whole, then as a stream, from a gateway in this process, and writes
-/// to standard output the `traceparent` each read was asked under, in turn.
+/// to standard error, beside the bus log's lines, the `traceparent` each read was asked under, in
+/// turn.
 private func readContentTwice() async throws {
   let asked = Mutex<[String]>([])
   let resource = try ResourceId("res-1")
@@ -212,20 +214,20 @@ private func readContentTwice() async throws {
       for try await _ in streamed.stream {}
     })
   for traceparent in asked.withLock({ $0 }) {
-    FileHandle.standardOutput.write(Data("asked under \(traceparent)\n".utf8))
+    FileHandle.standardError.write(Data("asked under \(traceparent)\n".utf8))
   }
 }
 
 @Test func aReadOfContentIsWrittenInTheTraceItIsAskedIn() async throws {
   let result = try await #require(
-    processExitsWith: .success, observing: [\.standardOutputContent]
+    processExitsWith: .success, observing: [\.standardErrorContent]
   ) {
     setenv(ServiceEnvironmentVariable.xynologBusLog, "1", 1)
     try await readContentTwice()
   }
-  let lines = String(decoding: result.standardOutputContent, as: UTF8.self)
+  let lines = String(decoding: result.standardErrorContent, as: UTF8.self)
     .split(separator: "\n").map(String.init)
-  let written = lines.filter { $0.hasPrefix(tablesHead(.get, "content")) }
+  let written = lines.filter { $0.hasPrefix(tablesHead(.gET, "content")) }
   let asked = "asked under "
   let traces = try lines.compactMap { line in
     try line.hasPrefix(asked) ? tracedBy(String(line.dropFirst(asked.count))) : nil
@@ -233,6 +235,54 @@ private func readContentTwice() async throws {
   #expect(written.count == 2 && traces.count == 2, "\(lines)")
   for (line, trace) in zip(written, traces) {
     let parts = try tablesParts([BusPart.traceId.rawValue: trace])
-    #expect(line == tablesHead(.get, "content") + parts + #" {"resourceId":"res-1"}"#)
+    #expect(line == tablesHead(.gET, "content") + parts + #" {"resourceId":"res-1"}"#)
   }
+}
+
+// ── An upload, in its span ──────────────────────────────────────────────
+
+/// Uploads a few bytes to a gateway in this process, then writes to standard error, beside the bus
+/// log's lines, the `traceparent` each sending of the upload was asked under.
+private func uploadOnce() async throws {
+  let asked = Mutex<[String]>([])
+  try await httpServer(
+    { _, headers, _ in
+      asked.withLock { $0.append(headers.first(name: "traceparent") ?? "") }
+      return (201, ["resourceId": .string("uploaded")])
+    },
+    run: { base, http in
+      let transport = HttpTransport(
+        baseUrl: base, httpClient: http, token: "token", channels: [], timing: TransportTiming())
+      defer { transport.dispose() }
+      _ = try await transport.putBinary(
+        PutBinaryRequest(
+          name: "A name", file: byteSourceOf(Data("what is uploaded".utf8)), format: "text/plain",
+          storageUri: "file://uploads/a-name.txt")
+      ).completed()
+    })
+  for traceparent in asked.withLock({ $0 }) {
+    FileHandle.standardError.write(Data("asked under \(traceparent)\n".utf8))
+  }
+}
+
+@Test func anUploadIsWrittenOnceInTheTraceItIsSentIn() async throws {
+  let result = try await #require(
+    processExitsWith: .success, observing: [\.standardErrorContent]
+  ) {
+    setenv(ServiceEnvironmentVariable.xynologBusLog, "1", 1)
+    try await uploadOnce()
+  }
+  let lines = String(decoding: result.standardErrorContent, as: UTF8.self)
+    .split(separator: "\n").map(String.init)
+  let written = lines.filter { $0.hasPrefix(tablesHead(.pUT, "content")) }
+  let asked = "asked under "
+  let traces = try lines.compactMap { line in
+    try line.hasPrefix(asked) ? tracedBy(String(line.dropFirst(asked.count))) : nil
+  }
+  #expect(written.count == 1 && traces.count == 1, "\(lines)")
+  let parts = try tablesParts([BusPart.traceId.rawValue: try #require(traces.first)])
+  #expect(
+    written.first == tablesHead(.pUT, "content") + parts
+      + #" {"format":"text/plain","name":"A name","sizeBytes":16,"storageUri":"file://uploads/a-name.txt"}"#,
+    "\(lines)")
 }

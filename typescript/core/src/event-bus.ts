@@ -13,12 +13,7 @@
 import { Observable, Subject } from 'rxjs';
 import { filter, map } from 'rxjs/operators';
 import type { Refused } from './bus';
-import {
-  busLog,
-  busLogEnabled,
-  warnIfUnobservedReply,
-  warnUnobservedRepliesEnabled,
-} from './bus-log';
+import { busLog, busLogEnabled } from './bus-log';
 import type { EventMap } from './bus-protocol';
 import type { components, records } from './types';
 import type { TraceCarrier } from './payload-types';
@@ -96,7 +91,7 @@ export class EventBus {
   /**
    * Observers per (channel, scope). One Subject carries every scope of a
    * channel, so `subject.observers.length` counts subscribers of OTHER scopes
-   * too, who never receive the frame. The unobserved-reply check asks who
+   * too, who never receive the frame. What `emitFrame` returns is who
    * receives it, so one stream has to keep the tally on purpose.
    */
   private observerCounts: Map<string, number> = new Map();
@@ -152,10 +147,8 @@ export class EventBus {
         frame.payload as object,
         frame.scope,
         frame.correlationId,
+        frame.trace,
       );
-    if (warnUnobservedRepliesEnabled()) {
-      warnIfUnobservedReply(String(channel), frame.correlationId, observers);
-    }
     stream.next(frame);
     return observers;
   }

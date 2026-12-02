@@ -323,11 +323,10 @@ public actor HttpTransport: Transport, GatewayOperations {
     if let id = eventId, isPersistedEventId(id), let scope = frame.scope {
       watermarks.value[scope] = PersistedEventId(id)
     }
-    // A frame delivered in no trace is written in none, as no tracer began the one it was read in.
-    let traceID = frame.trace.map { _ in received.context.traceId.hexString }
+    // Written in the trace the frame is delivered in.
     BusLog.line(
-      .recv, channel: frame.channel, payload: frame.payload, scope: frame.scope,
-      correlationID: frame.correlationId, traceID: traceID)
+      .rECV, channel: frame.channel, payload: frame.payload, scope: frame.scope,
+      correlationID: frame.correlationId, traceparent: frame.trace?.traceparent)
     // What closing a retired connection at once would have lost.
     if lingering { BusLog.linger(channel: frame.channel) }
     if let correlation = frame.correlationId, let waiter = pending[correlation],

@@ -18,6 +18,7 @@ import xynolog.channels.Channel
 import xynolog.channels.Channels
 import xynolog.channels.ScopedChannel
 import xynolog.identifiers.ResourceId
+import xynolog.types.ServiceTelemetryLogLinesBusOpsItem
 
 /**
  * The bus log's form, and what a line shows of a payload: the table every bus
@@ -41,7 +42,7 @@ class BusLogTest {
     private fun characters(part: BusPart): Int? = row(part)["characters"]?.jsonPrimitive?.int
 
     /** The table's head of a line about `op` on `channel`. */
-    private fun head(op: BusOp, channel: String): String = bus.getValue("line").jsonPrimitive.content.replace("{op}", op.text).replace("{channel}", channel)
+    private fun head(op: ServiceTelemetryLogLinesBusOpsItem, channel: String): String = bus.getValue("line").jsonPrimitive.content.replace("{op}", op.value).replace("{channel}", channel)
 
     /** What `part` adds to a line, `shownOfIt` being what of its value the line shows. */
     private fun partOfLine(part: BusPart, shownOfIt: String): String = row(part).getValue("text").jsonPrimitive.content.replace("{${part.text}}", shownOfIt)
@@ -56,8 +57,8 @@ class BusLogTest {
             ),
         )
         assertEquals(
-            """${head(BusOp.Emit, "beckon:focus")} {"resourceId":"res-1","said":"two\nlines","naïve":[1,{"left":null,"right":true}]}""",
-            busLine(BusOp.Emit, "beckon:focus", payload, null, null, null),
+            """${head(ServiceTelemetryLogLinesBusOpsItem.EMIT, "beckon:focus")} {"resourceId":"res-1","said":"two\nlines","naïve":[1,{"left":null,"right":true}]}""",
+            busLine(ServiceTelemetryLogLinesBusOpsItem.EMIT, "beckon:focus", payload, null, null, null),
         )
     }
 
@@ -77,29 +78,29 @@ class BusLogTest {
         assertEquals(null, characters(BusPart.Scope))
         val shownScope = partOfLine(BusPart.Scope, resource.value)
 
-        assertEquals("${head(BusOp.Recv, "mark:added")}$shownScope {}", busLine(BusOp.Recv, "mark:added", empty, resource, null, null))
-        assertEquals("${head(BusOp.Emit, "job:claim")}$shownCid {}", busLine(BusOp.Emit, "job:claim", empty, null, correlation, null))
-        assertEquals("${head(BusOp.Get, "content")}$shownTrace {}", busLine(BusOp.Get, "content", empty, null, null, traceparent))
+        assertEquals("${head(ServiceTelemetryLogLinesBusOpsItem.RECV, "mark:added")}$shownScope {}", busLine(ServiceTelemetryLogLinesBusOpsItem.RECV, "mark:added", empty, resource, null, null))
+        assertEquals("${head(ServiceTelemetryLogLinesBusOpsItem.EMIT, "job:claim")}$shownCid {}", busLine(ServiceTelemetryLogLinesBusOpsItem.EMIT, "job:claim", empty, null, correlation, null))
+        assertEquals("${head(ServiceTelemetryLogLinesBusOpsItem.GET, "content")}$shownTrace {}", busLine(ServiceTelemetryLogLinesBusOpsItem.GET, "content", empty, null, null, traceparent))
         // All three, in the table's order.
         val ordered = BusPart.entries.sortedBy { rows.indexOf(row(it)) }
         val shownOf = mapOf(BusPart.Scope to shownScope, BusPart.CorrelationId to shownCid, BusPart.TraceId to shownTrace)
         assertEquals(
-            "${head(BusOp.Recv, "mark:added")}${ordered.joinToString("") { shownOf.getValue(it) }} {}",
-            busLine(BusOp.Recv, "mark:added", empty, resource, correlation, traceparent),
+            "${head(ServiceTelemetryLogLinesBusOpsItem.RECV, "mark:added")}${ordered.joinToString("") { shownOf.getValue(it) }} {}",
+            busLine(ServiceTelemetryLogLinesBusOpsItem.RECV, "mark:added", empty, resource, correlation, traceparent),
         )
     }
 
     @Test
     fun aPartWithNoValueOrAnEmptyOneIsLeftOut() {
         val empty = JsonObject(emptyMap())
-        val bare = "${head(BusOp.Emit, "job:claim")} {}"
-        assertEquals(bare, busLine(BusOp.Emit, "job:claim", empty, null, null, null))
-        assertEquals(bare, busLine(BusOp.Emit, "job:claim", empty, null, "", null))
+        val bare = "${head(ServiceTelemetryLogLinesBusOpsItem.EMIT, "job:claim")} {}"
+        assertEquals(bare, busLine(ServiceTelemetryLogLinesBusOpsItem.EMIT, "job:claim", empty, null, null, null))
+        assertEquals(bare, busLine(ServiceTelemetryLogLinesBusOpsItem.EMIT, "job:claim", empty, null, "", null))
     }
 
     @Test
     fun aFrameReceivedOnARetiredConnectionIsSaidOnceMoreAsLingeringWithTheTablesNoteInPlaceOfItsParts() {
-        assertEquals("${head(BusOp.Linger, "mark:added")} ${bus.getValue("lingerNote").jsonPrimitive.content}", lingerLine("mark:added"))
+        assertEquals("${head(ServiceTelemetryLogLinesBusOpsItem.LINGER, "mark:added")} ${bus.getValue("lingerNote").jsonPrimitive.content}", lingerLine("mark:added"))
     }
 
     @Test

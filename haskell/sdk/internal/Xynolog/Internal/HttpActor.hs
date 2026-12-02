@@ -28,7 +28,6 @@ import Xynolog.ErrorCodes qualified as Code
 import Xynolog.Errors
 import Xynolog.Http.Routes
 import Xynolog.Internal.BusLog qualified as BusLog
-import Xynolog.Internal.Generated.BusLogLine (BusOp (..))
 import Xynolog.Internal.Http
 import Xynolog.Internal.Required qualified as Required
 import Xynolog.Internal.Sse qualified as SSE
@@ -197,7 +196,8 @@ runActor http = do
       retired <- newTVarIO False
       worker <- spawn http $ do
         encoded <- jsonBody SubscribeToBus body
-        asked <- request http SubscribeToBus Nothing token encoded
+        trace <- Telemetry.outgoingHeaders
+        asked <- request http SubscribeToBus Nothing token trace encoded
         let consume response = do
               when
                 (statusCode (responseStatus response) /= routeStatus SubscribeToBus)
@@ -240,7 +240,9 @@ runActor http = do
                   Telemetry.withReceived
                     frame
                     ( \receipt -> do
-                        BusLog.frame (logger http) BusOpRecv frame
+                        -- Written in the trace the frame is delivered in.
+                        let delivered = Transport.delivered receipt frame
+                        BusLog.frame (logger http) ServiceTelemetryLogLinesBusOpsItemRECV (Transport.wireFrame delivered) (Transport.frameTrace delivered)
                         lingering <- readTVarIO retired
                         when lingering (BusLog.lingered (logger http) (busFrameChannel frame))
                         context <- getContext

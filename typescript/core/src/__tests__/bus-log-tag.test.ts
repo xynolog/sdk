@@ -14,33 +14,32 @@ import {
   type BusLogTag,
   type PayloadBusOp,
 } from '../bus-log';
-import { setActiveTraceProvider } from '../active-trace';
-import { BUS_OPS, BUS_PARTS, type BusOp, type BusPart } from '../bus-log-line';
+import { BUS_PARTS, type BusPart } from '../bus-log-line';
 import { SERVICE_TELEMETRY_LOG_LINES } from '../service-tables';
+import type { ServiceTelemetryLogLinesBusOpsItem } from '../types';
 
 const BUS = SERVICE_TELEMETRY_LOG_LINES.bus;
 
 const flag = globalThis as { __XYNOLOG_BUS_LOG__?: boolean };
 let saved: boolean | undefined;
-let debug: ReturnType<typeof vi.spyOn>;
+let stderr: ReturnType<typeof vi.spyOn>;
 
 beforeEach(() => {
   saved = flag.__XYNOLOG_BUS_LOG__;
   flag.__XYNOLOG_BUS_LOG__ = true;
-  debug = vi.spyOn(console, 'debug').mockImplementation(() => {});
+  stderr = vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 
 afterEach(() => {
   if (saved === undefined) delete flag.__XYNOLOG_BUS_LOG__;
   else flag.__XYNOLOG_BUS_LOG__ = saved;
-  setActiveTraceProvider(undefined);
-  debug.mockRestore();
+  stderr.mockRestore();
 });
 
 /** What the one line written says: its tag, and the payload beside it. */
 function writtenLine(): { tag: string; payload: unknown } {
-  expect(debug).toHaveBeenCalledTimes(1);
-  const [tag, payload] = debug.mock.calls[0] ?? [];
+  expect(stderr).toHaveBeenCalledTimes(1);
+  const [tag, payload] = stderr.mock.calls[0] ?? [];
   if (typeof tag !== 'string') throw new Error('busLog wrote no tag');
   return { tag, payload };
 }
@@ -49,7 +48,7 @@ function writtenLine(): { tag: string; payload: unknown } {
 const written = (): string => writtenLine().tag;
 
 /** The ops whose line shows a payload: every one but LINGER. */
-const PAYLOAD_OPS = BUS_OPS.filter((op): op is PayloadBusOp => op !== 'LINGER');
+const PAYLOAD_OPS = BUS.ops.filter((op): op is PayloadBusOp => op !== 'LINGER');
 
 /** The table's head of a line naming `op`. */
 const headOf = (op: string, channel: string): string =>
@@ -68,7 +67,7 @@ const shown = (part: BusPart, value: string): string =>
 
 /** The table's line for these values: its head, then each part with one. */
 const lineOf = (
-  op: BusOp,
+  op: ServiceTelemetryLogLinesBusOpsItem,
   channel: string,
   values: Record<BusPart, string | undefined>,
 ): string =>
@@ -84,17 +83,22 @@ const SCOPE = 'resource-0123456789abcdef';
 const CID = '0123456789abcdef0123456789';
 const TRACE = '4bf92f3577b34da6a3ce929d0e0e4736';
 
-/** Writes one line with these values, the trace-id as the active trace's. */
+/** Writes one line with these values, the trace as the one it travels in. */
 function write(
   op: PayloadBusOp,
   values: Record<BusPart, string | undefined>,
 ): void {
   const { traceId } = values;
-  if (traceId !== undefined)
-    setActiveTraceProvider(() => ({
-      traceparent: `00-${traceId}-00f067aa0ba902b7-01`,
-    }));
-  busLog(op, CHANNEL, { n: 1 }, values.scope, values.correlationId);
+  busLog(
+    op,
+    CHANNEL,
+    { n: 1 },
+    values.scope,
+    values.correlationId,
+    traceId === undefined
+      ? undefined
+      : { traceparent: `00-${traceId}-b7ad6b7169203331-01` },
+  );
 }
 
 describe('busLog', () => {

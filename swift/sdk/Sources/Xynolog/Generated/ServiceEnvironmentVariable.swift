@@ -40,7 +40,7 @@ public enum ServiceEnvironmentVariable {
   public static let otelMetricExportInterval = "OTEL_METRIC_EXPORT_INTERVAL"
   /// Milliseconds a finished span waits to be exported in a batch; 5000 when unset.
   public static let otelBspScheduleDelay = "OTEL_BSP_SCHEDULE_DELAY"
-  /// Any non-empty value writes one `[bus <op>] <channel> …` line to the process's output for each
+  /// Any non-empty value writes one `[bus <op>] <channel> …` line to the process's stderr for each
   /// frame it sends, accepts, receives or delivers, and each content read: a service's, and any other
   /// process an SDK runs in, a client's or a script's (contract/EVENT-BUS.md § Wire format: the bus
   /// log).

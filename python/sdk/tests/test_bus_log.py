@@ -1,4 +1,4 @@
-"""The bus log: with `XYNOLOG_BUS_LOG` set, a line on stdout for each frame a transport sends or receives, each read and each upload.
+"""The bus log: with `XYNOLOG_BUS_LOG` set, a line on stderr for each frame a transport sends or receives, each read and each upload.
 
 Every Xynolog SDK writes it, in one form, so that the lines of several
 processes read as one timeline (`protocol/contract/EVENT-BUS.md` § Wire format).
@@ -10,7 +10,7 @@ credential is withheld under.
 
 import re
 from collections.abc import Generator, Iterator
-from contextlib import aclosing, nullcontext
+from contextlib import aclosing
 from itertools import combinations
 from typing import Final, TypeAliasType, get_args
 
@@ -61,40 +61,42 @@ def not_logging_the_bus(monkeypatch: pytest.MonkeyPatch) -> Generator[None]:
 
 
 def written(capsys: pytest.CaptureFixture[str]) -> list[str]:
-    """Every line written to stdout so far."""
-    return capsys.readouterr().out.splitlines()
+    """Every line written to stderr so far."""
+    return capsys.readouterr().err.splitlines()
 
 
 # ── a line ──────────────────────────────────────────────────────────────
 
 
 @pytest.mark.usefixtures("logging_the_bus")
-def test_a_line_is_the_operation_the_channel_and_the_payload_as_json_all_on_one_line_of_stdout(
+def test_a_line_is_the_operation_the_channel_and_the_payload_as_json_all_on_one_line_of_stderr(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     bus_log(
         "EMIT",
         "beckon:focus",
         {"resourceId": "res-1", "annotationId": "a-1", "said": "two\nlines", "naïve": [1, {"left": None, "right": True}]},
+        scope=None,
+        correlation_id=None,
+        trace=None,
     )
     captured = capsys.readouterr()
-    assert captured.out == (
+    assert captured.err == (
         '[bus EMIT] beckon:focus {"resourceId":"res-1","annotationId":"a-1","said":"two\\nlines","naïve":[1,{"left":null,"right":true}]}\n'
     )
-    assert captured.err == ""
+    assert captured.out == ""
 
 
 @pytest.mark.usefixtures("logging_the_bus")
 def test_a_line_says_the_scope_the_first_eight_of_the_correlation_id_and_of_the_trace_each_where_there_is_one(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    bus_log("RECV", "mark:added", {}, scope=RESOURCE)
-    bus_log("EMIT", "job:claim", {}, correlation_id=CORRELATION)
+    bus_log("RECV", "mark:added", {}, scope=RESOURCE, correlation_id=None, trace=None)
+    bus_log("EMIT", "job:claim", {}, scope=None, correlation_id=CORRELATION, trace=None)
     # A correlation id that is nothing is none.
-    bus_log("EMIT", "job:claim", {}, correlation_id="")
-    with telemetry.continuing(TRACE):
-        bus_log("EMIT", "job:start", {})
-        bus_log("RECV", "mark:added", {"n": 1}, scope=RESOURCE, correlation_id=CORRELATION)
+    bus_log("EMIT", "job:claim", {}, scope=None, correlation_id="", trace=None)
+    bus_log("EMIT", "job:start", {}, scope=None, correlation_id=None, trace=TRACE)
+    bus_log("RECV", "mark:added", {"n": 1}, scope=RESOURCE, correlation_id=CORRELATION, trace=TRACE)
     assert written(capsys) == [
         "[bus RECV] mark:added scope=res-1 {}",
         "[bus EMIT] job:claim cid=a89a670a {}",
@@ -121,14 +123,14 @@ def test_a_line_is_the_tables_head_then_each_part_there_is_in_the_tables_order_a
     parts: tuple[BusPart, ...], capsys: pytest.CaptureFixture[str]
 ) -> None:
     assert set(GIVEN) == set(BUS_PARTS)
-    with telemetry.continuing(TRACE) if "traceId" in parts else nullcontext():
-        bus_log(
-            "RECV",
-            "mark:added",
-            {},
-            scope=RESOURCE if "scope" in parts else None,
-            correlation_id=CORRELATION if "correlationId" in parts else None,
-        )
+    bus_log(
+        "RECV",
+        "mark:added",
+        {},
+        scope=RESOURCE if "scope" in parts else None,
+        correlation_id=CORRELATION if "correlationId" in parts else None,
+        trace=TRACE if "traceId" in parts else None,
+    )
     shown = [
         row.text.replace(f"{{{part}}}", GIVEN[part][: row.characters]) for row in BUS.parts for part in parts if f"{{{part}}}" in row.text
     ]
@@ -138,9 +140,9 @@ def test_a_line_is_the_tables_head_then_each_part_there_is_in_the_tables_order_a
 
 @pytest.mark.usefixtures("not_logging_the_bus")
 def test_unset_nothing_is_written(capsys: pytest.CaptureFixture[str]) -> None:
-    bus_log("EMIT", "beckon:focus", {"resourceId": "res-1", "annotationId": "a-1"})
+    bus_log("EMIT", "beckon:focus", {"resourceId": "res-1", "annotationId": "a-1"}, scope=None, correlation_id=None, trace=None)
     bus_lingered("beckon:focus")
-    assert capsys.readouterr().out == ""
+    assert capsys.readouterr().err == ""
 
 
 @pytest.mark.parametrize(("value", "lines"), [("", 0), ("1", 1), ("0", 1), ("false", 1), (" ", 1)])
@@ -150,7 +152,7 @@ def test_set_is_any_value_that_is_not_empty(
     monkeypatch.setenv("XYNOLOG_BUS_LOG", value)
     enabled.cache_clear()
     try:
-        bus_log("EMIT", "beckon:focus", {"resourceId": "res-1"})
+        bus_log("EMIT", "beckon:focus", {"resourceId": "res-1"}, scope=None, correlation_id=None, trace=None)
         assert len(written(capsys)) == lines
     finally:
         enabled.cache_clear()
@@ -162,10 +164,10 @@ def test_the_variable_is_read_once_when_the_first_line_would_be_written(
     monkeypatch.setenv("XYNOLOG_BUS_LOG", "1")
     enabled.cache_clear()
     try:
-        bus_log("EMIT", "beckon:focus", {"resourceId": "res-1"})
+        bus_log("EMIT", "beckon:focus", {"resourceId": "res-1"}, scope=None, correlation_id=None, trace=None)
         # What the process is started with decides: the variable changed afterwards changes nothing.
         monkeypatch.delenv("XYNOLOG_BUS_LOG")
-        bus_log("EMIT", "beckon:focus", {"resourceId": "res-1"})
+        bus_log("EMIT", "beckon:focus", {"resourceId": "res-1"}, scope=None, correlation_id=None, trace=None)
         assert len(written(capsys)) == 2
     finally:
         enabled.cache_clear()
@@ -173,8 +175,15 @@ def test_the_variable_is_read_once_when_the_first_line_would_be_written(
 
 @pytest.mark.usefixtures("logging_the_bus")
 def test_the_lines_the_readme_shows_are_lines_the_log_writes(capsys: pytest.CaptureFixture[str]) -> None:
-    bus_log("EMIT", "job:claim", {"accepts": [{"jobType": "yield"}]}, correlation_id=CORRELATION)
-    bus_log("RECV", "job:claim-failed", {"code": "none-pending", "message": "No pending job matches"}, correlation_id=CORRELATION)
+    bus_log("EMIT", "job:claim", {"accepts": [{"jobType": "yield"}]}, correlation_id=CORRELATION, scope=None, trace=None)
+    bus_log(
+        "RECV",
+        "job:claim-failed",
+        {"code": "none-pending", "message": "No pending job matches"},
+        correlation_id=CORRELATION,
+        scope=None,
+        trace=None,
+    )
     shown = (PACKAGE / "README.md").read_text(encoding="utf-8")
     lines = written(capsys)
     assert len(lines) == 2
@@ -200,8 +209,8 @@ def payload_of(case: JsonObject) -> JsonObject:
 def shown_of(payload: JsonObject, capsys: pytest.CaptureFixture[str]) -> JsonValue:
     """What the line this log writes of `payload` shows of it."""
     # The rule reads a name and no channel: every line here is written on this one.
-    bus_log("EMIT", "yield:clone-create", payload)
-    line = capsys.readouterr().out
+    bus_log("EMIT", "yield:clone-create", payload, scope=None, correlation_id=None, trace=None)
+    line = capsys.readouterr().err
     said = "[bus EMIT] yield:clone-create "
     assert line.startswith(said)
     assert line.endswith("\n")
@@ -386,9 +395,10 @@ def test_a_transport_writes_a_line_for_each_frame_it_receives_as_the_frame_carri
             ]
 
     run(scenario())
+    # A frame is written in the trace it is delivered in: the one it carried, which is no member of what it delivers.
     assert written(capsys) == [
-        '[bus RECV] beckon:focus scope=res-1 cid=a89a670a {"resourceId":"res-1","annotationId":"a-1",'
-        '"_userId":"did:web:example.org:users:a","_trace":{"traceparent":"00-8f3ca4ed5a6b7c8d9e0f112233445566-b7ad6b7169203331-01"}}',
+        '[bus RECV] beckon:focus scope=res-1 cid=a89a670a trace=8f3ca4ed {"resourceId":"res-1","annotationId":"a-1",'
+        '"_userId":"did:web:example.org:users:a"}',
         "[bus RECV] mark:added {}",
         '[bus RECV] beckon:focus {"resourceId":"res-1"}',
     ]
@@ -450,7 +460,7 @@ def test_a_read_of_content_and_an_upload_are_each_a_line_that_says_what_was_aske
                 await transport.content.get_resource_graph(ResourceId("res-absent"))
 
     run(scenario())
-    captured = capsys.readouterr().out
+    captured = capsys.readouterr().err
     assert captured.splitlines() == [
         '[bus PUT] content {"name":"A name","format":"text/plain","storageUri":"file://uploads/a-name.txt","sizeBytes":16}',
         '[bus GET] content {"resourceId":"res-1"}',
@@ -479,4 +489,4 @@ def test_unset_a_transport_writes_nothing(capsys: pytest.CaptureFixture[str]) ->
             )
 
     run(scenario())
-    assert capsys.readouterr().out == ""
+    assert capsys.readouterr().err == ""

@@ -267,7 +267,6 @@ class HttpTransport(Transport, GatewayOperations):
     ) -> int | None:
         if self._running is None:
             raise RuntimeError("the transport is not open: hold it with `async with`")
-        bus_log("EMIT", channel, payload, scope=scope, correlation_id=correlation_id)
         body = BusEmitRequest(
             channel=channel,
             payload=dict(payload),
@@ -279,6 +278,8 @@ class HttpTransport(Transport, GatewayOperations):
         self._quiet.clear()
         try:
             with telemetry.emitting(channel, scope):
+                # Written in the trace its request is sent with.
+                bus_log("EMIT", channel, payload, scope=scope, correlation_id=correlation_id, trace=telemetry.active())
                 return await self._emitted(body)
         except TransportError as error:
             # A failed emit is reported where every failure is, as its caller hears it.

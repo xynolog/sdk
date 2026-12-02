@@ -116,15 +116,22 @@ export class HttpContentTransport implements IContentTransport {
     options?: PutBinaryOptions,
   ): Promise<{ resourceId: ResourceId }> {
     const length = lengthOf(request.file);
-    busLog('PUT', 'content', {
-      name: request.name,
-      format: request.format,
-      storageUri: request.storageUri,
-      ...(length === undefined ? {} : { sizeBytes: length }),
-    });
     return withSpan(
       SPAN_CONTENT_PUT,
       async () => {
+        busLog(
+          'PUT',
+          'content',
+          {
+            name: request.name,
+            format: request.format,
+            storageUri: request.storageUri,
+            ...(length === undefined ? {} : { sizeBytes: length }),
+          },
+          undefined,
+          undefined,
+          getActiveTraceparent(),
+        );
         const token = options?.auth ?? this.transport.getToken();
         const form = uploadFormOf(request);
         // One key for this upload, the same on every attempt at it.
@@ -215,10 +222,17 @@ export class HttpContentTransport implements IContentTransport {
     resourceId: ResourceId,
     options?: { auth?: AccessToken },
   ): Promise<ResourceRepresentation> {
-    busLog('GET', 'content', { resourceId });
     return withSpan(
       SPAN_CONTENT_GET,
       async () => {
+        busLog(
+          'GET',
+          'content',
+          { resourceId },
+          undefined,
+          undefined,
+          getActiveTraceparent(),
+        );
         // Pure pipe: no Accept header — the route serves the stored bytes
         // verbatim with their real Content-Type.
         const route = gatewayRoutes.getResourceRepresentation;
@@ -244,10 +258,17 @@ export class HttpContentTransport implements IContentTransport {
     resourceId: ResourceId,
     options?: { auth?: AccessToken },
   ): Promise<ResourceRepresentationStream> {
-    busLog('GET', 'content', { resourceId, stream: true });
     return withSpan(
       SPAN_CONTENT_GET,
       async () => {
+        busLog(
+          'GET',
+          'content',
+          { resourceId, stream: true },
+          undefined,
+          undefined,
+          getActiveTraceparent(),
+        );
         // Pure pipe: no Accept header (see getBinary).
         const route = gatewayRoutes.getResourceRepresentation;
         const path = this.pathOf(route, resourceId);
@@ -282,10 +303,17 @@ export class HttpContentTransport implements IContentTransport {
     resourceId: ResourceId,
     options?: { auth?: AccessToken },
   ): Promise<GetResourceResponse> {
-    busLog('GET', 'content', { resourceId, graph: true });
     return withSpan(
       SPAN_CONTENT_GET_GRAPH,
       () => {
+        busLog(
+          'GET',
+          'content',
+          { resourceId, graph: true },
+          undefined,
+          undefined,
+          getActiveTraceparent(),
+        );
         const route = gatewayRoutes.getResourceJsonLd;
         const path = this.pathOf(route, resourceId);
         return this.transport.ask(route.method, path, async (http) =>
@@ -315,10 +343,17 @@ export class HttpContentTransport implements IContentTransport {
     resourceId: ResourceId,
     options?: { auth?: AccessToken },
   ): Promise<GetAnnotationsResponse> {
-    busLog('GET', 'content', { resourceId, annotations: true });
     return withSpan(
       SPAN_CONTENT_GET_ANNOTATIONS,
       () => {
+        busLog(
+          'GET',
+          'content',
+          { resourceId, annotations: true },
+          undefined,
+          undefined,
+          getActiveTraceparent(),
+        );
         const route = gatewayRoutes.getResourceAnnotations;
         const path = this.pathOf(route, resourceId);
         return this.transport.ask(route.method, path, async (http) =>
@@ -352,10 +387,17 @@ export class HttpContentTransport implements IContentTransport {
     resourceId: ResourceId,
     options?: { auth?: AccessToken },
   ): Promise<AnchoredTextAnswer> {
-    busLog('GET', 'content', { resourceId, anchoredText: true });
     return withSpan(
       SPAN_CONTENT_GET_ANCHORED_TEXT,
       () => {
+        busLog(
+          'GET',
+          'content',
+          { resourceId, anchoredText: true },
+          undefined,
+          undefined,
+          getActiveTraceparent(),
+        );
         const route = gatewayRoutes.getResourceAnchoredText;
         const path = this.pathOf(route, resourceId);
         return this.transport.ask(route.method, path, async (http) =>

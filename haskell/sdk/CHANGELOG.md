@@ -107,6 +107,19 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** the SDK takes protocol#150, which states the bus log's ops as
+  an enum. `ServiceTelemetryLogLinesBusOpsItem` is that enum, generated with
+  the other Protocol types, and the log-lines table's `bus.ops` holds it,
+  where it held strings. `Xynolog.Types` exports it with
+  `serviceTelemetryLogLinesBusOpsItemText`, and the bus log names an op by it,
+  where it named it by its own `BusOp`.
+- A bus log line shows the trace what it says travels in, as Protocol's
+  `service-telemetry/log-lines.json` states: an emit's, an upload's and a
+  read's, the trace the traceparent it is sent with names; a frame's, the
+  trace it is delivered in. A read of a resource's graph, annotations or
+  anchored text, and an upload, are written inside their spans, where they
+  were written before them. A frame's line no longer shows the `_trace` its
+  payload carried.
 - **Breaking:** a model reads each JSON number in its shortest form, so one
   read as `3.0`, `-0.0` or `91.50` is written back `3`, `0` or `91.5`, where
   it was written back as read. A whole number below 2^53 is written as its

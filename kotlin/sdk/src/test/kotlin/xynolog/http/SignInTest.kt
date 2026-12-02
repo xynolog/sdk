@@ -568,7 +568,8 @@ class SignInTest {
                 },
             ),
         )
-        val failed = assertThrows(SignInError::class.java) { runBlocking { renewKept(kept(realm, tokenFor("access-1")), tokenFor("access-1"), TransportTiming()) } }
+        val access = tokenFor("access-1")
+        val failed = assertThrows(SignInError::class.java) { runBlocking { renewKept(kept(realm, access), access, TransportTiming()) } }
         assertEquals(400, failed.status)
         assertTrue(failed.message.contains("invalid_grant: the refresh token was revoked"), failed.message)
     }

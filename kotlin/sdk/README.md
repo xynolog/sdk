@@ -229,7 +229,7 @@ Every suspending member a program calls has a twin for Java that returns a `Comp
 
 Five interfaces are implemented in Kotlin, not in Java, since their members suspend or take an id: `TokenRefresher`, `SignInKept`, `SessionFactory`, `DiscoveryTransport` and `Bookmarks`. A Java program uses the SDK's own: `AgentToken` and the sessions' refreshers; `SignInStore`, `MemorySignIn` and `keptIn`; `HttpSessionFactory`; `httpDiscovery` and `textDiscovery`; `CoupledBookmarks`. One that signs in its own way feeds its transport the token and gives it no refresher. Its tests build on `xynolog.testing` rather than on a transport of their own.
 
-- **The bus log:** with `XYNOLOG_BUS_LOG` set to anything but nothing, a line on standard output for each frame sent or received and each read and upload, in the form every Xynolog SDK writes, with every credential's value withheld.
+- **The bus log:** with `XYNOLOG_BUS_LOG` set to anything but nothing, a line on standard error for each frame sent or received and each read and upload, in the form every Xynolog SDK writes, with every credential's value withheld.
 
 ## What an application enables
 

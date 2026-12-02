@@ -125,17 +125,6 @@ pub fn active_trace() -> Option<TraceCarrier> {
     span_context.is_valid().then(|| written(span_context))
 }
 
-/// The active span's trace id, when a span is active: what the bus log's
-/// `trace=` field reads.
-pub fn active_trace_id() -> Option<String> {
-    let context = Context::current();
-    let span = context.span();
-    let span_context = span.span_context();
-    span_context
-        .is_valid()
-        .then(|| span_context.trace_id().to_string())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

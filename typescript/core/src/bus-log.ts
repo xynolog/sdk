@@ -9,9 +9,9 @@
  * then the payload. A LINGER line follows the RECV line of a frame a retired
  * connection delivered: its head, then the table's `lingerNote`.
  *
- * Tier 1 of the observability stack. With an active trace (`activeTrace`,
- * which `@xynolog/observability` answers once loaded), each line also carries
- * its W3C trace-id, as the table's `traceId` part.
+ * Tier 1 of the observability stack. A line also carries, as the table's
+ * `traceId` part, the trace what it says travels in: the one an emit, an
+ * upload or a read is sent with, or the one a frame received is delivered in.
  *
  * No line holds a credential. The value of a member whose whole name is one
  * a credential goes by (`token`, which is what a payload names the token a
@@ -25,29 +25,38 @@
  *   - Node:     `XYNOLOG_BUS_LOG=1` in the process env (read at module load)
  */
 
-import { activeTrace } from './active-trace';
-import { RESOURCE_SCOPED_CHANNELS } from './bridged-channels';
-import { BRIDGED_CHANNELS } from './bridging';
-import { BUS_OPS, BUS_PARTS, type BusOp, type BusPart } from './bus-log-line';
-import { BUS_OPERATIONS } from './bus-operations';
+import { BUS_PARTS, type BusPart } from './bus-log-line';
 import { CREDENTIALS } from './bus-log-credentials';
 import { ServiceEnvironmentVariable } from './service-environment';
 import { SERVICE_TELEMETRY_LOG_LINES } from './service-tables';
 import { isObject } from './type-guards';
+import type { TraceCarrier } from './payload-types';
+import type { ServiceTelemetryLogLinesBusOpsItem } from './types';
 
 const NODE_BUS_LOG =
   typeof process !== 'undefined' &&
   !!process.env?.[ServiceEnvironmentVariable.XYNOLOG_BUS_LOG];
 
-const IS_NODE = typeof process !== 'undefined' && !!process.versions?.node;
-
 /**
  * An op whose line shows the frame's payload: every op but LINGER, whose
  * line ends in the table's words.
  */
-export type PayloadBusOp = Exclude<BusOp, 'LINGER'>;
+export type PayloadBusOp = Exclude<
+  ServiceTelemetryLogLinesBusOpsItem,
+  'LINGER'
+>;
 
 const BUS = SERVICE_TELEMETRY_LOG_LINES.bus;
+
+/**
+ * Where a line goes: stderr, through `console.error`, where the process has
+ * one (Node); a browser's console at its debug level where there is none.
+ */
+const written = (...line: unknown[]): void => {
+  if (typeof process !== 'undefined' && process.stderr) console.error(...line);
+  // eslint-disable-next-line no-console
+  else console.debug(...line);
+};
 
 /** The placeholder a part or the head names in braces. */
 const placeholderOf = (name: string): string => `{${name}}`;
@@ -60,8 +69,10 @@ const filled = (text: string, values: Record<string, string>): string =>
   );
 
 /** A line's head, as the table writes it: the op and the channel. */
-const headOf = (op: BusOp, channel: string): string =>
-  filled(BUS.line, { op, channel });
+const headOf = (
+  op: ServiceTelemetryLogLinesBusOpsItem,
+  channel: string,
+): string => filled(BUS.line, { op, channel });
 
 /** The one part whose placeholder a row of the table's `parts` holds. */
 function partOf(text: string): BusPart {
@@ -130,20 +141,31 @@ function shown(value: unknown, copies: Map<unknown, unknown>): unknown {
   return members;
 }
 
+/**
+ * The trace's id a W3C `traceparent` names: its second field
+ * (`00-<traceId>-<spanId>-<flags>`).
+ */
+const traceIdOf = (trace: TraceCarrier): string | undefined =>
+  trace.traceparent.split('-')[1];
+
+/**
+ * Write the line of one frame sent or received, or of one read or upload of
+ * content. `trace` is the trace it travels in: for what is sent, the one its
+ * `traceparent` is sent with; for a frame received, the one it is delivered
+ * in. The line of what travels in no trace has no trace part.
+ */
 export function busLog(
   op: PayloadBusOp,
   channel: string,
   payload: unknown,
   scope?: string,
   correlationId?: string,
+  trace?: TraceCarrier,
 ): void {
   if (!busLogEnabled()) return;
-  // The trace-id is a traceparent's second field, so the grep-timeline
-  // correlates with the span tree in an APM UI.
-  const traceId = activeTrace()?.traceparent.split('-')[1];
+  const traceId = trace === undefined ? undefined : traceIdOf(trace);
   const tag = headOf(op, channel) + partsOf({ scope, correlationId, traceId });
-  // eslint-disable-next-line no-console
-  console.debug(tag, shown(payload, new Map()));
+  written(tag, shown(payload, new Map()));
 }
 
 /**
@@ -152,18 +174,17 @@ export function busLog(
  */
 export function busLogLinger(channel: string): void {
   if (!busLogEnabled()) return;
-  // eslint-disable-next-line no-console
-  console.debug(`${headOf('LINGER', channel)} ${BUS.lingerNote}`);
+  written(`${headOf('LINGER', channel)} ${BUS.lingerNote}`);
 }
 
 /** A line's tag as `busLog` writes it: the op, the channel, and what is stated beside them. */
 export interface BusLogTag {
-  op: BusOp;
+  op: ServiceTelemetryLogLinesBusOpsItem;
   channel: string;
   scope?: string;
   /** As many of the frame's correlation id's first characters as the line shows. */
   cid?: string;
-  /** As many of the active span's trace id's first characters as the line shows. */
+  /** As many of the first characters of the id of the trace the line's frame or request travels in as the line shows. */
   trace?: string;
 }
 
@@ -194,7 +215,7 @@ const patternOf = (text: string, groups: Record<string, string>): string =>
 
 /** What the head's placeholders are read as. */
 const HEAD_GROUPS = {
-  op: `(?<op>${BUS_OPS.map(literal).join('|')})`,
+  op: `(?<op>${BUS.ops.map(literal).join('|')})`,
   channel: '(?<channel>\\S+)',
 };
 
@@ -206,8 +227,8 @@ const TAG = new RegExp(
   `^${patternOf(BUS.line, HEAD_GROUPS)}${PARTS.map(partPattern).join('')}`,
 );
 
-const isBusOp = (op: string): op is BusOp =>
-  (BUS_OPS as readonly string[]).includes(op);
+const isBusOp = (op: string): op is ServiceTelemetryLogLinesBusOpsItem =>
+  (BUS.ops as readonly string[]).includes(op);
 
 /** The tag of a line `busLog` wrote; nothing, for a line it did not. */
 export function busLogTagOf(line: string): BusLogTag | undefined {
@@ -222,69 +243,4 @@ export function busLogTagOf(line: string): BusLogTag | undefined {
     if (value !== undefined) tag[TAG_FIELD[part]] = value;
   }
   return tag;
-}
-
-/**
- * Whether to run the unobserved-reply check on every local emit.
- *
- * On in Node (a process on an SDK session), where a dropped reply is a real
- * delivery bug; off in the browser, where a 0-observer bridged reply just
- * means the awaiting `Bus.request` already resolved/timed out (benign).
- *
- * Always-on (no env flag) by design: the failure it catches is rare and
- * high-signal, and the whole point is that it fires with zero setup — a
- * flag-gated check stays silent in every process running with bus-logging off.
- */
-export function warnUnobservedRepliesEnabled(): boolean {
-  return IS_NODE;
-}
-
-/** One line per channel per process — a missing fan-in wiring is a config
- *  bug, so the first dropped reply is enough; we don't spam on retries. */
-const unobservedReplyWarned = new Set<string>();
-
-/**
- * The silent-dropped-reply detector.
- *
- * A correlation-bearing payload is a request/reply *reply* (`*-result`,
- * `*-complete`, `*-failed`, …). If one is emitted on a service's bus with
- * **zero local observers**, nothing forwards it — no SSE subscription, no
- * in-process consumer — so the awaiting client never receives it and times
- * out 30 s later with no error logged anywhere.
- *
- * Emits one WARN per channel naming the likely fix. Ignored (no warning):
- * non-reply emits (no `correlationId`), emits with observers, a request (it
- * carries the correlationId its reply will echo, and is no reply), the channels of
- * a resource's scope (an event of the record carries the correlationId of the
- * request that caused it, and is no reply), and — crucially — channels already
- * in `BRIDGED_CHANNELS`: a 0-observer emit there is a redundant copy, not a
- * gap. So the detector fires only for a genuine missing forwarder, and its
- * remediation text is always correct.
- */
-export function warnIfUnobservedReply(
-  channel: string,
-  correlationId: string | undefined,
-  observerCount: number,
-): void {
-  if (observerCount > 0) return;
-  if (correlationId === undefined || correlationId.length === 0) return;
-  if (Object.hasOwn(BUS_OPERATIONS, channel)) return;
-  // A 0-observer emit on a *bridged* channel is a redundant copy (a global +
-  // resource-scoped dual-emit, or an SSE reconnect replay), not a missing
-  // forwarder — the first copy already reached the awaiting `take(1)`
-  // subscriber. Only a NOT-bridged channel is a genuine drop. (A `Bus.request`
-  // reply channel comes from the registry, and every registry reply derives
-  // into `BRIDGED_CHANNELS`; this runtime check covers non-`Bus.request`
-  // correlation emits.)
-  if ((BRIDGED_CHANNELS as readonly string[]).includes(channel)) return;
-  if ((RESOURCE_SCOPED_CHANNELS as readonly string[]).includes(channel)) return;
-  if (unobservedReplyWarned.has(channel)) return;
-  unobservedReplyWarned.add(channel);
-  console.warn(
-    `[bus DROP] ${channel} cid=${correlationId.slice(0, 8)} emitted with 0 subscribers and not in ` +
-      `BRIDGED_CHANNELS — a correlation reply with no forwarder is dropped, so the awaiting ` +
-      `client times out (no error). Bridge it by declaring its operation in BUS_OPERATIONS ` +
-      `(typescript/core/src/bus-operations.ts) — or, if it is a non-reply broadcast, add it to ` +
-      `BRIDGED_BROADCASTS (typescript/core/src/bridged-channels.ts) — so transports subscribe to it.`,
-  );
 }

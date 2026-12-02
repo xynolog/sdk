@@ -1,6 +1,6 @@
 {-# LANGUAGE OverloadedStrings #-}
 
-module Xynolog.Internal.Telemetry (withSpan, withUpload, sending, withReceived, inTrace, freshTrace, traceCarrier, activeTrace, outgoingHeaders) where
+module Xynolog.Internal.Telemetry (withSpan, withUpload, sending, withReceived, inTrace, freshTrace, traceCarrier, activeTrace, outgoingHeaders, sentTrace) where
 
 import Control.Exception (bracket)
 import Control.Monad (guard, mfilter)
@@ -193,3 +193,10 @@ outgoingHeaders = maybe [] traceHeaders <$> activeTrace
 -- | A trace as the headers of a request state it.
 traceHeaders :: TraceCarrier -> RequestHeaders
 traceHeaders carrier = ("traceparent", encodeUtf8 (traceCarrierTraceparent carrier)) : [("tracestate", encodeUtf8 stated) | Just stated <- [traceCarrierTracestate carrier]]
+
+-- | The trace a request sent with these headers travels in: none when they
+-- carry no traceparent.
+sentTrace :: RequestHeaders -> Maybe TraceCarrier
+sentTrace headers =
+  (\parent -> TraceCarrier {traceCarrierTraceparent = decodeUtf8 parent, traceCarrierTracestate = lookup "tracestate" headers >>= \state -> if Bytes.null state then Nothing else Just (decodeUtf8 state)})
+    <$> lookup "traceparent" headers

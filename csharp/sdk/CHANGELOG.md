@@ -74,6 +74,16 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** the SDK takes protocol#150, which states the bus log's ops as
+  an enum. `ServiceTelemetryLogLinesBusOpsItem` is that enum, generated with
+  the other Protocol types, and the log-lines table's `bus.ops` holds it,
+  where it held strings. The bus log names an op by it, where it named it by
+  its own `BusOp`.
+- A bus log line shows the trace what it says travels in, as Protocol's
+  `service-telemetry/log-lines.json` states: an emit's, an upload's and a
+  read's, the trace the traceparent it is sent with names; a frame's, the
+  trace it is delivered in. An emit's line was written before its span
+  began, and a frame's before its recv span did.
 - **Breaking:** a count is an integer, as Protocol states it: `Total`,
   `Offset` and `Limit` of `ListResourcesResponse`, `Total` of
   `GetAnnotationsResponse`, `GetAnnotationHistoryResponse` and

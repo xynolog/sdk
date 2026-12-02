@@ -283,10 +283,18 @@ class HttpContentTransport(ContentTransport):
         form = _Form(request, source)
         sendings = _Sendings(form, _Progress(source.length, report), self._exchange.failed)
         stated = {"name": request.name, "format": request.format, "storageUri": request.storage_uri}
-        bus_log("PUT", "content", stated if source.length is None else {**stated, "sizeBytes": source.length})
         # A body whose length is stated says so; one whose length is not is sent in chunks, as it comes.
         length = {} if form.size is None else {"Content-Length": str(form.size)}
         with telemetry.putting(request.format, source.length):
+            # Written in the trace its request is sent with.
+            bus_log(
+                "PUT",
+                "content",
+                stated if source.length is None else {**stated, "sizeBytes": source.length},
+                scope=None,
+                correlation_id=None,
+                trace=telemetry.active(),
+            )
             # No deadline: how long an upload takes is how large the resource is.
             # Its key is made once: every attempt carries it, so the gateway knows each as the same upload,
             # and one that got no answer, or a status that promises recovery, is sent again as a read is.
@@ -311,8 +319,8 @@ class HttpContentTransport(ContentTransport):
 
     @override
     async def get_binary(self, resource_id: ResourceId) -> ResourceRepresentation:
-        bus_log("GET", "content", {"resourceId": resource_id})
         with telemetry.getting(resource_id, stream=False):
+            bus_log("GET", "content", {"resourceId": resource_id}, scope=None, correlation_id=None, trace=telemetry.active())
             # The deadline is on the bytes beginning to arrive: how long they take after that is how many there are.
             response = await self._exchange.begin(
                 GET_RESOURCE_REPRESENTATION.method, _path_of(GET_RESOURCE_REPRESENTATION, resource_id), resend="by-the-rule"
@@ -327,8 +335,10 @@ class HttpContentTransport(ContentTransport):
 
     @override
     async def get_binary_stream(self, resource_id: ResourceId) -> ResourceRepresentationStream:
-        bus_log("GET", "content", {"resourceId": resource_id, "stream": True})
         with telemetry.getting(resource_id, stream=True):
+            bus_log(
+                "GET", "content", {"resourceId": resource_id, "stream": True}, scope=None, correlation_id=None, trace=telemetry.active()
+            )
             response = await self._exchange.begin(
                 GET_RESOURCE_REPRESENTATION.method, _path_of(GET_RESOURCE_REPRESENTATION, resource_id), resend="by-the-rule"
             )
@@ -349,16 +359,23 @@ class HttpContentTransport(ContentTransport):
 
     @override
     async def get_resource_graph(self, resource_id: ResourceId) -> GetResourceResponse:
-        bus_log("GET", "content", {"resourceId": resource_id, "graph": True})
         with telemetry.getting_graph(resource_id):
+            bus_log("GET", "content", {"resourceId": resource_id, "graph": True}, scope=None, correlation_id=None, trace=telemetry.active())
             return await self._exchange.answer(
                 GetResourceResponse, GET_RESOURCE_JSON_LD.method, _path_of(GET_RESOURCE_JSON_LD, resource_id), resend="by-the-rule"
             )
 
     @override
     async def get_annotations(self, resource_id: ResourceId) -> GetAnnotationsResponse:
-        bus_log("GET", "content", {"resourceId": resource_id, "annotations": True})
         with telemetry.getting_annotations(resource_id):
+            bus_log(
+                "GET",
+                "content",
+                {"resourceId": resource_id, "annotations": True},
+                scope=None,
+                correlation_id=None,
+                trace=telemetry.active(),
+            )
             return await self._exchange.answer(
                 GetAnnotationsResponse,
                 GET_RESOURCE_ANNOTATIONS.method,
@@ -368,8 +385,15 @@ class HttpContentTransport(ContentTransport):
 
     @override
     async def get_anchored_text(self, resource_id: ResourceId) -> AnchoredTextAnswer:
-        bus_log("GET", "content", {"resourceId": resource_id, "anchoredText": True})
         with telemetry.getting_anchored_text(resource_id):
+            bus_log(
+                "GET",
+                "content",
+                {"resourceId": resource_id, "anchoredText": True},
+                scope=None,
+                correlation_id=None,
+                trace=telemetry.active(),
+            )
             return await self._exchange.answer_one_of(
                 _ANCHORED_TEXT,
                 AnchoredTextAnswer,

@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"maps"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -25,7 +26,7 @@ import (
 	"github.com/xynolog/sdk/go/api"
 	"github.com/xynolog/sdk/go/bus"
 	"github.com/xynolog/sdk/go/servicetables"
-	"go.opentelemetry.io/otel/trace"
+	"go.opentelemetry.io/otel/propagation"
 )
 
 type busLogTable struct {
@@ -94,7 +95,7 @@ func TestAnArrayIsReadByTheSameRuleAndAnythingElseIsShownAsItIs(t *testing.T) {
 var aPartsPlaceholder = regexp.MustCompile(`\{(\w+)\}`)
 
 // tablesHead is the table's head of a line of op on channel.
-func tablesHead(op busOp, channel string) string {
+func tablesHead(op api.ServiceTelemetryLogLinesBusOpsItem, channel string) string {
 	return strings.NewReplacer("{op}", string(op), "{channel}", channel).Replace(servicetables.ServiceTelemetryLogLines.Bus.Line)
 }
 
@@ -129,14 +130,11 @@ func TestALineIsTheTablesHeadThenEachPartWithAValueInTheTablesOrderThenThePayloa
 	if err != nil {
 		t.Fatal(err)
 	}
-	traceID, err := trace.TraceIDFromHex("8f3ca4ed000000000000000000000001")
-	if err != nil {
-		t.Fatal(err)
-	}
-	within := trace.ContextWithSpanContext(context.Background(), trace.NewSpanContext(trace.SpanContextConfig{TraceID: traceID, SpanID: trace.SpanID{1}}))
+	traceID := "8f3ca4ed000000000000000000000001"
+	within := &api.TraceCarrier{Traceparent: "00-" + traceID + "-b7ad6b7169203331-01"}
 	correlationID := "a89a670a-1111-2222"
-	every := map[string]string{"scope": scope.String(), "correlationId": correlationID, "traceId": traceID.String()}
-	head := tablesHead(busOpEmit, "mark:create-request")
+	every := map[string]string{"scope": scope.String(), "correlationId": correlationID, "traceId": traceID}
+	head := tablesHead(api.ServiceTelemetryLogLinesBusOpsItemEMIT, "mark:create-request")
 	payload := map[string]any{"resourceId": "res-1", "token": "a-credential", "note": "<a> & <b>"}
 
 	// Every part the table names has a value, and the line says each: a part
@@ -147,7 +145,7 @@ func TestALineIsTheTablesHeadThenEachPartWithAValueInTheTablesOrderThenThePayloa
 			t.Fatalf("the table's part %q is given no value here", row.Text)
 		}
 	}
-	line := busLine(within, busOpEmit, "mark:create-request", payload, api.Envelope{CorrelationId: &correlationID, Scope: &scope})
+	line := busLine(api.ServiceTelemetryLogLinesBusOpsItemEMIT, "mark:create-request", payload, api.Envelope{CorrelationId: &correlationID, Scope: &scope}, within)
 	if !strings.HasPrefix(line, tag) {
 		t.Fatalf("the line is %q, want it to begin %q", line, tag)
 	}
@@ -165,24 +163,24 @@ func TestALineIsTheTablesHeadThenEachPartWithAValueInTheTablesOrderThenThePayloa
 	// A part with no value is left out, and the others are said as before.
 	for _, absent := range []struct {
 		name     string
-		ctx      context.Context
 		envelope api.Envelope
+		trace    *api.TraceCarrier
 	}{
-		{"scope", within, api.Envelope{CorrelationId: &correlationID}},
-		{"correlationId", within, api.Envelope{Scope: &scope}},
-		{"traceId", context.Background(), api.Envelope{CorrelationId: &correlationID, Scope: &scope}},
+		{"scope", api.Envelope{CorrelationId: &correlationID}, within},
+		{"correlationId", api.Envelope{Scope: &scope}, within},
+		{"traceId", api.Envelope{CorrelationId: &correlationID, Scope: &scope}, nil},
 	} {
 		rest := maps.Clone(every)
 		delete(rest, absent.name)
-		line := busLine(absent.ctx, busOpEmit, "mark:create-request", payload, absent.envelope)
+		line := busLine(api.ServiceTelemetryLogLinesBusOpsItemEMIT, "mark:create-request", payload, absent.envelope, absent.trace)
 		if tag := head + partsLine(t, rest) + " "; !strings.HasPrefix(line, tag) {
 			t.Errorf("with no %s the line is %q, want it to begin %q", absent.name, line, tag)
 		}
 	}
 
 	// With no part, the line is its head and its payload.
-	bare := busLine(context.Background(), busOpGet, "content", map[string]any{"resourceId": "res-1"}, api.Envelope{})
-	if want := tablesHead(busOpGet, "content") + ` {"resourceId":"res-1"}`; bare != want {
+	bare := busLine(api.ServiceTelemetryLogLinesBusOpsItemGET, "content", map[string]any{"resourceId": "res-1"}, api.Envelope{}, nil)
+	if want := tablesHead(api.ServiceTelemetryLogLinesBusOpsItemGET, "content") + ` {"resourceId":"res-1"}`; bare != want {
 		t.Errorf("the line is %q, want %q", bare, want)
 	}
 }
@@ -262,9 +260,9 @@ func TestAFrameARetiredConnectionDeliversIsWrittenAsReceivedAndThenAsLingered(t 
 	hear(`{"annotationId":"on-the-retired"}`)
 
 	received := func(annotation string) string {
-		return tablesHead(busOpRecv, "mark:added") + partsLine(t, map[string]string{"scope": "res-1"}) + ` {"annotationId":"` + annotation + `"}`
+		return tablesHead(api.ServiceTelemetryLogLinesBusOpsItemRECV, "mark:added") + partsLine(t, map[string]string{"scope": "res-1"}) + ` {"annotationId":"` + annotation + `"}`
 	}
-	lingered := tablesHead(busOpLinger, "mark:added") + " " + servicetables.ServiceTelemetryLogLines.Bus.LingerNote
+	lingered := tablesHead(api.ServiceTelemetryLogLinesBusOpsItemLINGER, "mark:added") + " " + servicetables.ServiceTelemetryLogLines.Bus.LingerNote
 	want := []string{received("on-the-new"), received("on-the-retired"), lingered}
 	var written []string
 	until(t, "the lines of both frames", func() bool {
@@ -308,5 +306,85 @@ func busLogLines(t *testing.T) func() []string {
 		mu.Lock()
 		defer mu.Unlock()
 		return slices.Clone(written)
+	}
+}
+
+// What is sent is written in the trace its request is sent with: the trace
+// the traceparent it carries names. An emit is written once, as EMIT on its
+// channel, and an upload once, as PUT on content.
+func TestWhatIsSentIsWrittenOnceInTheTraceItIsSentWith(t *testing.T) {
+	if !busLogged() {
+		again := exec.Command(os.Args[0], "-test.run=^"+t.Name()+"$", "-test.count=1")
+		again.Env = append(os.Environ(), string(ServiceEnvironmentVariableXynologBusLog)+"=1")
+		if said, err := again.CombinedOutput(); err != nil {
+			t.Fatalf("with the bus log written, the test failed: %v\n%s", err, said)
+		}
+		return
+	}
+	propagating(t, propagation.TraceContext{})
+	lines := busLogLines(t)
+
+	var mu sync.Mutex
+	sentWith := map[string][]string{}
+	gateway := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		sentWith[r.URL.Path] = append(sentWith[r.URL.Path], r.Header.Get("traceparent"))
+		mu.Unlock()
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusAccepted)
+		if r.URL.Path == RouteUploadResource.Path {
+			_, _ = w.Write([]byte(`{"resourceId":"res-1"}`))
+		} else {
+			_, _ = w.Write([]byte(`{}`))
+		}
+	}))
+	t.Cleanup(gateway.Close)
+	transport := NewHTTPTransport(HTTPTransportConfig{BaseURL: gateway.URL, Token: NewVariable("a-token"), HTTP: &http.Client{Transport: &http.Transport{}}, Timing: DefaultTransportTiming()})
+	t.Cleanup(transport.Close)
+	ctx, cancel := context.WithTimeout(Continuing(context.Background(), aTrace()), 10*time.Second)
+	defer cancel()
+	if _, _, err := transport.Emit(ctx, bus.BeckonHover.Channel(), map[string]any{"annotationId": "a-1"}, api.Envelope{}); err != nil {
+		t.Fatal(err)
+	}
+	putting := api.PutBinaryRequest{Name: "A name", File: api.ByteSourceOf([]byte("sixteen bytes!!!")), Format: "text/plain", StorageUri: "file://uploads/a-name.txt"}
+	if _, err := NewHTTPContentTransport(transport).PutBinary(ctx, putting).Wait(ctx); err != nil {
+		t.Fatal(err)
+	}
+
+	// The one line of op on channel, sent with the one traceparent the
+	// gateway saw on path: its tag and the payload after it.
+	written := func(op api.ServiceTelemetryLogLinesBusOpsItem, channel, path string) any {
+		t.Helper()
+		mu.Lock()
+		sent := slices.Clone(sentWith[path])
+		mu.Unlock()
+		if len(sent) != 1 {
+			t.Fatalf("%s was sent with %v, want one traceparent", path, sent)
+		}
+		fields := strings.Split(sent[0], "-")
+		if len(fields) != 4 {
+			t.Fatalf("%s was sent with traceparent %q", path, sent[0])
+		}
+		tag := tablesHead(op, channel) + partsLine(t, map[string]string{"traceId": fields[1]}) + " "
+		var of []string
+		for _, line := range lines() {
+			if strings.HasPrefix(line, tablesHead(op, channel)) {
+				of = append(of, line)
+			}
+		}
+		if len(of) != 1 || !strings.HasPrefix(of[0], tag) {
+			t.Fatalf("the bus log wrote %q, want one line beginning %q", of, tag)
+		}
+		var payload any
+		if err := json.Unmarshal([]byte(of[0][len(tag):]), &payload); err != nil {
+			t.Fatalf("the line's payload is not JSON: %q", of[0])
+		}
+		return payload
+	}
+	if got, want := written(api.ServiceTelemetryLogLinesBusOpsItemEMIT, "beckon:hover", RouteEmitOnBus.Path), map[string]any{"annotationId": "a-1"}; !reflect.DeepEqual(got, want) {
+		t.Errorf("the EMIT line shows %v, want %v", got, want)
+	}
+	if got, want := written(api.ServiceTelemetryLogLinesBusOpsItemPUT, "content", RouteUploadResource.Path), map[string]any{"name": "A name", "format": "text/plain", "storageUri": "file://uploads/a-name.txt", "sizeBytes": float64(16)}; !reflect.DeepEqual(got, want) {
+		t.Errorf("the PUT line shows %v, want %v", got, want)
 	}
 }

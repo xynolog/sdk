@@ -8,7 +8,7 @@ let fill text placeholder value =
   Str.global_substitute (Str.regexp_string placeholder) (fun _ -> value) text
 
 let head op channel =
-  fill (fill bus.line "{op}" (Bus_log.op_text op)) "{channel}" channel
+  fill (fill bus.line "{op}" (Lines.ops_item_value op)) "{channel}" channel
 
 let placeholder part = "{" ^ Bus_log.part_text part ^ "}"
 
@@ -56,11 +56,11 @@ let every_part () =
   Alcotest.(check string)
     "head, every part in the table's order with its characters, payload"
     (String.concat ""
-       (head Bus_log.Recv channel
+       (head Lines.R_e_c_v channel
        :: List.map (fun (part, _) -> written part (value part)) rows)
     ^ " "
     ^ Yojson.Safe.to_string payload)
-    (Bus_log.line Bus_log.Recv ~channel ~scope:(value Bus_log.Scope)
+    (Bus_log.line Lines.R_e_c_v ~channel ~scope:(value Bus_log.Scope)
        ~correlation_id:(value Bus_log.Correlation_id)
        ~trace:(value Bus_log.Trace_id) payload)
 
@@ -68,24 +68,24 @@ let parts_left_out () =
   let trace = "4bf92f3577b34da6a3ce929d0e0e4736" in
   Alcotest.(check string)
     "a part with no value, or an empty one, is left out"
-    (head Bus_log.Emit channel
+    (head Lines.E_m_i_t channel
     ^ written Bus_log.Trace_id trace
     ^ " "
     ^ Yojson.Safe.to_string payload)
-    (Bus_log.line Bus_log.Emit ~channel ~scope:"" ~trace payload)
+    (Bus_log.line Lines.E_m_i_t ~channel ~scope:"" ~trace payload)
 
-(* The lines written to stdout while [f] runs. *)
+(* The lines written to stderr while [f] runs. *)
 let captured f =
   let path = Filename.temp_file "bus-log" ".txt" in
   let file = Unix.openfile path [ Unix.O_WRONLY; Unix.O_TRUNC ] 0o600 in
-  let saved = Unix.dup Unix.stdout in
-  flush stdout;
-  Unix.dup2 file Unix.stdout;
+  let saved = Unix.dup Unix.stderr in
+  flush stderr;
+  Unix.dup2 file Unix.stderr;
   Unix.close file;
   Fun.protect
     ~finally:(fun () ->
-      flush stdout;
-      Unix.dup2 saved Unix.stdout;
+      flush stderr;
+      Unix.dup2 saved Unix.stderr;
       Unix.close saved)
     f;
   let text = In_channel.with_open_text path In_channel.input_all in
@@ -171,10 +171,92 @@ let linger () =
   Alcotest.(check (list string))
     "RECV, then the head with LINGER and the table's lingerNote"
     [
-      Bus_log.line Bus_log.Recv ~channel:"job:created" ~correlation_id reply;
-      head Bus_log.Linger "job:created" ^ " " ^ bus.linger_note;
+      Bus_log.line Lines.R_e_c_v ~channel:"job:created" ~correlation_id reply;
+      head Lines.L_i_n_g_e_r "job:created" ^ " " ^ bus.linger_note;
     ]
     lines
+
+(* An upload is written once, as PUT on content, in the trace it is sent
+   with: none, as it carries no traceparent. *)
+let upload () =
+  Eio_mock.Backend.run_full @@ fun env ->
+  Switch.run @@ fun sw ->
+  let clock =
+    Clock.make
+      ~monotonic:(Eio.Stdenv.mono_clock env)
+      ~wall:(Eio.Stdenv.clock env)
+      ~jitter:(Random.State.make [| 1 |])
+  in
+  let session =
+    Session.start ~timing:Client_timing.transport_defaults ~sw ~clock
+      ~initial_token:(Some "token")
+      ~renew:(fun ~holding:_ -> Session.Refused)
+      ()
+  in
+  let sent_with = ref [] in
+  let call ~sw:_ ~meth:_ ~path:_ ~headers ~body =
+    sent_with := !sent_with @ [ List.assoc_opt "traceparent" headers ];
+    ignore (Served_body.text body);
+    (202, [], Eio.Flow.string_source {|{"resourceId":"uploaded"}|})
+  in
+  let http =
+    Http_wire.make ~timing:Client_timing.transport_defaults ~clock ~session
+      ~key:(fun () -> "upload-key")
+      ~on_error:ignore ~call ()
+  in
+  let request : Records.Put_binary_request.t =
+    {
+      name = "A name";
+      file = Byte_source.byte_source_of "sixteen bytes!!!";
+      format = "text/plain";
+      storage_uri = "file://uploads/a-name.txt";
+      language = None;
+      entity_types = None;
+      source_annotation_id = None;
+      source_resource_id = None;
+      generation_prompt = None;
+      generator = None;
+      job_id = None;
+      is_draft = None;
+      clone_token = None;
+      archive_original = None;
+    }
+  in
+  let lines =
+    captured (fun () -> ignore (Http_wire.put http request ~on_progress:ignore))
+  in
+  Session.close session;
+  Alcotest.(check (list (option string)))
+    "the upload is sent once, with no traceparent" [ None ] !sent_with;
+  let tag = head Lines.P_u_t "content" ^ " " in
+  match
+    List.filter
+      (fun line -> String.starts_with ~prefix:(head Lines.P_u_t "content") line)
+      lines
+  with
+  | [ line ] ->
+      Alcotest.(check bool)
+        "the line has no part: no scope, no correlation id, no trace" true
+        (String.starts_with ~prefix:tag line);
+      let shown =
+        Yojson.Safe.from_string
+          (String.sub line (String.length tag)
+             (String.length line - String.length tag))
+      in
+      List.iter
+        (fun (member, value) ->
+          Alcotest.(check (option string))
+            member (Some value)
+            (match Yojson.Safe.Util.member member shown with
+            | `String said -> Some said
+            | _ -> None))
+        [
+          ("name", "A name");
+          ("format", "text/plain");
+          ("storageUri", "file://uploads/a-name.txt");
+        ]
+  | written ->
+      Alcotest.failf "the PUT lines are [%s]" (String.concat "; " written)
 
 let () =
   Unix.putenv Service_environment.xynolog_bus_log "1";
@@ -186,4 +268,5 @@ let () =
           Alcotest.test_case "parts left out" `Quick parts_left_out;
         ] );
       ("handoff", [ Alcotest.test_case "linger" `Quick linger ]);
+      ("upload", [ Alcotest.test_case "put" `Quick upload ]);
     ]

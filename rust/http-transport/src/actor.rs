@@ -30,7 +30,7 @@ use std::sync::Arc;
 use std::time::Duration;
 use tokio::sync::{mpsc, oneshot, watch};
 use tokio::time::Instant;
-use xynolog::bus_log::{BusOp, bus_lingered, bus_log};
+use xynolog::bus_log::{bus_lingered, bus_log};
 use xynolog::channels::{RESOURCE_SCOPED_CHANNELS, TRACE_FIELD};
 use xynolog::errors::{TransportError, TransportErrorCode};
 use xynolog::gateway_http::SUBSCRIBE_TO_BUS;
@@ -41,6 +41,7 @@ use xynolog::timing::{DEGRADED_THRESHOLD, MAX_RECONNECT, RECONNECT_DEBOUNCE};
 use xynolog::transport::{CONNECTION_STATE_MOVES, Frame, StreamId};
 use xynolog::types::ConnectionState;
 use xynolog::types::FrameRefusal;
+use xynolog::types::ServiceTelemetryLogLinesBusOpsItem;
 use xynolog::types::TraceCarrier;
 use xynolog::types::{
     BusEventMessageEvent, BusFrame, BusSubscribeRequest, BusSubscribeRequestScopedItem,
@@ -396,17 +397,6 @@ impl Actor {
             .remove(TRACE_FIELD)
             .and_then(|carrier| read_as::<TraceCarrier>(carrier).ok());
 
-        bus_log(
-            BusOp::Recv,
-            &bus_frame.channel,
-            &Value::Object(bus_frame.payload.clone()),
-            bus_frame.scope.as_deref(),
-            bus_frame.correlation_id.as_deref(),
-        );
-        if self.superseded.contains(&conn) {
-            // A frame an abort at the moment of handoff would have discarded.
-            bus_lingered(&bus_frame.channel);
-        }
         let stream_id = match (id, &bus_frame.scope) {
             (Some(event_id), Some(scope)) => Some(StreamId {
                 scope: scope.clone(),
@@ -416,6 +406,19 @@ impl Actor {
         };
         let trace =
             xynolog_telemetry::bus_recv(&bus_frame.channel, bus_frame.scope.as_deref(), trace);
+        // Written in the trace the frame is delivered in.
+        bus_log(
+            ServiceTelemetryLogLinesBusOpsItem::RECV,
+            &bus_frame.channel,
+            &Value::Object(bus_frame.payload.clone()),
+            bus_frame.scope.as_deref(),
+            bus_frame.correlation_id.as_deref(),
+            trace.as_ref(),
+        );
+        if self.superseded.contains(&conn) {
+            // A frame an abort at the moment of handoff would have discarded.
+            bus_lingered(&bus_frame.channel);
+        }
         let frame = Frame {
             bus_frame,
             trace,

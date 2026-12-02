@@ -52,7 +52,8 @@ let part_of (row : Service_telemetry_log_lines.parts_item) =
 
 let head op ~channel =
   fill
-    (fill Service_telemetry_log_lines.table.bus.line "{op}" (op_text op))
+    (fill Service_telemetry_log_lines.table.bus.line "{op}"
+       (Service_telemetry_log_lines.ops_item_value op))
     "{channel}" channel
 
 let line op ~channel ?scope ?correlation_id ?trace payload =
@@ -81,12 +82,13 @@ let line op ~channel ?scope ?correlation_id ?trace payload =
   ^ Yojson.Safe.to_string (shown payload)
 
 let linger_line ~channel =
-  head Linger ~channel ^ " " ^ Service_telemetry_log_lines.table.bus.linger_note
+  head Service_telemetry_log_lines.L_i_n_g_e_r ~channel
+  ^ " " ^ Service_telemetry_log_lines.table.bus.linger_note
 
 let write op ~channel ?scope ?correlation_id ?trace payload =
   if active () then
-    Printf.printf "%s\n%!"
+    Printf.eprintf "%s\n%!"
       (line op ~channel ?scope ?correlation_id ?trace payload)
 
 let write_linger ~channel =
-  if active () then Printf.printf "%s\n%!" (linger_line ~channel)
+  if active () then Printf.eprintf "%s\n%!" (linger_line ~channel)

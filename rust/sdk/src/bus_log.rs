@@ -5,7 +5,9 @@
 //! a value, in the table's order and cut to its `characters`, then the payload.
 //! On stderr, so the log lines on stdout stay one format.
 //!
-//! The trace is the active span's, when one is active.
+//! A line's trace is the one what it says travels in: for what is sent, the
+//! trace its request is sent with; for a frame received, the trace it is
+//! delivered in. What travels in no trace has no trace part.
 //!
 //! No line holds a credential. The value of a member whose whole name is one
 //! a credential goes by (`token`, which is what a payload names the token a
@@ -17,8 +19,10 @@ use std::io::Write;
 use std::sync::OnceLock;
 
 use crate::service_tables::service_telemetry_log_lines;
-use crate::trace::active_trace_id;
-use crate::types::{ServiceTelemetryLogLinesBus, ServiceTelemetryLogLinesBusPartsItem};
+use crate::types::{
+    ServiceTelemetryLogLinesBus, ServiceTelemetryLogLinesBusOpsItem,
+    ServiceTelemetryLogLinesBusPartsItem, TraceCarrier,
+};
 
 static ENABLED: OnceLock<bool> = OnceLock::new();
 
@@ -92,7 +96,7 @@ pub fn bus_lingered(channel: &str) {
     if enabled() {
         write(format!(
             "{} {}",
-            head(BusOp::Linger, channel),
+            head(ServiceTelemetryLogLinesBusOpsItem::LINGER, channel),
             bus_lines().linger_note
         ));
     }
@@ -100,10 +104,10 @@ pub fn bus_lingered(channel: &str) {
 
 /// The table's head with `op` and `channel` in it. The channel goes in last,
 /// so no text of its own is read as a placeholder.
-fn head(op: BusOp, channel: &str) -> String {
+fn head(op: ServiceTelemetryLogLinesBusOpsItem, channel: &str) -> String {
     bus_lines()
         .line
-        .replace("{op}", op.text())
+        .replace("{op}", op.as_str())
         .replace("{channel}", channel)
 }
 
@@ -141,12 +145,15 @@ fn shown(value: &Value) -> Value {
     }
 }
 
+/// Writes the line of one frame sent or received, or of one read or upload
+/// of content, that travels in `trace`, when the bus log is written.
 pub fn bus_log(
-    op: BusOp,
+    op: ServiceTelemetryLogLinesBusOpsItem,
     channel: &str,
     payload: &Value,
     scope: Option<&str>,
     correlation_id: Option<&str>,
+    trace: Option<&TraceCarrier>,
 ) {
     if !enabled() {
         return;
@@ -157,7 +164,10 @@ pub fn bus_log(
         let value = match part {
             BusPart::Scope => scope.map(str::to_owned),
             BusPart::CorrelationId => correlation_id.map(str::to_owned),
-            BusPart::TraceId => active_trace_id(),
+            // A traceparent's second field is the trace's id.
+            BusPart::TraceId => trace
+                .and_then(|trace| trace.traceparent.split('-').nth(1))
+                .map(str::to_owned),
         };
         let Some(value) = value.filter(|value| !value.is_empty()) else {
             continue;
@@ -182,20 +192,16 @@ pub fn bus_log(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use opentelemetry::Context;
-    use opentelemetry::trace::{
-        SpanContext, SpanId, TraceContextExt, TraceFlags, TraceId, TraceState,
-    };
     use serde_json::json;
     use std::sync::Once;
 
     /// The table's head with `op` and `channel` in it, read off the table.
-    fn table_head(op: BusOp, channel: &str) -> String {
+    fn table_head(op: ServiceTelemetryLogLinesBusOpsItem, channel: &str) -> String {
         service_telemetry_log_lines()
             .expect("the table")
             .bus
             .line
-            .replace("{op}", op.text())
+            .replace("{op}", op.as_str())
             .replace("{channel}", channel)
     }
 
@@ -218,8 +224,18 @@ mod tests {
     /// What the line `bus_log` writes on `channel` shows of `payload`.
     fn shown_of(channel: &str, payload: &Value) -> Value {
         capturing();
-        bus_log(BusOp::Emit, channel, payload, None, None);
-        let tag = format!("{} ", table_head(BusOp::Emit, channel));
+        bus_log(
+            ServiceTelemetryLogLinesBusOpsItem::EMIT,
+            channel,
+            payload,
+            None,
+            None,
+            None,
+        );
+        let tag = format!(
+            "{} ",
+            table_head(ServiceTelemetryLogLinesBusOpsItem::EMIT, channel)
+        );
         let line = line_under(&tag);
         serde_json::from_str(&line[tag.len()..])
             .unwrap_or_else(|error| panic!("{line}: its payload is not JSON: {error}"))
@@ -305,7 +321,10 @@ mod tests {
         capturing();
         let bus = service_telemetry_log_lines().expect("the table").bus;
         bus_lingered("lingered:channel");
-        let head = table_head(BusOp::Linger, "lingered:channel");
+        let head = table_head(
+            ServiceTelemetryLogLinesBusOpsItem::LINGER,
+            "lingered:channel",
+        );
         assert_eq!(line_under(&head), format!("{head} {}", bus.linger_note));
     }
 
@@ -319,22 +338,22 @@ mod tests {
         );
         let (scope, correlation_id) = ("res-1", "a89a670a-1b2c-4d3e-8f90-123456789abc");
         let trace_id = "0af7651916cd43dd8448eb211c80319c";
-        let context = Context::current().with_remote_span_context(SpanContext::new(
-            TraceId::from_hex(trace_id).expect("a trace id"),
-            SpanId::from_hex("b7ad6b7169203331").expect("a span id"),
-            TraceFlags::SAMPLED,
-            true,
-            TraceState::default(),
-        ));
-        let _active = context.attach();
+        let trace = TraceCarrier {
+            traceparent: format!("00-{trace_id}-b7ad6b7169203331-01"),
+            tracestate: None,
+        };
         bus_log(
-            BusOp::Recv,
+            ServiceTelemetryLogLinesBusOpsItem::RECV,
             "yield:clone-token-generated",
             &json!({ "response": { "expiresAt": "2026-10-11T00:00:00.000Z", "token": "clone-token" } }),
             Some(scope),
             Some(correlation_id),
+            Some(&trace),
         );
-        let head = table_head(BusOp::Recv, "yield:clone-token-generated");
+        let head = table_head(
+            ServiceTelemetryLogLinesBusOpsItem::RECV,
+            "yield:clone-token-generated",
+        );
         let parts: String = bus
             .parts
             .iter()
@@ -372,13 +391,14 @@ mod tests {
     fn a_part_with_no_value_or_an_empty_one_is_left_out() {
         capturing();
         bus_log(
-            BusOp::Get,
+            ServiceTelemetryLogLinesBusOpsItem::GET,
             "content:bare",
             &json!({ "resourceId": "res-2" }),
             Some(""),
             None,
+            None,
         );
-        let head = table_head(BusOp::Get, "content:bare");
+        let head = table_head(ServiceTelemetryLogLinesBusOpsItem::GET, "content:bare");
         assert_eq!(
             line_under(&format!("{head} ")),
             format!(r#"{head} {{"resourceId":"res-2"}}"#)

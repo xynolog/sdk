@@ -787,6 +787,7 @@ __all__ = [
     "ServiceStatusState",
     "ServiceTelemetryLogLines",
     "ServiceTelemetryLogLinesBus",
+    "ServiceTelemetryLogLinesBusOpsItem",
     "ServiceTelemetryLogLinesBusPartsItem",
     "ServiceTelemetryLogLinesLogger",
     "ServiceTelemetryLogLinesLoggerJson",
@@ -10661,6 +10662,9 @@ class ServiceTelemetryLogLinesBusPartsItem(WireModel, frozen=True, extra="forbid
     characters: Annotated[int | None, Field(description="How many characters of it are shown, from its first.")] = None
 
 
+type ServiceTelemetryLogLinesBusOpsItem = Literal["EMIT", "RECV", "SSE", "PUT", "GET", "LINGER"]
+
+
 class ServiceTelemetryLogLinesBus(WireModel, frozen=True, extra="forbid"):
     """
     A line of the bus log.
@@ -10670,7 +10674,7 @@ class ServiceTelemetryLogLinesBus(WireModel, frozen=True, extra="forbid"):
     parts: Annotated[
         list[ServiceTelemetryLogLinesBusPartsItem], Field(description="What follows the head, in order, each where there is one.")
     ]
-    ops: Annotated[list[str], Field(description="Each operation a line names.")]
+    ops: Annotated[list[ServiceTelemetryLogLinesBusOpsItem], Field(description="Each operation a line names.")]
     linger_note: Annotated[str, Field(alias="lingerNote", description="What a LINGER line says after its channel.")]
 
 

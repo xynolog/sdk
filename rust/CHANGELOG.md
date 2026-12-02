@@ -83,6 +83,16 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** the SDK takes protocol#150, which states the bus log's ops as
+  an enum. `ServiceTelemetryLogLinesBusOpsItem` is that enum, generated with
+  the other Protocol types, and the log-lines table's `bus.ops` holds it,
+  where it held strings. `bus_log::BusOp` is gone: `bus_log` takes the enum.
+- **Breaking:** a bus log line shows the trace what it says travels in, as
+  Protocol's `service-telemetry/log-lines.json` states: an emit's, an
+  upload's and a read's, the trace the traceparent it is sent with names; a
+  frame's, the trace it is delivered in. `bus_log::bus_log` takes that trace
+  (`Option<&TraceCarrier>`) where it read the active span's, and each line is
+  written inside the span of what it says. `trace::active_trace_id` is gone.
 - **Breaking:** a `number` member whose value is whole and below 2^53 in
   magnitude is written as an integer (`3`, not `3.0`), as every other Xynolog
   SDK writes it, and `-0.0` as `0`; any other is written as before

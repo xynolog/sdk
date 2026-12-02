@@ -20615,10 +20615,42 @@ pub struct ServiceTelemetryLogLinesBus {
     /// What follows the head, in order, each where there is one.
     pub parts: Vec<ServiceTelemetryLogLinesBusPartsItem>,
     /// Each operation a line names.
-    pub ops: Vec<String>,
+    pub ops: Vec<ServiceTelemetryLogLinesBusOpsItem>,
     /// What a LINGER line says after its channel.
     #[serde(rename = "lingerNote")]
     pub linger_note: String,
+}
+
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum ServiceTelemetryLogLinesBusOpsItem {
+    #[serde(rename = "EMIT")]
+    EMIT,
+    #[serde(rename = "RECV")]
+    RECV,
+    #[serde(rename = "SSE")]
+    SSE,
+    #[serde(rename = "PUT")]
+    PUT,
+    #[serde(rename = "GET")]
+    GET,
+    #[serde(rename = "LINGER")]
+    LINGER,
+}
+
+impl ServiceTelemetryLogLinesBusOpsItem {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            ServiceTelemetryLogLinesBusOpsItem::EMIT => "EMIT",
+            ServiceTelemetryLogLinesBusOpsItem::RECV => "RECV",
+            ServiceTelemetryLogLinesBusOpsItem::SSE => "SSE",
+            ServiceTelemetryLogLinesBusOpsItem::PUT => "PUT",
+            ServiceTelemetryLogLinesBusOpsItem::GET => "GET",
+            ServiceTelemetryLogLinesBusOpsItem::LINGER => "LINGER",
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]

@@ -578,10 +578,6 @@ class Stream:
             self._router.route(read)
             self._hub.deliver(read)
             return
-        bus_log("RECV", read.channel, read.payload, scope=read.scope, correlation_id=read.correlation_id)
-        if conn in self._superseded:
-            # What closing a retired connection at once would have lost.
-            bus_lingered(read.channel)
         payload = read.payload
         sent_under: TraceCarrier | None = None
         if TRACE_FIELD in payload:
@@ -594,6 +590,11 @@ class Stream:
             scope=read.scope,
             trace=telemetry.received(read.channel, read.scope, sent_under),
         )
+        # Written in the trace the frame is delivered in.
+        bus_log("RECV", frame.channel, frame.payload, scope=frame.scope, correlation_id=frame.correlation_id, trace=frame.trace)
+        if conn in self._superseded:
+            # What closing a retired connection at once would have lost.
+            bus_lingered(frame.channel)
         self._router.route(frame)
         # A scope's position is the last recorded event delivered on it: only
         # an id `LastEventIds` holds in its scope is one.

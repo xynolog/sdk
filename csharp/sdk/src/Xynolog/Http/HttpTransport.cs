@@ -224,8 +224,9 @@ public sealed partial class HttpTransport : IDisposable
     /// and returns how many subscribers the gateway says it reached, when it says.</summary>
     public async Task<long?> EmitAsync(string channel, JsonElement payload, ResourceId? scope = null, string? correlationId = null, CancellationToken cancellation = default)
     {
-        BusLog.Line(BusOp.Emit, channel, scope, correlationId, payload);
         using var activity = SdkTelemetry.Start(TelemetrySpans.BusEmit, SdkTelemetry.BusTags(channel, scope), channel);
+        // Written in the trace the emit is sent with.
+        BusLog.Line(ServiceTelemetryLogLinesBusOpsItem.EMIT, channel, scope, correlationId, payload, Activity.Current?.Context ?? default);
         SdkTelemetry.Sent(channel, scope);
         try { return await SentAsync(channel, payload, scope, correlationId, cancellation).ConfigureAwait(Spawning.Captures); }
         catch (TransportError error) { failures.Publish(error); throw; }
@@ -525,14 +526,14 @@ public sealed partial class HttpTransport : IDisposable
             payload.Remove(ProtocolFacts.TraceField);
             frame = frame with { Payload = JsonSerializer.SerializeToElement(payload) };
         }
-        BusLog.Line(BusOp.Recv, frame.Channel, frame.Scope, frame.CorrelationId, frame.Payload);
-        // What closing a retired connection at once would have lost.
-        if (connection.Retired) BusLog.Lingered(frame.Channel);
         // A frame that carried no trace is received in a span begun in no other: the root of a trace of its own, which it
         // is delivered in when the installed tracer records it. A trace nothing recorded has nothing to join.
         if (parent == default) Activity.Current = null;
         using var activity = SdkTelemetry.Start(TelemetrySpans.BusRecv, SdkTelemetry.BusTags(frame.Channel, frame.Scope), frame.Channel, parent);
         var deliveredIn = parent != default ? parent : activity is { Recorded: true } ? activity.Context : default;
+        BusLog.Line(ServiceTelemetryLogLinesBusOpsItem.RECV, frame.Channel, frame.Scope, frame.CorrelationId, frame.Payload, deliveredIn);
+        // What closing a retired connection at once would have lost.
+        if (connection.Retired) BusLog.Lingered(frame.Channel);
         Deliver(new ReceivedBusFrame(frame, deliveredIn) { EventId = id, Sequence = ++receivedSequence });
     }
 

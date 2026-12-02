@@ -10,14 +10,10 @@ import Data.ByteString.Lazy qualified as Lazy
 import Data.Text (Text)
 import Data.Text qualified as Text
 import Data.Text.Encoding (decodeUtf8, encodeUtf8)
-import OpenTelemetry.Context qualified as Context
-import OpenTelemetry.Context.ThreadLocal (getContext)
-import OpenTelemetry.Trace.Core qualified as Trace
-import OpenTelemetry.Trace.Id qualified as TraceId
 import System.Environment (lookupEnv)
 import System.IO (hFlush, stderr)
 import Xynolog.Internal.Generated.BusLog qualified as Policy
-import Xynolog.Internal.Generated.BusLogLine (BusOp (..), BusPart (..), busOpText, busPartText)
+import Xynolog.Internal.Generated.BusLogLine (BusPart (..), busPartText)
 import Xynolog.ServiceEnvironment (xynologBusLog)
 import Xynolog.ServiceTables (serviceTelemetryLogLines)
 import Xynolog.Types
@@ -40,8 +36,8 @@ shown value = value
 bus :: ServiceTelemetryLogLinesBus
 bus = serviceTelemetryLogLinesBus serviceTelemetryLogLines
 
-heading :: BusOp -> Text -> Text
-heading op channel = Text.replace "{channel}" channel (Text.replace "{op}" (busOpText op) (serviceTelemetryLogLinesBusLine bus))
+heading :: ServiceTelemetryLogLinesBusOpsItem -> Text -> Text
+heading op channel = Text.replace "{channel}" channel (Text.replace "{op}" (serviceTelemetryLogLinesBusOpsItemText op) (serviceTelemetryLogLinesBusLine bus))
 
 placeholder :: BusPart -> Text
 placeholder part = "{" <> busPartText part <> "}"
@@ -55,17 +51,19 @@ parts =
   | row <- serviceTelemetryLogLinesBusParts bus
   ]
 
-line :: Logger -> BusOp -> Text -> Maybe ResourceId -> Maybe Text -> Value -> IO ()
-line (Logger False _) _ _ _ _ _ = pure ()
-line (Logger True write) op channel scope correlation payload = do
-  active <- Context.lookupSpan <$> getContext >>= traverse Trace.getSpanContext
-  let trace =
-        active >>= \context ->
-          let identity = Trace.traceId context
-           in if TraceId.isEmptyTraceId identity then Nothing else Just (TraceId.traceIdBaseEncodedText TraceId.Base16 identity)
-      valued BusPartScope = resourceIdValue <$> scope
+-- | The line of one frame sent or received, or of one read or upload of
+-- content, that travels in @trace@: for what is sent, the trace it is sent
+-- with; for a frame received, the trace it is delivered in.
+line :: Logger -> ServiceTelemetryLogLinesBusOpsItem -> Text -> Maybe ResourceId -> Maybe Text -> Value -> Maybe TraceCarrier -> IO ()
+line (Logger False _) _ _ _ _ _ _ = pure ()
+line (Logger True write) op channel scope correlation payload trace = do
+  let valued BusPartScope = resourceIdValue <$> scope
       valued BusPartCorrelationId = correlation
-      valued BusPartTraceId = trace
+      -- A traceparent's second field is the trace's id.
+      valued BusPartTraceId =
+        trace >>= \carrier -> case Text.splitOn "-" (traceCarrierTraceparent carrier) of
+          _ : identity : _ -> Just identity
+          _ -> Nothing
       written (part, row) = case valued part of
         Just value
           | not (Text.null value) ->
@@ -79,9 +77,9 @@ line (Logger True write) op channel scope correlation payload = do
 -- | What a connection a handoff retired delivered, said after its RECV line.
 lingered :: Logger -> Text -> IO ()
 lingered (Logger False _) _ = pure ()
-lingered (Logger True write) channel = write (heading BusOpLinger channel <> " " <> serviceTelemetryLogLinesBusLingerNote bus)
+lingered (Logger True write) channel = write (heading ServiceTelemetryLogLinesBusOpsItemLINGER channel <> " " <> serviceTelemetryLogLinesBusLingerNote bus)
 
-frame :: Logger -> BusOp -> BusFrame -> IO ()
+frame :: Logger -> ServiceTelemetryLogLinesBusOpsItem -> BusFrame -> Maybe TraceCarrier -> IO ()
 frame logger op value =
   line
     logger
@@ -91,5 +89,5 @@ frame logger op value =
     (busFrameCorrelationId value)
     (Object (busFramePayloadAdditionalProperties (busFramePayload value)))
 
-content :: Logger -> BusOp -> Value -> IO ()
+content :: Logger -> ServiceTelemetryLogLinesBusOpsItem -> Value -> Maybe TraceCarrier -> IO ()
 content logger op = line logger op "content" Nothing Nothing

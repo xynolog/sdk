@@ -31,7 +31,6 @@ import type {
 import {
   KeptForFirstReader,
   TransportError,
-  busLog,
   gatewayHeaders,
   gatewayRoutes,
   relayFrames,
@@ -555,13 +554,6 @@ export class HttpTransport implements ITransport, IGatewayOperations {
     envelope?: BusEnvelope,
     signal?: AbortSignal,
   ): Promise<number | undefined> {
-    busLog(
-      'EMIT',
-      channel as string,
-      payload,
-      envelope?.scope,
-      envelope?.correlationId,
-    );
     recordBusSent(channel as string, envelope?.scope);
     return withSpan(
       SPAN_BUS_EMIT.replace(TELEMETRY_CHANNEL, channel as string),

@@ -120,6 +120,18 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** the SDK takes protocol#150, which states the bus log's ops as
+  an enum. `Service_tables.Service_telemetry_log_lines.ops_item` is that enum,
+  generated with the table, and the table's `bus.ops` holds it, where it held
+  strings. `Bus_log.op` and its constructors are gone: `Bus_log.head`, `line`
+  and `write` take an `ops_item`.
+- The bus log (`XYNOLOG_BUS_LOG`) writes to stderr, where it wrote to
+  stdout, as every Xynolog SDK now does: a program's stdout is its own.
+- A received frame's bus log line shows the trace the frame is delivered
+  in, as Protocol's `service-telemetry/log-lines.json` states: a frame that
+  carried no trace, whose recv span the installed tracer records, is written
+  in that span's trace, where it was written in none. A duplicate frame,
+  which is not delivered, is not written.
 - A frame that carried no trace, on any channel, is received in a
   `bus.recv:{channel}` span with no parent, begun through the OpenTelemetry
   tracer the process installed (`Opentelemetry.Trace_provider`), the ambient

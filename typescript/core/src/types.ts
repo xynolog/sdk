@@ -9730,7 +9730,7 @@ export type ServiceTelemetryLogLinesBus = {
   /** What follows the head, in order, each where there is one. */
   parts: ServiceTelemetryLogLinesBusPartsItem[];
   /** Each operation a line names. */
-  ops: string[];
+  ops: ServiceTelemetryLogLinesBusOpsItem[];
   /** What a LINGER line says after its channel. */
   lingerNote: string;
 };
@@ -9743,6 +9743,9 @@ export type ServiceTelemetryLogLinesBusPartsItem = {
   /** How many characters of it are shown, from its first. */
   characters?: number;
 };
+
+export type ServiceTelemetryLogLinesBusOpsItem =
+  'EMIT' | 'RECV' | 'SSE' | 'PUT' | 'GET' | 'LINGER';
 
 /** The line the supervisor writes when it starts a service. */
 export type ServiceTelemetryLogLinesSupervisor = {

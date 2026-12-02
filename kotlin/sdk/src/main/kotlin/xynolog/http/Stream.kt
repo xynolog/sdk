@@ -22,7 +22,6 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import xynolog.Timings
 import xynolog.TransportTiming
 import xynolog.bus.BusLog
-import xynolog.bus.BusOp
 import xynolog.bus.UNDECODED
 import xynolog.bus.faultOf
 import xynolog.bus.readOf
@@ -55,6 +54,7 @@ import xynolog.types.ConnectionState
 import xynolog.types.Fault
 import xynolog.types.FrameRefusal
 import xynolog.types.PersistedEventId
+import xynolog.types.ServiceTelemetryLogLinesBusOpsItem
 import xynolog.types.TraceCarrier
 import xynolog.types.wireJson
 import java.io.IOException
@@ -412,15 +412,16 @@ internal class Stream(
         var payload = read.payload
         val correlationId = read.correlationId
         val scope = read.scope
-        BusLog.line(BusOp.Recv, channel, payload, scope, correlationId)
-        // What closing a retired connection at once would have lost.
-        if (conn in superseded) BusLog.linger(channel)
         var sentUnder: TraceCarrier? = null
         if (TRACE_FIELD in payload) {
             sentUnder = sentUnder(payload.getValue(TRACE_FIELD))
             payload = JsonObject(payload - TRACE_FIELD)
         }
         val frame = Frame(channel, payload, correlationId, scope, Telemetry.received(channel, scope, sentUnder))
+        // Written in the trace the frame is delivered in.
+        BusLog.line(ServiceTelemetryLogLinesBusOpsItem.RECV, channel, payload, scope, correlationId, frame.trace)
+        // What closing a retired connection at once would have lost.
+        if (conn in superseded) BusLog.linger(channel)
         router.route(frame)
         // A scope's position is the last recorded event delivered on it: only an id `lastEventIds` holds in that scope is one.
         // It is kept across the client's lives only once the client's refresher has taken the event, which the place

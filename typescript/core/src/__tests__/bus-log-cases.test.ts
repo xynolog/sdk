@@ -4,7 +4,7 @@
  * member whose name is one of the table's `names` is withheld, and nothing
  * else of a line changes.
  *
- * `busLog` writes with `console.debug(tag, payload)`, so what it shows of a
+ * `busLog` writes with `console.error(tag, payload)`, so what it shows of a
  * payload is the second thing it hands the console.
  */
 
@@ -19,25 +19,25 @@ const TAG = `[bus EMIT] ${CHANNEL}`;
 
 const flag = globalThis as { __XYNOLOG_BUS_LOG__?: boolean };
 let saved: boolean | undefined;
-let debug: ReturnType<typeof vi.spyOn>;
+let stderr: ReturnType<typeof vi.spyOn>;
 
 beforeEach(() => {
   saved = flag.__XYNOLOG_BUS_LOG__;
   flag.__XYNOLOG_BUS_LOG__ = true;
-  debug = vi.spyOn(console, 'debug').mockImplementation(() => {});
+  stderr = vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 
 afterEach(() => {
   if (saved === undefined) delete flag.__XYNOLOG_BUS_LOG__;
   else flag.__XYNOLOG_BUS_LOG__ = saved;
-  debug.mockRestore();
+  stderr.mockRestore();
 });
 
 /** What the one line written showed of its payload. */
 function shownOf(payload: unknown): unknown {
   busLog('EMIT', CHANNEL, payload);
-  expect(debug).toHaveBeenCalledTimes(1);
-  const [tag, shown] = debug.mock.calls[0] ?? [];
+  expect(stderr).toHaveBeenCalledTimes(1);
+  const [tag, shown] = stderr.mock.calls[0] ?? [];
   expect(tag).toBe(TAG);
   return shown;
 }
