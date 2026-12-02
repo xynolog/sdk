@@ -19,6 +19,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
+import okhttp3.OkHttpClient
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -173,7 +174,9 @@ private fun holdsTheScopeOf(subscription: JsonObject, resource: String): Boolean
 
 /** A session over HTTP from a kept sign-in: opened, renewed through itself, keeping its caches for the person its gateway names, and closed with what it opened. */
 class SessionFromKeptTest {
-    private fun kb(realm: Realm) = KbTarget(id = "local", label = "Local", endpoint = HttpEndpoint(host = "127.0.0.1", port = realm.origin.substringAfterLast(':').toLong(), protocol = HttpEndpointProtocol.Http))
+    private fun kb(realm: Realm) = kb(realm.origin)
+
+    private fun kb(origin: String) = KbTarget(id = "local", label = "Local", endpoint = HttpEndpoint(host = "127.0.0.1", port = origin.substringAfterLast(':').toLong(), protocol = HttpEndpointProtocol.Http))
 
     @Test
     fun aTokenTheGatewayRefusesAsTheSessionStartsIsRenewedThroughTheSession() = runBlocking {
@@ -196,6 +199,64 @@ class SessionFromKeptTest {
         }
     }
 
+    // Who the token is, asked as the session starts, is a read: one that got no answer is sent once more, and the
+    // two are one ask (specs/src/session/cases.json, startup). SessionCasesTest's rows count the session's asks, each
+    // the one the gateway is sent or the pair this makes, and give an unreachable gateway as a 503, which is an answer.
+    @Test
+    fun anAskOfWhoTheTokenIsThatGotNoAnswerIsAnsweredWhenSentAgainAndRenewsNothing() = runBlocking {
+        Realm().use { realm ->
+            realm.drop("/api/users/me", 1)
+            realm.script("/api/users/me", Said(200, alice))
+            val kept = MemorySignIn(StoredSession(AccessToken(tokenFor("access-1")), "refresh-1", SCRIPT_CLIENT_ID, "${realm.origin}/token", null, null))
+            sessionFromKept(kb(realm), kept, ClientTiming(), TransportTiming()).use { opened ->
+                assertEquals("alice@example.org", opened.session.user.value?.email)
+                assertEquals(emptyList<Asked>(), realm.of("/token"))
+            }
+        }
+    }
+
+    // The caller's client would send a request again on a connection that failed, and the first connection it tries
+    // is the one it kept from the request before: no client beneath the session sends the ask again, the caller's
+    // neither, so the gateway is sent the session's two.
+    @Test
+    fun anAskOfWhoTheTokenIsThatGotNoAnswerTwiceIsNotSentAThirdTime() = runBlocking {
+        CountingGateway { read -> if (read == 0) ANSWERED else null }.use { gateway ->
+            val http = OkHttpClient()
+            gateway.warm(http)
+            val kept = MemorySignIn(StoredSession(AccessToken(tokenFor("access-1")), "refresh-1", SCRIPT_CLIENT_ID, "${gateway.origin}/token", null, null))
+            sessionFromKept(kb(gateway.origin), kept, ClientTiming(), TransportTiming(), http = http).use { opened ->
+                assertNull(opened.session.user.value)
+                assertEquals(2, gateway.asked(GET_CURRENT_USER.path), "${gateway.asked}")
+            }
+        }
+    }
+
+    // A 503 that says to come back at once is an answer all the same: no client beneath the session follows it.
+    @Test
+    fun anAskOfWhoTheTokenAnsweredWithA503ThatSaysToComeBackAtOnceIsSentOnce() = runBlocking {
+        CountingGateway { BACK_AT_ONCE }.use { gateway ->
+            val kept = MemorySignIn(StoredSession(AccessToken(tokenFor("access-1")), "refresh-1", SCRIPT_CLIENT_ID, "${gateway.origin}/token", null, null))
+            sessionFromKept(kb(gateway.origin), kept, ClientTiming(), TransportTiming(), http = OkHttpClient()).use { opened ->
+                assertNull(opened.session.user.value)
+                assertEquals(1, gateway.asked(GET_CURRENT_USER.path), "${gateway.asked}")
+            }
+        }
+    }
+
+    @Test
+    fun anAskOfWhoTheTokenAnsweredWithA503IsAnsweredAndTheGatewayIsAskedOnce() = runBlocking {
+        Realm().use { realm ->
+            // Asked again, the gateway would say who the token is: a 503 is an answer all the same, so it is not.
+            realm.script("/api/users/me", Said(503, buildJsonObject { put("error", "the gateway is unavailable") }), Said(200, alice))
+            val kept = MemorySignIn(StoredSession(AccessToken(tokenFor("access-1")), "refresh-1", SCRIPT_CLIENT_ID, "${realm.origin}/token", null, null))
+            sessionFromKept(kb(realm), kept, ClientTiming(), TransportTiming()).use { opened ->
+                assertNull(opened.session.user.value)
+                assertEquals(1, realm.of("/api/users/me").size)
+                assertEquals(emptyList<Asked>(), realm.of("/token"))
+            }
+        }
+    }
+
     @Test
     fun aSessionGivenItsCallersClientAsksTheGatewayAndTheIssuerWithIt() = runBlocking {
         Realm().use { realm ->
@@ -204,7 +265,7 @@ class SessionFromKeptTest {
             realm.script("/token", issued(renewed, "refresh-2"))
             val kept = MemorySignIn(StoredSession(AccessToken(tokenFor("access-1")), "refresh-1", SCRIPT_CLIENT_ID, "${realm.origin}/token", null, null))
             val http = CallersHttp()
-            sessionFromKept(kb(realm), kept, ClientTiming(), TransportTiming(), http = http).use { opened ->
+            sessionFromKept(kb(realm), kept, ClientTiming(), TransportTiming(), http = http.client).use { opened ->
                 assertEquals(renewed, opened.session.token.value)
                 withTimeout(5_000) {
                     while (realm.of("/bus/subscribe").isEmpty()) delay(5)

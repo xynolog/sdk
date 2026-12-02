@@ -146,7 +146,7 @@ export const REQUIRED_SCHEMAS: {
     members: {
       declined: { ref: 'ExtractionDeclinedReason' },
       stamp: { kinds: ['string'], minLength: 1 },
-      v: { kinds: ['integer'], enum: [3] },
+      v: { kinds: ['integer'], enum: [3], maximum: 9007199254740991 },
     },
     closed: ['declined', 'stamp', 'v'],
   },
@@ -191,7 +191,7 @@ export const REQUIRED_SCHEMAS: {
           required: ['p', 'y', 'h', 'words'],
           members: {
             h: { kinds: ['number'] },
-            p: { kinds: ['integer'] },
+            p: { kinds: ['integer'], maximum: 9007199254740991 },
             words: {
               kinds: ['array'],
               items: {
@@ -211,8 +211,11 @@ export const REQUIRED_SCHEMAS: {
       pdfClass: { ref: 'PdfClass' },
       stamp: { kinds: ['string'], minLength: 1 },
       text: { kinds: ['string'] },
-      unreadPages: { kinds: ['array'], items: { kinds: ['integer'] } },
-      v: { kinds: ['integer'], enum: [3] },
+      unreadPages: {
+        kinds: ['array'],
+        items: { kinds: ['integer'], maximum: 9007199254740991 },
+      },
+      v: { kinds: ['integer'], enum: [3], maximum: 9007199254740991 },
     },
     closed: [
       'lines',
@@ -396,8 +399,16 @@ export const REQUIRED_SCHEMAS: {
         kinds: ['object'],
         required: ['flushMs', 'maxWaitMs'],
         members: {
-          flushMs: { kinds: ['integer'], minimum: 1 },
-          maxWaitMs: { kinds: ['integer'], minimum: 1 },
+          flushMs: {
+            kinds: ['integer'],
+            minimum: 1,
+            maximum: 9007199254740991,
+          },
+          maxWaitMs: {
+            kinds: ['integer'],
+            minimum: 1,
+            maximum: 9007199254740991,
+          },
         },
         closed: ['flushMs', 'maxWaitMs'],
       },
@@ -458,7 +469,11 @@ export const REQUIRED_SCHEMAS: {
     required: ['events', 'lastSequence'],
     members: {
       events: { kinds: ['array'], items: { ref: 'StoredEventResponse' } },
-      lastSequence: { kinds: ['integer'], minimum: 0 },
+      lastSequence: {
+        kinds: ['integer'],
+        minimum: 0,
+        maximum: 9007199254740991,
+      },
     },
   },
   ArchivistHealth: {
@@ -481,7 +496,11 @@ export const REQUIRED_SCHEMAS: {
     kinds: ['object'],
     required: ['resourceId', 'lastSequence'],
     members: {
-      lastSequence: { kinds: ['integer'], minimum: 0 },
+      lastSequence: {
+        kinds: ['integer'],
+        minimum: 0,
+        maximum: 9007199254740991,
+      },
       resourceId: { ref: 'ResourceId' },
     },
     closed: ['lastSequence', 'resourceId'],
@@ -782,7 +801,7 @@ export const REQUIRED_SCHEMAS: {
     kinds: ['object'],
     required: ['resourceId'],
     members: {
-      limit: { kinds: ['integer'] },
+      limit: { kinds: ['integer'], maximum: 9007199254740991 },
       resourceId: { ref: 'ResourceId' },
       type: { kinds: ['string'] },
       userId: { ref: 'UserId' },
@@ -865,8 +884,8 @@ export const REQUIRED_SCHEMAS: {
     kinds: ['object'],
     required: ['oldIndex', 'newIndex'],
     members: {
-      newIndex: { kinds: ['integer'] },
-      oldIndex: { kinds: ['integer'] },
+      newIndex: { kinds: ['integer'], maximum: 9007199254740991 },
+      oldIndex: { kinds: ['integer'], maximum: 9007199254740991 },
     },
   },
   BrowseResourceRequest: {
@@ -882,7 +901,11 @@ export const REQUIRED_SCHEMAS: {
         kinds: ['object'],
         required: ['resource', 'lastSequence'],
         members: {
-          lastSequence: { kinds: ['integer'], minimum: 1 },
+          lastSequence: {
+            kinds: ['integer'],
+            minimum: 1,
+            maximum: 9007199254740991,
+          },
           resource: { ref: 'ResourceDescriptor' },
         },
         closed: ['lastSequence', 'resource'],
@@ -899,8 +922,8 @@ export const REQUIRED_SCHEMAS: {
     members: {
       archived: { kinds: ['boolean'] },
       entityType: { kinds: ['string'] },
-      limit: { kinds: ['integer'], minimum: 1 },
-      offset: { kinds: ['integer'], minimum: 0 },
+      limit: { kinds: ['integer'], minimum: 1, maximum: 9007199254740991 },
+      offset: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
     },
   },
   BrowseResourcesResult: {
@@ -941,7 +964,13 @@ export const REQUIRED_SCHEMAS: {
   },
   BusEmitAccepted: {
     kinds: ['object'],
-    members: { subscribers: { kinds: ['integer'], minimum: 0 } },
+    members: {
+      subscribers: {
+        kinds: ['integer'],
+        minimum: 0,
+        maximum: 9007199254740991,
+      },
+    },
   },
   BusEmitRequest: {
     kinds: ['object'],
@@ -1249,10 +1278,26 @@ export const REQUIRED_SCHEMAS: {
     required: ['accepts'],
     members: {
       accepts: { kinds: ['array'], minItems: 1, items: { ref: 'JobFilter' } },
-      heldJobStallCheckMs: { kinds: ['integer'], minimum: 0 },
-      heldJobStallMs: { kinds: ['integer'], minimum: 0 },
-      jobClaimTimeoutMs: { kinds: ['integer'], minimum: 0 },
-      markCommitTimeoutMs: { kinds: ['integer'], minimum: 0 },
+      heldJobStallCheckMs: {
+        kinds: ['integer'],
+        minimum: 0,
+        maximum: 9007199254740991,
+      },
+      heldJobStallMs: {
+        kinds: ['integer'],
+        minimum: 0,
+        maximum: 9007199254740991,
+      },
+      jobClaimTimeoutMs: {
+        kinds: ['integer'],
+        minimum: 0,
+        maximum: 9007199254740991,
+      },
+      markCommitTimeoutMs: {
+        kinds: ['integer'],
+        minimum: 0,
+        maximum: 9007199254740991,
+      },
     },
     closed: [
       'accepts',
@@ -1652,13 +1697,20 @@ export const REQUIRED_SCHEMAS: {
                       ],
                     },
                     format: { kinds: ['string'], enum: ['date-time'] },
-                    minimum: { kinds: ['integer'] },
+                    maximum: { kinds: ['integer'], maximum: 9007199254740991 },
+                    minimum: { kinds: ['integer'], maximum: 9007199254740991 },
                     type: {
                       kinds: ['string'],
                       enum: ['integer', 'string', 'boolean'],
                     },
                   },
-                  closed: ['description', 'format', 'minimum', 'type'],
+                  closed: [
+                    'description',
+                    'format',
+                    'maximum',
+                    'minimum',
+                    'type',
+                  ],
                 },
                 {
                   kinds: ['object'],
@@ -2341,8 +2393,16 @@ export const REQUIRED_SCHEMAS: {
         required: ['docs', 'minimum', 'maximum'],
         members: {
           docs: { kinds: ['string'], minLength: 1 },
-          maximum: { kinds: ['integer'], minimum: 0 },
-          minimum: { kinds: ['integer'], minimum: 0 },
+          maximum: {
+            kinds: ['integer'],
+            minimum: 0,
+            maximum: 9007199254740991,
+          },
+          minimum: {
+            kinds: ['integer'],
+            minimum: 0,
+            maximum: 9007199254740991,
+          },
         },
         closed: ['docs', 'maximum', 'minimum'],
       },
@@ -2465,8 +2525,16 @@ export const REQUIRED_SCHEMAS: {
         required: ['docs', 'minimum', 'maximum'],
         members: {
           docs: { kinds: ['string'], minLength: 1 },
-          maximum: { kinds: ['integer'], minimum: 0 },
-          minimum: { kinds: ['integer'], minimum: 1 },
+          maximum: {
+            kinds: ['integer'],
+            minimum: 0,
+            maximum: 9007199254740991,
+          },
+          minimum: {
+            kinds: ['integer'],
+            minimum: 1,
+            maximum: 9007199254740991,
+          },
         },
         closed: ['docs', 'maximum', 'minimum'],
       },
@@ -2475,7 +2543,7 @@ export const REQUIRED_SCHEMAS: {
         required: ['docs', 'times'],
         members: {
           docs: { kinds: ['string'], minLength: 1 },
-          times: { kinds: ['integer'], minimum: 1 },
+          times: { kinds: ['integer'], minimum: 1, maximum: 9007199254740991 },
         },
         closed: ['docs', 'times'],
       },
@@ -2614,7 +2682,9 @@ export const REQUIRED_SCHEMAS: {
       {
         kinds: ['object'],
         required: ['id', 'ok'],
-        members: { id: { kinds: ['integer'], minimum: 1 } },
+        members: {
+          id: { kinds: ['integer'], minimum: 1, maximum: 9007199254740991 },
+        },
         closed: ['id', 'ok'],
       },
       {
@@ -2622,7 +2692,7 @@ export const REQUIRED_SCHEMAS: {
         required: ['id', 'error'],
         members: {
           error: { ref: 'ConformanceFailure' },
-          id: { kinds: ['integer'], minimum: 1 },
+          id: { kinds: ['integer'], minimum: 1, maximum: 9007199254740991 },
         },
         closed: ['error', 'id'],
       },
@@ -2631,7 +2701,7 @@ export const REQUIRED_SCHEMAS: {
         required: ['id', 'abandoned'],
         members: {
           abandoned: { kinds: ['boolean'], enum: [true] },
-          id: { kinds: ['integer'], minimum: 1 },
+          id: { kinds: ['integer'], minimum: 1, maximum: 9007199254740991 },
         },
         closed: ['abandoned', 'id'],
       },
@@ -2639,7 +2709,7 @@ export const REQUIRED_SCHEMAS: {
         kinds: ['object'],
         required: ['id', 'unsupported'],
         members: {
-          id: { kinds: ['integer'], minimum: 1 },
+          id: { kinds: ['integer'], minimum: 1, maximum: 9007199254740991 },
           unsupported: { kinds: ['boolean'], enum: [true] },
         },
         closed: ['id', 'unsupported'],
@@ -2648,7 +2718,7 @@ export const REQUIRED_SCHEMAS: {
         kinds: ['object'],
         required: ['id', 'misuse'],
         members: {
-          id: { kinds: ['integer'], minimum: 1 },
+          id: { kinds: ['integer'], minimum: 1, maximum: 9007199254740991 },
           misuse: { kinds: ['string'] },
         },
         closed: ['id', 'misuse'],
@@ -2690,9 +2760,21 @@ export const REQUIRED_SCHEMAS: {
             kinds: ['object'],
             required: ['upload', 'bytesUploaded'],
             members: {
-              bytesUploaded: { kinds: ['integer'], minimum: 0 },
-              totalBytes: { kinds: ['integer'], minimum: 0 },
-              upload: { kinds: ['integer'], minimum: 1 },
+              bytesUploaded: {
+                kinds: ['integer'],
+                minimum: 0,
+                maximum: 9007199254740991,
+              },
+              totalBytes: {
+                kinds: ['integer'],
+                minimum: 0,
+                maximum: 9007199254740991,
+              },
+              upload: {
+                kinds: ['integer'],
+                minimum: 1,
+                maximum: 9007199254740991,
+              },
             },
             closed: ['bytesUploaded', 'totalBytes', 'upload'],
           },
@@ -2781,7 +2863,7 @@ export const REQUIRED_SCHEMAS: {
       code: { kinds: ['string'] },
       detail: { kinds: ['string'] },
       failureClass: { ref: 'FailureClass' },
-      status: { kinds: ['integer'] },
+      status: { kinds: ['integer'], maximum: 9007199254740991 },
     },
     closed: ['code', 'detail', 'failureClass', 'status'],
   },
@@ -3003,7 +3085,7 @@ export const REQUIRED_SCHEMAS: {
             ],
           },
           headers: { kinds: ['object'] },
-          status: { kinds: ['integer'] },
+          status: { kinds: ['integer'], maximum: 9007199254740991 },
           waited: {
             kinds: ['string'],
             pattern: [
@@ -3191,7 +3273,7 @@ export const REQUIRED_SCHEMAS: {
         kinds: ['object'],
         required: ['frames', 'count'],
         members: {
-          count: { kinds: ['integer'], minimum: 1 },
+          count: { kinds: ['integer'], minimum: 1, maximum: 9007199254740991 },
           frames: { kinds: ['string'], minLength: 1 },
         },
         closed: ['count', 'frames'],
@@ -3225,14 +3307,82 @@ export const REQUIRED_SCHEMAS: {
               'archivist',
             ],
           },
+          turnedAway: {
+            kinds: ['object', 'string'],
+            oneOf: [
+              { kinds: ['string'], enum: ['refused'] },
+              {
+                kinds: ['object'],
+                required: ['readWithout'],
+                members: {
+                  readWithout: {
+                    kinds: ['array'],
+                    minItems: 1,
+                    items: {
+                      kinds: ['string'],
+                      pattern: [
+                        {
+                          of: [
+                            [65, 90],
+                            [95, 95],
+                            [97, 122],
+                          ],
+                          min: 1,
+                          max: 1,
+                        },
+                        {
+                          of: [
+                            [48, 57],
+                            [65, 90],
+                            [95, 95],
+                            [97, 122],
+                          ],
+                          min: 0,
+                        },
+                        {
+                          either: [
+                            [
+                              { of: [[46, 46]], min: 1, max: 1 },
+                              {
+                                of: [
+                                  [65, 90],
+                                  [95, 95],
+                                  [97, 122],
+                                ],
+                                min: 1,
+                                max: 1,
+                              },
+                              {
+                                of: [
+                                  [48, 57],
+                                  [65, 90],
+                                  [95, 95],
+                                  [97, 122],
+                                ],
+                                min: 0,
+                              },
+                            ],
+                          ],
+                          min: 0,
+                        },
+                      ],
+                    },
+                  },
+                },
+                closed: ['readWithout'],
+              },
+            ],
+          },
           with: { kinds: ['object'] },
         },
-        closed: ['backend', 'with'],
+        closed: ['backend', 'turnedAway', 'with'],
       },
       {
         kinds: ['object'],
         required: ['quiet'],
-        members: { quiet: { kinds: ['integer'], minimum: 1 } },
+        members: {
+          quiet: { kinds: ['integer'], minimum: 1, maximum: 9007199254740991 },
+        },
         closed: ['quiet'],
       },
       {
@@ -3765,7 +3915,7 @@ export const REQUIRED_SCHEMAS: {
                 },
               ],
             },
-            number: { kinds: ['integer'] },
+            number: { kinds: ['integer'], maximum: 9007199254740991 },
           },
           closed: ['data', 'docs', 'name', 'number'],
         },
@@ -3840,7 +3990,7 @@ export const REQUIRED_SCHEMAS: {
     kinds: ['object'],
     required: ['userCode', 'verificationUri', 'expiresIn'],
     members: {
-      expiresIn: { kinds: ['integer'], minimum: 0 },
+      expiresIn: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
       userCode: { kinds: ['string'] },
       verificationUri: { kinds: ['string'] },
       verificationUriComplete: { kinds: ['string'] },
@@ -3921,7 +4071,7 @@ export const REQUIRED_SCHEMAS: {
     required: ['version', 'kbs'],
     members: {
       kbs: { kinds: ['array'], items: { ref: 'DiscoveredKB' } },
-      version: { kinds: ['integer'], enum: [1] },
+      version: { kinds: ['integer'], enum: [1], maximum: 9007199254740991 },
     },
   },
   DiscoveryManaged: {
@@ -3997,13 +4147,37 @@ export const REQUIRED_SCHEMAS: {
           'bootDeadlineMs',
         ],
         members: {
-          ackWaitMs: { kinds: ['integer'], minimum: 1 },
-          bootDeadlineMs: { kinds: ['integer'], minimum: 1 },
-          progressWriteIntervalMs: { kinds: ['integer'], minimum: 1 },
-          retentionMs: { kinds: ['integer'], minimum: 1 },
-          retentionSweepMs: { kinds: ['integer'], minimum: 1 },
-          staleRunningMs: { kinds: ['integer'], minimum: 1 },
-          tickMs: { kinds: ['integer'], minimum: 1 },
+          ackWaitMs: {
+            kinds: ['integer'],
+            minimum: 1,
+            maximum: 9007199254740991,
+          },
+          bootDeadlineMs: {
+            kinds: ['integer'],
+            minimum: 1,
+            maximum: 9007199254740991,
+          },
+          progressWriteIntervalMs: {
+            kinds: ['integer'],
+            minimum: 1,
+            maximum: 9007199254740991,
+          },
+          retentionMs: {
+            kinds: ['integer'],
+            minimum: 1,
+            maximum: 9007199254740991,
+          },
+          retentionSweepMs: {
+            kinds: ['integer'],
+            minimum: 1,
+            maximum: 9007199254740991,
+          },
+          staleRunningMs: {
+            kinds: ['integer'],
+            minimum: 1,
+            maximum: 9007199254740991,
+          },
+          tickMs: { kinds: ['integer'], minimum: 1, maximum: 9007199254740991 },
         },
         closed: [
           'ackWaitMs',
@@ -4383,7 +4557,7 @@ export const REQUIRED_SCHEMAS: {
                   ],
                 },
                 retryable: { kinds: ['boolean'] },
-                rpc: { kinds: ['integer'] },
+                rpc: { kinds: ['integer'], maximum: 9007199254740991 },
               },
               closed: ['code', 'docs', 'retryable', 'rpc'],
             },
@@ -5053,7 +5227,9 @@ export const REQUIRED_SCHEMAS: {
   EventMetadata: {
     kinds: ['object'],
     required: ['sequenceNumber'],
-    members: { sequenceNumber: { kinds: ['integer'] } },
+    members: {
+      sequenceNumber: { kinds: ['integer'], maximum: 9007199254740991 },
+    },
   },
   Expected: {
     kinds: ['object'],
@@ -5073,7 +5249,10 @@ export const REQUIRED_SCHEMAS: {
           method: { ref: 'ExtractionMethod' },
           ocrConfidence: { ref: 'OcrConfidence' },
           pdfClass: { ref: 'PdfClass' },
-          unreadPages: { kinds: ['array'], items: { kinds: ['integer'] } },
+          unreadPages: {
+            kinds: ['array'],
+            items: { kinds: ['integer'], maximum: 9007199254740991 },
+          },
         },
       },
     ],
@@ -5156,14 +5335,14 @@ export const REQUIRED_SCHEMAS: {
     kinds: ['object'],
     required: ['type', 'name', 'path', 'size', 'mtime', 'tracked'],
     members: {
-      annotationCount: { kinds: ['integer'] },
+      annotationCount: { kinds: ['integer'], maximum: 9007199254740991 },
       creator: { kinds: ['string'] },
       entityTypes: { kinds: ['array'], items: { kinds: ['string'] } },
       mtime: { kinds: ['string'] },
       name: { kinds: ['string'] },
       path: { kinds: ['string'] },
       resourceId: { ref: 'ResourceId' },
-      size: { kinds: ['integer'] },
+      size: { kinds: ['integer'], maximum: 9007199254740991 },
       tracked: { kinds: ['boolean'] },
       type: { kinds: ['string'], enum: ['file'] },
     },
@@ -5184,9 +5363,13 @@ export const REQUIRED_SCHEMAS: {
     kinds: ['object'],
     required: ['sweep', 'stopped', 'refused', 'streamDrops'],
     members: {
-      refused: { kinds: ['integer'], minimum: 0 },
-      stopped: { kinds: ['integer'], minimum: 0 },
-      streamDrops: { kinds: ['integer'], minimum: 0 },
+      refused: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
+      stopped: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
+      streamDrops: {
+        kinds: ['integer'],
+        minimum: 0,
+        maximum: 9007199254740991,
+      },
       sweep: { kinds: ['string'], enum: ['pending', 'running', 'done', 'due'] },
     },
     closed: ['refused', 'stopped', 'streamDrops', 'sweep'],
@@ -5283,8 +5466,16 @@ export const REQUIRED_SCHEMAS: {
         kinds: ['object'],
         required: ['queuedBytes', 'connections'],
         members: {
-          connections: { kinds: ['integer'], minimum: 1 },
-          queuedBytes: { kinds: ['integer'], minimum: 1 },
+          connections: {
+            kinds: ['integer'],
+            minimum: 1,
+            maximum: 9007199254740991,
+          },
+          queuedBytes: {
+            kinds: ['integer'],
+            minimum: 1,
+            maximum: 9007199254740991,
+          },
         },
         closed: ['connections', 'queuedBytes'],
       },
@@ -5502,7 +5693,7 @@ export const REQUIRED_SCHEMAS: {
         members: {
           entityTypeFrequencies: {
             kinds: ['object'],
-            values: { kinds: ['integer'] },
+            values: { kinds: ['integer'], maximum: 9007199254740991 },
           },
           entityTypes: { kinds: ['array'], items: { kinds: ['string'] } },
           language: { kinds: ['string'] },
@@ -5714,10 +5905,10 @@ export const REQUIRED_SCHEMAS: {
       completedUnits: { kinds: ['array'], items: { kinds: ['string'] } },
       jobId: { ref: 'JobId' },
       jobType: { ref: 'JobType' },
-      maxRetries: { kinds: ['integer'], minimum: 0 },
+      maxRetries: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
       params: { ref: 'JobParams' },
       resourceId: { ref: 'ResourceId' },
-      retryCount: { kinds: ['integer'], minimum: 0 },
+      retryCount: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
       unitCursors: { kinds: ['object'], values: { ref: 'UnitCursor' } },
     },
     closed: [
@@ -5746,8 +5937,16 @@ export const REQUIRED_SCHEMAS: {
       jobId: { ref: 'JobId' },
       jobType: { ref: 'JobType' },
       lastActivityAt: { kinds: ['string'] },
-      silentForMs: { kinds: ['integer'], minimum: 0 },
-      thresholdMs: { kinds: ['integer'], minimum: 0 },
+      silentForMs: {
+        kinds: ['integer'],
+        minimum: 0,
+        maximum: 9007199254740991,
+      },
+      thresholdMs: {
+        kinds: ['integer'],
+        minimum: 0,
+        maximum: 9007199254740991,
+      },
     },
     closed: [
       'heldSince',
@@ -6359,14 +6558,14 @@ export const REQUIRED_SCHEMAS: {
     members: {
       annotationId: { ref: 'AnnotationId' },
       annotationUri: { kinds: ['string'] },
-      attempt: { kinds: ['integer'] },
+      attempt: { kinds: ['integer'], maximum: 9007199254740991 },
       durability: { ref: 'DurabilityEvidence' },
-      foundCount: { kinds: ['integer'] },
+      foundCount: { kinds: ['integer'], maximum: 9007199254740991 },
       jobId: { ref: 'JobId' },
       jobType: { ref: 'JobType' },
       result: { kinds: ['object'] },
       resultResourceId: { ref: 'ResourceId' },
-      totalSteps: { kinds: ['integer'] },
+      totalSteps: { kinds: ['integer'], maximum: 9007199254740991 },
     },
   },
   JobCreateCommand: {
@@ -6503,7 +6702,7 @@ export const REQUIRED_SCHEMAS: {
     members: {
       _userId: { ref: 'UserId' },
       annotationId: { ref: 'AnnotationId' },
-      attempt: { kinds: ['integer'] },
+      attempt: { kinds: ['integer'], maximum: 9007199254740991 },
       completedUnits: { kinds: ['array'], items: { kinds: ['string'] } },
       durability: { ref: 'DurabilityEvidence' },
       error: { kinds: ['string'] },
@@ -6542,7 +6741,7 @@ export const REQUIRED_SCHEMAS: {
     required: ['jobId', 'jobType', 'error'],
     members: {
       annotationId: { ref: 'AnnotationId' },
-      attempt: { kinds: ['integer'] },
+      attempt: { kinds: ['integer'], maximum: 9007199254740991 },
       durability: { ref: 'DurabilityEvidence' },
       error: { kinds: ['string'] },
       failureClass: { ref: 'FailureClass' },
@@ -6588,8 +6787,8 @@ export const REQUIRED_SCHEMAS: {
       completedUnits: { kinds: ['array'], items: { kinds: ['string'] } },
       created: { kinds: ['string'] },
       id: { ref: 'JobId' },
-      maxRetries: { kinds: ['integer'], minimum: 0 },
-      retryCount: { kinds: ['integer'], minimum: 0 },
+      maxRetries: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
+      retryCount: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
       type: { ref: 'JobType' },
       unitCursors: { kinds: ['object'], values: { ref: 'UnitCursor' } },
       userId: { ref: 'UserId' },
@@ -6626,8 +6825,8 @@ export const REQUIRED_SCHEMAS: {
   JobPollOptions: {
     kinds: ['object'],
     members: {
-      everyMs: { kinds: ['integer'], minimum: 0 },
-      withinMs: { kinds: ['integer'], minimum: 0 },
+      everyMs: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
+      withinMs: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
     },
     closed: ['everyMs', 'withinMs'],
   },
@@ -6642,15 +6841,15 @@ export const REQUIRED_SCHEMAS: {
           kinds: ['object'],
           required: ['value', 'foundCount'],
           members: {
-            foundCount: { kinds: ['integer'] },
-            persistedCount: { kinds: ['integer'] },
+            foundCount: { kinds: ['integer'], maximum: 9007199254740991 },
+            persistedCount: { kinds: ['integer'], maximum: 9007199254740991 },
             underReported: {
               kinds: ['object'],
               required: ['pieces', 'found', 'counted'],
               members: {
-                counted: { kinds: ['integer'] },
-                found: { kinds: ['integer'] },
-                pieces: { kinds: ['integer'] },
+                counted: { kinds: ['integer'], maximum: 9007199254740991 },
+                found: { kinds: ['integer'], maximum: 9007199254740991 },
+                pieces: { kinds: ['integer'], maximum: 9007199254740991 },
               },
             },
             value: { kinds: ['string'] },
@@ -6665,12 +6864,12 @@ export const REQUIRED_SCHEMAS: {
           value: { kinds: ['string'] },
         },
       },
-      entitiesEmitted: { kinds: ['integer'] },
-      entitiesExpected: { kinds: ['integer'] },
-      entitiesFound: { kinds: ['integer'] },
+      entitiesEmitted: { kinds: ['integer'], maximum: 9007199254740991 },
+      entitiesExpected: { kinds: ['integer'], maximum: 9007199254740991 },
+      entitiesFound: { kinds: ['integer'], maximum: 9007199254740991 },
       message: { ref: 'JobProgressMessage' },
       percentage: { kinds: ['number'] },
-      processed: { kinds: ['integer'] },
+      processed: { kinds: ['integer'], maximum: 9007199254740991 },
       requestParams: {
         kinds: ['array'],
         items: {
@@ -6685,7 +6884,7 @@ export const REQUIRED_SCHEMAS: {
           },
         },
       },
-      total: { kinds: ['integer'] },
+      total: { kinds: ['integer'], maximum: 9007199254740991 },
     },
   },
   JobProgressAnalyzing: {
@@ -6703,7 +6902,7 @@ export const REQUIRED_SCHEMAS: {
     required: ['code', 'count', 'motivation'],
     members: {
       code: { kinds: ['string'], enum: ['complete-created'] },
-      count: { kinds: ['integer'] },
+      count: { kinds: ['integer'], maximum: 9007199254740991 },
       motivation: { ref: 'Motivation' },
     },
   },
@@ -6720,7 +6919,7 @@ export const REQUIRED_SCHEMAS: {
     required: ['code', 'count'],
     members: {
       code: { kinds: ['string'], enum: ['creating-annotations'] },
-      count: { kinds: ['integer'] },
+      count: { kinds: ['integer'], maximum: 9007199254740991 },
     },
   },
   JobProgressCreatingResource: {
@@ -6733,7 +6932,7 @@ export const REQUIRED_SCHEMAS: {
     required: ['code', 'count'],
     members: {
       code: { kinds: ['string'], enum: ['creating-tag-annotations'] },
-      count: { kinds: ['integer'] },
+      count: { kinds: ['integer'], maximum: 9007199254740991 },
     },
   },
   JobProgressDetectingEntities: {
@@ -6809,7 +7008,7 @@ export const REQUIRED_SCHEMAS: {
     members: {
       _userId: { ref: 'UserId' },
       annotationId: { ref: 'AnnotationId' },
-      attempt: { kinds: ['integer'] },
+      attempt: { kinds: ['integer'], maximum: 9007199254740991 },
       jobId: { ref: 'JobId' },
       jobType: { ref: 'JobType' },
       percentage: { kinds: ['number'] },
@@ -6843,7 +7042,7 @@ export const REQUIRED_SCHEMAS: {
     members: {
       _userId: { ref: 'UserId' },
       annotationId: { ref: 'AnnotationId' },
-      attempt: { kinds: ['integer'] },
+      attempt: { kinds: ['integer'], maximum: 9007199254740991 },
       jobId: { ref: 'JobId' },
       jobType: { ref: 'JobType' },
       resourceId: { ref: 'ResourceId' },
@@ -6856,7 +7055,7 @@ export const REQUIRED_SCHEMAS: {
       annotationId: { ref: 'AnnotationId' },
       jobId: { ref: 'JobId' },
       jobType: { ref: 'JobType' },
-      totalSteps: { kinds: ['integer'] },
+      totalSteps: { kinds: ['integer'], maximum: 9007199254740991 },
     },
   },
   JobStatusRequest: {
@@ -7169,8 +7368,16 @@ export const REQUIRED_SCHEMAS: {
                 kinds: ['object'],
                 required: ['chunkSize', 'overlap'],
                 members: {
-                  chunkSize: { kinds: ['integer'], minimum: 1 },
-                  overlap: { kinds: ['integer'], minimum: 0 },
+                  chunkSize: {
+                    kinds: ['integer'],
+                    minimum: 1,
+                    maximum: 9007199254740991,
+                  },
+                  overlap: {
+                    kinds: ['integer'],
+                    minimum: 0,
+                    maximum: 9007199254740991,
+                  },
                 },
                 closed: ['chunkSize', 'overlap'],
               },
@@ -7246,7 +7453,11 @@ export const REQUIRED_SCHEMAS: {
                 kinds: ['object'],
                 required: ['settleTimeoutMs'],
                 members: {
-                  settleTimeoutMs: { kinds: ['integer'], minimum: 1 },
+                  settleTimeoutMs: {
+                    kinds: ['integer'],
+                    minimum: 1,
+                    maximum: 9007199254740991,
+                  },
                 },
                 closed: ['settleTimeoutMs'],
               },
@@ -7269,7 +7480,11 @@ export const REQUIRED_SCHEMAS: {
             required: ['image', 'resources', 'pdfsAtOnce'],
             members: {
               image: { ref: 'Image' },
-              pdfsAtOnce: { kinds: ['integer'], minimum: 1 },
+              pdfsAtOnce: {
+                kinds: ['integer'],
+                minimum: 1,
+                maximum: 9007199254740991,
+              },
               resources: { ref: 'Resources' },
             },
             closed: ['image', 'pdfsAtOnce', 'resources'],
@@ -7368,7 +7583,13 @@ export const REQUIRED_SCHEMAS: {
       gather: {
         kinds: ['object'],
         required: ['settleTimeoutMs'],
-        members: { settleTimeoutMs: { kinds: ['integer'], minimum: 1 } },
+        members: {
+          settleTimeoutMs: {
+            kinds: ['integer'],
+            minimum: 1,
+            maximum: 9007199254740991,
+          },
+        },
         closed: ['settleTimeoutMs'],
       },
       gatherer: { ref: 'LibrarianEngineConfig' },
@@ -7579,7 +7800,7 @@ export const REQUIRED_SCHEMAS: {
         required: ['persisted', 'annotationIds'],
         members: {
           annotationIds: { kinds: ['array'], items: { ref: 'AnnotationId' } },
-          persisted: { kinds: ['integer'] },
+          persisted: { kinds: ['integer'], maximum: 9007199254740991 },
         },
       },
     },
@@ -7635,7 +7856,7 @@ export const REQUIRED_SCHEMAS: {
     required: ['resourceId', 'jobId', 'jobType'],
     members: {
       _userId: { ref: 'UserId' },
-      attempt: { kinds: ['integer'] },
+      attempt: { kinds: ['integer'], maximum: 9007199254740991 },
       durability: { ref: 'DurabilityEvidence' },
       jobId: { ref: 'JobId' },
       jobType: { kinds: ['string'], enum: ['mark'] },
@@ -7659,12 +7880,19 @@ export const REQUIRED_SCHEMAS: {
     kinds: ['object'],
     required: ['found', 'persisted'],
     members: {
-      byCategory: { kinds: ['object'], values: { kinds: ['integer'] } },
-      errors: { kinds: ['integer'], minimum: 1 },
-      found: { kinds: ['integer'], minimum: 0 },
-      persisted: { kinds: ['integer'], minimum: 0 },
-      uncheckedPieces: { kinds: ['integer'], minimum: 1 },
-      underReportedPieces: { kinds: ['integer'] },
+      byCategory: {
+        kinds: ['object'],
+        values: { kinds: ['integer'], maximum: 9007199254740991 },
+      },
+      errors: { kinds: ['integer'], minimum: 1, maximum: 9007199254740991 },
+      found: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
+      persisted: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
+      uncheckedPieces: {
+        kinds: ['integer'],
+        minimum: 1,
+        maximum: 9007199254740991,
+      },
+      underReportedPieces: { kinds: ['integer'], maximum: 9007199254740991 },
     },
     closed: [
       'byCategory',
@@ -7783,7 +8011,7 @@ export const REQUIRED_SCHEMAS: {
       archived: { kinds: ['boolean'] },
       entityType: { kinds: ['string'] },
       limit: { kinds: ['integer'], minimum: 1, maximum: 200 },
-      offset: { kinds: ['integer'], minimum: 0 },
+      offset: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
       search: { kinds: ['string'] },
     },
   },
@@ -7791,11 +8019,11 @@ export const REQUIRED_SCHEMAS: {
     kinds: ['object'],
     required: ['resources', 'total', 'offset', 'limit', 'matchKind'],
     members: {
-      limit: { kinds: ['integer'], minimum: 1 },
+      limit: { kinds: ['integer'], minimum: 1, maximum: 9007199254740991 },
       matchKind: { kinds: ['string'], enum: ['lexical', 'semantic'] },
-      offset: { kinds: ['integer'], minimum: 0 },
+      offset: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
       resources: { kinds: ['array'], items: { ref: 'ResourceDescriptor' } },
-      total: { kinds: ['integer'], minimum: 0 },
+      total: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
     },
   },
   MatchResourcesResult: {
@@ -8244,9 +8472,9 @@ export const REQUIRED_SCHEMAS: {
     kinds: ['object'],
     required: ['mean', 'lowConfidenceWords', 'totalWords'],
     members: {
-      lowConfidenceWords: { kinds: ['integer'] },
+      lowConfidenceWords: { kinds: ['integer'], maximum: 9007199254740991 },
       mean: { kinds: ['number'] },
-      totalWords: { kinds: ['integer'] },
+      totalWords: { kinds: ['integer'], maximum: 9007199254740991 },
     },
   },
   OllamaEmbeddingConfig: {
@@ -8287,8 +8515,8 @@ export const REQUIRED_SCHEMAS: {
       id: { ref: 'ResourceId' },
       mediaType: { kinds: ['string'] },
       name: { kinds: ['string'] },
-      openedAt: { kinds: ['integer'], minimum: 0 },
-      order: { kinds: ['integer'], minimum: 0 },
+      openedAt: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
+      order: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
       storageUri: { kinds: ['string'] },
     },
   },
@@ -8345,7 +8573,7 @@ export const REQUIRED_SCHEMAS: {
     required: ['page', 'x', 'y', 'width', 'height'],
     members: {
       height: { kinds: ['number'] },
-      page: { kinds: ['integer'] },
+      page: { kinds: ['integer'], maximum: 9007199254740991 },
       width: { kinds: ['number'] },
       x: { kinds: ['number'] },
       y: { kinds: ['number'] },
@@ -8356,10 +8584,10 @@ export const REQUIRED_SCHEMAS: {
     kinds: ['object'],
     required: ['start', 'end', 'page', 'x', 'y', 'width', 'height'],
     members: {
-      end: { kinds: ['integer'], minimum: 0 },
+      end: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
       height: { kinds: ['number'] },
-      page: { kinds: ['integer'] },
-      start: { kinds: ['integer'], minimum: 0 },
+      page: { kinds: ['integer'], maximum: 9007199254740991 },
+      start: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
       width: { kinds: ['number'] },
       x: { kinds: ['number'] },
       y: { kinds: ['number'] },
@@ -8637,10 +8865,10 @@ export const REQUIRED_SCHEMAS: {
         required: ['start', 'end', 'exact', 'anchorMethod'],
         members: {
           anchorMethod: { kinds: ['string'], enum: ['unique-match'] },
-          end: { kinds: ['integer'], minimum: 0 },
+          end: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
           exact: { kinds: ['string'] },
           prefix: { kinds: ['string'] },
-          start: { kinds: ['integer'], minimum: 0 },
+          start: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
           suffix: { kinds: ['string'] },
         },
         closed: ['anchorMethod', 'end', 'exact', 'prefix', 'start', 'suffix'],
@@ -8650,10 +8878,10 @@ export const REQUIRED_SCHEMAS: {
         required: ['start', 'end', 'exact', 'anchorMethod'],
         members: {
           anchorMethod: { kinds: ['string'], enum: ['context-recovered'] },
-          end: { kinds: ['integer'], minimum: 0 },
+          end: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
           exact: { kinds: ['string'] },
           prefix: { kinds: ['string'] },
-          start: { kinds: ['integer'], minimum: 0 },
+          start: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
           suffix: { kinds: ['string'] },
         },
         closed: ['anchorMethod', 'end', 'exact', 'prefix', 'start', 'suffix'],
@@ -8663,10 +8891,10 @@ export const REQUIRED_SCHEMAS: {
         required: ['start', 'end', 'exact', 'anchorMethod'],
         members: {
           anchorMethod: { kinds: ['string'], enum: ['first-of-many'] },
-          end: { kinds: ['integer'], minimum: 0 },
+          end: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
           exact: { kinds: ['string'] },
           prefix: { kinds: ['string'] },
-          start: { kinds: ['integer'], minimum: 0 },
+          start: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
           suffix: { kinds: ['string'] },
         },
         closed: ['anchorMethod', 'end', 'exact', 'prefix', 'start', 'suffix'],
@@ -8676,11 +8904,11 @@ export const REQUIRED_SCHEMAS: {
         required: ['start', 'end', 'exact', 'anchorMethod', 'matchQuality'],
         members: {
           anchorMethod: { kinds: ['string'], enum: ['fuzzy-match'] },
-          end: { kinds: ['integer'], minimum: 0 },
+          end: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
           exact: { kinds: ['string'] },
           matchQuality: { ref: 'MatchQuality' },
           prefix: { kinds: ['string'] },
-          start: { kinds: ['integer'], minimum: 0 },
+          start: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
           suffix: { kinds: ['string'] },
         },
         closed: [
@@ -8742,14 +8970,14 @@ export const REQUIRED_SCHEMAS: {
     members: {
       '@id': { kinds: ['string'] },
       '@type': { ref: 'OneOrMoreStrings' },
-      byteSize: { kinds: ['integer'], minimum: 0 },
+      byteSize: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
       checksum: { kinds: ['string'] },
       conformsTo: { ref: 'OneOrMoreUris' },
       created: { kinds: ['string'] },
       duration: { kinds: ['number'], minimum: 0 },
       encoding: { kinds: ['string'] },
       filename: { kinds: ['string'] },
-      height: { kinds: ['integer'], minimum: 0 },
+      height: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
       language: { kinds: ['string'] },
       mediaType: { kinds: ['string'] },
       modified: { kinds: ['string'] },
@@ -8766,7 +8994,7 @@ export const REQUIRED_SCHEMAS: {
       },
       storageUri: { kinds: ['string'] },
       tags: { kinds: ['array'], items: { kinds: ['string'] } },
-      width: { kinds: ['integer'], minimum: 0 },
+      width: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
     },
   },
   RepresentationAddedPayload: {
@@ -8814,7 +9042,7 @@ export const REQUIRED_SCHEMAS: {
       'error',
     ],
   },
-  RequestId: { kinds: ['string', 'integer'] },
+  RequestId: { kinds: ['string', 'integer'], maximum: 9007199254740991 },
   ResourceAnnotations: {
     kinds: ['object'],
     required: ['resourceId', 'annotations', 'version', 'updatedAt'],
@@ -8822,7 +9050,7 @@ export const REQUIRED_SCHEMAS: {
       annotations: { kinds: ['array'], items: { ref: 'Annotation' } },
       resourceId: { ref: 'ResourceId' },
       updatedAt: { kinds: ['string'] },
-      version: { kinds: ['integer'], minimum: 0 },
+      version: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
     },
     closed: ['annotations', 'resourceId', 'updatedAt', 'version'],
   },
@@ -8834,7 +9062,7 @@ export const REQUIRED_SCHEMAS: {
     kinds: ['object'],
     required: ['name', 'format', 'contentChecksum', 'parentResourceId'],
     members: {
-      contentByteSize: { kinds: ['integer'] },
+      contentByteSize: { kinds: ['integer'], maximum: 9007199254740991 },
       contentChecksum: { kinds: ['string'] },
       creator: { ref: 'Agent' },
       entityTypes: { kinds: ['array'], items: { kinds: ['string'] } },
@@ -8850,7 +9078,7 @@ export const REQUIRED_SCHEMAS: {
     kinds: ['object'],
     required: ['name', 'format', 'contentChecksum'],
     members: {
-      contentByteSize: { kinds: ['integer'] },
+      contentByteSize: { kinds: ['integer'], maximum: 9007199254740991 },
       contentChecksum: { kinds: ['string'] },
       creator: { ref: 'Agent' },
       entityTypes: { kinds: ['array'], items: { kinds: ['string'] } },
@@ -8988,7 +9216,7 @@ export const REQUIRED_SCHEMAS: {
       archived: { kinds: ['boolean'] },
       entityType: { kinds: ['string'] },
       limit: { kinds: ['integer'], minimum: 1, maximum: 200 },
-      offset: { kinds: ['integer'], minimum: 0 },
+      offset: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
     },
     closed: ['archived', 'entityType', 'limit', 'offset'],
   },
@@ -8997,7 +9225,7 @@ export const REQUIRED_SCHEMAS: {
     kinds: ['object'],
     required: ['contentChecksum'],
     members: {
-      contentByteSize: { kinds: ['integer'] },
+      contentByteSize: { kinds: ['integer'], maximum: 9007199254740991 },
       contentChecksum: { kinds: ['string'] },
     },
   },
@@ -9026,7 +9254,11 @@ export const REQUIRED_SCHEMAS: {
     required: ['resource', 'annotations', 'lastSequence'],
     members: {
       annotations: { ref: 'ResourceAnnotations' },
-      lastSequence: { kinds: ['integer'], minimum: 1 },
+      lastSequence: {
+        kinds: ['integer'],
+        minimum: 1,
+        maximum: 9007199254740991,
+      },
       resource: { ref: 'ResourceDescriptor' },
     },
     closed: ['annotations', 'lastSequence', 'resource'],
@@ -9064,9 +9296,13 @@ export const REQUIRED_SCHEMAS: {
     kinds: ['object'],
     required: ['attempts', 'initialDelayMs', 'maxDelayMs'],
     members: {
-      attempts: { kinds: ['integer'], minimum: 1 },
-      initialDelayMs: { kinds: ['integer'], minimum: 1 },
-      maxDelayMs: { kinds: ['integer'], minimum: 1 },
+      attempts: { kinds: ['integer'], minimum: 1, maximum: 9007199254740991 },
+      initialDelayMs: {
+        kinds: ['integer'],
+        minimum: 1,
+        maximum: 9007199254740991,
+      },
+      maxDelayMs: { kinds: ['integer'], minimum: 1, maximum: 9007199254740991 },
     },
     closed: ['attempts', 'initialDelayMs', 'maxDelayMs'],
   },
@@ -9080,7 +9316,7 @@ export const REQUIRED_SCHEMAS: {
       configs: { kinds: ['array'], items: { kinds: ['string'] } },
       current: { kinds: ['string'], enum: ['cwd', 'xynolog-root'] },
       did: { kinds: ['string'] },
-      forwardPort: { kinds: ['integer'] },
+      forwardPort: { kinds: ['integer'], maximum: 9007199254740991 },
       forwarded: { kinds: ['boolean'] },
       identityError: { kinds: ['string'] },
       lastUsed: { kinds: ['string'] },
@@ -9615,7 +9851,10 @@ export const REQUIRED_SCHEMAS: {
           ],
         },
       },
-      ports: { kinds: ['array'], items: { kinds: ['integer'], minimum: 1 } },
+      ports: {
+        kinds: ['array'],
+        items: { kinds: ['integer'], minimum: 1, maximum: 9007199254740991 },
+      },
       runtime: { ref: 'Runtime' },
       service: { ref: 'RunService' },
       target: { ref: 'LocalTarget' },
@@ -9638,9 +9877,9 @@ export const REQUIRED_SCHEMAS: {
     kinds: ['object'],
     required: ['instance', 'exitCode', 'ranMs'],
     members: {
-      exitCode: { kinds: ['integer'], minimum: 0 },
+      exitCode: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
       instance: { ref: 'RunInstance' },
-      ranMs: { kinds: ['integer'], minimum: 0 },
+      ranMs: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
     },
     closed: ['exitCode', 'instance', 'ranMs'],
   },
@@ -9890,7 +10129,9 @@ export const REQUIRED_SCHEMAS: {
   SettingsHoverDelayChangedEvent: {
     kinds: ['object'],
     required: ['hoverDelayMs'],
-    members: { hoverDelayMs: { kinds: ['integer'] } },
+    members: {
+      hoverDelayMs: { kinds: ['integer'], maximum: 9007199254740991 },
+    },
   },
   SettingsListParams: {
     kinds: ['object'],
@@ -10259,8 +10500,8 @@ export const REQUIRED_SCHEMAS: {
     kinds: ['object'],
     required: ['chunkSize', 'overlap'],
     members: {
-      chunkSize: { kinds: ['integer'], minimum: 1 },
-      overlap: { kinds: ['integer'], minimum: 0 },
+      chunkSize: { kinds: ['integer'], minimum: 1, maximum: 9007199254740991 },
+      overlap: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
     },
     closed: ['chunkSize', 'overlap'],
   },
@@ -10290,7 +10531,7 @@ export const REQUIRED_SCHEMAS: {
       kb: { ref: 'KbIdentity' },
       logFormat: { ref: 'LogFormat' },
       logLevel: { ref: 'LogLevel' },
-      pdfsAtOnce: { kinds: ['integer'], minimum: 1 },
+      pdfsAtOnce: { kinds: ['integer'], minimum: 1, maximum: 9007199254740991 },
       port: { kinds: ['integer'], minimum: 1, maximum: 65535 },
       vectors: { ref: 'VectorsConfig' },
     },
@@ -10321,7 +10562,11 @@ export const REQUIRED_SCHEMAS: {
       'index',
     ],
     members: {
-      eventsProcessed: { kinds: ['integer'], minimum: 0 },
+      eventsProcessed: {
+        kinds: ['integer'],
+        minimum: 0,
+        maximum: 9007199254740991,
+      },
       following: { ref: 'FollowerFollowing' },
       index: {
         kinds: ['object'],
@@ -10392,21 +10637,65 @@ export const REQUIRED_SCHEMAS: {
       'resourcesIndexed',
     ],
     members: {
-      annotationVectorsDeleted: { kinds: ['integer'], minimum: 0 },
-      annotationsEmbedded: { kinds: ['integer'], minimum: 0 },
-      annotationsRestamped: { kinds: ['integer'], minimum: 0 },
-      resourceVectorsDeleted: { kinds: ['integer'], minimum: 0 },
-      resourcesEligible: { kinds: ['integer'], minimum: 0 },
-      resourcesEmbedded: { kinds: ['integer'], minimum: 0 },
-      resourcesFailed: { kinds: ['integer'], minimum: 0 },
-      resourcesIndexed: { kinds: ['integer'], minimum: 0 },
-      resourcesReanchored: { kinds: ['integer'], minimum: 0 },
-      resourcesRestamped: { kinds: ['integer'], minimum: 0 },
+      annotationVectorsDeleted: {
+        kinds: ['integer'],
+        minimum: 0,
+        maximum: 9007199254740991,
+      },
+      annotationsEmbedded: {
+        kinds: ['integer'],
+        minimum: 0,
+        maximum: 9007199254740991,
+      },
+      annotationsRestamped: {
+        kinds: ['integer'],
+        minimum: 0,
+        maximum: 9007199254740991,
+      },
+      resourceVectorsDeleted: {
+        kinds: ['integer'],
+        minimum: 0,
+        maximum: 9007199254740991,
+      },
+      resourcesEligible: {
+        kinds: ['integer'],
+        minimum: 0,
+        maximum: 9007199254740991,
+      },
+      resourcesEmbedded: {
+        kinds: ['integer'],
+        minimum: 0,
+        maximum: 9007199254740991,
+      },
+      resourcesFailed: {
+        kinds: ['integer'],
+        minimum: 0,
+        maximum: 9007199254740991,
+      },
+      resourcesIndexed: {
+        kinds: ['integer'],
+        minimum: 0,
+        maximum: 9007199254740991,
+      },
+      resourcesReanchored: {
+        kinds: ['integer'],
+        minimum: 0,
+        maximum: 9007199254740991,
+      },
+      resourcesRestamped: {
+        kinds: ['integer'],
+        minimum: 0,
+        maximum: 9007199254740991,
+      },
       resourcesSkipped: {
         kinds: ['object'],
-        values: { kinds: ['integer'], minimum: 0 },
+        values: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
       },
-      resourcesUnavailable: { kinds: ['integer'], minimum: 0 },
+      resourcesUnavailable: {
+        kinds: ['integer'],
+        minimum: 0,
+        maximum: 9007199254740991,
+      },
     },
     closed: [
       'annotationVectorsDeleted',
@@ -10498,7 +10787,11 @@ export const REQUIRED_SCHEMAS: {
                 kinds: ['object'],
                 required: ['accessTokenLifespan'],
                 members: {
-                  accessTokenLifespan: { kinds: ['integer'], minimum: 1 },
+                  accessTokenLifespan: {
+                    kinds: ['integer'],
+                    minimum: 1,
+                    maximum: 9007199254740991,
+                  },
                 },
                 closed: ['accessTokenLifespan'],
               },
@@ -10702,7 +10995,7 @@ export const REQUIRED_SCHEMAS: {
       timestamp: { kinds: ['string'] },
       type: { kinds: ['string'] },
       userId: { ref: 'UserId' },
-      version: { kinds: ['integer'] },
+      version: { kinds: ['integer'], maximum: 9007199254740991 },
     },
   },
   StoredSession: {
@@ -10961,8 +11254,8 @@ export const REQUIRED_SCHEMAS: {
     kinds: ['object'],
     required: ['type', 'start', 'end'],
     members: {
-      end: { kinds: ['integer'], minimum: 0 },
-      start: { kinds: ['integer'], minimum: 0 },
+      end: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
+      start: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
       type: { kinds: ['string'], enum: ['TextPositionSelector'] },
     },
   },
@@ -10980,10 +11273,10 @@ export const REQUIRED_SCHEMAS: {
     kinds: ['object'],
     required: ['start', 'end', 'exact'],
     members: {
-      end: { kinds: ['integer'], minimum: 0 },
+      end: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
       exact: { kinds: ['string'] },
       prefix: { kinds: ['string'] },
-      start: { kinds: ['integer'], minimum: 0 },
+      start: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
       suffix: { kinds: ['string'] },
     },
     closed: ['end', 'exact', 'prefix', 'start', 'suffix'],
@@ -11012,11 +11305,11 @@ export const REQUIRED_SCHEMAS: {
     kinds: ['object'],
     required: ['next', 'size', 'found', 'emitted', 'errors'],
     members: {
-      emitted: { kinds: ['integer'], minimum: 0 },
-      errors: { kinds: ['integer'], minimum: 0 },
-      found: { kinds: ['integer'], minimum: 0 },
-      next: { kinds: ['integer'], minimum: 0 },
-      size: { kinds: ['integer'], minimum: 1 },
+      emitted: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
+      errors: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
+      found: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
+      next: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
+      size: { kinds: ['integer'], minimum: 1, maximum: 9007199254740991 },
     },
   },
   UnscopedChannelName: {
@@ -11218,7 +11511,11 @@ export const REQUIRED_SCHEMAS: {
         required: ['phase'],
         members: {
           phase: { kinds: ['string'], enum: ['started'] },
-          totalBytes: { kinds: ['integer'], minimum: 0 },
+          totalBytes: {
+            kinds: ['integer'],
+            minimum: 0,
+            maximum: 9007199254740991,
+          },
         },
         closed: ['phase', 'totalBytes'],
       },
@@ -11226,9 +11523,17 @@ export const REQUIRED_SCHEMAS: {
         kinds: ['object'],
         required: ['phase', 'bytesUploaded'],
         members: {
-          bytesUploaded: { kinds: ['integer'], minimum: 0 },
+          bytesUploaded: {
+            kinds: ['integer'],
+            minimum: 0,
+            maximum: 9007199254740991,
+          },
           phase: { kinds: ['string'], enum: ['progress'] },
-          totalBytes: { kinds: ['integer'], minimum: 0 },
+          totalBytes: {
+            kinds: ['integer'],
+            minimum: 0,
+            maximum: 9007199254740991,
+          },
         },
         closed: ['bytesUploaded', 'phase', 'totalBytes'],
       },
@@ -11251,7 +11556,11 @@ export const REQUIRED_SCHEMAS: {
     kinds: ['object'],
     required: ['requestId', 'verificationUri', 'userCode', 'expiresInSeconds'],
     members: {
-      expiresInSeconds: { kinds: ['integer'], minimum: 0 },
+      expiresInSeconds: {
+        kinds: ['integer'],
+        minimum: 0,
+        maximum: 9007199254740991,
+      },
       requestId: { ref: 'RequestId' },
       userCode: { kinds: ['string'] },
       verificationUri: { kinds: ['string'] },
@@ -11343,7 +11652,7 @@ export const REQUIRED_SCHEMAS: {
     required: ['resourceId', 'sequenceNumber'],
     members: {
       resourceId: { ref: 'ResourceId' },
-      sequenceNumber: { kinds: ['integer'] },
+      sequenceNumber: { kinds: ['integer'], maximum: 9007199254740991 },
     },
   },
   WeaveRebuildCommand: {
@@ -11411,11 +11720,31 @@ export const REQUIRED_SCHEMAS: {
               'orphaned',
             ],
             members: {
-              divergent: { kinds: ['integer'], minimum: 0 },
-              healFailures: { kinds: ['integer'], minimum: 0 },
-              healed: { kinds: ['integer'], minimum: 0 },
-              orphaned: { kinds: ['integer'], minimum: 0 },
-              resourcesChecked: { kinds: ['integer'], minimum: 0 },
+              divergent: {
+                kinds: ['integer'],
+                minimum: 0,
+                maximum: 9007199254740991,
+              },
+              healFailures: {
+                kinds: ['integer'],
+                minimum: 0,
+                maximum: 9007199254740991,
+              },
+              healed: {
+                kinds: ['integer'],
+                minimum: 0,
+                maximum: 9007199254740991,
+              },
+              orphaned: {
+                kinds: ['integer'],
+                minimum: 0,
+                maximum: 9007199254740991,
+              },
+              resourcesChecked: {
+                kinds: ['integer'],
+                minimum: 0,
+                maximum: 9007199254740991,
+              },
             },
             closed: [
               'divergent',
@@ -11500,7 +11829,11 @@ export const REQUIRED_SCHEMAS: {
       },
       engine: { ref: 'Engine' },
       jobs: { kinds: ['array'], minItems: 1, items: { ref: 'JobFilter' } },
-      jobsCompleted: { kinds: ['integer'], minimum: 0 },
+      jobsCompleted: {
+        kinds: ['integer'],
+        minimum: 0,
+        maximum: 9007199254740991,
+      },
       lastActivityAt: { kinds: ['string', 'null'] },
       lastClaimAt: { kinds: ['string', 'null'] },
       lastFinishedAt: { kinds: ['string', 'null'] },
@@ -11610,7 +11943,11 @@ export const REQUIRED_SCHEMAS: {
         kinds: ['object', 'null'],
         oneOf: [{ kinds: ['null'] }, { ref: 'WorkerActiveJob' }],
       },
-      jobsCompleted: { kinds: ['integer'], minimum: 0 },
+      jobsCompleted: {
+        kinds: ['integer'],
+        minimum: 0,
+        maximum: 9007199254740991,
+      },
       lastActivityAt: { kinds: ['string', 'null'] },
       lastClaimAt: { kinds: ['string', 'null'] },
       lastFinishedAt: { kinds: ['string', 'null'] },
@@ -11632,8 +11969,12 @@ export const REQUIRED_SCHEMAS: {
         kinds: ['object'],
         required: ['claims', 'capacity'],
         members: {
-          capacity: { kinds: ['integer'], minimum: 1 },
-          claims: { kinds: ['integer'], minimum: 0 },
+          capacity: {
+            kinds: ['integer'],
+            minimum: 1,
+            maximum: 9007199254740991,
+          },
+          claims: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
         },
         closed: ['capacity', 'claims'],
       },
@@ -11641,10 +11982,22 @@ export const REQUIRED_SCHEMAS: {
         kinds: ['object'],
         required: ['pending', 'running'],
         members: {
-          completed: { kinds: ['integer'], minimum: 0 },
-          failed: { kinds: ['integer'], minimum: 0 },
-          pending: { kinds: ['integer'], minimum: 0 },
-          running: { kinds: ['integer'], minimum: 0 },
+          completed: {
+            kinds: ['integer'],
+            minimum: 0,
+            maximum: 9007199254740991,
+          },
+          failed: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
+          pending: {
+            kinds: ['integer'],
+            minimum: 0,
+            maximum: 9007199254740991,
+          },
+          running: {
+            kinds: ['integer'],
+            minimum: 0,
+            maximum: 9007199254740991,
+          },
         },
         closed: ['completed', 'failed', 'pending', 'running'],
       },
@@ -11664,7 +12017,7 @@ export const REQUIRED_SCHEMAS: {
     members: {
       _userId: { ref: 'UserId' },
       archiveOriginal: { kinds: ['boolean'] },
-      byteSize: { kinds: ['integer'] },
+      byteSize: { kinds: ['integer'], maximum: 9007199254740991 },
       contentChecksum: { kinds: ['string'] },
       format: { ref: 'ContentFormat' },
       name: { kinds: ['string'] },
@@ -11689,7 +12042,7 @@ export const REQUIRED_SCHEMAS: {
     ],
     members: {
       _userId: { ref: 'UserId' },
-      byteSize: { kinds: ['integer'] },
+      byteSize: { kinds: ['integer'], maximum: 9007199254740991 },
       contentChecksum: { kinds: ['string'] },
       entityTypes: { kinds: ['array'], items: { kinds: ['string'] } },
       format: { ref: 'ContentFormat' },
@@ -11720,7 +12073,7 @@ export const REQUIRED_SCHEMAS: {
     members: {
       _roles: { kinds: ['array'], items: { kinds: ['string'] } },
       _userId: { ref: 'UserId' },
-      byteSize: { kinds: ['integer'] },
+      byteSize: { kinds: ['integer'], maximum: 9007199254740991 },
       contentChecksum: { kinds: ['string'] },
       entityTypes: { kinds: ['array'], items: { kinds: ['string'] } },
       format: { ref: 'ContentFormat' },
@@ -11751,7 +12104,7 @@ export const REQUIRED_SCHEMAS: {
     members: {
       _userId: { ref: 'UserId' },
       annotationId: { ref: 'AnnotationId' },
-      attempt: { kinds: ['integer'] },
+      attempt: { kinds: ['integer'], maximum: 9007199254740991 },
       durability: { ref: 'DurabilityEvidence' },
       jobId: { ref: 'JobId' },
       jobType: { kinds: ['string'], enum: ['yield'] },
@@ -11806,7 +12159,7 @@ export const REQUIRED_SCHEMAS: {
     required: ['resourceId', 'storageUri', 'contentChecksum', 'byteSize'],
     members: {
       _userId: { ref: 'UserId' },
-      byteSize: { kinds: ['integer'] },
+      byteSize: { kinds: ['integer'], maximum: 9007199254740991 },
       contentChecksum: { kinds: ['string'] },
       resourceId: { ref: 'ResourceId' },
       storageUri: { kinds: ['string'] },

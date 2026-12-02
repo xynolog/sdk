@@ -10,7 +10,7 @@ import Control.Concurrent.STM
 import Control.Exception (IOException, bracket, finally, throwIO, try)
 import Control.Monad (forM_, unless, void, when)
 import ControlledTime qualified as Time
-import Data.Aeson (FromJSON, Result (..), Value (..), eitherDecodeStrict', encode, fromJSON, object, (.=))
+import Data.Aeson (FromJSON, Result (..), Value (..), eitherDecodeStrict', encode, fromJSON, object, toJSON, (.=))
 import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KM
 import Data.ByteString qualified as Bytes
@@ -22,7 +22,9 @@ import Data.Scientific (Scientific)
 import Data.Set qualified as Set
 import Data.Text (Text)
 import Data.Text qualified as Text
-import Data.Text.Encoding (decodeUtf8)
+import Data.Text.Encoding (decodeUtf8, encodeUtf8)
+import Data.UUID.Types qualified as UUID
+import IssuerCases (jsonReply, route, streamingPeer)
 import Streaming.Prelude qualified as Stream
 import System.FilePath ((</>))
 import Xynolog.Bus qualified as Bus
@@ -30,13 +32,15 @@ import Xynolog.Client qualified as Client
 import Xynolog.Content qualified as Content
 import Xynolog.ErrorCodes qualified as Code
 import Xynolog.Errors
+import Xynolog.Http qualified as Http
+import Xynolog.Http.Routes (HttpRoute (GetCurrentUser), routePath)
 import Xynolog.Registry.Stored qualified as Stored
 import Xynolog.Retry qualified as Retry
 import Xynolog.Session qualified as Session
 import Xynolog.SessionStorage qualified as Storage
 import Xynolog.SignIn qualified as SignIn
 import Xynolog.StateValue qualified as State
-import Xynolog.Timing (errorsKeptForFirstReaderCount)
+import Xynolog.Timing (errorsKeptForFirstReaderCount, requestRetryPauseMs)
 import Xynolog.Timing.Settings qualified as Settings
 import Xynolog.Transport qualified as Transport
 import Xynolog.Types
@@ -145,7 +149,9 @@ sessionCases root fixtures = do
                 atomically (writeTVar answered (Just current))
                 pure (Just current)
               "refuses" -> throwIO (TransportError Code.TransportUnauthorized "refused" (Just 401) Nothing)
-              "unreachable" -> throwIO (TransportError Code.TransportUnavailable "no answer" Nothing Nothing)
+              -- The session's ask reaches this validate with no transport between, so the runner counts
+              -- where the gateway receives each ask; unreachable is a 503, an answer.
+              "unreachable" -> throwIO (TransportError Code.TransportUnavailable "HTTP 503 Service Unavailable" (Just 503) Nothing)
               _ -> ioError (userError "unknown gateway script answer")
           renew handed = do
             unless (handed == found) (atomically (modifyTVar' handedOther (<> [handed])))
@@ -221,7 +227,8 @@ sessionCases root fixtures = do
   externalCases target person
   orderCases target
   keptForFirstReaderCases target person
-  putStrLn "PASS every shared session startup/refusal case, bounded renewal, reconnect recovery, disposal, the order errors are said in and what is kept for their first reader"
+  whoAmICases person
+  putStrLn "PASS every shared session startup/refusal case, bounded renewal, reconnect recovery, disposal, the order errors are said in, what is kept for their first reader, and the who-am-I ask sent once more when it got no answer"
   where
     whenSignedIn text action = if text == ("signed-in" :: Text) then action else pure ()
 
@@ -303,6 +310,41 @@ orderCases target = do
       sayTheRest
       atomically (readTVar into >>= \so -> if length so < length inOrder then retry else pure so)
   require ("what a reader listening heard is not in the order it was met: " ++ show heard) (heard == inOrder)
+
+-- | A kept session's ask of who its token is is a read (specs/src/session/cases.json, `startup`): one whose
+-- connection closed before any response is sent once more, after requestRetryPauseMs, and the two are one ask;
+-- one the gateway answers, a 503 among them, is not sent again. Counted as the requests the gateway receives.
+whoAmICases :: UserResponse -> IO ()
+whoAmICases person =
+  forM_ [(["unanswered", "accepts"], 2, Just person), (["unavailable"], 1, Nothing)] $ \(script, sent, named) -> do
+    time <- Time.newTime
+    replies <- newTVarIO (script :: [Text])
+    asks <- newTVarIO (0 :: Int)
+    pool <- streamingPeer $ \request write hangUp ->
+      if route request == encodeUtf8 (routePath GetCurrentUser)
+        then do
+          reply <- atomically $ do
+            modifyTVar' asks (+ 1)
+            pending <- readTVar replies
+            case pending of
+              next : rest -> writeTVar replies (if null rest then [next] else rest) >> pure next
+              [] -> pure "unavailable"
+          atomically $ case reply of
+            "unanswered" -> hangUp
+            "accepts" -> write (jsonReply 200 (toJSON person))
+            _ -> write (jsonReply 503 (object ["error" .= String "not ready"]))
+        else atomically (write (jsonReply 503 (object ["error" .= String "not ready"])))
+    kept <- SignIn.newMemorySignIn
+    target <- kb
+    SignIn.keep kept (stored (jwt 3600 0))
+    let http = Http.HttpOptions "http://unused.test:1" pool (ioError (userError "the session did not replace the token reader")) (const (ioError (userError "the session did not replace the renewer"))) (timeOptions time) Settings.protocolTransportTiming (pure (UUID.fromWords 0 0 0 1)) Set.empty (pure Map.empty) (\_ _ -> pure ())
+        options = Session.KeptSessionOptions "who-am-i" target kept Nothing (const (pure ())) (pure 1800000000)
+    opening <- async (Session.fromKeptSession http Settings.protocolClientTiming Nothing options)
+    Time.advance time (requestRetryPauseMs * 1000000)
+    opened <- wait opening
+    (`finally` Session.closeOpenedSession opened) $ do
+      require ("the gateway was asked who the token is " ++ show sent ++ " times, not as " ++ show script ++ " says") . (== sent) =<< readTVarIO asks
+      require "the session does not name whom the gateway last said" . (== named) =<< atomically (State.current (Session.user (Session.openedSession opened)))
 
 -- | A session nobody has read says more than it keeps for a first reader:
 -- the first reader is given the latest errorsKeptForFirstReaderCount, in the

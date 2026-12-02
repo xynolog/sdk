@@ -230,7 +230,13 @@ let shape_12 () =
       [
         ("declined", { any with reference = Some "ExtractionDeclinedReason" });
         ("stamp", { any with kinds = Some [ String ]; min_length = Some 1 });
-        ("v", { any with kinds = Some [ Integer ]; enum = Some [ `Intlit "3" ] });
+        ( "v",
+          {
+            any with
+            kinds = Some [ Integer ];
+            enum = Some [ `Intlit "3" ];
+            maximum = Some "9007199254740991";
+          } );
       ];
     closed = Some [ "declined"; "stamp"; "v" ];
   }
@@ -289,7 +295,12 @@ let shape_15 () =
                   members =
                     [
                       ("h", { any with kinds = Some [ Number ] });
-                      ("p", { any with kinds = Some [ Integer ] });
+                      ( "p",
+                        {
+                          any with
+                          kinds = Some [ Integer ];
+                          maximum = Some "9007199254740991";
+                        } );
                       ( "words",
                         {
                           any with
@@ -319,9 +330,21 @@ let shape_15 () =
           {
             any with
             kinds = Some [ Array ];
-            items = Some { any with kinds = Some [ Integer ] };
+            items =
+              Some
+                {
+                  any with
+                  kinds = Some [ Integer ];
+                  maximum = Some "9007199254740991";
+                };
           } );
-        ("v", { any with kinds = Some [ Integer ]; enum = Some [ `Intlit "3" ] });
+        ( "v",
+          {
+            any with
+            kinds = Some [ Integer ];
+            enum = Some [ `Intlit "3" ];
+            maximum = Some "9007199254740991";
+          } );
       ];
     closed =
       Some
@@ -594,9 +617,19 @@ let shape_28 () =
             members =
               [
                 ( "flushMs",
-                  { any with kinds = Some [ Integer ]; minimum = Some "1" } );
+                  {
+                    any with
+                    kinds = Some [ Integer ];
+                    minimum = Some "1";
+                    maximum = Some "9007199254740991";
+                  } );
                 ( "maxWaitMs",
-                  { any with kinds = Some [ Integer ]; minimum = Some "1" } );
+                  {
+                    any with
+                    kinds = Some [ Integer ];
+                    minimum = Some "1";
+                    maximum = Some "9007199254740991";
+                  } );
               ];
             closed = Some [ "flushMs"; "maxWaitMs" ];
           } );
@@ -687,7 +720,12 @@ let shape_30 () =
             items = Some { any with reference = Some "StoredEventResponse" };
           } );
         ( "lastSequence",
-          { any with kinds = Some [ Integer ]; minimum = Some "0" } );
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "0";
+            maximum = Some "9007199254740991";
+          } );
       ];
   }
 
@@ -735,7 +773,12 @@ let shape_32 () =
     members =
       [
         ( "lastSequence",
-          { any with kinds = Some [ Integer ]; minimum = Some "0" } );
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "0";
+            maximum = Some "9007199254740991";
+          } );
         ("resourceId", { any with reference = Some "ResourceId" });
       ];
     closed = Some [ "lastSequence"; "resourceId" ];
@@ -1263,7 +1306,12 @@ let shape_68 () =
     required = [ "resourceId" ];
     members =
       [
-        ("limit", { any with kinds = Some [ Integer ] });
+        ( "limit",
+          {
+            any with
+            kinds = Some [ Integer ];
+            maximum = Some "9007199254740991";
+          } );
         ("resourceId", { any with reference = Some "ResourceId" });
         ("type", { any with kinds = Some [ String ] });
         ("userId", { any with reference = Some "UserId" });
@@ -1403,8 +1451,18 @@ let shape_80 () =
     required = [ "oldIndex"; "newIndex" ];
     members =
       [
-        ("newIndex", { any with kinds = Some [ Integer ] });
-        ("oldIndex", { any with kinds = Some [ Integer ] });
+        ( "newIndex",
+          {
+            any with
+            kinds = Some [ Integer ];
+            maximum = Some "9007199254740991";
+          } );
+        ( "oldIndex",
+          {
+            any with
+            kinds = Some [ Integer ];
+            maximum = Some "9007199254740991";
+          } );
       ];
   }
 
@@ -1431,7 +1489,12 @@ let shape_82 () =
             members =
               [
                 ( "lastSequence",
-                  { any with kinds = Some [ Integer ]; minimum = Some "1" } );
+                  {
+                    any with
+                    kinds = Some [ Integer ];
+                    minimum = Some "1";
+                    maximum = Some "9007199254740991";
+                  } );
                 ("resource", { any with reference = Some "ResourceDescriptor" });
               ];
             closed = Some [ "lastSequence"; "resource" ];
@@ -1455,8 +1518,20 @@ let shape_84 () =
       [
         ("archived", { any with kinds = Some [ Boolean ] });
         ("entityType", { any with kinds = Some [ String ] });
-        ("limit", { any with kinds = Some [ Integer ]; minimum = Some "1" });
-        ("offset", { any with kinds = Some [ Integer ]; minimum = Some "0" });
+        ( "limit",
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "1";
+            maximum = Some "9007199254740991";
+          } );
+        ( "offset",
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "0";
+            maximum = Some "9007199254740991";
+          } );
       ];
   }
 
@@ -1537,7 +1612,12 @@ let shape_90 () =
     members =
       [
         ( "subscribers",
-          { any with kinds = Some [ Integer ]; minimum = Some "0" } );
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "0";
+            maximum = Some "9007199254740991";
+          } );
       ];
   }
 
@@ -1954,13 +2034,33 @@ let shape_101 () =
             items = Some { any with reference = Some "JobFilter" };
           } );
         ( "heldJobStallCheckMs",
-          { any with kinds = Some [ Integer ]; minimum = Some "0" } );
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "0";
+            maximum = Some "9007199254740991";
+          } );
         ( "heldJobStallMs",
-          { any with kinds = Some [ Integer ]; minimum = Some "0" } );
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "0";
+            maximum = Some "9007199254740991";
+          } );
         ( "jobClaimTimeoutMs",
-          { any with kinds = Some [ Integer ]; minimum = Some "0" } );
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "0";
+            maximum = Some "9007199254740991";
+          } );
         ( "markCommitTimeoutMs",
-          { any with kinds = Some [ Integer ]; minimum = Some "0" } );
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "0";
+            maximum = Some "9007199254740991";
+          } );
       ];
     closed =
       Some
@@ -2600,8 +2700,18 @@ let shape_105 () =
                                         enum =
                                           Some [ `Stringlit "\"date-time\"" ];
                                       } );
+                                    ( "maximum",
+                                      {
+                                        any with
+                                        kinds = Some [ Integer ];
+                                        maximum = Some "9007199254740991";
+                                      } );
                                     ( "minimum",
-                                      { any with kinds = Some [ Integer ] } );
+                                      {
+                                        any with
+                                        kinds = Some [ Integer ];
+                                        maximum = Some "9007199254740991";
+                                      } );
                                     ( "type",
                                       {
                                         any with
@@ -2618,7 +2728,11 @@ let shape_105 () =
                                 closed =
                                   Some
                                     [
-                                      "description"; "format"; "minimum"; "type";
+                                      "description";
+                                      "format";
+                                      "maximum";
+                                      "minimum";
+                                      "type";
                                     ];
                               };
                               {
@@ -3604,9 +3718,19 @@ let shape_108 () =
                 ( "docs",
                   { any with kinds = Some [ String ]; min_length = Some 1 } );
                 ( "maximum",
-                  { any with kinds = Some [ Integer ]; minimum = Some "0" } );
+                  {
+                    any with
+                    kinds = Some [ Integer ];
+                    minimum = Some "0";
+                    maximum = Some "9007199254740991";
+                  } );
                 ( "minimum",
-                  { any with kinds = Some [ Integer ]; minimum = Some "0" } );
+                  {
+                    any with
+                    kinds = Some [ Integer ];
+                    minimum = Some "0";
+                    maximum = Some "9007199254740991";
+                  } );
               ];
             closed = Some [ "docs"; "maximum"; "minimum" ];
           } );
@@ -3767,9 +3891,19 @@ let shape_108 () =
                 ( "docs",
                   { any with kinds = Some [ String ]; min_length = Some 1 } );
                 ( "maximum",
-                  { any with kinds = Some [ Integer ]; minimum = Some "0" } );
+                  {
+                    any with
+                    kinds = Some [ Integer ];
+                    minimum = Some "0";
+                    maximum = Some "9007199254740991";
+                  } );
                 ( "minimum",
-                  { any with kinds = Some [ Integer ]; minimum = Some "1" } );
+                  {
+                    any with
+                    kinds = Some [ Integer ];
+                    minimum = Some "1";
+                    maximum = Some "9007199254740991";
+                  } );
               ];
             closed = Some [ "docs"; "maximum"; "minimum" ];
           } );
@@ -3783,7 +3917,12 @@ let shape_108 () =
                 ( "docs",
                   { any with kinds = Some [ String ]; min_length = Some 1 } );
                 ( "times",
-                  { any with kinds = Some [ Integer ]; minimum = Some "1" } );
+                  {
+                    any with
+                    kinds = Some [ Integer ];
+                    minimum = Some "1";
+                    maximum = Some "9007199254740991";
+                  } );
               ];
             closed = Some [ "docs"; "times" ];
           } );
@@ -3985,7 +4124,13 @@ let shape_114 () =
           required = [ "id"; "ok" ];
           members =
             [
-              ("id", { any with kinds = Some [ Integer ]; minimum = Some "1" });
+              ( "id",
+                {
+                  any with
+                  kinds = Some [ Integer ];
+                  minimum = Some "1";
+                  maximum = Some "9007199254740991";
+                } );
             ];
           closed = Some [ "id"; "ok" ];
         };
@@ -3996,7 +4141,13 @@ let shape_114 () =
           members =
             [
               ("error", { any with reference = Some "ConformanceFailure" });
-              ("id", { any with kinds = Some [ Integer ]; minimum = Some "1" });
+              ( "id",
+                {
+                  any with
+                  kinds = Some [ Integer ];
+                  minimum = Some "1";
+                  maximum = Some "9007199254740991";
+                } );
             ];
           closed = Some [ "error"; "id" ];
         };
@@ -4012,7 +4163,13 @@ let shape_114 () =
                   kinds = Some [ Boolean ];
                   enum = Some [ `Bool true ];
                 } );
-              ("id", { any with kinds = Some [ Integer ]; minimum = Some "1" });
+              ( "id",
+                {
+                  any with
+                  kinds = Some [ Integer ];
+                  minimum = Some "1";
+                  maximum = Some "9007199254740991";
+                } );
             ];
           closed = Some [ "abandoned"; "id" ];
         };
@@ -4022,7 +4179,13 @@ let shape_114 () =
           required = [ "id"; "unsupported" ];
           members =
             [
-              ("id", { any with kinds = Some [ Integer ]; minimum = Some "1" });
+              ( "id",
+                {
+                  any with
+                  kinds = Some [ Integer ];
+                  minimum = Some "1";
+                  maximum = Some "9007199254740991";
+                } );
               ( "unsupported",
                 {
                   any with
@@ -4038,7 +4201,13 @@ let shape_114 () =
           required = [ "id"; "misuse" ];
           members =
             [
-              ("id", { any with kinds = Some [ Integer ]; minimum = Some "1" });
+              ( "id",
+                {
+                  any with
+                  kinds = Some [ Integer ];
+                  minimum = Some "1";
+                  maximum = Some "9007199254740991";
+                } );
               ("misuse", { any with kinds = Some [ String ] });
             ];
           closed = Some [ "id"; "misuse" ];
@@ -4099,18 +4268,21 @@ let shape_114 () =
                           any with
                           kinds = Some [ Integer ];
                           minimum = Some "0";
+                          maximum = Some "9007199254740991";
                         } );
                       ( "totalBytes",
                         {
                           any with
                           kinds = Some [ Integer ];
                           minimum = Some "0";
+                          maximum = Some "9007199254740991";
                         } );
                       ( "upload",
                         {
                           any with
                           kinds = Some [ Integer ];
                           minimum = Some "1";
+                          maximum = Some "9007199254740991";
                         } );
                     ];
                   closed = Some [ "bytesUploaded"; "totalBytes"; "upload" ];
@@ -4246,7 +4418,12 @@ let shape_115 () =
         ("code", { any with kinds = Some [ String ] });
         ("detail", { any with kinds = Some [ String ] });
         ("failureClass", { any with reference = Some "FailureClass" });
-        ("status", { any with kinds = Some [ Integer ] });
+        ( "status",
+          {
+            any with
+            kinds = Some [ Integer ];
+            maximum = Some "9007199254740991";
+          } );
       ];
     closed = Some [ "code"; "detail"; "failureClass"; "status" ];
   }
@@ -4519,7 +4696,12 @@ let shape_118 () =
                       ];
                 } );
               ("headers", { any with kinds = Some [ Object ] });
-              ("status", { any with kinds = Some [ Integer ] });
+              ( "status",
+                {
+                  any with
+                  kinds = Some [ Integer ];
+                  maximum = Some "9007199254740991";
+                } );
               ( "waited",
                 {
                   any with
@@ -4690,7 +4872,12 @@ let shape_118 () =
           members =
             [
               ( "count",
-                { any with kinds = Some [ Integer ]; minimum = Some "1" } );
+                {
+                  any with
+                  kinds = Some [ Integer ];
+                  minimum = Some "1";
+                  maximum = Some "9007199254740991";
+                } );
               ( "frames",
                 { any with kinds = Some [ String ]; min_length = Some 1 } );
             ];
@@ -4736,9 +4923,86 @@ let shape_118 () =
                         `Stringlit "\"archivist\"";
                       ];
                 } );
+              ( "turnedAway",
+                {
+                  any with
+                  kinds = Some [ Object; String ];
+                  variants =
+                    [
+                      {
+                        any with
+                        kinds = Some [ String ];
+                        enum = Some [ `Stringlit "\"refused\"" ];
+                      };
+                      {
+                        any with
+                        kinds = Some [ Object ];
+                        required = [ "readWithout" ];
+                        members =
+                          [
+                            ( "readWithout",
+                              {
+                                any with
+                                kinds = Some [ Array ];
+                                min_items = Some 1;
+                                items =
+                                  Some
+                                    {
+                                      any with
+                                      kinds = Some [ String ];
+                                      pattern =
+                                        Some
+                                          [
+                                            Step
+                                              ( [ (65, 90); (95, 95); (97, 122) ],
+                                                1,
+                                                Some 1 );
+                                            Step
+                                              ( [
+                                                  (48, 57);
+                                                  (65, 90);
+                                                  (95, 95);
+                                                  (97, 122);
+                                                ],
+                                                0,
+                                                None );
+                                            Group
+                                              ( [
+                                                  [
+                                                    Step
+                                                      ([ (46, 46) ], 1, Some 1);
+                                                    Step
+                                                      ( [
+                                                          (65, 90);
+                                                          (95, 95);
+                                                          (97, 122);
+                                                        ],
+                                                        1,
+                                                        Some 1 );
+                                                    Step
+                                                      ( [
+                                                          (48, 57);
+                                                          (65, 90);
+                                                          (95, 95);
+                                                          (97, 122);
+                                                        ],
+                                                        0,
+                                                        None );
+                                                  ];
+                                                ],
+                                                0,
+                                                None );
+                                          ];
+                                    };
+                              } );
+                          ];
+                        closed = Some [ "readWithout" ];
+                      };
+                    ];
+                } );
               ("with", { any with kinds = Some [ Object ] });
             ];
-          closed = Some [ "backend"; "with" ];
+          closed = Some [ "backend"; "turnedAway"; "with" ];
         };
         {
           any with
@@ -4747,7 +5011,12 @@ let shape_118 () =
           members =
             [
               ( "quiet",
-                { any with kinds = Some [ Integer ]; minimum = Some "1" } );
+                {
+                  any with
+                  kinds = Some [ Integer ];
+                  minimum = Some "1";
+                  maximum = Some "9007199254740991";
+                } );
             ];
           closed = Some [ "quiet" ];
         };
@@ -5427,7 +5696,12 @@ let shape_124 () =
                                     None );
                               ];
                         } );
-                      ("number", { any with kinds = Some [ Integer ] });
+                      ( "number",
+                        {
+                          any with
+                          kinds = Some [ Integer ];
+                          maximum = Some "9007199254740991";
+                        } );
                     ];
                   closed = Some [ "data"; "docs"; "name"; "number" ];
                 };
@@ -5534,7 +5808,13 @@ let shape_132 () =
     required = [ "userCode"; "verificationUri"; "expiresIn" ];
     members =
       [
-        ("expiresIn", { any with kinds = Some [ Integer ]; minimum = Some "0" });
+        ( "expiresIn",
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "0";
+            maximum = Some "9007199254740991";
+          } );
         ("userCode", { any with kinds = Some [ String ] });
         ("verificationUri", { any with kinds = Some [ String ] });
         ("verificationUriComplete", { any with kinds = Some [ String ] });
@@ -5686,7 +5966,12 @@ let shape_139 () =
             items = Some { any with reference = Some "DiscoveredKB" };
           } );
         ( "version",
-          { any with kinds = Some [ Integer ]; enum = Some [ `Intlit "1" ] } );
+          {
+            any with
+            kinds = Some [ Integer ];
+            enum = Some [ `Intlit "1" ];
+            maximum = Some "9007199254740991";
+          } );
       ];
   }
 
@@ -5818,19 +6103,54 @@ let shape_144 () =
             members =
               [
                 ( "ackWaitMs",
-                  { any with kinds = Some [ Integer ]; minimum = Some "1" } );
+                  {
+                    any with
+                    kinds = Some [ Integer ];
+                    minimum = Some "1";
+                    maximum = Some "9007199254740991";
+                  } );
                 ( "bootDeadlineMs",
-                  { any with kinds = Some [ Integer ]; minimum = Some "1" } );
+                  {
+                    any with
+                    kinds = Some [ Integer ];
+                    minimum = Some "1";
+                    maximum = Some "9007199254740991";
+                  } );
                 ( "progressWriteIntervalMs",
-                  { any with kinds = Some [ Integer ]; minimum = Some "1" } );
+                  {
+                    any with
+                    kinds = Some [ Integer ];
+                    minimum = Some "1";
+                    maximum = Some "9007199254740991";
+                  } );
                 ( "retentionMs",
-                  { any with kinds = Some [ Integer ]; minimum = Some "1" } );
+                  {
+                    any with
+                    kinds = Some [ Integer ];
+                    minimum = Some "1";
+                    maximum = Some "9007199254740991";
+                  } );
                 ( "retentionSweepMs",
-                  { any with kinds = Some [ Integer ]; minimum = Some "1" } );
+                  {
+                    any with
+                    kinds = Some [ Integer ];
+                    minimum = Some "1";
+                    maximum = Some "9007199254740991";
+                  } );
                 ( "staleRunningMs",
-                  { any with kinds = Some [ Integer ]; minimum = Some "1" } );
+                  {
+                    any with
+                    kinds = Some [ Integer ];
+                    minimum = Some "1";
+                    maximum = Some "9007199254740991";
+                  } );
                 ( "tickMs",
-                  { any with kinds = Some [ Integer ]; minimum = Some "1" } );
+                  {
+                    any with
+                    kinds = Some [ Integer ];
+                    minimum = Some "1";
+                    maximum = Some "9007199254740991";
+                  } );
               ];
             closed =
               Some
@@ -6377,7 +6697,12 @@ let shape_161 () =
                                 } );
                               ( "retryable",
                                 { any with kinds = Some [ Boolean ] } );
-                              ("rpc", { any with kinds = Some [ Integer ] });
+                              ( "rpc",
+                                {
+                                  any with
+                                  kinds = Some [ Integer ];
+                                  maximum = Some "9007199254740991";
+                                } );
                             ];
                           closed = Some [ "code"; "docs"; "retryable"; "rpc" ];
                         };
@@ -7227,7 +7552,15 @@ let shape_162 () =
     any with
     kinds = Some [ Object ];
     required = [ "sequenceNumber" ];
-    members = [ ("sequenceNumber", { any with kinds = Some [ Integer ] }) ];
+    members =
+      [
+        ( "sequenceNumber",
+          {
+            any with
+            kinds = Some [ Integer ];
+            maximum = Some "9007199254740991";
+          } );
+      ];
   }
 
 let shape_163 () =
@@ -7269,7 +7602,13 @@ let shape_164 () =
                 {
                   any with
                   kinds = Some [ Array ];
-                  items = Some { any with kinds = Some [ Integer ] };
+                  items =
+                    Some
+                      {
+                        any with
+                        kinds = Some [ Integer ];
+                        maximum = Some "9007199254740991";
+                      };
                 } );
             ];
         };
@@ -7405,7 +7744,12 @@ let shape_172 () =
     required = [ "type"; "name"; "path"; "size"; "mtime"; "tracked" ];
     members =
       [
-        ("annotationCount", { any with kinds = Some [ Integer ] });
+        ( "annotationCount",
+          {
+            any with
+            kinds = Some [ Integer ];
+            maximum = Some "9007199254740991";
+          } );
         ("creator", { any with kinds = Some [ String ] });
         ( "entityTypes",
           {
@@ -7417,7 +7761,12 @@ let shape_172 () =
         ("name", { any with kinds = Some [ String ] });
         ("path", { any with kinds = Some [ String ] });
         ("resourceId", { any with reference = Some "ResourceId" });
-        ("size", { any with kinds = Some [ Integer ] });
+        ( "size",
+          {
+            any with
+            kinds = Some [ Integer ];
+            maximum = Some "9007199254740991";
+          } );
         ("tracked", { any with kinds = Some [ Boolean ] });
         ( "type",
           {
@@ -7449,10 +7798,27 @@ let shape_173 () =
     required = [ "sweep"; "stopped"; "refused"; "streamDrops" ];
     members =
       [
-        ("refused", { any with kinds = Some [ Integer ]; minimum = Some "0" });
-        ("stopped", { any with kinds = Some [ Integer ]; minimum = Some "0" });
+        ( "refused",
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "0";
+            maximum = Some "9007199254740991";
+          } );
+        ( "stopped",
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "0";
+            maximum = Some "9007199254740991";
+          } );
         ( "streamDrops",
-          { any with kinds = Some [ Integer ]; minimum = Some "0" } );
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "0";
+            maximum = Some "9007199254740991";
+          } );
         ( "sweep",
           {
             any with
@@ -7590,9 +7956,19 @@ let shape_179 () =
             members =
               [
                 ( "connections",
-                  { any with kinds = Some [ Integer ]; minimum = Some "1" } );
+                  {
+                    any with
+                    kinds = Some [ Integer ];
+                    minimum = Some "1";
+                    maximum = Some "9007199254740991";
+                  } );
                 ( "queuedBytes",
-                  { any with kinds = Some [ Integer ]; minimum = Some "1" } );
+                  {
+                    any with
+                    kinds = Some [ Integer ];
+                    minimum = Some "1";
+                    maximum = Some "9007199254740991";
+                  } );
               ];
             closed = Some [ "connections"; "queuedBytes" ];
           } );
@@ -7976,7 +8352,13 @@ let shape_192 () =
                   {
                     any with
                     kinds = Some [ Object ];
-                    values = Some { any with kinds = Some [ Integer ] };
+                    values =
+                      Some
+                        {
+                          any with
+                          kinds = Some [ Integer ];
+                          maximum = Some "9007199254740991";
+                        };
                   } );
                 ( "entityTypes",
                   {
@@ -8362,10 +8744,22 @@ let shape_209 () =
           } );
         ("jobId", { any with reference = Some "JobId" });
         ("jobType", { any with reference = Some "JobType" });
-        ("maxRetries", { any with kinds = Some [ Integer ]; minimum = Some "0" });
+        ( "maxRetries",
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "0";
+            maximum = Some "9007199254740991";
+          } );
         ("params", { any with reference = Some "JobParams" });
         ("resourceId", { any with reference = Some "ResourceId" });
-        ("retryCount", { any with kinds = Some [ Integer ]; minimum = Some "0" });
+        ( "retryCount",
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "0";
+            maximum = Some "9007199254740991";
+          } );
         ( "unitCursors",
           {
             any with
@@ -8407,9 +8801,19 @@ let shape_210 () =
         ("jobType", { any with reference = Some "JobType" });
         ("lastActivityAt", { any with kinds = Some [ String ] });
         ( "silentForMs",
-          { any with kinds = Some [ Integer ]; minimum = Some "0" } );
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "0";
+            maximum = Some "9007199254740991";
+          } );
         ( "thresholdMs",
-          { any with kinds = Some [ Integer ]; minimum = Some "0" } );
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "0";
+            maximum = Some "9007199254740991";
+          } );
       ];
     closed =
       Some
@@ -9364,14 +9768,29 @@ let shape_243 () =
       [
         ("annotationId", { any with reference = Some "AnnotationId" });
         ("annotationUri", { any with kinds = Some [ String ] });
-        ("attempt", { any with kinds = Some [ Integer ] });
+        ( "attempt",
+          {
+            any with
+            kinds = Some [ Integer ];
+            maximum = Some "9007199254740991";
+          } );
         ("durability", { any with reference = Some "DurabilityEvidence" });
-        ("foundCount", { any with kinds = Some [ Integer ] });
+        ( "foundCount",
+          {
+            any with
+            kinds = Some [ Integer ];
+            maximum = Some "9007199254740991";
+          } );
         ("jobId", { any with reference = Some "JobId" });
         ("jobType", { any with reference = Some "JobType" });
         ("result", { any with kinds = Some [ Object ] });
         ("resultResourceId", { any with reference = Some "ResourceId" });
-        ("totalSteps", { any with kinds = Some [ Integer ] });
+        ( "totalSteps",
+          {
+            any with
+            kinds = Some [ Integer ];
+            maximum = Some "9007199254740991";
+          } );
       ];
   }
 
@@ -9600,7 +10019,12 @@ let shape_250 () =
       [
         ("_userId", { any with reference = Some "UserId" });
         ("annotationId", { any with reference = Some "AnnotationId" });
-        ("attempt", { any with kinds = Some [ Integer ] });
+        ( "attempt",
+          {
+            any with
+            kinds = Some [ Integer ];
+            maximum = Some "9007199254740991";
+          } );
         ( "completedUnits",
           {
             any with
@@ -9664,7 +10088,12 @@ let shape_252 () =
     members =
       [
         ("annotationId", { any with reference = Some "AnnotationId" });
-        ("attempt", { any with kinds = Some [ Integer ] });
+        ( "attempt",
+          {
+            any with
+            kinds = Some [ Integer ];
+            maximum = Some "9007199254740991";
+          } );
         ("durability", { any with reference = Some "DurabilityEvidence" });
         ("error", { any with kinds = Some [ String ] });
         ("failureClass", { any with reference = Some "FailureClass" });
@@ -9736,8 +10165,20 @@ let shape_256 () =
           } );
         ("created", { any with kinds = Some [ String ] });
         ("id", { any with reference = Some "JobId" });
-        ("maxRetries", { any with kinds = Some [ Integer ]; minimum = Some "0" });
-        ("retryCount", { any with kinds = Some [ Integer ]; minimum = Some "0" });
+        ( "maxRetries",
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "0";
+            maximum = Some "9007199254740991";
+          } );
+        ( "retryCount",
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "0";
+            maximum = Some "9007199254740991";
+          } );
         ("type", { any with reference = Some "JobType" });
         ( "unitCursors",
           {
@@ -9798,8 +10239,20 @@ let shape_259 () =
     kinds = Some [ Object ];
     members =
       [
-        ("everyMs", { any with kinds = Some [ Integer ]; minimum = Some "0" });
-        ("withinMs", { any with kinds = Some [ Integer ]; minimum = Some "0" });
+        ( "everyMs",
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "0";
+            maximum = Some "9007199254740991";
+          } );
+        ( "withinMs",
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "0";
+            maximum = Some "9007199254740991";
+          } );
       ];
     closed = Some [ "everyMs"; "withinMs" ];
   }
@@ -9824,8 +10277,18 @@ let shape_260 () =
                   required = [ "value"; "foundCount" ];
                   members =
                     [
-                      ("foundCount", { any with kinds = Some [ Integer ] });
-                      ("persistedCount", { any with kinds = Some [ Integer ] });
+                      ( "foundCount",
+                        {
+                          any with
+                          kinds = Some [ Integer ];
+                          maximum = Some "9007199254740991";
+                        } );
+                      ( "persistedCount",
+                        {
+                          any with
+                          kinds = Some [ Integer ];
+                          maximum = Some "9007199254740991";
+                        } );
                       ( "underReported",
                         {
                           any with
@@ -9833,9 +10296,24 @@ let shape_260 () =
                           required = [ "pieces"; "found"; "counted" ];
                           members =
                             [
-                              ("counted", { any with kinds = Some [ Integer ] });
-                              ("found", { any with kinds = Some [ Integer ] });
-                              ("pieces", { any with kinds = Some [ Integer ] });
+                              ( "counted",
+                                {
+                                  any with
+                                  kinds = Some [ Integer ];
+                                  maximum = Some "9007199254740991";
+                                } );
+                              ( "found",
+                                {
+                                  any with
+                                  kinds = Some [ Integer ];
+                                  maximum = Some "9007199254740991";
+                                } );
+                              ( "pieces",
+                                {
+                                  any with
+                                  kinds = Some [ Integer ];
+                                  maximum = Some "9007199254740991";
+                                } );
                             ];
                         } );
                       ("value", { any with kinds = Some [ String ] });
@@ -9863,12 +10341,32 @@ let shape_260 () =
                 ("value", { any with kinds = Some [ String ] });
               ];
           } );
-        ("entitiesEmitted", { any with kinds = Some [ Integer ] });
-        ("entitiesExpected", { any with kinds = Some [ Integer ] });
-        ("entitiesFound", { any with kinds = Some [ Integer ] });
+        ( "entitiesEmitted",
+          {
+            any with
+            kinds = Some [ Integer ];
+            maximum = Some "9007199254740991";
+          } );
+        ( "entitiesExpected",
+          {
+            any with
+            kinds = Some [ Integer ];
+            maximum = Some "9007199254740991";
+          } );
+        ( "entitiesFound",
+          {
+            any with
+            kinds = Some [ Integer ];
+            maximum = Some "9007199254740991";
+          } );
         ("message", { any with reference = Some "JobProgressMessage" });
         ("percentage", { any with kinds = Some [ Number ] });
-        ("processed", { any with kinds = Some [ Integer ] });
+        ( "processed",
+          {
+            any with
+            kinds = Some [ Integer ];
+            maximum = Some "9007199254740991";
+          } );
         ( "requestParams",
           {
             any with
@@ -9898,7 +10396,12 @@ let shape_260 () =
                     ];
                 };
           } );
-        ("total", { any with kinds = Some [ Integer ] });
+        ( "total",
+          {
+            any with
+            kinds = Some [ Integer ];
+            maximum = Some "9007199254740991";
+          } );
       ];
   }
 
@@ -9947,7 +10450,12 @@ let shape_263 () =
             kinds = Some [ String ];
             enum = Some [ `Stringlit "\"complete-created\"" ];
           } );
-        ("count", { any with kinds = Some [ Integer ] });
+        ( "count",
+          {
+            any with
+            kinds = Some [ Integer ];
+            maximum = Some "9007199254740991";
+          } );
         ("motivation", { any with reference = Some "Motivation" });
       ];
   }
@@ -9982,7 +10490,12 @@ let shape_265 () =
             kinds = Some [ String ];
             enum = Some [ `Stringlit "\"creating-annotations\"" ];
           } );
-        ("count", { any with kinds = Some [ Integer ] });
+        ( "count",
+          {
+            any with
+            kinds = Some [ Integer ];
+            maximum = Some "9007199254740991";
+          } );
       ];
   }
 
@@ -10015,7 +10528,12 @@ let shape_267 () =
             kinds = Some [ String ];
             enum = Some [ `Stringlit "\"creating-tag-annotations\"" ];
           } );
-        ("count", { any with kinds = Some [ Integer ] });
+        ( "count",
+          {
+            any with
+            kinds = Some [ Integer ];
+            maximum = Some "9007199254740991";
+          } );
       ];
   }
 
@@ -10158,7 +10676,12 @@ let shape_275 () =
       [
         ("_userId", { any with reference = Some "UserId" });
         ("annotationId", { any with reference = Some "AnnotationId" });
-        ("attempt", { any with kinds = Some [ Integer ] });
+        ( "attempt",
+          {
+            any with
+            kinds = Some [ Integer ];
+            maximum = Some "9007199254740991";
+          } );
         ("jobId", { any with reference = Some "JobId" });
         ("jobType", { any with reference = Some "JobType" });
         ("percentage", { any with kinds = Some [ Number ] });
@@ -10209,7 +10732,12 @@ let shape_278 () =
       [
         ("_userId", { any with reference = Some "UserId" });
         ("annotationId", { any with reference = Some "AnnotationId" });
-        ("attempt", { any with kinds = Some [ Integer ] });
+        ( "attempt",
+          {
+            any with
+            kinds = Some [ Integer ];
+            maximum = Some "9007199254740991";
+          } );
         ("jobId", { any with reference = Some "JobId" });
         ("jobType", { any with reference = Some "JobType" });
         ("resourceId", { any with reference = Some "ResourceId" });
@@ -10226,7 +10754,12 @@ let shape_279 () =
         ("annotationId", { any with reference = Some "AnnotationId" });
         ("jobId", { any with reference = Some "JobId" });
         ("jobType", { any with reference = Some "JobType" });
-        ("totalSteps", { any with kinds = Some [ Integer ] });
+        ( "totalSteps",
+          {
+            any with
+            kinds = Some [ Integer ];
+            maximum = Some "9007199254740991";
+          } );
       ];
   }
 
@@ -10717,12 +11250,14 @@ let shape_300 () =
                                     any with
                                     kinds = Some [ Integer ];
                                     minimum = Some "1";
+                                    maximum = Some "9007199254740991";
                                   } );
                                 ( "overlap",
                                   {
                                     any with
                                     kinds = Some [ Integer ];
                                     minimum = Some "0";
+                                    maximum = Some "9007199254740991";
                                   } );
                               ];
                             closed = Some [ "chunkSize"; "overlap" ];
@@ -10833,6 +11368,7 @@ let shape_300 () =
                                     any with
                                     kinds = Some [ Integer ];
                                     minimum = Some "1";
+                                    maximum = Some "9007199254740991";
                                   } );
                               ];
                             closed = Some [ "settleTimeoutMs" ];
@@ -10873,6 +11409,7 @@ let shape_300 () =
                             any with
                             kinds = Some [ Integer ];
                             minimum = Some "1";
+                            maximum = Some "9007199254740991";
                           } );
                         ("resources", { any with reference = Some "Resources" });
                       ];
@@ -11034,7 +11571,12 @@ let shape_302 () =
             members =
               [
                 ( "settleTimeoutMs",
-                  { any with kinds = Some [ Integer ]; minimum = Some "1" } );
+                  {
+                    any with
+                    kinds = Some [ Integer ];
+                    minimum = Some "1";
+                    maximum = Some "9007199254740991";
+                  } );
               ];
             closed = Some [ "settleTimeoutMs" ];
           } );
@@ -11412,7 +11954,12 @@ let shape_319 () =
                     kinds = Some [ Array ];
                     items = Some { any with reference = Some "AnnotationId" };
                   } );
-                ("persisted", { any with kinds = Some [ Integer ] });
+                ( "persisted",
+                  {
+                    any with
+                    kinds = Some [ Integer ];
+                    maximum = Some "9007199254740991";
+                  } );
               ];
           } );
       ];
@@ -11498,7 +12045,12 @@ let shape_326 () =
     members =
       [
         ("_userId", { any with reference = Some "UserId" });
-        ("attempt", { any with kinds = Some [ Integer ] });
+        ( "attempt",
+          {
+            any with
+            kinds = Some [ Integer ];
+            maximum = Some "9007199254740991";
+          } );
         ("durability", { any with reference = Some "DurabilityEvidence" });
         ("jobId", { any with reference = Some "JobId" });
         ( "jobType",
@@ -11549,14 +12101,48 @@ let shape_328 () =
           {
             any with
             kinds = Some [ Object ];
-            values = Some { any with kinds = Some [ Integer ] };
+            values =
+              Some
+                {
+                  any with
+                  kinds = Some [ Integer ];
+                  maximum = Some "9007199254740991";
+                };
           } );
-        ("errors", { any with kinds = Some [ Integer ]; minimum = Some "1" });
-        ("found", { any with kinds = Some [ Integer ]; minimum = Some "0" });
-        ("persisted", { any with kinds = Some [ Integer ]; minimum = Some "0" });
+        ( "errors",
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "1";
+            maximum = Some "9007199254740991";
+          } );
+        ( "found",
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "0";
+            maximum = Some "9007199254740991";
+          } );
+        ( "persisted",
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "0";
+            maximum = Some "9007199254740991";
+          } );
         ( "uncheckedPieces",
-          { any with kinds = Some [ Integer ]; minimum = Some "1" } );
-        ("underReportedPieces", { any with kinds = Some [ Integer ] });
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "1";
+            maximum = Some "9007199254740991";
+          } );
+        ( "underReportedPieces",
+          {
+            any with
+            kinds = Some [ Integer ];
+            maximum = Some "9007199254740991";
+          } );
       ];
     closed =
       Some
@@ -11763,7 +12349,13 @@ let shape_339 () =
             minimum = Some "1";
             maximum = Some "200";
           } );
-        ("offset", { any with kinds = Some [ Integer ]; minimum = Some "0" });
+        ( "offset",
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "0";
+            maximum = Some "9007199254740991";
+          } );
         ("search", { any with kinds = Some [ String ] });
       ];
   }
@@ -11775,21 +12367,39 @@ let shape_340 () =
     required = [ "resources"; "total"; "offset"; "limit"; "matchKind" ];
     members =
       [
-        ("limit", { any with kinds = Some [ Integer ]; minimum = Some "1" });
+        ( "limit",
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "1";
+            maximum = Some "9007199254740991";
+          } );
         ( "matchKind",
           {
             any with
             kinds = Some [ String ];
             enum = Some [ `Stringlit "\"lexical\""; `Stringlit "\"semantic\"" ];
           } );
-        ("offset", { any with kinds = Some [ Integer ]; minimum = Some "0" });
+        ( "offset",
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "0";
+            maximum = Some "9007199254740991";
+          } );
         ( "resources",
           {
             any with
             kinds = Some [ Array ];
             items = Some { any with reference = Some "ResourceDescriptor" };
           } );
-        ("total", { any with kinds = Some [ Integer ]; minimum = Some "0" });
+        ( "total",
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "0";
+            maximum = Some "9007199254740991";
+          } );
       ];
   }
 
@@ -12361,9 +12971,19 @@ let shape_356 () =
     required = [ "mean"; "lowConfidenceWords"; "totalWords" ];
     members =
       [
-        ("lowConfidenceWords", { any with kinds = Some [ Integer ] });
+        ( "lowConfidenceWords",
+          {
+            any with
+            kinds = Some [ Integer ];
+            maximum = Some "9007199254740991";
+          } );
         ("mean", { any with kinds = Some [ Number ] });
-        ("totalWords", { any with kinds = Some [ Integer ] });
+        ( "totalWords",
+          {
+            any with
+            kinds = Some [ Integer ];
+            maximum = Some "9007199254740991";
+          } );
       ];
   }
 
@@ -12444,8 +13064,20 @@ let shape_361 () =
         ("id", { any with reference = Some "ResourceId" });
         ("mediaType", { any with kinds = Some [ String ] });
         ("name", { any with kinds = Some [ String ] });
-        ("openedAt", { any with kinds = Some [ Integer ]; minimum = Some "0" });
-        ("order", { any with kinds = Some [ Integer ]; minimum = Some "0" });
+        ( "openedAt",
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "0";
+            maximum = Some "9007199254740991";
+          } );
+        ( "order",
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "0";
+            maximum = Some "9007199254740991";
+          } );
         ("storageUri", { any with kinds = Some [ String ] });
       ];
   }
@@ -12533,7 +13165,12 @@ let shape_365 () =
     members =
       [
         ("height", { any with kinds = Some [ Number ] });
-        ("page", { any with kinds = Some [ Integer ] });
+        ( "page",
+          {
+            any with
+            kinds = Some [ Integer ];
+            maximum = Some "9007199254740991";
+          } );
         ("width", { any with kinds = Some [ Number ] });
         ("x", { any with kinds = Some [ Number ] });
         ("y", { any with kinds = Some [ Number ] });
@@ -12548,10 +13185,27 @@ let shape_366 () =
     required = [ "start"; "end"; "page"; "x"; "y"; "width"; "height" ];
     members =
       [
-        ("end", { any with kinds = Some [ Integer ]; minimum = Some "0" });
+        ( "end",
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "0";
+            maximum = Some "9007199254740991";
+          } );
         ("height", { any with kinds = Some [ Number ] });
-        ("page", { any with kinds = Some [ Integer ] });
-        ("start", { any with kinds = Some [ Integer ]; minimum = Some "0" });
+        ( "page",
+          {
+            any with
+            kinds = Some [ Integer ];
+            maximum = Some "9007199254740991";
+          } );
+        ( "start",
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "0";
+            maximum = Some "9007199254740991";
+          } );
         ("width", { any with kinds = Some [ Number ] });
         ("x", { any with kinds = Some [ Number ] });
         ("y", { any with kinds = Some [ Number ] });
@@ -12972,11 +13626,22 @@ let shape_382 () =
                   kinds = Some [ String ];
                   enum = Some [ `Stringlit "\"unique-match\"" ];
                 } );
-              ("end", { any with kinds = Some [ Integer ]; minimum = Some "0" });
+              ( "end",
+                {
+                  any with
+                  kinds = Some [ Integer ];
+                  minimum = Some "0";
+                  maximum = Some "9007199254740991";
+                } );
               ("exact", { any with kinds = Some [ String ] });
               ("prefix", { any with kinds = Some [ String ] });
               ( "start",
-                { any with kinds = Some [ Integer ]; minimum = Some "0" } );
+                {
+                  any with
+                  kinds = Some [ Integer ];
+                  minimum = Some "0";
+                  maximum = Some "9007199254740991";
+                } );
               ("suffix", { any with kinds = Some [ String ] });
             ];
           closed =
@@ -12994,11 +13659,22 @@ let shape_382 () =
                   kinds = Some [ String ];
                   enum = Some [ `Stringlit "\"context-recovered\"" ];
                 } );
-              ("end", { any with kinds = Some [ Integer ]; minimum = Some "0" });
+              ( "end",
+                {
+                  any with
+                  kinds = Some [ Integer ];
+                  minimum = Some "0";
+                  maximum = Some "9007199254740991";
+                } );
               ("exact", { any with kinds = Some [ String ] });
               ("prefix", { any with kinds = Some [ String ] });
               ( "start",
-                { any with kinds = Some [ Integer ]; minimum = Some "0" } );
+                {
+                  any with
+                  kinds = Some [ Integer ];
+                  minimum = Some "0";
+                  maximum = Some "9007199254740991";
+                } );
               ("suffix", { any with kinds = Some [ String ] });
             ];
           closed =
@@ -13016,11 +13692,22 @@ let shape_382 () =
                   kinds = Some [ String ];
                   enum = Some [ `Stringlit "\"first-of-many\"" ];
                 } );
-              ("end", { any with kinds = Some [ Integer ]; minimum = Some "0" });
+              ( "end",
+                {
+                  any with
+                  kinds = Some [ Integer ];
+                  minimum = Some "0";
+                  maximum = Some "9007199254740991";
+                } );
               ("exact", { any with kinds = Some [ String ] });
               ("prefix", { any with kinds = Some [ String ] });
               ( "start",
-                { any with kinds = Some [ Integer ]; minimum = Some "0" } );
+                {
+                  any with
+                  kinds = Some [ Integer ];
+                  minimum = Some "0";
+                  maximum = Some "9007199254740991";
+                } );
               ("suffix", { any with kinds = Some [ String ] });
             ];
           closed =
@@ -13038,12 +13725,23 @@ let shape_382 () =
                   kinds = Some [ String ];
                   enum = Some [ `Stringlit "\"fuzzy-match\"" ];
                 } );
-              ("end", { any with kinds = Some [ Integer ]; minimum = Some "0" });
+              ( "end",
+                {
+                  any with
+                  kinds = Some [ Integer ];
+                  minimum = Some "0";
+                  maximum = Some "9007199254740991";
+                } );
               ("exact", { any with kinds = Some [ String ] });
               ("matchQuality", { any with reference = Some "MatchQuality" });
               ("prefix", { any with kinds = Some [ String ] });
               ( "start",
-                { any with kinds = Some [ Integer ]; minimum = Some "0" } );
+                {
+                  any with
+                  kinds = Some [ Integer ];
+                  minimum = Some "0";
+                  maximum = Some "9007199254740991";
+                } );
               ("suffix", { any with kinds = Some [ String ] });
             ];
           closed =
@@ -13096,14 +13794,26 @@ let shape_384 () =
       [
         ("@id", { any with kinds = Some [ String ] });
         ("@type", { any with reference = Some "OneOrMoreStrings" });
-        ("byteSize", { any with kinds = Some [ Integer ]; minimum = Some "0" });
+        ( "byteSize",
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "0";
+            maximum = Some "9007199254740991";
+          } );
         ("checksum", { any with kinds = Some [ String ] });
         ("conformsTo", { any with reference = Some "OneOrMoreUris" });
         ("created", { any with kinds = Some [ String ] });
         ("duration", { any with kinds = Some [ Number ]; minimum = Some "0" });
         ("encoding", { any with kinds = Some [ String ] });
         ("filename", { any with kinds = Some [ String ] });
-        ("height", { any with kinds = Some [ Integer ]; minimum = Some "0" });
+        ( "height",
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "0";
+            maximum = Some "9007199254740991";
+          } );
         ("language", { any with kinds = Some [ String ] });
         ("mediaType", { any with kinds = Some [ String ] });
         ("modified", { any with kinds = Some [ String ] });
@@ -13129,7 +13839,13 @@ let shape_384 () =
             kinds = Some [ Array ];
             items = Some { any with kinds = Some [ String ] };
           } );
-        ("width", { any with kinds = Some [ Integer ]; minimum = Some "0" });
+        ( "width",
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "0";
+            maximum = Some "9007199254740991";
+          } );
       ];
   }
 
@@ -13206,7 +13922,12 @@ let shape_388 () =
         ];
   }
 
-let shape_389 () = { any with kinds = Some [ String; Integer ] }
+let shape_389 () =
+  {
+    any with
+    kinds = Some [ String; Integer ];
+    maximum = Some "9007199254740991";
+  }
 
 let shape_390 () =
   {
@@ -13223,7 +13944,13 @@ let shape_390 () =
           } );
         ("resourceId", { any with reference = Some "ResourceId" });
         ("updatedAt", { any with kinds = Some [ String ] });
-        ("version", { any with kinds = Some [ Integer ]; minimum = Some "0" });
+        ( "version",
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "0";
+            maximum = Some "9007199254740991";
+          } );
       ];
     closed = Some [ "annotations"; "resourceId"; "updatedAt"; "version" ];
   }
@@ -13242,7 +13969,12 @@ let shape_392 () =
     required = [ "name"; "format"; "contentChecksum"; "parentResourceId" ];
     members =
       [
-        ("contentByteSize", { any with kinds = Some [ Integer ] });
+        ( "contentByteSize",
+          {
+            any with
+            kinds = Some [ Integer ];
+            maximum = Some "9007199254740991";
+          } );
         ("contentChecksum", { any with kinds = Some [ String ] });
         ("creator", { any with reference = Some "Agent" });
         ( "entityTypes",
@@ -13267,7 +13999,12 @@ let shape_393 () =
     required = [ "name"; "format"; "contentChecksum" ];
     members =
       [
-        ("contentByteSize", { any with kinds = Some [ Integer ] });
+        ( "contentByteSize",
+          {
+            any with
+            kinds = Some [ Integer ];
+            maximum = Some "9007199254740991";
+          } );
         ("contentChecksum", { any with kinds = Some [ String ] });
         ("creator", { any with reference = Some "Agent" });
         ( "entityTypes",
@@ -13499,7 +14236,13 @@ let shape_399 () =
             minimum = Some "1";
             maximum = Some "200";
           } );
-        ("offset", { any with kinds = Some [ Integer ]; minimum = Some "0" });
+        ( "offset",
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "0";
+            maximum = Some "9007199254740991";
+          } );
       ];
     closed = Some [ "archived"; "entityType"; "limit"; "offset" ];
   }
@@ -13513,7 +14256,12 @@ let shape_401 () =
     required = [ "contentChecksum" ];
     members =
       [
-        ("contentByteSize", { any with kinds = Some [ Integer ] });
+        ( "contentByteSize",
+          {
+            any with
+            kinds = Some [ Integer ];
+            maximum = Some "9007199254740991";
+          } );
         ("contentChecksum", { any with kinds = Some [ String ] });
       ];
   }
@@ -13551,7 +14299,12 @@ let shape_403 () =
       [
         ("annotations", { any with reference = Some "ResourceAnnotations" });
         ( "lastSequence",
-          { any with kinds = Some [ Integer ]; minimum = Some "1" } );
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "1";
+            maximum = Some "9007199254740991";
+          } );
         ("resource", { any with reference = Some "ResourceDescriptor" });
       ];
     closed = Some [ "annotations"; "lastSequence"; "resource" ];
@@ -13597,10 +14350,27 @@ let shape_405 () =
     required = [ "attempts"; "initialDelayMs"; "maxDelayMs" ];
     members =
       [
-        ("attempts", { any with kinds = Some [ Integer ]; minimum = Some "1" });
+        ( "attempts",
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "1";
+            maximum = Some "9007199254740991";
+          } );
         ( "initialDelayMs",
-          { any with kinds = Some [ Integer ]; minimum = Some "1" } );
-        ("maxDelayMs", { any with kinds = Some [ Integer ]; minimum = Some "1" });
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "1";
+            maximum = Some "9007199254740991";
+          } );
+        ( "maxDelayMs",
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "1";
+            maximum = Some "9007199254740991";
+          } );
       ];
     closed = Some [ "attempts"; "initialDelayMs"; "maxDelayMs" ];
   }
@@ -13628,7 +14398,12 @@ let shape_406 () =
             enum = Some [ `Stringlit "\"cwd\""; `Stringlit "\"xynolog-root\"" ];
           } );
         ("did", { any with kinds = Some [ String ] });
-        ("forwardPort", { any with kinds = Some [ Integer ] });
+        ( "forwardPort",
+          {
+            any with
+            kinds = Some [ Integer ];
+            maximum = Some "9007199254740991";
+          } );
         ("forwarded", { any with kinds = Some [ Boolean ] });
         ("identityError", { any with kinds = Some [ String ] });
         ("lastUsed", { any with kinds = Some [ String ] });
@@ -14450,7 +15225,13 @@ let shape_431 () =
             any with
             kinds = Some [ Array ];
             items =
-              Some { any with kinds = Some [ Integer ]; minimum = Some "1" };
+              Some
+                {
+                  any with
+                  kinds = Some [ Integer ];
+                  minimum = Some "1";
+                  maximum = Some "9007199254740991";
+                };
           } );
         ("runtime", { any with reference = Some "Runtime" });
         ("service", { any with reference = Some "RunService" });
@@ -14480,9 +15261,21 @@ let shape_432 () =
     required = [ "instance"; "exitCode"; "ranMs" ];
     members =
       [
-        ("exitCode", { any with kinds = Some [ Integer ]; minimum = Some "0" });
+        ( "exitCode",
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "0";
+            maximum = Some "9007199254740991";
+          } );
         ("instance", { any with reference = Some "RunInstance" });
-        ("ranMs", { any with kinds = Some [ Integer ]; minimum = Some "0" });
+        ( "ranMs",
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "0";
+            maximum = Some "9007199254740991";
+          } );
       ];
     closed = Some [ "exitCode"; "instance"; "ranMs" ];
   }
@@ -14861,7 +15654,15 @@ let shape_446 () =
     any with
     kinds = Some [ Object ];
     required = [ "hoverDelayMs" ];
-    members = [ ("hoverDelayMs", { any with kinds = Some [ Integer ] }) ];
+    members =
+      [
+        ( "hoverDelayMs",
+          {
+            any with
+            kinds = Some [ Integer ];
+            maximum = Some "9007199254740991";
+          } );
+      ];
   }
 
 let shape_447 () =
@@ -15376,8 +16177,20 @@ let shape_461 () =
     required = [ "chunkSize"; "overlap" ];
     members =
       [
-        ("chunkSize", { any with kinds = Some [ Integer ]; minimum = Some "1" });
-        ("overlap", { any with kinds = Some [ Integer ]; minimum = Some "0" });
+        ( "chunkSize",
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "1";
+            maximum = Some "9007199254740991";
+          } );
+        ( "overlap",
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "0";
+            maximum = Some "9007199254740991";
+          } );
       ];
     closed = Some [ "chunkSize"; "overlap" ];
   }
@@ -15412,7 +16225,13 @@ let shape_462 () =
         ("kb", { any with reference = Some "KbIdentity" });
         ("logFormat", { any with reference = Some "LogFormat" });
         ("logLevel", { any with reference = Some "LogLevel" });
-        ("pdfsAtOnce", { any with kinds = Some [ Integer ]; minimum = Some "1" });
+        ( "pdfsAtOnce",
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "1";
+            maximum = Some "9007199254740991";
+          } );
         ( "port",
           {
             any with
@@ -15457,7 +16276,12 @@ let shape_463 () =
     members =
       [
         ( "eventsProcessed",
-          { any with kinds = Some [ Integer ]; minimum = Some "0" } );
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "0";
+            maximum = Some "9007199254740991";
+          } );
         ("following", { any with reference = Some "FollowerFollowing" });
         ( "index",
           {
@@ -15574,34 +16398,95 @@ let shape_464 () =
     members =
       [
         ( "annotationVectorsDeleted",
-          { any with kinds = Some [ Integer ]; minimum = Some "0" } );
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "0";
+            maximum = Some "9007199254740991";
+          } );
         ( "annotationsEmbedded",
-          { any with kinds = Some [ Integer ]; minimum = Some "0" } );
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "0";
+            maximum = Some "9007199254740991";
+          } );
         ( "annotationsRestamped",
-          { any with kinds = Some [ Integer ]; minimum = Some "0" } );
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "0";
+            maximum = Some "9007199254740991";
+          } );
         ( "resourceVectorsDeleted",
-          { any with kinds = Some [ Integer ]; minimum = Some "0" } );
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "0";
+            maximum = Some "9007199254740991";
+          } );
         ( "resourcesEligible",
-          { any with kinds = Some [ Integer ]; minimum = Some "0" } );
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "0";
+            maximum = Some "9007199254740991";
+          } );
         ( "resourcesEmbedded",
-          { any with kinds = Some [ Integer ]; minimum = Some "0" } );
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "0";
+            maximum = Some "9007199254740991";
+          } );
         ( "resourcesFailed",
-          { any with kinds = Some [ Integer ]; minimum = Some "0" } );
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "0";
+            maximum = Some "9007199254740991";
+          } );
         ( "resourcesIndexed",
-          { any with kinds = Some [ Integer ]; minimum = Some "0" } );
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "0";
+            maximum = Some "9007199254740991";
+          } );
         ( "resourcesReanchored",
-          { any with kinds = Some [ Integer ]; minimum = Some "0" } );
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "0";
+            maximum = Some "9007199254740991";
+          } );
         ( "resourcesRestamped",
-          { any with kinds = Some [ Integer ]; minimum = Some "0" } );
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "0";
+            maximum = Some "9007199254740991";
+          } );
         ( "resourcesSkipped",
           {
             any with
             kinds = Some [ Object ];
             values =
-              Some { any with kinds = Some [ Integer ]; minimum = Some "0" };
+              Some
+                {
+                  any with
+                  kinds = Some [ Integer ];
+                  minimum = Some "0";
+                  maximum = Some "9007199254740991";
+                };
           } );
         ( "resourcesUnavailable",
-          { any with kinds = Some [ Integer ]; minimum = Some "0" } );
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "0";
+            maximum = Some "9007199254740991";
+          } );
       ];
     closed =
       Some
@@ -15767,6 +16652,7 @@ let shape_467 () =
                                     any with
                                     kinds = Some [ Integer ];
                                     minimum = Some "1";
+                                    maximum = Some "9007199254740991";
                                   } );
                               ];
                             closed = Some [ "accessTokenLifespan" ];
@@ -16088,7 +16974,12 @@ let shape_476 () =
         ("timestamp", { any with kinds = Some [ String ] });
         ("type", { any with kinds = Some [ String ] });
         ("userId", { any with reference = Some "UserId" });
-        ("version", { any with kinds = Some [ Integer ] });
+        ( "version",
+          {
+            any with
+            kinds = Some [ Integer ];
+            maximum = Some "9007199254740991";
+          } );
       ];
   }
 
@@ -16476,8 +17367,20 @@ let shape_489 () =
     required = [ "type"; "start"; "end" ];
     members =
       [
-        ("end", { any with kinds = Some [ Integer ]; minimum = Some "0" });
-        ("start", { any with kinds = Some [ Integer ]; minimum = Some "0" });
+        ( "end",
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "0";
+            maximum = Some "9007199254740991";
+          } );
+        ( "start",
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "0";
+            maximum = Some "9007199254740991";
+          } );
         ( "type",
           {
             any with
@@ -16513,10 +17416,22 @@ let shape_491 () =
     required = [ "start"; "end"; "exact" ];
     members =
       [
-        ("end", { any with kinds = Some [ Integer ]; minimum = Some "0" });
+        ( "end",
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "0";
+            maximum = Some "9007199254740991";
+          } );
         ("exact", { any with kinds = Some [ String ] });
         ("prefix", { any with kinds = Some [ String ] });
-        ("start", { any with kinds = Some [ Integer ]; minimum = Some "0" });
+        ( "start",
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "0";
+            maximum = Some "9007199254740991";
+          } );
         ("suffix", { any with kinds = Some [ String ] });
       ];
     closed = Some [ "end"; "exact"; "prefix"; "start"; "suffix" ];
@@ -16563,11 +17478,41 @@ let shape_494 () =
     required = [ "next"; "size"; "found"; "emitted"; "errors" ];
     members =
       [
-        ("emitted", { any with kinds = Some [ Integer ]; minimum = Some "0" });
-        ("errors", { any with kinds = Some [ Integer ]; minimum = Some "0" });
-        ("found", { any with kinds = Some [ Integer ]; minimum = Some "0" });
-        ("next", { any with kinds = Some [ Integer ]; minimum = Some "0" });
-        ("size", { any with kinds = Some [ Integer ]; minimum = Some "1" });
+        ( "emitted",
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "0";
+            maximum = Some "9007199254740991";
+          } );
+        ( "errors",
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "0";
+            maximum = Some "9007199254740991";
+          } );
+        ( "found",
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "0";
+            maximum = Some "9007199254740991";
+          } );
+        ( "next",
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "0";
+            maximum = Some "9007199254740991";
+          } );
+        ( "size",
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "1";
+            maximum = Some "9007199254740991";
+          } );
       ];
   }
 
@@ -16792,7 +17737,12 @@ let shape_497 () =
                   enum = Some [ `Stringlit "\"started\"" ];
                 } );
               ( "totalBytes",
-                { any with kinds = Some [ Integer ]; minimum = Some "0" } );
+                {
+                  any with
+                  kinds = Some [ Integer ];
+                  minimum = Some "0";
+                  maximum = Some "9007199254740991";
+                } );
             ];
           closed = Some [ "phase"; "totalBytes" ];
         };
@@ -16803,7 +17753,12 @@ let shape_497 () =
           members =
             [
               ( "bytesUploaded",
-                { any with kinds = Some [ Integer ]; minimum = Some "0" } );
+                {
+                  any with
+                  kinds = Some [ Integer ];
+                  minimum = Some "0";
+                  maximum = Some "9007199254740991";
+                } );
               ( "phase",
                 {
                   any with
@@ -16811,7 +17766,12 @@ let shape_497 () =
                   enum = Some [ `Stringlit "\"progress\"" ];
                 } );
               ( "totalBytes",
-                { any with kinds = Some [ Integer ]; minimum = Some "0" } );
+                {
+                  any with
+                  kinds = Some [ Integer ];
+                  minimum = Some "0";
+                  maximum = Some "9007199254740991";
+                } );
             ];
           closed = Some [ "bytesUploaded"; "phase"; "totalBytes" ];
         };
@@ -16845,7 +17805,12 @@ let shape_498 () =
     members =
       [
         ( "expiresInSeconds",
-          { any with kinds = Some [ Integer ]; minimum = Some "0" } );
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "0";
+            maximum = Some "9007199254740991";
+          } );
         ("requestId", { any with reference = Some "RequestId" });
         ("userCode", { any with kinds = Some [ String ] });
         ("verificationUri", { any with kinds = Some [ String ] });
@@ -16987,7 +17952,12 @@ let shape_504 () =
     members =
       [
         ("resourceId", { any with reference = Some "ResourceId" });
-        ("sequenceNumber", { any with kinds = Some [ Integer ] });
+        ( "sequenceNumber",
+          {
+            any with
+            kinds = Some [ Integer ];
+            maximum = Some "9007199254740991";
+          } );
       ];
   }
 
@@ -17100,30 +18070,35 @@ let shape_507 () =
                             any with
                             kinds = Some [ Integer ];
                             minimum = Some "0";
+                            maximum = Some "9007199254740991";
                           } );
                         ( "healFailures",
                           {
                             any with
                             kinds = Some [ Integer ];
                             minimum = Some "0";
+                            maximum = Some "9007199254740991";
                           } );
                         ( "healed",
                           {
                             any with
                             kinds = Some [ Integer ];
                             minimum = Some "0";
+                            maximum = Some "9007199254740991";
                           } );
                         ( "orphaned",
                           {
                             any with
                             kinds = Some [ Integer ];
                             minimum = Some "0";
+                            maximum = Some "9007199254740991";
                           } );
                         ( "resourcesChecked",
                           {
                             any with
                             kinds = Some [ Integer ];
                             minimum = Some "0";
+                            maximum = Some "9007199254740991";
                           } );
                       ];
                     closed =
@@ -17253,7 +18228,12 @@ let shape_511 () =
             items = Some { any with reference = Some "JobFilter" };
           } );
         ( "jobsCompleted",
-          { any with kinds = Some [ Integer ]; minimum = Some "0" } );
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "0";
+            maximum = Some "9007199254740991";
+          } );
         ("lastActivityAt", { any with kinds = Some [ String; Null ] });
         ("lastClaimAt", { any with kinds = Some [ String; Null ] });
         ("lastFinishedAt", { any with kinds = Some [ String; Null ] });
@@ -17432,7 +18412,12 @@ let shape_516 () =
               ];
           } );
         ( "jobsCompleted",
-          { any with kinds = Some [ Integer ]; minimum = Some "0" } );
+          {
+            any with
+            kinds = Some [ Integer ];
+            minimum = Some "0";
+            maximum = Some "9007199254740991";
+          } );
         ("lastActivityAt", { any with kinds = Some [ String; Null ] });
         ("lastClaimAt", { any with kinds = Some [ String; Null ] });
         ("lastFinishedAt", { any with kinds = Some [ String; Null ] });
@@ -17464,9 +18449,19 @@ let shape_517 () =
             members =
               [
                 ( "capacity",
-                  { any with kinds = Some [ Integer ]; minimum = Some "1" } );
+                  {
+                    any with
+                    kinds = Some [ Integer ];
+                    minimum = Some "1";
+                    maximum = Some "9007199254740991";
+                  } );
                 ( "claims",
-                  { any with kinds = Some [ Integer ]; minimum = Some "0" } );
+                  {
+                    any with
+                    kinds = Some [ Integer ];
+                    minimum = Some "0";
+                    maximum = Some "9007199254740991";
+                  } );
               ];
             closed = Some [ "capacity"; "claims" ];
           } );
@@ -17478,13 +18473,33 @@ let shape_517 () =
             members =
               [
                 ( "completed",
-                  { any with kinds = Some [ Integer ]; minimum = Some "0" } );
+                  {
+                    any with
+                    kinds = Some [ Integer ];
+                    minimum = Some "0";
+                    maximum = Some "9007199254740991";
+                  } );
                 ( "failed",
-                  { any with kinds = Some [ Integer ]; minimum = Some "0" } );
+                  {
+                    any with
+                    kinds = Some [ Integer ];
+                    minimum = Some "0";
+                    maximum = Some "9007199254740991";
+                  } );
                 ( "pending",
-                  { any with kinds = Some [ Integer ]; minimum = Some "0" } );
+                  {
+                    any with
+                    kinds = Some [ Integer ];
+                    minimum = Some "0";
+                    maximum = Some "9007199254740991";
+                  } );
                 ( "running",
-                  { any with kinds = Some [ Integer ]; minimum = Some "0" } );
+                  {
+                    any with
+                    kinds = Some [ Integer ];
+                    minimum = Some "0";
+                    maximum = Some "9007199254740991";
+                  } );
               ];
             closed = Some [ "completed"; "failed"; "pending"; "running" ];
           } );
@@ -17502,7 +18517,12 @@ let shape_518 () =
       [
         ("_userId", { any with reference = Some "UserId" });
         ("archiveOriginal", { any with kinds = Some [ Boolean ] });
-        ("byteSize", { any with kinds = Some [ Integer ] });
+        ( "byteSize",
+          {
+            any with
+            kinds = Some [ Integer ];
+            maximum = Some "9007199254740991";
+          } );
         ("contentChecksum", { any with kinds = Some [ String ] });
         ("format", { any with reference = Some "ContentFormat" });
         ("name", { any with kinds = Some [ String ] });
@@ -17535,7 +18555,12 @@ let shape_520 () =
     members =
       [
         ("_userId", { any with reference = Some "UserId" });
-        ("byteSize", { any with kinds = Some [ Integer ] });
+        ( "byteSize",
+          {
+            any with
+            kinds = Some [ Integer ];
+            maximum = Some "9007199254740991";
+          } );
         ("contentChecksum", { any with kinds = Some [ String ] });
         ( "entityTypes",
           {
@@ -17589,7 +18614,12 @@ let shape_524 () =
             items = Some { any with kinds = Some [ String ] };
           } );
         ("_userId", { any with reference = Some "UserId" });
-        ("byteSize", { any with kinds = Some [ Integer ] });
+        ( "byteSize",
+          {
+            any with
+            kinds = Some [ Integer ];
+            maximum = Some "9007199254740991";
+          } );
         ("contentChecksum", { any with kinds = Some [ String ] });
         ( "entityTypes",
           {
@@ -17635,7 +18665,12 @@ let shape_526 () =
       [
         ("_userId", { any with reference = Some "UserId" });
         ("annotationId", { any with reference = Some "AnnotationId" });
-        ("attempt", { any with kinds = Some [ Integer ] });
+        ( "attempt",
+          {
+            any with
+            kinds = Some [ Integer ];
+            maximum = Some "9007199254740991";
+          } );
         ("durability", { any with reference = Some "DurabilityEvidence" });
         ("jobId", { any with reference = Some "JobId" });
         ( "jobType",
@@ -17744,7 +18779,12 @@ let shape_532 () =
     members =
       [
         ("_userId", { any with reference = Some "UserId" });
-        ("byteSize", { any with kinds = Some [ Integer ] });
+        ( "byteSize",
+          {
+            any with
+            kinds = Some [ Integer ];
+            maximum = Some "9007199254740991";
+          } );
         ("contentChecksum", { any with kinds = Some [ String ] });
         ("resourceId", { any with reference = Some "ResourceId" });
         ("storageUri", { any with kinds = Some [ String ] });

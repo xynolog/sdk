@@ -34,8 +34,8 @@ use xynolog::types::{
 };
 use xynolog::types::{JobCheckpoint, JobFailure, JobReached};
 use xynolog_conformance_drivers::{
-    Arguments, Driver, Ended, Running, client_row, count, failure, identifier, locked, read_timing,
-    say, serve, text, texts, transport_row,
+    Arguments, Driver, Ended, Running, count, failure, identifier, locked, read_timing, say, serve,
+    text, texts, transport_row,
 };
 use xynolog_http_transport::content::HttpContentTransport;
 use xynolog_http_transport::transport::{HttpTransport, HttpTransportConfig, TransportTiming};
@@ -71,6 +71,18 @@ fn claim_row(claiming: &mut ClaimOptions, stated: &Arguments, row: &str) -> Resu
     Ok(true)
 }
 
+/// Read the row `row` of a case's `timing`, when it is one a worker case may
+/// override (protocol/specs/src/client/timing.json): a row of the transport's
+/// record, or a member of `ClaimOptions`.
+fn worker_row(
+    transport_timing: &mut TransportTiming,
+    claiming: &mut ClaimOptions,
+    stated: &Arguments,
+    row: &str,
+) -> Result<bool, Ended> {
+    Ok(transport_row(transport_timing, stated, row)? || claim_row(claiming, stated, row)?)
+}
+
 #[derive(Default)]
 struct Worker {
     opened: Mutex<Option<Arc<Opened>>>,
@@ -101,8 +113,8 @@ fn optional<T: DeserializeOwned>(args: &Arguments, name: &str) -> Result<Option<
 fn span_of(job: &HeldJob) -> Context {
     let trace = job.trace();
     let within = xynolog::trace::continued(
-        trace.map(|trace| trace.traceparent.as_str()),
-        trace.and_then(|trace| trace.tracestate.as_deref()),
+        Some(trace.traceparent.as_str()),
+        trace.tracestate.as_deref(),
     );
     let tracer = global::tracer("xynolog-conformance-driver");
     let span = tracer
@@ -162,12 +174,9 @@ impl Worker {
             return Err(Ended::Misuse("a transport is already open".to_owned()));
         }
         let mut transport_timing = TransportTiming::default();
-        let mut client_timing = ClientTiming::default();
         let mut claiming = ClaimOptions::new(Vec::new());
         read_timing(args, |stated, row| {
-            Ok(transport_row(&mut transport_timing, stated, row)?
-                || client_row(&mut client_timing, stated, row)?
-                || claim_row(&mut claiming, stated, row)?)
+            worker_row(&mut transport_timing, &mut claiming, stated, row)
         })?;
         let commits = match args.get("commits") {
             None => false,
@@ -224,7 +233,7 @@ impl Worker {
             Arc::new(HttpContentTransport::new(&transport)),
             None,
             ClientOptions {
-                timing: client_timing,
+                timing: ClientTiming::default(),
                 cache_persistence: None,
             },
         );
@@ -476,4 +485,47 @@ impl Driver for Worker {
 #[tokio::main]
 async fn main() {
     serve(Worker::default()).await;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The rows a worker case may override are the table's to say: each row
+    /// whose `record` is `transport`, and each whose `member` is one of
+    /// `ClaimOptions`. The driver reads every one of them, and refuses every
+    /// other, so a row the table adds or moves fails here.
+    #[test]
+    fn the_driver_reads_exactly_the_timing_rows_the_table_lets_a_worker_case_override() {
+        let table: Value = serde_json::from_str(include_str!(
+            "../../../../../protocol/specs/src/client/timing.json"
+        ))
+        .expect("the timing table is JSON");
+        let rows = table["timing"]
+            .as_array()
+            .expect("the table lists its rows");
+        let mut wrong = Vec::new();
+        let mut overridable = 0;
+        for row in rows {
+            let name = row["name"].as_str().expect("a row's name");
+            let stated = Arguments::from_iter([(name.to_owned(), row["value"].clone())]);
+            let may = row["record"] == "transport"
+                || row["member"]
+                    .as_str()
+                    .is_some_and(|member| member.starts_with("ClaimOptions."));
+            let read = worker_row(
+                &mut TransportTiming::default(),
+                &mut ClaimOptions::new(Vec::new()),
+                &stated,
+                name,
+            )
+            .unwrap_or_else(|_| panic!("{name}: its value is not what the driver reads"));
+            if read != may {
+                wrong.push(format!("{name}: read {read}, overridable {may}"));
+            }
+            overridable += usize::from(may);
+        }
+        assert!(wrong.is_empty(), "{wrong:#?}");
+        assert!(overridable > 0);
+    }
 }

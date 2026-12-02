@@ -86,6 +86,27 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** the `"refused"` branch of a conformance step's `turnedAway` is
+  a type of its one value, generated from Protocol's `ConformanceStep.json`,
+  so no other text reads as it: `ConformanceStepBackend.turned_away` is a
+  `ConformanceStepBackendTurnedAwayRefused` (`Literal["refused"]`) or the
+  object, where it was a `str` or the object.
+- A held job whose claim's reply arrived in no trace has one of its own,
+  begun for it alone as its reply is read (Protocol's WORKER-CONTRACT T1):
+  `job.trace` is always a `TraceCarrier`, where it was `None` for such a job.
+  Every message the SDK sends for a job on its own, a failure for params
+  that are not its job type's, and the failure a worker that stops while it
+  holds the job sends, is sent in the job's trace, whatever span the caller
+  is in.
+- The bus log writes each line from the `bus` of Protocol's
+  `service-telemetry/log-lines.json`, where the SDK wrote it by hand: its
+  head, its parts in the table's order, each cut to the table's
+  `characters`, and the `LINGER` line's `lingerNote`. The operation a line
+  names is the generated `BusOp`, and each part the generated `BusPart`.
+- The corpus walk reads how a payload is turned away from the case itself,
+  the `turnedAway` of a backend's `emit` step, as `ConformanceStepBackend`
+  reads it: `refused`, or read without the members it names. Its hand table
+  of turned-away payloads is gone.
 - **Breaking:** `xynolog.bus.decoded(channel, payload)` reads a payload as a
   typed read of its channel reads it: held to the channel's shape first, so
   a member that holds a text the shape does not recognize (a failure's code
@@ -117,10 +138,10 @@ the coming release's, and gathers its changes as they land.
   30000ms`, `OIDC discovery for … got no answer within 30000ms`, as the
   gateway's requests and the other SDKs say it, where it said
   `TimeoutError()`. `why_unanswered` is given the HTTP library's errors alone.
-- Tests hold two values the table passes that a generated decoder refuses,
-  which `required.decoded_as` says as malformed: an integer member holding an
-  integral number beyond 64 bits (`1e300`), a number member holding an
-  integer no float holds.
+- A test holds a value the table passes that a generated decoder refuses,
+  which `required.decoded_as` says as malformed: a number member holding an
+  integer no float holds. An integer beyond 2^53−1 (`1e300`) the table
+  refuses itself, by the `maximum` Protocol states of every integer.
 - **Breaking:** each error stream is typed to what it carries. A
   transport's `failures()` is `Events[TransportError]`, and the testing
   transport's `fail` takes a `TransportError`; a session's `errors()` is
@@ -493,11 +514,14 @@ the coming release's, and gathers its changes as they land.
   either kind of an upload's bytes, `os.PathLike[str] | ProducedBytes`.
   - A held file is its path, an `os.PathLike[str]` such as a
     `pathlib.Path`. Its length is the size of the file the SDK opens as the
-    upload begins, and each sending opens it afresh, reads it from its first
-    byte, and closes it however the sending ends.
-  - A file that cannot be found or opened, a directory among them, ends the
-    upload with a `TransportError` of code `error`, its cause the error that
-    said so, and it is not sent. It has no size: its upload reports
+    upload begins, and the first sending reads that opening. Each later
+    sending opens it afresh and reads it from its first byte. Each opening
+    is closed however its sending ends, or once the upload is over when no
+    sending read it.
+  - A file that cannot be found or opened, or that is not a regular file, a
+    directory or a device among them, ends the upload with a
+    `TransportError` of code `error`, its cause the error that said so,
+    where one did, and it is not sent. It has no size: its upload reports
     `started` with no `total_bytes`, in a `content.put` span with no
     `content.size_bytes`, before it fails, over the transport and the
     testing double alike. A file whose size changes as it is sent gives
@@ -533,9 +557,31 @@ the coming release's, and gathers its changes as they land.
   it opens one. Another context's `ACTIVE_KEY`, and the sign-ins of the
   other knowledge bases, change nothing it holds. It followed only what is
   open and last viewed.
+- A test counts at a gateway on a real socket what a session's ask of who
+  its token is, and a read, send when the connection the HTTP client kept is
+  closed with no answer, and again on the next: each reaches the gateway
+  twice, so the SDK's one resend is the only one and httpx sends none
+  beneath it (`TRANSPORT-CONTRACT.md` § Failures). The test gateway says
+  which connection each request came on (`Asked.connection`).
 
 ### Fixed
 
+- A session asks the gateway who its token is once, whatever status it is
+  answered with: a 503 or another status the transport rule retries is the
+  gateway's word, and is not asked again. Only an ask that got no answer is
+  sent once more (`HttpTransport.ask_who_its_token_is`; Protocol's
+  `session/cases.json` `startup`). It was sent again on such a status, so a
+  gateway that could not answer was asked twice. `Exchange.begin` and
+  `Exchange.answer` take the `Resend` that says when a request is sent again.
+- Removing a knowledge base revokes the sign-in it forgets at its issuer, as
+  signing out does (RFC 7009, at the sign-in's `revocation_endpoint`, where
+  it states one), in the background: forgetting waits on no issuer, and one
+  that refuses or does not answer changes nothing the registry holds or
+  keeps. It forgot the sign-in and told nobody.
+- An event that carries an annotation a resource's annotation list lacks
+  adds one to the list's `total` as it adds the annotation at its end, so
+  what a client keeps of the list counts what it lists; one that replaces an
+  annotation keeps the total. The total stayed what the list was fetched with.
 - `InMemoryContent.put_binary` fails a source as the HTTP transport does,
   by the transport's own reading of it: a source that cannot be opened or
   read, or that gives fewer or more bytes than the length it states, ends

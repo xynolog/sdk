@@ -10,67 +10,6 @@ import Testing
 @testable import Xynolog
 @testable import XynologTesting
 
-private final class IssuerHandler: ChannelInboundHandler {
-  typealias InboundIn = HTTPServerRequestPart
-  typealias OutboundOut = HTTPServerResponsePart
-  let respond: @Sendable (String, HTTPHeaders, Data) -> (Int, [String: JSONValue])
-  var head: HTTPRequestHead?
-  var body = Data()
-  init(_ respond: @escaping @Sendable (String, HTTPHeaders, Data) -> (Int, [String: JSONValue])) {
-    self.respond = respond
-  }
-  func channelRead(context: ChannelHandlerContext, data: NIOAny) {
-    switch unwrapInboundIn(data) {
-    case .head(let head):
-      self.head = head
-      body = Data()
-    case .body(let chunk): body.append(contentsOf: chunk.readableBytesView)
-    case .end:
-      guard let head else { return }
-      let (status, answer) = respond(head.uri, head.headers, body)
-      guard let encoded = try? JSONEncoder().encode(answer) else { return }
-      let response = HTTPResponseHead(
-        version: .http1_1, status: HTTPResponseStatus(statusCode: status),
-        headers: HTTPHeaders([
-          ("Content-Type", "application/json"), ("Content-Length", String(encoded.count)),
-        ]))
-      context.write(wrapOutboundOut(.head(response)), promise: nil)
-      context.write(wrapOutboundOut(.body(.byteBuffer(ByteBuffer(bytes: encoded)))), promise: nil)
-      context.writeAndFlush(wrapOutboundOut(.end(nil)), promise: nil)
-    }
-  }
-}
-private func issuerServer<Value: Sendable>(
-  _ respond: @escaping @Sendable (String, HTTPHeaders, Data) -> (Int, [String: JSONValue]),
-  run: @Sendable (String, HTTPClient) async throws -> Value
-) async throws -> Value {
-  let channel = try await ServerBootstrap(group: MultiThreadedEventLoopGroup.singleton)
-    .childChannelInitializer { channel in
-      channel.eventLoop.makeCompletedFuture {
-        try channel.pipeline.syncOperations.configureHTTPServerPipeline()
-        try channel.pipeline.syncOperations.addHandler(IssuerHandler(respond))
-      }
-    }.bind(host: "127.0.0.1", port: 0).get()
-  let port = try #require(channel.localAddress?.port)
-  let http = HTTPClient(eventLoopGroupProvider: .singleton)
-  do {
-    let result = try await run("http://127.0.0.1:\(port)", http)
-    try await http.shutdown()
-    try await channel.close().get()
-    return result
-  } catch {
-    try? await http.shutdown()
-    try? await channel.close().get()
-    throw error
-  }
-}
-private func form(_ data: Data) -> [String: String] {
-  Dictionary(
-    uniqueKeysWithValues: String(decoding: data, as: UTF8.self).split(separator: "&").map { part in
-      let pair = part.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
-      return (String(pair[0]), String(pair[1]).removingPercentEncoding ?? String(pair[1]))
-    })
-}
 @Test func assertionsRunEverySharedCaseAndSignThePostedForm() async throws {
   let table = try Spec.read("session/client-assertion-cases.json").object
   for value in try required(table, "thumbprints").array {
@@ -120,7 +59,7 @@ private func form(_ data: Data) -> [String: String] {
   let calls = Mutex(0)
   let origin = Mutex("")
   let token = try jwt(.object(["exp": .number(Date().timeIntervalSince1970 + 3600)]))
-  try await issuerServer(
+  try await httpServer(
     { path, _, body in
       if path.hasSuffix("openid-configuration") {
         return (200, ["token_endpoint": .string(origin.withLock { $0 } + "/token")])
@@ -144,7 +83,7 @@ private func form(_ data: Data) -> [String: String] {
 }
 @Test func whoAmIUsesOneRequestAndClassifiesCredentialRefusalRate() async throws {
   let calls = Mutex<[String]>([])
-  try await issuerServer(
+  try await httpServer(
     { path, headers, _ in
       calls.withLock { $0.append(path) }
       #expect(headers.first(name: "Authorization") == "Bearer token")
@@ -164,6 +103,132 @@ private func form(_ data: Data) -> [String: String] {
     })
   #expect(calls.withLock { $0 } == ["/api/users/me"])
 }
+/// What `whoAmI` comes to at a gateway that, to each ask in turn, closes the connection before any
+/// response where `closes` says so and otherwise answers `status`, and how many asks it was sent.
+private func askedWhoAmI(closes: [Bool], status: Int) async throws -> (
+  Result<UserResponse, TransportError>, Int
+) {
+  let asks = Mutex(0)
+  let user = try encoded(
+    UserResponse(
+      did: personDid("example.org", "alice"), email: nil, name: "alice", image: nil,
+      domain: "example.org")
+  ).object
+  let outcome = try await httpServer(
+    { _, _, _ in
+      let ask = asks.withLock { asked in
+        defer { asked += 1 }
+        return asked
+      }
+      if ask < closes.count, closes[ask] { return nil }
+      return (status, status == 200 ? user : ["error": .string("not now")])
+    },
+    run: { base, http in
+      do {
+        return Result<UserResponse, TransportError>.success(
+          try await whoAmI(
+            baseUrl: base, token: "token", httpClient: http, timing: TransportTiming()))
+      } catch let error as TransportError { return .failure(error) }
+    })
+  return (outcome, asks.withLock { $0 })
+}
+// TRANSPORT-CONTRACT § Failures, session/cases.json startup: who a token is is asked by a read,
+// sent once more when it got no answer, and never after an answer.
+@Test func whoAmIUnansweredIsAskedOnceMoreAndTheTwoAreOneAsk() async throws {
+  let (answered, asks) = try await askedWhoAmI(closes: [true], status: 200)
+  #expect(asks == 2)
+  #expect(try answered.get().name == "alice")
+}
+@Test func whoAmIUnansweredTwiceIsNotAskedAThirdTime() async throws {
+  let (unanswered, asks) = try await askedWhoAmI(closes: [true, true, true], status: 200)
+  #expect(asks == 2)
+  guard case .failure(let error) = unanswered else {
+    Issue.record("An ask unanswered twice was answered")
+    return
+  }
+  #expect(error.reason == .unavailable)
+  #expect(error.status == nil)
+}
+@Test func whoAmIAnsweredUnavailableIsNotAskedAgain() async throws {
+  let (refused, asks) = try await askedWhoAmI(closes: [], status: 503)
+  #expect(asks == 1)
+  guard case .failure(let error) = refused else {
+    Issue.record("A 503 was taken for who the token is")
+    return
+  }
+  #expect(error.status == 503)
+}
+@Test func whoAmIWhoseResponseBrokeOffAfterItsStatusIsNotAskedAgain() async throws {
+  let asks = Mutex(0)
+  let broken = try await breakingOffServer(
+    asked: { asks.withLock { $0 += 1 } },
+    run: { base, http in
+      do {
+        _ = try await whoAmI(
+          baseUrl: base, token: "token", httpClient: http, timing: TransportTiming())
+        return TransportError?.none
+      } catch let error as TransportError { return error }
+    })
+  #expect(asks.withLock { $0 } == 1)
+  let error = try #require(broken, "A response broken off after its status was taken for a user")
+  #expect(error.reason == .error)
+  #expect(error.status == 200)
+}
+/// One read through `http` that the server answers, read to its end, so the connection it came on
+/// is pooled for the next request.
+private func warmed(_ base: String, _ http: HTTPClient) async throws {
+  let response = try await http.execute(
+    HTTPClientRequest(url: base + "/warm"), timeout: .seconds(10))
+  #expect(response.status == .ok)
+  _ = try await response.body.collect(upTo: 1024)
+}
+/// The connections the requests to `path` came on, in the order they came, once the first request
+/// was the read that warmed connection 0.
+private func sent(to path: String, of sent: [Sent]) -> [Int] {
+  #expect(sent.first == Sent(path: "/warm", connection: 0))
+  return sent.filter { $0.path == path }.map(\.connection)
+}
+// TRANSPORT-CONTRACT § Failures: a session's ask of who its token is, closed unanswered every time,
+// is sent once more by the SDK and by nothing beneath it. The first ask goes out on a connection
+// AsyncHTTPClient pooled, where a library that resends on a reused connection would send it again.
+@Test func whoAmIClosedUnansweredEachTimeOnAPooledConnectionReachesTheGatewayTwice() async throws {
+  let requests = Mutex<[Sent]>([])
+  let unanswered = try await firstAnsweringServer(
+    sent: { request in requests.withLock { $0.append(request) } },
+    run: { base, http in
+      try await warmed(base, http)
+      do {
+        _ = try await whoAmI(
+          baseUrl: base, token: "token", httpClient: http, timing: TransportTiming())
+        return TransportError?.none
+      } catch let error as TransportError { return error }
+    })
+  let asks = sent(to: GatewayRoute.getCurrentUser.path, of: requests.withLock { $0 })
+  #expect(asks.count == 2, "the ask is sent once, and once more")
+  #expect(asks.first == 0, "the first ask is sent on the pooled connection")
+  #expect(try #require(unanswered, "An ask nobody answered was answered").reason == .unavailable)
+}
+// TRANSPORT-CONTRACT § Failures: a read closed unanswered every time is sent once more by the SDK
+// and by nothing beneath it, its first sending on a connection AsyncHTTPClient pooled.
+@Test func aReadClosedUnansweredEachTimeOnAPooledConnectionReachesTheGatewayTwice() async throws {
+  let requests = Mutex<[Sent]>([])
+  let unanswered = try await firstAnsweringServer(
+    sent: { request in requests.withLock { $0.append(request) } },
+    run: { base, http in
+      try await warmed(base, http)
+      let transport = HttpTransport(
+        baseUrl: base, httpClient: http, token: "token", channels: [], timing: TransportTiming())
+      defer { transport.dispose() }
+      do {
+        _ = try await transport.getStatus()
+        return TransportError?.none
+      } catch let error as TransportError { return error }
+    })
+  let reads = sent(to: GatewayRoute.getStatus.path, of: requests.withLock { $0 })
+  #expect(reads.count == 2, "the read is sent once, and once more")
+  #expect(reads.first == 0, "the first read is sent on the pooled connection")
+  #expect(try #require(unanswered, "A read nobody answered was answered").reason == .unavailable)
+}
 @Test func deviceSignInPollsThenKeepsRotatedTokensAndSignOutForgetsThem() async throws {
   let origin = Mutex("")
   let polls = Mutex(0)
@@ -171,7 +236,7 @@ private func form(_ data: Data) -> [String: String] {
   let access = try jwt(
     .object(["iss": .string("https://issuer"), "exp": .number(Date().timeIntervalSince1970 + 3600)])
   )
-  try await issuerServer(
+  try await httpServer(
     { path, _, data in
       requests.withLock { $0.append(path) }
       let base = origin.withLock { $0 }
@@ -246,7 +311,7 @@ private func form(_ data: Data) -> [String: String] {
 @Test func aDeviceCodeWhoseLifetimeIsNoWholeNumberOfSecondsIsRefused() async throws {
   let origin = Mutex("")
   let requests = Mutex<[String]>([])
-  try await issuerServer(
+  try await httpServer(
     { path, _, _ in
       requests.withLock { $0.append(path) }
       let base = origin.withLock { $0 }
@@ -311,7 +376,7 @@ private func form(_ data: Data) -> [String: String] {
   let asks = Mutex(0)
   let access = try jwt(
     .object(["iss": .string("issuer"), "exp": .number(Date().timeIntervalSince1970 + 3600)]))
-  try await issuerServer(
+  try await httpServer(
     { path, _, _ in
       if path.hasSuffix("openid-configuration") {
         return (200, ["token_endpoint": .string(origin.withLock { $0 } + "/token")])
@@ -364,7 +429,7 @@ private func form(_ data: Data) -> [String: String] {
   let first = try jwt(.object(["exp": .number(now + 20), "iat": .number(now)]))
   let renewed = try jwt(.object(["exp": .number(now + 3600), "name": .string("renewed")]))
   let again = try jwt(.object(["exp": .number(now + 3600), "name": .string("again")]))
-  try await issuerServer(
+  try await httpServer(
     { path, _, _ in
       if path.hasSuffix("openid-configuration") {
         return (200, ["token_endpoint": .string(origin.withLock { $0 } + "/token")])
@@ -434,7 +499,7 @@ private func form(_ data: Data) -> [String: String] {
   let first = try jwt(.object(["exp": .number(now + 3600), "name": .string("first")]))
   let second = try jwt(.object(["exp": .number(now + 3600), "name": .string("second")]))
   let late = try jwt(.object(["exp": .number(now + 3600), "name": .string("late")]))
-  try await issuerServer(
+  try await httpServer(
     { path, _, _ in
       if path.hasSuffix("openid-configuration") {
         return (200, ["token_endpoint": .string(origin.withLock { $0 } + "/token")])
@@ -502,7 +567,7 @@ private func form(_ data: Data) -> [String: String] {
       "iss": .string("issuer"), "name": .string("new"),
       "exp": .number(Date().timeIntervalSince1970 + 3600),
     ]))
-  try await issuerServer(
+  try await httpServer(
     { path, headers, _ in
       if path == "/token" {
         grants.withLock { $0 += 1 }
@@ -559,7 +624,7 @@ private func form(_ data: Data) -> [String: String] {
   for validate in [nil, false] as [Bool?] {
     let why = validate.map { "validate: \($0)" } ?? "validate left out"
     let asks = Mutex(0)
-    try await issuerServer(
+    try await httpServer(
       { path, _, _ in
         guard path == "/api/users/me" else { return (200, [:]) }
         asks.withLock { $0 += 1 }
@@ -609,7 +674,7 @@ private func form(_ data: Data) -> [String: String] {
   let verifier = Mutex("")
   let exchanges = Mutex(0)
   let redirect = "xynolog://sign-in?where=a+b"
-  try await issuerServer(
+  try await httpServer(
     { path, _, body in
       let base = origin.withLock { $0 }
       switch path {

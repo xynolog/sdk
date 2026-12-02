@@ -629,7 +629,6 @@ export class Bus {
         await bus.emit(operation, payload, { correlationId }, ended);
       } catch (emitError) {
         releaseTracking?.();
-        releaseTracking = undefined;
         if (ended.aborted) throw ended.reason;
         throw emitError;
       }

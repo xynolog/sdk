@@ -8,6 +8,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `ClientTiming` and `TransportTiming` are serializable, each member under
+  the name of its entry of Protocol's `client/timing.json`, so that entries
+  named as the table names them read as one.
 - `xynolog.channels.PERSISTED_EVENT_PAYLOADS`: each event of the record, by
   its type, and the component schema of the payload it carries, generated
   from the bus registry, as the other SDKs offer a recorded event's payload
@@ -59,6 +62,18 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** the `"refused"` branch of a conformance step's `turnedAway` is
+  a type of its one value, generated from Protocol's `ConformanceStep.json`,
+  so no other text reads as it: the enum
+  `ConformanceStepBackendTurnedAwayRefused` is the member where
+  `ConformanceStepBackendTurnedAway.Text` held a `String`.
+- The bus log writes each line from the `bus` of Protocol's
+  `service-telemetry/log-lines.json`, where the SDK spelled ` scope=`,
+  ` cid=` and ` trace=` by hand: its head the table's `line`, its parts the
+  table's `parts`, in their order, each cut to the table's `characters`, and
+  the `LINGER` line's `lingerNote`. The operation a line names is the
+  generated `BusOp`, which replaces the hand-written `Logged`, and each part
+  the generated `BusPart`. Every line is as it was.
 - A service account's client secret form posts the grant the generated
   `ClientSecretFormGrantType.ClientCredentials` names, where it spelled
   `client_credentials` by hand.
@@ -480,7 +495,10 @@ the coming release's, and gathers its changes as they land.
     or fewer bytes fails as a length other than stated. A held file that
     cannot be found, opened or read ends the upload as a produced source
     that cannot does: a `TransportError` of code `error`, with its cause,
-    reported and never sent again. One that cannot be opened reports
+    reported and never sent again. One that opens and is not a regular
+    file, a directory among them, cannot be opened as one, on every
+    platform alike: its path's attributes say so once it is open, since the
+    JDK reads no file's kind from a channel. One that cannot be opened reports
     `started` with no `totalBytes`, in a `content.put` span with no
     `content.size_bytes`, before it fails. Its progress counts its bytes, of
     its size. Every upload's `started` progress is reported once its upload
@@ -508,6 +526,23 @@ the coming release's, and gathers its changes as they land.
     a sign-out revokes it at its issuer. Before, either accepted any id.
   - The conformance driver adds `upload-held`, which uploads a file it
     writes as a held source, and `resize-held`, which rewrites that file.
+- **Breaking:** `HeldJob.trace` is a `TraceCarrier`, never null (WORKER-CONTRACT
+  T1). A job whose claim's reply arrived in no trace, as it does when no
+  OpenTelemetry propagator is installed, states a fresh trace of its own.
+  Before, it stated none.
+- **Breaking:** every request is made with OkHttp, and the HTTP client every
+  part that makes requests takes as `http` is an `okhttp3.OkHttpClient`, where
+  it was a `java.net.http.HttpClient`: `HttpTransport`, `sessionFromKept` and
+  `HttpSessionFactory`, `signInDevice`, `signOut` and `renewKept`,
+  `beginAuthorization`, `completeAuthorization`, `beginSignIn`,
+  `completeSignIn` and `describeConnection`, `ServiceToken` and `AgentToken`,
+  and `httpDiscovery`. `com.squareup.okhttp3:okhttp` is an API dependency. A
+  caller's client is used through `newBuilder()`, sharing its connections and
+  threads, with its retries of a failed connection and its own timeouts
+  turned off, whatever it says: the SDK owns every attempt and keeps every
+  deadline. The SDK's own client speaks HTTP/1.1, follows no redirect but the
+  discovery reader's, and keeps the JVM's default proxy selector and SSL
+  context.
 
 ### Removed
 
@@ -534,6 +569,30 @@ the coming release's, and gathers its changes as they land.
   generating, its id and its progress held. It now ends as a failed job does,
   its progress cleared, with no `failure`, and the error is thrown on to the
   client's scope.
+- `XynologBrowser.removeKb` revokes the sign-in it forgets at its issuer
+  (RFC 7009, at the stored sign-in's `revocationEndpoint`, where it states
+  one), as `signOut` does: in the background, so the removal waits on no
+  issuer, and an issuer that refuses or does not answer changes nothing the
+  registry holds or keeps. It revoked none, and the refresh token stayed good
+  at the issuer until it expired.
+- An event that carries an annotation a resource's annotation list lacks
+  adds one to the `total` the client holds with the list, and the client
+  keeps that total for the person; one that replaces an annotation keeps it.
+  The appended list kept the total the gateway first answered.
+- A worker's `job:fail` for a job it holds when its claims stop is sent in
+  the job's trace, as every other message of the job is (WORKER-CONTRACT
+  T1). It was sent in the trace of whoever called `stop`.
+- A session's ask of who its token is that the gateway answers with a
+  status, a 503 included, is not sent again: any status is its answer. Only
+  an ask that got no answer (its connection failed or closed before any
+  response) is sent once more. It was sent again on every status the
+  `transport` retry rule retries.
+- A read that got no answer reaches the gateway twice, the SDK's send and
+  its one resend (TRANSPORT-CONTRACT.md, Failures), not four times: the JDK's
+  client sent a GET whose connection closed before any response again
+  beneath the SDK. A who-am-I ask that got no answer is sent twice, where the
+  gateway received four. No client beneath the SDK follows a 503 that says to
+  come back at once (`Retry-After: 0`) either.
 
 ## 0.8.1
 

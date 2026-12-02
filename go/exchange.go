@@ -41,6 +41,10 @@ type request struct {
 	// deadline bounds the wait for the answer to begin; zero waits for as
 	// long as it takes, as an upload does.
 	deadline time.Duration
+	// everyAnswerFinal is whether each answer, whatever its status, is the
+	// gateway's word, as each answer to a session's ask of who its token is
+	// is: the request is made again only when it got no answer.
+	everyAnswerFinal bool
 }
 
 // answered is a response whose answer has begun, and what lets its body be
@@ -62,8 +66,9 @@ func unanswered(method, path string, deadline time.Duration) *TransportError {
 // a second time when that is worth it and safe (RetryRuleTransport): a status
 // that promises recovery, or no answer at all, on a method that cannot cause a
 // second effect or a request that carries an Idempotency-Key, with the same
-// key and a body made afresh. A failure is reported on the error stream as it
-// is returned; a request its caller abandoned reports nothing.
+// key and a body made afresh; a request whose every answer is final is made
+// again only for want of an answer. A failure is reported on the error stream
+// as it is returned; a request its caller abandoned reports nothing.
 //
 // An attempt whose answer has not begun by the deadline fails as one that got
 // no answer, and is not made again: the gateway has the request, and may yet
@@ -114,6 +119,7 @@ func (s *transportShared) exchange(ctx context.Context, spec request) (answered,
 			made.Header.Set("Authorization", "Bearer "+token)
 		}
 		carryTrace(ctx, made.Header)
+		unreplayable(made)
 		response, err := s.http.Do(made)
 		// The answer has begun, or there is none: the deadline is spent either
 		// way, and must not cut a body being read.
@@ -168,7 +174,7 @@ func (s *transportShared) exchange(ctx context.Context, spec request) (answered,
 					continue
 				}
 			}
-		} else if status := response.StatusCode; !retried && RetryRuleTransport.Retryable(RetryFacts{Status: &status, Method: &spec.method, Keyed: keyed}) {
+		} else if status := response.StatusCode; !retried && !spec.everyAnswerFinal && RetryRuleTransport.Retryable(RetryFacts{Status: &status, Method: &spec.method, Keyed: keyed}) {
 			retried = true
 			if !pause(ctx, max(timing.RequestRetryPause, wait)) {
 				return answered{}, ctx.Err()
@@ -202,6 +208,27 @@ func pause(ctx context.Context, wait time.Duration) bool {
 		return true
 	}
 }
+
+// unreplayable keeps net/http from sending made again by itself. net/http
+// sends a request again when a connection it reused closes before any answer,
+// if the request is a GET, HEAD, OPTIONS or TRACE or carries an
+// Idempotency-Key, and has no body or can make its body again (GetBody). The
+// SDK decides every resend to the gateway (TRANSPORT-CONTRACT § Failures), so
+// made cannot make its body again, and one with no body has an empty one,
+// which net/http sends a GET with as none.
+func unreplayable(made *http.Request) {
+	made.GetBody = nil
+	if made.Body == nil {
+		made.Body = emptyBody{}
+	}
+}
+
+// emptyBody is a body with nothing in it, which net/http cannot make again.
+type emptyBody struct{}
+
+func (emptyBody) Read([]byte) (int, error) { return 0, io.EOF }
+
+func (emptyBody) Close() error { return nil }
 
 // answer is exchange, its answer read as the JSON the operation answers, the
 // reading bounded by the same deadline. An answer that is not that JSON, or

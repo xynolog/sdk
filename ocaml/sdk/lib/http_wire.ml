@@ -242,7 +242,7 @@ let emit t ~client_id ?scope ?correlation_id ?trace channel source =
   let open Telemetry_facts in
   let name = Bus_registry.name channel in
   if Bus_log.active () then
-    Bus_log.write "EMIT" ~channel:name
+    Bus_log.write Bus_log.Emit ~channel:name
       ?scope:(Option.map Identifiers.Resource_id.to_string scope)
       ?correlation_id
       ?trace:
@@ -303,7 +303,9 @@ let health t = json_get t ~auth:false Gateway_http.get_health
 let status t = json_get t Gateway_http.get_status
 let current_user t = json_get t Gateway_http.get_current_user
 
-let check_user t token =
+(* One [GET /api/users/me] for [token]: its answer, or [`Lost] when its
+   connection failed or closed before any response came. *)
+let ask_user t token =
   try
     let meth, path = Gateway_http.get_current_user in
     let check () =
@@ -327,23 +329,36 @@ let check_user t token =
                 cause = None;
               })
     in
-    Fiber.first check (fun () ->
-        sleep t (float t.timing.http_request_timeout_ms);
-        Error
-          {
-            code = Error_codes.Transport.Unavailable;
-            status = None;
-            message = unanswered;
-            cause = None;
-          })
-  with Eio.Io _ | End_of_file ->
-    Error
-      {
-        code = Error_codes.Transport.Unavailable;
-        status = None;
-        message = unreachable;
-        cause = None;
-      }
+    `Answered
+      (Fiber.first check (fun () ->
+           sleep t (float t.timing.http_request_timeout_ms);
+           Error
+             {
+               code = Error_codes.Transport.Unavailable;
+               status = None;
+               message = unanswered;
+               cause = None;
+             }))
+  with Eio.Io _ | End_of_file -> `Lost
+
+let lost =
+  Error
+    {
+      code = Error_codes.Transport.Unavailable;
+      status = None;
+      message = unreachable;
+      cause = None;
+    }
+
+let check_user t token =
+  match ask_user t token with
+  | `Answered answer -> answer
+  | `Lost -> (
+      sleep t (float Client_timing.request_retry_pause_ms);
+      match ask_user t token with `Answered answer -> answer | `Lost -> lost)
+
+let check_user_once t token =
+  match ask_user t token with `Answered answer -> answer | `Lost -> lost
 
 let protected_resource_metadata t =
   json_get t ~auth:false Gateway_http.get_protected_resource_metadata
@@ -392,7 +407,7 @@ let media_token t resource =
     Gateway_http.create_media_token read_text
 
 let with_content t ?(streaming = true) resource consume =
-  Bus_log.write "GET" ~channel:"content"
+  Bus_log.write Bus_log.Get ~channel:"content"
     ~scope:(Identifiers.Resource_id.to_string resource)
     (`Assoc []);
   let attrs = resource_attrs resource in
@@ -533,67 +548,90 @@ let sending =
   Eio.Resource.handler
     (Eio.Resource.bindings (Eio.Flow.Pi.source (module Sending)))
 
+(* A held file opened on [sw], and its size, read from the file opened: one
+   that is not a regular file, a directory among them, cannot be opened as
+   one. *)
+let open_held ~sw path =
+  match
+    let file = Eio.Path.open_in ~sw path in
+    let stat = Eio.File.stat file in
+    (file, stat)
+  with
+  | file, { Eio.File.Stat.kind = `Regular_file; size; _ } ->
+      (file, Optint.Int63.to_int size)
+  | file, _ ->
+      Eio.Resource.close file;
+      raise
+        (Source_failed ("could not be opened: it is not a regular file", None))
+  | exception (Eio.Cancel.Cancelled _ as cancelled) -> raise cancelled
+  | exception cause -> raise (Source_failed ("could not be opened", Some cause))
+
 (* Opens an upload's [source] for one sending, on [sw], which releases what it
-   opens: a stream of its bytes. What cannot be opened fails the source, as
-   does a held file found at other than the [length] it states. *)
-let open_source ~sw ~length (source : Records.Byte_source.t) =
-  let opening, size =
-    match
-      match source with
-      | Produced { open_; _ } ->
-          let (Eio.Resource.T (opened, handler) as opening) = open_ () in
+   opens: a stream of its bytes. A held file's first sending reads [lent], the
+   opening its length was taken from, while no sending has taken it; a later
+   one opens it afresh. What cannot be opened fails the source, as does a held
+   file found at other than the [length] it states. *)
+let open_source ~sw ~length ~lent (source : Records.Byte_source.t) =
+  match source with
+  | Produced { open_; _ } -> (
+      match open_ () with
+      | Eio.Resource.T (opened, handler) as opening ->
           Option.iter
             (fun close -> Switch.on_release sw (fun () -> close opened))
             (Eio.Resource.get_opt handler Eio.Resource.Close);
-          (opening, None)
-      | Held path ->
-          let file = Eio.Path.open_in ~sw path in
-          ( (file :> Eio.Flow.source_ty Eio.Resource.t),
-            Some (Optint.Int63.to_int (Eio.File.size file)) )
-    with
-    | opened -> opened
-    | exception (Eio.Cancel.Cancelled _ as cancelled) -> raise cancelled
-    | exception cause ->
-        raise (Source_failed ("could not be opened", Some cause))
-  in
-  (match (size, length) with
-  | Some size, Some stated when size <> stated ->
-      raise
-        (Source_failed
-           (Printf.sprintf "is %d bytes, not the %d it states" size stated, None))
-  | _ -> ());
-  opening
-
-(* The length an upload's [source] states, the one it has throughout: a held
-   file's size as the upload starts, read from the file it opens. A file that
-   cannot be opened fails the source. *)
-let starting_length (source : Records.Byte_source.t) =
-  match source with
-  | Produced { length; _ } -> length
-  | Held path -> (
-      match
-        Switch.run (fun sw -> Eio.File.size (Eio.Path.open_in ~sw path))
-      with
-      | size -> Some (Optint.Int63.to_int size)
+          opening
       | exception (Eio.Cancel.Cancelled _ as cancelled) -> raise cancelled
       | exception cause ->
           raise (Source_failed ("could not be opened", Some cause)))
+  | Held path ->
+      let file =
+        match !lent with
+        | Some file ->
+            lent := None;
+            Switch.on_release sw (fun () -> Eio.Resource.close file);
+            file
+        | None -> (
+            let file, size = open_held ~sw path in
+            match length with
+            | Some stated when size <> stated ->
+                Eio.Resource.close file;
+                raise
+                  (Source_failed
+                     ( Printf.sprintf "is %d bytes, not the %d it states" size
+                         stated,
+                       None ))
+            | _ -> file)
+      in
+      (file :> Eio.Flow.source_ty Eio.Resource.t)
+
+(* The length an upload's [source] states, the one it has throughout, and,
+   for a held file, the opening, on [sw], its size was read from, which the
+   first sending reads. A file that cannot be opened fails the source. *)
+let starting ~sw (source : Records.Byte_source.t) =
+  match source with
+  | Produced { length; _ } -> (length, None)
+  | Held path ->
+      let file, size = open_held ~sw path in
+      (Some size, Some file)
 
 (* Each sending of an upload opens its source afresh, and reports how much of
    it has gone, never less than it last said: with the length the upload
    states when it has one, and with none when it does not, when it is sent
    with no Content-Length. *)
 let put t (request : Records.Put_binary_request.t) ~on_progress =
+  (* The upload's own switch closes a held file's first opening when no
+     sending took it. *)
+  Switch.run @@ fun upload ->
   let fields = upload_parts request in
   if Bus_log.active () then
-    Bus_log.write "PUT" ~channel:"content"
+    Bus_log.write Bus_log.Put ~channel:"content"
       (`Assoc (List.map (fun (key, value) -> (key, `String value)) fields));
   let format =
     (Telemetry_facts.attr_content_format, Telemetry.String request.format)
   in
-  let length =
-    match starting_length request.file with
-    | length -> length
+  let length, first =
+    match starting ~sw:upload request.file with
+    | started -> started
     | exception Source_failed (how, cause) ->
         (* A held file that cannot be opened has no size: its upload begins
            stating none, and ends with its source's failure. *)
@@ -626,8 +664,9 @@ let put t (request : Records.Put_binary_request.t) ~on_progress =
            \r\n"
       and after = "\r\n--" ^ boundary ^ "--\r\n" in
       let reported = ref (-1) in
+      let lent = ref first in
       let body ~sw =
-        let opening = open_source ~sw ~length request.file in
+        let opening = open_source ~sw ~length ~lent request.file in
         let sent count =
           if count > !reported then (
             reported := count;

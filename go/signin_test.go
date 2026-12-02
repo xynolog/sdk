@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -36,6 +37,12 @@ type stack struct {
 	accepts func(token string) bool
 	grants  int
 	asked   []string
+	// unanswered is how many of the asks of who a token is still to come the
+	// gateway closes the connection on, answering nothing.
+	unanswered int
+	// unavailable is how many of the asks of who a token is still to come,
+	// after those, the gateway answers with a 503.
+	unavailable int
 }
 
 func newStack(t *testing.T) *stack {
@@ -70,7 +77,26 @@ func newStack(t *testing.T) *stack {
 			s.mu.Lock()
 			s.asked = append(s.asked, token)
 			accepted := s.accepts(token)
+			unanswered := s.unanswered > 0
+			unavailable := !unanswered && s.unavailable > 0
+			if unanswered {
+				s.unanswered--
+			} else if unavailable {
+				s.unavailable--
+			}
 			s.mu.Unlock()
+			if unanswered {
+				conn, _, err := w.(http.Hijacker).Hijack()
+				if err != nil {
+					panic(err)
+				}
+				_ = conn.Close()
+				return
+			}
+			if unavailable {
+				writeJSON(w, http.StatusServiceUnavailable, map[string]any{"error": "Service unavailable"})
+				return
+			}
 			if !accepted {
 				writeJSON(w, http.StatusUnauthorized, map[string]any{"error": "Invalid token"})
 				return
@@ -656,6 +682,59 @@ func TestASessionFromAKeptSignInAsksWhoItsTokenIsUnlessToldNotTo(t *testing.T) {
 			}
 			if session.Token().Value() != signedToken(1) {
 				t.Error("the session does not hold the kept token")
+			}
+		})
+	}
+}
+
+// The ask of who a session's token is is a read: one that got no answer, its
+// connection closed before any response, is sent once more, and not again,
+// and the two are one ask (contract/TRANSPORT-CONTRACT.md § Failures;
+// specs/src/session/cases.json, startup). Any answer is the gateway's word, a
+// 503 too, though the transport rule tries a 503 again: it is not asked
+// again. Counted as the gateway counts them, over a connection a first answer
+// left open, where net/http would send a GET again by itself.
+func TestASessionsAskOfWhoItsTokenIsIsSentOnceMoreOnlyWhenItGotNoAnswer(t *testing.T) {
+	for _, row := range []struct {
+		why                     string
+		unanswered, unavailable int
+		asks                    int
+		knows                   bool
+	}{
+		{"unanswered once, then accepted", 1, 0, 2, true},
+		{"unanswered twice", 2, 0, 2, false},
+		{"answered with a 503, then it would be accepted", 0, 1, 1, false},
+		{"unanswered once, then answered with a 503", 1, 1, 2, false},
+	} {
+		t.Run(row.why, func(t *testing.T) {
+			s := newStack(t)
+			s.set(func() { s.unanswered, s.unavailable = row.unanswered, row.unavailable })
+			_, entry := keptAt(t, s, 1)
+			client := &http.Client{Transport: &http.Transport{}}
+			warm, err := client.Get(s.gateway.URL + "/.well-known/oauth-protected-resource")
+			if err != nil {
+				t.Fatal(err)
+			}
+			_, _ = io.Copy(io.Discard, warm.Body)
+			_ = warm.Body.Close()
+			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+			defer cancel()
+			session, end, err := SessionFromKept(ctx, SessionFromKeptConfig{
+				Kb: gatewayTarget(t, "local", s.gateway.URL), Kept: entry, HTTP: client,
+				ClientTiming: DefaultClientTiming(), TransportTiming: quickTiming(),
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer end()
+			s.mu.Lock()
+			asked := len(s.asked)
+			s.mu.Unlock()
+			if asked != row.asks {
+				t.Errorf("the gateway was sent %d requests, want %d", asked, row.asks)
+			}
+			if knows := session.User().Value() != nil; knows != row.knows {
+				t.Errorf("the session knows who is signed in: %v, want %v", knows, row.knows)
 			}
 		})
 	}

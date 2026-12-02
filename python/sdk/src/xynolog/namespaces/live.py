@@ -291,11 +291,11 @@ class Live:
         if query == "annotations":
 
             def written_into(held: AnnotationsValue) -> AnnotationsValue:
-                # Where the annotation was, or at the list's end.
-                listed = [written if annotation.id == written.id else annotation for annotation in held.annotations]
-                if all(annotation.id != written.id for annotation in held.annotations):
-                    listed.append(written)
-                return held.model_copy(update={"annotations": listed})
+                # Where the annotation was, or at the list's end, where the list's total grows by one.
+                if any(annotation.id == written.id for annotation in held.annotations):
+                    listed = [written if annotation.id == written.id else annotation for annotation in held.annotations]
+                    return held.model_copy(update={"annotations": listed})
+                return held.model_copy(update={"annotations": [*held.annotations, written], "total": held.total + 1})
 
             # A patch: the list's fetch in flight can hold what the event does not (B13b).
             self.annotations.patch(resource, written_into)

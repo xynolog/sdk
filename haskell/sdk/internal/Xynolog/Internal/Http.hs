@@ -11,6 +11,8 @@ module Xynolog.Internal.Http
     transport,
     spawn,
     json,
+    jsonOnce,
+    Resend (..),
     exchange,
     currentToken,
     renew,
@@ -62,6 +64,7 @@ import Xynolog.ErrorCodes qualified as Code
 import Xynolog.Errors
 import Xynolog.Http.Routes
 import Xynolog.Internal.BusLog qualified as BusLog
+import Xynolog.Internal.Generated.BusLogLine (BusOp (..))
 import Xynolog.Internal.Lifetime qualified as Lifetime
 import Xynolog.Internal.Required qualified as Required
 import Xynolog.Internal.RetryPolicy (repeatableMethod)
@@ -275,6 +278,13 @@ open http asked =
                       )
                 )
 
+-- | When a request is sent again: by the transport rule, for want of an
+-- answer or on a status it retries; or only for want of an answer, as a
+-- session's ask of who its token is, whose every answer is the gateway's word
+-- (specs/src/session/cases.json, startup).
+data Resend = AsTheRuleSays | OnlyUnanswered
+  deriving (Eq)
+
 -- The callback stays inside the response scope, including through a renewal.
 exchange ::
   Http ->
@@ -283,10 +293,11 @@ exchange ::
   IO RequestBody ->
   Maybe Text ->
   Maybe Text ->
+  Resend ->
   RequestHeaders ->
   (Response BodyReader -> IO value) ->
   IO value
-exchange http route resource body key override headers consume = do
+exchange http route resource body key override resend headers consume = do
   requiredHeaders <- case (routeRequiredHeaders route, key) of
     ([], Nothing) -> pure []
     ([(name, _)], Just value) -> pure [(CI.mk name, encodeUtf8 value)]
@@ -337,12 +348,13 @@ exchange http route resource body key override headers consume = do
                       if replacement /= Nothing then attempt retries else throwIO problem
                 Nothing -> throwIO problem
               else
-                if override == Nothing
-                  && (case route of EmitOnBus -> False; _ -> True)
+                -- A read or keyed request that got no answer is sent once more, whoever's token it
+                -- carries; one answered is sent again only as the transport rule says.
+                if (case route of EmitOnBus -> False; _ -> True)
                   && retries == (0 :: Int)
                   && not (expired problem)
                   && transportErrorCode problemError /= Code.TransportUnauthorized
-                  && ( Retry.retryable Retry.Transport (httpStatus problemError) (Just (decodeUtf8With lenientDecode (routeMethod route))) (key /= Nothing) Nothing
+                  && ( (resend == AsTheRuleSays && Retry.retryable Retry.Transport (httpStatus problemError) (Just (decodeUtf8With lenientDecode (routeMethod route))) (key /= Nothing) Nothing)
                          || (httpStatus problemError == Nothing && (key /= Nothing || repeatableMethod (decodeUtf8With lenientDecode (routeMethod route))))
                      )
                   then do
@@ -409,10 +421,22 @@ jsonBody route payload = case routeRequestMediaType route of
   Just media | media == "application/json" || "+json" `Bytes.isSuffixOf` media -> pure (RequestBodyLBS (encode payload))
   _ -> throwIO (TransportError Code.TransportBadRequest "HTTP route requires a non-JSON body" Nothing Nothing)
 
-json :: (ToJSON requestBodyType, FromJSON answer) => Http -> HttpRoute requestBodyType answer -> Maybe ResourceId -> Maybe Text -> requestBodyType -> IO answer
-json http route resource override payload = report http $ exchange http route resource (jsonBody route payload) Nothing override [] $ \response -> do
+json :: (ToJSON requestBodyType, FromJSON answer) => Http -> HttpRoute requestBodyType answer -> Maybe ResourceId -> Maybe Text -> Resend -> requestBodyType -> IO answer
+json http route resource override resend payload = report http $ exchange http route resource (jsonBody route payload) Nothing override resend [] $ \response -> do
   bytes <- Bytes.concat <$> brConsume (responseBody response)
   readAnswer route bytes
+
+-- | One request carrying the token given, as an agent's naming request is
+-- (contract/TRANSPORT-HTTP.md § An agent's sign-in): not sent again for want
+-- of an answer, and its token neither renewed nor quarantined when refused.
+jsonOnce :: (FromJSON answer) => Http -> HttpRoute () answer -> Text -> IO answer
+jsonOnce http route token = report http $ do
+  asked <- request http route Nothing (Just token) (RequestBodyBS Bytes.empty)
+  deadline http (Settings.httpRequestTimeoutMs (httpTiming (options http))) $
+    bracket (open http asked) responseClose $ \response ->
+      if statusCode (responseStatus response) == routeStatus route
+        then Bytes.concat <$> brConsume (responseBody response) >>= readAnswer route
+        else refusal http response >>= throwIO
 
 readAnswer :: (FromJSON answer) => HttpRoute request answer -> Bytes.ByteString -> IO answer
 readAnswer route bytes = do
@@ -437,11 +461,11 @@ readAnswer route bytes = do
 
 emit :: Http -> BusFrame -> IO (Maybe Integer)
 emit http frame = Telemetry.sending frame $ do
-  BusLog.frame (logger http) "EMIT" frame
+  BusLog.frame (logger http) BusOpEmit frame
   key <- UUID.toText <$> httpNewId (options http)
   let body =
         BusEmitRequest {busEmitRequestChannel = (busFrameChannel frame), busEmitRequestClientId = (Just (clientId http)), busEmitRequestCorrelationId = (busFrameCorrelationId frame), busEmitRequestPayload = (BusEmitRequestPayload (busFramePayloadAdditionalProperties (busFramePayload frame))), busEmitRequestScope = (busFrameScope frame)}
-      sending = exchange http EmitOnBus Nothing (jsonBody EmitOnBus body) (Just key) Nothing [] $ \response -> do
+      sending = exchange http EmitOnBus Nothing (jsonBody EmitOnBus body) (Just key) Nothing AsTheRuleSays [] $ \response -> do
         let count = do
               bytes <- deadline http Timing.emitTimeoutMs (Bytes.concat <$> brConsume (responseBody response))
               pure $ either (const Nothing) busEmitAcceptedSubscribers (eitherDecodeStrict' bytes)

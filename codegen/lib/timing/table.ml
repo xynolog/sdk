@@ -13,11 +13,20 @@ type value =
     overridden elsewhere, at its [member], is in neither. *)
 type record = Tables.Client_timing.record = Client | Transport
 
+type member = { owner : string; member : string }
+(** A member of a client type a caller sets a row at, as a row's [member] names
+    it, [Owner.member]. *)
+
 type entry = {
   name : string;
   docs : string;
   value : value;
   record : record option;
+  member : member option;
+  claim_wait : bool;
+      (** One of the waits a worker's claims keep: a row a worker case may
+          override (Protocol's [Timing_rules.worker_overridable]) that its
+          transport does not hold. *)
 }
 
 type t = entry list
@@ -37,6 +46,23 @@ let record_docs record =
     file
 
 let members record (t : t) = List.filter (fun e -> e.record = Some record) t
+
+(** The client type whose members are the waits a worker's claims keep
+    (Protocol's [Timing_rules.worker_overridable] names one), and each wait with
+    the member that holds it: [derive] refuses a table of none. *)
+let claim_waits (t : t) =
+  let waits =
+    List.filter_map
+      (fun e ->
+        match e.member with
+        | Some m when e.claim_wait -> Some (e, m)
+        | _ -> None)
+      t
+  in
+  match waits with
+  | (_, { owner; _ }) :: _ ->
+      (owner, List.map (fun (e, (m : member)) -> (e, m.member)) waits)
+  | [] -> invalid_arg "Timing.Table.claim_waits: a table derive did not make"
 
 (** The entries no caller sets, each an SDK's constant. An entry a caller sets
     has its value in its record's defaults alone, so no request can wait the
@@ -68,6 +94,7 @@ let derive (table : Tables.Client_timing.t) =
     refusals := { Decode.file; pointer; message } :: !refusals
   in
   let stated = Hashtbl.create 64 in
+  let worker = Timing_rules.worker_overridable table in
   let entries =
     List.mapi
       (fun i (item : Tables.Client_timing.timing_item) ->
@@ -139,12 +166,39 @@ let derive (table : Tables.Client_timing.t) =
                    n);
               None
         in
+        let member =
+          Option.bind item.member (fun place ->
+              match String.index_opt place '.' with
+              | Some dot when dot > 0 && dot < String.length place - 1 ->
+                  Some
+                    {
+                      owner = String.sub place 0 dot;
+                      member =
+                        String.sub place (dot + 1)
+                          (String.length place - dot - 1);
+                    }
+              | _ ->
+                  refuse (at ^ "/member")
+                    (Printf.sprintf "is %s, which is no Owner.member" place);
+                  None)
+        in
+        let claim_wait =
+          List.mem item.name worker && item.record <> Some Transport
+        in
         Option.map
           (fun value ->
-            { name = item.name; docs = item.docs; value; record = item.record })
+            {
+              name = item.name;
+              docs = item.docs;
+              value;
+              record = item.record;
+              member;
+              claim_wait;
+            })
           value)
       table.timing
   in
-  match List.rev !refusals with
-  | [] -> Ok (List.filter_map Fun.id entries)
-  | refusals -> Error refusals
+  let entries = List.filter_map Fun.id entries in
+  if not (List.exists (fun e -> e.claim_wait) entries) then
+    refuse "/timing" "states no wait a worker's claims keep";
+  match List.rev !refusals with [] -> Ok entries | refusals -> Error refusals

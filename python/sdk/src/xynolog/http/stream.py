@@ -34,7 +34,7 @@ import httpx
 from pydantic import JsonValue, TypeAdapter, ValidationError
 
 from xynolog import telemetry
-from xynolog._bus_log import bus_log, bus_note
+from xynolog._bus_log import bus_lingered, bus_log
 from xynolog._kept_for_first_reader import KeptForFirstReader
 from xynolog._reading import Reading
 from xynolog.channels import RESOURCE_SCOPED_CHANNELS, TRACE_FIELD
@@ -581,7 +581,7 @@ class Stream:
         bus_log("RECV", read.channel, read.payload, scope=read.scope, correlation_id=read.correlation_id)
         if conn in self._superseded:
             # What closing a retired connection at once would have lost.
-            bus_note("LINGER", read.channel, "delivered on superseded connection")
+            bus_lingered(read.channel)
         payload = read.payload
         sent_under: TraceCarrier | None = None
         if TRACE_FIELD in payload:

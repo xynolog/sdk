@@ -27,6 +27,7 @@ use tokio::sync::{mpsc, oneshot, watch};
 use tokio_stream::StreamExt;
 use tokio_stream::wrappers::UnboundedReceiverStream;
 use xynolog::bus::{self, operation};
+use xynolog::bus_log::BusOp;
 use xynolog::errors::{TransportError, TransportErrorCode};
 use xynolog::gateway_http::{EMIT_ON_BUS, SUBSCRIBE_TO_BUS};
 use xynolog::testing::as_id;
@@ -438,12 +439,25 @@ async fn a_frame_from_a_superseded_connection_leaves_a_breadcrumb() {
     until("the frame", || delivered.lock().unwrap().len() == 1).await;
 
     let lines = xynolog::bus_log::captured();
-    assert!(
-        lines
-            .iter()
-            .any(|line| line == "[bus LINGER] beckon:focus delivered on superseded connection"),
-        "{lines:?}"
-    );
+    let bus = xynolog::service_tables::service_telemetry_log_lines()
+        .expect("the log-lines table")
+        .bus;
+    let head = |op: BusOp| {
+        bus.line
+            .replace("{op}", op.text())
+            .replace("{channel}", "beckon:focus")
+    };
+    let lingered = format!("{} {}", head(BusOp::Linger), bus.linger_note);
+    let lingered_at = lines
+        .iter()
+        .position(|line| *line == lingered)
+        .unwrap_or_else(|| panic!("no {lingered:?} in {lines:?}"));
+    let received = format!("{} ", head(BusOp::Recv));
+    let received_at = lines
+        .iter()
+        .position(|line| line.starts_with(&received) && line.contains("only-the-old"))
+        .unwrap_or_else(|| panic!("no RECV line of the frame in {lines:?}"));
+    assert!(received_at < lingered_at, "{lines:?}");
     transport.close().await;
 }
 

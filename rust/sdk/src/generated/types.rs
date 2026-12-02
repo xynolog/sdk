@@ -4244,7 +4244,7 @@ impl ClientOptionDefaultsDefaultsItemSchema {
         &[Signature {
             kind: Kind::Object,
             required: &["type", "description"],
-            allowed: Some(&["type", "minimum", "format", "description"]),
+            allowed: Some(&["type", "minimum", "maximum", "format", "description"]),
             fixed: &[
                 (
                     "type",
@@ -4291,6 +4291,9 @@ pub struct ClientOptionDefaultsDefaultsItemSchemaDateTime {
     /// The least an integer may be.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub minimum: Option<i64>,
+    /// The most an integer may be.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub maximum: Option<i64>,
     /// The string's format, where it has one: `date-time` is an RFC 3339 time.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub format: Option<ClientOptionDefaultsDefaultsItemSchemaDateTimeFormat>,
@@ -4307,6 +4310,7 @@ impl ClientOptionDefaultsDefaultsItemSchemaDateTime {
         Self {
             r#type,
             minimum: None,
+            maximum: None,
             format: None,
             description: description.into(),
         }
@@ -6278,7 +6282,7 @@ impl ConformanceStep {
         &[Signature {
             kind: Kind::Object,
             required: &["backend"],
-            allowed: Some(&["backend", "with"]),
+            allowed: Some(&["backend", "with", "turnedAway"]),
             fixed: &[(
                 "backend",
                 &[
@@ -6459,6 +6463,10 @@ pub struct ConformanceStepBackend {
     /// The directive's arguments.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub with: Option<std::collections::BTreeMap<String, serde_json::Value>>,
+    /// On an `emit` alone: its payload is one a client turns away, and how (conformance/sdk/README.md, "Backend directives"). Every corpus walk reads it, and reads every other payload whole.
+    #[serde(rename = "turnedAway")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub turned_away: Option<ConformanceStepBackendTurnedAway>,
 }
 
 impl ConformanceStepBackend {
@@ -6467,6 +6475,7 @@ impl ConformanceStepBackend {
         Self {
             backend,
             with: None,
+            turned_away: None,
         }
     }
 }
@@ -6539,6 +6548,62 @@ impl ConformanceStepBackendBackend {
             ConformanceStepBackendBackend::Down => "down",
             ConformanceStepBackendBackend::Up => "up",
             ConformanceStepBackendBackend::Archivist => "archivist",
+        }
+    }
+}
+
+/// On an `emit` alone: its payload is one a client turns away, and how (conformance/sdk/README.md, "Backend directives"). Every corpus walk reads it, and reads every other payload whole.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize)]
+#[serde(untagged)]
+pub enum ConformanceStepBackendTurnedAway {
+    Refused(ConformanceStepBackendTurnedAwayRefused),
+    Object(ConformanceStepBackendTurnedAwayObject),
+}
+
+impl ConformanceStepBackendTurnedAway {
+    /// What each of its members admits, in the order of its variants.
+    pub const MEMBERS: &'static [&'static [Signature]] = &[
+        &[Signature {
+            kind: Kind::Text,
+            required: &[],
+            allowed: None,
+            fixed: &[],
+            values: Some(&[Literal::Text("refused")]),
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["readWithout"],
+            allowed: Some(&["readWithout"]),
+            fixed: &[],
+            values: None,
+        }],
+    ];
+}
+
+union!(ConformanceStepBackendTurnedAway, Refused, Object);
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ConformanceStepBackendTurnedAwayObject {
+    /// The members a client reads the payload without, each named by the names of the members it is within and its own joined by dots: what it holds there is no value it recognizes, which a reader leaves out.
+    #[serde(rename = "readWithout")]
+    pub read_without: Vec<String>,
+}
+
+/// A client refuses the payload: it reads none of it.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum ConformanceStepBackendTurnedAwayRefused {
+    #[serde(rename = "refused")]
+    Refused,
+}
+
+impl ConformanceStepBackendTurnedAwayRefused {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            ConformanceStepBackendTurnedAwayRefused::Refused => "refused",
         }
     }
 }
@@ -20046,6 +20111,8 @@ pub struct ServiceEnvironmentVariablesVariablesItem {
     /// What reads it: the service's own code, or the OpenTelemetry SDK.
     #[serde(rename = "readBy")]
     pub read_by: ServiceEnvironmentVariablesVariablesItemReadBy,
+    /// Whether every Xynolog SDK reads it, in every process it runs in.
+    pub sdk: bool,
     /// What sets it where the launcher runs the service.
     #[serde(rename = "providedBy")]
     pub provided_by: ServiceEnvironmentVariablesVariablesItemProvidedBy,
@@ -20515,6 +20582,9 @@ pub struct ServiceTelemetryLogLinesBus {
     pub parts: Vec<ServiceTelemetryLogLinesBusPartsItem>,
     /// Each operation a line names.
     pub ops: Vec<String>,
+    /// What a LINGER line says after its channel.
+    #[serde(rename = "lingerNote")]
+    pub linger_note: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]

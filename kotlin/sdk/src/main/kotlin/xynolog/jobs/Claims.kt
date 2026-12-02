@@ -23,6 +23,7 @@ import xynolog.errors.BusRequestErrorCode
 import xynolog.errors.TransportError
 import xynolog.errors.XynologError
 import xynolog.stamped
+import xynolog.telemetry.freshTrace
 import xynolog.telemetry.futureOf
 import xynolog.transport.Broadcast
 import xynolog.transport.Carried
@@ -90,7 +91,8 @@ internal class Holder(
  * refusal means is its host's to judge. Claiming ends when `stop` is called,
  * which fails a job still held first, when the stream ends, or at its start
  * on a stream that does not name what claiming reads. A claim is made
- * in no trace, and a job it hands over states the trace its reply arrived in.
+ * in no trace, and a job it hands over states the trace its reply arrived in,
+ * or a fresh one of its own when it arrived in none.
  */
 public class Claims internal constructor(
     private val transport: Transport,
@@ -394,10 +396,12 @@ public class Claims internal constructor(
         } catch (unread: TransportError) {
             return Answer.Refused(ClaimRefusal(null, unread.message))
         }
+        // A reply that arrived in no trace begins one of the job's own (T1).
+        val trace = reply.trace ?: freshTrace()
         val annotationId = when (val read = paramsRead(claimed.metadata.type, claimed.params)) {
             is ParamsRead.Anchored -> read.annotationId
             is ParamsRead.NotItsJobTypes -> {
-                failUnrun(holder, claimed, reply.trace, read.error)
+                failUnrun(holder, claimed, trace, read.error)
                 return Answer.Failed
             }
         }
@@ -405,8 +409,8 @@ public class Claims internal constructor(
         synchronized(lock) { cancelling = signal }
         return Answer.Held(
             when (claimed.metadata.type) {
-                JobType.Mark -> HeldMarkJob(holder, claimed, signal, reply.trace)
-                JobType.Yield -> HeldYieldJob(holder, claimed, signal, reply.trace, annotationId)
+                JobType.Mark -> HeldMarkJob(holder, claimed, signal, trace)
+                JobType.Yield -> HeldYieldJob(holder, claimed, signal, trace, annotationId)
             },
         )
     }

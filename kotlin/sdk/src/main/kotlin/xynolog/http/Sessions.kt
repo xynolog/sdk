@@ -17,6 +17,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
 import xynolog.ClientTiming
 import xynolog.KeptWrites
 import xynolog.OptionDefaults
@@ -51,7 +52,6 @@ import xynolog.types.SignInOutcome
 import xynolog.types.SignedIn
 import xynolog.types.StoredSession
 import xynolog.types.UserResponse
-import java.net.http.HttpClient
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.function.Consumer
@@ -69,7 +69,7 @@ import kotlin.time.TimeSource
 private class Renewing(
     private val kept: SignInKept,
     private val timing: TransportTiming,
-    private val http: HttpClient,
+    private val http: OkHttpClient,
     context: CoroutineContext,
     private val random: Random,
 ) {
@@ -111,9 +111,13 @@ private class Renewing(
     }
 }
 
-/** Ask the gateway who a token is: one request within `timing`'s request deadline, by a caller that holds nothing else. No stream is opened for it, and nothing renews the token: a refusal is the answer. */
-private fun asking(baseUrl: String, timing: TransportTiming, http: HttpClient): suspend (String) -> UserResponse = { token ->
-    Exchange(baseUrl.trimEnd('/'), http, MutableStateFlow(token), null, Broadcast(), timing.httpRequestTimeoutMs) { false }
+/**
+ * Ask the gateway who a token is: a request within `timing`'s request deadline, by a caller that holds nothing else,
+ * sent once more only when it got no answer. Any status is an answer, a 503 too, and is not asked again. No stream is
+ * opened for it, and nothing renews the token: a refusal is the answer.
+ */
+internal fun asking(baseUrl: String, timing: TransportTiming, http: OkHttpClient): suspend (String) -> UserResponse = { token ->
+    Exchange(baseUrl.trimEnd('/'), http, MutableStateFlow(token), null, Broadcast(), timing.httpRequestTimeoutMs, retriesStatuses = false) { false }
         .answer(UserResponse.serializer(), GET_CURRENT_USER.method, GET_CURRENT_USER.path)
 }
 
@@ -290,7 +294,7 @@ internal suspend fun sessionStarted(
     validate: Boolean,
     storage: SessionStorage?,
     onAuthFailed: ((SessionEndReason) -> Unit)?,
-    http: HttpClient,
+    http: OkHttpClient,
     context: CoroutineContext,
     clock: TimeSource,
     random: Random,
@@ -424,7 +428,7 @@ public suspend fun sessionFromKept(
     validate: Boolean = OptionDefaults.KEPT_SIGN_IN_SESSION_FROM_KEPT_VALIDATE,
     storage: SessionStorage? = null,
     onAuthFailed: ((SessionEndReason) -> Unit)? = null,
-    http: HttpClient = ownHttp,
+    http: OkHttpClient = ownHttp,
     context: CoroutineContext = Dispatchers.Default,
     clock: TimeSource = TimeSource.Monotonic,
     random: Random = Random.Default,
@@ -449,7 +453,7 @@ public fun sessionFromKeptFuture(
     onAuthFailed: Consumer<SessionEndReason>?,
     clientTiming: ClientTiming,
     transportTiming: TransportTiming,
-    http: HttpClient = ownHttp,
+    http: OkHttpClient = ownHttp,
     context: CoroutineContext = Dispatchers.Default,
     clock: TimeSource = TimeSource.Monotonic,
     random: Random = Random.Default,
@@ -475,7 +479,7 @@ public fun sessionFromKeptFuture(
 public class HttpSessionFactory @JvmOverloads constructor(
     private val clientTiming: ClientTiming,
     private val transportTiming: TransportTiming,
-    private val http: HttpClient = ownHttp,
+    private val http: OkHttpClient = ownHttp,
     private val context: CoroutineContext = Dispatchers.Default,
     private val clock: TimeSource = TimeSource.Monotonic,
     private val random: Random = Random.Default,
@@ -519,12 +523,12 @@ public class HttpSessionFactory @JvmOverloads constructor(
  * the person to. The target and its issuer are asked with `http`, within
  * `timing`'s request deadline, on the browser's context.
  */
-public suspend fun beginSignIn(browser: XynologBrowser, options: BeginAuthorizationOptions, timing: TransportTiming, http: HttpClient = ownHttp): String =
+public suspend fun beginSignIn(browser: XynologBrowser, options: BeginAuthorizationOptions, timing: TransportTiming, http: OkHttpClient = ownHttp): String =
     withContext(browser.context) { beginAuthorization(options, browser.storage, timing, http) }
 
 /** `beginSignIn`, for Java, on the browser's context. */
 @JvmOverloads
-public fun beginSignInFuture(browser: XynologBrowser, options: BeginAuthorizationOptions, timing: TransportTiming, http: HttpClient = ownHttp): CompletableFuture<String> =
+public fun beginSignInFuture(browser: XynologBrowser, options: BeginAuthorizationOptions, timing: TransportTiming, http: OkHttpClient = ownHttp): CompletableFuture<String> =
     browser.future { beginSignIn(browser, options, timing, http) }
 
 /**
@@ -544,7 +548,7 @@ public suspend fun completeSignIn(
     callbackUrl: String,
     clientTiming: ClientTiming,
     transportTiming: TransportTiming,
-    http: HttpClient = ownHttp,
+    http: OkHttpClient = ownHttp,
 ): SignInOutcome = withContext(browser.context) {
     val (pending, tokens) = completeAuthorization(callbackUrl, browser.storage, transportTiming, http)
     val identity = describeConnection(pending.target, tokens.access, clientTiming, transportTiming, http, browser.clock, browser.random)
@@ -567,5 +571,5 @@ public fun completeSignInFuture(
     callbackUrl: String,
     clientTiming: ClientTiming,
     transportTiming: TransportTiming,
-    http: HttpClient = ownHttp,
+    http: OkHttpClient = ownHttp,
 ): CompletableFuture<SignInOutcome> = browser.future { completeSignIn(browser, callbackUrl, clientTiming, transportTiming, http) }

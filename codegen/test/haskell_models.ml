@@ -95,6 +95,19 @@ let () =
             ]
             "bytes stated in place";
         ] );
+      ( "numbers",
+        [
+          case "a whole number is shown as Scientific shows it" (fun () ->
+              Alcotest.(check (list string))
+                "shown"
+                [ "12.0"; "-3.0"; "1.0e7"; "1.2e8"; "9.007199254740991e15" ]
+                (List.map M.scientific
+                   [ 12.; -3.; 1e7; 1.2e8; 9007199254740991. ]));
+          case "a number past 2^53 is refused" (fun () ->
+              match M.scientific 1e17 with
+              | shown -> Alcotest.failf "showed %S" shown
+              | exception Invalid_argument _ -> ());
+        ] );
       ( "codes",
         [
           holds "a named code of several vocabularies is a sum of their codes"

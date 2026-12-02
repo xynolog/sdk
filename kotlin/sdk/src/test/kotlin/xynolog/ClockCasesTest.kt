@@ -29,6 +29,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
 import kotlinx.serialization.json.put
 import kotlinx.serialization.serializer
+import okhttp3.Request
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DynamicTest
@@ -83,25 +84,7 @@ import xynolog.types.JobStatusResponse
 import xynolog.types.RetryBudget
 import xynolog.types.StoredSession
 import xynolog.types.wireJson
-import java.io.IOException
-import java.net.Authenticator
 import java.net.ConnectException
-import java.net.CookieHandler
-import java.net.ProxySelector
-import java.net.URI
-import java.net.http.HttpClient
-import java.net.http.HttpHeaders
-import java.net.http.HttpRequest
-import java.net.http.HttpResponse
-import java.nio.ByteBuffer
-import java.time.Duration
-import java.util.Optional
-import java.util.concurrent.CompletableFuture
-import java.util.concurrent.Executor
-import java.util.concurrent.Flow
-import javax.net.ssl.SSLContext
-import javax.net.ssl.SSLParameters
-import javax.net.ssl.SSLSession
 import kotlin.random.Random
 import kotlin.time.TimeSource
 
@@ -170,108 +153,6 @@ private fun <T> tally(bench: Bench, told: kotlinx.coroutines.flow.Flow<T>, count
     return { seen }
 }
 
-// ── The network, in this process ────────────────────────────────────────
-
-/** What the network answers a request with: a status, headers and a body. A body `heldOpen` never ends, and tells it when its reader closes it. */
-private class Reply(val status: Int, val headers: Map<String, List<String>>, val body: String, val heldOpen: (() -> Unit)?)
-
-private fun json(status: Int, body: JsonObject) = Reply(status, mapOf("content-type" to listOf("application/json")), body.toString(), null)
-
-private class Info(private val reply: Reply) : HttpResponse.ResponseInfo {
-    override fun statusCode(): Int = reply.status
-
-    override fun headers(): HttpHeaders = HttpHeaders.of(reply.headers) { _, _ -> true }
-
-    override fun version(): HttpClient.Version = HttpClient.Version.HTTP_1_1
-}
-
-/** A body as its reader takes it: all of it at the first ask, then its end; held open, nothing, until the reader closes it. */
-private class Body(private val reader: Flow.Subscriber<List<ByteBuffer>>, private val reply: Reply) : Flow.Subscription {
-    private var given = false
-    private var closed = false
-
-    override fun request(n: Long) {
-        if (given || reply.heldOpen != null) return
-        given = true
-        if (reply.body.isNotEmpty()) reader.onNext(listOf(ByteBuffer.wrap(reply.body.toByteArray())))
-        reader.onComplete()
-    }
-
-    override fun cancel() {
-        val told = reply.heldOpen ?: return
-        if (closed) return
-        closed = true
-        told()
-    }
-}
-
-private class Response<T>(private val request: HttpRequest, private val info: Info, private val body: T) : HttpResponse<T> {
-    override fun statusCode(): Int = info.statusCode()
-
-    override fun request(): HttpRequest = request
-
-    override fun previousResponse(): Optional<HttpResponse<T>> = Optional.empty()
-
-    override fun headers(): HttpHeaders = info.headers()
-
-    override fun body(): T = body
-
-    override fun sslSession(): Optional<SSLSession> = Optional.empty()
-
-    override fun uri(): URI = request.uri()
-
-    override fun version(): HttpClient.Version = info.version()
-}
-
-/**
- * A network in this process: each request is answered at once, as `answer`
- * says, or never, when it says nothing, or fails at once, when it throws an
- * `IOException`. It opens no socket and starts no thread, so it takes no time
- * the test's clock does not give.
- */
-private class Network(private val answer: (HttpRequest) -> Reply?) : HttpClient() {
-    override fun <T> sendAsync(request: HttpRequest, handler: HttpResponse.BodyHandler<T>): CompletableFuture<HttpResponse<T>> {
-        val reply = try {
-            answer(request)
-        } catch (unreachable: IOException) {
-            return CompletableFuture.failedFuture(unreachable)
-        }
-        if (reply == null) return CompletableFuture()
-        val info = Info(reply)
-        val reader = handler.apply(info)
-        val read = reader.body.toCompletableFuture()
-        reader.onSubscribe(Body(reader, reply))
-        return read.thenApply<HttpResponse<T>> { Response(request, info, it) }
-    }
-
-    override fun <T> sendAsync(
-        request: HttpRequest,
-        handler: HttpResponse.BodyHandler<T>,
-        pushPromiseHandler: HttpResponse.PushPromiseHandler<T>?,
-    ): CompletableFuture<HttpResponse<T>> = sendAsync(request, handler)
-
-    override fun <T> send(request: HttpRequest, handler: HttpResponse.BodyHandler<T>): HttpResponse<T> =
-        throw AssertionError("the SDK sends every request asynchronously: no thread of it waits on the network")
-
-    override fun cookieHandler(): Optional<CookieHandler> = Optional.empty()
-
-    override fun connectTimeout(): Optional<Duration> = Optional.empty()
-
-    override fun followRedirects(): HttpClient.Redirect = HttpClient.Redirect.NEVER
-
-    override fun proxy(): Optional<ProxySelector> = Optional.empty()
-
-    override fun sslContext(): SSLContext = SSLContext.getDefault()
-
-    override fun sslParameters(): SSLParameters = SSLParameters()
-
-    override fun authenticator(): Optional<Authenticator> = Optional.empty()
-
-    override fun version(): HttpClient.Version = HttpClient.Version.HTTP_1_1
-
-    override fun executor(): Optional<Executor> = Optional.empty()
-}
-
 // ── A gateway ───────────────────────────────────────────────────────────
 
 private const val GATEWAY = "http://localhost:4000"
@@ -302,12 +183,12 @@ private class Gateway(
     /** How many requests of `path` it has been asked. */
     fun asked(path: String): Int = asked.getOrDefault(path, 0)
 
-    private fun answer(request: HttpRequest): Reply? {
-        val path = request.uri().path
+    private fun answer(request: Request): Reply? {
+        val path = request.url.encodedPath
         asked.merge(path, 1, Int::plus)
         if (path in unanswered) return null
         if (path in refused) return refusal()
-        if (path != SUBSCRIBE) throw AssertionError("the gateway was asked ${request.method()} $path, which this subject does not have it answer")
+        if (path != SUBSCRIBE) throw AssertionError("the gateway was asked ${request.method} $path, which this subject does not have it answer")
         return when (streams) {
             Streams.HOLDS -> Reply(200, mapOf("content-type" to listOf("text/event-stream")), "") { closed += 1 }
             Streams.REFUSES -> refusal()
@@ -324,7 +205,7 @@ private class Gateway(
 
     /** A transport to this gateway, holding a token, so its stream is set going. */
     fun transport(bench: Bench): HttpTransport = bench.held(
-        HttpTransport(GATEWAY, MutableStateFlow<String?>("a-token"), BRIDGED_CHANNELS, TransportTiming(), http = Network(::answer), context = bench.context, clock = bench.clock, random = LowestDraw),
+        HttpTransport(GATEWAY, MutableStateFlow<String?>("a-token"), BRIDGED_CHANNELS, TransportTiming(), http = network(::answer), context = bench.context, clock = bench.clock, random = LowestDraw),
     )
 }
 
@@ -443,9 +324,9 @@ private class Issuer(private val intervalSeconds: Long?, private val answers: Li
     var tokenAsks = 0
         private set
 
-    fun answer(request: HttpRequest): Reply {
-        val uri = request.uri()
-        return when (val where = "${uri.scheme}://${uri.authority}${uri.path}") {
+    fun answer(request: Request): Reply {
+        val where = request.url.newBuilder().query(null).build().toString()
+        return when (where) {
             "$GATEWAY/.well-known/oauth-protected-resource" -> json(
                 200,
                 buildJsonObject {
@@ -478,14 +359,14 @@ private class Issuer(private val intervalSeconds: Long?, private val answers: Li
                 tokenAsks += 1
                 json(400, buildJsonObject { put("error", said) })
             }
-            else -> throw AssertionError("the issuer was asked ${request.method()} $where, which a device grant does not ask")
+            else -> throw AssertionError("the issuer was asked ${request.method} $where, which a device grant does not ask")
         }
     }
 }
 
 private suspend fun deviceGrant(given: JsonObject, bench: Bench): Subject {
     val issuer = Issuer(given["intervalSeconds"]?.jsonPrimitive?.long, given.getValue("answers").jsonArray.map { it.text() })
-    bench.work.launch { signInDevice(TARGET, MemorySignIn(), TransportTiming(), Network(issuer::answer), bench.clock) {} }
+    bench.work.launch { signInDevice(TARGET, MemorySignIn(), TransportTiming(), network(issuer::answer), bench.clock) {} }
     return Subject({ issuer.tokenAsks }, null)
 }
 
@@ -519,9 +400,9 @@ private class AgentServers(private val grantStatus: Int?, private val namingStat
     var sent = 0
         private set
 
-    fun answer(request: HttpRequest): Reply {
-        val uri = request.uri()
-        return when (val where = "${uri.scheme}://${uri.authority}${uri.path}") {
+    fun answer(request: Request): Reply {
+        val where = request.url.newBuilder().query(null).build().toString()
+        return when (where) {
             "$ISSUER/.well-known/openid-configuration" -> json(
                 200,
                 buildJsonObject {
@@ -549,14 +430,14 @@ private class AgentServers(private val grantStatus: Int?, private val namingStat
                 if (unreachable) throw ConnectException("the gateway cannot be reached")
                 json(namingStatus ?: throw AssertionError("the gateway was asked after a refused grant"), JsonObject(emptyMap()))
             }
-            else -> throw AssertionError("the agent's sign-in asked ${request.method()} $where, which it does not ask")
+            else -> throw AssertionError("the agent's sign-in asked ${request.method} $where, which it does not ask")
         }
     }
 }
 
 /** An agent's sign-in at `servers`, set going as the case begins. Every way it ends here is a failure, thrown to its caller. */
 private fun agentSignIn(servers: AgentServers, bench: Bench): Subject {
-    val network = Network(servers::answer)
+    val network = network(servers::answer)
     val service = ServiceToken(SecretCredential(ISSUER, "smelter", "a-client-secret"), TransportTiming(), network, bench.context, bench.clock)
     val agent = bench.held(AgentToken(GATEWAY, service, TransportTiming(), network, bench.context, LowestDraw))
     val signingIn = bench.work.async { agent.signIn() }

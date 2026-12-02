@@ -3,6 +3,7 @@
 
 package xynolog
 
+import kotlinx.serialization.Serializable
 import xynolog.types.RetryBudget
 
 /** The timing a client keeps (protocol/specs/src/client/timing.json). */
@@ -40,6 +41,7 @@ internal object Timings {
 }
 
 /** What a caller may set of the timing a client keeps: each member is the entry of protocol/specs/src/client/timing.json that its name says, and has the table's value unless the caller states another. */
+@Serializable
 public data class ClientTiming @JvmOverloads constructor(
     /** How long a bus request has, from the call, to be answered: the wait for the stream to open, the emit with its retries and the waits between them, and the wait for the reply. When it falls due the request fails as timed out, and an emit still in flight is given up, with no attempt after it. The gateway keeps a reply for redelivery at least twice this long (`replyRetentionSeconds` on POST /bus/subscribe), so a reply published during an outage is still there when the requester reconnects inside its own deadline. */
     public val busRequestTimeoutMs: Long = 30000,
@@ -52,6 +54,7 @@ public data class ClientTiming @JvmOverloads constructor(
 )
 
 /** What a caller may set of the timing a transport keeps: each member is the entry of protocol/specs/src/client/timing.json that its name says, and has the table's value unless the caller states another. */
+@Serializable
 public data class TransportTiming @JvmOverloads constructor(
     /** The retry budget of ONE emit. Per request, never per boot pass: re-running a whole catch-up pass to recover from one refusal re-sends hundreds of emits that already succeeded. Small on purpose: an emit a caller awaits must fail while the caller still cares, and the patience for a gateway that is down belongs to the pass above it. */
     public val emitRetry: RetryBudget = RetryBudget(attempts = 4, initialDelayMs = 1000, maxDelayMs = 4000),
@@ -59,7 +62,7 @@ public data class TransportTiming @JvmOverloads constructor(
     public val httpRequestTimeoutMs: Long = 30000,
     /** How long a client waits for the gateway to answer the request that opens its stream (POST /bus/subscribe): for the answer's status and headers. Unanswered here, the open has failed, and the stream is opened again on the backoff (`reconnectMs`), as after any open that failed. Without it, a gateway that accepts the connection and says nothing is waited on for as long as the process lives, and the stream is never opened again. The gateway answers an open as promptly as one of its own operations, so this is as long as `httpRequestTimeoutMs`. Only the answer is bounded here. An answer that refuses the open has its body read within `httpRequestTimeoutMs`, as any refusal's is: one not read by then is the refusal with none of the gateway's words. An open stream that carries nothing for a while has not failed, since a knowledge base where nothing happens has nothing to send. */
     public val streamOpenTimeoutMs: Long = 30000,
-    /** The first wait before a failed stream is opened again. Each further failure doubles it, up to `maxReconnectMs`, and a successful open resets it. Also the cadence at which a transport with no usable credential checks for one, which costs no request. */
+    /** The first wait before a failed stream is opened again. Each further failure doubles it, up to `maxReconnectMs`, and a successful open resets it. Also the cadence at which a transport with no usable credential checks for one, which costs no request. It also paces a session's renewal after a renewal that got no answer: each wait is the equal jitter of its step, the step `reconnectMs` doubling to `maxReconnectMs` (specs/src/session/cases.json). */
     public val reconnectMs: Long = 5000,
     /** How long a superseded connection keeps draining after a make-before-break handoff. Closing it the instant its replacement opens discards replies already written to the old socket and not yet read. The overlap doubles nothing: a frame both connections carry has one id, and is delivered once (`seenEventIdsCount`). */
     public val lingerMs: Long = 1000,

@@ -82,39 +82,62 @@ func TestAHeldFileInMemoryIsStoredWholeAndLeftWhereItWas(t *testing.T) {
 	}
 }
 
-// A held file that cannot be sized, here one already closed, begins stating
-// no size and fails as the transport fails it, with nothing stored.
+// A held file that cannot be sized, one already closed or a directory, which
+// is no regular file, begins stating no size and fails as the transport fails
+// it, with nothing stored.
 func TestAHeldFileInMemoryThatCannotBeSizedBeginsStatingNoneAndFails(t *testing.T) {
-	file, err := os.Create(filepath.Join(t.TempDir(), "held"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := file.Close(); err != nil {
-		t.Fatal(err)
-	}
-	content := xynologtest.NewInMemoryContent()
-	upload := content.PutBinary(context.Background(), api.PutBinaryRequest{
-		Name: "Notes", File: api.HeldBytes{File: file}, Format: "text/plain", StorageUri: "file://held.txt",
-	})
-	var reports []any
-	for progress := range upload.Progress() {
-		member, err := progress.Member()
-		if err != nil {
-			t.Fatal(err)
-		}
-		reports = append(reports, member)
-	}
-	_, err = upload.Wait(context.Background())
-	var failed *xynolog.TransportError
-	if !errors.As(err, &failed) || failed.Code != api.TransportErrorCodeError || !errors.Is(failed, os.ErrClosed) {
-		t.Fatalf("the upload failed with %v, want the code %q, caused by the closed file", err, api.TransportErrorCodeError)
-	}
-	want := []any{api.UploadProgressStarted{Phase: api.UploadProgressStartedPhaseStarted}}
-	if !reflect.DeepEqual(reports, want) {
-		t.Errorf("the upload reported %+v, want %+v", reports, want)
-	}
-	if calls := content.Calls(); len(calls) != 0 {
-		t.Errorf("the double recorded %+v of an upload that failed", calls)
+	for _, c := range []struct {
+		name   string
+		held   func(t *testing.T) *os.File
+		caused func(failed *xynolog.TransportError) bool
+	}{
+		{"closed", func(t *testing.T) *os.File {
+			file, err := os.Create(filepath.Join(t.TempDir(), "held"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := file.Close(); err != nil {
+				t.Fatal(err)
+			}
+			return file
+		}, func(failed *xynolog.TransportError) bool { return errors.Is(failed, os.ErrClosed) }},
+		{"a directory", func(t *testing.T) *os.File {
+			directory, err := os.Open(t.TempDir())
+			if err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(func() { _ = directory.Close() })
+			return directory
+		}, func(failed *xynolog.TransportError) bool {
+			return strings.HasSuffix(failed.Message, "its source failed: it is not a regular file") && errors.Unwrap(failed) == nil
+		}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			content := xynologtest.NewInMemoryContent()
+			upload := content.PutBinary(context.Background(), api.PutBinaryRequest{
+				Name: "Notes", File: api.HeldBytes{File: c.held(t)}, Format: "text/plain", StorageUri: "file://held.txt",
+			})
+			var reports []any
+			for progress := range upload.Progress() {
+				member, err := progress.Member()
+				if err != nil {
+					t.Fatal(err)
+				}
+				reports = append(reports, member)
+			}
+			_, err := upload.Wait(context.Background())
+			var failed *xynolog.TransportError
+			if !errors.As(err, &failed) || failed.Code != api.TransportErrorCodeError || !c.caused(failed) {
+				t.Fatalf("the upload failed with %v, want the code %q, the file's own failure", err, api.TransportErrorCodeError)
+			}
+			want := []any{api.UploadProgressStarted{Phase: api.UploadProgressStartedPhaseStarted}}
+			if !reflect.DeepEqual(reports, want) {
+				t.Errorf("the upload reported %+v, want %+v", reports, want)
+			}
+			if calls := content.Calls(); len(calls) != 0 {
+				t.Errorf("the double recorded %+v of an upload that failed", calls)
+			}
+		})
 	}
 }
 

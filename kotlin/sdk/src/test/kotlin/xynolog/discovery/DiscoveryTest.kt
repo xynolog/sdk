@@ -365,7 +365,7 @@ class DiscoveryTest {
     fun aReaderGivenItsCallersClientReadsTheDocumentWithIt() = runBlocking {
         Launcher(served(document(entry("localhost", 4000, A)))).use { launcher ->
             val http = CallersHttp()
-            assertEquals(DiscoveryManaged(kbs = listOf(kb(entry("localhost", 4000, A)))), httpDiscovery(launcher.url, TransportTiming(), http).read())
+            assertEquals(DiscoveryManaged(kbs = listOf(kb(entry("localhost", 4000, A)))), httpDiscovery(launcher.url, TransportTiming(), http.client).read())
             assertEquals(listOf(DISCOVERY_URL_PATH), http.made.toList())
         }
     }

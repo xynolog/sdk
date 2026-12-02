@@ -6,13 +6,19 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import xynolog.identifiers.ResourceId
 import xynolog.services.ServiceEnvironmentVariable
+import xynolog.services.ServiceTables
 import xynolog.telemetry.Telemetry
+import xynolog.types.ServiceTelemetryLogLinesBusPartsItem
 
 /** What a line says in place of a credential. */
 private const val WITHHELD = "[withheld]"
 
-/** What a line of the bus log is about: a frame sent or received, or a read or upload of content. */
-internal enum class Logged { EMIT, RECV, PUT, GET }
+/** The bus log's lines, as protocol/specs/src/service-telemetry/log-lines.json states them. */
+private val BUS = ServiceTables.SERVICE_TELEMETRY_LOG_LINES.bus
+
+/** Each of the table's parts, beside the one placeholder its text holds. */
+private val PARTS: List<Pair<ServiceTelemetryLogLinesBusPartsItem, BusPart>> =
+    BUS.parts.map { row -> row to BusPart.entries.single { "{${it.text}}" in row.text } }
 
 /**
  * The bus log: with `XYNOLOG_BUS_LOG` set to anything but nothing, a line on
@@ -24,10 +30,10 @@ internal enum class Logged { EMIT, RECV, PUT, GET }
  * Every Xynolog SDK writes it in one form, so that the lines of several
  * processes read as one timeline (protocol/contract/EVENT-BUS.md, Wire format).
  * A line is written when what it says is done: the frame's channel, or
- * `content` for a read or an upload; the resource's scope, the first eight
- * characters of the correlation id, and the first eight of the id of the
- * trace it was written in, each where there is one; and the payload, as
- * JSON, every credential's value withheld. The variable is read once, when
+ * `content` for a read or an upload; each of the table's parts there is one
+ * of (the resource's scope, the correlation id, the id of the trace it was
+ * written in), as many of its characters as the table shows; and the
+ * payload, as JSON, every credential's value withheld. The variable is read once, when
  * the first line would be written: it is the one environment variable this
  * SDK reads.
  */
@@ -35,13 +41,13 @@ internal object BusLog {
     private val enabled: Boolean by lazy { !System.getenv(ServiceEnvironmentVariable.XYNOLOG_BUS_LOG).isNullOrEmpty() }
 
     /** Write the line of one frame sent or received, or of one read or upload of content. */
-    fun line(op: Logged, channel: String, payload: JsonObject, scope: ResourceId?, correlationId: String?) {
+    fun line(op: BusOp, channel: String, payload: JsonObject, scope: ResourceId?, correlationId: String?) {
         if (enabled) say(busLine(op, channel, payload, scope, correlationId, Telemetry.headers()["traceparent"]))
     }
 
-    /** Write a line about a channel that is no frame: `[bus <op>] <channel> <note>`. */
-    fun note(op: String, channel: String, note: String) {
-        if (enabled) say("[bus $op] $channel $note")
+    /** Write the line of a frame received on a connection a handoff retired, after its own: the channel, and the table's note. */
+    fun linger(channel: String) {
+        if (enabled) say(lingerLine(channel))
     }
 
     private fun say(line: String) {
@@ -52,14 +58,27 @@ internal object BusLog {
     }
 }
 
+/** What every line begins with: its op and its channel. */
+private fun headed(op: BusOp, channel: String): String = BUS.line.replace("{op}", op.text).replace("{channel}", channel)
+
+/** The line of a frame received on a connection a handoff retired. */
+internal fun lingerLine(channel: String): String = "${headed(BusOp.Linger, channel)} ${BUS.lingerNote}"
+
 /** The line of one frame or content operation, written in the trace `traceparent` names. */
-internal fun busLine(op: Logged, channel: String, payload: JsonObject, scope: ResourceId?, correlationId: String?, traceparent: String?): String =
+internal fun busLine(op: BusOp, channel: String, payload: JsonObject, scope: ResourceId?, correlationId: String?, traceparent: String?): String =
     buildString {
-        append("[bus ${op.name}] $channel")
-        scope?.let { append(" scope=${it.value}") }
-        correlationId?.takeIf { it.isNotEmpty() }?.let { append(" cid=${it.take(8)}") }
-        // A trace context's second field is the trace's id.
-        traceparent?.split('-')?.getOrNull(1)?.let { append(" trace=${it.take(8)}") }
+        append(headed(op, channel))
+        for ((row, part) in PARTS) {
+            val value = when (part) {
+                BusPart.Scope -> scope?.value
+                BusPart.CorrelationId -> correlationId
+                // A trace context's second field is the trace's id.
+                BusPart.TraceId -> traceparent?.split('-')?.getOrNull(1)
+            }
+            if (value.isNullOrEmpty()) continue
+            val shownOfIt = row.characters?.let { value.take(it.toInt()) } ?: value
+            append(row.text.replace("{${part.text}}", shownOfIt))
+        }
         append(' ')
         append(shown(payload))
     }

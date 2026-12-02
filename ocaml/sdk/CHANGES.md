@@ -8,6 +8,10 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `Client_timing.client_rows`, `transport_rows` and `claim_options_rows`:
+  each entry of Protocol's `client/timing.json` that the record (or
+  `Records.Claim_options.t`) holds, by its name, with the `row` that sets it
+  there, generated from the table.
 - `Kept_queries`, the queries a client keeps across a restart, as Protocol's
   `client/refresh.json` marks them `persisted`: each with what its entries
   are keyed by and the type of its value, generated with
@@ -117,6 +121,26 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** the `"refused"` branch of a conformance step's `turnedAway` is
+  a type of its one value, generated from Protocol's `ConformanceStep.json`,
+  so no other text reads as it: `Conformance_step_backend_turned_away.t`'s
+  member is `Refused of Refused.t`, where it was `Text of string`.
+- **Breaking:** `Bus_log` writes each line in the form Protocol's
+  `service-telemetry/log-lines.json` `bus` states. `Bus_log.line` and
+  `Bus_log.write` take the generated `Bus_log.op` (`Bus_log.Emit`,
+  `Bus_log.Recv` and the rest), where they took the op's text, and
+  `Bus_log.head` is the table's `line` with the op and the channel; each of
+  the table's `parts` follows with its `characters`, and a part whose value
+  is empty is left out. `Bus_log.short` is removed: a part's length is the
+  table's. `Bus_log.shown` takes and gives `Yojson.Safe.t`.
+- The bus log writes LINGER: a frame received on a stream a handoff retired,
+  while it is read for `linger_ms`, is written as RECV and then as
+  `Bus_log.linger_line`, the head with LINGER and the frame's channel, and
+  the table's `lingerNote`.
+- **Breaking:** `Records.Last_event_ids.t` keys each event id by its
+  resource's `Identifiers.Resource_id.t`, as Protocol's `propertyNames`
+  states and the other eight SDKs key it, not by `string`. A key that is no
+  resource's id is malformed.
 - **Breaking:** each namespace of `Client` is the module type Protocol's
   `client/surface.json` states, generated in `Namespace_types`: every method
   takes the client and then the table's parameters, typed (an id as its
@@ -201,18 +225,56 @@ the coming release's, and gathers its changes as they land.
   raised `Invalid_argument` for text that is no object by knowledge base:
   such text, and a deletion, leave what it holds as it is. `Registry.close`
   stops following.
+- Protocol is pinned at protocol#142, which takes in protocol#138:
+  - **Breaking:** `Registry.xynolog_browser_config` holds `http`, the
+    adapter of every request the registry makes of an issuer, and `sw`, the
+    switch it revokes on. `Registry.begin_sign_in` and
+    `Registry.complete_sign_in` take no `~http`: they ask the issuer through
+    the config's.
+  - `Registry.sign_out` and `Registry.remove` revoke each sign-in they forget
+    at the issuer that issued it (RFC 7009), at the stored sign-in's
+    `revocation_endpoint` when it states one, as the client it was issued to,
+    in a fiber on the config's `sw`, as a best effort: forgetting waits on no
+    issuer, and an issuer that refuses or does not answer changes nothing the
+    registry holds or keeps (`client/surface.json`'s registry module). They
+    revoked none.
+  - **Breaking:** `OAuth.revoke` takes the `~client_id` the token was issued
+    to, and is the one revocation: `OAuth.revoke_script` is gone, and the
+    sign-in store revokes as the script's client.
+  - **Breaking:** `Worker.trace` is `Records.Trace_carrier.t`: a job whose
+    `job:claimed` reply carried no trace has a fresh one, begun where its
+    reply is read, a W3C traceparent of ids drawn from a
+    `Random.State.make_self_init` generator. Every message the job sends is
+    in it, the `job:fail` the SDK sends for params not its job type's among
+    them (WORKER-CONTRACT T1). Such a job sent under no trace.
+  - `Http_wire.check_user`, the session's ask of who its token is, is a
+    read: one whose connection failed or closed before any response came is
+    sent once more, after `requestRetryPauseMs`, and the two are one ask
+    (`session/cases.json`'s `startup`). It was sent once.
+    `Http_wire.check_user_once` is an agent's naming request, sent once.
+  - An annotation written into a resource's cached list that the list lacks
+    adds one to its `total`; one the list holds replaces it and keeps the
+    `total` (`client/refresh.json`). The `total` stayed the gateway's.
+  - The corpus walk reads the `turnedAway` mark of each backend step from the
+    generated `Records.Conformance_step_backend`, where it held a table of
+    its own of the payloads a client turns away.
+  - Tests run `sdk/wire/failure-codes.json` and
+    `sdk/wire/job-cancel-outcomes.json` through the client's request, and
+    `session/registry-cases.json`'s `forgets` check what each row revokes.
 - Protocol is pinned at protocol#137:
   - The bytes constructor is `Byte_source.byte_source_of`, Protocol's
     `byteSource.byteSourceOf` (`client/surface.json`'s `modules`) as OCaml
     spells a function. No release had another name for it.
   - An upload of a held file has one length, the size of the file it opens
     as the upload begins: `Started`, every `Progress` and every sending's
-    Content-Length state it. A sending that opens the file at another size
-    fails the upload as `Error`, saying both sizes, reported on the error
-    stream and not sent again. A held file that cannot be opened has no
+    Content-Length state it. The first sending reads that opening, and the
+    upload closes it if no sending did. A later sending that opens the file
+    at another size fails the upload as `Error`, saying both sizes, reported
+    on the error stream and not sent again. A held file that cannot be
+    opened, or that is not a regular file, a directory among them, has no
     size: its upload reports `Started` with no `total_bytes`, in a
-    `content.put` span with no `content.size_bytes`, then fails. No release
-    sent a held file otherwise.
+    `content.put` span with no `content.size_bytes`, then fails, sending
+    nothing. No release sent a held file otherwise.
   - The conformance driver runs `upload-held`, an upload of a file it writes
     and holds, and `resize-held`, which rewrites that file.
   - **Breaking:** `Registry.sign_out` and `Registry.remove` are
@@ -221,8 +283,8 @@ the coming release's, and gathers its changes as they land.
     with no sign-in stored for it, is refused as `Unknown_kb { kb_id }`,
     naming it, as an activation of it is, and nothing the registry holds or
     keeps changes, where it overtook an activation in flight. A sign-in
-    stored for an id with no entry is forgotten as any stored sign-in is; the
-    registry revokes none (`session/registry-cases.json`'s `forgets`).
+    stored for an id with no entry is forgotten as any stored sign-in is
+    (`session/registry-cases.json`'s `forgets`).
 - The README says what the cohttp-eio adapter does with an upload: cohttp-eio
   6.3.0 copies the body into its write buffer without waiting for the socket,
   so the source is read through and held in memory while a slow gateway reads

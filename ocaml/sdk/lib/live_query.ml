@@ -272,23 +272,31 @@ let patch t key change =
     | None -> ()
 
 (* An annotation an event carries, written into its resource's list: in place
-   of the one with its id, or at the end. *)
+   of the one with its id, or at the end, where the list's total grows by one,
+   so that the count the gateway answered with stays the list's
+   (specs/src/client/refresh.json). *)
 let written_into annotation = function
   | `Assoc members ->
       let id = at [ "id" ] annotation in
+      let held =
+        match List.assoc_opt "annotations" members with
+        | Some (`List values) ->
+            List.exists (fun prior -> at [ "id" ] prior = id) values
+        | _ -> false
+      in
       `Assoc
         (List.map
            (function
              | "annotations", `List values ->
                  ( "annotations",
-                   if List.exists (fun prior -> at [ "id" ] prior = id) values
-                   then
+                   if held then
                      `List
                        (List.map
                           (fun prior ->
                             if at [ "id" ] prior = id then annotation else prior)
                           values)
                    else `List (values @ [ annotation ]) )
+             | "total", `Int total when not held -> ("total", `Int (total + 1))
              | member -> member)
            members)
   | other -> other

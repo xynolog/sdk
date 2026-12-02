@@ -5,16 +5,20 @@ module BusCases (busCases) where
 import Control.Concurrent.Async (async, cancel, wait)
 import Control.Concurrent.STM
 import Control.Exception (AsyncException (UserInterrupt), bracket, finally, throwIO, try)
-import Control.Monad (unless)
-import Data.Aeson (Value (..), toJSON)
+import Control.Monad (forM_, unless)
+import Data.Aeson (Value (..), eitherDecodeStrict', parseJSON, toJSON)
 import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KM
+import Data.Aeson.Types (parseEither)
+import Data.ByteString qualified as Bytes
+import Data.Foldable (toList)
 import Data.Set qualified as Set
 import Data.Text qualified as Text
 import OpenTelemetry.Context qualified as Context
 import OpenTelemetry.Context.ThreadLocal (attachContext, detachContext, getContext)
 import Streaming (Of, Stream)
 import Streaming.Prelude qualified as Stream
+import System.FilePath ((</>))
 import System.Timeout (timeout)
 import Xynolog.Bus qualified as Bus
 import Xynolog.Channels
@@ -72,11 +76,48 @@ requestOptions clock waits = do
 
 -- | Each failure row: the code a peer's failure states, the code its request fails with, and the code the failure is
 -- read with.
-busCases :: FrameAddEntityTypeCommand -> BrowseResourceRequest -> Value -> [(Maybe Text.Text, Code.BusRequestCode, Maybe Text.Text)] -> IO ()
-busCases command browse event failureRows = do
-  result <- timeout 10000000 (requests command >> requestFailures command browse failureRows >> scopesAndFrames event >> lifecycle >> keptForFirstReader >> contextCases command)
+busCases :: FilePath -> FrameAddEntityTypeCommand -> BrowseResourceRequest -> Value -> [(Maybe Text.Text, Code.BusRequestCode, Maybe Text.Text)] -> IO ()
+busCases root command browse event failureRows = do
+  result <- timeout 10000000 (requests command >> requestFailures command browse failureRows >> jobCancelOutcomes root >> scopesAndFrames event >> lifecycle >> keptForFirstReader >> contextCases command)
   require "typed bus liveness deadline expired" (result == Just ())
   putStrLn "PASS typed bus attachment, correlation, deadlines, scopes, identity, traces and disposal"
+
+-- | conformance/sdk/wire/job-cancel-outcomes run against the typed request: each request the case
+-- asks is answered with the frame its backend emits next, and settles as the case says.
+jobCancelOutcomes :: FilePath -> IO ()
+jobCancelOutcomes root = do
+  stated <- Bytes.readFile (root </> "protocol/conformance/sdk/wire/job-cancel-outcomes.json") >>= either (ioError . userError) pure . eitherDecodeStrict'
+  steps <- case stated of
+    Object fields | Just (Array values) <- KM.lookup "steps" fields -> pure (toList values)
+    _ -> ioError (userError "job-cancel-outcomes states no steps")
+  let field name (Object fields) = KM.lookup name fields
+      field _ _ = Nothing
+      asked = [with | step <- steps, field "driver" step == Just (String "request"), Just with <- [field "with" step]]
+      answered = [with | step <- steps, field "backend" step == Just (String "emit"), Just with <- [field "with" step]]
+      settled = [step | step <- steps, Just _ <- [field "settles" step]]
+  unless (length asked == length answered && length asked == length settled && not (null asked)) $
+    ioError (userError "job-cancel-outcomes is not requests each answered once and settled once")
+  forM_ (zip3 asked answered settled) $ \(askedWith, answeredWith, settledAs) -> do
+    cancellation <- maybe (ioError (userError "a request states no payload")) (either (ioError . userError) pure . parseEither parseJSON) (field "payload" askedWith)
+    (answeredOn, answerPayload) <- case (field "channel" answeredWith, field "payload" answeredWith) of
+      (Just (String named), Just (Object fields)) -> pure (named, fields)
+      _ -> ioError (userError "an answer states no channel and payload")
+    inputCell <- newEmptyTMVarIO
+    let send frame = do
+          input <- atomically (readTMVar inputCell)
+          Transport.receive input (BusFrame answeredOn (busFrameCorrelationId frame) (BusFramePayload answerPayload) Nothing)
+          pure Nothing
+    rig send (pure ()) $ \transport input -> do
+      atomically (putTMVar inputCell input)
+      ready input
+      clock <- newTVarIO 0
+      waits <- newTQueueIO
+      options <- requestOptions clock waits
+      outcome <- try (Bus.request (Bus.newBus options Settings.protocolClientTiming transport) JobCancelRequestedOperation cancellation Nothing) :: IO (Either BusRequestError JobCancelResultBusEnvelope)
+      case (outcome, field "returns" settledAs, field "fails" settledAs >>= field "code") of
+        (Right returned, Just expected, Nothing) -> require "a job cancellation returned other than job-cancel-outcomes says" (toJSON returned == expected)
+        (Left problem, Nothing, Just expected) -> require "a job cancellation failed with another code than job-cancel-outcomes says" (toJSON (busRequestErrorCode problem) == expected)
+        _ -> ioError (userError ("a job cancellation settled otherwise than job-cancel-outcomes says: " ++ show outcome))
 
 requestFailures :: FrameAddEntityTypeCommand -> BrowseResourceRequest -> [(Maybe Text.Text, Code.BusRequestCode, Maybe Text.Text)] -> IO ()
 requestFailures command browse failureRows = do

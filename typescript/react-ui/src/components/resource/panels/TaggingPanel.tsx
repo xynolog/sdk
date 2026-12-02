@@ -1,6 +1,13 @@
 'use client';
 
-import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import {
+  useState,
+  useEffect,
+  useRef,
+  useCallback,
+  useMemo,
+  useEffectEvent,
+} from 'react';
 import { delegateProgressTranslations } from '../../../lib/delegate-progress-copy';
 import { isReady } from '@xynolog/sdk';
 import { useTranslations } from '../../../contexts/TranslationContext';
@@ -114,7 +121,7 @@ export function TaggingPanel({
   // panel has no failure state for it.
   const schemasObserved =
     schemasState && isReady(schemasState) ? schemasState.value : undefined;
-  const schemas = schemasObserved ?? [];
+  const schemas = useMemo(() => schemasObserved ?? [], [schemasObserved]);
   // True only AFTER the registry has resolved AND it's empty — distinct
   // from the initial-loading state (`schemasObserved === undefined`),
   // which renders nothing rather than an empty-state message.
@@ -179,6 +186,8 @@ export function TaggingPanel({
   );
 
   // Handle scrollToAnnotationId (click scroll)
+  const scrollCompleted = useEffectEvent(() => onScrollCompleted?.());
+
   useEffect(() => {
     if (!scrollToAnnotationId) return;
     const element = entryRefs.current.get(scrollToAnnotationId);
@@ -191,7 +200,7 @@ export function TaggingPanel({
       element.classList.remove('xynolog-annotation-pulse');
       void element.offsetWidth;
       element.classList.add('xynolog-annotation-pulse');
-      if (onScrollCompleted) onScrollCompleted();
+      scrollCompleted();
     }
   }, [scrollToAnnotationId]);
 

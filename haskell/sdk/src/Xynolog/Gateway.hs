@@ -10,7 +10,15 @@ import Xynolog.Internal.Required (faultOf, faultSaid)
 import Xynolog.Types
 
 data GatewayOperations = GatewayOperations
-  { getCurrentUser :: Maybe Text -> IO UserResponse,
+  { -- | Who the gateway says a token is: the transport's own, asked as the
+    -- transport rule says; or the one given, asked as a session asks it, which
+    -- is neither renewed nor quarantined when it is refused and is sent once
+    -- more only when it got no answer, every answer being the gateway's word.
+    getCurrentUser :: Maybe Text -> IO UserResponse,
+    -- | Who the gateway says the token given is, asked once, as an agent's
+    -- naming request is: never sent again, and the token neither renewed nor
+    -- quarantined when it is refused.
+    getCurrentUserOnce :: Text -> IO UserResponse,
     getMediaToken :: ResourceId -> IO MediaTokenResponse,
     getProtectedResourceMetadata :: IO ProtectedResourceMetadata,
     healthCheck :: IO HealthResponse,

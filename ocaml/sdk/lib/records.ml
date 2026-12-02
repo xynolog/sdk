@@ -1662,18 +1662,24 @@ module Pending_authorization = struct
 end
 
 module Last_event_ids = struct
-  type t = Last_event_ids of (string * Persisted_event_id.t) list
+  type t =
+    | Last_event_ids of (Identifiers.Resource_id.t * Persisted_event_id.t) list
 
   let of_json : Yojson.Safe.t -> (t, Fault.t) result =
     let open Table_codec in
     fun json ->
       Result.map
         (fun value -> Last_event_ids value)
-        ((assoc (record Persisted_event_id.of_json)) "" json)
+        ((identified_assoc Identifiers.Resource_id.of_string
+            (record Persisted_event_id.of_json))
+           "" json)
 
   let to_json : t -> Yojson.Safe.t =
     let open Table_codec in
-    fun (Last_event_ids value) -> (json_map Persisted_event_id.to_json) value
+    fun (Last_event_ids value) ->
+      (json_identified_map Identifiers.Resource_id.to_string
+         Persisted_event_id.to_json)
+        value
 end
 
 module Delivered = struct
@@ -9255,6 +9261,7 @@ module Client_option_defaults_defaults_item_schema_date_time = struct
   type t = {
     type_ : Type_.t;
     minimum : int option;
+    maximum : int option;
     format : Format.t option;
     description : string;
   }
@@ -9264,6 +9271,7 @@ module Client_option_defaults_defaults_item_schema_date_time = struct
     {
       type_ = required reader (enum Type_.of_string) "type";
       minimum = maybe reader int "minimum";
+      maximum = maybe reader int "maximum";
       format = maybe reader (enum Format.of_string) "format";
       description = required reader string "description";
     }
@@ -9273,6 +9281,7 @@ module Client_option_defaults_defaults_item_schema_date_time = struct
       [
         ("type", Some ((json_enum Type_.to_string) value.type_));
         ("minimum", Option.map json_int value.minimum);
+        ("maximum", Option.map json_int value.maximum);
         ("format", Option.map (json_enum Format.to_string) value.format);
         ("description", Some (json_string value.description));
       ]
@@ -9778,88 +9787,15 @@ module Conformance_step_error = struct
   let to_json (value : t) = write [ ("error", Some (json_raw value.error)) ]
 end
 
-module Conformance_step_backend = struct
-  module Backend = struct
-    type t =
-      | Listen
-      | Emit
-      | Record
-      | Content
-      | Description
-      | Annotations
-      | Anchored_text
-      | Uploaded
-      | Refuse
-      | Unanswered
-      | Answer_lost
-      | Hold
-      | Release
-      | Rechunk
-      | Carry
-      | Cut
-      | Down
-      | Up
-      | Archivist
-
-    let to_string = function
-      | Listen -> "listen"
-      | Emit -> "emit"
-      | Record -> "record"
-      | Content -> "content"
-      | Description -> "description"
-      | Annotations -> "annotations"
-      | Anchored_text -> "anchored-text"
-      | Uploaded -> "uploaded"
-      | Refuse -> "refuse"
-      | Unanswered -> "unanswered"
-      | Answer_lost -> "answer-lost"
-      | Hold -> "hold"
-      | Release -> "release"
-      | Rechunk -> "rechunk"
-      | Carry -> "carry"
-      | Cut -> "cut"
-      | Down -> "down"
-      | Up -> "up"
-      | Archivist -> "archivist"
-
-    let of_string = function
-      | "listen" -> Some Listen
-      | "emit" -> Some Emit
-      | "record" -> Some Record
-      | "content" -> Some Content
-      | "description" -> Some Description
-      | "annotations" -> Some Annotations
-      | "anchored-text" -> Some Anchored_text
-      | "uploaded" -> Some Uploaded
-      | "refuse" -> Some Refuse
-      | "unanswered" -> Some Unanswered
-      | "answer-lost" -> Some Answer_lost
-      | "hold" -> Some Hold
-      | "release" -> Some Release
-      | "rechunk" -> Some Rechunk
-      | "carry" -> Some Carry
-      | "cut" -> Some Cut
-      | "down" -> Some Down
-      | "up" -> Some Up
-      | "archivist" -> Some Archivist
-      | _ -> None
-  end
-
-  type t = { backend : Backend.t; with_ : (string * Yojson.Raw.t) list option }
+module Conformance_step_backend_turned_away_object = struct
+  type t = { read_without : string list }
 
   let project fields =
     let reader = start fields in
-    {
-      backend = required reader (enum Backend.of_string) "backend";
-      with_ = maybe reader (map raw) "with";
-    }
+    { read_without = required reader (list string) "readWithout" }
 
   let to_json (value : t) =
-    write
-      [
-        ("backend", Some ((json_enum Backend.to_string) value.backend));
-        ("with", Option.map (json_map json_raw) value.with_);
-      ]
+    write [ ("readWithout", Some ((json_list json_string) value.read_without)) ]
 end
 
 module Conformance_step_quiet = struct
@@ -15049,6 +14985,53 @@ module Client_refresh_refresh_item_on = struct
       ]
 end
 
+module Conformance_step_backend_turned_away = struct
+  module Refused = struct
+    type t = Refused
+
+    let to_string = function Refused -> "refused"
+    let of_string = function "refused" -> Some Refused | _ -> None
+  end
+
+  type t =
+    | Refused of Refused.t
+    | Object of Conformance_step_backend_turned_away_object.t
+
+  let members =
+    [
+      [
+        {
+          kind = Text_kind;
+          required = [];
+          allowed = None;
+          fixed = [];
+          values = Some [ Text_value "refused" ];
+        };
+      ];
+      [
+        {
+          kind = Object_kind;
+          required = [ "readWithout" ];
+          allowed = Some [ "readWithout" ];
+          fixed = [];
+          values = None;
+        };
+      ];
+    ]
+
+  let read value =
+    match member members value with
+    | 0 -> Refused ((enum Refused.of_string) value)
+    | 1 ->
+        Object
+          ((record Conformance_step_backend_turned_away_object.project) value)
+    | _ -> assert false
+
+  let to_json = function
+    | Refused value -> (json_enum Refused.to_string) value
+    | Object value -> Conformance_step_backend_turned_away_object.to_json value
+end
+
 module Conformance_step_observe = struct
   type t = { observe : Conformance_step_observe_observe.t; as_ : string }
 
@@ -17946,6 +17929,99 @@ module Client_refresh_refresh_item = struct
     | Stream value -> Client_refresh_refresh_item_stream.to_json value
 end
 
+module Conformance_step_backend = struct
+  module Backend = struct
+    type t =
+      | Listen
+      | Emit
+      | Record
+      | Content
+      | Description
+      | Annotations
+      | Anchored_text
+      | Uploaded
+      | Refuse
+      | Unanswered
+      | Answer_lost
+      | Hold
+      | Release
+      | Rechunk
+      | Carry
+      | Cut
+      | Down
+      | Up
+      | Archivist
+
+    let to_string = function
+      | Listen -> "listen"
+      | Emit -> "emit"
+      | Record -> "record"
+      | Content -> "content"
+      | Description -> "description"
+      | Annotations -> "annotations"
+      | Anchored_text -> "anchored-text"
+      | Uploaded -> "uploaded"
+      | Refuse -> "refuse"
+      | Unanswered -> "unanswered"
+      | Answer_lost -> "answer-lost"
+      | Hold -> "hold"
+      | Release -> "release"
+      | Rechunk -> "rechunk"
+      | Carry -> "carry"
+      | Cut -> "cut"
+      | Down -> "down"
+      | Up -> "up"
+      | Archivist -> "archivist"
+
+    let of_string = function
+      | "listen" -> Some Listen
+      | "emit" -> Some Emit
+      | "record" -> Some Record
+      | "content" -> Some Content
+      | "description" -> Some Description
+      | "annotations" -> Some Annotations
+      | "anchored-text" -> Some Anchored_text
+      | "uploaded" -> Some Uploaded
+      | "refuse" -> Some Refuse
+      | "unanswered" -> Some Unanswered
+      | "answer-lost" -> Some Answer_lost
+      | "hold" -> Some Hold
+      | "release" -> Some Release
+      | "rechunk" -> Some Rechunk
+      | "carry" -> Some Carry
+      | "cut" -> Some Cut
+      | "down" -> Some Down
+      | "up" -> Some Up
+      | "archivist" -> Some Archivist
+      | _ -> None
+  end
+
+  type t = {
+    backend : Backend.t;
+    with_ : (string * Yojson.Raw.t) list option;
+    turned_away : Conformance_step_backend_turned_away.t option;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      backend = required reader (enum Backend.of_string) "backend";
+      with_ = maybe reader (map raw) "with";
+      turned_away =
+        maybe reader Conformance_step_backend_turned_away.read "turnedAway";
+    }
+
+  let to_json (value : t) =
+    write
+      [
+        ("backend", Some ((json_enum Backend.to_string) value.backend));
+        ("with", Option.map (json_map json_raw) value.with_);
+        ( "turnedAway",
+          Option.map Conformance_step_backend_turned_away.to_json
+            value.turned_away );
+      ]
+end
+
 module Conformance_step_fetches = struct
   type t = { fetches : Conformance_step_fetches_fetches_item.t list }
 
@@ -20784,7 +20860,7 @@ module Conformance_step = struct
         {
           kind = Object_kind;
           required = [ "backend" ];
-          allowed = Some [ "backend"; "with" ];
+          allowed = Some [ "backend"; "with"; "turnedAway" ];
           fixed =
             [
               ( "backend",
@@ -23598,7 +23674,8 @@ module Client_option_defaults_defaults_item_schema = struct
         {
           kind = Object_kind;
           required = [ "type"; "description" ];
-          allowed = Some [ "type"; "minimum"; "format"; "description" ];
+          allowed =
+            Some [ "type"; "minimum"; "maximum"; "format"; "description" ];
           fixed =
             [
               ( "type",

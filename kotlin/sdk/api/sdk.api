@@ -1,4 +1,5 @@
 public final class xynolog/ClientTiming {
+	public static final field Companion Lxynolog/ClientTiming$Companion;
 	public fun <init> ()V
 	public fun <init> (J)V
 	public fun <init> (JJ)V
@@ -18,6 +19,21 @@ public final class xynolog/ClientTiming {
 	public final fun getJobStatusPollMs ()J
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class xynolog/ClientTiming$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lxynolog/ClientTiming$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lxynolog/ClientTiming;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lxynolog/ClientTiming;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class xynolog/ClientTiming$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
 public final class xynolog/Delegation : kotlinx/coroutines/flow/Flow {
@@ -43,6 +59,7 @@ public abstract interface class xynolog/StateUnit : java/lang/AutoCloseable {
 }
 
 public final class xynolog/TransportTiming {
+	public static final field Companion Lxynolog/TransportTiming$Companion;
 	public fun <init> ()V
 	public fun <init> (Lxynolog/types/RetryBudget;)V
 	public fun <init> (Lxynolog/types/RetryBudget;J)V
@@ -71,6 +88,21 @@ public final class xynolog/TransportTiming {
 	public final fun getStreamOpenTimeoutMs ()J
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class xynolog/TransportTiming$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lxynolog/TransportTiming$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lxynolog/TransportTiming;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lxynolog/TransportTiming;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class xynolog/TransportTiming$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
 public final class xynolog/XynologClient : java/lang/AutoCloseable {
@@ -447,10 +479,10 @@ public abstract class xynolog/errors/XynologError : java/lang/Exception {
 
 public final class xynolog/http/AgentToken : java/lang/AutoCloseable, xynolog/http/TokenRefresher {
 	public fun <init> (Ljava/lang/String;Lxynolog/http/ServiceToken;Lxynolog/TransportTiming;)V
-	public fun <init> (Ljava/lang/String;Lxynolog/http/ServiceToken;Lxynolog/TransportTiming;Ljava/net/http/HttpClient;)V
-	public fun <init> (Ljava/lang/String;Lxynolog/http/ServiceToken;Lxynolog/TransportTiming;Ljava/net/http/HttpClient;Lkotlin/coroutines/CoroutineContext;)V
-	public fun <init> (Ljava/lang/String;Lxynolog/http/ServiceToken;Lxynolog/TransportTiming;Ljava/net/http/HttpClient;Lkotlin/coroutines/CoroutineContext;Lkotlin/random/Random;)V
-	public synthetic fun <init> (Ljava/lang/String;Lxynolog/http/ServiceToken;Lxynolog/TransportTiming;Ljava/net/http/HttpClient;Lkotlin/coroutines/CoroutineContext;Lkotlin/random/Random;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Lxynolog/http/ServiceToken;Lxynolog/TransportTiming;Lokhttp3/OkHttpClient;)V
+	public fun <init> (Ljava/lang/String;Lxynolog/http/ServiceToken;Lxynolog/TransportTiming;Lokhttp3/OkHttpClient;Lkotlin/coroutines/CoroutineContext;)V
+	public fun <init> (Ljava/lang/String;Lxynolog/http/ServiceToken;Lxynolog/TransportTiming;Lokhttp3/OkHttpClient;Lkotlin/coroutines/CoroutineContext;Lkotlin/random/Random;)V
+	public synthetic fun <init> (Ljava/lang/String;Lxynolog/http/ServiceToken;Lxynolog/TransportTiming;Lokhttp3/OkHttpClient;Lkotlin/coroutines/CoroutineContext;Lkotlin/random/Random;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun close ()V
 	public final fun getDid ()Lxynolog/identifiers/UserId;
 	public final fun getDid-tcVePhc ()Ljava/lang/String;
@@ -462,19 +494,19 @@ public final class xynolog/http/AgentToken : java/lang/AutoCloseable, xynolog/ht
 }
 
 public final class xynolog/http/AuthorizationKt {
-	public static final fun beginAuthorization (Lxynolog/types/BeginAuthorizationOptions;Lxynolog/storage/SessionStorage;Lxynolog/TransportTiming;Ljava/net/http/HttpClient;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public static synthetic fun beginAuthorization$default (Lxynolog/types/BeginAuthorizationOptions;Lxynolog/storage/SessionStorage;Lxynolog/TransportTiming;Ljava/net/http/HttpClient;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static final fun beginAuthorization (Lxynolog/types/BeginAuthorizationOptions;Lxynolog/storage/SessionStorage;Lxynolog/TransportTiming;Lokhttp3/OkHttpClient;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun beginAuthorization$default (Lxynolog/types/BeginAuthorizationOptions;Lxynolog/storage/SessionStorage;Lxynolog/TransportTiming;Lokhttp3/OkHttpClient;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static final fun beginAuthorizationFuture (Lxynolog/types/BeginAuthorizationOptions;Lxynolog/storage/SessionStorage;Lxynolog/TransportTiming;)Ljava/util/concurrent/CompletableFuture;
-	public static final fun beginAuthorizationFuture (Lxynolog/types/BeginAuthorizationOptions;Lxynolog/storage/SessionStorage;Lxynolog/TransportTiming;Ljava/net/http/HttpClient;)Ljava/util/concurrent/CompletableFuture;
-	public static final fun beginAuthorizationFuture (Lxynolog/types/BeginAuthorizationOptions;Lxynolog/storage/SessionStorage;Lxynolog/TransportTiming;Ljava/net/http/HttpClient;Lkotlin/coroutines/CoroutineContext;)Ljava/util/concurrent/CompletableFuture;
-	public static synthetic fun beginAuthorizationFuture$default (Lxynolog/types/BeginAuthorizationOptions;Lxynolog/storage/SessionStorage;Lxynolog/TransportTiming;Ljava/net/http/HttpClient;Lkotlin/coroutines/CoroutineContext;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
+	public static final fun beginAuthorizationFuture (Lxynolog/types/BeginAuthorizationOptions;Lxynolog/storage/SessionStorage;Lxynolog/TransportTiming;Lokhttp3/OkHttpClient;)Ljava/util/concurrent/CompletableFuture;
+	public static final fun beginAuthorizationFuture (Lxynolog/types/BeginAuthorizationOptions;Lxynolog/storage/SessionStorage;Lxynolog/TransportTiming;Lokhttp3/OkHttpClient;Lkotlin/coroutines/CoroutineContext;)Ljava/util/concurrent/CompletableFuture;
+	public static synthetic fun beginAuthorizationFuture$default (Lxynolog/types/BeginAuthorizationOptions;Lxynolog/storage/SessionStorage;Lxynolog/TransportTiming;Lokhttp3/OkHttpClient;Lkotlin/coroutines/CoroutineContext;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
 	public static final fun codeChallenge (Ljava/lang/String;)Ljava/lang/String;
-	public static final fun completeAuthorization (Ljava/lang/String;Lxynolog/storage/SessionStorage;Lxynolog/TransportTiming;Ljava/net/http/HttpClient;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public static synthetic fun completeAuthorization$default (Ljava/lang/String;Lxynolog/storage/SessionStorage;Lxynolog/TransportTiming;Ljava/net/http/HttpClient;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static final fun completeAuthorization (Ljava/lang/String;Lxynolog/storage/SessionStorage;Lxynolog/TransportTiming;Lokhttp3/OkHttpClient;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun completeAuthorization$default (Ljava/lang/String;Lxynolog/storage/SessionStorage;Lxynolog/TransportTiming;Lokhttp3/OkHttpClient;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static final fun completeAuthorizationFuture (Ljava/lang/String;Lxynolog/storage/SessionStorage;Lxynolog/TransportTiming;)Ljava/util/concurrent/CompletableFuture;
-	public static final fun completeAuthorizationFuture (Ljava/lang/String;Lxynolog/storage/SessionStorage;Lxynolog/TransportTiming;Ljava/net/http/HttpClient;)Ljava/util/concurrent/CompletableFuture;
-	public static final fun completeAuthorizationFuture (Ljava/lang/String;Lxynolog/storage/SessionStorage;Lxynolog/TransportTiming;Ljava/net/http/HttpClient;Lkotlin/coroutines/CoroutineContext;)Ljava/util/concurrent/CompletableFuture;
-	public static synthetic fun completeAuthorizationFuture$default (Ljava/lang/String;Lxynolog/storage/SessionStorage;Lxynolog/TransportTiming;Ljava/net/http/HttpClient;Lkotlin/coroutines/CoroutineContext;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
+	public static final fun completeAuthorizationFuture (Ljava/lang/String;Lxynolog/storage/SessionStorage;Lxynolog/TransportTiming;Lokhttp3/OkHttpClient;)Ljava/util/concurrent/CompletableFuture;
+	public static final fun completeAuthorizationFuture (Ljava/lang/String;Lxynolog/storage/SessionStorage;Lxynolog/TransportTiming;Lokhttp3/OkHttpClient;Lkotlin/coroutines/CoroutineContext;)Ljava/util/concurrent/CompletableFuture;
+	public static synthetic fun completeAuthorizationFuture$default (Ljava/lang/String;Lxynolog/storage/SessionStorage;Lxynolog/TransportTiming;Lokhttp3/OkHttpClient;Lkotlin/coroutines/CoroutineContext;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
 }
 
 public abstract interface class xynolog/http/Bookmarks {
@@ -482,14 +514,14 @@ public abstract interface class xynolog/http/Bookmarks {
 }
 
 public final class xynolog/http/ConnectKt {
-	public static final fun describeConnection (Lxynolog/types/HttpEndpoint;Ljava/lang/String;Lxynolog/ClientTiming;Lxynolog/TransportTiming;Ljava/net/http/HttpClient;Lkotlin/time/TimeSource;Lkotlin/random/Random;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public static synthetic fun describeConnection$default (Lxynolog/types/HttpEndpoint;Ljava/lang/String;Lxynolog/ClientTiming;Lxynolog/TransportTiming;Ljava/net/http/HttpClient;Lkotlin/time/TimeSource;Lkotlin/random/Random;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static final fun describeConnection (Lxynolog/types/HttpEndpoint;Ljava/lang/String;Lxynolog/ClientTiming;Lxynolog/TransportTiming;Lokhttp3/OkHttpClient;Lkotlin/time/TimeSource;Lkotlin/random/Random;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun describeConnection$default (Lxynolog/types/HttpEndpoint;Ljava/lang/String;Lxynolog/ClientTiming;Lxynolog/TransportTiming;Lokhttp3/OkHttpClient;Lkotlin/time/TimeSource;Lkotlin/random/Random;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static final fun describeConnectionFuture (Lxynolog/types/HttpEndpoint;Ljava/lang/String;Lxynolog/ClientTiming;Lxynolog/TransportTiming;)Ljava/util/concurrent/CompletableFuture;
-	public static final fun describeConnectionFuture (Lxynolog/types/HttpEndpoint;Ljava/lang/String;Lxynolog/ClientTiming;Lxynolog/TransportTiming;Ljava/net/http/HttpClient;)Ljava/util/concurrent/CompletableFuture;
-	public static final fun describeConnectionFuture (Lxynolog/types/HttpEndpoint;Ljava/lang/String;Lxynolog/ClientTiming;Lxynolog/TransportTiming;Ljava/net/http/HttpClient;Lkotlin/coroutines/CoroutineContext;)Ljava/util/concurrent/CompletableFuture;
-	public static final fun describeConnectionFuture (Lxynolog/types/HttpEndpoint;Ljava/lang/String;Lxynolog/ClientTiming;Lxynolog/TransportTiming;Ljava/net/http/HttpClient;Lkotlin/coroutines/CoroutineContext;Lkotlin/time/TimeSource;)Ljava/util/concurrent/CompletableFuture;
-	public static final fun describeConnectionFuture (Lxynolog/types/HttpEndpoint;Ljava/lang/String;Lxynolog/ClientTiming;Lxynolog/TransportTiming;Ljava/net/http/HttpClient;Lkotlin/coroutines/CoroutineContext;Lkotlin/time/TimeSource;Lkotlin/random/Random;)Ljava/util/concurrent/CompletableFuture;
-	public static synthetic fun describeConnectionFuture$default (Lxynolog/types/HttpEndpoint;Ljava/lang/String;Lxynolog/ClientTiming;Lxynolog/TransportTiming;Ljava/net/http/HttpClient;Lkotlin/coroutines/CoroutineContext;Lkotlin/time/TimeSource;Lkotlin/random/Random;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
+	public static final fun describeConnectionFuture (Lxynolog/types/HttpEndpoint;Ljava/lang/String;Lxynolog/ClientTiming;Lxynolog/TransportTiming;Lokhttp3/OkHttpClient;)Ljava/util/concurrent/CompletableFuture;
+	public static final fun describeConnectionFuture (Lxynolog/types/HttpEndpoint;Ljava/lang/String;Lxynolog/ClientTiming;Lxynolog/TransportTiming;Lokhttp3/OkHttpClient;Lkotlin/coroutines/CoroutineContext;)Ljava/util/concurrent/CompletableFuture;
+	public static final fun describeConnectionFuture (Lxynolog/types/HttpEndpoint;Ljava/lang/String;Lxynolog/ClientTiming;Lxynolog/TransportTiming;Lokhttp3/OkHttpClient;Lkotlin/coroutines/CoroutineContext;Lkotlin/time/TimeSource;)Ljava/util/concurrent/CompletableFuture;
+	public static final fun describeConnectionFuture (Lxynolog/types/HttpEndpoint;Ljava/lang/String;Lxynolog/ClientTiming;Lxynolog/TransportTiming;Lokhttp3/OkHttpClient;Lkotlin/coroutines/CoroutineContext;Lkotlin/time/TimeSource;Lkotlin/random/Random;)Ljava/util/concurrent/CompletableFuture;
+	public static synthetic fun describeConnectionFuture$default (Lxynolog/types/HttpEndpoint;Ljava/lang/String;Lxynolog/ClientTiming;Lxynolog/TransportTiming;Lokhttp3/OkHttpClient;Lkotlin/coroutines/CoroutineContext;Lkotlin/time/TimeSource;Lkotlin/random/Random;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
 }
 
 public abstract interface class xynolog/http/Credential {
@@ -499,9 +531,9 @@ public abstract interface class xynolog/http/Credential {
 
 public final class xynolog/http/DiscoveryKt {
 	public static final fun httpDiscovery (Ljava/lang/String;Lxynolog/TransportTiming;)Lxynolog/discovery/DiscoveryTransport;
-	public static final fun httpDiscovery (Ljava/lang/String;Lxynolog/TransportTiming;Ljava/net/http/HttpClient;)Lxynolog/discovery/DiscoveryTransport;
-	public static final fun httpDiscovery (Ljava/lang/String;Lxynolog/TransportTiming;Ljava/net/http/HttpClient;Lkotlin/coroutines/CoroutineContext;)Lxynolog/discovery/DiscoveryTransport;
-	public static synthetic fun httpDiscovery$default (Ljava/lang/String;Lxynolog/TransportTiming;Ljava/net/http/HttpClient;Lkotlin/coroutines/CoroutineContext;ILjava/lang/Object;)Lxynolog/discovery/DiscoveryTransport;
+	public static final fun httpDiscovery (Ljava/lang/String;Lxynolog/TransportTiming;Lokhttp3/OkHttpClient;)Lxynolog/discovery/DiscoveryTransport;
+	public static final fun httpDiscovery (Ljava/lang/String;Lxynolog/TransportTiming;Lokhttp3/OkHttpClient;Lkotlin/coroutines/CoroutineContext;)Lxynolog/discovery/DiscoveryTransport;
+	public static synthetic fun httpDiscovery$default (Ljava/lang/String;Lxynolog/TransportTiming;Lokhttp3/OkHttpClient;Lkotlin/coroutines/CoroutineContext;ILjava/lang/Object;)Lxynolog/discovery/DiscoveryTransport;
 }
 
 public final class xynolog/http/EndpointKt {
@@ -532,11 +564,11 @@ public final class xynolog/http/HttpContentTransport : xynolog/transport/Content
 
 public final class xynolog/http/HttpSessionFactory : xynolog/registry/SessionFactory {
 	public fun <init> (Lxynolog/ClientTiming;Lxynolog/TransportTiming;)V
-	public fun <init> (Lxynolog/ClientTiming;Lxynolog/TransportTiming;Ljava/net/http/HttpClient;)V
-	public fun <init> (Lxynolog/ClientTiming;Lxynolog/TransportTiming;Ljava/net/http/HttpClient;Lkotlin/coroutines/CoroutineContext;)V
-	public fun <init> (Lxynolog/ClientTiming;Lxynolog/TransportTiming;Ljava/net/http/HttpClient;Lkotlin/coroutines/CoroutineContext;Lkotlin/time/TimeSource;)V
-	public fun <init> (Lxynolog/ClientTiming;Lxynolog/TransportTiming;Ljava/net/http/HttpClient;Lkotlin/coroutines/CoroutineContext;Lkotlin/time/TimeSource;Lkotlin/random/Random;)V
-	public synthetic fun <init> (Lxynolog/ClientTiming;Lxynolog/TransportTiming;Ljava/net/http/HttpClient;Lkotlin/coroutines/CoroutineContext;Lkotlin/time/TimeSource;Lkotlin/random/Random;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lxynolog/ClientTiming;Lxynolog/TransportTiming;Lokhttp3/OkHttpClient;)V
+	public fun <init> (Lxynolog/ClientTiming;Lxynolog/TransportTiming;Lokhttp3/OkHttpClient;Lkotlin/coroutines/CoroutineContext;)V
+	public fun <init> (Lxynolog/ClientTiming;Lxynolog/TransportTiming;Lokhttp3/OkHttpClient;Lkotlin/coroutines/CoroutineContext;Lkotlin/time/TimeSource;)V
+	public fun <init> (Lxynolog/ClientTiming;Lxynolog/TransportTiming;Lokhttp3/OkHttpClient;Lkotlin/coroutines/CoroutineContext;Lkotlin/time/TimeSource;Lkotlin/random/Random;)V
+	public synthetic fun <init> (Lxynolog/ClientTiming;Lxynolog/TransportTiming;Lokhttp3/OkHttpClient;Lkotlin/coroutines/CoroutineContext;Lkotlin/time/TimeSource;Lkotlin/random/Random;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun revoke (Lxynolog/types/StoredSession;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun revokeFuture (Lxynolog/types/StoredSession;)Ljava/util/concurrent/CompletableFuture;
 	public fun session (Lxynolog/registry/SessionFactoryOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -547,11 +579,11 @@ public final class xynolog/http/HttpTransport : xynolog/transport/GatewayOperati
 	public fun <init> (Ljava/lang/String;Lkotlinx/coroutines/flow/StateFlow;Ljava/util/List;Lxynolog/TransportTiming;)V
 	public fun <init> (Ljava/lang/String;Lkotlinx/coroutines/flow/StateFlow;Ljava/util/List;Lxynolog/TransportTiming;Lxynolog/http/TokenRefresher;)V
 	public fun <init> (Ljava/lang/String;Lkotlinx/coroutines/flow/StateFlow;Ljava/util/List;Lxynolog/TransportTiming;Lxynolog/http/TokenRefresher;Lxynolog/http/Bookmarks;)V
-	public fun <init> (Ljava/lang/String;Lkotlinx/coroutines/flow/StateFlow;Ljava/util/List;Lxynolog/TransportTiming;Lxynolog/http/TokenRefresher;Lxynolog/http/Bookmarks;Ljava/net/http/HttpClient;)V
-	public fun <init> (Ljava/lang/String;Lkotlinx/coroutines/flow/StateFlow;Ljava/util/List;Lxynolog/TransportTiming;Lxynolog/http/TokenRefresher;Lxynolog/http/Bookmarks;Ljava/net/http/HttpClient;Lkotlin/coroutines/CoroutineContext;)V
-	public fun <init> (Ljava/lang/String;Lkotlinx/coroutines/flow/StateFlow;Ljava/util/List;Lxynolog/TransportTiming;Lxynolog/http/TokenRefresher;Lxynolog/http/Bookmarks;Ljava/net/http/HttpClient;Lkotlin/coroutines/CoroutineContext;Lkotlin/time/TimeSource;)V
-	public fun <init> (Ljava/lang/String;Lkotlinx/coroutines/flow/StateFlow;Ljava/util/List;Lxynolog/TransportTiming;Lxynolog/http/TokenRefresher;Lxynolog/http/Bookmarks;Ljava/net/http/HttpClient;Lkotlin/coroutines/CoroutineContext;Lkotlin/time/TimeSource;Lkotlin/random/Random;)V
-	public synthetic fun <init> (Ljava/lang/String;Lkotlinx/coroutines/flow/StateFlow;Ljava/util/List;Lxynolog/TransportTiming;Lxynolog/http/TokenRefresher;Lxynolog/http/Bookmarks;Ljava/net/http/HttpClient;Lkotlin/coroutines/CoroutineContext;Lkotlin/time/TimeSource;Lkotlin/random/Random;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Lkotlinx/coroutines/flow/StateFlow;Ljava/util/List;Lxynolog/TransportTiming;Lxynolog/http/TokenRefresher;Lxynolog/http/Bookmarks;Lokhttp3/OkHttpClient;)V
+	public fun <init> (Ljava/lang/String;Lkotlinx/coroutines/flow/StateFlow;Ljava/util/List;Lxynolog/TransportTiming;Lxynolog/http/TokenRefresher;Lxynolog/http/Bookmarks;Lokhttp3/OkHttpClient;Lkotlin/coroutines/CoroutineContext;)V
+	public fun <init> (Ljava/lang/String;Lkotlinx/coroutines/flow/StateFlow;Ljava/util/List;Lxynolog/TransportTiming;Lxynolog/http/TokenRefresher;Lxynolog/http/Bookmarks;Lokhttp3/OkHttpClient;Lkotlin/coroutines/CoroutineContext;Lkotlin/time/TimeSource;)V
+	public fun <init> (Ljava/lang/String;Lkotlinx/coroutines/flow/StateFlow;Ljava/util/List;Lxynolog/TransportTiming;Lxynolog/http/TokenRefresher;Lxynolog/http/Bookmarks;Lokhttp3/OkHttpClient;Lkotlin/coroutines/CoroutineContext;Lkotlin/time/TimeSource;Lkotlin/random/Random;)V
+	public synthetic fun <init> (Ljava/lang/String;Lkotlinx/coroutines/flow/StateFlow;Ljava/util/List;Lxynolog/TransportTiming;Lxynolog/http/TokenRefresher;Lxynolog/http/Bookmarks;Lokhttp3/OkHttpClient;Lkotlin/coroutines/CoroutineContext;Lkotlin/time/TimeSource;Lkotlin/random/Random;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun bridgeInto (Lxynolog/transport/FrameSink;)V
 	public fun close ()V
 	public fun emit-mNhzOW0 (Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -579,26 +611,26 @@ public final class xynolog/http/HttpTransport : xynolog/transport/GatewayOperati
 }
 
 public final class xynolog/http/IssuerKt {
-	public static final fun renewKept (Lxynolog/signin/SignInKept;Ljava/lang/String;Lxynolog/TransportTiming;Ljava/net/http/HttpClient;Lkotlin/random/Random;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public static synthetic fun renewKept$default (Lxynolog/signin/SignInKept;Ljava/lang/String;Lxynolog/TransportTiming;Ljava/net/http/HttpClient;Lkotlin/random/Random;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static final fun renewKept (Lxynolog/signin/SignInKept;Ljava/lang/String;Lxynolog/TransportTiming;Lokhttp3/OkHttpClient;Lkotlin/random/Random;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun renewKept$default (Lxynolog/signin/SignInKept;Ljava/lang/String;Lxynolog/TransportTiming;Lokhttp3/OkHttpClient;Lkotlin/random/Random;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static final fun renewKeptFuture (Lxynolog/signin/SignInKept;Ljava/lang/String;Lxynolog/TransportTiming;)Ljava/util/concurrent/CompletableFuture;
-	public static final fun renewKeptFuture (Lxynolog/signin/SignInKept;Ljava/lang/String;Lxynolog/TransportTiming;Ljava/net/http/HttpClient;)Ljava/util/concurrent/CompletableFuture;
-	public static final fun renewKeptFuture (Lxynolog/signin/SignInKept;Ljava/lang/String;Lxynolog/TransportTiming;Ljava/net/http/HttpClient;Lkotlin/coroutines/CoroutineContext;)Ljava/util/concurrent/CompletableFuture;
-	public static final fun renewKeptFuture (Lxynolog/signin/SignInKept;Ljava/lang/String;Lxynolog/TransportTiming;Ljava/net/http/HttpClient;Lkotlin/coroutines/CoroutineContext;Lkotlin/random/Random;)Ljava/util/concurrent/CompletableFuture;
-	public static synthetic fun renewKeptFuture$default (Lxynolog/signin/SignInKept;Ljava/lang/String;Lxynolog/TransportTiming;Ljava/net/http/HttpClient;Lkotlin/coroutines/CoroutineContext;Lkotlin/random/Random;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
-	public static final fun signInDevice (Lxynolog/types/KbTarget;Lxynolog/signin/SignInKept;Lxynolog/TransportTiming;Ljava/net/http/HttpClient;Lkotlin/time/TimeSource;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public static synthetic fun signInDevice$default (Lxynolog/types/KbTarget;Lxynolog/signin/SignInKept;Lxynolog/TransportTiming;Ljava/net/http/HttpClient;Lkotlin/time/TimeSource;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static final fun renewKeptFuture (Lxynolog/signin/SignInKept;Ljava/lang/String;Lxynolog/TransportTiming;Lokhttp3/OkHttpClient;)Ljava/util/concurrent/CompletableFuture;
+	public static final fun renewKeptFuture (Lxynolog/signin/SignInKept;Ljava/lang/String;Lxynolog/TransportTiming;Lokhttp3/OkHttpClient;Lkotlin/coroutines/CoroutineContext;)Ljava/util/concurrent/CompletableFuture;
+	public static final fun renewKeptFuture (Lxynolog/signin/SignInKept;Ljava/lang/String;Lxynolog/TransportTiming;Lokhttp3/OkHttpClient;Lkotlin/coroutines/CoroutineContext;Lkotlin/random/Random;)Ljava/util/concurrent/CompletableFuture;
+	public static synthetic fun renewKeptFuture$default (Lxynolog/signin/SignInKept;Ljava/lang/String;Lxynolog/TransportTiming;Lokhttp3/OkHttpClient;Lkotlin/coroutines/CoroutineContext;Lkotlin/random/Random;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
+	public static final fun signInDevice (Lxynolog/types/KbTarget;Lxynolog/signin/SignInKept;Lxynolog/TransportTiming;Lokhttp3/OkHttpClient;Lkotlin/time/TimeSource;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun signInDevice$default (Lxynolog/types/KbTarget;Lxynolog/signin/SignInKept;Lxynolog/TransportTiming;Lokhttp3/OkHttpClient;Lkotlin/time/TimeSource;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static final fun signInDeviceFuture (Lxynolog/types/KbTarget;Lxynolog/signin/SignInKept;Ljava/util/function/Consumer;Lxynolog/TransportTiming;)Ljava/util/concurrent/CompletableFuture;
-	public static final fun signInDeviceFuture (Lxynolog/types/KbTarget;Lxynolog/signin/SignInKept;Ljava/util/function/Consumer;Lxynolog/TransportTiming;Ljava/net/http/HttpClient;)Ljava/util/concurrent/CompletableFuture;
-	public static final fun signInDeviceFuture (Lxynolog/types/KbTarget;Lxynolog/signin/SignInKept;Ljava/util/function/Consumer;Lxynolog/TransportTiming;Ljava/net/http/HttpClient;Lkotlin/coroutines/CoroutineContext;)Ljava/util/concurrent/CompletableFuture;
-	public static final fun signInDeviceFuture (Lxynolog/types/KbTarget;Lxynolog/signin/SignInKept;Ljava/util/function/Consumer;Lxynolog/TransportTiming;Ljava/net/http/HttpClient;Lkotlin/coroutines/CoroutineContext;Lkotlin/time/TimeSource;)Ljava/util/concurrent/CompletableFuture;
-	public static synthetic fun signInDeviceFuture$default (Lxynolog/types/KbTarget;Lxynolog/signin/SignInKept;Ljava/util/function/Consumer;Lxynolog/TransportTiming;Ljava/net/http/HttpClient;Lkotlin/coroutines/CoroutineContext;Lkotlin/time/TimeSource;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
-	public static final fun signOut (Lxynolog/signin/SignInKept;Lxynolog/TransportTiming;Ljava/net/http/HttpClient;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public static synthetic fun signOut$default (Lxynolog/signin/SignInKept;Lxynolog/TransportTiming;Ljava/net/http/HttpClient;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static final fun signInDeviceFuture (Lxynolog/types/KbTarget;Lxynolog/signin/SignInKept;Ljava/util/function/Consumer;Lxynolog/TransportTiming;Lokhttp3/OkHttpClient;)Ljava/util/concurrent/CompletableFuture;
+	public static final fun signInDeviceFuture (Lxynolog/types/KbTarget;Lxynolog/signin/SignInKept;Ljava/util/function/Consumer;Lxynolog/TransportTiming;Lokhttp3/OkHttpClient;Lkotlin/coroutines/CoroutineContext;)Ljava/util/concurrent/CompletableFuture;
+	public static final fun signInDeviceFuture (Lxynolog/types/KbTarget;Lxynolog/signin/SignInKept;Ljava/util/function/Consumer;Lxynolog/TransportTiming;Lokhttp3/OkHttpClient;Lkotlin/coroutines/CoroutineContext;Lkotlin/time/TimeSource;)Ljava/util/concurrent/CompletableFuture;
+	public static synthetic fun signInDeviceFuture$default (Lxynolog/types/KbTarget;Lxynolog/signin/SignInKept;Ljava/util/function/Consumer;Lxynolog/TransportTiming;Lokhttp3/OkHttpClient;Lkotlin/coroutines/CoroutineContext;Lkotlin/time/TimeSource;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
+	public static final fun signOut (Lxynolog/signin/SignInKept;Lxynolog/TransportTiming;Lokhttp3/OkHttpClient;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun signOut$default (Lxynolog/signin/SignInKept;Lxynolog/TransportTiming;Lokhttp3/OkHttpClient;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static final fun signOutFuture (Lxynolog/signin/SignInKept;Lxynolog/TransportTiming;)Ljava/util/concurrent/CompletableFuture;
-	public static final fun signOutFuture (Lxynolog/signin/SignInKept;Lxynolog/TransportTiming;Ljava/net/http/HttpClient;)Ljava/util/concurrent/CompletableFuture;
-	public static final fun signOutFuture (Lxynolog/signin/SignInKept;Lxynolog/TransportTiming;Ljava/net/http/HttpClient;Lkotlin/coroutines/CoroutineContext;)Ljava/util/concurrent/CompletableFuture;
-	public static synthetic fun signOutFuture$default (Lxynolog/signin/SignInKept;Lxynolog/TransportTiming;Ljava/net/http/HttpClient;Lkotlin/coroutines/CoroutineContext;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
+	public static final fun signOutFuture (Lxynolog/signin/SignInKept;Lxynolog/TransportTiming;Lokhttp3/OkHttpClient;)Ljava/util/concurrent/CompletableFuture;
+	public static final fun signOutFuture (Lxynolog/signin/SignInKept;Lxynolog/TransportTiming;Lokhttp3/OkHttpClient;Lkotlin/coroutines/CoroutineContext;)Ljava/util/concurrent/CompletableFuture;
+	public static synthetic fun signOutFuture$default (Lxynolog/signin/SignInKept;Lxynolog/TransportTiming;Lokhttp3/OkHttpClient;Lkotlin/coroutines/CoroutineContext;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
 }
 
 public final class xynolog/http/KeyCredential : xynolog/http/Credential {
@@ -625,33 +657,33 @@ public final class xynolog/http/SecretCredential : xynolog/http/Credential {
 
 public final class xynolog/http/ServiceToken {
 	public fun <init> (Lxynolog/http/Credential;Lxynolog/TransportTiming;)V
-	public fun <init> (Lxynolog/http/Credential;Lxynolog/TransportTiming;Ljava/net/http/HttpClient;)V
-	public fun <init> (Lxynolog/http/Credential;Lxynolog/TransportTiming;Ljava/net/http/HttpClient;Lkotlin/coroutines/CoroutineContext;)V
-	public fun <init> (Lxynolog/http/Credential;Lxynolog/TransportTiming;Ljava/net/http/HttpClient;Lkotlin/coroutines/CoroutineContext;Lkotlin/time/TimeSource;)V
-	public synthetic fun <init> (Lxynolog/http/Credential;Lxynolog/TransportTiming;Ljava/net/http/HttpClient;Lkotlin/coroutines/CoroutineContext;Lkotlin/time/TimeSource;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lxynolog/http/Credential;Lxynolog/TransportTiming;Lokhttp3/OkHttpClient;)V
+	public fun <init> (Lxynolog/http/Credential;Lxynolog/TransportTiming;Lokhttp3/OkHttpClient;Lkotlin/coroutines/CoroutineContext;)V
+	public fun <init> (Lxynolog/http/Credential;Lxynolog/TransportTiming;Lokhttp3/OkHttpClient;Lkotlin/coroutines/CoroutineContext;Lkotlin/time/TimeSource;)V
+	public synthetic fun <init> (Lxynolog/http/Credential;Lxynolog/TransportTiming;Lokhttp3/OkHttpClient;Lkotlin/coroutines/CoroutineContext;Lkotlin/time/TimeSource;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun authorization (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun authorizationFuture ()Ljava/util/concurrent/CompletableFuture;
 }
 
 public final class xynolog/http/SessionsKt {
-	public static final fun beginSignIn (Lxynolog/registry/XynologBrowser;Lxynolog/types/BeginAuthorizationOptions;Lxynolog/TransportTiming;Ljava/net/http/HttpClient;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public static synthetic fun beginSignIn$default (Lxynolog/registry/XynologBrowser;Lxynolog/types/BeginAuthorizationOptions;Lxynolog/TransportTiming;Ljava/net/http/HttpClient;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static final fun beginSignIn (Lxynolog/registry/XynologBrowser;Lxynolog/types/BeginAuthorizationOptions;Lxynolog/TransportTiming;Lokhttp3/OkHttpClient;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun beginSignIn$default (Lxynolog/registry/XynologBrowser;Lxynolog/types/BeginAuthorizationOptions;Lxynolog/TransportTiming;Lokhttp3/OkHttpClient;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static final fun beginSignInFuture (Lxynolog/registry/XynologBrowser;Lxynolog/types/BeginAuthorizationOptions;Lxynolog/TransportTiming;)Ljava/util/concurrent/CompletableFuture;
-	public static final fun beginSignInFuture (Lxynolog/registry/XynologBrowser;Lxynolog/types/BeginAuthorizationOptions;Lxynolog/TransportTiming;Ljava/net/http/HttpClient;)Ljava/util/concurrent/CompletableFuture;
-	public static synthetic fun beginSignInFuture$default (Lxynolog/registry/XynologBrowser;Lxynolog/types/BeginAuthorizationOptions;Lxynolog/TransportTiming;Ljava/net/http/HttpClient;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
-	public static final fun completeSignIn (Lxynolog/registry/XynologBrowser;Ljava/lang/String;Lxynolog/ClientTiming;Lxynolog/TransportTiming;Ljava/net/http/HttpClient;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public static synthetic fun completeSignIn$default (Lxynolog/registry/XynologBrowser;Ljava/lang/String;Lxynolog/ClientTiming;Lxynolog/TransportTiming;Ljava/net/http/HttpClient;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static final fun beginSignInFuture (Lxynolog/registry/XynologBrowser;Lxynolog/types/BeginAuthorizationOptions;Lxynolog/TransportTiming;Lokhttp3/OkHttpClient;)Ljava/util/concurrent/CompletableFuture;
+	public static synthetic fun beginSignInFuture$default (Lxynolog/registry/XynologBrowser;Lxynolog/types/BeginAuthorizationOptions;Lxynolog/TransportTiming;Lokhttp3/OkHttpClient;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
+	public static final fun completeSignIn (Lxynolog/registry/XynologBrowser;Ljava/lang/String;Lxynolog/ClientTiming;Lxynolog/TransportTiming;Lokhttp3/OkHttpClient;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun completeSignIn$default (Lxynolog/registry/XynologBrowser;Ljava/lang/String;Lxynolog/ClientTiming;Lxynolog/TransportTiming;Lokhttp3/OkHttpClient;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static final fun completeSignInFuture (Lxynolog/registry/XynologBrowser;Ljava/lang/String;Lxynolog/ClientTiming;Lxynolog/TransportTiming;)Ljava/util/concurrent/CompletableFuture;
-	public static final fun completeSignInFuture (Lxynolog/registry/XynologBrowser;Ljava/lang/String;Lxynolog/ClientTiming;Lxynolog/TransportTiming;Ljava/net/http/HttpClient;)Ljava/util/concurrent/CompletableFuture;
-	public static synthetic fun completeSignInFuture$default (Lxynolog/registry/XynologBrowser;Ljava/lang/String;Lxynolog/ClientTiming;Lxynolog/TransportTiming;Ljava/net/http/HttpClient;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
-	public static final fun sessionFromKept (Lxynolog/types/KbTarget;Lxynolog/signin/SignInKept;Lxynolog/ClientTiming;Lxynolog/TransportTiming;ZLxynolog/storage/SessionStorage;Lkotlin/jvm/functions/Function1;Ljava/net/http/HttpClient;Lkotlin/coroutines/CoroutineContext;Lkotlin/time/TimeSource;Lkotlin/random/Random;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public static synthetic fun sessionFromKept$default (Lxynolog/types/KbTarget;Lxynolog/signin/SignInKept;Lxynolog/ClientTiming;Lxynolog/TransportTiming;ZLxynolog/storage/SessionStorage;Lkotlin/jvm/functions/Function1;Ljava/net/http/HttpClient;Lkotlin/coroutines/CoroutineContext;Lkotlin/time/TimeSource;Lkotlin/random/Random;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static final fun completeSignInFuture (Lxynolog/registry/XynologBrowser;Ljava/lang/String;Lxynolog/ClientTiming;Lxynolog/TransportTiming;Lokhttp3/OkHttpClient;)Ljava/util/concurrent/CompletableFuture;
+	public static synthetic fun completeSignInFuture$default (Lxynolog/registry/XynologBrowser;Ljava/lang/String;Lxynolog/ClientTiming;Lxynolog/TransportTiming;Lokhttp3/OkHttpClient;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
+	public static final fun sessionFromKept (Lxynolog/types/KbTarget;Lxynolog/signin/SignInKept;Lxynolog/ClientTiming;Lxynolog/TransportTiming;ZLxynolog/storage/SessionStorage;Lkotlin/jvm/functions/Function1;Lokhttp3/OkHttpClient;Lkotlin/coroutines/CoroutineContext;Lkotlin/time/TimeSource;Lkotlin/random/Random;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun sessionFromKept$default (Lxynolog/types/KbTarget;Lxynolog/signin/SignInKept;Lxynolog/ClientTiming;Lxynolog/TransportTiming;ZLxynolog/storage/SessionStorage;Lkotlin/jvm/functions/Function1;Lokhttp3/OkHttpClient;Lkotlin/coroutines/CoroutineContext;Lkotlin/time/TimeSource;Lkotlin/random/Random;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static final fun sessionFromKeptFuture (Lxynolog/types/KbTarget;Lxynolog/signin/SignInKept;ZLxynolog/storage/SessionStorage;Ljava/util/function/Consumer;Lxynolog/ClientTiming;Lxynolog/TransportTiming;)Ljava/util/concurrent/CompletableFuture;
-	public static final fun sessionFromKeptFuture (Lxynolog/types/KbTarget;Lxynolog/signin/SignInKept;ZLxynolog/storage/SessionStorage;Ljava/util/function/Consumer;Lxynolog/ClientTiming;Lxynolog/TransportTiming;Ljava/net/http/HttpClient;)Ljava/util/concurrent/CompletableFuture;
-	public static final fun sessionFromKeptFuture (Lxynolog/types/KbTarget;Lxynolog/signin/SignInKept;ZLxynolog/storage/SessionStorage;Ljava/util/function/Consumer;Lxynolog/ClientTiming;Lxynolog/TransportTiming;Ljava/net/http/HttpClient;Lkotlin/coroutines/CoroutineContext;)Ljava/util/concurrent/CompletableFuture;
-	public static final fun sessionFromKeptFuture (Lxynolog/types/KbTarget;Lxynolog/signin/SignInKept;ZLxynolog/storage/SessionStorage;Ljava/util/function/Consumer;Lxynolog/ClientTiming;Lxynolog/TransportTiming;Ljava/net/http/HttpClient;Lkotlin/coroutines/CoroutineContext;Lkotlin/time/TimeSource;)Ljava/util/concurrent/CompletableFuture;
-	public static final fun sessionFromKeptFuture (Lxynolog/types/KbTarget;Lxynolog/signin/SignInKept;ZLxynolog/storage/SessionStorage;Ljava/util/function/Consumer;Lxynolog/ClientTiming;Lxynolog/TransportTiming;Ljava/net/http/HttpClient;Lkotlin/coroutines/CoroutineContext;Lkotlin/time/TimeSource;Lkotlin/random/Random;)Ljava/util/concurrent/CompletableFuture;
-	public static synthetic fun sessionFromKeptFuture$default (Lxynolog/types/KbTarget;Lxynolog/signin/SignInKept;ZLxynolog/storage/SessionStorage;Ljava/util/function/Consumer;Lxynolog/ClientTiming;Lxynolog/TransportTiming;Ljava/net/http/HttpClient;Lkotlin/coroutines/CoroutineContext;Lkotlin/time/TimeSource;Lkotlin/random/Random;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
+	public static final fun sessionFromKeptFuture (Lxynolog/types/KbTarget;Lxynolog/signin/SignInKept;ZLxynolog/storage/SessionStorage;Ljava/util/function/Consumer;Lxynolog/ClientTiming;Lxynolog/TransportTiming;Lokhttp3/OkHttpClient;)Ljava/util/concurrent/CompletableFuture;
+	public static final fun sessionFromKeptFuture (Lxynolog/types/KbTarget;Lxynolog/signin/SignInKept;ZLxynolog/storage/SessionStorage;Ljava/util/function/Consumer;Lxynolog/ClientTiming;Lxynolog/TransportTiming;Lokhttp3/OkHttpClient;Lkotlin/coroutines/CoroutineContext;)Ljava/util/concurrent/CompletableFuture;
+	public static final fun sessionFromKeptFuture (Lxynolog/types/KbTarget;Lxynolog/signin/SignInKept;ZLxynolog/storage/SessionStorage;Ljava/util/function/Consumer;Lxynolog/ClientTiming;Lxynolog/TransportTiming;Lokhttp3/OkHttpClient;Lkotlin/coroutines/CoroutineContext;Lkotlin/time/TimeSource;)Ljava/util/concurrent/CompletableFuture;
+	public static final fun sessionFromKeptFuture (Lxynolog/types/KbTarget;Lxynolog/signin/SignInKept;ZLxynolog/storage/SessionStorage;Ljava/util/function/Consumer;Lxynolog/ClientTiming;Lxynolog/TransportTiming;Lokhttp3/OkHttpClient;Lkotlin/coroutines/CoroutineContext;Lkotlin/time/TimeSource;Lkotlin/random/Random;)Ljava/util/concurrent/CompletableFuture;
+	public static synthetic fun sessionFromKeptFuture$default (Lxynolog/types/KbTarget;Lxynolog/signin/SignInKept;ZLxynolog/storage/SessionStorage;Ljava/util/function/Consumer;Lxynolog/ClientTiming;Lxynolog/TransportTiming;Lokhttp3/OkHttpClient;Lkotlin/coroutines/CoroutineContext;Lkotlin/time/TimeSource;Lkotlin/random/Random;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
 }
 
 public abstract interface class xynolog/http/TokenRefresher {

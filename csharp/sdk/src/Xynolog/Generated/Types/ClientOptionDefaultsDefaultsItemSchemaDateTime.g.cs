@@ -9,6 +9,7 @@ public sealed record ClientOptionDefaultsDefaultsItemSchemaDateTime
 {
     [global::Xynolog.Serialization.Wire("type")] public required global::Xynolog.Types.ClientOptionDefaultsDefaultsItemSchemaDateTimeType Type { get; init; }
     [global::Xynolog.Serialization.Wire("minimum")] public long? Minimum { get; init; }
+    [global::Xynolog.Serialization.Wire("maximum")] public long? Maximum { get; init; }
     [global::Xynolog.Serialization.Wire("format")] public global::Xynolog.Types.ClientOptionDefaultsDefaultsItemSchemaDateTimeFormat? Format { get; init; }
     [global::Xynolog.Serialization.Wire("description")] public required string Description { get; init; }
 }

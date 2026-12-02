@@ -7,19 +7,24 @@ import Control.Concurrent.STM
 import Control.Exception (IOException, bracket, fromException, try)
 import Control.Monad (unless, when)
 import ControlledTime qualified as Time
-import Data.Aeson (FromJSON, Result (..), ToJSON, Value (..), fromJSON, parseJSON, toJSON)
+import Data.Aeson (FromJSON, Result (..), ToJSON, Value (..), eitherDecodeStrict', fromJSON, parseJSON, toJSON)
+import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KM
+import Data.ByteString qualified as Bytes
+import Data.Foldable (toList)
 import Data.Map.Strict qualified as Map
 import Data.Set qualified as Set
 import Data.Text (Text)
 import OpenTelemetry.Context qualified as Context
 import OpenTelemetry.Context.ThreadLocal (attachContext, detachContext, getContext)
+import System.FilePath ((</>))
 import System.Timeout (timeout)
 import Xynolog.Bus qualified as Bus
 import Xynolog.Cache qualified as Cache
 import Xynolog.Channels qualified as Channel
 import Xynolog.ErrorCodes qualified as Code
 import Xynolog.Errors (BusRequestError (..))
+import Xynolog.Internal.Browse qualified as Browse
 import Xynolog.Internal.Cache qualified as Cache (fetching)
 import Xynolog.Internal.Coupled qualified as Coupled
 import Xynolog.Internal.Generated.CachePersistence qualified as Persisted
@@ -306,8 +311,43 @@ disposalCases fixtures = do
           Cache.dispose cache
       (,) <$> Storage.get storage (Kept.cacheKey "kb" "person" Persisted.Resource) <*> Storage.get storage (Kept.lastEventIdKey "kb" "person")
 
-refreshCases :: Map.Map Text Value -> IO ()
-refreshCases fixtures = do
+-- | An annotation a live event carries is written into its resource's
+-- annotation list as conformance/sdk/live/body-updated-appends holds: one the
+-- list lacks is added at its end and the list's total grows by one; one it
+-- holds is replaced where it is and the total stays. The case's annotations,
+-- the list fetched and each list it reaches are read from the case.
+annotationsWrittenCases :: FilePath -> IO ()
+annotationsWrittenCases root = do
+  stated <- Bytes.readFile (root </> "protocol/conformance/sdk/live/body-updated-appends.json") >>= either (ioError . userError) pure . eitherDecodeStrict'
+  steps <- case stated of
+    Object fields | Just (Array values) <- KM.lookup "steps" fields -> pure (toList values)
+    _ -> ioError (userError "body-updated-appends states no steps")
+  let field name (Object fields) = KM.lookup name fields
+      field _ _ = Nothing
+      named = foldr KM.union KM.empty [bindings | step <- steps, Just (Object bindings) <- [field "let" step]]
+      resolve value = case value of
+        Object fields
+          | Just (String name) <- KM.lookup "$var" fields -> maybe (String name) resolve (KM.lookup (Key.fromText name) named)
+          | otherwise -> Object (KM.map resolve fields)
+        Array values -> Array (fmap resolve values)
+        _ -> value
+      read' :: (FromJSON value) => Value -> IO value
+      read' value = case fromJSON (resolve value) of Error message -> ioError (userError message); Success parsed -> pure parsed
+      fetched = [list | step <- steps, field "backend" step == Just (String "annotations"), Just with <- [field "with" step], Just list <- [field "annotations" with]]
+      carried = [annotation | step <- steps, field "backend" step == Just (String "record"), Just with <- [field "with" step], Just enriched <- [field "enriched" with], Just annotation <- [field "annotation" enriched]]
+      reached = [value | step <- steps, Just _ <- [field "reaches" step], Just state <- [field "state" step], Just value <- [field "value" state]]
+  case (fetched, reached) of
+    ([list], _ : expected) | length expected == length carried && not (null carried) -> do
+      start <- read' list
+      written <- traverse read' carried
+      lists <- traverse read' expected
+      let held = drop 1 (scanl (flip Browse.writtenInto) start written)
+      require ("annotations written into a list are not the lists body-updated-appends reaches: " ++ show held) (held == (lists :: [GetAnnotationsResponse]))
+    _ -> ioError (userError "body-updated-appends is not a fetched list, the annotations written into it and the lists each reaches")
+
+refreshCases :: FilePath -> Map.Map Text Value -> IO ()
+refreshCases root fixtures = do
+  annotationsWrittenCases root
   outcome <- timeout 10000000 (windowCases fixtures >> writeCases fixtures >> patchCases fixtures >> reopenCases fixtures >> disposalCases fixtures)
   require "refresh runtime exceeded its liveness guard" (outcome == Just ())
   putStrLn "PASS atomic refresh, coalescing, held-only effects, writes/removals, resumption gaps, trace context and disposal"

@@ -9,7 +9,9 @@ import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.nio.channels.Channels
 import java.nio.channels.FileChannel
+import java.nio.file.Files
 import java.nio.file.StandardOpenOption
+import java.nio.file.attribute.BasicFileAttributes
 
 /** A source of `bytes`, held whole: each opening reads them all, and states their length. */
 public fun byteSourceOf(bytes: ByteArray): ByteSource.Produced = ByteSource.Produced({ ByteArrayInputStream(bytes) }, bytes.size.toLong())
@@ -32,11 +34,23 @@ private fun failed(how: String, cause: Throwable?): SourceFailed = SourceFailed(
  * Opens the bytes afresh, at the first byte, whichever kind they are: whoever
  * opens them releases them. A held file's opening states the size of the file
  * it opened, produced bytes' what they state. One that cannot be opened, or
- * whose size cannot be read, has failed.
+ * whose size cannot be read, has failed, as has a held file that opens and is
+ * not a regular file, a directory among them. The JDK reads no file's kind
+ * from a channel, so that is read from its path once it is open.
  */
 internal fun ByteSource.opening(): Opening = when (this) {
     is ByteSource.Held -> {
         val channel = opened { FileChannel.open(path, StandardOpenOption.READ) }
+        val regular = try {
+            Files.readAttributes(path, BasicFileAttributes::class.java).isRegularFile
+        } catch (error: Throwable) {
+            channel.close()
+            throw failed("could not be measured", error)
+        }
+        if (!regular) {
+            channel.close()
+            throw failed("could not be opened: it is not a regular file", null)
+        }
         val size = try {
             channel.size()
         } catch (error: Throwable) {

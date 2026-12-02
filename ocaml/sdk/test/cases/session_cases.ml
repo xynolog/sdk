@@ -260,63 +260,70 @@ let table : t =
         says once on its errors stream (specs/src/client/surface.json, the \
         session unit's `errors`); it takes no callback for it. `startup`: what \
         a session does with the credential it finds stored, when it starts. It \
-        asks the gateway who the token is. A token the gateway refuses is \
-        renewed at the issuer once and asked about once more; a token the \
-        issuer has just issued and the gateway refuses is final, because \
-        renewing again cannot change the answer, and the session ends as \
-        `session.credential-refused`. So a session asks at most twice and \
-        renews at most once, whatever the gateway and the issuer answer. A \
-        stored token that has expired is renewed before anyone is asked, and \
-        only the issuer's refusal forgets it, with nothing said, because there \
-        was no session to end. A renewal that got no answer keeps it: the \
-        session starts with no token and says why as `session.auth-failed`. \
-        Whenever a session renews, at its start, on its schedule or when the \
-        gateway refuses its token, only the issuer's refusal ends it and \
-        forgets what is stored. Every renewal is handed the token it renews, \
-        so that what keeps the sign-in can tell a renewal another writer has \
-        made already from one it must make: the token the session holds, \
-        expired or not, the token found stored at the start though it has \
-        expired, and, once a renewal that got no answer has left the session \
-        none, the token that renewal was for. A session hands none only when \
-        it has held none. So in every row each renewal is handed the token the \
-        row stored, and a runner fails a renewal handed any other. A renewal \
-        that got no answer leaves it no usable token and keeps what is stored: \
-        it says why as `session.refresh-exhausted` (at the start, \
-        `session.auth-failed`), and tells `onAuthFailed` nothing, because the \
-        session is not over. It renews again when a request is refused, and on \
-        its own on the reconnect backoff of specs/src/client/timing.json: each \
-        wait is the equal jitter of its step (half the step, and a random \
-        share of the other half), the step `reconnectMs` doubling to \
-        `maxReconnectMs`, until a renewal is made or refused, a token arrives \
-        some other way, or the session ends. Such a renewal asks nobody, but \
-        one that is made while nobody has said who the session's token is asks \
-        the gateway once, as the start would have, and keeps the answer. A row \
-        scripts both: `stored` is the access token found (`unexpired`, \
-        `expired`, or `none`), `gateway` what the gateway answers each time it \
-        is asked (`accepts`, `refuses`: its credential refused, a 401 or a 429 \
-        whose `code` is `refusal-rate` (contract/TRANSPORT-CONTRACT.md \
-        \194\167 A refused credential), which every SDK reports as \
-        `unauthorized`, `unreachable`: no usable answer) and `issuer` what the \
-        issuer answers each renewal (`renews`, `refuses`: an answer the \
-        `refresh` rule of specs/src/retry/rules.json does not try again, which \
-        every SDK reports as the sign-in code `exchange` with the issuer's \
-        status, `unreachable`: no answer, or only answers that rule tries \
-        again, until the retry budget was spent); the last answer of each \
-        repeats, so a runner must fail a session that asks more than `asks` \
-        times or renews more than `renewals`. `ends` is `signed-in` (a token, \
-        and who the gateway last said it is), `signed-out` (neither) or \
-        `unconfirmed` (a token, and nobody to say who it is). A session that \
-        ends `signed-out` and keeps nothing asks neither of them anything \
-        afterwards, however long it is held. A row that ends `signed-out` and \
-        kept what is stored states `then`: the `asks`, `renewals` and `ends` \
-        it comes to once it has renewed once more on its own. That renewal \
-        falls due by `reconnectMs` at the latest, and a second no sooner than \
-        half as long again, so a runner holds the session for six fifths of \
-        `reconnectMs`, never for exactly the longest a jittered wait can be; \
-        the issuer's answers go on as `issuer` scripts them. `told` is the \
-        reason a session gives `onAuthFailed` when it ends, one of the values \
-        of the table's own `told`, and `error` the code reported, each null \
-        when there is none. The table's `told` names that vocabulary's schema, \
+        asks the gateway who the token is. The ask is a read, which \
+        contract/TRANSPORT-CONTRACT.md \194\167 Failures governs: one that got \
+        no answer, its connection failed or closed before any response came, \
+        is sent once more, unlike an agent's naming request \
+        (contract/TRANSPORT-HTTP.md \194\167 An agent's sign-in), and the two \
+        are one ask. A token the gateway refuses is renewed at the issuer once \
+        and asked about once more; a token the issuer has just issued and the \
+        gateway refuses is final, because renewing again cannot change the \
+        answer, and the session ends as `session.credential-refused`. So a \
+        session asks at most twice and renews at most once, whatever the \
+        gateway and the issuer answer. A stored token that has expired is \
+        renewed before anyone is asked, and only the issuer's refusal forgets \
+        it, with nothing said, because there was no session to end. A renewal \
+        that got no answer keeps it: the session starts with no token and says \
+        why as `session.auth-failed`. Whenever a session renews, at its start, \
+        on its schedule or when the gateway refuses its token, only the \
+        issuer's refusal ends it and forgets what is stored. Every renewal is \
+        handed the token it renews, so that what keeps the sign-in can tell a \
+        renewal another writer has made already from one it must make: the \
+        token the session holds, expired or not, the token found stored at the \
+        start though it has expired, and, once a renewal that got no answer \
+        has left the session none, the token that renewal was for. A session \
+        hands none only when it has held none. So in every row each renewal is \
+        handed the token the row stored, and a runner fails a renewal handed \
+        any other. A renewal that got no answer leaves it no usable token and \
+        keeps what is stored: it says why as `session.refresh-exhausted` (at \
+        the start, `session.auth-failed`), and tells `onAuthFailed` nothing, \
+        because the session is not over. It renews again when a request is \
+        refused, and on its own on the reconnect backoff of \
+        specs/src/client/timing.json: each wait is the equal jitter of its \
+        step (half the step, and a random share of the other half), the step \
+        `reconnectMs` doubling to `maxReconnectMs`, until a renewal is made or \
+        refused, a token arrives some other way, or the session ends. Such a \
+        renewal asks nobody, but one that is made while nobody has said who \
+        the session's token is asks the gateway once, as the start would have, \
+        and keeps the answer. A row scripts both: `stored` is the access token \
+        found (`unexpired`, `expired`, or `none`), `gateway` what the gateway \
+        answers each time it is asked (`accepts`, `refuses`: its credential \
+        refused, a 401 or a 429 whose `code` is `refusal-rate` \
+        (contract/TRANSPORT-CONTRACT.md \194\167 A refused credential), which \
+        every SDK reports as `unauthorized`, `unreachable`: no usable answer, \
+        which a runner gives as a 503, an answer, so that no ask is sent \
+        again) and `issuer` what the issuer answers each renewal (`renews`, \
+        `refuses`: an answer the `refresh` rule of specs/src/retry/rules.json \
+        does not try again, which every SDK reports as the sign-in code \
+        `exchange` with the issuer's status, `unreachable`: no answer, or only \
+        answers that rule tries again, until the retry budget was spent); the \
+        last answer of each repeats, so a runner must fail a session that asks \
+        more than `asks` times or renews more than `renewals`, counting `asks` \
+        as the requests its gateway is sent, never as the calls the session \
+        makes. `ends` is `signed-in` (a token, and who the gateway last said \
+        it is), `signed-out` (neither) or `unconfirmed` (a token, and nobody \
+        to say who it is). A session that ends `signed-out` and keeps nothing \
+        asks neither of them anything afterwards, however long it is held. A \
+        row that ends `signed-out` and kept what is stored states `then`: the \
+        `asks`, `renewals` and `ends` it comes to once it has renewed once \
+        more on its own. That renewal falls due by `reconnectMs` at the \
+        latest, and a second no sooner than half as long again, so a runner \
+        holds the session for six fifths of `reconnectMs`, never for exactly \
+        the longest a jittered wait can be; the issuer's answers go on as \
+        `issuer` scripts them. `told` is the reason a session gives \
+        `onAuthFailed` when it ends, one of the values of the table's own \
+        `told`, and `error` the code reported, each null when there is none. \
+        The table's `told` names that vocabulary's schema, \
         session/SessionEndReason.json, each SDK's `SessionEndReason`: every \
         row tells one of its values or nothing, and every value is told by \
         some row. A reason is not a sentence: what a person reads is the \

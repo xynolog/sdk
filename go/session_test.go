@@ -1,8 +1,9 @@
 package xynolog_test
 
-// What a session does, by the session table every SDK runs
-// (protocol/specs/src/session/cases.json, startup and refusal): what it renews and whom
-// it asks, how it ends, and what it says.
+// What a session does beside the rows of the session table
+// (protocol/specs/src/session/cases.json), which session_cases_test.go runs:
+// refusals that meet one another or the start, renewals that got no answer,
+// and what a session says on its errors stream and when.
 
 import (
 	"context"
@@ -12,8 +13,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"os"
-	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
@@ -29,40 +28,6 @@ import (
 )
 
 const kb = "kb-alpha"
-
-type sessionRow struct {
-	Why      string   `json:"why"`
-	Stored   string   `json:"stored"`
-	Refused  string   `json:"refused"`
-	Gateway  []string `json:"gateway"`
-	Issuer   []string `json:"issuer"`
-	Asks     int      `json:"asks"`
-	Renewals int      `json:"renewals"`
-	Given    *bool    `json:"given"`
-	Ends     string   `json:"ends"`
-	Told     *string  `json:"told"`
-	Error    *string  `json:"error"`
-	Kept     bool     `json:"kept"`
-}
-
-func readSessionRows(t *testing.T) (startup, refusal []sessionRow) {
-	t.Helper()
-	b, err := os.ReadFile(filepath.Join("..", "protocol", "specs", "src", "session", "cases.json"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	var table struct {
-		Startup []sessionRow `json:"startup"`
-		Refusal []sessionRow `json:"refusal"`
-	}
-	if err := json.Unmarshal(b, &table); err != nil {
-		t.Fatal(err)
-	}
-	if len(table.Startup) < 10 || len(table.Refusal) < 4 {
-		t.Fatalf("the table states %d startup and %d refusal rows: it was not read", len(table.Startup), len(table.Refusal))
-	}
-	return table.Startup, table.Refusal
-}
 
 // tokenFor is a JWT that expires lifetime from now, told apart by n.
 func tokenFor(lifetime time.Duration, n int) string {
@@ -328,158 +293,6 @@ func (w *world) counts() (asks, renewals int) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	return len(w.validated), w.renewed
-}
-
-func scripted(script []string, n int) string { return script[min(n, len(script)-1)] }
-
-func gatewaySays(row sessionRow, n int) error {
-	switch answer := scripted(row.Gateway, n); answer {
-	case "accepts":
-		return nil
-	case "refuses":
-		return &xynolog.TransportError{Code: api.TransportErrorCodeUnauthorized, Message: "HTTP 401"}
-	case "unreachable":
-		return &xynolog.TransportError{Code: api.TransportErrorCodeUnavailable, Message: "HTTP 503"}
-	default:
-		panic(fmt.Sprintf("the gateway %s", answer))
-	}
-}
-
-func issuerSays(t *testing.T, row sessionRow, n int, renewed string) renewal {
-	switch answer := scripted(row.Issuer, n); answer {
-	case "renews":
-		return renewal{token: renewed}
-	case "refuses":
-		return renewal{err: fromTheIssuer(t, http.StatusBadRequest)}
-	case "unreachable":
-		return renewal{err: fromTheIssuer(t, 0)}
-	default:
-		panic(fmt.Sprintf("the issuer %s", answer))
-	}
-}
-
-// oneTooMany stops a session that asks more than the row allows: an answer
-// that is no refusal.
-var oneTooMany = &xynolog.TransportError{Code: api.TransportErrorCodeError, Message: "asked more than the case allows"}
-
-func ends(session *xynolog.Session, w *world) string {
-	if w.token.Value() == "" {
-		return "signed-out"
-	}
-	if session.User().Value() == nil {
-		return "unconfirmed"
-	}
-	return "signed-in"
-}
-
-// isAsStated holds the session to the row, and each of its renewals to being
-// handed renews, the token it renews: the token the row stored, at the start,
-// or the one its session started on, at a refusal.
-func isAsStated(t *testing.T, row sessionRow, w *world, session *xynolog.Session, askedBefore int, renews string) {
-	t.Helper()
-	asks, renewals := w.counts()
-	if asks-askedBefore != row.Asks || renewals != row.Renewals {
-		t.Errorf("%s: asked %d and renewed %d, want %d and %d", row.Why, asks-askedBefore, renewals, row.Asks, row.Renewals)
-	}
-	w.mu.Lock()
-	handed := slices.Clone(w.handed)
-	w.mu.Unlock()
-	for n, each := range handed {
-		if each != renews {
-			t.Errorf("%s: renewal #%d was handed %q, want the token it renews", row.Why, n+1, each)
-		}
-	}
-	if got := ends(session, w); got != row.Ends {
-		t.Errorf("%s: ended %s, want %s", row.Why, got, row.Ends)
-	}
-	if user := session.User().Value(); row.Ends == "signed-in" && (user == nil || w.answered == nil || *user.Name != *w.answered.Name) {
-		t.Errorf("%s: signed in as someone the gateway did not last say the token is", row.Why)
-	}
-	w.mu.Lock()
-	told := slices.Clone(w.told)
-	w.mu.Unlock()
-	errs := codes(ownErrors(w.heard.rest(t, w.closed)))
-	var wantTold []api.SessionEndReason
-	if row.Told != nil {
-		wantTold = []api.SessionEndReason{api.SessionEndReason(*row.Told)}
-	}
-	if !slices.Equal(told, wantTold) {
-		t.Errorf("%s: told %v, want %v", row.Why, told, wantTold)
-	}
-	var wantErrors []string
-	if row.Error != nil {
-		wantErrors = []string{*row.Error}
-	}
-	if !slices.Equal(errs, wantErrors) {
-		t.Errorf("%s: said %v, want %v", row.Why, errs, wantErrors)
-	}
-	_, kept, err := w.kept.Held(context.Background())
-	if err != nil {
-		t.Fatal(err)
-	}
-	if kept != row.Kept {
-		t.Errorf("%s: kept is %v, want %v", row.Why, kept, row.Kept)
-	}
-}
-
-func TestASessionStartsAsTheTableStates(t *testing.T) {
-	startup, _ := readSessionRows(t)
-	for _, row := range startup {
-		t.Run(row.Why, func(t *testing.T) {
-			stored := map[string]string{"none": "", "unexpired": tokenFor(time.Hour, 0), "expired": tokenFor(-time.Minute, 0)}[row.Stored]
-			w := newWorld(t, stored)
-			for n := range row.Renewals {
-				w.renewals = append(w.renewals, issuerSays(t, row, n, tokenFor(time.Hour, n+1)))
-			}
-			for n := range row.Asks {
-				w.validations = append(w.validations, gatewaySays(row, n))
-			}
-			w.validations = append(w.validations, oneTooMany)
-			session := w.start(t)
-			isAsStated(t, row, w, session, 0, stored)
-		})
-	}
-}
-
-func TestARefusedSessionRenewsAndAsksAsTheTableStates(t *testing.T) {
-	_, refusal := readSessionRows(t)
-	for _, row := range refusal {
-		t.Run(row.Why, func(t *testing.T) {
-			// The session starts signed in: the gateway accepts the kept token.
-			// Then the row's answers.
-			startedOn := tokenFor(time.Hour, 0)
-			w := newWorld(t, startedOn)
-			for n := range row.Renewals {
-				w.renewals = append(w.renewals, issuerSays(t, row, n, tokenFor(time.Hour, 1)))
-			}
-			w.validations = append(w.validations, nil)
-			for n := range row.Asks {
-				w.validations = append(w.validations, gatewaySays(row, n))
-			}
-			w.validations = append(w.validations, oneTooMany)
-			session := w.start(t)
-			if got := ends(session, w); got != "signed-in" {
-				t.Fatalf("the session started %s, not signed in", got)
-			}
-			var refused string
-			switch row.Refused {
-			case "held":
-				refused = w.token.Value()
-			case "replaced":
-				refused = tokenFor(time.Hour, -1)
-			default:
-				t.Fatalf("%s: the gateway refused a token the table calls %q", row.Why, row.Refused)
-			}
-			given, ok := session.Refresh(context.Background(), refused)
-			if row.Given == nil || ok != *row.Given {
-				t.Errorf("%s: refresh gave a token: %v, want %v", row.Why, ok, row.Given != nil && *row.Given)
-			}
-			if ok && given != w.token.Value() {
-				t.Errorf("%s: refresh gave a token that is not the session's", row.Why)
-			}
-			isAsStated(t, row, w, session, 1, startedOn)
-		})
-	}
 }
 
 // Refusals that arrive together are answered together: however many requests

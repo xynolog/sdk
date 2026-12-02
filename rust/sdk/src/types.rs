@@ -316,7 +316,9 @@ impl ByteSource {
     /// Opens it afresh for one sending: a held file is opened and its size
     /// read then, which is the length it states; a produced source states
     /// its own. A file that cannot be opened, or whose size cannot be read,
-    /// fails with `TransportError::of_source`, its cause the `std::io::Error`.
+    /// fails with `TransportError::of_source`, its cause the `std::io::Error`;
+    /// one that opens and is not a regular file, a directory among them,
+    /// fails so with no cause.
     pub async fn open(&self) -> Result<Opened, crate::errors::TransportError> {
         use crate::errors::TransportError;
         match self {
@@ -330,13 +332,21 @@ impl ByteSource {
                 let file = tokio::fs::File::open(path)
                     .await
                     .map_err(|failed| unopened("opened", failed))?;
-                let size = file
+                let found = file
                     .metadata()
                     .await
-                    .map_err(|failed| unopened("measured", failed))?
-                    .len();
+                    .map_err(|failed| unopened("measured", failed))?;
+                if !found.is_file() {
+                    return Err(TransportError::of_source(
+                        format!(
+                            "{} could not be opened: it is not a regular file",
+                            path.display()
+                        ),
+                        None,
+                    ));
+                }
                 Ok(Opened::stated(
-                    Some(size),
+                    Some(found.len()),
                     FileBytes {
                         file,
                         buffer: vec![0; FILE_READ].into_boxed_slice(),

@@ -8,7 +8,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.jdk9.asFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.selects.onTimeout
 import kotlinx.coroutines.selects.select
@@ -17,10 +16,13 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonPrimitive
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import xynolog.Timings
 import xynolog.TransportTiming
 import xynolog.bus.BusLog
-import xynolog.bus.Logged
+import xynolog.bus.BusOp
 import xynolog.bus.UNDECODED
 import xynolog.bus.faultOf
 import xynolog.bus.readOf
@@ -56,9 +58,6 @@ import xynolog.types.PersistedEventId
 import xynolog.types.TraceCarrier
 import xynolog.types.wireJson
 import java.io.IOException
-import java.net.http.HttpClient
-import java.net.http.HttpRequest
-import java.net.http.HttpResponse
 import kotlin.random.Random
 import kotlin.time.TimeSource
 
@@ -141,7 +140,7 @@ internal fun backoffCapMs(reconnectMs: Long, failures: Int): Long {
  */
 internal class Stream(
     private val baseUrl: String,
-    private val http: HttpClient,
+    private val http: OkHttpClient,
     private val token: StateFlow<String?>,
     private val refresher: TokenRefresher?,
     private val clientId: String,
@@ -413,9 +412,9 @@ internal class Stream(
         var payload = read.payload
         val correlationId = read.correlationId
         val scope = read.scope
-        BusLog.line(Logged.RECV, channel, payload, scope, correlationId)
+        BusLog.line(BusOp.Recv, channel, payload, scope, correlationId)
         // What closing a retired connection at once would have lost.
-        if (conn in superseded) BusLog.note("LINGER", channel, "delivered on superseded connection")
+        if (conn in superseded) BusLog.linger(channel)
         var sentUnder: TraceCarrier? = null
         if (TRACE_FIELD in payload) {
             sentUnder = sentUnder(payload.getValue(TRACE_FIELD))
@@ -536,27 +535,27 @@ internal class Stream(
     /** One connection: the subscribe request, and every event its stream carries, reported in order. */
     private suspend fun connection(conn: Int, token: String, body: String) {
         try {
-            val request = HttpRequest.newBuilder(java.net.URI.create("$baseUrl${SUBSCRIBE_TO_BUS.path}"))
-                .method(SUBSCRIBE_TO_BUS.method, HttpRequest.BodyPublishers.ofString(body))
+            val request = Request.Builder().url("$baseUrl${SUBSCRIBE_TO_BUS.path}")
+                .method(SUBSCRIBE_TO_BUS.method, body.toByteArray().toRequestBody())
                 .header("Authorization", "Bearer $token")
                 .header("Content-Type", SUBSCRIBE_TO_BUS_SENDS)
                 .header("Accept", SUBSCRIBE_TO_BUS_ANSWERS)
                 .build()
-            val response = withTimeoutOrNull(timing.streamOpenTimeoutMs) { http.exchange(request, HttpResponse.BodyHandlers.ofPublisher()) }
+            val response = withTimeoutOrNull(timing.streamOpenTimeoutMs) { http.arriving(request, streamed = true) }
             if (response == null) {
                 // No answer by the deadline: the stream's end, as no answer at all is.
                 reports.send(Ended(conn))
                 return
             }
-            val status = response.statusCode()
+            val status = response.status
             if (status !in 200..299) {
                 // A refusal's body is read within the request deadline, as any other answer is: one not read by then says nothing.
                 val read = try {
-                    withTimeoutOrNull(timing.httpRequestTimeoutMs) { readAll(response.body()) }
+                    withTimeoutOrNull(timing.httpRequestTimeoutMs) { response.bytes() }
                 } catch (_: IOException) {
                     null
                 }
-                val stated = retryAfterMs(response.headers().firstValue(RETRY_AFTER).orElse(null))
+                val stated = retryAfterMs(response.header(RETRY_AFTER))
                 val message = when (val words = said(read)) {
                     null -> "SSE connect failed: $status"
                     else -> "SSE connect failed: $status: $words"
@@ -564,13 +563,12 @@ internal class Stream(
                 reports.send(Refused(conn, refusal(message, status, read, stated)))
                 return
             }
-            reports.send(Opened(conn))
-            val parser = SseParser()
-            response.body().asFlow().collect { buffers ->
-                for (buffer in buffers) {
-                    val bytes = ByteArray(buffer.remaining())
-                    buffer.get(bytes)
-                    for (event in parser.feed(bytes)) {
+            response.use { stream ->
+                reports.send(Opened(conn))
+                val parser = SseParser()
+                while (true) {
+                    val piece = stream.piece() ?: break
+                    for (event in parser.feed(piece)) {
                         if (event.event == BusEventMessageEvent.BusEvent.value && event.data.isNotEmpty()) reports.send(Framed(conn, event.id, event.data))
                     }
                 }

@@ -6,7 +6,7 @@ How to start telemetry in a process, and each helper with an example. What the p
 
 Xynolog's observability is layered:
 
-- **Tier 1 — `busLog`** (in [`@xynolog/core`](../../core/README.md)): a 5-op grep-friendly timeline at the `ITransport` contract layer (`EMIT`, `RECV`, `SSE`, `PUT`, `GET`). Off until switched on (`XYNOLOG_BUS_LOG=1` in Node, `window.__XYNOLOG_BUS_LOG__ = true` in the browser); one property read per call while off.
+- **Tier 1 — `busLog`** (in [`@xynolog/core`](../../core/README.md)): a grep-friendly timeline at the `ITransport` contract layer (`EMIT`, `RECV`, `SSE`, `PUT`, `GET`, and `LINGER` for a frame a retired connection delivered). Off until switched on (`XYNOLOG_BUS_LOG=1` in Node, `window.__XYNOLOG_BUS_LOG__ = true` in the browser); one property read per call while off.
 - **Tier 2 — OpenTelemetry traces** (this package): spans, with W3C trace-context propagation across the bus's HTTP and SSE legs so a single user action produces one trace spanning Browser → gateway → Librarian.
 - **Tier 3 — metrics**: each service's own, and in this package the count of the emits a client sent.
 
@@ -14,7 +14,7 @@ This package does not implement any platform domain logic; it provides the spann
 
 ## Starting it in a Node process
 
-Initialize once at the process entry point, before any spanning code runs:
+Initialize once at the process entry point, before any spanning code runs, in a process that has somewhere to export to. Calling it is what turns telemetry on; this package reads no environment variable to decide.
 
 ```ts
 // main.ts
@@ -36,7 +36,7 @@ await withSpan('handle-request', async (span) => {
 });
 ```
 
-What is exported, and where, is read from the standard `OTEL_*` variables. They are listed in [Observability](https://github.com/xynolog/docs/blob/main/operator/administration/OBSERVABILITY.md).
+Spans and metrics are exported over OTLP/HTTP. Where to is the exporters' to read, from the standard `OTEL_EXPORTER_OTLP_*` variables; every other `OTEL_*` variable is OpenTelemetry's SDK's, as it is in every Xynolog SDK. Where a stack sends its telemetry is in [Observability](https://github.com/xynolog/docs/blob/main/operator/administration/OBSERVABILITY.md).
 
 ## In the browser
 
@@ -114,6 +114,6 @@ recordBusSent('mark:create-request', resourceId);  // channel, and the scope it 
 
 ## Implementation notes
 
-This package wires `TracerProvider` (from `@opentelemetry/sdk-trace`) and `MeterProvider` (from `@opentelemetry/sdk-metrics`) directly, plus `AsyncLocalStorageContextManager` for Node async-context propagation. `sdk-trace` reads no environment variable, so `initObservabilityNode` reads `OTEL_TRACES_SAMPLER` and `OTEL_TRACES_SAMPLER_ARG` itself, as the OpenTelemetry SDK configuration spec defines them. It does not use `@opentelemetry/sdk-node`, which would read every `OTEL_*` variable and brings the gRPC, protobuf, Zipkin and Prometheus exporters and the instrumentation framework, which this package does not use.
+This package wires `TracerProvider` (from `@opentelemetry/sdk-trace`) and `MeterProvider` (from `@opentelemetry/sdk-metrics`) directly, each exporting over OTLP/HTTP, plus `AsyncLocalStorageContextManager` for Node async-context propagation and W3C's trace-context propagator. It reads no `OTEL_*` variable itself: the sampler is `sdk-trace`'s default (parent-based, always on), and metrics export at `sdk-metrics`' default interval. A program that wants every `OTEL_*` variable read sets up `@opentelemetry/sdk-node` itself instead of calling `initObservabilityNode`.
 
-`initObservabilityNode` is idempotent — calling twice is a no-op and returns `false` on the second call. Both providers shut down cleanly on `SIGTERM` / `SIGINT`.
+`initObservabilityNode` is idempotent — calling twice is a no-op and returns `false` on the second call. Both providers shut down cleanly on `SIGTERM` / `SIGINT`, and `shutdownObservabilityNode` exports what is left before a process exits.

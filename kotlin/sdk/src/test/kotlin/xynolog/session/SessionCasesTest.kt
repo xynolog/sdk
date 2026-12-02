@@ -7,19 +7,27 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.double
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
+import xynolog.Reply
 import xynolog.Spec
 import xynolog.TransportTiming
-import xynolog.errors.TransportError
+import xynolog.http.GET_CURRENT_USER
+import xynolog.http.asking
+import xynolog.json
+import xynolog.network
+import xynolog.types.UserResponse
+import xynolog.types.wireJson
 
 /**
  * How a client holds a session, held to the cases every SDK runs
@@ -57,12 +65,15 @@ class SessionCasesTest {
         return script[minOf(n, script.size - 1)]
     }
 
-    private fun gatewaySays(row: JsonObject, n: Int): Any = when (val said = answer(row, "gateway", n)) {
-        "accepts" -> alice.copy(name = "Alice $n")
-        "refuses" -> unauthorized()
-        "unreachable" -> TransportError.ofStatus("HTTP 503", 503, null)
+    private fun gatewaySays(row: JsonObject, n: Int): Reply = when (val said = answer(row, "gateway", n)) {
+        "accepts" -> knows(alice.copy(name = "Alice $n"))
+        "refuses" -> json(401, buildJsonObject { put("error", "the token is refused") })
+        // No usable answer, given as an answer, so that no ask is sent again.
+        "unreachable" -> json(503, buildJsonObject { put("error", "the gateway is unavailable") })
         else -> error("the gateway $said")
     }
+
+    private fun knows(user: UserResponse): Reply = json(200, wireJson.encodeToJsonElement(UserResponse.serializer(), user).jsonObject)
 
     private fun issuerSays(row: JsonObject, n: Int, renewed: String): Any = when (val said = answer(row, "issuer", n)) {
         "renews" -> renewed
@@ -72,7 +83,7 @@ class SessionCasesTest {
     }
 
     // The script's last answer repeats, so a session that asks without end is stopped by one answer more than the case allows.
-    private fun oneTooMany() = TransportError.ofStatus("asked more than the case allows", 500, null)
+    private fun oneTooMany() = json(500, buildJsonObject { put("error", "asked more than the case allows") })
 
     private fun ends(session: XynologSession): String = when {
         session.token.value == null -> "signed-out"
@@ -101,12 +112,12 @@ class SessionCasesTest {
      * held, and every renewal it made, then or later, was handed `renews`: the token the row stored, or the one the
      * session started on.
      */
-    private suspend fun kotlinx.coroutines.test.TestScope.isAsStated(row: JsonObject, world: SessionWorld, session: XynologSession, askedBefore: Int, renews: String?) {
+    private suspend fun kotlinx.coroutines.test.TestScope.isAsStated(row: JsonObject, world: SessionWorld, gateway: Gateway, session: XynologSession, askedBefore: Int, renews: String?) {
         val asks = count(row, "asks")
         val renewals = count(row, "renewals")
-        assertEquals(asks to renewals, (world.validated.size - askedBefore) to world.renewed, "how often the gateway and the issuer were asked")
+        assertEquals(asks to renewals, (gateway.asked.size - askedBefore) to world.renewed, "how often the gateway and the issuer were asked")
         assertEquals(row.getValue("ends").jsonPrimitive.content, ends(session))
-        if (ends(session) == "signed-in") assertEquals(world.answered, session.user.value, "who the gateway last said the token is")
+        if (ends(session) == "signed-in") assertEquals(gateway.answered, session.user.value, "who the gateway last said the token is")
         assertEquals(listOfNotNull(row.getValue("told").takeUnless { it is JsonNull }?.jsonPrimitive?.content), world.told.map { it.value }, "why the session ended")
         assertEquals(listOfNotNull(row.getValue("error").takeUnless { it is JsonNull }?.jsonPrimitive?.content), world.errors.map { it.code }, "what the session said on its errors stream")
         assertEquals(row.getValue("kept").jsonPrimitive.content.toBooleanStrict(), world.kept.held() != null, "whether a sign-in is still kept")
@@ -115,13 +126,13 @@ class SessionCasesTest {
             // Past the latest its renewal on the backoff falls due, and short of the earliest a second can.
             advanceTimeBy(TransportTiming().reconnectMs * 6 / 5)
             runCurrent()
-            assertEquals(count(later, "asks") to count(later, "renewals"), (world.validated.size - askedBefore) to world.renewed, "what was asked and renewed once the reconnect wait passed")
+            assertEquals(count(later, "asks") to count(later, "renewals"), (gateway.asked.size - askedBefore) to world.renewed, "what was asked and renewed once the reconnect wait passed")
             assertEquals(later.getValue("ends").jsonPrimitive.content, ends(session), "how the session stood once the reconnect wait passed")
-            if (ends(session) == "signed-in") assertEquals(world.answered, session.user.value, "who the gateway last said the token is")
+            if (ends(session) == "signed-in") assertEquals(gateway.answered, session.user.value, "who the gateway last said the token is")
         } else if (ends(session) == "signed-out") {
             advanceTimeBy(2 * 60 * 60 * 1000L)
             runCurrent()
-            assertEquals(asks to renewals, (world.validated.size - askedBefore) to world.renewed, "what was asked once the session was over")
+            assertEquals(asks to renewals, (gateway.asked.size - askedBefore) to world.renewed, "what was asked once the session was over")
         }
         assertEquals(List(world.renewed) { renews }, world.handed, "the token each renewal was handed")
     }
@@ -136,11 +147,12 @@ class SessionCasesTest {
                     "unexpired" -> token(3600, 0)
                     else -> expired()
                 }
-                val world = SessionWorld(kept, (0 until renewals).map { issuerSays(row, it, token(3600, it + 1)) }, (0 until asks).map { gatewaySays(row, it) } + oneTooMany())
-                world.session().use { session ->
+                val world = SessionWorld(kept, (0 until renewals).map { issuerSays(row, it, token(3600, it + 1)) })
+                val gateway = Gateway((0 until asks).map { gatewaySays(row, it) } + oneTooMany())
+                world.session(asking = gateway.asking).use { session ->
                     session.start()
                     session.ready()
-                    isAsStated(row, world, session, 0, kept)
+                    isAsStated(row, world, gateway, session, 0, kept)
                 }
             }
         }
@@ -153,8 +165,9 @@ class SessionCasesTest {
                 val (asks, renewals) = answers(row)
                 // The session starts signed in: the gateway accepts the kept token. Then the row's answers.
                 val startedOn = token(3600, 0)
-                val world = SessionWorld(startedOn, (0 until renewals).map { issuerSays(row, it, token(3600, 1)) }, listOf<Any>(alice) + (0 until asks).map { gatewaySays(row, it) } + oneTooMany())
-                world.session().use { session ->
+                val world = SessionWorld(startedOn, (0 until renewals).map { issuerSays(row, it, token(3600, 1)) })
+                val gateway = Gateway(listOf(knows(alice)) + (0 until asks).map { gatewaySays(row, it) } + oneTooMany())
+                world.session(asking = gateway.asking).use { session ->
                     session.start()
                     session.ready()
                     assertEquals("signed-in", ends(session))
@@ -166,10 +179,32 @@ class SessionCasesTest {
                     val given = session.refresh(refused)
                     assertEquals(row.getValue("given").jsonPrimitive.content.toBooleanStrict(), given != null, "whether refresh gives a token")
                     if (given != null) assertEquals(session.token.value, given)
-                    isAsStated(row, world, session, 1, startedOn)
+                    isAsStated(row, world, gateway, session, 1, startedOn)
                 }
             }
         }
+    }
+
+    /**
+     * The gateway a row's session asks who its token is, through the SDK's own ask: it answers each request it is sent
+     * as `script` says, the last answer repeating, and counts the requests it is sent, never the asks the session makes.
+     */
+    private class Gateway(private val script: List<Reply>) {
+        /** The token of each request it was sent, in order. */
+        val asked = mutableListOf<String?>()
+
+        /** Who it last said a token is. */
+        var answered: UserResponse? = null
+
+        private val network = network { request ->
+            assertEquals(GET_CURRENT_USER.path, request.url.encodedPath, "what the session asked the gateway")
+            asked += request.header("Authorization")
+            script[minOf(asked.size - 1, script.size - 1)].also { reply ->
+                if (reply.status == 200) answered = wireJson.decodeFromString(UserResponse.serializer(), reply.body)
+            }
+        }
+
+        val asking: suspend (String) -> UserResponse = asking("http://localhost:4000", TransportTiming(), network)
     }
 
     @Test

@@ -2235,6 +2235,9 @@ describe('job.claim — each job has a trace of its own', () => {
     `00-${String(digit).repeat(32)}-${String(digit).repeat(16)}-01`;
   const inTrace = <T>(traceparent: string, work: () => T): T =>
     withTraceparent({ traceparent }, work);
+  /** The id of the trace a `traceparent` names. */
+  const traceIdOf = (traceparent: string | undefined) =>
+    traceparent?.split('-')[1];
   let h: ReturnType<typeof fakeBus>;
 
   beforeAll(() => {
@@ -2286,7 +2289,7 @@ describe('job.claim — each job has a trace of its own', () => {
     r.subscription.unsubscribe();
   });
 
-  it('a held job states the trace its reply arrived in, and none for a reply that arrived in none', async () => {
+  it('a held job states the trace its reply arrived in, and for a reply that arrived in none a trace of its own', async () => {
     const r = readingTraces();
     inTrace(trace(1), () => h.grant(0, 'j1'));
     await tick();
@@ -2295,10 +2298,12 @@ describe('job.claim — each job has a trace of its own', () => {
     await inTrace(trace(7), () => finish(r.held[0]!));
     h.grant(1, 'j2');
     await tick();
-    expect(
-      r.held[1]!.trace,
-      'not that of the job settled before it',
-    ).toBeUndefined();
+    const own = traceIdOf(r.held[1]!.trace?.traceparent);
+    expect(own, 'a trace all the same').toMatch(/^[0-9a-f]{32}$/);
+    expect(own, 'not that of the job settled before it').not.toBe(
+      '1'.repeat(32),
+    );
+    expect(own, "nor that of the worker's code").not.toBe('7'.repeat(32));
 
     r.subscription.unsubscribe();
   });
@@ -2391,7 +2396,7 @@ describe('job.claim — each job has a trace of its own', () => {
     r.subscription.unsubscribe();
   });
 
-  it('hands a job whose reply arrived in no trace over in none: not in that of the job settled before it', async () => {
+  it('hands a job whose reply arrived in no trace over in the trace it states, of its own: not in that of the job settled before it', async () => {
     const r = readingTraces();
     inTrace(trace(1), () => h.grant(0, 'j1'));
     await tick();
@@ -2400,7 +2405,78 @@ describe('job.claim — each job has a trace of its own', () => {
     h.grant(1, 'j2');
     await tick();
 
-    expect(r.handedIn).toEqual([trace(1), undefined]);
+    expect(r.handedIn[0]).toBe(trace(1));
+    expect(traceIdOf(r.handedIn[1])).toBe(
+      traceIdOf(r.held[1]!.trace?.traceparent),
+    );
+    expect(traceIdOf(r.handedIn[1])).not.toBe('1'.repeat(32));
+    r.subscription.unsubscribe();
+  });
+
+  it('sends the messages of a job whose reply arrived in no trace in one trace of its own, and two such jobs each in its own', async () => {
+    const r = readingTraces();
+    h.grant(0, 'j1');
+    await tick();
+    // The worker's code does the job's work in the trace the job states.
+    await withTraceparent(r.held[0]!.trace, async () => {
+      await r.held[0]!.start();
+      await finish(r.held[0]!);
+    });
+    h.grant(1, 'j2');
+    await tick();
+    // The stop's failure is the SDK's own.
+    await inTrace(trace(8), () => r.claims.stop());
+
+    const tracesOf = (job: string) => [
+      ...new Set(
+        h
+          .said()
+          .filter(
+            (said) =>
+              typeof said.payload === 'object' &&
+              'jobId' in said.payload &&
+              said.payload.jobId === job,
+          )
+          .map((said) => traceIdOf(said.trace)),
+      ),
+    ];
+    const [j1, j2] = r.held.map((job) => traceIdOf(job.trace?.traceparent));
+    expect(j1).toMatch(/^[0-9a-f]{32}$/);
+    expect(j2).toMatch(/^[0-9a-f]{32}$/);
+    expect(j1).not.toBe(j2);
+    expect(tracesOf('j1')).toEqual([j1]);
+    expect(tracesOf('j2')).toEqual([j2]);
+    r.subscription.unsubscribe();
+  });
+
+  it("fails a job whose params are not its job type's, whose reply arrived in no trace, in a trace of its own", async () => {
+    const r = readingTraces();
+    h.grant(0, 'j1', {}, { motivation: 'highlighting', density: 'many' });
+    await tick();
+
+    const [failed] = h.said();
+    expect(failed?.channel).toBe('job:fail');
+    expect(traceIdOf(failed?.trace)).toMatch(/^[0-9a-f]{32}$/);
+    expect(h.claimTraceAt(1)).toBeUndefined();
+    r.subscription.unsubscribe();
+  });
+
+  it("fails a job it holds, whose reply arrived in no trace, in the job's own trace when it stops, not in that of whoever stopped it", async () => {
+    const r = readingTraces();
+    h.grant(0, 'j1');
+    await tick();
+    const own = traceIdOf(r.held[0]!.trace?.traceparent);
+
+    await inTrace(trace(7), () => r.claims.stop());
+
+    expect(own).toMatch(/^[0-9a-f]{32}$/);
+    expect(own).not.toBe('7'.repeat(32));
+    expect(
+      h.said().map((said) => ({
+        channel: said.channel,
+        trace: traceIdOf(said.trace),
+      })),
+    ).toEqual([{ channel: 'job:fail', trace: own }]);
     r.subscription.unsubscribe();
   });
 

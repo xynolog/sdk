@@ -17,6 +17,12 @@
  * a client to refuse, and its case holds the refusal. A member that a gateway
  * stamps (its name begins with `_`) and the payload's type does not declare
  * is left out as it is read.
+ *
+ * A payload an `emit` step marks `turnedAway` is one a client turns away, as
+ * the step says (protocol/conformance/sdk/README.md, Backend directives):
+ * `refused`, it is not read; or `readWithout`, it is read and written back
+ * without the members named, each by its way from the payload, and with every
+ * other member as it was. Every payload no step marks is read whole.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -28,6 +34,7 @@ import {
 } from '../bus-protocol';
 import { PERSISTED_EVENT_PAYLOADS } from '../persisted-events';
 import { faultOf, readOfShape, said } from '../required';
+import type { ConformanceStepBackendTurnedAway, components } from '../types';
 import { cases, type Json } from './cases/conformance_corpus';
 
 /** The values the suite binds before every case begins. */
@@ -39,51 +46,35 @@ const BOUND: ReadonlyMap<string, Json> = new Map<string, Json>([
   ]),
 ]);
 
-/**
- * What a payload the corpus states to see a client turn it away is read as:
- * refused, or read and written back without the members at the paths named,
- * a code it does not recognize, which a reader leaves out (`readOfShape`).
- */
-type Turned =
-  { readonly refused: true } | { readonly without: readonly string[] };
-
-/** A payload the corpus states to see a client turn it away, in the file it is in, as it is read, with why. */
-interface TurnedAway {
-  readonly file: string;
-  readonly payload: Json;
-  readonly read: Turned;
-  readonly why: string;
-}
-
-/** Each payload the corpus states to see a client turn it away: each must be found, and be read as it says. */
-const TURNED_AWAY: readonly TurnedAway[] = [
-  {
-    file: 'failure-codes.json',
-    payload: { message: 'a code from the future', code: 'not-invented-yet' },
-    read: { without: ['$.code'] },
-    why: "a failure's code no client knows: the request is rejected (errors/codes.json, busRequest's unrecognizedFailure), and the failure is its channel's",
-  },
-  {
-    file: 'failure-codes.json',
-    payload: { code: 'not-found' },
-    read: { refused: true },
-    why: 'a failure with no words, which the case expects every client to refuse',
-  },
-  {
-    file: 'malformed-reply.json',
-    payload: {
-      response: { status: 'running', params: { resourceId: 'r1' } },
-    },
-    read: { refused: true },
-    why: 'a reply missing what its schema requires, which the case expects a client to refuse',
-  },
-];
-
 /** A payload captures what only a run tells: an unbound `$var`, or `_`. */
 class OnlyARunTells extends Error {}
 
 const isObject = (value: Json): value is { [key: string]: Json } =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** A step of a case, as the corpus's schema reads it. */
+const isStep = (
+  value: unknown,
+): value is components['schemas']['ConformanceStep'] =>
+  faultOf('ConformanceStep', value) === undefined;
+
+/** How the backend step `value` says a client turns away the payload it states; nothing, for any other value. */
+function markOf(value: unknown): ConformanceStepBackendTurnedAway | undefined {
+  return isStep(value) && 'backend' in value ? value.turnedAway : undefined;
+}
+
+/** How many of the steps of the case `json` mark a payload a client turns away. */
+const marked = (json: Json): number =>
+  isObject(json) && Array.isArray(json['steps'])
+    ? json['steps'].filter((step) => markOf(step) !== undefined).length
+    : 0;
+
+/** A frame a case states: its channel, its payload as resolved, and how its step says a client turns it away. */
+interface Stated {
+  readonly channel: string;
+  readonly payload: Json;
+  readonly turnedAway: ConformanceStepBackendTurnedAway | undefined;
+}
 
 /** `value` as JSON, its objects' members in order of their names: so two values are one when they show alike. */
 function shown(value: Json): string {
@@ -133,10 +124,10 @@ function resolved(value: Json, names: ReadonlyMap<string, Json>): Json {
   );
 }
 
-/** Every frame `json` states that a run does not alone tell, each its channel and its payload as resolved, in the case's order. A name a `let` step binds holds from that step on. */
-function frames(json: Json): [string, Json][] {
+/** Every frame `json` states that a run does not alone tell, in the case's order. A name a `let` step binds holds from that step on. */
+function frames(json: Json): Stated[] {
   const names = new Map(BOUND);
-  const found: [string, Json][] = [];
+  const found: Stated[] = [];
   const known = (value: Json): Json | undefined => {
     try {
       return resolved(value, names);
@@ -145,12 +136,16 @@ function frames(json: Json): [string, Json][] {
       throw error;
     }
   };
-  const walk = (value: Json): void => {
+  const walk = (
+    value: Json,
+    turnedAway: ConformanceStepBackendTurnedAway | undefined,
+  ): void => {
     if (Array.isArray(value)) {
-      value.forEach(walk);
+      value.forEach((item) => walk(item, turnedAway));
       return;
     }
     if (!isObject(value) || value['backend'] === 'carry') return;
+    const mark = markOf(value) ?? turnedAway;
     const bindings = value['let'];
     if (bindings !== undefined && isObject(bindings))
       for (const [name, bound] of Object.entries(bindings)) {
@@ -161,28 +156,38 @@ function frames(json: Json): [string, Json][] {
     const payload = value['payload'];
     if (typeof channel === 'string' && payload !== undefined) {
       const resolvedPayload = known(payload);
-      if (resolvedPayload !== undefined) found.push([channel, resolvedPayload]);
+      if (resolvedPayload !== undefined)
+        found.push({ channel, payload: resolvedPayload, turnedAway: mark });
     }
-    Object.values(value).forEach(walk);
+    Object.values(value).forEach((member) => walk(member, mark));
   };
-  walk(json);
+  walk(json, undefined);
   return found;
 }
 
-/** The paths of the members of `read` that `back` leaves out. */
-function leftOut(path: string, read: Json, back: Json): string[] {
-  if (isObject(read) && isObject(back))
-    return Object.entries(read).flatMap(([name, member]) => {
-      const written = back[name];
-      return written === undefined
-        ? [`${path}.${name}`]
-        : leftOut(`${path}.${name}`, member, written);
-    });
-  if (Array.isArray(read) && Array.isArray(back) && read.length === back.length)
-    return read.flatMap((item, index) =>
-      leftOut(`${path}[${index}]`, item, back[index]!),
-    );
-  return [];
+/** `name` within the member at `way`, as a mark names a member: the names joined by dots. */
+const within = (way: string, name: string): string =>
+  way === '' ? name : `${way}.${name}`;
+
+/** The ways to the members of `read` that `back` leaves out, each once, in order. */
+function leftOut(read: Json, back: Json): string[] {
+  const ways = (way: string, value: Json, written: Json): string[] => {
+    if (isObject(value) && isObject(written))
+      return Object.entries(value).flatMap(([name, member]) => {
+        const kept = written[name];
+        return kept === undefined
+          ? [within(way, name)]
+          : ways(within(way, name), member, kept);
+      });
+    if (
+      Array.isArray(value) &&
+      Array.isArray(written) &&
+      value.length === written.length
+    )
+      return value.flatMap((item, index) => ways(way, item, written[index]!));
+    return [];
+  };
+  return [...new Set(ways('', read, back))].sort();
 }
 
 /** `value` without the members `back` leaves out. */
@@ -235,6 +240,26 @@ function readBack(channel: EventName, payload: Json): ReadBack {
     : { back: written(read) };
 }
 
+/** What is wrong with how `payload`, which a step marks turned away as `mark`, was read; nothing, when it was read as the mark says. */
+function againstMark(
+  payload: Json,
+  mark: ConformanceStepBackendTurnedAway,
+  reading: ReadBack,
+): string | undefined {
+  if (mark === 'refused')
+    return 'back' in reading
+      ? `is marked refused, and was read as ${shown(reading.back)}`
+      : undefined;
+  const named = [...mark.readWithout].sort();
+  if ('not' in reading)
+    return `is marked read without ${named.join(', ')}, and was not read: ${reading.not}`;
+  const { back } = reading;
+  return shown(leftOut(payload, back)) === shown(named) &&
+    shown(without(payload, back)) === shown(back)
+    ? undefined
+    : `is marked read without ${named.join(', ')}, and was written back as ${shown(back)}`;
+}
+
 describe('the conformance corpora (protocol/conformance/sdk/wire, sdk/live, worker/cases)', () => {
   it('has cases, each a ConformanceCase', () => {
     expect(cases.length).toBeGreaterThan(0);
@@ -246,74 +271,53 @@ describe('the conformance corpora (protocol/conformance/sdk/wire, sdk/live, work
     ).toEqual([]);
   });
 
-  it('writes every payload back as it was read', () => {
+  it('writes every payload back as it was read, and turns away each its step marks as the mark says', () => {
     const failed: string[] = [];
-    const found = new Set<TurnedAway>();
     let held = 0;
     let recorded = 0;
+    let turned = 0;
+    let marks = 0;
     for (const { file, json } of cases) {
-      const base = file.slice(file.lastIndexOf('/') + 1);
-      for (const [name, payload] of frames(json)) {
-        const where = `${file} ${name}`;
-        if (!isChannel(name)) {
+      marks += marked(json);
+      for (const { channel, payload, turnedAway } of frames(json)) {
+        const where = `${file} ${channel}`;
+        if (!isChannel(channel)) {
           failed.push(`${where}: no channel of the registry`);
           continue;
         }
-        const turned = TURNED_AWAY.find(
-          (stated) =>
-            stated.file === base && shown(stated.payload) === shown(payload),
+        const reading = readBack(channel, payload);
+        if (turnedAway !== undefined) {
+          turned += 1;
+          const wrong = againstMark(payload, turnedAway, reading);
+          if (wrong !== undefined)
+            failed.push(`${where}: ${shown(payload)} ${wrong}`);
+          continue;
+        }
+        if ('not' in reading) {
+          failed.push(
+            `${where}: ${shown(payload)} was not read: ${reading.not}`,
+          );
+          continue;
+        }
+        const { back } = reading;
+        held += 1;
+        if (isRecorded(channel)) recorded += 1;
+        const lost = leftOut(payload, back).filter(
+          (way) => !way.slice(way.lastIndexOf('.') + 1).startsWith('_'),
         );
-        const reading = readBack(name, payload);
-        if (turned === undefined) {
-          if ('not' in reading) {
-            failed.push(
-              `${where}: ${shown(payload)} was not read: ${reading.not}`,
-            );
-            continue;
-          }
-          const { back } = reading;
-          held += 1;
-          if (isRecorded(name)) recorded += 1;
-          const lost = leftOut('$', payload, back).filter(
-            (path) => !path.slice(path.lastIndexOf('.') + 1).startsWith('_'),
-          );
-          if (lost.length > 0)
-            failed.push(
-              `${where}: ${shown(payload)} lost ${lost.join(', ')}, written back as ${shown(back)}`,
-            );
-          else if (shown(without(payload, back)) !== shown(back))
-            failed.push(
-              `${where}: ${shown(payload)} was written back as ${shown(back)}`,
-            );
-          continue;
-        }
-        found.add(turned);
-        if ('refused' in turned.read) {
-          if ('back' in reading)
-            failed.push(
-              `${where}: ${shown(payload)} is said to be refused, and was read as ${shown(reading.back)}`,
-            );
-          continue;
-        }
-        const paths = turned.read.without;
-        if ('not' in reading)
+        if (lost.length > 0)
           failed.push(
-            `${where}: ${shown(payload)} is said to be read without ${paths.join(', ')}, and was not read: ${reading.not}`,
+            `${where}: ${shown(payload)} lost ${lost.join(', ')}, written back as ${shown(back)}`,
           );
-        else if (
-          shown(leftOut('$', payload, reading.back)) !== shown([...paths]) ||
-          shown(without(payload, reading.back)) !== shown(reading.back)
-        )
+        else if (shown(without(payload, back)) !== shown(back))
           failed.push(
-            `${where}: ${shown(payload)} is said to be read without ${paths.join(', ')}, and was written back as ${shown(reading.back)}`,
+            `${where}: ${shown(payload)} was written back as ${shown(back)}`,
           );
       }
     }
     expect(failed).toEqual([]);
-    expect(
-      TURNED_AWAY.filter((stated) => !found.has(stated)).map(({ why }) => why),
-      'a payload said to be turned away is not in the corpora',
-    ).toEqual([]);
+    expect(turned, 'a payload a step marks was passed over').toBe(marks);
+    expect(marks, 'the corpora mark no payload turned away').toBeGreaterThan(0);
     expect(held, 'the walk is reading the wrong thing').toBeGreaterThanOrEqual(
       150,
     );

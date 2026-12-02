@@ -182,8 +182,7 @@ private actor Driver {
     case "open":
       guard transport == nil else { throw Misuse(description: "A transport is already open") }
       var timing = TransportTiming()
-      let rows = try args.timingRows()
-      for name in rows.keys { try timing.set(name, from: rows) }
+      try refuseUnheld(setting(&timing, TransportTiming.timingRows, from: args.timingRows()))
       let refresh: (@Sendable (String?) async throws -> String?)?
       if args["renewals"] != nil {
         let renewals = Renewals(try args.texts("renewals"))

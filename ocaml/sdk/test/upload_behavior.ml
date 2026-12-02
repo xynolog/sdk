@@ -119,7 +119,8 @@ let on_disk f =
 (* Uploads [file] to a gateway whose answer to the [n]th sending is
    [answer n]: what the upload ends with, each sending, each progress report
    and each failure on the error stream. *)
-let uploading_with ?(read = Served_body.text) ~answer file ~clock ~session =
+let uploading_with ?(read = Served_body.text) ?(on_progress = ignore) ~answer
+    file ~clock ~session =
   let sendings = ref [] and progress = ref [] and failures = ref [] in
   let call ~sw:_ ~meth:_ ~path:_ ~headers ~body =
     let length =
@@ -142,6 +143,7 @@ let uploading_with ?(read = Served_body.text) ~answer file ~clock ~session =
   let ended =
     match
       Http_wire.put http (upload file) ~on_progress:(fun report ->
+          on_progress report;
           progress := !progress @ [ report ])
     with
     | answered -> Ok answered
@@ -504,10 +506,9 @@ let held_sent_again () =
   Alcotest.(check int) "each opening is closed" 0 (open_files name);
   Alcotest.(check int) "nothing is reported" 0 (List.length failures)
 
-(* A held file the upload cannot open or read: [Error], its cause what the
-   file system raised, reported once, not sent again, and nothing of it left
-   open. *)
-let held_failed ~sends name (ended, sendings, _, failures) =
+(* A held file the upload cannot open: [Error], its cause what the file system
+   raised, reported once, never sent, and nothing of it left open. *)
+let held_failed name (ended, sendings, _, failures) =
   (match ended with
   | Ok _ -> Alcotest.fail "an upload whose file failed resolves"
   | Error (failure : Http_wire.failure) ->
@@ -519,7 +520,7 @@ let held_failed ~sends name (ended, sendings, _, failures) =
         (match failure.cause with Some (Eio.Io _) -> true | _ -> false));
   Alcotest.(check int)
     "it is reported on the error stream" 1 (List.length failures);
-  Alcotest.(check int) "it is not sent again" sends (List.length sendings);
+  Alcotest.(check int) "it is never sent" 0 (List.length sendings);
   Alcotest.(check int) "nothing of it is left open" 0 (open_files name)
 
 let held_missing () =
@@ -530,18 +531,74 @@ let held_missing () =
       (Held Eio.Path.(fs / name))
       ~answer:(fun _ -> created ())
   in
-  held_failed ~sends:0 name uploaded;
+  held_failed name uploaded;
   Alcotest.(check bool)
     "it begins stating no size" true
     (progress = [ Records.Upload_progress.Started { total_bytes = None } ])
 
-let held_unreadable () =
+(* The opening a held file's size is taken from as the upload begins is the
+   one its first sending reads: a file put in its place after that is not what
+   the first sending sends. A sending sent again opens the file afresh, and
+   finds the one in its place. *)
+let held_first_opening () =
+  on_disk @@ fun ~fs ~clock ~session ->
+  let first = String.make 10_000 'a' and later = String.make 10_000 'b' in
+  let name, path = held_file ~fs first in
+  let open_as_begun = ref (-1) in
+  let on_progress = function
+    | Records.Upload_progress.Started _ ->
+        open_as_begun := open_files name;
+        let replacement, _ = held_file ~fs later in
+        Unix.rename replacement name
+    | Progress _ | Finished _ -> ()
+  in
+  let ended, sendings, _, failures =
+    uploading_with ~on_progress ~clock ~session (Held path) ~answer:(fun n ->
+        if n = 1 then raise End_of_file else created ())
+  in
+  resolved ended;
+  Alcotest.(check int) "it is opened once as the upload begins" 1 !open_as_begun;
+  (match sendings with
+  | [ sent; again ] ->
+      Alcotest.(check bool)
+        "the first sending reads that opening" true
+        (contains sent.body ("\r\n\r\n" ^ first ^ "\r\n"));
+      Alcotest.(check bool)
+        "the second opens the file afresh" true
+        (contains again.body ("\r\n\r\n" ^ later ^ "\r\n"))
+  | _ -> Alcotest.fail "the upload is not sent twice");
+  Alcotest.(check int) "each opening is closed" 0 (open_files name);
+  Alcotest.(check int) "nothing is reported" 0 (List.length failures)
+
+(* A directory opens, and is no regular file: the upload begins stating no
+   size, fails as [Error] with no cause, reported once and never sent, and
+   nothing of it is left open. *)
+let held_directory () =
   on_disk @@ fun ~fs ~clock ~session ->
   let name = Filename.get_temp_dir_name () in
-  held_failed ~sends:1 name
-    (uploading_with ~clock ~session
-       (Held Eio.Path.(fs / name))
-       ~answer:(fun _ -> created ()))
+  let ended, sendings, progress, failures =
+    uploading_with ~clock ~session
+      (Held Eio.Path.(fs / name))
+      ~answer:(fun _ -> created ())
+  in
+  (match ended with
+  | Ok _ -> Alcotest.fail "an upload of a directory resolves"
+  | Error (failure : Http_wire.failure) ->
+      Alcotest.(check bool)
+        "it fails as error" true
+        (failure.code = Error_codes.Transport.Error);
+      Alcotest.(check string)
+        "it says it is no regular file"
+        "The upload's source could not be opened: it is not a regular file"
+        failure.message;
+      Alcotest.(check bool) "it has no cause" true (failure.cause = None));
+  Alcotest.(check int)
+    "it is reported on the error stream" 1 (List.length failures);
+  Alcotest.(check int) "it is never sent" 0 (List.length sendings);
+  Alcotest.(check bool)
+    "it begins stating no size" true
+    (progress = [ Records.Upload_progress.Started { total_bytes = None } ]);
+  Alcotest.(check int) "nothing of it is left open" 0 (open_files name)
 
 let held_grows () =
   on_disk @@ fun ~fs ~clock ~session ->
@@ -670,7 +727,9 @@ let () =
           Alcotest.test_case "its size, sent again from its first byte" `Quick
             held_sent_again;
           Alcotest.test_case "missing" `Quick held_missing;
-          Alcotest.test_case "unreadable" `Quick held_unreadable;
+          Alcotest.test_case "its first opening, read by its first sending"
+            `Quick held_first_opening;
+          Alcotest.test_case "a directory" `Quick held_directory;
           Alcotest.test_case "grows as it is sent" `Quick held_grows;
           Alcotest.test_case "resized before it is sent again" `Quick
             held_resized;

@@ -473,19 +473,23 @@ signedIn owner completed = Lifetime.run (lifetime owner) $ do
 -- sign-in is stored for though it holds no entry of it, as another context's
 -- removal or a write cut short can leave one, so that no credential stays
 -- stored for want of an entry. An id with neither names nothing: it is
--- refused, before anything the registry holds or keeps changes.
+-- refused, before anything the registry holds or keeps changes. The sign-in
+-- it forgets, by a sign-out or a removal, is revoked at its issuer in the
+-- background, as a best effort: the forgetting waits on no issuer, and one
+-- that refuses or does not answer changes nothing held or kept.
 takeForgotten :: XynologBrowser -> Text -> IO (Maybe StoredSession)
 takeForgotten owner key = do
   entries <- atomically (State.current (registered owner))
   unless (any ((== key) . knowledgeBaseId) entries) $ do
     stored <- Storage.get (storage owner) (Kept.sessionKey key)
     when (isNothing stored) (throwIO (UnknownKbError key))
-  Kept.takeStoredSession (storage owner) key
+  grant <- Kept.takeStoredSession (storage owner) key
+  forM_ grant (spawn owner . revokeSession (registryFactory (configuration owner)))
+  pure grant
 
 signOut :: XynologBrowser -> Text -> IO ()
 signOut owner key = Lifetime.run (lifetime owner) $ do
   grant <- takeForgotten owner key
-  forM_ grant (spawn owner . revokeSession (registryFactory (configuration owner)))
   atomically $ do
     current <- State.current (selected owner)
     State.current (registered owner) >>= State.update (registered owner)

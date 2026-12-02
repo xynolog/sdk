@@ -102,7 +102,10 @@ type TransportTiming struct {
 	// Reconnect is reconnectMs: The first wait before a failed stream is opened
 	// again. Each further failure doubles it, up to `maxReconnectMs`, and a
 	// successful open resets it. Also the cadence at which a transport with no
-	// usable credential checks for one, which costs no request.
+	// usable credential checks for one, which costs no request. It also paces a
+	// session's renewal after a renewal that got no answer: each wait is the
+	// equal jitter of its step, the step `reconnectMs` doubling to
+	// `maxReconnectMs` (specs/src/session/cases.json).
 	Reconnect time.Duration
 	// Linger is lingerMs: How long a superseded connection keeps draining after
 	// a make-before-break handoff. Closing it the instant its replacement opens

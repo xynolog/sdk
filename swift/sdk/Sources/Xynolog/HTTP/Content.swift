@@ -4,6 +4,12 @@ import NIOCore
 import OpenTelemetryApi
 import Synchronization
 
+#if canImport(Darwin)
+  import Darwin
+#else
+  import Glibc
+#endif
+
 /// Awaited, an upload gives the resource it created; iterated, what it reports as it goes:
 /// `started` before any bytes are sent, `progress` as they are sent, and `finished` with the
 /// resource made, once the knowledge base has answered. What it reports sent is its source's bytes,
@@ -187,14 +193,21 @@ private final class HeldFile: Sendable {
     } catch {
       throw sourceFailed("\(url.path) could not be opened: \(error)", cause: error)
     }
-    let found: Int64
-    do {
-      found = Int64(try opened.seekToEnd())
-      try opened.seek(toOffset: 0)
-    } catch {
+    // Its size and its kind are read from the file opened: one that is not a regular file, a
+    // directory among them, cannot be opened as one.
+    var status = stat()
+    guard fstat(opened.fileDescriptor, &status) == 0 else {
+      let code = errno
       Self.close(opened, failures: failures)
-      throw sourceFailed("\(url.path) could not be read: \(error)", cause: error)
+      throw sourceFailed(
+        "\(url.path) could not be read: \(String(cString: strerror(code)))",
+        cause: POSIXErrorCode(rawValue: code).map { POSIXError($0) })
     }
+    guard (status.st_mode & S_IFMT) == S_IFREG else {
+      Self.close(opened, failures: failures)
+      throw sourceFailed("\(url.path) could not be opened: it is not a regular file", cause: nil)
+    }
+    let found = Int64(status.st_size)
     if let stated, found != stated {
       Self.close(opened, failures: failures)
       throw sourceFailed("\(url.path) is \(found) bytes, not the \(stated) it states", cause: nil)
@@ -374,7 +387,9 @@ extension HttpTransport: ContentTransport {
           logged["sizeBytes"] = .number(Double(length))
         }
         progress.yield(.started(UploadProgressStarted(totalBytes: total)))
-        BusLog.line("PUT", channel: "content", payload: logged, scope: nil, correlationID: nil)
+        BusLog.line(
+          .put, channel: "content", payload: logged, scope: nil, correlationID: nil,
+          traceID: upload.context.traceId.hexString)
       }
       let report: @Sendable (Int) -> Void = { sent in
         let newer = highWater.withLock { previous in
@@ -450,8 +465,8 @@ extension HttpTransport: ContentTransport {
       let read = StreamingReadTrace(resource)
       do {
         BusLog.line(
-          "GET", channel: "content", payload: ["resourceId": .string(resource.value)], scope: nil,
-          correlationID: nil)
+          .get, channel: "content", payload: ["resourceId": .string(resource.value)], scope: nil,
+          correlationID: nil, traceID: read.traceID)
         let exchange = try await owner.begin(
           method: GatewayRoute.getResourceRepresentation.method,
           path: GatewayRoute.getResourceRepresentation.path(for: resource), trace: read.headers())
@@ -469,8 +484,8 @@ extension HttpTransport: ContentTransport {
         .contentGet, attributes: [attributeResourceId: .string(resource.value)])
       defer { read.end() }
       BusLog.line(
-        "GET", channel: "content", payload: ["resourceId": .string(resource.value)], scope: nil,
-        correlationID: nil)
+        .get, channel: "content", payload: ["resourceId": .string(resource.value)], scope: nil,
+        correlationID: nil, traceID: read.context.traceId.hexString)
       let exchange = try await owner.begin(
         method: GatewayRoute.getResourceRepresentation.method,
         path: GatewayRoute.getResourceRepresentation.path(for: resource), trace: traceCarrier(read))
