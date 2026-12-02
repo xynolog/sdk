@@ -176,9 +176,89 @@ let linger () =
     ]
     lines
 
-(* An upload is written once, as PUT on content, in the trace it is sent
-   with: none, as it carries no traceparent. *)
-let upload () =
+(* A frame that carried no trace, received while a tracer records the root
+   bus.recv span it begins, is written in that span's trace. *)
+let received_traced () =
+  Recorded_tracer.with_tracer Opentelemetry.Trace_sampler.always_on
+  @@ fun recorded ->
+  Eio_mock.Backend.run @@ fun () ->
+  Switch.run @@ fun sw ->
+  let clock =
+    Clock.make
+      ~monotonic:(Eio_mock.Clock.Mono.make ())
+      ~wall:(Eio_mock.Clock.make ())
+      ~jitter:(Random.State.make [| 1 |])
+  in
+  let session =
+    Session.start ~timing:Client_timing.transport_defaults ~sw ~clock
+      ~initial_token:(Some "token")
+      ~renew:(fun ~holding:_ -> Session.Refused)
+      ()
+  in
+  let streams = ref [] in
+  let call ~sw:_ ~meth:_ ~path ~headers:_ ~body:_ =
+    assert (path = "/bus/subscribe");
+    let queue = Served_body.create () in
+    streams := queue :: !streams;
+    (200, [], Served_body.source queue)
+  in
+  let client =
+    Client.connect ~client_timing:Client_timing.client_defaults
+      ~transport_timing:Client_timing.transport_defaults ~sw ~clock ~session
+      ~client_id:"received-test"
+      ~key:(fun () -> "received-key")
+      ~call ~global:[] ~on_event:ignore ()
+  in
+  settle ();
+  let stream =
+    match !streams with
+    | [ stream ] -> stream
+    | _ -> Alcotest.fail "the client opened no single stream"
+  in
+  let reply = `Assoc [ ("response", `Assoc [ ("jobId", `String "job-1") ]) ] in
+  let correlation_id = "received-0123456789" in
+  let lines =
+    captured (fun () ->
+        Eio.Stream.add stream
+          ("event: bus-event\ndata: "
+          ^ Yojson.Safe.to_string
+              (`Assoc
+                 [
+                   ("channel", `String "job:created");
+                   ("payload", reply);
+                   ("correlationId", `String correlation_id);
+                 ])
+          ^ "\n\n");
+        settle ())
+  in
+  Client.close client;
+  Session.close session;
+  settle ();
+  match
+    List.filter
+      (fun span ->
+        Opentelemetry.Proto.Trace.(span.name) = "bus.recv:job:created")
+      (recorded ())
+  with
+  | [ span ] ->
+      Alcotest.(check (list string))
+        "RECV, in the trace of the bus.recv span recorded for the frame"
+        [
+          Bus_log.line Lines.Recv ~channel:"job:created" ~correlation_id
+            ~trace:
+              (Opentelemetry.Trace_id.to_hex (Opentelemetry.Span.trace_id span))
+            reply;
+        ]
+        lines
+  | spans ->
+      Alcotest.failf "%d bus.recv:job:created spans were recorded"
+        (List.length spans)
+
+(* An emit given no trace, an upload, then a read of a resource's content
+   whole, as a stream, and as its graph, annotations and anchored text, from a
+   gateway that answers each; gives the traceparent each request was sent with,
+   in turn, and the bus log lines written. *)
+let requests () =
   Eio_mock.Backend.run_full @@ fun env ->
   Switch.run @@ fun sw ->
   let clock =
@@ -194,10 +274,15 @@ let upload () =
       ()
   in
   let sent_with = ref [] in
-  let call ~sw:_ ~meth:_ ~path:_ ~headers ~body =
+  let call ~sw:_ ~meth ~path:_ ~headers ~body =
     sent_with := !sent_with @ [ List.assoc_opt "traceparent" headers ];
     ignore (Served_body.text body);
-    (202, [], Eio.Flow.string_source {|{"resourceId":"uploaded"}|})
+    if meth = "POST" then
+      (202, [], Eio.Flow.string_source {|{"resourceId":"uploaded"}|})
+    else
+      ( 200,
+        [ ("content-type", "application/json") ],
+        Eio.Flow.string_source "{}" )
   in
   let http =
     Http_wire.make ~timing:Client_timing.transport_defaults ~clock ~session
@@ -218,45 +303,93 @@ let upload () =
       generator = None;
       job_id = None;
       is_draft = None;
-      clone_token = None;
+      clone_token = Some "credential-not-for-bus-log";
       archive_original = None;
     }
   in
+  let resource = Result.get_ok (Identifiers.Resource_id.of_string "res-1") in
   let lines =
-    captured (fun () -> ignore (Http_wire.put http request ~on_progress:ignore))
+    captured (fun () ->
+        ignore
+          (Http_wire.emit http ~client_id:"requests-test"
+             Bus_registry.Channels.beckon_sparkle {|{"annotationId":"ann-1"}|});
+        ignore (Http_wire.put http request ~on_progress:ignore);
+        Http_wire.with_content http ~streaming:false resource
+          (fun ~content_type:_ _ -> ());
+        Http_wire.with_content http ~streaming:true resource
+          (fun ~content_type:_ _ -> ());
+        ignore (Http_wire.graph http resource);
+        ignore (Http_wire.annotations http resource);
+        ignore (Http_wire.anchored_text http resource))
   in
   Session.close session;
-  Alcotest.(check (list (option string)))
-    "the upload is sent once, with no traceparent" [ None ] !sent_with;
-  let tag = head Lines.Put "content" ^ " " in
-  match
-    List.filter
-      (fun line -> String.starts_with ~prefix:(head Lines.Put "content") line)
-      lines
-  with
-  | [ line ] ->
-      Alcotest.(check bool)
-        "the line has no part: no scope, no correlation id, no trace" true
-        (String.starts_with ~prefix:tag line);
-      let shown =
-        Yojson.Safe.from_string
-          (String.sub line (String.length tag)
-             (String.length line - String.length tag))
-      in
-      List.iter
-        (fun (member, value) ->
-          Alcotest.(check (option string))
-            member (Some value)
-            (match Yojson.Safe.Util.member member shown with
-            | `String said -> Some said
-            | _ -> None))
+  (!sent_with, lines)
+
+(* What each request's line says, on its channel: an emit's payload, an
+   upload's name, where it is stored and the size its source states, and a
+   read's resource and which read it is. *)
+let said =
+  let read asked =
+    ( Lines.Get,
+      "content",
+      `Assoc
+        (("resourceId", `String "res-1")
+        :: Option.to_list (Option.map (fun asked -> (asked, `Bool true)) asked)
+        ) )
+  in
+  [
+    (Lines.Emit, "beckon:sparkle", `Assoc [ ("annotationId", `String "ann-1") ]);
+    ( Lines.Put,
+      "content",
+      `Assoc
         [
-          ("name", "A name");
-          ("format", "text/plain");
-          ("storageUri", "file://uploads/a-name.txt");
-        ]
-  | written ->
-      Alcotest.failf "the PUT lines are [%s]" (String.concat "; " written)
+          ("name", `String "A name");
+          ("format", `String "text/plain");
+          ("storageUri", `String "file://uploads/a-name.txt");
+          ("sizeBytes", `Int 16);
+        ] );
+    read None;
+    read (Some "stream");
+    read (Some "graph");
+    read (Some "annotations");
+    read (Some "anchoredText");
+  ]
+
+(* Each request is written once, on its channel, in the trace it is sent with,
+   and says what it emits, reads or uploads. *)
+let written_in sent lines =
+  Alcotest.(check (list string))
+    "each request's line, in the trace it is sent with"
+    (List.map2
+       (fun (op, channel, payload) sent ->
+         Bus_log.line op ~channel
+           ?trace:(Option.bind sent Bus_log.trace_id)
+           payload)
+       said sent)
+    lines
+
+(* With no OpenTelemetry tracer installed, an emit given no trace and a content
+   request are sent in no trace, and their lines show none. *)
+let untraced () =
+  let sent, lines = requests () in
+  Alcotest.(check (list (option string)))
+    "each request is sent once, with no traceparent"
+    (List.map (fun _ -> None) said)
+    sent;
+  written_in sent lines
+
+(* With a tracer installed that records them, an emit given no trace and each
+   content request are sent in the trace of the span the tracer recorded for
+   it, and its line is written in that trace. *)
+let traced () =
+  Recorded_tracer.with_tracer Opentelemetry.Trace_sampler.always_on
+    (fun recorded ->
+      let sent, lines = requests () in
+      Alcotest.(check (list string))
+        "each request is sent in its recorded span's context"
+        (List.map Recorded_tracer.trace_of (recorded ()))
+        (List.map (fun sent -> String.sub (Option.get sent) 0 52) sent);
+      written_in sent lines)
 
 let () =
   Unix.putenv Service_environment.xynolog_bus_log "1";
@@ -268,5 +401,13 @@ let () =
           Alcotest.test_case "parts left out" `Quick parts_left_out;
         ] );
       ("handoff", [ Alcotest.test_case "linger" `Quick linger ]);
-      ("upload", [ Alcotest.test_case "put" `Quick upload ]);
+      ( "received",
+        [
+          Alcotest.test_case "in its recorded root span" `Quick received_traced;
+        ] );
+      ( "requests",
+        [
+          Alcotest.test_case "untraced" `Quick untraced;
+          Alcotest.test_case "traced" `Quick traced;
+        ] );
     ]

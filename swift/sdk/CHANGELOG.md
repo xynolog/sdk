@@ -105,6 +105,10 @@ the coming release's, and gathers its changes as they land.
   `always_off` it drops every span and still exports its metrics; any other
   value stops it. The wire driver's `frame` line carries the trace the frame
   was delivered in, when it was delivered in one (protocol#151).
+- A read of a resource's graph, annotations or anchored text writes a bus log
+  line, as the other eight SDKs do: a GET on `content` naming the resource
+  and the read (`"graph"`, `"annotations"` or `"anchoredText": true`), in the
+  trace its request is sent with. A read as a stream names `"stream": true`.
 - **Breaking:** a generated enum's case for a value all in capitals is that
   value as one word in lower case, as the other eight SDKs keep it whole:
   `GET` is `.get`, `POST` `.post`, `PUT` `.put`, `JWT` `.jwt`, `HS256`

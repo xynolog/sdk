@@ -260,52 +260,6 @@ let note_position t = function
       | _ -> ())
   | _ -> ()
 
-(* A frame that carried no trace is received in a bus.recv span with no
-   parent, the root of a trace of its own (EVENT-BUS § Trace context on a
-   relayed frame): begun through the OpenTelemetry tracer the process
-   installed, the ambient span left out, so that the installed sampler decides
-   it. [f] runs in the span, handed the trace the frame is delivered in: the
-   span's context when the tracer records it, and none when it does not or no
-   tracer is installed. *)
-let begin_root (name, kind) attributes f =
-  let module Otel = Opentelemetry in
-  if Otel.Tracer.enabled (Otel.Trace_provider.get ()) then
-    Opentelemetry_ambient_context.with_key_unbound Otel.Span.k_ambient
-      (fun () ->
-        Otel.Trace_provider.with_
-          ~kind:
-            (match kind with
-            | Telemetry.Client -> Otel.Span_kind.Span_kind_client
-            | Producer -> Span_kind_producer
-            | Consumer -> Span_kind_consumer)
-          ~attrs:
-            (List.map
-               (fun (key, value) ->
-                 ( key,
-                   match value with
-                   | Telemetry.String text -> `String text
-                   | Int number -> `Int number
-                   | Bool flag -> `Bool flag ))
-               attributes)
-          name
-          (fun span ->
-            let context = Otel.Span.to_span_ctx span in
-            f
-              (if Otel.Span.is_recording span && Otel.Span_ctx.is_valid context
-               then
-                 Some
-                   {
-                     Records.Trace_carrier.traceparent =
-                       Bytes.to_string
-                         (Otel.Span_ctx.to_w3c_trace_context context);
-                     tracestate =
-                       (match Otel.Span_ctx.trace_state context with
-                       | "" -> None
-                       | stated -> Some stated);
-                   }
-               else None)))
-  else f None
-
 (* Each frame is received in its bus.recv span, in the trace it was sent
    under, and one that carried none in the trace its recv span begins. Its bus
    log line is written in the trace it is delivered in, and, when [retired]
@@ -358,7 +312,10 @@ let dispatch t ~retired event =
         in
         match frame.trace with
         | None ->
-            begin_root span attributes (fun trace ->
+            (* A frame that carried no trace is received in a bus.recv span
+               with no parent, the root of a trace of its own (EVENT-BUS §
+               Trace context on a relayed frame). *)
+            Traced.within ~root:true span attributes (fun trace ->
                 received trace (Ok (Wire_stream.Frame { frame with trace })))
         | trace -> received trace event)
     | _ -> deliver event
