@@ -56,10 +56,12 @@ public closed record Carried
     public abstract string? CorrelationId { get; }
 }
 
-/// <summary>A frame a transport delivered, with the trace its reader's work continues.</summary>
+/// <summary>A frame a transport delivered, or one emitted on the client's own bus, with the trace its reader's work
+/// continues.</summary>
 /// <param name="Frame">The frame as it came.</param>
-/// <param name="Trace">The trace work done for the frame continues: the one it carried, or, for one that carried none,
-/// that of the <c>bus.recv</c> span it was received in when the installed tracer recorded it; none otherwise.</param>
+/// <param name="Trace">The trace work done for the frame continues: for a frame a transport delivered, the one it
+/// carried, or, for one that carried none, that of the <c>bus.recv</c> span it was received in when the installed tracer
+/// recorded it; none otherwise. A frame emitted on the client's own bus carries none.</param>
 public sealed record ReceivedBusFrame(BusFrame Frame, ActivityContext Trace) : Carried
 {
     /// <inheritdoc/>

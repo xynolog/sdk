@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Text.Json;
 using System.Runtime.CompilerServices;
 using System.Threading.Channels;
@@ -16,7 +15,7 @@ public sealed class EventBus : IDisposable
     private bool closed;
 
     /// <summary>Delivers a payload to the in-process listeners of a channel, scoped to a resource exactly when the channel
-    /// is.</summary>
+    /// is. The frame carries no trace.</summary>
     /// <exception cref="BusRequestError">The bus is closed.</exception>
     public void Emit<T>(BusChannel<T> channel, T payload, ResourceId? scope = null,
         string? correlationId = null) where T : class
@@ -34,7 +33,7 @@ public sealed class EventBus : IDisposable
         lock (gate)
         {
             if (closed) throw new BusRequestError(BusRequestErrorCode.Closed, "The local bus is closed");
-            Publish(new ReceivedBusFrame(frame, Activity.Current?.Context ?? default));
+            Publish(new ReceivedBusFrame(frame, default));
         }
     }
 
