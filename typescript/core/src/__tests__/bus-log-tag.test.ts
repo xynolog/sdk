@@ -1,10 +1,19 @@
 /**
- * `busLogTagOf` reads back what `busLog` writes: every op, with and without
- * what a tag states beside the op and the channel.
+ * `busLogTagOf` reads back what `busLog` and `busLogLinger` write: every op,
+ * with and without what a tag states beside the op and the channel. The ops
+ * are the table's (service-telemetry/log-lines.json), and the LINGER line
+ * ends in the table's words.
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { BUS_OPS, busLog, busLogTagOf } from '../bus-log';
+import {
+  BUS_OPS,
+  busLog,
+  busLogLinger,
+  busLogTagOf,
+  type PayloadBusOp,
+} from '../bus-log';
+import { SERVICE_TELEMETRY_LOG_LINES } from '../service-tables';
 
 const flag = globalThis as { __XYNOLOG_BUS_LOG__?: boolean };
 let saved: boolean | undefined;
@@ -30,8 +39,15 @@ function written(): string {
   return tag;
 }
 
+/** The ops whose line shows a payload: every one but LINGER. */
+const PAYLOAD_OPS = BUS_OPS.filter((op): op is PayloadBusOp => op !== 'LINGER');
+
 describe('busLogTagOf', () => {
-  it.each(BUS_OPS)('reads back a bare %s line', (op) => {
+  it("names the ops the table's bus log names, and no other", () => {
+    expect([...BUS_OPS]).toEqual(SERVICE_TELEMETRY_LOG_LINES.bus.ops);
+  });
+
+  it.each(PAYLOAD_OPS)('reads back a bare %s line', (op) => {
     busLog(op, 'browse:resource-requested', {});
     expect(busLogTagOf(written())).toEqual({
       op,
@@ -47,6 +63,15 @@ describe('busLogTagOf', () => {
       scope: 'res-1',
       cid: '01234567',
     });
+  });
+
+  it('writes a LINGER line as its head and the words the table gives it, and reads it back', () => {
+    busLogLinger('mark:added');
+    const line = written();
+    expect(line).toBe(
+      `[bus LINGER] mark:added ${SERVICE_TELEMETRY_LOG_LINES.bus.lingerNote}`,
+    );
+    expect(busLogTagOf(line)).toEqual({ op: 'LINGER', channel: 'mark:added' });
   });
 
   it('reads nothing of a line busLog did not write', () => {

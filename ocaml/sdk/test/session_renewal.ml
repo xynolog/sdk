@@ -310,6 +310,8 @@ let kept_renewal_runs_to_its_end () =
         storage;
         clock;
         transport_timing = Xynolog.Client_timing.transport_defaults;
+        http = (fun _ -> Alcotest.fail "the issuer was asked");
+        sw;
         fresh_id = (fun () -> "kb");
         factory = (fun _ -> assert false);
       }
@@ -417,6 +419,8 @@ let lifecycle ~stored ~refusal ~gateway ~issuer ~asks ~renewals ~ends
         storage;
         clock;
         transport_timing = Xynolog.Client_timing.transport_defaults;
+        http = (fun _ -> Alcotest.fail "the issuer was asked");
+        sw;
         fresh_id = (fun () -> "kb");
         factory = (fun _ -> assert false);
       }
@@ -590,6 +594,79 @@ let lifecycle ~stored ~refusal ~gateway ~issuer ~asks ~renewals ~ends
 
 let lifecycle_case why run = Alcotest.test_case why `Quick run
 
+(* A session's ask of who its token is is a read: one that got no answer, its
+   connection closed before any response came, is sent once more, after
+   requestRetryPauseMs, and no more; an answer, a 503 among them, is not sent
+   again. An agent's naming request is sent once
+   (specs/src/session/cases.json, startup; contract/TRANSPORT-CONTRACT.md §
+   Failures). [asks] counts the requests the gateway is sent. *)
+let who_am_i_sent_once_more () =
+  let open Xynolog in
+  Eio_mock.Backend.run @@ fun () ->
+  Switch.run @@ fun sw ->
+  let mono = Eio_mock.Clock.Mono.make () in
+  let clock =
+    Clock.make ~monotonic:mono ~wall:(Eio_mock.Clock.make ())
+      ~jitter:(Random.State.make [| 1 |])
+  in
+  let timing = Client_timing.transport_defaults in
+  let session =
+    Session.start ~timing ~sw ~clock ~initial_token:(Some "token")
+      ~renew:(fun ~holding:_ -> Session.Refused)
+      ()
+  in
+  let named =
+    {|{"did":"did:web:kb.example:users:alice","email":null,"name":"Alice","image":null,"domain":"kb.example"}|}
+  in
+  let asked ~ask answers =
+    let asks = ref 0 in
+    let http =
+      Http_wire.make ~timing ~clock ~session
+        ~key:(fun () -> "key")
+        ~on_error:ignore
+        ~call:(fun ~sw:_ ~meth ~path ~headers:_ ~body:_ ->
+          Alcotest.(check (pair string string))
+            "who the token is" ("GET", "/api/users/me") (meth, path);
+          let answer = List.nth answers (min !asks (List.length answers - 1)) in
+          incr asks;
+          match answer with
+          | `Closed -> raise End_of_file
+          | `Status 200 -> (200, [], Eio.Flow.string_source named)
+          | `Status status -> (status, [], Eio.Flow.string_source "{}"))
+        ()
+    in
+    let started = Clock.monotonic_now clock in
+    let answer = Fiber.fork_promise ~sw (fun () -> ask http "token") in
+    settle ();
+    Eio_mock.Clock.Mono.set_time mono
+      (Option.get
+         (Mtime.add_span started
+            Mtime.Span.(Client_timing.request_retry_pause_ms * ms)));
+    settle ();
+    let code =
+      match Promise.await_exn answer with
+      | Ok _ -> "answered"
+      | Error (failure : Http_wire.failure) ->
+          Error_codes.Transport.code failure.code
+    in
+    (code, !asks)
+  in
+  let session_asks = asked ~ask:Http_wire.check_user in
+  Alcotest.(check (pair string int))
+    "an ask whose connection closed is sent once more, and answered"
+    ("answered", 2)
+    (session_asks [ `Closed; `Status 200 ]);
+  Alcotest.(check (pair string int))
+    "an ask unanswered twice is sent no more" ("unavailable", 2)
+    (session_asks [ `Closed ]);
+  Alcotest.(check (pair string int))
+    "a 503 is an answer, and is not sent again" ("unavailable", 1)
+    (session_asks [ `Status 503 ]);
+  Alcotest.(check (pair string int))
+    "an agent's naming request is sent once" ("unavailable", 1)
+    (asked ~ask:Http_wire.check_user_once [ `Closed; `Status 200 ]);
+  Session.close session
+
 let startup =
   List.map
     (fun (row : C.startup_item) ->
@@ -628,6 +705,8 @@ let () =
       ( "session",
         [
           Alcotest.test_case "shared expiry and schedule" `Quick table;
+          Alcotest.test_case "who the token is is asked once more on no answer"
+            `Quick who_am_i_sent_once_more;
           Alcotest.test_case "proactive and reactive share renewal" `Quick
             proactive;
           Alcotest.test_case

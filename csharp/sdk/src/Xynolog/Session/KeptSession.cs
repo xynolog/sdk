@@ -71,7 +71,7 @@ internal sealed class KeptSession : IDisposable, IAsyncDisposable
         {
             validate = async (token, cancellation) =>
             {
-                var user = await Gateway.GetCurrentUserAsync(origin, token, timing, httpClient, clock, cancellation).ConfigureAwait(Spawning.Captures);
+                var user = await Gateway.SessionAskAsync(origin, token, timing, httpClient, clock, cancellation).ConfigureAwait(Spawning.Captures);
                 await answered(token, user, cancellation).ConfigureAwait(Spawning.Captures);
                 return user;
             };

@@ -9,10 +9,12 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/xynolog/sdk/go/api"
+	"github.com/xynolog/sdk/go/servicetables"
 	"go.opentelemetry.io/otel/trace"
 )
 
@@ -47,6 +49,23 @@ func TestTheValueOfAMemberUnderEachNameOfTheTableIsWithheld(t *testing.T) {
 		if want := map[string]any{name: withheld, "beside": "shown"}; !reflect.DeepEqual(got, want) {
 			t.Errorf("%s: shown as %v", name, got)
 		}
+	}
+}
+
+// notAClients is the table's op no client writes: SSE is the gateway's, for a
+// frame its stream route sends.
+const notAClients = "SSE"
+
+func TestTheOpsALineSaysAreTheTablesAndNoneIsLeftOut(t *testing.T) {
+	ops := servicetables.ServiceTelemetryLogLines.Bus.Ops
+	said := []string{notAClients}
+	for _, op := range []busOp{busEmit, busRecv, busPut, busGet, busLinger} {
+		said = append(said, string(op))
+	}
+	slices.Sort(said)
+	tables := slices.Sorted(slices.Values(ops))
+	if !slices.Equal(said, tables) {
+		t.Errorf("the lines say %v and the client writes no %s; the table's ops are %v", said, notAClients, tables)
 	}
 }
 

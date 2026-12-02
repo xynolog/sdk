@@ -43,6 +43,7 @@ type variables_item = {
   name : string;
   services : service_telemetry_telemetry_services_item list;
   read_by : read_by;
+  sdk : bool;
   provided_by : provided_by;
   required : bool;
   effect_ : string;
@@ -59,6 +60,7 @@ let variables_item_json (r : variables_item) =
                `List (List.map service_telemetry_telemetry_services_item_json l))
                r.services );
          Option.Some ("readBy", read_by_json r.read_by);
+         Option.Some ("sdk", (fun b -> `Bool b) r.sdk);
          Option.Some ("providedBy", provided_by_json r.provided_by);
          Option.Some ("required", (fun b -> `Bool b) r.required);
          Option.Some ("effect", (fun s -> `String s) r.effect_);
@@ -99,19 +101,23 @@ let table : t =
         runs, scans in both directions, over its crate and every workspace and \
         SDK crate it links: a read not listed for that service fails it, and \
         so does a row nothing in it reads; `opentelemetry`, the OpenTelemetry \
-        SDK. `providedBy` says what sets each where the launcher runs the \
-        service: `launcher`, `image` (the image or its supervisor sets it; \
-        checked there), or `operator` (nothing sets it; an operator may). A \
-        service's conformance suite sets only the rows that list it, and \
-        exercises each by name; one gateway case also sets a variable a \
-        runtime would read for itself (TOKIO_WORKER_THREADS), to show that it \
-        changes nothing.";
+        SDK. `sdk` says whether every Xynolog SDK reads it, in every process \
+        it runs in, a service's or any other: an SDK, in any language, reads \
+        the rows that say so and no other variable of the table's, so a census \
+        can hold each SDK's reader to them. `providedBy` says what sets each \
+        where the launcher runs the service: `launcher`, `image` (the image or \
+        its supervisor sets it; checked there), or `operator` (nothing sets \
+        it; an operator may). A service's conformance suite sets only the rows \
+        that list it, and exercises each by name; one gateway case also sets a \
+        variable a runtime would read for itself (TOKIO_WORKER_THREADS), to \
+        show that it changes nothing.";
      variables =
        [
          ({
             name = "JWT_SECRET";
             services = [ (Gateway : service_telemetry_telemetry_services_item) ];
             read_by = (Service : read_by);
+            sdk = false;
             provided_by = (Launcher : provided_by);
             required = true;
             effect_ =
@@ -134,6 +140,7 @@ let table : t =
                 (Smelter : service_telemetry_telemetry_services_item);
               ];
             read_by = (Service : read_by);
+            sdk = false;
             provided_by = (Launcher : provided_by);
             required = true;
             effect_ =
@@ -155,6 +162,7 @@ let table : t =
                 (Smelter : service_telemetry_telemetry_services_item);
               ];
             read_by = (Service : read_by);
+            sdk = false;
             provided_by = (Launcher : provided_by);
             required = true;
             effect_ =
@@ -166,6 +174,7 @@ let table : t =
             name = "XYNOLOG_OIDC_CLIENT_KEY";
             services = [ (Worker : service_telemetry_telemetry_services_item) ];
             read_by = (Service : read_by);
+            sdk = false;
             provided_by = (Launcher : provided_by);
             required = true;
             effect_ =
@@ -190,6 +199,7 @@ let table : t =
                 (Worker : service_telemetry_telemetry_services_item);
               ];
             read_by = (Service : read_by);
+            sdk = false;
             provided_by = (Launcher : provided_by);
             required = false;
             effect_ =
@@ -211,6 +221,7 @@ let table : t =
                 (Worker : service_telemetry_telemetry_services_item);
               ];
             read_by = (Service : read_by);
+            sdk = false;
             provided_by = (Operator : provided_by);
             required = false;
             effect_ =
@@ -231,6 +242,7 @@ let table : t =
                 (Worker : service_telemetry_telemetry_services_item);
               ];
             read_by = (Service : read_by);
+            sdk = false;
             provided_by = (Operator : provided_by);
             required = false;
             effect_ = "`true` exports nothing, whatever else is set.";
@@ -249,6 +261,7 @@ let table : t =
                 (Worker : service_telemetry_telemetry_services_item);
               ];
             read_by = (Service : read_by);
+            sdk = false;
             provided_by = (Operator : provided_by);
             required = false;
             effect_ =
@@ -269,6 +282,7 @@ let table : t =
                 (Worker : service_telemetry_telemetry_services_item);
               ];
             read_by = (Service : read_by);
+            sdk = false;
             provided_by = (Operator : provided_by);
             required = false;
             effect_ =
@@ -289,6 +303,7 @@ let table : t =
                 (Worker : service_telemetry_telemetry_services_item);
               ];
             read_by = (Service : read_by);
+            sdk = false;
             provided_by = (Operator : provided_by);
             required = false;
             effect_ =
@@ -309,6 +324,7 @@ let table : t =
                 (Worker : service_telemetry_telemetry_services_item);
               ];
             read_by = (Opentelemetry : read_by);
+            sdk = false;
             provided_by = (Operator : provided_by);
             required = false;
             effect_ =
@@ -329,12 +345,16 @@ let table : t =
                 (Worker : service_telemetry_telemetry_services_item);
               ];
             read_by = (Service : read_by);
+            sdk = true;
             provided_by = (Operator : provided_by);
             required = false;
             effect_ =
               "Any non-empty value writes one `[bus <op>] <channel> \
-               \226\128\166` line to the service's output for each frame it \
-               sends, accepts, receives or delivers, and each content read.";
+               \226\128\166` line to the process's output for each frame it \
+               sends, accepts, receives or delivers, and each content read: a \
+               service's, and any other process an SDK runs in, a client's or \
+               a script's (contract/EVENT-BUS.md \194\167 Wire format: the bus \
+               log).";
           }
            : variables_item);
          ({
@@ -350,6 +370,7 @@ let table : t =
                 (Worker : service_telemetry_telemetry_services_item);
               ];
             read_by = (Service : read_by);
+            sdk = false;
             provided_by = (Image : provided_by);
             required = false;
             effect_ =
@@ -372,6 +393,7 @@ let table : t =
                 (Worker : service_telemetry_telemetry_services_item);
               ];
             read_by = (Service : read_by);
+            sdk = false;
             provided_by = (Image : provided_by);
             required = false;
             effect_ =

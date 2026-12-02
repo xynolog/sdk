@@ -368,15 +368,15 @@ builders to the same answers.
   task, in no trace, whatever span the job before it was settled in.
   `job.trace()` is the trace the job's reply arrived in, which is its
   claim's: a `TraceCarrier` (`traceparent`, and `tracestate` when there is
-  one), or `None` for a reply that arrived in none. A worker that exports
-  telemetry runs the job in it with one call,
-  `xynolog::trace::continuing(job.trace(), work).await`, and the spans
-  `work` opens, and what the job sends from inside it, continue that trace.
-  The failures `Claims` sends for the job itself, when its params are not
-  its job type's, when the worker stops while holding it, or when it is
-  dropped unsettled, are in its reply's trace too, not the stopper's or the
-  dropper's. A job whose reply arrived in no trace is failed at a stop in
-  the stopper's trace.
+  one). A reply that arrived in none is given a trace of its own, begun as
+  the SDK reads it, which is no claim's and no other job's. A worker that
+  exports telemetry runs the job in it with one call,
+  `xynolog::trace::continuing(Some(job.trace()), work).await`, and the
+  spans `work` opens, and what the job sends from inside it, continue that
+  trace. What the job sends from code in no trace is sent in its trace too,
+  and so are the failures `Claims` sends for the job itself, when its params
+  are not its job type's, when the worker stops while holding it, or when it
+  is dropped unsettled, not the stopper's or the dropper's.
   The carrier is a value: it can be handed to whatever else the worker
   starts for the job.
 - **`claims.vitals()`** is what the worker can say of itself: when it last

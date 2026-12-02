@@ -9,10 +9,11 @@ import pytest
 from aio import run, soon, turns
 from kb import recorded, refusing, silent
 from pydantic import JsonValue
-from spec import CONFORMANCE, objects, read
+from spec import CONFORMANCE, JsonObject, objects, read, text
+from test_corpus_payloads import BOUND, resolved
 
 from xynolog import telemetry
-from xynolog.bus import Bus, decoded, heard, reply_channels_for
+from xynolog.bus import Bus, decoded, heard, reply_channels_for, request
 from xynolog.channels import (
     BECKON_FOCUS,
     BECKON_HOVER,
@@ -35,7 +36,7 @@ from xynolog.operations import (
     OPERATIONS,
 )
 from xynolog.required import UNDECODED
-from xynolog.testing import FaultyTransport
+from xynolog.testing import FaultyTransport, Refuse
 from xynolog.timing import ClientTiming
 from xynolog.transport import Frame
 from xynolog.types import (
@@ -335,6 +336,55 @@ def test_a_request_by_type_gives_its_operations_result_as_that_results_type() ->
         with pytest.raises(BusRequestError) as rejected:
             await soon(bus.request(BROWSE_KB_REQUESTED, BrowseKbRequest()))
         assert rejected.value.code == "bus.rejected"
+
+    run(scenario())
+
+
+def failing_with(failure: JsonObject) -> Refuse:
+    """A gateway that answers every request with `failure`."""
+    return lambda _, __: failure
+
+
+@pytest.mark.parametrize("case", ["failure-codes", "job-cancel-outcomes"])
+def test_a_request_settles_as_its_wire_case_says_with_the_reply_the_case_answers_it_with(case: str) -> None:
+    # Each request of protocol/conformance/sdk/wire/<case>.json, the reply the backend answers it with, and how it settles.
+    asked: list[tuple[str, JsonValue, JsonObject, JsonObject]] = []
+    operation: str | None = None
+    payload: JsonValue = None
+    reply: JsonObject | None = None
+    for step in objects(read(CONFORMANCE / f"sdk/wire/{case}.json")["steps"], "steps"):
+        if step.get("driver") == "request":
+            (asking_with,) = objects([step["with"]], "with")
+            operation, payload = text(asking_with["operation"], "operation"), resolved(asking_with["payload"], BOUND)
+        elif step.get("backend") == "emit":
+            (reply,) = objects([step["with"]], "with")
+        elif "settles" in step:
+            assert operation is not None, f"{case} settles what it did not ask"
+            assert reply is not None, f"{case} settles what was not answered"
+            asked.append((operation, payload, reply, step))
+            operation, reply = None, None
+    assert asked, f"{case} asks nothing"
+
+    async def scenario() -> None:
+        for name, sent, answered, settles in asked:
+            asking = OPERATIONS[name]
+            transport = FaultyTransport(channels=reply_channels_for(asking))
+            (answer,) = objects([answered["payload"]], "payload")
+            if answered["channel"] == asking.failure.name:
+                transport.refuse_when(failing_with(answer))
+            else:
+                assert answered["channel"] == asking.result.name
+                transport.queue_reply(name, [answer["response"]])
+            assert isinstance(sent, dict)
+            settled: JsonObject
+            try:
+                result = await soon(request(transport, asking, sent, timeout_ms=1000))
+            except (BusRequestError, TransportError) as failed:
+                settled = {"fails": {"code": failed.code}}
+            else:
+                settled = {"returns": {"response": result["response"]}}
+            expected = {outcome: settles[outcome] for outcome in ("fails", "returns") if outcome in settles}
+            assert settled == expected, f"{name} answered with {answer}"
 
     run(scenario())
 

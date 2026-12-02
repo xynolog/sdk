@@ -76,6 +76,12 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** `HeldJob.trace` is a `TraceCarrier`, where it was a
+  `TraceCarrier?`: a held job always has a trace (WORKER-CONTRACT T1). It is
+  the trace its claim's reply arrived in, or, when that reply carried none,
+  the fresh one the SDK begins for the job as it reads the reply. The trace
+  a job sends in is written as W3C's `traceparent` whatever propagator the
+  process installed.
 - A service account's client secret form posts the grant the generated
   `ClientSecretFormGrantType.clientCredentials` names, where it spelled
   `client_credentials` by hand.
@@ -501,6 +507,20 @@ the coming release's, and gathers its changes as they land.
 - An annotation's `created`, a knowledge base's `KbRead.at` and the worker
   driver's vitals are RFC 3339 date-times in UTC. `created` lacked its `Z`,
   and `at` and the vitals carried a time with no date.
+- A session's ask of who its token is (`whoAmI`) is a read: one that got no
+  answer, its connection failed or closed before any response, is sent once
+  more, and never after an answer, one whose body broke off after its status
+  among them (that fails as `error`). It was sent once. An agent's naming
+  request is still sent once.
+- The registry's removal of a knowledge base revokes the sign-in it forgets at
+  its issuer, in the background and as a best effort, as its sign-out does.
+- An annotation written into a resource's annotation list that the list lacks
+  adds one to the list's `total`; one the list holds leaves it. The total
+  stayed what the gateway answered.
+- A held job whose claim's reply carried no trace runs in a fresh trace of its
+  own, which its `trace` states, and sends every message in it, the failure
+  the SDK sends for params that are not its job type's among them. It took
+  the trace of whatever span was active, and stated none.
 
 ### Removed
 

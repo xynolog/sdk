@@ -30,7 +30,7 @@ use std::sync::Arc;
 use std::time::Duration;
 use tokio::sync::{mpsc, oneshot, watch};
 use tokio::time::Instant;
-use xynolog::bus_log::{bus_log, bus_note};
+use xynolog::bus_log::{bus_lingered, bus_log};
 use xynolog::channels::{RESOURCE_SCOPED_CHANNELS, TRACE_FIELD};
 use xynolog::errors::{TransportError, TransportErrorCode};
 use xynolog::gateway_http::SUBSCRIBE_TO_BUS;
@@ -405,11 +405,7 @@ impl Actor {
         );
         if self.superseded.contains(&conn) {
             // A frame an abort at the moment of handoff would have discarded.
-            bus_note(
-                "LINGER",
-                &bus_frame.channel,
-                "delivered on superseded connection",
-            );
+            bus_lingered(&bus_frame.channel);
         }
         let stream_id = match (id, &bus_frame.scope) {
             (Some(event_id), Some(scope)) => Some(StreamId {

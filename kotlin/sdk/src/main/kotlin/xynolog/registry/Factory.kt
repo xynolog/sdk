@@ -41,8 +41,8 @@ public interface SessionFactory {
 
     /**
      * Tell whoever issued a stored session that it has been forgotten, so its
-     * refresh token is good for nothing. Best effort: the sign-out has happened
-     * whether or not the issuer hears of it.
+     * refresh token is good for nothing: by a sign-out or a removal. Best
+     * effort: the forgetting has happened whether or not the issuer hears of it.
      */
     public suspend fun revoke(stored: StoredSession)
 

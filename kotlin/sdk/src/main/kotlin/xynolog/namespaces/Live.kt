@@ -139,10 +139,13 @@ internal class Live(private val links: Links, private val content: ContentTransp
         val resource = subject.resource ?: return
         val written = subject.written ?: return
         when (query) {
-            // Into the resource's list, when the client holds it: where the annotation was, or at its end.
+            // Into the resource's list, when the client holds it: where the annotation was, or at its end, one more in its total.
             CacheQuery.Annotations -> annotations.patch(resource) { held ->
-                val listed = held.annotations.map { if (it.id == written.id) written else it }
-                held.copy(annotations = if (held.annotations.any { it.id == written.id }) listed else listed + written)
+                if (held.annotations.any { it.id == written.id }) {
+                    held.copy(annotations = held.annotations.map { if (it.id == written.id) written else it })
+                } else {
+                    held.copy(annotations = held.annotations + written, total = held.total + 1)
+                }
             }
             CacheQuery.Annotation -> {
                 annotationOf[written.id] = resource

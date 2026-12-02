@@ -21,7 +21,8 @@ public sealed record XynologBrowserConfig(ISessionStorage Storage, SessionFactor
 /// <param name="Signals">Where the session says why it ended, and what else it notices about itself.</param>
 public sealed record SessionFactoryOptions(KnowledgeBase Kb, ISessionStorage Storage, SessionSignals Signals);
 
-/// <summary>Opens the sessions a <see cref="XynologBrowser"/> makes active, and revokes the sign-ins it signs out of.</summary>
+/// <summary>Opens the sessions a <see cref="XynologBrowser"/> makes active, and revokes the sign-ins it forgets by a
+/// sign-out or a removal.</summary>
 public interface SessionFactory
 {
     /// <summary>Opens a session with a registered knowledge base under its stored sign-in.</summary>

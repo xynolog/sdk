@@ -7,8 +7,11 @@
  *   [bus EMIT] <channel> scope=<resource> cid=<first8> <payload>
  *   [bus RECV] <channel> scope=<resource> cid=<first8> <payload>
  *   [bus SSE] <channel> scope=<resource> cid=<first8> <payload>
+ *   [bus LINGER] <channel> delivered on superseded connection
  *
- * `scope=` and `cid=` are each written where the frame has one.
+ * `scope=` and `cid=` are each written where the frame has one. A LINGER
+ * line follows the RECV line of a frame a retired connection delivered, and
+ * says the words protocol/specs/src/service-telemetry/log-lines.json gives it.
  *
  * Tier 1 of the observability stack. With a Tier 2 trace-id provider
  * registered, each line also carries `trace=<first8>` of the active span's
@@ -31,6 +34,7 @@ import { BRIDGED_CHANNELS } from './bridging';
 import { BUS_OPERATIONS } from './bus-operations';
 import { CREDENTIALS } from './bus-log-credentials';
 import { ServiceEnvironmentVariable } from './service-environment';
+import { SERVICE_TELEMETRY_LOG_LINES } from './service-tables';
 import { isObject } from './type-guards';
 
 const NODE_BUS_LOG =
@@ -39,9 +43,25 @@ const NODE_BUS_LOG =
 
 const IS_NODE = typeof process !== 'undefined' && !!process.versions?.node;
 
-/** What a bus-log line says was done with a frame. */
-export const BUS_OPS = ['EMIT', 'RECV', 'SSE', 'PUT', 'GET'] as const;
+/**
+ * What a bus-log line says was done with a frame: the table's `ops`
+ * (service-telemetry/log-lines.json), which types them only as text, so they
+ * are named here and held to the table by a test.
+ */
+export const BUS_OPS = ['EMIT', 'RECV', 'SSE', 'PUT', 'GET', 'LINGER'] as const;
 export type BusOp = (typeof BUS_OPS)[number];
+
+/**
+ * An op whose line shows the frame's payload: every op but LINGER, whose
+ * line ends in the table's words.
+ */
+export type PayloadBusOp = Exclude<BusOp, 'LINGER'>;
+
+/** A line's head, as the table writes it: the op and the channel. */
+const headOf = (op: BusOp, channel: string): string =>
+  SERVICE_TELEMETRY_LOG_LINES.bus.line
+    .replace('{op}', op)
+    .replace('{channel}', channel);
 
 export function busLogEnabled(): boolean {
   const g = globalThis as { __XYNOLOG_BUS_LOG__?: boolean };
@@ -106,7 +126,7 @@ function shown(value: unknown, copies: Map<unknown, unknown>): unknown {
 }
 
 export function busLog(
-  op: BusOp,
+  op: PayloadBusOp,
   channel: string,
   payload: unknown,
   scope?: string,
@@ -123,12 +143,24 @@ export function busLog(
     }
   }
   const tag =
-    `[bus ${op}] ${channel}` +
+    headOf(op, channel) +
     (scope ? ` scope=${scope}` : '') +
     (cid ? ` cid=${cid}` : '') +
     (traceId ? ` trace=${traceId.slice(0, 8)}` : '');
   // eslint-disable-next-line no-console
   console.debug(tag, shown(payload, new Map()));
+}
+
+/**
+ * The LINGER line of a frame on `channel` that a connection a handoff retired
+ * delivered while it was still read: the head, then the table's `lingerNote`.
+ */
+export function busLogLinger(channel: string): void {
+  if (!busLogEnabled()) return;
+  // eslint-disable-next-line no-console
+  console.debug(
+    `${headOf('LINGER', channel)} ${SERVICE_TELEMETRY_LOG_LINES.bus.lingerNote}`,
+  );
 }
 
 /** A line's tag as `busLog` writes it: the op, the channel, and what is stated beside them. */

@@ -51,7 +51,12 @@
 //! job states the trace its reply arrived in (`trace`), which is the claim's
 //! own once the dispatcher has answered in it: a worker opens its span for
 //! the job in that trace, so the span, and every message the job sends from
-//! inside it, continue the trace that began with the claim.
+//! inside it, continue the trace that began with the claim. A job whose
+//! reply arrived in no trace has one of its own all the same, begun where
+//! its reply is read: the trace of no claim and of no other job. A job never
+//! sends under no trace: what it sends from code in none, and what the SDK
+//! sends for it on its own, a failure for params that are not its job type's
+//! or for a stop, is sent in the job's trace.
 
 use crate::bus::{self, Bus, Operation, payload_of};
 use crate::channels::{
@@ -67,7 +72,7 @@ use crate::locked;
 use crate::required::read_as;
 use crate::rfc3339::to_the_millisecond;
 use crate::timing::{HELD_JOB_STALL, HELD_JOB_STALL_CHECK, JOB_CLAIM_TIMEOUT, MARK_COMMIT_TIMEOUT};
-use crate::trace::continuing;
+use crate::trace::{active_trace, begun, continuing};
 use crate::transport::{Events, Transport};
 use crate::types::{
     Annotation, AnnotationId, BrowseAnnotationRequest, ClaimOptions, ClaimRefusal,
@@ -181,8 +186,9 @@ struct Holding {
     attempt: i64,
     annotation_id: Option<AnnotationId>,
     budget: JobMetadata,
-    /// The trace the reply that handed the job over arrived in.
-    trace: Option<TraceCarrier>,
+    /// The trace the reply that handed the job over arrived in, or the one
+    /// begun for it when that reply arrived in none.
+    trace: TraceCarrier,
     /// Settled once, by whoever is first: the handle, the worker's stop, or
     /// the handle's drop.
     settled: AtomicBool,
@@ -367,7 +373,7 @@ impl Inner {
         let failed = holding.fail(error, JobFailure::default());
         // In the job's trace, whoever stopped or dropped it (T1).
         let sending = self.wire.emit::<JobFail>(&failed, Envelope::default());
-        let _ = continuing(holding.trace.as_ref(), sending).await;
+        let _ = continuing(Some(&holding.trace), sending).await;
         self.released(holding, false);
     }
 
@@ -444,6 +450,18 @@ struct Core {
 }
 
 impl Core {
+    /// What the job sends, sent in the job's trace when its sender is in no
+    /// trace, so that the job never sends under none (WORKER-CONTRACT T1). A
+    /// sender inside a span of its own, the worker's span for the job, keeps
+    /// it as the parent of what it sends.
+    async fn in_trace<T>(&self, sending: impl Future<Output = T>) -> T {
+        if active_trace().is_some() {
+            sending.await
+        } else {
+            continuing(Some(&self.holding.trace), sending).await
+        }
+    }
+
     fn unsettled(&self, saying: &str) -> Result<(), XynologError> {
         if self.holding.settled.load(Ordering::SeqCst) {
             return Err(here(format!(
@@ -472,9 +490,7 @@ impl Core {
             )));
         }
         let sent = self
-            .inner
-            .wire
-            .emit::<C>(&payload, Envelope::default())
+            .in_trace(self.inner.wire.emit::<C>(&payload, Envelope::default()))
             .await;
         self.inner.released(&self.holding, completed);
         sent.map(|_| ()).map_err(XynologError::from)
@@ -565,10 +581,10 @@ impl<V> Held<V> {
         self.core.holding.annotation_id.as_ref()
     }
 
-    /// The trace the job is run in: the one its reply arrived in. `None` for
-    /// a reply that arrived in none.
-    pub fn trace(&self) -> Option<&TraceCarrier> {
-        self.core.holding.trace.as_ref()
+    /// The trace the job is run in: the one its reply arrived in, or, for a
+    /// reply that arrived in none, the one begun for the job as it was read.
+    pub fn trace(&self) -> &TraceCarrier {
+        &self.core.holding.trace
     }
 
     /// Whether a cancellation has named this job: the current answer, and
@@ -598,9 +614,12 @@ impl<V> Held<V> {
             )
         };
         self.core
-            .inner
-            .wire
-            .emit::<JobStart>(&started, Envelope::default())
+            .in_trace(
+                self.core
+                    .inner
+                    .wire
+                    .emit::<JobStart>(&started, Envelope::default()),
+            )
             .await?;
         Ok(())
     }
@@ -630,9 +649,12 @@ impl<V> Held<V> {
             )
         };
         self.core
-            .inner
-            .wire
-            .emit::<JobReportProgress>(&reported, Envelope::default())
+            .in_trace(
+                self.core
+                    .inner
+                    .wire
+                    .emit::<JobReportProgress>(&reported, Envelope::default()),
+            )
             .await?;
         Ok(())
     }
@@ -656,9 +678,12 @@ impl<V> Held<V> {
             ..JobCheckpointCommand::new(self.job_id().clone(), completed_units)
         };
         self.core
-            .inner
-            .wire
-            .emit::<JobCheckpoint>(&reached, Envelope::default())
+            .in_trace(
+                self.core
+                    .inner
+                    .wire
+                    .emit::<JobCheckpoint>(&reached, Envelope::default()),
+            )
             .await?;
         Ok(())
     }
@@ -699,7 +724,7 @@ impl<V> Held<V> {
             job_id: Some(holding.record.job_id.clone()),
             ..MarkCommitCommand::new(resource_id.clone(), annotations)
         };
-        let unanswered = match inner.ask::<MarkCommit>(&batch).await {
+        let unanswered = match self.core.in_trace(inner.ask::<MarkCommit>(&batch)).await {
             Ok(()) => {
                 holding.observe(DurabilityEvidence::Acknowledged);
                 return Ok(());
@@ -714,7 +739,10 @@ impl<V> Held<V> {
             }
             Err(failed) => return Err(failed),
         };
-        let observed = inner.ask_whether_recorded(resource_id, last).await;
+        let observed = self
+            .core
+            .in_trace(inner.ask_whether_recorded(resource_id, last))
+            .await;
         holding.observe(observed);
         if observed == DurabilityEvidence::ProbeConfirmed {
             Ok(())
@@ -842,7 +870,7 @@ impl HeldJob {
         either!(self, job => job.annotation_id())
     }
 
-    pub fn trace(&self) -> Option<&TraceCarrier> {
+    pub fn trace(&self) -> &TraceCarrier {
         either!(self, job => job.trace())
     }
 
@@ -921,14 +949,14 @@ fn attempt_of(metadata: &JobMetadata) -> i64 {
         .saturating_add(1)
 }
 
-/// Hold the job a claim was answered with, as its verb's, in the `trace`
-/// its reply arrived in.
+/// Hold the job a claim was answered with, as its verb's, in `trace`, its
+/// own.
 fn held(
     inner: &Arc<Inner>,
     metadata: JobMetadata,
     params: JobParams,
     annotation_id: Option<AnnotationId>,
-    trace: Option<TraceCarrier>,
+    trace: TraceCarrier,
 ) -> (Arc<Holding>, HeldJob) {
     let holding = Arc::new(Holding {
         attempt: attempt_of(&metadata),
@@ -993,13 +1021,15 @@ async fn claim_next(inner: Arc<Inner>) -> ClaimOutcome {
         .await
     {
         Ok(claimed) => {
+            // The job's trace: the one its reply arrived in, or, when it
+            // arrived in none, one of its own, begun here (T1).
+            let trace = claimed.trace.unwrap_or_else(begun);
             let JobRunning {
                 metadata, params, ..
             } = claimed.payload.response;
             match anchor_of(metadata.r#type, &params) {
                 Ok(annotation_id) => {
-                    let (holding, job) =
-                        held(&inner, metadata, params, annotation_id, claimed.trace);
+                    let (holding, job) = held(&inner, metadata, params, annotation_id, trace);
                     ClaimOutcome::Job(holding, Box::new(job))
                 }
                 Err(error) => {
@@ -1017,7 +1047,7 @@ async fn claim_next(inner: Arc<Inner>) -> ClaimOutcome {
                     };
                     // In the job's trace, as every message the job sends is (T1).
                     let sending = inner.wire.emit::<JobFail>(&failed, Envelope::default());
-                    let _ = continuing(claimed.trace.as_ref(), sending).await;
+                    let _ = continuing(Some(&trace), sending).await;
                     ClaimOutcome::Failed
                 }
             }

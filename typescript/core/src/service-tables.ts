@@ -1077,12 +1077,13 @@ export const SERVICE_ENVIRONMENT_BOOT_REFUSALS: tables['ServiceEnvironmentBootRe
 export const SERVICE_ENVIRONMENT_VARIABLES: tables['ServiceEnvironmentVariables'] =
   {
     $comment:
-      "Every environment variable a Xynolog service reads, beside its configuration document (GatewayConfig, DispatcherConfig, ArchivistConfig, LibrarianConfig, WeaverConfig, SmelterConfig, WorkerConfig) and the variables that document names (the gateway's signal.userEnv and signal.passwordEnv, the dispatcher's queue.userEnv and queue.passwordEnv, the Librarian's, the Weaver's and the Smelter's secrets for their stores and providers, and the keys a worker's engines name by apiKeyEnv). A service, in any language, reads the rows that list it and no variable the table does not list for it — beyond the standard OTEL_* variables an OpenTelemetry SDK reads on its own, and the options variable of the allocator it links (jemalloc's _RJEM_MALLOC_CONF, which it reads before any of its code runs), which the table neither promises nor refuses. `services` names the services that read each. `readBy` says what reads it: `service`, the service's own code, Xynolog's SDK and libraries among it — which, for a service written in Rust, the images repository's `scripts/check-service-environment.mjs`, which its CI runs, scans in both directions, over its crate and every workspace and SDK crate it links: a read not listed for that service fails it, and so does a row nothing in it reads; `opentelemetry`, the OpenTelemetry SDK. `providedBy` says what sets each where the launcher runs the service: `launcher`, `image` (the image or its supervisor sets it; checked there), or `operator` (nothing sets it; an operator may). A service's conformance suite sets only the rows that list it, and exercises each by name; one gateway case also sets a variable a runtime would read for itself (TOKIO_WORKER_THREADS), to show that it changes nothing.",
+      "Every environment variable a Xynolog service reads, beside its configuration document (GatewayConfig, DispatcherConfig, ArchivistConfig, LibrarianConfig, WeaverConfig, SmelterConfig, WorkerConfig) and the variables that document names (the gateway's signal.userEnv and signal.passwordEnv, the dispatcher's queue.userEnv and queue.passwordEnv, the Librarian's, the Weaver's and the Smelter's secrets for their stores and providers, and the keys a worker's engines name by apiKeyEnv). A service, in any language, reads the rows that list it and no variable the table does not list for it — beyond the standard OTEL_* variables an OpenTelemetry SDK reads on its own, and the options variable of the allocator it links (jemalloc's _RJEM_MALLOC_CONF, which it reads before any of its code runs), which the table neither promises nor refuses. `services` names the services that read each. `readBy` says what reads it: `service`, the service's own code, Xynolog's SDK and libraries among it — which, for a service written in Rust, the images repository's `scripts/check-service-environment.mjs`, which its CI runs, scans in both directions, over its crate and every workspace and SDK crate it links: a read not listed for that service fails it, and so does a row nothing in it reads; `opentelemetry`, the OpenTelemetry SDK. `sdk` says whether every Xynolog SDK reads it, in every process it runs in, a service's or any other: an SDK, in any language, reads the rows that say so and no other variable of the table's, so a census can hold each SDK's reader to them. `providedBy` says what sets each where the launcher runs the service: `launcher`, `image` (the image or its supervisor sets it; checked there), or `operator` (nothing sets it; an operator may). A service's conformance suite sets only the rows that list it, and exercises each by name; one gateway case also sets a variable a runtime would read for itself (TOKIO_WORKER_THREADS), to show that it changes nothing.",
     variables: [
       {
         name: 'JWT_SECRET',
         services: ['gateway'],
         readBy: 'service',
+        sdk: false,
         providedBy: 'launcher',
         required: true,
         effect:
@@ -1099,6 +1100,7 @@ export const SERVICE_ENVIRONMENT_VARIABLES: tables['ServiceEnvironmentVariables'
           'smelter',
         ],
         readBy: 'service',
+        sdk: false,
         providedBy: 'launcher',
         required: true,
         effect:
@@ -1115,6 +1117,7 @@ export const SERVICE_ENVIRONMENT_VARIABLES: tables['ServiceEnvironmentVariables'
           'smelter',
         ],
         readBy: 'service',
+        sdk: false,
         providedBy: 'launcher',
         required: true,
         effect:
@@ -1124,6 +1127,7 @@ export const SERVICE_ENVIRONMENT_VARIABLES: tables['ServiceEnvironmentVariables'
         name: 'XYNOLOG_OIDC_CLIENT_KEY',
         services: ['worker'],
         readBy: 'service',
+        sdk: false,
         providedBy: 'launcher',
         required: true,
         effect:
@@ -1141,6 +1145,7 @@ export const SERVICE_ENVIRONMENT_VARIABLES: tables['ServiceEnvironmentVariables'
           'worker',
         ],
         readBy: 'service',
+        sdk: false,
         providedBy: 'launcher',
         required: false,
         effect:
@@ -1158,6 +1163,7 @@ export const SERVICE_ENVIRONMENT_VARIABLES: tables['ServiceEnvironmentVariables'
           'worker',
         ],
         readBy: 'service',
+        sdk: false,
         providedBy: 'operator',
         required: false,
         effect:
@@ -1175,6 +1181,7 @@ export const SERVICE_ENVIRONMENT_VARIABLES: tables['ServiceEnvironmentVariables'
           'worker',
         ],
         readBy: 'service',
+        sdk: false,
         providedBy: 'operator',
         required: false,
         effect: '`true` exports nothing, whatever else is set.',
@@ -1191,6 +1198,7 @@ export const SERVICE_ENVIRONMENT_VARIABLES: tables['ServiceEnvironmentVariables'
           'worker',
         ],
         readBy: 'service',
+        sdk: false,
         providedBy: 'operator',
         required: false,
         effect:
@@ -1208,6 +1216,7 @@ export const SERVICE_ENVIRONMENT_VARIABLES: tables['ServiceEnvironmentVariables'
           'worker',
         ],
         readBy: 'service',
+        sdk: false,
         providedBy: 'operator',
         required: false,
         effect:
@@ -1225,6 +1234,7 @@ export const SERVICE_ENVIRONMENT_VARIABLES: tables['ServiceEnvironmentVariables'
           'worker',
         ],
         readBy: 'service',
+        sdk: false,
         providedBy: 'operator',
         required: false,
         effect:
@@ -1242,6 +1252,7 @@ export const SERVICE_ENVIRONMENT_VARIABLES: tables['ServiceEnvironmentVariables'
           'worker',
         ],
         readBy: 'opentelemetry',
+        sdk: false,
         providedBy: 'operator',
         required: false,
         effect:
@@ -1259,10 +1270,11 @@ export const SERVICE_ENVIRONMENT_VARIABLES: tables['ServiceEnvironmentVariables'
           'worker',
         ],
         readBy: 'service',
+        sdk: true,
         providedBy: 'operator',
         required: false,
         effect:
-          "Any non-empty value writes one `[bus <op>] <channel> …` line to the service's output for each frame it sends, accepts, receives or delivers, and each content read.",
+          "Any non-empty value writes one `[bus <op>] <channel> …` line to the process's output for each frame it sends, accepts, receives or delivers, and each content read: a service's, and any other process an SDK runs in, a client's or a script's (contract/EVENT-BUS.md § Wire format: the bus log).",
       },
       {
         name: 'SUPERVISE_EVENTS',
@@ -1276,6 +1288,7 @@ export const SERVICE_ENVIRONMENT_VARIABLES: tables['ServiceEnvironmentVariables'
           'worker',
         ],
         readBy: 'service',
+        sdk: false,
         providedBy: 'image',
         required: false,
         effect:
@@ -1293,6 +1306,7 @@ export const SERVICE_ENVIRONMENT_VARIABLES: tables['ServiceEnvironmentVariables'
           'worker',
         ],
         readBy: 'service',
+        sdk: false,
         providedBy: 'image',
         required: false,
         effect:
@@ -1304,7 +1318,7 @@ export const SERVICE_ENVIRONMENT_VARIABLES: tables['ServiceEnvironmentVariables'
 /** protocol/specs/src/service-telemetry/log-lines.json, as `ServiceTelemetryLogLines` types it. */
 export const SERVICE_TELEMETRY_LOG_LINES: tables['ServiceTelemetryLogLines'] = {
   $comment:
-    "AUTHORITY for the lines a service writes to its log, and for the supervisor's line it reads. THE LOGGER of a service whose document names a LogFormat writes one line to stdout for each thing it logs at or above its LogLevel. A `json` line is one JSON object: its `first` members, the level's name in lower case and the message; then the fields the line was logged with; then `requestId`, the request's id (gateway/response-headers.json's `requestId`), on a line logged while a request was answered; then the active trace's id and span's id in lower-case hex, 32 and 16 digits, on a line logged inside one; and `last`, the moment in UTC as RFC 3339 with milliseconds. A `simple` line is `simple`, with `{timestamp}` the moment in UTC as `YYYY-MM-DD hh:mm:ss`, `{LEVEL}` the level's name in upper case, and then, when the line has any fields, a space and the JSON object of them, `requestId` and the trace's among them. THE BUS LOG (EVENT-BUS.md § Wire format: the bus log), switched on by XYNOLOG_BUS_LOG, writes one line for each frame its process sends or receives: `line`, with `{op}` one of `ops` and `{channel}` the frame's channel, or `content` for an upload or a read of bytes; then each of `parts` there is one of, with the first `characters` of it; then a space and the payload, as bus/log-cases.json says it is shown. THE SUPERVISOR writes `line` each time it starts the service, with `{time}` the moment in UTC as `YYYY-MM-DDThh:mm:ssZ`, `{name}` SUPERVISE_NAME and `{count}` the rapid failures so far, to the file SUPERVISE_EVENTS names; a service counts each line of that file that holds `counted` as one of its lives.",
+    "AUTHORITY for the lines a service writes to its log, and for the supervisor's line it reads. THE LOGGER of a service whose document names a LogFormat writes one line to stdout for each thing it logs at or above its LogLevel. A `json` line is one JSON object: its `first` members, the level's name in lower case and the message; then the fields the line was logged with; then `requestId`, the request's id (gateway/response-headers.json's `requestId`), on a line logged while a request was answered; then the active trace's id and span's id in lower-case hex, 32 and 16 digits, on a line logged inside one; and `last`, the moment in UTC as RFC 3339 with milliseconds. A `simple` line is `simple`, with `{timestamp}` the moment in UTC as `YYYY-MM-DD hh:mm:ss`, `{LEVEL}` the level's name in upper case, and then, when the line has any fields, a space and the JSON object of them, `requestId` and the trace's among them. THE BUS LOG (EVENT-BUS.md § Wire format: the bus log), switched on by XYNOLOG_BUS_LOG, writes one line for each frame its process sends or receives: `line`, with `{op}` one of `ops` and `{channel}` the frame's channel, or `content` for an upload or a read of bytes; then each of `parts` there is one of, with the first `characters` of it; then a space and the payload, as bus/log-cases.json says it is shown. A frame received on a connection a handoff retired, which is read for lingerMs after the new one opens (contract/TRANSPORT-HTTP.md § Abort discipline), is written once as any received frame is, and then once more as `LINGER`: `line`, with `{channel}` the frame's channel, then a space and `lingerNote`, and nothing else. THE SUPERVISOR writes `line` each time it starts the service, with `{time}` the moment in UTC as `YYYY-MM-DDThh:mm:ssZ`, `{name}` SUPERVISE_NAME and `{count}` the rapid failures so far, to the file SUPERVISE_EVENTS names; a service counts each line of that file that holds `counted` as one of its lives.",
   logger: {
     services: ['archivist', 'dispatcher', 'gateway'],
     json: {
@@ -1333,7 +1347,8 @@ export const SERVICE_TELEMETRY_LOG_LINES: tables['ServiceTelemetryLogLines'] = {
         characters: 8,
       },
     ],
-    ops: ['EMIT', 'RECV', 'SSE', 'PUT', 'GET'],
+    ops: ['EMIT', 'RECV', 'SSE', 'PUT', 'GET', 'LINGER'],
+    lingerNote: 'delivered on superseded connection',
   },
   supervisor: {
     line: '[supervise {time}] starting {name} (rapid failures so far: {count})',
@@ -2417,6 +2432,7 @@ export const WORKER_ANSWER_FORMATS: tables['WorkerAnswerFormats'] = {
         properties: {
           count: {
             type: 'integer',
+            maximum: 9007199254740991,
           },
         },
         required: ['count'],

@@ -82,5 +82,15 @@ val put :
     the upload ends as it would have. *)
 
 val check_user : t -> string -> (string, failure) result
-(** Who the gateway names [token] by: one [GET /api/users/me], bounded by the
-    request timeout, neither made again nor sent with a renewed token. *)
+(** Who the gateway names [token] by, as a session asks it: a
+    [GET /api/users/me], bounded by the request timeout and never sent with a
+    renewed token. It is a read, so one that got no answer, its connection
+    failed or closed before any response came, is sent once more after
+    requestRetryPauseMs, and the two are one ask
+    (protocol/specs/src/session/cases.json, [startup]). *)
+
+val check_user_once : t -> string -> (string, failure) result
+(** Who the gateway names [token] by, as an agent's sign-in asks it: one
+    [GET /api/users/me], bounded by the request timeout, neither made again nor
+    sent with a renewed token (contract/TRANSPORT-HTTP.md § An agent's sign-in).
+*)

@@ -4,8 +4,15 @@ import io.opentelemetry.api.GlobalOpenTelemetry
 import io.opentelemetry.api.OpenTelemetry
 import io.opentelemetry.api.common.AttributeKey
 import io.opentelemetry.api.common.Attributes
+import io.opentelemetry.api.trace.Span
+import io.opentelemetry.api.trace.SpanContext
+import io.opentelemetry.api.trace.SpanId
 import io.opentelemetry.api.trace.SpanKind
 import io.opentelemetry.api.trace.StatusCode
+import io.opentelemetry.api.trace.TraceFlags
+import io.opentelemetry.api.trace.TraceId
+import io.opentelemetry.api.trace.TraceState
+import io.opentelemetry.api.trace.propagation.W3CTraceContextPropagator
 import io.opentelemetry.context.Context
 import io.opentelemetry.context.Scope
 import io.opentelemetry.context.propagation.TextMapGetter
@@ -18,6 +25,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import xynolog.identifiers.ResourceId
 import xynolog.types.TraceCarrier
 import xynolog.types.wireJson
+import java.util.UUID
 import java.util.concurrent.CompletableFuture
 import kotlin.coroutines.CoroutineContext
 
@@ -159,8 +167,21 @@ private fun extracted(carried: TraceCarrier?): Context {
     return GlobalOpenTelemetry.getOrNoop().propagators.textMapPropagator.extract(Context.root(), carrier, MapGetter)
 }
 
-/** The trace `carried` states, as a coroutine's context: none when it states none. */
-internal fun continuing(carried: TraceCarrier?): CoroutineContext = extracted(carried).inCoroutines()
+/** The trace `carried` states, as a coroutine's context. */
+internal fun continuing(carried: TraceCarrier): CoroutineContext = extracted(carried).inCoroutines()
+
+/**
+ * A trace begun here, of nothing else: a trace id and a span id of its own, sampled, written as the wire carries a
+ * trace whatever propagator the process has installed, or none. Its ids are identifiers, drawn as the SDK's others
+ * are: a random UUID's bits, never all zero, since each states its version.
+ */
+internal fun freshTrace(): TraceCarrier {
+    val trace = UUID.randomUUID()
+    val begun = SpanContext.create(TraceId.fromLongs(trace.mostSignificantBits, trace.leastSignificantBits), SpanId.fromLong(UUID.randomUUID().mostSignificantBits), TraceFlags.getSampled(), TraceState.getDefault())
+    val carrier = mutableMapOf<String, String>()
+    W3CTraceContextPropagator.getInstance().inject(Span.wrap(begun).storeInContext(Context.root()), carrier) { into, key, value -> into?.put(key, value) }
+    return TraceCarrier(carrier.getValue("traceparent"))
+}
 
 /** `work` as a future, for Java, run in the trace its caller is in. */
 internal fun <T> CoroutineScope.futureOf(work: suspend () -> T): CompletableFuture<T> = future(callersTrace()) { work() }

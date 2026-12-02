@@ -6,13 +6,21 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import xynolog.identifiers.ResourceId
 import xynolog.services.ServiceEnvironmentVariable
+import xynolog.services.ServiceTables
 import xynolog.telemetry.Telemetry
 
 /** What a line says in place of a credential. */
 private const val WITHHELD = "[withheld]"
 
-/** What a line of the bus log is about: a frame sent or received, or a read or upload of content. */
-internal enum class Logged { EMIT, RECV, PUT, GET }
+/** The bus log's lines, as protocol/specs/src/service-telemetry/log-lines.json states them. */
+private val BUS = ServiceTables.SERVICE_TELEMETRY_LOG_LINES.bus
+
+/**
+ * What a line of the bus log is about: a frame sent or received, a read or
+ * upload of content, or a frame received on a connection a handoff retired.
+ * Each is one of the table's `ops`.
+ */
+internal enum class Logged { EMIT, RECV, PUT, GET, LINGER }
 
 /**
  * The bus log: with `XYNOLOG_BUS_LOG` set to anything but nothing, a line on
@@ -39,9 +47,9 @@ internal object BusLog {
         if (enabled) say(busLine(op, channel, payload, scope, correlationId, Telemetry.headers()["traceparent"]))
     }
 
-    /** Write a line about a channel that is no frame: `[bus <op>] <channel> <note>`. */
-    fun note(op: String, channel: String, note: String) {
-        if (enabled) say("[bus $op] $channel $note")
+    /** Write the line of a frame received on a connection a handoff retired, after its own: the channel, and the table's note. */
+    fun linger(channel: String) {
+        if (enabled) say(lingerLine(channel))
     }
 
     private fun say(line: String) {
@@ -52,10 +60,16 @@ internal object BusLog {
     }
 }
 
+/** What every line begins with: its op and its channel. */
+private fun headed(op: Logged, channel: String): String = BUS.line.replace("{op}", op.name).replace("{channel}", channel)
+
+/** The line of a frame received on a connection a handoff retired. */
+internal fun lingerLine(channel: String): String = "${headed(Logged.LINGER, channel)} ${BUS.lingerNote}"
+
 /** The line of one frame or content operation, written in the trace `traceparent` names. */
 internal fun busLine(op: Logged, channel: String, payload: JsonObject, scope: ResourceId?, correlationId: String?, traceparent: String?): String =
     buildString {
-        append("[bus ${op.name}] $channel")
+        append(headed(op, channel))
         scope?.let { append(" scope=${it.value}") }
         correlationId?.takeIf { it.isNotEmpty() }?.let { append(" cid=${it.take(8)}") }
         // A trace context's second field is the trace's id.

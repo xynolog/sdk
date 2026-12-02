@@ -108,7 +108,7 @@ private fun attemptOf(retryCount: Long): Long = retryCount + 1
  * reached, in `trace`, the one its reply arrived in (T1). One that cannot be
  * said is not said; the dispatcher's sweep concludes the job.
  */
-internal suspend fun failUnrun(holder: Holder, claimed: JobRunning, trace: TraceCarrier?, error: String) {
+internal suspend fun failUnrun(holder: Holder, claimed: JobRunning, trace: TraceCarrier, error: String) {
     val failureClass = FailureClass.Deterministic
     val said = JobFailCommand(
         resourceId = claimed.params.resourceId,
@@ -151,14 +151,15 @@ private fun heldRecord(claimed: JobRunning): HeldJobRecord = HeldJobRecord(
  *
  * Its values are the claimed record's (WORKER-CONTRACT R1, R2); `trace` is
  * the trace its reply arrived in, which a worker's span for the job
- * continues, and none for a reply that arrived in none.
+ * continues, and a fresh one of its own for a reply that arrived in none
+ * (T1).
  */
 public sealed class HeldJob(
     private val holder: Holder,
     claimed: JobRunning,
     private val cancelling: Variable<Boolean>,
-    /** The trace the job is run in: the one its reply arrived in, or none. */
-    public val trace: TraceCarrier?,
+    /** The trace the job is run in: the one its reply arrived in, or a fresh one when it arrived in none. */
+    public val trace: TraceCarrier,
     /** The annotation the job is anchored to: the one a `yield` job's context is focused on. */
     @get:JvmExposeBoxed
     public val annotationId: AnnotationId?,
@@ -344,13 +345,13 @@ public sealed class HeldJob(
     /**
      * Fail the job for a reason that is not the work's, unless it is settled
      * already: with no class, so the record's budget decides what becomes of
-     * it. One that cannot be said is not said; the dispatcher's sweep
-     * concludes the job.
+     * it. It is said in the job's trace, whoever asks for it (T1). One that
+     * cannot be said is not said; the dispatcher's sweep concludes the job.
      */
     internal suspend fun failFor(reason: String) {
         if (!settlingIfUnsettled()) return
         try {
-            failed(reason, null)
+            withContext(continuing(trace)) { failed(reason, null) }
         } catch (_: XynologError) {
             // Released all the same.
         }
@@ -402,7 +403,7 @@ public class HeldMarkJob internal constructor(
     holder: Holder,
     claimed: JobRunning,
     cancelling: Variable<Boolean>,
-    trace: TraceCarrier?,
+    trace: TraceCarrier,
 ) : HeldJob(holder, claimed, cancelling, trace, null) {
     private val scope = holder.scope
     private val wire = holder.wire
@@ -423,7 +424,7 @@ public class HeldYieldJob internal constructor(
     holder: Holder,
     claimed: JobRunning,
     cancelling: Variable<Boolean>,
-    trace: TraceCarrier?,
+    trace: TraceCarrier,
     annotationId: AnnotationId?,
 ) : HeldJob(holder, claimed, cancelling, trace, annotationId) {
     private val scope = holder.scope

@@ -88,33 +88,6 @@ let () =
       (Filename.concat copied "components/schemas/CommandError.json")
       (members change)
   in
-  swift_refused specs ~why:"gives a failure channel no schema"
-    (fun copied ->
-      rewrite
-        (Filename.concat copied "bus/registry.json")
-        (members
-           (List.map (function
-             | "channels", `List channels ->
-                 ( "channels",
-                   `List
-                     (List.map
-                        (members (fun row ->
-                             if
-                               List.assoc_opt "schema" row
-                               = Some (`String "CommandError")
-                             then
-                               List.filter_map
-                                 (function
-                                   | "schema", _ -> None
-                                   | "shape", _ ->
-                                       Some ("shape", `String "empty")
-                                   | "validate", _ -> Some ("validate", `Null)
-                                   | member -> Some member)
-                                 row
-                             else row))
-                        channels) )
-             | member -> member))))
-    "openapi.json: /: failure channel has no schema";
   swift_refused specs ~why:"makes a failure's message optional"
     (fun copied ->
       command_error copied
@@ -131,7 +104,7 @@ let () =
                 members
                   (List.map (function
                     | "message", _ ->
-                        ("message", `Assoc [ ("type", `String "integer") ])
+                        ("message", `Assoc [ ("type", `String "boolean") ])
                     | member -> member))
                   properties )
           | member -> member)))

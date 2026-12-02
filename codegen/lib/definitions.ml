@@ -620,8 +620,10 @@ let bundle (spec : Spec.t) =
         | None -> refuse "the spec declares no schema %s" name
         | Some file ->
             let v =
-              view ~ids ~named ~schemas ~referred ~at:(Some file)
-                (in_place (Hashtbl.find schemas file))
+              try
+                view ~ids ~named ~schemas ~referred ~at:(Some file)
+                  (in_place (Hashtbl.find schemas file))
+              with Refused message -> refuse "%s: %s" name message
             in
             Hashtbl.replace views name v;
             v)

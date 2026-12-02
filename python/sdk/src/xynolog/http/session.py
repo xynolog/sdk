@@ -132,13 +132,13 @@ def _asking(base_url: str, timing: TransportTiming, http: httpx.AsyncClient | No
     """Ask the gateway who a token is: one request, by a caller that holds nothing else.
 
     No stream is opened for it, and nothing renews the token: a refusal is
-    the answer.
+    the answer, and so is a 503 (`HttpTransport.ask_who_its_token_is`).
     """
 
     async def ask(token: str) -> UserResponse:
         asking = HttpTransport(base_url, token=Variable[str | None](token), channels=(), timing=timing, http=http)
         try:
-            return await asking.get_current_user()
+            return await asking.ask_who_its_token_is()
         finally:
             await asking.close()
 

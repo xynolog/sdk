@@ -34,6 +34,7 @@ import {
   type RetryBudget,
   type TransportTiming,
   DEFAULT_CLIENT_TIMING,
+  ServiceEnvironmentVariable,
 } from '@xynolog/core';
 import { HttpContentTransport, HttpTransport } from '@xynolog/http-transport';
 import {
@@ -460,12 +461,14 @@ async function run(line: string): Promise<void> {
   }
 }
 
-// Exports only when the suite names an OTLP endpoint in the environment. The
-// driver is the transport's, so it reports the transport's version.
-initObservabilityNode({
-  serviceName: 'xynolog-conformance-driver',
-  serviceVersion: manifest.version,
-});
+// Exports only when the suite names an OTLP endpoint in the environment; the
+// exporters read it themselves. The driver is the transport's, so it reports
+// the transport's version.
+if (ServiceEnvironmentVariable.OTEL_EXPORTER_OTLP_ENDPOINT in process.env)
+  initObservabilityNode({
+    serviceName: 'xynolog-conformance-driver',
+    serviceVersion: manifest.version,
+  });
 
 const lines = createInterface({ input: process.stdin });
 lines.on('line', (line) => void run(line));

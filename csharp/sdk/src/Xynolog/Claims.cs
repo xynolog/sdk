@@ -292,19 +292,24 @@ public sealed class Claims
                 .ConfigureAwait(Spawning.Captures);
             replySequence = reply.Sequence;
             var record = Bus.Decoded<JobClaimedResult>(reply.Frame.Channel, reply.Frame.Payload).Response;
+            // A job whose reply carried no trace has one of its own all the same, begun here, which is no claim's and no
+            // other job's: every message the job sends is in it.
+            var trace = reply.Trace == default
+                ? new ActivityContext(ActivityTraceId.CreateRandom(), ActivitySpanId.CreateRandom(), ActivityTraceFlags.Recorded)
+                : reply.Trace;
             string? fault;
             acquired = record.Metadata.Type switch
             {
                 JobType.Mark => TryReadParams<MarkJobParams>(record, out _, out fault)
-                    ? new HeldMarkJob(this, wire, record, reply.Trace) : null,
+                    ? new HeldMarkJob(this, wire, record, trace) : null,
                 JobType.Yield => TryReadParams<GenerationJobParams>(record, out var generation, out fault)
-                    ? new HeldYieldJob(this, wire, record, AnchorOf(generation.Context), reply.Trace) : null,
+                    ? new HeldYieldJob(this, wire, record, AnchorOf(generation.Context), trace) : null,
                 _ => throw new JsonException("Unknown claimed job type."),
             };
             if (fault is not null)
             {
                 malformed = Malformed(record, fault);
-                malformedTrace = reply.Trace;
+                malformedTrace = trace;
             }
         }
         catch (BusRequestError error)

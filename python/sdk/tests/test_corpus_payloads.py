@@ -15,12 +15,16 @@ step writes: the gateway never sends it, it is written for a client to refuse,
 and its case holds the refusal. A member that a gateway stamps (its name
 begins with `_`) and the payload's type does not declare is left out as it is
 read.
+
+A backend's `emit` may state that its payload is one a client turns away
+(`turnedAway`, read off the step as `ConformanceStepBackend` reads it):
+`refused`, which a client cannot read, or read without the members it names,
+which hold no value a client recognizes. Every other payload is read whole.
 """
 
 import contextlib
 import json
 from collections.abc import Iterator, Mapping
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
 
@@ -33,7 +37,7 @@ from xynolog.channels import CHANNELS
 from xynolog.model import written
 from xynolog.required import decoded_as, said
 from xynolog.transport import Frame
-from xynolog.types import ConformanceCase, Fault, FrameRefusal
+from xynolog.types import ConformanceCase, ConformanceStepBackend, ConformanceStepBackendTurnedAwayObject, Fault, FrameRefusal
 
 CORPORA: Final = tuple(CONFORMANCE / corpus for corpus in ("sdk/wire", "sdk/live", "worker/cases"))
 
@@ -42,49 +46,6 @@ BOUND: Final[Mapping[str, JsonValue]] = {
     **{name: f"did:web:example.org:users:{name}" for name in ("client", "participant")},
 }
 """The values the suite binds before every case begins."""
-
-
-@dataclass(frozen=True, slots=True)
-class Refused:
-    """A payload a client refuses."""
-
-
-@dataclass(frozen=True, slots=True)
-class ReadWithout:
-    """A payload a client reads, and writes back without the members at `paths`: a code it does not recognize, which a reader leaves out."""
-
-    paths: tuple[str, ...]
-
-
-@dataclass(frozen=True, slots=True)
-class TurnedAway:
-    """A payload the corpus states to see a client turn it away, in the file it is in, as it is read, with why."""
-
-    file: str
-    payload: JsonObject
-    read: Refused | ReadWithout
-    why: str
-
-
-TURNED_AWAY: Final = (
-    TurnedAway(
-        "failure-codes.json",
-        {"message": "a code from the future", "code": "not-invented-yet"},
-        ReadWithout(("$.code",)),
-        "a failure's code no client knows: the request is rejected (errors/codes.json, busRequest's unrecognizedFailure), "
-        "and the failure is its channel's",
-    ),
-    TurnedAway(
-        "failure-codes.json", {"code": "not-found"}, Refused(), "a failure with no words, which the case expects every client to refuse"
-    ),
-    TurnedAway(
-        "malformed-reply.json",
-        {"response": {"status": "running", "params": {"resourceId": "r1"}}},
-        Refused(),
-        "a reply missing what its schema requires, which the case expects a client to refuse",
-    ),
-)
-"""Each payload the corpus states to see a client turn it away: each must be found, and be read as it says."""
 
 
 class OnlyARunTells(Exception):
@@ -143,17 +104,26 @@ def resolved(value: JsonValue, names: Mapping[str, JsonValue]) -> JsonValue:
             return value
 
 
-def frames(case: JsonValue) -> Iterator[tuple[str, JsonValue]]:
-    """Every frame `case` states that a run does not alone tell, each its channel and its payload as resolved, in the case's order.
+type TurnedAway = str | ConformanceStepBackendTurnedAwayObject | None
+"""How a payload is turned away, as a backend step states it: nothing for a payload a client reads whole."""
+
+
+def frames(case: JsonValue) -> Iterator[tuple[str, JsonValue, TurnedAway]]:
+    """Every frame `case` states that a run does not alone tell, in order: its channel, its payload as resolved, and how it is turned away.
 
     A name a `let` step binds holds from that step on.
     """
     names: dict[str, JsonValue] = dict(BOUND)
 
-    def walk(value: JsonValue) -> Iterator[tuple[str, JsonValue]]:
+    def walk(value: JsonValue, turned_away: TurnedAway = None) -> Iterator[tuple[str, JsonValue, TurnedAway]]:
         match value:
             case {"backend": "carry"}:
                 return
+            case dict() if "backend" in value:
+                step = ConformanceStepBackend.model_validate(value)
+                for name, member in value.items():
+                    # The step's marker is of the frame its `with` states, and of nothing within it.
+                    yield from walk(member, step.turned_away if name == "with" else None)
             case dict():
                 if isinstance(bindings := value.get("let"), dict):
                     for name, bound in bindings.items():
@@ -162,7 +132,7 @@ def frames(case: JsonValue) -> Iterator[tuple[str, JsonValue]]:
                 match value:
                     case {"channel": str(channel), "payload": payload}:
                         with contextlib.suppress(OnlyARunTells):
-                            yield channel, resolved(payload, names)
+                            yield channel, resolved(payload, names), turned_away
                     case _:
                         pass
                 for member in value.values():
@@ -177,13 +147,14 @@ def frames(case: JsonValue) -> Iterator[tuple[str, JsonValue]]:
 
 
 def left_out(path: str, read_: JsonValue, back: JsonValue) -> list[str]:
-    """The paths of the members of `read_` that `back` leaves out."""
+    """The paths of the members of `read_` that `back` leaves out, each the names of the members it is within and its own joined by dots."""
     match read_, back:
         case dict(), dict():
             return [
                 found
                 for name, member in read_.items()
-                for found in ([f"{path}.{name}"] if name not in back else left_out(f"{path}.{name}", member, back[name]))
+                for within in [f"{path}.{name}" if path else name]
+                for found in ([within] if name not in back else left_out(within, member, back[name]))
             ]
         case list(), list() if len(read_) == len(back):
             return [
@@ -247,11 +218,12 @@ def test_every_case_is_a_conformance_case() -> None:
 
 def test_every_payload_is_written_back_as_it_was_read() -> None:
     failed: list[str] = []
-    found: set[str] = set()
     held = 0
+    refused = 0
+    read_without = 0
     recorded = 0
     for file, case in corpus():
-        for name, payload in frames(case):
+        for name, payload, turned_away in frames(case):
             where = f"{file.relative_to(CONFORMANCE)} {name}"
             channel = CHANNELS.get(name)
             if channel is None:
@@ -260,33 +232,34 @@ def test_every_payload_is_written_back_as_it_was_read() -> None:
             if not isinstance(payload, dict):
                 failed.append(f"{where}: {shown(payload)} is no object")
                 continue
-            said_ = next((said_ for said_ in TURNED_AWAY if said_.file == file.name and shown(said_.payload) == shown(payload)), None)
             back = read_back(channel, payload)
-            if said_ is None:
-                if isinstance(back, str):
-                    failed.append(f"{where}: {shown(payload)} was not read: {back}")
-                    continue
-                held += 1
-                recorded += is_recorded(channel)
-                lost = [path for path in left_out("$", payload, back) if not path.rsplit(".", 1)[-1].startswith("_")]
-                if lost:
-                    failed.append(f"{where}: {shown(payload)} lost {', '.join(lost)}, written back as {shown(back)}")
-                elif not same(without(payload, back), back):
-                    failed.append(f"{where}: {shown(payload)} was written back as {shown(back)}")
-                continue
-            found.add(said_.why)
-            match said_.read, back:
-                case Refused(), str():
-                    pass
-                case Refused(), _:
-                    failed.append(f"{where}: {shown(payload)} is said to be refused, and was read as {shown(back)}")
-                case ReadWithout(paths=paths), str(why):
-                    failed.append(f"{where}: {shown(payload)} is said to be read without {', '.join(paths)}, and was not read: {why}")
-                case ReadWithout(paths=paths), _:
-                    if tuple(left_out("$", payload, back)) != paths or not same(without(payload, back), back):
+            match turned_away:
+                case None:
+                    if isinstance(back, str):
+                        failed.append(f"{where}: {shown(payload)} was not read: {back}")
+                        continue
+                    held += 1
+                    recorded += is_recorded(channel)
+                    lost = [path for path in left_out("", payload, back) if not path.rsplit(".", 1)[-1].startswith("_")]
+                    if lost:
+                        failed.append(f"{where}: {shown(payload)} lost {', '.join(lost)}, written back as {shown(back)}")
+                    elif not same(without(payload, back), back):
+                        failed.append(f"{where}: {shown(payload)} was written back as {shown(back)}")
+                case "refused":
+                    refused += 1
+                    if not isinstance(back, str):
+                        failed.append(f"{where}: {shown(payload)} is said to be refused, and was read as {shown(back)}")
+                case ConformanceStepBackendTurnedAwayObject(read_without=paths):
+                    read_without += 1
+                    if isinstance(back, str):
+                        failed.append(f"{where}: {shown(payload)} is said to be read without {', '.join(paths)}, and was not read: {back}")
+                    elif sorted(left_out("", payload, back)) != sorted(paths) or not same(without(payload, back), back):
                         stated = f"{where}: {shown(payload)} is said to be read without {', '.join(paths)}"
                         failed.append(f"{stated}, and was written back as {shown(back)}")
+                case str(other):
+                    failed.append(f"{where}: turned away as {other}, which no walk reads")
     assert failed == []
-    assert [said_.why for said_ in TURNED_AWAY if said_.why not in found] == [], "a payload said to be turned away is not in the corpora"
+    assert refused > 0, "the corpora turned no payload away as refused: the walk is not reading `turnedAway`"
+    assert read_without > 0, "the corpora turned no payload away as read without a member: the walk is not reading `turnedAway`"
     assert held >= 150, f"the corpora gave {held} payloads: the walk is reading the wrong thing"
     assert recorded > 0, "the corpora gave no recorded event: the walk is reading the wrong thing"

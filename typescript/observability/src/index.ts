@@ -18,6 +18,8 @@
  *     traceparent as the parent context.
  *   - `withoutTrace(fn)` — run `fn` in no trace, so that what it starts
  *     begins a trace of its own.
+ *   - `beginTrace()` — the carrier of a trace of its own, begun where it is
+ *     called, for work that arrived in none.
  *   - `getActiveTraceparent()` — read the active span's traceparent, for
  *     an outbound request's `traceparent` header.
  *   - `recordBusSent(channel, scope?)` — count an emit a client sent.
@@ -38,6 +40,7 @@ import {
   SpanKind,
   SpanStatusCode,
   trace,
+  TraceFlags,
   type Attributes,
   type Counter,
   type Span,
@@ -160,6 +163,30 @@ export function withTraceparent<T>(
  */
 export function withoutTrace<T>(fn: () => T): T {
   return context.with(ROOT_CONTEXT, fn);
+}
+
+/** `count` random bytes, as lower-case hex. */
+const randomHex = (count: number): string =>
+  Array.from(crypto.getRandomValues(new Uint8Array(count)), (byte) =>
+    byte.toString(16).padStart(2, '0'),
+  ).join('');
+
+/**
+ * A trace of its own, begun here: the carrier of a context of new ids, the
+ * trace of nothing that came before it, which work continues by
+ * `withTraceparent`. None in a process that has set up no OpenTelemetry,
+ * whose propagation carries no trace.
+ */
+export function beginTrace(): TraceCarrier | undefined {
+  const begun = trace.setSpanContext(ROOT_CONTEXT, {
+    traceId: randomHex(16),
+    spanId: randomHex(8),
+    traceFlags: TraceFlags.SAMPLED,
+  });
+  const carrier: Record<string, string> = {};
+  propagation.inject(begun, carrier);
+  const traceparent = carrier['traceparent'];
+  return traceparent === undefined ? undefined : { traceparent };
 }
 
 // ── Metrics ────────────────────────────────────────────────────────────

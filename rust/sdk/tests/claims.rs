@@ -14,6 +14,7 @@ use opentelemetry::{Context, global};
 use opentelemetry_sdk::propagation::TraceContextPropagator;
 use serde_json::{Map, Value, json};
 use std::collections::VecDeque;
+use std::path::Path;
 use std::sync::{Arc, Mutex, Once};
 use std::time::Duration;
 use xynolog::bus::reply_channels_for;
@@ -35,7 +36,8 @@ use xynolog::types::{
     JobFilter, JobProgress, JobType, MarkJobDone, ResourceId, YieldJobResult,
 };
 use xynolog::types::{
-    ClaimRefusal, HeldJobStall, JobCheckpoint, JobFailure, JobReached, TraceCarrier,
+    ClaimRefusal, HeldJobStall, JobCheckpoint, JobFailCommand, JobFailure, JobReached,
+    JobReportProgressCommand, JobStartCommand, TraceCarrier,
 };
 
 /// What the stand-in dispatcher answers the next claims with, and what the
@@ -2128,8 +2130,15 @@ async fn the_first_claim_and_one_an_announcement_wakes_are_made_in_no_trace() {
     );
 }
 
+/// The id of the trace `carrier` states.
+fn trace_id(carrier: &TraceCarrier) -> String {
+    let id = carrier.traceparent.split('-').nth(1);
+    id.expect("a traceparent states a trace id").to_owned()
+}
+
 #[tokio::test(start_paused = true)]
-async fn a_held_job_states_the_trace_its_reply_arrived_in_and_none_when_it_arrived_in_none() {
+async fn a_held_job_states_the_trace_its_reply_arrived_in_and_one_of_its_own_when_it_arrived_in_none()
+ {
     // The first claim's own answer is lost on the wire, and the test answers
     // it by hand.
     let w = world_meeting(vec![
@@ -2152,17 +2161,29 @@ async fn a_held_job_states_the_trace_its_reply_arrived_in_and_none_when_it_arriv
         arrived_in.clone(),
     );
     let first = reading.await.expect("the reader");
-    assert_eq!(first.trace(), Some(&arrived_in));
+    assert_eq!(first.trace(), &arrived_in);
 
     w.offer(running("job-2", "mark", json!({}), highlighting()));
+    w.offer(running("job-3", "mark", json!({}), highlighting()));
     finish(first).with_context(in_span('7')).await;
     let second = held(&claims).await;
-    assert_eq!(
-        second.trace(),
-        None,
-        "its reply arrived in no trace: it is not in that of the job settled before it"
+    let begun = second.trace().clone();
+    let (version, rest) = begun.traceparent.split_at(3);
+    assert_eq!(version, "00-", "a W3C traceparent: {}", begun.traceparent);
+    assert!(
+        rest.len() == 32 + 1 + 16 + 3 && rest.ends_with("-01"),
+        "a sampled trace and span of it: {}",
+        begun.traceparent
+    );
+    assert!(
+        ![REPLY_TRACE.to_owned(), "7".repeat(32)].contains(&trace_id(&begun)),
+        "its reply arrived in no trace: it has one of its own, not that of a reply or of \
+         the job settled before it"
     );
     finish(second).await;
+    let third = held(&claims).await;
+    assert_ne!(trace_id(third.trace()), trace_id(&begun), "each job's own");
+    finish(third).await;
 }
 
 #[tokio::test(start_paused = true)]
@@ -2217,15 +2238,73 @@ async fn a_job_its_worker_stops_holding_is_failed_in_its_own_trace_not_the_stopp
 }
 
 #[tokio::test(start_paused = true)]
-async fn a_job_whose_reply_arrived_in_no_trace_is_failed_at_a_stop_in_the_stoppers() {
+async fn a_job_whose_reply_arrived_in_no_trace_is_failed_at_a_stop_in_its_own_not_the_stoppers() {
     let w = world();
     w.offer(running("job-1", "mark", json!({}), highlighting()));
     let claims = w.claims(everything());
-    let _job = held(&claims).await;
+    let job = held(&claims).await;
+    let own = trace_id(job.trace());
 
     claims.stop().with_context(in_span('9')).await;
 
-    assert_eq!(w.made_in("job:fail"), [Some("9".repeat(32))]);
+    assert_eq!(w.made_in("job:fail"), [Some(own)]);
+}
+
+/// What a job sends from code that is in no trace is sent in the job's
+/// trace: a job never sends under none (WORKER-CONTRACT T1).
+#[tokio::test(start_paused = true)]
+async fn what_a_job_sends_from_code_in_no_trace_is_sent_in_the_jobs_own() {
+    let w = world();
+    w.offer(running("job-1", "mark", json!({}), highlighting()));
+    let claims = w.claims(everything());
+    let job = held(&claims).await;
+    let own = trace_id(job.trace());
+
+    job.start().await.expect("sent");
+    job.progress(JobProgress::new(50.0)).await.expect("sent");
+    job.fail("kaboom", JobFailure::default())
+        .await
+        .expect("sent");
+    turn().await;
+
+    for channel in ["job:start", "job:report-progress", "job:fail"] {
+        assert_eq!(w.made_in(channel), [Some(own.clone())], "{channel}");
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_job_whose_reply_arrived_in_no_trace_and_whose_params_are_not_its_job_types_is_failed_in_one_of_its_own()
+ {
+    let w = world();
+    for id in ["job-1", "job-2"] {
+        w.offer(running(
+            id,
+            "mark",
+            json!({}),
+            json!({ "motivation": "highlighting", "density": "many" }),
+        ));
+    }
+    w.offer(running("job-3", "mark", json!({}), highlighting()));
+    let claims = w.claims(everything());
+    let job = held(&claims).await;
+
+    let failed = w.made_in("job:fail");
+    assert_eq!(failed.len(), 2);
+    let traces: Vec<String> = failed
+        .into_iter()
+        .map(|trace| trace.expect("a job never sends under no trace"))
+        .collect();
+    assert_ne!(traces[0], traces[1], "two jobs, two traces");
+    assert!(
+        !traces.contains(&trace_id(job.trace())),
+        "nor the trace of the job held after them"
+    );
+    assert_eq!(
+        w.made_in("job:claim"),
+        [None, None, None],
+        "a claim is in none"
+    );
+    finish(job).await;
 }
 
 #[tokio::test(start_paused = true)]
@@ -2247,4 +2326,123 @@ async fn a_job_dropped_unsettled_is_failed_in_its_own_trace() {
     turn().await;
 
     assert_eq!(w.made_in("job:fail"), [Some(REPLY_TRACE.to_owned())]);
+}
+
+/// `value` with each `$var` resolved by `names`.
+fn resolved(names: &Map<String, Value>, value: &Value) -> Value {
+    match value {
+        Value::Object(members) => match members.get("$var").and_then(Value::as_str) {
+            Some(name) => names
+                .get(name)
+                .cloned()
+                .unwrap_or_else(|| panic!("${name} is bound by nothing")),
+            None => Value::Object(
+                members
+                    .iter()
+                    .map(|(key, member)| (key.clone(), resolved(names, member)))
+                    .collect(),
+            ),
+        },
+        Value::Array(items) => {
+            Value::Array(items.iter().map(|item| resolved(names, item)).collect())
+        }
+        other => other.clone(),
+    }
+}
+
+/// protocol/conformance/worker/cases/anchored-job.json, read here and run as
+/// its worker driver runs it: a `yield` job whose context is focused on an
+/// annotation names it on its `job:start`, on its progress and the progress
+/// record that carries, and on its settling (WORKER-CONTRACT L1, L2).
+#[tokio::test(start_paused = true)]
+async fn a_job_anchored_to_an_annotation_names_it_on_every_lifecycle_message_as_the_case_states() {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../protocol/conformance/worker/cases/anchored-job.json");
+    let text = std::fs::read_to_string(&path);
+    let text = text.unwrap_or_else(|error| panic!("{}: {error}", path.display()));
+    let case: Value = serde_json::from_str(&text).expect("the case is JSON");
+    // What the suite binds before a case begins.
+    let mut names = Map::new();
+    names.insert("r1".to_owned(), json!("res-1"));
+    names.insert("client".to_owned(), json!("did:web:kb.example:users:u"));
+    let w = world();
+    let mut claims = None;
+    let mut job = None;
+    let mut expected = Vec::new();
+    for step in case["steps"].as_array().expect("the case's steps") {
+        if let Some(Value::Object(bindings)) = step.get("let") {
+            for (name, value) in bindings {
+                let value = resolved(&names, value);
+                names.insert(name.clone(), value);
+            }
+        }
+        // Only what the job reads is resolved: a frame's `correlationId` is
+        // the one the wire carried, which the stand-in answers by itself.
+        let with = &step["with"];
+        match (step["driver"].as_str(), step["backend"].as_str()) {
+            (Some("claim"), _) => {
+                let accepts = serde_json::from_value(resolved(&names, &with["accepts"]));
+                claims = Some(w.claims(accepts.expect("what the worker accepts")));
+            }
+            (_, Some("emit")) if with["channel"] == "job:claimed" => {
+                w.offer(resolved(&names, &with["payload"]["response"]));
+                job = Some(held(claims.as_ref().expect("claiming")).await);
+            }
+            (Some("start"), _) => {
+                let holding = job.as_ref().expect("a job held");
+                holding.start().await.expect("sent");
+            }
+            (Some("progress"), _) => {
+                let percentage = with["percentage"].as_f64().expect("a percentage");
+                let holding = job.as_ref().expect("a job held");
+                holding
+                    .progress(JobProgress::new(percentage))
+                    .await
+                    .expect("sent");
+            }
+            (Some("fail"), _) => {
+                let class = serde_json::from_value(with["failureClass"].clone());
+                let failure = JobFailure {
+                    failure_class: Some(class.expect("a failure class")),
+                    ..JobFailure::default()
+                };
+                let error = with["error"].as_str().expect("an error");
+                let holding = job.take().expect("a job held");
+                holding.fail(error, failure).await.expect("sent");
+            }
+            _ => {}
+        }
+        // What the job says is its payload: the body's other members, the
+        // stream's `clientId` and a claim's `correlationId`, are bound as
+        // the wire carries them, which no job decides.
+        let body = &step["body"];
+        if step["wire"] == "POST /bus/emit" && body["channel"] != "job:claim" {
+            let channel = body["channel"].as_str().expect("a channel").to_owned();
+            expected.push((channel, resolved(&names, &body["payload"])));
+        }
+    }
+    let said = w.said();
+    assert_eq!(said.len(), 3, "{said:?}");
+    assert_eq!(said.len(), expected.len());
+    for ((channel, payload), (stated, body)) in said.into_iter().zip(expected) {
+        assert_eq!(channel, stated);
+        match channel.as_str() {
+            "job:start" => assert_eq!(
+                serde_json::from_value::<JobStartCommand>(payload).expect("a start"),
+                serde_json::from_value::<JobStartCommand>(body).expect("a start"),
+            ),
+            "job:report-progress" => assert_eq!(
+                serde_json::from_value::<JobReportProgressCommand>(payload).expect("a report"),
+                serde_json::from_value::<JobReportProgressCommand>(body).expect("a report"),
+            ),
+            "job:fail" => assert_eq!(
+                serde_json::from_value::<JobFailCommand>(payload).expect("a failure"),
+                serde_json::from_value::<JobFailCommand>(body).expect("a failure"),
+            ),
+            other => panic!("{other} is said: {payload}"),
+        }
+    }
+    if let Some(claims) = claims {
+        claims.stop().await;
+    }
 }

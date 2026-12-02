@@ -75,9 +75,12 @@ let table : t =
         record and `transport` the transport's; `member` is `Owner.member`, a \
         member of the client type Owner (specs/src/client/types) or a \
         parameter of a state unit or function client/surface.json lists. A row \
-        with neither is fixed, and no conformance case overrides it. Each of \
-        these is what a client does unasked. Which failures are worth an \
-        attempt is specs/src/retry/rules.json.";
+        with neither is fixed, and no conformance case overrides it. A worker \
+        conformance case (conformance/worker) overrides only the rows a worker \
+        reads: those whose `record` is `transport`, and those whose `member` \
+        is a member of ClaimOptions. Each of these is what a client does \
+        unasked. Which failures are worth an attempt is \
+        specs/src/retry/rules.json.";
      timing =
        [
          ({
@@ -212,7 +215,10 @@ let table : t =
                further failure doubles it, up to `maxReconnectMs`, and a \
                successful open resets it. Also the cadence at which a \
                transport with no usable credential checks for one, which costs \
-               no request.";
+               no request. It also paces a session's renewal after a renewal \
+               that got no answer: each wait is the equal jitter of its step, \
+               the step `reconnectMs` doubling to `maxReconnectMs` \
+               (specs/src/session/cases.json).";
           }
            : timing_item);
          ({

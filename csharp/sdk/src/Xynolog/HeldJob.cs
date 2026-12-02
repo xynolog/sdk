@@ -15,7 +15,8 @@ public partial interface IHeldJob
     public long Attempt { get; }
     /// <summary>The annotation a yield job's gathered context is focused on, if it is focused on one.</summary>
     public AnnotationId? AnnotationId { get; }
-    /// <summary>The trace the job was dispatched in, which its lifecycle messages continue.</summary>
+    /// <summary>The trace the job was dispatched in, which its lifecycle messages continue: the one its reply carried, or,
+    /// when the reply carried none, a fresh one begun for the job as its reply was read.</summary>
     public ActivityContext Trace { get; }
     /// <summary>Signalled when the job is cancelled while held, so its work can stop.</summary>
     public CancellationToken Cancelled { get; }
@@ -263,6 +264,9 @@ public abstract partial class HeldJob : IHeldJob
         try
         {
             RequireHeld();
+            // Every message the job sends is in its trace: in the span of the code that sends it when that span is of
+            // the job's trace, and in the job's trace itself when the code sending it is in another trace or none.
+            using var context = Activity.Current?.TraceId == Trace.TraceId ? null : InTrace(Trace, "job message");
             await action().ConfigureAwait(Spawning.Captures);
         }
         finally { turn.Release(); }
