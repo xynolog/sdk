@@ -250,7 +250,6 @@ function againstMark(
     return 'back' in reading
       ? `is marked refused, and was read as ${shown(reading.back)}`
       : undefined;
-  if (typeof mark === 'string') return `is marked ${mark}, no mark there is`;
   const named = [...mark.readWithout].sort();
   if ('not' in reading)
     return `is marked read without ${named.join(', ')}, and was not read: ${reading.not}`;

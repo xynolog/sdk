@@ -2,7 +2,7 @@
 -- Regenerate: make generate (codegen/lib/haskell_sdk/haskell_sdk.ml)
 {-# LANGUAGE OverloadedStrings #-}
 
-module Xynolog.Internal.Generated.Models.ConformanceStep (ConformanceStep (..), ConformanceStepAbandon (..), ConformanceStepBackend (..), ConformanceStepBackendBackend (..), conformanceStepBackendBackendText, ConformanceStepBackendTurnedAway (..), ConformanceStepBackendTurnedAwayObject (..), ConformanceStepCarried (..), ConformanceStepClaimed (..), ConformanceStepClosed (..), ConformanceStepCompletes (..), ConformanceStepDriver (..), ConformanceStepError (..), ConformanceStepFetches (..), ConformanceStepFetchesFetchesItem (..), ConformanceStepFrame (..), ConformanceStepFrames (..), ConformanceStepHolds (..), ConformanceStepLeave (..), ConformanceStepLet (..), ConformanceStepObserve (..), ConformanceStepObserveObserve (..), ConformanceStepProgress (..), ConformanceStepQuiet (..), ConformanceStepReaches (..), ConformanceStepRefused (..), ConformanceStepScopes (..), ConformanceStepSettles (..), ConformanceStepSettlesAbandoned (..), ConformanceStepSignalled (..), ConformanceStepStalled (..), ConformanceStepState (..), ConformanceStepStays (..), ConformanceStepWire (..), ConformanceStepWireAt (..), conformanceStepWireAtText) where
+module Xynolog.Internal.Generated.Models.ConformanceStep (ConformanceStep (..), ConformanceStepAbandon (..), ConformanceStepBackend (..), ConformanceStepBackendBackend (..), conformanceStepBackendBackendText, ConformanceStepBackendTurnedAway (..), ConformanceStepBackendTurnedAwayObject (..), ConformanceStepBackendTurnedAwayRefused (..), conformanceStepBackendTurnedAwayRefusedText, ConformanceStepCarried (..), ConformanceStepClaimed (..), ConformanceStepClosed (..), ConformanceStepCompletes (..), ConformanceStepDriver (..), ConformanceStepError (..), ConformanceStepFetches (..), ConformanceStepFetchesFetchesItem (..), ConformanceStepFrame (..), ConformanceStepFrames (..), ConformanceStepHolds (..), ConformanceStepLeave (..), ConformanceStepLet (..), ConformanceStepObserve (..), ConformanceStepObserveObserve (..), ConformanceStepProgress (..), ConformanceStepQuiet (..), ConformanceStepReaches (..), ConformanceStepRefused (..), ConformanceStepScopes (..), ConformanceStepSettles (..), ConformanceStepSettlesAbandoned (..), ConformanceStepSignalled (..), ConformanceStepStalled (..), ConformanceStepState (..), ConformanceStepStays (..), ConformanceStepWire (..), ConformanceStepWireAt (..), conformanceStepWireAtText) where
 
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
@@ -115,12 +115,12 @@ conformanceStepBackendBackendText ConformanceStepBackendBackendDown = "down"
 conformanceStepBackendBackendText ConformanceStepBackendBackendUp = "up"
 conformanceStepBackendBackendText ConformanceStepBackendBackendArchivist = "archivist"
 
-data ConformanceStepBackendTurnedAway = ConformanceStepBackendTurnedAwayText Text | ConformanceStepBackendTurnedAwayObject ConformanceStepBackendTurnedAwayObject deriving (Eq, Show)
+data ConformanceStepBackendTurnedAway = ConformanceStepBackendTurnedAwayRefused ConformanceStepBackendTurnedAwayRefused | ConformanceStepBackendTurnedAwayObject ConformanceStepBackendTurnedAwayObject deriving (Eq, Show)
 
-instance FromJSON ConformanceStepBackendTurnedAway where parseJSON = \value -> readMember "ConformanceStepBackendTurnedAway" [([Signature {signatureKind = TextKind, signatureRequired = [], signatureAllowed = Nothing, signatureFixed = [], signatureShape = Nothing, signatureValues = Nothing}], ConformanceStepBackendTurnedAwayText <$> parseJSON value), ([Signature {signatureKind = ObjectKind, signatureRequired = ["readWithout"], signatureAllowed = Just ["readWithout"], signatureFixed = [], signatureShape = Nothing, signatureValues = Nothing}], ConformanceStepBackendTurnedAwayObject <$> parseJSON value)] value
+instance FromJSON ConformanceStepBackendTurnedAway where parseJSON = \value -> readMember "ConformanceStepBackendTurnedAway" [([Signature {signatureKind = TextKind, signatureRequired = [], signatureAllowed = Nothing, signatureFixed = [], signatureShape = Nothing, signatureValues = Just [String "refused"]}], ConformanceStepBackendTurnedAwayRefused <$> parseJSON value), ([Signature {signatureKind = ObjectKind, signatureRequired = ["readWithout"], signatureAllowed = Just ["readWithout"], signatureFixed = [], signatureShape = Nothing, signatureValues = Nothing}], ConformanceStepBackendTurnedAwayObject <$> parseJSON value)] value
 
 instance ToJSON ConformanceStepBackendTurnedAway where
-  toJSON (ConformanceStepBackendTurnedAwayText value) = toJSON value
+  toJSON (ConformanceStepBackendTurnedAwayRefused value) = toJSON value
   toJSON (ConformanceStepBackendTurnedAwayObject value) = toJSON value
 
 data ConformanceStepBackendTurnedAwayObject = MkConformanceStepBackendTurnedAwayObject
@@ -131,6 +131,15 @@ data ConformanceStepBackendTurnedAwayObject = MkConformanceStepBackendTurnedAway
 instance FromJSON ConformanceStepBackendTurnedAwayObject where parseJSON = withObject "ConformanceStepBackendTurnedAwayObject" (\fields -> MkConformanceStepBackendTurnedAwayObject <$> (fields .: "readWithout"))
 
 instance ToJSON ConformanceStepBackendTurnedAwayObject where toJSON value = Object (KM.fromList (concat [[("readWithout", toJSON (conformanceStepBackendTurnedAwayObjectReadWithout value))]]))
+
+data ConformanceStepBackendTurnedAwayRefused = ConformanceStepBackendTurnedAwayRefusedRefused deriving (Eq, Show)
+
+instance FromJSON ConformanceStepBackendTurnedAwayRefused where parseJSON = \value -> if value == String "refused" then pure ConformanceStepBackendTurnedAwayRefusedRefused else fail "unknown enumeration member"
+
+instance ToJSON ConformanceStepBackendTurnedAwayRefused where toJSON ConformanceStepBackendTurnedAwayRefusedRefused = String "refused"
+
+conformanceStepBackendTurnedAwayRefusedText :: ConformanceStepBackendTurnedAwayRefused -> Text
+conformanceStepBackendTurnedAwayRefusedText ConformanceStepBackendTurnedAwayRefusedRefused = "refused"
 
 data ConformanceStepCarried = MkConformanceStepCarried
   { conformanceStepCarriedCarried :: Text,

@@ -121,6 +121,10 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** the `"refused"` branch of a conformance step's `turnedAway` is
+  a type of its one value, generated from Protocol's `ConformanceStep.json`,
+  so no other text reads as it: `Conformance_step_backend_turned_away.t`'s
+  member is `Refused of Refused.t`, where it was `Text of string`.
 - **Breaking:** `Bus_log` writes each line in the form Protocol's
   `service-telemetry/log-lines.json` `bus` states. `Bus_log.line` and
   `Bus_log.write` take the generated `Bus_log.op` (`Bus_log.Emit`,

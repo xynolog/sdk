@@ -237,7 +237,7 @@ let cases =
           (Text_patterns.admitted "^[^\x00-\x7f]$"));
     case "a pattern of a form it does not read proves nothing" (fun () ->
         check "lookahead" false (Text_patterns.disjoint "^(?=a)" "^b$"));
-    case "a text of one value is the union's text, which the table holds"
+    case "a text of one value is a value of its own in a union, named for it"
       (fun () ->
         match
           (declared "U"
@@ -253,9 +253,15 @@ let cases =
              ])
             .form
         with
-        | Typing.Union { branches = [ text; _ ]; _ } ->
-            Alcotest.(check string) "variant" "Text" text.variant;
-            check "admits only text" true (Typing.admits_only_text text)
+        | Typing.Union { branches = [ refused; _ ]; _ } -> (
+            Alcotest.(check string) "variant" "Refused" refused.variant;
+            check "admits that value alone" false
+              (Typing.admits_only_text refused);
+            match refused.ty with
+            | Typing.Inline { form = Typing.Enum { values; _ }; _ } ->
+                check "its one value" true
+                  (values = [ Schema.String_literal "refused" ])
+            | _ -> Alcotest.fail "the refused branch is no enumeration")
         | _ -> Alcotest.fail "U is no union of two branches");
     case "a schema of a text or an integer bounds the integer alone" (fun () ->
         match
