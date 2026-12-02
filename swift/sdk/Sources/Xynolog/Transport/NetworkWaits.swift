@@ -21,21 +21,48 @@ package final class NetworkWaits: Sendable {
     package var unmet = 0
   }
 
+  private struct Waits {
+    var tallies: [NetworkWait: Tally] = [:]
+    /// Each wait still open, by the number it began as, and whether its task was cancelled.
+    var open: [Int: Bool] = [:]
+    var begun = 0
+  }
+
   @TaskLocal package static var bound: NetworkWaits?
 
-  private let tallies = Mutex<[NetworkWait: Tally]>([:])
+  private let waits = Mutex(Waits())
 
   package init() {}
 
-  package func tally(_ wait: NetworkWait) -> Tally { tallies.withLock { $0[wait] ?? Tally() } }
+  package func tally(_ wait: NetworkWait) -> Tally { waits.withLock { $0.tallies[wait] ?? Tally() } }
 
-  fileprivate func began(_ wait: NetworkWait) {
-    tallies.withLock { $0[wait, default: Tally()].begun += 1 }
+  /// How many waits are still open though their task was cancelled: the network's own stack has
+  /// yet to hand the cancellation back, off every executor.
+  package var cancelledOpen: Int { waits.withLock { $0.open.values.filter { $0 }.count } }
+
+  fileprivate func began(_ wait: NetworkWait) -> Int {
+    waits.withLock { waits in
+      waits.tallies[wait, default: Tally()].begun += 1
+      waits.begun += 1
+      waits.open[waits.begun] = false
+      return waits.begun
+    }
   }
 
-  fileprivate func ended(_ wait: NetworkWait, met: Bool) {
-    tallies.withLock { tallies in
-      if met { tallies[wait, default: Tally()].met += 1 } else { tallies[wait, default: Tally()].unmet += 1 }
+  fileprivate func cancelled(_ number: Int) {
+    waits.withLock { waits in
+      if waits.open[number] != nil { waits.open[number] = true }
+    }
+  }
+
+  fileprivate func ended(_ wait: NetworkWait, _ number: Int, met: Bool) {
+    waits.withLock { waits in
+      waits.open[number] = nil
+      if met {
+        waits.tallies[wait, default: Tally()].met += 1
+      } else {
+        waits.tallies[wait, default: Tally()].unmet += 1
+      }
     }
   }
 }
@@ -45,13 +72,17 @@ func waitingOnNetwork<Value>(
   _ wait: NetworkWait, _ operation: () async throws -> Value
 ) async throws -> Value {
   guard let waits = NetworkWaits.bound else { return try await operation() }
-  waits.began(wait)
+  let number = waits.began(wait)
   do {
-    let value = try await operation()
-    waits.ended(wait, met: true)
+    let value = try await withTaskCancellationHandler {
+      try await operation()
+    } onCancel: {
+      waits.cancelled(number)
+    }
+    waits.ended(wait, number, met: true)
     return value
   } catch {
-    waits.ended(wait, met: false)
+    waits.ended(wait, number, met: false)
     throw error
   }
 }

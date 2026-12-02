@@ -186,6 +186,10 @@ private final class Ledger: Sendable {
   func owed(_ waits: NetworkWaits) -> String? {
     let head = waits.tally(.head)
     let body = waits.tally(.body)
+    let cancelledOpen = waits.cancelledOpen
+    if cancelledOpen != 0 {
+      return "the client cancelled \(cancelledOpen) waits its HTTP client has yet to end"
+    }
     return heard.withLock { heard in
       if head.begun != heard.arrived + heard.failed {
         return "the client sent \(head.begun) requests, and the network heard \(heard.arrived)"
@@ -970,7 +974,7 @@ private func jobPoll(_ given: [String: JSONValue], _ clock: TestClock, _: CaseEx
 private func jobPollTimeout(_ given: [String: JSONValue], _ clock: TestClock, _: CaseExecutor) async throws
   -> Subject
 {
-  let (probe, client, ended, asking) = try await polling(clock)
+  let (_, client, ended, asking) = try await polling(clock)
   return Subject(
     counted: { ended.value == .timedOut ? 1 : 0 },
     owed: { nil }, act: nil,
