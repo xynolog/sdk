@@ -207,12 +207,14 @@ the coming release's, and gathers its changes as they land.
     spells a function. No release had another name for it.
   - An upload of a held file has one length, the size of the file it opens
     as the upload begins: `Started`, every `Progress` and every sending's
-    Content-Length state it. A sending that opens the file at another size
-    fails the upload as `Error`, saying both sizes, reported on the error
-    stream and not sent again. A held file that cannot be opened has no
+    Content-Length state it. The first sending reads that opening, and the
+    upload closes it if no sending did. A later sending that opens the file
+    at another size fails the upload as `Error`, saying both sizes, reported
+    on the error stream and not sent again. A held file that cannot be
+    opened, or that is not a regular file, a directory among them, has no
     size: its upload reports `Started` with no `total_bytes`, in a
-    `content.put` span with no `content.size_bytes`, then fails. No release
-    sent a held file otherwise.
+    `content.put` span with no `content.size_bytes`, then fails, sending
+    nothing. No release sent a held file otherwise.
   - The conformance driver runs `upload-held`, an upload of a file it writes
     and holds, and `resize-held`, which rewrites that file.
   - **Breaking:** `Registry.sign_out` and `Registry.remove` are
