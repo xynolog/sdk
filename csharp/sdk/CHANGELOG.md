@@ -73,6 +73,9 @@ the coming release's, and gathers its changes as they land.
   so no other text reads as it: `ConformanceStepBackendTurnedAway.Refused`
   holds `ConformanceStepBackendTurnedAwayRefused.Refused`, where
   `ConformanceStepBackendTurnedAway.Text` held a `string`.
+- The analyzer's `SEM005` lets the SDK read from the environment each
+  variable Protocol's `service-environment/variables.json` marks `sdk`, from
+  a list generated from the table, where it named `XYNOLOG_BUS_LOG` by hand.
 - A service account's client secret form posts the grant the generated
   `ClientSecretFormGrantType.ClientCredentials` names, where it spelled
   `client_credentials` by hand.
