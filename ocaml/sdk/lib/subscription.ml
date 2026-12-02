@@ -346,7 +346,8 @@ let dispatch t ~retired event =
                     ?scope:
                       (Option.map Identifiers.Resource_id.to_string route.scope)
                     ?trace:
-                      (Option.bind trace (fun (trace : Records.Trace_carrier.t) ->
+                      (Option.bind trace
+                         (fun (trace : Records.Trace_carrier.t) ->
                            Bus_log.trace_id trace.traceparent))
                     (Yojson.Safe.from_string (Bus_registry.encode payload));
                   (* What closing a retired stream at once would have lost. *)

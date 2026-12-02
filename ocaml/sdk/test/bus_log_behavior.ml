@@ -255,7 +255,8 @@ let upload () =
           ("format", "text/plain");
           ("storageUri", "file://uploads/a-name.txt");
         ]
-  | written -> Alcotest.failf "the PUT lines are [%s]" (String.concat "; " written)
+  | written ->
+      Alcotest.failf "the PUT lines are [%s]" (String.concat "; " written)
 
 let () =
   Unix.putenv Service_environment.xynolog_bus_log "1";

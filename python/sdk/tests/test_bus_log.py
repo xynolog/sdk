@@ -176,7 +176,14 @@ def test_the_variable_is_read_once_when_the_first_line_would_be_written(
 @pytest.mark.usefixtures("logging_the_bus")
 def test_the_lines_the_readme_shows_are_lines_the_log_writes(capsys: pytest.CaptureFixture[str]) -> None:
     bus_log("EMIT", "job:claim", {"accepts": [{"jobType": "yield"}]}, correlation_id=CORRELATION, scope=None, trace=None)
-    bus_log("RECV", "job:claim-failed", {"code": "none-pending", "message": "No pending job matches"}, correlation_id=CORRELATION, scope=None, trace=None)
+    bus_log(
+        "RECV",
+        "job:claim-failed",
+        {"code": "none-pending", "message": "No pending job matches"},
+        correlation_id=CORRELATION,
+        scope=None,
+        trace=None,
+    )
     shown = (PACKAGE / "README.md").read_text(encoding="utf-8")
     lines = written(capsys)
     assert len(lines) == 2

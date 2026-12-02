@@ -280,11 +280,9 @@ public class HttpContentTransport(private val transport: HttpTransport) : Conten
 
     private fun Arriving.contentType(): String = header("content-type") ?: "application/octet-stream"
 
-    override suspend fun getBinary(resourceId: ResourceId): ResourceRepresentation {
-        return Telemetry.getting(resourceId, stream = false) {
-            BusLog.line(BusOp.Get, "content", asked(resourceId, null), null, null, Telemetry.active())
-            whole(resourceId)
-        }
+    override suspend fun getBinary(resourceId: ResourceId): ResourceRepresentation = Telemetry.getting(resourceId, stream = false) {
+        BusLog.line(BusOp.Get, "content", asked(resourceId, null), null, null, Telemetry.active())
+        whole(resourceId)
     }
 
     private suspend fun whole(resourceId: ResourceId): ResourceRepresentation {
@@ -300,11 +298,9 @@ public class HttpContentTransport(private val transport: HttpTransport) : Conten
     @JvmExposeBoxed
     override fun getBinaryFuture(resourceId: ResourceId): CompletableFuture<ResourceRepresentation> = scope.futureOf { getBinary(resourceId) }
 
-    override suspend fun getBinaryStream(resourceId: ResourceId): ResourceRepresentationStream {
-        return Telemetry.getting(resourceId, stream = true) {
-            BusLog.line(BusOp.Get, "content", asked(resourceId, "stream"), null, null, Telemetry.active())
-            stream(resourceId)
-        }
+    override suspend fun getBinaryStream(resourceId: ResourceId): ResourceRepresentationStream = Telemetry.getting(resourceId, stream = true) {
+        BusLog.line(BusOp.Get, "content", asked(resourceId, "stream"), null, null, Telemetry.active())
+        stream(resourceId)
     }
 
     private suspend fun stream(resourceId: ResourceId): ResourceRepresentationStream {
@@ -329,31 +325,25 @@ public class HttpContentTransport(private val transport: HttpTransport) : Conten
     @JvmExposeBoxed
     override fun getBinaryStreamFuture(resourceId: ResourceId): CompletableFuture<ResourceRepresentationStream> = scope.futureOf { getBinaryStream(resourceId) }
 
-    override suspend fun getResourceGraph(resourceId: ResourceId): GetResourceResponse {
-        return Telemetry.gettingGraph(resourceId) {
-            BusLog.line(BusOp.Get, "content", asked(resourceId, "graph"), null, null, Telemetry.active())
-            exchange.answer(GetResourceResponse.serializer(), GET_RESOURCE_JSON_LD.method, GET_RESOURCE_JSON_LD.pathOf(resourceId))
-        }
+    override suspend fun getResourceGraph(resourceId: ResourceId): GetResourceResponse = Telemetry.gettingGraph(resourceId) {
+        BusLog.line(BusOp.Get, "content", asked(resourceId, "graph"), null, null, Telemetry.active())
+        exchange.answer(GetResourceResponse.serializer(), GET_RESOURCE_JSON_LD.method, GET_RESOURCE_JSON_LD.pathOf(resourceId))
     }
 
     @JvmExposeBoxed
     override fun getResourceGraphFuture(resourceId: ResourceId): CompletableFuture<GetResourceResponse> = scope.futureOf { getResourceGraph(resourceId) }
 
-    override suspend fun getAnnotations(resourceId: ResourceId): GetAnnotationsResponse {
-        return Telemetry.gettingAnnotations(resourceId) {
-            BusLog.line(BusOp.Get, "content", asked(resourceId, "annotations"), null, null, Telemetry.active())
-            exchange.answer(GetAnnotationsResponse.serializer(), GET_RESOURCE_ANNOTATIONS.method, GET_RESOURCE_ANNOTATIONS.pathOf(resourceId))
-        }
+    override suspend fun getAnnotations(resourceId: ResourceId): GetAnnotationsResponse = Telemetry.gettingAnnotations(resourceId) {
+        BusLog.line(BusOp.Get, "content", asked(resourceId, "annotations"), null, null, Telemetry.active())
+        exchange.answer(GetAnnotationsResponse.serializer(), GET_RESOURCE_ANNOTATIONS.method, GET_RESOURCE_ANNOTATIONS.pathOf(resourceId))
     }
 
     @JvmExposeBoxed
     override fun getAnnotationsFuture(resourceId: ResourceId): CompletableFuture<GetAnnotationsResponse> = scope.futureOf { getAnnotations(resourceId) }
 
-    override suspend fun getAnchoredText(resourceId: ResourceId): AnchoredTextAnswer {
-        return Telemetry.gettingAnchoredText(resourceId) {
-            BusLog.line(BusOp.Get, "content", asked(resourceId, "anchoredText"), null, null, Telemetry.active())
-            exchange.answer(AnchoredTextAnswer.serializer(), GET_RESOURCE_ANCHORED_TEXT.method, GET_RESOURCE_ANCHORED_TEXT.pathOf(resourceId))
-        }
+    override suspend fun getAnchoredText(resourceId: ResourceId): AnchoredTextAnswer = Telemetry.gettingAnchoredText(resourceId) {
+        BusLog.line(BusOp.Get, "content", asked(resourceId, "anchoredText"), null, null, Telemetry.active())
+        exchange.answer(AnchoredTextAnswer.serializer(), GET_RESOURCE_ANCHORED_TEXT.method, GET_RESOURCE_ANCHORED_TEXT.pathOf(resourceId))
     }
 
     @JvmExposeBoxed

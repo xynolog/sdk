@@ -336,7 +336,9 @@ class HttpContentTransport(ContentTransport):
     @override
     async def get_binary_stream(self, resource_id: ResourceId) -> ResourceRepresentationStream:
         with telemetry.getting(resource_id, stream=True):
-            bus_log("GET", "content", {"resourceId": resource_id, "stream": True}, scope=None, correlation_id=None, trace=telemetry.active())
+            bus_log(
+                "GET", "content", {"resourceId": resource_id, "stream": True}, scope=None, correlation_id=None, trace=telemetry.active()
+            )
             response = await self._exchange.begin(
                 GET_RESOURCE_REPRESENTATION.method, _path_of(GET_RESOURCE_REPRESENTATION, resource_id), resend="by-the-rule"
             )
@@ -366,7 +368,14 @@ class HttpContentTransport(ContentTransport):
     @override
     async def get_annotations(self, resource_id: ResourceId) -> GetAnnotationsResponse:
         with telemetry.getting_annotations(resource_id):
-            bus_log("GET", "content", {"resourceId": resource_id, "annotations": True}, scope=None, correlation_id=None, trace=telemetry.active())
+            bus_log(
+                "GET",
+                "content",
+                {"resourceId": resource_id, "annotations": True},
+                scope=None,
+                correlation_id=None,
+                trace=telemetry.active(),
+            )
             return await self._exchange.answer(
                 GetAnnotationsResponse,
                 GET_RESOURCE_ANNOTATIONS.method,
@@ -377,7 +386,14 @@ class HttpContentTransport(ContentTransport):
     @override
     async def get_anchored_text(self, resource_id: ResourceId) -> AnchoredTextAnswer:
         with telemetry.getting_anchored_text(resource_id):
-            bus_log("GET", "content", {"resourceId": resource_id, "anchoredText": True}, scope=None, correlation_id=None, trace=telemetry.active())
+            bus_log(
+                "GET",
+                "content",
+                {"resourceId": resource_id, "anchoredText": True},
+                scope=None,
+                correlation_id=None,
+                trace=telemetry.active(),
+            )
             return await self._exchange.answer_one_of(
                 _ANCHORED_TEXT,
                 AnchoredTextAnswer,

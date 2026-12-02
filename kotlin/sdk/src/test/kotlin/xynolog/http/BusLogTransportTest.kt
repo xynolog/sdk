@@ -4,7 +4,11 @@ import com.sun.net.httpserver.HttpServer
 import io.opentelemetry.api.trace.propagation.W3CTraceContextPropagator
 import io.opentelemetry.context.propagation.ContextPropagators
 import io.opentelemetry.sdk.OpenTelemetrySdk
+import io.opentelemetry.sdk.common.CompletableResultCode
 import io.opentelemetry.sdk.trace.SdkTracerProvider
+import io.opentelemetry.sdk.trace.data.SpanData
+import io.opentelemetry.sdk.trace.export.SimpleSpanProcessor
+import io.opentelemetry.sdk.trace.export.SpanExporter
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
@@ -147,6 +151,15 @@ internal object RetiredDelivery {
     }
 }
 
+/** An exporter that keeps none of the spans it is given. */
+private object Dropped : SpanExporter {
+    override fun export(spans: Collection<SpanData>): CompletableResultCode = CompletableResultCode.ofSuccess()
+
+    override fun flush(): CompletableResultCode = CompletableResultCode.ofSuccess()
+
+    override fun shutdown(): CompletableResultCode = CompletableResultCode.ofSuccess()
+}
+
 /**
  * Emits a frame and uploads sixteen bytes to a gateway in this process, which accepts both, with
  * OpenTelemetry installed as an application installs it, so that each is sent in its span's trace.
@@ -156,7 +169,8 @@ internal object TracedSending {
     @JvmStatic
     fun main(args: Array<String>): Unit = runBlocking {
         OpenTelemetrySdk.builder()
-            .setTracerProvider(SdkTracerProvider.builder().build())
+            // A provider with no processor records nothing, and its spans carry no trace.
+            .setTracerProvider(SdkTracerProvider.builder().addSpanProcessor(SimpleSpanProcessor.create(Dropped)).build())
             .setPropagators(ContextPropagators.create(W3CTraceContextPropagator.getInstance()))
             .buildAndRegisterGlobal()
         val sentWith = CopyOnWriteArrayList<String>()
@@ -240,7 +254,7 @@ class BusLogTransportTest {
             val traceparents = sentWith.filter { it[0] == path }.map { it[1] }
             assertEquals(1, traceparents.size, "$path was sent with $said")
             // A traceparent's second field is the trace's id.
-            val traceId = traceparents.single().split('-')[1]
+            val traceId = checkNotNull(traceparents.single().split('-').getOrNull(1)) { "$path was sent with no traceparent: $said, $lines" }
             val shownOfIt = traced["characters"]?.jsonPrimitive?.content?.toInt()?.let { traceId.take(it) } ?: traceId
             val tag = "${head(op, channel)}${traced.getValue("text").jsonPrimitive.content.replace(placeholder, shownOfIt)} "
             val of = lines.filter { it.startsWith(head(op, channel)) }

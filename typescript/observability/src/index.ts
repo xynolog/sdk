@@ -55,11 +55,7 @@ import {
   type SpanContext,
 } from '@opentelemetry/api';
 import { W3CTraceContextPropagator } from '@opentelemetry/core';
-import {
-  faultOf,
-  TRACE_FIELD,
-  type TraceCarrier,
-} from '@xynolog/core';
+import { faultOf, TRACE_FIELD, type TraceCarrier } from '@xynolog/core';
 import { ATTR_BUS_CHANNEL, ATTR_BUS_SCOPE } from './telemetry-keys';
 import { METRIC_XYNOLOG_BUS_SENT } from './telemetry-names';
 

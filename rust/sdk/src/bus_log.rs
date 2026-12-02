@@ -19,7 +19,9 @@ use std::io::Write;
 use std::sync::OnceLock;
 
 use crate::service_tables::service_telemetry_log_lines;
-use crate::types::{ServiceTelemetryLogLinesBus, ServiceTelemetryLogLinesBusPartsItem, TraceCarrier};
+use crate::types::{
+    ServiceTelemetryLogLinesBus, ServiceTelemetryLogLinesBusPartsItem, TraceCarrier,
+};
 
 static ENABLED: OnceLock<bool> = OnceLock::new();
 

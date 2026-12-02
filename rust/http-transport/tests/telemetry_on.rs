@@ -210,7 +210,9 @@ async fn telemetry_installed_after_the_client_opened_is_what_the_transport_repor
         .expect("the upload is accepted");
     let uploaded = gateway.upload_traceparents();
     assert_eq!(uploaded.len(), 1, "one upload");
-    let (uploaded_in, _) = ids(uploaded[0].as_deref().expect("an upload carries a traceparent"));
+    let (uploaded_in, _) = ids(uploaded[0]
+        .as_deref()
+        .expect("an upload carries a traceparent"));
 
     // A bus log line shows the trace what it says travels in: an emit's and
     // an upload's, the one its traceparent names; a frame's, the one it is
@@ -219,13 +221,22 @@ async fn telemetry_installed_after_the_client_opened_is_what_the_transport_repor
     assert_eq!(emit_lines.len(), EMITS, "one EMIT line an emit");
     for (line, traceparent) in emit_lines.iter().zip(gateway.traceparents()) {
         let (sent_in, _) = ids(&traceparent.expect("an emit carries a traceparent"));
-        assert!(line.contains(&trace_part(&sent_in)), "{line}, sent in {sent_in}");
+        assert!(
+            line.contains(&trace_part(&sent_in)),
+            "{line}, sent in {sent_in}"
+        );
     }
     let recv_lines = lines_of(BusOp::Recv, HEARD);
     assert_eq!(recv_lines.len(), 2, "one RECV line a frame");
-    for (line, delivered_in) in recv_lines.iter().zip([&delivered_in.traceparent, &rooted_in]) {
-        let (trace_id, _) = ids(delivered_in);
-        assert!(line.contains(&trace_part(&trace_id)), "{line}, delivered in {trace_id}");
+    for (line, traceparent) in recv_lines
+        .iter()
+        .zip([&delivered_in.traceparent, &rooted_in])
+    {
+        let (trace_id, _) = ids(traceparent);
+        assert!(
+            line.contains(&trace_part(&trace_id)),
+            "{line}, delivered in {trace_id}"
+        );
     }
     let put_lines = lines_of(BusOp::Put, "content");
     assert_eq!(put_lines.len(), 1, "one PUT line an upload");
@@ -294,5 +305,9 @@ async fn telemetry_installed_after_the_client_opened_is_what_the_transport_repor
     let recv_lines = lines_of(BusOp::Recv, HEARD);
     assert_eq!(recv_lines.len(), 3, "one RECV line a frame");
     let untraced_head = format!("{} {{", head(BusOp::Recv, HEARD));
-    assert!(recv_lines[2].starts_with(&untraced_head), "{}", recv_lines[2]);
+    assert!(
+        recv_lines[2].starts_with(&untraced_head),
+        "{}",
+        recv_lines[2]
+    );
 }

@@ -49,7 +49,6 @@ const BUS = SERVICE_TELEMETRY_LOG_LINES.bus;
  * one (Node); a browser's console at its debug level where there is none.
  */
 const written = (...line: unknown[]): void => {
-  // eslint-disable-next-line no-console
   if (typeof process !== 'undefined' && process.stderr) console.error(...line);
   // eslint-disable-next-line no-console
   else console.debug(...line);

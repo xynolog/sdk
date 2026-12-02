@@ -19,6 +19,7 @@ import {
   describe,
   expect,
   it,
+  type MockInstance,
   vi,
 } from 'vitest';
 import { BehaviorSubject, firstValueFrom } from 'rxjs';
@@ -267,7 +268,7 @@ describe('the trace a frame is received in', () => {
 describe('the trace a bus log line shows', () => {
   const flag = globalThis as { __XYNOLOG_BUS_LOG__?: boolean };
   let saved: boolean | undefined;
-  let stderr: ReturnType<typeof vi.spyOn>;
+  let stderr: MockInstance<Console['error']>;
 
   /** The trace each line written so far shows, by op. */
   const shown = (op: string) =>
@@ -326,7 +327,7 @@ describe('the trace a bus log line shows', () => {
     stateUnit.dispose();
   });
 
-  it('of a frame received is the one it is delivered in: the trace it carried, the recorded recv span\'s, or none', async () => {
+  it("of a frame received is the one it is delivered in: the trace it carried, the recorded recv span's, or none", async () => {
     const delivered = await deliveredTraceless();
     expect(delivered.trace).toBeUndefined();
     expect(shown('RECV')).toEqual([undefined]);

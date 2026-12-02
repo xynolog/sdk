@@ -4,7 +4,9 @@ import { firstValueFrom } from 'rxjs';
 import {
   EMIT_TIMEOUT_MS,
   RECONNECT_DEBOUNCE_MS,
+  SERVICE_TELEMETRY_LOG_LINES,
   annotationId,
+  busLogTagOf,
   resourceId,
   type XynologError,
   DEFAULT_TRANSPORT_TIMING,
@@ -1812,6 +1814,79 @@ describe('createActorStateUnit', () => {
     expect(received[0]).toMatchObject({ correlationId: 'c-lost' });
 
     stateUnit.dispose();
+  });
+
+  it('writes a frame the retired connection delivers as RECV and then as LINGER, and one the new connection delivers as RECV alone', async () => {
+    const flag = globalThis as { __XYNOLOG_BUS_LOG__?: boolean };
+    const saved = flag.__XYNOLOG_BUS_LOG__;
+    flag.__XYNOLOG_BUS_LOG__ = true;
+    const stderr = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const channel = 'browse:resource-result';
+      const c1 = mockConn();
+      const stateUnit = createActorStateUnit({
+        baseUrl: 'http://localhost:4000',
+        token: 'tok',
+        channels: [channel],
+        timing: DEFAULT_TRANSPORT_TIMING,
+      });
+      const received: unknown[] = [];
+      stateUnit.stream(channel).subscribe((p) => received.push(p));
+      stateUnit.start();
+      await vi.waitFor(() => expect(mockFetch).toHaveBeenCalledTimes(1));
+
+      const c2 = mockConn({ defer: true });
+      stateUnit.addChannels(['mark:added'], resourceId('res-1'));
+      await vi.waitFor(() => expect(mockFetch).toHaveBeenCalledTimes(2));
+      c2.open();
+      await new Promise((r) => setTimeout(r, 20));
+
+      // Each reply says which connection it was sent on.
+      const reply = (sentOn: string) =>
+        sseChunk(
+          'bus-event',
+          JSON.stringify({
+            channel,
+            payload: { correlationId: sentOn, response: { sentOn } },
+          }),
+        );
+      c1.sse.push(reply('lingering'));
+      await vi.waitFor(() => expect(received).toHaveLength(1));
+      c2.sse.push(reply('handed-off'));
+      await vi.waitFor(() => expect(received).toHaveLength(2));
+      stateUnit.dispose();
+
+      const calls = stderr.mock.calls;
+      const receivedAt = (sentOn: string) =>
+        calls.findIndex(
+          (call) =>
+            busLogTagOf(String(call[0]))?.op === 'RECV' &&
+            (call[1] as { response?: { sentOn?: string } }).response?.sentOn ===
+              sentOn,
+        );
+      const lingered = (call: unknown[] | undefined) =>
+        call !== undefined &&
+        busLogTagOf(String(call[0]))?.op === 'LINGER' &&
+        String(call[0]).endsWith(
+          ` ${SERVICE_TELEMETRY_LOG_LINES.bus.lingerNote}`,
+        );
+      const lingering = receivedAt('lingering');
+      expect(
+        lingering,
+        "no RECV line of the retired connection's frame",
+      ).not.toBe(-1);
+      expect(lingered(calls[lingering + 1])).toBe(true);
+      const handedOff = receivedAt('handed-off');
+      expect(handedOff, "no RECV line of the new connection's frame").not.toBe(
+        -1,
+      );
+      expect(lingered(calls[handedOff + 1])).toBe(false);
+      expect(calls.filter(lingered)).toHaveLength(1);
+    } finally {
+      stderr.mockRestore();
+      if (saved === undefined) delete flag.__XYNOLOG_BUS_LOG__;
+      else flag.__XYNOLOG_BUS_LOG__ = saved;
+    }
   });
 
   it('dedupes a deterministic-id reply delivered by both connections during the linger overlap', async () => {
