@@ -771,6 +771,27 @@ let unions =
           };
         ];
       ] );
+    ( "Conformance_step_backend_turned_away",
+      [
+        [
+          {
+            kind = Text_kind;
+            required = [];
+            allowed = None;
+            fixed = [];
+            values = Some [ Text_value "refused" ];
+          };
+        ];
+        [
+          {
+            kind = Object_kind;
+            required = [ "readWithout" ];
+            allowed = Some [ "readWithout" ];
+            fixed = [];
+            values = None;
+          };
+        ];
+      ] );
     ( "Conformance_step_fetches_fetches_item",
       [
         [
@@ -1741,7 +1762,7 @@ let unions =
           {
             kind = Object_kind;
             required = [ "backend" ];
-            allowed = Some [ "backend"; "with" ];
+            allowed = Some [ "backend"; "with"; "turnedAway" ];
             fixed =
               [
                 ( "backend",
@@ -2252,7 +2273,8 @@ let unions =
           {
             kind = Object_kind;
             required = [ "type"; "description" ];
-            allowed = Some [ "type"; "minimum"; "format"; "description" ];
+            allowed =
+              Some [ "type"; "minimum"; "maximum"; "format"; "description" ];
             fixed =
               [
                 ( "type",

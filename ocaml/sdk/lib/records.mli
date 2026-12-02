@@ -563,7 +563,8 @@ module Pending_authorization : sig
 end
 
 module Last_event_ids : sig
-  type t = Last_event_ids of (string * Persisted_event_id.t) list
+  type t =
+    | Last_event_ids of (Identifiers.Resource_id.t * Persisted_event_id.t) list
 
   val of_json : Yojson.Safe.t -> (t, Fault.t) result
   val to_json : t -> Yojson.Safe.t
@@ -3847,6 +3848,7 @@ module Client_option_defaults_defaults_item_schema_date_time : sig
   type t = {
     type_ : Type_.t;
     minimum : int option;
+    maximum : int option;
     format : Format.t option;
     description : string;
   }
@@ -4060,34 +4062,8 @@ module Conformance_step_error : sig
   val to_json : t -> Yojson.Raw.t
 end
 
-module Conformance_step_backend : sig
-  module Backend : sig
-    type t =
-      | Listen
-      | Emit
-      | Record
-      | Content
-      | Description
-      | Annotations
-      | Anchored_text
-      | Uploaded
-      | Refuse
-      | Unanswered
-      | Answer_lost
-      | Hold
-      | Release
-      | Rechunk
-      | Carry
-      | Cut
-      | Down
-      | Up
-      | Archivist
-
-    val to_string : t -> string
-    val of_string : string -> t option
-  end
-
-  type t = { backend : Backend.t; with_ : (string * Yojson.Raw.t) list option }
+module Conformance_step_backend_turned_away_object : sig
+  type t = { read_without : string list }
 
   val to_json : t -> Yojson.Raw.t
 end
@@ -5881,6 +5857,21 @@ module Client_refresh_refresh_item_on : sig
   val to_json : t -> Yojson.Raw.t
 end
 
+module Conformance_step_backend_turned_away : sig
+  module Refused : sig
+    type t = Refused
+
+    val to_string : t -> string
+    val of_string : string -> t option
+  end
+
+  type t =
+    | Refused of Refused.t
+    | Object of Conformance_step_backend_turned_away_object.t
+
+  val to_json : t -> Yojson.Raw.t
+end
+
 module Conformance_step_observe : sig
   type t = { observe : Conformance_step_observe_observe.t; as_ : string }
 
@@ -6814,6 +6805,42 @@ module Client_refresh_refresh_item : sig
   type t =
     | On of Client_refresh_refresh_item_on.t
     | Stream of Client_refresh_refresh_item_stream.t
+
+  val to_json : t -> Yojson.Raw.t
+end
+
+module Conformance_step_backend : sig
+  module Backend : sig
+    type t =
+      | Listen
+      | Emit
+      | Record
+      | Content
+      | Description
+      | Annotations
+      | Anchored_text
+      | Uploaded
+      | Refuse
+      | Unanswered
+      | Answer_lost
+      | Hold
+      | Release
+      | Rechunk
+      | Carry
+      | Cut
+      | Down
+      | Up
+      | Archivist
+
+    val to_string : t -> string
+    val of_string : string -> t option
+  end
+
+  type t = {
+    backend : Backend.t;
+    with_ : (string * Yojson.Raw.t) list option;
+    turned_away : Conformance_step_backend_turned_away.t option;
+  }
 
   val to_json : t -> Yojson.Raw.t
 end

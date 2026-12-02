@@ -203,8 +203,8 @@ final class WorkerTest {
             assertEquals(0L, held.getRetryCount());
             assertEquals(1L, held.getMaxRetries());
             assertNull(held.getAnnotationId());
-            // The reply that handed the job over carried no trace.
-            assertNull(held.getTrace());
+            // The reply that handed the job over carried no trace: the job states a fresh one of its own.
+            assertTrue(held.getTrace().getTraceparent().matches("00-[0-9a-f]{32}-[0-9a-f]{16}-01"), held.getTrace().getTraceparent());
             held.startFuture().get(10, SECONDS);
             held.checkpointFuture(JobCheckpoint.builder(List.of("unit-1")).unitCursors(Map.of()).build()).get(10, SECONDS);
             assertTrue(opened.next("job:checkpoint").contains("unit-1"));

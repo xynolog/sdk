@@ -237,6 +237,81 @@ let cases =
           (Text_patterns.admitted "^[^\x00-\x7f]$"));
     case "a pattern of a form it does not read proves nothing" (fun () ->
         check "lookahead" false (Text_patterns.disjoint "^(?=a)" "^b$"));
+    case "a text of one value is a value of its own in a union, named for it"
+      (fun () ->
+        match
+          (declared "U"
+             [
+               ( "U",
+                 union
+                   [
+                     {|{"type": "string", "const": "refused"}|};
+                     object_ [ "readWithout" ]
+                       [ ("readWithout", {|{"type": "array"}|}) ]
+                       closed;
+                   ] );
+             ])
+            .form
+        with
+        | Typing.Union { branches = [ refused; _ ]; _ } -> (
+            Alcotest.(check string) "variant" "Refused" refused.variant;
+            check "admits that value alone" false
+              (Typing.admits_only_text refused);
+            match refused.ty with
+            | Typing.Inline { form = Typing.Enum { values; _ }; _ } ->
+                check "its one value" true
+                  (values = [ Schema.String_literal "refused" ])
+            | _ -> Alcotest.fail "the refused branch is no enumeration")
+        | _ -> Alcotest.fail "U is no union of two branches");
+    case "a schema of a text or an integer bounds the integer alone" (fun () ->
+        match
+          (declared "U"
+             [
+               ( "U",
+                 {|{"type": ["string", "integer"], "maximum": 9007199254740991}|}
+               );
+             ])
+            .form
+        with
+        | Typing.Union { branches; _ } ->
+            Alcotest.(check (list string))
+              "variants" [ "Text"; "Integer" ]
+              (List.map (fun (b : Typing.branch) -> b.variant) branches)
+        | _ -> Alcotest.fail "U is no union");
+    case
+      "a schema holds a value of another where it is a scalar, a list or a \
+       map, of one vocabulary, and JSON" (fun () ->
+        let schemas =
+          [
+            ("Text", {|{"type": "string"}|});
+            ("Numbers", {|{"type": "array", "items": {"type": "integer"}}|});
+            ( "Names",
+              {|{"type": "object", "additionalProperties": {"type": "string"}}|}
+            );
+            ( "Bytes",
+              {|{"type": "string", "format": "binary", "x-xynolog-stream": true}|}
+            );
+            ("Reads", {|{"type": "array", "items": {"$ref": "Bytes.json"}}|});
+            ( "Codes",
+              {|{"type": "string", "x-xynolog-codes": ["busRequest", "transport"]}|}
+            );
+            ("Kind", {|{"type": "string", "enum": ["a", "b"]}|});
+            ("Same", {|{"$ref": "Text.json"}|});
+            ( "Pair",
+              object_ [ "text" ] [ ("text", {|{"$ref": "Text.json"}|}) ] closed
+            );
+          ]
+        in
+        let typing =
+          Typing.make (definitions schemas) ~roots:(List.map fst schemas)
+            ~identifiers:[] ~value_docs:[]
+        in
+        Alcotest.(check (list string))
+          "holders"
+          [ "Names"; "Numbers"; "Text" ]
+          (List.filter
+             (Typing.holds_another typing)
+             (List.sort String.compare typing.names)));
   ]
 
 let () = Alcotest.run "typing" [ ("typing", cases); ("generics", generics) ]

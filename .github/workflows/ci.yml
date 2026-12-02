@@ -25,7 +25,7 @@ jobs:
 
   # On a push to main, the repository's labels become the org's.
   labels:
-    uses: xynolog/.github/.github/workflows/labels.yml@6f4669cee4eb0a5e2ed0460c654a8a9f7f4bcb13
+    uses: xynolog/.github/.github/workflows/labels.yml@74c9e842355cdb0bafd0ce23fa6f7b9cc8bf6d37
     permissions:
       issues: write
 
@@ -542,13 +542,18 @@ jobs:
         with:
           workspace: codegen
 
+      # Where make codegen writes the generator: this checkout's packages
+      # (scripts/local-state.sh).
+      - name: The checkout's packages
+        id: packages
+        run: echo "dir=$(bash scripts/local-packages.sh)" >> "$GITHUB_OUTPUT"
+
       # The generator its tests ran is the one the bundle carries and the
-      # generated job runs, written where make codegen writes it
-      # (publish-local.sh's local state), so the job builds the workspace
-      # once.
+      # generated job runs, written where make codegen writes it, so the job
+      # builds the workspace once.
       - name: Build, format-check and test the generator, and keep the one tested
         id: tests
-        run: bash scripts/make-target.sh test-codegen ~/.cache/xynolog-sdk/local/codegen
+        run: bash scripts/make-target.sh test-codegen "${{ steps.packages.outputs.dir }}/codegen"
 
       - name: Save dune's build of the generator's locked packages
         if: github.event_name == 'push' && steps.tests.outcome == 'success' && steps.dune.outputs.cache-hit != 'true'
@@ -587,7 +592,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: xynolog-codegen-${{ steps.generator.outputs.fingerprint }}
-          path: ~/.cache/xynolog-sdk/local/codegen/xynolog-codegen
+          path: ${{ steps.packages.outputs.dir }}/codegen/xynolog-codegen
           if-no-files-found: error
           retention-days: 1
 

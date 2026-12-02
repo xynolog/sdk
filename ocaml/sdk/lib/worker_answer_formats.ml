@@ -158,8 +158,15 @@ let table : t =
                 [
                   ("type", `String "object");
                   ( "properties",
-                    `Assoc [ ("count", `Assoc [ ("type", `String "integer") ]) ]
-                  );
+                    `Assoc
+                      [
+                        ( "count",
+                          `Assoc
+                            [
+                              ("type", `String "integer");
+                              ("maximum", `Int 9007199254740991);
+                            ] );
+                      ] );
                   ("required", `List [ `String "count" ]);
                   ("additionalProperties", `Bool false);
                 ];

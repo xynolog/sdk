@@ -22,6 +22,10 @@ let cases =
       (writes {|"a\"\\\n\u{1}"|} (expr (R.Str "a\"\\\n\001")));
     case "a string that is not ASCII is refused"
       (refuses (expr (R.Str "caf\195\169")));
+    case "an integral float below 1e16 is written in decimal, as Debug does"
+      (writes "9007199254740991.0" (expr (R.Float 9007199254740991.)));
+    case "a float Debug writes with an exponent is refused"
+      (refuses (expr (R.Float 1e16)));
     case
       "a closure trait is its parameters and what it returns, in a trait object"
       (file

@@ -16,7 +16,7 @@ public sealed class CensusAnalyzer : DiagnosticAnalyzer
     private static readonly DiagnosticDescriptor Blocking = Rule("SEM002", "Await a task instead of blocking on it");
     private static readonly DiagnosticDescriptor Dynamic = Rule("SEM003", "Use a static type instead of dynamic");
     private static readonly DiagnosticDescriptor Suppression = Rule("SEM004", "Fix a diagnostic instead of suppressing it");
-    private static readonly DiagnosticDescriptor EnvironmentRead = Rule("SEM005", "Only XYNOLOG_BUS_LOG may be read from the environment");
+    private static readonly DiagnosticDescriptor EnvironmentRead = Rule("SEM005", "Only a variable Protocol marks sdk may be read from the environment");
     private static readonly DiagnosticDescriptor SkippedTest = Rule("SEM006", "Tests must run instead of being skipped");
     private static readonly DiagnosticDescriptor ClockEscape = Rule("SEM007", "Wait, measure and draw on the TimeProvider and Random the caller gives");
     private static readonly DiagnosticDescriptor SpawningEscape = Rule("SEM008", "Start, resume and wait on work through Spawning");
@@ -88,7 +88,8 @@ public sealed class CensusAnalyzer : DiagnosticAnalyzer
             (method.Name == "GetEnvironmentVariable" || method.Name == "GetEnvironmentVariables" || method.Name == "ExpandEnvironmentVariables"))
         {
             var allowed = method.Name == "GetEnvironmentVariable" && call.ArgumentList.Arguments.Count == 1 &&
-                context.SemanticModel.GetConstantValue(call.ArgumentList.Arguments[0].Expression, context.CancellationToken) is { HasValue: true, Value: "XYNOLOG_BUS_LOG" };
+                context.SemanticModel.GetConstantValue(call.ArgumentList.Arguments[0].Expression, context.CancellationToken) is { HasValue: true, Value: string name } &&
+                SdkEnvironmentVariables.Names.Contains(name);
             if (!allowed)
             {
                 Report(context, EnvironmentRead);

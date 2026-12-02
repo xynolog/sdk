@@ -12,6 +12,7 @@
     "moduleResolution": "nodenext"
   },
   "include": [
+    "*.config.mjs",
     "*/*.config.mjs",
     "*/*.config.cjs",
     "scripts/**/*.ts",

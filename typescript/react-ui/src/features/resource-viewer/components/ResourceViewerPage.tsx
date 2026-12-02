@@ -603,7 +603,7 @@ export function ResourceViewerPage({
         reason: 'reference-link',
       });
     },
-    [routes.resourceDetail, browser],
+    [routes, browser],
   );
 
   // A host without a knowledge page has nowhere to filter to.
@@ -613,7 +613,7 @@ export function ResourceViewerPage({
       const path = `${routes.knowledge()}?entityType=${encodeURIComponent(entityType)}`;
       browser.emit('nav:push', { path, reason: 'entity-type-filter' });
     },
-    [routes.knowledge, browser],
+    [routes, browser],
   );
 
   // Outcome notifications (annotation CRUD failures, job success/decline/fail,

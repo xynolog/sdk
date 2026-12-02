@@ -25,7 +25,6 @@ import Data.Foldable (toList)
 import Data.IORef (modifyIORef', newIORef, readIORef)
 import Data.List (isPrefixOf, isSuffixOf, sortOn)
 import Data.Map.Strict qualified as Map
-import Data.Maybe (listToMaybe)
 import Data.Set qualified as Set
 import Data.Text (Text)
 import Data.Text qualified as T
@@ -398,46 +397,30 @@ defaultTimingCensus root = do
       require (path ++ " builds the default record " ++ maker ++ ", which only a caller builds") (not (Char8.pack maker `Bytes.isInfixOf` source))
   putStrLn "PASS the library builds no default timing record"
 
--- What a payload the corpus states to see a client turn it away is read as:
--- refused, or read without the members at the paths named, a code it does not
--- recognize, which a reader leaves out.
-data TurnedAway = Refused | ReadWithout [Text] deriving (Eq, Show)
-
--- Each payload the corpus states to see a client turn it away, in the file it
--- is in, and what it is read as. Each must be found, and be read as it says.
-turnedAway :: [(FilePath, Value, TurnedAway)]
-turnedAway =
-  [ -- A failure's code no client knows: the request is rejected (errors/codes.json,
-    -- busRequest's unrecognizedFailure), and the failure is its channel's.
-    ("failure-codes.json", Object (KM.fromList [("message", String "a code from the future"), ("code", String "not-invented-yet")]), ReadWithout ["$.code"]),
-    -- A failure with no words, which the case expects every client to refuse.
-    ("failure-codes.json", Object (KM.fromList [("code", String "not-found")]), Refused),
-    -- A reply missing what its schema requires, which the case expects a client to refuse.
-    ( "malformed-reply.json",
-      Object (KM.fromList [("response", Object (KM.fromList [("status", String "running"), ("params", Object (KM.fromList [("resourceId", String "r1")]))]))]),
-      Refused
-    )
-  ]
-
--- The members of [read] that [written] leaves out, by path.
+-- The members of [read] that [written] leaves out, each by the names of the
+-- members it is within and its own, joined by dots, from [path].
 leftOut :: Text -> Value -> Value -> [Text]
 leftOut path (Object before) (Object after) =
-  concat [maybe [path <> "." <> Key.toText key] (leftOut (path <> "." <> Key.toText key) value) (KM.lookup key after) | (key, value) <- KM.toList before]
+  concat [let here = inside (Key.toText key) in maybe [here] (leftOut here value) (KM.lookup key after) | (key, value) <- KM.toList before]
+  where
+    inside key = if T.null path then key else path <> "." <> key
 leftOut path (Array before) (Array after)
   | V.length before == V.length after = concat (zipWith3 (\index item kept -> leftOut (path <> "[" <> T.pack (show index) <> "]") item kept) [0 :: Int ..] (toList before) (toList after))
 leftOut _ _ _ = []
 
 -- Every payload the corpora state is read as its channel reads what it
 -- receives: what a gateway stamps that the channel's payload does not declare
--- left out, held to the table (a member that holds a text none of those its
--- shape recognizes left out), and decoded; and what it decodes is written back
--- as it was read.
+-- left out, held to the table, and decoded; and what it decodes is written
+-- back as it was read. A Backend step's turnedAway says otherwise of its
+-- payload: refused, or read without the members it names, which hold no value
+-- the payload's shape recognizes.
 corpusCases :: FilePath -> IO ()
 corpusCases root = do
   registry <- readJSON (root </> "protocol/specs/src/bus/registry.json")
   let channels = Map.fromList [(name, channel) | channel <- array (at "channels" registry), String name <- [at "channel" channel]]
   held <- newIORef (0 :: Int)
-  found <- newIORef (Set.empty :: Set.Set Int)
+  marked <- newIORef (0 :: Int)
+  heldMarked <- newIORef (0 :: Int)
   let resolve names value = case value of
         Object fields -> case KM.lookup "$var" fields of
           Just (String key) -> KM.lookup (Key.fromText key) names
@@ -447,10 +430,22 @@ corpusCases root = do
         Array values -> Array <$> traverse (resolve names) values
         String "_" -> Nothing
         _ -> Just value
-      walk file names value = case value of
-        -- A frame a carry step writes is one the gateway never sends: it is
-        -- written for a client to refuse, and its case holds the refusal.
-        Object fields | KM.lookup "backend" fields == Just (String "carry") -> pure names
+      refused marker = marker == Just (Types.ConformanceStepBackendTurnedAwayRefused Types.ConformanceStepBackendTurnedAwayRefusedRefused)
+      readWithout marker = case marker of
+        Just (Types.ConformanceStepBackendTurnedAwayObject members) -> Types.conformanceStepBackendTurnedAwayObjectReadWithout members
+        _ -> []
+      walk file names marker value = case value of
+        Object fields | KM.member "backend" fields -> do
+          step <- either (\problem -> ioError (userError (file ++ ": a Backend step is not ConformanceStep's: " ++ problem))) pure (parseEither parseJSON value)
+          let stated = Types.conformanceStepBackendTurnedAway step
+          case stated of
+            Just _ -> modifyIORef' marked (+ 1)
+            Nothing -> pure ()
+          -- A frame a carry step writes is one the gateway never sends: it is
+          -- written for a client to refuse, and its case holds the refusal.
+          if Types.conformanceStepBackendBackend step == Types.ConformanceStepBackendBackendCarry
+            then pure names
+            else foldWalk file names stated (map snd (KM.toList fields))
         Object fields -> do
           let bindings = KM.mapMaybe (resolve names) (object (at "let" value))
               current = bindings <> names
@@ -460,28 +455,30 @@ corpusCases root = do
                 let shape = at "shape" channelSchema
                     named = at (if shape == String "storedEvent" then "payload" else "schema") channelSchema
                     stated = file ++ " " ++ T.unpack channel
-                    turned = listToMaybe [(index, reading) | (index, (inFile, statedPayload, reading)) <- zip [0 :: Int ..] turnedAway, inFile == file, statedPayload == resolved]
-                mapM_ (\(index, _) -> modifyIORef' found (Set.insert index)) turned
+                    envelope = shape == String "envelope"
                 case named of
                   String name
-                    | inResponse <- \whole -> if shape == String "envelope" then at "response" whole else whole,
+                    | inResponse <- \whole -> if envelope then at "response" whole else whole,
                       payload <- inResponse (Required.channelValue channel resolved),
-                      payload /= Null -> case Required.readAs (Required.heldShape (Component name)) payload of
-                        Left fault -> require (stated ++ ": " ++ show payload ++ " was refused as a " ++ T.unpack name ++ ": " ++ show fault) (fmap snd turned == Just Refused)
-                        Right asRead -> do
-                          require (stated ++ ": " ++ show payload ++ " is said to be refused, and was read as a " ++ T.unpack name) (fmap snd turned /= Just Refused)
-                          let readWithout = case fmap snd turned of Just (ReadWithout paths) -> paths; _ -> []
-                          require (stated ++ ": " ++ show payload ++ " was read as " ++ show asRead) (filter (not . T.isPrefixOf "_" . snd . T.breakOnEnd ".") (leftOut "$" (inResponse resolved) asRead) == readWithout)
-                          expectRoundTrip name asRead
-                          modifyIORef' held (+ 1)
+                      payload /= Null -> do
+                        mapM_ (const (modifyIORef' heldMarked (+ 1))) marker
+                        case Required.readAs (Required.heldShape (Component name)) payload of
+                          Left fault -> require (stated ++ ": " ++ show payload ++ " was refused as a " ++ T.unpack name ++ ": " ++ show fault) (refused marker)
+                          Right asRead -> do
+                            require (stated ++ ": " ++ show payload ++ " is marked refused, and was read as a " ++ T.unpack name) (not (refused marker))
+                            require
+                              (stated ++ ": " ++ show payload ++ " was read as " ++ show asRead)
+                              (filter (not . T.isPrefixOf "_" . snd . T.breakOnEnd ".") (leftOut (if envelope then "response" else "") (inResponse resolved) asRead) == readWithout marker)
+                            expectRoundTrip name asRead
+                            modifyIORef' held (+ 1)
                   _ -> pure ()
               _ -> pure ()
             _ -> pure ()
-          foldWalk file current (map snd (KM.toList fields))
-        Array values -> foldWalk file names (toList values)
+          foldWalk file current Nothing (map snd (KM.toList fields))
+        Array values -> foldWalk file names Nothing (toList values)
         _ -> pure names
-      foldWalk _ names [] = pure names
-      foldWalk file names (value : rest) = walk file names value >>= \next -> foldWalk file next rest
+      foldWalk _ names _ [] = pure names
+      foldWalk file names marker (value : rest) = walk file names marker value >>= \next -> foldWalk file next marker rest
   forM_ ["sdk/wire", "sdk/live", "worker"] $ \part -> do
     files <- filesUnder (root </> "protocol/conformance" </> part)
     forM_ files $ \path -> do
@@ -489,13 +486,14 @@ corpusCases root = do
       let initial =
             KM.fromList [(Key.fromText key, String key) | key <- ["r1", "r2", "r3", "a1", "a2"]]
               <> KM.fromList [(Key.fromText key, String ("did:web:example.org:users:" <> key)) | key <- ["client", "participant"]]
-      _ <- walk (takeFileName path) initial value
+      _ <- walk (takeFileName path) initial Nothing value
       pure ()
   count <- readIORef held
-  turned <- readIORef found
-  require "a payload said to be turned away was not found in the corpora" (turned == Set.fromList [0 .. length turnedAway - 1])
+  markers <- readIORef marked
+  heldMarkers <- readIORef heldMarked
+  require ("the corpora mark " ++ show markers ++ " payloads turned away, and the walk read " ++ show heldMarkers ++ " of them") (markers > 0 && heldMarkers == markers)
   require ("the corpora gave " ++ show count ++ " payloads: the walk is reading the wrong thing") (count >= 150)
-  putStrLn ("PASS corpus payloads: " ++ show count ++ " read and written back; " ++ show (length turnedAway) ++ " turned away as stated")
+  putStrLn ("PASS corpus payloads: " ++ show count ++ " read and written back; " ++ show markers ++ " turned away as their steps mark")
 
 channelCases :: FilePath -> IO ()
 channelCases root = do
@@ -802,7 +800,7 @@ runCases root = do
     wire <- either (ioError . userError) pure (parseEither parseJSON (at "wire" row))
     code <- either (ioError . userError) pure (parseEither parseJSON (at "code" row))
     pure (Just wire, code, Just wire)
-  busCases command browse event (failureRows ++ [(Nothing, fallback, Nothing), (Just "__unknown_test_code", fallback, Nothing)])
+  busCases root command browse event (failureRows ++ [(Nothing, fallback, Nothing), (Just "__unknown_test_code", fallback, Nothing)])
   fixtures <- traverse (either (ioError . userError) pure . sample 0) schemas
   registryRuntimeCases fixtures
   testingCases fixtures
@@ -823,7 +821,7 @@ runCases root = do
   surfaceCases root fixtures
   clientClock <- clientClockCases root fixtures
   jobPollClock <- jobPollClockCases root fixtures
-  refreshCases fixtures
+  refreshCases root fixtures
   heldCases fixtures
   heldClock <- heldClockCases root fixtures
   clockCensus root (concat [saveClock, httpClock, discoveryClock, deviceClock, agentClock, sessionClock, followerClock, clientClock, jobPollClock, heldClock])

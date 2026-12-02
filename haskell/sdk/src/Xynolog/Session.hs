@@ -381,17 +381,19 @@ overKept options =
       sessionRefresh = Nothing,
       sessionValidate =
         if fromMaybe Option.keptSignInSessionFromKeptValidate (keptSessionValidate options)
-          then Just (askGateway (kbTargetId (keptSessionKb options)))
+          then Just (askGateway Auth.meHolding (kbTargetId (keptSessionKb options)))
           else Nothing,
       sessionOnAuthFailed = keptSessionOnAuthFailed options,
       sessionWallNow = keptSessionWallNow options
     }
 
--- | Who the gateway says the token is, asked over the session's client.
-askGateway :: Text -> Client.Client -> Text -> IO (Maybe UserResponse)
-askGateway kbId owned access = case Client.auth owned of
+-- | Who the gateway says the token is, asked over the session's client as
+-- @asking@ asks it: a session's ask is a read, sent once more when it got no
+-- answer; an agent's naming request is asked once.
+askGateway :: (Auth.AuthNamespace -> Text -> IO UserResponse) -> Text -> Client.Client -> Text -> IO (Maybe UserResponse)
+askGateway asking kbId owned access = case Client.auth owned of
   Nothing -> throwIO (SessionError Code.SessionConstructFailed "The session's client has no HTTP identity operation" kbId)
-  Just auth -> Just <$> Auth.meHolding auth access
+  Just auth -> Just <$> asking auth access
 
 openKept :: Http.HttpOptions -> Settings.ClientTiming -> Maybe Storage.SessionStorage -> SessionOptions -> Maybe Text -> IO OpenedSession
 openKept http timing storage options initial = do
@@ -449,7 +451,7 @@ signInAgent http timing options service = do
   ephemeral <- SignIn.newMemorySignIn
   refused <- newIORef Nothing
   let validateAgent owned credential = do
-        answer <- trySync (askGateway (kbTargetId (sessionKb options)) owned credential)
+        answer <- trySync (askGateway Auth.meOnce (kbTargetId (sessionKb options)) owned credential)
         case answer of
           Left failure -> writeIORef refused (Just failure) >> throwIO failure
           Right person -> pure person

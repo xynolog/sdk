@@ -25,6 +25,7 @@ import kotlinx.serialization.json.JsonElement;
 import kotlinx.serialization.json.JsonNull;
 import kotlinx.serialization.json.JsonObject;
 import kotlinx.serialization.json.JsonPrimitive;
+import xynolog.ClientTiming;
 import xynolog.XynologClient;
 import xynolog.errors.TransportError;
 import xynolog.http.HttpContentTransport;
@@ -78,10 +79,7 @@ public final class WorkerDriver {
     private HttpTransport transport;
     private HttpContentTransport content;
     private XynologClient client;
-    private Long jobClaimTimeoutMs;
-    private Long heldJobStallMs;
-    private Long heldJobStallCheckMs;
-    private Long markCommitTimeoutMs;
+    private JsonObject claimWaits = new JsonObject(Map.of());
     private Claims claims;
     private HeldJob job;
     private Span span;
@@ -97,18 +95,6 @@ public final class WorkerDriver {
         JsonElement value = args.get(name);
         if (!(value instanceof JsonPrimitive primitive) || !primitive.isString()) throw new Misuse(name + " must be text");
         return primitive.getContent();
-    }
-
-    private static long count(JsonObject args, String name) {
-        JsonElement value = args.get(name);
-        if (!(value instanceof JsonPrimitive primitive) || primitive.isString()) throw new Misuse(name + " must be a whole number");
-        try {
-            long counted = Long.parseLong(primitive.getContent());
-            if (counted < 0) throw new Misuse(name + " must be a whole number");
-            return counted;
-        } catch (NumberFormatException notWhole) {
-            throw new Misuse(name + " must be a whole number");
-        }
     }
 
     private static List<String> texts(JsonObject args, String name) {
@@ -176,14 +162,11 @@ public final class WorkerDriver {
 
     /** Hold `handed`, and open the span it is run in: in the trace the job states. */
     private synchronized void hold(HeldJob handed) {
-        Context parent = Context.root();
         TraceCarrier trace = handed.getTrace();
-        if (trace != null) {
-            Map<String, String> carrier = new HashMap<>();
-            carrier.put("traceparent", trace.getTraceparent());
-            if (trace.getTracestate() != null) carrier.put("tracestate", trace.getTracestate());
-            parent = GlobalOpenTelemetry.getPropagators().getTextMapPropagator().extract(Context.root(), carrier, CARRIED);
-        }
+        Map<String, String> carrier = new HashMap<>();
+        carrier.put("traceparent", trace.getTraceparent());
+        if (trace.getTracestate() != null) carrier.put("tracestate", trace.getTracestate());
+        Context parent = GlobalOpenTelemetry.getPropagators().getTextMapPropagator().extract(Context.root(), carrier, CARRIED);
         span = GlobalOpenTelemetry.getTracer("xynolog-conformance-driver")
                 .spanBuilder("job:" + handed.getJobType().getValue())
                 .setParent(parent)
@@ -233,21 +216,11 @@ public final class WorkerDriver {
         synchronized (this) {
             if (client != null) throw new Misuse("a transport is already open");
         }
-        // The claim's waits are held for its options, which `claim` makes; every other row is the client's or the transport's.
-        Map<String, JsonElement> others = new LinkedHashMap<>();
-        if (args.containsKey("timing")) {
-            JsonObject stated = object(args, "timing");
-            for (String name : stated.keySet()) {
-                switch (name) {
-                    case "jobClaimTimeoutMs" -> jobClaimTimeoutMs = count(stated, name);
-                    case "heldJobStallMs" -> heldJobStallMs = count(stated, name);
-                    case "heldJobStallCheckMs" -> heldJobStallCheckMs = count(stated, name);
-                    case "markCommitTimeoutMs" -> markCommitTimeoutMs = count(stated, name);
-                    default -> others.put(name, stated.get(name));
-                }
-            }
+        // The claim's waits are held for its options, which `claim` makes; every other row is the transport's.
+        WorkerTiming timing = Stated.workerTiming(args.containsKey("timing") ? object(args, "timing") : new JsonObject(Map.of()));
+        synchronized (this) {
+            claimWaits = timing.getClaimWaits();
         }
-        ClientAndTransportTiming timing = Stated.timings(new JsonObject(others));
         boolean commits = false;
         if (args.containsKey("commits")) {
             if (!(args.get("commits") instanceof JsonPrimitive stated) || stated.isString() || !Set.of("true", "false").contains(stated.getContent())) {
@@ -265,7 +238,7 @@ public final class WorkerDriver {
         synchronized (this) {
             transport = made;
             content = new HttpContentTransport(made);
-            client = new XynologClient(made, content, made, timing.getClient());
+            client = new XynologClient(made, content, made, new ClientTiming());
         }
         return JsonNull.INSTANCE;
     }
@@ -306,12 +279,10 @@ public final class WorkerDriver {
         synchronized (this) {
             if (claims != null) throw new Misuse("the worker is already claiming");
         }
-        ClaimOptions options = ClaimOptions.builder(Stated.filters(args.get("accepts")))
-                .jobClaimTimeoutMs(jobClaimTimeoutMs)
-                .heldJobStallMs(heldJobStallMs)
-                .heldJobStallCheckMs(heldJobStallCheckMs)
-                .markCommitTimeoutMs(markCommitTimeoutMs)
-                .build();
+        ClaimOptions options;
+        synchronized (this) {
+            options = Stated.claimOptions(args.get("accepts"), claimWaits);
+        }
         Claims made = opened().getJob().claim(options);
         synchronized (this) {
             claims = made;

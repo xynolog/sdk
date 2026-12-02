@@ -450,24 +450,38 @@ let rec closed_within ids ~find = function
    does not ([not]), and the one value or values ([const], [enum]) a member
    the object states takes. *)
 (* A schema of several types but null and nothing else, as the [anyOf] of a
-   schema of each: a value of it is a value of one of them. *)
+   schema of each: a value of it is a value of one of them. [minimum] and
+   [maximum] hold only a number to their rules, so they go with a number. *)
 let several_types = function
   | Schema.Schema ({ type_ = Some types; _ } as l)
     when List.length (List.filter (fun t -> t <> Schema.Null) types) > 1
          && List.for_all
               (fun k ->
-                List.mem k [ "type"; "description"; "title"; "$schema"; "$id" ])
+                List.mem k
+                  [
+                    "type";
+                    "description";
+                    "title";
+                    "$schema";
+                    "$id";
+                    "minimum";
+                    "maximum";
+                  ])
               (Schema.keywords l) ->
+      let of_type t =
+        let one = { Schema.empty with type_ = Some [ t ] } in
+        match t with
+        | Schema.Integer | Schema.Number ->
+            { one with minimum = l.minimum; maximum = l.maximum }
+        | _ -> one
+      in
       Schema.Schema
         {
           l with
           type_ = None;
-          any_of =
-            Some
-              (List.map
-                 (fun t ->
-                   Schema.Schema { Schema.empty with type_ = Some [ t ] })
-                 types);
+          minimum = None;
+          maximum = None;
+          any_of = Some (List.map (fun t -> Schema.Schema (of_type t)) types);
         }
   | s -> s
 

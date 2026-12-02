@@ -9,26 +9,11 @@ namespace Xynolog.Tests;
 
 public sealed class RoundTripTests
 {
-    /// <summary>What a payload the corpus states to see a client turn it away is read as: refused, or read without the
-    /// members at <c>ReadWithout</c>'s paths, a code it does not recognize, which a reader leaves out.</summary>
-    private sealed record TurnedAway(string File, string Payload, string[]? ReadWithout, string Why);
-
-    /// <summary>Each payload the corpus states to see a client turn it away, in the file it is in. Each must be found,
-    /// and be read as it says.</summary>
-    private static readonly TurnedAway[] TurnedAwayPayloads =
-    [
-        new("failure-codes.json", "{\"message\":\"a code from the future\",\"code\":\"not-invented-yet\"}", ["$.code"],
-            "a failure's code no client knows: the request is rejected (errors/codes.json, busRequest's unrecognizedFailure), and the failure is its channel's"),
-        new("failure-codes.json", "{\"code\":\"not-found\"}", null,
-            "a failure with no words, which the case expects every client to refuse"),
-        new("malformed-reply.json", "{\"response\":{\"status\":\"running\",\"params\":{\"resourceId\":\"r1\"}}}", null,
-            "a reply missing what its schema requires, which the case expects a client to refuse"),
-    ];
-
     /// <summary>Every payload the corpora state is read as its channel reads what it receives: a member a gateway stamps
     /// (its name begins <c>_</c>) that the schema does not declare left out, held to the table (a member that holds a
     /// text none of those its shape recognizes left out), and decoded; and what it decodes is written back as it was
-    /// read.</summary>
+    /// read. A payload a backend step marks <c>turnedAway</c> is read as the mark says: refused, or read without the
+    /// members it names, and every marked payload is read.</summary>
     [Fact]
     public void EveryResolvedCorpusPayloadRoundTrips()
     {
@@ -39,7 +24,8 @@ public sealed class RoundTripTests
             .ToDictionary(channel => channel.GetProperty("channel").GetString() ?? throw new InvalidOperationException("Unnamed channel"), channel => channel.Clone());
         var failures = new List<string>();
         var held = 0;
-        var found = new HashSet<TurnedAway>();
+        var marked = 0;
+        var markedRead = 0;
         foreach (var corpus in new[] { "sdk/wire", "sdk/live", "worker" })
         {
             foreach (var file in Directory.GetFiles(Path.Combine(root, "corpus", corpus), "*.json", SearchOption.AllDirectories))
@@ -53,13 +39,17 @@ public sealed class RoundTripTests
                 {
                     names.Add(name, JsonValue.Create("did:web:example.org:users:" + name));
                 }
-                foreach (var frame in Frames(JsonNode.Parse(File.ReadAllText(file)), names))
+                var text = File.ReadAllText(file);
+                marked += (JsonSerializer.Deserialize<ConformanceCase>(text) ?? throw new InvalidOperationException(file + " is null")).Steps
+                    .Count(step => step is ConformanceStep.Backend { Value.TurnedAway: not null });
+                foreach (var frame in Frames(JsonNode.Parse(text), names, null))
                 {
                     if (!channels.TryGetValue(frame.Channel, out var channel) || frame.Payload is null)
                     {
                         continue;
                     }
                     var shape = channel.GetProperty("shape").GetString();
+                    var within = shape == "envelope" ? "response" : "";
                     var payload = shape == "envelope" ? frame.Payload["response"] : frame.Payload;
                     if (payload is null)
                     {
@@ -70,29 +60,30 @@ public sealed class RoundTripTests
                     var type = Assembly.Load("Xynolog").GetType("Xynolog.Types." + schema);
                     Assert.NotNull(type);
                     var stated = Path.GetFileName(file) + " " + frame.Channel;
-                    var turned = TurnedAwayPayloads.SingleOrDefault(entry =>
-                        entry.File == Path.GetFileName(file) && JsonNode.DeepEquals(frame.Payload, JsonNode.Parse(entry.Payload)));
-                    if (turned is not null)
+                    var refused = frame.TurnedAway is ConformanceStepBackendTurnedAway.Refused;
+                    string[] readWithout = frame.TurnedAway is ConformanceStepBackendTurnedAway.Object { Value: var without }
+                        ? [.. without.ReadWithout.Order(StringComparer.Ordinal)]
+                        : [];
+                    if (frame.TurnedAway is not null)
                     {
-                        found.Add(turned);
+                        markedRead++;
                     }
                     var sent = Unstamped(schema, payload);
                     if (Required.FaultOf(schema, JsonSerializer.SerializeToElement(sent), out var element) is { } fault)
                     {
-                        if (turned is null || turned.ReadWithout is not null)
+                        if (!refused)
                         {
                             failures.Add(stated + ": " + sent.ToJsonString() + " was refused as a " + schema + ": " + fault.Said());
                         }
                         continue;
                     }
-                    if (turned is { ReadWithout: null })
+                    if (refused)
                     {
                         failures.Add(stated + ": " + sent.ToJsonString() + " is said to be refused, and was read as a " + schema);
                         continue;
                     }
                     var read = JsonNode.Parse(element.GetRawText()) ?? throw new InvalidOperationException(stated + " read as null");
-                    var dropped = LeftOut(sent, read, "$").Order(StringComparer.Ordinal).ToArray();
-                    var readWithout = turned?.ReadWithout ?? [];
+                    var dropped = LeftOut(sent, read, within).Order(StringComparer.Ordinal).ToArray();
                     if (!dropped.SequenceEqual(readWithout))
                     {
                         failures.Add(stated + ": " + sent.ToJsonString() + " was read without [" + string.Join(", ", dropped) + "]");
@@ -114,7 +105,8 @@ public sealed class RoundTripTests
             }
         }
         Assert.True(failures.Count == 0, string.Join("\n", failures));
-        Assert.Equal(TurnedAwayPayloads.Length, found.Count);
+        Assert.True(marked > 0, "No payload of the corpora is marked turned away");
+        Assert.True(marked == markedRead, marked + " payloads are marked turned away, and " + markedRead + " of them were read");
         Assert.True(held >= 150, "Only " + held + " corpus payloads were checked");
     }
 
@@ -179,26 +171,36 @@ public sealed class RoundTripTests
         return copy;
     }
 
-    /// <summary>The members of <paramref name="read"/> that <paramref name="written"/> leaves out, by path.</summary>
+    /// <summary>The members of <paramref name="read"/> that <paramref name="written"/> leaves out, each by the names of
+    /// the members it is within, from <paramref name="path"/>'s, and its own, joined by dots.</summary>
     private static IEnumerable<string> LeftOut(JsonNode? read, JsonNode? written, string path) => (read, written) switch
     {
         (JsonObject before, JsonObject after) => before.SelectMany(member => after.ContainsKey(member.Key)
-            ? LeftOut(member.Value, after[member.Key], path + "." + member.Key)
-            : [path + "." + member.Key]),
+            ? LeftOut(member.Value, after[member.Key], Within(path, member.Key))
+            : [Within(path, member.Key)]),
         (JsonArray before, JsonArray after) when before.Count == after.Count =>
             before.SelectMany((item, index) => LeftOut(item, after[index], path + "[" + index + "]")),
         _ => [],
     };
 
-    private static IEnumerable<(string Channel, JsonNode? Payload)> Frames(JsonNode? node, Dictionary<string, JsonNode?> names)
+    private static string Within(string path, string name) => path.Length == 0 ? name : path + "." + name;
+
+    /// <summary>Each frame <paramref name="node"/> states, its payload resolved, with the <c>turnedAway</c> mark of the
+    /// backend step it is in.</summary>
+    private static IEnumerable<(string Channel, JsonNode? Payload, ConformanceStepBackendTurnedAway? TurnedAway)> Frames(
+        JsonNode? node, Dictionary<string, JsonNode?> names, ConformanceStepBackendTurnedAway? turnedAway)
     {
         if (node is JsonObject obj)
         {
             // A frame a carry step writes is one the gateway never sends: it is written for a client to refuse, and its
-            // case holds the refusal.
-            if (obj["backend"] is JsonValue backend && backend.TryGetValue<string>(out var step) && step == "carry")
+            // case holds the refusal. Only an emit is marked.
+            if (obj["backend"] is JsonValue backend && backend.TryGetValue<string>(out var step))
             {
-                yield break;
+                if (step == "carry")
+                {
+                    yield break;
+                }
+                turnedAway = (obj.Deserialize<ConformanceStepBackend>() ?? throw new InvalidOperationException("A backend step is null")).TurnedAway;
             }
             if (obj["let"] is JsonObject bindings)
             {
@@ -212,11 +214,11 @@ public sealed class RoundTripTests
             }
             if (obj["channel"] is JsonValue channel && channel.TryGetValue<string>(out var name) && obj.ContainsKey("payload"))
             {
-                yield return (name, Resolve(obj["payload"], names, out var payload) ? payload : null);
+                yield return (name, Resolve(obj["payload"], names, out var payload) ? payload : null, turnedAway);
             }
             foreach (var member in obj)
             {
-                foreach (var frame in Frames(member.Value, names))
+                foreach (var frame in Frames(member.Value, names, turnedAway))
                 {
                     yield return frame;
                 }
@@ -226,7 +228,7 @@ public sealed class RoundTripTests
         {
             foreach (var member in array)
             {
-                foreach (var frame in Frames(member, names))
+                foreach (var frame in Frames(member, names, turnedAway))
                 {
                     yield return frame;
                 }

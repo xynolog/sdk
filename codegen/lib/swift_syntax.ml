@@ -44,6 +44,7 @@ type expr =
   | Name of string  (** A value, a type or [self] by its name. *)
   | Member of expr * string
   | Implicit_member of string  (** [.name] *)
+  | Key_path of string * string  (** [\\Root.member] *)
   | Call of expr * arg list
   | Subscript of expr * arg list
   | Type_value of type_  (** A type where an expression stands: [[T](...)]. *)
@@ -661,6 +662,9 @@ let rec expr b ~place e =
       in
       if not chained then ignore (contextual b o n ~top:true ~callee:false);
       n
+  | Key_path (root, member) ->
+      let t = tok b ("\\" ^ name root ^ "." ^ member_name member) in
+      span t t Other
   | Implicit_member member ->
       let o = visit b in
       let period = tok b "." in

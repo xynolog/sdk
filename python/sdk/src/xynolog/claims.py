@@ -293,7 +293,7 @@ class _Held(HeldJobRecordMembers):
         claimed: JobRunning,
         annotation_id: AnnotationId | None,
         cancelled: Variable[bool],
-        trace: TraceCarrier | None,
+        trace: TraceCarrier,
     ) -> None:
         metadata, params = claimed.metadata, claimed.params
         # Both appear on the record once an attempt has checkpointed. Absent, each is empty.
@@ -310,7 +310,8 @@ class _Held(HeldJobRecordMembers):
         """The job as its claim handed it."""
         self._holder: Final = holder
         self.trace: Final = trace
-        """The trace the job is run in: the one its reply arrived in. Nothing for a reply that arrived in none.
+        """The trace the job is run in: the one its reply arrived in, or, for a reply that arrived in none, one begun for the job alone
+        where its reply was read (WORKER-CONTRACT T1). Every message the SDK sends for the job on its own is sent in it.
 
         A block that holds the job with `async with` runs in it. It is a
         value, for what is done for the job where that block does not reach.
@@ -576,8 +577,10 @@ async def _fail_for(job: _Held, reason: str) -> None:
     """
     if job.settled:
         return
+    # In the job's trace, whatever the caller is in: the SDK's own message of the job is the job's (T1).
     try:
-        await job.fail(reason)
+        with telemetry.continuing(job.trace):
+            await job.fail(reason)
     except XynologError:
         return
 
@@ -901,6 +904,8 @@ class Claims:
             return ClaimRefusal(code=None, message=error.message)
         claimed = answer.payload.response
         metadata = claimed.metadata
+        # A reply that arrived in no trace begins one of its own, here, which the job is in (T1).
+        trace = telemetry.begun() if answer.trace is None else answer.trace
         anchored = _anchor_of(metadata.type, claimed.params)
         if isinstance(anchored, _NotItsParams):
             failed = JobFailCommand(
@@ -912,15 +917,15 @@ class Claims:
                 failure_class="deterministic",
                 will_retry=will_retry_after(metadata.retry_count, metadata.max_retries, "deterministic"),
             )
-            # Said in the job's trace, the one its reply arrived in (T1). One
-            # that cannot be said is not said: the dispatcher's sweep concludes the job.
-            with telemetry.continuing(answer.trace), suppress(XynologError):
+            # Said in the job's trace (T1). One that cannot be said is not
+            # said: the dispatcher's sweep concludes the job.
+            with telemetry.continuing(trace), suppress(XynologError):
                 await self._holder.wire.emit(JOB_FAIL, failed)
             return anchored
         self._cancelling = Variable[bool](False)
         if metadata.type == "mark":
-            return HeldMarkJob(self._holder, claimed, anchored, self._cancelling, answer.trace)
-        return HeldYieldJob(self._holder, claimed, anchored, self._cancelling, answer.trace)
+            return HeldMarkJob(self._holder, claimed, anchored, self._cancelling, trace)
+        return HeldYieldJob(self._holder, claimed, anchored, self._cancelling, trace)
 
     def _end(self) -> None:
         """Nothing more is claimed or handed out, and what watched for an idle moment stops watching."""

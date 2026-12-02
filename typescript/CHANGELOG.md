@@ -100,8 +100,36 @@ the coming release's, and gathers its changes as they land.
   `releaseFailure` are the `TransportError`s coded `error` that an upload's
   source fails with and that releasing an opening of it fails with. The HTTP
   transport and `inMemoryContent` read a source and fail it by them.
+- `beginTrace()` in `@xynolog/observability`: the carrier of a trace of its
+  own, of new ids, for work that arrived in no trace. None where no
+  OpenTelemetry is set up.
+- `busLogLinger(channel)` in `@xynolog/core`: the bus log's LINGER line, the
+  head `service-telemetry/log-lines.json` writes and its `lingerNote`. The
+  HTTP transport writes it for a frame a retired connection delivered, where
+  it wrote the line by hand.
 
 ### Changed
+
+- **Breaking:** the `"refused"` branch of a conformance step's `turnedAway` is
+  a type of its one value, generated from Protocol's `ConformanceStep.json`,
+  so no other text reads as it: `ConformanceStepBackendTurnedAway` is
+  `'refused'` or the object, where it was a `string` or the object.
+- **Breaking:** `BUS_OPS` and `BusOp` take in `LINGER`, as
+  `service-telemetry/log-lines.json`'s `ops` states them, and are generated
+  from it (`bus-log-line.ts`). `busLog` takes a `PayloadBusOp`, every op but
+  `LINGER`, whose line `busLogLinger` writes: a `BusOp` is no longer one
+  `busLog` takes.
+- The bus log writes a line's parts from the table's `parts`, in their order,
+  each cut to the table's `characters`, valued by the generated `BusPart`,
+  where it spelled ` scope=`, ` cid=` and ` trace=` by hand. `busLogTagOf`
+  reads a line back by a pattern built from the table's head and parts.
+  Every line is as it was.
+- The marks the corpus test of payloads reads are each case step's
+  `turnedAway`, as Protocol states it (`"refused"`, or `readWithout` the
+  members a reader leaves out), where the test kept a table of its own.
+- The conformance worker driver takes a timing override whose name is a
+  `ClaimOptions` member to the worker, and leaves the client's timing as
+  the table's.
 
 - **Breaking:** each schema that holds a text, a number, a list or a map is
   a type of its own, as the Go, Rust, Kotlin, Swift, Haskell and C# SDKs
@@ -566,6 +594,20 @@ cachePersistence? })`, `GatherNamespace`, `MatchNamespace` and
 
 ### Removed
 
+- **Breaking:** `@xynolog/observability/node` reads no `OTEL_*` variable
+  itself, as no other Xynolog SDK does; they are OpenTelemetry's SDK's to
+  read. `initObservabilityNode` installs spans and metrics exported over
+  OTLP/HTTP whenever it is called, and the exporters read where to from the
+  standard `OTEL_EXPORTER_OTLP_*` variables: a process with nowhere to export
+  to does not call it. Gone: its reading of `OTEL_SDK_DISABLED`,
+  `OTEL_SERVICE_NAME`, `OTEL_TRACES_SAMPLER` and `OTEL_TRACES_SAMPLER_ARG`
+  (the sampler is `sdk-trace`'s default, parent-based and always on),
+  `OTEL_METRIC_EXPORT_INTERVAL` (metrics export at `sdk-metrics`' default
+  interval) and `OTEL_METRICS_EXPORTER`, the console exporters
+  `OTEL_CONSOLE_EXPORTER` chose, which is no standard variable, and
+  `metricsExporterKind`. A program that wants them all read sets up
+  `@opentelemetry/sdk-node` itself.
+
 - **Breaking:** the namespaces' last aliases, for the generated types they
   named: `GatherAnnotationComplete`, `ReferencedByEntry`
   (`GetReferencedByResponseReferencedByItem`), `AnnotationHistoryResponse`
@@ -594,10 +636,27 @@ cachePersistence? })`, `GatherNamespace`, `MatchNamespace` and
 
 ### Fixed
 
+- The `[bus DROP]` warning passes over a request: it carries the
+  correlationId its reply will echo, and is no reply. A request
+  `FaultyTransport` makes observable on its own bus, where no test reads it,
+  was warned of as a dropped reply.
 - A job a worker holds when its claims stop is failed in the job's own trace,
   the one its claim's reply arrived in (WORKER-CONTRACT T1), and so is one a
   claim is answered with after they stopped. The first was failed in the
   trace of whoever called `stop()`, and the second in none.
+- A job whose claim's reply arrived in no trace has a trace begun for it
+  (WORKER-CONTRACT T1): its messages are sent in that trace, and each such
+  job in its own. They were sent in no trace, or in the caller's.
+- A live annotations list keeps its `total`: one more for an annotation a
+  patch adds at its end, the same for one it replaces where it is
+  (`client/refresh.json`). A patch left the total as it was.
+- A registry asks the issuer to revoke a removed knowledge base's refresh
+  token, as it does on a sign-out (RFC 7009), in the background and as a best
+  effort. A removal revoked nothing.
+- `currentUserOf`, a session's ask of who its token is, is sent once more
+  only when it got no answer. An answer of any status, a 503 among them, is
+  not asked again (`session/cases.json`, `startup`); it was, once, for the
+  statuses the `transport` retry rule tries again.
 - `@xynolog/sdk/testing`'s `inMemoryContent` reads a source it opens as the
   HTTP transport reads one into a `Blob`, by `heldOf`: a source that cannot
   be opened, fails as it is read, or gives other than the length it states
@@ -605,6 +664,19 @@ cachePersistence? })`, `GatherNamespace`, `MatchNamespace` and
   source's own failure, and what it opened is released; a release that fails
   changes nothing of the upload. It held a source to no length, and failed
   with the source's failure as it came.
+- `@xynolog/react-ui` components act on the props of their latest render:
+  `CodeMirrorRenderer`'s `onChange`, each annotation panel's
+  `onScrollCompleted`, the session and resource `SvgDrawingCanvas` and
+  `AnnotateView` mark through, and the announcements
+  `CollapsibleResourceNavigation` and `SettingsPanel` make. Each kept those
+  of the render it was first made in.
+- `HighlightPanel` submits a highlight once, when its pending annotation
+  arrives, for the resource it shows then. It submitted the same highlight
+  again whenever the session changed.
+- `usePanelWidth` reads the saved width again when its `storageKey`,
+  `minWidth` or `maxWidth` changes; it read it on mount alone.
+- `assertStateUnitAxioms` in `@xynolog/core` gives the failure it reports as
+  its error's `cause`, as the liveness axioms now do too.
 
 ## 0.8.1
 

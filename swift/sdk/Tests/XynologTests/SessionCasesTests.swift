@@ -1,4 +1,6 @@
+import AsyncHTTPClient
 import Foundation
+import NIOHTTP1
 import Synchronization
 import Testing
 
@@ -8,15 +10,12 @@ import Testing
 private actor SessionScript {
   let kept: MemorySignIn
   let issuer: [String]
-  let gateway: [String]
-  var asks = 0
   var renewals = 0
   /// What each renewal was handed, in order.
   var handed: [String?] = []
-  init(kept: MemorySignIn, issuer: [String], gateway: [String]) {
+  init(kept: MemorySignIn, issuer: [String]) {
     self.kept = kept
     self.issuer = issuer
-    self.gateway = gateway
   }
   func renew(_ holding: String?) async throws -> String? {
     let reply = issuer[min(renewals, issuer.count - 1)]
@@ -35,19 +34,38 @@ private actor SessionScript {
       return await kept.renewed(read: read, access: token, refresh: "renewed")
     }
   }
-  func validate(_ token: String) throws -> UserResponse {
-    let reply = gateway[min(asks, gateway.count - 1)]
-    asks += 1
+}
+/// The gateway a row scripts. It answers each ask of who a token is as `answers` says, the last
+/// repeating, and counts the asks it is sent: `unreachable` is a 503, an answer, which no client
+/// sends again.
+private final class ScriptedGateway: Sendable {
+  private let answers: [String]
+  private let sent = Mutex(0)
+  init(_ answers: [String]) { self.answers = answers }
+  /// How many asks it has been sent.
+  var asks: Int { sent.withLock { $0 } }
+  func answer(_ path: String, _ headers: HTTPHeaders) -> (Int, [String: JSONValue]) {
+    guard path == GatewayRoute.getCurrentUser.path else { return (404, ["error": .string(path)]) }
+    let reply = sent.withLock { asked in
+      defer { asked += 1 }
+      return answers[min(asked, answers.count - 1)]
+    }
     switch reply {
-    case "refuses": throw TransportError(.unauthorized, "refused", status: 401)
-    case "unreachable": throw TransportError(.unavailable, "unreachable")
+    case "refuses": return (401, ["error": .string("refused")])
+    case "unreachable": return (503, ["error": .string("unreachable")])
     default:
-      return try UserResponse(
-        did: personDid("example.org", textClaim(token, name: "name") ?? "alice"),
-        email: nil, name: textClaim(token, name: "name"), image: nil, domain: "example.org")
+      let token = String(headers.first(name: "Authorization")?.dropFirst("Bearer ".count) ?? "")
+      let name = textClaim(token, name: "name")
+      guard
+        let user = try? encoded(
+          UserResponse(
+            did: personDid("example.org", name ?? "alice"), email: nil, name: name, image: nil,
+            domain: "example.org")
+        ).object
+      else { return (500, ["error": .string("no user")]) }
+      return (200, user)
     }
   }
-  func counts() -> (Int, Int) { (asks, renewals) }
 }
 private func target() -> KbTarget {
   KbTarget(
@@ -60,6 +78,21 @@ private func status(_ session: XynologSession) -> String {
 }
 @Test func sessionRunsEveryStartupAndRefusalCase() async throws {
   let table = try Spec.read("session/cases.json").object
+  // Asks are counted as the gateway is sent them, never as the session makes them.
+  let scripted = Mutex<ScriptedGateway?>(nil)
+  try await httpServer(
+    { path, headers, _ in
+      scripted.withLock { $0 }?.answer(path, headers) ?? (404, ["error": .string("unscripted")])
+    },
+    run: { base, http in
+      try await runEveryStartupAndRefusalCase(
+        table, base: base, http: http, install: { gateway in scripted.withLock { $0 = gateway } })
+    })
+}
+private func runEveryStartupAndRefusalCase(
+  _ table: [String: JSONValue], base: String, http: HTTPClient,
+  install: (ScriptedGateway) -> Void
+) async throws {
   for part in ["startup", "refusal"] {
     for value in try required(table, part).array {
       let row = try value.object
@@ -78,8 +111,10 @@ private func status(_ session: XynologSession) -> String {
       let kept = MemorySignIn(held)
       let gateway = try required(row, "gateway").array.map { try $0.text }
       let script = try SessionScript(
-        kept: kept, issuer: required(row, "issuer").array.map { try $0.text },
-        gateway: part == "refusal" ? ["accepts"] + gateway : gateway)
+        kept: kept, issuer: required(row, "issuer").array.map { try $0.text })
+      let asked = ScriptedGateway(part == "refusal" ? ["accepts"] + gateway : gateway)
+      install(asked)
+      @Sendable func tally() async -> (Int, Int) { (asked.asks, await script.renewals) }
       let told = Mutex<[String]>([])
       let errors = Watched<[String]>([])
       let clock = TestClock()
@@ -90,7 +125,10 @@ private func status(_ session: XynologSession) -> String {
           transport: ProbeTransport(channels: bridgedChannels), timing: ClientTiming(), clock: clock
         ),
         kept: kept, forget: { await kept.forget() }, renew: { try await script.renew($0) },
-        validate: { try await script.validate($0) }, reconnectMs: reconnectMs,
+        validate: {
+          try await whoAmI(baseUrl: base, token: $0, httpClient: http, timing: TransportTiming())
+        },
+        reconnectMs: reconnectMs,
         random: RandomSource(SystemRandomNumberGenerator()),
         onAuthFailed: { reason in told.withLock { $0.append(reason.rawValue) } })
       defer { session.dispose() }
@@ -122,7 +160,7 @@ private func status(_ session: XynologSession) -> String {
         #expect((given != nil) == (row["given"] == .bool(true)))
         if let given { #expect(given == session.token.value) }
       }
-      let counts = await script.counts()
+      let counts = await tally()
       #expect(
         counts.0 - (part == "refusal" ? 1 : 0) == Int(try number(required(row, "asks"))),
         "\(row["why"] ?? .null)")
@@ -145,14 +183,21 @@ private func status(_ session: XynologSession) -> String {
         let expected = try next.object
         let renewals = Int(try number(required(expected, "renewals")))
         let end = try required(expected, "ends").text
-        // Move through the first retry window, then leave the clock stopped.
-        clock.advance(by: .milliseconds(reconnectMs * 6 / 5))
+        // Move through the first retry window, once the session waits in it, then leave the clock
+        // stopped. A wait begun after the clock moved would be due only after the window.
+        let window = clock.now.advanced(by: .milliseconds(reconnectMs * 6 / 5))
         try await withinTestDeadline {
-          while await script.counts().1 < renewals || status(session) != end {
+          while !clock.wakes.contains(where: { $0 <= window }) {
             try await Task.sleep(for: .milliseconds(1))
           }
         }
-        let after = await script.counts()
+        clock.advance(by: .milliseconds(reconnectMs * 6 / 5))
+        try await withinTestDeadline {
+          while await tally().1 < renewals || status(session) != end {
+            try await Task.sleep(for: .milliseconds(1))
+          }
+        }
+        let after = await tally()
         #expect(
           after.0 - (part == "refusal" ? 1 : 0) == Int(try number(required(expected, "asks"))),
           "\(row["why"] ?? .null): asks \(after.0)")
@@ -161,7 +206,7 @@ private func status(_ session: XynologSession) -> String {
       } else if row["kept"] == .bool(false) {
         clock.advance(by: .milliseconds(reconnectMs * 6 / 5))
         try await Task.sleep(for: .milliseconds(240))
-        let after = await script.counts()
+        let after = await tally()
         #expect(after == counts)
       }
       // Every renewal is handed the token it renews: the token the row stored, the one its session

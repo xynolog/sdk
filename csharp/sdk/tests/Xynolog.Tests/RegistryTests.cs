@@ -192,7 +192,7 @@ public sealed partial class TransportTests
     }
 
     /// <summary>A registry made over storage holding the row's entries, sign-ins and active id, asked to sign out of or
-    /// remove the row's id: it forgets an id it holds an entry of or a sign-in is stored for, revoking what a sign-out
+    /// remove the row's id: it forgets an id it holds an entry of or a sign-in is stored for, revoking each sign-in it
     /// forgets, and refuses any other by name, changing nothing.</summary>
     [Fact]
     public async Task ForgettingIsAsItsTableStates()
@@ -238,12 +238,59 @@ public sealed partial class TransportTests
             Assert.True(browser.State.ActiveKbId == activeAfter, why + ": " + browser.State.ActiveKbId + " is active after");
             Assert.True(store.Get(RegistryStorage.ActiveKey) == activeAfter, why + ": " + store.Get(RegistryStorage.ActiveKey) + " is kept active");
             await browser.DisposeAsync();
-            if (refused) Assert.True(revoked.IsEmpty, why + ": a refusal revoked " + string.Join(", ", revoked));
-            else if (by == "signOut" && stored.Contains(forgets))
-                Assert.True(revoked.SequenceEqual([forgets]), why + ": revoked " + string.Join(", ", revoked));
+            // Each sign-in the row forgets, by a sign-out as by a removal, is revoked; no other is.
+            var forgotten = stored.Except(Ids(row.GetProperty("storedAfter"))).Order(StringComparer.Ordinal);
+            Assert.True(forgotten.SequenceEqual(revoked.Order(StringComparer.Ordinal)), why + ": revoked " + string.Join(", ", revoked));
         }
 
         static IEnumerable<string> Ids(JsonElement ids) => ids.EnumerateArray().Select(id => Assert.IsType<string>(id.GetString()));
+    }
+
+    /// <summary>The sign-in a registry forgets, by a sign-out or a removal, is revoked at the issuer that issued it, at its
+    /// revocationEndpoint, through the HTTP session factory, and a sign-in that states no endpoint is revoked nowhere. The
+    /// forget waits on no issuer: an issuer that refuses, or never answers, leaves what the forget holds and keeps as it
+    /// is, and the forget returns while that issuer is still asked.</summary>
+    [Theory]
+    [InlineData("signOut", "accepts")]
+    [InlineData("signOut", "refuses")]
+    [InlineData("signOut", "silent")]
+    [InlineData("signOut", null)]
+    [InlineData("removal", "accepts")]
+    [InlineData("removal", "refuses")]
+    [InlineData("removal", "silent")]
+    [InlineData("removal", null)]
+    public async Task AForgottenSignInIsRevokedAtItsIssuerInTheBackground(string by, string? issuer)
+    {
+        var asked = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var server = new Handler
+        {
+            Other = async (request, cancellation) =>
+            {
+                Assert.Equal("https://issuer.test/revoke", request.RequestUri?.AbsoluteUri);
+                asked.TrySetResult(await (request.Content ?? throw new InvalidOperationException("No revocation body")).ReadAsStringAsync(cancellation));
+                if (issuer == "silent") await Task.Delay(Timeout.InfiniteTimeSpan, cancellation);
+                return new HttpResponseMessage(issuer == "accepts" ? HttpStatusCode.OK : HttpStatusCode.BadRequest) { Content = new StringContent("{}") };
+            },
+        };
+        using var http = new HttpClient(server);
+        var store = new MemoryStorage();
+        RegistryStorage.SaveKnowledgeBases(store, [RegistryKb("kb-1", "kb-1.test"), RegistryKb("kb-2", "kb-2.test")]);
+        RegistryStorage.StoreSession(store, "kb-1", issuer is null ? RegistryTokens() : RegistryTokens() with { RevocationEndpoint = "https://issuer.test/revoke" });
+        var browser = new XynologBrowser(new XynologBrowserConfig(store, new HttpSessionFactory(new ClientTiming(), new TransportTiming(), http)));
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        await (by == "signOut" ? browser.SignOutAsync("kb-1", deadline.Token) : browser.RemoveKbAsync("kb-1", deadline.Token));
+
+        Assert.Null(store.Get(RegistryStorage.SessionKey("kb-1")));
+        string[] registered = by == "signOut" ? ["kb-1", "kb-2"] : ["kb-2"];
+        Assert.Equal(registered, browser.State.Kbs.Select(kb => kb.Id));
+        Assert.Equal(registered, RegistryStorage.LoadKnowledgeBases(store).Select(kb => kb.Id));
+        if (issuer is not null)
+            Assert.Contains("token=" + Uri.EscapeDataString(RegistryTokens().Refresh).Replace("%20", "+", StringComparison.Ordinal),
+                await asked.Task.WaitAsync(deadline.Token), StringComparison.Ordinal);
+        await browser.DisposeAsync();
+        Assert.Equal(issuer is not null, asked.Task.IsCompleted);
+        Assert.Null(store.Get(RegistryStorage.SessionKey("kb-1")));
+        Assert.Equal(registered, RegistryStorage.LoadKnowledgeBases(store).Select(kb => kb.Id));
     }
 
     /// <summary>A registry made over storage holding the row's entries, sign-ins and active id, its session of the active

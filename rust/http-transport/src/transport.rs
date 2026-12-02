@@ -21,7 +21,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 use tokio::sync::{broadcast, mpsc, oneshot, watch};
-use xynolog::bus_log::bus_log;
+use xynolog::bus_log::{BusOp, bus_log};
 use xynolog::channels::RESOURCE_SCOPED_CHANNELS;
 use xynolog::errors::{BusRequestError, TransportError, TransportErrorCode};
 use xynolog::event_bus::EventBus;
@@ -47,6 +47,19 @@ pub use xynolog::timing::TransportTiming;
 /// again is not carried out twice.
 pub(crate) fn idempotency_key() -> String {
     uuid::Uuid::new_v4().to_string()
+}
+
+/// What a request other than one whose credential was refused is sent again
+/// on, once.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Resent {
+    /// What `retry::TRANSPORT` says is worth it and safe: a status that
+    /// promises recovery, or no answer at all.
+    AsTheRuleSays,
+    /// No answer at all, its connection failed or closed before any
+    /// response, and never a status: a session's ask of who its token is,
+    /// which a 503 answers (protocol/specs/src/session/cases.json `startup`).
+    OnlyUnanswered,
 }
 
 /// A request the gateway did not answer by its deadline.
@@ -218,6 +231,21 @@ impl Shared {
         .await
     }
 
+    /// Who the gateway says this token is, asked as a session asks it of the
+    /// token it starts with: sent once more only when it got no answer at
+    /// all, never on a status, so that the two are one ask.
+    pub(crate) async fn whose_token(&self) -> Result<UserResponse, TransportError> {
+        self.answered(
+            method_of(&GET_CURRENT_USER),
+            GET_CURRENT_USER.path,
+            true,
+            Some(self.timing.http_request_timeout),
+            Resent::OnlyUnanswered,
+            |builder| std::future::ready(Ok(builder)),
+        )
+        .await
+    }
+
     pub fn current_token(&self) -> Option<String> {
         self.token
             .borrow()
@@ -269,6 +297,7 @@ impl Shared {
             path,
             authenticated,
             Some(self.timing.http_request_timeout),
+            Resent::AsTheRuleSays,
             |builder| std::future::ready(Ok(build(builder))),
         )
         .await
@@ -284,6 +313,7 @@ impl Shared {
         path: &str,
         authenticated: bool,
         deadline: Option<Duration>,
+        resent: Resent,
         build: impl Fn(reqwest::RequestBuilder) -> Built,
     ) -> Result<reqwest::Response, TransportError>
     where
@@ -383,6 +413,7 @@ impl Shared {
                     continue;
                 }
             } else if !retried
+                && resent == Resent::AsTheRuleSays
                 && retry::TRANSPORT.retryable(&RetryFacts {
                     status: Some(status),
                     method: Some(method.as_str()),
@@ -415,6 +446,7 @@ impl Shared {
             path,
             authenticated,
             Some(self.timing.http_request_timeout),
+            Resent::AsTheRuleSays,
             |builder| std::future::ready(Ok(build(builder))),
         )
         .await
@@ -434,8 +466,15 @@ impl Shared {
     where
         Built: Future<Output = Result<reqwest::RequestBuilder, TransportError>>,
     {
-        self.answered(method, path, authenticated, None, build)
-            .await
+        self.answered(
+            method,
+            path,
+            authenticated,
+            None,
+            Resent::AsTheRuleSays,
+            build,
+        )
+        .await
     }
 
     async fn answered<T: DeserializeOwned + Schema, Built>(
@@ -444,13 +483,14 @@ impl Shared {
         path: &str,
         authenticated: bool,
         deadline: Option<Duration>,
+        resent: Resent,
         build: impl Fn(reqwest::RequestBuilder) -> Built,
     ) -> Result<T, TransportError>
     where
         Built: Future<Output = Result<reqwest::RequestBuilder, TransportError>>,
     {
         let response = self
-            .exchange(method.clone(), path, authenticated, deadline, build)
+            .exchange(method.clone(), path, authenticated, deadline, resent, build)
             .await?;
         let status = response.status().as_u16();
         let read = match deadline {
@@ -710,7 +750,7 @@ impl Transport for HttpTransport {
             let shared = &self.inner.shared;
             let scope = envelope.scope.filter(|scope| !scope.is_empty());
             bus_log(
-                "EMIT",
+                BusOp::Emit,
                 channel,
                 &Value::Object(payload.clone()),
                 scope.as_deref(),

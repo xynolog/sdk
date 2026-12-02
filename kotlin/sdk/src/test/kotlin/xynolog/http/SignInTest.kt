@@ -90,6 +90,12 @@ internal class Realm(trustsAnIssuer: Boolean = true) : AutoCloseable {
         scripted.getOrPut(path) { ConcurrentLinkedDeque() }.addAll(said)
     }
 
+    /** How many of the next requests of each path get no answer: their connection is closed before any response. */
+    private val dropping = HashMap<String, Int>()
+
+    /** Close the next `times` requests of `path` with no answer. */
+    fun drop(path: String, times: Int): Unit = synchronized(dropping) { dropping[path] = times }
+
     /** Leave every request of `path` unanswered until `release`: the realm goes on answering every other. */
     fun hold(path: String): Unit = synchronized(held) { held[path] = mutableListOf() }
 
@@ -123,6 +129,15 @@ internal class Realm(trustsAnIssuer: Boolean = true) : AutoCloseable {
             }
             val path = exchange.requestURI.path
             asked += Asked(exchange.requestMethod, path, exchange.requestHeaders.getFirst("Authorization"), fields)
+            val dropped = synchronized(dropping) {
+                val left = dropping[path] ?: 0
+                if (left > 1) dropping[path] = left - 1 else dropping.remove(path)
+                left > 0
+            }
+            if (dropped) {
+                exchange.close()
+                return@createContext
+            }
             // A held request is answered when its path is released, from the test's thread: the handler returns, and the server's one thread goes on.
             if (synchronized(held) { held[path]?.add(exchange) } == true) return@createContext
             // What a test scripts for a path is answered before what the realm says of itself.

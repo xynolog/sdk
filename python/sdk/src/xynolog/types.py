@@ -261,6 +261,8 @@ __all__ = [
     "ConformanceStepAbandon",
     "ConformanceStepBackend",
     "ConformanceStepBackendBackend",
+    "ConformanceStepBackendTurnedAwayObject",
+    "ConformanceStepBackendTurnedAwayRefused",
     "ConformanceStepCarried",
     "ConformanceStepClaimed",
     "ConformanceStepClosed",
@@ -3669,6 +3671,7 @@ type ClientOptionDefaultsDefaultsItemSchemaDateTimeFormat = Annotated[
 class ClientOptionDefaultsDefaultsItemSchemaDateTime(WireModel, frozen=True, extra="forbid"):
     type: ClientOptionDefaultsDefaultsItemSchemaDateTimeType
     minimum: Annotated[int | None, Field(description="The least an integer may be.")] = None
+    maximum: Annotated[int | None, Field(description="The most an integer may be.")] = None
     format: ClientOptionDefaultsDefaultsItemSchemaDateTimeFormat | None = None
     description: Annotated[str, Field(description="What the value is.")]
 
@@ -4173,6 +4176,20 @@ type ConformanceStepBackendBackend = Annotated[
     Field(description="The directive."),
 ]
 
+type ConformanceStepBackendTurnedAwayRefused = Annotated[
+    Literal["refused"], Field(description="A client refuses the payload: it reads none of it.")
+]
+
+
+class ConformanceStepBackendTurnedAwayObject(WireModel, frozen=True, extra="forbid"):
+    read_without: Annotated[
+        list[str],
+        Field(
+            alias="readWithout",
+            description="The members a client reads the payload without, each named by the names of the members it is within and its own joined by dots: what it holds there is no value it recognizes, which a reader leaves out.",
+        ),
+    ]
+
 
 class ConformanceStepBackend(WireModel, frozen=True, extra="forbid"):
     """
@@ -4181,6 +4198,13 @@ class ConformanceStepBackend(WireModel, frozen=True, extra="forbid"):
 
     backend: ConformanceStepBackendBackend
     with_: Annotated[dict[str, JsonValue] | None, Field(alias="with", description="The directive's arguments.")] = None
+    turned_away: Annotated[
+        ConformanceStepBackendTurnedAwayRefused | ConformanceStepBackendTurnedAwayObject | None,
+        Field(
+            alias="turnedAway",
+            description='On an `emit` alone: its payload is one a client turns away, and how (conformance/sdk/README.md, "Backend directives"). Every corpus walk reads it, and reads every other payload whole.',
+        ),
+    ] = None
 
 
 class ConformanceStepQuiet(WireModel, frozen=True, extra="forbid"):
@@ -10413,6 +10437,7 @@ class ServiceEnvironmentVariablesVariablesItem(WireModel, frozen=True, extra="fo
     name: Annotated[str, Field(description="The variable's name.")]
     services: Annotated[list[ServiceTelemetryTelemetrySpansItemServicesItem], Field(description="The services that read it.")]
     read_by: Annotated[ServiceEnvironmentVariablesVariablesItemReadBy, Field(alias="readBy")]
+    sdk: Annotated[bool, Field(description="Whether every Xynolog SDK reads it, in every process it runs in.")]
     provided_by: Annotated[ServiceEnvironmentVariablesVariablesItemProvidedBy, Field(alias="providedBy")]
     required: Annotated[bool, Field(description="Whether the service refuses to start without it.")]
     effect: Annotated[str, Field(description="What it does.")]
@@ -10641,6 +10666,7 @@ class ServiceTelemetryLogLinesBus(WireModel, frozen=True, extra="forbid"):
         list[ServiceTelemetryLogLinesBusPartsItem], Field(description="What follows the head, in order, each where there is one.")
     ]
     ops: Annotated[list[str], Field(description="Each operation a line names.")]
+    linger_note: Annotated[str, Field(alias="lingerNote", description="What a LINGER line says after its channel.")]
 
 
 class ServiceTelemetryLogLinesSupervisor(WireModel, frozen=True, extra="forbid"):

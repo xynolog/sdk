@@ -4,6 +4,7 @@ package xynolog.live
 
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -27,6 +28,8 @@ import xynolog.channels.BRIDGED_CHANNELS
 import xynolog.channels.RESOURCE_SCOPED_CHANNELS
 import xynolog.errors.BusRequestError
 import xynolog.identifiers.AnnotationId
+import xynolog.namespaces.Live
+import xynolog.namespaces.Subject
 import xynolog.namespaces.Windows
 import xynolog.transport.Frame
 import xynolog.types.Annotation
@@ -359,6 +362,24 @@ class RefresherTest {
         assertEquals(before, kb.emitted.size)
         // What it shows is what the knowledge base answers, and none of what the event carried.
         assertEquals(listOf(ANNOTATION), world.watch(world.client.browse.annotations(OTHER)).ready().value.map { it.id })
+        world.close()
+    }
+
+    // What `annotations` holds is the gateway's whole answer, its total with its list (client/refresh.json, conformance/sdk/live/body-updated-appends).
+    @Test
+    fun b13bAnAnnotationWrittenAtTheListsEndAddsOneToItsTotalAndOneWrittenWhereItWasKeepsIt() = runTest {
+        val world = KbWorld(StandardTestDispatcher(testScheduler), testScheduler.timeSource, windowMs = 0)
+        val live = Live(world.client.links, world.content, null)
+        assertEquals(1.0, live.annotations.fetch(RESOURCE).total)
+        fun written(id: AnnotationId, modified: String) = Subject(resource = RESOURCE, written = wireJson.decodeFromJsonElement(Annotation.serializer(), annotation(id, RESOURCE, modified)))
+        suspend fun held() = (live.annotations.observe(RESOURCE).use { it.first() } as CacheState.Ready).value
+
+        val fresh = AnnotationId("ann-new")
+        live.write(CacheQuery.Annotations, written(fresh, "2026-10-06T02:00:00.000Z"))
+        assertEquals(listOf(ANNOTATION, fresh) to 2.0, held().let { value -> value.annotations.map { it.id } to value.total })
+        live.write(CacheQuery.Annotations, written(ANNOTATION, "2026-10-06T03:00:00.000Z"))
+        assertEquals(listOf(ANNOTATION, fresh) to 2.0, held().let { value -> value.annotations.map { it.id } to value.total })
+        assertEquals("2026-10-06T03:00:00.000Z", held().annotations.first().modified)
         world.close()
     }
 

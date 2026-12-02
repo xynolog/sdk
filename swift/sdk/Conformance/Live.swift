@@ -123,6 +123,7 @@ actor LiveDriver {
   private func open(_ args: [String: JSONValue]) async throws {
     guard closed else { throw Misuse(description: "A client is already open") }
     let timing = try timings(args.timingRows())
+    try refuseUnheld(timing.rest)
     let driver = try UserId("did:web:conformance.example:users:driver")
     let persistence =
       try args.optionalBool("persist") == true

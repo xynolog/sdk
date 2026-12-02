@@ -528,17 +528,13 @@ impl Live {
             return;
         };
         match query {
-            // Patched into the resource's list: where the annotation was, or
-            // at its end. A list being fetched has it patched into what the
-            // fetch answers, so neither the event nor the answer is lost.
+            // Patched into the resource's list. A list being fetched has it
+            // patched into what the fetch answers, so neither the event nor
+            // the answer is lost.
             CacheQuery::Annotations => {
                 let written = written.clone();
-                self.annotations.patch(resource, move |list| {
-                    match list.annotations.iter_mut().find(|a| a.id == written.id) {
-                        Some(was) => *was = written.clone(),
-                        None => list.annotations.push(written.clone()),
-                    }
-                });
+                self.annotations
+                    .patch(resource, move |list| written_into(list, &written));
             }
             CacheQuery::Annotation => {
                 locked(&self.annotation_of).insert(written.id.clone(), resource.clone());
@@ -1024,6 +1020,24 @@ impl BrowseNamespace for Browse {
     }
 }
 
+/// An annotation an event carries, written into its resource's list: in
+/// place of the one with its id, where it is, or at the list's end, where the
+/// list's `total` grows by one, so that the count the gateway answered with
+/// stays the list's (protocol/specs/src/client/refresh.json).
+fn written_into(list: &mut GetAnnotationsResponse, written: &Annotation) {
+    match list
+        .annotations
+        .iter_mut()
+        .find(|held| held.id == written.id)
+    {
+        Some(was) => *was = written.clone(),
+        None => {
+            list.annotations.push(written.clone());
+            list.total += 1.0;
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     //! Every write of what a session's client keeps of its person, its
@@ -1188,6 +1202,90 @@ mod tests {
             said[0].1.contains("the sign-in could not be read"),
             "{}",
             said[0].1
+        );
+    }
+}
+
+#[cfg(test)]
+mod written_into_cases {
+    //! protocol/conformance/sdk/live/body-updated-appends.json, read here:
+    //! each annotation a `record` step's event carries, written into the
+    //! list the backend answered with, makes the list, and its total, that
+    //! the case's observer reaches next.
+
+    use super::*;
+    use serde_json::Value;
+    use std::path::Path;
+
+    /// `value` with each `$var` resolved by `names`.
+    fn resolved(names: &Map<String, Value>, value: &Value) -> Value {
+        match value {
+            Value::Object(members) => match members.get("$var").and_then(Value::as_str) {
+                Some(name) => names
+                    .get(name)
+                    .cloned()
+                    .unwrap_or_else(|| panic!("${name} is bound by nothing")),
+                None => Value::Object(
+                    members
+                        .iter()
+                        .map(|(key, member)| (key.clone(), resolved(names, member)))
+                        .collect(),
+                ),
+            },
+            Value::Array(items) => {
+                Value::Array(items.iter().map(|item| resolved(names, item)).collect())
+            }
+            other => other.clone(),
+        }
+    }
+
+    #[test]
+    fn an_annotation_a_list_lacks_is_appended_and_counted_and_one_it_holds_is_replaced() {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../protocol/conformance/sdk/live/body-updated-appends.json");
+        let text = std::fs::read_to_string(&path);
+        let text = text.unwrap_or_else(|error| panic!("{}: {error}", path.display()));
+        let case: Value = serde_json::from_str(&text).expect("the case is JSON");
+        // What the suite binds before a case begins.
+        let mut names = Map::new();
+        for name in ["r1", "a1", "a2"] {
+            names.insert(name.to_owned(), Value::from(name));
+        }
+        let mut list: Option<GetAnnotationsResponse> = None;
+        let (mut written, mut compared) = (0, 0);
+        for step in case["steps"].as_array().expect("the case's steps") {
+            if let Some(Value::Object(bindings)) = step.get("let") {
+                for (name, value) in bindings {
+                    let value = resolved(&names, value);
+                    names.insert(name.clone(), value);
+                }
+            }
+            match step["backend"].as_str() {
+                Some("annotations") => {
+                    let answered = resolved(&names, &step["with"]["annotations"]);
+                    list = Some(serde_json::from_value(answered).expect("a list"));
+                }
+                Some("record") => {
+                    let carried = resolved(&names, &step["with"]["enriched"]["annotation"]);
+                    let carried: Annotation =
+                        serde_json::from_value(carried).expect("an annotation");
+                    written_into(list.as_mut().expect("a list held"), &carried);
+                    written += 1;
+                }
+                _ => {}
+            }
+            if step["reaches"] == "marks" || step["holds"] == "marks" {
+                let shown = resolved(&names, &step["state"]["value"]);
+                let shown: GetAnnotationsResponse =
+                    serde_json::from_value(shown).expect("a list shown");
+                assert_eq!(list.as_ref(), Some(&shown), "after {written} events");
+                compared += 1;
+            }
+        }
+        assert_eq!(
+            (written, compared),
+            (2, 4),
+            "the case is read as it is written"
         );
     }
 }

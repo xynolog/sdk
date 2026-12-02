@@ -502,4 +502,21 @@ describe('currentUserOf — one request, and no transport behind it', () => {
     );
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
+
+  test('a 503 is an answer: asked once, and reported with its status', async () => {
+    fetchMock.mockImplementation(async () => failWith(503));
+
+    const thrown = await currentUserOf(
+      testBaseUrl,
+      AccessToken('tok-1'),
+      DEFAULT_TRANSPORT_TIMING,
+    ).then(
+      () => null,
+      (e: unknown) => e,
+    );
+
+    expect(thrown).toBeInstanceOf(APIError);
+    expect((thrown as APIError).status).toBe(503);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
 });

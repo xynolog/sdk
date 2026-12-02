@@ -4,9 +4,8 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd -P)"
 source "$ROOT/build-tools/container-runtime.sh"
 source "$ROOT/scripts/ocaml-opam-switch.sh"
-source "$ROOT/scripts/checkout-build-dir.sh"
+source "$ROOT/scripts/local-state.sh"
 CACHE_ROOT="${XDG_CACHE_HOME:-$HOME/.cache}/xynolog-sdk"
-STATE_ROOT="$CACHE_ROOT/local"
 LANGUAGES=(typescript python rust go csharp haskell kotlin ocaml swift)
 
 remove_path() {
@@ -26,15 +25,15 @@ clean_language() {
   local -a cache_paths=()
 
   case "$language" in
-    typescript) cache_paths=("$STATE_ROOT/npm") ;;
-    python) cache_paths=("$STATE_ROOT/python" "$STATE_ROOT/uv-cache") ;;
-    rust) cache_paths=("$STATE_ROOT/rust") ;;
-    go) cache_paths=("$STATE_ROOT/go-proxy" "$STATE_ROOT/go-mod-cache" "$STATE_ROOT/go-build-cache") ;;
-    csharp) cache_paths=("$STATE_ROOT/nuget" "$STATE_ROOT/nuget-cache") ;;
-    haskell) cache_paths=("$STATE_ROOT/haskell" "$(checkout_build_dir "$ROOT" haskell-build)") ;;
-    kotlin) cache_paths=("$STATE_ROOT/kotlin-maven" "$STATE_ROOT/gradle-cache") ;;
-    ocaml) cache_paths=("$STATE_ROOT/opam-repo") ;;
-    swift) cache_paths=("$STATE_ROOT/swift" "$STATE_ROOT/swift-cache" "$(checkout_build_dir "$ROOT" swift-build)") ;;
+    typescript) cache_paths=("$LOCAL_PACKAGES/npm") ;;
+    python) cache_paths=("$LOCAL_PACKAGES/python" "$LOCAL_CACHES/uv-cache") ;;
+    rust) cache_paths=("$LOCAL_PACKAGES/rust" "$LOCAL_CACHES/rust") ;;
+    go) cache_paths=("$LOCAL_PACKAGES/go-proxy" "$LOCAL_CACHES/go-mod-cache" "$LOCAL_CACHES/go-build-cache") ;;
+    csharp) cache_paths=("$LOCAL_PACKAGES/nuget" "$LOCAL_CACHES/nuget-cache") ;;
+    haskell) cache_paths=("$LOCAL_PACKAGES/haskell" "$(checkout_build_dir "$ROOT" haskell-build)") ;;
+    kotlin) cache_paths=("$LOCAL_PACKAGES/kotlin-maven" "$LOCAL_CACHES/gradle-cache") ;;
+    ocaml) cache_paths=("$LOCAL_PACKAGES/opam-repo") ;;
+    swift) cache_paths=("$LOCAL_PACKAGES/swift" "$LOCAL_CACHES/swift-cache" "$(checkout_build_dir "$ROOT" swift-build)") ;;
     *) echo "Unknown SDK language: $language" >&2; return 2 ;;
   esac
 
@@ -69,8 +68,9 @@ remove_named_volume() {
 }
 
 clean_local_artifacts() {
-  printf '==> Cleaning shared local artifact state and cached bundles\n'
-  remove_path "$STATE_ROOT"
+  printf '==> Cleaning local packages, shared caches and cached bundles\n'
+  remove_path "$LOCAL_PACKAGES"
+  remove_path "$LOCAL_CACHES"
   remove_path "$CACHE_ROOT/bundles"
   remove_named_volume "$OCAML_OPAM_SWITCH"
 }

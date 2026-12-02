@@ -175,9 +175,10 @@ public actor AgentToken {
     let task = spawn(on: self) { agent in
       defer { agent.lifetime.forget(id) }
       let current = try await agent.service.token(renewed: false)
-      let named = try await whoAmI(
-        baseUrl: agent.gateway, token: current, httpClient: agent.http, timing: agent.timing,
-        clock: agent.service.clock)
+      // The agent's naming request is sent once (TRANSPORT-HTTP.md § An agent's sign-in).
+      let named = try await askWhoIs(
+        current, baseUrl: agent.gateway, http: agent.http, timing: agent.timing,
+        clock: agent.service.clock, resend: nil)
       try Task.checkCancellation()
       guard !agent.lifetime.ended else { throw CancellationError() }
       agent.signedInAs = named.did

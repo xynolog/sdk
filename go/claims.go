@@ -41,9 +41,12 @@ package xynolog
 // EACH JOB HAS A TRACE OF ITS OWN (WORKER-CONTRACT T1). A claim is made in no
 // trace: the claiming runs as the client's, never in the context of the code
 // that settled the job before it. A held job states the trace its reply
-// arrived in (Trace), and a message it sends under a context in no trace is
-// sent in that one; a worker's span for the job continues it with
-// Continuing(ctx, job.Trace()).
+// arrived in (Trace), or, when its reply arrived in none, a trace begun for
+// it where its reply is read, which is no claim's and no other job's. A
+// message it sends under a context in no trace is sent in that one, the
+// job:fail the SDK says for params that are not its job type's among them,
+// so a job never sends under no trace; a worker's span for the job continues
+// it with Continuing(ctx, job.Trace()).
 //
 //	claims := client.Job.Claim(api.ClaimOptions{Accepts: accepts})
 //	defer claims.Close()
@@ -200,8 +203,9 @@ type HeldJob interface {
 	// job's context is focused on. The zero AnnotationId for a job anchored
 	// to none.
 	AnnotationId() api.AnnotationId
-	// Trace is the trace the job is run in: the one its reply arrived in;
-	// nil for a reply that arrived in none.
+	// Trace is the trace the job is run in: the one its reply arrived in, or,
+	// for a reply that arrived in none, one begun for the job where its reply
+	// was read, of no claim and no other job.
 	Trace() *api.TraceCarrier
 	// Cancelled is whether a cancellation has named this job: the answer
 	// now, and the change to it, until the job is settled. The work stops
@@ -1163,6 +1167,9 @@ func (c *Claims) claimNext() (HeldJob, *api.ClaimRefusal, bool) {
 	}
 	held.claims = c
 	held.trace = answer.Trace
+	if held.trace == nil {
+		held.trace = freshTrace()
+	}
 	held.record = api.HeldJobRecord{
 		JobId:          running.Metadata.Id,
 		JobType:        running.Metadata.Type,

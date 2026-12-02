@@ -1398,16 +1398,37 @@ let list_write_rides () =
     (fun () ->
       Live_query.set query held (listing [ named "ann-1" "res-1" ]);
       written "res-1" (named "ann-2" "res-1");
+      let appended =
+        `Assoc
+          [
+            ( "annotations",
+              `List [ named "ann-1" "res-1"; named "ann-2" "res-1" ] );
+            ("total", `Int 2);
+          ]
+      in
+      check
+        (Live_query.get query held = Some appended)
+        "an annotation its list lacked was not written at the end, its total \
+         one more";
+      let replacing =
+        `Assoc
+          [
+            ("id", `String "ann-1");
+            ("target", `String "res-1");
+            ("motivation", `String "commenting");
+          ]
+      in
+      written "res-1" replacing;
       check
         (Live_query.get query held
         = Some
             (`Assoc
                [
-                 ( "annotations",
-                   `List [ named "ann-1" "res-1"; named "ann-2" "res-1" ] );
-                 ("total", `Int 1);
+                 ("annotations", `List [ replacing; named "ann-2" "res-1" ]);
+                 ("total", `Int 2);
                ]))
-        "an annotation its list lacked was not written at the end";
+        "an annotation its list held was not replaced where it is, its total \
+         kept";
       let first =
         Fiber.fork_promise ~sw (fun () -> Live_query.fresh query fetching)
       in
@@ -1419,7 +1440,7 @@ let list_write_rides () =
           [
             ( "annotations",
               `List [ named "ann-4" "res-2"; named "ann-3" "res-2" ] );
-            ("total", `Int 1);
+            ("total", `Int 2);
           ]
       in
       check

@@ -111,9 +111,13 @@ private class Renewing(
     }
 }
 
-/** Ask the gateway who a token is: one request within `timing`'s request deadline, by a caller that holds nothing else. No stream is opened for it, and nothing renews the token: a refusal is the answer. */
-private fun asking(baseUrl: String, timing: TransportTiming, http: HttpClient): suspend (String) -> UserResponse = { token ->
-    Exchange(baseUrl.trimEnd('/'), http, MutableStateFlow(token), null, Broadcast(), timing.httpRequestTimeoutMs) { false }
+/**
+ * Ask the gateway who a token is: a request within `timing`'s request deadline, by a caller that holds nothing else,
+ * sent once more only when it got no answer. Any status is an answer, a 503 too, and is not asked again. No stream is
+ * opened for it, and nothing renews the token: a refusal is the answer.
+ */
+internal fun asking(baseUrl: String, timing: TransportTiming, http: HttpClient): suspend (String) -> UserResponse = { token ->
+    Exchange(baseUrl.trimEnd('/'), http, MutableStateFlow(token), null, Broadcast(), timing.httpRequestTimeoutMs, retriesStatuses = false) { false }
         .answer(UserResponse.serializer(), GET_CURRENT_USER.method, GET_CURRENT_USER.path)
 }
 

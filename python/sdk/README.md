@@ -642,10 +642,13 @@ async def work(gateway: str, issuer: str, client_id: str, key: str) -> None:
   reply arrived in, which is its claim's: a span a worker that exports
   telemetry starts in the block, and what the job sends from inside it,
   continue that trace. `job.trace` is the same trace as a value, a
-  `TraceCarrier` (`traceparent`, and `tracestate` when there is one) or
-  `None` for a reply that arrived in none: for what is done for the job
-  where its block does not reach, such as another task, which enters it with
-  `with xynolog.telemetry.continuing(job.trace):`.
+  `TraceCarrier` (`traceparent`, and `tracestate` when there is one): for
+  what is done for the job where its block does not reach, such as another
+  task, which enters it with `with xynolog.telemetry.continuing(job.trace):`.
+  A job whose reply arrived in no trace has one all the same, begun for it
+  alone as its reply is read, and every message the SDK sends for it on its
+  own, a failure for params that are not its job type's or a stop's, is sent
+  in the job's trace.
 - **`claims.vitals()`** is what the worker can say of itself: when it last
   heard an announcement, claimed, was active and settled, the job it holds,
   and how many it has completed, as a `WorkerVitals`: an engine's

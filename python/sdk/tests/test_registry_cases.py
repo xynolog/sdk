@@ -220,8 +220,8 @@ def test_forgetting_a_knowledge_base_is_as_the_shared_table_states(case: ForgetC
             assert [kb_id for kb_id in named if storage.get(session_key(kb_id)) is not None] == sorted(case.stored_after)
             assert browser.active_kb_id.value == case.active_after
             assert storage.get(ACTIVE_KEY) == case.active_after
-            # A sign-out tells the issuer of the sign-in it forgets, whether or not the registry held an entry of it.
-            revokes = case.by == "signOut" and not case.refused and case.forgets in case.stored
+            # A sign-out and a removal each tell the issuer of the sign-in they forget, whether or not the registry held an entry of it.
+            revokes = not case.refused and case.forgets in case.stored
             assert [stored.refresh for stored in sessions.revoked] == ([f"refresh-{case.forgets}"] if revokes else [])
 
     run(scenario())

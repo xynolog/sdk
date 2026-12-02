@@ -16,6 +16,7 @@ package xynolog
 import (
 	"bytes"
 	"context"
+	"crypto/rand"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -80,6 +81,20 @@ func activeTrace(ctx context.Context) *api.TraceCarrier {
 		return nil
 	}
 	return &api.TraceCarrier{Traceparent: traceparent, Tracestate: optional.Text(carrier.Get("tracestate"))}
+}
+
+// freshTrace is a trace begun here, of nothing else: a trace id and a span id
+// of its own, sampled, written as the wire carries a trace whatever
+// propagator the process has installed.
+func freshTrace() *api.TraceCarrier {
+	var traceID trace.TraceID
+	var spanID trace.SpanID
+	_, _ = rand.Read(traceID[:])
+	_, _ = rand.Read(spanID[:])
+	begun := trace.ContextWithSpanContext(context.Background(), trace.NewSpanContext(trace.SpanContextConfig{TraceID: traceID, SpanID: spanID, TraceFlags: trace.FlagsSampled}))
+	carrier := propagation.MapCarrier{}
+	propagation.TraceContext{}.Inject(begun, carrier)
+	return &api.TraceCarrier{Traceparent: carrier.Get("traceparent")}
 }
 
 // carryTrace puts the trace ctx is in on a request's headers: none when it is

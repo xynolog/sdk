@@ -10,7 +10,8 @@ credential is withheld under.
 
 import re
 from collections.abc import Generator, Iterator
-from contextlib import aclosing
+from contextlib import aclosing, nullcontext
+from itertools import combinations
 from typing import Final, TypeAliasType, get_args
 
 import pytest
@@ -21,12 +22,14 @@ from shown import CARRIED, parts_of
 from spec import PACKAGE, SPEC, JsonObject, objects, read, strings, text
 
 from xynolog import model, telemetry
-from xynolog._bus_log import bus_log, bus_note, enabled
+from xynolog._bus_log import bus_lingered, bus_log, enabled
+from xynolog._bus_log_line import BUS_PARTS, BusPart
 from xynolog.channels import CHANNELS
 from xynolog.errors import XynologError
 from xynolog.http import HttpTransport, TransportTiming
 from xynolog.identifiers import ResourceId
 from xynolog.model import WireModel
+from xynolog.service_tables import SERVICE_TELEMETRY_LOG_LINES
 from xynolog.transport import byte_source_of
 from xynolog.types import PutBinaryRequest, RetryBudget, TraceCarrier
 from xynolog.watched import Variable, reached
@@ -102,15 +105,41 @@ def test_a_line_says_the_scope_the_first_eight_of_the_correlation_id_and_of_the_
 
 
 @pytest.mark.usefixtures("logging_the_bus")
-def test_a_note_is_a_line_about_a_channel_that_is_no_frame(capsys: pytest.CaptureFixture[str]) -> None:
-    bus_note("LINGER", "beckon:focus", "delivered on superseded connection")
+def test_a_lingering_frame_is_a_line_of_its_channel_and_the_tables_note_and_nothing_else(capsys: pytest.CaptureFixture[str]) -> None:
+    bus_lingered("beckon:focus")
     assert written(capsys) == ["[bus LINGER] beckon:focus delivered on superseded connection"]
+
+
+BUS: Final = SERVICE_TELEMETRY_LOG_LINES.bus
+GIVEN: Final[dict[BusPart, str]] = {"scope": RESOURCE, "correlationId": CORRELATION, "traceId": TRACE.traceparent.split("-")[1]}
+"""What each part is given, in full, when a line has one."""
+
+
+@pytest.mark.parametrize("parts", [given for count in range(len(BUS_PARTS) + 1) for given in combinations(BUS_PARTS, count)], ids=repr)
+@pytest.mark.usefixtures("logging_the_bus")
+def test_a_line_is_the_tables_head_then_each_part_there_is_in_the_tables_order_and_characters_then_the_payload(
+    parts: tuple[BusPart, ...], capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert set(GIVEN) == set(BUS_PARTS)
+    with telemetry.continuing(TRACE) if "traceId" in parts else nullcontext():
+        bus_log(
+            "RECV",
+            "mark:added",
+            {},
+            scope=RESOURCE if "scope" in parts else None,
+            correlation_id=CORRELATION if "correlationId" in parts else None,
+        )
+    shown = [
+        row.text.replace(f"{{{part}}}", GIVEN[part][: row.characters]) for row in BUS.parts for part in parts if f"{{{part}}}" in row.text
+    ]
+    assert len(shown) == len(parts)
+    assert written(capsys) == [f"{BUS.line.replace('{op}', 'RECV').replace('{channel}', 'mark:added')}{''.join(shown)} {{}}"]
 
 
 @pytest.mark.usefixtures("not_logging_the_bus")
 def test_unset_nothing_is_written(capsys: pytest.CaptureFixture[str]) -> None:
     bus_log("EMIT", "beckon:focus", {"resourceId": "res-1", "annotationId": "a-1"})
-    bus_note("LINGER", "beckon:focus", "delivered on superseded connection")
+    bus_lingered("beckon:focus")
     assert capsys.readouterr().out == ""
 
 
@@ -385,11 +414,12 @@ def test_a_frame_a_retired_connection_delivers_is_noted_as_one(capsys: pytest.Ca
                     await soon(anext(frames))
 
     run(scenario())
-    assert sorted(written(capsys)) == [
-        "[bus LINGER] beckon:focus delivered on superseded connection",
-        '[bus RECV] beckon:focus {"resourceId":"res-1","annotationId":"a-1"}',
-        '[bus RECV] beckon:focus {"resourceId":"res-1","annotationId":"a-1"}',
-    ]
+    lines = written(capsys)
+    received = '[bus RECV] beckon:focus {"resourceId":"res-1","annotationId":"a-1"}'
+    lingered = "[bus LINGER] beckon:focus delivered on superseded connection"
+    assert sorted(lines) == [lingered, received, received]
+    # The retired connection's frame is a RECV line as any received frame is, and then the note.
+    assert lines[lines.index(lingered) - 1] == received
 
 
 @pytest.mark.usefixtures("logging_the_bus")

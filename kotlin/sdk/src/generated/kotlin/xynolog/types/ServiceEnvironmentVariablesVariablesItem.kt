@@ -13,6 +13,8 @@ public data class ServiceEnvironmentVariablesVariablesItem(
     public val services: kotlin.collections.List<ServiceTelemetryTelemetrySpansItemServicesItem>,
     /** What reads it: the service's own code, or the OpenTelemetry SDK. */
     public val readBy: ServiceEnvironmentVariablesVariablesItemReadBy,
+    /** Whether every Xynolog SDK reads it, in every process it runs in. */
+    public val sdk: Boolean,
     /** What sets it where the launcher runs the service. */
     public val providedBy: ServiceEnvironmentVariablesVariablesItemProvidedBy,
     /** Whether the service refuses to start without it. */
@@ -25,16 +27,17 @@ public data class ServiceEnvironmentVariablesVariablesItem(
         private val name: String,
         private val services: kotlin.collections.List<ServiceTelemetryTelemetrySpansItemServicesItem>,
         private val readBy: ServiceEnvironmentVariablesVariablesItemReadBy,
+        private val sdk: Boolean,
         private val providedBy: ServiceEnvironmentVariablesVariablesItemProvidedBy,
         private val required: Boolean,
         private val effect: String,
     ) {
-        public fun build(): ServiceEnvironmentVariablesVariablesItem = ServiceEnvironmentVariablesVariablesItem(name = name, services = services, readBy = readBy, providedBy = providedBy, required = required, effect = effect)
+        public fun build(): ServiceEnvironmentVariablesVariablesItem = ServiceEnvironmentVariablesVariablesItem(name = name, services = services, readBy = readBy, sdk = sdk, providedBy = providedBy, required = required, effect = effect)
     }
 
     public companion object {
         /** A builder of a `ServiceEnvironmentVariablesVariablesItem` that states these, and what its setters add. */
         @JvmStatic
-        public fun builder(name: String, services: kotlin.collections.List<ServiceTelemetryTelemetrySpansItemServicesItem>, readBy: ServiceEnvironmentVariablesVariablesItemReadBy, providedBy: ServiceEnvironmentVariablesVariablesItemProvidedBy, required: Boolean, effect: String): Builder = Builder(name, services, readBy, providedBy, required, effect)
+        public fun builder(name: String, services: kotlin.collections.List<ServiceTelemetryTelemetrySpansItemServicesItem>, readBy: ServiceEnvironmentVariablesVariablesItemReadBy, sdk: Boolean, providedBy: ServiceEnvironmentVariablesVariablesItemProvidedBy, required: Boolean, effect: String): Builder = Builder(name, services, readBy, sdk, providedBy, required, effect)
     }
 }

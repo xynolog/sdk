@@ -74,9 +74,20 @@ the coming release's, and gathers its changes as they land.
   `Content.putBinary` takes a `ResourceUploadMetadata` and a `ByteSource`, so
   a body of unknown length, or one larger than memory, is read from its source
   as it is sent.
+- The bus log writes a `LINGER` line after the `RECV` line of a frame
+  received on a stream a handoff retired, one still read for `lingerMs` after
+  its replacement opened: the head with its channel, then the note of
+  `service-telemetry/log-lines.json`. Every bus log line's op, head and parts
+  are written from that table and the generated `BusOp` and `BusPart`.
 
 ### Changed
 
+- **Breaking:** the `"refused"` branch of a conformance step's `turnedAway` is
+  a type of its one value, generated from Protocol's `ConformanceStep.json`,
+  so no other text reads as it: the constructor
+  `ConformanceStepBackendTurnedAwayRefused` holds a
+  `ConformanceStepBackendTurnedAwayRefused`, where
+  `ConformanceStepBackendTurnedAwayText` held `Text`.
 - A service account's client secret form posts the grant the generated
   `ClientSecretFormGrantTypeClientCredentials` names, where it spelled
   `client_credentials` by hand.
@@ -97,8 +108,8 @@ the coming release's, and gathers its changes as they land.
   - `Yield.delegate`'s stall deadline, and `Xynolog.State.Yield.generate`'s,
     is `Maybe Integer` milliseconds, where it was `Maybe Scientific`.
   - `Auth.me` takes no token: it asks who the client's own token is. A
-    session still validates the token it is given in one attempt, renewing
-    and quarantining nothing.
+    session still validates the token it is given, renewing and quarantining
+    nothing.
   - `Browse.resourceViewed` is an `STM ()` signal, as every signal is, where
     it was an `IO ()`: each view is reported on the wire once its transaction
     commits, in the order viewed.
@@ -559,6 +570,24 @@ the coming release's, and gathers its changes as they land.
   more, and holds that the upload releases its source's opening within 5 s
   while the gateway still holds the connection.
 
+- **Breaking:** `Xynolog.Worker.trace` gives a `TraceCarrier`, where it gave
+  a `Maybe TraceCarrier`: a job whose claim's reply carried no trace has one
+  begun afresh where the reply is read, and the failure the worker sends for
+  params that are not its job type's, and a stop's, are sent in it
+  (WORKER-CONTRACT T1, protocol#138).
+- **Breaking:** `Xynolog.Gateway.GatewayOperations` has `getCurrentUserOnce`,
+  which asks who a token is once, as an agent's naming request is
+  (TRANSPORT-HTTP § An agent's sign-in), beside `getCurrentUser`. A
+  `getCurrentUser` that carries a token of the caller's, the ask a session
+  validates its token by, is a read: one that got no answer, its connection
+  failed or closed before any response, is sent once more after
+  `requestRetryPauseMs` (`session/cases.json`'s `startup`, protocol#138). Any
+  status, a 503 among them, is the gateway's answer, and the ask is never sent
+  again for it: the transport rule's status retries are not the ask's.
+- `Xynolog.Registry.removeKb` revokes the sign-in it forgets at its issuer, as
+  `signOut` does: in the background and as a best effort, at the sign-in's
+  revocation endpoint where it names one (protocol#138).
+
 ### Removed
 
 - **Breaking:** `Xynolog.Types` no longer exports `EmitOnBusHeader0` or
@@ -597,6 +626,9 @@ the coming release's, and gathers its changes as they land.
   job's own trace, the one its claim's reply arrived in (WORKER-CONTRACT
   T1), where it was failed in none. A job a claim is answered with as the
   worker stops is failed in its own trace too.
+- An event that carries an annotation a resource's annotation list lacks adds
+  it at the list's end and grows the list's `total` by one, where the total
+  stayed what the gateway answered (`client/refresh.json`, protocol#138).
 
 ## 0.8.1
 

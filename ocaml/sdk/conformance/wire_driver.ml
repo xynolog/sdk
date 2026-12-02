@@ -103,10 +103,7 @@ type mode = Wire | Worker | Live
 type timing = {
   client : Xynolog.Client_timing.client;
   transport : Xynolog.Client_timing.transport;
-  job_claim_timeout_ms : int option;
-  held_job_stall_ms : int option;
-  held_job_stall_check_ms : int option;
-  mark_commit_timeout_ms : int option;
+  claims : Xynolog.Records.Claim_options.t;
 }
 
 let retry_budget value =
@@ -117,8 +114,9 @@ let retry_budget value =
   | Ok budget -> Xynolog.Records.Retry_budget.of_model budget
   | Error _ -> raise (Misuse "invalid retry budget")
 
-(* Only a worker holds claim options, and a wire driver holds no client: a name
-   that nothing the mode builds holds is misuse. *)
+(* Every mode holds the transport's rows, a worker the members of
+   ClaimOptions, and a live driver the client's (conformance/worker/README.md,
+   conformance/sdk/README.md): a name the mode does not hold is misuse. *)
 let read_timing mode settings =
   let rows =
     match settings with
@@ -126,55 +124,33 @@ let read_timing mode settings =
     | `Assoc rows -> rows
     | _ -> raise (Misuse "timing is not an object")
   in
+  let module T = Xynolog.Client_timing in
   let held = ref [] in
-  let row holds read name =
-    if holds then (
-      held := name :: !held;
-      Option.map read (List.assoc_opt name rows))
-    else None
+  let setting holds table holder =
+    if not holds then holder
+    else (
+      held := List.map fst table @ !held;
+      List.fold_left
+        (fun holder (name, value) ->
+          match List.assoc_opt name table with
+          | None -> holder
+          | Some (T.Amount set) -> set holder (J.to_int value)
+          | Some (T.Budget set) -> set holder (retry_budget value))
+        holder rows)
   in
-  let defaults = Xynolog.Client_timing.client_defaults in
-  let client : Xynolog.Client_timing.client =
-    let time name default =
-      Option.value (row (mode <> Wire) J.to_int name) ~default
-    in
-    {
-      bus_request_timeout_ms =
-        time "busRequestTimeoutMs" defaults.bus_request_timeout_ms;
-      invalidation_window_ms =
-        time "invalidationWindowMs" defaults.invalidation_window_ms;
-      job_silence_ms = time "jobSilenceMs" defaults.job_silence_ms;
-      job_status_poll_ms = time "jobStatusPollMs" defaults.job_status_poll_ms;
-    }
-  in
-  let defaults = Xynolog.Client_timing.transport_defaults in
-  let transport : Xynolog.Client_timing.transport =
-    let time name default = Option.value (row true J.to_int name) ~default in
-    {
-      emit_retry =
-        Option.value
-          (row true retry_budget "emitRetry")
-          ~default:defaults.emit_retry;
-      http_request_timeout_ms =
-        time "httpRequestTimeoutMs" defaults.http_request_timeout_ms;
-      stream_open_timeout_ms =
-        time "streamOpenTimeoutMs" defaults.stream_open_timeout_ms;
-      reconnect_ms = time "reconnectMs" defaults.reconnect_ms;
-      linger_ms = time "lingerMs" defaults.linger_ms;
-      seen_event_ids_count =
-        time "seenEventIdsCount" defaults.seen_event_ids_count;
-      lazy_remove_ms = time "lazyRemoveMs" defaults.lazy_remove_ms;
-    }
-  in
-  let claim = row (mode = Worker) J.to_int in
   let timing =
     {
-      client;
-      transport;
-      job_claim_timeout_ms = claim "jobClaimTimeoutMs";
-      held_job_stall_ms = claim "heldJobStallMs";
-      held_job_stall_check_ms = claim "heldJobStallCheckMs";
-      mark_commit_timeout_ms = claim "markCommitTimeoutMs";
+      client = setting (mode = Live) T.client_rows T.client_defaults;
+      transport = setting true T.transport_rows T.transport_defaults;
+      claims =
+        setting (mode = Worker) T.claim_options_rows
+          {
+            Xynolog.Records.Claim_options.accepts = [];
+            job_claim_timeout_ms = None;
+            held_job_stall_ms = None;
+            held_job_stall_check_ms = None;
+            mark_commit_timeout_ms = None;
+          };
     }
   in
   match List.find_opt (fun (name, _) -> not (List.mem name !held)) rows with
@@ -429,10 +405,10 @@ let run mode env =
           clock;
           request_timeout_ms = timing.client.bus_request_timeout_ms;
         };
-    claim_timeout := timing.job_claim_timeout_ms;
-    stall_ms := timing.held_job_stall_ms;
-    stall_check_ms := timing.held_job_stall_check_ms;
-    commit_timeout := timing.mark_commit_timeout_ms;
+    claim_timeout := timing.claims.job_claim_timeout_ms;
+    stall_ms := timing.claims.held_job_stall_ms;
+    stall_check_ms := timing.claims.held_job_stall_check_ms;
+    commit_timeout := timing.claims.mark_commit_timeout_ms;
     Fiber.fork_daemon ~sw (fun () ->
         let rec report previous =
           let current = S.await_state_change subscription ~from:previous in
@@ -674,7 +650,7 @@ let run mode env =
   in
   let settle action =
     let job = job () in
-    Xynolog.Telemetry.around ?trace:(W.trace job) telemetry
+    Xynolog.Telemetry.around ~trace:(W.trace job) telemetry
       ~clock:(get_client ()).clock
       ("worker.run", Xynolog.Telemetry.Consumer)
       [ ("job.id", Xynolog.Telemetry.String (W.id job)) ]

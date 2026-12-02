@@ -35,6 +35,7 @@ let schema : Yojson.Safe.t =
                 [
                   ("type", `String "integer");
                   ("minimum", `Int 0);
+                  ("maximum", `Int 9007199254740991);
                   ( "description",
                     `String
                       "When the resource was opened, in milliseconds since the \
@@ -46,6 +47,7 @@ let schema : Yojson.Safe.t =
                 [
                   ("type", `String "integer");
                   ("minimum", `Int 0);
+                  ("maximum", `Int 9007199254740991);
                   ( "description",
                     `String
                       "The resource's place among those open in the knowledge \

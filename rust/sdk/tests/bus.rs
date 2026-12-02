@@ -3,6 +3,7 @@
 //! § Requests).
 
 use serde_json::{Map, Value, json};
+use std::path::Path;
 use std::time::Duration;
 use xynolog::bus::{self, Operation, operation};
 use xynolog::channels::BRIDGED_CHANNELS;
@@ -296,4 +297,61 @@ async fn a_reply_buried_under_its_channels_traffic_is_still_delivered() {
         asked.await.expect("the request ran"),
         Ok(Some(json!("the reply")))
     );
+}
+
+/// protocol/conformance/sdk/wire/job-cancel-outcomes.json, read here and run
+/// as its wire driver runs it: a cancellation the dispatcher did not act on
+/// resolves with `cancelled: false`, and one whose store failed, answered
+/// with its message and no code, is rejected (errors/codes.json,
+/// `busRequest`).
+#[tokio::test(start_paused = true)]
+async fn a_cancellation_resolves_as_it_was_answered_and_a_failure_with_no_code_is_rejected() {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../protocol/conformance/sdk/wire/job-cancel-outcomes.json");
+    let text = std::fs::read_to_string(&path);
+    let text = text.unwrap_or_else(|error| panic!("{}: {error}", path.display()));
+    let case: Value = serde_json::from_str(&text).expect("the case is JSON");
+    let transport = faulty(vec![FaultAction::DropReply]);
+    let mut asked = None;
+    let mut settled = 0;
+    for step in case["steps"].as_array().expect("the case's steps") {
+        let with = &step["with"];
+        if step["driver"] == "request" {
+            let name = with["operation"].as_str().expect("an operation");
+            let operation = operation(name).expect("a registry operation");
+            transport.queue_reply(operation.request, [None]);
+            let payload = with["payload"].as_object().cloned().expect("a payload");
+            let asking = transport.clone();
+            asked = Some(tokio::spawn(async move {
+                bus::request(&asking, operation, payload, WITHIN).await
+            }));
+            tokio::time::sleep(Duration::from_millis(1)).await;
+        } else if step["backend"] == "emit" {
+            let sent = transport.request_log();
+            let correlation_id = sent.last().expect("a request sent").correlation_id.clone();
+            transport.deliver(Frame {
+                bus_frame: BusFrame {
+                    channel: with["channel"].as_str().expect("a channel").to_owned(),
+                    payload: with["payload"].as_object().cloned().expect("a payload"),
+                    correlation_id,
+                    scope: None,
+                },
+                trace: None,
+                stream_id: None,
+            });
+        } else if step.get("settles").is_some() {
+            let asked = asked.take().expect("a request is unsettled");
+            let outcome = asked.await.expect("the request ran");
+            match (step.get("returns"), step.get("fails")) {
+                (Some(returns), None) => {
+                    let response = outcome.expect("it resolves").expect("with a response");
+                    assert_eq!(json!({ "response": response }), *returns);
+                }
+                (None, Some(fails)) => assert_eq!(code(outcome), fails["code"]),
+                _ => panic!("a request settles by returning or failing"),
+            }
+            settled += 1;
+        }
+    }
+    assert_eq!(settled, 2, "the case is read as it is written");
 }

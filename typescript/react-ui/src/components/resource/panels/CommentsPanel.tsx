@@ -1,6 +1,13 @@
 'use client';
 
-import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import {
+  useState,
+  useEffect,
+  useRef,
+  useCallback,
+  useMemo,
+  useEffectEvent,
+} from 'react';
 import { useTranslations } from '../../../contexts/TranslationContext';
 import type {
   MarkStateUnit,
@@ -124,6 +131,8 @@ export function CommentsPanel({
   );
 
   // Handle scrollToAnnotationId (click scroll)
+  const scrollCompleted = useEffectEvent(() => onScrollCompleted?.());
+
   useEffect(() => {
     if (!scrollToAnnotationId) return;
 
@@ -145,9 +154,7 @@ export function CommentsPanel({
       element.classList.add('xynolog-annotation-pulse');
 
       // Notify completion
-      if (onScrollCompleted) {
-        onScrollCompleted();
-      }
+      scrollCompleted();
     }
   }, [scrollToAnnotationId]);
 

@@ -30,16 +30,16 @@ type Equals<A, B> =
 
 /** Payloads are INFERRED from the channel argument — no type argument given. */
 function inferenceProbe(bus: BusPrimitive) {
-  const added = bus.stream('mark:added');
+  const _added = bus.stream('mark:added');
   const exact: Equals<
-    typeof added,
+    typeof _added,
     Observable<EventMap['mark:added'] | Refused>
   > = true;
 
   // Guards against a signature that types every channel the same way:
   // `Observable<StoredEvent>` would satisfy the assertion above on its own.
-  const queued = bus.stream('job:queued');
-  const differs: Equals<typeof added, typeof queued> = false;
+  const _queued = bus.stream('job:queued');
+  const differs: Equals<typeof _added, typeof _queued> = false;
 
   return [exact, differs];
 }

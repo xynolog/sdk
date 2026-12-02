@@ -42,7 +42,6 @@ export function useObservable<T>(
     const sub = obs$.subscribe({
       next: setValue,
       error: (e: unknown) => {
-        // eslint-disable-next-line no-console
         console.error(
           '[useObservable] source errored; the value stays at its last emission:',
           e instanceof Error ? e.message : e,

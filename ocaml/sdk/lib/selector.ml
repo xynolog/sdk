@@ -26,8 +26,12 @@ let of_json : Yojson.Safe.t -> (t, Fault.t) result = function
       let* tag = required reader string "type" in
       match tag with
       | "TextPositionSelector" ->
-          let* start = required reader (integer_at_least 0) "start" in
-          let* end_ = required reader (integer_at_least 0) "end" in
+          let* start =
+            required reader (integer_between 0 9007199254740991) "start"
+          in
+          let* end_ =
+            required reader (integer_between 0 9007199254740991) "end"
+          in
           Ok (TextPositionSelector { start; end_ })
       | "TextQuoteSelector" ->
           let* exact = required reader string "exact" in

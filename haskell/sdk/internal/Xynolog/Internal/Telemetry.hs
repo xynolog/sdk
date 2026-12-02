@@ -1,17 +1,20 @@
 {-# LANGUAGE OverloadedStrings #-}
 
-module Xynolog.Internal.Telemetry (withSpan, withUpload, sending, withReceived, inTrace, traceCarrier, outgoingHeaders) where
+module Xynolog.Internal.Telemetry (withSpan, withUpload, sending, withReceived, inTrace, freshTrace, traceCarrier, outgoingHeaders) where
 
 import Control.Exception (bracket)
+import Crypto.Random (getRandomBytes)
 import Data.Aeson (Result (..), Value (..), fromJSON, toJSON)
 import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KM
+import Data.ByteArray.Encoding (Base (Base16), convertToBase)
+import Data.ByteString qualified as Bytes
 import Data.CaseInsensitive qualified as CI
 import Data.HashMap.Strict qualified as HashMap
 import Data.Int (Int64)
 import Data.Text (Text)
 import Data.Text qualified as Text
-import Data.Text.Encoding (encodeUtf8)
+import Data.Text.Encoding (decodeUtf8, encodeUtf8)
 import Data.Version (showVersion)
 import Network.HTTP.Types (RequestHeaders)
 import OpenTelemetry.Attributes (Attribute, toAttribute)
@@ -90,13 +93,23 @@ withReceived frame action = do
   bracket (attachContext context) detachContext $ \_ ->
     withSpan Trace.Consumer (Text.replace telemetryChannel (busFrameChannel frame) spanBusRecv) (busAttributes frame) action
 
--- | Run an action in the trace a carrier states, apart from the caller's: in
--- no trace when there is no carrier.
-inTrace :: Maybe TraceCarrier -> IO result -> IO result
+-- | Run an action in the trace a carrier states, apart from the caller's.
+inTrace :: TraceCarrier -> IO result -> IO result
 inTrace carrier action = do
   propagator <- Propagator.getGlobalTextMapPropagator
-  context <- Propagator.extract propagator (carried carrier) Context.empty
+  context <- Propagator.extract propagator (carried (Just carrier)) Context.empty
   bracket (attachContext context) detachContext (const action)
+
+-- | A trace begun afresh, as W3C Trace Context states one: a random trace id
+-- and parent id, sampled. It is no other's, whatever the process has set up.
+freshTrace :: IO TraceCarrier
+freshTrace = do
+  trace <- getRandomBytes 16
+  parent <- getRandomBytes 8
+  pure (TraceCarrier {traceCarrierTraceparent = "00-" <> hex trace <> "-" <> hex parent <> "-01", traceCarrierTracestate = Nothing})
+  where
+    hex :: Bytes.ByteString -> Text
+    hex = decodeUtf8 . convertToBase Base16
 
 carried :: Maybe TraceCarrier -> Propagator.TextMap
 carried carrier = case toJSON <$> carrier of

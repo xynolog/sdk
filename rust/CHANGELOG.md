@@ -83,6 +83,11 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** the `"refused"` branch of a conformance step's `turnedAway` is
+  a type of its one value, generated from Protocol's `ConformanceStep.json`,
+  so no other text reads as it: `ConformanceStepBackendTurnedAway::Refused`
+  holds a `ConformanceStepBackendTurnedAwayRefused`, where
+  `ConformanceStepBackendTurnedAway::Text` held a `String`.
 - The corpus walk holds every case of Protocol's conformance corpora to
   `ConformanceCase`, through the Required table (`required::read_as`), as
   the OCaml SDK's does.
@@ -509,6 +514,14 @@ the coming release's, and gathers its changes as they land.
   statuses and methods.
 - `client_assertion::JWT_BEARER` and `LIFETIME_SECONDS` are generated from
   `session/client-assertion-cases.json`. Their values are unchanged.
+- **Breaking:** `bus_log::bus_log` takes its op as the generated
+  `bus_log::BusOp` (`BusOp::Emit`, `BusOp::Recv`, …), where it took a
+  `&str`. A line is written from the table's `bus` in
+  `service-telemetry/log-lines.json`: its head is the table's `line`, and
+  each part (`bus_log::BusPart`) follows in the table's order, cut to the
+  table's `characters`, where the head and the ` scope=`, ` cid=` and
+  ` trace=` parts and their eight characters were typed by hand. The line
+  `bus_lingered` writes takes its head from the table under `BusOp::Linger`.
 - Protocol is pinned at protocol#134:
   - `types::RequestFailureCode` (a `BusRequestErrorCode` or a
     `TransportErrorCode`) is why a request failed, and
@@ -619,6 +632,40 @@ the coming release's, and gathers its changes as they land.
     removal or a write cut short can leave one, is forgotten as any is: a
     sign-out deletes it and has the issuer told, and a removal deletes it.
     Both accepted every id.
+- Protocol is pinned at protocol#142, which takes in protocol#138:
+  - **Breaking:** `HeldJob::trace` and `Held::trace` give a `&TraceCarrier`,
+    where they gave an `Option<&TraceCarrier>`. A job whose reply arrived in
+    no trace is given a trace of its own, begun as the SDK reads the reply,
+    which is no claim's and no other job's (WORKER-CONTRACT T1). The job
+    never sends under no trace: what it sends from code in none is sent in
+    its trace, and so are the `job:fail` `Claims` sends when its params are
+    not its job type's and the one sent at a stop, which was the stopper's.
+    What it sends from inside a span stays in that span. A worker runs a job
+    in its trace with `xynolog::trace::continuing(Some(job.trace()), work)`.
+  - A session over HTTP asks the gateway who the token it starts with is
+    once more only when the ask got no answer at all, its connection failed
+    or closed before any response, and the two are one ask. An ask answered
+    with a status, a 503 among them, is not sent again: it sent a GET the
+    gateway answered 503 a second time, as the transport's other reads are.
+  - `XynologBrowser::remove_kb` has the issuer of every sign-in it forgets
+    told, as `sign_out` does: in the background and best effort, at the
+    stored sign-in's `revocationEndpoint`, only where it states one. An
+    issuer that refuses or never answers changes nothing held or kept, and
+    the removal never waits on it.
+  - A live patch keeps the annotations list's `total`: an annotation the
+    list lacks is appended and counted, and one it holds is replaced, its
+    `total` unchanged. It appended without counting.
+  - **Breaking:** `bus_log::bus_note(op, channel, note)` is gone. A frame
+    delivered on a connection a handoff retired is written to the bus log a
+    second time by `bus_log::bus_lingered(channel)`, with the generated
+    table's `lingerNote`, where the note was typed by hand.
+  - The corpus walk reads a payload a client turns away off the case's own
+    `emit` step (`turnedAway`, on the generated `ConformanceStep`): one
+    `refused` fails to decode, and one read `readWithout` members is read
+    without exactly those. The walk's hand table of them is gone.
+  - The worker conformance driver reads only the timing rows a worker case
+    may override, the transport's and `ClaimOptions`' members, and a test
+    holds that set to `client/timing.json`. It read the client's too.
 
 ## 0.8.1
 
