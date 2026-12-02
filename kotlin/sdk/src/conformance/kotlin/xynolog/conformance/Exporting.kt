@@ -1,11 +1,7 @@
 package xynolog.conformance
 
-import io.opentelemetry.api.baggage.propagation.W3CBaggagePropagator
 import io.opentelemetry.api.common.AttributeKey
 import io.opentelemetry.api.common.Attributes
-import io.opentelemetry.api.trace.propagation.W3CTraceContextPropagator
-import io.opentelemetry.context.propagation.ContextPropagators
-import io.opentelemetry.context.propagation.TextMapPropagator
 import io.opentelemetry.exporter.otlp.http.metrics.OtlpHttpMetricExporter
 import io.opentelemetry.exporter.otlp.http.trace.OtlpHttpSpanExporter
 import io.opentelemetry.sdk.OpenTelemetrySdk
@@ -17,8 +13,9 @@ import io.opentelemetry.sdk.trace.export.BatchSpanProcessor
 
 /**
  * Export the SDK's telemetry over OTLP/HTTP when the suite says where
- * (protocol/conformance/sdk/README.md): the global OpenTelemetry the SDK tells,
- * with W3C's propagators. Closing it sends the last of it.
+ * (protocol/conformance/sdk/README.md): the global OpenTelemetry the SDK tells.
+ * It names no propagator: the SDK and the drivers read and write a trace as W3C
+ * trace context whatever it names. Closing it sends the last of it.
  */
 public fun exporting(): OpenTelemetrySdk? {
     val endpoint = System.getenv("OTEL_EXPORTER_OTLP_ENDPOINT")?.trimEnd('/') ?: return null
@@ -34,6 +31,5 @@ public fun exporting(): OpenTelemetrySdk? {
     return OpenTelemetrySdk.builder()
         .setTracerProvider(spans)
         .setMeterProvider(meters)
-        .setPropagators(ContextPropagators.create(TextMapPropagator.composite(W3CTraceContextPropagator.getInstance(), W3CBaggagePropagator.getInstance())))
         .buildAndRegisterGlobal()
 }
