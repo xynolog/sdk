@@ -49,12 +49,20 @@ let member_name text =
       if lead = 0 && is_digit name.[0] then "value" ^ name else name
 
 (* An enumeration's case: its value's name ([Naming.variant]) in
-   lowerCamelCase, as Swift takes it: its leading underscores kept, and
-   [value] before a name that is empty or would begin with a digit. *)
+   lowerCamelCase, as Swift takes it: a name all in capitals is one word
+   ([GET] is [get]), its leading underscores kept, and [value] before a name
+   that is empty or would begin with a digit. *)
 let enum_case text =
   let lead = leading_underscores text in
+  let variant = Naming.variant text in
+  let capitals =
+    String.for_all (function 'A' .. 'Z' | '0' .. '9' -> true | _ -> false)
+  in
   let name =
-    String.make lead '_' ^ String.uncapitalize_ascii (Naming.variant text)
+    String.make lead '_'
+    ^
+    if capitals variant then String.lowercase_ascii variant
+    else String.uncapitalize_ascii variant
   in
   if lead = 0 && (name = "" || is_digit name.[0]) then "value" ^ name else name
 
