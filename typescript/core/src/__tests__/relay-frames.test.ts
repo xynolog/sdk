@@ -2,7 +2,7 @@
  * `relayFrames` is the only place a bus-to-bus hop is written, so it is the
  * single point of failure for the envelope contract. The census next door
  * proves nobody hand-rolls one; this proves the one they all call actually
- * carries the envelope.
+ * carries the envelope, and the trace a frame was delivered in.
  *
  * `scope` NOT crossing is asserted here too: a contract recorded only in a
  * comment is not a contract.
@@ -10,7 +10,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { firstValueFrom, of, take, timeout } from 'rxjs';
 import { Refused } from '../bus';
-import { EventBus } from '../event-bus';
+import { EventBus, type BusFrame } from '../event-bus';
 import { resourceId } from '../identifiers';
 import { relayFrames, type FrameSink, type FrameSource } from '../relay-frames';
 import { assertCarriesEnvelope } from '../envelope-conformance';
@@ -27,14 +27,13 @@ const firstFrame = (bus: EventBus, channel: typeof CHANNEL | typeof OTHER) =>
 
 /** A sink that records what it was handed, with a configurable emit result. */
 function recordingSink(result: (n: number) => unknown = () => 1) {
-  const seen: Array<{ channel: string; payload: unknown; envelope: unknown }> =
-    [];
+  const seen: Array<{ channel: string; frame: BusFrame<unknown> }> = [];
   let n = 0;
   const sink: FrameSink = {
-    emit: ((channel: unknown, payload: unknown, envelope: unknown) => {
-      seen.push({ channel: channel as string, payload, envelope });
+    emitFrame: (channel, frame) => {
+      seen.push({ channel, frame });
       return result(n++);
-    }) as FrameSink['emit'],
+    },
   };
   return { sink, seen };
 }
@@ -76,9 +75,32 @@ describe('relayFrames', () => {
     const { sink, seen } = recordingSink();
     relayFrames(scoped, sink, [CHANNEL], () => {});
     await vi.waitFor(() => expect(seen).toHaveLength(1));
-    expect(seen[0]!.envelope, 'scope must not cross the hop').toEqual({
+    expect(seen[0]!.frame, 'scope must not cross the hop').toEqual({
+      payload: PAYLOAD,
       correlationId: 'cid-1',
     });
+  });
+
+  it('carries the trace the frame was delivered in across the hop', async () => {
+    // A hand-made source, because a frame `EventBus.emit` publishes is this
+    // process's and carries no trace: a TRANSPORT source delivers one.
+    const trace = { traceparent: `00-${'1'.repeat(32)}-${'2'.repeat(16)}-01` };
+    const traced: FrameSource = {
+      frames: (() =>
+        of({
+          payload: PAYLOAD,
+          correlationId: 'cid-1',
+          trace,
+        })) as FrameSource['frames'],
+    };
+    const to = new EventBus();
+    try {
+      const observed = firstFrame(to, CHANNEL);
+      relayFrames(traced, to, [CHANNEL], () => {});
+      expect((await observed)?.trace).toEqual(trace);
+    } finally {
+      to.destroy();
+    }
   });
 
   it('catches an async sink’s rejection through the required onError', async () => {
@@ -113,11 +135,13 @@ describe('relayFrames', () => {
       await vi.waitFor(() => expect(seen).toHaveLength(2));
       expect(seen[0]).toEqual({
         channel: CHANNEL,
-        payload: PAYLOAD,
-        envelope: { correlationId: 'cid-a' },
+        frame: { payload: PAYLOAD, correlationId: 'cid-a' },
       });
       expect(seen[1]!.channel).toBe(OTHER);
-      expect(seen[1]!.envelope).toEqual({ correlationId: 'cid-b' });
+      expect(seen[1]!.frame).toEqual({
+        payload: { annotationId: 'ann-1' },
+        correlationId: 'cid-b',
+      });
     } finally {
       from.destroy();
     }
@@ -138,10 +162,9 @@ describe('relayFrames', () => {
       await vi.waitFor(() => expect(seen).toHaveLength(1));
       expect(seen[0]).toEqual({
         channel: CHANNEL,
-        payload: refused,
-        envelope: { correlationId: 'cid-r' },
+        frame: { payload: refused, correlationId: 'cid-r' },
       });
-      expect(seen[0]!.payload).toBe(refused);
+      expect(seen[0]!.frame.payload).toBe(refused);
     } finally {
       from.destroy();
     }

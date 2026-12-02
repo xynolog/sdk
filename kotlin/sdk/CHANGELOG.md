@@ -593,6 +593,15 @@ the coming release's, and gathers its changes as they land.
 
 ### Fixed
 
+- `Frame.trace`'s documentation states the trace a frame is delivered with
+  as Protocol does (protocol#149): its `bus.recv:{channel}` span's when the
+  installed OpenTelemetry tracer records that span, and otherwise the trace
+  the frame was sent under, so a frame sent under none has none when no
+  tracer is installed or the sampler drops the span. It said only that a
+  frame sent under a trace has one. Tests carry the frames
+  `bus/frame-cases.json` delivers sent under no trace on a transport's
+  stream, and hold the trace each is delivered with under each of the three,
+  as its channel's readers, the client's bus and a typed read are given it.
 - `InMemoryContent`'s `putBinary` fails a source as `HttpContentTransport`
   does, by the same reading: a source that cannot be opened or read, or that
   gives other than the length it states, ends the upload as a `TransportError`

@@ -3,10 +3,12 @@
  * installed (WORKER-CONTRACT T1), the reply job-trace.json's backend answers
  * with. The one span a traceless reply is recorded in is the transport's own
  * `bus.recv:job:claimed`, begun with no parent through the installed tracer,
- * though the worker's code was in a span of its own: the held job takes that
- * span's trace when the sampler records it, and a fresh unsampled one of
- * other ids when it does not. A reply that carried a trace gives its job
- * that trace, read as W3C trace context whatever propagation is installed.
+ * though the worker's code was in a span of its own: the reply is delivered
+ * in that span's trace, and its held job takes it, when the sampler records
+ * it, and the held job takes a fresh unsampled one of other ids when it does
+ * not, or when no tracer is installed. A reply that carried a trace gives its
+ * job that trace, read as W3C trace context whatever propagation is
+ * installed.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { BehaviorSubject, firstValueFrom } from 'rxjs';
@@ -192,6 +194,14 @@ describe("a claim reply's trace, over the HTTP transport", () => {
     expect(
       exporter.getFinishedSpans().filter((span) => span.name === RECEIVED),
     ).toEqual([]);
+  });
+
+  it('of a traceless reply is a fresh unsampled trace where no tracer is installed', async () => {
+    trace.disable();
+
+    const held = await firstHeldTrace(undefined);
+
+    expect(held).toMatch(/^00-[0-9a-f]{32}-[0-9a-f]{16}-00$/);
   });
 
   it("of a traceless reply is the recv span's trace, written as W3C trace context, where no propagation is set up", async () => {

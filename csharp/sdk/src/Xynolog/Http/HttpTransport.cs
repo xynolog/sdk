@@ -528,10 +528,12 @@ public sealed partial class HttpTransport : IDisposable
         BusLog.Line(BusOp.Recv, frame.Channel, frame.Scope, frame.CorrelationId, frame.Payload);
         // What closing a retired connection at once would have lost.
         if (connection.Retired) BusLog.Lingered(frame.Channel);
-        // A frame that carried no trace is received in a span begun in no other: the root of a trace of its own.
+        // A frame that carried no trace is received in a span begun in no other: the root of a trace of its own, which it
+        // is delivered in when the installed tracer records it. A trace nothing recorded has nothing to join.
         if (parent == default) Activity.Current = null;
         using var activity = SdkTelemetry.Start(TelemetrySpans.BusRecv, SdkTelemetry.BusTags(frame.Channel, frame.Scope), frame.Channel, parent);
-        Deliver(new ReceivedBusFrame(frame, parent) { EventId = id, Sequence = ++receivedSequence, Received = activity?.Context ?? default });
+        var deliveredIn = parent != default ? parent : activity is { Recorded: true } ? activity.Context : default;
+        Deliver(new ReceivedBusFrame(frame, deliveredIn) { EventId = id, Sequence = ++receivedSequence });
     }
 
     /// <summary>Gives <paramref name="carried"/> to the buses, to the readers of its channel, and to the request awaiting

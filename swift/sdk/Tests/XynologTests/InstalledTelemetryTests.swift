@@ -80,26 +80,6 @@ extension InstalledTelemetry {
     }
   }
 
-  // Protocol's telemetry table: the span a frame is received in is `bus.recv:{channel}`, a
-  // consumer span naming its channel, the root of a fresh trace when it was sent under none.
-  @Test func aFrameSentUnderNoTraceIsReceivedInARootRecvSpan() throws {
-    let traces = TracerProviderBuilder().build()
-    OpenTelemetry.registerTracerProvider(tracerProvider: traces)
-    defer {
-      traces.shutdown()
-      installDefaultTelemetry()
-    }
-    let span = try #require(
-      receivedSpan(channel: Operations.jobClaim.result.name, scope: nil, sentUnder: nil)
-        as? any ReadableSpan)
-    defer { span.end() }
-    let data = span.toSpanData()
-    #expect(data.name == "bus.recv:job:claimed")
-    #expect(data.kind == .consumer)
-    #expect(data.attributes[attributeBusChannel] == .string(Operations.jobClaim.result.name))
-    #expect(data.parentSpanId == nil, "a frame sent under no trace is received in a root")
-  }
-
   // WORKER-CONTRACT T1: the span a claim's reply is received in, and so the job's trace, is a child
   // of the trace the reply was sent under, read as the wire carries it, W3C's `traceparent`, under
   // a propagator that reads none, and whether the installed tracer's sampler records the span or

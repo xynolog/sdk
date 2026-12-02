@@ -17,7 +17,10 @@ const telemetryChannel = "{channel}"
 var spanBusEmit = telemetrySpan{name: "bus.emit:{channel}", kind: trace.SpanKindProducer}
 
 // A frame the client received, and the work done for it, in the trace the
-// frame was sent under.
+// frame was sent under. A frame sent under no trace is received in a span
+// with no parent, the root of a trace of its own, and its work continues that
+// trace when the installed tracer records the span
+// (client/types/Delivered.json `trace`).
 var spanBusRecv = telemetrySpan{name: "bus.recv:{channel}", kind: trace.SpanKindConsumer}
 
 // An upload.

@@ -75,6 +75,16 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** the SDK takes protocol#149, pinned at its merge. A frame
+  sent under no trace, on any channel, whose arrival span
+  (`bus.recv:{channel}`) the installed tracer's sampler drops is delivered
+  in no trace: `Frame.Trace` and `Delivered.Trace` are nil, where they
+  stated the dropped span's ids, written unsampled (`-00`). Such a frame is
+  delivered in its arrival span's trace only when the tracer records that
+  span, and with no tracer installed in none, as before. A held job whose
+  reply's arrival span was dropped still states a trace (WORKER-CONTRACT
+  T1): one begun for it, its ids drawn from a cryptographic source and
+  written unsampled, never the dropped span's.
 - **Breaking:** the `"refused"` branch of a conformance step's `turnedAway` is
   a type of its one value, generated from Protocol's `ConformanceStep.json`,
   so no other text reads as it: `api.ConformanceStepBackendTurnedAwayRefused`,
@@ -281,11 +291,12 @@ the coming release's, and gathers its changes as they land.
   it, the `job:fail` the SDK says for params that are not its job type's
   among them. That trace is the reply's arrival span
   (`bus.recv:job:claimed`), a root the installed OpenTelemetry tracer
-  begins, so its sampler says whether it is sampled; with no tracer
-  installed it is written unsampled (`-00`), its ids drawn from a
-  cryptographic source. A frame sent under no trace states its arrival
-  span's trace (`Frame.Trace`) whenever a tracer is installed, whatever
-  propagator is, where with no W3C propagator it stated none. An event that adds an annotation to a resource's annotation
+  begins, when the tracer records it; with no tracer installed, or a
+  sampler that drops the span, it is written unsampled (`-00`), its ids
+  drawn from a cryptographic source. A frame sent under no trace states its
+  arrival span's trace (`Frame.Trace`) whenever the installed tracer records
+  that span, whatever propagator is installed, where with no W3C propagator
+  it stated none. An event that adds an annotation to a resource's annotation
   list the client holds adds one to the list's `total`; one that replaces
   an annotation keeps it. A bus log line is `log-lines.json`'s `bus`, read
   from `servicetables`, where the SDK restated it: its op one of the table's

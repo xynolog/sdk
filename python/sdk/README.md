@@ -1164,7 +1164,8 @@ the application it runs in installs a provider. With one, it exports what
 SDK does: a span for each frame sent and each received, a span for each upload
 and each read, and a count of the emits sent. A request carries the trace it
 is made in, and a frame continues the trace it was sent under (`frame.trace`).
-A job a worker holds states the trace it is run in (`job.trace`), and runs
+One sent under none is in the trace its arrival's span began when the
+installed tracer records that span, and in none otherwise. A job a worker holds states the trace it is run in (`job.trace`), and runs
 the block that holds it in that trace. `xynolog.telemetry.continuing(trace)`
 holds either for as long as its `with` block lasts.
 

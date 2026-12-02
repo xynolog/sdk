@@ -392,11 +392,14 @@ export class FaultyTransport implements ITransport {
       this,
       {
         // A payload that is not its channel's is published as its refusal, as a wire transport's bridge does.
-        emit: (channel, payload, envelope) =>
-          bus.emit(channel, asDeclared(channel, payload, envelope), envelope),
+        emitFrame: (channel, frame) =>
+          bus.emitFrame(channel, {
+            ...frame,
+            payload: asDeclared(channel, frame.payload, frame),
+          }),
       },
       [...this.channels, ...RESOURCE_SCOPED_CHANNELS],
-      // `EventBus.emit` is synchronous, so this never fires.
+      // `EventBus.emitFrame` is synchronous, so this never fires.
       (channel, error) => {
         throw new Error(
           `FaultyTransport: the bridge of ${channel as string} failed`,

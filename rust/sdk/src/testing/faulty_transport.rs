@@ -124,7 +124,7 @@ impl Inner {
     }
 
     /// Publish into each bus the transport is bridged into, globally: a
-    /// frame keeps where on the stream it was delivered.
+    /// frame keeps its trace and where on the stream it was delivered.
     fn bridge(&self, carried: &Result<Frame, FrameRefusal>) {
         for bus in locked(&self.bridges).iter() {
             match carried {
@@ -134,7 +134,6 @@ impl Inner {
                             scope: None,
                             ..frame.bus_frame.clone()
                         },
-                        trace: None,
                         ..frame.clone()
                     });
                 }

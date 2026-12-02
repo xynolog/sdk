@@ -56,9 +56,12 @@ describe('a bus-to-bus relay forwards frames', () => {
       const source = stripComments(readFileSync(join(REPO, path), 'utf-8'));
       for (const m of source.matchAll(CHANNEL_SUBSCRIBE)) {
         const openParen = m.index + m[0].length - 1;
-        // Re-emitting the SAME channel is a relay. A different channel is a
-        // responder answering a request, which owes nothing to this rule.
-        const sameChannel = new RegExp(`\\.\\s*emit\\s*\\(\\s*${m[1]}\\s*,`);
+        // Re-emitting the SAME channel, by `emit` or by `emitFrame`, is a
+        // relay. A different channel is a responder answering a request,
+        // which owes nothing to this rule.
+        const sameChannel = new RegExp(
+          `\\.\\s*emit(?:Frame)?\\s*\\(\\s*${m[1]}\\s*,`,
+        );
         if (!sameChannel.test(callbackBody(source, openParen))) continue;
         const line = source.slice(0, m.index).split('\n').length;
         offenders.push(`${path}:${line} — ${m[0].trim()}`);

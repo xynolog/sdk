@@ -53,6 +53,7 @@ import {
   extractTraceparent,
   getActiveTraceparent,
   recordBusSent,
+  recordedTrace,
   withSpan,
   withTraceparent,
   withoutTrace,
@@ -304,24 +305,89 @@ describe('withoutTrace', () => {
   });
 });
 
+/** Run `fn` with `provider` the installed tracer, or none, and the file's own installed again after. */
+function installed<T>(provider: TracerProvider | undefined, fn: () => T): T {
+  trace.disable();
+  if (provider !== undefined) trace.setGlobalTracerProvider(provider);
+  try {
+    return fn();
+  } finally {
+    trace.disable();
+    trace.setGlobalTracerProvider(tracerProvider);
+  }
+}
+
+/** A tracer whose sampler records nothing, of ids it would have drawn. */
+const samplingNothing = () =>
+  new TracerProvider({
+    sampler: new AlwaysOffSampler(),
+    idGenerator: {
+      generateTraceId: () => 'a'.repeat(32),
+      generateSpanId: () => 'b'.repeat(16),
+    },
+  });
+
+describe('recordedTrace', () => {
+  it('is the trace of the recorded span the frame was received in, and begins no span', async () => {
+    let received: string | undefined;
+    let recorded: ReturnType<typeof recordedTrace>;
+    await withSpan('unit.received', (span) => {
+      received = getActiveTraceparent()?.traceparent;
+      recorded = recordedTrace(span);
+    });
+
+    expect(recorded).toEqual({ traceparent: received });
+    expect(spanExporter.getFinishedSpans().map((span) => span.name)).toEqual([
+      'unit.received',
+    ]);
+  });
+
+  it('is written as W3C trace context where no propagation is set up', async () => {
+    propagation.disable();
+    try {
+      let received: { traceId: string; spanId: string } | undefined;
+      let recorded: ReturnType<typeof recordedTrace>;
+      await withSpan('unit.received', (span) => {
+        received = span.spanContext();
+        recorded = recordedTrace(span);
+      });
+
+      expect(recorded).toEqual({
+        traceparent: `00-${received?.traceId}-${received?.spanId}-01`,
+      });
+    } finally {
+      propagation.setGlobalPropagator(new W3CTraceContextPropagator());
+    }
+  });
+
+  it("is none, not the span's ids, where the installed tracer's sampler records nothing", () => {
+    const recorded = installed(samplingNothing(), () =>
+      trace
+        .getTracer('unit')
+        .startActiveSpan('unit.received', { root: true }, (span) => {
+          span.end();
+          return recordedTrace(span);
+        }),
+    );
+
+    expect(recorded).toBeUndefined();
+  });
+
+  it('is none where no tracer is installed', async () => {
+    const recorded = await installed(undefined, () =>
+      withSpan('unit.received', (span) => recordedTrace(span)),
+    );
+
+    expect(recorded).toBeUndefined();
+  });
+});
+
 describe('beginTrace', () => {
   const traceOf = (carrier: ReturnType<typeof getActiveTraceparent>) =>
     carrier?.traceparent.split('-')[1];
   const UNSAMPLED = /^00-[0-9a-f]{32}-[0-9a-f]{16}-00$/;
 
-  /** Run `fn` with `provider` the installed tracer, or none, and the file's own installed again after. */
-  function installed<T>(provider: TracerProvider | undefined, fn: () => T): T {
-    trace.disable();
-    if (provider !== undefined) trace.setGlobalTracerProvider(provider);
-    try {
-      return fn();
-    } finally {
-      trace.disable();
-      trace.setGlobalTracerProvider(tracerProvider);
-    }
-  }
-
-  it('is the trace of the recorded span the frame was received in, and begins no span', async () => {
+  it('is a fresh unsampled trace, not the active one, and begins no span', async () => {
     let received: string | undefined;
     let begun: ReturnType<typeof beginTrace> | undefined;
     await withSpan('unit.received', () => {
@@ -329,7 +395,8 @@ describe('beginTrace', () => {
       begun = beginTrace();
     });
 
-    expect(begun).toEqual({ traceparent: received });
+    expect(begun?.traceparent).toMatch(UNSAMPLED);
+    expect(traceOf(begun)).not.toBe(received?.split('-')[1]);
     expect(spanExporter.getFinishedSpans().map((span) => span.name)).toEqual([
       'unit.received',
     ]);
@@ -346,15 +413,7 @@ describe('beginTrace', () => {
   });
 
   it("is a fresh unsampled trace, not the span's, where the installed tracer's sampler records nothing", () => {
-    const off = new TracerProvider({
-      sampler: new AlwaysOffSampler(),
-      idGenerator: {
-        generateTraceId: () => 'a'.repeat(32),
-        generateSpanId: () => 'b'.repeat(16),
-      },
-    });
-
-    const begun = installed(off, () =>
+    const begun = installed(samplingNothing(), () =>
       trace
         .getTracer('unit')
         .startActiveSpan('unit.received', { root: true }, (span) => {
@@ -395,19 +454,9 @@ describe('beginTrace', () => {
     expect(continued).toBe(traceOf(begun));
   });
 
-  it('is written as W3C trace context where no propagation is set up: always one', async () => {
+  it('is written as W3C trace context where no propagation is set up: always one', () => {
     propagation.disable();
     try {
-      let received: { traceId: string; spanId: string } | undefined;
-      let begun: ReturnType<typeof beginTrace> | undefined;
-      await withSpan('unit.received', (span) => {
-        received = span.spanContext();
-        begun = beginTrace();
-      });
-
-      expect(begun).toEqual({
-        traceparent: `00-${received?.traceId}-${received?.spanId}-01`,
-      });
       expect(beginTrace().traceparent).toMatch(UNSAMPLED);
     } finally {
       propagation.setGlobalPropagator(new W3CTraceContextPropagator());

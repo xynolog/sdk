@@ -1345,6 +1345,37 @@ func TestAHeldJobStatesTheTraceItsReplyArrivedIn(t *testing.T) {
 	}
 }
 
+// WORKER-CONTRACT T1: a held job states a trace all the same when the
+// installed tracer's sampler dropped its reply's arrival span. The reply is
+// read in no trace, and the job is begun in a fresh trace of its own, written
+// unsampled, whose ids are not the dropped span's.
+func TestAHeldJobWhoseRepliesArrivalSpanWasDroppedStatesAFreshTrace(t *testing.T) {
+	propagating(t, propagation.TraceContext{})
+	dropping := &samplingTracer{samples: false}
+	tracing(t, samplingProvider{tracer: dropping})
+	reply := bus.JobClaim.Replies().Result
+	w := newClaimWorld(t)
+	w.wire.replyTrace = received(reply, nil, nil)
+	if w.wire.replyTrace != nil {
+		t.Fatalf("a reply whose arrival span was dropped is read in %+v", w.wire.replyTrace)
+	}
+	dropped := dropping.rootsNamed(spanBusRecv.named(reply))
+	if len(dropped) != 1 {
+		t.Fatalf("the tracer began %v", dropped)
+	}
+	w.offer(running("job-1", "mark", "", highlighting))
+	claims := w.client.Job.Claim(claiming(t, everything))
+	defer claims.Close()
+	held := pulling(t, claims).held(t).Trace()
+	parts := strings.Split(held.Traceparent, "-")
+	if len(parts) != 4 || parts[0] != "00" || parts[3] != "00" || held.Tracestate != nil {
+		t.Fatalf("the job states %+v", held)
+	}
+	if parts[1] == dropped[0].begun.TraceID().String() || parts[2] == dropped[0].begun.SpanID().String() {
+		t.Errorf("the job states %s, with the ids of the dropped span %s", held.Traceparent, traceparentOf(dropped[0].begun))
+	}
+}
+
 // WORKER-CONTRACT R3: a held job gives its params as the worker read them,
 // typed by its verb, without what the dispatcher adds (the members JobParams
 // names). Each case's reply is handed over, and the held job describes the

@@ -3,8 +3,11 @@
 The conformance suite holds it from outside, through an exporter. This holds
 it here, in memory: every row arrives, of its kind, with the attributes every
 one of them carries; nothing arrives under a row's name with an attribute the
-row does not list; a trace crosses the wire in both directions; and it
-travels by the propagator the process is configured with, or not at all.
+row does not list; a trace crosses the wire in both directions; a request's
+travels by the propagator the process is configured with, or not at all; and
+a frame that arrived in no trace is delivered in the trace its arrival began
+when that span is recorded, and in none when no tracer is installed or the
+sampler drops it.
 """
 
 import re
@@ -25,8 +28,13 @@ from opentelemetry.sdk.trace import ReadableSpan, TracerProvider
 from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 from opentelemetry.trace import SpanKind
+from pydantic import JsonValue
+from spec import CONFORMANCE, JsonObject, objects, read, text
+from test_corpus_payloads import BOUND, resolved
 
 from xynolog import telemetry
+from xynolog.claims import JOB_CLAIM_CHANNELS
+from xynolog.client import XynologClient
 from xynolog.errors import TransportError
 from xynolog.http import HttpTransport
 from xynolog.identifiers import ResourceId
@@ -40,9 +48,10 @@ from xynolog.telemetry_table import (
     SpanKindName,
     SpanRow,
 )
-from xynolog.timing import TransportTiming
+from xynolog.testing import InMemoryContent, StubGateway
+from xynolog.timing import ClientTiming, TransportTiming
 from xynolog.transport import Frame, byte_source_of
-from xynolog.types import PutBinaryRequest, TraceCarrier
+from xynolog.types import ClaimOptions, ClaimRefusal, PutBinaryRequest, TraceCarrier
 from xynolog.watched import Variable, reached
 
 KINDS: dict[SpanKindName, SpanKind] = {"client": SpanKind.CLIENT, "consumer": SpanKind.CONSUMER, "producer": SpanKind.PRODUCER}
@@ -251,29 +260,102 @@ def test_with_no_propagator_no_trace_travels(exported: tuple[InMemorySpanExporte
         with trace.get_tracer("test").start_as_current_span("work"):
             assert telemetry.trace_headers() == {}, "a request made in a trace carries one with no propagator to write it"
             assert telemetry.active() is None
-        sent = TraceCarrier(traceparent=SENT_UNDER, tracestate=None)
-        assert telemetry.received("beckon:focus", None, sent) == sent, "a frame is continued in another trace than the one it brought"
+        # What a frame brought is W3C Trace Context, as the wire carries a trace, whichever propagator is installed.
+        continued = telemetry.received("beckon:focus", None, TraceCarrier(traceparent=SENT_UNDER, tracestate=None))
+        assert continued is not None
+        assert continued.traceparent.split("-")[1] == SENT_UNDER.split("-")[1], "a frame is continued in another trace than it brought"
     finally:
         set_global_textmap(configured)
 
 
-def test_a_frame_that_arrived_in_no_trace_begins_one_of_its_own_in_its_arrival_of_no_parent(
+async def delivered_in_no_trace() -> Frame:
+    """The frame of no trace Protocol's telemetry case has the gateway send, on a channel no job is claimed on, as a transport delivers it.
+
+    protocol/conformance/sdk/wire/telemetry.json, its backend's `emit`.
+    """
+    steps = objects(read(CONFORMANCE / "sdk/wire/telemetry.json")["steps"], "the telemetry case's steps")
+    (sent,) = objects([step["with"] for step in steps if step.get("backend") == "emit"], "what its gateway sends")
+    channel = text(sent["channel"], "its channel")
+    async with (
+        GatewayServer() as gateway,
+        HttpTransport(gateway.origin, token=Variable[str | None]("t"), channels=(channel,), timing=TransportTiming()) as transport,
+    ):
+        await soon(reached(transport.state, lambda state: state == "open"))
+        frames = transport.frames(channel)
+        gateway.send(None, sent)
+        frame = await soon(anext(frames))
+        assert isinstance(frame, Frame), frame
+        return frame
+
+
+async def held_in_no_trace() -> TraceCarrier:
+    """The trace a worker's job states whose claim's reply arrived in no trace, claimed through a transport.
+
+    protocol/conformance/worker/cases/job-trace-traceless.json: the job it
+    hands out of a reply of no trace (`job2`), to a worker that claims what it
+    `accepts`.
+    """
+    names: dict[str, JsonValue] = dict(BOUND)
+    for step in objects(read(CONFORMANCE / "worker/cases/job-trace-traceless.json")["steps"], "the case's steps"):
+        if isinstance(bindings := step.get("let"), dict):
+            names.update({name: resolved(bound, names) for name, bound in bindings.items()})
+    offered = [names["job2"]]
+    async with (
+        GatewayServer() as gateway,
+        HttpTransport(gateway.origin, token=Variable[str | None]("t"), channels=JOB_CLAIM_CHANNELS, timing=TransportTiming()) as transport,
+    ):
+        await soon(reached(transport.state, lambda state: state == "open"))
+
+        # The dispatcher: the first claim is handed the job, in a reply of no trace.
+        def dispatching(emit: JsonObject) -> None:
+            if emit["channel"] == "job:claim" and offered:
+                claimed: JsonObject = {"response": offered.pop()}
+                gateway.send(None, {"channel": "job:claimed", "correlationId": emit["correlationId"], "payload": claimed})
+
+        gateway.on_emit = dispatching
+        client = XynologClient(transport, InMemoryContent(), StubGateway(), timing=ClientTiming())
+        async with client, client.job.claim(ClaimOptions.model_validate({"accepts": names["accepts"]})) as claims:
+            held = await soon(anext(claims))
+            assert not isinstance(held, ClaimRefusal), held
+            return held.trace
+
+
+def in_its_arrivals_trace(frame: Frame, exporter: InMemorySpanExporter) -> None:
+    """Hold `frame`, which arrived in no trace, to the trace its arrival began: a span of no parent, written as W3C writes it."""
+    (arrival,) = of(BUS_RECV, exporter.get_finished_spans())
+    assert arrival.name == f"bus.recv:{frame.channel}"
+    assert arrival.parent is None, "a frame that arrived in no trace continues another"
+    assert arrival.context is not None
+    # The default sampler samples a span of no parent, and its flag is written as it is.
+    assert arrival.context.trace_flags.sampled
+    assert frame.trace == TraceCarrier(
+        traceparent=f"00-{arrival.context.trace_id:032x}-{arrival.context.span_id:016x}-{arrival.context.trace_flags:02x}"
+    )
+
+
+def test_a_frame_of_no_trace_whose_arrival_is_recorded_is_delivered_in_the_trace_its_arrival_of_no_parent_began(
     exported: tuple[InMemorySpanExporter, InMemoryMetricReader],
 ) -> None:
     exporter, _ = exported
     exporter.clear()
-    # Whatever span is current where the frame is read, the trace it begins is its own.
+    # Whatever span is current where the stream is read, the trace the frame begins is its own.
     with trace.get_tracer("test").start_as_current_span("the reader's"):
-        began = telemetry.received("job:claimed", None, None)
-    (arrival,) = of(BUS_RECV, exporter.get_finished_spans())
-    assert arrival.name == "bus.recv:job:claimed"
-    assert arrival.parent is None, "a frame that arrived in no trace continues another"
-    assert arrival.context is not None
-    # Its flags are the tracer's, as W3C's propagator writes them: the default sampler samples a span of no parent.
-    assert arrival.context.trace_flags.sampled
-    assert began == TraceCarrier(
-        traceparent=f"00-{arrival.context.trace_id:032x}-{arrival.context.span_id:016x}-{arrival.context.trace_flags:02x}"
-    )
+        frame = run(delivered_in_no_trace())
+    in_its_arrivals_trace(frame, exporter)
+
+
+def test_a_frame_of_no_trace_is_delivered_in_its_arrivals_trace_written_as_w3c_whatever_propagator_is_installed(
+    exported: tuple[InMemorySpanExporter, InMemoryMetricReader],
+) -> None:
+    exporter, _ = exported
+    exporter.clear()
+    configured = get_global_textmap()
+    set_global_textmap(CompositePropagator([]))
+    try:
+        frame = run(delivered_in_no_trace())
+    finally:
+        set_global_textmap(configured)
+    in_its_arrivals_trace(frame, exporter)
 
 
 ARRIVED_UNDER_A_SAMPLER_THAT_SAMPLES_NOTHING = """
@@ -291,36 +373,53 @@ class Stated(IdGenerator):
 
 trace.set_tracer_provider(TracerProvider(sampler=ALWAYS_OFF, id_generator=Stated()))
 
-from xynolog import telemetry
+from aio import run
+from test_telemetry import delivered_in_no_trace, held_in_no_trace
 
-print(telemetry.received("job:claimed", None, None).traceparent)
+print(run(delivered_in_no_trace()).trace)
+print(run(held_in_no_trace()).traceparent)
 """
 
 WITH_NO_TRACER = """
+from aio import run
+from test_telemetry import delivered_in_no_trace, held_in_no_trace
+
 from xynolog import telemetry
 
-print(telemetry.received("job:claimed", None, None))
+print(run(delivered_in_no_trace()).trace)
+print(run(held_in_no_trace()).traceparent)
 print(telemetry.begun().traceparent)
 print(telemetry.begun().traceparent)
 """
 
 
 def said_in_a_process_of_its_own(program: str) -> list[str]:
-    """What `program` prints, in a process of its own: which tracer a process installs is its own, and once only."""
-    ran = subprocess.run([sys.executable, "-c", program], capture_output=True, text=True, check=True, timeout=20)
+    """What `program` prints, in a process of its own that imports what this suite does.
+
+    Which tracer a process installs is its own, and is installed once only.
+    """
+    within_the_suite = f"import sys\nsys.path.insert(0, {str(Path(__file__).parent)!r})\n"
+    ran = subprocess.run([sys.executable, "-c", within_the_suite + program], capture_output=True, text=True, check=True, timeout=60)
     return ran.stdout.split()
 
 
-def test_the_trace_a_frame_of_no_trace_begins_under_a_sampler_that_samples_nothing_is_written_unsampled_with_its_ids() -> None:
-    assert said_in_a_process_of_its_own(ARRIVED_UNDER_A_SAMPLER_THAT_SAMPLES_NOTHING) == [f"00-{'5' * 32}-{'6' * 16}-00"]
+def begun_of_its_own(began: str) -> str:
+    """Hold `began` to a trace begun for want of one recorded: unsampled, with ids W3C reads as some. Returns its trace's id."""
+    assert re.fullmatch(r"00-[0-9a-f]{32}-[0-9a-f]{16}-00", began), began
+    _, trace_id, span_id, _ = began.split("-")
+    assert int(trace_id, 16), "a trace id W3C reads as none"
+    assert int(span_id, 16), "a span id W3C reads as none"
+    return trace_id
 
 
-def test_with_no_tracer_installed_a_frame_of_no_trace_begins_none_and_one_begun_is_unsampled_with_ids_of_its_own() -> None:
-    arrived_in, first, second = said_in_a_process_of_its_own(WITH_NO_TRACER)
-    assert arrived_in == "None", "with no tracer installed, the arrival of a frame of no trace recorded one"
-    for began in (first, second):
-        assert re.fullmatch(r"00-[0-9a-f]{32}-[0-9a-f]{16}-00", began), began
-        _, trace_id, span_id, _ = began.split("-")
-        assert int(trace_id, 16), "a trace id W3C reads as none"
-        assert int(span_id, 16), "a span id W3C reads as none"
-    assert first.split("-")[1] != second.split("-")[1], "two jobs in one trace"
+def test_under_a_sampler_that_samples_nothing_a_frame_of_no_trace_is_delivered_in_none_and_a_held_job_in_one_of_its_own() -> None:
+    delivered_in, held_in = said_in_a_process_of_its_own(ARRIVED_UNDER_A_SAMPLER_THAT_SAMPLES_NOTHING)
+    assert delivered_in == "None", "a frame of no trace is handed the ids of an arrival nothing recorded"
+    assert begun_of_its_own(held_in) != "5" * 32, "a held job is in the trace of an arrival nothing recorded"
+
+
+def test_with_no_tracer_installed_a_frame_of_no_trace_is_delivered_in_none_and_a_held_job_and_one_begun_are_in_ones_of_their_own() -> None:
+    delivered_in, held_in, first, second = said_in_a_process_of_its_own(WITH_NO_TRACER)
+    assert delivered_in == "None", "with no tracer installed, the arrival of a frame of no trace recorded one"
+    begun = [begun_of_its_own(began) for began in (held_in, first, second)]
+    assert len(set(begun)) == 3, "two jobs in one trace"

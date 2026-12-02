@@ -26,8 +26,9 @@ type Frame struct {
 	api.Envelope
 	Payload json.RawMessage
 	// Trace is the trace the work done for the frame continues (Continuing):
-	// for a frame sent under none, the root span of its arrival the installed
-	// tracer began, and nil when no tracer is installed.
+	// for a frame sent under none, the root span of its arrival when the
+	// installed tracer records it, and nil when no tracer is installed or its
+	// sampler dropped that span.
 	Trace *api.TraceCarrier
 	// place is the place a recorded event delivered on its scope reaches,
 	// kept when the frame is bridged into a client's bus for everyone; the

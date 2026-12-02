@@ -47,14 +47,14 @@
  * W3C trace context whatever propagation is set up (`continuedTrace`), which
  * is the claim's own once the dispatcher has answered in it: so the span a
  * worker opens around a job, and every message the job sends, continue the
- * trace that began with its claim. A reply that arrived in no trace has one
- * begun for its job as it is read, which is no claim's and no other job's, so
- * every message the job sends is in a trace all the same: the trace of the
- * span the transport received the reply in, which has no parent, when the
- * installed tracer's sampler recorded it, and otherwise a fresh, unsampled
- * one (`beginTrace`). The held job states its trace too (`trace`), always
- * one, as a value, for what is done for the job where the hand-over does
- * not reach.
+ * trace that began with its claim. A reply sent under no trace is delivered
+ * in the trace of the span the transport received it in, which has no
+ * parent, when the installed tracer's sampler recorded it, and its job
+ * continues that trace. A reply delivered in no trace has one begun for its
+ * job as it is read, a fresh, unsampled one (`beginTrace`), which is no
+ * claim's and no other job's, so every message the job sends is in a trace
+ * all the same. The held job states its trace too (`trace`), always one, as
+ * a value, for what is done for the job where the hand-over does not reach.
  */
 
 import { Observable, type Subscriber, type Subscription } from 'rxjs';
@@ -823,7 +823,7 @@ class ClaimLoop implements Holder {
     // A reply that names no job is refused where the claim's answer is read (C9).
     this.arrivals = this.bus
       .frames('job:claimed')
-      .subscribe(({ payload: reply, trace: sentUnder }) => {
+      .subscribe(({ payload: reply, trace: deliveredIn }) => {
         if (reply instanceof Refused) return;
         const response: unknown = reply.response;
         const metadata = isObject(response) ? response['metadata'] : undefined;
@@ -834,7 +834,9 @@ class ClaimLoop implements Holder {
         )
           this.arrivedIn.set(
             metadata['id'],
-            sentUnder === undefined ? beginTrace() : continuedTrace(sentUnder),
+            deliveredIn === undefined
+              ? beginTrace()
+              : continuedTrace(deliveredIn),
           );
       });
 

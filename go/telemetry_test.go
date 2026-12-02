@@ -2,20 +2,23 @@ package xynolog
 
 // What the conformance suite's telemetry case cannot see: the trace a frame
 // brings, taken off its payload, and the trace the work done for it
-// continues, with no provider installed, and with and without a propagator;
-// and the fresh trace a traceless job is begun in, with a tracer and with
-// none.
+// continues, with no provider installed, with a tracer that records its
+// arrival span and one whose sampler drops it, and with and without a
+// propagator; and the fresh trace a traceless job is begun in.
 // The spans and the count are the suite's to hold, from what a driver exports.
 
 import (
 	"context"
 	"crypto/rand"
 	"encoding/json"
+	"fmt"
+	"iter"
 	"net/http"
 	"reflect"
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/propagation"
@@ -146,7 +149,8 @@ func TestWithNoProviderAFrameIsContinuedInTheTraceItBrought(t *testing.T) {
 // samplingTracer is a tracer an application installs, cut down to what the
 // SDK asks of one: a span it starts continues its parent's trace, and a root
 // begins a trace of its own, sampled as its sampler, which samples every
-// trace or none, says. It keeps each root it began.
+// trace or none, says. A span is recorded when it is sampled, and dropped
+// when it is not. It keeps each root it began.
 type samplingTracer struct {
 	embedded.Tracer
 	samples bool
@@ -189,9 +193,17 @@ func (s *samplingTracer) Start(ctx context.Context, name string, options ...trac
 		s.roots = append(s.roots, begunRoot{name: name, begun: begun})
 		s.mu.Unlock()
 	}
-	ctx = trace.ContextWithSpanContext(ctx, begun)
-	return ctx, trace.SpanFromContext(ctx)
+	span := sampledSpan{trace.SpanFromContext(trace.ContextWithSpanContext(ctx, begun))}
+	return trace.ContextWithSpan(ctx, span), span
 }
+
+// sampledSpan is a span a samplingTracer began: recorded when its sampler
+// sampled it, and dropped otherwise.
+type sampledSpan struct {
+	trace.Span
+}
+
+func (s sampledSpan) IsRecording() bool { return s.SpanContext().IsSampled() }
 
 // rootsNamed is each root the tracer began under name, so far.
 func (s *samplingTracer) rootsNamed(name string) []begunRoot {
@@ -248,25 +260,35 @@ func TestWithNoTracerAJobsFreshTraceIsWrittenUnsampled(t *testing.T) {
 	}
 }
 
-// With a tracer installed, a reply that brought no trace is read in the root
-// span the tracer began for its arrival, bus.recv:job:claimed, whatever
-// propagator is installed: that is the trace a job it hands over is in,
-// sampled as the tracer's sampler said. A reply that brought a trace is read
-// in it when no propagator is installed to continue it.
-func TestAReplyThatBroughtNoTraceIsInTheTraceTheInstalledTracerBeganForIt(t *testing.T) {
+// A frame that brought no trace, on any channel, is read in the root span the
+// installed tracer began for its arrival, bus.recv:{channel}, when the tracer
+// records that span, whatever propagator is installed: that is the trace the
+// work done for it continues, and the trace a job a reply hands over is in. A
+// sampler that drops the span leaves the frame in no trace: the dropped
+// span's ids are never handed on. A frame that brought a trace is read in it
+// when no propagator is installed to continue it.
+func TestAFrameThatBroughtNoTraceIsInItsArrivalsSpanOnlyWhenTheInstalledTracerRecordsIt(t *testing.T) {
 	reply := bus.JobClaim.Replies().Result
-	for _, propagator := range []propagation.TextMapPropagator{propagation.TraceContext{}, propagation.NewCompositeTextMapPropagator()} {
-		propagating(t, propagator)
-		for _, samples := range []bool{true, false} {
-			tracer := &samplingTracer{samples: samples}
-			tracing(t, samplingProvider{tracer: tracer})
-			got := received(reply, nil, nil)
-			roots := tracer.rootsNamed(spanBusRecv.named(reply))
-			if len(roots) != 1 || got == nil || got.Traceparent != traceparentOf(roots[0].begun) || got.Tracestate != nil {
-				t.Fatalf("propagating with %T, sampling %v: the reply is read in %+v, and the tracer began %v", propagator, samples, got, roots)
-			}
-			if wantFlags := map[bool]string{true: "01", false: "00"}[samples]; !strings.HasSuffix(got.Traceparent, "-"+wantFlags) {
-				t.Errorf("propagating with %T, sampling %v: the reply is read in %s", propagator, samples, got.Traceparent)
+	for _, channel := range []bus.Channel{bus.BeckonFocus.Channel(), reply} {
+		for _, propagator := range []propagation.TextMapPropagator{propagation.TraceContext{}, propagation.NewCompositeTextMapPropagator()} {
+			propagating(t, propagator)
+			for _, samples := range []bool{true, false} {
+				tracer := &samplingTracer{samples: samples}
+				tracing(t, samplingProvider{tracer: tracer})
+				got := received(channel, nil, nil)
+				roots := tracer.rootsNamed(spanBusRecv.named(channel))
+				if len(roots) != 1 {
+					t.Fatalf("%s, propagating with %T, sampling %v: the tracer began %v", channel, propagator, samples, roots)
+				}
+				if !samples {
+					if got != nil {
+						t.Errorf("%s, propagating with %T: a frame whose arrival span was dropped is read in %+v, and the tracer began %v", channel, propagator, got, roots)
+					}
+					continue
+				}
+				if got == nil || got.Traceparent != traceparentOf(roots[0].begun) || got.Tracestate != nil || !strings.HasSuffix(got.Traceparent, "-01") {
+					t.Errorf("%s, propagating with %T: a frame whose arrival span was recorded is read in %+v, and the tracer began %v", channel, propagator, got, roots)
+				}
 			}
 		}
 	}
@@ -274,5 +296,86 @@ func TestAReplyThatBroughtNoTraceIsInTheTraceTheInstalledTracerBeganForIt(t *tes
 	tracing(t, samplingProvider{tracer: &samplingTracer{samples: true}})
 	if sent := aTrace(); !reflect.DeepEqual(received(reply, nil, sent), sent) {
 		t.Errorf("with no propagator, a reply sent under %+v is read in another trace", sent)
+	}
+}
+
+// Through the transport's own receive path, a frame the frame table delivers,
+// which brings no trace, is delivered in its arrival span's trace only when
+// the installed tracer records that span: with no tracer installed, and with
+// a sampler that drops the span, it is delivered in none. The frame the
+// transport delivers and its typed read are in the same trace.
+func TestATracelessFrameIsDeliveredInItsArrivalsTraceOnlyWhenTheInstalledTracerRecordsIt(t *testing.T) {
+	focus := bus.BeckonFocus.Channel()
+	var line string
+	for _, c := range readFrameCases(t) {
+		var stated struct {
+			Channel bus.Channel `json:"channel"`
+		}
+		if c.Refused || c.Frame == nil || c.Read != nil || json.Unmarshal(c.Frame, &stated) != nil || stated.Channel != focus {
+			continue
+		}
+		line = c.line(t)
+		break
+	}
+	if line == "" {
+		t.Fatalf("the frame table delivers no frame of %s", focus)
+	}
+	if strings.Contains(line, `"`+bus.TraceField+`"`) {
+		t.Fatalf("the table's frame %s brings a trace", line)
+	}
+
+	propagating(t, propagation.TraceContext{})
+	gateway := newRecordingGateway(t)
+	transport := gateway.transport(nil, []bus.Channel{focus})
+	defer transport.Close()
+	reading, stop := context.WithTimeout(context.Background(), time.Minute)
+	defer stop()
+	raw, err := transport.Frames(reading, focus)
+	if err != nil {
+		t.Fatal(err)
+	}
+	nextFrame, stopFrames := iter.Pull2(raw)
+	defer stopFrames()
+	nextFocus, stopFocus := pulledByType(t, reading, NewWire(transport, DefaultClientTiming()), bus.BeckonFocus)
+	defer stopFocus()
+	until(t, "the stream to open", func() bool { return transport.State().Value() == api.ConnectionStateOpen })
+
+	recording, dropping := &samplingTracer{samples: true}, &samplingTracer{samples: false}
+	for at, setup := range []struct {
+		name     string
+		provider trace.TracerProvider
+		// began is the tracer installed, nil for none.
+		began *samplingTracer
+	}{
+		{"with no tracer installed", noop.NewTracerProvider(), nil},
+		{"with a tracer that records the arrival span", samplingProvider{tracer: recording}, recording},
+		{"with a sampler that drops the arrival span", samplingProvider{tracer: dropping}, dropping},
+	} {
+		tracing(t, setup.provider)
+		gateway.sendData(fmt.Sprintf("traceless-%d", at), line)
+		frame, err, ok := nextFrame()
+		if !ok || err != nil {
+			t.Fatalf("%s: the transport does not deliver the frame: %v", setup.name, err)
+		}
+		typed, err, ok := nextFocus()
+		if !ok || err != nil {
+			t.Fatalf("%s: the typed read does not read the frame: %v", setup.name, err)
+		}
+		var want *api.TraceCarrier
+		if setup.began != nil {
+			roots := setup.began.rootsNamed(spanBusRecv.named(focus))
+			if len(roots) != 1 {
+				t.Fatalf("%s: the tracer began %v", setup.name, roots)
+			}
+			if setup.began.samples {
+				want = &api.TraceCarrier{Traceparent: traceparentOf(roots[0].begun)}
+			}
+		}
+		if !reflect.DeepEqual(frame.Trace, want) {
+			t.Errorf("%s: the frame is delivered in %+v, want %+v", setup.name, frame.Trace, want)
+		}
+		if !reflect.DeepEqual(typed.Trace, frame.Trace) {
+			t.Errorf("%s: the typed read is in %+v, and the frame in %+v", setup.name, typed.Trace, frame.Trace)
+		}
 	}
 }

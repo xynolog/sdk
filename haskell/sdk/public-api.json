@@ -594,7 +594,7 @@
     "generated/Xynolog/Internal/Generated/SignInStore.hs": "cf9e2aab7df377a0e6d4a343b63cc23a7171a48325bb04b1d68df86c75766a26",
     "generated/Xynolog/Internal/Generated/Stored.hs": "405387078b60b92aeadff69b9a8b723960be8ba3a2a4f8231cfdb24a87378ea2",
     "generated/Xynolog/Internal/Generated/TelemetryKeys.hs": "247297fa15fc84f15215491abb9ea0a28efcab41c6963160247e59f4e37a2ffe",
-    "generated/Xynolog/Internal/Generated/TelemetryNames.hs": "6cd5e54f6d9de0db7c5bc15480435652cb161dd3017dc8b6b314306db1de2790",
+    "generated/Xynolog/Internal/Generated/TelemetryNames.hs": "4a6bd0e430314d534a4f4b1397d97c08de714977aa05cebf0800b1a99a261116",
     "generated/Xynolog/Internal/Generated/Testing.hs": "74b05f2827b3da0378e2f3f432498e691584d92b49c053359a465b7eda31e4e5",
     "generated/Xynolog/Internal/Generated/Text.hs": "09801fd98cc72a2f7ebf2ccdc7afada0c0f3890286d371cf8e3f08f2a97b66e5",
     "generated/Xynolog/Internal/Generated/TimingSettings.hs": "5ca885ecb43c9245a9033f59f5c8f57eb023d75b86a8dd9af4dadac386924217",

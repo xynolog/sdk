@@ -704,6 +704,15 @@ the coming release's, and gathers its changes as they land.
     `description()`. Whoever holds the job reads its params there, never
     decoding `params()` again. The verb markers `claims::Mark` and
     `claims::Yield` are gone.
+- Protocol is pinned at protocol#149:
+  - **Breaking:** a frame the HTTP transport, or `FaultyTransport`, publishes
+    into the client's own bus is published in the trace it is delivered in
+    to the transport's readers, so a subscriber of that bus is handed it as
+    `Delivered::trace`: its recorded `bus.recv:{channel}` span's, else the
+    one it carried, else none. A frame sent under no trace is handed on in
+    its span's trace when the installed tracer records the span, and in
+    none when no tracer is installed or the sampler drops it. It was
+    published there in no trace, whatever it carried.
 - The sign-in tests of a request the gateway holds unanswered run on a
   clock that moves only when the test moves it: the gateway says when it
   holds the request, which is pending a millisecond before its deadline and

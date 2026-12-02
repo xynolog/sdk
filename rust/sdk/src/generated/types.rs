@@ -7444,7 +7444,7 @@ impl From<crate::errors::TransportErrorCode> for DelegationFailureCode {
 schema!(DelegationFailureCode);
 held!(DelegationFailureCode);
 
-/// A frame delivered on a channel, its payload a P, what the channel carries: with its envelope, who emitted it and the trace it was sent under, each absent when the frame carries none.
+/// A frame delivered on a channel, its payload a P, what the channel carries: with its envelope, who emitted it and the trace its reader's work continues, each absent where there is none.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Delivered<P> {
@@ -7461,7 +7461,7 @@ pub struct Delivered<P> {
     #[serde(rename = "userId")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub user_id: Option<UserId>,
-    /// The trace it was sent under (bus/registry.json `trace`).
+    /// The trace its reader's work continues: the trace it was sent under (bus/registry.json `trace`). A frame sent under no trace is received in a `bus.recv:{channel}` span with no parent (sdk-telemetry/telemetry.json), and its trace is that span's when the installed OpenTelemetry tracer records it; it is absent when no tracer is installed or the sampler drops the span, since a trace nothing recorded has nothing to join. A held job is the exception: it always states a trace (WORKER-CONTRACT T1).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub trace: Option<TraceCarrier>,
 }

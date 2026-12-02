@@ -44,6 +44,7 @@ import {
   TELEMETRY_CHANNEL,
   extractTraceparent,
   getActiveTraceparent,
+  recordedTrace,
   withSpan,
   withTraceparent,
   withoutTrace,
@@ -100,7 +101,11 @@ export interface ActorStateUnitOptions {
   fetch?: typeof fetch;
 }
 
-/** A frame as the stream delivered it, with the trace lifted off its payload. */
+/**
+ * A frame as the stream delivered it, with the trace it is delivered in: the
+ * one lifted off its payload, or, for one that carried none, that of the
+ * recorded span it was received in.
+ */
 type Received = components['schemas']['BusFrame'] & {
   readonly trace?: TraceCarrier;
 };
@@ -783,7 +788,9 @@ export function createActorStateUnit(
               // Tier 2: lift trace context off the SSE payload (the gateway's
               // stream route puts it there, as `TRACE_FIELD`). The synchronous
               // fan-out to subscribers happens inside the bus.recv span,
-              // so handlers see the parent trace.
+              // so handlers see the parent trace. A frame that carried none
+              // is delivered in the recv span's trace when the installed
+              // tracer records it, and in none otherwise.
               const carrier = extractTraceparent(
                 parsed.payload as Record<string, unknown>,
               );
@@ -802,9 +809,10 @@ export function createActorStateUnit(
               const received = () =>
                 withSpan(
                   SPAN_BUS_RECV.replace(TELEMETRY_CHANNEL, parsed.channel),
-                  () => {
+                  (span) => {
+                    const deliveredIn = carrier ?? recordedTrace(span);
                     events$.next(
-                      carrier ? { ...parsed, trace: carrier } : parsed,
+                      deliveredIn ? { ...parsed, trace: deliveredIn } : parsed,
                     );
                   },
                   {

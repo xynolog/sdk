@@ -5044,7 +5044,7 @@ class TraceCarrier(WireModel, frozen=True, extra="forbid"):
 
 class Delivered[P](WireModel, frozen=True, extra="forbid"):
     """
-    A frame delivered on a channel, its payload a P, what the channel carries: with its envelope, who emitted it and the trace it was sent under, each absent when the frame carries none.
+    A frame delivered on a channel, its payload a P, what the channel carries: with its envelope, who emitted it and the trace its reader's work continues, each absent where there is none.
     """
 
     payload: Annotated[P, Field(description="The frame's payload, as its channel's typed read gives it.")]
@@ -5057,7 +5057,12 @@ class Delivered[P](WireModel, frozen=True, extra="forbid"):
         UserId | None,
         Field(alias="userId", description="Who emitted it: the user the gateway stamped on its payload (bus/registry.json `stamps`)."),
     ] = None
-    trace: Annotated[TraceCarrier | None, Field(description="The trace it was sent under (bus/registry.json `trace`).")] = None
+    trace: Annotated[
+        TraceCarrier | None,
+        Field(
+            description="The trace its reader's work continues: the trace it was sent under (bus/registry.json `trace`). A frame sent under no trace is received in a `bus.recv:{channel}` span with no parent (sdk-telemetry/telemetry.json), and its trace is that span's when the installed OpenTelemetry tracer records it; it is absent when no tracer is installed or the sampler drops the span, since a trace nothing recorded has nothing to join. A held job is the exception: it always states a trace (WORKER-CONTRACT T1)."
+        ),
+    ] = None
 
 
 class DeviceCode(WireModel, frozen=True, extra="forbid"):

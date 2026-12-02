@@ -67,11 +67,13 @@ pub struct StreamId {
 }
 
 /// A frame as a transport delivers it: the frame as BusFrame states it, the
-/// trace it was sent under, when it carried one, and where on the stream it
-/// was delivered, when the stream gave it an id on a resource's scope. The
+/// trace it is delivered in (Protocol's `Delivered.trace`: its recorded
+/// `bus.recv` span's, else the one it carried, else none), and where on the
+/// stream it was delivered, when the stream gave it an id on a resource's
+/// scope. The
 /// payload carries no routing and no trace. A frame a transport publishes
-/// into a client's own bus keeps its `stream_id`, though it is published
-/// there globally.
+/// into a client's own bus keeps its `trace` and its `stream_id`, though it
+/// is published there globally.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Frame {
     pub bus_frame: BusFrame,

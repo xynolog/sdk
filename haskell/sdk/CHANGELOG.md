@@ -623,6 +623,12 @@ the coming release's, and gathers its changes as they land.
 - `Xynolog.Registry.removeKb` revokes the sign-in it forgets at its issuer, as
   `signOut` does: in the background and as a best effort, at the sign-in's
   revocation endpoint where it names one (protocol#138).
+- `spanBusRecv`'s documentation states the trace a frame sent under no trace
+  is delivered in, as Protocol does (protocol#149): its `bus.recv:{channel}`
+  span's, a root, when the installed OpenTelemetry tracer records that span,
+  and none when no tracer is installed or the sampler drops it. The SDK
+  already delivered it so, on `Client.wire` and on the client's own bus
+  alike; tests now hold it with no tracer installed and on the bridged bus.
 
 ### Removed
 

@@ -318,13 +318,16 @@ public actor HttpTransport: Transport, GatewayOperations {
     let received = receivedSpan(channel: wire.channel, scope: wire.scope, sentUnder: trace)
     defer { received.end() }
     wire.payload = payload
-    let frame = ReceivedFrame(wire, trace: wireTrace(received), eventId: eventId)
+    let frame = ReceivedFrame(
+      wire, trace: deliveredTrace(received, sentUnder: trace), eventId: eventId)
     if let id = eventId, isPersistedEventId(id), let scope = frame.scope {
       watermarks.value[scope] = PersistedEventId(id)
     }
+    // A frame delivered in no trace is written in none, as no tracer began the one it was read in.
+    let traceID = frame.trace.map { _ in received.context.traceId.hexString }
     BusLog.line(
       .recv, channel: frame.channel, payload: frame.payload, scope: frame.scope,
-      correlationID: frame.correlationId, traceID: received.context.traceId.hexString)
+      correlationID: frame.correlationId, traceID: traceID)
     // What closing a retired connection at once would have lost.
     if lingering { BusLog.linger(channel: frame.channel) }
     if let correlation = frame.correlationId, let waiter = pending[correlation],

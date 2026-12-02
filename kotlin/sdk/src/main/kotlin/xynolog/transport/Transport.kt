@@ -251,7 +251,12 @@ public data class Frame @JvmExposeBoxed constructor(
     /** The resource whose scope the frame was delivered on. */
     @get:JvmExposeBoxed
     public val scope: ResourceId? = null,
-    /** The trace the work done for this frame continues, when the frame was sent under one. */
+    /**
+     * The trace the work done for this frame continues: its `bus.recv:{channel}`
+     * span's when the installed OpenTelemetry tracer records that span, and
+     * otherwise the trace the frame was sent under. A frame sent under none,
+     * whose span no tracer is installed to record or the sampler drops, has none.
+     */
     public val trace: TraceCarrier? = null,
 ) : Carried {
     /**

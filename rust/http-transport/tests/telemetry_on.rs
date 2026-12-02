@@ -2,8 +2,9 @@
 //! client is open: the spans and the count of the SDK telemetry table
 //! (protocol/specs/src/sdk-telemetry/telemetry.json) reach what was installed, an emit
 //! carries its span's trace, a frame's span continues its sender's, and a
-//! frame sent under none is received in a span of no parent. Its own binary,
-//! because what a process installed is the process's.
+//! frame sent under none is received in a span of no parent, the trace the
+//! transport's readers and the client's own bus are both handed. Its own
+//! binary, because what a process installed is the process's.
 
 mod telemetry_gateway;
 
@@ -59,7 +60,7 @@ async fn telemetry_installed_after_the_client_opened_is_what_the_transport_repor
             .await
             .expect("the emit is accepted");
     }
-    let frame = gateway
+    let heard = gateway
         .deliver(&transport, Some(json!({ "traceparent": SENDER })))
         .await;
     let finished = spans.get_finished_spans().expect("the spans exported");
@@ -110,7 +111,12 @@ async fn telemetry_installed_after_the_client_opened_is_what_the_transport_repor
     );
     assert_eq!(received.span_context.trace_id().to_string(), senders_trace);
     assert_eq!(received.parent_span_id.to_string(), senders_span);
-    let handed_on = ids(&frame.trace.expect("the frame carries a trace").traceparent);
+    assert_eq!(
+        heard.bridged.trace, heard.delivered.trace,
+        "the client's own bus is given the frame's trace"
+    );
+    let delivered_in = heard.delivered.trace.expect("the frame carries a trace");
+    let handed_on = ids(&delivered_in.traceparent);
     assert_eq!(
         handed_on,
         (senders_trace, received.span_context.span_id().to_string())
@@ -127,13 +133,26 @@ async fn telemetry_installed_after_the_client_opened_is_what_the_transport_repor
     assert_eq!(received.len(), 2, "one bus.recv span a frame");
     let rooted = received[1];
     assert_eq!(rooted.parent_span_id, SpanId::INVALID, "a root");
+    let rooted_in = format!(
+        "00-{}-{}-01",
+        rooted.span_context.trace_id(),
+        rooted.span_context.span_id()
+    );
     assert_eq!(
-        untraced.trace.expect("the span's trace").traceparent,
-        format!(
-            "00-{}-{}-01",
-            rooted.span_context.trace_id(),
-            rooted.span_context.span_id()
-        )
+        untraced
+            .delivered
+            .trace
+            .expect("the span's trace")
+            .traceparent,
+        rooted_in
+    );
+    assert_eq!(
+        untraced
+            .bridged
+            .trace
+            .expect("the client's own bus is given the span's trace")
+            .traceparent,
+        rooted_in
     );
 
     // The emits are one count, not one a call.
@@ -176,5 +195,7 @@ async fn telemetry_installed_after_the_client_opened_is_what_the_transport_repor
             .with_sampler(Sampler::AlwaysOff)
             .build(),
     );
-    assert_eq!(gateway.deliver(&transport, None).await.trace, None);
+    let unrecorded = gateway.deliver(&transport, None).await;
+    assert_eq!(unrecorded.delivered.trace, None);
+    assert_eq!(unrecorded.bridged.trace, None, "the client's own bus too");
 }

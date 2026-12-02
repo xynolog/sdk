@@ -1,6 +1,7 @@
 //! The transport in a process that installed no telemetry: no trace context
-//! leaves it, and a frame's own is handed on as it came. Its own binary,
-//! because what a process installed is the process's.
+//! leaves it, and a frame's own is handed on as it came, to the transport's
+//! readers and to the client's own bus alike. Its own binary, because what a
+//! process installed is the process's.
 
 mod telemetry_gateway;
 
@@ -22,22 +23,26 @@ async fn with_no_telemetry_installed_no_trace_leaves_and_a_frames_own_is_handed_
         .expect("the emit is accepted");
     assert_eq!(gateway.traceparents(), [None]);
 
-    let frame = gateway
+    let heard = gateway
         .deliver(&transport, Some(json!({ "traceparent": SENDER })))
         .await;
+    let senders = Some(TraceCarrier {
+        traceparent: SENDER.to_owned(),
+        tracestate: None,
+    });
+    assert_eq!(heard.delivered.trace, senders);
     assert_eq!(
-        frame.trace,
-        Some(TraceCarrier {
-            traceparent: SENDER.to_owned(),
-            tracestate: None,
-        })
+        heard.bridged.trace, senders,
+        "the client's own bus is given the frame's trace"
     );
     assert!(
-        !frame.bus_frame.payload.contains_key("_trace"),
+        !heard.delivered.bus_frame.payload.contains_key("_trace"),
         "the payload carries no trace"
     );
     // One sent under none is handed on in none: nothing recorded a span.
-    assert_eq!(gateway.deliver(&transport, None).await.trace, None);
+    let untraced = gateway.deliver(&transport, None).await;
+    assert_eq!(untraced.delivered.trace, None);
+    assert_eq!(untraced.bridged.trace, None, "the client's own bus too");
 }
 
 #[tokio::test]
@@ -46,15 +51,16 @@ async fn a_trace_the_required_table_refuses_is_no_trace_and_is_taken_off_the_pay
     let gateway = Gateway::start().await;
     let transport = gateway.client().await;
 
-    let frame = gateway
+    let heard = gateway
         .deliver(
             &transport,
             Some(json!({ "traceparent": SENDER, "tracestate": "" })),
         )
         .await;
-    assert_eq!(frame.trace, None);
+    assert_eq!(heard.delivered.trace, None);
+    assert_eq!(heard.bridged.trace, None, "the client's own bus too");
     assert!(
-        !frame.bus_frame.payload.contains_key("_trace"),
+        !heard.delivered.bus_frame.payload.contains_key("_trace"),
         "the payload carries no trace"
     );
 }
