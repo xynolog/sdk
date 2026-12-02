@@ -569,6 +569,9 @@ the coming release's, and gathers its changes as they land.
   having read the request's head and 64 KiB of a 32 MiB body and nothing
   more, and holds that the upload releases its source's opening within 5 s
   while the gateway still holds the connection.
+- The open-resource cases read the requests they made once every check the
+  case expects has asked. They read them once the runtime settled, which a
+  check blocked on a timer on its way to its ask passed.
 
 - **Breaking:** `Xynolog.Worker.trace` gives a `TraceCarrier`, where it gave
   a `Maybe TraceCarrier`: a job whose claim's reply carried no trace has one
