@@ -549,6 +549,10 @@ the coming release's, and gathers its changes as they land.
   queue before it ends, since only work posted from another thread, which
   fails the case, could wake it. It failed after 25 s of wall-clock time,
   which on a loaded machine the first case spent reading Protocol's tables.
+- The test of an upload cancelled while its connection is stalled waits on
+  the gateway's stall, not on its source going quiet, and holds no bound on
+  what the source gave: how much the HTTP stack takes before it blocks is
+  the host's.
 
 ### Removed
 
