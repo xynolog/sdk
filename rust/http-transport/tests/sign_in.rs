@@ -572,6 +572,7 @@ impl World {
             who_statuses: Mutex::default(),
             silent: Mutex::default(),
             unsilenced: tokio::sync::Notify::new(),
+            holding: tokio::sync::Notify::new(),
             trails_off: Mutex::default(),
             upload_takes: Mutex::default(),
             describes: Mutex::new(Describes::As(
