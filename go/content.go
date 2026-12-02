@@ -27,6 +27,7 @@ import (
 	"github.com/xynolog/sdk/go/internal/kept"
 	"github.com/xynolog/sdk/go/internal/opening"
 	"github.com/xynolog/sdk/go/internal/required"
+	"github.com/xynolog/sdk/go/internal/wiretrace"
 )
 
 // ContentTransport carries bytes, which never ride the bus, a resource's
@@ -368,7 +369,7 @@ func (c *HTTPContentTransport) PutBinary(ctx context.Context, putting api.PutBin
 		if source.Length != nil {
 			logged["sizeBytes"] = *source.Length
 		}
-		busLog(busOpPut, "content", logged, api.Envelope{}, activeTrace(ctx))
+		busLog(busOpPut, "content", logged, api.Envelope{}, wiretrace.Active(ctx))
 		before, after, contentType, err := form(putting)
 		if err != nil {
 			return api.CreateResourceResponse{}, c.shared.failures.Report(transportErrorWithoutResponse(fmt.Sprintf("an upload that cannot be written: %v", err), api.TransportErrorCodeError))
@@ -428,7 +429,7 @@ func interrupted(resource api.ResourceId, err error) *TransportError {
 func (c *HTTPContentTransport) GetBinary(ctx context.Context, resource api.ResourceId) (api.ResourceRepresentation, error) {
 	ctx, span := getting(ctx, resource, false)
 	defer span.End()
-	busLog(busOpGet, "content", map[string]any{"resourceId": resource}, api.Envelope{}, activeTrace(ctx))
+	busLog(busOpGet, "content", map[string]any{"resourceId": resource}, api.Envelope{}, wiretrace.Active(ctx))
 	got, err := c.read(ctx, resource)
 	if err != nil {
 		return api.ResourceRepresentation{}, err
@@ -472,7 +473,7 @@ func (s *streamed) Close() error {
 func (c *HTTPContentTransport) GetBinaryStream(ctx context.Context, resource api.ResourceId) (api.ResourceRepresentationStream, error) {
 	ctx, span := getting(ctx, resource, true)
 	defer span.End()
-	busLog(busOpGet, "content", map[string]any{"resourceId": resource, "stream": true}, api.Envelope{}, activeTrace(ctx))
+	busLog(busOpGet, "content", map[string]any{"resourceId": resource, "stream": true}, api.Envelope{}, wiretrace.Active(ctx))
 	got, err := c.read(ctx, resource)
 	if err != nil {
 		return api.ResourceRepresentationStream{}, err
@@ -491,7 +492,7 @@ func (c *HTTPContentTransport) get(route GatewayRoute, resource api.ResourceId) 
 func (c *HTTPContentTransport) GetResourceGraph(ctx context.Context, resource api.ResourceId) (api.GetResourceResponse, error) {
 	ctx, span := reading(ctx, spanContentGetGraph, resource)
 	defer span.End()
-	busLog(busOpGet, "content", map[string]any{"resourceId": resource, "graph": true}, api.Envelope{}, activeTrace(ctx))
+	busLog(busOpGet, "content", map[string]any{"resourceId": resource, "graph": true}, api.Envelope{}, wiretrace.Active(ctx))
 	return answer[api.GetResourceResponse](ctx, c.shared, c.get(RouteGetResourceJsonLd, resource))
 }
 
@@ -499,7 +500,7 @@ func (c *HTTPContentTransport) GetResourceGraph(ctx context.Context, resource ap
 func (c *HTTPContentTransport) GetAnnotations(ctx context.Context, resource api.ResourceId) (api.GetAnnotationsResponse, error) {
 	ctx, span := reading(ctx, spanContentGetAnnotations, resource)
 	defer span.End()
-	busLog(busOpGet, "content", map[string]any{"resourceId": resource, "annotations": true}, api.Envelope{}, activeTrace(ctx))
+	busLog(busOpGet, "content", map[string]any{"resourceId": resource, "annotations": true}, api.Envelope{}, wiretrace.Active(ctx))
 	return answer[api.GetAnnotationsResponse](ctx, c.shared, c.get(RouteGetResourceAnnotations, resource))
 }
 
@@ -509,7 +510,7 @@ func (c *HTTPContentTransport) GetAnnotations(ctx context.Context, resource api.
 func (c *HTTPContentTransport) GetAnchoredText(ctx context.Context, resource api.ResourceId) (api.AnchoredTextAnswer, error) {
 	ctx, span := reading(ctx, spanContentGetAnchoredText, resource)
 	defer span.End()
-	busLog(busOpGet, "content", map[string]any{"resourceId": resource, "anchoredText": true}, api.Envelope{}, activeTrace(ctx))
+	busLog(busOpGet, "content", map[string]any{"resourceId": resource, "anchoredText": true}, api.Envelope{}, wiretrace.Active(ctx))
 	return answer[api.AnchoredTextAnswer](ctx, c.shared, c.get(RouteGetResourceAnchoredText, resource))
 }
 

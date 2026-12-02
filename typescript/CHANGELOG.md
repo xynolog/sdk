@@ -167,7 +167,16 @@ the coming release's, and gathers its changes as they land.
   received in a `bus.recv:{channel}` span that is its child, which its held
   job continues. In v0.8.1 they carried no trace there, and the recv span
   was no child of the trace the frame carried. A process that installs W3C's
-  propagator, as `initObservabilityNode` does, sees no change.
+  propagator sees no change.
+- **Breaking:** `setBusLogTraceIdProvider` is `setActiveTraceProvider`, and
+  its provider answers the active trace as a W3C `TraceCarrier`, where it
+  answered a trace-id. `@xynolog/observability` registers
+  `getActiveTraceparent`, its one W3C writer, when it loads.
+  `FaultyTransport` relays a frame
+  emitted on it, a request's echo among them, in that trace, the one it was
+  sent under, through `emitFrame`, as the Python, Rust and Kotlin testing
+  kits and a gateway do; it relayed it in none. With no provider registered
+  there is no trace.
 - **Breaking:** the `"refused"` branch of a conformance step's `turnedAway` is
   a type of its one value, generated from Protocol's `ConformanceStep.json`,
   so no other text reads as it: `ConformanceStepBackendTurnedAway` is
@@ -684,8 +693,6 @@ cachePersistence? })`, `GatherNamespace`, `MatchNamespace` and
 
 ### Removed
 
-- **Breaking:** `setBusLogTraceIdProvider`, and `@xynolog/observability`'s
-  registration of one: a bus log line is given its trace.
 - The `[bus DROP]` warning, which no other SDK writes and Protocol's bus
   log does not name. In Node it warned when a reply carrying a correlation
   id was emitted with no observer on a channel no transport bridges. Every
@@ -704,6 +711,13 @@ cachePersistence? })`, `GatherNamespace`, `MatchNamespace` and
   `OTEL_CONSOLE_EXPORTER` chose, which is no standard variable, and
   `metricsExporterKind`. A program that wants them all read sets up
   `@opentelemetry/sdk-node` itself.
+- **Breaking:** `initObservabilityNode` installs no propagator, where it
+  installed W3C's trace-context propagator for the whole process. The SDK
+  reads and writes a trace as W3C trace context itself, whatever propagator
+  is installed, or none. A program whose own code or other instrumentation
+  calls `propagation.inject` or `propagation.extract` installs the propagator
+  it wants, such as `propagation.setGlobalPropagator(new
+  W3CTraceContextPropagator())`.
 
 - **Breaking:** the namespaces' last aliases, for the generated types they
   named: `GatherAnnotationComplete`, `ReferencedByEntry`

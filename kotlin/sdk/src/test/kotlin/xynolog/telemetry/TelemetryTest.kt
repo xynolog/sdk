@@ -2,12 +2,15 @@ package xynolog.telemetry
 
 import com.sun.net.httpserver.HttpServer
 import io.opentelemetry.api.GlobalOpenTelemetry
+import io.opentelemetry.api.baggage.Baggage
 import io.opentelemetry.api.baggage.propagation.W3CBaggagePropagator
 import io.opentelemetry.api.common.AttributeKey
+import io.opentelemetry.api.trace.Span
 import io.opentelemetry.api.trace.SpanId
 import io.opentelemetry.api.trace.SpanKind
 import io.opentelemetry.api.trace.TraceId
 import io.opentelemetry.api.trace.propagation.W3CTraceContextPropagator
+import io.opentelemetry.context.Context
 import io.opentelemetry.context.propagation.ContextPropagators
 import io.opentelemetry.sdk.OpenTelemetrySdk
 import io.opentelemetry.sdk.common.CompletableResultCode
@@ -130,6 +133,44 @@ class TelemetryTest {
             val written = "00-${work.traceId}-${work.spanId}-01"
             assertEquals(mapOf("traceparent" to written, "tracestate" to TRACESTATE), carried.first, "$propagators")
             assertEquals(TraceCarrier(written, TRACESTATE), carried.second, "$propagators")
+        }
+    }
+
+    @Test
+    fun aSpanStartedInWorkContinuingACarriedTraceIsItsChildAndTheCallersSpanIsCurrentAfterWhateverPropagatorIsInstalled() {
+        for (propagators in NOT_W3C) {
+            installed(propagators)
+            val tracer = GlobalOpenTelemetry.getOrNoop().getTracer("a worker")
+            val caller = tracer.spanBuilder("caller").startSpan()
+            caller.makeCurrent().use {
+                continuing(TraceCarrier(SENT_UNDER, TRACESTATE)) { tracer.spanBuilder("work").startSpan() }.end()
+                assertEquals(caller.spanContext, Span.current().spanContext, "the caller's span is current again, with $propagators")
+            }
+            caller.end()
+            val work = kept.spans.single { it.name == "work" }
+            assertEquals("0af7651916cd43dd8448eb211c80319c", work.traceId, "$propagators")
+            assertEquals("b7ad6b7169203331", work.parentSpanId, "a span started in work continuing a carried trace is its child, with $propagators")
+            assertEquals("t61rcWkgMzE", work.spanContext.traceState.get("congo"), "$propagators")
+        }
+    }
+
+    @Test
+    fun workContinuingACarrierKeepsTheCallersBaggageAndWorkContinuingNoneOrAnUnreadableOneStaysInTheCallersSpan() = runBlocking {
+        for (propagators in NOT_W3C) {
+            installed(propagators)
+            val caller = GlobalOpenTelemetry.getOrNoop().getTracer("a worker").spanBuilder("caller").startSpan()
+            Baggage.builder().put("tenant", "acme").build().storeInContext(Context.current().with(caller)).makeCurrent().use {
+                val carried = TraceCarrier(SENT_UNDER, TRACESTATE)
+                assertEquals("b7ad6b7169203331" to "acme", continuing(carried) { Span.current().spanContext.spanId to Baggage.current().getEntryValue("tenant") }, "$propagators")
+                assertEquals("b7ad6b7169203331" to "acme", withContext(continuing(carried)) { Span.current().spanContext.spanId to Baggage.current().getEntryValue("tenant") }, "$propagators")
+                for (unread in listOf(null, TraceCarrier("00-not-a-trace", null))) {
+                    val callers = caller.spanContext.spanId to "acme"
+                    assertEquals(callers, continuing(unread) { Span.current().spanContext.spanId to Baggage.current().getEntryValue("tenant") }, "$unread, with $propagators")
+                    assertEquals(callers, withContext(continuing(unread)) { Span.current().spanContext.spanId to Baggage.current().getEntryValue("tenant") }, "$unread, with $propagators")
+                }
+                assertEquals(caller.spanContext, Span.current().spanContext, "the caller's span is current again, with $propagators")
+            }
+            caller.end()
         }
     }
 

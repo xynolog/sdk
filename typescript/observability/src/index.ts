@@ -61,7 +61,12 @@ import {
   type SpanContext,
 } from '@opentelemetry/api';
 import { W3CTraceContextPropagator } from '@opentelemetry/core';
-import { faultOf, TRACE_FIELD, type TraceCarrier } from '@xynolog/core';
+import {
+  faultOf,
+  setActiveTraceProvider,
+  TRACE_FIELD,
+  type TraceCarrier,
+} from '@xynolog/core';
 import { ATTR_BUS_CHANNEL, ATTR_BUS_SCOPE } from './telemetry-keys';
 import { METRIC_XYNOLOG_BUS_SENT } from './telemetry-names';
 
@@ -127,6 +132,10 @@ function writtenOf(traced: Context): TraceCarrier | undefined {
 export function getActiveTraceparent(): TraceCarrier | undefined {
   return writtenOf(context.active());
 }
+
+// `@xynolog/core`'s active trace, which the testing kit's frames read, is
+// this one, from the moment this module loads.
+setActiveTraceProvider(getActiveTraceparent);
 
 const isTraceCarrier = (value: unknown): value is TraceCarrier =>
   faultOf('TraceCarrier', value) === undefined;

@@ -13,7 +13,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { trace } from '@opentelemetry/api';
+import { propagation, trace } from '@opentelemetry/api';
 import { ServiceEnvironmentVariable } from '@xynolog/core';
 
 type NodeModule = typeof import('../node');
@@ -82,6 +82,14 @@ describe('initObservabilityNode', () => {
     // Left unended, so there is nothing for the shutdown to export.
     const span = trace.getTracer('probe').startSpan('probe');
     expect(span.isRecording()).toBe(true);
+  });
+
+  it('installs no propagator: the SDK writes W3C trace context itself', async () => {
+    propagation.disable();
+    const { initObservabilityNode } = await loadFresh();
+    expect(initObservabilityNode(CONFIG)).toBe(true);
+    // No propagator, no field it reads or writes.
+    expect(propagation.fields()).toEqual([]);
   });
 });
 

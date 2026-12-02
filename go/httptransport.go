@@ -25,6 +25,7 @@ import (
 	"github.com/xynolog/sdk/go/internal/kept"
 	"github.com/xynolog/sdk/go/internal/required"
 	"github.com/xynolog/sdk/go/internal/timing"
+	"github.com/xynolog/sdk/go/internal/wiretrace"
 )
 
 // TokenRefresher renews a token the gateway refused. It is asked once for a
@@ -158,7 +159,7 @@ func (t *HTTPTransport) Emit(ctx context.Context, channel bus.Channel, payload m
 	body := api.BusEmitRequest{Channel: string(channel), Payload: payload, ClientId: &clientID, CorrelationId: envelope.CorrelationId, Scope: envelope.Scope}
 	ctx, span := emitting(ctx, channel, envelope.Scope)
 	defer span.End()
-	busLog(busOpEmit, string(channel), payload, envelope, activeTrace(ctx))
+	busLog(busOpEmit, string(channel), payload, envelope, wiretrace.Active(ctx))
 	return t.shared.emit(ctx, body)
 }
 

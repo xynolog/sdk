@@ -1500,6 +1500,11 @@ public final class xynolog/storage/StoragePersister : xynolog/cache/CachePersist
 	public fun save (Ljava/util/Map;)V
 }
 
+public final class xynolog/telemetry/TelemetryKt {
+	public static final fun continuing (Lxynolog/types/TraceCarrier;)Lkotlin/coroutines/CoroutineContext;
+	public static final fun continuing (Lxynolog/types/TraceCarrier;Lkotlin/jvm/functions/Function0;)Ljava/lang/Object;
+}
+
 public abstract interface class xynolog/testing/Answer {
 	public abstract fun answer (Ljava/lang/String;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;)Lkotlinx/serialization/json/JsonElement;
 }

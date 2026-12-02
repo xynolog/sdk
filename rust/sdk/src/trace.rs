@@ -42,26 +42,50 @@ pub fn received(trace: Option<&TraceCarrier>) -> Context {
     }
 }
 
-/// The span context a W3C `traceparent` and `tracestate` write, when they
-/// read as one.
+/// The span context a W3C `traceparent` and `tracestate` write, when the
+/// `traceparent` reads as one, as W3C Trace Context reads it: its version,
+/// trace-id, parent-id and flags are lowercase hex of 2, 32, 16 and 2 digits;
+/// version `ff` is none; a `00` has exactly those four fields, and a higher
+/// version is read as `00` for them when what follows its flags begins with
+/// `-`; an all-zero trace-id or parent-id is none. Of the flags, `sampled`
+/// and `random` are kept and the rest dropped. A `tracestate` that does not
+/// parse is discarded, and never affects the `traceparent`.
 fn w3c(traceparent: &str, tracestate: Option<&str>) -> Option<SpanContext> {
-    let [version, trace_id, span_id, flags] =
-        traceparent.split('-').collect::<Vec<_>>().try_into().ok()?;
-    if version != "00" || trace_id.len() != 32 || span_id.len() != 16 || flags.len() != 2 {
+    let fields: Vec<&str> = traceparent.split('-').collect();
+    let [version, trace_id, span_id, flags, after_flags @ ..] = fields.as_slice() else {
+        return None;
+    };
+    let version_read = match *version {
+        "00" => after_flags.is_empty(),
+        "ff" => false,
+        higher => lower_hex(higher, 2),
+    };
+    let fields_read =
+        version_read && lower_hex(trace_id, 32) && lower_hex(span_id, 16) && lower_hex(flags, 2);
+    if !fields_read {
         return None;
     }
-    let state = match tracestate {
-        Some(state) => TraceState::from_str(state).ok()?,
-        None => TraceState::default(),
-    };
+    let state = tracestate
+        .and_then(|state| TraceState::from_str(state).ok())
+        .unwrap_or_default();
     let sent = SpanContext::new(
         TraceId::from_hex(trace_id).ok()?,
         SpanId::from_hex(span_id).ok()?,
-        TraceFlags::new(u8::from_str_radix(flags, 16).ok()?),
+        TraceFlags::new(u8::from_str_radix(flags, 16).ok()?) & (TraceFlags::SAMPLED | RANDOM),
         true,
         state,
     );
     sent.is_valid().then_some(sent)
+}
+
+/// W3C's `random` trace flag, which `opentelemetry` names no constant for.
+const RANDOM: TraceFlags = TraceFlags::new(0x02);
+
+/// Whether `field` is `digits` lowercase hex digits, as W3C writes each field
+/// of a `traceparent`.
+fn lower_hex(field: &str, digits: usize) -> bool {
+    let lower_hex_digit = |byte: &u8| matches!(byte, b'0'..=b'9' | b'a'..=b'f');
+    field.len() == digits && field.as_bytes().iter().all(lower_hex_digit)
 }
 
 /// `span` as W3C's `traceparent` and `tracestate` write it: the trace a
@@ -73,7 +97,7 @@ pub fn written(span: &SpanContext) -> TraceCarrier {
             "00-{}-{}-{:02x}",
             span.trace_id(),
             span.span_id(),
-            span.trace_flags() & TraceFlags::SAMPLED
+            span.trace_flags() & (TraceFlags::SAMPLED | RANDOM)
         ),
         tracestate: (!tracestate.is_empty()).then_some(tracestate),
     }
@@ -99,4 +123,138 @@ pub fn active_trace() -> Option<TraceCarrier> {
     let span = context.span();
     let span_context = span.span_context();
     span_context.is_valid().then(|| written(span_context))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const TRACE_ID: &str = "4bf92f3577b34da6a3ce929d0e0e4736";
+    const PARENT_ID: &str = "00f067aa0ba902b7";
+
+    fn carrier(traceparent: &str, tracestate: Option<&str>) -> TraceCarrier {
+        TraceCarrier {
+            traceparent: traceparent.to_owned(),
+            tracestate: tracestate.map(str::to_owned),
+        }
+    }
+
+    /// The span context a `traceparent` and `tracestate` read as, which is
+    /// the same received as continued.
+    fn read(traceparent: &str, tracestate: Option<&str>) -> SpanContext {
+        let sent = carrier(traceparent, tracestate);
+        let on_receipt = received(Some(&sent)).span().span_context().clone();
+        let carried_on = continued(Some(traceparent), tracestate)
+            .span()
+            .span_context()
+            .clone();
+        assert_eq!(on_receipt, carried_on, "{traceparent} {tracestate:?}");
+        on_receipt
+    }
+
+    #[test]
+    fn a_version_00_traceparent_reads_as_its_trace_with_its_tracestate() {
+        let traceparent = format!("00-{TRACE_ID}-{PARENT_ID}-01");
+        let sent = read(&traceparent, Some("vendor=value"));
+        assert!(sent.is_remote());
+        assert_eq!(written(&sent), carrier(&traceparent, Some("vendor=value")));
+    }
+
+    #[test]
+    fn of_the_flags_sampled_and_random_are_kept_and_the_rest_dropped() {
+        fn flags_read(flags: &str) -> TraceFlags {
+            let sent = read(&format!("00-{TRACE_ID}-{PARENT_ID}-{flags}"), None);
+            assert!(sent.is_valid(), "{flags}");
+            sent.trace_flags()
+        }
+        assert_eq!(flags_read("00"), TraceFlags::NOT_SAMPLED);
+        assert_eq!(flags_read("01"), TraceFlags::SAMPLED);
+        assert_eq!(flags_read("02"), RANDOM);
+        assert_eq!(flags_read("03"), TraceFlags::SAMPLED | RANDOM);
+        assert_eq!(flags_read("ff"), TraceFlags::SAMPLED | RANDOM);
+        assert_eq!(flags_read("fc"), TraceFlags::NOT_SAMPLED);
+    }
+
+    #[test]
+    fn a_tracestate_that_does_not_parse_is_discarded_and_the_traceparent_still_reads() {
+        let traceparent = format!("00-{TRACE_ID}-{PARENT_ID}-01");
+        for unparsed in ["vendor", "Vendor=value", "vendor=value,other"] {
+            let sent = read(&traceparent, Some(unparsed));
+            assert_eq!(written(&sent), carrier(&traceparent, None), "{unparsed}");
+        }
+    }
+
+    #[test]
+    fn a_higher_version_reads_as_00_for_its_first_four_fields() {
+        let as_00 = carrier(
+            &format!("00-{TRACE_ID}-{PARENT_ID}-01"),
+            Some("vendor=value"),
+        );
+        for traceparent in [
+            format!("01-{TRACE_ID}-{PARENT_ID}-01"),
+            format!("cc-{TRACE_ID}-{PARENT_ID}-01-what-a-later-version-adds"),
+            format!("fe-{TRACE_ID}-{PARENT_ID}-01-"),
+        ] {
+            let sent = read(&traceparent, Some("vendor=value"));
+            assert_eq!(written(&sent), as_00, "{traceparent}");
+        }
+    }
+
+    #[test]
+    fn a_higher_version_whose_flags_are_followed_by_other_than_a_dash_is_no_trace() {
+        for traceparent in [
+            format!("01-{TRACE_ID}-{PARENT_ID}-01x"),
+            format!("01-{TRACE_ID}-{PARENT_ID}-01.later"),
+            format!("01-{TRACE_ID}-{PARENT_ID}"),
+        ] {
+            assert!(!read(&traceparent, None).is_valid(), "{traceparent}");
+        }
+    }
+
+    #[test]
+    fn version_ff_is_no_trace() {
+        let traceparent = format!("ff-{TRACE_ID}-{PARENT_ID}-01");
+        assert!(!read(&traceparent, None).is_valid());
+    }
+
+    #[test]
+    fn a_version_00_traceparent_of_other_than_four_fields_is_no_trace() {
+        for traceparent in [
+            format!("00-{TRACE_ID}-{PARENT_ID}-01-"),
+            format!("00-{TRACE_ID}-{PARENT_ID}-01-later"),
+            format!("00-{TRACE_ID}-{PARENT_ID}"),
+        ] {
+            assert!(!read(&traceparent, None).is_valid(), "{traceparent}");
+        }
+    }
+
+    #[test]
+    fn an_all_zero_trace_id_or_parent_id_is_no_trace() {
+        for traceparent in [
+            format!("00-{}-{PARENT_ID}-01", "0".repeat(32)),
+            format!("00-{TRACE_ID}-{}-01", "0".repeat(16)),
+        ] {
+            assert!(!read(&traceparent, None).is_valid(), "{traceparent}");
+        }
+    }
+
+    #[test]
+    fn a_field_of_other_than_its_count_of_lowercase_hex_digits_is_no_trace() {
+        for traceparent in [
+            format!("0A-{TRACE_ID}-{PARENT_ID}-01"),
+            format!("0g-{TRACE_ID}-{PARENT_ID}-01"),
+            format!("0-{TRACE_ID}-{PARENT_ID}-01"),
+            format!("00-{}-{PARENT_ID}-01", TRACE_ID.to_uppercase()),
+            format!("00-+{}-{PARENT_ID}-01", &TRACE_ID[1..]),
+            format!("00-{}-{PARENT_ID}-01", &TRACE_ID[1..]),
+            format!("00-{TRACE_ID}-{}-01", PARENT_ID.to_uppercase()),
+            format!("00-{TRACE_ID}-+{}-01", &PARENT_ID[1..]),
+            format!("00-{TRACE_ID}-{PARENT_ID}0-01"),
+            format!("00-{TRACE_ID}-{PARENT_ID}-0A"),
+            format!("00-{TRACE_ID}-{PARENT_ID}-+1"),
+            format!("00-{TRACE_ID}-{PARENT_ID}-1"),
+        ] {
+            assert!(!read(&traceparent, None).is_valid(), "{traceparent}");
+        }
+    }
 }

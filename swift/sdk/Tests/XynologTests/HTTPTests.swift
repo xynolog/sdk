@@ -1753,3 +1753,179 @@ private final class Heard: Sendable {
   transport.dispose()
   #expect(Heard(listeningTo: transport).all == [])
 }
+
+/// What a scripted transport delivers on `channels` while `act` runs, until it is disposed.
+private func heardOverScripted(
+  _ transport: ScriptedTransport, reading channels: [String], _ act: () async throws -> Void
+) async throws -> [ReceivedFrame] {
+  let events = try await transport.frames(channels)
+  try await act()
+  transport.dispose()
+  var heard: [ReceivedFrame] = []
+  for try await carried in events {
+    guard case .frame(let frame) = carried else {
+      Issue.record("A frame BusFrame allows was refused: \(carried)")
+      continue
+    }
+    heard.append(frame)
+  }
+  return heard
+}
+
+// EVENT-BUS § Trace context on a relayed frame: a scripted transport delivers what is emitted
+// through it as a gateway relays it, to a stream that names its channel, in the trace it was sent
+// under, written as W3C trace context; one on a channel its stream does not name reaches nobody.
+@Test func aScriptedTransportDeliversWhatIsEmittedThroughItInTheTraceItWasSentUnder() async throws {
+  let focus: [String: JSONValue] = ["resourceId": .string("res-1")]
+  let given = [Channels.beckonFocus.name]
+  let transport = ScriptedTransport(channels: given)
+  let heard = try await heardOverScripted(transport, reading: given) {
+    let reached = try await transport.emit(
+      channel: Channels.beckonFocus.name, payload: focus, scope: nil, correlationId: nil,
+      trace: sentTrace)
+    #expect(reached == 1)
+    _ = try await transport.emit(
+      channel: Channels.beckonHover.name, payload: ["annotationId": .string("ann-1")], scope: nil,
+      correlationId: nil, trace: sentTrace)
+    _ = try await transport.emit(
+      channel: Channels.beckonFocus.name, payload: focus, scope: nil, correlationId: "c-1",
+      trace: nil)
+  }
+  #expect(
+    heard == [
+      ReceivedFrame(channel: Channels.beckonFocus.name, payload: focus, trace: sentTrace),
+      ReceivedFrame(channel: Channels.beckonFocus.name, correlationId: "c-1", payload: focus),
+    ])
+}
+
+// A scripted transport delivers a request, in the trace it was sent under, before its reply, as a
+// gateway relays it; a request the wire rejects never reaches the gateway, and is not delivered.
+@Test func aScriptedTransportDeliversARequestBeforeItsReplyAndNoneTheWireRejects() async throws {
+  let operation = Operations.browseKbRequested
+  let given = [operation.request.name, operation.result.name, operation.failure.name]
+  let kb: JSONValue = .object(["name": .string("KB"), "domain": .string("example.org")])
+  let answer: [String: JSONValue] = ["response": kb]
+  let transport = ScriptedTransport(
+    channels: given, schedule: [.deliver, .rejectEmit], respond: { _, _ in answer })
+  let heard = try await heardOverScripted(transport, reading: given) {
+    _ = try await transport.request(
+      operation: operation.request.name, payload: [:], trace: sentTrace, enqueued: nil)
+    await #expect(throws: BusRequestError.self) {
+      try await transport.request(
+        operation: operation.request.name, payload: [:], trace: sentTrace, enqueued: nil)
+    }
+  }
+  #expect(transport.requestLog.map(\.action) == [.deliver, .rejectEmit])
+  let asked = try #require(transport.requestLog.first?.correlationId)
+  #expect(
+    heard == [
+      ReceivedFrame(
+        channel: operation.request.name, correlationId: asked, payload: [:], trace: sentTrace),
+      ReceivedFrame(channel: operation.result.name, correlationId: asked, payload: answer),
+    ])
+}
+
+/// A trace a frame is sent under, as a test states it, and the trace a frame sent under it is
+/// delivered in with no tracer installed: the one W3C trace context reads of it, written as
+/// version `00`, or none.
+private struct ReadTrace {
+  let rule: String
+  let sent: [String: String]
+  let delivered: TraceCarrier?
+}
+
+private let readIds = "4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7"
+private let readTrace = TraceCarrier(traceparent: "00-\(readIds)-01")
+
+/// Each rule of W3C Trace Context § 3.2 and § 3.3, as a frame's trace states it.
+private let readTraces = [
+  ReadTrace(
+    rule: "a version that is not hex",
+    sent: ["traceparent": "zz-\(readIds)-01"],
+    delivered: nil),
+  ReadTrace(
+    rule: "version 00, four fields",
+    sent: ["traceparent": "00-\(readIds)-01"],
+    delivered: readTrace),
+  ReadTrace(
+    rule: "version 00, a fifth field",
+    sent: ["traceparent": "00-\(readIds)-01-00"],
+    delivered: nil),
+  ReadTrace(
+    rule: "a higher version, four fields",
+    sent: ["traceparent": "cc-\(readIds)-01"],
+    delivered: readTrace),
+  ReadTrace(
+    rule: "a higher version, more after a dash",
+    sent: ["traceparent": "cc-\(readIds)-01-what-next"],
+    delivered: readTrace),
+  ReadTrace(
+    rule: "a higher version, more after no dash",
+    sent: ["traceparent": "cc-\(readIds)-01x"],
+    delivered: nil),
+  ReadTrace(
+    rule: "version ff",
+    sent: ["traceparent": "ff-\(readIds)-01"],
+    delivered: nil),
+  ReadTrace(
+    rule: "an uppercase trace id",
+    sent: ["traceparent": "00-4BF92F3577B34DA6A3CE929D0E0E4736-00f067aa0ba902b7-01"],
+    delivered: nil),
+  ReadTrace(
+    rule: "uppercase flags",
+    sent: ["traceparent": "00-\(readIds)-0A"],
+    delivered: nil),
+  ReadTrace(
+    rule: "a signed trace id",
+    sent: ["traceparent": "00-+bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"],
+    delivered: nil),
+  ReadTrace(
+    rule: "a trace id a digit short",
+    sent: ["traceparent": "00-4bf92f3577b34da6a3ce929d0e0e473-00f067aa0ba902b7-011"],
+    delivered: nil),
+  ReadTrace(
+    rule: "an all-zero trace id",
+    sent: ["traceparent": "00-00000000000000000000000000000000-00f067aa0ba902b7-01"],
+    delivered: nil),
+  ReadTrace(
+    rule: "an all-zero parent id",
+    sent: ["traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-0000000000000000-01"],
+    delivered: nil),
+  ReadTrace(
+    rule: "a tracestate, its white space and empty members dropped",
+    sent: [
+      "traceparent": "00-\(readIds)-01", "tracestate": "congo=t61rcWkgMzE, ,rojo=00f067aa0ba902b7 ",
+    ],
+    delivered: TraceCarrier(
+      traceparent: "00-\(readIds)-01", tracestate: "congo=t61rcWkgMzE,rojo=00f067aa0ba902b7")),
+  ReadTrace(
+    rule: "a tracestate with an uppercase key",
+    sent: ["traceparent": "00-\(readIds)-01", "tracestate": "Congo=t61rcWkgMzE"],
+    delivered: readTrace),
+  ReadTrace(
+    rule: "a tracestate naming a key twice",
+    sent: ["traceparent": "00-\(readIds)-01", "tracestate": "congo=1,congo=2"],
+    delivered: readTrace),
+  ReadTrace(
+    rule: "a tracestate member with no value",
+    sent: ["traceparent": "00-\(readIds)-01", "tracestate": "congo=1,rojo"],
+    delivered: readTrace),
+]
+
+extension InstalledTelemetry {
+  // W3C Trace Context § 3.2 and § 3.3: the SDK reads a frame's trace itself, never handing
+  // OpenTelemetry's reader a `traceparent` it has not read, as that reader stops the process on a
+  // version that is not hex (`zz-…`). A `traceparent` W3C does not read is no trace; a
+  // `tracestate` that does not parse is discarded and leaves the `traceparent` as it read. With no
+  // tracer installed, a frame is delivered in the trace it was sent under, written as version
+  // `00`, or in none.
+  @Test func aFramesTraceIsReadAsW3CTraceContextReadsOne() async throws {
+    let frame = try focusFrame()
+    let traces = try await deliveredTraces(
+      readTraces.map { sentUnder(.object($0.sent.mapValues(JSONValue.string)), frame) })
+    #expect(traces.count == readTraces.count)
+    for (read, delivered) in zip(readTraces, traces) {
+      #expect(delivered == read.delivered, "\(read.rule)")
+    }
+  }
+}

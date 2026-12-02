@@ -8,6 +8,26 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `xynolog.telemetry.continuing` is public: an application runs its own work
+  in a trace the SDK hands it, a frame's `trace` or a held job's. A span
+  started in that work is a child of the carrier's span. It has two forms.
+  `continuing(trace)` is a coroutine's context:
+  `withContext(continuing(job.trace)) { ... }`. `continuing(trace) { ... }`
+  runs work that does not suspend, and is Java's form:
+  `TelemetryKt.continuing(job.getTrace(), () -> ...)`.
+  The carrier is read as W3C trace context, whatever propagators the
+  application's OpenTelemetry names, or none, as the SDK reads it. It is a
+  `TraceCarrier?`. The carried span takes the place of the caller's in the
+  caller's OpenTelemetry context, whose baggage and other values the work
+  keeps. With no carrier, or one W3C trace context does not read, the work
+  runs in the caller's context unchanged. Inside the SDK, a held job's work is
+  layered onto the caller's context the same way, where it ran apart from it.
+  The other SDKs offer the same: Go `Continuing`, Python `continuing`, Rust
+  `continued`/`continuing`, TypeScript `withTraceparent`, Swift
+  `continuing(_:_:)`, Haskell `inTrace`. The worker
+  conformance driver opens its job span inside it, where it read the job's
+  trace with the installed propagator. The conformance drivers' OpenTelemetry
+  no longer installs W3C's propagators, which nothing needs.
 - `HeldMarkJob.description` and `HeldYieldJob.description`: a held job's
   params as the worker read them, typed by its verb, `MarkJobParams` for a
   `mark` job and `GenerationJobParams` for a `yield` one, without what the

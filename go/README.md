@@ -904,7 +904,9 @@ func ATitleIsItsResourcesNameInCapitals(t *testing.T) {
   request, so a test queues the response alone. A schedule of `Deliver`,
   `DropReply`, `Delay`, `DuplicateReply` and `RejectEmit` says what the wire
   does to each request in turn, so a lost reply and the retry after it can be
-  scripted. `RequestLog` and `Emitted` are what was sent; `Deliver` carries a
+  scripted. `RequestLog` and `Emitted` are what was sent; a frame sent comes
+  back, and is kept in `Emitted`, with `Trace` the trace it was sent in,
+  written as W3C trace context, as a gateway stamps it; `Deliver` carries a
   frame in as the bus would; `SetState` drops the stream and brings it back.
 - **`InMemoryContent`** keeps what is uploaded and what a test seeds, and
   **`StubGateway`** answers the gateway's own operations as a test scripted

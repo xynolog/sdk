@@ -82,6 +82,12 @@ the coming release's, and gathers its changes as they land.
   again, generated from `control/rpc-codes.json` and `errors/codes.json`.
 - `discoveryUrlPath`, where a launcher's discovery document is, generated from
   `client/surface.json`.
+- `continuing(_:_:)` runs its body in a trace an application holds, a frame's
+  `trace` or a held job's, so a span begun in it continues that trace, as Go's
+  `Continuing` and Python's and Rust's `continuing` do. The trace is read as W3C
+  trace context whatever propagator the process installed, or none. With no
+  trace, or one W3C trace context does not read, the body runs in the context
+  it was called in.
 
 ### Changed
 
@@ -93,6 +99,13 @@ the coming release's, and gathers its changes as they land.
   is sent with none; a frame's, the trace it is delivered in.
 - A bus log line's payload writes `/` as it is, where it wrote `\/`, as
   the other eight SDKs write it.
+- **Breaking:** the testing kit's `ScriptedTransport` delivers what is
+  emitted through it, and each request before its reply, as a gateway relays
+  a frame: to a stream that names its channel, or holds its scope, in the
+  trace it was sent under, written as W3C trace context. It delivered neither.
+  A request its schedule rejects is not delivered. A test whose client hears
+  a channel it also emits on, such as `beckon:focus` over `bridgedChannels`,
+  now hears its own frame, as the Python, Rust and Kotlin kits' tests do.
 - **Breaking:** every request to the gateway, an emit among them, carries
   the `traceparent` and `tracestate` of the trace it is made in written as
   W3C trace context, whatever propagator the process installed, or none
@@ -577,6 +590,22 @@ the coming release's, and gathers its changes as they land.
 
 ### Fixed
 
+- A frame whose `traceparent` has a version that is not hex
+  (`zz-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01`) no longer
+  stops the process. The SDK now reads a carried trace itself, as W3C trace
+  context does (§ 3.2, § 3.3), on receipt and in `continuing(_:_:)` alike.
+  OpenTelemetry 2.6.0's reader force-unwrapped that version and is no longer
+  used. The rules it follows:
+  - version `00` has exactly four fields;
+  - a higher version, other than `ff`, is read as `00` for its first four
+    fields when anything after its flags begins with `-`;
+  - every field is lowercase hex of its exact length, so uppercase hex and a
+    `+` sign no longer read;
+  - an all-zero trace id or parent id is no trace.
+
+  Anything else is no trace. A `tracestate` that does not parse is discarded
+  and never affects the `traceparent`. One that parses is now continued,
+  where OpenTelemetry's reader always dropped it.
 - A worker holds a claim's reply to the table before reading it, as every
   reply is held. A reply that names no job is refused by its first fault
   (`a payload on job:claimed is not that channel's: …`). It used to be

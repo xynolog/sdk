@@ -66,6 +66,7 @@ import Xynolog.Retry qualified as Retry
 import Xynolog.ServiceTables (serviceTelemetryLogLines)
 import Xynolog.StateValue qualified as State
 import Xynolog.System qualified as System
+import Xynolog.Telemetry qualified as Telemetry
 import Xynolog.Timing qualified as Timing
 import Xynolog.Timing.Settings qualified as Settings
 import Xynolog.Transport qualified as Transport
@@ -244,13 +245,14 @@ httpCases root fixtures = do
           reach peer "trace propagation"
           -- A trace travels to the gateway as W3C Trace Context, whatever
           -- propagator the host installed, or none: an emit made in a carried
-          -- trace, continued as an application continues one, is a span of
-          -- that trace, and its request carries that span's traceparent and
-          -- tracestate and no header of the host's propagator, which the
-          -- transport never calls.
+          -- trace, continued as an application continues one (inTrace), is a
+          -- span of that trace, and its request carries that span's
+          -- traceparent and tracestate and no header of the host's
+          -- propagator, which neither inTrace nor the transport calls.
           hostCalls <- newIORef (0 :: Int)
           emitSpans <- newTVarIO []
-          let hostPropagator = Propagator.Propagator ["x-host-trace"] (\_ context -> modifyIORef' hostCalls (+ 1) >> pure context) (\_ fields -> modifyIORef' hostCalls (+ 1) >> pure (Propagator.textMapFromList (("x-host-trace", "not a trace field") : Propagator.textMapToList fields)))
+          let carried = TraceCarrier {traceCarrierTraceparent = carriedTraceparent, traceCarrierTracestate = Just "congo=t61rcWkgMzE"}
+              hostPropagator = Propagator.Propagator ["x-host-trace"] (\_ context -> modifyIORef' hostCalls (+ 1) >> pure context) (\_ fields -> modifyIORef' hostCalls (+ 1) >> pure (Propagator.textMapFromList (("x-host-trace", "not a trace field") : Propagator.textMapToList fields)))
               noPropagator = Propagator.Propagator [] (\_ context -> pure context) (\_ fields -> pure fields)
               recordingEmits =
                 SpanProcessor
@@ -265,17 +267,12 @@ httpCases root fixtures = do
               emitName = Text.replace telemetryChannel (channelName FrameAddEntityType) spanBusEmit
               propagatedUnder (propagatorName, installedPropagator, emitTag) = do
                 atomically (writeTVar emitSpans [])
-                carriedSpan <- case Id.decodeTraceparent (encodeUtf8 carriedTraceparent) of
-                  Just (_, carriedTrace, carriedParent, carriedFlags) -> pure (Trace.wrapSpanContext (Trace.SpanContext {Trace.traceFlags = Trace.traceFlagsFromWord8 carriedFlags, Trace.isRemote = True, Trace.traceId = carriedTrace, Trace.spanId = carriedParent, Trace.traceState = TraceState.fromList [(TraceState.Key "congo", TraceState.Value "t61rcWkgMzE")]}))
-                  Nothing -> ioError (userError "the carried trace is not W3C Trace Context")
-                appContext <- getContext
                 ambientTracer <- Trace.getGlobalTracerProvider
                 recordingTracer <- Trace.createTracerProvider [recordingEmits] Trace.emptyTracerProviderOptions
                 bracket_ (Trace.setGlobalTracerProvider recordingTracer) (Trace.setGlobalTracerProvider ambientTracer) $
                   bracket Propagator.getGlobalTextMapPropagator Propagator.setGlobalTextMapPropagator $ \_ -> do
                     Propagator.setGlobalTextMapPropagator installedPropagator
-                    bracket (attachContext (Context.insertSpan carriedSpan appContext)) detachContext $ \_ ->
-                      Frame.addEntityType (Client.frame client) emitTag
+                    Telemetry.inTrace (Just carried) (Frame.addEntityType (Client.frame client) emitTag)
                 emitted <- timeout 5000000 (atomically (readTVar emitSpans >>= \held -> let named = [(emitContext, parentContext) | (name, emitContext, parentContext) <- held, name == emitName] in check (not (null named)) >> pure named))
                 emitContext <- case emitted of
                   Just [(emitContext, Just parentContext)]

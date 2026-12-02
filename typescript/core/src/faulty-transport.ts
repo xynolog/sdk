@@ -11,6 +11,10 @@
  * including `http-transport`, below sdk — can consume it via
  * `@xynolog/core/testing` without a dependency cycle.
  *
+ * Each frame emitted is relayed back in the trace it was sent under, the
+ * active trace at the emit (`activeTrace`), as a gateway relays a frame in
+ * the trace its sender put on it; a reply carries none.
+ *
  * Deterministic-by-construction: no `Date.now`, no randomness of its own —
  * all variation comes in through the schedule (fast-check owns the seed).
  * Time is real `setTimeout` at millisecond scale; properties pass a small
@@ -19,6 +23,7 @@
 
 import { BehaviorSubject, type Observable } from 'rxjs';
 import { filter, map } from 'rxjs/operators';
+import { activeTrace } from './active-trace';
 import { TransportError } from './errors';
 import { KeptForFirstReader } from './kept-for-first-reader';
 import type { BaseUrl } from './branded-types';
@@ -184,14 +189,16 @@ export class FaultyTransport implements ITransport {
     // emit reports `1`; post-dispose it is inert and reports no count.
     if (this.disposed) return undefined;
     const name = channel as string;
+    // The frame as it is relayed back: its envelope, and the trace it was sent
+    // under, when there is one.
+    const trace = activeTrace();
+    const sent: BusFrame<EventMap[K]> =
+      trace === undefined
+        ? { ...envelope, payload }
+        : { ...envelope, payload, trace };
     if (!isOperation(name)) {
-      // Non-request channel: forward as-is (scoped or global).
-      const target =
-        envelope?.scope === undefined
-          ? this.bus
-          : this.bus.scope(envelope!.scope);
-      // `scope` is not repeated — targeting the scoped bus IS how it is set.
-      target.emit(channel, payload, { correlationId: envelope?.correlationId });
+      // Non-request channel: forward as it was sent (scoped or global).
+      this.bus.emitFrame(channel, sent);
       return 1;
     }
 
@@ -223,7 +230,7 @@ export class FaultyTransport implements ITransport {
     // synthesize the registry reply per the action. The envelope rides along:
     // a handler watching this double must read the same frame it would across
     // a broker.
-    this.bus.emit(channel, payload, envelope);
+    this.bus.emitFrame(channel, sent);
 
     // The gateway's answer is computed ONCE per request that reaches it —
     // the reply QUEUE scripts the gateway, the fault schedule scripts the
