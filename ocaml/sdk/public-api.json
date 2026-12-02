@@ -218,8 +218,8 @@
     "lib/pattern.ml": "12ed6cf3cfc66a5fcf191d72d25367f6b3279244fc45f647c98d5a4fe8d2f58f",
     "lib/record_reader.ml": "2ba77ff167980b557410a0cadcb3b83bea47593a52904ff6513e856c8004acf1",
     "lib/record_reader.mli": "a14cbaa76b5a05c6cacca54ab85396fb6ace8c19037f2c963424e7df05e289fa",
-    "lib/records.ml": "cbb09966c5f8d51279ad16b5b2d5bcc55aa9e5711cdf19964c832e3b100787c8",
-    "lib/records.mli": "246a5e3024453c6a878975164ce7fe5c5613f4b1757c97f4cbc4cbaee8e432ad",
+    "lib/records.ml": "c462ca7e65f5079f2fd9d6e24e43600623cf49b218ccb490b62634cc6807b16f",
+    "lib/records.mli": "a1d9ff64fb93c2c375517aebf64fe8c68a4385151ab61680000562fe6c412325",
     "lib/redirect_sign_in.ml": "df84e85252e72cddc032e0841aa58bc3a0efc253dfa2c942102272bf77bfeb1f",
     "lib/refusals.ml": "559461e9d4961e6bd28a96b4d4317a7ac8f1c6e29a85df13da180ddcd4898807",
     "lib/registry.ml": "dfd10cffaafe9f80720a0f8dcd1966a82531f45a62de2ec590fc08740caacbbc",
@@ -27048,20 +27048,51 @@
     {
       "kind": "module",
       "path": "Xynolog.Records.Conformance_step_backend_turned_away",
-      "declaration": "module Conformance_step_backend_turned_away :\n  sig\n    type t =\n        Text of string\n      | Object of Conformance_step_backend_turned_away_object.t\n    val to_json : t -> Yojson.Raw.t\n  end"
+      "declaration": "module Conformance_step_backend_turned_away :\n  sig\n    module Refused :\n      sig\n        type t = Refused\n        val to_string : t -> string\n        val of_string : string -> t option\n      end\n    type t =\n        Refused of Refused.t\n      | Object of Conformance_step_backend_turned_away_object.t\n    val to_json : t -> Yojson.Raw.t\n  end"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Records.Conformance_step_backend_turned_away.Refused",
+      "declaration": "module Refused :\n  sig\n    type t = Refused\n    val to_string : t -> string\n    val of_string : string -> t option\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Conformance_step_backend_turned_away.Refused.t",
+      "declaration": "type t = Refused",
+      "representation": "variant",
+      "constructors": [
+        "Refused"
+      ],
+      "variants": [
+        {
+          "name": "Refused",
+          "fields": [],
+          "unit": true
+        }
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Conformance_step_backend_turned_away.Refused.to_string",
+      "declaration": "val to_string : t -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Conformance_step_backend_turned_away.Refused.of_string",
+      "declaration": "val of_string : string -> t option"
     },
     {
       "kind": "type",
       "path": "Xynolog.Records.Conformance_step_backend_turned_away.t",
-      "declaration": "type t =\n    Text of string\n  | Object of Conformance_step_backend_turned_away_object.t",
+      "declaration": "type t =\n    Refused of Refused.t\n  | Object of Conformance_step_backend_turned_away_object.t",
       "representation": "variant",
       "constructors": [
-        "Text",
+        "Refused",
         "Object"
       ],
       "variants": [
         {
-          "name": "Text",
+          "name": "Refused",
           "fields": [],
           "unit": false
         },
