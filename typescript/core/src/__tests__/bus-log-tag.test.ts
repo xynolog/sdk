@@ -11,10 +11,10 @@ import {
   busLog,
   busLogLinger,
   busLogTagOf,
-  setBusLogTraceIdProvider,
   type BusLogTag,
   type PayloadBusOp,
 } from '../bus-log';
+import { setActiveTraceProvider } from '../active-trace';
 import { BUS_OPS, BUS_PARTS, type BusOp, type BusPart } from '../bus-log-line';
 import { SERVICE_TELEMETRY_LOG_LINES } from '../service-tables';
 
@@ -33,7 +33,7 @@ beforeEach(() => {
 afterEach(() => {
   if (saved === undefined) delete flag.__XYNOLOG_BUS_LOG__;
   else flag.__XYNOLOG_BUS_LOG__ = saved;
-  setBusLogTraceIdProvider(undefined);
+  setActiveTraceProvider(undefined);
   debug.mockRestore();
 });
 
@@ -84,13 +84,16 @@ const SCOPE = 'resource-0123456789abcdef';
 const CID = '0123456789abcdef0123456789';
 const TRACE = '4bf92f3577b34da6a3ce929d0e0e4736';
 
-/** Writes one line with these values, the trace as the active span's. */
+/** Writes one line with these values, the trace-id as the active trace's. */
 function write(
   op: PayloadBusOp,
   values: Record<BusPart, string | undefined>,
 ): void {
   const { traceId } = values;
-  if (traceId !== undefined) setBusLogTraceIdProvider(() => traceId);
+  if (traceId !== undefined)
+    setActiveTraceProvider(() => ({
+      traceparent: `00-${traceId}-00f067aa0ba902b7-01`,
+    }));
   busLog(op, CHANNEL, { n: 1 }, values.scope, values.correlationId);
 }
 

@@ -199,10 +199,11 @@ export {
   busLogEnabled,
   busLogLinger,
   busLogTagOf,
-  setBusLogTraceIdProvider,
   type BusLogTag,
   type PayloadBusOp,
 } from './bus-log';
+// The trace work runs in, which `@xynolog/observability` answers once loaded.
+export { setActiveTraceProvider } from './active-trace';
 export { BUS_OPS, type BusOp } from './bus-log-line';
 
 // The annotation builders: what a worker turns a model's words into

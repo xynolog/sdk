@@ -10,13 +10,13 @@
  * Implementation note: this module wires `TracerProvider` (from
  * `@opentelemetry/sdk-trace`) and `MeterProvider` (from
  * `@opentelemetry/sdk-metrics`) directly, plus
- * `AsyncLocalStorageContextManager` for Node async-context propagation and
- * W3C's trace-context propagator.
+ * `AsyncLocalStorageContextManager` for Node async-context propagation. It
+ * installs no propagator: the SDK reads and writes a trace on the wire as W3C
+ * trace context whatever propagator is installed, or none.
  */
 
-import { context, metrics, propagation, trace } from '@opentelemetry/api';
+import { context, metrics, trace } from '@opentelemetry/api';
 import { AsyncLocalStorageContextManager } from '@opentelemetry/context-async-hooks';
-import { W3CTraceContextPropagator } from '@opentelemetry/core';
 import { OTLPMetricExporter } from '@opentelemetry/exporter-metrics-otlp-http';
 import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-http';
 import { resourceFromAttributes } from '@opentelemetry/resources';
@@ -67,13 +67,6 @@ export function initObservabilityNode(
     new AsyncLocalStorageContextManager().enable(),
   );
   trace.setGlobalTracerProvider(tracerProviderInstance);
-
-  // W3C trace-context propagator, for the process's own use of
-  // `propagation.inject` and `propagation.extract`: a bare TracerProvider
-  // registers none, and they would do nothing. The SDK needs none of it: it
-  // reads and writes a trace on the wire as W3C trace context whatever
-  // propagator is installed.
-  propagation.setGlobalPropagator(new W3CTraceContextPropagator());
 
   meterProviderInstance = new MeterProvider({
     resource,
