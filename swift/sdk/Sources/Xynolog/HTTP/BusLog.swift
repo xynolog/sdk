@@ -76,7 +76,7 @@ struct BusLog {
   /// receipt: its head, and the table's note in place of the parts and the payload.
   static func linger(channel: String) {
     guard enabled else { return }
-    write(head(.lINGER, channel: channel) + " " + table.lingerNote)
+    write(head(.linger, channel: channel) + " " + table.lingerNote)
   }
   private static func write(_ line: String) {
     FileHandle.standardError.write(Data((line + "\n").utf8))

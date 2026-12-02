@@ -91,6 +91,12 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** a generated enum's case for a value all in capitals is that
+  value as one word in lower case, as the other eight SDKs keep it whole:
+  `GET` is `.get`, `POST` `.post`, `PUT` `.put`, `JWT` `.jwt`, `HS256`
+  `.hs256`, and the bus log's ops `.emit`, `.recv`, `.sse`, `.put`, `.get` and
+  `.linger`. They were split letter by letter (`.gET`, `.pOST`, `.jWT`,
+  `.hS256`, `.eMIT`).
 - **Breaking:** the SDK takes protocol#150, which states the bus log's ops as
   an enum. `ServiceTelemetryLogLinesBusOpsItem` is that enum, generated with
   the other Protocol types, and the log-lines table's `bus.ops` holds it,
