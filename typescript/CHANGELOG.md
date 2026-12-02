@@ -626,6 +626,10 @@ cachePersistence? })`, `GatherNamespace`, `MatchNamespace` and
 
 ### Fixed
 
+- The `[bus DROP]` warning passes over a request: it carries the
+  correlationId its reply will echo, and is no reply. A request
+  `FaultyTransport` makes observable on its own bus, where no test reads it,
+  was warned of as a dropped reply.
 - A job a worker holds when its claims stop is failed in the job's own trace,
   the one its claim's reply arrived in (WORKER-CONTRACT T1), and so is one a
   claim is answered with after they stopped. The first was failed in the

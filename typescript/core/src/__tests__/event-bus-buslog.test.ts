@@ -155,6 +155,17 @@ describe('EventBus dropped-reply detection', () => {
     expect(warnSpy).not.toHaveBeenCalled();
   });
 
+  it('does NOT warn for a request with no observers (it is no reply)', () => {
+    const bus = new EventBus();
+    bus.emit(
+      'browse:entity-types-requested',
+      {},
+      { correlationId: 'deadbeef-8' },
+    );
+
+    expect(warnSpy).not.toHaveBeenCalled();
+  });
+
   it('does NOT warn when the reply has an observer', () => {
     const bus = new EventBus();
     bus.on('gather:resource-failed').subscribe(() => {});
