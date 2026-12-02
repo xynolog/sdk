@@ -501,6 +501,7 @@ let table : t =
                                      [
                                        ("type", `String "integer");
                                        ("minimum", `Int 0);
+                                       ("maximum", `Int 9007199254740991);
                                        ( "description",
                                          `String
                                            "When the value was received, in \

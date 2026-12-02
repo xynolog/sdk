@@ -22,8 +22,10 @@ import { XynologError } from '../errors';
 import type { EventMap } from '../bus-protocol';
 import type { ConnectionState } from '../payload-types';
 
-import { BusRequestError } from '../bus-request';
+import { BusRequestError, requestFailureCode } from '../bus-request';
 import { Bus, type BusPrimitive } from '../bus';
+import { BUS_OPERATIONS, type BusOperationKey } from '../bus-operations';
+import { cases, type Json } from './cases/conformance_corpus';
 import { jobId, resourceId } from '../identifiers';
 import { DEFAULT_CLIENT_TIMING } from '../client-timing';
 
@@ -1185,5 +1187,103 @@ describe('Bus.request holds a result to what its schema requires', () => {
     expect(
       await answered({ response: { resource: attributed, lastSequence: 1 } }),
     ).toEqual({ response: { resource: attributed, lastSequence: 1 } });
+  });
+});
+
+/**
+ * The wire cases of a request and the replies it settles on, run through
+ * `Bus.request` over the double: each `request` the driver is asked for is
+ * answered with the `emit` the backend makes after it, and settles as the
+ * case's `settles` says. The suite runs each case whole, against the real
+ * gateway; this holds the client's reading of each reply where the suite
+ * does not run.
+ */
+describe('Bus.request settles on each reply as the corpus cases of replies state', () => {
+  type Members = { [key: string]: Json };
+  const isMembers = (value: Json | undefined): value is Members =>
+    typeof value === 'object' && value !== null && !Array.isArray(value);
+  const members = (value: Json | undefined): Members => {
+    if (!isMembers(value)) throw new Error(`not an object: ${String(value)}`);
+    return value;
+  };
+  const isOperation = (name: Json | undefined): name is BusOperationKey =>
+    typeof name === 'string' && Object.hasOwn(BUS_OPERATIONS, name);
+  /** `value` with each `$var` the suite binds before a case resolved: the resources' ids. */
+  const resolved = (value: Json): Json => {
+    if (Array.isArray(value)) return value.map(resolved);
+    if (!isMembers(value)) return value;
+    const variable = value['$var'];
+    if (typeof variable === 'string' && /^r\d$/.test(variable)) return variable;
+    return Object.fromEntries(
+      Object.entries(value).map(([name, member]) => [name, resolved(member)]),
+    );
+  };
+
+  it.each([
+    'conformance/sdk/wire/job-cancel-outcomes.json',
+    'conformance/sdk/wire/failure-codes.json',
+  ])('%s', async (file) => {
+    const stated = cases.find((c) => c.file === file);
+    if (stated === undefined) throw new Error(`the corpus has no ${file}`);
+    let asked:
+      | {
+          readonly as: string;
+          readonly bus: MockBus;
+          readonly result: string;
+          readonly settled: Promise<unknown>;
+        }
+      | undefined;
+    const steps = members(stated.json)['steps'];
+    if (!Array.isArray(steps)) throw new Error(`${file} states no steps`);
+    let settled = 0;
+    for (const raw of steps) {
+      const step = members(resolved(raw));
+      if (step['driver'] === 'request') {
+        const args = members(step['with']);
+        const operation = args['operation'];
+        if (!isOperation(operation))
+          throw new Error(`no operation: ${String(operation)}`);
+        const { result, failure } = BUS_OPERATIONS[operation];
+        const bus = makeBus(result, failure);
+        asked = {
+          as: String(step['as']),
+          bus,
+          result,
+          settled: new Bus(bus, DEFAULT_CLIENT_TIMING)
+            .request(
+              operation,
+              // The case states the request as the wire carries it.
+              members(args['payload']) as EventMap[BusOperationKey],
+              Number(args['timeoutMs']),
+            )
+            .then(
+              (value: unknown) => ({ returns: value }),
+              (error: unknown) => ({
+                fails: { code: requestFailureCode(error) },
+              }),
+            ),
+        };
+        await Promise.resolve();
+      } else if (step['backend'] === 'emit' && asked !== undefined) {
+        const reply = members(step['with']);
+        const subject =
+          reply['channel'] === asked.result
+            ? asked.bus.resultSubject
+            : asked.bus.failureSubject;
+        subject.next({
+          correlationId: asked.bus.emitEnvelope!.correlationId,
+          payload: reply['payload'],
+        });
+      } else if (step['settles'] !== undefined) {
+        if (asked === undefined || asked.as !== step['settles'])
+          throw new Error(`${String(step['settles'])} was never asked`);
+        const outcome = Object.fromEntries(
+          Object.entries(step).filter(([name]) => name !== 'settles'),
+        );
+        expect(await asked.settled, asked.as).toEqual(outcome);
+        settled += 1;
+      }
+    }
+    expect(settled, 'the case settles no request').toBeGreaterThan(0);
   });
 });

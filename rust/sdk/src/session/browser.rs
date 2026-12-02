@@ -330,8 +330,10 @@ impl XynologBrowser {
     }
 
     /// Forget a knowledge base: its entry, its saved sign-in, what was open
-    /// in it and where the person was. If it was active, the first of the
-    /// others becomes active. Then what its client kept of the person the
+    /// in it and where the person was, and have the sign-in's issuer told so
+    /// its refresh token is good for nothing, as a sign-out has it told. If
+    /// it was active, the first of the others becomes active. Then what its
+    /// client kept of the person the
     /// sign-in named goes, as forgetting a saved sign-in has it go: deleted
     /// once the client has closed, so nothing its closing saves is left
     /// (protocol/specs/src/session/persisted-cases.json, `forget`). An id
@@ -344,6 +346,7 @@ impl XynologBrowser {
         let inner = &self.inner;
         inner.forgettable(id)?;
         let forgotten = replace_stored_session(inner.storage.as_ref(), id, None)?;
+        inner.revoke(forgotten.as_ref());
         inner.forget_open_of(id)?;
         let rest: Vec<KnowledgeBase> = inner
             .kbs
@@ -488,15 +491,7 @@ impl XynologBrowser {
         }
         inner.forgettable(id)?;
         let forgotten = replace_stored_session(inner.storage.as_ref(), id, None)?;
-        if let Some(stored) = forgotten.clone() {
-            // The sign-out is the local act: an issuer that cannot be
-            // reached does not keep anyone in a session they asked to end.
-            let revoking = inner.factory.revoke(stored);
-            inner.spawn(async move {
-                revoking.await;
-                Ok(())
-            });
-        }
+        inner.revoke(forgotten.as_ref());
         // Said again, so whoever shows each knowledge base's status reads it anew.
         inner.kbs.raise(inner.kbs.now());
         inner.close_if_active(id).await;
@@ -721,6 +716,21 @@ impl Inner {
 
     /// Run `work` for as long as the browser lives: `close` returns the
     /// first failure of what it ran.
+    /// Have the issuer of `forgotten`, a sign-in just forgotten, told so its
+    /// refresh token is good for nothing (RFC 7009), in the background and
+    /// as a best effort. Forgetting is the local act, and waits on no
+    /// issuer: one that refuses or does not answer changes nothing held or
+    /// kept, and keeps nobody in a session they asked to end.
+    fn revoke(self: &Arc<Self>, forgotten: Option<&StoredSession>) {
+        if let Some(stored) = forgotten {
+            let revoking = self.factory.revoke(stored.clone());
+            self.spawn(async move {
+                revoking.await;
+                Ok(())
+            });
+        }
+    }
+
     fn spawn(
         self: &Arc<Self>,
         work: impl Future<Output = Result<(), Box<dyn std::error::Error + Send + Sync>>>
@@ -1899,7 +1909,7 @@ mod registry_cases {
                 .collect();
             assert_eq!(
                 stored_now,
-                stored_after.into_iter().collect(),
+                stored_after.iter().copied().collect(),
                 "{why}: the sign-ins stored"
             );
             assert_eq!(
@@ -1912,22 +1922,23 @@ mod registry_cases {
                 active_after,
                 "{why}: what it keeps active"
             );
+            // What it began in the background runs before it is closed.
+            tokio::time::sleep(Duration::from_millis(1)).await;
             browser.close().await.expect("the browser closes");
-            let forgot_a_stored_sign_in = !refused && stored.contains(&forgets);
+            // Each sign-in it forgot, an id of `stored` not of
+            // `storedAfter`, is revoked at its issuer, by a removal as by a
+            // sign-out.
             let revoked: Vec<String> = sessions
                 .revoked()
                 .into_iter()
                 .map(|revoked| revoked.refresh)
                 .collect();
-            assert_eq!(
-                revoked,
-                if case["by"] == "signOut" && forgot_a_stored_sign_in {
-                    vec![forgets.to_owned()]
-                } else {
-                    Vec::new()
-                },
-                "{why}: a sign-out revokes the sign-in it forgot"
-            );
+            let forgot: Vec<String> = stored
+                .iter()
+                .filter(|id| !stored_after.contains(*id))
+                .map(|id| (*id).to_owned())
+                .collect();
+            assert_eq!(revoked, forgot, "{why}: each sign-in it forgot is revoked");
         }
     }
 

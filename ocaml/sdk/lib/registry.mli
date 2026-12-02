@@ -27,6 +27,13 @@ type xynolog_browser_config = {
   transport_timing : Client_timing.transport;
       (** Bounds each request to the issuer, and steps a kept session's renewal
           backoff. *)
+  http : Oauth.http;
+      (** Each request of the issuer: a sign-in's, and the revocation of each
+          sign-in the registry forgets. *)
+  sw : Eio.Switch.t;
+      (** Where the registry revokes each sign-in it forgets, in the background:
+          the switch ends once each revocation under way has ended, answered or
+          given up after the request timeout. *)
   fresh_id : unit -> string;
   factory : session_factory;
 }
@@ -136,14 +143,19 @@ val sign_out : xynolog_browser -> string -> (unit, forget_error) result
     so nothing its closing writes is left. A sign-in stored for an id the
     registry holds no entry of is forgotten the same way; an id with neither is
     [Unknown_kb], and nothing changes
-    (protocol/specs/src/session/registry-cases.json, [forgets]). *)
+    (protocol/specs/src/session/registry-cases.json, [forgets]). The sign-in it
+    forgets it also revokes at the issuer that issued it (RFC 7009), at the
+    stored sign-in's [revocation_endpoint] when it states one, in a fiber on
+    [sw], as a best effort: forgetting waits on no issuer, and an issuer that
+    refuses or does not answer changes nothing the registry holds or keeps. *)
 
 val remove : xynolog_browser -> string -> (unit, forget_error) result
 (** Forgets a knowledge base: its entry, its stored sign-in, what was open in it
     and the resource last viewed there. When it was active, its session is
     closed and the first of the others becomes active, or none. Then every key
-    of the person its sign-in named is deleted, as [sign_out] does. It forgets,
-    and refuses, the ids [sign_out] does. *)
+    of the person its sign-in named is deleted, as [sign_out] does, and the
+    sign-in is revoked at its issuer as [sign_out] revokes it. It forgets, and
+    refuses, the ids [sign_out] does. *)
 
 val session_status : xynolog_browser -> string -> Enums.Kb_session_status.t
 
@@ -266,7 +278,6 @@ val http_session_factory :
 
 val begin_sign_in :
   xynolog_browser ->
-  http:Oauth.http ->
   issuer:string ->
   random:(int -> string) ->
   redirect_uri:string ->
@@ -279,7 +290,6 @@ val begin_sign_in :
 
 val complete_sign_in :
   xynolog_browser ->
-  http:Oauth.http ->
   callback:string ->
   describe:
     (endpoint ->

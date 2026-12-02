@@ -10,6 +10,7 @@ import { skip } from 'rxjs';
 import { describe, it, expect, vi } from 'vitest';
 import {
   ACTIVE_KEY,
+  AccessToken,
   DEFAULT_CLIENT_TIMING,
   DEFAULT_TRANSPORT_TIMING,
   LAST_VIEWED_RESOURCE_BY_KB_KEY,
@@ -20,6 +21,7 @@ import {
   type KbEndpoint,
   type KnowledgeBase,
   type OpenResource,
+  type StoredSession,
 } from '@xynolog/core';
 import { createTestSession } from '../../testing';
 import { UnknownKbError } from '../errors';
@@ -33,6 +35,7 @@ import { table } from '../../__tests__/cases/session_registry_cases';
 import {
   SharedStorage,
   TEST_REVOCATION_ENDPOINT,
+  TEST_TOKEN_ENDPOINT,
   freshJwt,
   storageKey,
   testSession,
@@ -197,16 +200,113 @@ describe('what signing out of a knowledge base and removing one do, as the share
         expect(browser.activeKbId$.getValue()).toBe(activeAfter),
       );
       expect(storage.get(ACTIVE_KEY)).toBe(activeAfter);
-      // A sign-out revokes the sign-in it forgets, whether or not the
-      // registry holds an entry of it.
+      // Each sign-in it forgets is revoked at its issuer, by a removal as by
+      // a sign-out, whether or not the registry holds an entry of it.
       await vi.waitFor(() =>
         expect(revoked).toEqual(
-          by === 'signOut' && !refused && stored.includes(forgets)
-            ? [`refresh-${forgets}`]
-            : [],
+          stored
+            .filter((id) => !storedAfter.includes(id))
+            .map((id) => `refresh-${id}`),
         ),
       );
       publishing.unsubscribe();
+      await browser.dispose();
+    },
+  );
+});
+
+describe('the revocation a sign-out or a removal asks of the issuer, in the background and as a best effort', () => {
+  /** A registry of kb-a, signed in to with `session`, whose issuer answers a revocation as `issuer` does. */
+  function signedIn(session: StoredSession, issuer: () => Promise<Response>) {
+    const storage = new SharedStorage();
+    storage.set(STORAGE_KEY, JSON.stringify([registeredKb('kb-a')]));
+    storage.set(storageKey('kb-a'), JSON.stringify(session));
+    storage.set(ACTIVE_KEY, 'kb-a');
+    const asked: string[] = [];
+    const browser = registryOver(storage, async (input) => {
+      const url = input instanceof Request ? input.url : String(input);
+      asked.push(url);
+      return url === TEST_REVOCATION_ENDPOINT
+        ? issuer()
+        : new Response(null, { status: 200 });
+    });
+    return { storage, browser, asked };
+  }
+
+  /** What a registry over `storage` holds and keeps once it has forgotten kb-a. */
+  const after = (storage: SharedStorage, browser: XynologBrowser) => ({
+    registered: browser.kbs$.getValue().map((kb) => kb.id),
+    stored: storage.get(storageKey('kb-a')),
+    active: browser.activeKbId$.getValue(),
+  });
+
+  /** Forget kb-a `by` a sign-out or a removal, and wait for the knowledge base it then holds active. */
+  const forget = async (
+    by: 'signOut' | 'removal',
+    browser: XynologBrowser,
+  ): Promise<void> => {
+    if (by === 'signOut') await browser.signOut('kb-a');
+    else browser.removeKb('kb-a');
+    await vi.waitFor(() =>
+      expect(browser.activeKbId$.getValue()).toBe(
+        by === 'signOut' ? 'kb-a' : null,
+      ),
+    );
+  };
+
+  it.each(['signOut', 'removal'] as const)(
+    '%s: a sign-in that states no revocation endpoint is revoked nowhere',
+    async (by) => {
+      const unstated: StoredSession = {
+        access: AccessToken(freshJwt()),
+        refresh: 'refresh-a',
+        clientId: 'xynolog-browser',
+        tokenEndpoint: TEST_TOKEN_ENDPOINT,
+      };
+      const { browser, asked } = signedIn(
+        unstated,
+        async () => new Response(null, { status: 200 }),
+      );
+      await forget(by, browser);
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(asked).not.toContain(TEST_REVOCATION_ENDPOINT);
+      await browser.dispose();
+    },
+  );
+
+  it.each(['signOut', 'removal'] as const)(
+    '%s: an issuer that refuses changes nothing the forgetting held or kept',
+    async (by) => {
+      const { storage, browser, asked } = signedIn(
+        testSession(freshJwt(), 'refresh-a'),
+        async () =>
+          new Response('{"error":"invalid_request"}', { status: 400 }),
+      );
+      await forget(by, browser);
+      const forgotten = after(storage, browser);
+      await vi.waitFor(() => expect(asked).toContain(TEST_REVOCATION_ENDPOINT));
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(after(storage, browser)).toEqual(forgotten);
+      expect(forgotten.stored).toBeNull();
+      await browser.dispose();
+    },
+  );
+
+  it.each(['signOut', 'removal'] as const)(
+    '%s: an issuer that never answers delays nothing, and changes nothing',
+    async (by) => {
+      const { storage, browser, asked } = signedIn(
+        testSession(freshJwt(), 'refresh-a'),
+        () => new Promise<Response>(() => {}),
+      );
+      await forget(by, browser);
+      // Forgotten already, while the issuer has still not answered.
+      await vi.waitFor(() => expect(asked).toContain(TEST_REVOCATION_ENDPOINT));
+      const forgotten = after(storage, browser);
+      expect(forgotten.stored).toBeNull();
+      expect(forgotten.registered).toEqual(by === 'signOut' ? ['kb-a'] : []);
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(after(storage, browser)).toEqual(forgotten);
       await browser.dispose();
     },
   );

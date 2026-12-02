@@ -356,7 +356,15 @@ class HttpTransport(Transport, GatewayOperations):
 
     @override
     async def get_current_user(self) -> UserResponse:
-        return await self._exchange.answer(UserResponse, GET_CURRENT_USER.method, GET_CURRENT_USER.path)
+        return await self._exchange.answer(UserResponse, GET_CURRENT_USER.method, GET_CURRENT_USER.path, resend="by-the-rule")
+
+    async def ask_who_its_token_is(self) -> UserResponse:
+        """A session's ask of who its token is: `get_current_user`, sent once more only when it got no answer.
+
+        Any answer is the gateway's word, a 503 as much as a 401, and is not
+        asked again (`protocol/specs/src/session/cases.json`, `startup`).
+        """
+        return await self._exchange.answer(UserResponse, GET_CURRENT_USER.method, GET_CURRENT_USER.path, resend="if-unanswered")
 
     @override
     async def get_media_token(self, resource_id: ResourceId) -> MediaTokenResponse:
@@ -366,21 +374,26 @@ class HttpTransport(Transport, GatewayOperations):
             CREATE_MEDIA_TOKEN.path,
             headers={"Content-Type": CREATE_MEDIA_TOKEN_SENDS},
             content=MediaTokenRequest(resource_id=resource_id).model_dump_json().encode(),
+            resend="by-the-rule",
         )
 
     @override
     async def get_protected_resource_metadata(self) -> ProtectedResourceMetadata:
         return await self._exchange.answer(
-            ProtectedResourceMetadata, GET_PROTECTED_RESOURCE_METADATA.method, GET_PROTECTED_RESOURCE_METADATA.path, authenticated=False
+            ProtectedResourceMetadata,
+            GET_PROTECTED_RESOURCE_METADATA.method,
+            GET_PROTECTED_RESOURCE_METADATA.path,
+            authenticated=False,
+            resend="by-the-rule",
         )
 
     @override
     async def health_check(self) -> HealthResponse:
-        return await self._exchange.answer(HealthResponse, GET_HEALTH.method, GET_HEALTH.path)
+        return await self._exchange.answer(HealthResponse, GET_HEALTH.method, GET_HEALTH.path, resend="by-the-rule")
 
     @override
     async def get_status(self) -> StatusResponse:
-        return await self._exchange.answer(StatusResponse, GET_STATUS.method, GET_STATUS.path)
+        return await self._exchange.answer(StatusResponse, GET_STATUS.method, GET_STATUS.path, resend="by-the-rule")
 
     @override
     async def close(self) -> None:

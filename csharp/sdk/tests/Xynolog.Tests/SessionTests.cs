@@ -67,6 +67,43 @@ public sealed class SessionTests
         Assert.Equal("session.construct-failed", error.Code);
     }
 
+    // A session's ask of who its token is is a read: one that got no answer is sent once more, after
+    // requestRetryPauseMs, and the two are one ask; one unanswered again leaves the token unconfirmed. An agent's naming
+    // request is never sent again (GatewayTests).
+    [Theory]
+    [InlineData(1, "signed-in")]
+    [InlineData(2, "unconfirmed")]
+    public async Task ASessionsAskThatGotNoAnswerIsSentOnceMore(int unanswered, string ends)
+    {
+        var clock = new TestClock();
+        var sent = 0;
+        using var gatewayHttp = new HttpClient(new Answering(request =>
+        {
+            Assert.Equal("/api/users/me", request.RequestUri?.AbsolutePath);
+            if (Interlocked.Increment(ref sent) <= unanswered) throw new HttpRequestException("The connection closed before any response.");
+            return Answered(HttpStatusCode.OK, User());
+        }));
+        using var session = new KeptSession(Stored(clock), new TransportTiming(), (_, _) => Task.FromResult<string?>(null),
+            (token, cancellation) => Gateway.SessionAskAsync("https://kb.example", token, new TransportTiming(), gatewayHttp, clock, cancellation),
+            clock, new ZeroRandom(), onAuthFailed: null);
+        var ready = session.ReadyAsync();
+        await clock.WaitForAsync(TimeSpan.FromMilliseconds(Timings.RequestRetryPauseMs));
+        clock.Advance(TimeSpan.FromMilliseconds(Timings.RequestRetryPauseMs));
+        await ready.WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.Equal(2, sent);
+        Assert.NotNull(session.State.Token);
+        Assert.Equal(ends, session.State.User is null ? "unconfirmed" : "signed-in");
+    }
+
+    private static HttpResponseMessage Answered(HttpStatusCode status, object body) =>
+        new(status) { Content = new StringContent(JsonSerializer.Serialize(body)) };
+
+    private sealed class Answering(Func<HttpRequestMessage, HttpResponseMessage> answer) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromResult(answer(request));
+    }
+
     private sealed class SessionHandler(string token) : HttpMessageHandler
     {
         internal List<string> Requests { get; } = [];
@@ -448,19 +485,22 @@ public sealed class SessionTests
             var stored = part == "startup" ? row.GetProperty("stored").GetString() : "unexpired";
             var original = new StoredSession { Access = new AccessToken(Token(stored == "expired")), Refresh = "refresh", ClientId = SignInPolicy.ScriptClientId, TokenEndpoint = "https://issuer.example/token" };
             var kept = new MemorySignIn(stored == "none" ? null : original);
-            Task<UserResponse> Validate(string token, CancellationToken cancellation)
+            // The asks are counted as the requests the gateway is sent, and an unreachable gateway answers 503: an answer,
+            // so the ask is not sent again.
+            using var gatewayHttp = new HttpClient(new Answering(request =>
             {
-                cancellation.ThrowIfCancellationRequested();
-                if (part == "refusal" && !running) return Task.FromResult(User());
-                var answer = gateway[Math.Min(asks++, gateway.Length - 1)];
-                return answer switch
+                Assert.Equal("/api/users/me", request.RequestUri?.AbsolutePath);
+                if (part == "refusal" && !running) return Answered(HttpStatusCode.OK, User());
+                return gateway[Math.Min(Interlocked.Increment(ref asks) - 1, gateway.Length - 1)] switch
                 {
-                    "accepts" => Task.FromResult(User()),
-                    "refuses" => throw new TransportError(TransportErrorCode.Unauthorized, "refused"),
-                    "unreachable" => throw new TransportError(TransportErrorCode.Unavailable, "unreachable"),
-                    _ => throw new InvalidOperationException("Unknown gateway answer"),
+                    "accepts" => Answered(HttpStatusCode.OK, User()),
+                    "refuses" => Answered(HttpStatusCode.Unauthorized, new { }),
+                    "unreachable" => Answered(HttpStatusCode.ServiceUnavailable, new { }),
+                    var said => throw new InvalidOperationException("Unknown gateway answer " + said),
                 };
-            }
+            }));
+            Task<UserResponse> Validate(string token, CancellationToken cancellation) =>
+                Gateway.SessionAskAsync("https://kb.example", token, new TransportTiming(), gatewayHttp, clock, cancellation);
             async Task<string?> Renew(string? holding, CancellationToken cancellation)
             {
                 handed.Enqueue(holding);

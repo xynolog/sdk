@@ -51,7 +51,7 @@ let value ~ids ~view ~at:place (schema : S.schema) =
                 D.refuse "$ref %s points at no member of its schema" ref.target)
       in
       { view = view (Schema.Schema { Schema.empty with ref_ = Some ref }); at }
-  | Scalar { type_; minimum; format; description } ->
+  | Scalar { type_; minimum; maximum; format; description } ->
       let type_ : Schema.type_name =
         match type_ with
         | Integer -> Integer
@@ -66,6 +66,7 @@ let value ~ids ~view ~at:place (schema : S.schema) =
                  Schema.empty with
                  type_ = Some [ type_ ];
                  minimum = Option.map float_of_int minimum;
+                 maximum = Option.map float_of_int maximum;
                  format =
                    Option.map
                      (fun word ->

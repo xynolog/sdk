@@ -16,7 +16,7 @@ from urllib.parse import parse_qs, urlsplit
 import httpx
 import pytest
 from aio import run, soon
-from gateway_server import Asked, GatewayServer, Recording
+from gateway_server import Answer, Asked, GatewayServer, Recording
 from issuer import ALICE, CONFIGURATION, ME, METADATA, REFUSED, REVOKE, TOKEN, issuer_of, says, trusting
 from kb import recorded
 from pydantic import JsonValue, TypeAdapter
@@ -38,7 +38,7 @@ from xynolog.session import XynologSession
 from xynolog.storage import MemoryStorage, SessionStorage
 from xynolog.storage_keys import last_event_id_key, person_key
 from xynolog.stored import PENDING_AUTHORIZATION_KEY
-from xynolog.timing import ClientTiming, TransportTiming
+from xynolog.timing import REQUEST_RETRY_PAUSE_MS, ClientTiming, TransportTiming
 from xynolog.transport import Transport
 from xynolog.types import AccessToken, CacheStateReady, HttpEndpoint, KnowledgeBase, LocalEndpoint, PendingAuthorization, StoredSession
 from xynolog.watched import reached
@@ -272,6 +272,151 @@ def test_signing_out_of_a_registry_revokes_the_refresh_token_at_its_issuer() -> 
                 }
                 assert stored_session(storage, "kb-a") is None
                 assert browser.active_session.value is None
+
+    run(scenario())
+
+
+QUICK_ISSUER: Final = TransportTiming(http_request_timeout_ms=300)
+"""A deadline short enough that a test outlasts an issuer's silence."""
+
+ISSUER_SAYS: Final = {
+    "answers": Answer(),
+    "refuses": Answer(status=400, body=b'{"error":"invalid_request"}'),
+    "is silent": Answer(hold=True),
+}
+"""What the issuer answers a revocation, by how a test names it."""
+
+
+async def forget(browser: XynologBrowser, how: str, kb_id: str) -> None:
+    """Forget the sign-in of `kb_id` by a sign-out or by a removal."""
+    match how:
+        case "sign-out":
+            await browser.sign_out(kb_id)
+        case "removal":
+            await browser.remove_kb(kb_id)
+        case _:
+            raise AssertionError(f"no forgetting is {how}")
+
+
+@pytest.mark.parametrize("issuer", list(ISSUER_SAYS))
+@pytest.mark.parametrize("how", ["sign-out", "removal"])
+def test_a_sign_out_and_a_removal_each_revoke_the_sign_in_they_forget_and_wait_on_no_issuer(how: str, issuer: str) -> None:
+    async def scenario() -> None:
+        async with GatewayServer() as gateway:
+            trusting(gateway)
+            Describing(gateway)
+            gateway.scripted[("POST", REVOKE)] = [ISSUER_SAYS[issuer]]
+            storage = MemoryStorage()
+            save_knowledge_bases(storage, [registered(gateway, "kb-a")])
+            store_session(storage, "kb-a", stored(gateway, token(3600, 1), "r1"))
+            factory = HttpSessionFactory(client_timing=ClientTiming(), transport_timing=QUICK_ISSUER)
+
+            async with XynologBrowser(XynologBrowserConfig(storage=storage, session_factory=factory)) as browser:
+                await live(browser)
+
+                # Forgotten at once, whatever the issuer does: a silent one is never waited on.
+                await soon(forget(browser, how, "kb-a"), within=1)
+                assert stored_session(storage, "kb-a") is None
+                assert browser.active_session.value is None
+                assert browser.kbs.value == ((registered(gateway, "kb-a"),) if how == "sign-out" else ())
+
+                await soon(gateway.arrived("POST", REVOKE))
+                assert fields(gateway.of("POST", REVOKE)[0]) == {
+                    "token": "r1",
+                    "token_type_hint": "refresh_token",
+                    "client_id": "xynolog-browser",
+                }
+                # Past the issuer's deadline: what it answered, or did not, changed nothing held or kept.
+                await asyncio.sleep(QUICK_ISSUER.http_request_timeout_ms / 1000 + 0.2)
+                assert stored_session(storage, "kb-a") is None
+                assert browser.kbs.value == ((registered(gateway, "kb-a"),) if how == "sign-out" else ())
+                assert len(gateway.of("POST", REVOKE)) == 1
+            # And closing the registry raised nothing: a revocation that failed failed nothing of the registry's.
+
+    run(scenario())
+
+
+@pytest.mark.parametrize("how", ["sign-out", "removal"])
+def test_a_sign_in_whose_issuer_states_no_revocation_endpoint_is_forgotten_and_revoked_nowhere(how: str) -> None:
+    async def scenario() -> None:
+        async with GatewayServer() as gateway:
+            trusting(gateway, revocation=False)
+            Describing(gateway)
+            storage = MemoryStorage()
+            save_knowledge_bases(storage, [registered(gateway, "kb-a")])
+            store_session(storage, "kb-a", stored(gateway, token(3600, 1), "r1").model_copy(update={"revocation_endpoint": None}))
+
+            async with browser_over(storage) as browser:
+                await live(browser)
+                await soon(forget(browser, how, "kb-a"))
+                await asyncio.sleep(0.2)
+
+                assert stored_session(storage, "kb-a") is None
+                assert gateway.of("POST", REVOKE) == []
+
+    run(scenario())
+
+
+def test_a_sessions_ask_of_who_its_token_is_that_got_no_answer_is_sent_once_more_and_is_one_ask() -> None:
+    async def scenario() -> None:
+        async with GatewayServer() as gateway:
+            trusting(gateway)
+            Describing(gateway)
+            # Its connection closed before any answer: a read, sent once more, and answered.
+            gateway.scripted[("GET", ME)] = [Answer(hang_up=True)]
+            storage = MemoryStorage()
+            save_knowledge_bases(storage, [registered(gateway, "kb-a")])
+            store_session(storage, "kb-a", stored(gateway, token(3600, 1), "r1"))
+
+            async with browser_over(storage) as browser:
+                session = await live(browser)
+                await soon(reached(session.user, lambda user: user is not None))
+                assert len(gateway.of("GET", ME)) == 2
+
+    run(scenario())
+
+
+def test_a_sessions_ask_of_who_its_token_is_that_got_no_answer_twice_is_not_sent_a_third_time() -> None:
+    async def scenario() -> None:
+        async with GatewayServer() as gateway:
+            trusting(gateway)
+            Describing(gateway)
+            gateway.scripted[("GET", ME)] = [Answer(hang_up=True), Answer(hang_up=True), Answer(hang_up=True)]
+            storage = MemoryStorage()
+            save_knowledge_bases(storage, [registered(gateway, "kb-a")])
+            store_session(storage, "kb-a", stored(gateway, token(3600, 1), "r1"))
+
+            async with browser_over(storage):
+                await soon(gateway.arrived("GET", ME, 2))
+                # Past the pause a third would follow.
+                await asyncio.sleep(3 * REQUEST_RETRY_PAUSE_MS / 1000)
+                assert len(gateway.of("GET", ME)) == 2
+                # Unanswered is not refused: the sign-in is kept.
+                assert stored_session(storage, "kb-a") is not None
+
+    run(scenario())
+
+
+@pytest.mark.parametrize("status", [503, 500, 502, 504, 429, 408])
+def test_a_sessions_ask_of_who_its_token_is_answered_with_a_status_the_transport_rule_retries_is_asked_once(status: int) -> None:
+    async def scenario() -> None:
+        async with GatewayServer() as gateway:
+            trusting(gateway)
+            Describing(gateway)
+            # An answer, though no user: the gateway's word, not asked again (session/cases.json `startup`).
+            gateway.scripted[("GET", ME)] = [Answer(status=status), Answer(status=500)]
+            storage = MemoryStorage()
+            save_knowledge_bases(storage, [registered(gateway, "kb-a")])
+            store_session(storage, "kb-a", stored(gateway, token(3600, 1), "r1"))
+
+            async with browser_over(storage) as browser:
+                session = await live(browser)
+                await soon(gateway.arrived("GET", ME, 1))
+                # Past the pause a second would follow.
+                await asyncio.sleep(3 * REQUEST_RETRY_PAUSE_MS / 1000)
+                assert len(gateway.of("GET", ME)) == 1
+                assert session.user.value is None
+                assert stored_session(storage, "kb-a") is not None
 
     run(scenario())
 

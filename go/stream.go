@@ -482,7 +482,7 @@ func (s *stream) frame(conn uint64, id string, hasID bool, data string) {
 	busLog(context.Background(), busRecv, string(frame.Channel), payload, frame.Envelope)
 	if _, retired := s.superseded[conn]; retired {
 		// What closing a retired connection at once would have lost.
-		busNote(busLinger, string(frame.Channel), "delivered on superseded connection")
+		busLingered(string(frame.Channel))
 	}
 	frame.Trace = received(frame.Channel, frame.Scope, sentUnder)
 	s.shared.router.Route(frame)

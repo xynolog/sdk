@@ -37,6 +37,17 @@ pub async fn continuing<T>(trace: Option<&TraceCarrier>, work: impl Future<Outpu
     work.with_context(context).await
 }
 
+/// A trace of its own, begun for what arrived in none: a new trace and a new
+/// span of it, sampled, as W3C's `traceparent` writes them.
+pub(crate) fn begun() -> TraceCarrier {
+    let (trace, span) = (uuid::Uuid::new_v4(), uuid::Uuid::new_v4());
+    let span = span.simple().to_string();
+    TraceCarrier {
+        traceparent: format!("00-{}-{}-01", trace.simple(), &span[..16]),
+        tracestate: None,
+    }
+}
+
 /// The active span's W3C trace context, when a span is active: what a
 /// transport puts on what it sends.
 pub fn active_trace() -> Option<TraceCarrier> {

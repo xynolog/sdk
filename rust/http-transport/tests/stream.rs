@@ -438,12 +438,12 @@ async fn a_frame_from_a_superseded_connection_leaves_a_breadcrumb() {
     until("the frame", || delivered.lock().unwrap().len() == 1).await;
 
     let lines = xynolog::bus_log::captured();
-    assert!(
-        lines
-            .iter()
-            .any(|line| line == "[bus LINGER] beckon:focus delivered on superseded connection"),
-        "{lines:?}"
-    );
+    let note = xynolog::service_tables::service_telemetry_log_lines()
+        .expect("the log-lines table")
+        .bus
+        .linger_note;
+    let lingered = format!("[bus LINGER] beckon:focus {note}");
+    assert!(lines.contains(&lingered), "{lines:?}");
     transport.close().await;
 }
 

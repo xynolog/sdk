@@ -39,7 +39,11 @@ import {
   createSSEStream,
   sseChunkId,
 } from './helpers/mock-conn';
-import { resourceId, DEFAULT_TRANSPORT_TIMING } from '@xynolog/core';
+import {
+  resourceId,
+  DEFAULT_TRANSPORT_TIMING,
+  SERVICE_TELEMETRY_LOG_LINES,
+} from '@xynolog/core';
 
 const CHANNEL = 'browse:resource-result';
 
@@ -304,7 +308,7 @@ describe('L4 — [bus LINGER] fires for a superseded-connection delivery', () =>
     expect(
       debugs.some((d) =>
         d.includes(
-          `[bus LINGER] ${CHANNEL} delivered on superseded connection`,
+          `[bus LINGER] ${CHANNEL} ${SERVICE_TELEMETRY_LOG_LINES.bus.lingerNote}`,
         ),
       ),
     ).toBe(true);

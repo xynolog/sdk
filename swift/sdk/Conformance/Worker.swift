@@ -31,7 +31,7 @@ actor WorkerDriver {
   var transport: HttpTransport?
   /// Ends the failures `transport` told, once it is disposed.
   var telling: AsyncStream<TransportError>.Continuation?
-  /// The waits `open` named of those its claims keep, as `ClaimOptions` members.
+  /// The waits `open` named that its claims keep, as `ClaimOptions` members.
   var claimWaits: [String: JSONValue] = [:]
   var claims: Claims?
   var held: (any HeldJob)?
@@ -45,16 +45,11 @@ actor WorkerDriver {
 
   private func open(_ args: [String: JSONValue]) async throws {
     guard client == nil else { throw Misuse(description: "The worker is already open") }
-    var rows = try args.timingRows()
-    var claimWaits: [String: JSONValue] = [:]
-    for name in [
-      "jobClaimTimeoutMs", "heldJobStallMs", "heldJobStallCheckMs", "markCommitTimeoutMs",
-    ] where rows[name] != nil {
-      _ = try rows.amount(name)
-      claimWaits[name] = rows.removeValue(forKey: name)
-    }
-    let timing = try timings(rows)
-    self.claimWaits = claimWaits
+    let timing = try timings(args.timingRows())
+    // A worker case's other rows are waits its claims keep, members of `ClaimOptions`, whose
+    // reading refuses any other name (conformance/worker/README.md).
+    claimWaits = timing.rest
+    _ = try claimOptions(["accepts": .array([])])
     var channels = jobClaimChannels
     if try args.optionalBool("commits") == true { channels += jobCommitChannels }
     let transport = HttpTransport(

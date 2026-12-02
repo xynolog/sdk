@@ -21,12 +21,13 @@ from shown import CARRIED, parts_of
 from spec import PACKAGE, SPEC, JsonObject, objects, read, strings, text
 
 from xynolog import model, telemetry
-from xynolog._bus_log import bus_log, bus_note, enabled
+from xynolog._bus_log import LINGER, FrameOp, bus_lingered, bus_log, enabled
 from xynolog.channels import CHANNELS
 from xynolog.errors import XynologError
 from xynolog.http import HttpTransport, TransportTiming
 from xynolog.identifiers import ResourceId
 from xynolog.model import WireModel
+from xynolog.service_tables import SERVICE_TELEMETRY_LOG_LINES
 from xynolog.transport import byte_source_of
 from xynolog.types import PutBinaryRequest, RetryBudget, TraceCarrier
 from xynolog.watched import Variable, reached
@@ -102,15 +103,20 @@ def test_a_line_says_the_scope_the_first_eight_of_the_correlation_id_and_of_the_
 
 
 @pytest.mark.usefixtures("logging_the_bus")
-def test_a_note_is_a_line_about_a_channel_that_is_no_frame(capsys: pytest.CaptureFixture[str]) -> None:
-    bus_note("LINGER", "beckon:focus", "delivered on superseded connection")
+def test_a_lingering_frame_is_a_line_of_its_channel_and_the_tables_note_and_nothing_else(capsys: pytest.CaptureFixture[str]) -> None:
+    bus_lingered("beckon:focus")
     assert written(capsys) == ["[bus LINGER] beckon:focus delivered on superseded connection"]
+
+
+def test_each_operation_a_line_names_is_one_the_table_names() -> None:
+    ops = SERVICE_TELEMETRY_LOG_LINES.bus.ops
+    assert [op for op in (*get_args(FrameOp.__value__), LINGER) if op not in ops] == []
 
 
 @pytest.mark.usefixtures("not_logging_the_bus")
 def test_unset_nothing_is_written(capsys: pytest.CaptureFixture[str]) -> None:
     bus_log("EMIT", "beckon:focus", {"resourceId": "res-1", "annotationId": "a-1"})
-    bus_note("LINGER", "beckon:focus", "delivered on superseded connection")
+    bus_lingered("beckon:focus")
     assert capsys.readouterr().out == ""
 
 

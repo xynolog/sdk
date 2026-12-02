@@ -752,9 +752,11 @@ export class Browse implements BrowseNamespace {
   }
 
   /**
-   * Patch the annotation into the per-resource list (B13b): where it was, or
-   * at the end. A list being fetched has it patched into what the fetch
-   * answers, so neither the event nor the answer is lost.
+   * Patch the annotation into the per-resource list (B13b): where it was, the
+   * list's `total` as it was; or at the end, its `total` one more, so the
+   * count the gateway answered with stays the list's (refresh.json). A list
+   * being fetched has it patched into what the fetch answers, so neither the
+   * event nor the answer is lost.
    */
   private writeAnnotationIntoList(
     resourceId: ResourceId,
@@ -762,11 +764,18 @@ export class Browse implements BrowseNamespace {
   ): void {
     this.annotationListCache.patch(resourceId, (list) => {
       const idx = list.annotations.findIndex((a) => a.id === annotation.id);
-      const annotations =
-        idx >= 0
-          ? list.annotations.map((a, i) => (i === idx ? annotation : a))
-          : [...list.annotations, annotation];
-      return { ...list, annotations };
+      return idx >= 0
+        ? {
+            ...list,
+            annotations: list.annotations.map((a, i) =>
+              i === idx ? annotation : a,
+            ),
+          }
+        : {
+            ...list,
+            annotations: [...list.annotations, annotation],
+            total: list.total + 1,
+          };
     });
   }
 

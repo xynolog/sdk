@@ -23,9 +23,10 @@ import {
   AccessToken,
   baseUrl,
   faultOf,
+  membersOf,
   resourceId,
+  ServiceEnvironmentVariable,
   type ClaimOptions,
-  type ClientTiming,
   type JobFilter,
   type RetryBudget,
   type TransportTiming,
@@ -114,24 +115,19 @@ function budget(args: Arguments, name: string): RetryBudget {
   };
 }
 
-const isClientTiming = (name: string): name is keyof ClientTiming =>
-  Object.hasOwn(DEFAULT_CLIENT_TIMING, name);
-
+/*
+ * A worker case overrides only the rows of protocol/specs/src/client/timing.json
+ * a worker reads: a row of the transport's record, and a member of
+ * `ClaimOptions` (protocol/conformance/worker/README.md).
+ */
 const isTransportTiming = (name: string): name is keyof TransportTiming =>
   Object.hasOwn(DEFAULT_TRANSPORT_TIMING, name);
 
-/** The entries of protocol/specs/src/client/timing.json that `ClaimOptions` holds. */
-const CLAIM_TIMING = [
-  'jobClaimTimeoutMs',
-  'heldJobStallMs',
-  'heldJobStallCheckMs',
-  'markCommitTimeoutMs',
-] as const satisfies readonly (keyof ClaimOptions)[];
-
-type ClaimTiming = Pick<ClaimOptions, (typeof CLAIM_TIMING)[number]>;
+/** What a claim waits for, of `ClaimOptions`: every member but the jobs it takes. */
+type ClaimTiming = Omit<ClaimOptions, 'accepts'>;
 
 const isClaimTiming = (name: string): name is keyof ClaimTiming =>
-  CLAIM_TIMING.some((known) => known === name);
+  name !== 'accepts' && membersOf('ClaimOptions').includes(name);
 
 let transport: HttpTransport | undefined;
 let client: XynologClient | undefined;
@@ -205,11 +201,9 @@ const operations: Record<
   open(args) {
     if (transport) throw new Misuse('a transport is already open');
     const timing = args['timing'] === undefined ? {} : object(args, 'timing');
-    const clientTiming: ClientTiming = { ...DEFAULT_CLIENT_TIMING };
     const transportTiming: TransportTiming = { ...DEFAULT_TRANSPORT_TIMING };
     for (const name of Object.keys(timing)) {
-      if (isClientTiming(name)) clientTiming[name] = count(timing, name);
-      else if (isTransportTiming(name)) {
+      if (isTransportTiming(name)) {
         if (name === 'emitRetry') transportTiming[name] = budget(timing, name);
         else transportTiming[name] = count(timing, name);
       } else if (isClaimTiming(name)) claimTiming[name] = count(timing, name);
@@ -235,7 +229,7 @@ const operations: Record<
       transport,
       new HttpContentTransport(transport),
       transport,
-      { timing: clientTiming },
+      { timing: DEFAULT_CLIENT_TIMING },
     );
     transport.state$.subscribe((state) => say({ state }));
     transport.errors$.subscribe((error) => say({ error: failure(error) }));
@@ -399,12 +393,14 @@ async function run(line: string): Promise<void> {
   }
 }
 
-// Exports only when the suite names an OTLP endpoint in the environment. The
-// driver is the SDK's, so it reports the SDK's version.
-initObservabilityNode({
-  serviceName: 'xynolog-conformance-driver',
-  serviceVersion: manifest.version,
-});
+// Exports only when the suite names an OTLP endpoint in the environment; the
+// exporters read it themselves. The driver is the SDK's, so it reports the
+// SDK's version.
+if (ServiceEnvironmentVariable.OTEL_EXPORTER_OTLP_ENDPOINT in process.env)
+  initObservabilityNode({
+    serviceName: 'xynolog-conformance-driver',
+    serviceVersion: manifest.version,
+  });
 
 const lines = createInterface({ input: process.stdin });
 lines.on('line', (line) => void run(line));

@@ -503,7 +503,8 @@ export class XynologBrowser {
 
   /**
    * Remove a KB: its entry, its saved sign-in, with what was kept for the
-   * person it named, and what was open in it. A sign-in stored for an id the
+   * person it named, and what was open in it. The sign-in is revoked at its
+   * issuer as a sign-out's is (`forgetSignIn`). A sign-in stored for an id the
    * registry holds no entry of is removed too; an id with neither is refused
    * with `UnknownKbError`, and nothing it holds or keeps changes.
    */
@@ -712,19 +713,32 @@ export class XynologBrowser {
 
   /**
    * Sign out of a KB: forget its saved sign-in, with what was kept for the
-   * person it named, and, best-effort, revoke the refresh token at the issuer
-   * that issued it. If the KB is active, its session + signals are disposed
-   * and null is emitted for both. Its entry stays. A sign-in stored for an id
+   * person it named, and revoke it at its issuer (`forgetSignIn`). If the KB
+   * is active, its session + signals are disposed and null is emitted for
+   * both. Its entry stays. A sign-in stored for an id
    * the registry holds no entry of is signed out of too; an id with neither
    * is refused with `UnknownKbError`, and nothing it holds or keeps changes.
    */
   async signOut(id: string): Promise<void> {
     if (this.disposed) return;
     this.refuseUnknown(id);
-    const stored = this.forgetSignIn(id);
-    if (stored?.revocationEndpoint) {
-      // The local act is the sign-out; an unreachable issuer must not trap
-      // the user in a session they asked to end.
+    this.forgetSignIn(id);
+
+    // Bump the kbs$ list so downstream status-derivations re-run.
+    this.kbs$.next([...this.kbs$.getValue()]);
+  }
+
+  /**
+   * Forget a KB's saved sign-in, for a sign-out or a removal, and revoke its
+   * refresh token at the issuer that issued it, where the sign-in states
+   * where (RFC 7009). The revocation is in the background and a best effort:
+   * the forgetting is the act asked for, so it waits on no issuer, and an
+   * issuer that refuses or never answers changes nothing held or kept.
+   */
+  private forgetSignIn(id: string): void {
+    const stored = takeStoredSession(this.storage, id);
+    this.closeThenForget(id, stored);
+    if (stored?.revocationEndpoint)
       void revokeAtIssuer(
         stored.revocationEndpoint,
         stored.clientId,
@@ -732,17 +746,6 @@ export class XynologBrowser {
         this.transportTiming,
         this.fetch,
       ).catch(() => {});
-    }
-
-    // Bump the kbs$ list so downstream status-derivations re-run.
-    this.kbs$.next([...this.kbs$.getValue()]);
-  }
-
-  /** Forget a KB's saved sign-in, for a sign-out or a removal, and give back what was saved. */
-  private forgetSignIn(id: string): StoredSession | null {
-    const stored = takeStoredSession(this.storage, id);
-    this.closeThenForget(id, stored);
-    return stored;
   }
 
   /**

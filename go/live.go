@@ -399,7 +399,8 @@ func (v *live) writeAnnotations(subject cacheSubject) {
 	written := *subject.written
 	// A patch: the list's fetch in flight can hold what the event does not (B13b).
 	v.annotations.Patch(subject.resource, func(held annotationsValue) annotationsValue {
-		// Where the annotation was, or at the list's end.
+		// Where the annotation was, or at the list's end, where it is one more
+		// of the total the gateway answered with.
 		listed := make([]api.Annotation, 0, len(held.Annotations)+1)
 		replaced := false
 		for _, annotation := range held.Annotations {
@@ -412,6 +413,7 @@ func (v *live) writeAnnotations(subject cacheSubject) {
 		}
 		if !replaced {
 			listed = append(listed, written)
+			held.Total++
 		}
 		held.Annotations = listed
 		return held

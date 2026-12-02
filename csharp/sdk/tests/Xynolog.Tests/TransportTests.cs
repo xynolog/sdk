@@ -416,6 +416,58 @@ public sealed partial class TransportTests
         Assert.Equal(message, error.Message);
     }
 
+    // sdk/wire/job-cancel-outcomes, played on a request as the wire driver makes one and on the job namespace's cancel: a
+    // cancellation the dispatcher did not act on resolves with `cancelled: false`, and one its store failed, answered
+    // with a message and no code, is rejected (errors/codes.json busRequest).
+    [Fact]
+    public async Task ACancellationsOutcomesAreItsReplies()
+    {
+        using var corpus = JsonDocument.Parse(File.ReadAllText(Path.Join(AppContext.BaseDirectory, "corpus/sdk/wire/job-cancel-outcomes.json")));
+        var steps = corpus.RootElement.GetProperty("steps").EnumerateArray().ToArray();
+        var replies = new Queue<JsonElement>(steps.Where(step => step.TryGetProperty("backend", out var directive) && directive.GetString() == "emit")
+            .Select(step => step.GetProperty("with")));
+        var settles = steps.Where(step => step.TryGetProperty("settles", out _)).ToArray();
+        var requests = steps.Where(step => step.TryGetProperty("driver", out var op) && op.GetString() == "request").Select(step => step.GetProperty("with")).ToArray();
+        Assert.Equal(requests.Length, settles.Length);
+        Assert.Equal(requests.Length, replies.Count);
+        using var server = new Handler();
+        var answering = new System.Collections.Concurrent.ConcurrentQueue<JsonElement>();
+        server.Answer = body =>
+        {
+            if (!answering.TryDequeue(out var reply)) throw new InvalidOperationException("An emit nobody answers");
+            server.Stream.Push("event: bus-event\ndata: " + JsonSerializer.Serialize(new
+            {
+                channel = reply.GetProperty("channel").GetString(),
+                correlationId = body.GetProperty("correlationId").GetString(),
+                payload = reply.GetProperty("payload"),
+            }) + "\n\n");
+        };
+        using var http = new HttpClient(server);
+        using var client = new XynologClient(new HttpTransport("http://unit.test", "token", ["job:cancel-failed", "job:cancel-ok"], new TransportTiming(), httpClient: http), new ClientTiming());
+        await OpenAsync(client.Transport);
+        for (var at = 0; at < requests.Length; at++)
+        {
+            var reply = replies.Dequeue();
+            var settled = settles[at];
+            answering.Enqueue(reply);
+            var asked = client.Transport.RequestAsync(requests[at].GetProperty("operation").GetString() ?? throw new InvalidOperationException("No operation"),
+                requests[at].GetProperty("payload"), requests[at].GetProperty("timeoutMs").GetInt32());
+            answering.Enqueue(reply);
+            var typed = client.Job.CancelAsync(requests[at].GetProperty("payload").GetProperty("jobId").Deserialize<JobId>());
+            if (settled.TryGetProperty("returns", out var returns))
+            {
+                Assert.True(JsonElement.DeepEquals(returns.GetProperty("response"), await asked ?? throw new InvalidOperationException("No response")));
+                Assert.Equal(returns.GetProperty("response").GetProperty("cancelled").GetBoolean(), await typed);
+            }
+            else
+            {
+                var code = settled.GetProperty("fails").GetProperty("code").GetString();
+                Assert.Equal(code, Coded.Of(await Assert.ThrowsAnyAsync<XynologError>(() => asked)));
+                Assert.Equal(code, Coded.Of(await Assert.ThrowsAnyAsync<XynologError>(() => typed)));
+            }
+        }
+    }
+
     [Fact]
     public async Task ThePublicClockOwnsRequestDeadlines()
     {

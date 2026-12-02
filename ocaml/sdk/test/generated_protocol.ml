@@ -19,8 +19,7 @@ let refuses json member reason =
       Alcotest.(check bool) "fault reason" true (reason = fault.reason)
 
 let selectors () =
-  selector
-    {|{"type":"TextPositionSelector","start":0,"end":9223372036854775808}|};
+  selector {|{"type":"TextPositionSelector","start":0,"end":9007199254740991}|};
   selector {|{"type":"TextQuoteSelector","exact":"a","suffix":"b"}|};
   selector {|{"type":"SvgSelector","value":"<svg/>"}|};
   selector {|{"type":"FragmentSelector","value":"page=1"}|};
@@ -39,7 +38,9 @@ let selectors () =
     R.Malformed;
   refuses {|{"type":"TextPositionSelector","start":-1,"end":2}|} "start"
     R.Malformed;
-  refuses {|{"type":"TextPositionSelector","start":0}|} "end" R.Lacks
+  refuses {|{"type":"TextPositionSelector","start":0}|} "end" R.Lacks;
+  refuses {|{"type":"TextPositionSelector","start":0,"end":9007199254740992}|}
+    "end" R.Malformed
 
 let operations () =
   Alcotest.(check bool)
@@ -119,7 +120,13 @@ let component_codecs () =
   in
   round_trip M.bus_frame {|{"channel":"mark:archive-ok","payload":{}}|};
   round_trip M.selector
-    {|{"type":"TextPositionSelector","start":0.0,"end":1e1000000000}|};
+    {|{"type":"TextPositionSelector","start":0.0,"end":9.007199254740991e15}|};
+  (match
+     M.decode M.selector
+       {|{"type":"TextPositionSelector","start":0,"end":9.007199254740992e15}|}
+   with
+  | Error (M.Invalid_payload { member = "end"; reason = R.Malformed }) -> ()
+  | _ -> Alcotest.fail "expected an integer above its maximum refused at end");
   match
     M.decode M.selector
       {|{"type":"TextPositionSelector","start":-0.00000000000000000001,"end":1}|}

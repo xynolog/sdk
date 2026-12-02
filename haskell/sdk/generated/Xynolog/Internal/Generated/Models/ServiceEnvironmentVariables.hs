@@ -23,15 +23,16 @@ data ServiceEnvironmentVariablesVariablesItem = ServiceEnvironmentVariablesVaria
   { serviceEnvironmentVariablesVariablesItemName :: Text,
     serviceEnvironmentVariablesVariablesItemServices :: [ServiceTelemetryTelemetrySpansItemServicesItem],
     serviceEnvironmentVariablesVariablesItemReadBy :: ServiceEnvironmentVariablesVariablesItemReadBy,
+    serviceEnvironmentVariablesVariablesItemSdk :: Bool,
     serviceEnvironmentVariablesVariablesItemProvidedBy :: ServiceEnvironmentVariablesVariablesItemProvidedBy,
     serviceEnvironmentVariablesVariablesItemRequired :: Bool,
     serviceEnvironmentVariablesVariablesItemEffect :: Text
   }
   deriving (Eq, Show)
 
-instance FromJSON ServiceEnvironmentVariablesVariablesItem where parseJSON = withObject "ServiceEnvironmentVariablesVariablesItem" (\fields -> ServiceEnvironmentVariablesVariablesItem <$> (fields .: "name") <*> (fields .: "services") <*> (fields .: "readBy") <*> (fields .: "providedBy") <*> (fields .: "required") <*> (fields .: "effect"))
+instance FromJSON ServiceEnvironmentVariablesVariablesItem where parseJSON = withObject "ServiceEnvironmentVariablesVariablesItem" (\fields -> ServiceEnvironmentVariablesVariablesItem <$> (fields .: "name") <*> (fields .: "services") <*> (fields .: "readBy") <*> (fields .: "sdk") <*> (fields .: "providedBy") <*> (fields .: "required") <*> (fields .: "effect"))
 
-instance ToJSON ServiceEnvironmentVariablesVariablesItem where toJSON value = Object (KM.fromList (concat [[("name", toJSON (serviceEnvironmentVariablesVariablesItemName value))], [("services", toJSON (serviceEnvironmentVariablesVariablesItemServices value))], [("readBy", toJSON (serviceEnvironmentVariablesVariablesItemReadBy value))], [("providedBy", toJSON (serviceEnvironmentVariablesVariablesItemProvidedBy value))], [("required", toJSON (serviceEnvironmentVariablesVariablesItemRequired value))], [("effect", toJSON (serviceEnvironmentVariablesVariablesItemEffect value))]]))
+instance ToJSON ServiceEnvironmentVariablesVariablesItem where toJSON value = Object (KM.fromList (concat [[("name", toJSON (serviceEnvironmentVariablesVariablesItemName value))], [("services", toJSON (serviceEnvironmentVariablesVariablesItemServices value))], [("readBy", toJSON (serviceEnvironmentVariablesVariablesItemReadBy value))], [("sdk", toJSON (serviceEnvironmentVariablesVariablesItemSdk value))], [("providedBy", toJSON (serviceEnvironmentVariablesVariablesItemProvidedBy value))], [("required", toJSON (serviceEnvironmentVariablesVariablesItemRequired value))], [("effect", toJSON (serviceEnvironmentVariablesVariablesItemEffect value))]]))
 
 data ServiceEnvironmentVariablesVariablesItemProvidedBy = ServiceEnvironmentVariablesVariablesItemProvidedByLauncher | ServiceEnvironmentVariablesVariablesItemProvidedByImage | ServiceEnvironmentVariablesVariablesItemProvidedByOperator deriving (Eq, Show)
 

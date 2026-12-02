@@ -21,6 +21,8 @@ import type {
 import type { Annotation } from '@xynolog/core';
 import type { ResourceDescriptor } from '@xynolog/core';
 import { inMemoryTransport } from '../../__tests__/helpers/in-memory-transport';
+import { keptPersister } from '../../cache-persister';
+import { TestStorage } from '../../session/__tests__/test-storage-helpers';
 
 /** What every stored event carries beside its type, resource and payload. */
 const STORED = {
@@ -479,6 +481,48 @@ describe('Browse', () => {
       expect(list!.map((a) => a.id)).toEqual(['ann-1', 'ann-2']);
       expect(list![0].body).toMatchObject([{ source: 'res-2' }]);
       expect(content.getAnnotations).toHaveBeenCalledTimes(1);
+    });
+
+    // The list view shows no `total`; the value a persisting client keeps is
+    // the query's whole value (refresh.json), so it is read there.
+    it("keeps the list's total: one more for an annotation added at its end, the same for one replaced where it is", async () => {
+      const persistence = {
+        storage: new TestStorage(),
+        kbId: 'kb-1',
+        personKey: 'gqB898gk4Ww_orAHhzDCSVl7yHP9UEsX0DA_xbGbq-I',
+      };
+      const mock = createMockTransport(defaultResponses());
+      const persisting = new Browse(
+        mock.transport,
+        new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
+        eventBus,
+        content,
+        { timing: DEFAULT_CLIENT_TIMING, cachePersistence: persistence },
+      );
+      const kept = () =>
+        keptPersister('annotations', persistence).load()?.get(RID);
+      await firstDefined(persisting.annotations(RID));
+
+      persisting.updateAnnotationInPlace(RID, withBody('ann-2', 'res-3'));
+      await vi.waitFor(() =>
+        expect(kept()).toMatchObject({
+          annotations: [{ id: 'ann-1' }, { id: 'ann-2' }],
+          total: 2,
+        }),
+      );
+
+      persisting.updateAnnotationInPlace(RID, withBody('ann-1', 'res-2'));
+      await vi.waitFor(() =>
+        expect(kept()).toMatchObject({
+          annotations: [
+            { id: 'ann-1', body: [{ source: 'res-2' }] },
+            { id: 'ann-2' },
+          ],
+          total: 2,
+        }),
+      );
+      expect(content.getAnnotations).toHaveBeenCalledTimes(1);
+      persisting.dispose();
     });
 
     it('is a no-op when list is not cached', () => {

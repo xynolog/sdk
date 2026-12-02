@@ -183,7 +183,11 @@ private actor Driver {
       guard transport == nil else { throw Misuse(description: "A transport is already open") }
       var timing = TransportTiming()
       let rows = try args.timingRows()
-      for name in rows.keys { try timing.set(name, from: rows) }
+      var unheld: [String: JSONValue] = [:]
+      for (name, row) in rows {
+        if try !timing.set(name, from: rows) { unheld[name] = row }
+      }
+      try refuseUnheld(unheld)
       let refresh: (@Sendable (String?) async throws -> String?)?
       if args["renewals"] != nil {
         let renewals = Renewals(try args.texts("renewals"))

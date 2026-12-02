@@ -33,6 +33,13 @@ from xynolog import telemetry
 from xynolog._bus_log_credentials import CREDENTIALS
 from xynolog.identifiers import ResourceId
 from xynolog.service_environment import XYNOLOG_BUS_LOG
+from xynolog.service_tables import SERVICE_TELEMETRY_LOG_LINES
+
+type FrameOp = Literal["EMIT", "RECV", "PUT", "GET"]
+"""The operation a line of a frame, a read or an upload names: each one of the table's `ops`, which a test holds."""
+
+LINGER: Final = "LINGER"
+"""The operation the line of a frame a retired connection delivered names: one of the table's `ops`, which a test holds."""
 
 _WITHHELD: Final = "[withheld]"
 """What a line says in place of a credential."""
@@ -53,14 +60,14 @@ def _shown(value: JsonValue) -> JsonValue:
     return value
 
 
-def bus_note(op: Literal["LINGER"], channel: str, note: str) -> None:
-    """Write a line about a channel that is no frame: `[bus <op>] <channel> <note>`."""
+def bus_lingered(channel: str) -> None:
+    """Write the `LINGER` line of a frame on `channel` that a retired connection delivered: its channel, and the table's `lingerNote`."""
     if enabled():
-        print(f"[bus {op}] {channel} {note}", flush=True)
+        print(f"[bus {LINGER}] {channel} {SERVICE_TELEMETRY_LOG_LINES.bus.linger_note}", flush=True)
 
 
 def bus_log(
-    op: Literal["EMIT", "RECV", "PUT", "GET"],
+    op: FrameOp,
     channel: str,
     payload: Mapping[str, JsonValue],
     *,

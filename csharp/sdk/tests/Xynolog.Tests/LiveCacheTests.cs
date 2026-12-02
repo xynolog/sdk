@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Reflection;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Threading.Channels;
 using Xynolog.Errors;
 using Xynolog.Identifiers;
@@ -219,6 +220,83 @@ public sealed partial class TransportTests
             }
             return type;
         }
+    }
+
+    // sdk/live/body-updated-appends, played on the annotations query's own value: an event carrying an annotation the
+    // list lacks adds it at the end and the total grows by one; one carrying an annotation the list holds replaces it
+    // where it is and the total stays. The application's view of the query shows the list alone, so the value is read
+    // off the live query itself.
+    [Fact]
+    public async Task AWrittenAnnotationKeepsTheListsTotal()
+    {
+        var corpus = JsonNode.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "corpus/sdk/live/body-updated-appends.json")))
+            ?? throw new InvalidOperationException("The case is null");
+        var names = new Dictionary<string, JsonNode?>(StringComparer.Ordinal) { ["r1"] = "r1", ["a1"] = "a1", ["a2"] = "a2" };
+        JsonNode? Resolved(JsonNode? node) => node switch
+        {
+            JsonObject { Count: 1 } bound when bound["$var"] is JsonValue name => names[name.GetValue<string>()]?.DeepClone(),
+            JsonObject members => new JsonObject(members.Select(member => KeyValuePair.Create(member.Key, Resolved(member.Value)))),
+            JsonArray items => new JsonArray(items.Select(Resolved).ToArray()),
+            _ => node?.DeepClone(),
+        };
+        var resource = ResourceId.Parse("r1");
+        using var server = new Handler();
+        using var http = new HttpClient(server);
+        var clientTiming = new ClientTiming();
+        using var transport = new HttpTransport("http://unit.test", "token", BusRegistry.BridgedChannels, new TransportTiming(), httpClient: http);
+        using var bus = new EventBus();
+        using var live = new LiveQueries(new Bus(transport, clientTiming), bus, transport, new HttpContentTransport(transport), null, clientTiming);
+        using var attached = transport.AttachBus(bus);
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        await OpenAsync(transport);
+        await using var states = live.Annotations.Observe(resource).GetAsyncEnumerator(deadline.Token);
+        var reached = 0;
+        foreach (var step in (corpus["steps"] ?? throw new InvalidOperationException("The case has no steps")).AsArray())
+        {
+            if (step?["let"] is JsonObject bindings)
+                foreach (var binding in bindings) names[binding.Key] = Resolved(binding.Value);
+            var with = Resolved(step?["with"]);
+            switch (step?["backend"]?.GetValue<string>())
+            {
+                case "annotations":
+                    var answer = with?["annotations"]?.ToJsonString() ?? throw new InvalidOperationException("No annotations answer");
+                    server.Other = (request, _) =>
+                    {
+                        Assert.Equal("/resources/r1/annotations", request.RequestUri?.AbsolutePath);
+                        return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(answer) });
+                    };
+                    break;
+                case "record":
+                    var record = with ?? throw new InvalidOperationException("A record step states nothing");
+                    var sequence = record["sequence"]?.GetValue<int>() ?? throw new InvalidOperationException("No sequence");
+                    var channel = record["channel"]?.GetValue<string>() ?? throw new InvalidOperationException("No channel");
+                    var published = new JsonObject
+                    {
+                        ["id"] = "evt-r1-" + sequence,
+                        ["type"] = channel,
+                        ["timestamp"] = "2026-01-01T00:00:00.000Z",
+                        ["userId"] = "did:web:record.example:users:someone",
+                        ["resourceId"] = "r1",
+                        ["version"] = 1,
+                        ["payload"] = record["payload"]?.DeepClone(),
+                        ["metadata"] = new JsonObject { ["sequenceNumber"] = sequence },
+                    };
+                    foreach (var enriched in (record["enriched"] ?? new JsonObject()).AsObject()) published[enriched.Key] = enriched.Value?.DeepClone();
+                    server.Stream.Push("event: bus-event\nid: p-r1-" + sequence + "\ndata: " +
+                        new JsonObject { ["channel"] = channel, ["scope"] = "r1", ["payload"] = published }.ToJsonString() + "\n\n");
+                    break;
+            }
+            if (step?["reaches"] is not null)
+            {
+                var expected = Resolved(step["state"]?["value"]);
+                JsonNode? value = null;
+                while (!JsonNode.DeepEquals(expected, value) && await states.MoveNextAsync())
+                    if (states.Current is CacheState<GetAnnotationsResponse>.Ready ready) value = JsonSerializer.SerializeToNode(ready.Value);
+                Assert.True(JsonNode.DeepEquals(expected, value), "the annotations query holds " + value?.ToJsonString() + ", not " + expected?.ToJsonString());
+                reached++;
+            }
+        }
+        Assert.True(reached > 0, "the case reached no state");
     }
 
     // B17 item 2: an event's place is noted only once the refresher has taken the event. Here the event arrives while a

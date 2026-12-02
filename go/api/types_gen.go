@@ -2847,7 +2847,7 @@ func (u ClientOptionDefaultsDefaultsItemSchema) Member() (any, error) {
 // read.
 var clientOptionDefaultsDefaultsItemSchemaMembers = []unionMember{
 	{"ClientOptionDefaultsDefaultsItemSchemaReference", readAs[ClientOptionDefaultsDefaultsItemSchemaReference], []signature{{kind: objectKind, required: []string{"$ref"}, allowed: []string{"$ref", "typeArguments"}}}},
-	{"ClientOptionDefaultsDefaultsItemSchemaDateTime", readAs[ClientOptionDefaultsDefaultsItemSchemaDateTime], []signature{{kind: objectKind, required: []string{"type", "description"}, allowed: []string{"type", "minimum", "format", "description"}, fixed: []fixedValues{{"type", []any{"integer", "string", "boolean"}}, {"format", []any{"date-time"}}}}}},
+	{"ClientOptionDefaultsDefaultsItemSchemaDateTime", readAs[ClientOptionDefaultsDefaultsItemSchemaDateTime], []signature{{kind: objectKind, required: []string{"type", "description"}, allowed: []string{"type", "minimum", "maximum", "format", "description"}, fixed: []fixedValues{{"type", []any{"integer", "string", "boolean"}}, {"format", []any{"date-time"}}}}}},
 	{"ClientOptionDefaultsDefaultsItemSchemaTypeParameter", readAs[ClientOptionDefaultsDefaultsItemSchemaTypeParameter], []signature{{kind: objectKind, required: []string{"typeParameter"}, allowed: []string{"typeParameter"}}}},
 	{"ClientOptionDefaultsDefaultsItemSchemaDecided", readAs[ClientOptionDefaultsDefaultsItemSchemaDecided], []signature{{kind: objectKind, required: []string{"decided"}, allowed: []string{"decided"}}}},
 }
@@ -2857,6 +2857,8 @@ type ClientOptionDefaultsDefaultsItemSchemaDateTime struct {
 	Type ClientOptionDefaultsDefaultsItemSchemaDateTimeType `json:"type"`
 	// Minimum The least an integer may be.
 	Minimum *int `json:"minimum,omitempty"`
+	// Maximum The most an integer may be.
+	Maximum *int `json:"maximum,omitempty"`
 	// Format The string's format, where it has one: `date-time` is an RFC 3339
 	// time.
 	Format *ClientOptionDefaultsDefaultsItemSchemaDateTimeFormat `json:"format,omitempty"`
@@ -4361,7 +4363,7 @@ var conformanceStepMembers = []unionMember{
 	{"ConformanceStepFrame", readAs[ConformanceStepFrame], []signature{{kind: objectKind, required: []string{"frame", "is"}, allowed: []string{"frame", "is"}}}},
 	{"ConformanceStepFrames", readAs[ConformanceStepFrames], []signature{{kind: objectKind, required: []string{"frames", "count"}, allowed: []string{"frames", "count"}}}},
 	{"ConformanceStepError", readAs[ConformanceStepError], []signature{{kind: objectKind, required: []string{"error"}, allowed: []string{"error"}}}},
-	{"ConformanceStepBackend", readAs[ConformanceStepBackend], []signature{{kind: objectKind, required: []string{"backend"}, allowed: []string{"backend", "with"}, fixed: []fixedValues{{"backend", []any{"listen", "emit", "record", "content", "description", "annotations", "anchored-text", "uploaded", "refuse", "unanswered", "answer-lost", "hold", "release", "rechunk", "carry", "cut", "down", "up", "archivist"}}}}}},
+	{"ConformanceStepBackend", readAs[ConformanceStepBackend], []signature{{kind: objectKind, required: []string{"backend"}, allowed: []string{"backend", "with", "turnedAway"}, fixed: []fixedValues{{"backend", []any{"listen", "emit", "record", "content", "description", "annotations", "anchored-text", "uploaded", "refuse", "unanswered", "answer-lost", "hold", "release", "rechunk", "carry", "cut", "down", "up", "archivist"}}}}}},
 	{"ConformanceStepQuiet", readAs[ConformanceStepQuiet], []signature{{kind: objectKind, required: []string{"quiet"}, allowed: []string{"quiet"}}}},
 	{"ConformanceStepObserve", readAs[ConformanceStepObserve], []signature{{kind: objectKind, required: []string{"observe", "as"}, allowed: []string{"observe", "as"}}}},
 	{"ConformanceStepLeave", readAs[ConformanceStepLeave], []signature{{kind: objectKind, required: []string{"leave"}, allowed: []string{"leave"}}}},
@@ -4394,6 +4396,10 @@ type ConformanceStepBackend struct {
 	Backend ConformanceStepBackendBackend `json:"backend"`
 	// With The directive's arguments.
 	With *map[string]any `json:"with,omitempty"`
+	// TurnedAway On an `emit` alone: its payload is one a client turns away, and
+	// how (conformance/sdk/README.md, "Backend directives"). Every corpus walk
+	// reads it, and reads every other payload whole.
+	TurnedAway *ConformanceStepBackendTurnedAway `json:"turnedAway,omitempty"`
 }
 
 func (ConformanceStepBackend) memberOfConformanceStep() {}
@@ -4432,6 +4438,56 @@ func (e ConformanceStepBackendBackend) Valid() bool {
 	}
 	return false
 }
+
+// ConformanceStepBackendTurnedAway On an `emit` alone: its payload is one a
+// client turns away, and how (conformance/sdk/README.md, "Backend
+// directives"). Every corpus walk reads it, and reads every other payload
+// whole.
+type ConformanceStepBackendTurnedAway struct {
+	union[ConformanceStepBackendTurnedAwayMember]
+}
+
+// ConformanceStepBackendTurnedAwayMember is a member of
+// ConformanceStepBackendTurnedAway: ConformanceStepBackendTurnedAwayText,
+// ConformanceStepBackendTurnedAwayObject.
+type ConformanceStepBackendTurnedAwayMember interface {
+	memberOfConformanceStepBackendTurnedAway()
+}
+
+// Member is the member this value is: the one whose schema admits it.
+func (u ConformanceStepBackendTurnedAway) Member() (any, error) {
+	return u.member("ConformanceStepBackendTurnedAway", conformanceStepBackendTurnedAwayMembers)
+}
+
+// conformanceStepBackendTurnedAwayMembers is what each member of
+// ConformanceStepBackendTurnedAway admits, and how a value of it is read.
+var conformanceStepBackendTurnedAwayMembers = []unionMember{
+	{"ConformanceStepBackendTurnedAwayText", readAs[ConformanceStepBackendTurnedAwayText], []signature{{kind: textKind}}},
+	{"ConformanceStepBackendTurnedAwayObject", readAs[ConformanceStepBackendTurnedAwayObject], []signature{{kind: objectKind, required: []string{"readWithout"}, allowed: []string{"readWithout"}}}},
+}
+
+type ConformanceStepBackendTurnedAwayObject struct {
+	// ReadWithout The members a client reads the payload without, each named by
+	// the names of the members it is within and its own joined by dots: what it
+	// holds there is no value it recognizes, which a reader leaves out.
+	ReadWithout []string `json:"readWithout"`
+}
+
+func (ConformanceStepBackendTurnedAwayObject) memberOfConformanceStepBackendTurnedAway() {}
+
+// MarshalJSON writes v, each list its schema requires that Go holds as nil
+// written as the empty list.
+func (v ConformanceStepBackendTurnedAwayObject) MarshalJSON() ([]byte, error) {
+	type written ConformanceStepBackendTurnedAwayObject
+	v.ReadWithout = listOf(v.ReadWithout)
+	return json.Marshal(written(v))
+}
+
+// ConformanceStepBackendTurnedAwayText is a ConformanceStepBackendTurnedAway
+// that is text.
+type ConformanceStepBackendTurnedAwayText string
+
+func (ConformanceStepBackendTurnedAwayText) memberOfConformanceStepBackendTurnedAway() {}
 
 // ConformanceStepCarried The stream a wire step named has carried this frame
 // to the client.
@@ -14148,6 +14204,8 @@ type ServiceEnvironmentVariablesVariablesItem struct {
 	Services []ServiceTelemetryTelemetrySpansItemServicesItem `json:"services"`
 	// ReadBy What reads it: the service's own code, or the OpenTelemetry SDK.
 	ReadBy ServiceEnvironmentVariablesVariablesItemReadBy `json:"readBy"`
+	// Sdk Whether every Xynolog SDK reads it, in every process it runs in.
+	Sdk bool `json:"sdk"`
 	// ProvidedBy What sets it where the launcher runs the service.
 	ProvidedBy ServiceEnvironmentVariablesVariablesItemProvidedBy `json:"providedBy"`
 	// Required Whether the service refuses to start without it.
@@ -14482,6 +14540,8 @@ type ServiceTelemetryLogLinesBus struct {
 	Parts []ServiceTelemetryLogLinesBusPartsItem `json:"parts"`
 	// Ops Each operation a line names.
 	Ops []string `json:"ops"`
+	// LingerNote What a LINGER line says after its channel.
+	LingerNote string `json:"lingerNote"`
 }
 
 // MarshalJSON writes v, each list its schema requires that Go holds as nil
