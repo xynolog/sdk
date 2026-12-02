@@ -2922,10 +2922,10 @@ func (ClientOptionDefaultsDefaultsItemSchemaDecided) memberOfClientOptionDefault
 type ClientOptionDefaultsDefaultsItemSchemaDecidedDecided struct {
 	// By What decides it.
 	By ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedBy `json:"by"`
-	// In The table that names the schema: `takes`, the function's own, by each
-	// of the enum's values in its order; `channels`, what bus/registry.json
-	// states a channel carries; `request` and `result`, what it states an
-	// operation's request or its result carries.
+	// In The table that names the schema: `takes`, the member's own, by each of
+	// the enum's values in its order; `channels`, what bus/registry.json states
+	// a channel carries; `request` and `result`, what it states an operation's
+	// request or its result carries.
 	In ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedIn `json:"in"`
 }
 
@@ -2975,8 +2975,8 @@ func (ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedByByParameter) memberO
 }
 
 // ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedIn The table that names
-// the schema: `takes`, the function's own, by each of the enum's values in
-// its order; `channels`, what bus/registry.json states a channel carries;
+// the schema: `takes`, the member's own, by each of the enum's values in its
+// order; `channels`, what bus/registry.json states a channel carries;
 // `request` and `result`, what it states an operation's request or its result
 // carries.
 type ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedIn string
@@ -3054,10 +3054,10 @@ func (ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecided) 
 type ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecided struct {
 	// By What decides it.
 	By ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedBy `json:"by"`
-	// In The table that names the schema: `takes`, the function's own, by each
-	// of the enum's values in its order; `channels`, what bus/registry.json
-	// states a channel carries; `request` and `result`, what it states an
-	// operation's request or its result carries.
+	// In The table that names the schema: `takes`, the member's own, by each of
+	// the enum's values in its order; `channels`, what bus/registry.json states
+	// a channel carries; `request` and `result`, what it states an operation's
+	// request or its result carries.
 	In ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedIn `json:"in"`
 }
 
@@ -3110,8 +3110,8 @@ func (ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDe
 }
 
 // ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedIn
-// The table that names the schema: `takes`, the function's own, by each of
-// the enum's values in its order; `channels`, what bus/registry.json states a
+// The table that names the schema: `takes`, the member's own, by each of the
+// enum's values in its order; `channels`, what bus/registry.json states a
 // channel carries; `request` and `result`, what it states an operation's
 // request or its result carries.
 type ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedIn string

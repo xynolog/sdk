@@ -4372,7 +4372,7 @@ pub struct ClientOptionDefaultsDefaultsItemSchemaDecided {
 pub struct ClientOptionDefaultsDefaultsItemSchemaDecidedDecided {
     /// What decides it.
     pub by: ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedBy,
-    /// The table that names the schema: `takes`, the function's own, by each of the enum's values in its order; `channels`, what bus/registry.json states a channel carries; `request` and `result`, what it states an operation's request or its result carries.
+    /// The table that names the schema: `takes`, the member's own, by each of the enum's values in its order; `channels`, what bus/registry.json states a channel carries; `request` and `result`, what it states an operation's request or its result carries.
     pub r#in: ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedIn,
 }
 
@@ -4424,7 +4424,7 @@ pub struct ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedByByParameter {
     pub parameter: String,
 }
 
-/// The table that names the schema: `takes`, the function's own, by each of the enum's values in its order; `channels`, what bus/registry.json states a channel carries; `request` and `result`, what it states an operation's request or its result carries.
+/// The table that names the schema: `takes`, the member's own, by each of the enum's values in its order; `channels`, what bus/registry.json states a channel carries; `request` and `result`, what it states an operation's request or its result carries.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
@@ -4524,7 +4524,7 @@ pub struct ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDeci
 pub struct ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecided {
     /// What decides it.
     pub by: ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedBy,
-    /// The table that names the schema: `takes`, the function's own, by each of the enum's values in its order; `channels`, what bus/registry.json states a channel carries; `request` and `result`, what it states an operation's request or its result carries.
+    /// The table that names the schema: `takes`, the member's own, by each of the enum's values in its order; `channels`, what bus/registry.json states a channel carries; `request` and `result`, what it states an operation's request or its result carries.
     pub r#in: ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedIn,
 }
 
@@ -4578,7 +4578,7 @@ pub struct ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDeci
     pub parameter: String,
 }
 
-/// The table that names the schema: `takes`, the function's own, by each of the enum's values in its order; `channels`, what bus/registry.json states a channel carries; `request` and `result`, what it states an operation's request or its result carries.
+/// The table that names the schema: `takes`, the member's own, by each of the enum's values in its order; `channels`, what bus/registry.json states a channel carries; `request` and `result`, what it states an operation's request or its result carries.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
