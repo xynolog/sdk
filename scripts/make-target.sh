@@ -148,6 +148,7 @@ case "${1:-}" in
       cd /tmp/sdk/typescript
       npm install --no-package-lock
       npm run format:check
+      npm run lint
       npm run build:packages
       npm run typecheck --workspaces
       npm run typecheck:conformance --workspaces --if-present

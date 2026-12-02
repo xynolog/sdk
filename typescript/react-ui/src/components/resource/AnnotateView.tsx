@@ -291,7 +291,7 @@ function AnnotateViewBody({
       container.removeEventListener('mouseup', handleMouseUp);
       container.removeEventListener('mousedown', handleMouseDown);
     };
-  }, [selectedMotivation, content, offsets, positions, resourceUri]);
+  }, [selectedMotivation, content, offsets, positions, resourceUri, session]);
 
   // One shell for every render mode; the registry supplies the content.
   // A `switch` per mode would repeat this wrapper, the toolbar block and the

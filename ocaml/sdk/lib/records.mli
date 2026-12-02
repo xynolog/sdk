@@ -563,7 +563,8 @@ module Pending_authorization : sig
 end
 
 module Last_event_ids : sig
-  type t = Last_event_ids of (string * Persisted_event_id.t) list
+  type t =
+    | Last_event_ids of (Identifiers.Resource_id.t * Persisted_event_id.t) list
 
   val of_json : Yojson.Safe.t -> (t, Fault.t) result
   val to_json : t -> Yojson.Safe.t

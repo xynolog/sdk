@@ -97,8 +97,8 @@ type state = {
   held : Names.t;
       (** The schemas the Required table holds a value to, by their names. *)
   mutable holders : Names.t;
-      (** The wired types declared of their own to hold a value of another, but
-          the kinds of id. *)
+      (** The newtypes that hold a value of another type
+          ([Typing.holds_another]). *)
   mutable enumerations : (string * Schema.literal list) list;
       (** Every enumeration declared, and its values. *)
   mutable union_members : Names.t;
@@ -1149,10 +1149,10 @@ and wired state name =
 and defining state name =
   if state.typing.defined name then name else state.owner
 
-(* [name] is a type of its own that holds a value of another: unless it is
-   a kind of id or never JSON, the Required table is to hold a value to it. *)
+(* [name] is a newtype: where it holds a value of another type
+   ([Typing.holds_another]), the Required table is to hold a value to it. *)
 and holds state name =
-  if wired state name && not (Names.mem name state.identifiers) then
+  if T.holds_another state.typing name then
     state.holders <- Names.add name state.holders
 
 (* What constructs the record or newtype [name]:

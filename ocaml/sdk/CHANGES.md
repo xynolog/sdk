@@ -8,6 +8,10 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `Client_timing.client_rows`, `transport_rows` and `claim_options_rows`:
+  each entry of Protocol's `client/timing.json` that the record (or
+  `Records.Claim_options.t`) holds, by its name, with the `row` that sets it
+  there, generated from the table.
 - `Kept_queries`, the queries a client keeps across a restart, as Protocol's
   `client/refresh.json` marks them `persisted`: each with what its entries
   are keyed by and the type of its value, generated with
@@ -121,6 +125,10 @@ the coming release's, and gathers its changes as they land.
   a type of its one value, generated from Protocol's `ConformanceStep.json`,
   so no other text reads as it: `Conformance_step_backend_turned_away.t`'s
   member is `Refused of Refused.t`, where it was `Text of string`.
+- **Breaking:** `Records.Last_event_ids.t` keys each event id by its
+  resource's `Identifiers.Resource_id.t`, as Protocol's `propertyNames`
+  states and the other eight SDKs key it, not by `string`. A key that is no
+  resource's id is malformed.
 - **Breaking:** each namespace of `Client` is the module type Protocol's
   `client/surface.json` states, generated in `Namespace_types`: every method
   takes the client and then the table's parameters, typed (an id as its

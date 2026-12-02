@@ -136,6 +136,9 @@ type t = {
   keys : string list;  (** The types a map's members are named by. *)
   wire : T.ty -> bool;
       (** Whether a value of a type is ever JSON ([Typing.has_wire_form]). *)
+  holds_another : string -> bool;
+      (** Whether a schema holds a value of another type
+          ([Typing.holds_another]). *)
   held : string list;
       (** The schemas the Required table holds a value to, by their names. *)
 }
@@ -177,6 +180,9 @@ let create (typings : T.t list) ~schema ~held =
                     | None -> true)
                 | leaf -> T.has_wire_form first leaf)
               (T.leaves_of_ty ty));
+        holds_another =
+          (fun n ->
+            List.exists (fun typing -> T.holds_another typing n) typings);
         held;
       }
 
@@ -373,11 +379,11 @@ and inline t ~modifiers owner part raw =
   | _ -> refuse "%s%s is no type of its own" owner part
 
 and declaration t ~modifiers ~parameters ~wire n (form : T.form) composition =
-  (* A schema that is never JSON, a read-once stream, is the type it names,
-     and states no constraint to hold it to. *)
+  (* A schema that holds a value of another type ([Typing.holds_another]) is
+     a type of its own that holds it; one that is never JSON, a read-once
+     stream, is the type it names, and states no constraint to hold it to. *)
   let alias type_ =
-    if not wire then [ decl modifiers (S.Typealias { name = n; type_ }) ]
-    else (
+    if t.holds_another n then (
       if not (List.mem n t.held) then
         refuse
           "%s holds a value of another type, and the table holds no value to it"
@@ -387,6 +393,12 @@ and declaration t ~modifiers ~parameters ~wire n (form : T.form) composition =
       if List.mem n t.keys then
         refuse "%s holds a value of another type, and keys a map" n;
       [ wrapper ~modifiers n type_ ])
+    else if not wire then [ decl modifiers (S.Typealias { name = n; type_ }) ]
+    else
+      refuse
+        "%s: a value of another type that is JSON, which Typing gives no type \
+         of its own"
+        n
   in
   match (form, single_ref composition) with
   | T.Record { members; rest }, None when parameters <> [] ->

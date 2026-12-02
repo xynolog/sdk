@@ -8,6 +8,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `ClientTiming.timingRows`, `TransportTiming.timingRows` and
+  `ClaimOptions.timingRows`: each member, by the name of its entry of
+  Protocol's `client/timing.json`, as a key path, generated from the table.
 - `persistedEventPayloads`: each event of the record, by its type, and the
   component schema of the payload it carries, generated from the bus
   registry, as the other SDKs offer a recorded event's payload by its

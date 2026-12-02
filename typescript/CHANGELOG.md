@@ -630,6 +630,10 @@ cachePersistence? })`, `GatherNamespace`, `MatchNamespace` and
 
 ### Fixed
 
+- The `[bus DROP]` warning passes over a request: it carries the
+  correlationId its reply will echo, and is no reply. A request
+  `FaultyTransport` makes observable on its own bus, where no test reads it,
+  was warned of as a dropped reply.
 - A job a worker holds when its claims stop is failed in the job's own trace,
   the one its claim's reply arrived in (WORKER-CONTRACT T1), and so is one a
   claim is answered with after they stopped. The first was failed in the
@@ -654,6 +658,19 @@ cachePersistence? })`, `GatherNamespace`, `MatchNamespace` and
   source's own failure, and what it opened is released; a release that fails
   changes nothing of the upload. It held a source to no length, and failed
   with the source's failure as it came.
+- `@xynolog/react-ui` components act on the props of their latest render:
+  `CodeMirrorRenderer`'s `onChange`, each annotation panel's
+  `onScrollCompleted`, the session and resource `SvgDrawingCanvas` and
+  `AnnotateView` mark through, and the announcements
+  `CollapsibleResourceNavigation` and `SettingsPanel` make. Each kept those
+  of the render it was first made in.
+- `HighlightPanel` submits a highlight once, when its pending annotation
+  arrives, for the resource it shows then. It submitted the same highlight
+  again whenever the session changed.
+- `usePanelWidth` reads the saved width again when its `storageKey`,
+  `minWidth` or `maxWidth` changes; it read it on mount alone.
+- `assertStateUnitAxioms` in `@xynolog/core` gives the failure it reports as
+  its error's `cause`, as the liveness axioms now do too.
 
 ## 0.8.1
 
