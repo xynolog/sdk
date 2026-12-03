@@ -12,8 +12,7 @@ let package = Package(
     .package(url: "https://github.com/apple/swift-crypto.git", from: "5.0.3"),
     .package(url: "https://github.com/apple/swift-nio.git", from: "2.104.0"),
     .package(url: "https://github.com/swift-server/async-http-client.git", from: "1.36.2"),
-    .package(url: "https://github.com/open-telemetry/opentelemetry-swift-core.git", from: "2.6.0"),
-    .package(url: "https://github.com/open-telemetry/opentelemetry-swift.git", from: "2.6.0"),
+    .package(url: "https://github.com/open-telemetry/opentelemetry-swift.git", from: "3.0.0"),
   ],
   targets: [
     .executableTarget(
@@ -21,7 +20,7 @@ let package = Package(
       dependencies: [
         "Xynolog",
         .product(name: "AsyncHTTPClient", package: "async-http-client"),
-        .product(name: "OpenTelemetrySdk", package: "opentelemetry-swift-core"),
+        .product(name: "OpenTelemetrySdk", package: "opentelemetry-swift"),
         .product(name: "OpenTelemetryProtocolExporterHTTP", package: "opentelemetry-swift"),
       ], path: "Conformance", exclude: ["launch.sh"], swiftSettings: [.treatAllWarnings(as: .error)]
     ),
@@ -32,7 +31,7 @@ let package = Package(
         .product(name: "CryptoExtras", package: "swift-crypto"),
         .product(name: "NIOCore", package: "swift-nio"),
         .product(name: "AsyncHTTPClient", package: "async-http-client"),
-        .product(name: "OpenTelemetryApi", package: "opentelemetry-swift-core"),
+        .product(name: "OpenTelemetryApi", package: "opentelemetry-swift"),
       ], swiftSettings: [.treatAllWarnings(as: .error)]),
     .target(
       name: "XynologTesting", dependencies: ["Xynolog"],
@@ -46,7 +45,7 @@ let package = Package(
         .product(name: "AsyncHTTPClient", package: "async-http-client"),
         .product(name: "NIOPosix", package: "swift-nio"),
         .product(name: "NIOHTTP1", package: "swift-nio"),
-        .product(name: "OpenTelemetrySdk", package: "opentelemetry-swift-core"),
+        .product(name: "OpenTelemetrySdk", package: "opentelemetry-swift"),
       ],
       swiftSettings: [.treatAllWarnings(as: .error)]),
   ],
