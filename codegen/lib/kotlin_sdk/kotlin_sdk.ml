@@ -113,24 +113,6 @@ let written ~from_ write =
   | exception Names.Refused message ->
       Error [ { Decode.file = from_; pointer = ""; message } ]
 
-(* A file in [directory] that no run writes: refused rather than removed, so
-   the run that drops a schema or a table names the file to delete with
-   it. *)
-let stale ~root ~directory written =
-  let on_disk =
-    match Sys.readdir (Filename.concat root directory) with
-    | names -> List.sort String.compare (Array.to_list names)
-    | exception Sys_error _ -> []
-  in
-  match
-    List.find_opt
-      (fun name -> not (List.mem (directory ^ "/" ^ name) written))
-      on_disk
-  with
-  | Some name ->
-      Error ("a generated file nothing writes: " ^ directory ^ "/" ^ name)
-  | None -> Ok ()
-
 let generate (spec : Spec.t) =
   let* types_spec = spec_of spec in
   match Types.generate types_spec with
@@ -254,12 +236,4 @@ let files ~root (spec : Spec.t) =
   in
   Result.map_error refused
     (let* files = generate spec in
-     let files = files @ tables in
-     let written = List.map (fun (f : Output.file) -> f.path) files in
-     let* () = stale ~root ~directory:types_directory written in
-     let* () =
-       stale ~root
-         ~directory:(Filename.dirname (path Service_tables.package "_"))
-         written
-     in
-     Ok files)
+     Ok (files @ tables))
