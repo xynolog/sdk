@@ -468,10 +468,9 @@ readAnswer route bytes = do
 
 emit :: Http -> BusFrame -> IO (Maybe Integer)
 emit http frame = Telemetry.sending frame $ do
-  -- Written in the emit's span: in the trace its request is sent with. A
-  -- payload the line refuses never reaches here: Transport.emit refused it.
+  -- Written in the emit's span: in the trace its request is sent with.
   trace <- Telemetry.outgoingHeaders
-  void (BusLog.frame (logger http) ServiceTelemetryLogLinesBusOpsItemEMIT frame (Telemetry.sentTrace trace))
+  BusLog.frame (logger http) ServiceTelemetryLogLinesBusOpsItemEMIT frame (Telemetry.sentTrace trace)
   key <- UUID.toText <$> httpNewId (options http)
   let body =
         BusEmitRequest {busEmitRequestChannel = (busFrameChannel frame), busEmitRequestClientId = (Just (clientId http)), busEmitRequestCorrelationId = (busFrameCorrelationId frame), busEmitRequestPayload = (BusEmitRequestPayload (busFramePayloadAdditionalProperties (busFramePayload frame))), busEmitRequestScope = (busFrameScope frame)}

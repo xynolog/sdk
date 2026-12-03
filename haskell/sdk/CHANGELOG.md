@@ -150,6 +150,24 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** the SDK takes Protocol 539279b (protocol#164, protocol#166).
+  The HTTP transport's stream refuses a frame whose payload holds a number
+  that rounds past the greatest finite double to an infinity (`1e400`,
+  `-1e400`, an integer of 400 digits), `FrameRefusalReasonMalformed` at the
+  member that holds it, where it delivered the frame with the number held as
+  read. The member is named as any fault's is, an array adding no step
+  (`payload.items.share`). A fault of the frame's own is found first, and of
+  two such numbers the first the line holds. The `FrameRefusal` goes to the
+  channel's readers with no payload, as does any refusal whose payload holds
+  such a number, and a request awaiting the frame's correlation id fails at
+  once. `1.7976931348623157e308` is delivered.
+- **Breaking:** the SDK takes protocol#163 and protocol#165. Every integer
+  Protocol states has a least value, so the Required table refuses one below
+  it, `FrameRefusalReasonMalformed`: a count, size, index or delay below 0;
+  an `attempt`, a page, a format version, a sequence number or a `limit`
+  below 1; a `RequestId` below -(2^53 - 1). `conformanceFailureStatus` and
+  `conformanceStepWireStatus` are `Maybe HttpStatus`, where they were
+  `Maybe Integer`.
 - The Required table states a `Binary` text (`format: binary`) as the
   base64 of its bytes (RFC 4648 §4): padded to a whole four, and the bits a
   padded last four leaves unused zero. A value whose `Binary` member is any
@@ -871,12 +889,6 @@ the coming release's, and gathers its changes as they land.
   a parent-based sampler records what is done for it. It was delivered in no
   trace, and the job held in an unsampled one of its own. A frame a test
   `deliver`s is delivered in its `frameTrace`, where it was delivered in none.
-- With the bus log on, a frame whose payload holds a number past the
-  greatest double has no RECV line, where its line wrote `1e+400`. Its
-  refusal is reported on the transport's failures, as `TransportError` coded
-  `error` saying "the stream carried a payload on <channel> the bus log
-  refuses: 1e+400 is no JSON number", and the frame is delivered as before,
-  as every Xynolog SDK does. A bus log line never fails the call it logs.
 - A job a worker holds when `Xynolog.Worker.stop` stops it is failed in the
   job's own trace, the one its claim's reply arrived in (WORKER-CONTRACT
   T1), where it was failed in none. A job a claim is answered with as the

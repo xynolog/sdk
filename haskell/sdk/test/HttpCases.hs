@@ -845,12 +845,12 @@ httpFaults peer http client resource clock waits = do
       continued <- Stream.head_ frames
       require "a malformed frame ended the stream" (fmap Transport.carriedCorrelationId continued == Just (Just "after-refusal"))
 
-    -- The bus log is on: a frame whose payload holds a number beyond the
-    -- greatest double has no RECV line. Its refusal is reported, and it and
-    -- the frame after it are delivered. The peer is sent 1e400 as its digits,
+    -- A frame whose payload holds a number beyond the greatest double is
+    -- refused by the stream and told to its readers with no payload, and the
+    -- frame after it is delivered. The peer is sent 1e400 as its digits,
     -- which it carries as they are.
-    reach peer "a payload the bus log refuses"
-    Transport.errors (Http.transport http) $ \failures -> Transport.frames (Http.transport http) channel $ \frames -> do
+    reach peer "a number no double holds"
+    Transport.frames (Http.transport http) channel $ \frames -> do
       postControl
         peer
         "/test/publish"
@@ -860,12 +860,15 @@ httpFaults peer http client resource clock waits = do
             ]
         )
       publish "after-past-doubles"
-      heard <- Stream.head_ failures
-      require
-        ("a payload the bus log refuses did not reach the failure report: " ++ show heard)
-        (heard == Just (TransportError Code.TransportError ("the stream carried a payload on " <> channel <> " the bus log refuses: 1e+400 is no JSON number") Nothing Nothing))
       delivered <- Stream.toList_ (Stream.take 2 frames)
-      require "a payload the bus log refuses was not delivered, or ended the stream" (map Transport.carriedCorrelationId delivered == [Just "past-doubles", Just "after-past-doubles"])
+      case delivered of
+        [Transport.FrameRejected refused, after] ->
+          require
+            ("the stream did not refuse a number no double holds, or refused it otherwise: " ++ show refused)
+            ( refused == FrameRefusal channel "payload.carried" FrameRefusalReasonMalformed Nothing Nothing (Just "past-doubles")
+                && Transport.carriedCorrelationId after == Just "after-past-doubles"
+            )
+        _ -> ioError (userError ("a number no double holds was not refused, or ended the stream: " ++ show delivered))
 
     reach peer "emit retries"
     postControl peer "/test/config" (object ["emitStatuses" .= ([429, 503] :: [Int])])

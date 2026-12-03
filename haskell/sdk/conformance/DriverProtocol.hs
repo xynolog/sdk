@@ -15,7 +15,7 @@ import System.IO (hFlush, stdout)
 import Xynolog.Delegation qualified as Delegation
 import Xynolog.ErrorCodes qualified as Code
 import Xynolog.Errors
-import Xynolog.Types (ConformanceDriverLine (..), ConformanceDriverLineAbandoned (..), ConformanceDriverLineAbandonedAbandoned (..), ConformanceDriverLineFailed (..), ConformanceDriverLineMisuse (..), ConformanceDriverLineOk (..), ConformanceDriverLineReady (..), ConformanceDriverLineReadyReady (..), ConformanceDriverLineUnsupported (..), ConformanceDriverLineUnsupportedUnsupported (..), ConformanceFailure (..))
+import Xynolog.Types (ConformanceDriverLine (..), ConformanceDriverLineAbandoned (..), ConformanceDriverLineAbandonedAbandoned (..), ConformanceDriverLineFailed (..), ConformanceDriverLineMisuse (..), ConformanceDriverLineOk (..), ConformanceDriverLineReady (..), ConformanceDriverLineReadyReady (..), ConformanceDriverLineUnsupported (..), ConformanceDriverLineUnsupportedUnsupported (..), ConformanceFailure (..), HttpStatus (..))
 import Xynolog.WireJson (wireJson)
 import Xynolog.Worker qualified as Worker
 
@@ -37,7 +37,7 @@ optional fields key = traverse decode (KM.lookup key fields)
 failure :: SomeException -> Maybe ConformanceFailure
 failure exception
   | Just problem <- fromException exception =
-      Just (ConformanceFailure {conformanceFailureCode = (Just (Code.transportCode (transportErrorCode problem))), conformanceFailureDetail = (transportErrorMessage problem), conformanceFailureFailureClass = Nothing, conformanceFailureStatus = (toInteger <$> httpStatus problem)})
+      Just (ConformanceFailure {conformanceFailureCode = (Just (Code.transportCode (transportErrorCode problem))), conformanceFailureDetail = (transportErrorMessage problem), conformanceFailureFailureClass = Nothing, conformanceFailureStatus = (HttpStatus . toInteger <$> httpStatus problem)})
   | Just problem <- fromException exception =
       Just (ConformanceFailure {conformanceFailureCode = (Just (Code.busRequestCode (busRequestErrorCode problem))), conformanceFailureDetail = (busRequestErrorMessage problem), conformanceFailureFailureClass = Nothing, conformanceFailureStatus = Nothing})
   | Just problem <- fromException exception =
