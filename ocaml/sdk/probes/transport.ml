@@ -512,7 +512,7 @@ let subscription_replay () =
         ]
       ~scopes:[] ~connect
       ~on_event:(fun _ -> incr deliveries)
-      ()
+      ~on_failure:failwith ()
   in
   let pending =
     Fiber.fork_promise ~sw (fun () ->
