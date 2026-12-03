@@ -17,8 +17,8 @@ import Data.Text (Text)
 import Data.Text qualified as Text
 import Data.Text.Encoding (encodeUtf8)
 import System.FilePath ((</>))
-import Xynolog.Internal.Codec (wireJson)
 import Xynolog.Types (JobProgress)
+import Xynolog.WireJson (wireJson)
 
 readTable :: FilePath -> FilePath -> IO Value
 readTable root name = Bytes.readFile (root </> "protocol/specs/src" </> name) >>= either (ioError . userError) pure . eitherDecodeStrict'

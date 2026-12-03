@@ -668,6 +668,44 @@ the coming release's, and gathers its changes as they land.
 - The corpus walk compares each value written back as the wire writes it
   (`xynolog.model.json_text`), so a number by its text. It took a float
   written back for any number equal to it.
+- **Breaking:** a NaN or an infinity a shape of the protocol holds is
+  refused as it is written, with the `ValueError` `json_text` raises: in a
+  `number` member emitted or sent, in a payload's open members, and in a
+  value a cache keeps. pydantic's JSON mode made one `None`, so it was
+  written as `null`. JSON has no text for one (RFC 8785, protocol#153). A
+  signal to the client's own bus (`browse.click`, `mark.submit`, …), and
+  anything `EventBus.publish` publishes, raises it too, in the signal's own
+  call, and nothing is published: a signal returns nothing, and its payload,
+  never written as text, delivered the NaN to the client's own parts. A
+  test emits each, signals each (`browse.click` with a NaN in its
+  rectangle), and keeps one, and holds that each is refused and none is
+  sent, delivered or stored.
+- **Breaking:** a cache that keeps its values writes a value as its persister
+  keeps it when the value is put in, so `Cache.set` and `Cache.patch` raise
+  the writer's refusal for one it cannot write, and the cache holds what it
+  held. They returned, and the debounced save raised later, where no caller
+  heard it. `CachePersister` has `written(key, value) -> str`, and its
+  `save` is given each value as `written` wrote it; `StoragePersister`
+  writes the value once, as it is put in. `Cache.attach` writes what the
+  cache already holds before it takes the persister, and raises the same
+  refusal.
+- Every JSON text the SDK writes is written by `json_text`: a stored
+  session, the registered knowledge bases, the open and last viewed
+  resources, the stream's places, the pending sign-in, the subscribe and
+  media-token request bodies and an upload's entity types. pydantic's JSON
+  writer wrote them, and would have written a NaN or an infinity as `null`
+  or `Infinity`.
+- **Breaking:** the sign-in store (`tokens.json`) is written in the one
+  layout every SDK writes it in, byte for byte: every object's members
+  sorted by key at every depth, those of a member that is not a sign-in
+  among them; each number and string as `json_text` writes it (`1.0` is
+  `1`, and what is not ASCII is written as it is, as `JSON.stringify`
+  writes it); two spaces of indentation, a member written `"key": value`,
+  an empty object `{}` and an empty array `[]`; and one newline at the end.
+  pydantic wrote it, with each object's members in the order they were read
+  and a sign-in's in `SignIn`'s field order, and each number in pydantic's
+  form (`1.0`). A test holds the store written from one input to its text,
+  byte for byte: the input and the text every SDK's test holds.
 
 ### Fixed
 

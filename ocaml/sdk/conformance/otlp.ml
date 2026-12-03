@@ -148,7 +148,7 @@ let make ~id ~post =
   let export path resource scope items values =
     if values <> [] then
       post path
-        (Yojson.Safe.to_string
+        (Xynolog.Json.write
            (`Assoc
               [
                 ( resource,

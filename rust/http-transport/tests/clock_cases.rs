@@ -1263,9 +1263,17 @@ impl CachePersister<String, usize> for Saves {
         None
     }
 
+    fn written(
+        &self,
+        _: &String,
+        value: &usize,
+    ) -> Result<String, Box<dyn std::error::Error + Send + Sync>> {
+        Ok(value.to_string())
+    }
+
     fn save<'a>(
         &'a self,
-        _: &'a HashMap<String, usize>,
+        _: &'a HashMap<String, String>,
     ) -> BoxFuture<'a, Result<(), Box<dyn std::error::Error + Send + Sync>>> {
         Box::pin(async move {
             self.0.fetch_add(1, Ordering::SeqCst);
@@ -1288,7 +1296,7 @@ fn save_debounce(_: Map<String, Value>) -> LocalBoxFuture<'static, Subject> {
             counted: Box::new(move || saves.0.load(Ordering::SeqCst)),
             act: Some(Box::new(move || {
                 changes.set(changes.get() + 1);
-                cache.set(&"a key".to_owned(), changes.get());
+                cache.set(&"a key".to_owned(), changes.get()).expect("set");
                 async {}.boxed_local()
             })),
             network: None,

@@ -191,7 +191,7 @@ let commit job subscription ~correlation_id ?timeout_ms ~resource ~annotations
       ignore
         (Http_wire.emit job.http ~client_id:job.client_id ~correlation_id
            ~trace:job.trace (B.request operation)
-           (Yojson.Safe.to_string (`Assoc fields)))
+           (Strict_json.write (`Assoc fields)))
     in
     Subscription.request subscription ~timeout_ms ~correlation_id operation
       ~send
@@ -344,7 +344,7 @@ let claim subscription http ~client_id ~correlation_id ?trace
     ignore
       (Http_wire.emit http ~client_id ~correlation_id ?trace
          (B.request operation)
-         (Yojson.Safe.to_string (`Assoc [ ("accepts", accepts) ])))
+         (Strict_json.write (`Assoc [ ("accepts", accepts) ])))
   in
   (* A claim that failed is refused with the bus code it failed with, or none
      when its failure has none; nothing pending is no refusal. *)

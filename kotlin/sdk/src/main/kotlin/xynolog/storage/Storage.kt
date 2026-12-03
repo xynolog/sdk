@@ -149,11 +149,13 @@ public class StoragePersister<K : Any, V : Any>(
         }
     }
 
-    override fun save(entries: Map<K, V>) {
+    /** An entry's value as the document writes it. */
+    override fun written(key: K, value: V): String = wireJson.encodeToJsonElement(this.value, value).toString()
+
+    override fun save(entries: Map<K, String>) {
         val now = BigDecimal.valueOf(System.currentTimeMillis())
-        val stored = entries.map { (k, v) ->
+        val stored = entries.map { (k, valueText) ->
             val keyText = wireJson.encodeToJsonElement(key, k).toString()
-            val valueText = wireJson.encodeToJsonElement(value, v).toString()
             val before = written[keyText]
             Triple(keyText, valueText, if (before != null && before.first == valueText) before.second else now)
         }.toMutableList()

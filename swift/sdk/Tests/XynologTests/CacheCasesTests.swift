@@ -132,23 +132,23 @@ private func hold(
 ) async throws {
   switch query {
   case .resource:
-    await live.resources.set(
+    try await live.resources.set(
       try decoded(ResourceId.self, key), value: try decoded(KeptResource.self, value))
   case .annotations:
-    await live.annotations.set(
+    try await live.annotations.set(
       try decoded(ResourceId.self, key), value: try decoded(KeptAnnotations.self, value))
   case .annotation:
     let annotation = try decoded(KeptAnnotation.self, value)
-    await live.details.set(
+    try await live.details.set(
       LiveQueries.AnnotationKey(
         resource: targetSource(annotation.target), annotation: try decoded(AnnotationId.self, key)),
       value: annotation)
   case .entityTypes:
     #expect(try key.text == keys.whole)
-    await live.entityTypes.replace(.ready(value: try decoded(KeptEntityTypes.self, value)))
+    try await live.entityTypes.replace(.ready(value: decoded(KeptEntityTypes.self, value)))
   case .tagSchemas:
     #expect(try key.text == keys.whole)
-    await live.tagSchemas.replace(.ready(value: try decoded(KeptTagSchemas.self, value)))
+    try await live.tagSchemas.replace(.ready(value: decoded(KeptTagSchemas.self, value)))
   }
 }
 

@@ -161,30 +161,30 @@ private func hold(_ query: CacheQuery, in live: LiveQueries) async throws {
     "resources": .array([]), "total": .number(0), "offset": .number(0), "limit": .number(10),
   ])
   switch query {
-  case .resource: await live.resources.set(resource, value: try keptDescriptor("res-1"))
+  case .resource: try await live.resources.set(resource, value: keptDescriptor("res-1"))
   case .annotations:
-    await live.annotations.set(
+    try await live.annotations.set(
       resource,
       value: GetAnnotationsResponse(
         annotations: [try keptAnnotation("ann-1", of: "res-1")], total: 1))
   case .annotation:
     let annotation = try keptAnnotation("ann-1", of: "res-1")
-    await live.details.set(
+    try await live.details.set(
       LiveQueries.AnnotationKey(resource: resource, annotation: annotation.id), value: annotation)
-  case .events: await live.events.set(resource, value: [])
-  case .referencedBy: await live.referencedBy.set(resource, value: [])
+  case .events: try await live.events.set(resource, value: [])
+  case .referencedBy: try await live.referencedBy.set(resource, value: [])
   case .resources:
-    await live.listedResources.set(
+    try await live.listedResources.set(
       BrowseResourcesRequest(), value: try decoded(ListResourcesResponse.self, listed))
   case .matchedResources:
     var matched = try listed.object
     matched["matchKind"] = .string("lexical")
-    await live.matchedResources.set(
+    try await live.matchedResources.set(
       MatchResourcesRequest("one", filters: ResourceSearchFilters()),
       value: try decoded(MatchResourcesResponse.self, .object(matched)))
-  case .entityTypes: await live.entityTypes.replace(.ready(value: ["Person"]))
-  case .tagSchemas: await live.tagSchemas.replace(.ready(value: []))
-  case .engines: await live.engines.replace(.ready(value: []))
+  case .entityTypes: try await live.entityTypes.replace(.ready(value: ["Person"]))
+  case .tagSchemas: try await live.tagSchemas.replace(.ready(value: []))
+  case .engines: try await live.engines.replace(.ready(value: []))
   }
 }
 
@@ -251,7 +251,7 @@ private func hold(_ query: CacheQuery, in live: LiveQueries) async throws {
   #expect(keeping.attach(jo) == LastEventIds([:]))
   let resource = try ResourceId("res-1")
   keeping.heard("p-res-1-7", in: resource)
-  keeping.store(.resource, resource, try keptDescriptor("res-1"))
+  try keeping.store(.resource, resource, keptDescriptor("res-1"))
   keeping.close()
   let written = try JSONDecoder().decode(
     JSONValue.self, from: Data(try #require(storage.get(prefix + "kb-a." + jo)).utf8)

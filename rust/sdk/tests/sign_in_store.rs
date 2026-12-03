@@ -587,6 +587,75 @@ async fn forgetting_what_is_not_kept_writes_nothing() {
     assert_eq!(home.written_at(), written);
 }
 
+/// The one layout every Xynolog SDK writes the store in, held to the same
+/// input and the same bytes in all nine: members sorted by key at every
+/// depth by code point, two spaces of indentation, `"key": value`, each
+/// number as every SDK writes one, strings escaped as `JSON.stringify`
+/// escapes them, a sign-in's own text written back as it was read, and a
+/// newline at the end. The input is ASCII, its other characters JSON
+/// escapes; those the store writes raw are spelled in what is expected with
+/// Rust's `\u{..}` escapes: é, U+2028, DEL, ～ and 😀.
+#[tokio::test]
+async fn the_store_is_written_in_the_layout_every_sdk_writes() {
+    let input = r#"{"local:gone":{"token":"g","obtainedAt":"2026-01-01T00:00:00Z","issuer":"https://issuer.example","tokenEndpoint":"https://issuer.example/token"},"codespace:o/r":{"tokenEndpoint":"https://issuer.example/token","token":"a.b.c","issuer":"https://issuer.example","obtainedAt":"2026-01-01T00:00:00Z","refreshToken":"r","email":"\u00e9@example.org"},"later":{"9":true,"10":[],"Z":null,"a":{},"\uff5e":"fullwidth","\ud83d\ude00":"astral","numbers":[1.0,-0,1e21,1e-7,0.1,100,2.5e-3,1E2],"text":"<b>&\/\u00e9\u2028\u007f\u001f\n\t\"\\\b\f","nested":[{"y":1.50,"x":[]}]},"Future":{"weight":1.0}}"#;
+    let expected = concat!(
+        r#"{
+  "Future": {
+    "weight": 1
+  },
+  "codespace:o/r": {
+    "email": ""#,
+        "\u{e9}",
+        r#"@example.org",
+    "issuer": "https://issuer.example",
+    "obtainedAt": "2026-01-01T00:00:00Z",
+    "refreshToken": "r",
+    "token": "a.b.c",
+    "tokenEndpoint": "https://issuer.example/token"
+  },
+  "later": {
+    "10": [],
+    "9": true,
+    "Z": null,
+    "a": {},
+    "nested": [
+      {
+        "x": [],
+        "y": 1.5
+      }
+    ],
+    "numbers": [
+      1,
+      0,
+      1e+21,
+      1e-7,
+      0.1,
+      100,
+      0.0025,
+      100
+    ],
+    "text": "<b>&/"#,
+        "\u{e9}\u{2028}\u{7f}",
+        r#"\u001f\n\t\"\\\b\f",
+    ""#,
+        "\u{ff5e}",
+        r#"": "fullwidth",
+    ""#,
+        "\u{1f600}",
+        r#"": "astral"
+  }
+}
+"#,
+    );
+    let home = Home::new();
+    std::fs::create_dir_all(&home.dir).expect("a directory");
+    std::fs::write(home.path(), input).expect("a file");
+
+    home.entry("local:gone").forget().await.expect("forgotten");
+
+    assert_eq!(home.text(), expected);
+}
+
 #[tokio::test]
 async fn what_the_file_holds_that_is_not_this_sign_in_is_written_back_as_it_was() {
     let home = Home::new();

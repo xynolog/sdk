@@ -29,7 +29,7 @@ from xynolog.bus import Typed
 from xynolog.channel import Channel, ScopedChannel
 from xynolog.events import Broadcast, Events
 from xynolog.identifiers import ResourceId
-from xynolog.model import WireModel
+from xynolog.model import WireModel, json_text
 from xynolog.transport import Frame, FrameSink
 from xynolog.types import FrameRefusal
 
@@ -66,7 +66,14 @@ class EventBus(FrameSink):
     def emit(
         self, channel: str, payload: Mapping[str, JsonValue], *, scope: ResourceId | None = None, correlation_id: str | None = None
     ) -> None:
-        """Publish one frame on the channel named `channel`: to everyone, or into `scope`."""
+        """Publish one frame on the channel named `channel`: to everyone, or into `scope`.
+
+        A payload JSON has no text for, one holding a NaN or an infinity, is
+        refused in this call with the `ValueError` `json_text` raises, and
+        nothing is published: a signal returns nothing, so its caller's own
+        call is where it is heard.
+        """
+        json_text(dict(payload))
         self.deliver(Frame(channel=channel, payload=payload, correlation_id=correlation_id, scope=scope))
 
     def publish[P: WireModel](
@@ -77,7 +84,7 @@ class EventBus(FrameSink):
         scope: ResourceId | None = None,
         correlation_id: str | None = None,
     ) -> None:
-        """Publish one frame of `channel`: to everyone, or into `scope`."""
+        """Publish one frame of `channel`: to everyone, or into `scope`. A payload `emit` refuses is refused here too."""
         self.emit(channel.name, channel.encode(payload), scope=scope, correlation_id=correlation_id)
 
     def frames_on(self, channel: str, *, scope: ResourceId | None = None) -> Events[Frame | FrameRefusal]:

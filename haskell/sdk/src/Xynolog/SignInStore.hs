@@ -20,7 +20,7 @@ import Control.Concurrent.MVar
 import Control.Exception (IOException, bracketOnError, catch, finally, throwIO)
 import Control.Monad (unless, when)
 import Crypto.Random (getRandomBytes)
-import Data.Aeson (Object, Result (..), Value (..), eitherDecodeStrict', encode, fromJSON, toJSON)
+import Data.Aeson (Object, Result (..), Value (..), eitherDecodeStrict', fromJSON, toJSON)
 import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KM
 import Data.ByteString qualified as Bytes
@@ -50,6 +50,7 @@ import Xynolog.Internal.SignIn qualified as SignIn
 import Xynolog.Retry qualified as Retry
 import Xynolog.Tokens qualified as Tokens
 import Xynolog.Types (AccessToken (..), SignIn (..), StoredSession (..), System (..))
+import Xynolog.WireJson (indentedWireJson)
 
 data SignInStoreOptions = SignInStoreOptions
   { signInStoreTime :: Retry.RetryOptions,
@@ -135,7 +136,7 @@ writeDocument store document = do
                     )
   bracketOnError (openBinaryFile temporary WriteMode) cleanup $ \handle -> do
     Native.fileMode temporary
-    Lazy.hPut handle (encode (Object document))
+    Lazy.hPut handle (indentedWireJson (Object document))
     hFlush handle
     hClose handle
     renameFile temporary (path store)

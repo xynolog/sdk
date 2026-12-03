@@ -409,7 +409,9 @@ func TestAPlaceIsNotWrittenBeforeTheRefresherHasTakenItsEvent(t *testing.T) {
 	}
 
 	// The client holds the resource, and has kept it; the stream holds its scope.
-	client.live.resource.Set(resource, readJSON[api.ResourceDescriptor](t, `{"@context":"https://schema.org","@id":"res-1","name":"One","representations":[]}`))
+	if err := client.live.resource.Set(resource, readJSON[api.ResourceDescriptor](t, `{"@context":"https://schema.org","@id":"res-1","name":"One","representations":[]}`)); err != nil {
+		t.Fatal(err)
+	}
 	until(t, "the resource kept", client.PersistenceSettled)
 	defer transport.SubscribeToResource(resource)()
 	until(t, "a subscription of the resource's scope", func() bool { _, ok := gateway.asked(1); return ok })

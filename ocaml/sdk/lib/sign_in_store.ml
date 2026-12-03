@@ -155,8 +155,7 @@ let write t entries =
       close_out_noerr stream;
       if not !renamed then Unix.unlink path)
     (fun () ->
-      output_string stream (Yojson.Safe.to_string (`Assoc entries));
-      output_char stream '\n';
+      output_string stream (Strict_json.write_indented (`Assoc entries));
       flush stream;
       Unix.fsync (Unix.descr_of_out_channel stream);
       close_out stream;

@@ -5,7 +5,12 @@
  * opened afresh for each sending, so neither half is ever sent without them.
  */
 
-import { uuidV4, type PutBinaryRequest, type components } from '@xynolog/core';
+import {
+  refuseNonFinite,
+  uuidV4,
+  type PutBinaryRequest,
+  type components,
+} from '@xynolog/core';
 
 /** An upload's members, as the gateway's `ResourceUpload` names them. */
 type UploadField = keyof components['schemas']['ResourceUpload'];
@@ -32,7 +37,7 @@ const UPLOAD_FORM: {
   file: filePartOf,
   entityTypes: (request) =>
     request.entityTypes && request.entityTypes.length > 0
-      ? JSON.stringify(request.entityTypes)
+      ? JSON.stringify(request.entityTypes, refuseNonFinite)
       : undefined,
   language: (request) => request.language || undefined,
   sourceAnnotationId: (request) =>
@@ -41,7 +46,9 @@ const UPLOAD_FORM: {
     request.sourceResourceId ? String(request.sourceResourceId) : undefined,
   generationPrompt: (request) => request.generationPrompt || undefined,
   generator: (request) =>
-    request.generator ? JSON.stringify(request.generator) : undefined,
+    request.generator
+      ? JSON.stringify(request.generator, refuseNonFinite)
+      : undefined,
   jobId: (request) => request.jobId || undefined,
   cloneToken: (request) => request.cloneToken || undefined,
   archiveOriginal: (request) =>

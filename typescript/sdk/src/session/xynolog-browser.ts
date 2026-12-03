@@ -36,6 +36,7 @@ import {
   LAST_VIEWED_RESOURCE_BY_KB_KEY,
   OPEN_RESOURCES_BY_KB_KEY,
   STORAGE_KEY,
+  refuseNonFinite,
   type ClientTiming,
   type EventMap,
   type KbDescription,
@@ -184,7 +185,7 @@ function changeKept<T>(
   let written: T | undefined;
   storage.update(key, (stored) => {
     written = change(read(stored));
-    return JSON.stringify(written);
+    return JSON.stringify(written, refuseNonFinite);
   });
   if (written === undefined)
     throw new Error(`The storage did not change ${key}`);

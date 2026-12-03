@@ -28,7 +28,9 @@ as they change. A value that was kept is shown at once and asked for again the
 first time it is observed: nothing says it is still true. One given its
 persister after it began (`attach`) takes what was kept only for the keys it
 holds nothing for, alike. A save the persister refuses is still owed: the next
-change, or disposal, makes it.
+change, or disposal, makes it. A value is written as the persister keeps it
+when it is put in: one it cannot write is refused by the call that put it in,
+and the cache holds what it held.
 
 An observer that falls behind is given the latest state, not each one it
 missed: a state is what is true now.
@@ -55,8 +57,12 @@ class CachePersister[K, V](Protocol):
         """What was kept, asked once, when the cache is given the persister."""
         ...
 
-    def save(self, entries: Mapping[K, V]) -> None:
-        """Keep these: the cache's values, after they changed."""
+    def written(self, key: K, value: V) -> str:
+        """`value` as it is kept under `key`: what `save` is given for it. Raises for a value it cannot write."""
+        ...
+
+    def save(self, entries: Mapping[K, str]) -> None:
+        """Keep these: the cache's values, each as `written` wrote it, after they changed."""
         ...
 
 
@@ -94,10 +100,18 @@ class _Key[V]:
         """The key's current fetch. An `invalidate`, a `set` or a `remove` lets
         go of it without waiting, so a fetch whose answer will never come
         cannot hold the key, and one let go of writes nothing (B9)."""
+        self.kept_as: str | None = None
+        """The key's value as the persister wrote it, while the cache keeps its values and the key has one: what a save keeps."""
 
     def known(self) -> bool:
         """Whether anything asked for the key and has not let go of it."""
         return self.in_flight is not None or not isinstance(self.state.value, CacheStatePending)
+
+
+def _ready[V](held: _Key[V], value: V, kept_as: str | None) -> None:
+    """The key holds `value`, kept as `kept_as`."""
+    held.state.set(CacheStateReady(status="ready", value=value))
+    held.kept_as = kept_as
 
 
 async def _joined[V](fetch: asyncio.Task[V]) -> V:
@@ -170,14 +184,23 @@ class Cache[K: Hashable, V](StateUnit):
             return
         if self._persister is not None:
             raise RuntimeError("a cache keeps its values with one persister")
+        # Written before the persister is taken: a value it cannot write refuses it, and the cache is left as it was.
+        held_as = {
+            key: persister.written(key, state.value)
+            for key, held in self._keys.items()
+            if isinstance(state := held.state.value, CacheStateReady)
+        }
         self._persister = persister
+        for key, kept_as in held_as.items():
+            self._keys[key].kept_as = kept_as
         kept = persister.load()
         if kept is None:
             return
         for key, value in kept.items():
             held = self._keys.get(key)
             if held is None or not held.known():
-                self._held(key).state.set(CacheStateReady(status="ready", value=value))
+                kept_as = persister.written(key, value)
+                _ready(self._held(key), value, kept_as)
                 self._kept.add(key)
 
     def _held(self, key: K) -> _Key[V]:
@@ -186,8 +209,16 @@ class Cache[K: Hashable, V](StateUnit):
             held = self._keys[key] = _Key(CacheStatePending(status="pending"))
         return held
 
-    def _values(self) -> dict[K, V]:
-        return {key: held.state.value.value for key, held in self._keys.items() if isinstance(held.state.value, CacheStateReady)}
+    def _written(self, key: K, value: V) -> str | None:
+        """`value` as the persister keeps it under `key`, when the cache keeps its values.
+
+        Written as the value is put in, so the call that puts in one the persister cannot write raises.
+        """
+        return None if self._persister is None else self._persister.written(key, value)
+
+    def _entries(self) -> dict[K, str]:
+        """What a save keeps: each value the cache holds, as the persister wrote it."""
+        return {key: held.kept_as for key, held in self._keys.items() if held.kept_as is not None}
 
     def _owe_a_save(self) -> None:
         """The values changed: save them once they have stopped changing."""
@@ -206,7 +237,7 @@ class Cache[K: Hashable, V](StateUnit):
         # Owed no longer while the persister writes: a place riding this write (`xynolog.resume`) is held back by what else is owed.
         self._owed = False
         try:
-            self._persister.save(self._values())
+            self._persister.save(self._entries())
         except BaseException:
             self._owed = True
             raise
@@ -260,7 +291,7 @@ class Cache[K: Hashable, V](StateUnit):
         held, flight = settling
         for change in flight.patches:
             value = change(value)
-        held.state.set(CacheStateReady(status="ready", value=value))
+        _ready(held, value, self._written(key, value))
         self._owe_a_save()
         return value
 
@@ -387,6 +418,7 @@ class Cache[K: Hashable, V](StateUnit):
         held = self._held(key)
         held.in_flight = None
         held.state.set(CacheStateFailed(status="failed", error=gone))
+        held.kept_as = None
         self._owe_a_save()
 
     def set(self, key: K, value: V) -> None:
@@ -394,14 +426,17 @@ class Cache[K: Hashable, V](StateUnit):
 
         A fetch in flight is let go of, as a removal lets it go (B13b): it was
         asked before the write, so its answer can be the value the write
-        replaced. What it answers goes to its own awaiters alone.
+        replaced. What it answers goes to its own awaiters alone. A cache that
+        keeps its values writes `value` as its persister keeps it first, and
+        raises what that raises for one it cannot write, holding what it held.
         """
         if self._disposed:
             return
+        kept_as = self._written(key, value)
         self._kept.discard(key)
         held = self._held(key)
         held.in_flight = None
-        held.state.set(CacheStateReady(status="ready", value=value))
+        _ready(held, value, kept_as)
         self._owe_a_save()
 
     def patch(self, key: K, change: Callable[[V], V]) -> None:
@@ -412,18 +447,23 @@ class Cache[K: Hashable, V](StateUnit):
         is kept with that fetch, and applied to its answer after those made
         before it. A key with neither a value nor a fetch in flight is left as
         it is (B20). A value an earlier cache kept stays one (B18): the rest
-        of it is not known to be current.
+        of it is not known to be current. A patched value the persister cannot
+        write is refused as `set` refuses one, and the patch is not kept.
         """
         if self._disposed:
             return
         held = self._keys.get(key)
         if held is None:
             return
+        state = held.state.value
+        patched = None
+        if isinstance(state, CacheStateReady):
+            value = change(state.value)
+            patched = (value, self._written(key, value))
         if held.in_flight is not None:
             held.in_flight.patches.append(change)
-        state = held.state.value
-        if isinstance(state, CacheStateReady):
-            held.state.set(CacheStateReady(status="ready", value=change(state.value)))
+        if patched is not None:
+            _ready(held, *patched)
             self._owe_a_save()
 
     @override

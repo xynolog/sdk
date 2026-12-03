@@ -3,16 +3,24 @@
  * the table every implementation that reads and writes a payload runs.
  *
  * A transport reads a frame's text with `JSON.parse`, which reads a number as
- * the double nearest it, and writes a payload with `JSON.stringify`, which
- * writes a double as ECMA-262's Number::toString does: the rule itself. Each
- * case is read here as the `percentage` of a `job:report-progress` payload,
- * and of the progress it carries, as a client reads what its transport
- * delivers (`asDeclared`), and the payload is written back.
+ * the double nearest it, and writes a payload with `JSON.stringify` and
+ * `refuseNonFinite`, which writes a double as ECMA-262's Number::toString
+ * does: the rule itself. Each case is read here as the `percentage` of a
+ * `job:report-progress` payload, and of the progress it carries, as a client
+ * reads what its transport delivers (`asDeclared`), and the payload is
+ * written back.
+ *
+ * A NaN or an infinity has no JSON text, and RFC 8785 refuses to write one,
+ * where `JSON.stringify` alone writes `null`: `refuseNonFinite` refuses it,
+ * as a `TypeError`, wherever it is in what is written.
  */
 
 import { describe, it, expect } from 'vitest';
 import { asDeclared, Refused } from '../bus';
 import type { EventMap } from '../bus-protocol';
+import { ContentFormat } from '../held-kinds';
+import { jobId, resourceId } from '../identifiers';
+import { refuseNonFinite } from '../refuse-non-finite';
 import { said } from '../required';
 import { table } from './cases/json_number_cases';
 
@@ -38,7 +46,55 @@ describe('a number member is written as Number::toString writes it (protocol/spe
         throw new Error(
           `${payloadText(read)} was not read: ${said(payload.refusal)}`,
         );
-      expect(JSON.stringify(payload)).toBe(payloadText(written));
+      expect(JSON.stringify(payload, refuseNonFinite)).toBe(
+        payloadText(written),
+      );
     },
   );
+});
+
+describe('a number with no finite value is refused where it is written', () => {
+  const NON_FINITE = [NaN, Infinity, -Infinity];
+
+  it.each(NON_FINITE)("a payload's named number, %s, is refused", (held) => {
+    const payload: EventMap['job:report-progress'] = {
+      resourceId: resourceId('r1'),
+      jobId: jobId('j1'),
+      jobType: 'mark',
+      percentage: 50,
+      progress: { percentage: held },
+    };
+    expect(() => JSON.stringify(payload, refuseNonFinite)).toThrow(
+      new TypeError(
+        `The member percentage is ${String(held)}, which is no number JSON writes`,
+      ),
+    );
+  });
+
+  it.each(NON_FINITE)("an open payload's number, %s, is refused", (held) => {
+    const payload: EventMap['yield:create'] = {
+      name: 'Notes',
+      storageUri: 'file://notes.md',
+      contentChecksum: 'sha256-0',
+      byteSize: 1,
+      format: ContentFormat('text/markdown'),
+      generator: {
+        '@type': 'Software',
+        parameters: { sampling: [{ temperature: held }] },
+      },
+    };
+    expect(() => JSON.stringify(payload, refuseNonFinite)).toThrow(
+      new TypeError(
+        `The member temperature is ${String(held)}, which is no number JSON writes`,
+      ),
+    );
+  });
+
+  it.each(NON_FINITE)('a value that is %s is refused', (held) => {
+    expect(() => JSON.stringify(held, refuseNonFinite)).toThrow(
+      new TypeError(
+        `The value is ${String(held)}, which is no number JSON writes`,
+      ),
+    );
+  });
 });

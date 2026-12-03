@@ -710,6 +710,33 @@ cachePersistence? })`, `GatherNamespace`, `MatchNamespace` and
   connection is stalled waits on the gateway's stall, not on its source going
   quiet, and holds no bound on what the source gave: how much the HTTP stack
   takes before it blocks is the host's.
+- **Breaking:** a NaN or an infinity, which JSON has no text for and RFC 8785
+  refuses to write, is refused wherever the SDK sends or keeps JSON, where
+  `JSON.stringify` wrote `null` in its place. `@xynolog/core` exports
+  `refuseNonFinite`, the replacer each such write is made with; it throws a
+  `TypeError`, as `JSON.stringify` refuses any value that does not encode. An
+  emit, a bus request and a subscription's body, an upload's `entityTypes`
+  and `generator`, a client assertion's segments, the canonical form an
+  annotation's id is hashed from, a kept query's document and the stream's
+  places, a stored session, the knowledge bases, a pending authorization, a
+  browser's open and last-viewed resources, the sign-in store's file, and
+  `@xynolog/react-ui`'s `useLocalStorage` are written with it. An emit whose
+  payload holds one rejects with that `TypeError` before its line is written
+  or anything is sent; a kept query's save is refused as a save the storage
+  refuses. A signal of the viewer's own on its local bus (`browse.click` and
+  `openResource`, `match.requestSearch`, `mark.request`, `submit` and
+  `reportDeleteError`, `beckon.hover` and `sparkle`, `bind.initiate` and
+  `reportBodyError`, `yield.clone`) writes its payload with it before it is
+  emitted: one that holds a NaN or an infinity throws that `TypeError` in the
+  signal's own call, and no subscriber receives it. `requestSearch` refused
+  one only later, as a `match:search-failed` frame.
+- **Breaking:** the sign-in store (`tokens.json`) is written in the one
+  layout every SDK writes it in: each object's members sorted by key, by code
+  point, at every depth, those it does not understand among them; two spaces
+  of indentation a level, each member and item on a line of its own; each
+  number by the rule; one newline at the end. It wrote each object's members
+  in the order `JSON.stringify` enumerates them. `@xynolog/core` exports
+  `byCodePoint`, the order it sorts them in.
 
 ### Removed
 

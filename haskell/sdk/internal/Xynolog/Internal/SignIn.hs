@@ -6,7 +6,7 @@ import Control.Concurrent.Async (wait, waitCatch)
 import Control.Concurrent.STM
 import Control.Exception (mask, onException)
 import Control.Monad (when)
-import Data.Aeson (eitherDecodeStrict', encode)
+import Data.Aeson (eitherDecodeStrict')
 import Data.ByteString.Lazy qualified as Lazy
 import Data.Text (Text)
 import Data.Text.Encoding (decodeUtf8, encodeUtf8)
@@ -14,6 +14,7 @@ import OpenTelemetry.Context.ThreadLocal.Propagation (tracedAsync)
 import Xynolog.Internal.Stored qualified as Stored
 import Xynolog.SessionStorage qualified as Storage
 import Xynolog.Types (AccessToken (..), IssuedTokens (..), StoredSession (..))
+import Xynolog.WireJson (wireJson)
 
 data KeptSignIn = KeptSignIn
   { held :: IO (Maybe StoredSession),
@@ -69,7 +70,7 @@ keptIn storage identity =
          in case rotation current before issued of
               Gone -> (raw, Nothing)
               AlreadyRenewed access -> (raw, Just access)
-              WriteTokens next -> (Just (decodeUtf8 (Lazy.toStrict (encode next))), Just (accessTokenValue (storedSessionAccess next)))
+              WriteTokens next -> (Just (decodeUtf8 (Lazy.toStrict (wireJson next))), Just (accessTokenValue (storedSessionAccess next)))
     )
     (Stored.clearStoredSession storage identity)
     ( \observe -> Storage.subscribe storage $ \key raw -> when (key == Stored.sessionKey identity) $ case raw of

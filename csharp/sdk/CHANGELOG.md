@@ -89,6 +89,18 @@ the coming release's, and gathers its changes as they land.
   `e`, a `+` only on a positive one and no leading zero (`1e+21`, `1e-7`),
   where it was `1E+21` and `1E-07`. A JSON value a model carries unread is
   still written as it was read.
+  - **Breaking:** the sign-in store (`tokens.json`) is written in the one
+    layout every SDK writes, byte for byte: `JSON.stringify(value, null, 2)`'s
+    two-space indentation and `"key": value`, `{}` and `[]` when empty, every
+    object's members sorted by code point at every depth, each number by the
+    rule above, and one closing `\n`. Members the SDK does not understand are
+    sorted too, and their numbers are written by the rule (`1.0` read is `1`
+    written), where they were written as read. A string escapes only `"`, `\`
+    and the control characters, as `JSON.stringify` does, with lower-case hex
+    (`\u001f`); it was System.Text.Json's default escaping, which escaped the
+    HTML-sensitive characters (`<`, `>`, `&`, `'`, `+` and more) and every
+    non-ASCII character. The members were in the order read and kept, and on
+    Windows its lines ended in `\r\n`.
 - **Breaking:** the SDK takes protocol#151, under which a conformance case's
   `telemetry` is `recorded` or `dropped`, where it was `true`, and a
   conformance driver's `frame` line carries the trace the frame was delivered
@@ -630,6 +642,12 @@ the coming release's, and gathers its changes as they land.
   written back to the text it was read as, the form the corpus states every
   number in: `0.5` read is `0.5` written. They compared a number with a
   fraction by value.
+- A NaN or an infinity in a `number` member is refused, as RFC 8785 refuses
+  to write one, by the one converter every model writes its numbers through:
+  an emit, a request and a local signal (`EventBus.Emit`) each throw a
+  `JsonException` saying it is no JSON number, as for any payload that does
+  not encode, and send nothing. It was System.Text.Json's
+  `ArgumentException`. A test holds the refusal for a NaN and each infinity.
 
 ### Removed
 

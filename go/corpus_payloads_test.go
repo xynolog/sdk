@@ -74,7 +74,7 @@ func readFrame[P any](channel bus.Channel) func(json.RawMessage) (json.RawMessag
 		if faulty {
 			return nil, errors.New(fault.String())
 		}
-		return json.Marshal(read.Payload)
+		return WireJSON(read.Payload)
 	}
 }
 
@@ -100,7 +100,7 @@ func readEvent[P, E any](channel bus.Channel, event func(P) (E, error)) func(jso
 		if err != nil {
 			return nil, err
 		}
-		return json.Marshal(read)
+		return WireJSON(read)
 	}
 }
 

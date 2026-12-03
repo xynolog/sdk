@@ -1,5 +1,7 @@
 """Where a client keeps what must outlive it: text under a key, and one cache's values as one document there."""
 
+from collections.abc import Hashable, Mapping
+
 import pytest
 from kb import RESOURCE, descriptor
 from pydantic import JsonValue, TypeAdapter
@@ -16,6 +18,11 @@ _JSON = TypeAdapter[JsonValue](JsonValue)
 
 def persister(storage: MemoryStorage) -> StoragePersister[ResourceId, ResourceDescriptor]:
     return StoragePersister(storage, KEY, key=ResourceId, value=ResourceDescriptor)
+
+
+def save[K: Hashable, V](kept: StoragePersister[K, V], entries: Mapping[K, V]) -> None:
+    """Save `entries` as a cache saves them: each value as the persister writes it."""
+    kept.save({key: kept.written(key, value) for key, value in entries.items()})
 
 
 def at(monkeypatch: pytest.MonkeyPatch, milliseconds: int) -> None:
@@ -43,7 +50,7 @@ def test_a_caches_values_are_kept_as_one_document_as_the_wire_had_them_and_come_
     said = {**descriptor(RESOURCE), "addedByALaterRelease": {"kept": True}}
     resource = ResourceDescriptor.model_validate(said)
     at(monkeypatch, 1_000)
-    persister(storage).save({RESOURCE: resource})
+    save(persister(storage), {RESOURCE: resource})
     stored = storage.get(KEY)
     assert stored is not None
     assert _JSON.validate_json(stored) == {"version": 1, "entries": [[RESOURCE, said, 1_000]]}
@@ -71,21 +78,21 @@ def test_an_entry_keeps_the_time_its_value_was_received(monkeypatch: pytest.Monk
         return document["entries"]
 
     at(monkeypatch, 1_000)
-    keeping.save({RESOURCE: one})
+    save(keeping, {RESOURCE: one})
     at(monkeypatch, 2_000)
-    keeping.save({RESOURCE: one, other: two})
+    save(keeping, {RESOURCE: one, other: two})
     assert entries() == [[RESOURCE, descriptor(RESOURCE), 1_000], [other, descriptor(other), 2_000]]
     # A value that changed is written now; one that is gone is gone.
     at(monkeypatch, 3_000)
     renamed = ResourceDescriptor.model_validate(descriptor(other, "Renamed"))
-    keeping.save({other: renamed})
+    save(keeping, {other: renamed})
     assert entries() == [[other, descriptor(other, "Renamed"), 3_000]]
 
     # The next life's persister knows when each was received from the document, not from having written it.
     at(monkeypatch, 4_000)
     later = persister(storage)
     assert later.load() == {other: renamed}
-    later.save({other: renamed, RESOURCE: one})
+    save(later, {other: renamed, RESOURCE: one})
     assert entries() == [[other, descriptor(other, "Renamed"), 3_000], [RESOURCE, descriptor(RESOURCE), 4_000]]
 
 
@@ -162,7 +169,7 @@ def test_a_document_too_large_loses_the_entries_received_longest_ago_until_it_fi
     # Named at such length that a document of the first three is as large as one may be, and four do not fit.
     measuring = MemoryStorage()
     at(monkeypatch, 1_000)
-    persister(measuring).save({each: named(each, 1) for each in ids[:3]})
+    save(persister(measuring), {each: named(each, 1) for each in ids[:3]})
     stored = measuring.get(KEY)
     assert stored is not None
     spare = MAX_STORED_BYTES_COUNT - len(stored.encode())
@@ -173,21 +180,21 @@ def test_a_document_too_large_loses_the_entries_received_longest_ago_until_it_fi
     keeping = persister(storage)
     # Written at different times, the second-written first in the mapping.
     at(monkeypatch, 1_000)
-    keeping.save({ids[0]: values[ids[0]]})
+    save(keeping, {ids[0]: values[ids[0]]})
     at(monkeypatch, 2_000)
-    keeping.save({ids[1]: values[ids[1]], ids[0]: values[ids[0]]})
+    save(keeping, {ids[1]: values[ids[1]], ids[0]: values[ids[0]]})
     at(monkeypatch, 3_000)
-    keeping.save({ids[2]: values[ids[2]], ids[1]: values[ids[1]], ids[0]: values[ids[0]]})
+    save(keeping, {ids[2]: values[ids[2]], ids[1]: values[ids[1]], ids[0]: values[ids[0]]})
     assert sorted(kept(storage), key=str) == ids[:3]
     assert len((storage.get(KEY) or "").encode()) == MAX_STORED_BYTES_COUNT
 
     # A fourth does not fit: the one written longest ago goes, wherever the mapping has it.
     at(monkeypatch, 4_000)
-    keeping.save({ids[3]: values[ids[3]], ids[2]: values[ids[2]], ids[1]: values[ids[1]], ids[0]: values[ids[0]]})
+    save(keeping, {ids[3]: values[ids[3]], ids[2]: values[ids[2]], ids[1]: values[ids[1]], ids[0]: values[ids[0]]})
     assert kept(storage) == [ids[1], ids[2], ids[3]]
     # What went is forgotten: kept again, it is as new as when it came back.
     at(monkeypatch, 5_000)
-    keeping.save({ids[0]: values[ids[0]], ids[3]: values[ids[3]]})
+    save(keeping, {ids[0]: values[ids[0]], ids[3]: values[ids[3]]})
     stored = storage.get(KEY)
     assert stored is not None
     document = _JSON.validate_json(stored)
@@ -198,7 +205,7 @@ def test_a_document_too_large_loses_the_entries_received_longest_ago_until_it_fi
 
     # A document no entry fits in keeps none, and is still a document.
     alone = MemoryStorage()
-    persister(alone).save({ids[0]: named(ids[0], MAX_STORED_BYTES_COUNT)})
+    save(persister(alone), {ids[0]: named(ids[0], MAX_STORED_BYTES_COUNT)})
     assert kept(alone) == []
     assert persister(alone).load() == {}
 

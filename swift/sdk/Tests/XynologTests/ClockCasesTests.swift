@@ -920,7 +920,7 @@ private func saveDebounce(_ given: [String: JSONValue], _ clock: TestClock, _: C
   let changes = Counter()
   return Subject(
     counted: { saves.saved.count }, owed: { nil },
-    act: { await cache.set("a key", value: changes.add()) }, close: { cache.dispose() })
+    act: { try await cache.set("a key", value: changes.add()) }, close: { cache.dispose() })
 }
 
 /// A client's `mark.delegate`, over a transport that answers `job:create` with a job and every

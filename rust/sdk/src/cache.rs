@@ -37,9 +37,13 @@
 //! before that. A save may wait, and one is made at a time. Disposal begins
 //! the save it owes, once one under way has finished, and whoever disposed
 //! of the cache may wait for it (a client's close does); none is begun
-//! after it.
+//! after it. A value is written as the persister keeps it when it is put
+//! in, and a save is given that text: one the persister cannot write is
+//! refused by the `set` or `patch` that put it in, and the cache holds what
+//! it held.
 
 use crate::errors::{BusRequestError, BusRequestErrorCode, XynologError};
+use crate::json_number;
 use crate::locked;
 use crate::required::{Held, read_as};
 use crate::session::CACHE_DOCUMENT_VERSION;
@@ -113,12 +117,23 @@ pub trait CachePersister<K, V>: Send + Sync + 'static {
     /// given the persister.
     fn load(&self) -> Option<HashMap<K, V>>;
 
-    /// Keep these: the cache's values, after they changed. The error when
-    /// they could not be kept. A save may wait (for a sign-in it reads, for
-    /// a store it writes); the cache makes one at a time.
+    /// `value` as it is kept under `key`: what `save` is given for it. The
+    /// error for a value it cannot write (one that holds a NaN or an
+    /// infinity). Asked as a value is put in the cache, before it is, while
+    /// the cache is locked: it must not use the cache, nor wait.
+    fn written(
+        &self,
+        key: &K,
+        value: &V,
+    ) -> Result<String, Box<dyn std::error::Error + Send + Sync>>;
+
+    /// Keep these: the cache's values, each as `written` wrote it, after
+    /// they changed. The error when they could not be kept. A save may wait
+    /// (for a sign-in it reads, for a store it writes); the cache makes one
+    /// at a time.
     fn save<'a>(
         &'a self,
-        entries: &'a HashMap<K, V>,
+        entries: &'a HashMap<K, String>,
     ) -> BoxFuture<'a, Result<(), Box<dyn std::error::Error + Send + Sync>>>;
 }
 
@@ -145,10 +160,23 @@ impl<K, V> Clone for Keeping<K, V> {
     }
 }
 
+/// `value` as the persister keeps it under `key`, when the cache keeps its
+/// values: written as the value is put in, so the call that puts in one the
+/// persister cannot write is refused.
+fn written<K: CacheKey, V: CacheValue>(
+    keeping: Option<&Keeping<K, V>>,
+    key: &K,
+    value: &V,
+) -> Result<Option<String>, Box<dyn std::error::Error + Send + Sync>> {
+    keeping
+        .map(|keeping| keeping.persister.written(key, value))
+        .transpose()
+}
+
 impl<K: CacheKey, V: CacheValue> Keeping<K, V> {
     /// Save a cache's values; one the persister refuses is told. Whether
     /// they were kept.
-    async fn saved(&self, entries: &HashMap<K, V>) -> bool {
+    async fn saved(&self, entries: &HashMap<K, String>) -> bool {
         match self.persister.save(entries).await {
             Ok(()) => true,
             Err(unsaved) => {
@@ -196,6 +224,9 @@ struct Key<V> {
     /// without waiting, so a fetch whose answer will never come cannot hold
     /// the key.
     in_flight: Option<Flight<V>>,
+    /// The key's value as the persister wrote it, while the cache keeps its
+    /// values and the key has one: what a save keeps.
+    kept_as: Option<String>,
 }
 
 impl<V> Key<V> {
@@ -203,7 +234,14 @@ impl<V> Key<V> {
         Key {
             state: watch::channel(state).0,
             in_flight: None,
+            kept_as: None,
         }
+    }
+
+    /// The key holds `value`, kept as `kept_as`.
+    fn ready(&mut self, value: V, kept_as: Option<String>) {
+        self.state.send_replace(CacheState::Ready { value });
+        self.kept_as = kept_as;
     }
 
     /// Whether anything asked for the key and has not let go of it.
@@ -279,16 +317,13 @@ where
             .unwrap_or_else(|poisoned| poisoned.into_inner())
     }
 
-    fn values(state: &State<K, V>) -> HashMap<K, V> {
+    /// What a save keeps: each value the cache holds, as the persister
+    /// wrote it.
+    fn entries(state: &State<K, V>) -> HashMap<K, String> {
         state
             .keys
             .iter()
-            .filter_map(|(key, held)| {
-                held.state
-                    .borrow()
-                    .ready()
-                    .map(|value| (key.clone(), value.clone()))
-            })
+            .filter_map(|(key, held)| Some((key.clone(), held.kept_as.clone()?)))
             .collect()
     }
 
@@ -331,7 +366,7 @@ where
                 return;
             }
             state.saving = None;
-            (Inner::values(&state), state.keeping.clone())
+            (Inner::entries(&state), state.keeping.clone())
         };
         let Some(keeping) = keeping else {
             return;
@@ -408,7 +443,7 @@ where
     /// waits on it: a first ask that failed is asked once more (B14), and a
     /// second that fails fails a key that holds no value (B15). So a key whose
     /// current fetch has settled is not fetching, and one whose ask goes on is
-    /// (B17).
+    /// (B17). An answer the persister cannot write is the fetch's failure.
     fn settled(
         self: &Arc<Self>,
         key: &K,
@@ -416,21 +451,26 @@ where
         fetched: Result<V, Arc<dyn std::error::Error + Send + Sync>>,
     ) -> Result<V, Arc<dyn std::error::Error + Send + Sync>> {
         let mut state = self.state();
+        let State { keys, keeping, .. } = &mut *state;
         // Disposed while it was in flight.
-        let Some(held) = state.keys.get_mut(key) else {
+        let Some(held) = keys.get_mut(key) else {
             return fetched;
         };
         let Some(current) = held.in_flight.take_if(|flight| flight.number == number) else {
             return fetched;
         };
-        match (fetched, current.validation) {
-            (Ok(mut value), _) => {
-                for change in &current.patches {
-                    change(&mut value);
-                }
-                held.state.send_replace(CacheState::Ready {
-                    value: value.clone(),
-                });
+        let answered = fetched.and_then(|mut value| {
+            for change in &current.patches {
+                change(&mut value);
+            }
+            match written(keeping.as_ref(), key, &value) {
+                Ok(kept_as) => Ok((value, kept_as)),
+                Err(unwritten) => Err(Arc::from(unwritten)),
+            }
+        });
+        match (answered, current.validation) {
+            (Ok((value, kept_as)), _) => {
+                held.ready(value.clone(), kept_as);
                 self.owe_a_save(&mut state);
                 Ok(value)
             }
@@ -473,7 +513,7 @@ where
         let Some(keeping) = state.keeping.clone() else {
             return;
         };
-        let entries = Inner::values(state);
+        let entries = Inner::entries(state);
         begun(async move {
             keeping.saved(&entries).await;
         });
@@ -588,7 +628,10 @@ where
     /// key the cache does not know (`known`), and asked for again the first
     /// time it is observed, as a value kept by an earlier cache is; nothing
     /// is saved until a value next changes. A cache that is kept somewhere
-    /// already, or is disposed, is left as it is.
+    /// already, or is disposed, is left as it is. Each value it holds and
+    /// each it takes in is written as the persister keeps it first: one the
+    /// persister cannot write is told to `refused`, and the cache is left as
+    /// it was, kept nowhere.
     pub(crate) fn attach(&self, persister: Arc<dyn CachePersister<K, V>>, refused: Refused) {
         let kept = persister.load().unwrap_or_default();
         let mut state = self.inner.state();
@@ -602,14 +645,41 @@ where
         if *disposed || keeping.is_some() {
             return;
         }
-        for (key, value) in kept {
-            let held = keys
-                .entry(key.clone())
-                .or_insert_with(|| Key::new(CacheState::Pending));
-            if !held.known() {
-                held.state.send_replace(CacheState::Ready { value });
-                unasked.insert(key);
+        let mut held_as = Vec::new();
+        for (key, held) in keys.iter() {
+            if let Some(value) = held.state.borrow().ready() {
+                match persister.written(key, value) {
+                    Ok(kept_as) => held_as.push((key.clone(), kept_as)),
+                    Err(unwritten) => {
+                        refused(unwritten.as_ref());
+                        return;
+                    }
+                }
             }
+        }
+        let mut taken_in = Vec::new();
+        for (key, value) in kept {
+            if keys.get(&key).is_some_and(Key::known) {
+                continue;
+            }
+            match persister.written(&key, &value) {
+                Ok(kept_as) => taken_in.push((key, value, kept_as)),
+                Err(unwritten) => {
+                    refused(unwritten.as_ref());
+                    return;
+                }
+            }
+        }
+        for (key, kept_as) in held_as {
+            if let Some(held) = keys.get_mut(&key) {
+                held.kept_as = Some(kept_as);
+            }
+        }
+        for (key, value, kept_as) in taken_in {
+            keys.entry(key.clone())
+                .or_insert_with(|| Key::new(CacheState::Pending))
+                .ready(value, Some(kept_as));
+            unasked.insert(key);
         }
         *keeping = Some(Keeping { persister, refused });
     }
@@ -743,25 +813,30 @@ where
         held.state.send_replace(CacheState::Failed {
             error: Arc::from(gone),
         });
+        held.kept_as = None;
         self.inner.owe_a_save(&mut state);
     }
 
     /// The key's value is known: write it, asking for nothing. The fetch in
     /// flight is let go of: it was asked before the write, so its answer is
-    /// not written (B13b, B9).
-    pub fn set(&self, key: &K, value: V) {
+    /// not written (B13b, B9). A value the cache's persister cannot write
+    /// (`CachePersister::written`) is refused with its error, and the cache
+    /// is left as it is.
+    pub fn set(&self, key: &K, value: V) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         let mut state = self.inner.state();
         if state.disposed {
-            return;
+            return Ok(());
         }
+        let kept_as = written(state.keeping.as_ref(), key, &value)?;
         state.kept.remove(key);
         let held = state
             .keys
             .entry(key.clone())
             .or_insert_with(|| Key::new(CacheState::Pending));
         held.in_flight = None;
-        held.state.send_replace(CacheState::Ready { value });
+        held.ready(value, kept_as);
         self.inner.owe_a_save(&mut state);
+        Ok(())
     }
 
     /// Write part of the key's value (B13b): `change` makes the value the
@@ -770,28 +845,47 @@ where
     /// made before it, when that answer is written; it goes with that fetch.
     /// A key that holds neither is left as it is (B20). A value an earlier
     /// cache kept is still asked for again the first time it is observed.
+    /// A patched value the cache's persister cannot write
+    /// (`CachePersister::written`) is refused with its error, and the cache
+    /// is left as it is: the patch is not kept with the fetch in flight
+    /// either.
     /// `change` runs while the cache is locked, so it must not use the cache.
-    pub fn patch(&self, key: &K, change: impl Fn(&mut V) + Send + Sync + 'static) {
+    pub fn patch(
+        &self,
+        key: &K,
+        change: impl Fn(&mut V) + Send + Sync + 'static,
+    ) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         let mut state = self.inner.state();
         if state.disposed {
-            return;
+            return Ok(());
         }
-        let Some(held) = state.keys.get_mut(key) else {
-            return;
+        let State { keys, keeping, .. } = &mut *state;
+        let Some(held) = keys.get_mut(key) else {
+            return Ok(());
         };
-        let patched = held.state.send_if_modified(|current| match current {
+        let patched = match &*held.state.borrow() {
             CacheState::Ready { value } => {
-                change(value);
-                true
+                let mut patched = value.clone();
+                change(&mut patched);
+                Some(patched)
             }
-            CacheState::Pending | CacheState::Failed { .. } => false,
-        });
+            CacheState::Pending | CacheState::Failed { .. } => None,
+        };
+        let patched = match patched {
+            Some(patched) => {
+                let kept_as = written(keeping.as_ref(), key, &patched)?;
+                Some((patched, kept_as))
+            }
+            None => None,
+        };
         if let Some(flight) = &mut held.in_flight {
             flight.patches.push(Box::new(change));
         }
-        if patched {
+        if let Some((patched, kept_as)) = patched {
+            held.ready(patched, kept_as);
             self.inner.owe_a_save(&mut state);
         }
+        Ok(())
     }
 
     /// Whether what the cache holds may be ahead of what it has saved: a
@@ -840,7 +934,7 @@ where
             if let Some(Saving::Waiting(waiting)) = &state.saving {
                 waiting.abort();
             }
-            let entries = Inner::values(&state);
+            let entries = Inner::entries(&state);
             state.kept.clear();
             state.keys.clear();
             let Some(keeping) = state.keeping.clone() else {
@@ -872,15 +966,10 @@ where
 /// received, in milliseconds since the epoch.
 type Stored = (Value, Value, u64);
 
-#[derive(Serialize)]
-struct Document<'a> {
-    version: u64,
-    entries: &'a [Stored],
-}
-
 /// A `CachePersister` over a `SessionStorage`: the cache's values as one
 /// document under one key, stored.json's `cacheDocument`:
-/// `{"version": 1, "entries": [[key, value, stamp], …]}`.
+/// `{"version": 1, "entries": [[key, value, stamp], …]}`, each key and value
+/// written as every Xynolog SDK writes JSON (`json_number::to_string`).
 ///
 /// A document whose structure is not that one reads as nothing kept, and an
 /// entry whose key or value is not this cache's is skipped: a value is held
@@ -962,10 +1051,15 @@ where
         let mut kept = HashMap::new();
         let mut written = HashMap::new();
         for (key, value, at) in entries {
-            let (key_text, value_text) = (key.to_string(), value.to_string());
-            // An entry whose key or value is not this cache's is one it
-            // never kept. A value is held to the table first.
+            // An entry whose key or value is not this cache's, or that it
+            // cannot write back, is one it never kept. A value is held to
+            // the table first.
             let (Ok(key), Ok(value)) = (serde_json::from_value::<K>(key), read_as::<V>(value))
+            else {
+                continue;
+            };
+            let (Ok(key_text), Ok(value_text)) =
+                (json_number::to_string(&key), json_number::to_string(&value))
             else {
                 continue;
             };
@@ -976,19 +1070,40 @@ where
         Some(kept)
     }
 
+    /// An entry's value as the document writes it.
+    fn written(
+        &self,
+        _: &K,
+        value: &V,
+    ) -> Result<String, Box<dyn std::error::Error + Send + Sync>> {
+        Ok(json_number::to_string(value)?)
+    }
+
     /// Written as it is asked: a `SessionStorage` writes at once.
     fn save<'a>(
         &'a self,
-        entries: &'a HashMap<K, V>,
+        entries: &'a HashMap<K, String>,
     ) -> BoxFuture<'a, Result<(), Box<dyn std::error::Error + Send + Sync>>> {
         Box::pin(std::future::ready(self.write(entries)))
     }
 }
 
-impl<K: Serialize, V: Serialize> StoragePersister<K, V> {
+/// The document of `stored`, each entry's key and value text as written.
+fn document(stored: &[(String, &str, u64)]) -> String {
+    let entries: Vec<String> = stored
+        .iter()
+        .map(|(key, value, at)| format!("[{key},{value},{at}]"))
+        .collect();
+    format!(
+        r#"{{"version":{CACHE_DOCUMENT_VERSION},"entries":[{}]}}"#,
+        entries.join(",")
+    )
+}
+
+impl<K: Serialize, V> StoragePersister<K, V> {
     fn write(
         &self,
-        entries: &HashMap<K, V>,
+        entries: &HashMap<K, String>,
     ) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         let now = SystemTime::now()
             .duration_since(UNIX_EPOCH)
@@ -996,33 +1111,26 @@ impl<K: Serialize, V: Serialize> StoragePersister<K, V> {
                 u64::try_from(since.as_millis()).unwrap_or(u64::MAX)
             });
         let mut written = locked(&self.written);
-        let mut stored: Vec<Stored> = Vec::new();
+        let mut stored: Vec<(String, &str, u64)> = Vec::new();
         for (key, value) in entries {
-            let (key, value) = (serde_json::to_value(key)?, serde_json::to_value(value)?);
-            let as_text = value.to_string();
-            let at = match written.get(&key.to_string()) {
-                Some((as_written, at)) if *as_written == as_text => *at,
+            let key = json_number::to_string(key)?;
+            let at = match written.get(&key) {
+                Some((as_written, at)) if as_written == value => *at,
                 _ => now,
             };
-            stored.push((key, value, at));
+            stored.push((key, value.as_str(), at));
         }
-        let serialized = |entries: &[Stored]| {
-            serde_json::to_string(&Document {
-                version: CACHE_DOCUMENT_VERSION,
-                entries,
-            })
-        };
-        let mut text = serialized(&stored)?;
+        let mut text = document(&stored);
         if text.len() > MAX_STORED_BYTES_COUNT {
             stored.sort_by_key(|(_, _, at)| *at);
             while !stored.is_empty() && text.len() > MAX_STORED_BYTES_COUNT {
                 stored.remove(0);
-                text = serialized(&stored)?;
+                text = document(&stored);
             }
         }
         *written = stored
             .iter()
-            .map(|(key, value, at)| (key.to_string(), (value.to_string(), *at)))
+            .map(|(key, value, at)| (key.clone(), ((*value).to_owned(), *at)))
             .collect();
         drop(written);
         self.storage.set(&self.storage_key, &text)

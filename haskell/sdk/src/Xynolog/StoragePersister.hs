@@ -7,7 +7,7 @@
 module Xynolog.StoragePersister (StoragePersister (..), Held, newStoragePersister) where
 
 import Control.Concurrent.MVar (modifyMVar, newMVar)
-import Data.Aeson (FromJSON, Result (..), ToJSON, Value, eitherDecodeStrict', encode, fromJSON, toJSON)
+import Data.Aeson (FromJSON, Result (..), ToJSON, Value, eitherDecodeStrict', fromJSON, toJSON)
 import Data.Aeson.Types (Parser, parseEither)
 import Data.ByteString.Lazy qualified as Lazy
 import Data.List (sortOn)
@@ -22,6 +22,7 @@ import Xynolog.Internal.Held (Held (..))
 import Xynolog.Internal.Required qualified as Required
 import Xynolog.SessionStorage qualified as Storage
 import Xynolog.Timing qualified as Timing
+import Xynolog.WireJson (wireJson)
 
 data StoragePersister = StoragePersister
   { persisterStorage :: Storage.SessionStorage,
@@ -60,22 +61,22 @@ newStoragePersister options decodeKey = do
       load = modifyMVar stamps $ \_ -> do
         raw <- Storage.get (persisterStorage options) (persisterStorageKey options)
         let kept = maybe [] entriesOf raw
-        pure (Map.fromList [(keyId key, (encode value, at)) | (_, _, key, value, at) <- kept], [(identity, parsed) | (identity, parsed, _, _, _) <- kept])
+        pure (Map.fromList [(keyId key, (wireJson value, at)) | (_, _, key, value, at) <- kept], [(identity, parsed) | (identity, parsed, _, _, _) <- kept])
       save values = modifyMVar stamps $ \previous -> do
         now <- round <$> persisterWallNow options
         let records =
               [ let encoded = toJSON value
                     identity = toJSON key
-                    at = case Map.lookup (keyId identity) previous of Just (prior, stamp) | prior == encode encoded -> stamp; _ -> now
+                    at = case Map.lookup (keyId identity) previous of Just (prior, stamp) | prior == wireJson encoded -> stamp; _ -> now
                  in (identity, encoded, at)
               | (key, value) <- values
               ]
-            bytes entries = encode (CacheDocument entries)
+            bytes entries = wireJson (CacheDocument entries)
             fits entries = toInteger (Lazy.length (bytes entries)) <= Timing.maxStoredBytesCount
             fit entries
               | fits entries = entries
               | otherwise = case entries of [] -> []; _ : rest -> fit rest
             retained = if fits records then records else fit (sortOn (\(_, _, at) -> at) records)
         Storage.set (persisterStorage options) (persisterStorageKey options) (decodeUtf8 (Lazy.toStrict (bytes retained)))
-        pure (Map.fromList [(keyId key, (encode value, at)) | (key, value, at) <- retained], ())
+        pure (Map.fromList [(keyId key, (wireJson value, at)) | (key, value, at) <- retained], ())
   pure (Cache.CachePersister load save (persisterSaved options))

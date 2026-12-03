@@ -6,10 +6,18 @@
 //! below 10^21 a decimal (`0.5`, `0.000001`), any other written with an
 //! exponent (`1e+21`, `1e-7`), each in the fewest digits that read back as
 //! its double, and `-0` as `0`. Every generated field that holds a number is
-//! serialized by `write`, and every payload the HTTP transport emits is
-//! written by `to_vec`.
+//! serialized by `write`, and every JSON text the SDK writes that holds a
+//! number of its own is written by `to_string`. A NaN or an infinity has no
+//! JSON text, so writing one is an error (§ 3.2.2.3), never a `null`.
 
+use serde::ser::{
+    self, SerializeMap, SerializeSeq, SerializeStruct, SerializeStructVariant, SerializeTuple,
+    SerializeTupleStruct, SerializeTupleVariant,
+};
 use serde::{Serialize, Serializer};
+use serde_json::Value;
+use serde_json::ser::{Formatter, PrettyFormatter};
+use std::fmt::Display;
 use std::io;
 
 /// The text ECMA-262's Number::toString writes for `number`, a finite
@@ -105,7 +113,7 @@ fn nearest_shortest(number: f64) -> (String, i32) {
 /// it.
 struct Ecma262;
 
-impl serde_json::ser::Formatter for Ecma262 {
+impl Formatter for Ecma262 {
     fn write_f64<W>(&mut self, writer: &mut W, value: f64) -> io::Result<()>
     where
         W: ?Sized + io::Write,
@@ -114,13 +122,434 @@ impl serde_json::ser::Formatter for Ecma262 {
     }
 }
 
-/// `value` as JSON text, each number in it written as every Xynolog SDK
-/// writes one: what the HTTP transport sends a payload as.
-pub fn to_vec<T: Serialize + ?Sized>(value: &T) -> serde_json::Result<Vec<u8>> {
+/// serde_json's JSON indented by two spaces, each float in it written as
+/// `Ecma262` writes it.
+struct Indented(PrettyFormatter<'static>);
+
+impl Formatter for Indented {
+    fn write_f64<W>(&mut self, writer: &mut W, value: f64) -> io::Result<()>
+    where
+        W: ?Sized + io::Write,
+    {
+        Ecma262.write_f64(writer, value)
+    }
+
+    fn begin_array<W>(&mut self, writer: &mut W) -> io::Result<()>
+    where
+        W: ?Sized + io::Write,
+    {
+        self.0.begin_array(writer)
+    }
+
+    fn end_array<W>(&mut self, writer: &mut W) -> io::Result<()>
+    where
+        W: ?Sized + io::Write,
+    {
+        self.0.end_array(writer)
+    }
+
+    fn begin_array_value<W>(&mut self, writer: &mut W, first: bool) -> io::Result<()>
+    where
+        W: ?Sized + io::Write,
+    {
+        self.0.begin_array_value(writer, first)
+    }
+
+    fn end_array_value<W>(&mut self, writer: &mut W) -> io::Result<()>
+    where
+        W: ?Sized + io::Write,
+    {
+        self.0.end_array_value(writer)
+    }
+
+    fn begin_object<W>(&mut self, writer: &mut W) -> io::Result<()>
+    where
+        W: ?Sized + io::Write,
+    {
+        self.0.begin_object(writer)
+    }
+
+    fn end_object<W>(&mut self, writer: &mut W) -> io::Result<()>
+    where
+        W: ?Sized + io::Write,
+    {
+        self.0.end_object(writer)
+    }
+
+    fn begin_object_key<W>(&mut self, writer: &mut W, first: bool) -> io::Result<()>
+    where
+        W: ?Sized + io::Write,
+    {
+        self.0.begin_object_key(writer, first)
+    }
+
+    fn begin_object_value<W>(&mut self, writer: &mut W) -> io::Result<()>
+    where
+        W: ?Sized + io::Write,
+    {
+        self.0.begin_object_value(writer)
+    }
+
+    fn end_object_value<W>(&mut self, writer: &mut W) -> io::Result<()>
+    where
+        W: ?Sized + io::Write,
+    {
+        self.0.end_object_value(writer)
+    }
+}
+
+/// `value` as JSON text laid out by `formatter`, refusing a NaN or an
+/// infinity.
+fn written_by<T: Serialize + ?Sized>(
+    value: &T,
+    formatter: impl Formatter,
+) -> serde_json::Result<String> {
     let mut text = Vec::new();
-    let mut writer = serde_json::Serializer::with_formatter(&mut text, Ecma262);
-    value.serialize(&mut writer)?;
-    Ok(text)
+    let mut writer = serde_json::Serializer::with_formatter(&mut text, formatter);
+    Finite(value).serialize(&mut writer)?;
+    match String::from_utf8(text) {
+        Ok(text) => Ok(text),
+        Err(refused) => unreachable!("serde_json writes UTF-8: {refused}"),
+    }
+}
+
+/// `value` as JSON text, each number in it written as every Xynolog SDK
+/// writes one: what the HTTP transport sends a payload and an upload's
+/// fields as, a bus log line shows, a cache, a session's knowledge bases,
+/// open resources and pending sign-in are stored as, and a conformance
+/// driver says. A value that holds a NaN or an infinity is refused.
+pub fn to_string<T: Serialize + ?Sized>(value: &T) -> serde_json::Result<String> {
+    written_by(value, Ecma262)
+}
+
+/// `to_string`'s text indented by two spaces, each member and each item on
+/// a line of its own, a member written `"key": value`: the layout every
+/// Xynolog SDK writes the sign-in store in.
+pub(crate) fn to_string_indented<T: Serialize + ?Sized>(value: &T) -> serde_json::Result<String> {
+    written_by(value, Indented(PrettyFormatter::new()))
+}
+
+/// `value` as a JSON value: what an emit makes its payload of, and a cache
+/// stores each key and value as. A value that holds a NaN or an infinity is
+/// refused, where serde_json makes the number `null`.
+pub(crate) fn to_value<T: Serialize + ?Sized>(value: &T) -> serde_json::Result<Value> {
+    serde_json::to_value(Finite(value))
+}
+
+/// The refusal of `number`, a NaN or an infinity.
+fn no_json_number<E: ser::Error>(number: impl Display) -> E {
+    E::custom(format_args!(
+        "{number} is no JSON number: JSON has no text for a NaN or an infinity (RFC 8785 § 3.2.2.3)"
+    ))
+}
+
+/// `value` serialized by `Refusing`.
+struct Finite<'a, T: ?Sized>(&'a T);
+
+impl<T: Serialize + ?Sized> Serialize for Finite<'_, T> {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        self.0.serialize(Refusing(serializer))
+    }
+}
+
+/// A serializer that refuses a NaN or an infinity, at any depth, and is the
+/// serializer it holds in every other respect. serde_json's own writes one
+/// as `null`.
+struct Refusing<S>(S);
+
+impl<S: Serializer> Serializer for Refusing<S> {
+    type Ok = S::Ok;
+    type Error = S::Error;
+    type SerializeSeq = Refusing<S::SerializeSeq>;
+    type SerializeTuple = Refusing<S::SerializeTuple>;
+    type SerializeTupleStruct = Refusing<S::SerializeTupleStruct>;
+    type SerializeTupleVariant = Refusing<S::SerializeTupleVariant>;
+    type SerializeMap = Refusing<S::SerializeMap>;
+    type SerializeStruct = Refusing<S::SerializeStruct>;
+    type SerializeStructVariant = Refusing<S::SerializeStructVariant>;
+
+    fn serialize_f32(self, v: f32) -> Result<S::Ok, S::Error> {
+        if v.is_finite() {
+            self.0.serialize_f32(v)
+        } else {
+            Err(no_json_number(v))
+        }
+    }
+
+    fn serialize_f64(self, v: f64) -> Result<S::Ok, S::Error> {
+        if v.is_finite() {
+            self.0.serialize_f64(v)
+        } else {
+            Err(no_json_number(v))
+        }
+    }
+
+    fn serialize_bool(self, v: bool) -> Result<S::Ok, S::Error> {
+        self.0.serialize_bool(v)
+    }
+
+    fn serialize_i8(self, v: i8) -> Result<S::Ok, S::Error> {
+        self.0.serialize_i8(v)
+    }
+
+    fn serialize_i16(self, v: i16) -> Result<S::Ok, S::Error> {
+        self.0.serialize_i16(v)
+    }
+
+    fn serialize_i32(self, v: i32) -> Result<S::Ok, S::Error> {
+        self.0.serialize_i32(v)
+    }
+
+    fn serialize_i64(self, v: i64) -> Result<S::Ok, S::Error> {
+        self.0.serialize_i64(v)
+    }
+
+    fn serialize_i128(self, v: i128) -> Result<S::Ok, S::Error> {
+        self.0.serialize_i128(v)
+    }
+
+    fn serialize_u8(self, v: u8) -> Result<S::Ok, S::Error> {
+        self.0.serialize_u8(v)
+    }
+
+    fn serialize_u16(self, v: u16) -> Result<S::Ok, S::Error> {
+        self.0.serialize_u16(v)
+    }
+
+    fn serialize_u32(self, v: u32) -> Result<S::Ok, S::Error> {
+        self.0.serialize_u32(v)
+    }
+
+    fn serialize_u64(self, v: u64) -> Result<S::Ok, S::Error> {
+        self.0.serialize_u64(v)
+    }
+
+    fn serialize_u128(self, v: u128) -> Result<S::Ok, S::Error> {
+        self.0.serialize_u128(v)
+    }
+
+    fn serialize_char(self, v: char) -> Result<S::Ok, S::Error> {
+        self.0.serialize_char(v)
+    }
+
+    fn serialize_str(self, v: &str) -> Result<S::Ok, S::Error> {
+        self.0.serialize_str(v)
+    }
+
+    fn serialize_bytes(self, v: &[u8]) -> Result<S::Ok, S::Error> {
+        self.0.serialize_bytes(v)
+    }
+
+    fn serialize_none(self) -> Result<S::Ok, S::Error> {
+        self.0.serialize_none()
+    }
+
+    fn serialize_some<T: Serialize + ?Sized>(self, value: &T) -> Result<S::Ok, S::Error> {
+        self.0.serialize_some(&Finite(value))
+    }
+
+    fn serialize_unit(self) -> Result<S::Ok, S::Error> {
+        self.0.serialize_unit()
+    }
+
+    fn serialize_unit_struct(self, name: &'static str) -> Result<S::Ok, S::Error> {
+        self.0.serialize_unit_struct(name)
+    }
+
+    fn serialize_unit_variant(
+        self,
+        name: &'static str,
+        variant_index: u32,
+        variant: &'static str,
+    ) -> Result<S::Ok, S::Error> {
+        self.0.serialize_unit_variant(name, variant_index, variant)
+    }
+
+    fn serialize_newtype_struct<T: Serialize + ?Sized>(
+        self,
+        name: &'static str,
+        value: &T,
+    ) -> Result<S::Ok, S::Error> {
+        self.0.serialize_newtype_struct(name, &Finite(value))
+    }
+
+    fn serialize_newtype_variant<T: Serialize + ?Sized>(
+        self,
+        name: &'static str,
+        variant_index: u32,
+        variant: &'static str,
+        value: &T,
+    ) -> Result<S::Ok, S::Error> {
+        self.0
+            .serialize_newtype_variant(name, variant_index, variant, &Finite(value))
+    }
+
+    fn serialize_seq(self, len: Option<usize>) -> Result<Self::SerializeSeq, S::Error> {
+        self.0.serialize_seq(len).map(Refusing)
+    }
+
+    fn serialize_tuple(self, len: usize) -> Result<Self::SerializeTuple, S::Error> {
+        self.0.serialize_tuple(len).map(Refusing)
+    }
+
+    fn serialize_tuple_struct(
+        self,
+        name: &'static str,
+        len: usize,
+    ) -> Result<Self::SerializeTupleStruct, S::Error> {
+        self.0.serialize_tuple_struct(name, len).map(Refusing)
+    }
+
+    fn serialize_tuple_variant(
+        self,
+        name: &'static str,
+        variant_index: u32,
+        variant: &'static str,
+        len: usize,
+    ) -> Result<Self::SerializeTupleVariant, S::Error> {
+        self.0
+            .serialize_tuple_variant(name, variant_index, variant, len)
+            .map(Refusing)
+    }
+
+    fn serialize_map(self, len: Option<usize>) -> Result<Self::SerializeMap, S::Error> {
+        self.0.serialize_map(len).map(Refusing)
+    }
+
+    fn serialize_struct(
+        self,
+        name: &'static str,
+        len: usize,
+    ) -> Result<Self::SerializeStruct, S::Error> {
+        self.0.serialize_struct(name, len).map(Refusing)
+    }
+
+    fn serialize_struct_variant(
+        self,
+        name: &'static str,
+        variant_index: u32,
+        variant: &'static str,
+        len: usize,
+    ) -> Result<Self::SerializeStructVariant, S::Error> {
+        self.0
+            .serialize_struct_variant(name, variant_index, variant, len)
+            .map(Refusing)
+    }
+
+    fn is_human_readable(&self) -> bool {
+        self.0.is_human_readable()
+    }
+}
+
+impl<S: SerializeSeq> SerializeSeq for Refusing<S> {
+    type Ok = S::Ok;
+    type Error = S::Error;
+
+    fn serialize_element<T: Serialize + ?Sized>(&mut self, value: &T) -> Result<(), S::Error> {
+        self.0.serialize_element(&Finite(value))
+    }
+
+    fn end(self) -> Result<S::Ok, S::Error> {
+        self.0.end()
+    }
+}
+
+impl<S: SerializeTuple> SerializeTuple for Refusing<S> {
+    type Ok = S::Ok;
+    type Error = S::Error;
+
+    fn serialize_element<T: Serialize + ?Sized>(&mut self, value: &T) -> Result<(), S::Error> {
+        self.0.serialize_element(&Finite(value))
+    }
+
+    fn end(self) -> Result<S::Ok, S::Error> {
+        self.0.end()
+    }
+}
+
+impl<S: SerializeTupleStruct> SerializeTupleStruct for Refusing<S> {
+    type Ok = S::Ok;
+    type Error = S::Error;
+
+    fn serialize_field<T: Serialize + ?Sized>(&mut self, value: &T) -> Result<(), S::Error> {
+        self.0.serialize_field(&Finite(value))
+    }
+
+    fn end(self) -> Result<S::Ok, S::Error> {
+        self.0.end()
+    }
+}
+
+impl<S: SerializeTupleVariant> SerializeTupleVariant for Refusing<S> {
+    type Ok = S::Ok;
+    type Error = S::Error;
+
+    fn serialize_field<T: Serialize + ?Sized>(&mut self, value: &T) -> Result<(), S::Error> {
+        self.0.serialize_field(&Finite(value))
+    }
+
+    fn end(self) -> Result<S::Ok, S::Error> {
+        self.0.end()
+    }
+}
+
+impl<S: SerializeMap> SerializeMap for Refusing<S> {
+    type Ok = S::Ok;
+    type Error = S::Error;
+
+    fn serialize_key<T: Serialize + ?Sized>(&mut self, key: &T) -> Result<(), S::Error> {
+        self.0.serialize_key(&Finite(key))
+    }
+
+    fn serialize_value<T: Serialize + ?Sized>(&mut self, value: &T) -> Result<(), S::Error> {
+        self.0.serialize_value(&Finite(value))
+    }
+
+    fn end(self) -> Result<S::Ok, S::Error> {
+        self.0.end()
+    }
+}
+
+impl<S: SerializeStruct> SerializeStruct for Refusing<S> {
+    type Ok = S::Ok;
+    type Error = S::Error;
+
+    fn serialize_field<T: Serialize + ?Sized>(
+        &mut self,
+        key: &'static str,
+        value: &T,
+    ) -> Result<(), S::Error> {
+        self.0.serialize_field(key, &Finite(value))
+    }
+
+    fn skip_field(&mut self, key: &'static str) -> Result<(), S::Error> {
+        self.0.skip_field(key)
+    }
+
+    fn end(self) -> Result<S::Ok, S::Error> {
+        self.0.end()
+    }
+}
+
+impl<S: SerializeStructVariant> SerializeStructVariant for Refusing<S> {
+    type Ok = S::Ok;
+    type Error = S::Error;
+
+    fn serialize_field<T: Serialize + ?Sized>(
+        &mut self,
+        key: &'static str,
+        value: &T,
+    ) -> Result<(), S::Error> {
+        self.0.serialize_field(key, &Finite(value))
+    }
+
+    fn skip_field(&mut self, key: &'static str) -> Result<(), S::Error> {
+        self.0.skip_field(key)
+    }
+
+    fn end(self) -> Result<S::Ok, S::Error> {
+        self.0.end()
+    }
 }
 
 /// What holds numbers: one, one or none, or a list.
@@ -131,8 +560,9 @@ pub(crate) trait JsonNumber {
 /// A number is serialized as the JSON number its text reads as: an integer
 /// where that text is one a `u64` or an `i64` holds, so a payload written to
 /// a `serde_json::Value` is the value its text reads back as, and any other
-/// as the double, whose text `to_vec` writes. A number no JSON number is (an
-/// infinity, NaN) is serialized as the double, as serde_json serializes one.
+/// as the double, whose text `to_string` writes. A number no JSON number is
+/// (an infinity, NaN) is handed to the serializer as the double, which
+/// `to_string` and `to_value` refuse.
 impl JsonNumber for f64 {
     fn write<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         if !self.is_finite() {
@@ -190,8 +620,7 @@ mod tests {
     /// A `JobProgress` of `percentage` as the HTTP transport writes it.
     fn percentage(percentage: f64) -> String {
         let progress = JobProgress::new(percentage);
-        let text = super::to_vec(&progress).expect("written");
-        String::from_utf8(text).expect("JSON is UTF-8")
+        super::to_string(&progress).expect("written")
     }
 
     #[test]
@@ -218,8 +647,8 @@ mod tests {
         for number in numbers {
             let progress = JobProgress::new(number);
             let value = serde_json::to_value(&progress).expect("serialized");
-            let text = super::to_vec(&progress).expect("written");
-            let read: Value = serde_json::from_slice(&text).expect("read");
+            let text = super::to_string(&progress).expect("written");
+            let read: Value = serde_json::from_str(&text).expect("read");
             assert_eq!(value, read, "{number}");
         }
         let progress = serde_json::to_value(JobProgress::new(40.0)).expect("serialized");

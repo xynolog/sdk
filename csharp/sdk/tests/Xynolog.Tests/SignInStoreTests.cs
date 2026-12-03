@@ -6,6 +6,7 @@ using Microsoft.Extensions.Time.Testing;
 using System.Text.Json.Nodes;
 using System.Diagnostics;
 using System.Globalization;
+using System.Text;
 using Xunit;
 
 namespace Xynolog.Tests;
@@ -110,6 +111,67 @@ public sealed class SignInStoreTests
                 Assert.Equal(StorePermissions.DirectoryMode, File.GetUnixFileMode(directory));
                 Assert.Equal(StorePermissions.FileMode, File.GetUnixFileMode(store.FilePath));
             }
+        }
+        finally { if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true); }
+    }
+
+    [Fact]
+    public async Task TheStoreIsWrittenInTheOneLayoutEverySdkWrites()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "xynolog store " + Guid.NewGuid());
+        try
+        {
+            var store = new SignInStore(directory);
+            StorePermissions.CreateDirectory(directory);
+            await File.WriteAllTextAsync(store.FilePath,
+                "{\"local:gone\":{\"token\":\"g\",\"obtainedAt\":\"2026-01-01T00:00:00Z\",\"issuer\":\"https://issuer.example\",\"tokenEndpoint\":\"https://issuer.example/token\"},"
+                + "\"codespace:o/r\":{\"tokenEndpoint\":\"https://issuer.example/token\",\"token\":\"a.b.c\",\"issuer\":\"https://issuer.example\",\"obtainedAt\":\"2026-01-01T00:00:00Z\",\"refreshToken\":\"r\",\"email\":\"\\u00e9@example.org\"},"
+                + "\"later\":{\"9\":true,\"10\":[],\"Z\":null,\"a\":{},\"\\uff5e\":\"fullwidth\",\"\\ud83d\\ude00\":\"astral\",\"numbers\":[1.0,-0,1e21,1e-7,0.1,100,2.5e-3,1E2],"
+                + "\"text\":\"<b>&\\/\\u00e9\\u2028\\u007f\\u001f\\n\\t\\\"\\\\\\b\\f\",\"nested\":[{\"y\":1.50,\"x\":[]}]},"
+                + "\"Future\":{\"weight\":1.0}}");
+            if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(store.FilePath, StorePermissions.FileMode);
+            await store.Entry("local:gone").ForgetAsync();
+            var expected = string.Join("\n",
+                "{",
+                "  \"Future\": {",
+                "    \"weight\": 1",
+                "  },",
+                "  \"codespace:o/r\": {",
+                "    \"email\": \"\u00E9@example.org\",",
+                "    \"issuer\": \"https://issuer.example\",",
+                "    \"obtainedAt\": \"2026-01-01T00:00:00Z\",",
+                "    \"refreshToken\": \"r\",",
+                "    \"token\": \"a.b.c\",",
+                "    \"tokenEndpoint\": \"https://issuer.example/token\"",
+                "  },",
+                "  \"later\": {",
+                "    \"10\": [],",
+                "    \"9\": true,",
+                "    \"Z\": null,",
+                "    \"a\": {},",
+                "    \"nested\": [",
+                "      {",
+                "        \"x\": [],",
+                "        \"y\": 1.5",
+                "      }",
+                "    ],",
+                "    \"numbers\": [",
+                "      1,",
+                "      0,",
+                "      1e+21,",
+                "      1e-7,",
+                "      0.1,",
+                "      100,",
+                "      0.0025,",
+                "      100",
+                "    ],",
+                "    \"text\": \"<b>&/\u00E9\u2028\u007F\\u001f\\n\\t\\\"\\\\\\b\\f\",",
+                "    \"\uFF5E\": \"fullwidth\",",
+                "    \"\U0001F600\": \"astral\"",
+                "  }",
+                "}",
+                "");
+            Assert.Equal(Encoding.UTF8.GetBytes(expected), await File.ReadAllBytesAsync(store.FilePath));
         }
         finally { if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true); }
     }

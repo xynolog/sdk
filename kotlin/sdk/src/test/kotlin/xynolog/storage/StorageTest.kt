@@ -1,5 +1,6 @@
 package xynolog.storage
 
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
@@ -18,11 +19,13 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
 import org.junit.jupiter.api.assertThrows
 import xynolog.Timings
+import xynolog.cache.Cache
 import xynolog.identifiers.ResourceId
 import xynolog.registry.cacheKey
 import xynolog.testing.SharedStorage
 import xynolog.types.AccessToken
 import xynolog.types.HttpStatus
+import xynolog.types.JobProgress
 import xynolog.types.ResourceDescriptor
 import xynolog.types.wireJson
 
@@ -36,6 +39,9 @@ private fun descriptor(resource: ResourceId, name: String = "A resource"): JsonO
     Json.parseToJsonElement("""{"@context":"https://schema.org","@id":"${resource.value}","name":"$name","representations":[]}""").jsonObject
 
 private fun described(resource: ResourceId, name: String = "A resource"): ResourceDescriptor = wireJson.decodeFromJsonElement(ResourceDescriptor.serializer(), descriptor(resource, name))
+
+/** Save `entries` as a cache hands them over: each value as the persister wrote it. */
+private fun <K : Any, V : Any> StoragePersister<K, V>.keep(entries: Map<K, V>): Unit = save(entries.mapValues { (key, value) -> written(key, value) })
 
 private fun SessionStorage.document(): JsonObject = Json.parseToJsonElement(checkNotNull(get(KEY))).jsonObject
 
@@ -110,7 +116,7 @@ class StorageTest {
         val storage = MemoryStorage()
         assertNull(persister(storage).load())
         val before = System.currentTimeMillis()
-        persister(storage).save(mapOf(RESOURCE to described(RESOURCE)))
+        persister(storage).keep(mapOf(RESOURCE to described(RESOURCE)))
         val document = storage.document()
         assertEquals(setOf("version", "entries"), document.keys)
         assertEquals(1L, document.getValue("version").jsonPrimitive.long)
@@ -127,17 +133,17 @@ class StorageTest {
         val other = ResourceId("res-2")
         fun times() = storage.document().entries().associate { it[0].jsonPrimitive.content to it[2].jsonPrimitive.long }
 
-        keeping.save(mapOf(RESOURCE to described(RESOURCE)))
+        keeping.keep(mapOf(RESOURCE to described(RESOURCE)))
         val first = times().getValue("res-1")
         Thread.sleep(5)
-        keeping.save(mapOf(RESOURCE to described(RESOURCE), other to described(other)))
+        keeping.keep(mapOf(RESOURCE to described(RESOURCE), other to described(other)))
         // A value that has not changed keeps its time; one that is new is written now.
         assertEquals(first, times().getValue("res-1"))
         assertTrue(times().getValue("res-2") > first)
         // A value that changed is written now; one that is gone is gone.
         val second = times().getValue("res-2")
         Thread.sleep(5)
-        keeping.save(mapOf(other to described(other, "Renamed")))
+        keeping.keep(mapOf(other to described(other, "Renamed")))
         assertEquals(setOf("res-2"), times().keys)
         assertTrue(times().getValue("res-2") > second)
         // The next life's persister knows when each was received from the document, not from having written it.
@@ -145,7 +151,7 @@ class StorageTest {
         val later = persister(storage)
         assertEquals(mapOf(other to described(other, "Renamed")), later.load())
         Thread.sleep(5)
-        later.save(mapOf(other to described(other, "Renamed"), RESOURCE to described(RESOURCE)))
+        later.keep(mapOf(other to described(other, "Renamed"), RESOURCE to described(RESOURCE)))
         assertEquals(renamedAt, times().getValue("res-2"))
         assertTrue(times().getValue("res-1") > renamedAt)
     }
@@ -197,6 +203,21 @@ class StorageTest {
     }
 
     @Test
+    fun aValueTheWriterRefusesIsRefusedInTheCallThatPutsItInTheCacheAndTheCacheIsLeftAsItWas() {
+        val storage = MemoryStorage()
+        val cache = Cache<String, JobProgress>({ key -> throw AssertionError("a cache that is only written fetched $key") }, StoragePersister(storage, KEY, String.serializer(), JobProgress.serializer(), 1))
+        val refused = assertThrows<SerializationException> { cache.set("job-1", JobProgress(percentage = Double.NaN)) }
+        assertEquals("NaN is no JSON number", refused.message)
+        assertEquals(null to emptyList<String>(), cache.get("job-1") to cache.keys())
+        cache.set("job-1", JobProgress(percentage = 50.0))
+        assertThrows<SerializationException> { cache.patch("job-1") { JobProgress(percentage = Double.POSITIVE_INFINITY) } }
+        assertEquals(JobProgress(percentage = 50.0), cache.get("job-1"))
+        // Closing saves what is owed: what the cache holds, never what it refused.
+        cache.close()
+        assertEquals(listOf("""["job-1",{"percentage":50}]"""), storage.document().entries().map { JsonArray(it.take(2)).toString() })
+    }
+
+    @Test
     fun aValueThatIsNoShapeOfTheProtocolIsRefusedAsThePersisterIsMade() {
         assertThrows<IllegalArgumentException> {
             StoragePersister(MemoryStorage(), KEY, ResourceId.serializer(), MapSerializer(String.serializer(), Int.serializer()), 1)
@@ -241,20 +262,20 @@ class StorageTest {
         val storage = MemoryStorage()
         val keeping = persister(storage)
         // Written at different times, the second-written first in the mapping.
-        keeping.save(mapOf(ids[0] to values.getValue(ids[0])))
+        keeping.keep(mapOf(ids[0] to values.getValue(ids[0])))
         Thread.sleep(5)
-        keeping.save(linkedMapOf(ids[1] to values.getValue(ids[1]), ids[0] to values.getValue(ids[0])))
+        keeping.keep(linkedMapOf(ids[1] to values.getValue(ids[1]), ids[0] to values.getValue(ids[0])))
         Thread.sleep(5)
-        keeping.save(linkedMapOf(ids[2] to values.getValue(ids[2]), ids[1] to values.getValue(ids[1]), ids[0] to values.getValue(ids[0])))
+        keeping.keep(linkedMapOf(ids[2] to values.getValue(ids[2]), ids[1] to values.getValue(ids[1]), ids[0] to values.getValue(ids[0])))
         assertEquals(ids.take(3).map { it.value }, kept(storage).sorted())
         // A fourth does not fit: the one written longest ago goes, wherever the mapping has it.
         Thread.sleep(5)
-        keeping.save(linkedMapOf(ids[3] to values.getValue(ids[3]), ids[2] to values.getValue(ids[2]), ids[1] to values.getValue(ids[1]), ids[0] to values.getValue(ids[0])))
+        keeping.keep(linkedMapOf(ids[3] to values.getValue(ids[3]), ids[2] to values.getValue(ids[2]), ids[1] to values.getValue(ids[1]), ids[0] to values.getValue(ids[0])))
         assertEquals(listOf("res-2", "res-3", "res-4"), kept(storage))
 
         // A document no entry fits in keeps none, and is still a document.
         val alone = MemoryStorage()
-        persister(alone).save(mapOf(ids[0] to described(ids[0], "x".repeat(Timings.MAX_STORED_BYTES_COUNT.toInt()))))
+        persister(alone).keep(mapOf(ids[0] to described(ids[0], "x".repeat(Timings.MAX_STORED_BYTES_COUNT.toInt()))))
         assertEquals(emptyList<String>(), kept(alone))
         assertEquals(emptyMap<ResourceId, ResourceDescriptor>(), persister(alone).load())
     }

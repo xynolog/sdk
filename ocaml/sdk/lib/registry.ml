@@ -79,7 +79,6 @@ let kb_of_session_key key =
   else None
 
 let text value = `String value
-let json = Yojson.Safe.to_string
 
 let optional name fields =
   match List.assoc_opt name fields with
@@ -95,7 +94,8 @@ let decode_session source =
   Option.bind (parse source) (fun body ->
       Result.to_option (Records.Stored_session.of_json body))
 
-let encode_session session = json (Records.Stored_session.to_json session)
+let encode_session session =
+  Strict_json.write (Records.Stored_session.to_json session)
 
 (* The text of the access token [session] keeps. *)
 let access_of (session : Records.Stored_session.t) =
@@ -164,7 +164,8 @@ let load_knowledge_bases storage =
   | Some (`List values) ->
       List.filter_map
         (fun value ->
-          Result.to_option (Models.decode Models.knowledge_base (json value)))
+          Result.to_option
+            (Models.decode Models.knowledge_base (Yojson.Safe.to_string value)))
         values
   | _ -> []
 
@@ -612,7 +613,7 @@ let set_by_kb browser kept kb_id value =
       written := fields;
       if Option.is_none value && not (List.mem_assoc kb_id committed) then
         stored
-      else Some (json (`Assoc fields)));
+      else Some (Strict_json.write (`Assoc fields)));
   kept.held <- !written
 
 let set_open_resources browser ~kb_id tabs =
@@ -958,7 +959,7 @@ let begin_sign_in browser ~issuer ~random ~redirect_uri ~target ?kb_id
       in
       locked browser (fun () ->
           Storage.set browser.config.storage pending_authorization_key
-            (json (Records.Pending_authorization.to_json pending)));
+            (Strict_json.write (Records.Pending_authorization.to_json pending)));
       Oauth.url pending)
     (Oauth.discover ~clock:browser.config.clock
        ~timing:browser.config.transport_timing browser.config.http ~issuer)

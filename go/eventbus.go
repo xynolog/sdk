@@ -4,7 +4,6 @@ package xynolog
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"iter"
 	"slices"
@@ -171,7 +170,7 @@ func (b *EventBus) Close() {
 // Publish publishes one frame of c on b: to everyone, or into the scope
 // envelope names.
 func Publish[P any](b *EventBus, c bus.Global[P], payload P, envelope api.Envelope) error {
-	encoded, err := json.Marshal(payload)
+	encoded, err := WireJSON(payload)
 	if err != nil {
 		return transportErrorWithoutResponse(fmt.Sprintf("a payload on %s that does not encode: %v", c.Channel(), err), api.TransportErrorCodeError)
 	}

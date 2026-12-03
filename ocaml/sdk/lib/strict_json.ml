@@ -116,3 +116,65 @@ let parse source =
   with
   | Invalid_json index -> Error (Printf.sprintf "Invalid JSON at byte %d" index)
   | Yojson.Json_error message -> Error message
+
+let write value = Yojson.Raw.to_string (Record_reader.json_safe value)
+
+(* [text] as JSON.stringify writes a string: only the quotation mark, the
+   backslash and the control characters escaped, each by its short escape
+   where JSON has one and otherwise in lower-case hex; DEL, U+2028 and every
+   other character written raw. *)
+let add_json_string buffer text =
+  Buffer.add_char buffer '"';
+  String.iter
+    (function
+      | '"' -> Buffer.add_string buffer {|\"|}
+      | '\\' -> Buffer.add_string buffer {|\\|}
+      | '\b' -> Buffer.add_string buffer {|\b|}
+      | '\012' -> Buffer.add_string buffer {|\f|}
+      | '\n' -> Buffer.add_string buffer {|\n|}
+      | '\r' -> Buffer.add_string buffer {|\r|}
+      | '\t' -> Buffer.add_string buffer {|\t|}
+      | '\000' .. '\031' as control ->
+          Buffer.add_string buffer
+            (Printf.sprintf "\\u%04x" (Char.code control))
+      | character -> Buffer.add_char buffer character)
+    text;
+  Buffer.add_char buffer '"'
+
+let write_indented value =
+  let buffer = Buffer.create 256 in
+  let newline depth =
+    Buffer.add_char buffer '\n';
+    Buffer.add_string buffer (String.make (2 * depth) ' ')
+  in
+  let block depth opening closing write_entry entries =
+    Buffer.add_char buffer opening;
+    List.iteri
+      (fun index entry ->
+        if index > 0 then Buffer.add_char buffer ',';
+        newline (depth + 1);
+        write_entry entry)
+      entries;
+    newline depth;
+    Buffer.add_char buffer closing
+  in
+  let rec indented depth : Yojson.Safe.t -> unit = function
+    | `Assoc (_ :: _ as members) ->
+        block depth '{' '}'
+          (fun (name, member) ->
+            add_json_string buffer name;
+            Buffer.add_string buffer ": ";
+            indented (depth + 1) member)
+          (List.stable_sort
+             (fun (left, _) (right, _) -> String.compare left right)
+             members)
+    | `List (_ :: _ as items) ->
+        block depth '[' ']' (indented (depth + 1)) items
+    | `String text -> add_json_string buffer text
+    | scalar ->
+        Buffer.add_string buffer
+          (Yojson.Raw.to_string (Record_reader.json_safe scalar))
+  in
+  indented 0 value;
+  Buffer.add_char buffer '\n';
+  Buffer.contents buffer

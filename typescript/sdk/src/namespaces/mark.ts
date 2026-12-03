@@ -12,6 +12,7 @@ import type {
 import { isMarkJobResult, isReportedJobResult } from '@xynolog/core';
 import type { DelegationObservable, MarkJobCompletion } from '../awaitable';
 import { delegated, type DelegatedVerb } from './delegation';
+import { signal } from './signal';
 import type { MarkNamespace } from './surface';
 
 /** A `mark` job's completion, as its follower hears or learns it. */
@@ -122,11 +123,11 @@ export class Mark implements MarkNamespace {
   ): void {
     // Local emit: mark-state-unit subscribes via the local bus and routes by
     // `source` — resource-first, like every other mark.* method.
-    this.bus.emit('mark:requested', { source, selector, motivation });
+    signal(this.bus, 'mark:requested', { source, selector, motivation });
   }
 
   submit(input: components['schemas']['MarkSubmitEvent']): void {
-    this.bus.emit('mark:submit', input);
+    signal(this.bus, 'mark:submit', input);
   }
 
   reportDeleteError(input: EventMap['mark:delete-error']): void {
@@ -135,6 +136,6 @@ export class Mark implements MarkNamespace {
     // embedded with no state unit mounted); useOutcomeToasts subscribes and
     // surfaces it. Distinct from the mark:delete-failed wire reply, which is
     // Bus.request plumbing.
-    this.bus.emit('mark:delete-error', input);
+    signal(this.bus, 'mark:delete-error', input);
   }
 }

@@ -161,8 +161,9 @@ fn what_a_registry_keeps_is_the_tables() {
         revocation_endpoint: Some("https://issuer.test/revoke".to_owned()),
         person_key: Some("a-person-key".to_owned()),
     };
+    let text = whole.written().expect("written");
     let written: Map<String, Value> =
-        serde_json::from_str(&whole.written()).expect("a session writes an object");
+        serde_json::from_str(&text).expect("a session writes an object");
     let mut written_members: Vec<&String> = written.keys().collect();
     let mut table_members: Vec<&String> = members.iter().collect();
     written_members.sort();

@@ -199,10 +199,9 @@ pub async fn begin_authorization(
         expected_did: options.expected_did,
         expected_name: options.expected_name,
     };
-    // A struct of strings and numbers always serializes.
     pending.set(
         PENDING_AUTHORIZATION_KEY,
-        &serde_json::to_string(&record).unwrap_or_default(),
+        &xynolog::json_number::to_string(&record)?,
     )?;
     let asked = query(&[
         ("response_type", "code"),

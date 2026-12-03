@@ -44,7 +44,9 @@ struct BusLog {
   ) -> String? {
     let encoder = JSONEncoder()
     encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
-    guard let data = try? encoder.encode(shownOnBus(.object(payload))) else { return nil }
+    guard let data = try? numbersRuled(encoder.encode(shownOnBus(.object(payload)))) else {
+      return nil
+    }
     var line = head(op, channel: channel)
     for (part, row) in parts {
       let value: String? =

@@ -377,7 +377,7 @@ class HttpTransport(Transport, GatewayOperations):
             CREATE_MEDIA_TOKEN.method,
             CREATE_MEDIA_TOKEN.path,
             headers={"Content-Type": CREATE_MEDIA_TOKEN_SENDS},
-            content=MediaTokenRequest(resource_id=resource_id).model_dump_json().encode(),
+            content=json_text(MediaTokenRequest(resource_id=resource_id).model_dump(mode="json")).encode(),
             resend="by-the-rule",
         )
 

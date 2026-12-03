@@ -21,6 +21,9 @@ let make ~(timing : Client_timing.client) ~sw ~clock ~load ?restore ?save () =
   let schedule =
     Option.map
       (fun _ key value ->
+        (* A value no JSON text holds is refused in the call that put it in,
+           not in the save the debounce makes later. *)
+        Option.iter (fun value -> ignore (Strict_json.write value)) value;
         Hashtbl.replace pending key value;
         let due = State_task.deadline clock Client_timing.save_debounce_ms in
         State_task.replace task ~sw (fun current ->

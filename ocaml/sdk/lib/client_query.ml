@@ -17,7 +17,7 @@ let request ?(on_sent = ignore) ~timeout_ms bus http ~client_id ~key operation
   let send () =
     ignore
       (Http_wire.emit http ~client_id ~correlation_id (B.request operation)
-         (Yojson.Safe.to_string payload));
+         (Strict_json.write payload));
     on_sent ()
   in
   try

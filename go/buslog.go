@@ -70,7 +70,7 @@ func withheldFrom(value any) any {
 // shownText is a payload as a line writes it: as JSON, less the value of each
 // credential.
 func shownText(payload any) (string, error) {
-	written, err := json.Marshal(payload)
+	written, err := WireJSON(payload)
 	if err != nil {
 		return "", err
 	}

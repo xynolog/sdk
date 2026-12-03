@@ -11,7 +11,6 @@ import Data.Text.Encoding (decodeUtf8, encodeUtf8)
 import Xynolog.Bus qualified as Bus
 import Xynolog.Channels
 import Xynolog.Content qualified as Content
-import Xynolog.Internal.Codec (wireJson)
 import Xynolog.Internal.DelegatedVerbs qualified as Verb
 import Xynolog.Internal.Delegation qualified as Delegation
 import Xynolog.Internal.Generated.Namespaces (YieldNamespaceClone, YieldNamespaceCloneToken, YieldNamespaceCreateFromToken, YieldNamespaceDelegate, YieldNamespaceFromToken, YieldNamespaceResource)
@@ -21,6 +20,7 @@ import Xynolog.Internal.Transport qualified as LocalBus
 import Xynolog.MediaTypes qualified as Media
 import Xynolog.Resources qualified as Resources
 import Xynolog.Types
+import Xynolog.WireJson (wireJson)
 
 data YieldNamespace = YieldNamespace Bus.Bus LocalBus.EventBus Content.ContentTransport Delegation.Follower
 

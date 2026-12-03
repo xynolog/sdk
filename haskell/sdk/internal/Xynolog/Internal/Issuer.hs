@@ -35,7 +35,7 @@ import Control.Concurrent.Async (race)
 import Control.Exception (catch, throwIO, try)
 import Control.Monad (unless, when)
 import Crypto.Random (getRandomBytes)
-import Data.Aeson (FromJSON, Result (..), Value (..), eitherDecodeStrict', encode, fromJSON)
+import Data.Aeson (FromJSON, Result (..), Value (..), eitherDecodeStrict', fromJSON)
 import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KM
 import Data.ByteArray qualified as Memory
@@ -65,6 +65,7 @@ import Xynolog.Timing qualified as Timing
 import Xynolog.Timing.Settings qualified as Settings
 import Xynolog.Tokens qualified as Tokens
 import Xynolog.Types
+import Xynolog.WireJson (wireJson)
 
 data IssuerOptions = IssuerOptions
   { issuerHttpClient :: HttpClient,
@@ -191,7 +192,7 @@ beginAuthorization options begin storage = do
       previous = parseQuery (encodeUtf8 (Text.pack (uriQuery address)))
       owned = map (encodeUtf8 . fst) fields
       query = renderQuery True (filter ((`notElem` owned) . fst) previous ++ map (\(key, value) -> (encodeUtf8 key, Just (encodeUtf8 value))) fields)
-  Storage.set storage pendingAuthorizationKey (decodeUtf8 (Lazy.toStrict (encode pending)))
+  Storage.set storage pendingAuthorizationKey (decodeUtf8 (Lazy.toStrict (wireJson pending)))
   pure (Text.pack (uriToString Prelude.id address {uriQuery = Text.unpack (decodeUtf8 query)} ""))
 
 completeAuthorization :: IssuerOptions -> Text -> Storage.SessionStorage -> IO (PendingAuthorization, IssuedTokens)

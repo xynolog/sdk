@@ -20,7 +20,7 @@ import Data.Map.Strict qualified as Map
 import Data.Scientific (Scientific)
 import Data.Text (Text)
 import Data.Text qualified as Text
-import Data.Text.Encoding (decodeUtf8)
+import Data.Text.Encoding (decodeUtf8, encodeUtf8)
 import Data.Time (getCurrentTime)
 import Data.Time.Clock.POSIX (getPOSIXTime, posixSecondsToUTCTime)
 import GHC.Clock (getMonotonicTimeNSec)
@@ -170,6 +170,7 @@ signInStoreCases root = do
     expected <- case member "leaves" row of Null -> pure Nothing; value -> Just <$> pair value
     require "kept renewal overwrote a competing renewal/sign-out" (remains == expected)
   nativeFileCases root
+  storeLayout
   putStrLn "PASS every state-home and kept-renewal case over memory, registry and native file stores"
 
 nativeFileCases :: FilePath -> IO ()
@@ -218,6 +219,65 @@ nativeFileCases root = withDirectory $ \directory -> do
   require "native store could not read a long Unicode path" . (== Just first) =<< SignIn.held (Store.entry long "local:long-path")
   files <- listDirectory directory
   require "sign-in writer left a temporary credential file" (not (any (isPrefixOf (Store.signInFileName <> ".tmp")) files))
+
+-- The store is written in the one layout every SDK writes, byte for byte, the
+-- same input and expected text in all nine: members sorted by key at every
+-- depth by code point, members the SDK does not understand among them, two
+-- spaces a level, numbers by the rule, strings escaped as JSON.stringify
+-- escapes them, and one final newline.
+storeLayout :: IO ()
+storeLayout = withDirectory $ \directory -> do
+  time <- Time.newTime
+  store <- Store.newSignInStore (storeOptions time) (directory </> Store.signInFileName)
+  Bytes.writeFile
+    (Store.path store)
+    "{\"local:gone\":{\"token\":\"g\",\"obtainedAt\":\"2026-01-01T00:00:00Z\",\"issuer\":\"https://issuer.example\",\"tokenEndpoint\":\"https://issuer.example/token\"},\"codespace:o/r\":{\"tokenEndpoint\":\"https://issuer.example/token\",\"token\":\"a.b.c\",\"issuer\":\"https://issuer.example\",\"obtainedAt\":\"2026-01-01T00:00:00Z\",\"refreshToken\":\"r\",\"email\":\"\\u00e9@example.org\"},\"later\":{\"9\":true,\"10\":[],\"Z\":null,\"a\":{},\"\\uff5e\":\"fullwidth\",\"\\ud83d\\ude00\":\"astral\",\"numbers\":[1.0,-0,1e21,1e-7,0.1,100,2.5e-3,1E2],\"text\":\"<b>&\\/\\u00e9\\u2028\\u007f\\u001f\\n\\t\\\"\\\\\\b\\f\",\"nested\":[{\"y\":1.50,\"x\":[]}]},\"Future\":{\"weight\":1.0}}"
+  SignIn.forget (Store.entry store "local:gone")
+  written <- Bytes.readFile (Store.path store)
+  let expected =
+        encodeUtf8
+          ( Text.unlines
+              [ "{",
+                "  \"Future\": {",
+                "    \"weight\": 1",
+                "  },",
+                "  \"codespace:o/r\": {",
+                "    \"email\": \"\xE9@example.org\",",
+                "    \"issuer\": \"https://issuer.example\",",
+                "    \"obtainedAt\": \"2026-01-01T00:00:00Z\",",
+                "    \"refreshToken\": \"r\",",
+                "    \"token\": \"a.b.c\",",
+                "    \"tokenEndpoint\": \"https://issuer.example/token\"",
+                "  },",
+                "  \"later\": {",
+                "    \"10\": [],",
+                "    \"9\": true,",
+                "    \"Z\": null,",
+                "    \"a\": {},",
+                "    \"nested\": [",
+                "      {",
+                "        \"x\": [],",
+                "        \"y\": 1.5",
+                "      }",
+                "    ],",
+                "    \"numbers\": [",
+                "      1,",
+                "      0,",
+                "      1e+21,",
+                "      1e-7,",
+                "      0.1,",
+                "      100,",
+                "      0.0025,",
+                "      100",
+                "    ],",
+                "    \"text\": \"<b>&/\xE9\x2028\x7F\\u001f\\n\\t\\\"\\\\\\b\\f\",",
+                "    \"\xFF5E\": \"fullwidth\",",
+                "    \"\x1F600\": \"astral\"",
+                "  }",
+                "}"
+              ]
+          )
+  require ("sign-in store wrote another layout: " ++ show written) (written == expected)
 
 nativeOwnerPolicy :: FilePath -> Store.SignInStore -> IO ()
 nativeOwnerPolicy root store = do

@@ -65,7 +65,6 @@ import Xynolog.ErrorCodes qualified as Code
 import Xynolog.Errors
 import Xynolog.Http.Routes
 import Xynolog.Internal.BusLog qualified as BusLog
-import Xynolog.Internal.Codec (wireJson)
 import Xynolog.Internal.Lifetime qualified as Lifetime
 import Xynolog.Internal.Required qualified as Required
 import Xynolog.Internal.RetryPolicy (repeatableMethod)
@@ -75,6 +74,7 @@ import Xynolog.Retry qualified as Retry
 import Xynolog.Timing qualified as Timing
 import Xynolog.Timing.Settings qualified as Settings
 import Xynolog.Types
+import Xynolog.WireJson (wireJson)
 
 -- A caller builds this pool once. Its settings retain TLS and proxy policy;
 -- implicit retries are disabled because Xynolog owns the attempt budget.

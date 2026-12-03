@@ -45,14 +45,13 @@ import Control.Concurrent.MVar
 import Control.Concurrent.STM
 import Control.Exception (SomeException, bracket, mask, throwIO, toException, try)
 import Control.Monad (forM_, unless, void, when)
-import Data.Aeson (ToJSON, Value (..), encode, toJSON)
+import Data.Aeson (ToJSON, Value (..), toJSON)
 import Data.Aeson.KeyMap qualified as KeyMap
 import Data.ByteString.Lazy qualified as Lazy
 import Data.Foldable (toList)
 import Data.List (sortOn)
 import Data.Map.Strict qualified as Map
 import Data.Maybe (isJust, isNothing)
-import Data.Scientific (normalize)
 import Data.Text (Text)
 import Data.Text.Encoding (decodeUtf8)
 import OpenTelemetry.Context.ThreadLocal.Propagation (tracedWithAsync)
@@ -64,6 +63,7 @@ import Xynolog.Internal.Lifetime qualified as Lifetime
 import Xynolog.Internal.StateValue qualified as State
 import Xynolog.Timing (saveDebounceMs)
 import Xynolog.Types (CacheState (..))
+import Xynolog.WireJson (wireJson)
 
 data CachePersister key value = CachePersister
   { load :: IO [(key, value)],
@@ -172,11 +172,10 @@ canonical (Object fields) =
   "{"
     <> Lazy.intercalate
       ","
-      [encode key <> ":" <> canonical value | (key, value) <- sortOn fst (KeyMap.toList fields)]
+      [wireJson key <> ":" <> canonical value | (key, value) <- sortOn fst (KeyMap.toList fields)]
     <> "}"
 canonical (Array values) = "[" <> Lazy.intercalate "," (map canonical (toList values)) <> "]"
-canonical (Number value) = encode (Number (normalize value))
-canonical value = encode value
+canonical value = wireJson value
 
 newEntry :: key -> CacheState value -> Bool -> STM (Entry key value)
 newEntry key value restored = Entry <$> newTVar key <*> State.newStateValue value <*> newTVar Nothing <*> newTVar 0 <*> newTVar restored <*> newTVar Nothing <*> newTVar []

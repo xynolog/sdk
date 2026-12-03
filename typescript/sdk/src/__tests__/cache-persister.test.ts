@@ -114,6 +114,30 @@ describe('sessionStoragePersister (B17)', () => {
     expect(statuses.load()).toEqual(new Map([['good', 404]]));
   });
 
+  it.each([NaN, Infinity, -Infinity])(
+    'refuses to save a value that holds %s, which JSON has no text for, and keeps nothing',
+    (held) => {
+      const persister = sessionStoragePersister({
+        storage,
+        storageKey: KEY,
+        decode: { key: isString, value: isObject },
+      });
+      expect(() =>
+        persister.save(
+          new Map([
+            ['finite', { score: 0.5 }],
+            ['held', { score: held }],
+          ]),
+        ),
+      ).toThrow(
+        new TypeError(
+          `The member score is ${String(held)}, which is no number JSON writes`,
+        ),
+      );
+      expect(storage.get(KEY)).toBeNull();
+    },
+  );
+
   it('reads as empty on parse garbage — never throws', () => {
     storage.set(KEY, '{not json');
     const persister = sessionStoragePersister({

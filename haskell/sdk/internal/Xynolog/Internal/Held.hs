@@ -32,6 +32,4 @@ instance Held Int where heldAs _ = OfKind "integer"
 
 instance Held Integer where heldAs _ = OfKind "integer"
 
-instance Held Double where heldAs _ = OfKind "number"
-
 instance Held Scientific where heldAs _ = OfKind "number"

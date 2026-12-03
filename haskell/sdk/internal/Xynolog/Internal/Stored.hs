@@ -22,7 +22,7 @@ module Xynolog.Internal.Stored
   )
 where
 
-import Data.Aeson (Result (..), Value (..), eitherDecodeStrict', encode, fromJSON)
+import Data.Aeson (Result (..), Value (..), eitherDecodeStrict', fromJSON)
 import Data.ByteString.Lazy qualified as Lazy
 import Data.Foldable (toList)
 import Data.Maybe (mapMaybe)
@@ -34,6 +34,7 @@ import Xynolog.Internal.Generated.Stored qualified as Stored
 import Xynolog.Internal.Kept (forgetKept)
 import Xynolog.SessionStorage (SessionStorage (..))
 import Xynolog.Types (AccessToken (..), KnowledgeBase (..), StoredSession (..))
+import Xynolog.WireJson (wireJson)
 
 sessionKey :: Text -> Text
 sessionKey = (Stored.sessionKeyPrefix <>)
@@ -42,7 +43,7 @@ decoded :: Text -> Maybe StoredSession
 decoded = either (const Nothing) Just . eitherDecodeStrict' . encodeUtf8
 
 encoded :: StoredSession -> Text
-encoded = decodeUtf8 . Lazy.toStrict . encode
+encoded = decodeUtf8 . Lazy.toStrict . wireJson
 
 storedSession :: SessionStorage -> Text -> IO (Maybe StoredSession)
 storedSession storage identity = (>>= decoded) <$> get storage (sessionKey identity)
@@ -99,4 +100,4 @@ loadKnowledgeBases storage = do
     _ -> []
 
 saveKnowledgeBases :: SessionStorage -> [KnowledgeBase] -> IO ()
-saveKnowledgeBases storage values = set storage knowledgeBasesKey (decodeUtf8 (Lazy.toStrict (encode values)))
+saveKnowledgeBases storage values = set storage knowledgeBasesKey (decodeUtf8 (Lazy.toStrict (wireJson values)))

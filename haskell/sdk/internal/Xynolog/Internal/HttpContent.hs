@@ -31,7 +31,6 @@ import Xynolog.ErrorCodes qualified as Code
 import Xynolog.Errors
 import Xynolog.Http.Routes
 import Xynolog.Internal.BusLog qualified as BusLog
-import Xynolog.Internal.Codec (wireJson)
 import Xynolog.Internal.Generated.TelemetryKeys (attributeContentStream, attributeResourceId)
 import Xynolog.Internal.Generated.TelemetryNames (spanContentGet, spanContentGetAnchoredText, spanContentGetAnnotations, spanContentGetGraph)
 import Xynolog.Internal.Http
@@ -40,6 +39,7 @@ import Xynolog.Internal.Telemetry qualified as Telemetry
 import Xynolog.Internal.Transport qualified as Transport
 import Xynolog.Timing.Settings qualified as Settings
 import Xynolog.Types
+import Xynolog.WireJson (wireJson)
 
 newContent :: Http -> IO Content.ContentTransport
 newContent http = do

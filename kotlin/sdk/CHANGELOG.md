@@ -644,6 +644,33 @@ the coming release's, and gathers its changes as they land.
   waits on the gateway's stall, not on its source going quiet, and holds no
   bound on what the source gave: how much the HTTP stack takes before it
   blocks is the host's, and on a starved host it can take the whole body.
+- **Breaking:** a NaN or an infinity is refused wherever the SDK writes JSON,
+  as RFC 8785 holds (protocol#153): JSON has no text for one. A `number`
+  member and a double in an open payload were refused already, as a
+  `SerializationException`, before an emit or a request is sent. The bus log
+  wrote one as it is (`{"at":NaN}`) and now refuses it the same way, so an
+  emit fails alike whether the log is on or not; a received frame whose
+  payload holds one, which only a bare `NaN` or `Infinity` the reader admits
+  can make, is still delivered, and the refusal goes to the transport's
+  failures. A cache that keeps its values writes each one as its persister
+  keeps it when it is put in, and keeps that text beside the value for the
+  save: a value a caller puts in (`set`, `patch`) that the persister cannot
+  write is refused in that call, with the writer's `SerializationException`,
+  the cache left as it was, and a fetch's answer it cannot write fails the
+  fetch. It was found only by the debounced save, in a task nobody awaited.
+  `CachePersister` gains `written(key, value): String`, the value as it is
+  kept, which every implementation of it must now have, and its `save` takes
+  those texts (`Map<K, String>`) in place of the values. An event whose value
+  a kept cache cannot write is taken as an unreadable one, which asks again
+  for every key held.
+- **Breaking:** the sign-in store's file is written in the one layout every
+  SDK writes: two spaces to a level, each member and item on its own line,
+  `"name": value`, every object's members in the order of their names by
+  code point at every depth (a member the SDK does not understand among
+  them), `{}` and `[]` when empty, each number by the number writer (`1.0`
+  is `1`), and one newline at the end. Members were written in the order
+  they were read or made, and a number as the JVM prints a double
+  (`1.0`, `1.0E21`).
 
 ### Removed
 

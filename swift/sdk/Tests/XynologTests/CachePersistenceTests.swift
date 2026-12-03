@@ -56,7 +56,7 @@ private func saved(
 
   let unattached = KeptQueries(persistence, clock: ContinuousClock())
   unattached.heard("p-res-1-0", in: resource)
-  unattached.store(.resource, resource, try keptDescriptor("before"))
+  try unattached.store(.resource, resource, keptDescriptor("before"))
   unattached.close()
   #expect(storage.get(cacheKey("kb-a", jo, .resource)) == nil)
   #expect(storage.get(lastEventIdKey("kb-a", jo)) == nil)
@@ -66,7 +66,7 @@ private func saved(
   #expect(first.attach(jo) == nil)
   first.heard("e-ignored", in: resource)
   first.heard("p-res-1-1", in: resource)
-  first.store(.resource, resource, try keptDescriptor("one"))
+  try first.store(.resource, resource, keptDescriptor("one"))
   first.close()
 
   let busy = KeptQueries(persistence, clock: ContinuousClock())
@@ -74,7 +74,7 @@ private func saved(
   #expect(busy.load(.resource, resource, as: KeptResource.self)?.name == "one")
   busy.underway.begin()
   busy.heard("p-res-1-2", in: resource)
-  busy.store(.resource, resource, try keptDescriptor("two"))
+  try busy.store(.resource, resource, keptDescriptor("two"))
   busy.close()
   busy.underway.end()
 
@@ -100,14 +100,14 @@ private func saved(
   keeping.heard("e-res-1-6", in: resource)
   keeping.heard("p-res-1-7", in: resource)
   #expect(storage.get(placesKey) == nil, "A place heard is no reason to write")
-  keeping.store(.resource, resource, try keptDescriptor("one"))
+  try keeping.store(.resource, resource, keptDescriptor("one"))
   try await saved(storage, documentKey, on: clock) { $0.contains(#""one""#) }
   #expect(storedPlaces(storage.get(placesKey)) == placed([resource: "p-res-1-7"]))
   #expect(try storedJSON(storage.get(placesKey)) == .object(["res-1": .string("p-res-1-7")]))
 
   keeping.underway.begin()
   keeping.heard("p-res-1-8", in: resource)
-  keeping.store(.resource, resource, try keptDescriptor("two"))
+  try keeping.store(.resource, resource, keptDescriptor("two"))
   try await saved(storage, documentKey, on: clock) { $0.contains(#""two""#) }
   #expect(
     storedPlaces(storage.get(placesKey)) == placed([resource: "p-res-1-7"]),
@@ -134,7 +134,7 @@ private func saved(
   await window.refresh("a", coalescing: true)
   await window.refresh("a", coalescing: true)
   owing.heard("p-res-1-7", in: resource)
-  owing.store(.resource, resource, try keptDescriptor("owing"))
+  try owing.store(.resource, resource, keptDescriptor("owing"))
   owing.close()
   window.dispose()
   #expect(storage.get(documentKey)?.contains(#""owing""#) == true, "The documents are flushed")
@@ -143,7 +143,7 @@ private func saved(
   let quiet = KeptQueries(persistence, clock: clock)
   #expect(quiet.attach(jo) == placed([:]))
   quiet.heard("p-res-1-8", in: resource)
-  quiet.store(.resource, resource, try keptDescriptor("quiet"))
+  try quiet.store(.resource, resource, keptDescriptor("quiet"))
   quiet.close()
   #expect(storage.get(documentKey)?.contains(#""quiet""#) == true)
   #expect(
@@ -168,7 +168,7 @@ private func saved(
     clock: TestClock())
   #expect(keeping.attach(jo) == placed([:]))
   keeping.heard("p-res-1-8", in: resource)
-  keeping.store(.resource, resource, try keptDescriptor("res-1"))
+  try keeping.store(.resource, resource, keptDescriptor("res-1"))
   keeping.close()
   keeping.heard("p-res-1-9", in: resource)
   keeping.heard("p-res-2-1", in: other)
@@ -188,7 +188,7 @@ private func saved(
     CachePersistence(storage: storage, kbId: "kb", personKey: jo), clock: clock)
   #expect(keeping.attach(jo) == placed([:]))
   keeping.heard("p-res-1-6", in: resource)
-  keeping.store(.resource, resource, try keptDescriptor("one"))
+  try keeping.store(.resource, resource, keptDescriptor("one"))
   try await saved(storage, documentKey, on: clock) { $0.contains(#""one""#) }
   #expect(storedPlaces(storage.get(placesKey)) == placed([resource: "p-res-1-6"]))
   keeping.heard("p-res-1-7", in: resource)
@@ -207,7 +207,7 @@ private func saved(
   let earlier = KeptQueries(
     CachePersistence(storage: storage, kbId: "kb", personKey: jo), clock: ContinuousClock())
   #expect(earlier.attach(jo) == placed([:]))
-  earlier.store(.resource, resource, try keptDescriptor("kept"))
+  try earlier.store(.resource, resource, keptDescriptor("kept"))
   earlier.close()
   let kept = try #require(storage.get(documentKey))
 
@@ -240,7 +240,7 @@ private func saved(
   let earlier = KeptQueries(
     CachePersistence(storage: storage, kbId: "kb", personKey: jo), clock: ContinuousClock())
   #expect(earlier.attach(jo) == placed([:]))
-  earlier.store(.resource, resource, try keptDescriptor("res-1"))
+  try earlier.store(.resource, resource, keptDescriptor("res-1"))
   earlier.close()
   let kept = try #require(storage.get(documentKey))
 
@@ -266,7 +266,7 @@ private func saved(
     persistence: CachePersistence(
       storage: storage, kbId: "kb", person: nil, writer: WritesAsGiven()))
   _ = try await client.live.resources.fetch(resource)
-  await client.live.entityTypes.replace(.ready(value: ["Person"]))
+  try await client.live.entityTypes.replace(.ready(value: ["Person"]))
   await client.attach(jo)
   client.dispose()
   #expect(storage.get(documentKey) == kept, "Attaching writes nothing over what was kept")
@@ -285,7 +285,7 @@ private func saved(
   let earlier = KeptQueries(
     CachePersistence(storage: storage, kbId: "kb", personKey: jo), clock: ContinuousClock())
   #expect(earlier.attach(jo) == placed([:]))
-  for id in ids.prefix(3) { earlier.store(.resource, id, try keptDescriptor("kept")) }
+  for id in ids.prefix(3) { try earlier.store(.resource, id, keptDescriptor("kept")) }
   earlier.close()
 
   // Before the gateway names the person: res-1 is answered, res-2's entity is gone, and res-4,
@@ -307,12 +307,12 @@ private func saved(
       storage: storage, kbId: "kb", person: nil, writer: WritesAsGiven()))
   let live = client.live
   _ = try await live.resources.fetch(ids[0])
-  await live.resources.remove(ids[1], gone: BusRequestError(.busNotFound, "res-2 is gone"))
+  try await live.resources.remove(ids[1], gone: BusRequestError(.busNotFound, "res-2 is gone"))
   _ = try await live.resources.fetch(ids[3])
   await client.attach(jo)
   #expect(client.keeping?.pending == false, "Attaching owes no save")
 
-  await live.resources.set(ids[4], value: try keptDescriptor("changed"))
+  try await live.resources.set(ids[4], value: keptDescriptor("changed"))
   client.dispose()
   var names: [String: String] = [:]
   for entry in try required(storedJSON(storage.get(documentKey)).object, "entries").array {
@@ -333,7 +333,7 @@ private func saved(
   }
   #expect(await cache.get("good") == 1, "The other entries load")
   #expect(await cache.get("bad") == nil)
-  await cache.set("new", value: 2)
+  try await cache.set("new", value: 2)
   cache.dispose()
   let entries = try required(storedJSON(storage.get(key)).object, "entries").array
   #expect(
@@ -499,7 +499,7 @@ private func drained(_ probe: ProbeTransport, _ client: XynologClient) async thr
     throw SpecFailure.shape("The refresher did not ask again")
   }
   try await drained(probe, client)
-  await client.live.entityTypes.replace(.ready(value: ["Person"]))
+  try await client.live.entityTypes.replace(.ready(value: ["Person"]))
   try await saved(storage, cacheKey("kb", jo, .entityTypes), on: clock) { _ in true }
   #expect(
     storedPlaces(storage.get(placesKey)) == placed([unheld: "p-res-2-1"]),
@@ -648,7 +648,7 @@ private struct AskedOnce {
     #expect(await asked.cache.get("k") == 5)
     #expect(!asked.persister.pending, "Its answer owes no save")
     #expect(asked.stored == 5)
-    await asked.cache.set("k", value: 9)
+    try await asked.cache.set("k", value: 9)
     guard case .ready(value: 9)? = await asked.observer.next() else {
       throw SpecFailure.shape("The fetch let go of emitted its answer")
     }
@@ -708,7 +708,7 @@ private struct AskedOnce {
   try await withinTestDeadline {
     var asked = try await AskedOnce()
     defer { asked.cache.dispose() }
-    await asked.cache.remove("k", gone: BusRequestError(.busNotFound, "k is gone"))
+    try await asked.cache.remove("k", gone: BusRequestError(.busNotFound, "k is gone"))
     guard case .failed(let gone)? = await asked.observer.next() else {
       throw SpecFailure.shape("The removal did not fail the key")
     }
@@ -724,7 +724,7 @@ private struct AskedOnce {
     #expect(await asked.cache.get("k") == nil)
     #expect(!asked.persister.pending, "Its answer owes no save")
     #expect(asked.storage.get(keptKey) == written)
-    await asked.cache.set("k", value: 9)
+    try await asked.cache.set("k", value: 9)
     guard case .ready(value: 9)? = await asked.observer.next() else {
       throw SpecFailure.shape("The fetch the removal let go of emitted its answer")
     }
@@ -737,7 +737,7 @@ private struct AskedOnce {
   try await withinTestDeadline {
     var asked = try await AskedOnce()
     defer { asked.cache.dispose() }
-    await asked.cache.set("k", value: 7)
+    try await asked.cache.set("k", value: 7)
     guard case .ready(value: 7)? = await asked.observer.next() else {
       throw SpecFailure.shape("The set was not the key's value")
     }
@@ -750,7 +750,7 @@ private struct AskedOnce {
     #expect(await asked.cache.get("k") == 7)
     #expect(!asked.persister.pending, "Its answer owes no save")
     #expect(asked.stored == 7)
-    await asked.cache.set("k", value: 9)
+    try await asked.cache.set("k", value: 9)
     guard case .ready(value: 9)? = await asked.observer.next() else {
       throw SpecFailure.shape("The fetch the set let go of emitted its answer")
     }
@@ -763,7 +763,7 @@ private struct AskedOnce {
   try await withinTestDeadline {
     var asked = try await AskedOnce()
     defer { asked.cache.dispose() }
-    await asked.cache.set("k", value: 7)
+    try await asked.cache.set("k", value: 7)
     guard case .ready(value: 7)? = await asked.observer.next() else {
       throw SpecFailure.shape("The set was not the key's value")
     }
@@ -772,7 +772,7 @@ private struct AskedOnce {
     await #expect(throws: SpecFailure.self) { try await older.value }
     #expect(asked.persister.underway.settled, "Nothing is asked again")
     #expect(await asked.cache.get("k") == 7)
-    await asked.cache.set("k", value: 9)
+    try await asked.cache.set("k", value: 9)
     guard case .ready(value: 9)? = await asked.observer.next() else {
       throw SpecFailure.shape("The failure of the fetch the set let go of was published")
     }
@@ -786,7 +786,7 @@ private struct AskedOnce {
   try await withinTestDeadline {
     var asked = try await AskedOnce()
     defer { asked.cache.dispose() }
-    await asked.cache.patch("k") { $0 + 1 }
+    try await asked.cache.patch("k") { $0 + 1 }
     #expect(await asked.cache.get("k") == nil, "Nothing holds a value to apply it to yet")
     asked.asks.answer(0, 5)
     #expect(try await asked.older.value == 6, "The fetch's read is given its answer patched")
@@ -810,8 +810,8 @@ private struct AskedOnce {
     }
     await asked.cache.invalidate("k")
     await asked.asks.made(2)
-    await asked.cache.patch("k") { $0 + 1 }
-    await asked.cache.patch("k") { $0 * 2 }
+    try await asked.cache.patch("k") { $0 + 1 }
+    try await asked.cache.patch("k") { $0 * 2 }
     guard case .ready(value: 2)? = await asked.observer.next(),
       case .ready(value: 4)? = await asked.observer.next()
     else {
@@ -834,7 +834,7 @@ private struct AskedOnce {
   try await withinTestDeadline {
     var asked = try await AskedOnce()
     defer { asked.cache.dispose() }
-    await asked.cache.patch("k") { $0 + 1 }
+    try await asked.cache.patch("k") { $0 + 1 }
     await asked.cache.invalidate("k")
     await asked.asks.made(2)
     asked.asks.answer(1, 10)
@@ -844,7 +844,7 @@ private struct AskedOnce {
     asked.asks.answer(0, 3)
     #expect(try await asked.older.value == 3, "The fetch let go of answers its own read as it was")
     #expect(await asked.cache.get("k") == 10)
-    await asked.cache.set("k", value: 9)
+    try await asked.cache.set("k", value: 9)
     guard case .ready(value: 9)? = await asked.observer.next() else {
       throw SpecFailure.shape("The fetch let go of emitted its answer")
     }
@@ -863,7 +863,7 @@ private struct AskedOnce {
   }
   defer { cache.dispose() }
   try await withinTestDeadline {
-    await cache.patch("k") { $0 + 1 }
+    try await cache.patch("k") { $0 + 1 }
     #expect(await cache.known("k") == false)
     #expect(await cache.get("k") == nil)
     #expect(!persister.pending, "It owes no save")
@@ -895,7 +895,7 @@ private struct AskedOnce {
   }
   defer { cache.dispose() }
   try await withinTestDeadline {
-    await cache.patch("k") { $0 + 1 }
+    try await cache.patch("k") { $0 + 1 }
     #expect(await cache.get("k") == 2)
     #expect(asks.count == 0, "A patch asks nothing")
     var observer = cache.observe("k").makeAsyncIterator()
@@ -914,11 +914,11 @@ private struct AskedOnce {
   let storage = MemorySessionStorage()
   let key = "stamps"
   let first = StoragePersister<String, String>(storage: storage, storageKey: key)
-  first.store("a", "one")
+  try first.store("a", "one")
   first.close()
   let written = try storedJSON(storage.get(key))
   let again = StoragePersister<String, String>(storage: storage, storageKey: key)
-  again.store("a", "one")
+  try again.store("a", "one")
   again.close()
   #expect(try storedJSON(storage.get(key)) == written)
 }
@@ -931,7 +931,7 @@ private struct AskedOnce {
     key, #"{"version":1,"entries":[["old","\#(large)",1],["mid","\#(large)",2]]}"#)
   let persister = StoragePersister<String, String>(storage: storage, storageKey: key)
   #expect(Set(persister.keys) == ["old", "mid"])
-  persister.store("new", large)
+  try persister.store("new", large)
   persister.close()
   let text = try #require(storage.get(key))
   #expect(text.utf8.count <= Timings.maxStoredBytesCount)
@@ -947,12 +947,40 @@ private struct AskedOnce {
   ) { _ in
     throw BusRequestError(.busClosed, "The knowledge base is away")
   }
-  await cache.set("kept", value: "a value")
-  await cache.set("gone", value: "a value")
+  try await cache.set("kept", value: "a value")
+  try await cache.set("gone", value: "a value")
   #expect((try? await cache.fetch("kept")) == nil)
-  await cache.remove("gone", gone: BusRequestError(.busNotFound, "gone"))
+  try await cache.remove("gone", gone: BusRequestError(.busNotFound, "gone"))
   cache.dispose()
   let entries = try required(storedJSON(storage.get(key)).object, "entries").array
   #expect(try entries.map { try $0.array[0].text } == ["kept"])
   #expect(try entries.map { try $0.array[1].text } == ["a value"])
+}
+
+// A value a kept cache cannot write as JSON, a NaN or an infinity (RFC 8785), is refused in the
+// call that puts it in, with the writer's EncodingError, and the cache and what it keeps hold what
+// they held: a set, a patch, a persister's store, and a fetch whose answer it is.
+@Test func aValueAKeptCacheCannotWriteIsRefusedInTheCallThatPutsItIn() async throws {
+  let storage = MemorySessionStorage()
+  let key = "unwritable"
+  let persister = StoragePersister<String, Double>(storage: storage, storageKey: key)
+  let cache = Cache<String, Double>(persister: persister, timing: ClientTiming()) { _ in .nan }
+  try await cache.set("k", value: 1.5)
+  for nonFinite in [Double.nan, .infinity, -.infinity] {
+    await #expect(throws: EncodingError.self, "\(nonFinite)") {
+      try await cache.set("k", value: nonFinite)
+    }
+    await #expect(throws: EncodingError.self, "\(nonFinite)") {
+      try await cache.patch("k") { _ in nonFinite }
+    }
+    #expect(throws: EncodingError.self, "\(nonFinite)") { try persister.store("k", nonFinite) }
+    #expect(await cache.get("k") == 1.5, "\(nonFinite)")
+    #expect(persister.load("k") == 1.5, "\(nonFinite)")
+  }
+  await #expect(throws: EncodingError.self) { try await cache.fetch("fetched") }
+  #expect(await cache.get("fetched") == nil)
+  cache.dispose()
+  let reopened = StoragePersister<String, Double>(storage: storage, storageKey: key)
+  #expect(reopened.keys == ["k"])
+  #expect(reopened.load("k") == 1.5)
 }

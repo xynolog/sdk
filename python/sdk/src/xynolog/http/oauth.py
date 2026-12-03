@@ -47,6 +47,7 @@ from xynolog.http._withheld import why_unanswered
 from xynolog.http.endpoint import gateway_url
 from xynolog.http.transport import HttpTransport
 from xynolog.identity import encode_uri_component
+from xynolog.model import json_text
 from xynolog.oauth_clients import BROWSER_CLIENT_ID, SCRIPT_CLIENT_ID, SIGN_IN_SCOPE
 from xynolog.required import read_as
 from xynolog.retry import REFRESH, RetryFacts, retry_with_backoff
@@ -377,7 +378,7 @@ async def begin_authorization(
         expected_did=options.expected_did,
         expected_name=options.expected_name,
     )
-    pending.set(PENDING_AUTHORIZATION_KEY, record.model_dump_json(by_alias=True, exclude_none=True))
+    pending.set(PENDING_AUTHORIZATION_KEY, json_text(record.model_dump(mode="json", by_alias=True, exclude_none=True)))
     asked = _query(
         [
             ("response_type", "code"),

@@ -24,7 +24,9 @@ use xynolog::testing::axioms::{
 };
 use xynolog::timing::{MAX_STORED_BYTES_COUNT, SAVE_DEBOUNCE};
 use xynolog::transport::BoxFuture;
-use xynolog::types::{AccessToken, CacheState, HttpStatus, ResourceDescriptor, ResourceId};
+use xynolog::types::{
+    AccessToken, CacheState, HttpStatus, JobProgress, ResourceDescriptor, ResourceId,
+};
 
 type Answer = Result<String, XynologError>;
 
@@ -499,7 +501,7 @@ async fn b13a_an_observer_arriving_at_a_removed_key_asks_the_service() {
 async fn b13b_a_written_value_is_shown_and_nothing_is_asked() {
     let service = Service::default();
     let cache = service.cache();
-    cache.set(&key("a"), key("written"));
+    cache.set(&key("a"), key("written")).expect("set");
     assert_eq!(cache.get(&key("a")), Some(key("written")));
 
     let mut observer = cache.observe(&key("a"));
@@ -522,7 +524,7 @@ async fn b13b_a_write_lets_go_of_the_fetch_in_flight_whose_answer_goes_to_its_aw
     settle().await;
     assert_eq!(service.asked(), 1, "the read joined the fetch in flight");
 
-    cache.set(&key("a"), key("written"));
+    cache.set(&key("a"), key("written")).expect("set");
     assert_eq!(holds(&mut observer).await, ready("written"));
     tokio::time::sleep(SAVE_DEBOUNCE * 2).await;
     assert!(
@@ -562,7 +564,7 @@ async fn b13b_b14_a_write_lets_go_of_the_ask_whose_fetch_then_fails() {
     let mut observer = cache.observe(&key("a"));
     settle().await;
 
-    cache.set(&key("a"), key("written"));
+    cache.set(&key("a"), key("written")).expect("set");
     let_go
         .send(Err(refused("down")))
         .expect("the fetch let go of is waiting");
@@ -581,7 +583,7 @@ async fn b13b_a_key_fetched_for_the_first_time_is_patched_in_what_the_fetch_answ
     let awaited = tokio::spawn(cache.fetch(&key("a")));
     settle().await;
 
-    cache.patch(&key("a"), appended("p"));
+    cache.patch(&key("a"), appended("p")).expect("patched");
     assert_eq!(holds(&mut observer).await, CacheState::Pending);
     answer.send(Ok(key("L"))).expect("the fetch is waiting");
     assert_eq!(read(awaited.await.expect("the read ran")), Ok(key("L+p")));
@@ -603,8 +605,8 @@ async fn b13b_patches_are_made_at_once_and_to_the_answer_in_the_order_they_were_
     cache.invalidate(&key("a"));
     settle().await;
 
-    cache.patch(&key("a"), appended("p1"));
-    cache.patch(&key("a"), appended("p2"));
+    cache.patch(&key("a"), appended("p1")).expect("patched");
+    cache.patch(&key("a"), appended("p2")).expect("patched");
     assert_eq!(cache.get(&key("a")), Some(key("a-v1+p1+p2")));
     assert_eq!(holds(&mut observer).await, ready("a-v1+p1+p2"));
     tokio::time::sleep(SAVE_DEBOUNCE * 2).await;
@@ -625,7 +627,7 @@ async fn b13b_a_replaced_fetchs_patches_go_with_it() {
     let cache = service.cache();
     let mut observer = cache.observe(&key("a"));
     settle().await;
-    cache.patch(&key("a"), appended("p"));
+    cache.patch(&key("a"), appended("p")).expect("patched");
     let newest = service.hold();
     cache.invalidate(&key("a"));
     settle().await;
@@ -657,7 +659,7 @@ async fn b13b_a_failed_fetchs_patches_go_with_it() {
     let cache = service.cache();
     let mut observer = cache.observe(&key("a"));
     settle().await;
-    cache.patch(&key("a"), appended("p"));
+    cache.patch(&key("a"), appended("p")).expect("patched");
 
     let retried = service.hold();
     failing
@@ -684,7 +686,9 @@ async fn b13b_b20_a_patch_to_a_key_with_neither_a_value_nor_a_fetch_does_nothing
         move |_: &mut String| changed.store(true, Ordering::SeqCst)
     };
 
-    cache.patch(&key("unheld"), change.clone());
+    cache
+        .patch(&key("unheld"), change.clone())
+        .expect("patched");
     assert!(!cache.known(&key("unheld")));
 
     let mut failed = cache.observe(&key("failed"));
@@ -692,7 +696,7 @@ async fn b13b_b20_a_patch_to_a_key_with_neither_a_value_nor_a_fetch_does_nothing
         holds(&mut failed).await,
         CacheState::Failed { .. }
     ));
-    cache.patch(&key("failed"), change);
+    cache.patch(&key("failed"), change).expect("patched");
     assert!(
         tokio::time::timeout(Duration::from_millis(1), next(&mut failed))
             .await
@@ -968,7 +972,7 @@ async fn b15_invalidate_returns_a_failed_key_to_pending_and_a_value_moves_it_str
     ));
 
     // A value written to a failed key: ready, with no pending between.
-    cache.set(&key("a"), key("written"));
+    cache.set(&key("a"), key("written")).expect("set");
     assert_eq!(next(&mut observer).await, Some(ready("written")));
 }
 
@@ -1028,8 +1032,8 @@ async fn b16_a_disposed_cache_asks_nothing_and_a_one_shot_read_of_it_fails_as_cl
     assert!(ended(&mut cache.observe(&key("a"))).await);
     cache.invalidate(&key("a"));
     cache.invalidate_all();
-    cache.set(&key("a"), key("written"));
-    cache.patch(&key("a"), appended("p"));
+    cache.set(&key("a"), key("written")).expect("set");
+    cache.patch(&key("a"), appended("p")).expect("patched");
     cache.remove(&key("a"), refused("gone").into());
     let refusal = cache.fetch(&key("a")).await.expect_err("it is closed");
     assert_eq!(
@@ -1077,6 +1081,15 @@ impl Kept {
 impl CachePersister<String, String> for Kept {
     fn load(&self) -> Option<HashMap<String, String>> {
         self.stored.lock().expect("stored").clone()
+    }
+
+    /// A value is kept as it is.
+    fn written(
+        &self,
+        _: &String,
+        value: &String,
+    ) -> Result<String, Box<dyn std::error::Error + Send + Sync>> {
+        Ok(value.clone())
     }
 
     fn save<'a>(
@@ -1131,7 +1144,7 @@ async fn b18_a_patched_kept_value_is_still_asked_for_again_when_first_observed()
     let service = Service::default();
     let kept = Kept::with(&[("a", "from before")]);
     let cache = persisted(&service, &kept);
-    cache.patch(&key("a"), appended("p"));
+    cache.patch(&key("a"), appended("p")).expect("patched");
     assert_eq!(cache.get(&key("a")), Some(key("from before+p")));
     assert_eq!(service.asked(), 0);
 
@@ -1163,9 +1176,9 @@ async fn b17_a_burst_of_changes_is_one_save_and_failures_are_never_saved() {
     let service = Service::default();
     let kept = Arc::new(Kept::default());
     let cache = persisted(&service, &kept);
-    cache.set(&key("a"), key("one"));
-    cache.set(&key("a"), key("two"));
-    cache.set(&key("b"), key("three"));
+    cache.set(&key("a"), key("one")).expect("set");
+    cache.set(&key("a"), key("two")).expect("set");
+    cache.set(&key("b"), key("three")).expect("set");
     assert!(cache.persistence_pending());
     assert!(kept.saves().is_empty());
 
@@ -1189,14 +1202,14 @@ async fn b17_a_save_that_fails_leaves_the_cache_as_it_was_and_the_next_save_trie
     let kept = Arc::new(Kept::default());
     kept.full.store(true, Ordering::SeqCst);
     let cache = persisted(&service, &kept);
-    cache.set(&key("a"), key("one"));
+    cache.set(&key("a"), key("one")).expect("set");
     tokio::time::sleep(SAVE_DEBOUNCE * 2).await;
     assert_eq!(kept.saves().len(), 1);
     assert!(cache.persistence_pending(), "a refused save stays owed");
     assert_eq!(cache.get(&key("a")), Some(key("one")));
 
     kept.full.store(false, Ordering::SeqCst);
-    cache.set(&key("b"), key("two"));
+    cache.set(&key("b"), key("two")).expect("set");
     tokio::time::sleep(SAVE_DEBOUNCE * 2).await;
     let expected: HashMap<String, String> = [(key("a"), key("one")), (key("b"), key("two"))].into();
     assert_eq!(kept.saves().last(), Some(&expected));
@@ -1207,11 +1220,11 @@ async fn b17_disposal_makes_the_save_that_was_owed_and_nothing_is_saved_after() 
     let service = Service::default();
     let kept = Arc::new(Kept::default());
     let cache = persisted(&service, &kept);
-    cache.set(&key("a"), key("last write"));
+    cache.set(&key("a"), key("last write")).expect("set");
     cache.dispose();
     assert_eq!(kept.saves(), [[(key("a"), key("last write"))].into()]);
 
-    cache.set(&key("a"), key("after"));
+    cache.set(&key("a"), key("after")).expect("set");
     tokio::time::sleep(SAVE_DEBOUNCE * 2).await;
     assert_eq!(kept.saves().len(), 1);
 }
@@ -1228,13 +1241,27 @@ fn entries(of: &[(&str, &str)]) -> HashMap<String, String> {
         .collect()
 }
 
+/// `of`, each value as `persister` writes it: what a cache gives a save.
+fn written(
+    persister: &StoragePersister<String, String>,
+    of: &[(&str, &str)],
+) -> HashMap<String, String> {
+    entries(of)
+        .into_iter()
+        .map(|(key, value)| {
+            let written = persister.written(&key, &value).expect("written");
+            (key, written)
+        })
+        .collect()
+}
+
 #[tokio::test]
 async fn a_stored_cache_is_one_document_and_is_read_back_as_it_was_written() {
     let storage = Arc::new(InMemorySessionStorage::new());
     let persister = stored(&storage);
     assert_eq!(persister.load(), None);
     persister
-        .save(&entries(&[("a", "one"), ("b", "two")]))
+        .save(&written(&persister, &[("a", "one"), ("b", "two")]))
         .await
         .expect("stored");
 
@@ -1248,6 +1275,71 @@ async fn a_stored_cache_is_one_document_and_is_read_back_as_it_was_written() {
         stored(&storage).load(),
         Some(entries(&[("a", "one"), ("b", "two")]))
     );
+}
+
+#[tokio::test]
+async fn a_stored_number_is_written_as_every_sdk_writes_one() {
+    let storage = Arc::new(InMemorySessionStorage::new());
+    let persister: StoragePersister<String, JobProgress> =
+        StoragePersister::new(storage.clone(), "xynolog.cache.kb.test");
+    let a = "a".to_owned();
+    let progress = persister
+        .written(&a, &JobProgress::new(1e-6))
+        .expect("written");
+    persister
+        .save(&HashMap::from([(a, progress)]))
+        .await
+        .expect("stored");
+    let document = storage.get("xynolog.cache.kb.test").expect("a document");
+    assert!(
+        document.starts_with(r#"{"version":1,"entries":[["a",{"percentage":0.000001},"#),
+        "{document}"
+    );
+}
+
+#[test]
+fn a_stored_number_with_no_json_text_is_refused() {
+    let persister: StoragePersister<String, JobProgress> = StoragePersister::new(
+        Arc::new(InMemorySessionStorage::new()),
+        "xynolog.cache.kb.test",
+    );
+    for number in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+        let unwritten = persister
+            .written(&"a".to_owned(), &JobProgress::new(number))
+            .expect_err("a NaN or an infinity has no JSON text");
+        assert!(
+            unwritten.to_string().contains("is no JSON number"),
+            "{unwritten}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn a_value_the_cache_could_not_keep_is_refused_as_it_is_put_in() {
+    let storage = Arc::new(InMemorySessionStorage::new());
+    let persister: Arc<dyn CachePersister<String, JobProgress>> =
+        Arc::new(StoragePersister::new(storage, "xynolog.cache.kb.test"));
+    let cache = Cache::persisted(
+        |key: String| async move { Err(format!("a cache that is only written fetched {key}").into()) },
+        persister,
+    );
+    let a = "a".to_owned();
+    for number in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+        let unset = cache
+            .set(&a, JobProgress::new(number))
+            .expect_err("a NaN or an infinity has no JSON text");
+        assert!(unset.to_string().contains("is no JSON number"), "{unset}");
+        assert!(!cache.known(&a), "{number}");
+    }
+    cache.set(&a, JobProgress::new(40.0)).expect("set");
+    let unpatched = cache
+        .patch(&a, |progress| progress.percentage = f64::NAN)
+        .expect_err("a NaN has no JSON text");
+    assert!(
+        unpatched.to_string().contains("is no JSON number"),
+        "{unpatched}"
+    );
+    assert_eq!(cache.get(&a), Some(JobProgress::new(40.0)));
 }
 
 /// A stored value is held to the table before serde reads it: a null where
@@ -1336,23 +1428,25 @@ async fn a_document_over_its_size_loses_the_entries_longest_unwritten() {
     let value = "x".repeat(MAX_STORED_BYTES_COUNT / 3);
     let persister = stored(&storage);
     persister
-        .save(&entries(&[("oldest", &value)]))
+        .save(&written(&persister, &[("oldest", &value)]))
         .await
         .expect("stored");
     std::thread::sleep(Duration::from_millis(5));
     persister
-        .save(&entries(&[("oldest", &value), ("older", &value)]))
+        .save(&written(
+            &persister,
+            &[("oldest", &value), ("older", &value)],
+        ))
         .await
         .expect("stored");
     std::thread::sleep(Duration::from_millis(5));
     // An entry whose value did not change keeps the time it was written, so
     // the newest is the one that stays.
     persister
-        .save(&entries(&[
-            ("oldest", &value),
-            ("older", &value),
-            ("newest", &value),
-        ]))
+        .save(&written(
+            &persister,
+            &[("oldest", &value), ("older", &value), ("newest", &value)],
+        ))
         .await
         .expect("stored");
 
@@ -1391,8 +1485,8 @@ impl AxiomSubject for Caches {
         vec![
             Box::new(move || cache.invalidate(&a())),
             Box::new(move || cache.invalidate_all()),
-            Box::new(move || cache.set(&a(), "written".to_owned())),
-            Box::new(move || cache.patch(&a(), appended("patched"))),
+            Box::new(move || cache.set(&a(), "written".to_owned()).expect("set")),
+            Box::new(move || cache.patch(&a(), appended("patched")).expect("patched")),
             Box::new(move || cache.remove(&a(), refused("gone").into())),
             Box::new(move || drop(tokio::spawn(cache.fetch(&a())))),
         ]

@@ -68,6 +68,10 @@ val json_map : ('a -> Yojson.Raw.t) -> (string * 'a) list -> Yojson.Raw.t
 val json_enum_map :
   ('key -> string) -> ('a -> Yojson.Raw.t) -> ('key * 'a) list -> Yojson.Raw.t
 
+val json_safe : Yojson.Safe.t -> Yojson.Raw.t
+(** A value as JSON, each float written by [number_text] and each integer as its
+    digits. *)
+
 val json_tabled : ('a -> Yojson.Safe.t) -> 'a -> Yojson.Raw.t
 val present : ('a -> Yojson.Raw.t) -> 'a Types.presence -> Yojson.Raw.t option
 

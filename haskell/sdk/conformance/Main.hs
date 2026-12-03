@@ -52,6 +52,7 @@ import Xynolog.Telemetry qualified as Telemetry
 import Xynolog.Timing.Settings qualified as Timing
 import Xynolog.Transport qualified as Transport
 import Xynolog.Types
+import Xynolog.WireJson (wireJson)
 import Xynolog.Worker qualified as Worker
 
 data ActiveJob = ActiveJob Worker.SomeHeldJob Context.Context
@@ -200,7 +201,7 @@ upload driver identifier progress sourceOf args = do
   http <- opened driver
   bytes <- bytesArgument args
   let fields = foldr KM.delete args ["id", "op", "bytes"]
-      formValue key value = if key `elem` ["entityTypes", "isDraft"] then String (decodeUtf8 (Lazy.toStrict (encode value))) else value
+      formValue key value = if key `elem` ["entityTypes", "isDraft"] then String (decodeUtf8 (Lazy.toStrict (wireJson value))) else value
   metadata <- decode (Object (KM.mapWithKey formValue fields))
   -- The driver protocol reports the bytes sent: the upload's start and its end are its answer's.
   let notice (UploadProgressProgress sent) =

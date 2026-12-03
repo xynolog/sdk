@@ -6,6 +6,7 @@ import type {
   EventMap,
   components,
 } from '@xynolog/core';
+import { signal } from './signal';
 import type { BindNamespace } from './surface';
 
 export class Bind implements BindNamespace {
@@ -33,7 +34,7 @@ export class Bind implements BindNamespace {
 
   initiate(input: EventMap['bind:initiate']): void {
     // Local emit: resource-viewer-page-state-unit subscribes via the local bus.
-    this.bus.emit('bind:initiate', input);
+    signal(this.bus, 'bind:initiate', input);
   }
 
   reportBodyError(input: EventMap['bind:body-error']): void {
@@ -41,6 +42,6 @@ export class Bind implements BindNamespace {
     // bind failure caught by a caller with no toast surface (ReferenceEntry's
     // unlink); useOutcomeToasts subscribes and surfaces it. Distinct from the
     // bind:body-update-failed wire reply, which is Bus.request plumbing.
-    this.bus.emit('bind:body-error', input);
+    signal(this.bus, 'bind:body-error', input);
   }
 }

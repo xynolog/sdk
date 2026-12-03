@@ -91,7 +91,7 @@ from xynolog.event_bus import EventBus
 from xynolog.events import Events
 from xynolog.identifiers import ResourceId
 from xynolog.identity import kb_did
-from xynolog.model import written
+from xynolog.model import json_text, written
 from xynolog.required import as_read, fault_of, read_as
 from xynolog.resources import primary_media_type
 from xynolog.session import SignInKept, XynologSession, is_token_expired
@@ -200,7 +200,7 @@ def _replacing(storage: SessionStorage, kb_id: str, replacement: StoredSession |
 
     def swap(stored: str | None) -> str | None:
         read.append(None if stored is None else _session_in(stored))
-        return None if replacement is None else replacement.model_dump_json(by_alias=True, exclude_none=True)
+        return None if replacement is None else json_text(replacement.model_dump(mode="json", by_alias=True, exclude_none=True))
 
     storage.update(session_key(kb_id), swap)
     (forgotten,) = read
@@ -237,7 +237,7 @@ def load_knowledge_bases(storage: SessionStorage) -> list[KnowledgeBase]:
 
 def save_knowledge_bases(storage: SessionStorage, kbs: Sequence[KnowledgeBase]) -> None:
     """Store the registered knowledge bases, in place of what was stored."""
-    storage.set(KNOWLEDGE_BASES_KEY, _LIST.dump_json([written(kb) for kb in kbs]).decode())
+    storage.set(KNOWLEDGE_BASES_KEY, json_text([written(kb) for kb in kbs]))
 
 
 @final
@@ -268,7 +268,9 @@ class _KeptIn(SignInKept):
                 current.append(session.access)
                 return stored
             current.append(access)
-            return session.model_copy(update={"access": access, "refresh": refresh}).model_dump_json(by_alias=True, exclude_none=True)
+            return json_text(
+                session.model_copy(update={"access": access, "refresh": refresh}).model_dump(mode="json", by_alias=True, exclude_none=True)
+            )
 
         self._storage.update(session_key(self._kb_id), renew)
         return current[0] if current else None
@@ -283,7 +285,9 @@ class _KeptIn(SignInKept):
             if session is None or session.access != access or session.person_key not in (None, person_key):
                 return stored
             recorded = True
-            return session.model_copy(update={"person_key": person_key}).model_dump_json(by_alias=True, exclude_none=True)
+            return json_text(
+                session.model_copy(update={"person_key": person_key}).model_dump(mode="json", by_alias=True, exclude_none=True)
+            )
 
         self._storage.update(session_key(self._kb_id), record)
         return recorded
@@ -1060,7 +1064,7 @@ class XynologBrowser:
             by_kb = _open_by_kb_of(stored)
             by_kb[kb_id] = mutate(list(by_kb.get(kb_id, [])))
             committed.append(by_kb)
-            return _OPEN_BY_KB.dump_json(by_kb, by_alias=True, exclude_none=True).decode()
+            return json_text(_OPEN_BY_KB.dump_python(by_kb, mode="json", by_alias=True, exclude_none=True))
 
         self._storage.update(OPEN_RESOURCES_BY_KB_KEY, change)
         self._open_by_kb = committed[0]
@@ -1073,7 +1077,7 @@ class XynologBrowser:
             by_kb = _viewed_by_kb_of(stored)
             mutate(by_kb)
             committed.append(by_kb)
-            return _VIEWED_BY_KB.dump_json(by_kb).decode()
+            return json_text(_VIEWED_BY_KB.dump_python(by_kb, mode="json"))
 
         self._storage.update(LAST_VIEWED_RESOURCE_BY_KB_KEY, change)
         self._viewed_by_kb = committed[0]
@@ -1087,7 +1091,7 @@ class XynologBrowser:
             by_kb = _open_by_kb_of(stored)
             by_kb.pop(kb_id, None)
             committed.append(by_kb)
-            return _OPEN_BY_KB.dump_json(by_kb, by_alias=True, exclude_none=True).decode()
+            return json_text(_OPEN_BY_KB.dump_python(by_kb, mode="json", by_alias=True, exclude_none=True))
 
         self._storage.update(OPEN_RESOURCES_BY_KB_KEY, change)
         self._open_by_kb = committed[0]

@@ -3,7 +3,7 @@
 module BusLogCases (busLogCases, busLineHead, tableParts) where
 
 import Control.Monad (forM_, unless)
-import Data.Aeson (Value (..), eitherDecodeStrict', encode, object, (.=))
+import Data.Aeson (Value (..), eitherDecodeStrict', object, (.=))
 import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KM
 import Data.ByteString qualified as Bytes
@@ -21,6 +21,7 @@ import Xynolog.Internal.Generated.BusLogLine (BusPart (..), busPartText)
 import Xynolog.Internal.Generated.ChannelRoundTrip (roundTripChannel)
 import Xynolog.ServiceTables (serviceTelemetryLogLines)
 import Xynolog.Types
+import Xynolog.WireJson (wireJson)
 
 require :: String -> Bool -> IO ()
 require label good = unless good (ioError (userError label))
@@ -40,7 +41,7 @@ busLineHead op channel = Text.replace "{channel}" channel (Text.replace "{op}" (
 -- value, then the payload.
 tableLine :: ServiceTelemetryLogLinesBusOpsItem -> Text -> (BusPart -> Maybe Text) -> Value -> Text
 tableLine op channel valued payload =
-  busLineHead op channel <> tableParts valued <> " " <> decodeUtf8 (Lazy.toStrict (encode payload))
+  busLineHead op channel <> tableParts valued <> " " <> decodeUtf8 (Lazy.toStrict (wireJson payload))
 
 -- | Each of the table's parts that has a value, in the table's order, cut to
 -- its characters.
@@ -122,6 +123,9 @@ busLogCases root = do
     let (_, payload) = Text.breakOn " {" line
     actual <- either (ioError . userError) pure (eitherDecodeStrict' (encodeUtf8 (Text.drop 1 payload)))
     require "logger serialized an unredacted payload" (actual == object ["name" .= String "document", "token" .= String "[withheld]"])
+  numbered <- newIORef []
+  Log.content (Log.Logger True (\value -> modifyIORef' numbered (<> [value]))) ServiceTelemetryLogLinesBusOpsItemPUT (object ["large" .= (1e21 :: Double), "small" .= (1e-7 :: Double)]) Nothing
+  require "a bus line's payload did not write its numbers as ECMA-262 writes them" . (\logged -> length logged == 1 && all (" {\"large\":1e+21,\"small\":1e-7}" `Text.isSuffixOf`) logged) =<< readIORef numbered
   putStrLn "PASS every typed bus-log credential-redaction case, actual serialized output, and the table's line form"
   where
     toJSONList = Array (Vector.singleton (object ["nested" .= object ["password" .= String "value"]]))

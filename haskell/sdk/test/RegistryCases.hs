@@ -41,6 +41,7 @@ import Xynolog.Testing.Storage qualified as Shared
 import Xynolog.Testing.Transport qualified as Faulty
 import Xynolog.Timing.Settings qualified as Settings
 import Xynolog.Types
+import Xynolog.WireJson (wireJson)
 
 require :: String -> Bool -> IO ()
 require label good = unless good (ioError (userError label))
@@ -97,7 +98,7 @@ registryCases root fixtures = do
   require "registry did not reject invalid rows and project a KB's own members" (loaded == [kb])
   Stored.saveKnowledgeBases storage loaded
   saved <- Storage.get storage Stored.knowledgeBasesKey
-  require "registry copied a previous person's profile into an entry" (saved == Just (decodeUtf8 (Lazy.toStrict (encode [kb]))))
+  require "registry copied a previous person's profile into an entry" (saved == Just (decodeUtf8 (Lazy.toStrict (wireJson [kb]))))
   require "stored session-key reading did not use the authority's prefix" (Stored.kbOfSessionKey (Stored.sessionKey "kb") == Just "kb" && Stored.kbOfSessionKey "unrelated" == Nothing)
   resource <- either (ioError . userError) pure (mkResourceId "one")
   other <- either (ioError . userError) pure (mkResourceId "two")

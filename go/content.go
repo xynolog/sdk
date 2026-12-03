@@ -11,7 +11,6 @@ package xynolog
 import (
 	"bytes"
 	"context"
-	"encoding/json"
 	"fmt"
 	"io"
 	"iter"
@@ -240,7 +239,7 @@ func encoded(value any, sent bool) (string, bool, error) {
 	if !sent {
 		return "", false, nil
 	}
-	text, err := json.Marshal(value)
+	text, err := WireJSON(value)
 	return string(text), true, err
 }
 

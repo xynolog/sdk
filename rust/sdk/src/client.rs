@@ -98,18 +98,32 @@ impl Links {
         Ok(self.wire.emit::<C>(payload, Envelope::default()).await?)
     }
 
-    /// A signal to this client's own parts. A payload of the registry's types
-    /// is always an object; one that were not would be published to nobody.
+    /// A signal to this client's own parts.
+    ///
+    /// # Panics
+    ///
+    /// When `payload` does not serialize (`bus::payload_of`), as one that
+    /// holds a NaN or an infinity does not: a signal returns nothing, so a
+    /// payload no frame can carry is its caller's error.
     pub fn signal<C: Channel>(&self, payload: &C::Payload, envelope: Envelope) {
-        let _ = self.own.publish::<C>(payload, envelope);
+        if let Err(refused) = self.own.publish::<C>(payload, envelope) {
+            panic!("{}", refused.message);
+        }
     }
 
     /// A report over the wire that nobody awaits. The transport tells its
     /// failure stream of an emit it could not send, which is where a failure
     /// of this one is heard.
+    ///
+    /// # Panics
+    ///
+    /// When `payload` does not serialize (`bus::payload_of`), as one that
+    /// holds a NaN or an infinity does not: a report returns nothing, so a
+    /// payload no frame can carry is its caller's error.
     pub fn report<C: Channel>(&self, payload: &C::Payload) {
-        let Ok(payload) = payload_of(payload) else {
-            return;
+        let payload = match payload_of(payload) {
+            Ok(payload) => payload,
+            Err(refused) => panic!("{}", refused.message),
         };
         let transport = self.transport.clone();
         tokio::spawn(async move {

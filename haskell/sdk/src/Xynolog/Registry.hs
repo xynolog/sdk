@@ -63,7 +63,7 @@ import Control.Concurrent.STM
 import Control.Exception (SomeAsyncException, SomeException, bracket, bracket_, finally, fromException, mask, onException, throwIO, try)
 import Control.Monad (forM_, unless, void, when)
 import Control.Monad.IO.Class (liftIO)
-import Data.Aeson (FromJSON, Result (..), ToJSON, Value (..), eitherDecodeStrict', encode, fromJSON, toJSON)
+import Data.Aeson (FromJSON, Result (..), ToJSON, Value (..), eitherDecodeStrict', fromJSON, toJSON)
 import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KM
 import Data.ByteString.Lazy qualified as Lazy
@@ -106,6 +106,7 @@ import Xynolog.Timing (checksAtOnceCount)
 import Xynolog.Timing.Settings qualified as Timing
 import Xynolog.Tokens qualified as Tokens
 import Xynolog.Types
+import Xynolog.WireJson (wireJson)
 
 -- The factory owns the transport choice; this pool/clock are for a redirect
 -- sign-in and its isolated identity proof, and never navigate the host.
@@ -191,7 +192,7 @@ errors owner consume = Broadcast.withSubscription (failures owner) $ \reader ->
    in consume loop
 
 jsonText :: (ToJSON value) => value -> Text
-jsonText = decodeUtf8 . Lazy.toStrict . encode
+jsonText = decodeUtf8 . Lazy.toStrict . wireJson
 
 readJSON :: (FromJSON value) => Maybe Text -> Maybe value
 readJSON = (>>= either (const Nothing) Just . eitherDecodeStrict' . encodeUtf8)

@@ -1,9 +1,16 @@
 import Foundation
 
-/// `value` as the SDK writes it to the gateway: JSON, each number written as `numberText` writes
-/// it.
-func wireJSON<Value: Encodable>(_ value: Value) throws -> Data {
-  let encoded = Array(try JSONEncoder().encode(value))
+/// `value` as JSON text, each number written as protocol#153 rules: as ECMA-262's Number::toString
+/// writes the double, which is RFC 8785's form (`3`, `0.000001`, `1e-7`, `1e+21`, and `0` for
+/// negative zero). Every JSON the SDK writes, to the gateway, to storage or to a log, is written so.
+public func wireJSON<Value: Encodable>(_ value: Value) throws -> Data {
+  try numbersRuled(JSONEncoder().encode(value))
+}
+
+/// `encoded`, the JSON a JSONEncoder wrote, each number written as `numberText` writes it, and
+/// everything else as it came, so the encoder's own formatting is kept.
+func numbersRuled(_ encoded: Data) -> Data {
+  let encoded = Array(encoded)
   var written = Data(capacity: encoded.count)
   var at = 0
   while at < encoded.count {
@@ -43,6 +50,27 @@ private func numberToken(_ token: ArraySlice<UInt8>) -> String {
     preconditionFailure("JSONEncoder wrote \(text) as a number")
   }
   return numberText(value)
+}
+
+/// `text` as JSON text, as JavaScript's JSON.stringify writes a string: `"`, `\`, and each control
+/// character escaped, `\b`, `\t`, `\n`, `\f` and `\r` by name and the others as a lower-case
+/// `\u00xx`, and every other character, `/`, DEL, U+2028 and all beyond ASCII among them, as it is.
+func stringText(_ text: String) -> String {
+  var escaped = "\""
+  for point in text.unicodeScalars {
+    switch point.value {
+    case 8: escaped += "\\b"
+    case 9: escaped += "\\t"
+    case 10: escaped += "\\n"
+    case 12: escaped += "\\f"
+    case 13: escaped += "\\r"
+    case 34: escaped += "\\\""
+    case 92: escaped += "\\\\"
+    case 0..<32: escaped += String(format: "\\u%04x", point.value)
+    default: escaped.unicodeScalars.append(point)
+    }
+  }
+  return escaped + "\""
 }
 
 /// The text a `number` member is written as: ECMA-262's Number::toString of `value`, as RFC 8785

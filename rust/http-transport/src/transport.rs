@@ -527,7 +527,7 @@ impl Shared {
     /// `Idempotency-Key`. The body is written as `xynolog::json_number`
     /// writes JSON, each number as every Xynolog SDK writes it.
     async fn emit(&self, body: &BusEmitRequest) -> Result<Option<u64>, TransportError> {
-        let body = match xynolog::json_number::to_vec(body) {
+        let body = match xynolog::json_number::to_string(body) {
             Ok(written) => bytes::Bytes::from(written),
             Err(error) => {
                 return Err(self.failed(TransportError::without_response(

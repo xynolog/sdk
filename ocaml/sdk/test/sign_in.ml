@@ -242,6 +242,82 @@ let empty_token () =
         Option.map Store.access_token (Store.find store ~key:"held")
         = Some "access-1"))
 
+(* The store is written in the one layout every SDK writes, byte for byte, the
+   same input and expected text in all nine: members sorted by key at every
+   depth by code point, members the SDK does not understand among them, two
+   spaces a level, numbers by the rule, strings escaped as JSON.stringify
+   escapes them, and one final newline. *)
+let layout () =
+  Eio_mock.Backend.run_full @@ fun env ->
+  let directory = Filename.temp_file "xynolog-sign-in" "" in
+  Unix.unlink directory;
+  Unix.mkdir directory 0o700;
+  Fun.protect
+    ~finally:(fun () ->
+      Array.iter
+        (fun name -> Unix.unlink (Filename.concat directory name))
+        (Sys.readdir directory);
+      Unix.rmdir directory)
+    (fun () ->
+      let clock =
+        Clock.make ~wall:(Eio.Stdenv.clock env)
+          ~monotonic:(Eio.Stdenv.mono_clock env)
+          ~jitter:(Random.State.make [| 1 |])
+      in
+      let path = Filename.concat directory "tokens.json" in
+      Out_channel.with_open_gen [ Open_wronly; Open_creat ] 0o600 path
+        (fun channel ->
+          output_string channel
+            {|{"local:gone":{"token":"g","obtainedAt":"2026-01-01T00:00:00Z","issuer":"https://issuer.example","tokenEndpoint":"https://issuer.example/token"},"codespace:o/r":{"tokenEndpoint":"https://issuer.example/token","token":"a.b.c","issuer":"https://issuer.example","obtainedAt":"2026-01-01T00:00:00Z","refreshToken":"r","email":"\u00e9@example.org"},"later":{"9":true,"10":[],"Z":null,"a":{},"\uff5e":"fullwidth","\ud83d\ude00":"astral","numbers":[1.0,-0,1e21,1e-7,0.1,100,2.5e-3,1E2],"text":"<b>&\/\u00e9\u2028\u007f\u001f\n\t\"\\\b\f","nested":[{"y":1.50,"x":[]}]},"Future":{"weight":1.0}}|});
+      let store = Store.make ~timing ~clock ~directory in
+      Store.remove store ~key:"local:gone";
+      Alcotest.(check string)
+        "the store's layout"
+        (String.concat "\n"
+           [
+             "{";
+             "  \"Future\": {";
+             "    \"weight\": 1";
+             "  },";
+             "  \"codespace:o/r\": {";
+             "    \"email\": \"\u{E9}@example.org\",";
+             "    \"issuer\": \"https://issuer.example\",";
+             "    \"obtainedAt\": \"2026-01-01T00:00:00Z\",";
+             "    \"refreshToken\": \"r\",";
+             "    \"token\": \"a.b.c\",";
+             "    \"tokenEndpoint\": \"https://issuer.example/token\"";
+             "  },";
+             "  \"later\": {";
+             "    \"10\": [],";
+             "    \"9\": true,";
+             "    \"Z\": null,";
+             "    \"a\": {},";
+             "    \"nested\": [";
+             "      {";
+             "        \"x\": [],";
+             "        \"y\": 1.5";
+             "      }";
+             "    ],";
+             "    \"numbers\": [";
+             "      1,";
+             "      0,";
+             "      1e+21,";
+             "      1e-7,";
+             "      0.1,";
+             "      100,";
+             "      0.0025,";
+             "      100";
+             "    ],";
+             "    \"text\": \
+              \"<b>&/\u{E9}\u{2028}\x7f\\u001f\\n\\t\\\"\\\\\\b\\f\",";
+             "    \"\u{FF5E}\": \"fullwidth\",";
+             "    \"\u{1F600}\": \"astral\"";
+             "  }";
+             "}";
+             "";
+           ])
+        (In_channel.with_open_bin path In_channel.input_all))
+
 let field = Yojson.Safe.Util.member
 let optional = function `String value -> Some value | _ -> None
 let get_text name value = Option.get (optional (field name value))
@@ -720,5 +796,6 @@ let () =
           Alcotest.test_case "a sign-in is the schema's" `Quick sign_in_census;
           Alcotest.test_case "an empty access token is no sign-in" `Quick
             empty_token;
+          Alcotest.test_case "the layout every SDK writes" `Quick layout;
         ] );
     ]

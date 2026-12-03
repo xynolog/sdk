@@ -11,25 +11,19 @@ module Xynolog.Internal.Codec
     optional,
     optionalPair,
     readMember,
-    wireJson,
     withoutFields,
   )
 where
 
 import Data.Aeson (FromJSON (..), Object, ToJSON (..), Value (..), withText)
-import Data.Aeson.Encoding qualified as Encoding
 import Data.Aeson.Key (Key)
 import Data.Aeson.KeyMap qualified as KM
 import Data.Aeson.Types (Parser)
 import Data.ByteString (ByteString)
 import Data.ByteString.Base64 qualified as Base64
-import Data.ByteString.Builder qualified as Builder
-import Data.ByteString.Lazy qualified as Lazy
-import Data.Char (intToDigit)
 import Data.Either (isRight)
-import Data.Foldable (toList)
 import Data.List (find, sortOn)
-import Data.Scientific (Scientific, isInteger, scientific, toDecimalDigits, toRealFloat)
+import Data.Scientific (Scientific, isInteger, scientific, toRealFloat)
 import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Text.Encoding (decodeLatin1, encodeUtf8)
@@ -50,33 +44,6 @@ base64Value = String . decodeLatin1 . Base64.encode
 -- its first fault.
 checked :: Text -> (Value -> Parser value) -> Value -> Parser value
 checked name parser = either (fail . T.unpack) parser . readNamed name
-
--- | The JSON text a value is written as on the wire: each number as
--- ECMA-262's Number::toString lays out the digits it holds (RFC 8785,
--- section 3.2.2.3), everything else as aeson writes it.
-wireJson :: (ToJSON value) => value -> Lazy.ByteString
-wireJson = Encoding.encodingToLazyByteString . wireEncoding . toJSON
-
-wireEncoding :: Value -> Encoding.Encoding
-wireEncoding (Number number) = Encoding.unsafeToEncoding (Builder.string7 (numberText number))
-wireEncoding (Object members) = Encoding.pairs (foldMap (\(name, member) -> Encoding.pair name (wireEncoding member)) (KM.toList members))
-wireEncoding (Array items) = Encoding.list wireEncoding (toList items)
-wireEncoding value = toEncoding value
-
--- | A number's digits d1..dk and exponent n, of 0.d1..dk × 10^n, laid out as
--- ECMA-262's Number::toString lays them out.
-numberText :: Scientific -> String
-numberText number
-  | number < 0 = '-' : numberText (negate number)
-  | number == 0 = "0"
-  | count <= power && power <= 21 = digits ++ replicate (power - count) '0'
-  | 0 < power && power <= 21 = take power digits ++ "." ++ drop power digits
-  | -6 < power && power <= 0 = "0." ++ replicate (negate power) '0' ++ digits
-  | otherwise = take 1 digits ++ (if count > 1 then '.' : drop 1 digits else "") ++ "e" ++ (if power > 0 then "+" else "-") ++ show (abs (power - 1))
-  where
-    (places, power) = toDecimalDigits number
-    digits = map intToDigit places
-    count = length digits
 
 -- | A @number@ member's value as it is read: the double nearest the number
 -- read, held as the fewest digits that read back as that double. A number

@@ -26,6 +26,7 @@ import {
   isObject,
   isString,
   jwtPayload,
+  refuseNonFinite,
   sha256,
   uuidV4,
 } from '@xynolog/core';
@@ -157,7 +158,7 @@ export function swapStoredSession(
   let replaced: StoredSession | null = null;
   storage.update(sessionKey(kbId), (raw) => {
     replaced = storedSessionIn(raw);
-    return JSON.stringify(session);
+    return JSON.stringify(session, refuseNonFinite);
   });
   return replaced;
 }
@@ -223,7 +224,7 @@ export function keptIn(storage: SessionStorage, kbId: string): SignInKept {
           return raw;
         }
         given = access;
-        return JSON.stringify({ ...current, access, refresh });
+        return JSON.stringify({ ...current, access, refresh }, refuseNonFinite);
       });
       return given;
     },
@@ -241,7 +242,7 @@ export function keptIn(storage: SessionStorage, kbId: string): SignInKept {
           return raw;
         }
         recorded = true;
-        return JSON.stringify({ ...stored, personKey });
+        return JSON.stringify({ ...stored, personKey }, refuseNonFinite);
       });
       return recorded;
     },
@@ -306,7 +307,7 @@ export function saveKnowledgeBases(
   storage: SessionStorage,
   knowledgeBases: KnowledgeBase[],
 ): void {
-  storage.set(STORAGE_KEY, JSON.stringify(knowledgeBases));
+  storage.set(STORAGE_KEY, JSON.stringify(knowledgeBases, refuseNonFinite));
 }
 
 // ---------- Public pure helpers ----------

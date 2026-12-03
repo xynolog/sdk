@@ -94,12 +94,14 @@ public final class Cached<Value: Sendable>: AsyncSequence, Sendable {
   }
 
   func refreshIfKnown(coalescing: Bool) async { await entry.refreshIfKnown(coalescing: coalescing) }
-  func writeIfKnown(_ value: Value) async { await entry.writeIfKnown(value) }
-  func patch(_ change: @escaping @Sendable (Value) -> Value) async { await entry.patch(change) }
-  func removeIfKnown(_ error: BusRequestError) async { await entry.removeIfKnown(error) }
+  func writeIfKnown(_ value: Value) async throws { try await entry.writeIfKnown(value) }
+  func patch(_ change: @escaping @Sendable (Value) -> Value) async throws {
+    try await entry.patch(change)
+  }
+  func removeIfKnown(_ error: BusRequestError) async throws { try await entry.removeIfKnown(error) }
   func snapshot() async -> Value? { await entry.snapshot() }
   func isKnown() async -> Bool { await entry.isKnown }
-  func replace(_ state: CacheState<Value>) async { await entry.replace(state) }
+  func replace(_ state: CacheState<Value>) async throws { try await entry.replace(state) }
   func keepingStarted(absorb: @Sendable (Value?) -> Void) async {
     await entry.keepingStarted(absorb: absorb)
   }
@@ -209,12 +211,17 @@ private actor CacheEntry<Value: Sendable> {
 
   private func remove(_ id: UUID) { listeners.removeValue(forKey: id)?.finish() }
 
-  /// A settled value is kept; a failed fetch leaves what is kept alone.
+  /// A failed fetch leaves what is kept alone.
   private func publish(_ state: State) {
     self.state = state
     gone = false
-    if case .ready(let value) = state { kept?.store(value) }
     for listener in listeners.values { listener.yield(state) }
+  }
+
+  /// A settled value, kept first: one that cannot be kept is refused, and nothing changes.
+  private func settle(_ value: Value) throws {
+    try kept?.store(value)
+    publish(.ready(value: value))
   }
 
   /// The flight in flight, or one begun.
@@ -250,7 +257,7 @@ private actor CacheEntry<Value: Sendable> {
       guard !lifetime.ended else { throw CancellationError() }
       guard let held = current, held.id == id else { return value }
       let patched = held.patches.reduce(value) { value, patch in patch(value) }
-      publish(.ready(value: patched))
+      try settle(patched)
       return patched
     } catch {
       failure = error
@@ -329,29 +336,35 @@ private actor CacheEntry<Value: Sendable> {
     }
   }
 
-  func writeIfKnown(_ value: Value) {
+  func writeIfKnown(_ value: Value) throws {
     guard isKnown else { return }
-    replace(.ready(value: value))
+    try replace(.ready(value: value))
   }
 
   /// Part of the value is known (B13b): `change` is applied now to the value held, and kept with
   /// the current flight, for its answer. That flight may still carry what the patch does not, so a
   /// patch lets go of nothing. A key holding neither is left as it is (B20), and a restored value
-  /// stays one (B18).
-  func patch(_ change: @escaping @Sendable (Value) -> Value) {
+  /// stays one (B18). A patched value that cannot be kept is refused, and nothing changes.
+  func patch(_ change: @escaping @Sendable (Value) -> Value) throws {
     guard isKnown else { return }
+    if case .ready(let value) = state { try settle(change(value)) }
     current?.patches.append(change)
-    if case .ready(let value) = state { publish(.ready(value: change(value))) }
   }
 
-  func removeIfKnown(_ error: BusRequestError) {
+  func removeIfKnown(_ error: BusRequestError) throws {
     guard isKnown else { return }
-    replace(.failed(error: error))
+    try replace(.failed(error: error))
   }
 
-  /// A value written, or one gone (B13a), which is then kept no longer.
-  func replace(_ state: State) {
+  /// A value written, or one gone (B13a), which is then kept no longer. What cannot be kept is
+  /// refused, and nothing changes.
+  func replace(_ state: State) throws {
     guard !lifetime.ended else { return }
+    switch state {
+    case .ready(let value): try kept?.store(value)
+    case .failed: try kept?.forget()
+    case .pending: break
+    }
     rehydrated = false
     // Earlier reads can finish for their callers but cannot undo a bus mutation.
     let replaced = lettingGo()
@@ -359,10 +372,7 @@ private actor CacheEntry<Value: Sendable> {
     let wasOwed = refreshOwed
     refreshOwed = false
     publish(state)
-    if case .failed = state {
-      gone = true
-      kept?.forget()
-    }
+    if case .failed = state { gone = true }
     if replaced { kept?.underway.end() }
     if wasOwed { owed?.end() }
   }

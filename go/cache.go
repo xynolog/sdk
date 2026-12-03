@@ -473,18 +473,38 @@ func (c *Cache[K, V]) Remove(key K, gone error) {
 // Set makes value the key's, asking for nothing. A fetch in flight is let go
 // of, as Remove lets it go (B13b): it was asked before the write, so its
 // answer can be the value the write replaced. What it answers goes to its own
-// waiters alone.
-func (c *Cache[K, V]) Set(key K, value V) {
+// waiters alone. A cache that keeps its values refuses a key or value it
+// could not keep (keepable), and is left as it was.
+func (c *Cache[K, V]) Set(key K, value V) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.closed {
-		return
+		return nil
+	}
+	if err := c.keepable(key, value); err != nil {
+		return err
 	}
 	delete(c.kept, key)
 	k := c.held(key)
 	k.inFlight = nil
 	k.set(api.CacheStateReady[V]{Value: value})
 	c.oweASave()
+	return nil
+}
+
+// keepable is WireJSON's refusal of key or value, a NaN or an infinity among
+// what it refuses, in a cache that keeps its values: the refusal its save
+// would meet, given to the call that puts them in. nil in a cache that keeps
+// nothing. Called with mu held.
+func (c *Cache[K, V]) keepable(key K, value V) error {
+	if c.persister == nil {
+		return nil
+	}
+	if _, err := WireJSON(key); err != nil {
+		return err
+	}
+	_, err := WireJSON(value)
+	return err
 }
 
 // Patch writes part of the key's value: change takes the value to the patched
@@ -494,24 +514,35 @@ func (c *Cache[K, V]) Set(key K, value V) {
 // before it. A key with neither a value nor a fetch in flight is left as it
 // is (B20). A value an earlier cache kept stays one (B18): the rest of it is
 // not known to be current. change is called with the cache's lock held, now
-// and when the fetch answers, so it must not call the cache.
-func (c *Cache[K, V]) Patch(key K, change func(V) V) {
+// and when the fetch answers, so it must not call the cache. A cache that
+// keeps its values refuses a patched value it could not keep (keepable), and
+// is left as it was: its fetch in flight is not given the patch.
+func (c *Cache[K, V]) Patch(key K, change func(V) V) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.closed {
-		return
+		return nil
 	}
 	k, ok := c.keys[key]
 	if !ok {
-		return
+		return nil
+	}
+	ready, isReady := k.state.(api.CacheStateReady[V])
+	var patched V
+	if isReady {
+		patched = change(ready.Value)
+		if err := c.keepable(key, patched); err != nil {
+			return err
+		}
 	}
 	if k.inFlight != nil {
 		k.inFlight.patches = append(k.inFlight.patches, change)
 	}
-	if ready, isReady := k.state.(api.CacheStateReady[V]); isReady {
-		k.set(api.CacheStateReady[V]{Value: change(ready.Value)})
+	if isReady {
+		k.set(api.CacheStateReady[V]{Value: patched})
 		c.oweASave()
 	}
+	return nil
 }
 
 // Close ends the cache: once a save being made has been answered, a save

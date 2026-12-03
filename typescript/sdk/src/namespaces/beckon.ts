@@ -1,4 +1,5 @@
 import type { AnnotationId, Bus, EventBus, ResourceId } from '@xynolog/core';
+import { signal } from './signal';
 import type { BeckonNamespace } from './surface';
 
 export class Beckon implements BeckonNamespace {
@@ -63,10 +64,10 @@ export class Beckon implements BeckonNamespace {
 
   hover(annotationId: AnnotationId | null): void {
     // Local emit: beckon-state-unit subscribes via the local bus.
-    this.bus.emit('beckon:hover', { annotationId });
+    signal(this.bus, 'beckon:hover', { annotationId });
   }
 
   sparkle(annotationId: AnnotationId): void {
-    this.bus.emit('beckon:sparkle', { annotationId });
+    signal(this.bus, 'beckon:sparkle', { annotationId });
   }
 }

@@ -9,7 +9,9 @@ from pydantic import BaseModel, JsonValue
 __all__ = ["Empty", "Response", "WireModel", "json_text", "number_text", "stated", "written"]
 
 
-class WireModel(BaseModel, frozen=True, validate_by_name=True, validate_by_alias=True, serialize_by_alias=True):
+class WireModel(
+    BaseModel, frozen=True, validate_by_name=True, validate_by_alias=True, serialize_by_alias=True, ser_json_inf_nan="constants"
+):
     """A shape of the protocol: immutable, and named two ways.
 
     A field has the name Python gives it (`annotation_id`) and the name the wire
@@ -23,6 +25,9 @@ class WireModel(BaseModel, frozen=True, validate_by_name=True, validate_by_alias
     What holds a `number` member is written as `json_text` writes what
     `written` or `model_dump(mode="json")` makes of it: pydantic's own JSON
     writes a number in other forms than the protocol's (`3.0`, `1e21`).
+    A NaN or an infinity is handed on as the float it is, never as the
+    `None` pydantic's JSON mode makes of one by default, so `json_text`
+    refuses it: JSON writes no such number (RFC 8785 § 3.2.2.3).
     """
 
 

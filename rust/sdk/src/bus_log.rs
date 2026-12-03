@@ -18,6 +18,7 @@ use serde_json::Value;
 use std::io::Write;
 use std::sync::OnceLock;
 
+use crate::json_number;
 use crate::service_tables::service_telemetry_log_lines;
 use crate::types::{
     ServiceTelemetryLogLinesBus, ServiceTelemetryLogLinesBusOpsItem,
@@ -186,7 +187,11 @@ pub fn bus_log(
         };
         line.push_str(&row.text.replace(&placeholder(part), &cut));
     }
-    write(format!("{line} {}", shown(payload)));
+    let written = match json_number::to_string(&shown(payload)) {
+        Ok(written) => written,
+        Err(refused) => unreachable!("a JSON value is written as JSON: {refused}"),
+    };
+    write(format!("{line} {written}"));
 }
 
 #[cfg(test)]
@@ -384,6 +389,24 @@ mod tests {
             format!(
                 r#"{head}{parts} {{"response":{{"expiresAt":"2026-10-11T00:00:00.000Z","token":"[withheld]"}}}}"#
             )
+        );
+    }
+
+    #[test]
+    fn a_payloads_numbers_are_written_as_every_sdk_writes_one() {
+        capturing();
+        bus_log(
+            ServiceTelemetryLogLinesBusOpsItem::EMIT,
+            "numbers:written",
+            &json!({ "large": 1e21, "small": 1e-6, "zero": -0.0 }),
+            None,
+            None,
+            None,
+        );
+        let head = table_head(ServiceTelemetryLogLinesBusOpsItem::EMIT, "numbers:written");
+        assert_eq!(
+            line_under(&format!("{head} ")),
+            format!(r#"{head} {{"large":1e+21,"small":0.000001,"zero":0}}"#)
         );
     }
 

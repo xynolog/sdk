@@ -14,9 +14,10 @@ that is the only client this SDK signs in as.
 **Every change is a read, a change and a write under a lock** (`tokens.lock`,
 beside the file; `flock`, and `LockFileEx` on Windows): another process
 renewing another stack at the same moment loses nothing. What the file holds
-that is not a sign-in as this release knows one is written back as it was. A
-reader that only reads takes no lock: the file is replaced whole, so every
-document read is a whole one. Under the lock, the file's directory is kept to
+that is not a sign-in as this release knows one is written back as it reads,
+in the store's one layout, the same in every SDK. A reader that only reads
+takes no lock: the file is replaced whole, so every document read is a whole
+one. Under the lock, the file's directory is kept to
 its owner, as the launcher keeps its state home: the mode, and on Windows the
 access list, which what is made in it inherits, that
 `protocol/specs/src/sign-in-store/owner-only.json` states.
@@ -40,6 +41,7 @@ from pydantic import JsonValue, TypeAdapter, ValidationError
 from xynolog import _owner_only_table
 from xynolog._sign_in_store_names import FILE_NAME, LOCK_NAME, LOCK_OFFSET_HIGH
 from xynolog.errors import SignInError
+from xynolog.model import json_text
 from xynolog.oauth_clients import SCRIPT_CLIENT_ID
 from xynolog.required import as_read
 from xynolog.session import SignInKept, text_claim, token_expiry
@@ -79,6 +81,27 @@ def state_dir(system: System, *, home: str | None, xdg_state_home: str | None, l
     if system == "windows":
         return _under("\\", local_app_data, "xynolog") if local_app_data else _under("\\", home, "AppData", "Local", "xynolog")
     return _under("/", xdg_state_home, "xynolog") if xdg_state_home else _under("/", home, ".local", "state", "xynolog")
+
+
+def _stored_text(value: JsonValue, depth: int) -> str:
+    """`value` in the store's one layout, every SDK's, `depth` levels in.
+
+    Each object's members sorted by key at every depth, those of a member that
+    is not a sign-in among them; each number and string as `json_text` writes
+    it; two spaces of indentation, a member written `"key": value`, and an
+    empty object or array as `{}` or `[]`.
+    """
+    outer = "  " * depth
+    inner = "  " * (depth + 1)
+    match value:
+        case dict() if value:
+            members = [f"{inner}{json_text(name)}: {_stored_text(value[name], depth + 1)}" for name in sorted(value)]
+            return "{\n" + ",\n".join(members) + f"\n{outer}}}"
+        case list() if value:
+            items = [f"{inner}{_stored_text(item, depth + 1)}" for item in value]
+            return "[\n" + ",\n".join(items) + f"\n{outer}]"
+        case _:
+            return json_text(value)
 
 
 def _rfc3339(at: float) -> str:
@@ -335,7 +358,7 @@ class SignInStore:
         try:
             descriptor = os.open(beside, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, _owner_only_table.FILE_MODE)
             with os.fdopen(descriptor, "wb") as file:
-                file.write(_DOCUMENT.dump_json(document, indent=2) + b"\n")
+                file.write((_stored_text(document, 0) + "\n").encode())
             os.replace(beside, self._path)
         except BaseException:
             with suppress(FileNotFoundError):

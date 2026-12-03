@@ -1,8 +1,10 @@
 using Xynolog.Errors;
 using System.Globalization;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Xynolog.Protocol;
+using Xynolog.Serialization;
 using Xynolog.Session;
 using Xynolog.Types;
 
@@ -15,7 +17,6 @@ public sealed partial class SignInStore
     private readonly string directory;
     private readonly TimeProvider clock;
     private readonly Random random;
-    private static readonly JsonSerializerOptions Pretty = new() { WriteIndented = true };
 
     /// <summary>Opens the store in a directory, which is created when the store is first changed.</summary>
     public SignInStore(string directory, TimeProvider? timeProvider = null, Random? random = null)
@@ -52,6 +53,7 @@ public sealed partial class SignInStore
         StorePermissions.Keep(directory);
         var document = await ReadAsync(cancellation).ConfigureAwait(Spawning.Captures);
         if (!change(document)) return;
+        var laidOut = LaidOut(document);
         var beside = FilePath + ".tmp";
         try
         {
@@ -60,13 +62,103 @@ public sealed partial class SignInStore
             if (!OperatingSystem.IsWindows()) options.UnixCreateMode = StorePermissions.FileMode;
             using (var file = new FileStream(beside, options))
             {
-                await JsonSerializer.SerializeAsync(file, document, Pretty, cancellation).ConfigureAwait(Spawning.Captures);
-                await file.WriteAsync(new byte[] { (byte)'\n' }, cancellation).ConfigureAwait(Spawning.Captures);
+                await file.WriteAsync(laidOut, cancellation).ConfigureAwait(Spawning.Captures);
                 await file.FlushAsync(cancellation).ConfigureAwait(Spawning.Captures);
             }
             File.Move(beside, FilePath, overwrite: true);
         }
         catch { File.Delete(beside); throw; }
+    }
+
+    /// <summary>The store's text, in the layout every SDK writes it in: <c>JSON.stringify(document, null, 2)</c>'s
+    /// whitespace and string escapes, each object's members sorted by code point at every depth, each number as
+    /// <see cref="WireNumberConverter"/> writes it, and one closing newline.</summary>
+    private static byte[] LaidOut(JsonObject document)
+    {
+        var text = new StringBuilder();
+        Write(text, JsonSerializer.SerializeToElement(document), "");
+        return Strict.GetBytes(text.Append('\n').ToString());
+    }
+
+    private static readonly UTF8Encoding Strict = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
+
+    // Byte-wise order of UTF-8 is code point order, where string.CompareOrdinal's UTF-16 order is not.
+    private static readonly Comparer<byte[]> CodePointOrder = Comparer<byte[]>.Create((one, other) => one.AsSpan().SequenceCompareTo(other));
+
+    private static void Write(StringBuilder text, JsonElement value, string indent)
+    {
+        switch (value.ValueKind)
+        {
+            case JsonValueKind.Object:
+                var members = value.EnumerateObject().OrderBy(member => Strict.GetBytes(member.Name), CodePointOrder).ToArray();
+                WriteItems(text, '{', '}', members.Length, indent, (at, inner) =>
+                {
+                    WriteString(text, members[at].Name);
+                    text.Append(": ");
+                    Write(text, members[at].Value, inner);
+                });
+                break;
+            case JsonValueKind.Array:
+                var items = value.EnumerateArray().ToArray();
+                WriteItems(text, '[', ']', items.Length, indent, (at, inner) => Write(text, items[at], inner));
+                break;
+            case JsonValueKind.String:
+                WriteString(text, value.GetString() ?? throw new JsonException("A sign-in store string is null"));
+                break;
+            case JsonValueKind.Number:
+                text.Append(WireNumberConverter.Text(value.GetDouble()));
+                break;
+            case JsonValueKind.True:
+                text.Append("true");
+                break;
+            case JsonValueKind.False:
+                text.Append("false");
+                break;
+            case JsonValueKind.Null:
+                text.Append("null");
+                break;
+            default:
+                throw new JsonException("A sign-in store value is " + value.ValueKind);
+        }
+    }
+
+    private static void WriteItems(StringBuilder text, char open, char close, int count, string indent, Action<int, string> item)
+    {
+        text.Append(open);
+        if (count > 0)
+        {
+            var inner = indent + "  ";
+            for (var at = 0; at < count; at++)
+            {
+                text.Append(at == 0 ? "\n" : ",\n").Append(inner);
+                item(at, inner);
+            }
+            text.Append('\n').Append(indent);
+        }
+        text.Append(close);
+    }
+
+    // JSON.stringify's escapes (ECMA-262 QuoteJSONString): a short escape where one exists, \u and lower-case hex for
+    // any other control character, and every other character as itself.
+    private static void WriteString(StringBuilder text, string value)
+    {
+        text.Append('"');
+        foreach (var character in value)
+        {
+            switch (character)
+            {
+                case '"': text.Append("\\\""); break;
+                case '\\': text.Append("\\\\"); break;
+                case '\b': text.Append("\\b"); break;
+                case '\f': text.Append("\\f"); break;
+                case '\n': text.Append("\\n"); break;
+                case '\r': text.Append("\\r"); break;
+                case '\t': text.Append("\\t"); break;
+                case < ' ': text.Append("\\u").Append(((int)character).ToString("x4", CultureInfo.InvariantCulture)); break;
+                default: text.Append(character); break;
+            }
+        }
+        text.Append('"');
     }
 
     private string Now() => clock.GetUtcNow().ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture);

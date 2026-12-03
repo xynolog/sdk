@@ -12,6 +12,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.selects.onTimeout
 import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -418,8 +419,12 @@ internal class Stream(
             payload = JsonObject(payload - TRACE_FIELD)
         }
         val frame = Frame(channel, payload, correlationId, scope, Telemetry.received(channel, scope, sentUnder))
-        // Written in the trace the frame is delivered in.
-        BusLog.line(ServiceTelemetryLogLinesBusOpsItem.RECV, channel, payload, scope, correlationId, frame.trace)
+        // Written in the trace the frame is delivered in. A payload the line refuses, one holding what JSON has no text for, is still delivered.
+        try {
+            BusLog.line(ServiceTelemetryLogLinesBusOpsItem.RECV, channel, payload, scope, correlationId, frame.trace)
+        } catch (refused: SerializationException) {
+            failures.deliver(TransportError(TransportErrorCode.Error, "the stream carried a payload on $channel the bus log refuses: ${refused.message}"))
+        }
         // What closing a retired connection at once would have lost.
         if (conn in superseded) BusLog.linger(channel)
         router.route(frame)

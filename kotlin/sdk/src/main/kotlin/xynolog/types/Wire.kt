@@ -47,8 +47,7 @@ internal object WireNumberSerializer : KSerializer<Double> {
 
     override fun serialize(encoder: Encoder, value: Double) {
         val json = encoder as? JsonEncoder ?: throw SerializationException("a number is written as JSON alone")
-        if (!value.isFinite()) throw SerializationException("$value is no JSON number")
-        json.encodeJsonElement(JsonUnquotedLiteral(numberText(value)))
+        json.encodeJsonElement(JsonUnquotedLiteral(numberText(finite(value))))
     }
 
     override fun deserialize(decoder: Decoder): Double {
@@ -57,11 +56,17 @@ internal object WireNumberSerializer : KSerializer<Double> {
     }
 }
 
+/** `value`, when it is finite: JSON has no text for a NaN or an infinity, so one is refused (RFC 8785 § 3.2.2.3). */
+internal fun finite(value: Double): Double = if (value.isFinite()) value else throw SerializationException("$value is no JSON number")
+
+/** The text a JSON number made from a double (`JsonPrimitive(Double.NaN)`) holds when the double is not finite. */
+internal val NOT_FINITE_TEXTS: Set<String> = setOf(Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY).mapTo(HashSet()) { it.toString() }
+
 /**
  * The text of a finite `value`, as ECMA-262's Number::toString lays out its
  * shortest digits d1..dk and exponent n, where `value` is 0.d1..dk × 10^n.
  */
-private fun numberText(value: Double): String {
+internal fun numberText(value: Double): String {
     if (value == 0.0) return "0"
     val shortest = shortestDecimal(abs(value))
     val digits = shortest.unscaledValue().toString()

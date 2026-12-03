@@ -49,7 +49,7 @@ func encoded<Value: Encodable>(_ value: Value) throws -> JSONValue {
 actor Output {
   func say(_ line: ConformanceDriverLine) {
     do {
-      var data = try JSONEncoder().encode(line)
+      var data = try wireJSON(line)
       data.append(10)
       FileHandle.standardOutput.write(data)
     } catch { FileHandle.standardError.write(Data("Cannot encode driver output: \(error)\n".utf8)) }

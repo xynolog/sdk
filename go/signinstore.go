@@ -9,7 +9,7 @@ package xynolog
 // Every change is a read, a change and a write under the store's lock, so
 // another program renewing another stack at the same moment loses nothing.
 // What the file holds that is not a sign-in as this release knows one is
-// written back as it was, and a file that cannot be read as the document is
+// written back as it reads, in the store's one layout (storeText), and a file that cannot be read as the document is
 // never written over. A reader that only reads takes no lock: the file is
 // replaced whole, so every document read is a whole one.
 
@@ -106,17 +106,67 @@ func (s *SignInStore) SignIn(key string) (SignIn, bool, error) {
 	return signIn, ok, nil
 }
 
-// plainJSON encodes without rewriting <, > and & as escapes: what is written
-// is what a reader in another language wrote, or would.
-func plainJSON(v any, indent string) ([]byte, error) {
-	var b bytes.Buffer
-	encoder := json.NewEncoder(&b)
-	encoder.SetEscapeHTML(false)
-	encoder.SetIndent("", indent)
-	if err := encoder.Encode(v); err != nil {
+// storeText is the document as the store's text, in the one layout every SDK
+// writes it in: each object's members sorted by key at every depth, those of
+// a member that is not a sign-in among them; each number by WireJSON; two
+// spaces of indentation, a member written `"key": value`; and one newline at
+// the end. Each string is escaped as JSON.stringify escapes one.
+func storeText(document map[string]json.RawMessage) ([]byte, error) {
+	read := make(map[string]any, len(document))
+	for key, member := range document {
+		var value any
+		if err := json.Unmarshal(member, &value); err != nil {
+			return nil, err
+		}
+		read[key] = value
+	}
+	compact, err := WireJSON(read)
+	if err != nil {
 		return nil, err
 	}
-	return b.Bytes(), nil
+	var text bytes.Buffer
+	if err := json.Indent(&text, stringifyEscapes(compact), "", "  "); err != nil {
+		return nil, err
+	}
+	text.WriteByte('\n')
+	return text.Bytes(), nil
+}
+
+// rawCharacters are the characters encoding/json writes as a \u escape and
+// JSON.stringify writes as they are, by their escapes.
+var rawCharacters = map[string]string{
+	`\u003c`: "<",
+	`\u003e`: ">",
+	`\u0026`: "&",
+	`\u2028`: "\u2028",
+	`\u2029`: "\u2029",
+}
+
+// stringifyEscapes is text, JSON text encoding/json wrote, with each string
+// escaped as JSON.stringify escapes it: each of rawCharacters written as it is.
+func stringifyEscapes(text []byte) []byte {
+	escaped := make([]byte, 0, len(text))
+	quoted := false
+	for i := 0; i < len(text); i++ {
+		c := text[i]
+		switch {
+		case quoted && c == '\\':
+			if i+6 <= len(text) {
+				if raw, ok := rawCharacters[string(text[i:i+6])]; ok {
+					escaped = append(escaped, raw...)
+					i += 5
+					continue
+				}
+			}
+			escaped = append(escaped, c, text[i+1])
+			i++
+			continue
+		case c == '"':
+			quoted = !quoted
+		}
+		escaped = append(escaped, c)
+	}
+	return escaped
 }
 
 // change makes one change to the store as one step: the lock, a read, the
@@ -157,7 +207,7 @@ func (s *SignInStore) change(change func(document map[string]json.RawMessage) (c
 	if err != nil || !changed {
 		return err
 	}
-	written, err := plainJSON(document, "  ")
+	written, err := storeText(document)
 	if err != nil {
 		return err
 	}
@@ -175,11 +225,11 @@ func (s *SignInStore) change(change func(document map[string]json.RawMessage) (c
 
 // put sets one stack's sign-in in a document held under the lock.
 func put(document map[string]json.RawMessage, key string, signIn SignIn) error {
-	member, err := plainJSON(signIn, "")
+	member, err := json.Marshal(signIn)
 	if err != nil {
 		return err
 	}
-	document[key] = bytes.TrimRight(member, "\n")
+	document[key] = member
 	return nil
 }
 

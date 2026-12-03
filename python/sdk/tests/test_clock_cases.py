@@ -721,14 +721,18 @@ class Saves(CachePersister[str, int]):
     """A cache's storage: it keeps nothing to begin with, and records each save."""
 
     def __init__(self) -> None:
-        self.saved: Final[list[dict[str, int]]] = []
+        self.saved: Final[list[dict[str, str]]] = []
 
     @override
     def load(self) -> Mapping[str, int] | None:
         return None
 
     @override
-    def save(self, entries: Mapping[str, int]) -> None:
+    def written(self, key: str, value: int) -> str:
+        return str(value)
+
+    @override
+    def save(self, entries: Mapping[str, str]) -> None:
         self.saved.append(dict(entries))
 
 
