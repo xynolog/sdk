@@ -611,7 +611,7 @@ let scope_handoff () =
       ~global:[ B.Channel B.Channels.mark_archive_ok ]
       ~scopes:[] ~connect
       ~on_event:(fun event -> Eio.Stream.add events event)
-      ()
+      ~on_failure:failwith ()
   in
   let _, original, open_original = Eio.Stream.take openings in
   Promise.resolve open_original ();
