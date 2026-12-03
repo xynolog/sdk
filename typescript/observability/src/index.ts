@@ -21,6 +21,9 @@
  *   - `recordedTrace(received)` — the trace a frame that arrived in none is
  *     delivered in: that of the span it was received in when the installed
  *     tracer records it, written as W3C trace context, and none otherwise.
+ *   - `receivedFrame(channel, scope, carrier, deliver)` — mark a frame's
+ *     arrival in its `bus.recv:{channel}` span, and deliver it inside that
+ *     span in the trace it is delivered in.
  *   - `beginTrace()` — a fresh, unsampled trace, written as W3C trace
  *     context, for a held job whose reply arrived in no trace a tracer
  *     recorded.
@@ -64,11 +67,16 @@ import { W3CTraceContextPropagator } from '@opentelemetry/core';
 import {
   faultOf,
   setActiveTraceProvider,
+  setArrivalMarker,
   TRACE_FIELD,
   type TraceCarrier,
 } from '@xynolog/core';
 import { ATTR_BUS_CHANNEL, ATTR_BUS_SCOPE } from './telemetry-keys';
-import { METRIC_XYNOLOG_BUS_SENT } from './telemetry-names';
+import {
+  METRIC_XYNOLOG_BUS_SENT,
+  SPAN_BUS_RECV,
+  TELEMETRY_CHANNEL,
+} from './telemetry-names';
 
 const TRACER_NAME = 'xynolog';
 
@@ -219,6 +227,46 @@ export function recordedTrace(received: Span): TraceCarrier | undefined {
   const recordedAs = recorded(received);
   return recordedAs === undefined ? undefined : writtenW3C(recordedAs);
 }
+
+/**
+ * Mark the arrival of a frame a transport received on `channel`, on `scope`,
+ * sent under `carrier` (the trace the wire carried, `extractTraceparent`), in
+ * its `bus.recv:{channel}` span, and run `deliver` inside that span with the
+ * trace the frame is delivered in: `carrier`, or for a frame sent under none,
+ * `recordedTrace` of the span. So a synchronous fan-out to subscribers
+ * happens inside the span, and handlers see the parent trace. A frame sent
+ * under no trace is received in none: its span has no parent, whatever span
+ * was active where the stream was opened, so a trace it begins is its own.
+ *
+ * A wire transport marks each frame it reads with it, and `@xynolog/core`'s
+ * testing kit each frame it carries, through `setArrivalMarker`.
+ */
+export function receivedFrame<T>(
+  channel: string,
+  scope: string | undefined,
+  carrier: TraceCarrier | undefined,
+  deliver: (deliveredIn: TraceCarrier | undefined) => T,
+): Promise<T> {
+  const received = () =>
+    withSpan(
+      SPAN_BUS_RECV.replace(TELEMETRY_CHANNEL, channel),
+      (span) => deliver(carrier ?? recordedTrace(span)),
+      {
+        kind: SpanKind.CONSUMER,
+        attrs: {
+          [ATTR_BUS_CHANNEL]: channel,
+          ...(scope ? { [ATTR_BUS_SCOPE]: scope } : {}),
+        },
+      },
+    );
+  return carrier ? withTraceparent(carrier, received) : withoutTrace(received);
+}
+
+// `@xynolog/core`'s arrival, which its testing kit marks each frame it
+// carries with, is this one, from the moment this module loads.
+setArrivalMarker((channel, scope, sentUnder, deliver) => {
+  void receivedFrame(channel, scope, sentUnder, deliver);
+});
 
 /**
  * The trace of a held job whose claim reply arrived in no trace a tracer

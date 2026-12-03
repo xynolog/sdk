@@ -734,7 +734,7 @@ let telemetry what ~rows ~go ~swift ~csharp ~constant ~haskell t (spec : Spec.t)
             ("\n", " ::") (haskell r)
       | Rust ->
           declares
-            (t.generated "rust/telemetry/src/generated/table.rs")
+            (t.generated "rust/sdk/src/generated/telemetry_table.rs")
             ("pub const ", ":") (constant r))
 
 let spans =
