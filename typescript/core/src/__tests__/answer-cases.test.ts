@@ -14,8 +14,7 @@ import { EMPTY, of } from 'rxjs';
 import { Bus, heard, type BusPrimitive } from '../bus';
 import type { BusResult } from '../bus-request';
 import type { EventMap } from '../bus-protocol';
-import type { BusEnvelope } from '../event-bus';
-import type { ConnectionState } from '../types';
+import type { ConnectionState, Envelope } from '../types';
 import { DEFAULT_CLIENT_TIMING } from '../client-timing';
 import { TransportError } from '../errors';
 import { table, type CasesItem, type Json } from './cases/bus_answer_cases';
@@ -37,7 +36,7 @@ function sending(refusing?: TransportError): { wire: Bus; sent: Sent[] } {
     emit: async (
       channel: keyof EventMap,
       payload: unknown,
-      envelope?: BusEnvelope,
+      envelope?: Envelope,
     ) => {
       if (refusing !== undefined) throw refusing;
       sent.push({

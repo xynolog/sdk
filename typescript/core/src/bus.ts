@@ -742,7 +742,7 @@ export class Bus {
         await this.#transport.emit(failure, failed, { correlationId });
       return;
     }
-    const envelope: BusEnvelope =
+    const envelope: Envelope =
       asked.correlationId === undefined
         ? {}
         : { correlationId: asked.correlationId };
