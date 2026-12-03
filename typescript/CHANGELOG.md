@@ -494,8 +494,10 @@ frame)`, where it took `emit(channel, payload, envelope)`, and
   states `request`, where it resolved to that payload's `response`.
   `BusResult<Op>` types what it resolves to; `BusReply` is gone. A caller
   reads `.response` itself.
-- `BusEnvelope` is Protocol's `Envelope`, where it was BusFrame's envelope
-  members, which state the same.
+- **Breaking:** `BusEnvelope` is gone. What `emit` and a transport take
+  beside a payload is Protocol's `Envelope` record, which `@xynolog/core`
+  exports by its name, where `BusEnvelope` named the bus frame's envelope
+  members.
 - **Breaking:** `Delivered` is generated from Protocol's
   `client/types/Delivered.json` and exported by `@xynolog/core`, where
   `bus.ts` declared an interface of its own. It carries no `status`, and

@@ -37,11 +37,12 @@ import type {
   AnchoredTextAnswer,
   ResourceId,
   ResourceRepresentation,
+  Envelope,
 } from './types';
 import type { BaseUrl } from './branded-types';
 import type { AccessToken } from './held-kinds';
 import type { EventMap } from './bus-protocol';
-import type { BusEnvelope, Frame } from './event-bus';
+import type { Frame } from './event-bus';
 import type { EventBus } from './event-bus';
 import type { Refused } from './bus';
 import type { TransportError } from './errors';
@@ -84,7 +85,7 @@ export interface ITransport {
   emit<K extends keyof EventMap>(
     channel: K,
     payload: EventMap[K],
-    envelope?: BusEnvelope,
+    envelope?: Envelope,
     signal?: AbortSignal,
   ): Promise<number | undefined>;
   on<K extends keyof EventMap>(

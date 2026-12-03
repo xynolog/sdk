@@ -80,12 +80,7 @@ export type { EnrichedEventType } from './bus-protocol';
 export { getAnnotationIdFromEvent } from './event-utils';
 
 // Event bus (RxJS-based, framework-agnostic)
-export {
-  EventBus,
-  ScopedEventBus,
-  type Frame,
-  type BusEnvelope,
-} from './event-bus';
+export { EventBus, ScopedEventBus, type Frame } from './event-bus';
 export { relayFrames, type FrameSource, type FrameSink } from './relay-frames';
 
 // Which failures are worth another attempt, per context — one catalog so the

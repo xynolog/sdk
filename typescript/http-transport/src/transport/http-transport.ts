@@ -69,7 +69,7 @@ import {
   type TransportTiming,
   type Watched,
 } from '@xynolog/core';
-import type { BusEnvelope, Frame, Refused } from '@xynolog/core';
+import type { Envelope, Frame, Refused } from '@xynolog/core';
 
 /**
  * Renews a token the gateway refused. `refused` is the token the refused
@@ -548,7 +548,7 @@ export class HttpTransport implements ITransport, IGatewayOperations {
   async emit<K extends keyof EventMap>(
     channel: K,
     payload: EventMap[K],
-    envelope?: BusEnvelope,
+    envelope?: Envelope,
     signal?: AbortSignal,
   ): Promise<number | undefined> {
     recordBusSent(channel as string, envelope?.scope);

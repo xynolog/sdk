@@ -28,7 +28,7 @@ import { EventBus, baseUrl } from '@xynolog/core';
 import type {
   ConnectionState,
   EventMap,
-  BusEnvelope,
+  Envelope,
   Frame,
   Refused,
   IContentTransport,
@@ -48,7 +48,7 @@ export interface InMemoryTransportOptions {
   onEmit?: (
     channel: keyof EventMap,
     payload: EventMap[keyof EventMap],
-    envelope?: BusEnvelope,
+    envelope?: Envelope,
   ) => void;
   /** Subscriber count to report. Production returns the real count, and zero
    *  is what drives the gateway's unanswerable-request synthesis. */

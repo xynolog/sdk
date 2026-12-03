@@ -49,7 +49,7 @@ import {
   ERRORS_KEPT_FOR_FIRST_READER_COUNT,
   EventBus,
   Refused,
-  type BusEnvelope,
+  type Envelope,
   type ConnectionState,
   type EventMap,
   annotationId,
@@ -137,7 +137,7 @@ function fakeBus(initialState: ConnectionState = 'open') {
     [K in keyof EventMap]: {
       channel: K;
       payload: EventMap[K];
-      envelope: BusEnvelope | undefined;
+      envelope: Envelope | undefined;
       trace: string | undefined;
     };
   }[keyof EventMap];
@@ -183,7 +183,7 @@ function fakeBus(initialState: ConnectionState = 'open') {
       async <K extends keyof EventMap>(
         channel: K,
         payload: EventMap[K],
-        envelope?: BusEnvelope,
+        envelope?: Envelope,
       ) => {
         // The pair is this call's own two arguments; the assertion is what buys
         // narrowing at every read site.
