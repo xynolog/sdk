@@ -8,6 +8,7 @@ bus log runs (`protocol/specs/src/bus/log-cases.json`), which lists the names a
 credential is withheld under.
 """
 
+import math
 import re
 from collections.abc import Generator, Iterator
 from contextlib import aclosing
@@ -25,13 +26,13 @@ from xynolog import model, telemetry
 from xynolog._bus_log import bus_lingered, bus_log, enabled
 from xynolog._bus_log_line import BUS_PARTS, BusPart
 from xynolog.channels import CHANNELS
-from xynolog.errors import XynologError
+from xynolog.errors import TransportError, XynologError
 from xynolog.http import HttpTransport, TransportTiming
 from xynolog.identifiers import ResourceId
 from xynolog.model import WireModel
 from xynolog.service_tables import SERVICE_TELEMETRY_LOG_LINES
-from xynolog.transport import byte_source_of
-from xynolog.types import PutBinaryRequest, RetryBudget, TraceCarrier
+from xynolog.transport import Frame, byte_source_of
+from xynolog.types import FrameRefusal, PutBinaryRequest, RetryBudget, TraceCarrier
 from xynolog.watched import Variable, reached
 
 QUICK: Final = TransportTiming(
@@ -402,6 +403,36 @@ def test_a_transport_writes_a_line_for_each_frame_it_receives_as_the_frame_carri
         "[bus RECV] mark:added {}",
         '[bus RECV] beckon:focus {"resourceId":"res-1"}',
     ]
+
+
+@pytest.mark.usefixtures("logging_the_bus")
+def test_a_frame_whose_payload_the_line_refuses_is_delivered_all_the_same_and_the_refusal_is_a_failure(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    async def scenario() -> tuple[list[Frame | FrameRefusal], TransportError]:
+        async with GatewayServer() as gateway, transport_to(gateway) as transport:
+            await opened(transport)
+            frames, failures = transport.frames("beckon:focus"), transport.failures()
+            # A number past the greatest double, which is read as an infinity: what JSON has no text for.
+            gateway.write('id: e-1\nevent: bus-event\ndata: {"channel":"beckon:focus","payload":{"carried":1e400}}\n\n')
+            gateway.send("e-2", {"channel": "beckon:focus", "payload": {"resourceId": "res-1"}})
+            delivered = [await soon(anext(frames)) for _ in range(2)]
+            told = await soon(anext(failures))
+            assert transport.state.value == "open", "the stream goes on"
+            return delivered, told
+
+    delivered, told = run(scenario())
+    assert delivered == [
+        Frame(channel="beckon:focus", payload={"carried": math.inf}),
+        Frame(channel="beckon:focus", payload={"resourceId": "res-1"}),
+    ]
+    assert (told.code, told.status, str(told)) == (
+        "error",
+        None,
+        "the stream carried a payload on beckon:focus the bus log refuses: inf is no number JSON writes",
+    )
+    # No line, not even a part of one, is written of the frame the line refuses.
+    assert written(capsys) == ['[bus RECV] beckon:focus {"resourceId":"res-1"}']
 
 
 @pytest.mark.usefixtures("logging_the_bus")

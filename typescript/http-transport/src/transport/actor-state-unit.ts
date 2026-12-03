@@ -2,6 +2,7 @@ import { BehaviorSubject, Observable, Subject } from 'rxjs';
 import { filter, map, share } from 'rxjs/operators';
 import {
   busLog,
+  busLogEnabled,
   busLogLinger,
   uuidV4,
   retryWithBackoff,
@@ -191,6 +192,21 @@ function framed<K extends keyof EventMap>(
 }
 
 /**
+ * Why the bus log refuses to write `payload`: the refusal of the JSON writer
+ * the SDK sends and keeps with, of a payload holding what JSON has no text
+ * for; none for a payload it writes.
+ */
+function lineRefusal(payload: unknown): TypeError | undefined {
+  try {
+    JSON.stringify(payload, refuseNonFinite);
+  } catch (refused) {
+    if (!(refused instanceof TypeError)) throw refused;
+    return refused;
+  }
+  return undefined;
+}
+
+/**
  * The token `tokenRefresher` gives in place of `refused`, the token the
  * gateway refused, when it gives another; none otherwise, since the token
  * refused would be refused again. A refresher that throws has given none: the
@@ -225,8 +241,10 @@ export interface ActorStateUnit
    * status and the code it maps to, as a refused request does; and one
    * `error`, with no status, per `data` line that names no reader (no JSON
    * object, no channel, or a scope that is no resource's id), saying what is
-   * wrong with it. Network-level failures (fetch rejections) have no
-   * status and do not emit here — they stay on the reconnect path.
+   * wrong with it. With the bus log on, one `error` per frame whose payload
+   * the log refuses, which is delivered all the same. Network-level failures
+   * (fetch rejections) have no status and do not emit here — they stay on
+   * the reconnect path.
    */
   errors$: Observable<TransportError>;
   /** With `scope`: upsert channels into that scope's matrix entry. Without: global channels. */
@@ -803,15 +821,28 @@ export function createActorStateUnit(
                   (span) => {
                     const deliveredIn = carrier ?? recordedTrace(span);
                     // The line of a frame received, in the trace it is
-                    // delivered in.
-                    busLog(
-                      'RECV',
-                      parsed.channel,
-                      parsed.payload,
-                      parsed.scope,
-                      parsed.correlationId,
-                      deliveredIn,
-                    );
+                    // delivered in. A payload the line refuses, one holding
+                    // what JSON has no text for, has none, and is still
+                    // delivered.
+                    const refused = busLogEnabled()
+                      ? lineRefusal(parsed.payload)
+                      : undefined;
+                    if (refused === undefined)
+                      busLog(
+                        'RECV',
+                        parsed.channel,
+                        parsed.payload,
+                        parsed.scope,
+                        parsed.correlationId,
+                        deliveredIn,
+                      );
+                    else
+                      errors$.next(
+                        new TransportError(
+                          `the stream carried a payload on ${parsed.channel} the bus log refuses: ${refused.message}`,
+                          'error' satisfies TransportErrorCode,
+                        ),
+                      );
                     // Drain-window forensics: an event delivered by a
                     // SUPERSEDED (lingering) connection is one that an
                     // immediate handover abort would have discarded. Gated

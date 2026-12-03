@@ -10,6 +10,7 @@ module Xynolog.Internal.Stored
     sessionKey,
     storedSession,
     storeSession,
+    encoded,
     clearStoredSession,
     kbOfSessionKey,
     loadKnowledgeBases,
@@ -42,8 +43,9 @@ sessionKey = (Stored.sessionKeyPrefix <>)
 decoded :: Text -> Maybe StoredSession
 decoded = either (const Nothing) Just . eitherDecodeStrict' . encodeUtf8
 
-encoded :: StoredSession -> Text
-encoded = decodeUtf8 . Lazy.toStrict . wireJson
+-- | A sign-in's stored text, or the refusal of one with no JSON text.
+encoded :: StoredSession -> Either Text Text
+encoded = fmap (decodeUtf8 . Lazy.toStrict) . wireJson
 
 storedSession :: SessionStorage -> Text -> IO (Maybe StoredSession)
 storedSession storage identity = (>>= decoded) <$> get storage (sessionKey identity)
@@ -58,7 +60,9 @@ clearStoredSession storage identity = takeStoredSession storage identity >>= for
 
 -- | Keeps a sign-in in place of the one kept, and answers the one it replaced.
 swapStoredSession :: SessionStorage -> Text -> StoredSession -> IO (Maybe StoredSession)
-swapStoredSession storage identity grant = update storage (sessionKey identity) (\raw -> (Just (encoded grant), raw >>= decoded))
+swapStoredSession storage identity grant = do
+  text <- either (ioError . userError . Text.unpack) pure (encoded grant)
+  update storage (sessionKey identity) (\raw -> (Just text, raw >>= decoded))
 
 -- | Deletes the sign-in kept, and answers it.
 takeStoredSession :: SessionStorage -> Text -> IO (Maybe StoredSession)
@@ -82,10 +86,14 @@ recordPersonKey :: SessionStorage -> Text -> Text -> Text -> IO Bool
 recordPersonKey storage identity access person = do
   held <- storedSession storage identity
   case fmap (recording access person) held of
-    Just (Just _, _) -> update storage (sessionKey identity) $ \raw -> case fmap (recording access person) (raw >>= decoded) of
-      Just (Just named, answer) -> (Just (encoded named), answer)
-      Just (Nothing, answer) -> (raw, answer)
-      Nothing -> (raw, False)
+    Just (Just _, _) -> do
+      result <- update storage (sessionKey identity) $ \raw -> case fmap (recording access person) (raw >>= decoded) of
+        Just (Just named, answer) -> case encoded named of
+          Right text -> (Just text, Right answer)
+          Left refusal -> (raw, Left refusal)
+        Just (Nothing, answer) -> (raw, Right answer)
+        Nothing -> (raw, Right False)
+      either (ioError . userError . Text.unpack) pure result
     Just (Nothing, answer) -> pure answer
     Nothing -> pure False
 
@@ -100,4 +108,4 @@ loadKnowledgeBases storage = do
     _ -> []
 
 saveKnowledgeBases :: SessionStorage -> [KnowledgeBase] -> IO ()
-saveKnowledgeBases storage values = set storage knowledgeBasesKey (decodeUtf8 (Lazy.toStrict (wireJson values)))
+saveKnowledgeBases storage values = either (ioError . userError . Text.unpack) (set storage knowledgeBasesKey . decodeUtf8 . Lazy.toStrict) (wireJson values)

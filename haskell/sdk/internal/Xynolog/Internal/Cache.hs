@@ -45,8 +45,9 @@ import Control.Concurrent.MVar
 import Control.Concurrent.STM
 import Control.Exception (SomeException, bracket, mask, throwIO, toException, try)
 import Control.Monad (forM_, unless, void, when)
-import Data.Aeson (ToJSON, Value (..), toJSON)
+import Data.Aeson (ToJSON, Value (..), encode, toJSON)
 import Data.Aeson.KeyMap qualified as KeyMap
+import Data.ByteString.Builder qualified as Builder
 import Data.ByteString.Lazy qualified as Lazy
 import Data.Foldable (toList)
 import Data.List (sortOn)
@@ -59,11 +60,11 @@ import Streaming (Of, Stream)
 import Streaming.Prelude qualified as Stream
 import Xynolog.ErrorCodes qualified as Code
 import Xynolog.Errors (BusRequestError (..))
+import Xynolog.Internal.Codec (numberText)
 import Xynolog.Internal.Lifetime qualified as Lifetime
 import Xynolog.Internal.StateValue qualified as State
 import Xynolog.Timing (saveDebounceMs)
 import Xynolog.Types (CacheState (..))
-import Xynolog.WireJson (wireJson)
 
 data CachePersister key value = CachePersister
   { load :: IO [(key, value)],
@@ -167,15 +168,20 @@ liftQuery2 combine values left right =
 closed :: BusRequestError
 closed = BusRequestError Code.BusRequestClosed "cache is disposed" Nothing
 
+-- | A key's identity, which is no write of it: its members sorted, each
+-- number laid out as the wire writes it, and one beyond the greatest double,
+-- which the wire refuses, laid out as held, so a key read back from a kept
+-- document is the key it was kept under.
 canonical :: Value -> Lazy.ByteString
 canonical (Object fields) =
   "{"
     <> Lazy.intercalate
       ","
-      [wireJson key <> ":" <> canonical value | (key, value) <- sortOn fst (KeyMap.toList fields)]
+      [encode key <> ":" <> canonical value | (key, value) <- sortOn fst (KeyMap.toList fields)]
     <> "}"
 canonical (Array values) = "[" <> Lazy.intercalate "," (map canonical (toList values)) <> "]"
-canonical value = wireJson value
+canonical (Number number) = Builder.toLazyByteString (Builder.string7 (numberText number))
+canonical value = encode value
 
 newEntry :: key -> CacheState value -> Bool -> STM (Entry key value)
 newEntry key value restored = Entry <$> newTVar key <*> State.newStateValue value <*> newTVar Nothing <*> newTVar 0 <*> newTVar restored <*> newTVar Nothing <*> newTVar []

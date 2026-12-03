@@ -45,9 +45,11 @@ failure exception
   | otherwise = Nothing
 
 -- A line is written whole or not at all: a thread cancelled between a line's text and its newline would leave the
--- next line on the same one.
+-- next line on the same one. A line with no JSON text is the driver's own fault.
 writeLine :: ConformanceDriverLine -> IO ()
-writeLine line = uninterruptibleMask_ (Lazy.hPut stdout (wireJson line <> "\n") >> hFlush stdout)
+writeLine line = case wireJson line of
+  Left refusal -> error ("A driver line has no JSON text: " ++ Text.unpack refusal)
+  Right text -> uninterruptibleMask_ (Lazy.hPut stdout (text <> "\n") >> hFlush stdout)
 
 readyLine :: ConformanceDriverLine
 readyLine = ConformanceDriverLineReady (MkConformanceDriverLineReady ConformanceDriverLineReadyReadyTrue)

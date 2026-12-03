@@ -63,7 +63,19 @@ val json_float : float -> Yojson.Raw.t
 val json_number : [ `Intlit of string | `Floatlit of string ] -> Yojson.Raw.t
 (** A number read as its literal, written as the float nearest it by
     [number_text]: [3.0] as [3], [9007199254740993] as [9007199254740992]. A
-    literal past every finite float is kept as read. *)
+    literal past every finite float, as [1e400], whose nearest float is
+    infinite, raises [number_text]'s [Invalid_argument]: no JSON number is it.
+*)
+
+val read_number : [ `Intlit of string | `Floatlit of string ] -> Yojson.Raw.t
+(** A number as a reader holds it: as [json_number] writes it, but a literal
+    past every finite float kept as read. *)
+
+val json_numbers :
+  ([ `Intlit of string | `Floatlit of string ] -> Yojson.Raw.t) ->
+  Yojson.Raw.t ->
+  Yojson.Raw.t
+(** [value] with each number in it as [number] gives it. *)
 
 val json_enum : ('a -> string) -> 'a -> Yojson.Raw.t
 val json_list : ('a -> Yojson.Raw.t) -> 'a list -> Yojson.Raw.t
@@ -77,7 +89,8 @@ val json_enum_map :
 val json_safe : Yojson.Safe.t -> Yojson.Raw.t
 (** A value as JSON, each number written as the float nearest it by
     [number_text]: an integer past 2^53 in magnitude as that float, as every
-    Xynolog SDK writes a number a payload carries. *)
+    Xynolog SDK writes a number a payload carries. [Invalid_argument] for one
+    past every finite float, as for a NaN or infinite float. *)
 
 val json_tabled : ('a -> Yojson.Safe.t) -> 'a -> Yojson.Raw.t
 val present : ('a -> Yojson.Raw.t) -> 'a Types.presence -> Yojson.Raw.t option

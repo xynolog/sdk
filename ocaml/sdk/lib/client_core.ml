@@ -54,7 +54,16 @@ let connect ~client_timing ~transport_timing ?telemetry ?persistence ~sw ~clock
   in
   let bus =
     Subscription.start ~timing:transport_timing ?telemetry ~sw ~clock ~client_id
-      ~global ~scopes:[] ~connect ~on_event ()
+      ~global ~scopes:[] ~connect ~on_event
+      ~on_failure:(fun message ->
+        report
+          {
+            Http_wire.code = Error_codes.Transport.Error;
+            status = None;
+            message;
+            cause = None;
+          })
+      ()
   in
   let delegation =
     Delegation.make ~timing:client_timing ~sw ~clock ~subscription:bus ~http

@@ -98,7 +98,8 @@ registryCases root fixtures = do
   require "registry did not reject invalid rows and project a KB's own members" (loaded == [kb])
   Stored.saveKnowledgeBases storage loaded
   saved <- Storage.get storage Stored.knowledgeBasesKey
-  require "registry copied a previous person's profile into an entry" (saved == Just (decodeUtf8 (Lazy.toStrict (wireJson [kb]))))
+  written <- either (ioError . userError . Text.unpack) pure (wireJson [kb])
+  require "registry copied a previous person's profile into an entry" (saved == Just (decodeUtf8 (Lazy.toStrict written)))
   require "stored session-key reading did not use the authority's prefix" (Stored.kbOfSessionKey (Stored.sessionKey "kb") == Just "kb" && Stored.kbOfSessionKey "unrelated" == Nothing)
   resource <- either (ioError . userError) pure (mkResourceId "one")
   other <- either (ioError . userError) pure (mkResourceId "two")

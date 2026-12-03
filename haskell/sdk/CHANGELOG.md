@@ -743,8 +743,26 @@ the coming release's, and gathers its changes as they land.
   so a NaN or an infinity, which RFC 8785 says no JSON writer may write
   (protocol#153), can no longer be kept. aeson's `ToJSON Double` wrote one
   quietly into the kept cache document, where the other SDKs refuse it. A
-  value put into a kept cache by `Cache.set` or `Cache.patch` is now always
-  one the writer can write, so neither call can be refused for it.
+  value put into a kept cache by `Cache.set` or `Cache.patch` now never
+  holds a NaN or an infinity, so neither call can be refused for one.
+- **Breaking:** a number past the greatest double, as `1e400`, is refused in
+  the caller's own call, as a NaN or an infinity is (protocol#155), where it
+  was written as `1e+400`: the double nearest it is infinite, which has no
+  JSON text. `Xynolog.WireJson.wireJson` is
+  `ToJSON value => value -> Either Text Lazy.ByteString`, where it answered
+  the text alone, and answers `Left "1e+400 is no JSON number"` for a value
+  holding one, as a `number` member a caller builds or as a member a payload
+  carries. Nothing is sent, published or kept. An emit, a request, a report
+  or a signal, local or on the wire, and an upload whose form part holds one,
+  fail with `TransportError` coded `error` naming the number, as an emit of a
+  payload that is not its channel's does. A stored value, the kept cache's
+  document, the resumption places, the registry's documents, a pending
+  sign-in and the sign-in store's `tokens.json` refuse their write with the
+  `IOError` the registry and the sign-in store fail a write they cannot make
+  with; a kept cache's save so refused is owed, as any refused save is. A
+  number read past the greatest double is read as before, held as read: a
+  stored document holding one still loads, and a cache key holding one is
+  still a key.
 
 ### Removed
 
@@ -788,6 +806,12 @@ the coming release's, and gathers its changes as they land.
 
 ### Fixed
 
+- With the bus log on, a frame whose payload holds a number past the
+  greatest double has no RECV line, where its line wrote `1e+400`. Its
+  refusal is reported on the transport's failures, as `TransportError` coded
+  `error` saying "the stream carried a payload on <channel> the bus log
+  refuses: 1e+400 is no JSON number", and the frame is delivered as before,
+  as every Xynolog SDK does. A bus log line never fails the call it logs.
 - A job a worker holds when `Xynolog.Worker.stop` stops it is failed in the
   job's own trace, the one its claim's reply arrived in (WORKER-CONTRACT
   T1), where it was failed in none. A job a claim is answered with as the

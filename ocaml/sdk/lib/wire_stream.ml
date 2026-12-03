@@ -158,7 +158,11 @@ let encode_emit ?scope ?client_id ?correlation_id channel source =
               correlation_id;
             }
         with
-        | Ok model -> Ok (Models.encode model)
+        | Ok model ->
+            Ok
+              (Yojson.Raw.to_string
+                 (Record_reader.json_numbers Record_reader.json_number
+                    (Models.json model)))
         | Error fault -> Error (Invalid_envelope fault))
 
 type refused = Refused of Records.Frame_refusal.t | Not_a_frame of Fault.t

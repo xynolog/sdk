@@ -420,7 +420,7 @@ report http action =
 jsonBody :: (ToJSON requestBodyType) => HttpRoute requestBodyType answer -> requestBodyType -> IO RequestBody
 jsonBody route payload = case routeRequestMediaType route of
   Nothing -> pure (RequestBodyBS Bytes.empty)
-  Just media | media == "application/json" || "+json" `Bytes.isSuffixOf` media -> pure (RequestBodyLBS (wireJson payload))
+  Just media | media == "application/json" || "+json" `Bytes.isSuffixOf` media -> either (\unwritten -> throwIO (TransportError Code.TransportError unwritten Nothing Nothing)) (pure . RequestBodyLBS) (wireJson payload)
   _ -> throwIO (TransportError Code.TransportBadRequest "HTTP route requires a non-JSON body" Nothing Nothing)
 
 json :: (ToJSON requestBodyType, FromJSON answer) => Http -> HttpRoute requestBodyType answer -> Maybe ResourceId -> Maybe Text -> Resend -> requestBodyType -> IO answer
@@ -468,9 +468,10 @@ readAnswer route bytes = do
 
 emit :: Http -> BusFrame -> IO (Maybe Integer)
 emit http frame = Telemetry.sending frame $ do
-  -- Written in the emit's span: in the trace its request is sent with.
+  -- Written in the emit's span: in the trace its request is sent with. A
+  -- payload the line refuses never reaches here: Transport.emit refused it.
   trace <- Telemetry.outgoingHeaders
-  BusLog.frame (logger http) ServiceTelemetryLogLinesBusOpsItemEMIT frame (Telemetry.sentTrace trace)
+  void (BusLog.frame (logger http) ServiceTelemetryLogLinesBusOpsItemEMIT frame (Telemetry.sentTrace trace))
   key <- UUID.toText <$> httpNewId (options http)
   let body =
         BusEmitRequest {busEmitRequestChannel = (busFrameChannel frame), busEmitRequestClientId = (Just (clientId http)), busEmitRequestCorrelationId = (busFrameCorrelationId frame), busEmitRequestPayload = (BusEmitRequestPayload (busFramePayloadAdditionalProperties (busFramePayload frame))), busEmitRequestScope = (busFrameScope frame)}

@@ -531,7 +531,12 @@ public sealed partial class HttpTransport : IDisposable
         if (parent == default) Activity.Current = null;
         using var activity = SdkTelemetry.Start(TelemetrySpans.BusRecv, SdkTelemetry.BusTags(frame.Channel, frame.Scope), frame.Channel, parent);
         var deliveredIn = parent != default ? parent : activity is { Recorded: true } ? activity.Context : default;
-        BusLog.Line(ServiceTelemetryLogLinesBusOpsItem.RECV, frame.Channel, frame.Scope, frame.CorrelationId, frame.Payload, deliveredIn);
+        // A payload the line refuses, one holding what JSON has no text for, is still delivered.
+        try { BusLog.Line(ServiceTelemetryLogLinesBusOpsItem.RECV, frame.Channel, frame.Scope, frame.CorrelationId, frame.Payload, deliveredIn); }
+        catch (JsonException refused)
+        {
+            failures.Publish(new TransportError(TransportErrorCode.Error, $"the stream carried a payload on {frame.Channel} the bus log refuses: {refused.Message}"));
+        }
         // What closing a retired connection at once would have lost.
         if (connection.Retired) BusLog.Lingered(frame.Channel);
         Deliver(new ReceivedBusFrame(frame, deliveredIn) { EventId = id, Sequence = ++receivedSequence });

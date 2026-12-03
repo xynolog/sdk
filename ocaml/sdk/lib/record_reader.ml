@@ -134,8 +134,23 @@ let json_float value =
 let json_number (number : [ `Intlit of string | `Floatlit of string ]) :
     Yojson.Raw.t =
   let (`Intlit literal | `Floatlit literal) = number in
+  json_float (float_of_string literal)
+
+let read_number (number : [ `Intlit of string | `Floatlit of string ]) :
+    Yojson.Raw.t =
+  let (`Intlit literal | `Floatlit literal) = number in
   let value = float_of_string literal in
   if Float.is_finite value then json_float value else (number :> Yojson.Raw.t)
+
+let rec json_numbers number : Yojson.Raw.t -> Yojson.Raw.t = function
+  | (`Intlit _ | `Floatlit _) as literal -> number literal
+  | `List values -> `List (List.map (json_numbers number) values)
+  | `Assoc members ->
+      `Assoc
+        (List.map
+           (fun (key, value) -> (key, json_numbers number value))
+           members)
+  | (`Null | `Bool _ | `Stringlit _) as value -> value
 
 let json_enum to_string value = json_string (to_string value)
 let json_list write values = `List (List.map write values)

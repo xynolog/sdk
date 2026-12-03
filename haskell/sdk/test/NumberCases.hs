@@ -3,9 +3,12 @@
 -- | Every case of json/number-cases.json, read as the case states it and
 -- written as the wire writes it, byte for byte: as a `number` member, through
 -- the model that holds it, and as a member a frame's open payload carries
--- without naming it, through the stream's reader of a frame.
+-- without naming it, through the stream's reader of a frame. A number beyond
+-- the greatest double has no JSON text: written either way it is refused, and
+-- an emit of a payload holding one fails in its call and sends nothing.
 module NumberCases (numberCases) where
 
+import Control.Exception (bracket, try)
 import Control.Monad (forM_, unless, when)
 import Data.Aeson (Value (..), eitherDecodeStrict')
 import Data.Aeson.Key qualified as Key
@@ -14,12 +17,18 @@ import Data.ByteString qualified as Bytes
 import Data.ByteString.Char8 qualified as Char8
 import Data.ByteString.Lazy qualified as Lazy
 import Data.Foldable (toList)
+import Data.IORef (modifyIORef', newIORef, readIORef)
+import Data.Set qualified as Set
 import Data.Text (Text)
 import Data.Text qualified as Text
 import Data.Text.Encoding (encodeUtf8)
 import System.FilePath ((</>))
+import Xynolog.Channels (channelNames)
+import Xynolog.ErrorCodes qualified as Code
+import Xynolog.Errors (TransportError (..))
 import Xynolog.Internal.StreamFrame (ReadFrame (..), readFrame)
-import Xynolog.Types (BusFrame (..), JobProgress)
+import Xynolog.Transport qualified as Transport
+import Xynolog.Types (BusFrame (..), BusFramePayload (..), JobProgress (..))
 import Xynolog.WireJson (wireJson)
 
 readTable :: FilePath -> FilePath -> IO Value
@@ -40,11 +49,61 @@ carriedOf :: Text -> Text
 carriedOf number = "{\"carried\":" <> number <> "}"
 
 -- | Fails unless the number read as @asRead@ was written as @expected@.
-holds :: Text -> Text -> Bytes.ByteString -> Bytes.ByteString -> IO ()
-holds why asRead wire expected =
+holds :: Text -> Text -> Either Text Lazy.ByteString -> Bytes.ByteString -> IO ()
+holds why asRead (Left refusal) _ = ioError (userError (Text.unpack why ++ ": " ++ Text.unpack asRead ++ " was refused: " ++ Text.unpack refusal))
+holds why asRead (Right written) expected =
   unless
     (wire == expected)
     (ioError (userError (Text.unpack why ++ ": " ++ Text.unpack asRead ++ " was written " ++ Char8.unpack wire ++ ", not " ++ Char8.unpack expected)))
+  where
+    wire = Lazy.toStrict written
+
+-- | Fails unless what was written was refused as no JSON number.
+refused :: String -> Either Text Lazy.ByteString -> IO ()
+refused what (Left refusal) = unless (refusal == "1e+400 is no JSON number") (ioError (userError (what ++ " was refused as " ++ Text.unpack refusal)))
+refused what (Right written) = ioError (userError (what ++ " holding 1e400 was written " ++ Char8.unpack (Lazy.toStrict written)))
+
+-- | @1e400@, a `number` member a caller builds and a member a frame's
+-- payload carries, is refused by the writer.
+pastTheGreatestDouble :: IO ()
+pastTheGreatestDouble = do
+  refused
+    "a number member"
+    ( wireJson
+        JobProgress
+          { jobProgressPercentage = 1e400,
+            jobProgressMessage = Nothing,
+            jobProgressAnnotationId = Nothing,
+            jobProgressCurrent = Nothing,
+            jobProgressProcessed = Nothing,
+            jobProgressTotal = Nothing,
+            jobProgressEntitiesFound = Nothing,
+            jobProgressEntitiesExpected = Nothing,
+            jobProgressEntitiesEmitted = Nothing,
+            jobProgressCompletedItems = Nothing,
+            jobProgressRequestParams = Nothing
+          }
+    )
+  frame <- case readFrame ("{\"channel\":\"job:report-progress\",\"payload\":" <> carriedOf "1e400" <> "}") of
+    Accepted frame -> pure frame
+    unread -> ioError (userError ("the frame carrying 1e400 was not read: " ++ show unread))
+  refused "a carried member" (wireJson (busFramePayload frame))
+
+-- | An emit of a payload carrying @1e400@ fails in its call with the
+-- transport's error, and its carrier is handed nothing.
+emitPastTheGreatestDouble :: IO ()
+emitPastTheGreatestDouble = do
+  sent <- newIORef (0 :: Int)
+  let send _ = modifyIORef' sent (+ 1) >> pure Nothing
+  bracket (Transport.newTransport (Transport.TransportOptions "local://number-cases" (Set.fromList channelNames) send (pure ()))) (Transport.dispose . fst) $ \(carrier, _) -> do
+    outcome <- try (Transport.emit carrier (BusFrame "job:report-progress" Nothing (BusFramePayload (KM.singleton "carried" (Number 1e400))) Nothing))
+    case outcome of
+      Left failure
+        | failure == TransportError Code.TransportError "1e+400 is no JSON number" Nothing Nothing -> pure ()
+        | otherwise -> ioError (userError ("an emit of 1e400 failed as " ++ show failure))
+      Right _ -> ioError (userError "an emit of 1e400 was not refused")
+    handed <- readIORef sent
+    unless (handed == 0) (ioError (userError "an emit of 1e400 was handed to its carrier"))
 
 numberCases :: FilePath -> IO ()
 numberCases root = do
@@ -58,9 +117,12 @@ numberCases root = do
     asRead <- stated "read" row
     written <- stated "written" row
     progress <- either (\problem -> ioError (userError (Text.unpack why ++ ": " ++ problem))) pure (eitherDecodeStrict' (progressOf asRead) :: Either String JobProgress)
-    holds why asRead (Lazy.toStrict (wireJson progress)) (progressOf written)
+    holds why asRead (wireJson progress) (progressOf written)
     frame <- case readFrame ("{\"channel\":\"job:report-progress\",\"payload\":" <> carriedOf asRead <> "}") of
       Accepted frame -> pure frame
       unread -> ioError (userError (Text.unpack why ++ ": the frame carrying " ++ Text.unpack asRead ++ " was not read: " ++ show unread))
-    holds why asRead (Lazy.toStrict (wireJson (busFramePayload frame))) (encodeUtf8 (carriedOf written))
+    holds why asRead (wireJson (busFramePayload frame)) (encodeUtf8 (carriedOf written))
   putStrLn ("PASS json/number-cases.json: " ++ show (length cases) ++ " numbers written as ECMA-262 writes them, as a number member and as a member an open payload carries")
+  pastTheGreatestDouble
+  emitPastTheGreatestDouble
+  putStrLn "PASS a number beyond the greatest double is refused as a number member and as a carried member, and an emit of one sends nothing"

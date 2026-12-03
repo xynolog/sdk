@@ -14,6 +14,7 @@ import Data.ByteString.Lazy qualified as Lazy
 import Data.Map.Strict qualified as Map
 import Data.Maybe (isJust, isNothing)
 import Data.Text (Text)
+import Data.Text qualified as Text
 import Data.Text.Encoding (decodeUtf8, encodeUtf8)
 import Xynolog.Internal.CacheDocument (lastEventIds)
 import Xynolog.SessionStorage qualified as Storage
@@ -80,10 +81,13 @@ written coupled = withMVar (writing coupled) $ \_ -> do
           Just (unsettled, dropped) -> (||) <$> unsettled <*> dropped
         if held then pure Map.empty else readTVar (pending coupled)
   unless (Map.null snapshot) $ do
-    Storage.update (storage coupled) (positionKey coupled) $ \prior ->
+    stored <- Storage.update (storage coupled) (positionKey coupled) $ \prior ->
       let merged = Map.union snapshot (positionsOf prior)
           document = Object (KM.fromList [(Key.fromText (resourceIdValue scope), String identity) | (scope, identity) <- Map.toList merged])
-       in (Just (decodeUtf8 (Lazy.toStrict (wireJson document))), ())
+       in case wireJson document of
+            Right text -> (Just (decodeUtf8 (Lazy.toStrict text)), Right ())
+            Left refusal -> (prior, Left refusal)
+    either (ioError . userError . Text.unpack) pure stored
     let unwritten values = Map.differenceWith (\new old -> if new == old then Nothing else Just new) values snapshot
     atomically $ do
       modifyTVar' (pending coupled) unwritten

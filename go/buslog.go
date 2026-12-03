@@ -91,8 +91,13 @@ func shownText(payload any) (string, error) {
 
 // busLine is the line of one frame sent or received, or of one read or upload
 // of content, that travels in trace: its head, then each of the table's parts
-// that has a value, then the payload.
-func busLine(op api.ServiceTelemetryLogLinesBusOpsItem, channel string, payload any, envelope api.Envelope, trace *api.TraceCarrier) string {
+// that has a value, then the payload. A payload WireJSON refuses has no line:
+// its refusal is returned.
+func busLine(op api.ServiceTelemetryLogLinesBusOpsItem, channel string, payload any, envelope api.Envelope, trace *api.TraceCarrier) (string, error) {
+	text, err := shownText(payload)
+	if err != nil {
+		return "", err
+	}
 	var line strings.Builder
 	line.WriteString(busHead(op, channel))
 	for _, row := range servicetables.ServiceTelemetryLogLines.Bus.Parts {
@@ -106,13 +111,9 @@ func busLine(op api.ServiceTelemetryLogLinesBusOpsItem, channel string, payload 
 		}
 		line.WriteString(strings.Replace(row.Text, "{"+string(part)+"}", value, 1))
 	}
-	text, err := shownText(payload)
-	if err != nil {
-		text = fmt.Sprintf("(a payload that is not JSON: %v)", err)
-	}
 	line.WriteByte(' ')
 	line.WriteString(text)
-	return line.String()
+	return line.String(), nil
 }
 
 // busHead is the table's head of a line: op, and the channel it was done on.
@@ -154,14 +155,35 @@ func busPartValue(part busPart, envelope api.Envelope, trace *api.TraceCarrier) 
 	return ""
 }
 
-// busLog writes the line of one frame sent or received, or of one read or
-// upload of content, when the bus log is written. trace is the one it travels
-// in: for what is sent, the trace its request is sent with; for a frame
-// received, the trace it is delivered in.
+// busLog writes the line of one frame sent, or of one read or upload of
+// content, when the bus log is written, in the trace its request is sent
+// with.
 func busLog(op api.ServiceTelemetryLogLinesBusOpsItem, channel string, payload any, envelope api.Envelope, trace *api.TraceCarrier) {
-	if busLogged() {
-		fmt.Fprintln(os.Stderr, busLine(op, channel, payload, envelope, trace))
+	if !busLogged() {
+		return
 	}
+	line, err := busLine(op, channel, payload, envelope, trace)
+	if err != nil {
+		// An emit's payload was written before its line, and what a read or
+		// an upload asks is strings, booleans and a length: none is refused.
+		panic(fmt.Sprintf("the bus log refuses a payload that was written: %v", err))
+	}
+	fmt.Fprintln(os.Stderr, line)
+}
+
+// busLogReceived writes the line of a frame received, when the bus log is
+// written, in the trace it is delivered in. A payload the line refuses, one
+// holding what JSON has no text for, has no line: its refusal is returned.
+func busLogReceived(channel string, payload json.RawMessage, envelope api.Envelope, trace *api.TraceCarrier) error {
+	if !busLogged() {
+		return nil
+	}
+	line, err := busLine(api.ServiceTelemetryLogLinesBusOpsItemRECV, channel, payload, envelope, trace)
+	if err != nil {
+		return err
+	}
+	fmt.Fprintln(os.Stderr, line)
+	return nil
 }
 
 // busLingered writes, when the bus log is written, the line of a frame a

@@ -2,6 +2,7 @@
 
 module Xynolog.Internal.Yield (YieldNamespace, newYield, resource, delegate, cloneToken, fromToken, createFromToken, clone) where
 
+import Control.Exception (throwIO)
 import Data.Aeson (ToJSON)
 import Data.ByteString.Lazy qualified as Lazy
 import Data.Maybe (fromMaybe)
@@ -11,6 +12,8 @@ import Data.Text.Encoding (decodeUtf8, encodeUtf8)
 import Xynolog.Bus qualified as Bus
 import Xynolog.Channels
 import Xynolog.Content qualified as Content
+import Xynolog.ErrorCodes qualified as Code
+import Xynolog.Errors (TransportError (..))
 import Xynolog.Internal.DelegatedVerbs qualified as Verb
 import Xynolog.Internal.Delegation qualified as Delegation
 import Xynolog.Internal.Generated.Namespaces (YieldNamespaceClone, YieldNamespaceCloneToken, YieldNamespaceCreateFromToken, YieldNamespaceDelegate, YieldNamespaceFromToken, YieldNamespaceResource)
@@ -28,34 +31,38 @@ newYield :: Bus.Bus -> LocalBus.EventBus -> Content.ContentTransport -> Delegati
 newYield = YieldNamespace
 
 resource :: YieldNamespace -> YieldNamespaceResource
-resource (YieldNamespace _ _ content follower) upload = Running.newRunning $ \report -> Delegation.run follower (Content.putBinary content (formOf upload) (putBinaryRequestFile upload) report)
+resource (YieldNamespace _ _ content follower) upload = Running.newRunning $ \report -> Delegation.run follower $ do
+  metadata <- formOf upload
+  Content.putBinary content metadata (putBinaryRequestFile upload) report
 
 -- | An upload's members as its form states them beside its bytes, each as
--- text: one with nothing to say is left out.
-formOf :: PutBinaryRequest -> ResourceUploadMetadata
-formOf upload =
-  ResourceUploadMetadata
-    { resourceUploadMetadataName = putBinaryRequestName upload,
-      resourceUploadMetadataFormat = putBinaryRequestFormat upload,
-      resourceUploadMetadataStorageUri = putBinaryRequestStorageUri upload,
-      resourceUploadMetadataLanguage = said (putBinaryRequestLanguage upload),
-      resourceUploadMetadataEntityTypes = case putBinaryRequestEntityTypes upload of
-        Just names@(_ : _) -> Just (json names)
-        _ -> Nothing,
-      resourceUploadMetadataSourceAnnotationId = putBinaryRequestSourceAnnotationId upload,
-      resourceUploadMetadataSourceResourceId = putBinaryRequestSourceResourceId upload,
-      resourceUploadMetadataGenerationPrompt = said (putBinaryRequestGenerationPrompt upload),
-      resourceUploadMetadataGenerator = json <$> putBinaryRequestGenerator upload,
-      resourceUploadMetadataJobId = putBinaryRequestJobId upload,
-      resourceUploadMetadataIsDraft = flag <$> putBinaryRequestIsDraft upload,
-      resourceUploadMetadataCloneToken = said (putBinaryRequestCloneToken upload),
-      resourceUploadMetadataArchiveOriginal = flag <$> putBinaryRequestArchiveOriginal upload
-    }
+-- text: one with nothing to say is left out, and one with no JSON text
+-- refuses the upload with the transport's error.
+formOf :: PutBinaryRequest -> IO ResourceUploadMetadata
+formOf upload = do
+  entityTypes <- traverse json (case putBinaryRequestEntityTypes upload of Just names@(_ : _) -> Just names; _ -> Nothing)
+  generator <- traverse json (putBinaryRequestGenerator upload)
+  pure
+    ResourceUploadMetadata
+      { resourceUploadMetadataName = putBinaryRequestName upload,
+        resourceUploadMetadataFormat = putBinaryRequestFormat upload,
+        resourceUploadMetadataStorageUri = putBinaryRequestStorageUri upload,
+        resourceUploadMetadataLanguage = said (putBinaryRequestLanguage upload),
+        resourceUploadMetadataEntityTypes = entityTypes,
+        resourceUploadMetadataSourceAnnotationId = putBinaryRequestSourceAnnotationId upload,
+        resourceUploadMetadataSourceResourceId = putBinaryRequestSourceResourceId upload,
+        resourceUploadMetadataGenerationPrompt = said (putBinaryRequestGenerationPrompt upload),
+        resourceUploadMetadataGenerator = generator,
+        resourceUploadMetadataJobId = putBinaryRequestJobId upload,
+        resourceUploadMetadataIsDraft = flag <$> putBinaryRequestIsDraft upload,
+        resourceUploadMetadataCloneToken = said (putBinaryRequestCloneToken upload),
+        resourceUploadMetadataArchiveOriginal = flag <$> putBinaryRequestArchiveOriginal upload
+      }
   where
     said = (>>= \text -> if T.null text then Nothing else Just text)
     flag value = if value then "true" else "false"
-    json :: (ToJSON value) => value -> Text
-    json = decodeUtf8 . Lazy.toStrict . wireJson
+    json :: (ToJSON value) => value -> IO Text
+    json = either (\refusal -> throwIO (TransportError Code.TransportError refusal Nothing Nothing)) (pure . decodeUtf8 . Lazy.toStrict) . wireJson
 
 delegate :: YieldNamespace -> YieldNamespaceDelegate
 delegate (YieldNamespace _ _ _ follower) params stall =
@@ -102,7 +109,8 @@ createFromToken namespace@(YieldNamespace _ _ content follower) (CreateFromToken
             putBinaryRequestCloneToken = Just token,
             putBinaryRequestArchiveOriginal = archiveOriginal
           }
-  Content.putBinary content (formOf upload) (putBinaryRequestFile upload) (const (pure ()))
+  metadata <- formOf upload
+  Content.putBinary content metadata (putBinaryRequestFile upload) (const (pure ()))
 
 clone :: YieldNamespace -> YieldNamespaceClone
 clone (YieldNamespace _ local _ _) = Local.signal local YieldClone EmptyBusPayload NoScope

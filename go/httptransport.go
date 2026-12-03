@@ -159,8 +159,14 @@ func (t *HTTPTransport) Emit(ctx context.Context, channel bus.Channel, payload m
 	body := api.BusEmitRequest{Channel: string(channel), Payload: payload, ClientId: &clientID, CorrelationId: envelope.CorrelationId, Scope: envelope.Scope}
 	ctx, span := emitting(ctx, channel, envelope.Scope)
 	defer span.End()
+	// Written once, before its line and any attempt: a payload that does not
+	// encode is refused here, and nothing is sent.
+	encoded, err := WireJSON(body)
+	if err != nil {
+		return 0, false, t.shared.failures.Report(transportErrorWithoutResponse(fmt.Sprintf("an emit on %s that does not serialize: %v", body.Channel, err), api.TransportErrorCodeError))
+	}
 	busLog(api.ServiceTelemetryLogLinesBusOpsItemEMIT, string(channel), payload, envelope, wiretrace.Active(ctx))
-	return t.shared.emit(ctx, body)
+	return t.shared.emit(ctx, encoded)
 }
 
 // Frames is the frames delivered on any of channels from now on, in the order
@@ -267,7 +273,7 @@ type emitted struct {
 	counted     bool
 }
 
-// emit is one emit: POST /bus/emit, each attempt bounded by the emit timeout,
+// emit is one emit of body, written: POST /bus/emit, each attempt bounded by the emit timeout,
 // made again inside the emit budget when a limit refused it, the gateway said
 // it will recover, or nothing answered; no sooner than a refusal's
 // Retry-After. An emit whose credential is refused is never retried: it is
@@ -276,18 +282,14 @@ type emitted struct {
 // Idempotency-Key, so the gateway knows each for the same emit. A failure is
 // reported on the error stream as it is returned; an emit its caller abandoned
 // reports nothing.
-func (s *transportShared) emit(ctx context.Context, body api.BusEmitRequest) (int, bool, error) {
-	encoded, err := WireJSON(body)
-	if err != nil {
-		return 0, false, s.failures.Report(transportErrorWithoutResponse(fmt.Sprintf("an emit on %s that does not serialize: %v", body.Channel, err), api.TransportErrorCodeError))
-	}
+func (s *transportShared) emit(ctx context.Context, body []byte) (int, bool, error) {
 	key := uuid.NewString()
 	token := s.token.Value()
 	renewed := false
 	for {
 		sent := token
 		answer, err := RetryWithBackoff(ctx, s.timing.EmitRetry, s.random,
-			func(ctx context.Context) (emitted, error) { return s.emitOnce(ctx, sent, key, encoded) },
+			func(ctx context.Context) (emitted, error) { return s.emitOnce(ctx, sent, key, body) },
 			func(err error) bool {
 				var refused *TransportError
 				if !errors.As(err, &refused) || refused.Code == api.TransportErrorCodeUnauthorized {

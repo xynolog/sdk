@@ -15,6 +15,7 @@ import Xynolog.Errors (TransportError (..))
 import Xynolog.Internal.Bus (Heard, decoded)
 import Xynolog.Internal.Transport qualified as Local
 import Xynolog.Types (BusFrame (..), BusFramePayload (..), ResourceId)
+import Xynolog.WireJson (wireJson)
 
 scopeOf :: ScopeArg scope -> Maybe ResourceId
 scopeOf NoScope = Nothing
@@ -25,9 +26,10 @@ signal bus channel payload scope = signalWithCorrelation bus channel payload sco
 
 signalWithCorrelation :: Local.EventBus -> Channel scope payload -> payload -> ScopeArg scope -> Maybe Text -> STM ()
 signalWithCorrelation bus channel payload scope correlation = case encodePayload channel payload of
-  Object fields -> case decodePayload channel (Object fields) of
-    Right _ -> Local.localSTM bus (Local.Frame (BusFrame (channelName channel) correlation (BusFramePayload fields) (scopeOf scope)) Nothing)
-    Left reason -> invalid (T.pack reason)
+  Object fields -> case (decodePayload channel (Object fields), wireJson (Object fields)) of
+    (Left reason, _) -> invalid (T.pack reason)
+    (_, Left refusal) -> invalid refusal
+    (Right _, Right _) -> Local.localSTM bus (Local.Frame (BusFrame (channelName channel) correlation (BusFramePayload fields) (scopeOf scope)) Nothing)
   _ -> invalid "local payload is not an object"
   where
     invalid :: Text -> STM ()
