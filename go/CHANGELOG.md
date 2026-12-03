@@ -8,6 +8,17 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- Protocol 0900589 (protocol#158): the services' followed and applied channels
+  are tables, `servicetables.LibrarianFollowed`,
+  `servicetables.SmelterApplied` and `servicetables.WeaverFolded`, and the
+  messages more than one service logs are
+  `servicetables.ServiceTelemetryMessages`. A confirmed knowledge base is
+  logged from that shared row, so
+  `servicetexts.ServiceTelemetryMessagesLoggedConfirmedFieldsDomain` and its
+  `did` beside it take the place of
+  `WorkerMessagesLoggedConfirmedFieldsDomain` and its `did`. The logger's
+  simple line states its {message}, so
+  `servicetexts.ServiceTelemetryLogLinesLoggerSimple` fills it.
 - Package `servicetexts`: a function for each text of the services' tables
   that is filled, beside package `servicetables`. Each of the text's
   placeholders is a parameter, in the order they appear:

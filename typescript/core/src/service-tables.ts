@@ -1041,6 +1041,13 @@ export const LIBRARIAN_ANSWER_FORMATS: tables['LibrarianAnswerFormats'] = {
   ],
 };
 
+/** protocol/specs/src/librarian/followed.json, as `LibrarianFollowed` types it. */
+export const LIBRARIAN_FOLLOWED: tables['LibrarianFollowed'] = {
+  $comment:
+    "AUTHORITY for the signals a Librarian follows (LIBRARIAN.md § What it answers, § The two waits). Following a signal is naming its channel on the Librarian's stream and noting each frame of it the moment it is delivered, behind no request, as how far another service's store has got for a resource; a signal whose payload is not its channel's is logged and passed by. `signals` is each channel it follows, a channel of bus/registry.json, and none is a recorded event. It follows no other.",
+  signals: ['weave:applied', 'smelt:settled'],
+};
+
 /** protocol/specs/src/service-environment/boot-refusals.json, as `ServiceEnvironmentBootRefusals` types it. */
 export const SERVICE_ENVIRONMENT_BOOT_REFUSALS: tables['ServiceEnvironmentBootRefusals'] =
   {
@@ -1359,7 +1366,7 @@ export const SERVICE_ENVIRONMENT_VARIABLES: tables['ServiceEnvironmentVariables'
 /** protocol/specs/src/service-telemetry/log-lines.json, as `ServiceTelemetryLogLines` types it. */
 export const SERVICE_TELEMETRY_LOG_LINES: tables['ServiceTelemetryLogLines'] = {
   $comment:
-    "AUTHORITY for the lines a service writes to its log, and for the supervisor's line it reads. THE LOGGER of a service whose document names a LogFormat writes one line to stdout for each thing it logs at or above its LogLevel. A `json` line is one JSON object: its `first` members, the level's name in lower case and the message; then the fields the line was logged with; then `requestId`, the request's id (gateway/response-headers.json's `requestId`), on a line logged while a request was answered; then the active trace's id and span's id in lower-case hex, 32 and 16 digits, on a line logged inside one; and `last`, the moment in UTC as RFC 3339 with milliseconds. A `simple` line is `simple`, with `{timestamp}` the moment in UTC as `YYYY-MM-DD hh:mm:ss`, `{LEVEL}` the level's name in upper case, and then, when the line has any fields, a space and the JSON object of them, `requestId` and the trace's among them. THE BUS LOG (EVENT-BUS.md § Wire format: the bus log), switched on by XYNOLOG_BUS_LOG, writes to stderr one line for each frame its process sends or receives: `line`, with `{op}` one of `ops` and `{channel}` the frame's channel, or `content` for an upload or a read of bytes; then each of `parts` there is one of, with the first `characters` of it; then a space and the payload, as bus/log-cases.json says it is shown. A line's trace is the one its frame or request travels in: for what is sent (an emit, an upload, a read), the trace the traceparent it is sent with names; for a frame received, the trace it is delivered in (EVENT-BUS.md § Trace context on a relayed frame). A line of what travels in no trace has no trace part. A frame received on a connection a handoff retired, which is read for lingerMs after the new one opens (contract/TRANSPORT-HTTP.md § Abort discipline), is written once as any received frame is, and then once more as `LINGER`: `line`, with `{channel}` the frame's channel, then a space and `lingerNote`, and nothing else. THE SUPERVISOR writes `line` each time it starts the service, with `{time}` the moment in UTC as `YYYY-MM-DDThh:mm:ssZ`, `{name}` SUPERVISE_NAME and `{count}` the rapid failures so far, to the file SUPERVISE_EVENTS names; a service counts each line of that file that holds `counted` as one of its lives.",
+    "AUTHORITY for the lines a service writes to its log, and for the supervisor's line it reads. THE LOGGER of a service whose document names a LogFormat writes one line to stdout for each thing it logs at or above its LogLevel. A `json` line is one JSON object: its `first` members, the level's name in lower case and the message; then the fields the line was logged with; then `requestId`, the request's id (gateway/response-headers.json's `requestId`), on a line logged while a request was answered; then the active trace's id and span's id in lower-case hex, 32 and 16 digits, on a line logged inside one; and `last`, the moment in UTC as RFC 3339 with milliseconds. A `simple` line is `simple`, with `{timestamp}` the moment in UTC as `YYYY-MM-DD hh:mm:ss`, `{LEVEL}` the level's name in upper case and `{message}` the message, and then, when the line has any fields, a space and the JSON object of them, `requestId` and the trace's among them. THE BUS LOG (EVENT-BUS.md § Wire format: the bus log), switched on by XYNOLOG_BUS_LOG, writes to stderr one line for each frame its process sends or receives: `line`, with `{op}` one of `ops` and `{channel}` the frame's channel, or `content` for an upload or a read of bytes; then each of `parts` there is one of, with the first `characters` of it; then a space and the payload, as bus/log-cases.json says it is shown. A line's trace is the one its frame or request travels in: for what is sent (an emit, an upload, a read), the trace the traceparent it is sent with names; for a frame received, the trace it is delivered in (EVENT-BUS.md § Trace context on a relayed frame). A line of what travels in no trace has no trace part. A frame received on a connection a handoff retired, which is read for lingerMs after the new one opens (contract/TRANSPORT-HTTP.md § Abort discipline), is written once as any received frame is, and then once more as `LINGER`: `line`, with `{channel}` the frame's channel, then a space and `lingerNote`, and nothing else. THE SUPERVISOR writes `line` each time it starts the service, with `{time}` the moment in UTC as `YYYY-MM-DDThh:mm:ssZ`, `{name}` SUPERVISE_NAME and `{count}` the rapid failures so far, to the file SUPERVISE_EVENTS names; a service counts each line of that file that holds `counted` as one of its lives.",
   logger: {
     services: ['archivist', 'dispatcher', 'gateway'],
     json: {
@@ -1395,6 +1402,27 @@ export const SERVICE_TELEMETRY_LOG_LINES: tables['ServiceTelemetryLogLines'] = {
     line: '[supervise {time}] starting {name} (rapid failures so far: {count})',
     counted: 'starting {name}',
   },
+};
+
+/** protocol/specs/src/service-telemetry/messages.json, as `ServiceTelemetryMessages` types it. */
+export const SERVICE_TELEMETRY_MESSAGES: tables['ServiceTelemetryMessages'] = {
+  $comment:
+    "AUTHORITY for the messages more than one service logs that a reader of its output relies on, word for word: each service's own messages.json holds the messages it alone logs. `services` is each service that logs every row of `logged`. `logged` is each such message, at its `level`, with the facts named in `fields`, each of the form given, and the facts named in `carries` beside them. A field's `{name}` is filled as the row's `situation` says, and nothing else in it varies.",
+  services: ['librarian', 'smelter', 'weaver', 'worker'],
+  logged: [
+    {
+      name: 'confirmed',
+      level: 'info',
+      situation:
+        "A knowledge base that answered `browse:kb-requested` with the domain the service's document names for it, which the service then serves (LIBRARIAN.md § Boot, SMELTER.md § Boot, WEAVER.md § Boot, WORKER-SERVICE.md R1): `{domain}` is that domain, and `{did}` the DID the knowledge base names the service's agent by.",
+      message: 'Knowledge base confirmed',
+      fields: {
+        domain: '{domain}',
+        did: '{did}',
+      },
+      carries: [],
+    },
+  ],
 };
 
 /** protocol/specs/src/service-telemetry/telemetry.json, as `ServiceTelemetryTelemetry` types it. */
@@ -2288,6 +2316,25 @@ export const SERVICE_TELEMETRY_TELEMETRY: tables['ServiceTelemetryTelemetry'] =
     ],
   };
 
+/** protocol/specs/src/smelter/applied.json, as `SmelterApplied` types it. */
+export const SMELTER_APPLIED: tables['SmelterApplied'] = {
+  $comment:
+    "AUTHORITY for the events of the record a Smelter applies (SMELTER.md § What it follows, § What each event does). Applying an event is doing to the index, and to the anchored-text store, what SMELTER.md § What each event does says that event does, as the Smelter takes its resource's log in order. `events` is each event it applies, a recorded event of bus/registry.json (a `storedEvent` channel). Every other event of the record is taken as nothing: it changes nothing, is not counted among the events processed, and its cursor passes it.",
+  events: [
+    'yield:created',
+    'yield:cloned',
+    'yield:updated',
+    'yield:representation-added',
+    'mark:archived',
+    'mark:unarchived',
+    'mark:added',
+    'mark:body-updated',
+    'mark:removed',
+    'mark:entity-tag-added',
+    'mark:entity-tag-removed',
+  ],
+};
+
 /** protocol/specs/src/smelter/messages.json, as `SmelterMessages` types it. */
 export const SMELTER_MESSAGES: tables['SmelterMessages'] = {
   $comment:
@@ -2342,6 +2389,22 @@ export const SMELTER_MESSAGES: tables['SmelterMessages'] = {
       },
       carries: ['slice', 'error'],
     },
+  ],
+};
+
+/** protocol/specs/src/weaver/folded.json, as `WeaverFolded` types it. */
+export const WEAVER_FOLDED: tables['WeaverFolded'] = {
+  $comment:
+    "AUTHORITY for the events of the record a Weaver's fold applies (WEAVER.md § The fold). Applying an event is changing the graph as WEAVER.md § The fold says that event changes it, and as weaver/fold-cases.json states it. `events` is each event the fold applies, a recorded event of bus/registry.json (a `storedEvent` channel). Every other event of a resource's log is taken as nothing: it changes nothing in the graph, and its cursor passes it.",
+  events: [
+    'yield:created',
+    'mark:archived',
+    'mark:unarchived',
+    'mark:added',
+    'mark:removed',
+    'mark:body-updated',
+    'mark:entity-tag-added',
+    'mark:entity-tag-removed',
   ],
 };
 
@@ -2486,7 +2549,7 @@ export const WORKER_ANSWER_FORMATS: tables['WorkerAnswerFormats'] = {
 /** protocol/specs/src/worker/messages.json, as `WorkerMessages` types it. */
 export const WORKER_MESSAGES: tables['WorkerMessages'] = {
   $comment:
-    "AUTHORITY for the words of a Worker service's refusals to start, of the errors it fails a job with, and of the messages it logs that a reader of its output relies on (WORKER-SERVICE.md), word for word. A text's `{name}` is filled as the row's `situation` says, and nothing else in it varies; a hole whose words the situation says vary is some text on one line. `boot` is each refusal to start, written in service-environment/boot-refusals.json's `line`, once, to stderr, before the service exits with that table's `exitCode`: a row that names `bootRefusal` is that table's refusal of that name, its `{service}` `worker` and its `{schema}` `WorkerConfig`; any other row is the worker's own. `reasons` is each line of the `{reasons}` of `invalid`. `job` is how an error names the job, by its type, as `{job}`. `errors` is each error a job is failed with whose words a clause of WORKER-SERVICE.md names; an error no clause names is the implementation's to word; an error that repeats what another said (the record's refusal of a resource or of a commit, the claim's of a job the worker stopped holding) is that one's words, not these. `logged` is each message a Worker service logs, at its `level`, with the facts named in `fields`, each of the form given, and the facts named in `carries` beside them.",
+    "AUTHORITY for the words of a Worker service's refusals to start, of the errors it fails a job with, and of the messages it logs that a reader of its output relies on (WORKER-SERVICE.md), word for word. A text's `{name}` is filled as the row's `situation` says, and nothing else in it varies; a hole whose words the situation says vary is some text on one line. `boot` is each refusal to start, written in service-environment/boot-refusals.json's `line`, once, to stderr, before the service exits with that table's `exitCode`: a row that names `bootRefusal` is that table's refusal of that name, its `{service}` `worker` and its `{schema}` `WorkerConfig`; any other row is the worker's own. `reasons` is each line of the `{reasons}` of `invalid`. `job` is how an error names the job, by its type, as `{job}`. `errors` is each error a job is failed with whose words a clause of WORKER-SERVICE.md names; an error no clause names is the implementation's to word; an error that repeats what another said (the record's refusal of a resource or of a commit, the claim's of a job the worker stopped holding) is that one's words, not these. `logged` is each message a Worker service logs that no other service logs, at its `level`, with the facts named in `fields`, each of the form given, and the facts named in `carries` beside them. A message other services log too, such as `confirmed`, is service-telemetry/messages.json's.",
   boot: [
     {
       name: 'unnamed',
@@ -2722,18 +2785,6 @@ export const WORKER_MESSAGES: tables['WorkerMessages'] = {
   ],
   logged: [
     {
-      name: 'confirmed',
-      level: 'info',
-      situation:
-        'A knowledge base confirmed: `{domain}` is its domain, and `{did}` the DID it names the worker by.',
-      message: 'Knowledge base confirmed',
-      fields: {
-        domain: '{domain}',
-        did: '{did}',
-      },
-      carries: [],
-    },
-    {
       name: 'refused',
       level: 'error',
       situation:
@@ -2937,11 +2988,15 @@ export const SERVICE_TABLES = {
   'jobs/budgets.json': JOBS_BUDGETS,
   'jobs/storage.json': JOBS_STORAGE,
   'librarian/answer-formats.json': LIBRARIAN_ANSWER_FORMATS,
+  'librarian/followed.json': LIBRARIAN_FOLLOWED,
   'service-environment/boot-refusals.json': SERVICE_ENVIRONMENT_BOOT_REFUSALS,
   'service-environment/variables.json': SERVICE_ENVIRONMENT_VARIABLES,
   'service-telemetry/log-lines.json': SERVICE_TELEMETRY_LOG_LINES,
+  'service-telemetry/messages.json': SERVICE_TELEMETRY_MESSAGES,
   'service-telemetry/telemetry.json': SERVICE_TELEMETRY_TELEMETRY,
+  'smelter/applied.json': SMELTER_APPLIED,
   'smelter/messages.json': SMELTER_MESSAGES,
+  'weaver/folded.json': WEAVER_FOLDED,
   'worker/answer-formats.json': WORKER_ANSWER_FORMATS,
   'worker/messages.json': WORKER_MESSAGES,
   'bus/reply-bounds.json': BUS_REPLY_BOUNDS,

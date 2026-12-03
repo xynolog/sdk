@@ -8,6 +8,17 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- Protocol 0900589 (protocol#158): the services' followed and applied channels
+  are tables, `ServiceTables.LibrarianFollowed`,
+  `ServiceTables.SmelterApplied` and `ServiceTables.WeaverFolded`, and the
+  messages more than one service logs are
+  `ServiceTables.ServiceTelemetryMessages`. A confirmed knowledge base is
+  logged from that shared row, so
+  `ServiceTexts.ServiceTelemetryMessagesLoggedConfirmedFieldsDomain` and its
+  `did` beside it take the place of
+  `WorkerMessagesLoggedConfirmedFieldsDomain` and its `did`. The logger's
+  simple line states its {message}, so
+  `ServiceTexts.ServiceTelemetryLogLinesLoggerSimple` fills it.
 - `Xynolog.Services.ServiceTexts`: a method for each text of the services'
   tables that is filled, beside `ServiceTables`. Each of the text's
   placeholders is a parameter, in the order they appear:

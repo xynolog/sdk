@@ -677,6 +677,12 @@ ROWS: Final = (
         filled=service_texts.service_environment_boot_refusals_members_other(pointer="{pointer}", why="{why}"),
     ),
     Row(
+        function="service_telemetry_log_lines_logger_simple",
+        table="service-telemetry/log-lines.json",
+        place=("logger", "simple"),
+        filled=service_texts.service_telemetry_log_lines_logger_simple(timestamp="{timestamp}", level="{LEVEL}", message="{message}"),
+    ),
+    Row(
         function="service_telemetry_log_lines_supervisor_line",
         table="service-telemetry/log-lines.json",
         place=("supervisor", "line"),
@@ -687,6 +693,18 @@ ROWS: Final = (
         table="service-telemetry/log-lines.json",
         place=("supervisor", "counted"),
         filled=service_texts.service_telemetry_log_lines_supervisor_counted(name="{name}"),
+    ),
+    Row(
+        function="service_telemetry_messages_logged_confirmed_fields_domain",
+        table="service-telemetry/messages.json",
+        place=("logged", "0", "fields", "domain"),
+        filled=service_texts.service_telemetry_messages_logged_confirmed_fields_domain(domain="{domain}"),
+    ),
+    Row(
+        function="service_telemetry_messages_logged_confirmed_fields_did",
+        table="service-telemetry/messages.json",
+        place=("logged", "0", "fields", "did"),
+        filled=service_texts.service_telemetry_messages_logged_confirmed_fields_did(did="{did}"),
     ),
     Row(
         function="service_telemetry_telemetry_resource_service_name",
@@ -957,27 +975,15 @@ ROWS: Final = (
         filled=service_texts.worker_messages_waits_milliseconds(milliseconds="{milliseconds}"),
     ),
     Row(
-        function="worker_messages_logged_confirmed_fields_domain",
-        table="worker/messages.json",
-        place=("logged", "0", "fields", "domain"),
-        filled=service_texts.worker_messages_logged_confirmed_fields_domain(domain="{domain}"),
-    ),
-    Row(
-        function="worker_messages_logged_confirmed_fields_did",
-        table="worker/messages.json",
-        place=("logged", "0", "fields", "did"),
-        filled=service_texts.worker_messages_logged_confirmed_fields_did(did="{did}"),
-    ),
-    Row(
         function="worker_messages_logged_refused_fields_domain",
         table="worker/messages.json",
-        place=("logged", "1", "fields", "domain"),
+        place=("logged", "0", "fields", "domain"),
         filled=service_texts.worker_messages_logged_refused_fields_domain(domain="{domain}"),
     ),
     Row(
         function="worker_messages_logged_trouble_fields_domain",
         table="worker/messages.json",
-        place=("logged", "2", "fields", "domain"),
+        place=("logged", "1", "fields", "domain"),
         filled=service_texts.worker_messages_logged_trouble_fields_domain(domain="{domain}"),
     ),
 )

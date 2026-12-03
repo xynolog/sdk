@@ -993,6 +993,17 @@ pub fn service_environment_boot_refusals_members_other(pointer: &str, why: &str)
     ["  ", pointer, " ", why].concat()
 }
 
+/// The lines of a service's logger. A line of the `simple` format.
+///
+/// protocol/specs/src/service-telemetry/log-lines.json, /logger/simple.
+pub fn service_telemetry_log_lines_logger_simple(
+    timestamp: &str,
+    level: &str,
+    message: &str,
+) -> String {
+    [timestamp, " [", level, "] ", message].concat()
+}
+
 /// The line the supervisor writes when it starts a service. The line.
 ///
 /// protocol/specs/src/service-telemetry/log-lines.json, /supervisor/line.
@@ -1014,6 +1025,20 @@ pub fn service_telemetry_log_lines_supervisor_line(time: &str, name: &str, count
 /// protocol/specs/src/service-telemetry/log-lines.json, /supervisor/counted.
 pub fn service_telemetry_log_lines_supervisor_counted(name: &str) -> String {
     ["starting ", name].concat()
+}
+
+/// A knowledge base that answered `browse:kb-requested` with the domain the service's document names for it, which the service then serves (LIBRARIAN.md § Boot, SMELTER.md § Boot, WEAVER.md § Boot, WORKER-SERVICE.md R1): `{domain}` is that domain, and `{did}` the DID the knowledge base names the service's agent by.
+///
+/// protocol/specs/src/service-telemetry/messages.json, /logged/0/fields/domain.
+pub fn service_telemetry_messages_logged_confirmed_fields_domain(domain: &str) -> String {
+    [domain].concat()
+}
+
+/// A knowledge base that answered `browse:kb-requested` with the domain the service's document names for it, which the service then serves (LIBRARIAN.md § Boot, SMELTER.md § Boot, WEAVER.md § Boot, WORKER-SERVICE.md R1): `{domain}` is that domain, and `{did}` the DID the knowledge base names the service's agent by.
+///
+/// protocol/specs/src/service-telemetry/messages.json, /logged/0/fields/did.
+pub fn service_telemetry_messages_logged_confirmed_fields_did(did: &str) -> String {
+    [did].concat()
 }
 
 /// An attribute of the resource the services' spans and metrics are exported under. Its value when nothing says another, with `{service}` the service's name.
@@ -1480,30 +1505,16 @@ pub fn worker_messages_waits_milliseconds(milliseconds: &str) -> String {
     ["retry-after-ms: ", milliseconds].concat()
 }
 
-/// A knowledge base confirmed: `{domain}` is its domain, and `{did}` the DID it names the worker by.
-///
-/// protocol/specs/src/worker/messages.json, /logged/0/fields/domain.
-pub fn worker_messages_logged_confirmed_fields_domain(domain: &str) -> String {
-    [domain].concat()
-}
-
-/// A knowledge base confirmed: `{domain}` is its domain, and `{did}` the DID it names the worker by.
-///
-/// protocol/specs/src/worker/messages.json, /logged/0/fields/did.
-pub fn worker_messages_logged_confirmed_fields_did(did: &str) -> String {
-    [did].concat()
-}
-
 /// A knowledge base that refused the worker: `{domain}` is its domain. `reason` says why.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/1/fields/domain.
+/// protocol/specs/src/worker/messages.json, /logged/0/fields/domain.
 pub fn worker_messages_logged_refused_fields_domain(domain: &str) -> String {
     [domain].concat()
 }
 
 /// A knowledge base in trouble, which the worker starts again: `{domain}` is its domain. `error` says what the trouble was, and `waitMs` how long it waits, in milliseconds.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/2/fields/domain.
+/// protocol/specs/src/worker/messages.json, /logged/1/fields/domain.
 pub fn worker_messages_logged_trouble_fields_domain(domain: &str) -> String {
     [domain].concat()
 }

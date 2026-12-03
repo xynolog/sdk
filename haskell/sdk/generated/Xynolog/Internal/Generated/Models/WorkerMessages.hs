@@ -8,7 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
-import Xynolog.Internal.Generated.Models.SmelterMessages
+import Xynolog.Internal.Generated.Models.ServiceTelemetryMessages
 
 data WorkerMessages = WorkerMessages
   { workerMessagesComment :: Text,

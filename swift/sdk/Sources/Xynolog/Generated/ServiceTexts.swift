@@ -805,6 +805,15 @@ public func serviceEnvironmentBootRefusalsMembersOther(pointer: String, why: Str
   return ["  ", pointer, " ", why].joined()
 }
 
+/// The lines of a service's logger. A line of the `simple` format.
+///
+/// protocol/specs/src/service-telemetry/log-lines.json, /logger/simple.
+public func serviceTelemetryLogLinesLoggerSimple(timestamp: String, level: String, message: String)
+  -> String
+{
+  return [timestamp, " [", level, "] ", message].joined()
+}
+
 /// The line the supervisor writes when it starts a service. The line.
 ///
 /// protocol/specs/src/service-telemetry/log-lines.json, /supervisor/line.
@@ -820,6 +829,20 @@ public func serviceTelemetryLogLinesSupervisorLine(time: String, name: String, c
 /// protocol/specs/src/service-telemetry/log-lines.json, /supervisor/counted.
 public func serviceTelemetryLogLinesSupervisorCounted(name: String) -> String {
   return ["starting ", name].joined()
+}
+
+/// A knowledge base that answered `browse:kb-requested` with the domain the service's document names for it, which the service then serves (LIBRARIAN.md § Boot, SMELTER.md § Boot, WEAVER.md § Boot, WORKER-SERVICE.md R1): `{domain}` is that domain, and `{did}` the DID the knowledge base names the service's agent by.
+///
+/// protocol/specs/src/service-telemetry/messages.json, /logged/0/fields/domain.
+public func serviceTelemetryMessagesLoggedConfirmedFieldsDomain(domain: String) -> String {
+  return [domain].joined()
+}
+
+/// A knowledge base that answered `browse:kb-requested` with the domain the service's document names for it, which the service then serves (LIBRARIAN.md § Boot, SMELTER.md § Boot, WEAVER.md § Boot, WORKER-SERVICE.md R1): `{domain}` is that domain, and `{did}` the DID the knowledge base names the service's agent by.
+///
+/// protocol/specs/src/service-telemetry/messages.json, /logged/0/fields/did.
+public func serviceTelemetryMessagesLoggedConfirmedFieldsDid(did: String) -> String {
+  return [did].joined()
 }
 
 /// An attribute of the resource the services' spans and metrics are exported under. Its value when nothing says another, with `{service}` the service's name.
@@ -1184,30 +1207,16 @@ public func workerMessagesWaitsMilliseconds(milliseconds: String) -> String {
   return ["retry-after-ms: ", milliseconds].joined()
 }
 
-/// A knowledge base confirmed: `{domain}` is its domain, and `{did}` the DID it names the worker by.
-///
-/// protocol/specs/src/worker/messages.json, /logged/0/fields/domain.
-public func workerMessagesLoggedConfirmedFieldsDomain(domain: String) -> String {
-  return [domain].joined()
-}
-
-/// A knowledge base confirmed: `{domain}` is its domain, and `{did}` the DID it names the worker by.
-///
-/// protocol/specs/src/worker/messages.json, /logged/0/fields/did.
-public func workerMessagesLoggedConfirmedFieldsDid(did: String) -> String {
-  return [did].joined()
-}
-
 /// A knowledge base that refused the worker: `{domain}` is its domain. `reason` says why.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/1/fields/domain.
+/// protocol/specs/src/worker/messages.json, /logged/0/fields/domain.
 public func workerMessagesLoggedRefusedFieldsDomain(domain: String) -> String {
   return [domain].joined()
 }
 
 /// A knowledge base in trouble, which the worker starts again: `{domain}` is its domain. `error` says what the trouble was, and `waitMs` how long it waits, in milliseconds.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/2/fields/domain.
+/// protocol/specs/src/worker/messages.json, /logged/1/fields/domain.
 public func workerMessagesLoggedTroubleFieldsDomain(domain: String) -> String {
   return [domain].joined()
 }

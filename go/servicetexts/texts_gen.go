@@ -813,6 +813,13 @@ func ServiceEnvironmentBootRefusalsMembersOther(pointer string, why string) stri
 	return "  " + pointer + " " + why
 }
 
+// ServiceTelemetryLogLinesLoggerSimple fills
+// protocol/specs/src/service-telemetry/log-lines.json, /logger/simple. The
+// lines of a service's logger. A line of the `simple` format.
+func ServiceTelemetryLogLinesLoggerSimple(timestamp string, level string, message string) string {
+	return timestamp + " [" + level + "] " + message
+}
+
 // ServiceTelemetryLogLinesSupervisorLine fills
 // protocol/specs/src/service-telemetry/log-lines.json, /supervisor/line. The
 // line the supervisor writes when it starts a service. The line.
@@ -826,6 +833,28 @@ func ServiceTelemetryLogLinesSupervisorLine(time string, name string, count stri
 // counts the lines that hold of, for each of its lives.
 func ServiceTelemetryLogLinesSupervisorCounted(name string) string {
 	return "starting " + name
+}
+
+// ServiceTelemetryMessagesLoggedConfirmedFieldsDomain fills
+// protocol/specs/src/service-telemetry/messages.json,
+// /logged/0/fields/domain. A knowledge base that answered
+// `browse:kb-requested` with the domain the service's document names for it,
+// which the service then serves (LIBRARIAN.md § Boot, SMELTER.md § Boot,
+// WEAVER.md § Boot, WORKER-SERVICE.md R1): `{domain}` is that domain, and
+// `{did}` the DID the knowledge base names the service's agent by.
+func ServiceTelemetryMessagesLoggedConfirmedFieldsDomain(domain string) string {
+	return domain
+}
+
+// ServiceTelemetryMessagesLoggedConfirmedFieldsDid fills
+// protocol/specs/src/service-telemetry/messages.json, /logged/0/fields/did. A
+// knowledge base that answered `browse:kb-requested` with the domain the
+// service's document names for it, which the service then serves
+// (LIBRARIAN.md § Boot, SMELTER.md § Boot, WEAVER.md § Boot,
+// WORKER-SERVICE.md R1): `{domain}` is that domain, and `{did}` the DID the
+// knowledge base names the service's agent by.
+func ServiceTelemetryMessagesLoggedConfirmedFieldsDid(did string) string {
+	return did
 }
 
 // ServiceTelemetryTelemetryResourceServiceName fills
@@ -1195,24 +1224,8 @@ func WorkerMessagesWaitsMilliseconds(milliseconds string) string {
 	return "retry-after-ms: " + milliseconds
 }
 
-// WorkerMessagesLoggedConfirmedFieldsDomain fills
-// protocol/specs/src/worker/messages.json, /logged/0/fields/domain. A
-// knowledge base confirmed: `{domain}` is its domain, and `{did}` the DID it
-// names the worker by.
-func WorkerMessagesLoggedConfirmedFieldsDomain(domain string) string {
-	return domain
-}
-
-// WorkerMessagesLoggedConfirmedFieldsDid fills
-// protocol/specs/src/worker/messages.json, /logged/0/fields/did. A knowledge
-// base confirmed: `{domain}` is its domain, and `{did}` the DID it names the
-// worker by.
-func WorkerMessagesLoggedConfirmedFieldsDid(did string) string {
-	return did
-}
-
 // WorkerMessagesLoggedRefusedFieldsDomain fills
-// protocol/specs/src/worker/messages.json, /logged/1/fields/domain. A
+// protocol/specs/src/worker/messages.json, /logged/0/fields/domain. A
 // knowledge base that refused the worker: `{domain}` is its domain. `reason`
 // says why.
 func WorkerMessagesLoggedRefusedFieldsDomain(domain string) string {
@@ -1220,7 +1233,7 @@ func WorkerMessagesLoggedRefusedFieldsDomain(domain string) string {
 }
 
 // WorkerMessagesLoggedTroubleFieldsDomain fills
-// protocol/specs/src/worker/messages.json, /logged/2/fields/domain. A
+// protocol/specs/src/worker/messages.json, /logged/1/fields/domain. A
 // knowledge base in trouble, which the worker starts again: `{domain}` is its
 // domain. `error` says what the trouble was, and `waitMs` how long it waits,
 // in milliseconds.
