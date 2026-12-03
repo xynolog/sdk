@@ -330,8 +330,7 @@ let persisted (bus : Registry.t) =
             ];
           T.Adjacent
             [
-              T.import ~type_only:true [ "components" ] "./types";
-              T.import ~type_only:true [ "ResourceId" ] "./identifiers";
+              T.import ~type_only:true [ "components"; "ResourceId" ] "./types";
               T.import ~type_only:true [ "EventBase" ] "./event-base";
             ];
           T.const "PERSISTED_EVENT_PAYLOADS" ~as_const:true

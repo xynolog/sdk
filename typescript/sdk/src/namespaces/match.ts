@@ -9,6 +9,8 @@ import type {
   GatheredContext,
   EventBus,
   components,
+  MatchSearchResult,
+  MatchResourcesResponse,
 } from '@xynolog/core';
 import type {
   ITransport,
@@ -21,9 +23,6 @@ import { CacheRefresher } from '../cache-refresh';
 import { signal } from './signal';
 import { MATCH_SEARCH_LIMIT } from '../option-defaults';
 import type { MatchNamespace } from './surface';
-
-type MatchSearchResult = components['schemas']['MatchSearchResult'];
-type MatchResourcesResponse = components['schemas']['MatchResourcesResponse'];
 
 /**
  * The live queries of protocol/specs/src/client/refresh.json this namespace answers.

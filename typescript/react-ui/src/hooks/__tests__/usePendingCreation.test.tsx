@@ -16,11 +16,7 @@ import { renderHook, fireEvent, within, act } from '@testing-library/react';
 import { renderInEnglish, englishTranslationManager } from '../../test-utils';
 import '@testing-library/jest-dom';
 import { resourceId, EventBus } from '@xynolog/core';
-import type {
-  EventMap,
-  ResourceDescriptor as XynologResource,
-  ResourceId,
-} from '@xynolog/core';
+import type { EventMap, ResourceId, ResourceDescriptor } from '@xynolog/core';
 import type { XynologSession } from '@xynolog/sdk';
 import { usePendingCreation } from '../usePendingCreation';
 import { ResourceViewer } from '../../components/resource/ResourceViewer';
@@ -148,7 +144,7 @@ describe('usePendingCreation — the exported creation seam', () => {
   it('integration: viewer selection capture → hook claim, end to end', () => {
     const { session } = liveSession();
     const CONTENT = 'hello world selectme end';
-    const resource: XynologResource & { content: string } = {
+    const resource: ResourceDescriptor & { content: string } = {
       '@context': 'https://www.w3.org/ns/activitystreams',
       '@id': 'res-1' as ResourceId,
       name: 'Doc',

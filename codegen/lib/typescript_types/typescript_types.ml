@@ -451,6 +451,19 @@ let written (spec : Spec.t) =
                  parameters ))
           ~about:(about d.description)
   in
+  (* Each component schema by its name, but one that holds a value of
+     another, which held-kinds.ts names beside its constructor. *)
+  let named_schemas =
+    List.filter_map
+      (fun name ->
+        if Typing.holds_another typing name then None
+        else
+          Some
+            (T.type_alias name
+               ~about:(about (typing.find name).description)
+               (T.schema name)))
+      components
+  in
   let interfaces =
     [
       T.Interface
@@ -521,7 +534,7 @@ let written (spec : Spec.t) =
                   (List.map (fun v -> fst (Code_names.named v)) vocabularies)
                   "./error-codes";
               ])
-        @ interfaces @ declarations @ aliases names;
+        @ interfaces @ named_schemas @ declarations @ aliases names;
     } )
 
 let text spec = T.text (snd (written spec))
@@ -666,14 +679,6 @@ let control_text (spec : Spec.t) =
             ~params:(over "CONTROL_NOTIFICATIONS" "N")
             ~about:[ Doc "What a notification of the control API carries." ]
             (indexed "CONTROL_NOTIFICATIONS" "N" "params");
-          T.type_alias "ControlErrorData"
-            ~about:
-              [
-                Doc
-                  "What a failed request of the control API carries as its \
-                   error's data.";
-              ]
-            (T.schema (component t.error_data));
         ];
     }
 

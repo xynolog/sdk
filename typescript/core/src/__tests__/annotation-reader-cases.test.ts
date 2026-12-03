@@ -5,7 +5,6 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import type { Annotation } from '../annotation-types';
 import {
   getAnnotationExactText,
   getBodySource,
@@ -27,6 +26,7 @@ import {
   isTag,
 } from '../web-annotation-utils';
 import { table } from './cases/annotations_reader_cases';
+import type { Annotation } from '../types';
 
 const cases = table.cases.map((c) => ({
   ...c,

@@ -22,38 +22,7 @@
 
 import type { PdfCoordinate } from './payload-types';
 import { textOffsets } from './text-offsets';
-import type { components } from './types';
-
-/**
- * One positioned text run of a PDF, roughly a word: where it is on its page,
- * and the range of the paired `AnchoredText.text` it stands for, in code
- * points. The spec's shape.
- */
-export type PdfTextItem = components['schemas']['PdfTextItem'];
-
-/**
- * Text paired with the geometry that indexes it — the minimum needed to turn a
- * range of the text into a Selection, or a rectangle into a quote. The spec's
- * shape.
- *
- * This is the contract `locate`, `textUnder` and the annotation builders
- * actually require; they do not need pages, form fields, or anything else a
- * PDF's reader holds. Naming it separately lets OCR'd content (recovered from
- * pixels, so not a "text layer" in the PDF sense) satisfy the same anchoring
- * path.
- */
-export type AnchoredText = components['schemas']['AnchoredText'];
-
-/**
- * What a READER gets when it asks for a resource's map: the map, a stored
- * decline, or a named absence.
- *
- * Deliberately wider than the spec's `ExtractionOutcome`, which is what the
- * store HOLDS and what an extractor RETURNS — neither of which can ever be
- * "not yet". Widening that type instead would have put an impossible state
- * into the store's own.
- */
-export type AnchoredTextAnswer = components['schemas']['AnchoredTextAnswer'];
+import type { PdfTextItem, AnchoredText } from './types';
 
 /**
  * Items whose baseline Y is within this many PDF points are treated as being on

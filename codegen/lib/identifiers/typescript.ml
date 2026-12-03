@@ -12,7 +12,6 @@ let kind (k : Table.kind) =
   let name = k.name in
   let make = Go.lower name and rule = Text.upper_snake name in
   [
-    T.type_alias name ~about:[ Doc k.description ] (T.schema name);
     T.const ~export:false rule
       (Call
          ( Instantiate (Name "identifierKind", [ T_name name ]),
@@ -69,7 +68,9 @@ let text kinds =
           ]
         :: T.Adjacent
              [
-               T.import ~type_only:true [ "components" ] "./types";
+               T.import ~type_only:true
+                 (List.map (fun (k : Table.kind) -> k.name) kinds)
+                 "./types";
                T.import [ "identifierKind" ] "./identifier";
              ]
         :: List.concat_map kind kinds;

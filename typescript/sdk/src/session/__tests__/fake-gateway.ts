@@ -14,7 +14,7 @@
  * delivers is said on every stream open, with its id.
  */
 
-import type { components } from '@xynolog/core';
+import type { BusSubscribeRequest } from '@xynolog/core';
 import { freshJwt, TEST_TOKEN_ENDPOINT } from './test-storage-helpers';
 
 /** Where the gateway is: a knowledge base's endpoint names it so. */
@@ -26,13 +26,10 @@ export const GATEWAY_ENDPOINT = {
 } as const;
 const ORIGIN = 'http://localhost:4000';
 
-/** What a stream's connect asks for: the channels and scopes, and where each scope resumes. */
-export type StreamConnect = components['schemas']['BusSubscribeRequest'];
-
 export interface FakeGateway {
   readonly fetch: typeof globalThis.fetch;
   /** Every stream connect, in the order they came. */
-  readonly connects: readonly StreamConnect[];
+  readonly connects: readonly BusSubscribeRequest[];
   /** Say `frame` on every stream the gateway holds open, under the event id `id`. */
   deliver(
     frame: { channel: string; scope: string; payload: unknown },
@@ -71,7 +68,7 @@ export function fakeGateway({
   issuer,
   resourceName,
 }: FakeGatewayOptions): FakeGateway {
-  const connects: StreamConnect[] = [];
+  const connects: BusSubscribeRequest[] = [];
   const open = new Set<ReadableStreamDefaultController<Uint8Array>>();
   const replies = new Map<string, Uint8Array>();
   const encoder = new TextEncoder();
@@ -150,7 +147,7 @@ export function fakeGateway({
         const signal = init?.signal;
         if (!signal)
           throw new Error('A stream is connected with the signal that ends it');
-        const connect = (await request.json()) as StreamConnect;
+        const connect = (await request.json()) as BusSubscribeRequest;
         connects.push(connect);
         return stream(
           signal,

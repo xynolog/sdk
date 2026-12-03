@@ -12,11 +12,9 @@ import type {
   EventMap,
   JobErrorCode,
   JobId,
-  components,
+  JobStatusResponse,
+  FailureClass,
 } from '@xynolog/core';
-
-type JobStatusResponse = components['schemas']['JobStatusResponse'];
-type FailureClass = components['schemas']['FailureClass'];
 
 /**
  * A job its follower was following failed and will not be tried again: what

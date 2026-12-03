@@ -8,7 +8,7 @@ import {
   type Ref,
 } from 'react';
 import { useTranslations } from '../../../contexts/TranslationContext';
-import type { Annotation, components } from '@xynolog/core';
+import type { Annotation, TextualBody } from '@xynolog/core';
 import {
   getAnnotationExactText,
   getCommentText,
@@ -17,8 +17,6 @@ import {
 import type { XynologSession } from '@xynolog/sdk';
 import { useHoverEmitter } from '../../../hooks/useHoverEmitter';
 import { creatorName, renderAgentLabels } from './agent-label';
-
-type TextualBody = components['schemas']['TextualBody'];
 
 /** An edit in progress: the session it is saved through, and its text. */
 interface Edit {

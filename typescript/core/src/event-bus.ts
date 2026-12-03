@@ -15,9 +15,7 @@ import { filter, map } from 'rxjs/operators';
 import type { Refused } from './bus';
 import { busLog, busLogEnabled } from './bus-log';
 import type { EventMap } from './bus-protocol';
-import type { components, records } from './types';
-import type { TraceCarrier } from './payload-types';
-import type { ResourceId } from './identifiers';
+import type { components, records, TraceCarrier, ResourceId } from './types';
 
 /**
  * What the bus carries: a FRAME, not a bare payload.

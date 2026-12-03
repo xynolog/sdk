@@ -1,6 +1,12 @@
 import { Observable, combineLatest, map } from 'rxjs';
 import { CacheObservable } from '../awaitable';
-import type { CacheState } from '@xynolog/core';
+import type {
+  CacheState,
+  GetResourceResponse,
+  ListResourcesResponse,
+  BrowseResourcesRequest,
+  EngineLimits,
+} from '@xynolog/core';
 import { decodeRepresentation } from '@xynolog/core';
 import type { AnchoredTextAnswer } from '@xynolog/core';
 import type {
@@ -60,11 +66,6 @@ import {
 import { BROWSE_FILES_DIR_PATH, BROWSE_FILES_SORT } from '../option-defaults';
 import { signal } from './signal';
 import type { BrowseNamespace } from './surface';
-type GetResourceResponse = components['schemas']['GetResourceResponse'];
-type ListResourcesResponse = components['schemas']['ListResourcesResponse'];
-type BrowseResourcesRequest = components['schemas']['BrowseResourcesRequest'];
-
-type EngineLimits = components['schemas']['EngineLimits'];
 
 /**
  * The live queries of protocol/specs/src/client/refresh.json this namespace answers.

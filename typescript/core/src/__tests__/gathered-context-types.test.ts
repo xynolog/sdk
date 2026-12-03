@@ -11,13 +11,14 @@
  * (`annotation` required, no `focus`).
  */
 import { describe, it, expect } from 'vitest';
-import type { components } from '../types';
+import type {
+  GatheredContext,
+  KnowledgeGraph,
+  ResourceDescriptor,
+  Annotation,
+  GatherAnnotationComplete,
+} from '../types';
 import { resourceId, annotationId } from '../identifiers';
-
-type GatheredContext = components['schemas']['GatheredContext'];
-type KnowledgeGraph = components['schemas']['KnowledgeGraph'];
-type ResourceDescriptor = components['schemas']['ResourceDescriptor'];
-type Annotation = components['schemas']['Annotation'];
 
 const aResource = {} as ResourceDescriptor;
 const anAnnotation = {} as Annotation;
@@ -99,8 +100,6 @@ describe('GatheredContext — unified shape', () => {
 // The annotation focus carries the (dormant) target* capability; the
 // gather:annotation channels carry a bare GatheredContext, symmetric with the
 // resource path.
-type GatherAnnotationComplete =
-  components['schemas']['GatherAnnotationComplete'];
 
 describe('GatheredContext — annotation focus, carried bare', () => {
   it('annotation focus accepts targetResource? / targetContext?', () => {

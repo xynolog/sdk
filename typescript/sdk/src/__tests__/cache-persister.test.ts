@@ -24,11 +24,8 @@ import {
   isString,
   resourceId,
   type AccessToken,
-  type components,
 } from '@xynolog/core';
-
-type GetAnnotationsResponse = components['schemas']['GetAnnotationsResponse'];
-type HttpStatus = components['schemas']['HttpStatus'];
+import type { GetAnnotationsResponse, HttpStatus } from '@xynolog/core';
 
 const KEY = 'xynolog.cache.kb-1.resource';
 

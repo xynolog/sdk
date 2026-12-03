@@ -27,30 +27,26 @@ import type {
   PutBinaryRequest,
   ResourceRepresentationStream,
   UploadProgressProgress,
-  components,
+  GetResourceResponse,
+  GetAnnotationsResponse,
+  ProtectedResourceMetadata,
+  HealthResponse,
+  StatusResponse,
+  UserResponse,
+  ConnectionState,
+  AnchoredTextAnswer,
+  ResourceId,
 } from './types';
-import type { ConnectionState, ResourceRepresentation } from './payload-types';
+import type { ResourceRepresentation } from './payload-types';
 import type { BaseUrl } from './branded-types';
 import type { AccessToken } from './held-kinds';
-import type { ResourceId } from './identifiers';
 import type { EventMap } from './bus-protocol';
 import type { BusEnvelope, BusFrame } from './event-bus';
 import type { EventBus } from './event-bus';
 import type { Refused } from './bus';
 import type { TransportError } from './errors';
-import type { AnchoredTextAnswer } from './pdf-anchoring';
-
-type GetResourceResponse = components['schemas']['GetResourceResponse'];
-type GetAnnotationsResponse = components['schemas']['GetAnnotationsResponse'];
 
 // ── Response types: the schemas the gateway's routes answer with ─────
-
-type ProtectedResourceMetadata =
-  components['schemas']['ProtectedResourceMetadata'];
-
-export type HealthCheckResponse = components['schemas']['HealthResponse'];
-export type StatusResponse = components['schemas']['StatusResponse'];
-export type UserResponse = components['schemas']['UserResponse'];
 
 // ── ITransport ──────────────────────────────────────────────────────────
 
@@ -218,7 +214,7 @@ export interface IGatewayOperations {
 
   // ── System ────────────────────────────────────────────────────────────
 
-  healthCheck(): Promise<HealthCheckResponse>;
+  healthCheck(): Promise<HealthResponse>;
   getStatus(): Promise<StatusResponse>;
 }
 

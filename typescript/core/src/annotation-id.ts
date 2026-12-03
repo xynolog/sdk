@@ -9,9 +9,10 @@
 
 import { base64url } from './base64url';
 import { byCodePoint } from './by-code-point';
-import { annotationId, type AnnotationId } from './identifiers';
+import { annotationId } from './identifiers';
 import { refuseNonFinite } from './refuse-non-finite';
 import { sha256 } from './sha256';
+import type { AnnotationId } from './types';
 
 /** The identity of an annotation — everything that makes it that annotation
  *  and nothing else: the inputs its content-addressed id is hashed from. */

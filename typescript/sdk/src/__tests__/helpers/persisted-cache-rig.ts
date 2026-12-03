@@ -13,7 +13,6 @@ import {
   resourceId,
   DEFAULT_CLIENT_TIMING,
   type ResourceId,
-  type components,
 } from '@xynolog/core';
 import { coupledLastEventId } from '../../cache-persister';
 import { cacheKey, lastEventIdKey, personKey } from '../../session/storage';
@@ -24,8 +23,7 @@ import {
   refuseUnscriptedOperation,
 } from '../../testing';
 import { mockAnnotation } from '../fixtures/annotation';
-
-type GetAnnotationsResponse = components['schemas']['GetAnnotationsResponse'];
+import type { GetAnnotationsResponse } from '@xynolog/core';
 
 /** The knowledge base and the person the rig's client keeps for. */
 const KB_ID = 'kb-rig';

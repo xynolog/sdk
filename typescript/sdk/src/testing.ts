@@ -28,7 +28,8 @@ import type {
   PutBinaryRequest,
   ResourceId,
   TransportTiming,
-  components,
+  GetResourceResponse,
+  GetAnnotationsResponse,
 } from '@xynolog/core';
 import type { CachePersistence } from './cache-persister';
 import {
@@ -52,9 +53,6 @@ import type {
 import { TESTING_CREATE_TEST_SESSION_KB } from './option-defaults';
 import { keptIn } from './session/storage';
 import { InMemorySessionStorage } from './session/session-storage';
-
-type GetResourceResponse = components['schemas']['GetResourceResponse'];
-type GetAnnotationsResponse = components['schemas']['GetAnnotationsResponse'];
 
 // The transport double's scripting surface, so a consumer test imports ONE
 // module. `FaultyTransport`'s home remains `@xynolog/core/testing` — this is

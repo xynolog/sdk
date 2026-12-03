@@ -15,14 +15,11 @@ import type {
   XynologSession,
 } from '@xynolog/sdk';
 import { useSessionEventSubscriptions } from '../../../hooks/useSessionEventSubscriptions';
-import type { components, JobId, ResourceId } from '@xynolog/core';
+import type { Annotation, JobId, ResourceId, JobProgress } from '@xynolog/core';
 import { getTextPositionSelector, getTargetSelector } from '@xynolog/core';
 import { HighlightEntry } from './HighlightEntry';
 import { DelegateSection } from './DelegateSection';
 import { PanelHeader } from './PanelHeader';
-
-import type { Annotation } from '@xynolog/core';
-type JobProgress = components['schemas']['JobProgress'];
 
 // Unified pending annotation type
 interface HighlightPanelProps {

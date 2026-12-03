@@ -12,8 +12,7 @@
  * active trace, and the testing kit marks each frame's arrival.
  */
 
-import type { ResourceId } from './identifiers';
-import type { TraceCarrier } from './payload-types';
+import type { TraceCarrier, ResourceId } from './types';
 
 let activeTraceProvider: (() => TraceCarrier | undefined) | undefined;
 

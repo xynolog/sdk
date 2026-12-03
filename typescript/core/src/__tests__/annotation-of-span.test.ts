@@ -13,15 +13,15 @@ import {
   SpanRefusedError,
 } from '../annotation-builders';
 import type { TextSpan } from '../payload-types';
-import type { Annotation } from '../annotation-types';
-import type { Motivation } from '../branded-types';
 import { resourceId } from '../identifiers';
-import type { Selector } from '../payload-types';
-import type { AnchoredText } from '../pdf-anchoring';
-import type { components } from '../types';
+import type {
+  Agent,
+  Annotation,
+  Motivation,
+  AnchoredText,
+  Selector,
+} from '../types';
 import { getTargetSelector } from '../web-annotation-utils';
-
-type Agent = components['schemas']['Agent'];
 
 const GENERATOR: Agent = {
   '@type': 'Software',

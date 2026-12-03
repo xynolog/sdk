@@ -30,8 +30,8 @@ import {
   type EventMap,
 } from './bus-protocol';
 import type { BusEnvelope, BusFrame } from './event-bus';
-import type { Delivered } from './types';
-import type { ConnectionState, Fault, FrameRefusal } from './payload-types';
+import type { Delivered, ConnectionState, ResourceId } from './types';
+import type { Fault, FrameRefusal } from './payload-types';
 import { BUS_OPERATIONS, type BusOperationKey } from './bus-operations';
 import {
   BusRequestError,
@@ -48,7 +48,7 @@ import type {
 } from './bridged-channels';
 import { isResourceScopedChannel } from './bridging';
 import { uuidV4 } from './id-generation';
-import { userId, type ResourceId } from './identifiers';
+import { userId } from './identifiers';
 
 /**
  * What a bus is built over: the part of a transport (`ITransport`) its three

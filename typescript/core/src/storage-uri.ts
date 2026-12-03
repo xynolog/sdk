@@ -11,7 +11,8 @@
  * imports only the registry, so it is browser-safe.
  */
 
-import { MEDIA_TYPES, type SupportedMediaType } from './media-types';
+import { MEDIA_TYPES } from './media-types';
+import type { SupportedMediaType } from './types';
 
 /**
  * The FILENAME a resource's content takes: slug + the registry's extension.

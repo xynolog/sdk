@@ -11,10 +11,7 @@ import { renderInEnglish, englishTranslationManager } from '../../test-utils';
 import '@testing-library/jest-dom';
 import type { XynologSession } from '@xynolog/sdk';
 import { EventBus } from '@xynolog/core';
-import type {
-  ResourceDescriptor as XynologResource,
-  ResourceId,
-} from '@xynolog/core';
+import type { ResourceId, ResourceDescriptor } from '@xynolog/core';
 import { ResourceViewer } from '../../components/resource/ResourceViewer';
 import { useToolbarPrefs } from '../useToolbarPrefs';
 
@@ -26,7 +23,7 @@ vi.mock('react-markdown', () => ({
 }));
 vi.mock('remark-gfm', () => ({ default: () => ({}) }));
 
-const resource: XynologResource & { content: string } = {
+const resource: ResourceDescriptor & { content: string } = {
   '@context': 'https://www.w3.org/ns/activitystreams',
   '@id': 'res-1' as ResourceId,
   name: 'Doc',

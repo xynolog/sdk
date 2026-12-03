@@ -237,6 +237,3 @@ export type ControlResult<M extends keyof typeof CONTROL_METHODS> =
 export type ControlNotificationParams<
   N extends keyof typeof CONTROL_NOTIFICATIONS,
 > = components['schemas'][(typeof CONTROL_NOTIFICATIONS)[N]['params']];
-
-/** What a failed request of the control API carries as its error's data. */
-export type ControlErrorData = components['schemas']['ErrorData'];

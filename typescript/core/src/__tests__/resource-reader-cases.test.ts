@@ -11,7 +11,6 @@
 
 import { describe, it, expect } from 'vitest';
 import { TransportError } from '../errors';
-import type { ResourceDescriptor } from '../graph';
 import { faultOf } from '../required';
 import {
   getPrimaryMediaType,
@@ -19,6 +18,7 @@ import {
   getResourceEntityTypes,
 } from '../resource-utils';
 import { table, type Read, type Refused } from './cases/resources_reader_cases';
+import type { ResourceDescriptor } from '../types';
 
 const read = table.cases.filter(
   (stated): stated is Read => !('refused' in stated),

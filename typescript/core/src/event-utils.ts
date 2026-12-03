@@ -5,9 +5,9 @@
  * No React dependencies - safe to use in any JavaScript environment.
  */
 
-import { isAnnotationId, type AnnotationId } from './identifiers';
+import { isAnnotationId } from './identifiers';
 import { isObject, isString } from './type-guards';
-import type { components } from './types';
+import type { components, AnnotationId } from './types';
 
 // =============================================================================
 // EVENT TYPE GUARDS AND EXTRACTION

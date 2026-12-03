@@ -12,11 +12,9 @@
  * Enforced by `tsc --noEmit` (core `typecheck`), not vitest runtime.
  */
 import { describe, it, expect } from 'vitest';
-import type { components } from '../types';
+import type { components, EngineEntry } from '../types';
 import type { BusOperationKey } from '../bus-operations';
 import type { BusResult } from '../bus-request';
-
-type EngineEntry = components['schemas']['EngineEntry'];
 
 describe('browse:engines — operation + reply-shape guard', () => {
   it('the request channel is a registered bus operation', () => {

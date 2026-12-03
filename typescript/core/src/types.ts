@@ -8746,6 +8746,2924 @@ export interface tables {
   };
 }
 
+/** launcher.about's params. */
+export type AboutParams = components['schemas']['AboutParams'];
+
+/**
+ * What the launcher is. A client asks this first, to learn whether it speaks to
+ * the launcher it found.
+ */
+export type AboutResult = components['schemas']['AboutResult'];
+
+/**
+ * Web Annotation / W3C PROV Agent. Discriminated by @type — Person,
+ * Organization, or Software (named member schemas: AgentPerson,
+ * AgentOrganization, AgentSoftware). Software peers are first-class
+ * participants, not a sub-class of Person.
+ */
+export type Agent = components['schemas']['Agent'];
+
+/** An organization — the Organization branch of Agent. */
+export type AgentOrganization = components['schemas']['AgentOrganization'];
+
+/** A human participant — the Person branch of Agent. */
+export type AgentPerson = components['schemas']['AgentPerson'];
+
+/**
+ * A software peer, the Software branch of Agent: an agent, which is an account
+ * as a person is. Its `provider` and `model` are what it says of itself,
+ * attributed to it and not checked; the knowledge base reads neither from its
+ * DID. Its `name` is no part of what it writes: what it last said it is called
+ * is its profile, and readers fill it in, as they do a person's. A generator
+ * the knowledge base supplies, for an agent that supplied none, carries `@type`
+ * and `@id` alone.
+ */
+export type AgentSoftware = components['schemas']['AgentSoftware'];
+
+/**
+ * Where a clicked annotation's element is on the viewer's screen: its rectangle
+ * in viewport pixels, as a DOM rectangle states it. A viewer's own geometry: it
+ * rides a viewer's local frames, and a frame another participant's screen
+ * receives carries none.
+ */
+export type AnchorRect = components['schemas']['AnchorRect'];
+
+/**
+ * Text paired with the geometry that indexes it — the minimum needed to turn a
+ * range of the text, two offsets counted in Unicode code points, into a
+ * selection, or a rectangle into a quote. Whole-resource: a producer iterates
+ * page by page, but every consumer wants one map.
+ */
+export type AnchoredText = components['schemas']['AnchoredText'];
+
+/**
+ * There is no coordinate map to serve, and WHY — the distinction a bare null
+ * could not carry.
+ *
+ * One member covers all three absences because none carries a payload; `kind`
+ * alone is the fact. Retryability is legible from the name, deliberately: a
+ * caller must not need a lookup table to decide whether to come back.
+ */
+export type AnchoredTextAbsent = components['schemas']['AnchoredTextAbsent'];
+
+/**
+ * What a reader gets when it asks for a resource's coordinate map: the map, a
+ * stored decline, or a named absence.
+ *
+ * Distinct from `ExtractionOutcome` on purpose. That type is what the STORE
+ * holds and what an extractor RETURNS — neither of which can ever be 'not yet'.
+ * This is the read answer, which can, so widening ExtractionOutcome itself
+ * would have put an impossible state into the store's own type.
+ *
+ * Flat, one discriminant: every member carries `kind`, rather than nesting an
+ * outcome inside a status envelope and giving the wire two `kind` fields at
+ * different depths.
+ */
+export type AnchoredTextAnswer = components['schemas']['AnchoredTextAnswer'];
+
+/** The bytes were declined: no text is extracted from them. */
+export type AnchoredTextDeclinedEntry =
+  components['schemas']['AnchoredTextDeclinedEntry'];
+
+/**
+ * The keys of the entries the anchored-text store holds under the stamp last
+ * stated: one checksum for each set of bytes whose text is stored, in no order.
+ */
+export type AnchoredTextEntries = components['schemas']['AnchoredTextEntries'];
+
+/**
+ * One entry of the anchored-text store: the file `<ab>/<cd>/<key>.json` under
+ * the store's directory, where the key is the SHA-256 of the bytes the text was
+ * extracted from, in hex. The Smelter derives it and stores it over the
+ * Archivist's HTTP surface (`AnchoredTextWrite`); the Archivist writes it, as
+ * compact JSON with `v` and `stamp` first, to a sibling temporary file renamed
+ * onto the path. The stamp the Smelter states (`AnchoredTextStamp`) is kept,
+ * followed by a newline, in the file `STAMP` at the store's root.
+ */
+export type AnchoredTextEntry = components['schemas']['AnchoredTextEntry'];
+
+/**
+ * The text extracted from the bytes, where each word is on the page, and how it
+ * was extracted.
+ */
+export type AnchoredTextExtractedEntry =
+  components['schemas']['AnchoredTextExtractedEntry'];
+
+/**
+ * The stamp an anchored-text store's entries are taken under: which PDF reader
+ * and which OCR engine derived them. Its writer states it before it writes or
+ * lists an entry; an entry stored under another stamp is answered to no reader.
+ */
+export type AnchoredTextStamp = components['schemas']['AnchoredTextStamp'];
+
+/**
+ * A write of an anchored-text entry for the bytes of one resource: what the
+ * Smelter derived from them, and their checksum. The Archivist files the entry
+ * under the checksum, so every resource whose bytes those are has it, and
+ * refuses the write when the resource's first representation has other bytes.
+ */
+export type AnchoredTextWrite = components['schemas']['AnchoredTextWrite'];
+
+export type Annotation = components['schemas']['Annotation'];
+
+/** Payload for mark:added domain event */
+export type AnnotationAddedPayload =
+  components['schemas']['AnnotationAddedPayload'];
+
+/**
+ * What an annotation's `body` holds: one body, or a non-empty list of them.
+ * There is no empty list: an annotation with nothing to say has no `body`.
+ */
+export type AnnotationBodies = components['schemas']['AnnotationBodies'];
+
+/**
+ * An annotation's body: a TextualBody carries text the annotation states
+ * (entity tags, descriptions, comments), a SpecificResource points at what it
+ * links to. Tell them apart by `type`, which is required on both and
+ * single-valued — a consumer never has to probe for which fields happen to be
+ * present.
+ */
+export type AnnotationBody = components['schemas']['AnnotationBody'];
+
+/** Payload for mark:body-updated domain event */
+export type AnnotationBodyUpdatedPayload =
+  components['schemas']['AnnotationBodyUpdatedPayload'];
+
+/**
+ * An annotation's id: a name, never the annotation's URI. 1 to 128 of the
+ * letters `A`–`Z` and `a`–`z`, the digits, `_` and `-`. It is one segment of a
+ * URL and one name in a file system, and it is held to that wherever it enters:
+ * a gateway refuses a payload that carries anything else. How one is made is no
+ * part of the rule.
+ */
+export type AnnotationId = components['schemas']['AnnotationId'];
+
+/** Payload for mark:removed domain event */
+export type AnnotationRemovedPayload =
+  components['schemas']['AnnotationRemovedPayload'];
+
+/**
+ * What a target's `selector` holds: one W3C selector, or several of the same
+ * segment.
+ */
+export type AnnotationSelector = components['schemas']['AnnotationSelector'];
+
+/**
+ * W3C Web Annotation target object - source is required, selector is optional
+ */
+export type AnnotationTarget = components['schemas']['AnnotationTarget'];
+
+/**
+ * The group and version of the control API. Every request's params state it; a
+ * launcher refuses a version it does not speak with
+ * control.unsupported-api-version, and names the ones it does.
+ */
+export type ApiVersion = components['schemas']['ApiVersion'];
+
+/**
+ * Everything the Archivist reads at boot: nothing in it is defaulted by the
+ * Archivist. The launcher writes it for the Archivist it starts, from the
+ * knowledge base's stack documents, and the Archivist reads it from the path
+ * its `--config` flag names (its image passes `/etc/xynolog/archivist.json`).
+ * Started without `--config`, or with a path that names no file, the Archivist
+ * refuses to start and says which. No secret is a value here. What the
+ * knowledge base says of itself is not here either: its name, its `site.domain`
+ * and its `git.sync` are read from the committed `.xynolog/config.yaml` of the
+ * tree at `root`. The Archivist's other inputs are the environment variables
+ * specs/src/service-environment/variables.json lists for it. A document that
+ * does not validate is refused at boot, naming each failing field.
+ */
+export type ArchivistConfig = components['schemas']['ArchivistConfig'];
+
+/**
+ * The engine for each job and each Librarian actor, behind `browse:engines`: a
+ * provider and a model, and no credential. It is the knowledge base's Inference
+ * document's `engines` as they stand, with no fallback, so a job or an actor
+ * absent here has no engine.
+ */
+export type ArchivistEngines = components['schemas']['ArchivistEngines'];
+
+/**
+ * A page of one stream's events from one sequence number, inclusive, in log
+ * order, and the sequence number of the stream's last event: the Archivist's
+ * answer to `GET /events/{resourceId}`.
+ */
+export type ArchivistEventsResponse =
+  components['schemas']['ArchivistEventsResponse'];
+
+/** The Archivist's liveness answer: it serves, and the actors it hosts. */
+export type ArchivistHealth = components['schemas']['ArchivistHealth'];
+
+/**
+ * One stream of the event log, and where it stands: the resource it is of, or
+ * `__system__` for the knowledge base's own, and the sequence number of its
+ * last event.
+ */
+export type ArchivistStream = components['schemas']['ArchivistStream'];
+
+/**
+ * Every stream of the event log, `__system__` among them, each with the
+ * sequence number of its last event, in no order: the Archivist's answer to
+ * `GET /events`.
+ */
+export type ArchivistStreamsResponse =
+  components['schemas']['ArchivistStreamsResponse'];
+
+/**
+ * What an assessing job takes: passages of the resource are marked, each with
+ * an assessment the model writes.
+ */
+export type AssessingJobParams = components['schemas']['AssessingJobParams'];
+
+/**
+ * A persisted event as a history reply carries it: the stored event, and the
+ * agent its `userId` identifies. The agent is derived when the reply is made —
+ * the DID read into a Person or a Software agent, and a Person's name filled in
+ * from the knowledge base's profiles — and is stored nowhere. A Person the
+ * record does not name carries no `name`.
+ */
+export type AttributedEvent = components['schemas']['AttributedEvent'];
+
+/** auth.login's params. */
+export type AuthLoginParams = components['schemas']['AuthLoginParams'];
+
+/**
+ * A completed sign-in, kept in the launcher's sign-in store. No token is in it.
+ */
+export type AuthLoginResult = components['schemas']['AuthLoginResult'];
+
+/** auth.logout's params. */
+export type AuthLogoutParams = components['schemas']['AuthLogoutParams'];
+
+/**
+ * The launcher's session for a stack, ended. Desktop's own session is not
+ * touched.
+ */
+export type AuthLogoutResult = components['schemas']['AuthLogoutResult'];
+
+/**
+ * Emitted to draw attention to a resource: to one of its annotations, or, with
+ * no annotation, to the resource as a whole. The resource is always named. A
+ * focus on an annotation scrolls a viewer showing that resource to it, and a
+ * viewer showing a different resource ignores it — a deliberate ignore rather
+ * than a silent no-op. A focus on the resource as a whole brings that resource
+ * forward, opened if it is not open, at its top.
+ */
+export type BeckonFocusEvent = components['schemas']['BeckonFocusEvent'];
+
+/** Emitted when an annotation is hovered over for beckoning */
+export type BeckonHoverEvent = components['schemas']['BeckonHoverEvent'];
+
+/** Emitted when a sparkle effect is triggered on an annotation */
+export type BeckonSparkleEvent = components['schemas']['BeckonSparkleEvent'];
+
+/**
+ * One edit to a linking annotation's body list: add or remove a body item, or
+ * replace an existing one.
+ */
+export type BindBodyOperation = components['schemas']['BindBodyOperation'];
+
+/**
+ * Void success reply emitted on the bind:body-updated channel after
+ * bind:update-body has been applied, matched to the originating command by
+ * correlationId.
+ */
+export type BindBodyUpdated = components['schemas']['BindBodyUpdated'];
+
+/**
+ * Command payload sent on the bind:initiate bus channel to start a bind flow.
+ */
+export type BindInitiateCommand = components['schemas']['BindInitiateCommand'];
+
+/**
+ * Command payload sent on the bind:update-body bus channel to modify annotation
+ * bodies.
+ */
+export type BindUpdateBodyCommand =
+  components['schemas']['BindUpdateBodyCommand'];
+
+/**
+ * One change to an annotation's bodies: a body added, a body removed, or one
+ * body replaced by another.
+ */
+export type BodyOperation = components['schemas']['BodyOperation'];
+
+export type BodyOperationAdd = components['schemas']['BodyOperationAdd'];
+
+export type BodyOperationRemove = components['schemas']['BodyOperationRemove'];
+
+export type BodyOperationReplace =
+  components['schemas']['BodyOperationReplace'];
+
+/**
+ * W3C Web Annotation body purpose vocabulary -
+ * https://www.w3.org/TR/annotation-vocab/#motivation
+ */
+export type BodyPurpose = components['schemas']['BodyPurpose'];
+
+/** Request to browse the history of an annotation */
+export type BrowseAnnotationHistoryRequest =
+  components['schemas']['BrowseAnnotationHistoryRequest'];
+
+/** Result of browsing annotation history */
+export type BrowseAnnotationHistoryResult =
+  components['schemas']['BrowseAnnotationHistoryResult'];
+
+/** Request to browse a single annotation */
+export type BrowseAnnotationRequest =
+  components['schemas']['BrowseAnnotationRequest'];
+
+/** Result of browsing a single annotation */
+export type BrowseAnnotationResult =
+  components['schemas']['BrowseAnnotationResult'];
+
+/**
+ * An annotation was clicked — open it: the viewer selects its entry in the
+ * annotations panel and relays a focus signal to scroll to it. The annotation
+ * id is the whole address; it identifies exactly one annotation on exactly one
+ * resource, so no resource field is carried and none is needed to scope the
+ * event. Motivation is NOT on the wire either: the viewer derives it from the
+ * annotation the id names, so the wire states the fact once. A viewer that has
+ * not loaded that annotation finds nothing and does nothing. Emitted locally by
+ * every clickable annotation surface, and over the wire by a driver opening an
+ * annotation on another participant's screen.
+ */
+export type BrowseClickEvent = components['schemas']['BrowseClickEvent'];
+
+/**
+ * The payload of `browse:directory-failed`: a CommandError that names the
+ * directory that could not be read.
+ */
+export type BrowseDirectoryFailed =
+  components['schemas']['BrowseDirectoryFailed'];
+
+/** Request to browse a directory listing */
+export type BrowseDirectoryRequest =
+  components['schemas']['BrowseDirectoryRequest'];
+
+/** Result of browsing a directory listing */
+export type BrowseDirectoryResult =
+  components['schemas']['BrowseDirectoryResult'];
+
+/**
+ * A listing of a directory of the working tree, as the Archivist answers
+ * `browse:directory-requested` with it (contract/ARCHIVIST.md).
+ */
+export type BrowseDirectoryResultResponse =
+  components['schemas']['BrowseDirectoryResultResponse'];
+
+/**
+ * Request for the knowledge base's engines: those its Inference document names
+ */
+export type BrowseEnginesRequest =
+  components['schemas']['BrowseEnginesRequest'];
+
+/**
+ * The knowledge base's engines: those its Inference document names, and the
+ * jobs it has each used for
+ */
+export type BrowseEnginesResult = components['schemas']['BrowseEnginesResult'];
+
+/** Emitted when an entity type is clicked in the browse panel */
+export type BrowseEntityTypeClickedEvent =
+  components['schemas']['BrowseEntityTypeClickedEvent'];
+
+/** Request to browse available entity types */
+export type BrowseEntityTypesRequest =
+  components['schemas']['BrowseEntityTypesRequest'];
+
+/** Result of browsing entity types */
+export type BrowseEntityTypesResult =
+  components['schemas']['BrowseEntityTypesResult'];
+
+/** Request to browse events for a resource */
+export type BrowseEventsRequest = components['schemas']['BrowseEventsRequest'];
+
+/** Result of browsing events for a resource */
+export type BrowseEventsResult = components['schemas']['BrowseEventsResult'];
+
+/** Emitted when navigation to an external URL is requested */
+export type BrowseExternalNavigateEvent =
+  components['schemas']['BrowseExternalNavigateEvent'];
+
+/** Request for the knowledge base's description of itself */
+export type BrowseKbRequest = components['schemas']['BrowseKbRequest'];
+
+/** Result of browse:kb-requested */
+export type BrowseKbResult = components['schemas']['BrowseKbResult'];
+
+/** Emitted when a link is clicked in the browse panel */
+export type BrowseLinkClickedEvent =
+  components['schemas']['BrowseLinkClickedEvent'];
+
+/** Emitted when a browse panel is opened */
+export type BrowsePanelOpenEvent =
+  components['schemas']['BrowsePanelOpenEvent'];
+
+/** Emitted when a browse panel is toggled */
+export type BrowsePanelToggleEvent =
+  components['schemas']['BrowsePanelToggleEvent'];
+
+/**
+ * Request for the profiles of some principals: the DIDs a reply mentions.
+ * Bounded by the question: a reader that has more asks in parts.
+ */
+export type BrowseProfilesRequest =
+  components['schemas']['BrowseProfilesRequest'];
+
+/**
+ * The profiles of the principals asked after: each that has one, keyed by DID.
+ * A DID with no profile is absent, and is named by no one.
+ */
+export type BrowseProfilesResult =
+  components['schemas']['BrowseProfilesResult'];
+
+/** Emitted when a resource is closed in the browse panel */
+export type BrowseResourceCloseEvent =
+  components['schemas']['BrowseResourceCloseEvent'];
+
+/**
+ * Domain intent to open a resource in the viewer: emitted locally by in-app
+ * link handlers and remotely by the launcher's tour verbs; the viewer
+ * translates it to host routing (nav:push), which never crosses the wire.
+ * Deliberately not named 'navigate' — that word and the nav:* prefix belong to
+ * the host-local framework layer.
+ */
+export type BrowseResourceOpenEvent =
+  components['schemas']['BrowseResourceOpenEvent'];
+
+/** Emitted when resources are reordered in the browse panel */
+export type BrowseResourceReorderEvent =
+  components['schemas']['BrowseResourceReorderEvent'];
+
+/** Request to browse a single resource */
+export type BrowseResourceRequest =
+  components['schemas']['BrowseResourceRequest'];
+
+/**
+ * A resource's descriptor, and the sequence number of the last of its events
+ * the descriptor reflects. Its annotations are not here: their number follows
+ * the document's, so they are read over HTTP (`GET
+ * /resources/{id}/annotations`).
+ */
+export type BrowseResourceResult =
+  components['schemas']['BrowseResourceResult'];
+
+/**
+ * REPORT that a resource has loaded in a viewer — emitted on arrival by ANY
+ * means: a followed cue, an in-app link, the back button, a typed URL.
+ * Deliberately distinct from the imperative browse:resource-open: drive and
+ * report never share a channel, or the driver hears its own commands and one
+ * viewer's arrival steers another's page.
+ */
+export type BrowseResourceViewedEvent =
+  components['schemas']['BrowseResourceViewedEvent'];
+
+/** Request to browse resources with optional filtering and pagination */
+export type BrowseResourcesRequest =
+  components['schemas']['BrowseResourcesRequest'];
+
+/** Result of browsing resources */
+export type BrowseResourcesResult =
+  components['schemas']['BrowseResourcesResult'];
+
+/** Emitted when the browse panel requests a router navigation */
+export type BrowseRouterPushEvent =
+  components['schemas']['BrowseRouterPushEvent'];
+
+/** Request to browse registered tag schemas */
+export type BrowseTagSchemasRequest =
+  components['schemas']['BrowseTagSchemasRequest'];
+
+/** Result of browsing tag schemas */
+export type BrowseTagSchemasResult =
+  components['schemas']['BrowseTagSchemasResult'];
+
+/**
+ * The shared Browser: one viewer for every knowledge base the machine reaches.
+ * It belongs to no knowledge base, so its document is kept in the launcher's
+ * state home, in `stack/browser.yaml`, not in a knowledge base's repository.
+ */
+export type Browser = components['schemas']['Browser'];
+
+/**
+ * Result of publishing one event. `subscribers` is the number of observers
+ * attached to the target subject at dispatch — the GLOBAL subject for an
+ * unscoped emit, the scoped one when `scope` is set. Zero means the signal
+ * reached nobody: /bus/subscribe enforces no channel allowlist and the emit
+ * handler publishes unconditionally, so a client can emit a channel no
+ * participant subscribes to and otherwise receive a clean 202 with no way to
+ * tell. Deliberately NOT named `delivered`: this is the count at dispatch, and
+ * a subscriber may still drop the frame downstream, so the field is named after
+ * what the server can actually observe.
+ */
+export type BusEmitAccepted = components['schemas']['BusEmitAccepted'];
+
+/**
+ * One event for the bus. `channel` names a channel of the bus registry
+ * (specs/src/bus/registry.json) and `payload` must match the schema the
+ * registry's `validate` names for it. `scope` publishes a resource-bound
+ * broadcast to that resource's subscribers only; everything else is unscoped.
+ * `clientId` and `correlationId` are routing facts beside the payload, never
+ * inside it.
+ */
+export type BusEmitRequest = components['schemas']['BusEmitRequest'];
+
+/**
+ * A bus frame on the stream: `event: bus-event`, an `id:` line, and one `data:`
+ * line holding the JSON-serialised BusFrame. This schema describes the message
+ * with `data` already parsed.
+ */
+export type BusEventMessage = components['schemas']['BusEventMessage'];
+
+/**
+ * One frame of the bus stream, as the `data` line of a `bus-event` message
+ * carries it (JSON-serialised on one line). `payload` is the channel's payload
+ * as its registry entry declares it. A frame on a scoped subscription carries
+ * the scope it was published on; a correlated reply carries the `correlationId`
+ * of the request it answers.
+ */
+export type BusFrame = components['schemas']['BusFrame'];
+
+/**
+ * The heartbeat: `event: ping` with an empty `data:` line. The first is written
+ * once the stream has caught up (after any replay), then one every
+ * `x-xynolog-limits.heartbeatSeconds`. It carries no id, so it never disturbs a
+ * client's last-seen ids.
+ */
+export type BusPingMessage = components['schemas']['BusPingMessage'];
+
+/**
+ * The payload of `bus:resume-gap`: a scope's `lastEventId` could not be
+ * honoured, so the client cannot trust that it has every persisted event of
+ * that scope and must refetch what it caches for it. Written by the gateway,
+ * never by a participant.
+ */
+export type BusResumeGap = components['schemas']['BusResumeGap'];
+
+/**
+ * Every message the bus stream carries. A client ignores an `event` it does not
+ * know; the gateway writes no other.
+ */
+export type BusStreamMessage = components['schemas']['BusStreamMessage'];
+
+/**
+ * Subscription matrix for the bus stream. `global` channels are delivered
+ * unscoped; each `scoped` entry subscribes the connection to one resource
+ * scope's channels, optionally resuming from that scope's last-seen persisted
+ * event id. At least one global channel or one scoped entry is required, and no
+ * scope may appear in two entries.
+ */
+export type BusSubscribeRequest = components['schemas']['BusSubscribeRequest'];
+
+/**
+ * The client gives up on one of its requests. The launcher answers that request
+ * with control.cancelled, unless it has answered it already; a cancellation of
+ * a request it does not know is ignored.
+ */
+export type Cancelled = components['schemas']['Cancelled'];
+
+/**
+ * client/connection-states.json: where a client's stream can be, and where it
+ * can move from each.
+ */
+export type ClientConnectionStates =
+  components['schemas']['ClientConnectionStates'];
+
+/**
+ * client/discovery-absent.json: why a client that read a launcher's discovery
+ * document found no launcher.
+ */
+export type ClientDiscoveryAbsent =
+  components['schemas']['ClientDiscoveryAbsent'];
+
+/**
+ * client/option-defaults.json: what a public option of a Xynolog client is when
+ * its caller leaves it out, where the client, not the service, decides.
+ */
+export type ClientOptionDefaults =
+  components['schemas']['ClientOptionDefaults'];
+
+/** client/refresh.json: what a Xynolog client asks again for, and when. */
+export type ClientRefresh = components['schemas']['ClientRefresh'];
+
+/**
+ * The form a service account that holds a client secret posts to its issuer's
+ * token endpoint for a client-credentials grant: its client id and secret in
+ * the body (RFC 6749 §2.3.1). An account that holds a key proves itself by the
+ * client assertion of client-assertion-cases.json instead.
+ */
+export type ClientSecretForm = components['schemas']['ClientSecretForm'];
+
+/** client/testing.json: the testing kit every SDK ships. */
+export type ClientTesting = components['schemas']['ClientTesting'];
+
+export type CloneResourceWithTokenResponse =
+  components['schemas']['CloneResourceWithTokenResponse'];
+
+/**
+ * Error response for failed bus commands. Replaces native Error objects on the
+ * EventBus so payloads are serializable and OpenAPI-typed.
+ */
+export type CommandError = components['schemas']['CommandError'];
+
+/**
+ * What a commenting job takes: passages of the resource are marked, each with a
+ * comment the model writes.
+ */
+export type CommentingJobParams = components['schemas']['CommentingJobParams'];
+
+/**
+ * A request on the bus a live case expects the client to make, on this channel;
+ * `as` names its correlation id, for the backend to answer.
+ */
+export type ConformanceBusFetch = components['schemas']['ConformanceBusFetch'];
+
+/**
+ * One case of the conformance corpus: a scenario every SDK's driver is put
+ * through, a JSON file of conformance/sdk/wire, conformance/sdk/live or
+ * conformance/worker/cases named by the case. What the client is asked to do,
+ * what the backend does around it, and the transcript a conforming client
+ * produces. conformance/sdk/README.md explains each step; the reader reads
+ * every file of the corpus through this schema.
+ */
+export type ConformanceCase = components['schemas']['ConformanceCase'];
+
+/**
+ * A line a conformance driver writes on its standard output, one JSON object
+ * each (conformance/sdk/README.md, "The driver protocol";
+ * conformance/worker/README.md, "The worker driver"): that it is ready, an
+ * operation's outcome, or what its client observed as it happened. The suite
+ * refuses any other line.
+ */
+export type ConformanceDriverLine =
+  components['schemas']['ConformanceDriverLine'];
+
+/**
+ * A failure as an SDK reports it to the suite (conformance/sdk/README.md, "The
+ * driver protocol"): its code, the status when a server stated one, and a job
+ * failure's class when it has one; and the SDK's own words for it.
+ */
+export type ConformanceFailure = components['schemas']['ConformanceFailure'];
+
+/**
+ * A read over HTTP a live case expects the client to make: an operation of the
+ * gateway's API by its method and path, with the values its path carries. The
+ * stand-in Archivist answers it from what the case seeded.
+ */
+export type ConformanceHttpFetch =
+  components['schemas']['ConformanceHttpFetch'];
+
+/**
+ * The implementations manifest: the file a run of the conformance harness is
+ * given with --implementations, naming what the run holds to Protocol. Every
+ * service is run by the xynolog launcher, from the image the knowledge base's
+ * stack documents name (contract/LAUNCHER-CONTROL.md, service.run): an
+ * implementation is a knowledge base whose documents name its images, and
+ * another implementation is another manifest. Each SDK's drivers are programs
+ * the harness starts itself, since none is a service. There is no default
+ * manifest. The reader reads this schema in the table dialect and derives its
+ * model (Tables.Conformance_implementations), for the harness to decode a
+ * manifest by.
+ */
+export type ConformanceImplementations =
+  components['schemas']['ConformanceImplementations'];
+
+/**
+ * One step of a case of the conformance corpus (ConformanceCase.json): each is
+ * told apart by the member only it requires. conformance/sdk/README.md, "A
+ * case", says what each does.
+ */
+export type ConformanceStep = components['schemas']['ConformanceStep'];
+
+/**
+ * Where a client's stream is: one of the states of
+ * client/connection-states.json, which says what each means and where it moves.
+ */
+export type ConnectionState = components['schemas']['ConnectionState'];
+
+export type ContextualSummaryResponse =
+  components['schemas']['ContextualSummaryResponse'];
+
+/**
+ * control/cli.json: every option of the launcher commands the control API
+ * covers, and what it is in the API.
+ */
+export type ControlCli = components['schemas']['ControlCli'];
+
+/**
+ * control/rpc-codes.json: the JSON-RPC error codes the control API answers
+ * with.
+ */
+export type ControlRpcCodes = components['schemas']['ControlRpcCodes'];
+
+/**
+ * Which side of the control API sends a message: the client, whose
+ * notifications arrive on the launcher's stdin, or the launcher, whose
+ * notifications leave on its stdout (LAUNCHER-CONTROL.md F1).
+ */
+export type ControlSender = components['schemas']['ControlSender'];
+
+export type CreateAnnotationRequest =
+  components['schemas']['CreateAnnotationRequest'];
+
+/**
+ * The id of the resource an upload created. The Archivist answers it (200) once
+ * it has stored the bytes and recorded the resource, and the gateway forwards
+ * it (202), so the id is the one the record minted and its creation event is
+ * persisted. What remains asynchronous is downstream projection: graph, views
+ * and vectors settle afterwards.
+ */
+export type CreateResourceResponse =
+  components['schemas']['CreateResourceResponse'];
+
+export type DirEntry = components['schemas']['DirEntry'];
+
+/**
+ * One entry in a directory listing: a file, which may carry the resource it was
+ * ingested as, or a subdirectory. Tell them apart by `type`, which is required
+ * on both and single-valued.
+ */
+export type DirectoryEntry = components['schemas']['DirectoryEntry'];
+
+/**
+ * One knowledge base the Xynolog launcher manages on this machine, as published
+ * in the discovery document (see DiscoveryDocument). Endpoints and identity
+ * only — never credentials; login remains the consumer's per-KB business.
+ */
+export type DiscoveredKB = components['schemas']['DiscoveredKB'];
+
+/**
+ * Why a client that read a launcher's discovery document found no launcher: one
+ * of the reasons of client/discovery-absent.json, which says what each means.
+ */
+export type DiscoveryAbsentReason =
+  components['schemas']['DiscoveryAbsentReason'];
+
+/**
+ * The launcher's KB discovery document — the schema authority for
+ * <stateDir>/discovery/kbs.json, which the Xynolog CLI (xynolog/cli)
+ * regenerates on every stack mutation and the Browser container mounts
+ * read-only at /discovery. NOT an API endpoint: a static document fetched
+ * same-origin by browsers (via the Browser's static server). An empty kbs list
+ * is meaningful ("the launcher manages nothing right now") and distinct from an
+ * absent file.
+ */
+export type DiscoveryDocument = components['schemas']['DiscoveryDocument'];
+
+/**
+ * Everything the dispatcher reads at boot: nothing in it is defaulted by the
+ * dispatcher. The launcher writes it for the dispatcher it starts, from the
+ * knowledge base's stack documents, and the dispatcher reads it from the path
+ * its `--config` flag names (its image passes `/etc/xynolog/dispatcher.json`).
+ * Started without `--config`, or with a path that names no file, the dispatcher
+ * refuses to start and says which. Secrets are never values here: a field that
+ * needs one names the environment variable holding it. The dispatcher's other
+ * inputs are the environment variables
+ * specs/src/service-environment/variables.json lists for it, and the ones this
+ * document names. A document that does not validate is refused at boot, naming
+ * each failing field.
+ */
+export type DispatcherConfig = components['schemas']['DispatcherConfig'];
+
+/**
+ * The dispatcher's liveness answer. It answers only once its queue has
+ * connected and its bus pumps are attached, so a 200 means it can take work.
+ */
+export type DispatcherHealth = components['schemas']['DispatcherHealth'];
+
+/**
+ * How a job's annotations were established as durable — the OBSERVATION, never
+ * a conclusion drawn from it. 'acknowledged': the event log confirmed the batch
+ * (mark:commit-ok). 'probe-confirmed': the acknowledgement was lost and a later
+ * read found the batch's last annotation present — true, but a weaker claim
+ * than an ack, since it rests on the log appending a batch in order and
+ * stopping at the first failure. 'probe-refused': the read returned a failure
+ * reply; note this does NOT assert the annotations are absent, because a read
+ * that failed for its own reasons answers on the same channel.
+ * 'probe-unreachable': no answer came at all, so nothing was established either
+ * way. ABSENT means the question never arose — a job that committed no
+ * annotations. Never defaulted: a manufactured value here is a claim nobody
+ * made, in a log nobody can rewrite.
+ */
+export type DurabilityEvidence = components['schemas']['DurabilityEvidence'];
+
+/**
+ * The embedding provider a service asks for vectors, and what that kind of
+ * provider needs to be asked: one of the providers `xynolog-vectors` has, told
+ * apart by `type`. Two services that share an index name the same provider and
+ * the same model: a vector is compared only with vectors of the model that made
+ * it. A secret is never a value here: a provider's key is named by the
+ * environment variable that holds it.
+ */
+export type EmbeddingConfig = components['schemas']['EmbeddingConfig'];
+
+/**
+ * An engine: an inference provider and a model, which software does a job or an
+ * actor's step with. An engine is not a principal: the principal that used one
+ * names it on each write it produced with it (`generator`). A person who does a
+ * job uses none.
+ */
+export type Engine = components['schemas']['Engine'];
+
+/**
+ * One of the knowledge base's engines: a provider and a model its Inference
+ * document names, and the jobs the document has it used for. An engine is not a
+ * principal: whichever worker claims a job does it, under its own account, and
+ * names on each write the engine it used, if any. Carries no inference limits:
+ * the services that hold the inference credentials report those
+ * (InferenceLimitsResult).
+ */
+export type EngineEntry = components['schemas']['EngineEntry'];
+
+/** The discovered limits of one engine. */
+export type EngineLimits = components['schemas']['EngineLimits'];
+
+/**
+ * Wire format for persisted events delivered over the bus SSE stream (GET
+ * /bus/subscribe). Extends StoredEventResponse with optional enrichment fields
+ * the EventStore populates from the materialized view at publish time
+ * (persistence → view → enrich → notification). Subscribers read the enrichment
+ * fields directly to update local caches without an additional fetch.
+ */
+export type EnrichedResourceEvent =
+  components['schemas']['EnrichedResourceEvent'];
+
+/**
+ * Payload for mark:entity-tag-added and mark:entity-tag-removed domain events
+ */
+export type EntityTagChangedPayload =
+  components['schemas']['EntityTagChangedPayload'];
+
+/**
+ * Payload for frame:entity-type-added domain event (system-level, no resourceId
+ * — fan-out is global)
+ */
+export type EntityTypeAddedPayload =
+  components['schemas']['EntityTypeAddedPayload'];
+
+/**
+ * The knowledge base's entity-type vocabulary: the file
+ * `projections/__system__/entitytypes.json` under the state directory, the sum
+ * of the `frame:entity-type-added` events. Written as JSON indented by two
+ * spaces.
+ */
+export type EntityTypesProjection =
+  components['schemas']['EntityTypesProjection'];
+
+/**
+ * The data of a control error: the launcher's code for the failure, one of
+ * specs/src/errors/codes.json's control group, and what a client can act on. A
+ * request's failure is never only a message.
+ */
+export type ErrorData = components['schemas']['ErrorData'];
+
+/**
+ * The body of every error the gateway answers, whatever the status and whatever
+ * the route — including a path it does not serve.
+ */
+export type ErrorResponse = components['schemas']['ErrorResponse'];
+
+/**
+ * errors/codes.json: the error codes a Xynolog client reports, in one
+ * vocabulary for each kind of failure.
+ */
+export type ErrorsCodes = components['schemas']['ErrorsCodes'];
+
+/**
+ * Metadata added at persistence time. Part of every StoredEvent. Integrity is
+ * provided by git at the commit level (when gitSync is enabled), not by
+ * in-event metadata fields.
+ */
+export type EventMetadata = components['schemas']['EventMetadata'];
+
+/**
+ * A successful extraction: the anchored text plus its provenance. The
+ * 'extracted' member of ExtractionOutcome, the record the anchored-text store
+ * holds.
+ */
+export type ExtractedText = components['schemas']['ExtractedText'];
+
+/**
+ * A named decline: extraction ran and yielded nothing, by class. A first-class,
+ * cacheable outcome — 'we ran and there was nothing' costs a full recognition
+ * pass to discover.
+ */
+export type ExtractionDeclined = components['schemas']['ExtractionDeclined'];
+
+/** Why extraction yielded nothing, by class. */
+export type ExtractionDeclinedReason =
+  components['schemas']['ExtractionDeclinedReason'];
+
+/**
+ * How a text was extracted: a plain text taken as it is, a PDF's text layer
+ * read, a grid written as rows, a filled form's values read, or pixels read by
+ * OCR.
+ */
+export type ExtractionMethod = components['schemas']['ExtractionMethod'];
+
+/**
+ * The full outcome of text extraction for one representation — the record the
+ * anchored-text store holds and the wire serves. Discriminated on `kind`:
+ * 'extracted' — the anchored text with its provenance; 'declined' — a named
+ * decline. ocrConfidence is extraction quality for operators, deliberately not
+ * anchor confidence.
+ */
+export type ExtractionOutcome = components['schemas']['ExtractionOutcome'];
+
+/**
+ * The class of a job's failure, stated by the worker, where the failure is
+ * still typed: at the gateway it is already text, and classing a failure by its
+ * text is what this exists to avoid. A job no worker concluded, because its
+ * worker stopped reporting, is classed by the dispatcher, as 'transient'. Each
+ * value is a claim. 'transient': nothing about the request was judged (the
+ * worker's own bound ran out, the provider said not now), so another attempt
+ * may succeed. 'deterministic': the same request cannot succeed on a second
+ * attempt. 'withheld': the model's provider had the request and withheld its
+ * answer, by a refusal or a content filter, and the same request is withheld
+ * again; nothing broke. A 'deterministic' or a 'withheld' failure is not
+ * retried, whatever retry budget is left. ABSENT means the failure was not
+ * classified, which is not the claim 'transient' makes; it is retried as a
+ * transient one is. Only a failure known to be deterministic or withheld is
+ * called so: calling a transient failure either one halves reliability, where
+ * the reverse costs one wasted attempt.
+ */
+export type FailureClass = components['schemas']['FailureClass'];
+
+/** One fault in a request's params, named where it is. */
+export type FieldFault = components['schemas']['FieldFault'];
+
+export type FileEntry = components['schemas']['FileEntry'];
+
+/**
+ * How far a follower of the record has followed it, as every follower says it
+ * at its health port (WEAVER.md § Health, SMELTER.md § Health).
+ */
+export type FollowerFollowing = components['schemas']['FollowerFollowing'];
+
+/**
+ * W3C Web Annotation FragmentSelector for media fragment identifiers (RFC 3778
+ * for PDFs)
+ */
+export type FragmentSelector = components['schemas']['FragmentSelector'];
+
+/**
+ * Bus command to add a new entity type to the KB's vocabulary. Carried on the
+ * `frame:add-entity-type` channel — Frame is the schema-layer flow that owns
+ * vocabulary writes.
+ */
+export type FrameAddEntityTypeCommand =
+  components['schemas']['FrameAddEntityTypeCommand'];
+
+/**
+ * Bus command to register a tag schema with the KB's runtime registry. Carried
+ * on the `frame:add-tag-schema` channel — Frame is the schema-layer flow that
+ * owns vocabulary writes. Most-recent registration of a given `schema.id` wins;
+ * the projection reflects the latest content. Identical re-registrations are
+ * silent; differing content overwrites and logs a warning.
+ */
+export type FrameAddTagSchemaCommand =
+  components['schemas']['FrameAddTagSchemaCommand'];
+
+/**
+ * Everything the gateway reads at boot: nothing in it is defaulted by the
+ * gateway. The launcher writes it for the gateway it starts — from the
+ * knowledge base's committed identity and its stack documents — and a gateway
+ * started any other way is given the same document at the path its `--config`
+ * flag names (the image passes `/etc/xynolog/gateway.json`). Started without
+ * `--config`, or with a path that names no file, the gateway refuses to start
+ * and says which. Secrets are never values here: a field that needs one names
+ * the environment variable holding it. The gateway's other inputs are the
+ * environment variables specs/src/service-environment/variables.json lists for
+ * it, and the ones this document names. A document that does not validate is
+ * refused at boot — the gateway exits without serving — and the refusal names
+ * each failing field by its JSON pointer.
+ */
+export type GatewayConfig = components['schemas']['GatewayConfig'];
+
+/**
+ * Completion payload emitted on the gather:annotation-complete bus channel when
+ * annotation context gathering finishes.
+ */
+export type GatherAnnotationComplete =
+  components['schemas']['GatherAnnotationComplete'];
+
+/**
+ * Optional configuration for an annotation-focus gather, which windows text
+ * around a mark. Distinct from the resource-focus options (depth / maxResources
+ * / includeContent / includeSummary), which traverse the resource graph.
+ */
+export type GatherAnnotationOptions =
+  components['schemas']['GatherAnnotationOptions'];
+
+/**
+ * Request payload sent on the gather:requested bus channel to gather context
+ * for an annotation.
+ */
+export type GatherAnnotationRequest =
+  components['schemas']['GatherAnnotationRequest'];
+
+/**
+ * The payload of `gather:failed`: a CommandError that names the annotation
+ * whose context could not be gathered.
+ */
+export type GatherFailed = components['schemas']['GatherFailed'];
+
+/**
+ * Request for the annotations elsewhere that refer to a resource. The Librarian
+ * answers from the graph.
+ */
+export type GatherReferencedByRequest =
+  components['schemas']['GatherReferencedByRequest'];
+
+/** The annotations elsewhere that refer to a resource */
+export type GatherReferencedByResult =
+  components['schemas']['GatherReferencedByResult'];
+
+/**
+ * Completion payload emitted on the gather:resource-complete bus channel when
+ * resource context gathering finishes.
+ */
+export type GatherResourceComplete =
+  components['schemas']['GatherResourceComplete'];
+
+/**
+ * The payload of `gather:resource-failed`: a CommandError that names the
+ * resource whose context could not be gathered.
+ */
+export type GatherResourceFailed =
+  components['schemas']['GatherResourceFailed'];
+
+/**
+ * Request payload sent on the gather:resource-requested bus channel to gather
+ * context for a resource.
+ */
+export type GatherResourceRequest =
+  components['schemas']['GatherResourceRequest'];
+
+/** Gathering configuration */
+export type GatherResourceRequestOptions =
+  components['schemas']['GatherResourceRequestOptions'];
+
+/** Request to generate an AI summary of an annotation */
+export type GatherSummaryRequest =
+  components['schemas']['GatherSummaryRequest'];
+
+/**
+ * Context gathered for a gather.* call — consumed by yield.* (generation) and
+ * the matcher. A shared base (graph, semanticContext, metadata,
+ * inferredRelationshipSummary) plus a discriminated `focus` that names the
+ * anchor: an annotation or a whole resource.
+ */
+export type GatheredContext = components['schemas']['GatheredContext'];
+
+/**
+ * The parameters of a `yield` job: what it is asked to make
+ * (GenerationJobRequest) and the gathered context it is made from. The job's
+ * resource is derived from `context.focus` by the dispatcher (resource focus →
+ * focus.resource; annotation focus → focus.sourceResource, with the worker
+ * binding to focus.annotation), and the dispatcher refuses a parameter this
+ * schema does not name.
+ */
+export type GenerationJobParams = components['schemas']['GenerationJobParams'];
+
+/**
+ * What a `yield` job is asked to make: every parameter of GenerationJobParams
+ * but its `context`, the input the resource is made from. It is what an
+ * announcement of the job carries.
+ */
+export type GenerationJobRequest =
+  components['schemas']['GenerationJobRequest'];
+
+export type GetAnnotationHistoryResponse =
+  components['schemas']['GetAnnotationHistoryResponse'];
+
+export type GetAnnotationResponse =
+  components['schemas']['GetAnnotationResponse'];
+
+export type GetAnnotationsResponse =
+  components['schemas']['GetAnnotationsResponse'];
+
+export type GetEntityTypesResponse =
+  components['schemas']['GetEntityTypesResponse'];
+
+export type GetEventsResponse = components['schemas']['GetEventsResponse'];
+
+export type GetReferencedByResponse =
+  components['schemas']['GetReferencedByResponse'];
+
+export type GetReferencedByResponseReferencedByItem =
+  components['schemas']['GetReferencedByResponseReferencedByItem'];
+
+export type GetResourceByTokenResponse =
+  components['schemas']['GetResourceByTokenResponse'];
+
+export type GetResourceResponse = components['schemas']['GetResourceResponse'];
+
+export type GetTagSchemasResponse =
+  components['schemas']['GetTagSchemasResponse'];
+
+/**
+ * An annotation's graph presence. The node IS the annotation, so the full W3C
+ * object is required — selectors and body included, which is what lets a client
+ * place context annotations without a second fetch. Citations ride here too: an
+ * inbound reference is its linking annotation, anchored by an `annotation-of`
+ * edge to the resource it lives on and a `cites` edge to the focal resource.
+ */
+export type GraphAnnotationNode = components['schemas']['GraphAnnotationNode'];
+
+/**
+ * The graph database a service writes or reads, and what that kind of database
+ * needs to be reached: one of the kinds `xynolog-graph` has a store for, told
+ * apart by `type`. A secret is never a value here: a database's password is
+ * named by the environment variable that holds it.
+ */
+export type GraphConfig = components['schemas']['GraphConfig'];
+
+/** A resource's presence in the gathered knowledge graph. */
+export type GraphResourceNode = components['schemas']['GraphResourceNode'];
+
+/**
+ * Liveness: the process is up and serving. It asks nothing of the Archivist or
+ * the broker — a gateway that cannot reach them refuses to start, so one that
+ * answers here got past both at boot.
+ */
+export type HealthResponse = components['schemas']['HealthResponse'];
+
+/**
+ * The job a worker holds, as its claim hands it: read from the `JobRunning`
+ * that `job:claimed` carries, its metadata's id, type, units, cursors and
+ * retries, and its params with the resource they name. A unit the job has not
+ * reached is no member of `completedUnits` and no key of `unitCursors`.
+ */
+export type HeldJobRecord = components['schemas']['HeldJobRecord'];
+
+/**
+ * What a highlighting job takes: passages of the resource worth a reader's
+ * attention are marked, with no text of the job's own.
+ */
+export type HighlightingJobParams =
+  components['schemas']['HighlightingJobParams'];
+
+/** Where somebody else's daemon listens. */
+export type HostPort = components['schemas']['HostPort'];
+
+/**
+ * A knowledge base reached through its gateway, over HTTP. The gateway's origin
+ * is the protocol, the host in lowercase and the port; a host that is not a
+ * host's name is refused before it is put into a URL
+ * (specs/src/session/gateway-url-cases.json).
+ */
+export type HttpEndpoint = components['schemas']['HttpEndpoint'];
+
+/**
+ * identifiers/kinds.json: the kinds of id the protocol names, the properties
+ * that carry each, and the properties named like an id that carry something
+ * else.
+ */
+export type IdentifiersKinds = components['schemas']['IdentifiersKinds'];
+
+/**
+ * An account in a knowledge base's launcher-managed identity realm. Passwords
+ * and tokens are never included.
+ */
+export type IdentityUser = components['schemas']['IdentityUser'];
+
+/**
+ * Create one account in the launcher-managed Keycloak realm for a specific
+ * local knowledge base.
+ */
+export type IdentityUseraddParams =
+  components['schemas']['IdentityUseraddParams'];
+
+/**
+ * The created account's sign-in identity. A generated password is present only
+ * in this one answer and is not stored by the launcher.
+ */
+export type IdentityUseraddResult =
+  components['schemas']['IdentityUseraddResult'];
+
+/**
+ * List accounts in one local knowledge base's launcher-managed Keycloak realm.
+ */
+export type IdentityUsersListParams =
+  components['schemas']['IdentityUsersListParams'];
+
+/**
+ * Accounts in the selected knowledge base's launcher-managed identity realm.
+ */
+export type IdentityUsersListResult =
+  components['schemas']['IdentityUsersListResult'];
+
+/**
+ * The engines a machine uses for a knowledge base: the providers it reaches,
+ * and the provider and model each job and each Librarian actor is done with. A
+ * knowledge base's repository may carry several, one for each provider, and a
+ * machine chooses one.
+ */
+export type Inference = components['schemas']['Inference'];
+
+/**
+ * A provider's actual ceilings for a model, discovered from the provider itself
+ * (Anthropic Models API; Ollama /api/show) — never hand-maintained constants.
+ * Semantics differ by provider shape: Anthropic reports maximum input tokens in
+ * contextTokens with a separate output ceiling in maxOutputTokens; Ollama
+ * reports the shared input+output window and mirrors it into both fields (there
+ * is no separate output ceiling), so maxOutputTokens === contextTokens signals
+ * a shared window.
+ */
+export type InferenceLimits = components['schemas']['InferenceLimits'];
+
+/**
+ * Request for the inference limits of the engines one service holds a client
+ * for. Answered on job:limits-requested by the worker, and on
+ * gather:limits-requested and match:limits-requested by the librarian: each
+ * service that holds an inference credential reports for its own engines, so no
+ * other service needs one.
+ */
+export type InferenceLimitsRequest =
+  components['schemas']['InferenceLimitsRequest'];
+
+/**
+ * The inference limits one service discovered for the engines it holds a client
+ * for. An engine whose discovery is currently unavailable is absent.
+ */
+export type InferenceLimitsResult =
+  components['schemas']['InferenceLimitsResult'];
+
+/**
+ * The inference provider: who serves the model. `anthropic`, `google`, `openai`
+ * and `together` are those companies' own APIs. `llamacpp`, `ollama` and `vllm`
+ * are servers a deployment runs or reaches, each named for the server's
+ * software.
+ */
+export type InferenceProvider = components['schemas']['InferenceProvider'];
+
+/**
+ * The issuer the launcher runs for the knowledge bases on a machine, with a
+ * realm for each, and the database it keeps their realms in. It belongs to no
+ * knowledge base, so its document is kept in the launcher's state home, in
+ * `stack/issuer.yaml`, not in a knowledge base's repository. A knowledge base
+ * trusts it by naming `shared`; one trusting somebody else's issuer names it at
+ * `external`.
+ */
+export type Issuer = components['schemas']['Issuer'];
+
+/**
+ * A graph kept in a JanusGraph server, asked in Gremlin. No service has been
+ * run against one.
+ */
+export type JanusGraphConfig = components['schemas']['JanusGraphConfig'];
+
+/**
+ * A job as the dispatcher holds it. Its `status` decides which timestamps and
+ * outcome fields it carries. It is what a claim returns (`job:claimed`, always
+ * `running`) and what the queue stores, inside a JobRecord.
+ */
+export type Job = components['schemas']['Job'];
+
+/**
+ * Bus command the dispatcher emits, under its own service identity, immediately
+ * after it accepts a job:claim — the correlated job:claimed reply is unchanged.
+ * The Stower persists it as job:assigned. It is the one fact only the
+ * dispatcher can vouch for: which holder took which job, and who requested it.
+ * A later write citing `jobId` is checked against the holder and its `creator`
+ * derived from the requester by reading the resource's own log, with nothing
+ * outside the record.
+ */
+export type JobAssignCommand = components['schemas']['JobAssignCommand'];
+
+/**
+ * Payload for job:assigned — the dispatcher's own record that it accepted a
+ * claim. Emitted by the dispatcher under its service identity after a
+ * successful job:claim (the correlated job:claimed reply is unchanged). This is
+ * the one fact only the dispatcher can vouch for: which holder took which job,
+ * and who requested it. The Stower persists it beside job:started so that a
+ * write citing `jobId` can be checked against the holder and its `creator`
+ * derived from the requester with no read outside the event log.
+ */
+export type JobAssignedPayload = components['schemas']['JobAssignedPayload'];
+
+/**
+ * A worker's settling of a running job it holds whose work it has stopped for a
+ * cancellation — the queue moves the job to cancelled/. Distinct from
+ * JobCancelRequest (the client→worker REQUEST to stop): this is the worker
+ * announcing it did, so the running job is never yanked to cancelled/ out from
+ * under a live worker (the roach-motel race).
+ */
+export type JobCancelCommand = components['schemas']['JobCancelCommand'];
+
+/**
+ * Request to cancel one job, named by its id. A pending job is cancelled
+ * immediately by the dispatcher. A running job is cancelled only by the worker
+ * that holds it: the worker stops its work and settles the job with
+ * `job:cancel` (JobCancelCommand). The queue is never made to yank a running
+ * job out from under a live worker.
+ */
+export type JobCancelRequest = components['schemas']['JobCancelRequest'];
+
+/**
+ * What a cancel did, in the `response` of `job:cancel-ok`: whether the queue
+ * acted on the job it named. A pending job is cancelled outright; a running one
+ * is left to its worker, so for it true means accepted, not stopped.
+ */
+export type JobCancelResult = components['schemas']['JobCancelResult'];
+
+/** A job cancelled before it concluded. */
+export type JobCancelled = components['schemas']['JobCancelled'];
+
+/**
+ * Command to persist a running job's completed-unit checkpoint AT unit
+ * completion. Distinct from JobFailCommand's checkpoint, which lands only on a
+ * clean failure: a worker that dies (crash/OOM/kill) never emits job:fail, so
+ * this durable, unthrottled write is what lets the janitor's stale-running
+ * recovery resume a dead worker's job rather than redo its finished units.
+ */
+export type JobCheckpointCommand =
+  components['schemas']['JobCheckpointCommand'];
+
+/**
+ * Claim the NEXT pending job that matches one of `accepts` (atomic: pending →
+ * running). A job:queued announcement is a WAKE-UP, not a reservation: the
+ * claimed job may differ from the announced one, and two claims after one
+ * announcement both succeed on different jobs instead of racing for one.
+ * job:claimed carries the claimed job; job:claim-failed reports that nothing
+ * matching is pending.
+ */
+export type JobClaimCommand = components['schemas']['JobClaimCommand'];
+
+/**
+ * The reply to a successful `job:claim`: the claimed job, now running under the
+ * claimant.
+ */
+export type JobClaimedResult = components['schemas']['JobClaimedResult'];
+
+/** A job its worker completed. */
+export type JobComplete = components['schemas']['JobComplete'];
+
+/**
+ * A job's worker says the job is complete. The result it carries is its verb's:
+ * a `mark` job's counts or the resource a `yield` job made, or a decline from
+ * either. A completion whose result is the other verb's is refused where the
+ * command is admitted.
+ */
+export type JobCompleteCommand = components['schemas']['JobCompleteCommand'];
+
+/** Payload for job:completed domain event */
+export type JobCompletedPayload = components['schemas']['JobCompletedPayload'];
+
+/**
+ * Create a job. A job description is its `jobType` and enough parameters to be
+ * well formed: a `mark` job names its resource and, in its parameters, its
+ * motivation; a `yield` job names its context.
+ */
+export type JobCreateCommand = components['schemas']['JobCreateCommand'];
+
+/** Result of a job:create command */
+export type JobCreatedResult = components['schemas']['JobCreatedResult'];
+
+export type JobCreatedResultResponse =
+  components['schemas']['JobCreatedResultResponse'];
+
+/**
+ * Result of a job that completed without doing its work because the resource
+ * could not be read. Distinct from a failure: nothing went wrong, there was
+ * simply no text to work with — an encrypted or damaged PDF, a scan whose text
+ * could not be recognized, or a document that yielded nothing. The reasons are
+ * the extraction vocabulary the Smelter reports on `smelt:settled`, MINUS
+ * `no-extractor`: a media type that can never yield text (a zip, an image) is a
+ * bad request rather than a decline, so a worker asked to detect over one
+ * throws and the job reports `job:fail`. Everything here is a resource-specific
+ * outcome — the same media type would have succeeded on a different document.
+ */
+export type JobDeclined = components['schemas']['JobDeclined'];
+
+/** Command to mark a job as failed */
+export type JobFailCommand = components['schemas']['JobFailCommand'];
+
+/** A job that failed and will not be retried. */
+export type JobFailed = components['schemas']['JobFailed'];
+
+/**
+ * Payload for the job:failed domain event — a permanent fact of the resource,
+ * not operational state. It carries the judgments the worker COMPUTED, not just
+ * its message: at the log they are otherwise unrecoverable, the only remaining
+ * witness being a flattened English string.
+ */
+export type JobFailedPayload = components['schemas']['JobFailedPayload'];
+
+/**
+ * Some jobs, named by fields of the job description: a partial description, at
+ * the description's own paths. A job matches when every field stated here
+ * equals the job's. A `mark` filter always states its motivation.
+ */
+export type JobFilter = components['schemas']['JobFilter'];
+
+/**
+ * A job's id. 1 to 128 of the letters `A`–`Z` and `a`–`z`, the digits, `_` and
+ * `-`. It is one segment of a URL and one name in a file system, and it is held
+ * to that wherever it enters: a gateway refuses a payload that carries anything
+ * else. How one is made is no part of the rule.
+ */
+export type JobId = components['schemas']['JobId'];
+
+/**
+ * What the dispatcher records about a job beside its parameters.
+ * `completedUnits` and `unitCursors` appear once a worker has checkpointed.
+ * `retryCount` counts the times the queue has put the job back to pending after
+ * a failure it classes as transient.
+ */
+export type JobMetadata = components['schemas']['JobMetadata'];
+
+/**
+ * A job's parameters as the Dispatcher holds them: the `params` of its
+ * `job:create`, and what the Dispatcher adds. It adds `resourceId`, the
+ * resource the job is about: a `mark` job's own, and for a `yield` job the one
+ * its context focuses on. For a tagging job it adds `schema`, the tag schema
+ * its `schemaId` names, so that whoever holds the job needs no registry.
+ * Nothing the caller sent is changed or removed.
+ */
+export type JobParams = components['schemas']['JobParams'];
+
+/** A job waiting for a worker to claim it. */
+export type JobPending = components['schemas']['JobPending'];
+
+/**
+ * Progress report from a running job. The required field is `percentage`;
+ * `message` carries the coded phase and the rest are optional job-shape fields.
+ * This is the single progress shape for every job type — annotation workers and
+ * generation alike. Terminality is signalled on `job:complete` / `job:fail`,
+ * not here. A flow that iterates a user-chosen list (entity types for
+ * references, categories for tags) reports its position as one
+ * `current`/`processed`/`total` triple, the same shape for both, so a client
+ * never needs to know which flow it is drawing.
+ */
+export type JobProgress = components['schemas']['JobProgress'];
+
+/** Analyzing the content. */
+export type JobProgressAnalyzing =
+  components['schemas']['JobProgressAnalyzing'];
+
+/** Analyzing the content against the tag schema. */
+export type JobProgressAnalyzingTags =
+  components['schemas']['JobProgressAnalyzingTags'];
+
+/** Terminal success summary. */
+export type JobProgressCompleteCreated =
+  components['schemas']['JobProgressCompleteCreated'];
+
+/**
+ * Generation's terminal success. Deliberately generic — the client already
+ * holds the title it typed, and the outcome (name + resource link) travels on
+ * job:complete, not on progress. `truncated` qualifies the completion: the same
+ * bit `YieldJobDone.truncated` carries, so the two surfaces cannot drift.
+ */
+export type JobProgressCompleteGenerated =
+  components['schemas']['JobProgressCompleteGenerated'];
+
+/** Writing detected annotations back to the resource. */
+export type JobProgressCreatingAnnotations =
+  components['schemas']['JobProgressCreatingAnnotations'];
+
+/** Writing the generated resource. */
+export type JobProgressCreatingResource =
+  components['schemas']['JobProgressCreatingResource'];
+
+/** Writing detected tag annotations back to the resource. */
+export type JobProgressCreatingTagAnnotations =
+  components['schemas']['JobProgressCreatingTagAnnotations'];
+
+/** Entity detection, one entity type at a time. */
+export type JobProgressDetectingEntities =
+  components['schemas']['JobProgressDetectingEntities'];
+
+/** The model is generating the resource. */
+export type JobProgressGeneratingResource =
+  components['schemas']['JobProgressGeneratingResource'];
+
+/** Loading the resource content. */
+export type JobProgressLoading = components['schemas']['JobProgressLoading'];
+
+/**
+ * What a running job is doing right now, as a code plus typed params — never a
+ * prose sentence. The producer reports what happened; each client renders it in
+ * the user's language (react-ui from its translations, the Go launcher from its
+ * English map). One named schema per code, discriminated on `code`, so
+ * generated clients get typed variants and copy-map completeness is statically
+ * checkable. The vocabulary is every report Xynolog's worker makes
+ * (contract/WORKER-SERVICE.md, D16 to D19 and Y8); extending it means adding a
+ * named variant here and copy in every client, gated by the locale-completeness
+ * check.
+ */
+export type JobProgressMessage = components['schemas']['JobProgressMessage'];
+
+/**
+ * A pending job, announced when it is created and again at each tick while it
+ * waits. It carries the job description less the job's input, so that a party
+ * deciding whether to claim reads here what its claim would be matched against.
+ * It is a wake-up and not an offer of this job: a claim is answered with the
+ * next pending job it matches.
+ */
+export type JobQueuedEvent = components['schemas']['JobQueuedEvent'];
+
+/**
+ * One job as the queue stores it: the job, and when it last showed life. The
+ * dead-worker sweep reads `lastProgressAt`: a running job whose worker has
+ * reported nothing for the configured interval is presumed dead. Where the
+ * queue keeps these records is the job storage layout,
+ * specs/src/jobs/storage.json.
+ */
+export type JobRecord = components['schemas']['JobRecord'];
+
+/** Command to report progress on a job */
+export type JobReportProgressCommand =
+  components['schemas']['JobReportProgressCommand'];
+
+/**
+ * What a job reports when it concludes without failing: a `mark` job's counts,
+ * the resource a `yield` job made, or a decline from either. A result has no
+ * discriminant of its own: the job description beside it says which job it
+ * answers, and the three share no member, so each is told from the others by
+ * what it alone carries.
+ */
+export type JobResult = components['schemas']['JobResult'];
+
+/** A job a worker has claimed and not yet concluded. */
+export type JobRunning = components['schemas']['JobRunning'];
+
+/** Command to start a job */
+export type JobStartCommand = components['schemas']['JobStartCommand'];
+
+/** Payload for job:started domain event */
+export type JobStartedPayload = components['schemas']['JobStartedPayload'];
+
+/** Request to check the status of a job */
+export type JobStatusRequest = components['schemas']['JobStatusRequest'];
+
+export type JobStatusResponse = components['schemas']['JobStatusResponse'];
+
+/** Result of a job status request */
+export type JobStatusResult = components['schemas']['JobStatusResult'];
+
+/**
+ * A running job's progress as the dispatcher stores it: the last JobProgress
+ * its worker reported with `job:report-progress`, or an empty object before the
+ * first report.
+ */
+export type JobStoredProgress = components['schemas']['JobStoredProgress'];
+
+/**
+ * A completed job's result as the dispatcher stores it: the result its worker
+ * reported with `job:complete`, or an empty object when it reported none.
+ */
+export type JobStoredResult = components['schemas']['JobStoredResult'];
+
+/**
+ * What a job does, as the verb that asks for it: `mark` annotates a resource,
+ * `yield` makes one. A job description is its `jobType` and the parameters that
+ * verb takes; a `mark` job's parameters state its motivation.
+ */
+export type JobType = components['schemas']['JobType'];
+
+/**
+ * What a knowledge base says about itself, answered by the Archivist from the
+ * committed .xynolog/config.yaml and the working tree it holds. The only source
+ * clients use for a knowledge base's name and domain.
+ */
+export type KbDescription = components['schemas']['KbDescription'];
+
+/**
+ * How a knowledge base is reached: a gateway over HTTP, or a knowledge base the
+ * host process has loaded. Told apart by `kind`. Only what builds a transport,
+ * or signs in at an issuer, reads it.
+ */
+export type KbEndpoint = components['schemas']['KbEndpoint'];
+
+/**
+ * A knowledge base's committed identity (`project.name` and `site.domain` in
+ * its .xynolog/config.yaml), as a service's document names the knowledge base
+ * it serves. Its telemetry names it by its DID (`xynolog.kb`,
+ * specs/src/service-telemetry/telemetry.json).
+ */
+export type KbIdentity = components['schemas']['KbIdentity'];
+
+/**
+ * Where a knowledge base's stack runs: on this machine (local), or in a GitHub
+ * codespace whose knowledge base is forwarded here (codespace).
+ */
+export type KbPlacement = components['schemas']['KbPlacement'];
+
+/**
+ * When a knowledge base last described itself, and what it said beyond its
+ * name. A client shows it as current only while a session to the knowledge base
+ * is live, and as of `at` otherwise.
+ */
+export type KbRead = components['schemas']['KbRead'];
+
+/**
+ * Where to connect to a knowledge base: an endpoint, and the labels a client
+ * keeps of it. It carries no identity: which knowledge base answers at an
+ * address is known only once it has been reached with a token and asked, so a
+ * target is what every caller can build before then, and a session's whole
+ * input. A client keeps it locally; it is never sent.
+ */
+export type KbTarget = components['schemas']['KbTarget'];
+
+/**
+ * A registered knowledge base: a target, and what registering it took, the
+ * identity the knowledge base reported of itself when it was reached (`did`)
+ * among it. What a client's list of knowledge bases holds. A did says which
+ * knowledge base, not which running copy: a clone and a codespace of one
+ * repository are one knowledge base at two addresses and report one did. So an
+ * entry is looked up by its endpoint, and its did is what an answer is verified
+ * against; nothing selects by did. Its `label` and `lastRead` are written only
+ * from an answer that carried its did.
+ */
+export type KnowledgeBase = components['schemas']['KnowledgeBase'];
+
+/**
+ * One knowledge base's stack as xynolog status reads it: what it is, where it
+ * runs, and each of its own services. The services every knowledge base shares
+ * are reported once, in the snapshot's shared list.
+ */
+export type KnowledgeBaseStatus = components['schemas']['KnowledgeBaseStatus'];
+
+/**
+ * Knowledge graph gathered for an LLM context — a shared backbone in which
+ * resources AND annotations are typed nodes, connected by typed (optionally
+ * bidirectional) edges. Flattened views the matcher/generation read
+ * (connections, citedBy, siblings) are derived from these nodes/edges.
+ */
+export type KnowledgeGraph = components['schemas']['KnowledgeGraph'];
+
+/**
+ * What a knowledge base's record is indexed into, and the services that keep
+ * and read the indexes: the Weaver's graph, the Smelter's vectors and anchored
+ * text, and the Librarian that answers from them. Each can be rebuilt from the
+ * record.
+ */
+export type KnowledgeIndex = components['schemas']['KnowledgeIndex'];
+
+/**
+ * Everything a Librarian reads at boot: nothing in it is defaulted by the
+ * Librarian. Whoever starts a Librarian writes it, from the knowledge base's
+ * stack documents, and the Librarian reads it from the path its `--config` flag
+ * names. This schema is the contract, and a Librarian needs no launcher.
+ * Started without `--config`, or with a path that names no file, the Librarian
+ * refuses to start and says which. No secret is a value here: the graph
+ * database's password, an embedding provider's key and a model provider's key
+ * are each named by the environment variable that holds it, and the Librarian's
+ * own service account is `XYNOLOG_OIDC_CLIENT_ID` and
+ * `XYNOLOG_OIDC_CLIENT_SECRET` in its environment. A document that does not
+ * validate is refused at boot, naming each failing field.
+ */
+export type LibrarianConfig = components['schemas']['LibrarianConfig'];
+
+/**
+ * The engine a Librarian actor asks: which it is, and where its provider is
+ * reached.
+ */
+export type LibrarianEngineConfig =
+  components['schemas']['LibrarianEngineConfig'];
+
+/**
+ * The Librarian's health answer (LIBRARIAN.md § Health). Its port opens last,
+ * after it has begun to take requests from the bus, so a Librarian whose health
+ * answers is answering.
+ */
+export type LibrarianHealth = components['schemas']['LibrarianHealth'];
+
+export type LibrarianPromptScore =
+  components['schemas']['LibrarianPromptScore'];
+
+export type LibrarianPromptSuggestion =
+  components['schemas']['LibrarianPromptSuggestion'];
+
+/** An ErrorResponse that names, in `code`, the limit the request met. */
+export type LimitRefusal = components['schemas']['LimitRefusal'];
+
+/**
+ * What a linking job takes: mentions of the named entity types are marked as
+ * references, each unresolved until it is bound to a resource.
+ */
+export type LinkingJobParams = components['schemas']['LinkingJobParams'];
+
+export type ListResourcesResponse =
+  components['schemas']['ListResourcesResponse'];
+
+/**
+ * A knowledge base the host process has loaded and reaches through a transport
+ * with no wire.
+ */
+export type LocalEndpoint = components['schemas']['LocalEndpoint'];
+
+/**
+ * A local knowledge base, named explicitly: the operations that act on one
+ * local stack and never resolve one for the caller (identity administration, a
+ * service's run).
+ */
+export type LocalTarget = components['schemas']['LocalTarget'];
+
+/**
+ * How each log line is written to stdout (service-telemetry/log-lines.json):
+ * `json`, one JSON object per line; or `simple`, a line of words followed by
+ * any metadata as JSON.
+ */
+export type LogFormat = components['schemas']['LogFormat'];
+
+/**
+ * How much a service logs: the least severe level it writes, from error, the
+ * most severe, to debug.
+ */
+export type LogLevel = components['schemas']['LogLevel'];
+
+/**
+ * One line one of a stack's services wrote. The launcher removes from it each
+ * secret value the launcher generated or read; anything else the service wrote
+ * is the client's to handle. The launcher keeps no copy.
+ */
+export type LogRecord = components['schemas']['LogRecord'];
+
+/** logs.follow's params. */
+export type LogsFollowParams = components['schemas']['LogsFollowParams'];
+
+/**
+ * A follow whose every source ended on its own. A follow the client cancels is
+ * answered with control.cancelled.
+ */
+export type LogsFollowResult = components['schemas']['LogsFollowResult'];
+
+/** Bus command to archive a resource and optionally remove its file. */
+export type MarkArchiveCommand = components['schemas']['MarkArchiveCommand'];
+
+/**
+ * Bus command to persist a detection unit's annotations as one acknowledged
+ * batch. It is answered only after every annotation is in the event log, so a
+ * worker can gate unit completion on durability rather than on emission. The
+ * batch is the unit: a partial commit is reported as a failure, and the worker
+ * retries the whole unit, which is safe because annotation ids are
+ * deterministic: content-addressed, so re-emitting one is a no-op.
+ */
+export type MarkCommitCommand = components['schemas']['MarkCommitCommand'];
+
+/**
+ * Durability acknowledgement for a mark:commit batch: every annotation named by
+ * the command is in the event log at the moment this is emitted.
+ */
+export type MarkCommitOk = components['schemas']['MarkCommitOk'];
+
+/**
+ * Success reply after creating an annotation, matched to the originating
+ * command by correlationId.
+ */
+export type MarkCreateOk = components['schemas']['MarkCreateOk'];
+
+/** The created annotation's identity. */
+export type MarkCreateOkResponse =
+  components['schemas']['MarkCreateOkResponse'];
+
+/** Raw annotation creation intent — bus handler assembles the W3C annotation */
+export type MarkCreateRequest = components['schemas']['MarkCreateRequest'];
+
+/**
+ * The payload of `mark:delegate-timeout`, a client-local signal: a delegated
+ * job went silent past its deadline, with no progress, no completion and no
+ * `job:fail`. A real job failure arrives as `job:fail` and never produces this.
+ */
+export type MarkDelegateTimeoutEvent =
+  components['schemas']['MarkDelegateTimeoutEvent'];
+
+/** Bus command to delete an annotation. */
+export type MarkDeleteCommand = components['schemas']['MarkDeleteCommand'];
+
+/**
+ * Success reply after deleting an annotation, matched to the originating
+ * command by correlationId.
+ */
+export type MarkDeleteOk = components['schemas']['MarkDeleteOk'];
+
+/**
+ * A `mark` job's worker says the job is complete, with what a `mark` job
+ * reports.
+ */
+export type MarkJobCompleteCommand =
+  components['schemas']['MarkJobCompleteCommand'];
+
+/** Create a `mark` job: annotate one resource for one motivation. */
+export type MarkJobCreateCommand =
+  components['schemas']['MarkJobCreateCommand'];
+
+/**
+ * What a `mark` job reports when it has done its work, whatever its motivation.
+ */
+export type MarkJobDone = components['schemas']['MarkJobDone'];
+
+/** `mark` jobs of one motivation. */
+export type MarkJobFilter = components['schemas']['MarkJobFilter'];
+
+/**
+ * The parameters of a `mark` job, told apart by `motivation`. Each motivation
+ * takes its own parameters and no others: a parameter a job does not take is
+ * refused where the job is created.
+ */
+export type MarkJobParams = components['schemas']['MarkJobParams'];
+
+/** A pending `mark` job, announced with its parameters as it was created. */
+export type MarkJobQueuedEvent = components['schemas']['MarkJobQueuedEvent'];
+
+/**
+ * What a `mark` job reports when it concludes without failing: its counts, or a
+ * decline. Neither names its kind: a decline is the one with `declined`.
+ */
+export type MarkJobResult = components['schemas']['MarkJobResult'];
+
+/** Emitted when the user requests a new mark (annotation) on a resource */
+export type MarkRequestedEvent = components['schemas']['MarkRequestedEvent'];
+
+/** Emitted when a mark is submitted with its annotation body */
+export type MarkSubmitEvent = components['schemas']['MarkSubmitEvent'];
+
+/** Bus command to unarchive a previously archived resource. */
+export type MarkUnarchiveCommand =
+  components['schemas']['MarkUnarchiveCommand'];
+
+/** Bus command to update an annotation's body with patch operations. */
+export type MarkUpdateBodyCommand =
+  components['schemas']['MarkUpdateBodyCommand'];
+
+/** Bus command to replace the entity types on a resource. */
+export type MarkUpdateEntityTypesCommand =
+  components['schemas']['MarkUpdateEntityTypesCommand'];
+
+/**
+ * Request to search the knowledge base's resources by text. The Librarian
+ * answers: it matches the text lexically, and when nothing matches, by meaning.
+ */
+export type MatchResourcesRequest =
+  components['schemas']['MatchResourcesRequest'];
+
+/**
+ * One page of the resources a text search found, and which kind of answer it
+ * is.
+ */
+export type MatchResourcesResponse =
+  components['schemas']['MatchResourcesResponse'];
+
+/** Result of searching resources by text */
+export type MatchResourcesResult =
+  components['schemas']['MatchResourcesResult'];
+
+/**
+ * The payload of `match:search-failed`: a CommandError that names the reference
+ * whose candidates could not be searched for.
+ */
+export type MatchSearchFailed = components['schemas']['MatchSearchFailed'];
+
+/**
+ * Request payload sent on the match:search-request bus channel to find
+ * candidate matches.
+ */
+export type MatchSearchRequest = components['schemas']['MatchSearchRequest'];
+
+/** Search results payload emitted on match:search-results SSE channel. */
+export type MatchSearchResult = components['schemas']['MatchSearchResult'];
+
+export type MediaTokenRequest = components['schemas']['MediaTokenRequest'];
+
+export type MediaTokenResponse = components['schemas']['MediaTokenResponse'];
+
+/**
+ * media-types/registry.json: the media types a knowledge base admits, and what
+ * the system can do with each.
+ */
+export type MediaTypesRegistry = components['schemas']['MediaTypesRegistry'];
+
+/**
+ * A graph held in the memory of the one process that is given it: for a test.
+ * It cannot be shared between processes, so a service that writes the graph for
+ * another to read, or reads what another wrote, refuses it.
+ */
+export type MemoryGraphConfig = components['schemas']['MemoryGraphConfig'];
+
+/**
+ * A vector index held in the memory of the one process that is given it: for a
+ * test. It cannot be shared between processes, so a service that writes the
+ * index for another to search, or searches what another wrote, refuses it.
+ */
+export type MemoryVectorsConfig = components['schemas']['MemoryVectorsConfig'];
+
+/**
+ * What names a document, as Kubernetes names an object. Documents refer to one
+ * another by `name`.
+ */
+export type Metadata = components['schemas']['Metadata'];
+
+/**
+ * Xynolog-supported W3C Web Annotation motivations -
+ * https://www.w3.org/TR/annotation-vocab/#motivation
+ */
+export type Motivation = components['schemas']['Motivation'];
+
+/** A graph kept in a Neo4j database. */
+export type Neo4jGraphConfig = components['schemas']['Neo4jGraphConfig'];
+
+/**
+ * A graph kept in Amazon Neptune, asked in Gremlin. No service has been run
+ * against one.
+ */
+export type NeptuneGraphConfig = components['schemas']['NeptuneGraphConfig'];
+
+/**
+ * What registering a knowledge base takes: everything a registered one holds
+ * but its id, which the client's list makes. It has a did, because registering
+ * follows a sign-in: the knowledge base has already said what it is.
+ */
+export type NewKnowledgeBase = components['schemas']['NewKnowledgeBase'];
+
+/** How well an OCR engine read the pixels. */
+export type OcrConfidence = components['schemas']['OcrConfidence'];
+
+/** An embedding model served by an Ollama. */
+export type OllamaEmbeddingConfig =
+  components['schemas']['OllamaEmbeddingConfig'];
+
+/**
+ * One Agent, or a non-empty list of them: the parties PROV-O and the Web
+ * Annotation model let a resource or an annotation name in one place, as one
+ * agent or several.
+ */
+export type OneOrMoreAgents = components['schemas']['OneOrMoreAgents'];
+
+/**
+ * One string, or a non-empty list of them: a JSON-LD term that may take one
+ * value or several.
+ */
+export type OneOrMoreStrings = components['schemas']['OneOrMoreStrings'];
+
+/**
+ * One URI, or a non-empty list of them: a JSON-LD term that may name one
+ * resource or several.
+ */
+export type OneOrMoreUris = components['schemas']['OneOrMoreUris'];
+
+/**
+ * A resource open in a knowledge base: which resource, the name it is shown by,
+ * when it was opened and its place among the others open there. A registry
+ * shows them by their places, and two in one place by when each was opened,
+ * first first.
+ */
+export type OpenResource = components['schemas']['OpenResource'];
+
+/** Which of a container's streams a line was on. */
+export type OutputStream = components['schemas']['OutputStream'];
+
+/**
+ * The class a PDF is sorted into, which decides how its text is read.
+ * smelter/extraction-cases.json states what each class is.
+ */
+export type PdfClass = components['schemas']['PdfClass'];
+
+/**
+ * One positioned text run. Coordinates are PDF points with the origin at the
+ * bottom-left of the page, Y increasing upward; the flip to canvas pixels
+ * happens in the browser.
+ */
+export type PdfTextItem = components['schemas']['PdfTextItem'];
+
+/**
+ * Bus command saying what a principal is called. The gateway emits it when a
+ * principal ACTS, carrying the display name it just verified on its token; a
+ * principal may also emit it itself, for itself, which is how an agent, whose
+ * token carries no name, says what it is called. Either way the gateway stamps
+ * `_userId` with the sender's verified DID, so a principal names only itself.
+ * The Stower persists it as principal:profiled, and only when the name differs
+ * from the latest one recorded for that DID — so the log holds one line per
+ * name a principal has had, not one per act. A name is a fact ABOUT an
+ * identity, never part of the record of an act: no artifact carries it, and
+ * readers resolve it from the profiles projection. Emitted for a person and for
+ * an agent alike; never for a request that merely reads.
+ */
+export type PrincipalProfileCommand =
+  components['schemas']['PrincipalProfileCommand'];
+
+/**
+ * Payload for principal:profiled — what this principal is called, as the
+ * issuer's verified `name` claim said or as the principal said of itself,
+ * recorded once per change (system-level, no resourceId). The event's `userId`
+ * is the principal's DID; this payload is the fact about it. Provenance never
+ * reads it: every artifact joins on the DID alone, and this is projected into
+ * profiles.json for readers to resolve against. Two lines for one DID mean the
+ * name changed, and the timestamps say when — which is why no artifact ever had
+ * to freeze a copy.
+ */
+export type PrincipalProfiledPayload =
+  components['schemas']['PrincipalProfiledPayload'];
+
+/**
+ * principals/roles.json: the claims a token carries for the gateway to read its
+ * holder's roles and kind by, and each role.
+ */
+export type PrincipalsRoles = components['schemas']['PrincipalsRoles'];
+
+/**
+ * What a principal last said it is called, and when: the profile a
+ * `principal:profiled` event gives.
+ */
+export type Profile = components['schemas']['Profile'];
+
+/**
+ * What the principals of a knowledge base are called: the file
+ * `projections/__system__/profiles.json` under the state directory, the sum of
+ * the `principal:profiled` events. The Archivist writes it; the Archivist and
+ * the Librarian read it to name the principals a reply mentions. Written as
+ * JSON indented by two spaces.
+ */
+export type ProfilesProjection = components['schemas']['ProfilesProjection'];
+
+/**
+ * One line of what an operation is doing, as the command line would tell a
+ * person, without colour. A secret value the launcher generated or read never
+ * appears in one.
+ */
+export type Progress = components['schemas']['Progress'];
+
+/**
+ * A knowledge base's committed `.xynolog/config.yaml`: its name, whether its
+ * changes are staged in git, and its permanent identity. A deployment's
+ * documents never restate any of it.
+ */
+export type ProjectConfig = components['schemas']['ProjectConfig'];
+
+/**
+ * OAuth 2.0 Protected Resource Metadata (RFC 9728): which authorization server
+ * this knowledge base trusts, served at /.well-known/oauth-protected-resource
+ * so a client — the Browser, an MCP client — learns where to send a user to
+ * sign in without configuration. A 401 from any protected route points here in
+ * its WWW-Authenticate challenge.
+ */
+export type ProtectedResourceMetadata =
+  components['schemas']['ProtectedResourceMetadata'];
+
+/** How an inference provider is reached. */
+export type Provider = components['schemas']['Provider'];
+
+/**
+ * A vector index kept in a Qdrant server, asked over its REST API with a token.
+ */
+export type QdrantVectorsConfig = components['schemas']['QdrantVectorsConfig'];
+
+/**
+ * A specific, byte-addressable rendition of a resource (file/asset/variant).
+ */
+export type Representation = components['schemas']['Representation'];
+
+/** Payload for yield:representation-added domain event */
+export type RepresentationAddedPayload =
+  components['schemas']['RepresentationAddedPayload'];
+
+/**
+ * The Archivist's 404 for a resource's bytes: an ErrorResponse whose `code`
+ * says which half of the lookup failed — `resource` when the record holds no
+ * such resource, `representation` when it holds the resource but not its bytes.
+ * Each reader answers the two differently.
+ */
+export type RepresentationNotFound =
+  components['schemas']['RepresentationNotFound'];
+
+/** Payload for yield:representation-removed domain event */
+export type RepresentationRemovedPayload =
+  components['schemas']['RepresentationRemovedPayload'];
+
+/**
+ * The request a notification is about: the JSON-RPC id its client gave it, as
+ * the client gave it.
+ */
+export type RequestId = components['schemas']['RequestId'];
+
+/** The annotations on one resource, as its materialized view holds them. */
+export type ResourceAnnotations = components['schemas']['ResourceAnnotations'];
+
+/** Payload for mark:archived domain event */
+export type ResourceArchivedPayload =
+  components['schemas']['ResourceArchivedPayload'];
+
+/** Payload for yield:cloned domain event */
+export type ResourceClonedPayload =
+  components['schemas']['ResourceClonedPayload'];
+
+/** Payload for yield:created domain event */
+export type ResourceCreatedPayload =
+  components['schemas']['ResourceCreatedPayload'];
+
+/**
+ * Metadata about a resource (1:1 with its URI). JSON-LD subject is @id. Link to
+ * concrete bytes via representations.
+ */
+export type ResourceDescriptor = components['schemas']['ResourceDescriptor'];
+
+/**
+ * A client-local notice that a command on a resource failed, for a UI to show:
+ * the payload of `mark:create-error`, `mark:delete-error` and
+ * `bind:body-error`. Emitted by the caller that awaited the command, which
+ * knows whose command failed on which resource. The `*-failed` wire replies are
+ * correlation plumbing and are not for this.
+ */
+export type ResourceErrorEvent = components['schemas']['ResourceErrorEvent'];
+
+/**
+ * A resource's id: a name, never the resource's URI or a path. 1 to 128 of the
+ * letters `A`–`Z` and `a`–`z`, the digits, `_` and `-`. It is one segment of a
+ * URL and one name in a file system, and it is held to that wherever it enters:
+ * a gateway refuses a payload that carries anything else. How one is made is no
+ * part of the rule. `__system__` is the one that names no resource: the scope
+ * events about the knowledge base itself are logged under.
+ */
+export type ResourceId = components['schemas']['ResourceId'];
+
+/** Payload for yield:moved domain event */
+export type ResourceMovedPayload =
+  components['schemas']['ResourceMovedPayload'];
+
+/** Payload for mark:unarchived domain event (empty payload) */
+export type ResourceUnarchivedPayload =
+  components['schemas']['ResourceUnarchivedPayload'];
+
+/** Payload for yield:updated domain event */
+export type ResourceUpdatedPayload =
+  components['schemas']['ResourceUpdatedPayload'];
+
+/**
+ * The multipart upload that creates a resource. A client sends it to the
+ * gateway's `POST /resources`; the gateway forwards it untouched to the
+ * Archivist's `POST /resources`, which stores the bytes and records the
+ * resource. One body, two hops.
+ */
+export type ResourceUpload = components['schemas']['ResourceUpload'];
+
+/**
+ * A resource's materialized view: the file the Archivist writes at
+ * `resources/<ab>/<cd>/<resourceId>.json` under the knowledge base's state
+ * directory, and every reader of that file reads. It is what the resource's
+ * events add up to, and is rebuilt from the event log whenever it is missing.
+ * Written as JSON indented by two spaces, by writing a sibling temporary file
+ * and renaming it onto the path, so a reader sees a whole document or none.
+ */
+export type ResourceView = components['schemas']['ResourceView'];
+
+/** What a container is given, in Kubernetes' spelling. */
+export type Resources = components['schemas']['Resources'];
+
+/**
+ * A retry budget: how many `attempts` are allowed, with a backoff that starts
+ * at `initialDelayMs` and doubles to `maxDelayMs`.
+ */
+export type RetryBudget = components['schemas']['RetryBudget'];
+
+/**
+ * One knowledge base this machine knows: a registered or running local clone,
+ * or a codespace stack recorded here. Registration, the directory, the stack
+ * and the forward are separate facts, each stated as it is.
+ */
+export type Root = components['schemas']['Root'];
+
+/** roots.forget's params. */
+export type RootsForgetParams = components['schemas']['RootsForgetParams'];
+
+/**
+ * A forgotten registry row. Only the row is removed: no file of the clone, and
+ * none of its persistent stack state.
+ */
+export type RootsForgetResult = components['schemas']['RootsForgetResult'];
+
+/**
+ * roots.init's params: the local directory, permanent identity, and optional
+ * configuration inputs xynolog init takes.
+ */
+export type RootsInitParams = components['schemas']['RootsInitParams'];
+
+/**
+ * The local directory where xynolog init created and registered the knowledge
+ * base.
+ */
+export type RootsInitResult = components['schemas']['RootsInitResult'];
+
+/** roots.list's params. */
+export type RootsListParams = components['schemas']['RootsListParams'];
+
+/**
+ * Every knowledge base this machine knows, as xynolog roots lists them: the
+ * local roots first, then the codespace stacks.
+ */
+export type RootsListResult = components['schemas']['RootsListResult'];
+
+/**
+ * One of a knowledge base's own services, which service.run runs: the seven
+ * Xynolog services, as service-telemetry/telemetry.json names them. The reader
+ * holds the two lists to each other.
+ */
+export type RunService = components['schemas']['RunService'];
+
+/**
+ * Who runs a daemon: the launcher, from `image` with `resources`, or somebody
+ * else, reached at `external`. Exactly one of the two.
+ */
+export type Runner = components['schemas']['Runner'];
+
+/**
+ * A container runtime the launcher drives, as --runtime names it: Apple
+ * container, Docker or Podman.
+ */
+export type Runtime = components['schemas']['Runtime'];
+
+/**
+ * One container runtime the launcher drives, and whether this machine has it.
+ */
+export type RuntimeState = components['schemas']['RuntimeState'];
+
+/**
+ * A resource returned by a search, carrying its relevance score and the reason
+ * it matched.
+ */
+export type ScoredResource = components['schemas']['ScoredResource'];
+
+/**
+ * sdk-telemetry/telemetry.json: the telemetry a Xynolog SDK's transports export
+ * over OTLP: its spans and metrics, the transport each comes from, and the
+ * attributes each carries.
+ */
+export type SdkTelemetryTelemetry =
+  components['schemas']['SdkTelemetryTelemetry'];
+
+/**
+ * A secret the document names and does not hold. The launcher hands it to the
+ * service that needs it, from where the reference says it is.
+ */
+export type SecretRef = components['schemas']['SecretRef'];
+
+/**
+ * One W3C selector: a way of finding a segment of a resource. Tell them apart
+ * by `type`, which is required on each and single-valued.
+ */
+export type Selector = components['schemas']['Selector'];
+
+export type SemanticMatch = components['schemas']['SemanticMatch'];
+
+/** The host and port a service listens at. */
+export type ServiceAddress = components['schemas']['ServiceAddress'];
+
+/**
+ * A group of services, as xynolog status reports them and --group names them: a
+ * knowledge base's record and its index, the issuer that signs its accounts in,
+ * the knowledge workers where people and agents work on it, the providers of
+ * its models, and the telemetry that watches them all.
+ */
+export type ServiceGroup = components['schemas']['ServiceGroup'];
+
+/** service.host's params. */
+export type ServiceHostParams = components['schemas']['ServiceHostParams'];
+
+/**
+ * Where this machine and a run's instance meet, under a runtime: the address
+ * the launcher publishes an instance's ports on, and the address the instance
+ * reaches this machine's listeners at. A caller writes it into a document
+ * before the run.
+ */
+export type ServiceHostResult = components['schemas']['ServiceHostResult'];
+
+/** The identity provider a service's account signs in at, by its issuer. */
+export type ServiceIdentity = components['schemas']['ServiceIdentity'];
+
+/**
+ * notifications/serviceOutput: one line a run's instance wrote, from its start,
+ * every line, in the order of its stream, as the instance wrote it. The
+ * launcher gives an instance none of its own secrets (R2), and keeps no copy.
+ */
+export type ServiceOutput = components['schemas']['ServiceOutput'];
+
+/**
+ * service.run's params: one instance of one of a knowledge base's own services,
+ * run once from the image the target's stack documents name, unsupervised, on
+ * the caller's document, arguments and environment.
+ * contract/LAUNCHER-CONTROL.md, R1-R8.
+ */
+export type ServiceRunParams = components['schemas']['ServiceRunParams'];
+
+/**
+ * A run that ended: its instance exited. Sent once the instance's container has
+ * exited, after all of its output.
+ */
+export type ServiceRunResult = components['schemas']['ServiceRunResult'];
+
+/** service.signal's params: a signal for a run's instance. */
+export type ServiceSignalParams = components['schemas']['ServiceSignalParams'];
+
+/**
+ * A signal sent, or not needed. The instance's exit is its run's answer, not
+ * this one.
+ */
+export type ServiceSignalResult = components['schemas']['ServiceSignalResult'];
+
+/**
+ * notifications/serviceStarted: a run's instance is running. Sent once, before
+ * any of its output.
+ */
+export type ServiceStarted = components['schemas']['ServiceStarted'];
+
+/**
+ * One service, as xynolog status reads it: where it runs, its state, and
+ * whether it answers. Nothing is reported that the launcher did not observe: an
+ * endpoint is named only when the stack's record or the descriptor names one,
+ * and a page to open only when the service answers.
+ */
+export type ServiceStatus = components['schemas']['ServiceStatus'];
+
+/**
+ * The launcher's own stored sign-in for a stack (xynolog login), never
+ * Desktop's. No token is in it.
+ */
+export type Session = components['schemas']['Session'];
+
+/**
+ * A participant opened a live connection to this KB — an SSE stream on
+ * /bus/subscribe. Presence is CONNECTION lifecycle, not login: a token can be
+ * minted and sit unused, so what this reports is that someone is WATCHING. One
+ * person with two tabs produces two of these, which is why connectionId is
+ * required — the DID alone cannot tell two connections apart, and a consumer
+ * that counts DIDs will undercount viewers.
+ */
+export type SessionJoinedEvent = components['schemas']['SessionJoinedEvent'];
+
+/**
+ * A participant's live connection to this KB ended — the SSE stream aborted.
+ * Carries the same connectionId as the session:joined that opened it, so a
+ * consumer tracking who is present can retire the right connection rather than
+ * assuming one per participant.
+ */
+export type SessionLeftEvent = components['schemas']['SessionLeftEvent'];
+
+/**
+ * session/oauth.json: the clients a Xynolog client signs in to the issuer as,
+ * and the scope every sign-in asks for.
+ */
+export type SessionOauth = components['schemas']['SessionOauth'];
+
+/** One setting the launcher keeps, as xynolog settings shows it. */
+export type Setting = components['schemas']['Setting'];
+
+/**
+ * One value of a setting, and where it came from, as xynolog settings shows it.
+ * A secret's value is never one: a secret setting shows where the value is
+ * kept.
+ */
+export type SettingLine = components['schemas']['SettingLine'];
+
+/** settings.get's params. */
+export type SettingsGetParams = components['schemas']['SettingsGetParams'];
+
+/** Emitted when the hover delay setting changes */
+export type SettingsHoverDelayChangedEvent =
+  components['schemas']['SettingsHoverDelayChangedEvent'];
+
+/** settings.list's params. */
+export type SettingsListParams = components['schemas']['SettingsListParams'];
+
+/**
+ * Every setting the launcher keeps: the machine's, then the knowledge base's.
+ */
+export type SettingsListResult = components['schemas']['SettingsListResult'];
+
+/** Emitted when the UI locale setting changes */
+export type SettingsLocaleChangedEvent =
+  components['schemas']['SettingsLocaleChangedEvent'];
+
+/** settings.path's params. */
+export type SettingsPathParams = components['schemas']['SettingsPathParams'];
+
+/**
+ * Where a machine document is. When there is none, it is written from the
+ * launcher's catalog first, as a start writes it; one that does not hold is
+ * refused, as a start refuses it.
+ */
+export type SettingsPathResult = components['schemas']['SettingsPathResult'];
+
+/** settings.set's params. */
+export type SettingsSetParams = components['schemas']['SettingsSetParams'];
+
+/** Emitted when the UI theme setting changes */
+export type SettingsThemeChangedEvent =
+  components['schemas']['SettingsThemeChangedEvent'];
+
+/** settings.unset's params. */
+export type SettingsUnsetParams = components['schemas']['SettingsUnsetParams'];
+
+/**
+ * sign-in-store/owner-only.json: how a writer keeps a directory and a file to
+ * its owner.
+ */
+export type SignInStoreOwnerOnly =
+  components['schemas']['SignInStoreOwnerOnly'];
+
+/**
+ * Bus command to rebuild anchored-text artifacts by re-running extraction —
+ * every geometry-capable resource when resourceId is absent, one resource when
+ * present. Served by the Smelter, serialized (each unit can be a multi-second
+ * OCR pass), and never destructive: nothing is deleted first, stale entries are
+ * simply overwritten. Re-anchoring makes zero embedding calls — the vectors are
+ * already correct; only the derived map is re-made. Partial completion replies
+ * failed, with counts: a rebuild that quietly skipped resources would present
+ * exactly like a document with no text.
+ */
+export type SmeltRebuildAnchorsCommand =
+  components['schemas']['SmeltRebuildAnchorsCommand'];
+
+/**
+ * The payload of `smelt:settled`: the Smelter's decision for one resource's
+ * content, keyed by the checksum of the bytes it inspected. `indexed`: the
+ * content is in the vector index. `skipped`: it declined, and `reason` says
+ * why.
+ */
+export type SmeltSettled = components['schemas']['SmeltSettled'];
+
+/**
+ * The two numbers a text is cut by before it is embedded, both in tokens, a
+ * token being taken as four code points.
+ */
+export type SmelterChunking = components['schemas']['SmelterChunking'];
+
+/**
+ * Everything a Smelter reads at boot: nothing in it is defaulted by the
+ * Smelter. Whoever starts a Smelter writes it, from the knowledge base's stack
+ * documents, and the Smelter reads it from the path its `--config` flag names.
+ * This schema is the contract, and a Smelter needs no launcher. Started without
+ * `--config`, or with a path that names no file, the Smelter refuses to start
+ * and says which. No secret is a value here: an embedding provider's key is
+ * named by the environment variable that holds it, and the Smelter's own
+ * service account is `XYNOLOG_OIDC_CLIENT_ID` and `XYNOLOG_OIDC_CLIENT_SECRET`
+ * in its environment. A document that does not validate is refused at boot,
+ * naming each failing field.
+ */
+export type SmelterConfig = components['schemas']['SmelterConfig'];
+
+/**
+ * The Smelter's health answer (SMELTER.md § Health): seven members, each from
+ * what the Smelter holds, for it asks nothing of the gateway, its embedding
+ * provider or its vector database to answer. `status` is `ok` whenever it
+ * answers, and says what else is so in the members beside it.
+ */
+export type SmelterHealth = components['schemas']['SmelterHealth'];
+
+/**
+ * What a Smelter's reconcile came to (SMELTER.md § Reconcile), as its health
+ * reports a pass that is done (SmelterHealth's `reconcile.summary`). The first
+ * four add up to how many resources it set out to index, less any whose
+ * indexing was no longer wanted when its turn came.
+ */
+export type SmelterReconcileSummary =
+  components['schemas']['SmelterReconcileSummary'];
+
+export type SpecificResource = components['schemas']['SpecificResource'];
+
+/**
+ * The group and version of Xynolog's kinds. The group names who defines a kind,
+ * under the domain the knowledge bases' DIDs use; which knowledge base a
+ * document is about is said inside it.
+ */
+export type StackApiVersion = components['schemas']['StackApiVersion'];
+
+/**
+ * A knowledge base's record and the services that keep it: the Gateway, the
+ * Dispatcher, the Archivist, and the broker between them. They live and die
+ * with the knowledge base.
+ */
+export type StackKnowledgeBase = components['schemas']['StackKnowledgeBase'];
+
+/**
+ * stack.start's params: what xynolog start takes, but its help and its
+ * narration switches.
+ */
+export type StackStartParams = components['schemas']['StackStartParams'];
+
+/**
+ * A start that ran to its end: the stack as status reads it afterwards. A start
+ * that failed is an error, whatever it started before it did; its progress
+ * lines say what it did.
+ */
+export type StackStartResult = components['schemas']['StackStartResult'];
+
+/** stack.stop's params: what xynolog stop takes, but its help. */
+export type StackStopParams = components['schemas']['StackStopParams'];
+
+/**
+ * A stop that ran to its end: what status reads afterwards. A stop that failed
+ * is an error.
+ */
+export type StackStopResult = components['schemas']['StackStopResult'];
+
+export type StatusResponse = components['schemas']['StatusResponse'];
+
+/** status.snapshot's params. */
+export type StatusSnapshotParams =
+  components['schemas']['StatusSnapshotParams'];
+
+/**
+ * What xynolog status reports: each knowledge base with its own services, and
+ * each service the knowledge bases share, once, with the knowledge bases it
+ * serves.
+ */
+export type StatusSnapshotResult =
+  components['schemas']['StatusSnapshotResult'];
+
+/**
+ * One entry of the storage-uri index: the file
+ * `projections/storage-uri/<ab>/<cd>/<sha256 of the URI, hex>.json` under the
+ * state directory. It answers which resource's content is at a place in the
+ * working tree. Written as JSON indented by two spaces, `uri` first.
+ */
+export type StorageUriEntry = components['schemas']['StorageUriEntry'];
+
+/**
+ * A persisted domain event with metadata. Flat shape — event fields and
+ * metadata are peers.
+ */
+export type StoredEventResponse = components['schemas']['StoredEventResponse'];
+
+/**
+ * Base MIME types (no parameters) admitted by Xynolog. Membership is the
+ * create/yield gate — every member is storable, nameable, and uploadable. What
+ * more the system can do with a type (render, annotate, extract text, author)
+ * is curated per type in @xynolog/core's media-type registry, which is keyed by
+ * this enum.
+ */
+export type SupportedMediaType = components['schemas']['SupportedMediaType'];
+
+export type SvgSelector = components['schemas']['SvgSelector'];
+
+/**
+ * What a state home differs by (sign-in-store/README.md): macOS, Windows, and
+ * every other system.
+ */
+export type System = components['schemas']['System'];
+
+/**
+ * A single category within a tag schema (e.g. 'Issue' in IRAC, 'distinguished'
+ * in legal-citation-treatment). Each category carries methodology-bound
+ * semantics: a name, a description, and examples used in the LLM prompt.
+ */
+export type TagCategory = components['schemas']['TagCategory'];
+
+/**
+ * A structural-analysis schema (e.g. legal-irac, scientific-imrad,
+ * argument-toulmin). Defines a methodology framework as an id, name,
+ * description, domain hint, and an ordered list of categories. KBs and their
+ * skills register schemas with the runtime registry via
+ * `frame.addTagSchema(...)` at session start.
+ */
+export type TagSchema = components['schemas']['TagSchema'];
+
+/**
+ * Payload for frame:tag-schema-added domain event (system-level, no resourceId
+ * — fan-out is global to the KB).
+ */
+export type TagSchemaAddedPayload =
+  components['schemas']['TagSchemaAddedPayload'];
+
+/**
+ * The knowledge base's tag schemas: the file
+ * `projections/__system__/tagschemas.json` under the state directory, the sum
+ * of the `frame:tag-schema-added` events. Written as JSON indented by two
+ * spaces.
+ */
+export type TagSchemasProjection =
+  components['schemas']['TagSchemasProjection'];
+
+/**
+ * What a tagging job takes: passages of the resource are marked with categories
+ * of one tag schema.
+ */
+export type TaggingJobParams = components['schemas']['TaggingJobParams'];
+
+/**
+ * Which knowledge base an operation acts on: a local clone's stack, or a
+ * codespace's. The launcher resolves it as the command line resolves --root and
+ * --repo, and refuses a choice it would have to guess.
+ */
+export type Target = components['schemas']['Target'];
+
+export type TextPositionSelector =
+  components['schemas']['TextPositionSelector'];
+
+export type TextQuoteSelector = components['schemas']['TextQuoteSelector'];
+
+export type TextualBody = components['schemas']['TextualBody'];
+
+/**
+ * A W3C trace context, as a relayed frame's trace field carries it
+ * (bus/registry.json `trace`) and a held job states it as its `trace`: the
+ * trace a frame was sent under, so its reader's work is recorded in the same
+ * trace.
+ */
+export type TraceCarrier = components['schemas']['TraceCarrier'];
+
+/**
+ * The furthest a single unit got, and what it had counted when it got there. A
+ * unit left partway is resumed from its cursor rather than redone. A finished
+ * unit keeps its cursor: `next` at the length of the text, `size` the size its
+ * last piece was cut at, and its final `found`, `emitted` and `errors`, so that
+ * an attempt that skips the unit still counts it. A cursor never says a unit is
+ * finished, wherever it stands: `completedUnits` does. A unit is an entity type
+ * for a linking job, a category for a tagging job, and the job's own motivation
+ * for every other — which is why a unit-grain checkpoint alone is too coarse:
+ * those three have exactly one unit, so nothing could be recorded until the
+ * whole document was done.
+ *
+ * MERGE IS MONOTONE PER UNIT, not a union. `completedUnits` is a set and
+ * converges under concurrent snapshots because a set only grows; a cursor
+ * converges only if a stale snapshot can never move it backward.
+ *
+ * IT CARRIES THE UNIT'S RUNNING TALLIES TOO, and they are required. A resumed
+ * unit counts only the chunks it actually runs, so without them a retry's
+ * terminal record reports the remainder of the document as if it were the whole
+ * — measured at a `found` of 19 where the document yielded 25. The position and
+ * the tallies are ONE observation of the same committed chunk; splitting them
+ * would let a resume take the saving and still report a number nobody can
+ * trust.
+ */
+export type UnitCursor = components['schemas']['UnitCursor'];
+
+export type UpdateAnnotationBodyRequest =
+  components['schemas']['UpdateAnnotationBodyRequest'];
+
+/**
+ * A sign-in waits for a person: open the verification page and enter the code.
+ * The code is sent here and nowhere else — in no progress line, no log record
+ * and no diagnostic.
+ */
+export type UserAction = components['schemas']['UserAction'];
+
+/**
+ * The identity of whoever did something, a person or a software agent alike: a
+ * DID (`did:web:<domain>:users:<subject>`,
+ * `did:web:<domain>:agents:<subject>`), with no whitespace in it. Never a name,
+ * an address, or a row in a table. What follows `did:` is not constrained
+ * further: a subject is the issuer's, percent-encoded, and that encoding leaves
+ * some punctuation as it is.
+ */
+export type UserId = components['schemas']['UserId'];
+
+/**
+ * The authenticated principal, as this knowledge base names it.
+ *
+ * The `did` is the identity: it is what the bus stamps on every event, what
+ * resource creation is attributed to, and what a client must compare against to
+ * recognise its own work in the data. It is the only identifier: a row id would
+ * appear nowhere else in the system and correlate with nothing.
+ *
+ * The remaining fields exist to be displayed, and all of them come from the
+ * token's own claims.
+ */
+export type UserResponse = components['schemas']['UserResponse'];
+
+/**
+ * The vector store the launcher runs for the knowledge bases on a machine, each
+ * knowledge base's index in collections of its own. It belongs to no knowledge
+ * base, so its document is kept in the launcher's state home, in
+ * `stack/vectors.yaml`, not in a knowledge base's repository. A knowledge base
+ * keeps its index in it by naming `shared` at `spec.vectors`.
+ */
+export type VectorStore = components['schemas']['VectorStore'];
+
+/**
+ * The vector index a service writes or searches, and what that kind of index
+ * needs to be reached: one of the kinds `xynolog-vectors` has a store for, told
+ * apart by `type`.
+ */
+export type VectorsConfig = components['schemas']['VectorsConfig'];
+
+/**
+ * An embedding model served by Voyage AI. No service has been run against
+ * Voyage itself.
+ */
+export type VoyageEmbeddingConfig =
+  components['schemas']['VoyageEmbeddingConfig'];
+
+/**
+ * The payload of `weave:applied`: the Weaver has applied a resource's events to
+ * the graph up to this sequence number. Emitted after applying an event, or a
+ * batch's last event.
+ */
+export type WeaveApplied = components['schemas']['WeaveApplied'];
+
+/**
+ * Bus command to rebuild the graph projection from the event log — the whole
+ * graph when resourceId is absent, one resource when present. Served by the
+ * Weaver; replaces direct rebuild access, which does not survive the Weaver's
+ * container split.
+ */
+export type WeaveRebuildCommand = components['schemas']['WeaveRebuildCommand'];
+
+/**
+ * Everything a Weaver reads at boot: nothing in it is defaulted by the Weaver.
+ * The launcher writes it for the Weaver it starts, from the knowledge base's
+ * stack documents, and the Weaver reads it from the path its `--config` flag
+ * names (its image passes `/etc/xynolog/weaver.json`). Whoever starts a Weaver
+ * another way writes the same document: this schema is the contract, and a
+ * Weaver needs no launcher. Started without `--config`, or with a path that
+ * names no file, the Weaver refuses to start and says which. No secret is a
+ * value here: the graph database's password is named by the environment
+ * variable that holds it, and the Weaver's own service account is
+ * `XYNOLOG_OIDC_CLIENT_ID` and `XYNOLOG_OIDC_CLIENT_SECRET` in its environment.
+ * A document that does not validate is refused at boot, naming each failing
+ * field.
+ */
+export type WeaverConfig = components['schemas']['WeaverConfig'];
+
+/**
+ * The Weaver's health answer (WEAVER.md § Health). `status` is `ok` whenever
+ * the Weaver answers: it says nothing of whether the Weaver can reach the
+ * gateway or the graph.
+ */
+export type WeaverHealth = components['schemas']['WeaverHealth'];
+
+/** The job an engine holds: which it is, of what type, and since when. */
+export type WorkerActiveJob = components['schemas']['WorkerActiveJob'];
+
+/**
+ * Everything a worker reads at boot: nothing in it is defaulted by the worker.
+ * The launcher writes it for the machine's worker, from the knowledge bases on
+ * that worker's list: each local knowledge base as its start places it, from
+ * its stack documents, and each added by `xynolog worker kb add`, offered the
+ * engines of the local one it was added from. The worker reads it from the path
+ * its `--config` flag names (its image passes `/etc/xynolog/worker.json`).
+ * Whoever starts a worker another way writes the same document: this schema is
+ * the contract, and a worker needs no launcher. Started without `--config`, or
+ * with a path that names no file, the worker refuses to start and says which.
+ * No secret is a value here: a provider's key is named by the environment
+ * variable that holds it, and the key the worker signs in with at every
+ * knowledge base is `XYNOLOG_OIDC_CLIENT_KEY` in its environment, an RSA
+ * private key; each knowledge base names the client that holds its public half
+ * there. A document that does not validate is refused at boot, naming each
+ * failing field.
+ */
+export type WorkerConfig = components['schemas']['WorkerConfig'];
+
+/**
+ * One engine a worker runs: which it is, the jobs the worker claims to do with
+ * it, and where its provider is reached.
+ */
+export type WorkerEngineConfig = components['schemas']['WorkerEngineConfig'];
+
+/**
+ * One engine at one knowledge base: which it is, the jobs it claims, and what
+ * its claims can say of themselves (WORKER-CONTRACT V1).
+ */
+export type WorkerEngineHealth = components['schemas']['WorkerEngineHealth'];
+
+/**
+ * The Worker service's health answer (WORKER-SERVICE H1). It answers only once
+ * a knowledge base of its document is confirmed, so a 200 means it is working
+ * somewhere.
+ */
+export type WorkerHealth = components['schemas']['WorkerHealth'];
+
+/**
+ * One knowledge base a worker does jobs for: which it is, where its gateway is,
+ * the account the worker signs in as there, and the engines it offers it. The
+ * worker signs in, confirms the knowledge base and claims at each knowledge
+ * base apart from every other.
+ */
+export type WorkerKnowledgeBaseConfig =
+  components['schemas']['WorkerKnowledgeBaseConfig'];
+
+/**
+ * One knowledge base the worker serves, as its health says it. `did` and
+ * `engines` are there while it is `working`, and only then.
+ */
+export type WorkerKnowledgeBaseHealth =
+  components['schemas']['WorkerKnowledgeBaseHealth'];
+
+/**
+ * The shared worker that does knowledge bases' jobs: its image, its memory and
+ * its log level. They are shared, not any knowledge base's, so its document is
+ * kept in the launcher's state home, in `stack/workers.yaml`, not in a
+ * knowledge base's repository. A knowledge base's jobs are done when its
+ * Inference document gives a job an engine. A worker needs only the Gateway,
+ * and an issuer's token with the worker's role.
+ */
+export type WorkerPool = components['schemas']['WorkerPool'];
+
+/**
+ * A knowledge base's operational readings from Collector metrics.
+ * Request-tracking occupancy and queue depth are current gauges; completed and
+ * failed are worker counters since that worker process started. Missing
+ * readings are unknown, never zero.
+ */
+export type WorkloadStatus = components['schemas']['WorkloadStatus'];
+
+/**
+ * Bus command to create a cloned resource from a clone token. Bytes are stored
+ * by the upload path BEFORE this command is emitted, because bytes travel over
+ * HTTP and never over the bus — the command carries the storage coordinates,
+ * never content.
+ */
+export type YieldCloneCreateCommand =
+  components['schemas']['YieldCloneCreateCommand'];
+
+/** Success response after creating a cloned resource. */
+export type YieldCloneCreated = components['schemas']['YieldCloneCreated'];
+
+/**
+ * Command: stow an already-uploaded clone's bytes and append `yield:cloned`.
+ *
+ * The INNER half of the clone flow. `yield:clone-create` reaches the
+ * CloneTokenManager, which alone can validate the token and read the source's
+ * entity types; it then emits this so the Stower — the only appendEvent caller
+ * — writes the domain event.
+ *
+ * Distinct from `yield:create` because a clone is a distinct operation, not a
+ * creation with an extra field. It REQUIRES a parent, and that requirement is
+ * what a separate command expresses: an optional `parentResourceId` on the
+ * create command could not say that a clone without a parent is not a clone.
+ * `ResourceClonedPayload` requires it for the same reason.
+ *
+ * Generated resources are NOT clones: they carry provenance in `generatedFrom`
+ * and stay on `yield:create`.
+ */
+export type YieldClonePersistCommand =
+  components['schemas']['YieldClonePersistCommand'];
+
+/**
+ * Success reply after cloning a resource, matched to the originating command by
+ * correlationId.
+ */
+export type YieldClonePersistOk = components['schemas']['YieldClonePersistOk'];
+
+/** Bus command to request cloning a resource using a clone token. */
+export type YieldCloneResourceRequest =
+  components['schemas']['YieldCloneResourceRequest'];
+
+/** Bus command to request a clone token for a resource. */
+export type YieldCloneTokenRequest =
+  components['schemas']['YieldCloneTokenRequest'];
+
+/** Bus command to create a yielded resource in the knowledge base. */
+export type YieldCreateCommand = components['schemas']['YieldCreateCommand'];
+
+/**
+ * Success reply after creating a yielded resource, matched to the originating
+ * command by correlationId.
+ */
+export type YieldCreateOk = components['schemas']['YieldCreateOk'];
+
+/**
+ * A `yield` job's worker says the job is complete, with what a `yield` job
+ * reports.
+ */
+export type YieldJobCompleteCommand =
+  components['schemas']['YieldJobCompleteCommand'];
+
+/**
+ * Create a `yield` job: make a resource from a gathered context. It names no
+ * resource of its own: the job is about the resource its context focuses on,
+ * which the Dispatcher reads from `params.context.focus`.
+ */
+export type YieldJobCreateCommand =
+  components['schemas']['YieldJobCreateCommand'];
+
+/**
+ * What a `yield` job reports when it has made its resource. The worker creates
+ * the resource first (the create round trip returns its id), then emits
+ * job:complete carrying it, so resourceId is always present on the wire.
+ */
+export type YieldJobDone = components['schemas']['YieldJobDone'];
+
+/** `yield` jobs. */
+export type YieldJobFilter = components['schemas']['YieldJobFilter'];
+
+/**
+ * A pending `yield` job, announced with what it is asked to make and without
+ * its `context`.
+ */
+export type YieldJobQueuedEvent = components['schemas']['YieldJobQueuedEvent'];
+
+/**
+ * What a `yield` job reports when it concludes without failing: the resource it
+ * made, or a decline. Neither names its kind: a decline is the one with
+ * `declined`.
+ */
+export type YieldJobResult = components['schemas']['YieldJobResult'];
+
+/** Bus command to update a yielded resource's storage content. */
+export type YieldUpdateCommand = components['schemas']['YieldUpdateCommand'];
+
+/**
+ * Success reply after updating a yielded resource, matched to the originating
+ * command by correlationId.
+ */
+export type YieldUpdateOk = components['schemas']['YieldUpdateOk'];
+
+/** The resource a yield command wrote, by its id. */
+export type YieldedResource = components['schemas']['YieldedResource'];
+
 /**
  * A frame delivered on a channel, its payload a P, what the channel carries:
  * with its envelope, who emitted it and the trace its reader's work continues,

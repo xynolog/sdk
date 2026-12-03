@@ -17,14 +17,11 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom';
-import type { components } from '@xynolog/core';
+import type { JobProgress, JobProgressMessage } from '@xynolog/core';
 import {
   DelegateProgress,
   type DelegateProgressTranslations,
 } from '../DelegateProgress';
-
-type JobProgress = components['schemas']['JobProgress'];
-type JobProgressMessage = components['schemas']['JobProgressMessage'];
 
 describe('DelegateProgress', () => {
   it('renders provider-free — no session, no context, no providers', () => {

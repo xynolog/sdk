@@ -8,6 +8,10 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `@xynolog/core` names every component schema of the gateway's spec as a
+  type of its own (`Annotation`, `ResourceDescriptor`, `GatheredContext`,
+  …), generated with the rest of `types.ts`, where the SDK named some 70 of
+  them by hand as `components['schemas']['X']`.
 - `@xynolog/core` exports `heard(channel, frame)`, Protocol's `bus.heard`
   (protocol#156): what a typed read of `channel` gives for one frame its
   transport carried. A program that reads several channels as one stream, in
@@ -61,7 +65,8 @@ the coming release's, and gathers its changes as they land.
   (each method's params and result, whether it runs alone and what it sends,
   each notification's params, by their schemas), `CONTROL_API_VERSION`,
   `ControlParams<M>`, `ControlResult<M>`, `ControlNotificationParams<N>`,
-  `ControlErrorData`, and the control codes, `ControlErrorCode`.
+  and the control codes, `ControlErrorCode`. A control error's data is
+  `ErrorData`.
 - The tables the services keep to, each its JSON typed as its own schema
   (`records['ServiceEnvironmentVariable']`, …), and `SERVICE_TABLES`
   holding each by its file: the variables each service reads and its boot
@@ -138,6 +143,11 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** five types take the name of the component schema that types
+  them: `HealthCheckResponse` is `HealthResponse`, `UserInfo` is
+  `UserResponse`, and `JobCompletion`, `MarkJobCompletion` and
+  `YieldJobCompletion` are `JobCompleteCommand`, `MarkJobCompleteCommand`
+  and `YieldJobCompleteCommand`.
 - The SDK takes protocol#154 and protocol#155, with no change in what it
   writes or how a signal fails. A number a payload carries without naming
   it was already read as a double and written as Number::toString writes

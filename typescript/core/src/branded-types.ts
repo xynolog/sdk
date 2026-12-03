@@ -5,14 +5,6 @@
  * different string types at compile time.
  */
 
-import type { components } from './types';
-
-// ============================================================================
-// OPENAPI-GENERATED TYPES (use directly from spec)
-// ============================================================================
-
-export type Motivation = components['schemas']['Motivation'];
-
 // ============================================================================
 // SYSTEM IDENTIFIERS
 // ============================================================================
@@ -30,5 +22,3 @@ export function entityType(value: string): EntityType {
 export function baseUrl(value: string): BaseUrl {
   return value as BaseUrl;
 }
-
-// Motivation is an OpenAPI enum — use its values directly, no helper needed.

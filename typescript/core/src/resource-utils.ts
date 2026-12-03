@@ -2,15 +2,11 @@
  * Helper functions for working with W3C ResourceDescriptor
  */
 
-import type { components } from './types';
+import type { Representation, ResourceDescriptor, ResourceId } from './types';
 import { TransportError } from './errors';
 import type { TransportErrorCode } from './error-codes';
-import type { ResourceDescriptor } from './graph';
-import type { ResourceId } from './identifiers';
 import { derivesTextOf, textSourceOf } from './media-types';
 import { decodeWithCharset } from './text-encoding';
-
-type Representation = components['schemas']['Representation'];
 
 /**
  * Get the resource ID from @id property

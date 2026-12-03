@@ -412,7 +412,7 @@ let typescript =
 // Authority:   protocol/specs/src/client/timing.json
 // Regenerate:  make generate  (codegen/lib/timing/typescript.ml)
 
-import type { RetryBudget } from './retry';
+import type { RetryBudget } from './types';
 
 /** timer wait request a retry retry wait open an the wait gateway request stream closed peer peer an timer peer reply gateway an gateway closed the wait request emit emit emit an emit reply the closed. */
 export const REFRESH_RETRY: RetryBudget = { attempts: 4, initialDelayMs: 500, maxDelayMs: 4000 };

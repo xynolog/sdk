@@ -26,10 +26,15 @@
  * always states its motivation.
  */
 import { describe, it, expect } from 'vitest';
-import type { components } from '../types';
+import type {
+  YieldJobDone,
+  JobResult,
+  JobType,
+  JobCreateCommand,
+  GenerationJobParams,
+  JobClaimCommand,
+} from '../types';
 import { resourceId } from '../identifiers';
-
-type YieldJobDone = components['schemas']['YieldJobDone'];
 
 describe('YieldJobDone — the id is always there (A1)', () => {
   it('a result with every field is the wire shape', () => {
@@ -47,8 +52,6 @@ describe('YieldJobDone — the id is always there (A1)', () => {
     expect(missing).toBeDefined();
   });
 });
-
-type JobResult = components['schemas']['JobResult'];
 
 function describeResult(r: JobResult): string {
   if ('declined' in r) return r.reason;
@@ -90,10 +93,6 @@ describe('JobResult — told apart by its own members, with no `kind` (A2, A3)',
     expect(prefixed).toBeDefined();
   });
 });
-
-type JobType = components['schemas']['JobType'];
-type JobCreateCommand = components['schemas']['JobCreateCommand'];
-type GenerationJobParams = components['schemas']['GenerationJobParams'];
 
 const R = resourceId('res-1');
 const generation: GenerationJobParams = {
@@ -192,8 +191,6 @@ describe('a job description is its jobType and enough parameters (A4)', () => {
     expect(twice).toBeDefined();
   });
 });
-
-type JobClaimCommand = components['schemas']['JobClaimCommand'];
 
 describe('a claim names fields of the job description (A5)', () => {
   it('each entry is a partial description', () => {

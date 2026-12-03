@@ -8,15 +8,16 @@ import type {
   ClientTiming,
   Bus,
   components,
+  MarkJobCompleteCommand,
 } from '@xynolog/core';
 import { isMarkJobResult, isReportedJobResult } from '@xynolog/core';
-import type { DelegationObservable, MarkJobCompletion } from '../awaitable';
+import type { DelegationObservable } from '../awaitable';
 import { delegated, type DelegatedVerb } from './delegation';
 import { signal } from './signal';
 import type { MarkNamespace } from './surface';
 
 /** A `mark` job's completion, as its follower hears or learns it. */
-const MARK: DelegatedVerb<MarkJobCompletion> = {
+const MARK: DelegatedVerb<MarkJobCompleteCommand> = {
   jobType: 'mark',
   heard: (frame) => (frame.jobType === 'mark' ? frame : undefined),
   learned: (status, resourceId) => {
@@ -105,7 +106,7 @@ export class Mark implements MarkNamespace {
   delegate(
     resourceId: ResourceId,
     params: MarkJobParams,
-  ): DelegationObservable<MarkJobCompletion> {
+  ): DelegationObservable<MarkJobCompleteCommand> {
     return delegated(
       this.wire,
       this.bus,

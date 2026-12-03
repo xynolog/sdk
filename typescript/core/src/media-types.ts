@@ -33,7 +33,7 @@
  * `undefined` branch is mandatory wherever stored types are read.
  */
 
-import type { components } from './types';
+import type { SupportedMediaType } from './types';
 import {
   EXTENSION_ALIASES,
   MEDIA_TYPE_ROWS,
@@ -43,7 +43,6 @@ import {
   type TextSource,
 } from './media-type-registry';
 
-export type SupportedMediaType = components['schemas']['SupportedMediaType'];
 export type { AnchoringModel, MediaTypeCapabilities, RenderMode, TextSource };
 
 /**

@@ -10,9 +10,9 @@ import { describe, test, expect } from 'vitest';
 import { BehaviorSubject } from 'rxjs';
 import { EventBus } from '../event-bus';
 import { Bus, Refused, type BusPrimitive } from '../bus';
-import { resourceId, type ResourceId } from '../identifiers';
-import type { GatheredContext } from '../payload-types';
+import { resourceId } from '../identifiers';
 import { DEFAULT_CLIENT_TIMING } from '../client-timing';
+import type { GatheredContext, ResourceId } from '../types';
 
 const OP = 'gather:resource-requested' as const;
 const RESULT = 'gather:resource-complete' as const;

@@ -53,10 +53,10 @@ export function isReportedJobResult(
  * does not pass here unseen.
  */
 export function isMarkJobResult(
-  result: import('./payload-types').JobResult,
-): result is import('./payload-types').MarkJobResult {
+  result: import('./types').JobResult,
+): result is import('./types').MarkJobResult {
   if ('resourceId' in result) return false;
-  result satisfies import('./payload-types').MarkJobResult;
+  result satisfies import('./types').MarkJobResult;
   return true;
 }
 
@@ -65,9 +65,9 @@ export function isMarkJobResult(
  * resource it made, or a decline. Told as `isMarkJobResult` tells its own.
  */
 export function isYieldJobResult(
-  result: import('./payload-types').JobResult,
-): result is import('./payload-types').YieldJobResult {
+  result: import('./types').JobResult,
+): result is import('./types').YieldJobResult {
   if ('found' in result) return false;
-  result satisfies import('./payload-types').YieldJobResult;
+  result satisfies import('./types').YieldJobResult;
   return true;
 }

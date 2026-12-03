@@ -11,7 +11,8 @@
  * Coordinates are PDF points, bottom-left origin (Y increases upward).
  */
 import { describe, it, expect } from 'vitest';
-import { locate, type AnchoredText } from '../pdf-anchoring';
+import { locate } from '../pdf-anchoring';
+import type { AnchoredText } from '../types';
 
 //   y=700  Hello world again        (page 1)
 //   y=680  Second line              (page 1)

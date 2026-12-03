@@ -1,6 +1,6 @@
 'use client';
 
-import type { ResourceId } from '@xynolog/core';
+import type { ResourceId, ResourceDescriptor } from '@xynolog/core';
 import React, { useState, useCallback, useRef, useMemo } from 'react';
 import {
   TranslationProvider,
@@ -18,7 +18,6 @@ import { JsonLdView } from '../annotation-popups/JsonLdView';
 import type {
   Annotation,
   AnnotationId,
-  ResourceDescriptor as XynologResource,
   EventMap,
   AnchorRect,
 } from '@xynolog/core';
@@ -60,7 +59,7 @@ import type { AnnotationsCollection } from '../../types/annotation-props';
  *   Archivist → event log → SSE → EventBus → sdk cache invalidation → live queries
  */
 interface Props {
-  resource: XynologResource & { content: string };
+  resource: ResourceDescriptor & { content: string };
   annotations: AnnotationsCollection;
   /** Session for the shown resource — its client mutates/invalidates, its bus feeds annotation events. */
   session: XynologSession | null;
