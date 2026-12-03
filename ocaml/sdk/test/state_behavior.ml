@@ -18,6 +18,7 @@ let annotation value =
   nullable (fun id -> text (Identifiers.Annotation_id.to_string id)) value
 
 let json = Yojson.Safe.to_string
+let raw value = Yojson.Safe.from_string (Yojson.Raw.to_string value)
 let assoc fields = `Assoc fields
 
 (* An object's members in order of their names. *)
@@ -43,9 +44,18 @@ let rec matches expected actual =
           | Some actual -> matches value actual
           | None -> false)
         wanted
-  | `Assoc [ ("code", code) ], `Assoc fields
-    when List.mem_assoc "message" fields ->
-      List.assoc_opt "code" fields = Some code
+  (* An error is compared on what the case states of it: its code, its
+     message, or both. *)
+  | `Assoc stated, `Assoc fields
+    when stated <> []
+         && List.for_all
+              (fun (name, _) -> name = "code" || name = "message")
+              stated
+         && List.mem_assoc "code" fields
+         && List.mem_assoc "message" fields ->
+      List.for_all
+        (fun (name, value) -> List.assoc_opt name fields = Some value)
+        stated
   | `List a, `List b ->
       List.length a = List.length b && List.for_all2 matches a b
   | _ -> normalize expected = normalize actual
@@ -305,7 +315,9 @@ let run_case ~fixture (row : Units.cases_item) =
             watch "progressMotivation"
               (M.progress_motivation unit)
               (nullable text);
-            watch "progress" (M.progress unit) (nullable Fun.id);
+            watch "progress" (M.progress unit)
+              (nullable (fun progress ->
+                   raw (Records.Job_progress.to_json progress)));
             watch "failure" (M.failure unit) (nullable failure);
             watch "jobId" (M.job_id unit) (nullable text);
           ] )
@@ -339,8 +351,12 @@ let run_case ~fixture (row : Units.cases_item) =
           [
             watch "isGenerating" (Y.is_generating unit) (fun value ->
                 `Bool value);
-            watch "progress" (Y.progress unit) (nullable Fun.id);
-            watch "outcome" (Y.outcome unit) (nullable Fun.id);
+            watch "progress" (Y.progress unit)
+              (nullable (fun progress ->
+                   raw (Records.Job_progress.to_json progress)));
+            watch "outcome" (Y.outcome unit)
+              (nullable (fun done_ ->
+                   raw (Records.Yield_job_done.to_json done_)));
             watch "failure" (Y.failure unit) (nullable failure);
             watch "jobId" (Y.job_id unit) (nullable text);
           ] )
@@ -384,18 +400,24 @@ let run_case ~fixture (row : Units.cases_item) =
               G.gather_resource unit (resource "resourceId" args)
           | _ -> assert false
         in
-        let identity value = value and bool value = `Bool value in
+        let context context = raw (Records.Gathered_context.to_json context)
+        and failure (value : Request_failure.t) =
+          assoc
+            [
+              ("code", text (Error_codes.Request_failure_code.code value.code));
+              ("message", text value.message);
+            ]
+        and bool value = `Bool value in
         ( (fun () -> G.dispose unit),
           invoke,
           [
-            watch "context" (G.context unit) (nullable identity);
+            watch "context" (G.context unit) (nullable context);
             watch "loading" (G.loading unit) bool;
-            watch "error" (G.error unit) (nullable identity);
+            watch "error" (G.error unit) (nullable failure);
             watch "annotationId" (G.annotation_id unit) annotation;
-            watch "resourceContext" (G.resource_context unit)
-              (nullable identity);
+            watch "resourceContext" (G.resource_context unit) (nullable context);
             watch "resourceLoading" (G.resource_loading unit) bool;
-            watch "resourceError" (G.resource_error unit) (nullable identity);
+            watch "resourceError" (G.resource_error unit) (nullable failure);
           ] )
     | "hoverDwell" ->
         let unit =

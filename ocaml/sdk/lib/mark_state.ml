@@ -9,7 +9,8 @@ type t = {
     * Records.Pending_annotation.t option State_value.writer;
   delegating : string option State_value.t * string option State_value.writer;
   progress :
-    Yojson.Safe.t option State_value.t * Yojson.Safe.t option State_value.writer;
+    Records.Job_progress.t option State_value.t
+    * Records.Job_progress.t option State_value.writer;
   motivation : string option State_value.t * string option State_value.writer;
   failure :
     Delegation.failure option State_value.t
@@ -152,22 +153,19 @@ let request_delegate t params =
             if State_value.get (fst t.progress) = None then
               set t.progress
                 (Some
-                   (Yojson.Safe.from_string
-                      (Yojson.Raw.to_string
-                         (Records.Job_progress.to_json
-                            {
-                              percentage = 0.;
-                              message = None;
-                              annotation_id = None;
-                              current = None;
-                              processed = None;
-                              total = None;
-                              entities_found = None;
-                              entities_expected = None;
-                              entities_emitted = None;
-                              completed_items = None;
-                              request_params = None;
-                            }))));
+                   {
+                     Records.Job_progress.percentage = 0.;
+                     message = None;
+                     annotation_id = None;
+                     current = None;
+                     processed = None;
+                     total = None;
+                     entities_found = None;
+                     entities_expected = None;
+                     entities_emitted = None;
+                     completed_items = None;
+                     request_params = None;
+                   });
             Option.iter
               (fun motivation ->
                 publish t B.Channels.mark_delegate_timeout
@@ -185,8 +183,7 @@ let request_delegate t params =
                 (Some (Records.Job_created_result_response.of_model data).job_id);
               arm ()
           | Progress { data } ->
-              set t.progress
-                (Some (Yojson.Safe.from_string (Models.encode data)));
+              set t.progress (Some (Records.Job_progress.of_model data));
               arm ()
           | Failed _ -> arm ()
           | Complete _ | Refused _ -> ())
