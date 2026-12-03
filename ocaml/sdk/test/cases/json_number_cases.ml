@@ -41,9 +41,12 @@ let table : t =
         `e` and its sign (`1e+21`, `1e-7`). Each is written with the fewest \
         significant digits that read back as the same double, negative zero is \
         written `0`, and a number is written with no `+` sign. The text a \
-        number is read as is a JSON number of any spelling. A number no double \
-        holds exactly is written as the double nearest it: `9007199254740993` \
-        is written `9007199254740992`. An integer past 2^53 in magnitude is so \
+        number is read as is a JSON number of any spelling. A text that IEEE \
+        754's rounding takes past the greatest finite double, to an infinity \
+        (`1e400`), is read as no number: the frame that holds it is refused, \
+        as specs/src/bus/frame-cases.json states. A number no double holds \
+        exactly is written as the double nearest it: `9007199254740993` is \
+        written `9007199254740992`. An integer past 2^53 in magnitude is so \
         written too: no reader holds one exactly that holds a JSON number as a \
         double, so I-JSON (RFC 7493, its section 2.2) does not count it \
         interoperable, and an implementation that holds a carried integer \

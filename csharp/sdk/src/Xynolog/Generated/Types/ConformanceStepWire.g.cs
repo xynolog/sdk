@@ -9,7 +9,7 @@ public sealed record ConformanceStepWire
 {
     [global::Xynolog.Serialization.Wire("wire")] public required string Wire { get; init; }
     [global::Xynolog.Serialization.Wire("at")] public global::Xynolog.Types.ConformanceStepWireAt? At { get; init; }
-    [global::Xynolog.Serialization.Wire("status")] public long? Status { get; init; }
+    [global::Xynolog.Serialization.Wire("status")] public global::Xynolog.Types.HttpStatus? Status { get; init; }
     [global::Xynolog.Serialization.Wire("params")] public global::System.Text.Json.JsonElement? Params { get; init; }
     [global::Xynolog.Serialization.Wire("body")] public global::System.Text.Json.JsonElement? Body { get; init; }
     [global::Xynolog.Serialization.Wire("token")] public global::System.Text.Json.JsonElement? Token { get; init; }

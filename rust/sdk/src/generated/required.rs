@@ -257,6 +257,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     Shape {
                         kinds: Some(&[Kind::Integer]),
                         enumeration: Some(&[Listed::Number(3.0)]),
+                        minimum: Some(1.0),
                         maximum: Some(9007199254740991.0),
                         ..NONE
                     },
@@ -321,6 +322,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                                     "p",
                                     Shape {
                                         kinds: Some(&[Kind::Integer]),
+                                        minimum: Some(1.0),
                                         maximum: Some(9007199254740991.0),
                                         ..NONE
                                     },
@@ -365,6 +367,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                         kinds: Some(&[Kind::Array]),
                         items: Some(&Shape {
                             kinds: Some(&[Kind::Integer]),
+                            minimum: Some(1.0),
                             maximum: Some(9007199254740991.0),
                             ..NONE
                         }),
@@ -376,6 +379,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     Shape {
                         kinds: Some(&[Kind::Integer]),
                         enumeration: Some(&[Listed::Number(3.0)]),
+                        minimum: Some(1.0),
                         maximum: Some(9007199254740991.0),
                         ..NONE
                     },
@@ -1473,6 +1477,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     "limit",
                     Shape {
                         kinds: Some(&[Kind::Integer]),
+                        minimum: Some(1.0),
                         maximum: Some(9007199254740991.0),
                         ..NONE
                     },
@@ -1622,6 +1627,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     "newIndex",
                     Shape {
                         kinds: Some(&[Kind::Integer]),
+                        minimum: Some(0.0),
                         maximum: Some(9007199254740991.0),
                         ..NONE
                     },
@@ -1630,6 +1636,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     "oldIndex",
                     Shape {
                         kinds: Some(&[Kind::Integer]),
+                        minimum: Some(0.0),
                         maximum: Some(9007199254740991.0),
                         ..NONE
                     },
@@ -4674,14 +4681,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 ("code", of(&[Kind::String])),
                 ("detail", of(&[Kind::String])),
                 ("failureClass", reference("FailureClass")),
-                (
-                    "status",
-                    Shape {
-                        kinds: Some(&[Kind::Integer]),
-                        maximum: Some(9007199254740991.0),
-                        ..NONE
-                    },
-                ),
+                ("status", reference("HttpStatus")),
             ],
             closed: Some(&["code", "detail", "failureClass", "status"]),
             ..NONE
@@ -5031,14 +5031,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                             },
                         ),
                         ("headers", of(&[Kind::Object])),
-                        (
-                            "status",
-                            Shape {
-                                kinds: Some(&[Kind::Integer]),
-                                maximum: Some(9007199254740991.0),
-                                ..NONE
-                            },
-                        ),
+                        ("status", reference("HttpStatus")),
                         (
                             "waited",
                             Shape {
@@ -6247,6 +6240,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                                     "number",
                                     Shape {
                                         kinds: Some(&[Kind::Integer]),
+                                        minimum: Some(-9007199254740991.0),
                                         maximum: Some(9007199254740991.0),
                                         ..NONE
                                     },
@@ -6563,6 +6557,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     Shape {
                         kinds: Some(&[Kind::Integer]),
                         enumeration: Some(&[Listed::Number(1.0)]),
+                        minimum: Some(1.0),
                         maximum: Some(9007199254740991.0),
                         ..NONE
                     },
@@ -7448,6 +7443,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                                                 "rpc",
                                                 Shape {
                                                     kinds: Some(&[Kind::Integer]),
+                                                    minimum: Some(-9007199254740991.0),
                                                     maximum: Some(9007199254740991.0),
                                                     ..NONE
                                                 },
@@ -8535,6 +8531,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 "sequenceNumber",
                 Shape {
                     kinds: Some(&[Kind::Integer]),
+                    minimum: Some(1.0),
                     maximum: Some(9007199254740991.0),
                     ..NONE
                 },
@@ -8579,6 +8576,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                                 kinds: Some(&[Kind::Array]),
                                 items: Some(&Shape {
                                     kinds: Some(&[Kind::Integer]),
+                                    minimum: Some(1.0),
                                     maximum: Some(9007199254740991.0),
                                     ..NONE
                                 }),
@@ -8731,6 +8729,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     "annotationCount",
                     Shape {
                         kinds: Some(&[Kind::Integer]),
+                        minimum: Some(0.0),
                         maximum: Some(9007199254740991.0),
                         ..NONE
                     },
@@ -8752,6 +8751,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     "size",
                     Shape {
                         kinds: Some(&[Kind::Integer]),
+                        minimum: Some(0.0),
                         maximum: Some(9007199254740991.0),
                         ..NONE
                     },
@@ -9439,6 +9439,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                                     kinds: Some(&[Kind::Object]),
                                     values: Some(&Shape {
                                         kinds: Some(&[Kind::Integer]),
+                                        minimum: Some(0.0),
                                         maximum: Some(9007199254740991.0),
                                         ..NONE
                                     }),
@@ -11122,6 +11123,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     "attempt",
                     Shape {
                         kinds: Some(&[Kind::Integer]),
+                        minimum: Some(1.0),
                         maximum: Some(9007199254740991.0),
                         ..NONE
                     },
@@ -11131,6 +11133,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     "foundCount",
                     Shape {
                         kinds: Some(&[Kind::Integer]),
+                        minimum: Some(0.0),
                         maximum: Some(9007199254740991.0),
                         ..NONE
                     },
@@ -11143,6 +11146,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     "totalSteps",
                     Shape {
                         kinds: Some(&[Kind::Integer]),
+                        minimum: Some(0.0),
                         maximum: Some(9007199254740991.0),
                         ..NONE
                     },
@@ -11400,6 +11404,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     "attempt",
                     Shape {
                         kinds: Some(&[Kind::Integer]),
+                        minimum: Some(1.0),
                         maximum: Some(9007199254740991.0),
                         ..NONE
                     },
@@ -11475,6 +11480,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     "attempt",
                     Shape {
                         kinds: Some(&[Kind::Integer]),
+                        minimum: Some(1.0),
                         maximum: Some(9007199254740991.0),
                         ..NONE
                     },
@@ -11685,6 +11691,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                                     "foundCount",
                                     Shape {
                                         kinds: Some(&[Kind::Integer]),
+                                        minimum: Some(0.0),
                                         maximum: Some(9007199254740991.0),
                                         ..NONE
                                     },
@@ -11693,6 +11700,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                                     "persistedCount",
                                     Shape {
                                         kinds: Some(&[Kind::Integer]),
+                                        minimum: Some(0.0),
                                         maximum: Some(9007199254740991.0),
                                         ..NONE
                                     },
@@ -11707,6 +11715,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                                                 "counted",
                                                 Shape {
                                                     kinds: Some(&[Kind::Integer]),
+                                                    minimum: Some(0.0),
                                                     maximum: Some(9007199254740991.0),
                                                     ..NONE
                                                 },
@@ -11715,6 +11724,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                                                 "found",
                                                 Shape {
                                                     kinds: Some(&[Kind::Integer]),
+                                                    minimum: Some(0.0),
                                                     maximum: Some(9007199254740991.0),
                                                     ..NONE
                                                 },
@@ -11723,6 +11733,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                                                 "pieces",
                                                 Shape {
                                                     kinds: Some(&[Kind::Integer]),
+                                                    minimum: Some(0.0),
                                                     maximum: Some(9007199254740991.0),
                                                     ..NONE
                                                 },
@@ -11764,6 +11775,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     "entitiesEmitted",
                     Shape {
                         kinds: Some(&[Kind::Integer]),
+                        minimum: Some(0.0),
                         maximum: Some(9007199254740991.0),
                         ..NONE
                     },
@@ -11772,6 +11784,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     "entitiesExpected",
                     Shape {
                         kinds: Some(&[Kind::Integer]),
+                        minimum: Some(0.0),
                         maximum: Some(9007199254740991.0),
                         ..NONE
                     },
@@ -11780,6 +11793,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     "entitiesFound",
                     Shape {
                         kinds: Some(&[Kind::Integer]),
+                        minimum: Some(0.0),
                         maximum: Some(9007199254740991.0),
                         ..NONE
                     },
@@ -11790,6 +11804,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     "processed",
                     Shape {
                         kinds: Some(&[Kind::Integer]),
+                        minimum: Some(0.0),
                         maximum: Some(9007199254740991.0),
                         ..NONE
                     },
@@ -11826,6 +11841,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     "total",
                     Shape {
                         kinds: Some(&[Kind::Integer]),
+                        minimum: Some(0.0),
                         maximum: Some(9007199254740991.0),
                         ..NONE
                     },
@@ -11884,6 +11900,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     "count",
                     Shape {
                         kinds: Some(&[Kind::Integer]),
+                        minimum: Some(0.0),
                         maximum: Some(9007199254740991.0),
                         ..NONE
                     },
@@ -11930,6 +11947,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     "count",
                     Shape {
                         kinds: Some(&[Kind::Integer]),
+                        minimum: Some(0.0),
                         maximum: Some(9007199254740991.0),
                         ..NONE
                     },
@@ -11972,6 +11990,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     "count",
                     Shape {
                         kinds: Some(&[Kind::Integer]),
+                        minimum: Some(0.0),
                         maximum: Some(9007199254740991.0),
                         ..NONE
                     },
@@ -12131,6 +12150,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     "attempt",
                     Shape {
                         kinds: Some(&[Kind::Integer]),
+                        minimum: Some(1.0),
                         maximum: Some(9007199254740991.0),
                         ..NONE
                     },
@@ -12191,6 +12211,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     "attempt",
                     Shape {
                         kinds: Some(&[Kind::Integer]),
+                        minimum: Some(1.0),
                         maximum: Some(9007199254740991.0),
                         ..NONE
                     },
@@ -12215,6 +12236,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     "totalSteps",
                     Shape {
                         kinds: Some(&[Kind::Integer]),
+                        minimum: Some(0.0),
                         maximum: Some(9007199254740991.0),
                         ..NONE
                     },
@@ -13599,6 +13621,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                             "persisted",
                             Shape {
                                 kinds: Some(&[Kind::Integer]),
+                                minimum: Some(0.0),
                                 maximum: Some(9007199254740991.0),
                                 ..NONE
                             },
@@ -13693,6 +13716,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     "attempt",
                     Shape {
                         kinds: Some(&[Kind::Integer]),
+                        minimum: Some(1.0),
                         maximum: Some(9007199254740991.0),
                         ..NONE
                     },
@@ -13755,6 +13779,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                         kinds: Some(&[Kind::Object]),
                         values: Some(&Shape {
                             kinds: Some(&[Kind::Integer]),
+                            minimum: Some(0.0),
                             maximum: Some(9007199254740991.0),
                             ..NONE
                         }),
@@ -13801,6 +13826,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     "underReportedPieces",
                     Shape {
                         kinds: Some(&[Kind::Integer]),
+                        minimum: Some(0.0),
                         maximum: Some(9007199254740991.0),
                         ..NONE
                     },
@@ -14797,6 +14823,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     "lowConfidenceWords",
                     Shape {
                         kinds: Some(&[Kind::Integer]),
+                        minimum: Some(0.0),
                         maximum: Some(9007199254740991.0),
                         ..NONE
                     },
@@ -14806,6 +14833,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     "totalWords",
                     Shape {
                         kinds: Some(&[Kind::Integer]),
+                        minimum: Some(0.0),
                         maximum: Some(9007199254740991.0),
                         ..NONE
                     },
@@ -15014,6 +15042,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     "page",
                     Shape {
                         kinds: Some(&[Kind::Integer]),
+                        minimum: Some(1.0),
                         maximum: Some(9007199254740991.0),
                         ..NONE
                     },
@@ -15046,6 +15075,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     "page",
                     Shape {
                         kinds: Some(&[Kind::Integer]),
+                        minimum: Some(1.0),
                         maximum: Some(9007199254740991.0),
                         ..NONE
                     },
@@ -15946,6 +15976,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         "RequestId",
         Shape {
             kinds: Some(&[Kind::String, Kind::Integer]),
+            minimum: Some(-9007199254740991.0),
             maximum: Some(9007199254740991.0),
             ..NONE
         },
@@ -15998,6 +16029,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     "contentByteSize",
                     Shape {
                         kinds: Some(&[Kind::Integer]),
+                        minimum: Some(0.0),
                         maximum: Some(9007199254740991.0),
                         ..NONE
                     },
@@ -16032,6 +16064,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     "contentByteSize",
                     Shape {
                         kinds: Some(&[Kind::Integer]),
+                        minimum: Some(0.0),
                         maximum: Some(9007199254740991.0),
                         ..NONE
                     },
@@ -16310,6 +16343,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     "contentByteSize",
                     Shape {
                         kinds: Some(&[Kind::Integer]),
+                        minimum: Some(0.0),
                         maximum: Some(9007199254740991.0),
                         ..NONE
                     },
@@ -16475,6 +16509,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     "forwardPort",
                     Shape {
                         kinds: Some(&[Kind::Integer]),
+                        minimum: Some(1.0),
                         maximum: Some(9007199254740991.0),
                         ..NONE
                     },
@@ -18005,6 +18040,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 "hoverDelayMs",
                 Shape {
                     kinds: Some(&[Kind::Integer]),
+                    minimum: Some(0.0),
                     maximum: Some(9007199254740991.0),
                     ..NONE
                 },
@@ -19574,6 +19610,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     "version",
                     Shape {
                         kinds: Some(&[Kind::Integer]),
+                        minimum: Some(1.0),
                         maximum: Some(9007199254740991.0),
                         ..NONE
                     },
@@ -20691,6 +20728,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     "sequenceNumber",
                     Shape {
                         kinds: Some(&[Kind::Integer]),
+                        minimum: Some(1.0),
                         maximum: Some(9007199254740991.0),
                         ..NONE
                     },
@@ -21377,6 +21415,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     "byteSize",
                     Shape {
                         kinds: Some(&[Kind::Integer]),
+                        minimum: Some(0.0),
                         maximum: Some(9007199254740991.0),
                         ..NONE
                     },
@@ -21417,6 +21456,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     "byteSize",
                     Shape {
                         kinds: Some(&[Kind::Integer]),
+                        minimum: Some(0.0),
                         maximum: Some(9007199254740991.0),
                         ..NONE
                     },
@@ -21491,6 +21531,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     "byteSize",
                     Shape {
                         kinds: Some(&[Kind::Integer]),
+                        minimum: Some(0.0),
                         maximum: Some(9007199254740991.0),
                         ..NONE
                     },
@@ -21548,6 +21589,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     "attempt",
                     Shape {
                         kinds: Some(&[Kind::Integer]),
+                        minimum: Some(1.0),
                         maximum: Some(9007199254740991.0),
                         ..NONE
                     },
@@ -21669,6 +21711,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     "byteSize",
                     Shape {
                         kinds: Some(&[Kind::Integer]),
+                        minimum: Some(0.0),
                         maximum: Some(9007199254740991.0),
                         ..NONE
                     },
@@ -22163,6 +22206,7 @@ const CLIENT_OPTION_DEFAULTS_DEFAULTS_ITEMS_SCHEMA: Shape = Shape {
                     "maximum",
                     Shape {
                         kinds: Some(&[Kind::Integer]),
+                        minimum: Some(-9007199254740991.0),
                         maximum: Some(9007199254740991.0),
                         ..NONE
                     },
@@ -22171,6 +22215,7 @@ const CLIENT_OPTION_DEFAULTS_DEFAULTS_ITEMS_SCHEMA: Shape = Shape {
                     "minimum",
                     Shape {
                         kinds: Some(&[Kind::Integer]),
+                        minimum: Some(-9007199254740991.0),
                         maximum: Some(9007199254740991.0),
                         ..NONE
                     },

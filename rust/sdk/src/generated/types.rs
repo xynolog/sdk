@@ -542,7 +542,7 @@ held!(AnchoredTextDeclinedEntry);
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct AnchoredTextDeclinedEntryV;
 
-constant!(AnchoredTextDeclinedEntryV, i64, 3);
+constant!(AnchoredTextDeclinedEntryV, u64, 3);
 
 /// The keys of the entries the anchored-text store holds under the stamp last stated: one checksum for each set of bytes whose text is stored, in no order.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -665,7 +665,7 @@ pub struct AnchoredTextExtractedEntry {
     /// 1-indexed pages this extraction could not read — present only for partially covered documents (class C).
     #[serde(rename = "unreadPages")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub unread_pages: Option<Vec<i64>>,
+    pub unread_pages: Option<Vec<u64>>,
 }
 
 impl AnchoredTextExtractedEntry {
@@ -697,7 +697,7 @@ held!(AnchoredTextExtractedEntry);
 #[serde(deny_unknown_fields)]
 pub struct AnchoredTextExtractedEntryLinesItem {
     /// The page, counted from 1.
-    pub p: i64,
+    pub p: u64,
     /// The line's vertical position in PDF points, from the bottom of the page.
     #[serde(serialize_with = "crate::json_number::write")]
     pub y: f64,
@@ -713,7 +713,7 @@ pub struct AnchoredTextExtractedEntryLinesItem {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct AnchoredTextExtractedEntryV;
 
-constant!(AnchoredTextExtractedEntryV, i64, 3);
+constant!(AnchoredTextExtractedEntryV, u64, 3);
 
 /// The stamp an anchored-text store's entries are taken under: which PDF reader and which OCR engine derived them. Its writer states it before it writes or lists an entry; an entry stored under another stamp is answered to no reader.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -1929,7 +1929,7 @@ pub struct AttributedEvent {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub resource_id: Option<ResourceId>,
     /// Event schema version
-    pub version: i64,
+    pub version: u64,
     /// Event-type-specific payload
     pub payload: serde_json::Map<String, serde_json::Value>,
     pub metadata: EventMetadata,
@@ -1945,7 +1945,7 @@ impl AttributedEvent {
         r#type: impl Into<String>,
         timestamp: impl Into<String>,
         user_id: UserId,
-        version: i64,
+        version: u64,
         payload: serde_json::Map<String, serde_json::Value>,
         metadata: EventMetadata,
         agent: Agent,
@@ -2715,7 +2715,7 @@ pub struct BrowseEventsRequest {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub user_id: Option<UserId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub limit: Option<i64>,
+    pub limit: Option<u64>,
 }
 
 impl BrowseEventsRequest {
@@ -2890,9 +2890,9 @@ held!(BrowseResourceOpenEvent);
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct BrowseResourceReorderEvent {
     #[serde(rename = "oldIndex")]
-    pub old_index: i64,
+    pub old_index: u64,
     #[serde(rename = "newIndex")]
-    pub new_index: i64,
+    pub new_index: u64,
 }
 
 schema!(BrowseResourceReorderEvent);
@@ -6041,7 +6041,7 @@ pub struct ConformanceFailure {
     pub code: Option<String>,
     /// The HTTP status, when a server stated one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub status: Option<i64>,
+    pub status: Option<HttpStatus>,
     /// A job failure's class, when it has one.
     #[serde(rename = "failureClass")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -6954,7 +6954,7 @@ pub struct ConformanceStepWire {
     pub at: Option<ConformanceStepWireAt>,
     /// The status it was answered with.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub status: Option<i64>,
+    pub status: Option<HttpStatus>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub params: Option<serde_json::Value>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -7821,7 +7821,7 @@ held!(DiscoveryDocument);
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct DiscoveryDocumentVersion;
 
-constant!(DiscoveryDocumentVersion, i64, 1);
+constant!(DiscoveryDocumentVersion, u64, 1);
 
 /// The knowledge bases a launcher manages: none is a launcher that manages nothing.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -8430,7 +8430,7 @@ pub struct EnrichedResourceEvent {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub resource_id: Option<ResourceId>,
     /// Event schema version
-    pub version: i64,
+    pub version: u64,
     /// Event-type-specific payload
     pub payload: serde_json::Map<String, serde_json::Value>,
     pub metadata: EventMetadata,
@@ -8446,7 +8446,7 @@ impl EnrichedResourceEvent {
         r#type: impl Into<String>,
         timestamp: impl Into<String>,
         user_id: UserId,
-        version: i64,
+        version: u64,
         payload: serde_json::Map<String, serde_json::Value>,
         metadata: EventMetadata,
     ) -> Self {
@@ -8814,7 +8814,7 @@ pub struct ErrorsCodesTransportCodesItemStatusLimitRefusalsItem {
 pub struct EventMetadata {
     /// Monotonic position in the event log (ordering authority)
     #[serde(rename = "sequenceNumber")]
-    pub sequence_number: i64,
+    pub sequence_number: u64,
 }
 
 schema!(EventMetadata);
@@ -8866,7 +8866,7 @@ pub struct ExtractedText {
     /// 1-indexed pages this extraction could not read — present only for partially covered documents (class C).
     #[serde(rename = "unreadPages")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub unread_pages: Option<Vec<i64>>,
+    pub unread_pages: Option<Vec<u64>>,
 }
 
 impl ExtractedText {
@@ -9139,7 +9139,7 @@ pub struct FileEntry {
     /// Path relative to project root
     pub path: String,
     /// File size in bytes
-    pub size: i64,
+    pub size: u64,
     /// Last modified time (ISO 8601)
     pub mtime: String,
     /// True if this file is a tracked resource in the Knowledge Base
@@ -9155,7 +9155,7 @@ pub struct FileEntry {
     /// Number of annotations on this resource (only when tracked is true)
     #[serde(rename = "annotationCount")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub annotation_count: Option<i64>,
+    pub annotation_count: Option<u64>,
     /// DID of the resource's creator — the first of its derived `wasAttributedTo`, the requester as the knowledge base recorded it (only when tracked is true)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub creator: Option<String>,
@@ -9166,7 +9166,7 @@ impl FileEntry {
     pub fn new(
         name: impl Into<String>,
         path: impl Into<String>,
-        size: i64,
+        size: u64,
         mtime: impl Into<String>,
         tracked: bool,
     ) -> Self {
@@ -10296,7 +10296,7 @@ pub struct GatheredContextMetadata {
     /// Global frequency counts for entity types (for IDF-like weighting). A KB-wide statistic, not a neighborhood property — kept here rather than on the graph.
     #[serde(rename = "entityTypeFrequencies")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub entity_type_frequencies: Option<std::collections::BTreeMap<String, i64>>,
+    pub entity_type_frequencies: Option<std::collections::BTreeMap<String, u64>>,
 }
 
 /// Semantically similar passages from across the knowledge base, found via vector search
@@ -12044,18 +12044,18 @@ pub struct JobCompletedPayload {
     pub job_type: JobType,
     /// Which attempt produced this event, 1-based (a first run is 1). ALWAYS present: the queue re-runs a failed job silently, so an operator reading progress or a terminal record has no other way to tell a re-run from a first run — and provider spend, already counted in xynolog_inference_tokens_total, cannot be attributed to a repeated document without it. Stated rather than inferred from absence, because 'attempt 1' is a fact the emitter always knows.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub attempt: Option<i64>,
+    pub attempt: Option<u64>,
     /// Annotation this job was attached to, when applicable
     #[serde(rename = "annotationId")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub annotation_id: Option<AnnotationId>,
     #[serde(rename = "totalSteps")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub total_steps: Option<i64>,
+    pub total_steps: Option<u64>,
     /// For detection: total entities found
     #[serde(rename = "foundCount")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub found_count: Option<i64>,
+    pub found_count: Option<u64>,
     /// For generation: ID of generated resource
     #[serde(rename = "resultResourceId")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -12302,7 +12302,7 @@ pub struct JobFailCommand {
     pub job_type: JobType,
     /// Which attempt produced this event, 1-based (a first run is 1). ALWAYS present: the queue re-runs a failed job silently, so an operator reading progress or a terminal record has no other way to tell a re-run from a first run — and provider spend, already counted in xynolog_inference_tokens_total, cannot be attributed to a repeated document without it. Stated rather than inferred from absence, because 'attempt 1' is a fact the emitter always knows.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub attempt: Option<i64>,
+    pub attempt: Option<u64>,
     /// Annotation this job is attached to, when applicable. Lets the UI route failure feedback (error toast, revert state) to a specific annotation.
     #[serde(rename = "annotationId")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -12408,7 +12408,7 @@ pub struct JobFailedPayload {
     pub job_type: JobType,
     /// Which attempt produced this event, 1-based (a first run is 1). ALWAYS present: the queue re-runs a failed job silently, so an operator reading progress or a terminal record has no other way to tell a re-run from a first run — and provider spend, already counted in xynolog_inference_tokens_total, cannot be attributed to a repeated document without it. Stated rather than inferred from absence, because 'attempt 1' is a fact the emitter always knows.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub attempt: Option<i64>,
+    pub attempt: Option<u64>,
     /// Annotation this job was attached to, when applicable
     #[serde(rename = "annotationId")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -12765,22 +12765,22 @@ pub struct JobProgress {
     pub current: Option<JobProgressCurrent>,
     /// Items completed so far, zero-based — the item in `current` is the one after these. Paired with `total`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub processed: Option<i64>,
+    pub processed: Option<u64>,
     /// Items this run will process in all.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub total: Option<i64>,
+    pub total: Option<u64>,
     /// Entities found so far (a linking job)
     #[serde(rename = "entitiesFound")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub entities_found: Option<i64>,
+    pub entities_found: Option<u64>,
     /// Cumulative mentions the count-verifier priced across the pieces accepted so far — the denominator for a real progress bar (found of ~expected). Approximate by nature (the count saturates on very large pieces) and monotonically growing within a run. ABSENT when the provider does not verify detection yield, or before any piece has been priced: no claim, never zero.
     #[serde(rename = "entitiesExpected")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub entities_expected: Option<i64>,
+    pub entities_expected: Option<u64>,
     /// Annotations emitted so far (a linking job)
     #[serde(rename = "entitiesEmitted")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub entities_emitted: Option<i64>,
+    pub entities_emitted: Option<u64>,
     /// Per-item results for the items already finished, for the UI's completed log. Generic across flows for the same reason `current` is.
     #[serde(rename = "completedItems")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -12900,14 +12900,14 @@ impl JobProgressAnalyzingTagsCode {
 pub struct JobProgressCompleteCreated {
     pub code: JobProgressCompleteCreatedCode,
     /// How many annotations were created
-    pub count: i64,
+    pub count: u64,
     /// The motivation of the job, and so of what it created. A client words it in its own language.
     pub motivation: Motivation,
 }
 
 impl JobProgressCompleteCreated {
     /// The `JobProgressCompleteCreated` that states these and nothing else.
-    pub fn new(count: i64, motivation: Motivation) -> Self {
+    pub fn new(count: u64, motivation: Motivation) -> Self {
         Self {
             code: JobProgressCompleteCreatedCode::CompleteCreated,
             count,
@@ -12980,11 +12980,11 @@ pub struct JobProgressCompletedItemsItem {
     pub value: String,
     /// Annotations found for it.
     #[serde(rename = "foundCount")]
-    pub found_count: i64,
+    pub found_count: u64,
     /// Annotations actually persisted for it — post-dedupe and post-durability-acknowledgement, so it counts what the event log holds, not what the model proposed. Beside foundCount this is the per-unit yield the sizing work is judged by. Present on flows whose units persist as they complete (a linking job); the tagging flow reports the same fact as byCategory on its result, because its annotations are built after the per-category loop.
     #[serde(rename = "persistedCount")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub persisted_count: Option<i64>,
+    pub persisted_count: Option<u64>,
     /// Present only when pieces of this unit were accepted at the subdivision floor while a count call said more was present. The unit completed, but incompletely — this carries the EVIDENCE (found vs counted, over how many pieces), never a judgment against any expected yield. Absent means complete: genuinely absent, not defaulted.
     #[serde(rename = "underReported")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -12993,7 +12993,7 @@ pub struct JobProgressCompletedItemsItem {
 
 impl JobProgressCompletedItemsItem {
     /// The `JobProgressCompletedItemsItem` that states these and nothing else.
-    pub fn new(value: impl Into<String>, found_count: i64) -> Self {
+    pub fn new(value: impl Into<String>, found_count: u64) -> Self {
         Self {
             value: value.into(),
             found_count,
@@ -13007,11 +13007,11 @@ impl JobProgressCompletedItemsItem {
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct JobProgressCompletedItemsItemUnderReported {
     /// Floor-accepted pieces in this unit.
-    pub pieces: i64,
+    pub pieces: u64,
     /// Annotations extraction did find on those pieces — every span write-time-verified.
-    pub found: i64,
+    pub found: u64,
     /// Mentions the count calls reported across those pieces (approximate by nature).
-    pub counted: i64,
+    pub counted: u64,
 }
 
 /// Writing detected annotations back to the resource.
@@ -13019,12 +13019,12 @@ pub struct JobProgressCompletedItemsItemUnderReported {
 pub struct JobProgressCreatingAnnotations {
     pub code: JobProgressCreatingAnnotationsCode,
     /// How many annotations are being created
-    pub count: i64,
+    pub count: u64,
 }
 
 impl JobProgressCreatingAnnotations {
     /// The `JobProgressCreatingAnnotations` that states these and nothing else.
-    pub fn new(count: i64) -> Self {
+    pub fn new(count: u64) -> Self {
         Self {
             code: JobProgressCreatingAnnotationsCode::CreatingAnnotations,
             count,
@@ -13098,12 +13098,12 @@ impl JobProgressCreatingResourceCode {
 pub struct JobProgressCreatingTagAnnotations {
     pub code: JobProgressCreatingTagAnnotationsCode,
     /// How many annotations are being created
-    pub count: i64,
+    pub count: u64,
 }
 
 impl JobProgressCreatingTagAnnotations {
     /// The `JobProgressCreatingTagAnnotations` that states these and nothing else.
-    pub fn new(count: i64) -> Self {
+    pub fn new(count: u64) -> Self {
         Self {
             code: JobProgressCreatingTagAnnotationsCode::CreatingTagAnnotations,
             count,
@@ -13546,7 +13546,7 @@ pub struct JobReportProgressCommand {
     pub job_type: JobType,
     /// Which attempt produced this event, 1-based (a first run is 1). ALWAYS present: the queue re-runs a failed job silently, so an operator reading progress or a terminal record has no other way to tell a re-run from a first run — and provider spend, already counted in xynolog_inference_tokens_total, cannot be attributed to a repeated document without it. Stated rather than inferred from absence, because 'attempt 1' is a fact the emitter always knows.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub attempt: Option<i64>,
+    pub attempt: Option<u64>,
     /// Annotation this job is attached to, when applicable. Lets the UI attach progress visuals to a specific annotation (e.g. a reference whose generation is running).
     #[serde(rename = "annotationId")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -13708,7 +13708,7 @@ pub struct JobStartCommand {
     pub annotation_id: Option<AnnotationId>,
     /// Which attempt produced this event, 1-based (a first run is 1). ALWAYS present: the queue re-runs a failed job silently, so an operator reading progress or a terminal record has no other way to tell a re-run from a first run — and provider spend, already counted in xynolog_inference_tokens_total, cannot be attributed to a repeated document without it. Stated rather than inferred from absence, because 'attempt 1' is a fact the emitter always knows.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub attempt: Option<i64>,
+    pub attempt: Option<u64>,
 }
 
 impl JobStartCommand {
@@ -13741,7 +13741,7 @@ pub struct JobStartedPayload {
     pub annotation_id: Option<AnnotationId>,
     #[serde(rename = "totalSteps")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub total_steps: Option<i64>,
+    pub total_steps: Option<u64>,
 }
 
 impl JobStartedPayload {
@@ -15562,7 +15562,7 @@ held!(MarkCommitOk);
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct MarkCommitOkResponse {
     /// Annotations the command named that are durable in the event log. Equals the batch size on success, on a first commit and on a retry alike — the commit appends only what the resource does not already hold, so a wholly-redundant retry has still succeeded and says so. Not an append tally: a caller must never have to read a 0 as 'all good'.
-    pub persisted: i64,
+    pub persisted: u64,
     /// Ids the batch covers, whether appended now or already present.
     #[serde(rename = "annotationIds")]
     pub annotation_ids: Vec<AnnotationId>,
@@ -15670,7 +15670,7 @@ pub struct MarkJobCompleteCommand {
     pub job_type: MarkJobCompleteCommandJobType,
     /// Which attempt produced this event, 1-based (a first run is 1). ALWAYS present: the queue re-runs a failed job silently, so an operator reading progress or a terminal record has no other way to tell a re-run from a first run — and provider spend, already counted in xynolog_inference_tokens_total, cannot be attributed to a repeated document without it. Stated rather than inferred from absence, because 'attempt 1' is a fact the emitter always knows.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub attempt: Option<i64>,
+    pub attempt: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub result: Option<MarkJobResult>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -15778,11 +15778,11 @@ pub struct MarkJobDone {
     /// The annotations persisted per category. A tagging job's; absent from every other.
     #[serde(rename = "byCategory")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub by_category: Option<std::collections::BTreeMap<String, i64>>,
+    pub by_category: Option<std::collections::BTreeMap<String, u64>>,
     /// Total floor-accepted under-reported pieces across the job's units. Absent means none — the per-unit evidence rides the terminal progress frame's completedItems; this keeps the result self-describing without the progress stream.
     #[serde(rename = "underReportedPieces")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub under_reported_pieces: Option<i64>,
+    pub under_reported_pieces: Option<u64>,
     /// Pieces whose yield was to be checked against a count and was not: the count failed, was cut off, or answered no count. What they found was kept unchecked. Absent means none: every piece that was to be checked was. A job whose provider checks no yield has none.
     #[serde(rename = "uncheckedPieces")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -16780,9 +16780,9 @@ pub struct OcrConfidence {
     pub mean: f64,
     /// Words the engine was unsure of.
     #[serde(rename = "lowConfidenceWords")]
-    pub low_confidence_words: i64,
+    pub low_confidence_words: u64,
     #[serde(rename = "totalWords")]
-    pub total_words: i64,
+    pub total_words: u64,
 }
 
 schema!(OcrConfidence);
@@ -17194,7 +17194,7 @@ held!(PdfClass);
 #[serde(deny_unknown_fields)]
 pub struct PdfCoordinate {
     /// The page the rectangle is on.
-    pub page: i64,
+    pub page: u64,
     /// The rectangle's x.
     #[serde(serialize_with = "crate::json_number::write")]
     pub x: f64,
@@ -17220,7 +17220,7 @@ pub struct PdfTextItem {
     /// Offset into AnchoredText.text, in Unicode code points from its start, exclusive.
     pub end: u64,
     /// 1-indexed page number.
-    pub page: i64,
+    pub page: u64,
     #[serde(serialize_with = "crate::json_number::write")]
     pub x: f64,
     #[serde(serialize_with = "crate::json_number::write")]
@@ -18341,7 +18341,7 @@ pub struct ResourceClonedPayload {
     pub content_checksum: String,
     #[serde(rename = "contentByteSize")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub content_byte_size: Option<i64>,
+    pub content_byte_size: Option<u64>,
     /// Where the clone's bytes are, on the resource's primary Representation — the same single home `yield:created` writes to.
     #[serde(rename = "storageUri")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -18398,7 +18398,7 @@ pub struct ResourceCreatedPayload {
     pub content_checksum: String,
     #[serde(rename = "contentByteSize")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub content_byte_size: Option<i64>,
+    pub content_byte_size: Option<u64>,
     #[serde(rename = "entityTypes")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub entity_types: Option<Vec<String>>,
@@ -18987,7 +18987,7 @@ pub struct ResourceUpdatedPayload {
     pub content_checksum: String,
     #[serde(rename = "contentByteSize")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub content_byte_size: Option<i64>,
+    pub content_byte_size: Option<u64>,
 }
 
 impl ResourceUpdatedPayload {
@@ -19260,7 +19260,7 @@ pub struct Root {
     /// For a codespace root: the port on this machine its knowledge base is forwarded to, when one is recorded.
     #[serde(rename = "forwardPort")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub forward_port: Option<i64>,
+    pub forward_port: Option<u64>,
     /// For a codespace root: whether the recorded forward is alive.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub forwarded: Option<bool>,
@@ -21409,7 +21409,7 @@ held!(SettingsGetParams);
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct SettingsHoverDelayChangedEvent {
     #[serde(rename = "hoverDelayMs")]
-    pub hover_delay_ms: i64,
+    pub hover_delay_ms: u64,
 }
 
 schema!(SettingsHoverDelayChangedEvent);
@@ -22715,7 +22715,7 @@ pub struct StoredEventResponse {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub resource_id: Option<ResourceId>,
     /// Event schema version
-    pub version: i64,
+    pub version: u64,
     /// Event-type-specific payload
     pub payload: serde_json::Map<String, serde_json::Value>,
     pub metadata: EventMetadata,
@@ -22728,7 +22728,7 @@ impl StoredEventResponse {
         r#type: impl Into<String>,
         timestamp: impl Into<String>,
         user_id: UserId,
-        version: i64,
+        version: u64,
         payload: serde_json::Map<String, serde_json::Value>,
         metadata: EventMetadata,
     ) -> Self {
@@ -24630,7 +24630,7 @@ pub struct WeaveApplied {
     pub resource_id: ResourceId,
     /// The resource-stream sequence of the last applied event.
     #[serde(rename = "sequenceNumber")]
-    pub sequence_number: i64,
+    pub sequence_number: u64,
 }
 
 schema!(WeaveApplied);
@@ -25330,7 +25330,7 @@ pub struct YieldCloneCreateCommand {
     #[serde(rename = "contentChecksum")]
     pub content_checksum: String,
     #[serde(rename = "byteSize")]
-    pub byte_size: i64,
+    pub byte_size: u64,
     pub format: ContentFormat,
     #[serde(rename = "archiveOriginal")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -25344,7 +25344,7 @@ impl YieldCloneCreateCommand {
         name: impl Into<String>,
         storage_uri: impl Into<String>,
         content_checksum: impl Into<String>,
-        byte_size: i64,
+        byte_size: u64,
         format: ContentFormat,
     ) -> Self {
         Self {
@@ -25392,7 +25392,7 @@ pub struct YieldClonePersistCommand {
     #[serde(rename = "contentChecksum")]
     pub content_checksum: String,
     #[serde(rename = "byteSize")]
-    pub byte_size: i64,
+    pub byte_size: u64,
     pub format: ContentFormat,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub language: Option<String>,
@@ -25411,7 +25411,7 @@ impl YieldClonePersistCommand {
         name: impl Into<String>,
         storage_uri: impl Into<String>,
         content_checksum: impl Into<String>,
-        byte_size: i64,
+        byte_size: u64,
         format: ContentFormat,
         parent_resource_id: ResourceId,
     ) -> Self {
@@ -25482,7 +25482,7 @@ pub struct YieldCreateCommand {
     #[serde(rename = "contentChecksum")]
     pub content_checksum: String,
     #[serde(rename = "byteSize")]
-    pub byte_size: i64,
+    pub byte_size: u64,
     pub format: ContentFormat,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub language: Option<String>,
@@ -25509,7 +25509,7 @@ impl YieldCreateCommand {
         name: impl Into<String>,
         storage_uri: impl Into<String>,
         content_checksum: impl Into<String>,
-        byte_size: i64,
+        byte_size: u64,
         format: ContentFormat,
     ) -> Self {
         Self {
@@ -25569,7 +25569,7 @@ pub struct YieldJobCompleteCommand {
     pub job_type: YieldJobCompleteCommandJobType,
     /// Which attempt produced this event, 1-based (a first run is 1). ALWAYS present: the queue re-runs a failed job silently, so an operator reading progress or a terminal record has no other way to tell a re-run from a first run — and provider spend, already counted in xynolog_inference_tokens_total, cannot be attributed to a repeated document without it. Stated rather than inferred from absence, because 'attempt 1' is a fact the emitter always knows.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub attempt: Option<i64>,
+    pub attempt: Option<u64>,
     /// The annotation the job's context was focused on, when it was focused on one. Lets a client route the completion to that annotation.
     #[serde(rename = "annotationId")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -25839,7 +25839,7 @@ pub struct YieldUpdateCommand {
     #[serde(rename = "contentChecksum")]
     pub content_checksum: String,
     #[serde(rename = "byteSize")]
-    pub byte_size: i64,
+    pub byte_size: u64,
 }
 
 impl YieldUpdateCommand {
@@ -25848,7 +25848,7 @@ impl YieldUpdateCommand {
         resource_id: ResourceId,
         storage_uri: impl Into<String>,
         content_checksum: impl Into<String>,
-        byte_size: i64,
+        byte_size: u64,
     ) -> Self {
         Self {
             _user_id: None,

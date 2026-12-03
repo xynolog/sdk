@@ -201,6 +201,44 @@ export const table: Table = {
       reason: 'malformed',
     },
     {
+      why: "a request id is an integer as low as every SDK holds exactly: -(2^53 - 1), its schema's least, is read",
+      schema: 'RequestId',
+      value: -9007199254740991,
+    },
+    {
+      why: "a request id below -(2^53 - 1) is below its schema's least, and no SDK that holds a number as a double holds it exactly: it is malformed",
+      schema: 'RequestId',
+      value: -9007199254740993,
+      refused: true,
+      member: '',
+      reason: 'malformed',
+    },
+    {
+      why: "an attempt is counted from 1: a first run's, 1, is read",
+      schema: 'JobFailCommand',
+      value: {
+        resourceId: 'res-1',
+        jobId: 'job-1',
+        jobType: 'mark',
+        attempt: 1,
+        error: 'the provider is gone',
+      },
+    },
+    {
+      why: 'an attempt is counted from 1: an attempt of 0 is below its least, and is malformed',
+      schema: 'JobFailCommand',
+      value: {
+        resourceId: 'res-1',
+        jobId: 'job-1',
+        jobType: 'mark',
+        attempt: 0,
+        error: 'the provider is gone',
+      },
+      refused: true,
+      member: 'attempt',
+      reason: 'malformed',
+    },
+    {
       why: "an inference document names each provider it reaches by a provider's name",
       schema: 'Inference',
       value: {

@@ -2841,7 +2841,7 @@ end
 module Conformance_failure : sig
   type t = {
     code : string option;
-    status : int option;
+    status : Http_status.t option;
     failure_class : Enums.Failure_class.t option;
     detail : string;
   }
@@ -4000,7 +4000,7 @@ module Conformance_step_wire : sig
   type t = {
     wire : string;
     at : At.t option;
-    status : int option;
+    status : Http_status.t option;
     params : Yojson.Raw.t Types.presence;
     body : Yojson.Raw.t Types.presence;
     token : Yojson.Raw.t Types.presence;

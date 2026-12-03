@@ -235,6 +235,7 @@ let shape_12 () =
             any with
             kinds = Some [ Integer ];
             enum = Some [ `Intlit "3" ];
+            minimum = Some "1";
             maximum = Some "9007199254740991";
           } );
       ];
@@ -299,6 +300,7 @@ let shape_15 () =
                         {
                           any with
                           kinds = Some [ Integer ];
+                          minimum = Some "1";
                           maximum = Some "9007199254740991";
                         } );
                       ( "words",
@@ -335,6 +337,7 @@ let shape_15 () =
                 {
                   any with
                   kinds = Some [ Integer ];
+                  minimum = Some "1";
                   maximum = Some "9007199254740991";
                 };
           } );
@@ -343,6 +346,7 @@ let shape_15 () =
             any with
             kinds = Some [ Integer ];
             enum = Some [ `Intlit "3" ];
+            minimum = Some "1";
             maximum = Some "9007199254740991";
           } );
       ];
@@ -1361,6 +1365,7 @@ let shape_68 () =
           {
             any with
             kinds = Some [ Integer ];
+            minimum = Some "1";
             maximum = Some "9007199254740991";
           } );
         ("resourceId", { any with reference = Some "ResourceId" });
@@ -1506,12 +1511,14 @@ let shape_80 () =
           {
             any with
             kinds = Some [ Integer ];
+            minimum = Some "0";
             maximum = Some "9007199254740991";
           } );
         ( "oldIndex",
           {
             any with
             kinds = Some [ Integer ];
+            minimum = Some "0";
             maximum = Some "9007199254740991";
           } );
       ];
@@ -2755,12 +2762,14 @@ let shape_105 () =
                                       {
                                         any with
                                         kinds = Some [ Integer ];
+                                        minimum = Some "-9007199254740991";
                                         maximum = Some "9007199254740991";
                                       } );
                                     ( "minimum",
                                       {
                                         any with
                                         kinds = Some [ Integer ];
+                                        minimum = Some "-9007199254740991";
                                         maximum = Some "9007199254740991";
                                       } );
                                     ( "type",
@@ -4477,12 +4486,7 @@ let shape_115 () =
         ("code", { any with kinds = Some [ String ] });
         ("detail", { any with kinds = Some [ String ] });
         ("failureClass", { any with reference = Some "FailureClass" });
-        ( "status",
-          {
-            any with
-            kinds = Some [ Integer ];
-            maximum = Some "9007199254740991";
-          } );
+        ("status", { any with reference = Some "HttpStatus" });
       ];
     closed = Some [ "code"; "detail"; "failureClass"; "status" ];
   }
@@ -4755,12 +4759,7 @@ let shape_118 () =
                       ];
                 } );
               ("headers", { any with kinds = Some [ Object ] });
-              ( "status",
-                {
-                  any with
-                  kinds = Some [ Integer ];
-                  maximum = Some "9007199254740991";
-                } );
+              ("status", { any with reference = Some "HttpStatus" });
               ( "waited",
                 {
                   any with
@@ -5759,6 +5758,7 @@ let shape_124 () =
                         {
                           any with
                           kinds = Some [ Integer ];
+                          minimum = Some "-9007199254740991";
                           maximum = Some "9007199254740991";
                         } );
                     ];
@@ -6029,6 +6029,7 @@ let shape_139 () =
             any with
             kinds = Some [ Integer ];
             enum = Some [ `Intlit "1" ];
+            minimum = Some "1";
             maximum = Some "9007199254740991";
           } );
       ];
@@ -6760,6 +6761,7 @@ let shape_161 () =
                                 {
                                   any with
                                   kinds = Some [ Integer ];
+                                  minimum = Some "-9007199254740991";
                                   maximum = Some "9007199254740991";
                                 } );
                             ];
@@ -7617,6 +7619,7 @@ let shape_162 () =
           {
             any with
             kinds = Some [ Integer ];
+            minimum = Some "1";
             maximum = Some "9007199254740991";
           } );
       ];
@@ -7666,6 +7669,7 @@ let shape_164 () =
                       {
                         any with
                         kinds = Some [ Integer ];
+                        minimum = Some "1";
                         maximum = Some "9007199254740991";
                       };
                 } );
@@ -7807,6 +7811,7 @@ let shape_172 () =
           {
             any with
             kinds = Some [ Integer ];
+            minimum = Some "0";
             maximum = Some "9007199254740991";
           } );
         ("creator", { any with kinds = Some [ String ] });
@@ -7824,6 +7829,7 @@ let shape_172 () =
           {
             any with
             kinds = Some [ Integer ];
+            minimum = Some "0";
             maximum = Some "9007199254740991";
           } );
         ("tracked", { any with kinds = Some [ Boolean ] });
@@ -8416,6 +8422,7 @@ let shape_192 () =
                         {
                           any with
                           kinds = Some [ Integer ];
+                          minimum = Some "0";
                           maximum = Some "9007199254740991";
                         };
                   } );
@@ -9867,6 +9874,7 @@ let shape_243 () =
           {
             any with
             kinds = Some [ Integer ];
+            minimum = Some "1";
             maximum = Some "9007199254740991";
           } );
         ("durability", { any with reference = Some "DurabilityEvidence" });
@@ -9874,6 +9882,7 @@ let shape_243 () =
           {
             any with
             kinds = Some [ Integer ];
+            minimum = Some "0";
             maximum = Some "9007199254740991";
           } );
         ("jobId", { any with reference = Some "JobId" });
@@ -9884,6 +9893,7 @@ let shape_243 () =
           {
             any with
             kinds = Some [ Integer ];
+            minimum = Some "0";
             maximum = Some "9007199254740991";
           } );
       ];
@@ -10118,6 +10128,7 @@ let shape_250 () =
           {
             any with
             kinds = Some [ Integer ];
+            minimum = Some "1";
             maximum = Some "9007199254740991";
           } );
         ( "completedUnits",
@@ -10187,6 +10198,7 @@ let shape_252 () =
           {
             any with
             kinds = Some [ Integer ];
+            minimum = Some "1";
             maximum = Some "9007199254740991";
           } );
         ("durability", { any with reference = Some "DurabilityEvidence" });
@@ -10376,12 +10388,14 @@ let shape_260 () =
                         {
                           any with
                           kinds = Some [ Integer ];
+                          minimum = Some "0";
                           maximum = Some "9007199254740991";
                         } );
                       ( "persistedCount",
                         {
                           any with
                           kinds = Some [ Integer ];
+                          minimum = Some "0";
                           maximum = Some "9007199254740991";
                         } );
                       ( "underReported",
@@ -10395,18 +10409,21 @@ let shape_260 () =
                                 {
                                   any with
                                   kinds = Some [ Integer ];
+                                  minimum = Some "0";
                                   maximum = Some "9007199254740991";
                                 } );
                               ( "found",
                                 {
                                   any with
                                   kinds = Some [ Integer ];
+                                  minimum = Some "0";
                                   maximum = Some "9007199254740991";
                                 } );
                               ( "pieces",
                                 {
                                   any with
                                   kinds = Some [ Integer ];
+                                  minimum = Some "0";
                                   maximum = Some "9007199254740991";
                                 } );
                             ];
@@ -10440,18 +10457,21 @@ let shape_260 () =
           {
             any with
             kinds = Some [ Integer ];
+            minimum = Some "0";
             maximum = Some "9007199254740991";
           } );
         ( "entitiesExpected",
           {
             any with
             kinds = Some [ Integer ];
+            minimum = Some "0";
             maximum = Some "9007199254740991";
           } );
         ( "entitiesFound",
           {
             any with
             kinds = Some [ Integer ];
+            minimum = Some "0";
             maximum = Some "9007199254740991";
           } );
         ("message", { any with reference = Some "JobProgressMessage" });
@@ -10460,6 +10480,7 @@ let shape_260 () =
           {
             any with
             kinds = Some [ Integer ];
+            minimum = Some "0";
             maximum = Some "9007199254740991";
           } );
         ( "requestParams",
@@ -10495,6 +10516,7 @@ let shape_260 () =
           {
             any with
             kinds = Some [ Integer ];
+            minimum = Some "0";
             maximum = Some "9007199254740991";
           } );
       ];
@@ -10549,6 +10571,7 @@ let shape_263 () =
           {
             any with
             kinds = Some [ Integer ];
+            minimum = Some "0";
             maximum = Some "9007199254740991";
           } );
         ("motivation", { any with reference = Some "Motivation" });
@@ -10589,6 +10612,7 @@ let shape_265 () =
           {
             any with
             kinds = Some [ Integer ];
+            minimum = Some "0";
             maximum = Some "9007199254740991";
           } );
       ];
@@ -10627,6 +10651,7 @@ let shape_267 () =
           {
             any with
             kinds = Some [ Integer ];
+            minimum = Some "0";
             maximum = Some "9007199254740991";
           } );
       ];
@@ -10775,6 +10800,7 @@ let shape_275 () =
           {
             any with
             kinds = Some [ Integer ];
+            minimum = Some "1";
             maximum = Some "9007199254740991";
           } );
         ("jobId", { any with reference = Some "JobId" });
@@ -10831,6 +10857,7 @@ let shape_278 () =
           {
             any with
             kinds = Some [ Integer ];
+            minimum = Some "1";
             maximum = Some "9007199254740991";
           } );
         ("jobId", { any with reference = Some "JobId" });
@@ -10853,6 +10880,7 @@ let shape_279 () =
           {
             any with
             kinds = Some [ Integer ];
+            minimum = Some "0";
             maximum = Some "9007199254740991";
           } );
       ];
@@ -12071,6 +12099,7 @@ let shape_319 () =
                   {
                     any with
                     kinds = Some [ Integer ];
+                    minimum = Some "0";
                     maximum = Some "9007199254740991";
                   } );
               ];
@@ -12162,6 +12191,7 @@ let shape_326 () =
           {
             any with
             kinds = Some [ Integer ];
+            minimum = Some "1";
             maximum = Some "9007199254740991";
           } );
         ("durability", { any with reference = Some "DurabilityEvidence" });
@@ -12219,6 +12249,7 @@ let shape_328 () =
                 {
                   any with
                   kinds = Some [ Integer ];
+                  minimum = Some "0";
                   maximum = Some "9007199254740991";
                 };
           } );
@@ -12254,6 +12285,7 @@ let shape_328 () =
           {
             any with
             kinds = Some [ Integer ];
+            minimum = Some "0";
             maximum = Some "9007199254740991";
           } );
       ];
@@ -13088,6 +13120,7 @@ let shape_356 () =
           {
             any with
             kinds = Some [ Integer ];
+            minimum = Some "0";
             maximum = Some "9007199254740991";
           } );
         ("mean", { any with kinds = Some [ Number ] });
@@ -13095,6 +13128,7 @@ let shape_356 () =
           {
             any with
             kinds = Some [ Integer ];
+            minimum = Some "0";
             maximum = Some "9007199254740991";
           } );
       ];
@@ -13282,6 +13316,7 @@ let shape_365 () =
           {
             any with
             kinds = Some [ Integer ];
+            minimum = Some "1";
             maximum = Some "9007199254740991";
           } );
         ("width", { any with kinds = Some [ Number ] });
@@ -13310,6 +13345,7 @@ let shape_366 () =
           {
             any with
             kinds = Some [ Integer ];
+            minimum = Some "1";
             maximum = Some "9007199254740991";
           } );
         ( "start",
@@ -14039,6 +14075,7 @@ let shape_389 () =
   {
     any with
     kinds = Some [ String; Integer ];
+    minimum = Some "-9007199254740991";
     maximum = Some "9007199254740991";
   }
 
@@ -14086,6 +14123,7 @@ let shape_392 () =
           {
             any with
             kinds = Some [ Integer ];
+            minimum = Some "0";
             maximum = Some "9007199254740991";
           } );
         ("contentChecksum", { any with kinds = Some [ String ] });
@@ -14116,6 +14154,7 @@ let shape_393 () =
           {
             any with
             kinds = Some [ Integer ];
+            minimum = Some "0";
             maximum = Some "9007199254740991";
           } );
         ("contentChecksum", { any with kinds = Some [ String ] });
@@ -14373,6 +14412,7 @@ let shape_401 () =
           {
             any with
             kinds = Some [ Integer ];
+            minimum = Some "0";
             maximum = Some "9007199254740991";
           } );
         ("contentChecksum", { any with kinds = Some [ String ] });
@@ -14515,6 +14555,7 @@ let shape_406 () =
           {
             any with
             kinds = Some [ Integer ];
+            minimum = Some "1";
             maximum = Some "9007199254740991";
           } );
         ("forwarded", { any with kinds = Some [ Boolean ] });
@@ -15773,6 +15814,7 @@ let shape_446 () =
           {
             any with
             kinds = Some [ Integer ];
+            minimum = Some "0";
             maximum = Some "9007199254740991";
           } );
       ];
@@ -17091,6 +17133,7 @@ let shape_476 () =
           {
             any with
             kinds = Some [ Integer ];
+            minimum = Some "1";
             maximum = Some "9007199254740991";
           } );
       ];
@@ -18069,6 +18112,7 @@ let shape_504 () =
           {
             any with
             kinds = Some [ Integer ];
+            minimum = Some "1";
             maximum = Some "9007199254740991";
           } );
       ];
@@ -18634,6 +18678,7 @@ let shape_518 () =
           {
             any with
             kinds = Some [ Integer ];
+            minimum = Some "0";
             maximum = Some "9007199254740991";
           } );
         ("contentChecksum", { any with kinds = Some [ String ] });
@@ -18672,6 +18717,7 @@ let shape_520 () =
           {
             any with
             kinds = Some [ Integer ];
+            minimum = Some "0";
             maximum = Some "9007199254740991";
           } );
         ("contentChecksum", { any with kinds = Some [ String ] });
@@ -18731,6 +18777,7 @@ let shape_524 () =
           {
             any with
             kinds = Some [ Integer ];
+            minimum = Some "0";
             maximum = Some "9007199254740991";
           } );
         ("contentChecksum", { any with kinds = Some [ String ] });
@@ -18782,6 +18829,7 @@ let shape_526 () =
           {
             any with
             kinds = Some [ Integer ];
+            minimum = Some "1";
             maximum = Some "9007199254740991";
           } );
         ("durability", { any with reference = Some "DurabilityEvidence" });
@@ -18896,6 +18944,7 @@ let shape_532 () =
           {
             any with
             kinds = Some [ Integer ];
+            minimum = Some "0";
             maximum = Some "9007199254740991";
           } );
         ("contentChecksum", { any with kinds = Some [ String ] });

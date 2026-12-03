@@ -6797,7 +6797,7 @@ end
 module Conformance_failure = struct
   type t = {
     code : string option;
-    status : int option;
+    status : Http_status.t option;
     failure_class : Enums.Failure_class.t option;
     detail : string;
   }
@@ -6806,7 +6806,7 @@ module Conformance_failure = struct
     let reader = start fields in
     {
       code = maybe reader string "code";
-      status = maybe reader int "status";
+      status = maybe reader (tabled Http_status.of_json) "status";
       failure_class =
         maybe reader (enum Enums.Failure_class.of_string) "failureClass";
       detail = required reader string "detail";
@@ -6819,7 +6819,7 @@ module Conformance_failure = struct
     write
       [
         ("code", Option.map json_string value.code);
-        ("status", Option.map json_int value.status);
+        ("status", Option.map (json_tabled Http_status.to_json) value.status);
         ( "failureClass",
           Option.map
             (json_enum Enums.Failure_class.to_string)
@@ -9630,7 +9630,7 @@ module Conformance_step_wire = struct
   type t = {
     wire : string;
     at : At.t option;
-    status : int option;
+    status : Http_status.t option;
     params : Yojson.Raw.t Types.presence;
     body : Yojson.Raw.t Types.presence;
     token : Yojson.Raw.t Types.presence;
@@ -9646,7 +9646,7 @@ module Conformance_step_wire = struct
     {
       wire = required reader string "wire";
       at = maybe reader (enum At.of_string) "at";
-      status = maybe reader int "status";
+      status = maybe reader (tabled Http_status.of_json) "status";
       params = optional reader raw "params";
       body = optional reader raw "body";
       token = optional reader raw "token";
@@ -9662,7 +9662,7 @@ module Conformance_step_wire = struct
       [
         ("wire", Some (json_string value.wire));
         ("at", Option.map (json_enum At.to_string) value.at);
-        ("status", Option.map json_int value.status);
+        ("status", Option.map (json_tabled Http_status.to_json) value.status);
         ("params", present json_raw value.params);
         ("body", present json_raw value.body);
         ("token", present json_raw value.token);

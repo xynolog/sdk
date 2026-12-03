@@ -4230,7 +4230,7 @@ type ConformanceFailure struct {
 	// Code The SDK's code for it, from specs/src/errors/codes.json.
 	Code *string `json:"code,omitempty"`
 	// Status The HTTP status, when a server stated one.
-	Status *int `json:"status,omitempty"`
+	Status *HttpStatus `json:"status,omitempty"`
 	// FailureClass A job failure's class, when it has one.
 	FailureClass *FailureClass `json:"failureClass,omitempty"`
 	// Detail The SDK's words, for a person; nothing compares it.
@@ -4811,10 +4811,10 @@ type ConformanceStepWire struct {
 	// stream has caught up.
 	At *ConformanceStepWireAt `json:"at,omitempty"`
 	// Status The status it was answered with.
-	Status *int `json:"status,omitempty"`
-	Params any  `json:"params,omitempty"`
-	Body   any  `json:"body,omitempty"`
-	Token  any  `json:"token,omitempty"`
+	Status *HttpStatus `json:"status,omitempty"`
+	Params any         `json:"params,omitempty"`
+	Body   any         `json:"body,omitempty"`
+	Token  any         `json:"token,omitempty"`
 	// Headers The request's headers named here, each as a pattern; headers not
 	// named are not compared.
 	Headers *map[string]any `json:"headers,omitempty"`

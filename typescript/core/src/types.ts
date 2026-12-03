@@ -1335,7 +1335,7 @@ export interface components {
       /** The SDK's code for it, from specs/src/errors/codes.json. */
       code?: string;
       /** The HTTP status, when a server stated one. */
-      status?: number;
+      status?: components['schemas']['HttpStatus'];
       /** A job failure's class, when it has one. */
       failureClass?: components['schemas']['FailureClass'];
       /** The SDK's words, for a person; nothing compares it. */
@@ -14424,7 +14424,7 @@ export type ConformanceStepWire = {
    */
   at?: ConformanceStepWireAt;
   /** The status it was answered with. */
-  status?: number;
+  status?: components['schemas']['HttpStatus'];
   params?: unknown;
   body?: unknown;
   token?: unknown;

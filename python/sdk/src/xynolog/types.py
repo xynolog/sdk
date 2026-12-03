@@ -4083,7 +4083,7 @@ class ConformanceStepWire(WireModel, frozen=True, extra="forbid"):
 
     wire: Annotated[str, Field(description="The operation of the gateway's API, by its method and path.")]
     at: ConformanceStepWireAt | None = None
-    status: Annotated[int | None, Field(description="The status it was answered with.")] = None
+    status: Annotated[HttpStatus | None, Field(description="The status it was answered with.")] = None
     params: JsonValue | None = None
     body: JsonValue | None = None
     token: JsonValue | None = None
@@ -4426,7 +4426,7 @@ class ConformanceFailure(WireModel, frozen=True, extra="forbid"):
     """
 
     code: Annotated[str | None, Field(description="The SDK's code for it, from specs/src/errors/codes.json.")] = None
-    status: Annotated[int | None, Field(description="The HTTP status, when a server stated one.")] = None
+    status: Annotated[HttpStatus | None, Field(description="The HTTP status, when a server stated one.")] = None
     failure_class: Annotated[FailureClass | None, Field(alias="failureClass", description="A job failure's class, when it has one.")] = None
     detail: Annotated[str, Field(description="The SDK's words, for a person; nothing compares it.")]
 
