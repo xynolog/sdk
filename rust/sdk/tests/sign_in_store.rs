@@ -3,8 +3,9 @@
 //! (`SignInStore::entry`): a launcher's entry held as a sign-in, a sign-in
 //! kept and renewed as the launcher keeps one, and two writers that lose
 //! nothing of each other's. Where the file is, is the `cases` of
-//! protocol/specs/src/sign-in-store/cases.json; its `renewals` are run where the
-//! renewal is, in xynolog-http-transport's tests/sign_in.rs.
+//! protocol/specs/src/sign-in-store/cases.json, and the text it is written as
+//! its `layout`; its `renewals` are run where the renewal is, in
+//! xynolog-http-transport's tests/sign_in.rs.
 
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
@@ -587,73 +588,34 @@ async fn forgetting_what_is_not_kept_writes_nothing() {
     assert_eq!(home.written_at(), written);
 }
 
-/// The one layout every Xynolog SDK writes the store in, held to the same
-/// input and the same bytes in all nine: members sorted by key at every
-/// depth by code point, two spaces of indentation, `"key": value`, each
-/// number as every SDK writes one, strings escaped as `JSON.stringify`
-/// escapes them, a sign-in's own text written back as it was read, and a
-/// newline at the end. The input is ASCII, its other characters JSON
-/// escapes; those the store writes raw are spelled in what is expected with
-/// Rust's `\u{..}` escapes: é, U+2028, DEL, ～ and 😀.
 #[tokio::test]
-async fn the_store_is_written_in_the_layout_every_sdk_writes() {
-    let input = r#"{"local:gone":{"token":"g","obtainedAt":"2026-01-01T00:00:00Z","issuer":"https://issuer.example","tokenEndpoint":"https://issuer.example/token"},"codespace:o/r":{"tokenEndpoint":"https://issuer.example/token","token":"a.b.c","issuer":"https://issuer.example","obtainedAt":"2026-01-01T00:00:00Z","refreshToken":"r","email":"\u00e9@example.org"},"later":{"9":true,"10":[],"Z":null,"a":{},"\uff5e":"fullwidth","\ud83d\ude00":"astral","numbers":[1.0,-0,1e21,1e-7,0.1,100,2.5e-3,1E2],"text":"<b>&\/\u00e9\u2028\u007f\u001f\n\t\"\\\b\f","nested":[{"y":1.50,"x":[]}]},"Future":{"weight":1.0}}"#;
-    let expected = concat!(
-        r#"{
-  "Future": {
-    "weight": 1
-  },
-  "codespace:o/r": {
-    "email": ""#,
-        "\u{e9}",
-        r#"@example.org",
-    "issuer": "https://issuer.example",
-    "obtainedAt": "2026-01-01T00:00:00Z",
-    "refreshToken": "r",
-    "token": "a.b.c",
-    "tokenEndpoint": "https://issuer.example/token"
-  },
-  "later": {
-    "10": [],
-    "9": true,
-    "Z": null,
-    "a": {},
-    "nested": [
-      {
-        "x": [],
-        "y": 1.5
-      }
-    ],
-    "numbers": [
-      1,
-      0,
-      1e+21,
-      1e-7,
-      0.1,
-      100,
-      0.0025,
-      100
-    ],
-    "text": "<b>&/"#,
-        "\u{e9}\u{2028}\u{7f}",
-        r#"\u001f\n\t\"\\\b\f",
-    ""#,
-        "\u{ff5e}",
-        r#"": "fullwidth",
-    ""#,
-        "\u{1f600}",
-        r#"": "astral"
-  }
-}
-"#,
-    );
-    let home = Home::new();
-    std::fs::create_dir_all(&home.dir).expect("a directory");
-    std::fs::write(home.path(), input).expect("a file");
+async fn the_store_is_written_as_the_shared_layout_says() {
+    let table: Value = serde_json::from_str(include_str!("../specs/sign-in-store/cases.json"))
+        .expect("the table is JSON");
+    let rows = table["layout"].as_array().expect("the table has a layout");
+    assert!(!rows.is_empty());
+    for row in rows {
+        let why = &row["why"];
+        let read = row["read"].as_str().expect("a row's read is text");
+        let home = Home::new();
+        std::fs::create_dir_all(&home.dir).expect("a directory");
+        std::fs::write(home.path(), read).expect("a file");
 
-    home.entry("local:gone").forget().await.expect("forgotten");
+        let forgotten = home.entry("local:gone").forget().await;
 
-    assert_eq!(home.text(), expected);
+        match &row["written"] {
+            Value::String(written) => {
+                forgotten.unwrap_or_else(|error| panic!("{why}: {error}"));
+                assert_eq!(&home.text(), written, "{why}");
+            }
+            Value::Null => {
+                assert!(forgotten.is_err(), "{why}");
+                assert_eq!(home.text(), read, "{why}");
+                assert!(!home.dir.join("tokens.json.tmp").exists(), "{why}");
+            }
+            other => panic!("{why}: a row's written is text or null, not {other}"),
+        }
+    }
 }
 
 #[tokio::test]

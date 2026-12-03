@@ -57,10 +57,10 @@ public final class SignInStore: Sendable {
   }
 }
 /// `document` as the store's file holds it, in the layout every SDK writes: each object's members
-/// sorted by code point at every depth, two spaces of indentation a level, a member written
-/// `"key": value`, `{}` and `[]` when empty, and one newline at the end. Each string is written as
-/// JSON.stringify writes it (`stringText`), and each number by `wireJSON`, so a NaN or an infinity
-/// is refused.
+/// sorted by UTF-16 code unit at every depth, as RFC 8785 sorts them, two spaces of indentation a
+/// level, a member written `"key": value`, `{}` and `[]` when empty, and one newline at the end.
+/// Each string is written as JSON.stringify writes it (`stringText`), and each number by
+/// `wireJSON`, so a NaN or an infinity is refused.
 private func storeText(_ document: JSONValue) throws -> String {
   func laidOut(_ value: JSONValue, at depth: Int) throws -> String {
     let inner = String(repeating: "  ", count: depth + 1)
@@ -69,8 +69,8 @@ private func storeText(_ document: JSONValue) throws -> String {
     let closing: String
     switch value {
     case .object(let members):
-      lines = try members.sorted { byCodePoint($0.key, $1.key) }.map { member in
-        try inner + stringText(member.key) + ": " + laidOut(member.value, at: depth + 1)
+      lines = try members.sorted { $0.key.utf16.lexicographicallyPrecedes($1.key.utf16) }.map {
+        member in try inner + stringText(member.key) + ": " + laidOut(member.value, at: depth + 1)
       }
       opening = "{"
       closing = "}"

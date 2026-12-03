@@ -701,13 +701,15 @@ the coming release's, and gathers its changes as they land.
   a kept cache cannot write is taken as an unreadable one, which asks again
   for every key held.
 - **Breaking:** the sign-in store's file is written in the one layout every
-  SDK writes: two spaces to a level, each member and item on its own line,
-  `"name": value`, every object's members in the order of their names by
-  code point at every depth (a member the SDK does not understand among
+  SDK writes, the text Protocol states (protocol#160): two spaces to a
+  level, each member and item on its own line, `"name": value`, every
+  object's members in the order of their names by UTF-16 code unit at every
+  depth, as RFC 8785 orders them (a member the SDK does not understand among
   them), `{}` and `[]` when empty, each number by the number writer (`1.0`
   is `1`), and one newline at the end. Members were written in the order
   they were read or made, and a number as the JVM prints a double
-  (`1.0`, `1.0E21`).
+  (`1.0`, `1.0E21`). The store's tests run Protocol's `layout` table: the
+  text written for each document, and each file the store never writes over.
 
 ### Removed
 

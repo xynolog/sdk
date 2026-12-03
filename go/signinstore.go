@@ -20,10 +20,13 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"sync"
 	"time"
+	"unicode/utf16"
 
 	"github.com/xynolog/sdk/go/api"
 	"github.com/xynolog/sdk/go/internal/optional"
@@ -107,10 +110,11 @@ func (s *SignInStore) SignIn(key string) (SignIn, bool, error) {
 }
 
 // storeText is the document as the store's text, in the one layout every SDK
-// writes it in: each object's members sorted by key at every depth, those of
-// a member that is not a sign-in among them; each number by WireJSON; two
-// spaces of indentation, a member written `"key": value`; and one newline at
-// the end. Each string is escaped as JSON.stringify escapes one.
+// writes it in: each object's members sorted by key at every depth by UTF-16
+// code unit, as RFC 8785 sorts them, those of a member that is not a sign-in
+// among them; each number by WireJSON; two spaces of indentation, a member
+// written `"key": value`; and one newline at the end. Each string is escaped
+// as JSON.stringify escapes one.
 func storeText(document map[string]json.RawMessage) ([]byte, error) {
 	read := make(map[string]any, len(document))
 	for key, member := range document {
@@ -120,16 +124,65 @@ func storeText(document map[string]json.RawMessage) ([]byte, error) {
 		}
 		read[key] = value
 	}
-	compact, err := WireJSON(read)
-	if err != nil {
+	var compact bytes.Buffer
+	if err := writeSorted(&compact, read); err != nil {
 		return nil, err
 	}
 	var text bytes.Buffer
-	if err := json.Indent(&text, stringifyEscapes(compact), "", "  "); err != nil {
+	if err := json.Indent(&text, stringifyEscapes(compact.Bytes()), "", "  "); err != nil {
 		return nil, err
 	}
 	text.WriteByte('\n')
 	return text.Bytes(), nil
+}
+
+// writeSorted writes value, as encoding/json decodes JSON text, as compact
+// JSON text: each object's members sorted by key by UTF-16 code unit, and
+// each key and each other value written by WireJSON.
+func writeSorted(text *bytes.Buffer, value any) error {
+	switch value := value.(type) {
+	case map[string]any:
+		text.WriteByte('{')
+		for i, key := range slices.SortedFunc(maps.Keys(value), byUTF16CodeUnit) {
+			if i > 0 {
+				text.WriteByte(',')
+			}
+			if err := writeSorted(text, key); err != nil {
+				return err
+			}
+			text.WriteByte(':')
+			if err := writeSorted(text, value[key]); err != nil {
+				return err
+			}
+		}
+		text.WriteByte('}')
+	case []any:
+		text.WriteByte('[')
+		for i, element := range value {
+			if i > 0 {
+				text.WriteByte(',')
+			}
+			if err := writeSorted(text, element); err != nil {
+				return err
+			}
+		}
+		text.WriteByte(']')
+	default:
+		written, err := WireJSON(value)
+		if err != nil {
+			return err
+		}
+		text.Write(written)
+	}
+	return nil
+}
+
+// byUTF16CodeUnit orders two texts by their UTF-16 code units, as RFC 8785
+// orders an object's members: a character past U+FFFF, written as two
+// surrogates, comes before one of U+E000 to U+FFFF, where code point order
+// puts it after.
+func byUTF16CodeUnit(a, b string) int {
+	return slices.Compare(utf16.Encode([]rune(a)), utf16.Encode([]rune(b)))
 }
 
 // rawCharacters are the characters encoding/json writes as a \u escape and

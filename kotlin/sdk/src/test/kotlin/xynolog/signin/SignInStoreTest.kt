@@ -87,8 +87,8 @@ private class Stores(val renewer: SignInKept, val another: SignInKept, val holds
 /**
  * The sign-in store, held to the tables each SDK that reads it runs
  * (protocol/specs/src/sign-in-store/cases.json): where the launcher's state home is,
- * and what a renewal keeps while other programs renew and sign out. And the
- * lock every writer of the store takes.
+ * what a renewal keeps while other programs renew and sign out, and the text
+ * the store is written as. And the lock every writer of the store takes.
  */
 class SignInStoreTest {
     private val table = Spec.read("sign-in-store/cases.json").jsonObject
@@ -478,63 +478,30 @@ class SignInStoreTest {
         assertEquals("access-1", SignInStore(path).entry("held").held()?.access?.value)
     }
 
-    @Test
-    fun theFileIsLaidOutAsEverySdkWritesIt(@TempDir directory: Path) = runBlocking {
-        // The input every SDK's test holds, as ASCII, each character beyond it a JSON escape. In the expected text each is raw,
-        // written as its Kotlin escape: é \u00e9, the line separator \u2028, DEL \u007f, ～ \uff5e and 😀 \ud83d\ude00.
-        val input =
-            """{"local:gone":{"token":"g","obtainedAt":"2026-01-01T00:00:00Z","issuer":"https://issuer.example","tokenEndpoint":"https://issuer.example/token"},""" +
-                """"codespace:o/r":{"tokenEndpoint":"https://issuer.example/token","token":"a.b.c","issuer":"https://issuer.example","obtainedAt":"2026-01-01T00:00:00Z","refreshToken":"r","email":"\u00e9@example.org"},""" +
-                """"later":{"9":true,"10":[],"Z":null,"a":{},"\uff5e":"fullwidth","\ud83d\ude00":"astral","numbers":[1.0,-0,1e21,1e-7,0.1,100,2.5e-3,1E2],""" +
-                """"text":"<b>&\/\u00e9\u2028\u007f\u001f\n\t\"\\\b\f","nested":[{"y":1.50,"x":[]}]},"Future":{"weight":1.0}}"""
-        // The escapes the file holds as text (\u001f, \n, \t, \", \\, \b, \f) are this raw string's own text.
-        val expected = """
-            {
-              "Future": {
-                "weight": 1
-              },
-              "codespace:o/r": {
-                "email": "${"\u00e9"}@example.org",
-                "issuer": "https://issuer.example",
-                "obtainedAt": "2026-01-01T00:00:00Z",
-                "refreshToken": "r",
-                "token": "a.b.c",
-                "tokenEndpoint": "https://issuer.example/token"
-              },
-              "later": {
-                "10": [],
-                "9": true,
-                "Z": null,
-                "a": {},
-                "nested": [
-                  {
-                    "x": [],
-                    "y": 1.5
-                  }
-                ],
-                "numbers": [
-                  1,
-                  0,
-                  1e+21,
-                  1e-7,
-                  0.1,
-                  100,
-                  0.0025,
-                  100
-                ],
-                "text": "<b>&/${"\u00e9"}${"\u2028"}${"\u007f"}\u001f\n\t\"\\\b\f",
-                "${"\uff5e"}": "fullwidth",
-                "${"\ud83d\ude00"}": "astral"
-              }
+    @TestFactory
+    fun everyLayoutIsTheTables(): List<DynamicTest> = table.getValue("layout").jsonArray.map { it.jsonObject }.map { row ->
+        val why = row.getValue("why").jsonPrimitive.content
+        DynamicTest.dynamicTest(why) {
+            assertEquals(setOf("why", "read", "written"), row.keys, why)
+            val read = row.getValue("read").jsonPrimitive.content
+            val path = Files.createTempDirectory("sign-in-store").resolve(FILE_NAME)
+            Files.writeString(path, read)
+            if ("posix" in path.fileSystem.supportedFileAttributeViews()) {
+                Files.setPosixFilePermissions(path, java.nio.file.attribute.PosixFilePermissions.fromString("rw-------"))
             }
-        """.trimIndent() + "\n"
-        val path = directory.resolve(FILE_NAME)
-        Files.writeString(path, input)
-        if ("posix" in path.fileSystem.supportedFileAttributeViews()) {
-            Files.setPosixFilePermissions(path, java.nio.file.attribute.PosixFilePermissions.fromString("rw-------"))
+            val forgetting = runCatching { runBlocking { SignInStore(path).entry("local:gone").forget() } }
+            when (val written = row.textOrNull("written")) {
+                null -> {
+                    assertTrue(forgetting.isFailure, why)
+                    assertEquals(read, Files.readString(path), why)
+                    assertFalse(Files.exists(path.resolveSibling("$FILE_NAME.tmp")), why)
+                }
+                else -> {
+                    forgetting.getOrThrow()
+                    assertEquals(written, Files.readString(path), why)
+                }
+            }
         }
-        SignInStore(path).entry("local:gone").forget()
-        assertEquals(expected, Files.readString(path))
     }
 
     @Test

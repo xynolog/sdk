@@ -38,6 +38,7 @@ use crate::schema;
 use crate::session::{SCRIPT_CLIENT_ID, SignInKept, text_claim, token_expiry};
 use crate::transport::BoxFuture;
 use crate::types::{AccessToken, StoredSession, System, held};
+use serde::{Serialize, Serializer};
 use serde_json::{Map, Value};
 use std::error::Error;
 use std::fs::{self, OpenOptions};
@@ -433,11 +434,10 @@ impl File {
     /// Written beside the file and renamed over it: no reader sees half a
     /// document, and no credential is left in a stray file. The text is the
     /// layout every Xynolog SDK writes the store in: each object's members
-    /// sorted by key at every depth (a `Map` is ordered by its keys),
-    /// indented by two spaces, each number as every SDK writes one, and
-    /// ended by a newline.
+    /// sorted by key at every depth (`Members`), indented by two spaces,
+    /// each number as every SDK writes one, and ended by a newline.
     fn write(&self, document: &Map<String, Value>) -> io::Result<()> {
-        let mut text = crate::json_number::to_string_indented(document)
+        let mut text = crate::json_number::to_string_indented(&Members(document))
             .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))?;
         text.push('\n');
         let beside = self.path.with_extension("json.tmp");
@@ -449,6 +449,37 @@ impl File {
             let _ = fs::remove_file(&beside);
         }
         written
+    }
+}
+
+/// An object's members in RFC 8785's order (§ 3.2.3), by their keys' UTF-16
+/// code units, and so each object's within them. A `Map` holds its keys in
+/// code point order, which puts a key past U+FFFF after one of
+/// U+E000–U+FFFF.
+struct Members<'a>(&'a Map<String, Value>);
+
+impl Serialize for Members<'_> {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let mut members: Vec<_> = self.0.iter().collect();
+        members.sort_by(|(one, _), (other, _)| one.encode_utf16().cmp(other.encode_utf16()));
+        serializer.collect_map(
+            members
+                .into_iter()
+                .map(|(key, value)| (key, MembersSorted(value))),
+        )
+    }
+}
+
+/// A value with every object in it written by `Members`.
+struct MembersSorted<'a>(&'a Value);
+
+impl Serialize for MembersSorted<'_> {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        match self.0 {
+            Value::Object(members) => Members(members).serialize(serializer),
+            Value::Array(items) => serializer.collect_seq(items.iter().map(MembersSorted)),
+            other => other.serialize(serializer),
+        }
     }
 }
 

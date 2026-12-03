@@ -71,7 +71,7 @@ public sealed partial class SignInStore
     }
 
     /// <summary>The store's text, in the layout every SDK writes it in: <c>JSON.stringify(document, null, 2)</c>'s
-    /// whitespace and string escapes, each object's members sorted by code point at every depth, each number as
+    /// whitespace and string escapes, each object's members sorted by UTF-16 code unit at every depth, each number as
     /// <see cref="WireNumberConverter"/> writes it, and one closing newline.</summary>
     private static byte[] LaidOut(JsonObject document)
     {
@@ -82,15 +82,12 @@ public sealed partial class SignInStore
 
     private static readonly UTF8Encoding Strict = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 
-    // Byte-wise order of UTF-8 is code point order, where string.CompareOrdinal's UTF-16 order is not.
-    private static readonly Comparer<byte[]> CodePointOrder = Comparer<byte[]>.Create((one, other) => one.AsSpan().SequenceCompareTo(other));
-
     private static void Write(StringBuilder text, JsonElement value, string indent)
     {
         switch (value.ValueKind)
         {
             case JsonValueKind.Object:
-                var members = value.EnumerateObject().OrderBy(member => Strict.GetBytes(member.Name), CodePointOrder).ToArray();
+                var members = value.EnumerateObject().OrderBy(member => member.Name, StringComparer.Ordinal).ToArray();
                 WriteItems(text, '{', '}', members.Length, indent, (at, inner) =>
                 {
                     WriteString(text, members[at].Name);

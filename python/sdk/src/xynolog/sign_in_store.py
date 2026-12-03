@@ -83,19 +83,25 @@ def state_dir(system: System, *, home: str | None, xdg_state_home: str | None, l
     return _under("/", xdg_state_home, "xynolog") if xdg_state_home else _under("/", home, ".local", "state", "xynolog")
 
 
+def _utf16_code_units(key: str) -> bytes:
+    """`key` as big-endian UTF-16, whose bytes compare as its code units do: the order RFC 8785 sorts keys in."""
+    return key.encode("utf-16-be", "surrogatepass")
+
+
 def _stored_text(value: JsonValue, depth: int) -> str:
     """`value` in the store's one layout, every SDK's, `depth` levels in.
 
-    Each object's members sorted by key at every depth, those of a member that
-    is not a sign-in among them; each number and string as `json_text` writes
-    it; two spaces of indentation, a member written `"key": value`, and an
-    empty object or array as `{}` or `[]`.
+    Each object's members sorted by key at every depth, by UTF-16 code unit as
+    RFC 8785 sorts them, those of a member that is not a sign-in among them;
+    each number and string as `json_text` writes it; two spaces of
+    indentation, a member written `"key": value`, and an empty object or array
+    as `{}` or `[]`.
     """
     outer = "  " * depth
     inner = "  " * (depth + 1)
     match value:
         case dict() if value:
-            members = [f"{inner}{json_text(name)}: {_stored_text(value[name], depth + 1)}" for name in sorted(value)]
+            members = [f"{inner}{json_text(name)}: {_stored_text(value[name], depth + 1)}" for name in sorted(value, key=_utf16_code_units)]
             return "{\n" + ",\n".join(members) + f"\n{outer}}}"
         case list() if value:
             items = [f"{inner}{_stored_text(item, depth + 1)}" for item in value]
@@ -464,7 +470,13 @@ class _Entry(SignInKept):
         return given
 
     def _forget(self) -> None:
-        self._store.change(lambda document: document.pop(self._key, None) is not None)
+        def change(document: dict[str, JsonValue]) -> bool:
+            if self._key not in document:
+                return False
+            del document[self._key]
+            return True
+
+        self._store.change(change)
 
     @override
     async def held(self) -> StoredSession | None:

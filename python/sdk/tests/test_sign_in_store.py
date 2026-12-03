@@ -2,8 +2,9 @@
 
 Where the file is, is `test_state_dir.py`'s. Here: what an entry holds, what
 a renewal keeps while other programs renew and sign out (every renewal of
-`protocol/specs/src/sign-in-store/cases.json`), what is written back untouched, and the
-lock every writer of the file takes.
+`protocol/specs/src/sign-in-store/cases.json`), what is written back untouched, the
+text the file is written as (every layout of that file), and the lock every writer of the
+file takes.
 """
 
 import asyncio
@@ -37,7 +38,9 @@ from xynolog.timing import TransportTiming
 from xynolog.types import AccessToken, StoredSession
 
 SCHEMA = read(SPEC / "sign-in-store/SignIn.json")
-RENEWALS = objects(read(SPEC / "sign-in-store/cases.json")["renewals"], "renewals")
+CASES = read(SPEC / "sign-in-store/cases.json")
+RENEWALS = objects(CASES["renewals"], "renewals")
+LAYOUT = objects(CASES["layout"], "layout")
 ISSUER = "https://issuer.test/realms/xynolog"
 
 
@@ -241,6 +244,15 @@ def test_forgetting_what_is_not_kept_changes_nothing(tmp_path: Path) -> None:
     assert path.stat().st_mtime_ns == wrote
 
 
+def test_forgetting_a_stack_held_as_null_removes_it(tmp_path: Path) -> None:
+    path = tmp_path / FILE_NAME
+    path.write_text('{"local": null, "other": true}', encoding="utf-8")
+    path.chmod(0o600)
+    run(SignInStore(path).entry("local").forget())
+
+    assert document(path) == {"other": True}
+
+
 def test_an_entry_with_no_refresh_token_is_no_sign_in_to_hold(tmp_path: Path) -> None:
     path = tmp_path / FILE_NAME
     path.write_text(
@@ -289,77 +301,32 @@ def test_what_the_file_holds_that_is_not_this_sign_in_is_written_back_as_it_was(
     assert document(path) == others
 
 
-def test_the_store_is_written_in_the_one_layout(tmp_path: Path) -> None:
-    """Byte for byte, as every SDK writes it: every SDK's test holds this input to this text.
+# ── The text the store is written as ────────────────────────────────────
 
-    Every object's members sorted by key at every depth, by code point (`"10"`
-    before `"9"`, U+FF5E before U+1F600), a member that is not a sign-in among
-    them; each number by the rule (`1.0` is `1`, `-0` is `0`, `1e21` is
-    `1e+21`, `2.5e-3` is `0.0025`); each string escaped as `JSON.stringify`
-    escapes one, `"`, `\\`, `\\b`, `\\f`, `\\n`, `\\r` and `\\t` by their own
-    escapes and the other control characters as `\\u00xx`, and the rest, `/`,
-    DEL and U+2028 among them, as they are; a sign-in's own members with their
-    text as read; two spaces of indentation; and one newline at the end.
-    """
+LAYOUT_MEMBERS = {"why", "read", "written"}
+REFUSED = "validation error for dict|is no number JSON writes"
+"""What the store refuses a file with: one that is not the document, and one holding a number JSON has no text for."""
+
+
+@pytest.mark.parametrize("row", LAYOUT, ids=[text(row["why"], "why") for row in LAYOUT])
+def test_every_layout_is_the_tables(row: JsonObject, tmp_path: Path) -> None:
+    assert set(row) == LAYOUT_MEMBERS
+    why = text(row["why"], "why")
     path = tmp_path / FILE_NAME
-    path.write_text(
-        '{"local:gone":{"token":"g","obtainedAt":"2026-01-01T00:00:00Z","issuer":"https://issuer.example",'
-        '"tokenEndpoint":"https://issuer.example/token"},"codespace:o/r":{"tokenEndpoint":"https://issuer.example/token",'
-        '"token":"a.b.c","issuer":"https://issuer.example","obtainedAt":"2026-01-01T00:00:00Z","refreshToken":"r",'
-        '"email":"\\u00e9@example.org"},"later":{"9":true,"10":[],"Z":null,"a":{},"\\uff5e":"fullwidth",'
-        '"\\ud83d\\ude00":"astral","numbers":[1.0,-0,1e21,1e-7,0.1,100,2.5e-3,1E2],'
-        '"text":"<b>&\\/\\u00e9\\u2028\\u007f\\u001f\\n\\t\\"\\\\\\b\\f","nested":[{"y":1.50,"x":[]}]},'
-        '"Future":{"weight":1.0}}',
-        encoding="utf-8",
-    )
+    held_text = text(row["read"], "read").encode()
+    path.write_bytes(held_text)
     path.chmod(0o600)
+    gone = SignInStore(path).entry("local:gone")
 
-    run(SignInStore(path).entry("local:gone").forget())
-
-    expected = "\n".join(
-        [
-            "{",
-            '  "Future": {',
-            '    "weight": 1',
-            "  },",
-            '  "codespace:o/r": {',
-            '    "email": "\u00e9@example.org",',
-            '    "issuer": "https://issuer.example",',
-            '    "obtainedAt": "2026-01-01T00:00:00Z",',
-            '    "refreshToken": "r",',
-            '    "token": "a.b.c",',
-            '    "tokenEndpoint": "https://issuer.example/token"',
-            "  },",
-            '  "later": {',
-            '    "10": [],',
-            '    "9": true,',
-            '    "Z": null,',
-            '    "a": {},',
-            '    "nested": [',
-            "      {",
-            '        "x": [],',
-            '        "y": 1.5',
-            "      }",
-            "    ],",
-            '    "numbers": [',
-            "      1,",
-            "      0,",
-            "      1e+21,",
-            "      1e-7,",
-            "      0.1,",
-            "      100,",
-            "      0.0025,",
-            "      100",
-            "    ],",
-            '    "text": "<b>&/\u00e9\u2028\u007f\\u001f\\n\\t\\"\\\\\\b\\f",',
-            '    "\uff5e": "fullwidth",',
-            '    "\U0001f600": "astral"',
-            "  }",
-            "}",
-            "",
-        ]
-    )
-    assert path.read_bytes() == expected.encode()
+    written = row["written"]
+    if written is None:
+        with pytest.raises(ValueError, match=REFUSED):
+            run(gone.forget())
+        assert path.read_bytes() == held_text, why
+        assert sorted(found.name for found in tmp_path.iterdir()) == ["tokens.json", "tokens.lock"], why
+    else:
+        run(gone.forget())
+        assert path.read_bytes() == text(written, "written").encode(), why
 
 
 # ── What a renewal keeps while other programs renew and sign out ────────

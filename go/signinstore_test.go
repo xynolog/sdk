@@ -143,84 +143,9 @@ func TestKeepingASignInKeepsAMemberThatIsNotOne(t *testing.T) {
 	}
 }
 
-// The store is written in the one layout every SDK writes, byte for byte:
-// every SDK's test holds this input to this text. Every object's members are
-// sorted by key at every depth, by code point ("10" before "9", U+FF5E before
-// U+1F600), a member that is not a sign-in among them; each number by
-// WireJSON (`1.0` is `1`, `-0` is `0`, `1e21` is `1e+21`, `2.5e-3` is
-// `0.0025`); each string escaped as JSON.stringify escapes one, `"`, `\`,
-// \b, \f, \n, \r and \t by their own escapes and the other control
-// characters as \u00xx, and the rest, `/`, DEL and U+2028 among them, as they
-// are; a sign-in's own members with their text as read; two spaces of
-// indentation; and one newline at the end.
-func TestTheStoreIsWrittenInTheOneLayout(t *testing.T) {
-	store := storeIn(t)
-	if err := os.MkdirAll(filepath.Dir(store.Path()), OwnerOnlyDirMode); err != nil {
-		t.Fatal(err)
-	}
-	const before = `{"local:gone":{"token":"g","obtainedAt":"2026-01-01T00:00:00Z","issuer":"https://issuer.example",` +
-		`"tokenEndpoint":"https://issuer.example/token"},"codespace:o/r":{"tokenEndpoint":"https://issuer.example/token",` +
-		`"token":"a.b.c","issuer":"https://issuer.example","obtainedAt":"2026-01-01T00:00:00Z","refreshToken":"r",` +
-		`"email":"\u00e9@example.org"},"later":{"9":true,"10":[],"Z":null,"a":{},"\uff5e":"fullwidth",` +
-		`"\ud83d\ude00":"astral","numbers":[1.0,-0,1e21,1e-7,0.1,100,2.5e-3,1E2],` +
-		`"text":"<b>&\/\u00e9\u2028\u007f\u001f\n\t\"\\\b\f","nested":[{"y":1.50,"x":[]}]},` +
-		`"Future":{"weight":1.0}}`
-	if err := os.WriteFile(store.Path(), []byte(before), OwnerOnlyFileMode); err != nil {
-		t.Fatal(err)
-	}
-	if err := store.Entry("local:gone").Forget(context.Background()); err != nil {
-		t.Fatal(err)
-	}
-	const want = `{
-  "Future": {
-    "weight": 1
-  },
-  "codespace:o/r": {
-    "email": "` + "\u00e9" + `@example.org",
-    "issuer": "https://issuer.example",
-    "obtainedAt": "2026-01-01T00:00:00Z",
-    "refreshToken": "r",
-    "token": "a.b.c",
-    "tokenEndpoint": "https://issuer.example/token"
-  },
-  "later": {
-    "10": [],
-    "9": true,
-    "Z": null,
-    "a": {},
-    "nested": [
-      {
-        "x": [],
-        "y": 1.5
-      }
-    ],
-    "numbers": [
-      1,
-      0,
-      1e+21,
-      1e-7,
-      0.1,
-      100,
-      0.0025,
-      100
-    ],
-    "text": "<b>&/` + "\u00e9\u2028\u007f" + `\u001f\n\t\"\\\b\f",
-    "` + "\uff5e" + `": "fullwidth",
-    "` + "\U0001f600" + `": "astral"
-  }
-}
-`
-	written, err := os.ReadFile(store.Path())
-	if err != nil {
-		t.Fatal(err)
-	}
-	if string(written) != want {
-		t.Errorf("the store was written as\n%s\nwant\n%s", written, want)
-	}
-}
-
-// A file that cannot be read as the document is never written over: the
-// sign-ins it may hold are not this writer's to discard.
+// A file that cannot be read as the document is never written over by a
+// Keep: the sign-ins it may hold are not this writer's to discard. The layout
+// table holds a forget to the same.
 func TestKeepingASignInRefusesAFileItCannotRead(t *testing.T) {
 	for name, content := range map[string]string{
 		"not JSON":      `{"local": {"token": "half a docu`,
@@ -236,12 +161,8 @@ func TestKeepingASignInRefusesAFileItCannotRead(t *testing.T) {
 			if err := os.WriteFile(store.Path(), []byte(content), 0o600); err != nil {
 				t.Fatal(err)
 			}
-			entry := store.Entry("local")
-			if err := entry.Keep(context.Background(), heldFor(1)); err == nil {
+			if err := store.Entry("local").Keep(context.Background(), heldFor(1)); err == nil {
 				t.Error("Keep wrote over a file it could not read")
-			}
-			if err := entry.Forget(context.Background()); err == nil {
-				t.Error("Forget wrote over a file it could not read")
 			}
 			if b, _ := os.ReadFile(store.Path()); string(b) != content {
 				t.Errorf("the file was changed:\n got %q\nwant %q", b, content)
@@ -468,6 +389,89 @@ func TestARenewalKeepsWhoSignedInAndWhere(t *testing.T) {
 	}
 	if signIn.Email != "a@example.com" || signIn.Issuer != "http://issuer.example/realms/xynolog" {
 		t.Errorf("the renewal kept %s at %s, want who signed in and where", signIn.Email, signIn.Issuer)
+	}
+}
+
+// layoutCase is a row of the layout table: the text tokens.json holds, and
+// the text a forget of local:gone leaves it holding, nil when the store
+// refuses the change.
+type layoutCase struct {
+	Why     string  `json:"why"`
+	Read    string  `json:"read"`
+	Written *string `json:"written"`
+}
+
+// layoutCases is the layout table of protocol/specs/src/sign-in-store/cases.json,
+// every row stating every member.
+func layoutCases(t *testing.T) []layoutCase {
+	t.Helper()
+	b, err := os.ReadFile(filepath.Join("..", "protocol", "specs", "src", "sign-in-store", "cases.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var document struct {
+		Layout json.RawMessage `json:"layout"`
+	}
+	if err := json.Unmarshal(b, &document); err != nil {
+		t.Fatal(err)
+	}
+	var stated []map[string]json.RawMessage
+	if err := json.Unmarshal(document.Layout, &stated); err != nil || len(stated) == 0 {
+		t.Fatalf("the table has no layout (%v)", err)
+	}
+	for i, row := range stated {
+		for _, member := range []string{"why", "read", "written"} {
+			if _, ok := row[member]; !ok {
+				t.Fatalf("layout row %d states no %s", i, member)
+			}
+		}
+	}
+	decoder := json.NewDecoder(bytes.NewReader(document.Layout))
+	decoder.DisallowUnknownFields()
+	var cases []layoutCase
+	if err := decoder.Decode(&cases); err != nil {
+		t.Fatal(err)
+	}
+	return cases
+}
+
+// The store is written as the same text by every SDK, and a file that is not
+// the document is never written over: every row of the layout table, a
+// forget of local:gone through the store on disk.
+func TestEveryLayoutIsTheTables(t *testing.T) {
+	for _, c := range layoutCases(t) {
+		t.Run(c.Why, func(t *testing.T) {
+			store := storeIn(t)
+			if err := os.MkdirAll(filepath.Dir(store.Path()), OwnerOnlyDirMode); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(store.Path(), []byte(c.Read), OwnerOnlyFileMode); err != nil {
+				t.Fatal(err)
+			}
+			forgot := store.Entry("local:gone").Forget(context.Background())
+			held, err := os.ReadFile(store.Path())
+			if err != nil {
+				t.Fatal(err)
+			}
+			if c.Written == nil {
+				if forgot == nil {
+					t.Errorf("%s: the forget wrote over the file", c.Why)
+				}
+				if string(held) != c.Read {
+					t.Errorf("%s: the file was changed:\n got %q\nwant %q", c.Why, held, c.Read)
+				}
+				if _, err := os.Stat(store.Path() + ".tmp"); !errors.Is(err, fs.ErrNotExist) {
+					t.Errorf("%s: a temporary file was left beside it", c.Why)
+				}
+				return
+			}
+			if forgot != nil {
+				t.Fatalf("%s: the forget failed: %v", c.Why, forgot)
+			}
+			if string(held) != *c.Written {
+				t.Errorf("%s: the store was written as\n%s\nwant\n%s", c.Why, held, *c.Written)
+			}
+		})
 	}
 }
 

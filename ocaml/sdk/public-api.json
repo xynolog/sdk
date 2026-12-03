@@ -267,7 +267,7 @@
     "lib/session_state.mli": "2d80dfb662af09086f4a238c824d85b6b61abb4072d52c84e2f62f8dee63e822",
     "lib/sign_in.ml": "c64adaae1c29821756e0da9aa05406b393a634bd56e7490e2d0e631777c91eef",
     "lib/sign_in.mli": "d193877db05525bc7268cacbfb5e0ca45970fc65f35bede2bea70f6d691f3362",
-    "lib/sign_in_store.ml": "a7b10d907964b1e0945db9cefa3c8a063d622cb43608555945c90d4684de6052",
+    "lib/sign_in_store.ml": "0bffa5ff896f30b0046e2e7304e569322bafd3da296e2ff106e1d341dbd09350",
     "lib/sign_in_store.mli": "a9abf44adfb8a248e426795bd1f4a2ed09b36886760ea39e9178be077f6b174b",
     "lib/sign_in_store_names.ml": "3339dba3b41d74a767840d9afeb9e41390c025c28a5e98659e518cd9b25ae514",
     "lib/smelter_applied.ml": "f5abef0b4f449fdaf4780053527e50ce78d350e635bd8425a580ffd202856120",

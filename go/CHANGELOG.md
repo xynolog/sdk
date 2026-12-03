@@ -789,18 +789,19 @@ the coming release's, and gathers its changes as they land.
   on `WireJSON` and on a kept document. The registry's stored values and
   the bookmarks hold no double, and are written as they were.
 - **Breaking:** the sign-in store (`tokens.json`) is written in the one
-  layout every SDK writes it in, byte for byte: every object's members
-  sorted by key at every depth, those of a member that is not a sign-in
-  among them; each number by `WireJSON` (`1.0` is `1`, `-0` is `0`); two
+  layout every SDK writes it in, byte for byte, the text Protocol states
+  (protocol#160): every object's members sorted by key at every depth, by
+  UTF-16 code unit as RFC 8785 sorts them, those of a member that is not a
+  sign-in among them; each number by `WireJSON` (`1.0` is `1`, `-0` is `0`); two
   spaces of indentation, a member written `"key": value`, an empty object
   `{}` and an empty array `[]`; each string escaped as `JSON.stringify`
   escapes one, so `<`, `>`, `&`, U+2028 and U+2029 are written as they are,
   where encoding/json writes each of the last two as a `\u` escape; and one
   newline at the end. A sign-in's members were written in the order `SignIn`
   declares them, and a member that is not a sign-in as it was read, its
-  members in their order and its numbers as they were spelled. A test holds
-  the store written from one input to its text, byte for byte: the input and
-  the text every SDK's test holds.
+  members in their order and its numbers as they were spelled. The store's
+  tests run Protocol's `layout` table: the text written for each document,
+  and each file the store never writes over.
 - **Breaking:** a NaN or an infinity, which JSON has no text for, is refused
   wherever the SDK writes JSON, as RFC 8785 refuses one. encoding/json
   refuses one, as `WireJSON` does by it, so an emit or a request carrying

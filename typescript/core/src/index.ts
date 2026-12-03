@@ -416,7 +416,6 @@ export * from './did-utils';
 export * from './service-account';
 export { jwtPayload, refreshDelayMs, renewalDelayMs } from './token-renewal';
 export { base64url } from './base64url';
-export { byCodePoint } from './by-code-point';
 export { refuseNonFinite } from './refuse-non-finite';
 export { sha256 } from './sha256';
 export { privateKeyFromPem } from './client-assertion';
