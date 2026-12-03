@@ -38,8 +38,13 @@ fn binary_cases() {
             continue;
         };
         let bytes = bytes_of(stated);
-        let representation = read.unwrap_or_else(|refused| panic!("{why}: {text:?} is refused: {refused}"));
-        assert_eq!(representation.data.0.as_ref(), bytes.as_slice(), "{why}: {text:?}");
+        let representation =
+            read.unwrap_or_else(|refused| panic!("{why}: {text:?} is refused: {refused}"));
+        assert_eq!(
+            representation.data.0.as_ref(),
+            bytes.as_slice(),
+            "{why}: {text:?}"
+        );
         let written: Value = serde_json::from_str(
             &to_string(&ResourceRepresentation {
                 data: Binary(bytes.clone().into()),
