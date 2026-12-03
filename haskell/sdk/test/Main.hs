@@ -647,7 +647,13 @@ runCases root = do
     code <- either (ioError . userError) pure (parseEither parseJSON (at "code" row))
     pure (Just wire, code, Just wire)
   busCases root command browse event (failureRows ++ [(Nothing, fallback, Nothing), (Just "__unknown_test_code", fallback, Nothing)])
-  fixtures <- traverse (either (ioError . userError) pure . sample 0) schemaShapes
+  schemaFixtures <- traverse (either (ioError . userError) pure . sample 0) schemaShapes
+  -- A payload a channel names by no component schema, an envelope or the
+  -- empty payload, is sampled from the channel's own shape.
+  channelFixtures <- forM Channels.channelNames $ \name -> do
+    (_, named, _) <- either (ioError . userError) pure (channelMetadata name)
+    (named,) <$> either (ioError . userError) pure (sample 0 (channelShape name))
+  let fixtures = Map.union schemaFixtures (Map.fromList channelFixtures)
   registryRuntimeCases fixtures
   testingCases fixtures
   registryCases root fixtures

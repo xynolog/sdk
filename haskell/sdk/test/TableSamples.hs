@@ -71,7 +71,7 @@ without keys (Object fields) = Object (foldr KM.delete fields keys)
 without _ value = value
 
 -- | [base] with [part] stated on it: each member either states, both
--- required lists, and the part's other words.
+-- required, closed and notAll lists, both unions, and the part's other words.
 statedOn :: Value -> Value -> Value
 statedOn base part = case (base, part) of
   (Object own, Object stated) -> Object (KM.unionWithKey beside own stated)
@@ -80,6 +80,9 @@ statedOn base part = case (base, part) of
     beside "members" mine theirs = Array (V.fromList (list theirs ++ [member | member <- list mine, memberName member `notElem` map memberName (list theirs)]))
     beside "required" mine theirs = Array (V.fromList (nub (list mine ++ list theirs)))
     beside "closed" mine theirs = Array (V.fromList (nub (list mine ++ list theirs)))
+    beside "notAll" mine theirs = Array (V.fromList (nub (list mine ++ list theirs)))
+    -- Both unions hold: each alternative states one of either.
+    beside "oneOf" mine theirs = Array (V.fromList [statedOn alternative other | alternative <- list mine, other <- list theirs])
     beside _ _ theirs = theirs
     memberName member = case list member of
       String name : _ -> name
@@ -182,8 +185,11 @@ variant k depth shape
       valid@(_ : _) -> Right (valid !! (k `mod` length valid))
       [] -> Left ("no admitted sample of " ++ show shape)
     whole key = case at key shape of Number n -> Just (ceiling n :: Int); _ -> Nothing
-    unstatedMember = case (at "closed" shape, at "values" shape) of
-      (Array _, _) -> Left "required member is neither stated nor allowed"
+    -- A member whose shape bounds nothing is named only in @closed@.
+    unstatedMember name = case (at "closed" shape, at "values" shape) of
+      (Array allowed, _)
+        | String name `elem` allowed -> Right (Bool True)
+        | otherwise -> Left ("required member " ++ T.unpack name ++ " is neither stated nor allowed")
       (_, Null) -> Right (Bool True)
       (_, values) -> nested values
     ofKind kind = case kind of
@@ -210,7 +216,7 @@ variant k depth shape
       "object" -> do
         let stated = shapeMembers shape
             required = requiredNames shape
-        given <- mapM (\name -> (,) (Key.fromText name) <$> maybe unstatedMember nested (lookup name stated)) required
+        given <- mapM (\name -> (,) (Key.fromText name) <$> maybe (unstatedMember name) nested (lookup name stated)) required
         let fewest = maybe 0 id (whole "minMembers")
             optional = [(name, member) | (name, member) <- stated, name `notElem` required]
         added <-
@@ -218,7 +224,7 @@ variant k depth shape
             then Right [(Key.fromText name, value) | (name, member) <- optional, Right value <- [nested member]]
             else mapM (\(name, member) -> (,) (Key.fromText name) <$> nested member) (take (fewest - length given) optional)
         let held = given ++ added
-            unstated = [Key.fromText name | name <- memberNames shape, Key.fromText name `notElem` map fst held]
-        extra <- mapM (\key -> (,) key <$> unstatedMember) (take (fewest - length held) unstated)
+            unstated = [name | name <- memberNames shape, Key.fromText name `notElem` map fst held]
+        extra <- mapM (\name -> (,) (Key.fromText name) <$> unstatedMember name) (take (fewest - length held) unstated)
         choose [Object (KM.fromList (held ++ extra))]
       _ -> Left ("required shape of unread kind " ++ T.unpack kind)
