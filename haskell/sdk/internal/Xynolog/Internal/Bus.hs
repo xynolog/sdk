@@ -15,7 +15,7 @@ module Xynolog.Internal.Bus
     Heard (..),
     Carried (..),
     Fault (..),
-    decoded,
+    heard,
     replyChannelsFor,
     unsubscribed,
     persistedEventTypes,
@@ -24,7 +24,7 @@ where
 
 import Control.Concurrent.Async (race)
 import Control.Concurrent.STM
-import Control.Exception (bracket, throwIO)
+import Control.Exception (bracket, throw, throwIO)
 import Control.Monad (forM_, unless, when)
 import Data.Aeson (Result (..), Value (..), fromJSON)
 import Data.Aeson.Key qualified as Key
@@ -79,9 +79,23 @@ emit (Bus _ _ transport) channel payload scope correlation = case encodePayload 
     Right _ -> Transport.emit transport (BusFrame (channelName channel) correlation (BusFramePayload fields) (scopeValue scope))
   _ -> Transport.raiseTransportError transport (TransportError Codes.TransportError "channel payload is not an object" Nothing Nothing)
 
-decoded :: Channel scope payload -> Transport.Carried -> Heard payload
-decoded _ (Transport.FrameRejected refusal) = Refused refusal
-decoded channel (Transport.Arrived frame) =
+-- | What a typed read of @channel@ gives for @carried@, one thing its transport carried: a frame, its
+-- payload decoded, or the refusal of one whose payload is not the channel's; and a frame the transport
+-- refused, its refusal as it came. A program that reads several channels as one stream, in the order
+-- they were delivered, reads each frame as its channel's with it. Throws 'TransportError' (@error@) for
+-- what was carried on another channel: a typed read of @channel@ is never given it.
+heard :: Channel scope payload -> Transport.Carried -> Heard payload
+heard channel carried
+  | Transport.carriedChannel carried /= channelName channel =
+      throw
+        ( TransportError
+            Codes.TransportError
+            ("a frame on " <> Transport.carriedChannel carried <> " read as one on " <> channelName channel)
+            Nothing
+            Nothing
+        )
+heard _ (Transport.FrameRejected refusal) = Refused refusal
+heard channel (Transport.Arrived frame) =
   let raw = busFramePayloadAdditionalProperties (busFramePayload (Transport.wireFrame frame))
       identity = case KM.lookup (Key.fromText userField) raw of
         Nothing -> Right Nothing
@@ -108,7 +122,7 @@ decoded channel (Transport.Arrived frame) =
 
 frames :: Bus -> Channel scope payload -> ScopeArg scope -> (Stream (Of (Heard payload)) IO () -> IO result) -> IO result
 frames (Bus _ _ transport) channel scope consume = Transport.frames transport (channelName channel) $ \wire ->
-  let values = Stream.map (decoded channel) (Stream.filter (\frame -> maybe True (\resource -> Transport.carriedScope frame == Just resource) (scopeValue scope)) wire)
+  let values = Stream.map (heard channel) (Stream.filter (\frame -> maybe True (\resource -> Transport.carriedScope frame == Just resource) (scopeValue scope)) wire)
    in case scope of
         NoScope -> consume values
         InScope resource -> bracket (Transport.subscribeToResource transport resource) id (const (consume values))
@@ -162,7 +176,7 @@ requestDelivered bus@(Bus options waited transport) operation input within = do
               throwIO
                 (TransportError Codes.TransportError (Transport.refusalSaid refusal) Nothing Nothing)
           if busFrameChannel (Transport.wireFrame frame) == channelName result
-            then case decoded result (Transport.Arrived frame) of
+            then case heard result (Transport.Arrived frame) of
               Heard delivered -> pure delivered
               Refused refusal ->
                 throwIO
@@ -188,7 +202,7 @@ requestDelivered bus@(Bus options waited transport) operation input within = do
                       )
               case Required.faultChannel (channelName failure) (Object fields) of
                 Just issue -> refuse issue
-                Nothing -> case decoded failure (Transport.Arrived frame) of
+                Nothing -> case heard failure (Transport.Arrived frame) of
                   Refused _ -> refuse Required.undecoded
                   Heard delivered ->
                     throwIO

@@ -8,6 +8,11 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `Bus.Heard(channel, carried)`, Protocol's `bus.heard` (protocol#156): what
+  a typed read of `channel` gives for one thing its transport carried. A
+  program that reads several channels as one stream, in the order they were
+  delivered, reads each frame as its channel's with it. What names another
+  channel throws `TransportError` (`error`).
 - `ReceivedBusFrame.Carrier`: the W3C trace context a delivered frame's
   `Trace` is, as `Delivered` carries it; null when it was delivered in none.
   A typed read of a channel gives the same in `Delivered.Trace`, which it

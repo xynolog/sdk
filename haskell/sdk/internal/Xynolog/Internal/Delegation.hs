@@ -132,7 +132,7 @@ receive events frame parent
   | otherwise = pure ()
   where
     name = Local.carriedChannel frame
-    offer channel make = case Typed.decoded channel frame of
+    offer channel make = case Typed.heard channel frame of
       Bus.Heard value -> writeTQueue events (Frame parent (make (Bus.deliveredPayload value)))
       Bus.Refused refusal -> writeTQueue events (Frame parent (Unreadable refusal))
 

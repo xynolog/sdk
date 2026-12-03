@@ -8,6 +8,11 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `bus::heard::<C>(carried)`, Protocol's `bus.heard` (protocol#156): what a
+  typed read of the channel `C` gives for one thing its transport carried. A
+  program that reads several channels as one stream, in the order they were
+  delivered, reads each frame as its channel's with it. What names another
+  channel is a `TransportError` (`error`).
 - `types::JobEventKind`, Protocol's kinds of a delegation's event.
 - `option_defaults`, what an option the client decides is when its caller
   leaves it out, generated from Protocol's `client/option-defaults.json`.

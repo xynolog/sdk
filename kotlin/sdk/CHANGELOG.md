@@ -8,6 +8,11 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `xynolog.bus.heard(channel, carried)` is public, Protocol's `bus.heard`
+  (protocol#156): what a typed read of `channel` gives for one thing its
+  transport carried. A program that reads several channels as one stream, in
+  the order they were delivered, reads each frame as its channel's with it.
+  What names another channel throws `TransportError` (`Error`).
 - `xynolog.telemetry.continuing` is public: an application runs its own work
   in a trace the SDK hands it, a frame's `trace` or a held job's. A span
   started in that work is a child of the carrier's span. It has two forms.

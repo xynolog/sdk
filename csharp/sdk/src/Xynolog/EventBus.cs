@@ -44,7 +44,7 @@ public sealed class EventBus : IDisposable
     {
         if (channel.IsScoped != resource.HasValue)
             throw new ArgumentException("A resource is required exactly for a scoped channel.", nameof(resource));
-        return Bus.DecodeFrames<T>(ReadFrames(channel.Name, cancellation), resource, cancellation);
+        return Bus.DecodeFrames(channel, ReadFrames(channel.Name, cancellation), resource, cancellation);
     }
 
     private async IAsyncEnumerable<Carried> ReadFrames(string channel, [EnumeratorCancellation] CancellationToken cancellation)
