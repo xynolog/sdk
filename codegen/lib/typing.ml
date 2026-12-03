@@ -60,7 +60,7 @@ and ty =
   | Inline of inline  (** An object, enumeration, union or [allOf] in place. *)
   | Scalar of scalar
   | Null
-  | List of ty option  (** What it holds, if it says. *)
+  | List of ty  (** What it holds: a list that does not say is refused. *)
   | Nullable of ty  (** [ty], or null. *)
   | Any  (** Any value: a schema that constrains nothing. *)
   | Nothing  (** No value: [false]. *)
@@ -364,10 +364,8 @@ let rec ty_parameters (ty : ty) =
   match ty with
   | Parameter p -> [ p ]
   | Inline i -> i.parameters
-  | List (Some ty) | Nullable ty -> ty_parameters ty
-  | Named _ | Sdk_error | Stream | Source _ | Scalar _ | Null
-  | List None
-  | Any | Nothing ->
+  | List ty | Nullable ty -> ty_parameters ty
+  | Named _ | Sdk_error | Stream | Source _ | Scalar _ | Null | Any | Nothing ->
       []
 
 and form_parameters (form : form) =
@@ -420,6 +418,13 @@ let held_parameters st owner = function
 (* An [inline] at [place], each one a writer declares held to be the one
    schema its name names. A schema written in the place of a [$ref] to a
    place is the inline where that place is stated, named as it is there. *)
+(* What the list [what] holds: the schema its [items] states. One that
+   states none is refused, here for every SDK. *)
+let items what (n : D.node) =
+  match n.items with
+  | Some items -> items
+  | None -> refuse "%s: a list that states no items" what
+
 let rec inline st ~register (place : place) (s : D.t) =
   match origin s with
   | Some { key; referred = true } when Hashtbl.mem st.stated key ->
@@ -484,7 +489,9 @@ and classify st ~register (place : place) (s : D.t) : ty =
               | Some sc, _ -> Scalar sc
               | None, Null -> Null
               | None, Array ->
-                  List (Option.map (classify st ~register (at "Item")) n.items)
+                  List
+                    (classify st ~register (at "Item")
+                       (items (place.owner ^ "." ^ place.part) n))
               | None, _ -> inline st ~register place s)
           | None, None, None, None when n.properties <> None ->
               inline st ~register place s
@@ -556,9 +563,9 @@ and merged st ~register ~name ~owners (s : D.t) : form =
           | None, Array ->
               Alias
                 (List
-                   (Option.map
-                      (classify st ~register { place with part = "Item" })
-                      n.items))
+                   (classify st ~register
+                      { place with part = "Item" }
+                      (items name n)))
           | None, _ -> object_form st ~register ~name ~owners n)
       | None, None when n.properties <> None ->
           object_form st ~register ~name ~owners n
@@ -899,8 +906,8 @@ let rec leaves_of_ty (ty : ty) =
   | Named _ | Scalar _ | Sdk_error | Stream | Source _ -> [ ty ]
   | Parameter { bound = Some bound; _ } -> [ Named bound ]
   | Inline i -> leaves_of_inline i
-  | List (Some ty) | Nullable ty -> leaves_of_ty ty
-  | Parameter { bound = None; _ } | Null | List None | Any | Nothing -> []
+  | List ty | Nullable ty -> leaves_of_ty ty
+  | Parameter { bound = None; _ } | Null | Any | Nothing -> []
 
 and leaves_of_inline (i : inline) =
   leaves_of_form i.form
@@ -968,9 +975,8 @@ let holds_bytes_to_read (t : t) (ty : ty) =
 let rec keys_of_ty (ty : ty) =
   match ty with
   | Inline i -> keys_of_inline i
-  | List (Some ty) | Nullable ty -> keys_of_ty ty
+  | List ty | Nullable ty -> keys_of_ty ty
   | Named _ | Parameter _ | Sdk_error | Stream | Source _ | Scalar _ | Null
-  | List None
   | Any | Nothing ->
       []
 
@@ -1147,3 +1153,36 @@ let holds_another (t : t) name =
   && Option.is_none (several_vocabularies d.form)
   && has_wire_form t (Named name)
   && match d.form with Alias (Scalar _ | List _) | Map _ -> true | _ -> false
+
+(* [typings] as one generation: every schema of each, declared by the first
+   typing that declares it, and refused where another declares it otherwise;
+   what is said of the bundle and of a place, the first's, whose names the
+   others' types hold. *)
+let joined (typings : t list) =
+  match typings with
+  | [] -> refuse "no typings to join"
+  | first :: _ ->
+      let declaring name =
+        List.filter (fun t -> List.mem name t.names) typings
+      in
+      let names =
+        List.sort_uniq String.compare
+          (List.concat_map (fun t -> t.names) typings)
+      in
+      List.iter
+        (fun name ->
+          match declaring name with
+          | t :: others ->
+              if List.exists (fun o -> o.find name <> t.find name) others then
+                refuse "two typings declare the schema %s otherwise" name
+          | [] -> ())
+        names;
+      {
+        first with
+        names;
+        find =
+          (fun name ->
+            match declaring name with
+            | t :: _ -> t.find name
+            | [] -> refuse "no typing declares a schema named %s" name);
+      }

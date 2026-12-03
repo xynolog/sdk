@@ -596,6 +596,8 @@ __all__ = [
     "KnowledgeIndexSpecVectorsShared",
     "KnowledgeIndexSpecWeaver",
     "LastEventIds",
+    "LibrarianAnswerFormats",
+    "LibrarianAnswerFormatsFormatsItem",
     "LibrarianConfig",
     "LibrarianConfigGather",
     "LibrarianConfigSearch",
@@ -8771,6 +8773,21 @@ LastEventIds = NewType("LastEventIds", dict[ResourceId, PersistedEventId])
 """
 Where a knowledge base's stream was: for each scope, a resource's id, the id of the last recorded event delivered on it.
 """
+
+
+class LibrarianAnswerFormatsFormatsItem(WireModel, frozen=True, extra="forbid"):
+    name: Annotated[str, Field(description="A prompt that asks for elements, as librarian/prompt-cases.json's `elements` names it.")]
+    about: Annotated[str, Field(description="What an element is, in prose.")]
+    element: Annotated[JsonValue, Field(description="The JSON Schema of one element of the answer.")]
+
+
+class LibrarianAnswerFormats(WireModel, frozen=True, extra="forbid"):
+    """
+    librarian/answer-formats.json: the element of the array each prompt that asks for elements asks a model for.
+    """
+
+    comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
+    formats: list[LibrarianAnswerFormatsFormatsItem]
 
 
 class QdrantVectorsConfig(WireModel, frozen=True, extra="forbid"):

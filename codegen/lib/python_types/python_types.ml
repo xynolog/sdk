@@ -266,13 +266,12 @@ and map_of st ~what key value =
 (* What an array holds; a union it holds is named. *)
 and item st ~what items =
   match items with
-  | None -> json
-  | Some (T.Inline ({ form = T.Union u; _ } as i) as items) ->
+  | T.Inline ({ form = T.Union u; _ } as i) ->
       let t = placed st ~what items in
       declare_in_place st i.name
         (typed_alias i.name ~description:i.description ~union:u t);
       P.Name i.name
-  | Some items -> placed st ~what items
+  | items -> placed st ~what items
 
 (* [name] for [t], with its description, and the property the union [t] is
    told apart by. *)
@@ -571,11 +570,9 @@ let tagged (typing : T.t) =
   let rec of_ty (ty : T.ty) =
     match ty with
     | T.Inline i -> of_form i.form @ of_composition i.composition
-    | T.Nullable ty | T.List (Some ty) -> of_ty ty
+    | T.Nullable ty | T.List ty -> of_ty ty
     | T.Named _ | T.Parameter _ | T.Sdk_error | T.Stream | T.Source _
-    | T.Scalar _ | T.Null
-    | T.List None
-    | T.Any | T.Nothing ->
+    | T.Scalar _ | T.Null | T.Any | T.Nothing ->
         []
   and of_form (form : T.form) =
     match form with

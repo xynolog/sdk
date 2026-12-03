@@ -33,12 +33,9 @@ let ids = Result.get_ok (Decode.ids [])
 
 (* The Kotlin types of [schemas], each a component of that name. *)
 let types schemas =
-  Types.spec
-    [
-      Typing.make
-        (Fixture.definitions schemas)
-        ~roots:(List.map fst schemas) ~identifiers:[] ~value_docs:[];
-    ]
+  Typing.make
+    (Fixture.definitions schemas)
+    ~roots:(List.map fst schemas) ~identifiers:[] ~value_docs:[]
 
 (* ── The channels ──────────────────────────────────────────────────────── *)
 

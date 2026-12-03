@@ -10,13 +10,10 @@ let case name test = Alcotest.test_case name `Quick test
 
 (* Component schemas, each the JSON of its file, as [Typing] reads them,
    rooted on every one. *)
-let spec ?(identifiers = []) schemas : T.spec =
-  T.spec
-    [
-      Typing.make
-        (Fixture.definitions schemas)
-        ~roots:(List.map fst schemas) ~identifiers ~value_docs:[];
-    ]
+let spec ?(identifiers = []) schemas =
+  Typing.make
+    (Fixture.definitions schemas)
+    ~roots:(List.map fst schemas) ~identifiers ~value_docs:[]
 
 let generated ?identifiers schemas =
   let g = T.generate (spec ?identifiers schemas) in
@@ -276,6 +273,14 @@ let cases =
         | _ ->
             Alcotest.fail
               "the code of several vocabularies is not listed as it is");
+    case "a code of one vocabulary is a value class that holds its code"
+      (fun () ->
+        says ~what:"value class"
+          "public value class Code(\n\
+          \    public val value: xynolog.errors.TransportErrorCode,\n\
+           )"
+          (generated
+             [ ("Code", {|{"type":"string","x-xynolog-codes":["transport"]}|}) ]));
     case "a code of several vocabularies in place is refused" (fun () ->
         says ~what:"refusal" "in place, which no schema names a type of"
           (refused

@@ -25,6 +25,7 @@ from xynolog.types import (
     GraphSchema,
     JobsBudgets,
     JobsStorage,
+    LibrarianAnswerFormats,
     ServiceEnvironmentBootRefusals,
     ServiceEnvironmentVariables,
     ServiceTelemetryLogLines,
@@ -47,6 +48,7 @@ __all__ = [
     "GRAPH_SCHEMA",
     "JOBS_BUDGETS",
     "JOBS_STORAGE",
+    "LIBRARIAN_ANSWER_FORMATS",
     "SERVICE_ENVIRONMENT_BOOT_REFUSALS",
     "SERVICE_ENVIRONMENT_VARIABLES",
     "SERVICE_TABLES",
@@ -540,6 +542,23 @@ JOBS_STORAGE: Final = JobsStorage.model_validate_json(
     'dispatcher-leases"},"bucket":{"name":"jobs","record":"JobRecord"}}'
 )
 """protocol/specs/src/jobs/storage.json, read as `JobsStorage`."""
+
+LIBRARIAN_ANSWER_FORMATS: Final = LibrarianAnswerFormats.model_validate_json(
+    '{"$comment":"AUTHORITY for what the Librarian asks a model to answer in (LIBRARI'
+    "AN.md \\u00a7 The prompts): the JSON Schema of one element of the array a prompt "
+    "asks for. `formats` has one row for each prompt librarian/prompt-cases.json's `e"
+    "lements` names, named by it. Each `element` is the schema `elements` names for i"
+    "ts prompt (librarian/elements/) without its `$schema` and `$id`: a provider is h"
+    "anded the schema's body, and nothing that names it, written as it is here, membe"
+    'r for member.","formats":[{"name":"score","about":"A score: a candidate\'s number'
+    ' as `candidate`, and how well it answers the reference as `score`.","element":{"'
+    'type":"object","properties":{"candidate":{"type":"number"},"score":{"type":"numb'
+    'er"}},"required":["candidate","score"],"additionalProperties":false}},{"name":"r'
+    'eference-suggestions","about":"A suggestion of what to look at next for a refere'
+    'nce, as `suggestion`.","element":{"type":"object","properties":{"suggestion":{"t'
+    'ype":"string"}},"required":["suggestion"],"additionalProperties":false}}]}'
+)
+"""protocol/specs/src/librarian/answer-formats.json, read as `LibrarianAnswerFormats`."""
 
 SERVICE_ENVIRONMENT_BOOT_REFUSALS: Final = ServiceEnvironmentBootRefusals.model_validate_json(
     '{"$comment":"AUTHORITY for what a service that reads a configuration document wr'
@@ -1213,6 +1232,7 @@ SERVICE_TABLES: Final[Mapping[str, WireModel]] = MappingProxyType(
         "graph/schema.json": GRAPH_SCHEMA,
         "jobs/budgets.json": JOBS_BUDGETS,
         "jobs/storage.json": JOBS_STORAGE,
+        "librarian/answer-formats.json": LIBRARIAN_ANSWER_FORMATS,
         "service-environment/boot-refusals.json": SERVICE_ENVIRONMENT_BOOT_REFUSALS,
         "service-environment/variables.json": SERVICE_ENVIRONMENT_VARIABLES,
         "service-telemetry/log-lines.json": SERVICE_TELEMETRY_LOG_LINES,

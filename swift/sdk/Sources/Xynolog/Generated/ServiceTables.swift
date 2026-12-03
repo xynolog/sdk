@@ -68,6 +68,12 @@ public let jobsStorage: JobsStorage = readTable(
   "{\"$comment\":\"Where the job queue keeps its state on the broker: the names and subjects every implementation of the queue must use, so that work queued by one survives a switch to another. The queue is JetStream. A job is published once, when it is created, on `<subjectRoot>.<jobType>` into the work-queue stream `stream.name`, which captures every subject under the root; the durable consumer `consumer.durableName` delivers each message to the dispatcher that holds it as the job's lease. The job itself lives in the KV bucket `bucket.name`, one JobRecord per job keyed by the job's id, and every change to a record is a compare-and-swap on its revision. The stream is a work queue; the consumer acknowledges explicitly, delivers from the start, and never gives a message up on its own count (the queue decides retries); the bucket keeps one revision per key. The dispatcher creates the stream, the consumer and the bucket when they are missing and never updates them, so a changed setting takes effect only on a broker that has not seen them.\",\"stream\":{\"name\":\"JOBS\",\"subjectRoot\":\"jobs\"},\"consumer\":{\"durableName\":\"dispatcher-leases\"},\"bucket\":{\"name\":\"jobs\",\"record\":\"JobRecord\"}}"
 )
 
+/// protocol/specs/src/librarian/answer-formats.json, read as `LibrarianAnswerFormats`.
+public let librarianAnswerFormats: LibrarianAnswerFormats = readTable(
+  file: "librarian/answer-formats.json",
+  "{\"$comment\":\"AUTHORITY for what the Librarian asks a model to answer in (LIBRARIAN.md § The prompts): the JSON Schema of one element of the array a prompt asks for. `formats` has one row for each prompt librarian/prompt-cases.json's `elements` names, named by it. Each `element` is the schema `elements` names for its prompt (librarian/elements/) without its `$schema` and `$id`: a provider is handed the schema's body, and nothing that names it, written as it is here, member for member.\",\"formats\":[{\"name\":\"score\",\"about\":\"A score: a candidate's number as `candidate`, and how well it answers the reference as `score`.\",\"element\":{\"type\":\"object\",\"properties\":{\"candidate\":{\"type\":\"number\"},\"score\":{\"type\":\"number\"}},\"required\":[\"candidate\",\"score\"],\"additionalProperties\":false}},{\"name\":\"reference-suggestions\",\"about\":\"A suggestion of what to look at next for a reference, as `suggestion`.\",\"element\":{\"type\":\"object\",\"properties\":{\"suggestion\":{\"type\":\"string\"}},\"required\":[\"suggestion\"],\"additionalProperties\":false}}]}"
+)
+
 /// protocol/specs/src/service-environment/boot-refusals.json, read as `ServiceEnvironmentBootRefusals`.
 public let serviceEnvironmentBootRefusals: ServiceEnvironmentBootRefusals = readTable(
   file: "service-environment/boot-refusals.json",
@@ -135,6 +141,7 @@ public let serviceTables: [String: any Encodable & Sendable] = [
   "graph/schema.json": graphSchema,
   "jobs/budgets.json": jobsBudgets,
   "jobs/storage.json": jobsStorage,
+  "librarian/answer-formats.json": librarianAnswerFormats,
   "service-environment/boot-refusals.json": serviceEnvironmentBootRefusals,
   "service-environment/variables.json": serviceEnvironmentVariables,
   "service-telemetry/log-lines.json": serviceTelemetryLogLines,

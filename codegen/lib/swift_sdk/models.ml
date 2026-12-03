@@ -131,12 +131,9 @@ let schema_value = codable @ [ S.Named "Hashable" ]
 (* The generator *)
 
 type t = {
-  names : string list;
-      (** Every schema of the generation, by its name, in their order. *)
-  find : string -> T.declaration;
-  place : T.place -> D.t -> T.ty;
-      (** The type of a schema a writer of tables states at a place. *)
-  defined : string -> bool;
+  typing : T.t;
+      (** Every schema of the generation ([Typing.joined]), the first typing's
+          what a writer of tables states. *)
   schema : string -> D.t;
       (** A schema as the writer of tables reads it, by its name. *)
   written : (string, S.decl list option) Hashtbl.t;
@@ -144,9 +141,6 @@ type t = {
   keys : string list;  (** The types a map's members are named by. *)
   wire : T.ty -> bool;
       (** Whether a value of a type is ever JSON ([Typing.has_wire_form]). *)
-  holds_another : string -> bool;
-      (** Whether a schema holds a value of another type
-          ([Typing.holds_another]). *)
   held : string list;
       (** The schemas the Required table holds a value to, by their names. *)
 }
@@ -155,44 +149,23 @@ type t = {
    tables states, [schema], which it reads, and [held], the names of the
    schemas the Required table holds a value to. *)
 let create (typings : T.t list) ~schema ~held =
-  match typings with
-  | [] -> refuse "no schemas to declare"
-  | first :: _ ->
-      let declaring n =
-        List.find_opt (fun (t : T.t) -> List.mem n t.names) typings
-      in
-      let typing n =
-        match declaring n with
-        | Some t -> t
-        | None -> refuse "the spec declares no schema %s" n
-      in
-      {
-        names =
-          List.sort String.compare
-            (List.concat_map (fun (t : T.t) -> t.names) typings);
-        find = (fun n -> (typing n).find n);
-        place = first.place;
-        defined = first.defined;
-        schema;
-        written = Hashtbl.create 1024;
-        keys = List.concat_map T.keys typings;
-        (* Each thing a type holds asked of the typing that declares it; a
-           name none does is a vocabulary a table declares in place, text. *)
-        wire =
-          (fun ty ->
-            List.for_all
-              (function
-                | T.Named n as leaf -> (
-                    match declaring n with
-                    | Some typing -> T.has_wire_form typing leaf
-                    | None -> true)
-                | leaf -> T.has_wire_form first leaf)
-              (T.leaves_of_ty ty));
-        holds_another =
-          (fun n ->
-            List.exists (fun typing -> T.holds_another typing n) typings);
-        held;
-      }
+  let typing = T.joined typings in
+  {
+    typing;
+    schema;
+    written = Hashtbl.create 1024;
+    keys = T.keys typing;
+    (* A name no typing declares is a vocabulary a table declares in place,
+       text. *)
+    wire =
+      (fun ty ->
+        List.for_all
+          (function
+            | T.Named n when not (List.mem n typing.names) -> true
+            | leaf -> T.has_wire_form typing leaf)
+          (T.leaves_of_ty ty));
+    held;
+  }
 
 (* The one schema an [allOf] names, which Swift holds as that schema, what
    is stated beside it read past ([Deviations]). *)
@@ -254,14 +227,14 @@ let signatures (branches : T.branch list) =
    vocabulary a table declares in place, is no generic one. *)
 let rec named t n =
   declare_named t n;
-  if List.mem n t.names && (t.find n).parameters <> [] then
+  if List.mem n t.typing.names && (t.typing.find n).parameters <> [] then
     refuse "%s is generic, and named with no type arguments" n;
   S.Named n
 
 and declare_named t n =
   if not (Hashtbl.mem t.written n) then (
     Hashtbl.replace t.written n None;
-    let d = t.find n in
+    let d = t.typing.find n in
     let declared =
       declaration t ~modifiers:[ "public" ] ~parameters:d.parameters
         ~wire:(t.wire (T.Named n)) n d.form d.composition
@@ -347,8 +320,7 @@ and type_of t what (ty : T.ty) =
   | T.Scalar (T.Integer _) -> S.Named "Int"
   | T.Scalar T.Number -> S.Named "Double"
   | T.Scalar T.Boolean -> S.Named "Bool"
-  | T.List (Some item) -> S.Array_of (type_of t what item)
-  | T.List None -> refuse "%s: array without items" what
+  | T.List item -> S.Array_of (type_of t what item)
   | T.Null -> refuse "%s: null alone" what
   | T.Nothing -> refuse "%s: no schema" what
 
@@ -372,17 +344,17 @@ and map_of t what key value =
 (* A schema the writer of tables states at [owner]'s [part], as its Swift
    type. *)
 and type_ t owner part raw =
-  type_of t (owner ^ "." ^ part) (t.place { owner; part } raw)
+  type_of t (owner ^ "." ^ part) (t.typing.place { owner; part } raw)
 
 (* A schema the writer of tables states, declared as [owner]'s [part]
    ([Naming.inline] among every schema of the generation). *)
 and inline t ~modifiers owner part raw =
   let n =
     Naming.inline
-      ~defined:(fun n -> List.mem n t.names || t.defined n)
+      ~defined:(fun n -> List.mem n t.typing.names || t.typing.defined n)
       owner part
   in
-  match t.place { owner = ""; part = n } raw with
+  match t.typing.place { owner = ""; part = n } raw with
   | T.Inline i when i.name = n -> declare t ~modifiers i
   | _ -> refuse "%s%s is no type of its own" owner part
 
@@ -391,7 +363,7 @@ and declaration t ~modifiers ~parameters ~wire n (form : T.form) composition =
      a type of its own that holds it; one that is never JSON, a read-once
      stream, is the type it names, and states no constraint to hold it to. *)
   let alias type_ =
-    if t.holds_another n then (
+    if T.holds_another t.typing n then (
       if not (List.mem n t.held) then
         refuse
           "%s holds a value of another type, and the table holds no value to it"
@@ -1793,4 +1765,4 @@ let declarations t =
   |> List.sort (fun (a, _) (b, _) -> String.compare a b)
   |> List.concat_map snd
 
-let generate t = List.iter (declare_named t) t.names
+let generate t = List.iter (declare_named t) t.typing.names

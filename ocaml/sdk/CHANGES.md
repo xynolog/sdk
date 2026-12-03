@@ -8,6 +8,11 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- The Librarian's answer formats (protocol#157),
+  `Service_tables.Librarian_answer_formats.table`, with the other tables the
+  services keep to: the schema of one element a prompt asks a model for, by
+  the prompt's name (`score`, `reference-suggestions`), as it is sent: the
+  schema's body, without its `$schema` and `$id`.
 - `Bus.heard channel carried`, Protocol's `bus.heard` (protocol#156): what a
   typed read of `channel` gives for one thing `Bus.frames` hands its
   receiver, the frame's payload as `channel` types it in a
@@ -126,6 +131,12 @@ the coming release's, and gathers its changes as they land.
   it was asked about is, before the session is ready.
 
 ### Changed
+
+- A delegation that fails reads what it fails with from the job's typed
+  status (`Records.Job_status_response`), and one that stalls fails with no
+  message and no class, where each built or read a JSON object by hand. A
+  mark's progress before the job's first report is a `Records.Job_progress`
+  of 0 percent, written as its schema states it. What each holds is as before.
 
 - A content request, and an emit given no trace (`Http_wire.emit` without
   `~trace`, as a client's emits are), is made in a span begun through the

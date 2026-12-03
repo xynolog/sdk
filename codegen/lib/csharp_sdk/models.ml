@@ -94,8 +94,8 @@ let member_of i v =
        (fun members -> List.nth_opt members i))
 
 type state = {
-  find : string -> T.declaration;
-  typings : T.t;  (** Every typing the models are made of, as one. *)
+  typings : T.t;
+      (** Every typing the models are made of, as one ([Typing.joined]). *)
   modelled : (string, Schema.t) Hashtbl.t;
       (** Each model's schema, as the SDK validates a value against it. *)
   mutable order : string list;  (** The models' names, last first. *)
@@ -157,9 +157,10 @@ let referenced state (r : Decode.reference) =
 let rec plain state (form : T.form) =
   match form with
   | T.Alias (T.Named name)
-    when Option.is_some (T.several_vocabularies (state.find name).form) ->
+    when Option.is_some (T.several_vocabularies (state.typings.find name).form)
+    ->
       Some (several_code name)
-  | T.Alias (T.Named name) -> plain state (state.find name).form
+  | T.Alias (T.Named name) -> plain state (state.typings.find name).form
   | T.Alias T.Stream -> Some stream
   | T.Alias (T.Scalar (T.Text { binary = true; _ })) ->
       Some (C.Array (T "byte"))
@@ -196,12 +197,12 @@ let type_params = List.map (fun (p : T.parameter) -> p.name)
    schema refers to without its arguments. *)
 let rec named state name =
   let type_ = declare_named state name in
-  if (state.find name).parameters <> [] then
+  if (state.typings.find name).parameters <> [] then
     refuse "%s is generic, and named with no type arguments." name;
   type_
 
 and declare_named state name =
-  let d = state.find name in
+  let d = state.typings.find name in
   let wired = wire state ~in_place:false name (T.Named name) in
   (* A schema whose value is a value of another type
      ([Typing.holds_another]) is a model of its own that holds it, so a value
@@ -221,7 +222,7 @@ and declare_named state name =
   | form when T.holds_another state.typings name ->
       holding (fun () ->
           match form with
-          | T.Alias (T.List (Some items)) ->
+          | T.Alias (T.List items) ->
               generic "IReadOnlyList"
                 [
                   type_of state name "Item"
@@ -314,11 +315,11 @@ and type_of state owner property ((ty : T.ty), modelled) =
   | T.Scalar (T.Integer _) -> T "long"
   | T.Scalar T.Number -> T "double"
   | T.Scalar T.Boolean -> T "bool"
-  | T.List (Some items) ->
+  | T.List items ->
       generic "IReadOnlyList"
         [ type_of state owner (property ^ "Item") (items, items_of modelled) ]
   | T.Any -> element
-  | T.List None | T.Null | T.Nothing ->
+  | T.Null | T.Nothing ->
       refuse "%s.%s has an unsupported type shape." owner property
 
 and in_place state owner property (i : T.inline) modelled =
@@ -860,20 +861,10 @@ type t = {
    made from, in order, each modelled, and each what a [$ref] to where it
    is read from names; [made] are the bus's payload types beside them. *)
 let make ~ids ~(typings : T.t list) ~roots ~made =
-  let find name =
-    match List.find_opt (fun (t : T.t) -> List.mem name t.names) typings with
-    | Some t -> t.find name
-    | None -> refuse "No component schema names %s." name
-  in
+  let typings = T.joined typings in
   let state =
     {
-      find;
-      typings =
-        {
-          (List.hd typings) with
-          names = List.concat_map (fun (t : T.t) -> t.names) typings;
-          find;
-        };
+      typings;
       modelled = Hashtbl.create 1024;
       order = [];
       read_from = Hashtbl.create 1024;
@@ -928,7 +919,7 @@ let make ~ids ~(typings : T.t list) ~roots ~made =
             (fun name ->
               Option.map
                 (fun vocabularies -> (name, vocabularies))
-                (T.several_vocabularies (state.find name).form))
+                (T.several_vocabularies (state.typings.find name).form))
             (List.sort String.compare
                (List.map (fun (name, _, _) -> name) roots));
         holders =

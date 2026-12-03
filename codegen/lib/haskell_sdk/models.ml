@@ -745,7 +745,7 @@ and stated state at original (ty : T.ty) =
        ^ ": bytes stated in place, which aeson has no JSON of; a named schema \
           of bytes is a newtype that reads and writes them as base64")
   | Scalar s -> Ok (scalar_of s)
-  | List (Some item) ->
+  | List item ->
       let* item_schema = items state at original in
       Result.map (fun t -> H.T_list t) (type_of state at item_schema item)
   | Any -> Ok (H.T_name "Value")
@@ -754,8 +754,7 @@ and stated state at original (ty : T.ty) =
       if only then map_of state i.name original key value
       else inline state original i
   | Inline i -> inline state original i
-  | List None | Null | Nothing | Nullable _ ->
-      Error (at ^ ": unsupported type shape")
+  | Null | Nothing | Nullable _ -> Error (at ^ ": unsupported type shape")
   | Stream -> Ok stream
   | Source _ ->
       Error (at ^ ": a source of bytes stated in place, which no schema names")
@@ -852,12 +851,17 @@ and declare state name original ~parameters (form : T.form) =
          others holds whatever members it is given. *)
       | Empty { rest; _ } ->
           object_ state name original [] rest ~params:[] ~open_:(rest <> Closed)
-      | Map { key; value } ->
+      | form when Option.is_some (T.several_vocabularies form) ->
+          Ok
+            (several_codes ~held:state.held name
+               (Option.get (T.several_vocabularies form)))
+      | Map { key; value } when T.holds_another state.typing name ->
           let* only = holds_only state original (map_keywords key) in
           if only then
             let* held = map_of state name original key value in
-            newtype state name held
+            holding state name held
           else object_ state name original [] (Of value) ~params:[] ~open_:true
+      | Map _ -> Error (name ^ ": a map that holds no value of another type")
       | Enum { docs = Some _; _ } ->
           Error (name ^ ": a newtype, whose values a table says the meaning of")
       | Enum { base; _ } -> (
@@ -866,17 +870,14 @@ and declare state name original ~parameters (form : T.form) =
           | None -> newtype state name (H.T_name "Value"))
       | Identifier _ -> newtype state name (H.T_name "Text")
       | Json -> newtype state name (H.T_name "Value")
-      | Alias (Scalar (Text { binary = true; _ } as bytes)) ->
-          holds state name;
+      | Alias (Scalar (Text { binary = true; _ } as bytes))
+        when T.holds_another state.typing name ->
+          state.holders <- Names.add name state.holders;
           newtype_decls ~held:state.held name
             ~constructor:(constructed state name) ~read:"base64Bytes"
             ~write:"base64Value" (scalar_of bytes)
             (Names.mem name state.identifiers)
             ~key:(Names.mem name state.keys)
-      | form when Option.is_some (T.several_vocabularies form) ->
-          Ok
-            (several_codes ~held:state.held name
-               (Option.get (T.several_vocabularies form)))
       | Alias (Source { held }) ->
           let produced =
             [
@@ -909,11 +910,15 @@ and declare state name original ~parameters (form : T.form) =
               ]
           else
             Ok [ H.record ~constructor:(constructed state name) name produced ]
-      | Alias ty -> (
+      | Alias Stream -> Ok [ H.alias name stream ]
+      | Alias ty when T.holds_another state.typing name ->
           let* value_type = type_of state name original ty in
-          match ty with
-          | Stream -> Ok [ H.alias name value_type ]
-          | _ -> newtype state name value_type)
+          holding state name value_type
+      | Alias _ ->
+          Error
+            (name
+           ^ ": a value of another type that is never JSON, which Typing gives \
+              no type of its own")
     in
     let decls =
       if wired state name then decls
@@ -1149,11 +1154,11 @@ and wired state name =
 and defining state name =
   if state.typing.defined name then name else state.owner
 
-(* [name] is a newtype: where it holds a value of another type
-   ([Typing.holds_another]), the Required table is to hold a value to it. *)
-and holds state name =
-  if T.holds_another state.typing name then
-    state.holders <- Names.add name state.holders
+(* [name] is a newtype that holds a value of another type
+   ([Typing.holds_another]): the Required table is to hold a value to it. *)
+and holding state name value_type =
+  state.holders <- Names.add name state.holders;
+  newtype state name value_type
 
 (* What constructs the record or newtype [name]:
    [Deviations.haskell_union_member]. *)
@@ -1161,7 +1166,6 @@ and constructed state name =
   if Names.mem name state.union_members then "Mk" ^ name else name
 
 and newtype state name value_type =
-  holds state name;
   newtype_decls ~held:state.held name ~constructor:(constructed state name)
     ~read:"parseJSON" ~write:"toJSON" value_type
     (Names.mem name state.identifiers)

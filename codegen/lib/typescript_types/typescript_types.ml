@@ -112,8 +112,7 @@ let rec type_of ~(names : names) (ty : Typing.ty) : T.type_ =
         (List.map (fun v -> T.T_name (fst (Code_names.named v))) vocabularies)
   | Scalar (Integer _ | Number) -> T_name "number"
   | Scalar Boolean -> T_name "boolean"
-  | List items ->
-      T_array (operand (Option.fold ~none:unknown ~some:(type_of ~names) items))
+  | List items -> T_array (operand (type_of ~names items))
   | Inline i when aliased i ->
       if not (Hashtbl.mem names.aliases i.name) then (
         names.met <- i.name :: names.met;

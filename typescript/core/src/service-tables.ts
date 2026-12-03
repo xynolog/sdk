@@ -1000,6 +1000,47 @@ export const JOBS_STORAGE: tables['JobsStorage'] = {
   },
 };
 
+/** protocol/specs/src/librarian/answer-formats.json, as `LibrarianAnswerFormats` types it. */
+export const LIBRARIAN_ANSWER_FORMATS: tables['LibrarianAnswerFormats'] = {
+  $comment:
+    "AUTHORITY for what the Librarian asks a model to answer in (LIBRARIAN.md § The prompts): the JSON Schema of one element of the array a prompt asks for. `formats` has one row for each prompt librarian/prompt-cases.json's `elements` names, named by it. Each `element` is the schema `elements` names for its prompt (librarian/elements/) without its `$schema` and `$id`: a provider is handed the schema's body, and nothing that names it, written as it is here, member for member.",
+  formats: [
+    {
+      name: 'score',
+      about:
+        "A score: a candidate's number as `candidate`, and how well it answers the reference as `score`.",
+      element: {
+        type: 'object',
+        properties: {
+          candidate: {
+            type: 'number',
+          },
+          score: {
+            type: 'number',
+          },
+        },
+        required: ['candidate', 'score'],
+        additionalProperties: false,
+      },
+    },
+    {
+      name: 'reference-suggestions',
+      about:
+        'A suggestion of what to look at next for a reference, as `suggestion`.',
+      element: {
+        type: 'object',
+        properties: {
+          suggestion: {
+            type: 'string',
+          },
+        },
+        required: ['suggestion'],
+        additionalProperties: false,
+      },
+    },
+  ],
+};
+
 /** protocol/specs/src/service-environment/boot-refusals.json, as `ServiceEnvironmentBootRefusals` types it. */
 export const SERVICE_ENVIRONMENT_BOOT_REFUSALS: tables['ServiceEnvironmentBootRefusals'] =
   {
@@ -2895,6 +2936,7 @@ export const SERVICE_TABLES = {
   'graph/schema.json': GRAPH_SCHEMA,
   'jobs/budgets.json': JOBS_BUDGETS,
   'jobs/storage.json': JOBS_STORAGE,
+  'librarian/answer-formats.json': LIBRARIAN_ANSWER_FORMATS,
   'service-environment/boot-refusals.json': SERVICE_ENVIRONMENT_BOOT_REFUSALS,
   'service-environment/variables.json': SERVICE_ENVIRONMENT_VARIABLES,
   'service-telemetry/log-lines.json': SERVICE_TELEMETRY_LOG_LINES,
