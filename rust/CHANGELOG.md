@@ -123,6 +123,46 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** the SDK takes Protocol 539279b (protocol#164, protocol#166).
+  The HTTP transport's stream refuses a frame whose payload holds a number
+  that rounds past the greatest finite double to an infinity (`1e400`,
+  `-1e400`, an integer of 400 digits), `malformed` at the member that holds
+  it, where serde_json refused the whole line and the failure report was
+  told `the stream carried what is not a frame: it is malformed`. The
+  member is named as any fault's is, an array adding no step
+  (`payload.items.share`). A fault of the frame's own is found first, and
+  of two such numbers the first the line holds. The `FrameRefusal` goes to
+  the channel's readers with its channel, scope and correlation id and no
+  payload, as does a refusal for a fault of the frame's own whose payload
+  holds one, and a request awaiting the frame's correlation id fails at
+  once. `1.7976931348623157e308` is delivered.
+- **Breaking:** the SDK takes protocol#163 and protocol#165. Every integer
+  Protocol states has a least value, so a typed read and the Required table
+  refuse one below it: a count, size, index or delay below 0; an
+  `attempt`, a page, a format version, a sequence number or a `limit` below
+  1; a `RequestId` below -(2^53 - 1). A generated integer whose least value
+  is 0 or more is a `u64`, where it was an `i64`: the fields of
+  `AnchoredTextExtractedEntry`, `AnchoredTextExtractedEntryLinesItem`,
+  `AttributedEvent`, `BrowseEventsRequest`, `BrowseResourceReorderEvent`,
+  `EnrichedResourceEvent`, `EventMetadata`, `ExtractedText`, `FileEntry`,
+  `GatheredContextMetadata`, `JobCompletedPayload`, `JobFailCommand`,
+  `JobFailedPayload`, `JobProgress`, `JobProgressCompleteCreated`,
+  `JobProgressCompletedItemsItem`,
+  `JobProgressCompletedItemsItemUnderReported`,
+  `JobProgressCreatingAnnotations`, `JobProgressCreatingTagAnnotations`,
+  `JobReportProgressCommand`, `JobStartCommand`, `JobStartedPayload`,
+  `MarkCommitOkResponse`, `MarkJobCompleteCommand`, `MarkJobDone`,
+  `OcrConfidence`, `PdfCoordinate`, `PdfTextItem`, `ResourceClonedPayload`,
+  `ResourceCreatedPayload`, `ResourceUpdatedPayload`, `Root`,
+  `SettingsHoverDelayChangedEvent`, `StoredEventResponse`, `WeaveApplied`,
+  `YieldCloneCreateCommand`, `YieldClonePersistCommand`,
+  `YieldCreateCommand`, `YieldJobCompleteCommand` and `YieldUpdateCommand`
+  that hold one, their `new` constructors' parameters, and the constants
+  `AnchoredTextDeclinedEntryV`, `AnchoredTextExtractedEntryV` and
+  `DiscoveryDocumentVersion`. `Held::attempt` and `HeldJob::attempt` return
+  a `u64`. The `status` of `ConformanceFailure` and of
+  `ConformanceStepWire` is an `Option<HttpStatus>`, where it was an
+  `Option<i64>`.
 - The Required table states a `Binary` text (`format: binary`) as the
   base64 of its bytes (RFC 4648 §4): padded to a whole four, and the bits a
   padded last four leaves unused zero. A value whose `Binary` member is any
