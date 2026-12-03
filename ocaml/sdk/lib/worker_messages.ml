@@ -180,9 +180,10 @@ let table : t =
         implementation's to word; an error that repeats what another said (the \
         record's refusal of a resource or of a commit, the claim's of a job \
         the worker stopped holding) is that one's words, not these. `logged` \
-        is each message a Worker service logs, at its `level`, with the facts \
-        named in `fields`, each of the form given, and the facts named in \
-        `carries` beside them.";
+        is each message a Worker service logs that no other service logs, at \
+        its `level`, with the facts named in `fields`, each of the form given, \
+        and the facts named in `carries` beside them. A message other services \
+        log too, such as `confirmed`, is service-telemetry/messages.json's.";
      boot =
        [
          (Shared_boot_refusal
@@ -549,17 +550,6 @@ let table : t =
        ];
      logged =
        [
-         ({
-            name = "confirmed";
-            level = (Info : log_level);
-            situation =
-              "A knowledge base confirmed: `{domain}` is its domain, and \
-               `{did}` the DID it names the worker by.";
-            message = "Knowledge base confirmed";
-            fields = [ ("domain", "{domain}"); ("did", "{did}") ];
-            carries = [];
-          }
-           : smelter_messages_logged_item);
          ({
             name = "refused";
             level = (Error : log_level);

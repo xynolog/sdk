@@ -8,6 +8,17 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- Protocol 0900589 (protocol#158): the services' followed and applied channels
+  are tables, `xynolog.service_tables.LIBRARIAN_FOLLOWED`,
+  `xynolog.service_tables.SMELTER_APPLIED` and
+  `xynolog.service_tables.WEAVER_FOLDED`, and the messages more than one
+  service logs are `xynolog.service_tables.SERVICE_TELEMETRY_MESSAGES`. A
+  confirmed knowledge base is logged from that shared row, so
+  `xynolog.service_texts.service_telemetry_messages_logged_confirmed_fields_domain`
+  and its `did` beside it take the place of
+  `worker_messages_logged_confirmed_fields_domain` and its `did`. The logger's
+  simple line states its {message}, so
+  `xynolog.service_texts.service_telemetry_log_lines_logger_simple` fills it.
 - `xynolog.service_texts`: a function for each text of the services' tables
   that is filled, beside `xynolog.service_tables`. Each of the text's
   placeholders is a keyword-only parameter, so mypy and pyright refuse a

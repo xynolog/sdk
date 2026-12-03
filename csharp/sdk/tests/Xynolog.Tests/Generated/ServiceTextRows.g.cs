@@ -113,8 +113,11 @@ internal static class ServiceTextRows
         ["ServiceEnvironmentBootRefusalsMembersMissing"] = new("service-environment/boot-refusals.json", ServiceTables.ServiceEnvironmentBootRefusals, ["members", "0", "line"], ServiceTexts.ServiceEnvironmentBootRefusalsMembersMissing("{pointer}", "{member}")),
         ["ServiceEnvironmentBootRefusalsMembersUndeclared"] = new("service-environment/boot-refusals.json", ServiceTables.ServiceEnvironmentBootRefusals, ["members", "1", "line"], ServiceTexts.ServiceEnvironmentBootRefusalsMembersUndeclared("{pointer}", "{members}")),
         ["ServiceEnvironmentBootRefusalsMembersOther"] = new("service-environment/boot-refusals.json", ServiceTables.ServiceEnvironmentBootRefusals, ["members", "2", "line"], ServiceTexts.ServiceEnvironmentBootRefusalsMembersOther("{pointer}", "{why}")),
+        ["ServiceTelemetryLogLinesLoggerSimple"] = new("service-telemetry/log-lines.json", ServiceTables.ServiceTelemetryLogLines, ["logger", "simple"], ServiceTexts.ServiceTelemetryLogLinesLoggerSimple("{timestamp}", "{LEVEL}", "{message}")),
         ["ServiceTelemetryLogLinesSupervisorLine"] = new("service-telemetry/log-lines.json", ServiceTables.ServiceTelemetryLogLines, ["supervisor", "line"], ServiceTexts.ServiceTelemetryLogLinesSupervisorLine("{time}", "{name}", "{count}")),
         ["ServiceTelemetryLogLinesSupervisorCounted"] = new("service-telemetry/log-lines.json", ServiceTables.ServiceTelemetryLogLines, ["supervisor", "counted"], ServiceTexts.ServiceTelemetryLogLinesSupervisorCounted("{name}")),
+        ["ServiceTelemetryMessagesLoggedConfirmedFieldsDomain"] = new("service-telemetry/messages.json", ServiceTables.ServiceTelemetryMessages, ["logged", "0", "fields", "domain"], ServiceTexts.ServiceTelemetryMessagesLoggedConfirmedFieldsDomain("{domain}")),
+        ["ServiceTelemetryMessagesLoggedConfirmedFieldsDid"] = new("service-telemetry/messages.json", ServiceTables.ServiceTelemetryMessages, ["logged", "0", "fields", "did"], ServiceTexts.ServiceTelemetryMessagesLoggedConfirmedFieldsDid("{did}")),
         ["ServiceTelemetryTelemetryResourceServiceName"] = new("service-telemetry/telemetry.json", ServiceTables.ServiceTelemetryTelemetry, ["resource", "0", "default"], ServiceTexts.ServiceTelemetryTelemetryResourceServiceName("{service}")),
         ["SmelterMessagesRefusalsRebuildIncomplete"] = new("smelter/messages.json", ServiceTables.SmelterMessages, ["refusals", "0", "message"], ServiceTexts.SmelterMessagesRefusalsRebuildIncomplete("{failed}", "{total}")),
         ["SmelterMessagesLoggedNotIndexedFieldsResourceId"] = new("smelter/messages.json", ServiceTables.SmelterMessages, ["logged", "0", "fields", "resourceId"], ServiceTexts.SmelterMessagesLoggedNotIndexedFieldsResourceId("{resourceId}")),
@@ -159,10 +162,8 @@ internal static class ServiceTextRows
         ["WorkerMessagesDetailsEmpty"] = new("worker/messages.json", ServiceTables.WorkerMessages, ["details", "2", "detail"], ServiceTexts.WorkerMessagesDetailsEmpty()),
         ["WorkerMessagesWaitsSeconds"] = new("worker/messages.json", ServiceTables.WorkerMessages, ["waits", "0", "said"], ServiceTexts.WorkerMessagesWaitsSeconds("{seconds}")),
         ["WorkerMessagesWaitsMilliseconds"] = new("worker/messages.json", ServiceTables.WorkerMessages, ["waits", "1", "said"], ServiceTexts.WorkerMessagesWaitsMilliseconds("{milliseconds}")),
-        ["WorkerMessagesLoggedConfirmedFieldsDomain"] = new("worker/messages.json", ServiceTables.WorkerMessages, ["logged", "0", "fields", "domain"], ServiceTexts.WorkerMessagesLoggedConfirmedFieldsDomain("{domain}")),
-        ["WorkerMessagesLoggedConfirmedFieldsDid"] = new("worker/messages.json", ServiceTables.WorkerMessages, ["logged", "0", "fields", "did"], ServiceTexts.WorkerMessagesLoggedConfirmedFieldsDid("{did}")),
-        ["WorkerMessagesLoggedRefusedFieldsDomain"] = new("worker/messages.json", ServiceTables.WorkerMessages, ["logged", "1", "fields", "domain"], ServiceTexts.WorkerMessagesLoggedRefusedFieldsDomain("{domain}")),
-        ["WorkerMessagesLoggedTroubleFieldsDomain"] = new("worker/messages.json", ServiceTables.WorkerMessages, ["logged", "2", "fields", "domain"], ServiceTexts.WorkerMessagesLoggedTroubleFieldsDomain("{domain}")),
+        ["WorkerMessagesLoggedRefusedFieldsDomain"] = new("worker/messages.json", ServiceTables.WorkerMessages, ["logged", "0", "fields", "domain"], ServiceTexts.WorkerMessagesLoggedRefusedFieldsDomain("{domain}")),
+        ["WorkerMessagesLoggedTroubleFieldsDomain"] = new("worker/messages.json", ServiceTables.WorkerMessages, ["logged", "1", "fields", "domain"], ServiceTexts.WorkerMessagesLoggedTroubleFieldsDomain("{domain}")),
     };
 
     /// <summary>Every text's function, called with each placeholder its own name and a number in the digits its table states, beside the table and the place of the text it fills. Each that takes a number, by its function.</summary>

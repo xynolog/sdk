@@ -1117,6 +1117,17 @@ let rows : row list =
           ~pointer:"{pointer}" ~why:"{why}";
     };
     {
+      function_ = "service_telemetry_log_lines_logger_simple";
+      table = "service-telemetry/log-lines.json";
+      json =
+        Xynolog.Service_tables.Service_telemetry_log_lines.t_json
+          Xynolog.Service_tables.Service_telemetry_log_lines.table;
+      place = [ "logger"; "simple" ];
+      filled =
+        Xynolog.Service_texts.service_telemetry_log_lines_logger_simple
+          ~timestamp:"{timestamp}" ~level:"{LEVEL}" ~message:"{message}";
+    };
+    {
       function_ = "service_telemetry_log_lines_supervisor_line";
       table = "service-telemetry/log-lines.json";
       json =
@@ -1137,6 +1148,29 @@ let rows : row list =
       filled =
         Xynolog.Service_texts.service_telemetry_log_lines_supervisor_counted
           ~name:"{name}";
+    };
+    {
+      function_ = "service_telemetry_messages_logged_confirmed_fields_domain";
+      table = "service-telemetry/messages.json";
+      json =
+        Xynolog.Service_tables.Service_telemetry_messages.t_json
+          Xynolog.Service_tables.Service_telemetry_messages.table;
+      place = [ "logged"; "0"; "fields"; "domain" ];
+      filled =
+        Xynolog.Service_texts
+        .service_telemetry_messages_logged_confirmed_fields_domain
+          ~domain:"{domain}";
+    };
+    {
+      function_ = "service_telemetry_messages_logged_confirmed_fields_did";
+      table = "service-telemetry/messages.json";
+      json =
+        Xynolog.Service_tables.Service_telemetry_messages.t_json
+          Xynolog.Service_tables.Service_telemetry_messages.table;
+      place = [ "logged"; "0"; "fields"; "did" ];
+      filled =
+        Xynolog.Service_texts
+        .service_telemetry_messages_logged_confirmed_fields_did ~did:"{did}";
     };
     {
       function_ = "service_telemetry_telemetry_resource_service_name";
@@ -1612,34 +1646,12 @@ let rows : row list =
           ~milliseconds:"{milliseconds}";
     };
     {
-      function_ = "worker_messages_logged_confirmed_fields_domain";
-      table = "worker/messages.json";
-      json =
-        Xynolog.Service_tables.Worker_messages.t_json
-          Xynolog.Service_tables.Worker_messages.table;
-      place = [ "logged"; "0"; "fields"; "domain" ];
-      filled =
-        Xynolog.Service_texts.worker_messages_logged_confirmed_fields_domain
-          ~domain:"{domain}";
-    };
-    {
-      function_ = "worker_messages_logged_confirmed_fields_did";
-      table = "worker/messages.json";
-      json =
-        Xynolog.Service_tables.Worker_messages.t_json
-          Xynolog.Service_tables.Worker_messages.table;
-      place = [ "logged"; "0"; "fields"; "did" ];
-      filled =
-        Xynolog.Service_texts.worker_messages_logged_confirmed_fields_did
-          ~did:"{did}";
-    };
-    {
       function_ = "worker_messages_logged_refused_fields_domain";
       table = "worker/messages.json";
       json =
         Xynolog.Service_tables.Worker_messages.t_json
           Xynolog.Service_tables.Worker_messages.table;
-      place = [ "logged"; "1"; "fields"; "domain" ];
+      place = [ "logged"; "0"; "fields"; "domain" ];
       filled =
         Xynolog.Service_texts.worker_messages_logged_refused_fields_domain
           ~domain:"{domain}";
@@ -1650,7 +1662,7 @@ let rows : row list =
       json =
         Xynolog.Service_tables.Worker_messages.t_json
           Xynolog.Service_tables.Worker_messages.table;
-      place = [ "logged"; "2"; "fields"; "domain" ];
+      place = [ "logged"; "1"; "fields"; "domain" ];
       filled =
         Xynolog.Service_texts.worker_messages_logged_trouble_fields_domain
           ~domain:"{domain}";

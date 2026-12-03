@@ -541,6 +541,7 @@ library internal
     Xynolog.Internal.Generated.Models.LibrarianAnswerFormats
     Xynolog.Internal.Generated.Models.LibrarianConfig
     Xynolog.Internal.Generated.Models.LibrarianEngineConfig
+    Xynolog.Internal.Generated.Models.LibrarianFollowed
     Xynolog.Internal.Generated.Models.LibrarianHealth
     Xynolog.Internal.Generated.Models.LibrarianPromptScore
     Xynolog.Internal.Generated.Models.LibrarianPromptSuggestion
@@ -682,6 +683,7 @@ library internal
     Xynolog.Internal.Generated.Models.ServiceStarted
     Xynolog.Internal.Generated.Models.ServiceStatus
     Xynolog.Internal.Generated.Models.ServiceTelemetryLogLines
+    Xynolog.Internal.Generated.Models.ServiceTelemetryMessages
     Xynolog.Internal.Generated.Models.ServiceTelemetryTelemetry
     Xynolog.Internal.Generated.Models.Session
     Xynolog.Internal.Generated.Models.SessionEndReason
@@ -707,6 +709,7 @@ library internal
     Xynolog.Internal.Generated.Models.SignedIn
     Xynolog.Internal.Generated.Models.SmeltRebuildAnchorsCommand
     Xynolog.Internal.Generated.Models.SmeltSettled
+    Xynolog.Internal.Generated.Models.SmelterApplied
     Xynolog.Internal.Generated.Models.SmelterChunking
     Xynolog.Internal.Generated.Models.SmelterConfig
     Xynolog.Internal.Generated.Models.SmelterHealth
@@ -754,6 +757,7 @@ library internal
     Xynolog.Internal.Generated.Models.WeaveApplied
     Xynolog.Internal.Generated.Models.WeaveRebuildCommand
     Xynolog.Internal.Generated.Models.WeaverConfig
+    Xynolog.Internal.Generated.Models.WeaverFolded
     Xynolog.Internal.Generated.Models.WeaverHealth
     Xynolog.Internal.Generated.Models.WorkerActiveJob
     Xynolog.Internal.Generated.Models.WorkerAnswerFormats

@@ -1,0 +1,38 @@
+(* Generated from protocol/specs/src/weaver/folded.json. Do not edit.
+   Regenerate: make generate (codegen/lib/case_data/ocaml.ml) *)
+
+type t = { comment : string; events : string list }
+
+let t_json (r : t) =
+  `Assoc
+    (List.filter_map Fun.id
+       [
+         Option.Some ("$comment", (fun s -> `String s) r.comment);
+         Option.Some
+           ( "events",
+             (fun l -> `List (List.map (fun s -> `String s) l)) r.events );
+       ])
+
+let table : t =
+  ({
+     comment =
+       "AUTHORITY for the events of the record a Weaver's fold applies \
+        (WEAVER.md \194\167 The fold). Applying an event is changing the graph \
+        as WEAVER.md \194\167 The fold says that event changes it, and as \
+        weaver/fold-cases.json states it. `events` is each event the fold \
+        applies, a recorded event of bus/registry.json (a `storedEvent` \
+        channel). Every other event of a resource's log is taken as nothing: \
+        it changes nothing in the graph, and its cursor passes it.";
+     events =
+       [
+         "yield:created";
+         "mark:archived";
+         "mark:unarchived";
+         "mark:added";
+         "mark:removed";
+         "mark:body-updated";
+         "mark:entity-tag-added";
+         "mark:entity-tag-removed";
+       ];
+   }
+    : t)

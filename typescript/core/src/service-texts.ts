@@ -1182,6 +1182,19 @@ export function serviceEnvironmentBootRefusalsMembersOther(placeholders: {
 }
 
 /**
+ * The lines of a service's logger. A line of the `simple` format.
+ *
+ * protocol/specs/src/service-telemetry/log-lines.json, /logger/simple.
+ */
+export function serviceTelemetryLogLinesLoggerSimple(placeholders: {
+  readonly timestamp: string;
+  readonly level: string;
+  readonly message: string;
+}): string {
+  return `${placeholders.timestamp} [${placeholders.level}] ${placeholders.message}`;
+}
+
+/**
  * The line the supervisor writes when it starts a service. The line.
  *
  * protocol/specs/src/service-telemetry/log-lines.json, /supervisor/line.
@@ -1204,6 +1217,36 @@ export function serviceTelemetryLogLinesSupervisorCounted(placeholders: {
   readonly name: string;
 }): string {
   return `starting ${placeholders.name}`;
+}
+
+/**
+ * A knowledge base that answered `browse:kb-requested` with the domain the
+ * service's document names for it, which the service then serves (LIBRARIAN.md
+ * § Boot, SMELTER.md § Boot, WEAVER.md § Boot, WORKER-SERVICE.md R1):
+ * `{domain}` is that domain, and `{did}` the DID the knowledge base names the
+ * service's agent by.
+ *
+ * protocol/specs/src/service-telemetry/messages.json, /logged/0/fields/domain.
+ */
+export function serviceTelemetryMessagesLoggedConfirmedFieldsDomain(placeholders: {
+  readonly domain: string;
+}): string {
+  return `${placeholders.domain}`;
+}
+
+/**
+ * A knowledge base that answered `browse:kb-requested` with the domain the
+ * service's document names for it, which the service then serves (LIBRARIAN.md
+ * § Boot, SMELTER.md § Boot, WEAVER.md § Boot, WORKER-SERVICE.md R1):
+ * `{domain}` is that domain, and `{did}` the DID the knowledge base names the
+ * service's agent by.
+ *
+ * protocol/specs/src/service-telemetry/messages.json, /logged/0/fields/did.
+ */
+export function serviceTelemetryMessagesLoggedConfirmedFieldsDid(placeholders: {
+  readonly did: string;
+}): string {
+  return `${placeholders.did}`;
 }
 
 /**
@@ -1769,34 +1812,10 @@ export function workerMessagesWaitsMilliseconds(placeholders: {
 }
 
 /**
- * A knowledge base confirmed: `{domain}` is its domain, and `{did}` the DID it
- * names the worker by.
- *
- * protocol/specs/src/worker/messages.json, /logged/0/fields/domain.
- */
-export function workerMessagesLoggedConfirmedFieldsDomain(placeholders: {
-  readonly domain: string;
-}): string {
-  return `${placeholders.domain}`;
-}
-
-/**
- * A knowledge base confirmed: `{domain}` is its domain, and `{did}` the DID it
- * names the worker by.
- *
- * protocol/specs/src/worker/messages.json, /logged/0/fields/did.
- */
-export function workerMessagesLoggedConfirmedFieldsDid(placeholders: {
-  readonly did: string;
-}): string {
-  return `${placeholders.did}`;
-}
-
-/**
  * A knowledge base that refused the worker: `{domain}` is its domain. `reason`
  * says why.
  *
- * protocol/specs/src/worker/messages.json, /logged/1/fields/domain.
+ * protocol/specs/src/worker/messages.json, /logged/0/fields/domain.
  */
 export function workerMessagesLoggedRefusedFieldsDomain(placeholders: {
   readonly domain: string;
@@ -1809,7 +1828,7 @@ export function workerMessagesLoggedRefusedFieldsDomain(placeholders: {
  * domain. `error` says what the trouble was, and `waitMs` how long it waits, in
  * milliseconds.
  *
- * protocol/specs/src/worker/messages.json, /logged/2/fields/domain.
+ * protocol/specs/src/worker/messages.json, /logged/1/fields/domain.
  */
 export function workerMessagesLoggedTroubleFieldsDomain(placeholders: {
   readonly domain: string;

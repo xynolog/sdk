@@ -602,6 +602,7 @@ __all__ = [
     "LibrarianConfigGather",
     "LibrarianConfigSearch",
     "LibrarianEngineConfig",
+    "LibrarianFollowed",
     "LibrarianHealth",
     "LibrarianHealthActorsItem",
     "LibrarianHealthStatus",
@@ -796,6 +797,7 @@ __all__ = [
     "ServiceTelemetryLogLinesLoggerJson",
     "ServiceTelemetryLogLinesLoggerServicesItem",
     "ServiceTelemetryLogLinesSupervisor",
+    "ServiceTelemetryMessages",
     "ServiceTelemetryTelemetry",
     "ServiceTelemetryTelemetryMetricsItem",
     "ServiceTelemetryTelemetryMetricsItemAttributesItem",
@@ -841,6 +843,7 @@ __all__ = [
     "SmeltSettled",
     "SmeltSettledOutcome",
     "SmeltSettledReason",
+    "SmelterApplied",
     "SmelterChunking",
     "SmelterConfig",
     "SmelterHealth",
@@ -917,6 +920,7 @@ __all__ = [
     "WeaveApplied",
     "WeaveRebuildCommand",
     "WeaverConfig",
+    "WeaverFolded",
     "WeaverHealth",
     "WeaverHealthReconcile",
     "WeaverHealthReconcilePhase",
@@ -8892,6 +8896,15 @@ class LibrarianConfig(WireModel, frozen=True, extra="forbid"):
     log_format: Annotated[LogFormat, Field(alias="logFormat")]
 
 
+class LibrarianFollowed(WireModel, frozen=True, extra="forbid"):
+    """
+    librarian/followed.json: the signals a Librarian follows.
+    """
+
+    comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
+    signals: Annotated[list[str], Field(description="Each signal the Librarian follows.")]
+
+
 type LibrarianHealthStatus = Literal["ok"]
 
 type LibrarianHealthActorsItem = Literal["matcher", "gatherer"]
@@ -10724,6 +10737,39 @@ class ServiceTelemetryLogLines(WireModel, frozen=True, extra="forbid"):
     supervisor: ServiceTelemetryLogLinesSupervisor
 
 
+class SmelterMessagesLoggedItem(WireModel, frozen=True, extra="forbid"):
+    name: Annotated[str, Field(description="The situation's name.")]
+    level: LogLevel
+    situation: Annotated[
+        str, Field(description="When it is written, what fills each `{name}` of its fields, and what each fact it carries says.")
+    ]
+    message: Annotated[str, Field(description="The line's message, word for word.")]
+    fields: Annotated[
+        dict[str, str],
+        Field(
+            description="The facts the line is logged with whose form is stated, by name: each a text whose `{name}` is filled as the row's `situation` says. A fact that is a number is its decimal digits."
+        ),
+    ]
+    carries: Annotated[
+        list[str],
+        Field(
+            description="The facts the line is logged with beside `fields`, whose value the row's `situation` says and whose form is not stated. The line may carry others."
+        ),
+    ]
+
+
+class ServiceTelemetryMessages(WireModel, frozen=True, extra="forbid"):
+    """
+    service-telemetry/messages.json: the words of the messages more than one service logs that a reader relies on.
+    """
+
+    comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
+    services: Annotated[
+        list[ServiceTelemetryTelemetrySpansItemServicesItem], Field(description="The services that log every message of `logged`.")
+    ]
+    logged: Annotated[list[SmelterMessagesLoggedItem], Field(description="Each message every one of `services` logs.")]
+
+
 class ServiceTelemetryTelemetryResourceItem(WireModel, frozen=True, extra="forbid"):
     """
     An attribute of the resource the services' spans and metrics are exported under.
@@ -11165,6 +11211,15 @@ class SmeltSettled(WireModel, frozen=True):
     reason: SmeltSettledReason | None = None
 
 
+class SmelterApplied(WireModel, frozen=True, extra="forbid"):
+    """
+    smelter/applied.json: the events of the record a Smelter applies.
+    """
+
+    comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
+    events: Annotated[list[str], Field(description="Each event the Smelter applies.")]
+
+
 class SmelterChunking(WireModel, frozen=True, extra="forbid"):
     """
     The two numbers a text is cut by before it is embedded, both in tokens, a token being taken as four code points.
@@ -11330,27 +11385,6 @@ class SmelterMessagesRefusalsItem(WireModel, frozen=True, extra="forbid"):
         str,
         Field(
             description="The failure's `message`. A `{name}` in it is filled with what the row's `situation` names, and nothing else in it varies."
-        ),
-    ]
-
-
-class SmelterMessagesLoggedItem(WireModel, frozen=True, extra="forbid"):
-    name: Annotated[str, Field(description="The situation's name.")]
-    level: LogLevel
-    situation: Annotated[
-        str, Field(description="When it is written, what fills each `{name}` of its fields, and what each fact it carries says.")
-    ]
-    message: Annotated[str, Field(description="The line's message, word for word.")]
-    fields: Annotated[
-        dict[str, str],
-        Field(
-            description="The facts the line is logged with whose form is stated, by name: each a text whose `{name}` is filled as the row's `situation` says. A fact that is a number is its decimal digits."
-        ),
-    ]
-    carries: Annotated[
-        list[str],
-        Field(
-            description="The facts the line is logged with beside `fields`, whose value the row's `situation` says and whose form is not stated. The line may carry others."
         ),
     ]
 
@@ -12142,6 +12176,15 @@ class WeaverConfig(WireModel, frozen=True, extra="forbid"):
     port: Annotated[int, Field(description="The port the Weaver answers `/health` on.")]
     log_level: Annotated[LogLevel, Field(alias="logLevel")]
     log_format: Annotated[LogFormat, Field(alias="logFormat")]
+
+
+class WeaverFolded(WireModel, frozen=True, extra="forbid"):
+    """
+    weaver/folded.json: the events of the record a Weaver's fold applies.
+    """
+
+    comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
+    events: Annotated[list[str], Field(description="Each event the Weaver's fold applies.")]
 
 
 type WeaverHealthStatus = Literal["ok"]

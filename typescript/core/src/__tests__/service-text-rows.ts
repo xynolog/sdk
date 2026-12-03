@@ -106,8 +106,11 @@ import {
   serviceEnvironmentBootRefusalsMembersMissing,
   serviceEnvironmentBootRefusalsMembersUndeclared,
   serviceEnvironmentBootRefusalsMembersOther,
+  serviceTelemetryLogLinesLoggerSimple,
   serviceTelemetryLogLinesSupervisorLine,
   serviceTelemetryLogLinesSupervisorCounted,
+  serviceTelemetryMessagesLoggedConfirmedFieldsDomain,
+  serviceTelemetryMessagesLoggedConfirmedFieldsDid,
   serviceTelemetryTelemetryResourceServiceName,
   smelterMessagesRefusalsRebuildIncomplete,
   smelterMessagesLoggedNotIndexedFieldsResourceId,
@@ -152,8 +155,6 @@ import {
   workerMessagesDetailsEmpty,
   workerMessagesWaitsSeconds,
   workerMessagesWaitsMilliseconds,
-  workerMessagesLoggedConfirmedFieldsDomain,
-  workerMessagesLoggedConfirmedFieldsDid,
   workerMessagesLoggedRefusedFieldsDomain,
   workerMessagesLoggedTroubleFieldsDomain,
 } from '../service-texts';
@@ -906,6 +907,16 @@ export const ROWS: readonly Row[] = [
     }),
   },
   {
+    function: 'serviceTelemetryLogLinesLoggerSimple',
+    table: 'service-telemetry/log-lines.json',
+    place: ['logger', 'simple'],
+    filled: serviceTelemetryLogLinesLoggerSimple({
+      timestamp: '{timestamp}',
+      level: '{LEVEL}',
+      message: '{message}',
+    }),
+  },
+  {
     function: 'serviceTelemetryLogLinesSupervisorLine',
     table: 'service-telemetry/log-lines.json',
     place: ['supervisor', 'line'],
@@ -920,6 +931,20 @@ export const ROWS: readonly Row[] = [
     table: 'service-telemetry/log-lines.json',
     place: ['supervisor', 'counted'],
     filled: serviceTelemetryLogLinesSupervisorCounted({ name: '{name}' }),
+  },
+  {
+    function: 'serviceTelemetryMessagesLoggedConfirmedFieldsDomain',
+    table: 'service-telemetry/messages.json',
+    place: ['logged', '0', 'fields', 'domain'],
+    filled: serviceTelemetryMessagesLoggedConfirmedFieldsDomain({
+      domain: '{domain}',
+    }),
+  },
+  {
+    function: 'serviceTelemetryMessagesLoggedConfirmedFieldsDid',
+    table: 'service-telemetry/messages.json',
+    place: ['logged', '0', 'fields', 'did'],
+    filled: serviceTelemetryMessagesLoggedConfirmedFieldsDid({ did: '{did}' }),
   },
   {
     function: 'serviceTelemetryTelemetryResourceServiceName',
@@ -1248,27 +1273,15 @@ export const ROWS: readonly Row[] = [
     filled: workerMessagesWaitsMilliseconds({ milliseconds: '{milliseconds}' }),
   },
   {
-    function: 'workerMessagesLoggedConfirmedFieldsDomain',
-    table: 'worker/messages.json',
-    place: ['logged', '0', 'fields', 'domain'],
-    filled: workerMessagesLoggedConfirmedFieldsDomain({ domain: '{domain}' }),
-  },
-  {
-    function: 'workerMessagesLoggedConfirmedFieldsDid',
-    table: 'worker/messages.json',
-    place: ['logged', '0', 'fields', 'did'],
-    filled: workerMessagesLoggedConfirmedFieldsDid({ did: '{did}' }),
-  },
-  {
     function: 'workerMessagesLoggedRefusedFieldsDomain',
     table: 'worker/messages.json',
-    place: ['logged', '1', 'fields', 'domain'],
+    place: ['logged', '0', 'fields', 'domain'],
     filled: workerMessagesLoggedRefusedFieldsDomain({ domain: '{domain}' }),
   },
   {
     function: 'workerMessagesLoggedTroubleFieldsDomain',
     table: 'worker/messages.json',
-    place: ['logged', '2', 'fields', 'domain'],
+    place: ['logged', '1', 'fields', 'domain'],
     filled: workerMessagesLoggedTroubleFieldsDomain({ domain: '{domain}' }),
   },
 ];
