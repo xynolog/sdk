@@ -199,9 +199,6 @@ variant k depth shape
       "string"
         -- A reader leaves out a text its shape does not recognize.
         | Array texts <- at "recognized" shape -> choose (toList texts)
-        -- A text its shape bounds no way may be any text, the base64 of
-        -- Binary's bytes among them, which the table does not tell apart.
-        | all (\word -> at word shape == Null) ["pattern", "minLength", "maxLength"] -> choose [String text | text <- ["", "YQ==", "YWI=", "YWJj"]]
         | otherwise -> do
             let width = maybe 0 id (whole "minLength")
                 patterned = case at "pattern" shape of Null -> []; terms -> [patternSample terms]

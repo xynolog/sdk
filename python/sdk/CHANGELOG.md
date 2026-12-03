@@ -122,6 +122,11 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- The Required table states a `Binary` text (`format: binary`) as the
+  base64 of its bytes (RFC 4648 §4): padded to a whole four, and the bits a
+  padded last four leaves unused zero. A value whose `Binary` member is any
+  other text is refused by the table, alike in all nine SDKs; before, only
+  the SDKs whose decoding reads base64 refused it.
 - **Breaking:** the SDK takes protocol#150, which states the bus log's ops as
   an enum. `ServiceTelemetryLogLinesBusOpsItem` is that enum, generated with
   the other Protocol types, and the log-lines table's `bus.ops` holds it,
