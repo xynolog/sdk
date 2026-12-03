@@ -62,12 +62,12 @@ func held<Value: Decodable>(
 private func inPayload(_ member: String) -> String {
   member.isEmpty ? "payload" : "payload.\(member)"
 }
-/// What a typed read of `channel` gives for `carried`, one thing its transport carried: a frame, its
-/// payload decoded, or the refusal of one whose payload is not the channel's; and a frame the
-/// transport refused, its refusal as it came. A program that reads several channels as one stream,
-/// in the order they were delivered, reads each frame as its channel's with it. Throws
-/// `TransportError` (`.error`) for what was carried on another channel: a typed read of `channel` is
-/// never given it.
+/// What a typed read of `channel` gives for `carried`, one thing its transport carried: a frame,
+/// its payload decoded, or the refusal of one whose payload is not the channel's; and a frame the
+/// transport refused, its refusal as it came. A program that reads several channels as one
+/// stream, in the order they were delivered, reads each frame as its channel's with it. Throws
+/// `TransportError` (`.error`) for what was carried on another channel: a typed read of `channel`
+/// is never given it.
 public func heard<Payload>(_ channel: Channel<Payload>, _ carried: Carried) throws(TransportError)
   -> Heard<Payload>
 {

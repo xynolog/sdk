@@ -7,9 +7,9 @@ use std::time::Duration;
 use tokio::time::Instant;
 use xynolog::bus::{Bus, StreamError, heard};
 use xynolog::channels::{
-    BRIDGED_CHANNELS, BeckonFocus, BrowseEntityTypesRequested, BrowseResourceFailed, BrowseEntityTypesResult, Channel,
-    JobCreate, MarkAdded, MarkArchived, MarkEntityTagAdded, MarkEntityTagRemoved, Recorded,
-    Request, YieldCreate, YieldCreated,
+    BRIDGED_CHANNELS, BeckonFocus, BrowseEntityTypesRequested, BrowseEntityTypesResult,
+    BrowseResourceFailed, Channel, JobCreate, MarkAdded, MarkArchived, MarkEntityTagAdded,
+    MarkEntityTagRemoved, Recorded, Request, YieldCreate, YieldCreated,
 };
 use xynolog::client::ClientTiming;
 use xynolog::errors::{RequestFailure, TransportErrorCode};
@@ -161,7 +161,9 @@ fn carried(channel: &str) -> [Result<Frame, FrameRefusal>; 3] {
         stream_id: None,
     };
     [
-        Ok(frame(json!({ "annotationId": "ann-1", "resourceId": "res-1" }))),
+        Ok(frame(
+            json!({ "annotationId": "ann-1", "resourceId": "res-1" }),
+        )),
         Ok(frame(json!({ "resourceId": 1998 }))),
         Err(FrameRefusal {
             channel: channel.to_owned(),
@@ -187,7 +189,12 @@ fn what_was_carried_is_heard_as_a_typed_read_of_its_channel_gives_it() {
         (unread.member.as_str(), unread.reason),
         ("payload.resourceId", FrameRefusalReason::Malformed)
     );
-    assert_eq!(refused.expect_err("its transport refused it"), carried(BeckonFocus::NAME)[2].clone().expect_err("a refusal"));
+    assert_eq!(
+        refused.expect_err("its transport refused it"),
+        carried(BeckonFocus::NAME)[2]
+            .clone()
+            .expect_err("a refusal")
+    );
 }
 
 #[test]
@@ -195,7 +202,10 @@ fn what_was_carried_on_another_channel_is_never_read_as_this_ones() {
     for one in carried(BeckonFocus::NAME) {
         let elsewhere = heard::<BrowseResourceFailed>(one).expect_err("another channel's");
         assert_eq!(elsewhere.code, TransportErrorCode::Error);
-        assert_eq!(elsewhere.message, "a frame on beckon:focus read as one on browse:resource-failed");
+        assert_eq!(
+            elsewhere.message,
+            "a frame on beckon:focus read as one on browse:resource-failed"
+        );
     }
 }
 

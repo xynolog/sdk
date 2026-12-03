@@ -254,7 +254,7 @@ describe("Bus.frames: a payload that is not its channel's", () => {
   });
 });
 
-describe('heard: one thing a transport carried, read as its channel\'s', () => {
+describe("heard: one thing a transport carried, read as its channel's", () => {
   it('gives what a typed read of the channel gives for it', () => {
     const transport = new FaultyTransport({ channels: BRIDGED_CHANNELS });
     const carried = collect(transport.frames('beckon:focus'));
@@ -277,7 +277,7 @@ describe('heard: one thing a transport carried, read as its channel\'s', () => {
     ).toStrictEqual(typed.seen);
   });
 
-  it('throws for a refusal that names another channel: it is never read as this one\'s', () => {
+  it("throws for a refusal that names another channel: it is never read as this one's", () => {
     const refusal = new Refused({
       channel: 'job:fail',
       member: 'payload',

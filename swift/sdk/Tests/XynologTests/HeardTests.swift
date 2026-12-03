@@ -9,10 +9,12 @@ private func carried(on channel: String) -> [Carried] {
   [
     .frame(
       ReceivedFrame(
-        channel: channel, payload: ["resourceId": .string("res-1"), "annotationId": .string("ann-1")])),
+        channel: channel,
+        payload: ["resourceId": .string("res-1"), "annotationId": .string("ann-1")])),
     .frame(ReceivedFrame(channel: channel, payload: ["resourceId": .number(1998)])),
     .refused(
-      FrameRefusal(channel: channel, member: "correlationId", reason: .malformed, payload: .object([:]))),
+      FrameRefusal(
+        channel: channel, member: "correlationId", reason: .malformed, payload: .object([:]))),
   ]
 }
 
@@ -27,7 +29,8 @@ private func carried(on channel: String) -> [Carried] {
   }
   #expect(
     frame.payload
-      == BeckonFocusEvent(annotationId: try AnnotationId("ann-1"), resourceId: try ResourceId("res-1")))
+      == BeckonFocusEvent(
+        annotationId: try AnnotationId("ann-1"), resourceId: try ResourceId("res-1")))
   #expect(
     unread
       == FrameRefusal(
