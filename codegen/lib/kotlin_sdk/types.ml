@@ -54,6 +54,7 @@ let rest = "rest"
    integer where it is a whole one (Wire.kt). *)
 let wire_number = "WireNumber"
 let wire_number_serializer = "WireNumberSerializer"
+let standard_base64_serializer = "StandardBase64Serializer"
 
 (* The names a generated file imports: no schema may be named as one. *)
 let imported =
@@ -1319,6 +1320,7 @@ and wrapped union variant type_ =
 and value_serializer name type_ =
   let value =
     if type_ = t wire_number then K.Name wire_number_serializer
+    else if type_ = t "ByteArray" then K.Name standard_base64_serializer
     else K.call (K.Name "kotlinx.serialization.serializer") []
   in
   K.class_ ~visibility:K.Internal

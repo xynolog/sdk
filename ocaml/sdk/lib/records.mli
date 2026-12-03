@@ -2891,6 +2891,33 @@ module Auth_logout_result : sig
     t -> ([ `AuthLogoutResult ] Models.t, Models.decode_error) result
 end
 
+module Codespace_root : sig
+  module Placement : sig
+    type t = Codespace
+
+    val to_string : t -> string
+    val of_string : string -> t option
+  end
+
+  type t = {
+    placement : Placement.t;
+    repo : string;
+    codespace : string;
+    registered : bool;
+    running : bool;
+    did : string option;
+    site_name : string option;
+    codespace_state : string option;
+    forward_port : int option;
+    forwarded : bool option;
+    reachable : bool option;
+  }
+
+  val of_model : [ `CodespaceRoot ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+  val to_model : t -> ([ `CodespaceRoot ] Models.t, Models.decode_error) result
+end
+
 module Field_fault : sig
   type t = { field : string; message : string }
 
@@ -2922,6 +2949,41 @@ module Identity_useradd_result : sig
     t -> ([ `IdentityUseraddResult ] Models.t, Models.decode_error) result
 end
 
+module Local_root : sig
+  module Placement : sig
+    type t = Local
+
+    val to_string : t -> string
+    val of_string : string -> t option
+  end
+
+  module Current : sig
+    type t = Cwd | Xynolog_root
+
+    val to_string : t -> string
+    val of_string : string -> t option
+  end
+
+  type t = {
+    placement : Placement.t;
+    path : string;
+    present : bool;
+    current : Current.t option;
+    registered : bool;
+    running : bool;
+    last_used : string option;
+    did : string option;
+    site_name : string option;
+    identity_error : string option;
+    config : string option;
+    configs : string list option;
+  }
+
+  val of_model : [ `LocalRoot ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+  val to_model : t -> ([ `LocalRoot ] Models.t, Models.decode_error) result
+end
+
 module Local_target : sig
   module Kind : sig
     type t = Local
@@ -2938,47 +3000,13 @@ module Local_target : sig
 end
 
 module Logs_follow_result : sig
-  type t = { services : string list }
+  type t = { services : Enums.Service_role.t list }
 
   val of_model : [ `LogsFollowResult ] Models.t -> t
   val to_json : t -> Yojson.Raw.t
 
   val to_model :
     t -> ([ `LogsFollowResult ] Models.t, Models.decode_error) result
-end
-
-module Root : sig
-  module Current : sig
-    type t = Cwd | Xynolog_root
-
-    val to_string : t -> string
-    val of_string : string -> t option
-  end
-
-  type t = {
-    placement : Enums.Kb_placement.t;
-    path : string option;
-    present : bool option;
-    current : Current.t option;
-    registered : bool;
-    running : bool;
-    last_used : string option;
-    did : string option;
-    site_name : string option;
-    identity_error : string option;
-    config : string option;
-    configs : string list option;
-    repo : string option;
-    codespace : string option;
-    codespace_state : string option;
-    forward_port : int option;
-    forwarded : bool option;
-    reachable : bool option;
-  }
-
-  val of_model : [ `Root ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-  val to_model : t -> ([ `Root ] Models.t, Models.decode_error) result
 end
 
 module Roots_forget_params : sig
@@ -3122,7 +3150,7 @@ module Service_status : sig
   end
 
   type t = {
-    role : string;
+    role : Enums.Service_role.t;
     group : Enums.Service_group.t;
     product : string option;
     runs_on : string option;
@@ -5202,7 +5230,7 @@ end
 module Log_record : sig
   type t = {
     request_id : Request_id.t;
-    service : string;
+    service : Enums.Service_role.t;
     stream : Enums.Output_stream.t;
     line : string;
     received_at : string;
@@ -5251,16 +5279,6 @@ module Progress : sig
   val of_model : [ `Progress ] Models.t -> t
   val to_json : t -> Yojson.Raw.t
   val to_model : t -> ([ `Progress ] Models.t, Models.decode_error) result
-end
-
-module Roots_list_result : sig
-  type t = { roots : Root.t list; warnings : string list option }
-
-  val of_model : [ `RootsListResult ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-
-  val to_model :
-    t -> ([ `RootsListResult ] Models.t, Models.decode_error) result
 end
 
 module Service_output : sig
@@ -5915,6 +5933,14 @@ module Control_cli_commands_value_flags_value : sig
   val to_json : t -> Yojson.Raw.t
 end
 
+module Root : sig
+  type t = LocalRoot of Local_root.t | CodespaceRoot of Codespace_root.t
+
+  val of_model : [ `Root ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+  val to_model : t -> ([ `Root ] Models.t, Models.decode_error) result
+end
+
 module Errors_codes_bus_request : sig
   type t = {
     docs : string;
@@ -6559,6 +6585,16 @@ module Knowledge_base_status : sig
 
   val to_model :
     t -> ([ `KnowledgeBaseStatus ] Models.t, Models.decode_error) result
+end
+
+module Roots_list_result : sig
+  type t = { roots : Root.t list; warnings : string list option }
+
+  val of_model : [ `RootsListResult ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `RootsListResult ] Models.t, Models.decode_error) result
 end
 
 module Settings_list_result : sig

@@ -1,13 +1,13 @@
-(* The gateway's HTTP surface as the Go SDK reads it
-   (go/gatewayhttp_gen.go): each operation as a GatewayRoute named for its
-   operationId, with its method and path, and the media types it sends and
-   answers with as constants of their own, stated only where it has a body;
-   each header as a constant; where each credential the gateway takes as a
-   key goes, and by what name; an upload's members, each a constant of its
-   name, with whether every upload sends it, in the schema's order; a bus
-   frame's members, each a constant of its name; and the client secret form,
-   its fixed members as they are and the others the account's. A caller of
-   the SDK, or a server of the gateway's surface, reads the routes, the
+(* The gateway's HTTP surface as the Go SDK reads it (go/gatewayhttp_gen.go):
+   each operation as a GatewayRoute named for its operationId, with its method
+   and path, and the media types it sends and answers with as constants of
+   their own, stated only where it has a body; each header it is asked with
+   and each it answers with as a constant; where each credential the gateway
+   takes as a key goes, and by what name; an upload's members, each a constant
+   of its name, with whether every upload sends it, in the schema's order; a
+   bus frame's members, each a constant of its name; and the client secret
+   form, its fixed members as they are and the others the account's. A caller
+   of the SDK, or a server of the gateway's surface, reads the routes, the
    headers and the keys; the rest is the SDK's own. *)
 
 module G = Go_syntax
@@ -16,10 +16,11 @@ let path = "go/gatewayhttp_gen.go"
 let route_name (r : Model.route) = "Route" ^ Text.pascal r.operation_id
 let media_name (r : Model.route) = "route" ^ Text.pascal r.operation_id
 
-(* A header's name as its constant's, each word as the header writes it:
-   [WWW-Authenticate] is [HeaderWWWAuthenticate]. *)
-let header_name h =
-  "Header"
+(* A header's name as its constant's, after the way it goes, each word as the
+   header writes it: [WWW-Authenticate], answered, is
+   [ResponseHeaderWWWAuthenticate]. *)
+let header_name way h =
+  way ^ "Header"
   ^ String.concat ""
       (List.map String.capitalize_ascii (String.split_on_char '-' h))
 
@@ -113,6 +114,14 @@ let client_secret_form (m : Model.t) =
               (List.map value m.client_secret_form);
           ]))
 
+let headers way about named =
+  G.Consts
+    {
+      doc = G.prose about;
+      specs = List.map (fun h -> G.spec (header_name way h) (G.Quoted h)) named;
+      spacing = Packed;
+    }
+
 let file (m : Model.t) =
   {
     Output.path;
@@ -164,18 +173,10 @@ let file (m : Model.t) =
                     specs = media m;
                     spacing = Packed;
                   };
-                G.Consts
-                  {
-                    doc =
-                      G.prose
-                        "Each header the gateway's operations name, asked or \
-                         answered.";
-                    specs =
-                      List.map
-                        (fun h -> G.spec (header_name h) (G.Quoted h))
-                        m.headers;
-                    spacing = Packed;
-                  };
+                headers "Request"
+                  "Each header the gateway's operations are asked with." m.asked;
+                headers "Response"
+                  "Each header the gateway's operations answer with." m.answered;
                 G.Consts
                   {
                     doc = [];

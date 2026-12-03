@@ -252,7 +252,7 @@ describe('inMemoryContent', () => {
 
     const { resourceId: stored } = await content.putBinary(upload(source));
 
-    expect((await content.getBinary(stored)).data.size).toBe(1024);
+    expect((await content.getBinary(stored)).data.length).toBe(1024);
     expect(tally).toEqual({ opened: 1, released: 1 });
   });
 });

@@ -105,10 +105,16 @@ public enum GatewayMedia {
   public static let getResourceRepresentationWithMediaTokenAnswers = "*/*"
 }
 
-/// Each header the gateway's operations name, asked or answered.
-public enum GatewayHeader {
-  public static let cacheControl = "Cache-Control"
+/// Each header the gateway's operations are asked with.
+public enum GatewayRequestHeader {
   public static let idempotencyKey = "Idempotency-Key"
+  public static let traceparent = "traceparent"
+  public static let tracestate = "tracestate"
+}
+
+/// Each header the gateway's operations answer with.
+public enum GatewayResponseHeader {
+  public static let cacheControl = "Cache-Control"
   public static let link = "Link"
   public static let retryAfter = "Retry-After"
   public static let wwwAuthenticate = "WWW-Authenticate"

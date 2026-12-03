@@ -136,7 +136,8 @@ let model_file (name, decls) =
 (* The tables the SDK reads as their schemas' types ([Roots.all] roots each
    one's schema), each named as its type is. The client tables
    ([Roots.client_tables]), whose schemas the models type as they type the
-   services' tables, are read so too. *)
+   services' tables, are read so too, in [client_tables], for a caller to
+   read as the SDK does. *)
 let typed_tables =
   [
     "client/refresh.json";
@@ -196,15 +197,14 @@ let protocol_tables ~root (spec : Spec.t) =
     (file ~namespace:"Xynolog.Protocol"
        ~from_:
          ("protocol/specs/src: "
-         ^ String.concat ", "
-             (typed_tables @ Roots.client_tables @ List.map snd tables)
+         ^ String.concat ", " (typed_tables @ List.map snd tables)
          ^ " and " ^ Sign_in.Contract.file)
        (generated ^ "ProtocolTables.g.cs")
        [
          static_class "ProtocolTables"
            (List.map
               (Services.table ~modifiers:[ Internal; Static ] ~root)
-              (typed_tables @ Roots.client_tables)
+              typed_tables
            @ List.map
                (fun (name, path) -> constant "string" name (Str (text path)))
                tables
@@ -215,6 +215,19 @@ let protocol_tables ~root (spec : Spec.t) =
                constant "string" "StoreLockName" (Str contract.lock);
              ]);
        ])
+
+(* The clients' tables ([Roots.client_tables]), each read as its schema's
+   type and named as that type is, public in [Xynolog.ClientTables]. *)
+let client_tables ~root =
+  file ~namespace:"Xynolog"
+    ~from_:("protocol/specs/src: " ^ String.concat ", " Roots.client_tables)
+    (generated ^ "ClientTables.g.cs")
+    [
+      static_class ~modifiers:[ Public; Static ] "ClientTables"
+        (List.map
+           (Services.table ~modifiers:[ Public; Static ] ~root)
+           Roots.client_tables);
+    ]
 
 (* A code's constant: its part after its last dot, as an enum member is
    named. *)
@@ -740,6 +753,7 @@ let files ~root (spec : Spec.t) =
         timings timing;
         timing_records timing;
         tables;
+        client_tables ~root;
         services;
         control;
       ])

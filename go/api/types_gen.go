@@ -1537,7 +1537,9 @@ type BeginAuthorizationOptions struct {
 	ExpectedName *string `json:"expectedName,omitempty"`
 }
 
-// Binary Bytes held whole: all of them at once, read as often as wanted.
+// Binary Bytes held whole: all of them at once, read as often as wanted. In
+// JSON, the standard base64 of the bytes, padded (RFC 4648 section 4), as
+// json/binary-cases.json states it.
 type Binary []byte
 
 // BindBodyOperation One edit to a linking annotation's body list: add or
@@ -3596,6 +3598,67 @@ type CloneResourceWithTokenResponse struct {
 	Resource  ResourceDescriptor `json:"resource"`
 }
 
+// CodespaceRoot A codespace root: a codespace stack recorded on this machine.
+type CodespaceRoot struct {
+	// Placement Its stack runs in a GitHub codespace whose knowledge base is
+	// forwarded here.
+	Placement CodespaceRootPlacement `json:"placement"`
+	// Repo owner/name GitHub slug — present for codespace placements, where the
+	// repo is the stack's identity
+	Repo string `json:"repo"`
+	// Codespace The codespace's name.
+	Codespace string `json:"codespace"`
+	// Registered Whether the registry (roots.json) records it.
+	Registered bool `json:"registered"`
+	// Running Whether a stack of it is recorded on this machine.
+	Running bool `json:"running"`
+	// Did The KB's did:web identifier, from its committed .xynolog/config.yaml —
+	// "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no
+	// domain has no identity to publish, and the launcher refuses to start it
+	// rather than inventing or defaulting one. NOT unique within a document: a
+	// did names the knowledge base, not a running copy of it, so a local clone
+	// and a codespace of the same repo legitimately share one and both are
+	// published. host:port is the unique field (at most one entry per address),
+	// so consumers look up by ADDRESS and use the did to VERIFY that the copy
+	// they reached is the KB they meant — an address alone cannot say which KB
+	// is which, and an identity alone cannot say which copy.
+	Did *string `json:"did,omitempty"`
+	// SiteName Human-readable site name from the KB's .xynolog/config.yaml
+	// (site.siteName), for display
+	SiteName *string `json:"siteName,omitempty"`
+	// CodespaceState GitHub's word for the codespace's state (Available,
+	// Shutdown), when gh answered.
+	CodespaceState *string `json:"codespaceState,omitempty"`
+	// ForwardPort The port on this machine its knowledge base is forwarded to,
+	// when one is recorded.
+	ForwardPort *int `json:"forwardPort,omitempty"`
+	// Forwarded Whether the recorded forward is alive.
+	Forwarded *bool `json:"forwarded,omitempty"`
+	// Reachable Whether its knowledge base answers through the forward.
+	Reachable *bool `json:"reachable,omitempty"`
+}
+
+func (CodespaceRoot) memberOfRoot()          {}
+func (CodespaceRoot) told() (string, string) { return "placement", "codespace" }
+
+// CodespaceRootPlacement Its stack runs in a GitHub codespace whose knowledge
+// base is forwarded here.
+type CodespaceRootPlacement string
+
+// The values of CodespaceRootPlacement.
+const (
+	CodespaceRootPlacementCodespace CodespaceRootPlacement = "codespace"
+)
+
+// Valid is whether e is one of CodespaceRootPlacement's values.
+func (e CodespaceRootPlacement) Valid() bool {
+	switch e {
+	case CodespaceRootPlacementCodespace:
+		return true
+	}
+	return false
+}
+
 // CommandError Error response for failed bus commands. Replaces native Error
 // objects on the EventBus so payloads are serializable and OpenAPI-typed.
 type CommandError struct {
@@ -5109,6 +5172,37 @@ func (e ControlSender) Valid() bool {
 		return true
 	}
 	return false
+}
+
+// ControlServiceGroups control/service-groups.json: each service group's
+// roles.
+type ControlServiceGroups struct {
+	// Comment The rule the table states, in prose.
+	Comment string                           `json:"$comment"`
+	Groups  []ControlServiceGroupsGroupsItem `json:"groups"`
+}
+
+// MarshalJSON writes v, each list its schema requires that Go holds as nil
+// written as the empty list.
+func (v ControlServiceGroups) MarshalJSON() ([]byte, error) {
+	type written ControlServiceGroups
+	v.Groups = listOf(v.Groups)
+	return json.Marshal(written(v))
+}
+
+type ControlServiceGroupsGroupsItem struct {
+	// Group The group.
+	Group ServiceGroup `json:"group"`
+	// Roles Its roles, in the order status reads them.
+	Roles []ServiceRole `json:"roles"`
+}
+
+// MarshalJSON writes v, each list its schema requires that Go holds as nil
+// written as the empty list.
+func (v ControlServiceGroupsGroupsItem) MarshalJSON() ([]byte, error) {
+	type written ControlServiceGroupsGroupsItem
+	v.Roles = listOf(v.Roles)
+	return json.Marshal(written(v))
 }
 
 type CreateAnnotationRequest struct {
@@ -10930,6 +11024,90 @@ func (e LocalEndpointKind) Valid() bool {
 	return false
 }
 
+// LocalRoot A local root: a clone of a knowledge base on this machine,
+// registered, running, or both.
+type LocalRoot struct {
+	// Placement Its stack runs on this machine.
+	Placement LocalRootPlacement `json:"placement"`
+	// Path The clone's path.
+	Path string `json:"path"`
+	// Present Whether the directory exists. A registered root whose directory is
+	// gone is kept, and says so.
+	Present bool `json:"present"`
+	// Current How the control server's own directory selects it, when it does —
+	// standing in it (cwd), or XYNOLOG_ROOT.
+	Current *LocalRootCurrent `json:"current,omitempty"`
+	// Registered Whether the registry (roots.json) records it.
+	Registered bool `json:"registered"`
+	// Running Whether a stack of it is recorded on this machine.
+	Running bool `json:"running"`
+	// LastUsed When a command last used it, in RFC 3339, as the registry records
+	// it.
+	LastUsed *string `json:"lastUsed,omitempty"`
+	// Did The KB's did:web identifier, from its committed .xynolog/config.yaml —
+	// "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no
+	// domain has no identity to publish, and the launcher refuses to start it
+	// rather than inventing or defaulting one. NOT unique within a document: a
+	// did names the knowledge base, not a running copy of it, so a local clone
+	// and a codespace of the same repo legitimately share one and both are
+	// published. host:port is the unique field (at most one entry per address),
+	// so consumers look up by ADDRESS and use the did to VERIFY that the copy
+	// they reached is the KB they meant — an address alone cannot say which KB
+	// is which, and an identity alone cannot say which copy.
+	Did *string `json:"did,omitempty"`
+	// SiteName Human-readable site name from the KB's .xynolog/config.yaml
+	// (site.siteName), for display
+	SiteName *string `json:"siteName,omitempty"`
+	// IdentityError Why its identity could not be read from its clone, when it
+	// could not.
+	IdentityError *string `json:"identityError,omitempty"`
+	// Config The Inference document a start of it runs, as the registry records
+	// it.
+	Config *string `json:"config,omitempty"`
+	// Configs When its directory is present: the Inference documents its clone
+	// has, as start --config names them.
+	Configs *[]string `json:"configs,omitempty"`
+}
+
+func (LocalRoot) memberOfRoot()          {}
+func (LocalRoot) told() (string, string) { return "placement", "local" }
+
+// LocalRootCurrent How the control server's own directory selects it, when it
+// does — standing in it (cwd), or XYNOLOG_ROOT.
+type LocalRootCurrent string
+
+// The values of LocalRootCurrent.
+const (
+	LocalRootCurrentCwd         LocalRootCurrent = "cwd"
+	LocalRootCurrentXynologRoot LocalRootCurrent = "xynolog-root"
+)
+
+// Valid is whether e is one of LocalRootCurrent's values.
+func (e LocalRootCurrent) Valid() bool {
+	switch e {
+	case LocalRootCurrentCwd, LocalRootCurrentXynologRoot:
+		return true
+	}
+	return false
+}
+
+// LocalRootPlacement Its stack runs on this machine.
+type LocalRootPlacement string
+
+// The values of LocalRootPlacement.
+const (
+	LocalRootPlacementLocal LocalRootPlacement = "local"
+)
+
+// Valid is whether e is one of LocalRootPlacement's values.
+func (e LocalRootPlacement) Valid() bool {
+	switch e {
+	case LocalRootPlacementLocal:
+		return true
+	}
+	return false
+}
+
 // LocalTarget A local knowledge base, named explicitly: the operations that
 // act on one local stack and never resolve one for the caller (identity
 // administration, a service's run).
@@ -11004,9 +11182,8 @@ func (e LogLevel) Valid() bool {
 // service wrote is the client's to handle. The launcher keeps no copy.
 type LogRecord struct {
 	RequestId RequestId `json:"requestId"`
-	// Service The role whose container wrote the line, as xynolog status names
-	// it.
-	Service string `json:"service"`
+	// Service The role whose container wrote the line.
+	Service ServiceRole `json:"service"`
 	// Stream Which of the container's streams the line was on.
 	Stream OutputStream `json:"stream"`
 	// Line The line, without its newline.
@@ -11033,8 +11210,8 @@ type LogsFollowParams struct {
 // LogsFollowResult A follow whose every source ended on its own. A follow the
 // client cancels is answered with control.cancelled.
 type LogsFollowResult struct {
-	// Services The services that were followed.
-	Services []string `json:"services"`
+	// Services The roles whose containers were followed.
+	Services []ServiceRole `json:"services"`
 }
 
 // MarshalJSON writes v, each list its schema requires that Go holds as nil
@@ -13578,82 +13755,29 @@ func (v RetryRulesTransport) MarshalJSON() ([]byte, error) {
 
 // Root One knowledge base this machine knows: a registered or running local
 // clone, or a codespace stack recorded here. Registration, the directory, the
-// stack and the forward are separate facts, each stated as it is.
+// stack and the forward are separate facts, each stated as it is. Told apart
+// by `placement`, a KbPlacement: a local root names its clone's path, and a
+// codespace root its repository and codespace.
 type Root struct {
-	Placement KbPlacement `json:"placement"`
-	// Path For a local root: the clone's path.
-	Path *string `json:"path,omitempty"`
-	// Present For a local root: whether the directory exists. A registered root
-	// whose directory is gone is kept, and says so.
-	Present *bool `json:"present,omitempty"`
-	// Current For a local root: how the control server's own directory selects
-	// it, when it does — standing in it (cwd), or XYNOLOG_ROOT.
-	Current *RootCurrent `json:"current,omitempty"`
-	// Registered Whether the registry (roots.json) records it.
-	Registered bool `json:"registered"`
-	// Running Whether a stack of it is recorded on this machine.
-	Running bool `json:"running"`
-	// LastUsed When a command last used it, in RFC 3339, as the registry records
-	// it.
-	LastUsed *string `json:"lastUsed,omitempty"`
-	// Did The KB's did:web identifier, from its committed .xynolog/config.yaml —
-	// "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no
-	// domain has no identity to publish, and the launcher refuses to start it
-	// rather than inventing or defaulting one. NOT unique within a document: a
-	// did names the knowledge base, not a running copy of it, so a local clone
-	// and a codespace of the same repo legitimately share one and both are
-	// published. host:port is the unique field (at most one entry per address),
-	// so consumers look up by ADDRESS and use the did to VERIFY that the copy
-	// they reached is the KB they meant — an address alone cannot say which KB
-	// is which, and an identity alone cannot say which copy.
-	Did *string `json:"did,omitempty"`
-	// SiteName Human-readable site name from the KB's .xynolog/config.yaml
-	// (site.siteName), for display
-	SiteName *string `json:"siteName,omitempty"`
-	// IdentityError Why its identity could not be read from its clone, when it
-	// could not.
-	IdentityError *string `json:"identityError,omitempty"`
-	// Config The Inference document a start of it runs, as the registry records
-	// it.
-	Config *string `json:"config,omitempty"`
-	// Configs For a present local root: the Inference documents its clone has,
-	// as start --config names them.
-	Configs *[]string `json:"configs,omitempty"`
-	// Repo owner/name GitHub slug — present for codespace placements, where the
-	// repo is the stack's identity
-	Repo *string `json:"repo,omitempty"`
-	// Codespace For a codespace root: the codespace's name.
-	Codespace *string `json:"codespace,omitempty"`
-	// CodespaceState For a codespace root: GitHub's word for the codespace's
-	// state (Available, Shutdown), when gh answered.
-	CodespaceState *string `json:"codespaceState,omitempty"`
-	// ForwardPort For a codespace root: the port on this machine its knowledge
-	// base is forwarded to, when one is recorded.
-	ForwardPort *int `json:"forwardPort,omitempty"`
-	// Forwarded For a codespace root: whether the recorded forward is alive.
-	Forwarded *bool `json:"forwarded,omitempty"`
-	// Reachable For a codespace root: whether its knowledge base answers through
-	// the forward.
-	Reachable *bool `json:"reachable,omitempty"`
+	union[RootMember]
 }
 
-// RootCurrent For a local root: how the control server's own directory
-// selects it, when it does — standing in it (cwd), or XYNOLOG_ROOT.
-type RootCurrent string
+// RootMember is a member of Root: LocalRoot, CodespaceRoot.
+type RootMember interface {
+	memberOfRoot()
+}
 
-// The values of RootCurrent.
-const (
-	RootCurrentCwd         RootCurrent = "cwd"
-	RootCurrentXynologRoot RootCurrent = "xynolog-root"
-)
+// Discriminator is the `placement` this value states.
+func (u Root) Discriminator() (string, error) { return u.stated("placement") }
 
-// Valid is whether e is one of RootCurrent's values.
-func (e RootCurrent) Valid() bool {
-	switch e {
-	case RootCurrentCwd, RootCurrentXynologRoot:
-		return true
-	}
-	return false
+// Member is the member this value is: the one whose schema admits it.
+func (u Root) Member() (any, error) { return u.member("Root", rootMembers) }
+
+// rootMembers is what each member of Root admits, and how a value of it is
+// read.
+var rootMembers = []unionMember{
+	{"LocalRoot", readAs[LocalRoot], []signature{{kind: objectKind, required: []string{"placement", "path", "present", "registered", "running"}, allowed: []string{"placement", "path", "present", "current", "registered", "running", "lastUsed", "did", "siteName", "identityError", "config", "configs"}, fixed: []fixedValues{{"placement", []any{"local"}}, {"current", []any{"cwd", "xynolog-root"}}}}}},
+	{"CodespaceRoot", readAs[CodespaceRoot], []signature{{kind: objectKind, required: []string{"placement", "repo", "codespace", "registered", "running"}, allowed: []string{"placement", "repo", "codespace", "registered", "running", "did", "siteName", "codespaceState", "forwardPort", "forwarded", "reachable"}, fixed: []fixedValues{{"placement", []any{"codespace"}}}}}},
 }
 
 // RootsForgetParams roots.forget's params.
@@ -14404,6 +14528,43 @@ type ServiceOutput struct {
 	Line string `json:"line"`
 }
 
+// ServiceRole One service of a stack, as xynolog status names it: its role,
+// whatever product fills it. Each is in one ServiceGroup, as
+// control/service-groups.json states, and these are in that table's order.
+// The reader holds the two to each other, and RunService's to these.
+type ServiceRole string
+
+// The values of ServiceRole.
+const (
+	ServiceRoleGateway       ServiceRole = "gateway"
+	ServiceRoleArchivist     ServiceRole = "archivist"
+	ServiceRoleDispatcher    ServiceRole = "dispatcher"
+	ServiceRoleMessaging     ServiceRole = "messaging"
+	ServiceRoleLibrarian     ServiceRole = "librarian"
+	ServiceRoleSmelter       ServiceRole = "smelter"
+	ServiceRoleWeaver        ServiceRole = "weaver"
+	ServiceRoleGraph         ServiceRole = "graph"
+	ServiceRoleVectors       ServiceRole = "vectors"
+	ServiceRoleIdentity      ServiceRole = "identity"
+	ServiceRoleIdentityStore ServiceRole = "identity-store"
+	ServiceRoleBrowser       ServiceRole = "browser"
+	ServiceRoleWorker        ServiceRole = "worker"
+	ServiceRoleInference     ServiceRole = "inference"
+	ServiceRoleEmbedding     ServiceRole = "embedding"
+	ServiceRoleCollector     ServiceRole = "collector"
+	ServiceRoleTraces        ServiceRole = "traces"
+	ServiceRoleMetrics       ServiceRole = "metrics"
+)
+
+// Valid is whether e is one of ServiceRole's values.
+func (e ServiceRole) Valid() bool {
+	switch e {
+	case ServiceRoleGateway, ServiceRoleArchivist, ServiceRoleDispatcher, ServiceRoleMessaging, ServiceRoleLibrarian, ServiceRoleSmelter, ServiceRoleWeaver, ServiceRoleGraph, ServiceRoleVectors, ServiceRoleIdentity, ServiceRoleIdentityStore, ServiceRoleBrowser, ServiceRoleWorker, ServiceRoleInference, ServiceRoleEmbedding, ServiceRoleCollector, ServiceRoleTraces, ServiceRoleMetrics:
+		return true
+	}
+	return false
+}
+
 // ServiceRunParams service.run's params: one instance of one of a knowledge
 // base's own services, run once from the image the target's stack documents
 // name, unsupervised, on the caller's document, arguments and environment.
@@ -14531,8 +14692,9 @@ type ServiceStarted struct {
 // descriptor names one, and a page to open only when the service answers.
 type ServiceStatus struct {
 	// Role The service, as xynolog status names it.
-	Role string `json:"role"`
-	// Group The group it belongs to.
+	Role ServiceRole `json:"role"`
+	// Group The group it belongs to: its role's, as control/service-groups.json
+	// states it.
 	Group ServiceGroup `json:"group"`
 	// Product The product its driver names (Neo4j, Keycloak), when its record
 	// names a driver.

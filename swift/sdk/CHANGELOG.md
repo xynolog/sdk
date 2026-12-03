@@ -8,6 +8,10 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `controlServiceGroups`, Protocol's `control/service-groups.json`: the group
+  each service role is in, as `xynolog status` shows them together and
+  `--group` starts and stops them, each group's roles in the order status reads
+  them.
 - `Bus.answer(_:_:handle:)`, Protocol's `wire.answer` (bus/answer-cases.json):
   answers one request of an operation, as a typed read of its request channel
   gave it, under its correlation id. A delivered request is handed to the
@@ -130,6 +134,17 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** Protocol 5c4b99d: a `Root` is one of two, told apart by its
+  `placement`: a `LocalRoot`, a clone on this machine, which always states its
+  path and whether it is present; or a `CodespaceRoot`, a codespace stack,
+  which states its repository and codespace. Each holds only what its placement
+  has, where one record held each member as optional.
+- **Breaking:** a service is named by a `ServiceRole`, not a text:
+  `LogRecord.service` and `LogsFollowResult.services` hold them.
+- **Breaking:** the gateway's headers are two groups, those its operations are
+  asked with (`GatewayRequestHeader`) and those they answer with
+  (`GatewayResponseHeader`), in place of `GatewayHeader`. A `Binary` runs
+  Protocol's `json/binary-cases.json`.
 - **Breaking:** the SDK takes Protocol 539279b (protocol#164, protocol#166).
   `HttpTransport`'s stream refuses a frame whose payload holds a number that
   rounds past the greatest finite double to an infinity (`1e400`, `-1e400`,
@@ -722,6 +737,11 @@ the coming release's, and gathers its changes as they land.
   strings escaped as JSONEncoder escapes them. The store's tests run
   Protocol's `layout` table: the text written for each document, and each file
   the store never writes over.
+- A read of the sign-in store fails on a file that is no document, one that
+  holds a number no double holds (`1e400`) anywhere among them, as Protocol
+  now states (protocol#168); the store's read refused it already, and its
+  tests check that each `layout` row it never writes over is not read
+  either. Forgetting a stack held as JSON `null` removes it, as before.
 - The SDK now depends only on OpenTelemetry's `opentelemetry-swift` 3.0.0,
   which again holds `OpenTelemetryApi` and `OpenTelemetrySdk`.
   `opentelemetry-swift-core` is no longer a dependency; OpenTelemetry has

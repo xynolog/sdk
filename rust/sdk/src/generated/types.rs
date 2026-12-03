@@ -2150,11 +2150,11 @@ impl BeginAuthorizationOptions {
 schema!(BeginAuthorizationOptions);
 held!(BeginAuthorizationOptions);
 
-/// Bytes held whole: all of them at once, read as often as wanted.
+/// Bytes held whole: all of them at once, read as often as wanted. In JSON, the standard base64 of the bytes, padded (RFC 4648 section 4), as json/binary-cases.json states it.
 #[derive(
     Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Deserialize, serde::Serialize,
 )]
-#[serde(transparent)]
+#[serde(try_from = "String", into = "String")]
 pub struct Binary(pub bytes::Bytes);
 
 schema!(Binary);
@@ -5200,6 +5200,88 @@ pub struct CloneResourceWithTokenResponse {
 schema!(CloneResourceWithTokenResponse);
 held!(CloneResourceWithTokenResponse);
 
+/// A codespace root: a codespace stack recorded on this machine.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct CodespaceRoot {
+    /// Its stack runs in a GitHub codespace whose knowledge base is forwarded here.
+    pub placement: CodespaceRootPlacement,
+    /// owner/name GitHub slug — present for codespace placements, where the repo is the stack's identity
+    pub repo: String,
+    /// The codespace's name.
+    pub codespace: String,
+    /// Whether the registry (roots.json) records it.
+    pub registered: bool,
+    /// Whether a stack of it is recorded on this machine.
+    pub running: bool,
+    /// The KB's did:web identifier, from its committed .xynolog/config.yaml — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique within a document: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are published. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub did: Option<String>,
+    /// Human-readable site name from the KB's .xynolog/config.yaml (site.siteName), for display
+    #[serde(rename = "siteName")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub site_name: Option<String>,
+    /// GitHub's word for the codespace's state (Available, Shutdown), when gh answered.
+    #[serde(rename = "codespaceState")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub codespace_state: Option<String>,
+    /// The port on this machine its knowledge base is forwarded to, when one is recorded.
+    #[serde(rename = "forwardPort")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub forward_port: Option<u64>,
+    /// Whether the recorded forward is alive.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub forwarded: Option<bool>,
+    /// Whether its knowledge base answers through the forward.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reachable: Option<bool>,
+}
+
+impl CodespaceRoot {
+    /// The `CodespaceRoot` that states these and nothing else.
+    pub fn new(
+        repo: impl Into<String>,
+        codespace: impl Into<String>,
+        registered: bool,
+        running: bool,
+    ) -> Self {
+        Self {
+            placement: CodespaceRootPlacement::Codespace,
+            repo: repo.into(),
+            codespace: codespace.into(),
+            registered,
+            running,
+            did: None,
+            site_name: None,
+            codespace_state: None,
+            forward_port: None,
+            forwarded: None,
+            reachable: None,
+        }
+    }
+}
+
+schema!(CodespaceRoot);
+held!(CodespaceRoot);
+
+/// Its stack runs in a GitHub codespace whose knowledge base is forwarded here.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum CodespaceRootPlacement {
+    #[serde(rename = "codespace")]
+    Codespace,
+}
+
+impl CodespaceRootPlacement {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            CodespaceRootPlacement::Codespace => "codespace",
+        }
+    }
+}
+
 /// Error response for failed bus commands. Replaces native Error objects on the EventBus so payloads are serializable and OpenAPI-typed.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct CommandError {
@@ -7358,6 +7440,27 @@ impl ControlSender {
 
 schema!(ControlSender);
 held!(ControlSender);
+
+/// control/service-groups.json: each service group's roles.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ControlServiceGroups {
+    /// The rule the table states, in prose.
+    #[serde(rename = "$comment")]
+    pub _comment: String,
+    pub groups: Vec<ControlServiceGroupsGroupsItem>,
+}
+
+schema!(ControlServiceGroups);
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ControlServiceGroupsGroupsItem {
+    /// The group.
+    pub group: ServiceGroup,
+    /// Its roles, in the order status reads them.
+    pub roles: Vec<ServiceRole>,
+}
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct CreateAnnotationRequest {
@@ -15316,6 +15419,108 @@ impl LocalEndpointKind {
     }
 }
 
+/// A local root: a clone of a knowledge base on this machine, registered, running, or both.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct LocalRoot {
+    /// Its stack runs on this machine.
+    pub placement: LocalRootPlacement,
+    /// The clone's path.
+    pub path: String,
+    /// Whether the directory exists. A registered root whose directory is gone is kept, and says so.
+    pub present: bool,
+    /// How the control server's own directory selects it, when it does — standing in it (cwd), or XYNOLOG_ROOT.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub current: Option<LocalRootCurrent>,
+    /// Whether the registry (roots.json) records it.
+    pub registered: bool,
+    /// Whether a stack of it is recorded on this machine.
+    pub running: bool,
+    /// When a command last used it, in RFC 3339, as the registry records it.
+    #[serde(rename = "lastUsed")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_used: Option<String>,
+    /// The KB's did:web identifier, from its committed .xynolog/config.yaml — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique within a document: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are published. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub did: Option<String>,
+    /// Human-readable site name from the KB's .xynolog/config.yaml (site.siteName), for display
+    #[serde(rename = "siteName")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub site_name: Option<String>,
+    /// Why its identity could not be read from its clone, when it could not.
+    #[serde(rename = "identityError")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub identity_error: Option<String>,
+    /// The Inference document a start of it runs, as the registry records it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub config: Option<String>,
+    /// When its directory is present: the Inference documents its clone has, as start --config names them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub configs: Option<Vec<String>>,
+}
+
+impl LocalRoot {
+    /// The `LocalRoot` that states these and nothing else.
+    pub fn new(path: impl Into<String>, present: bool, registered: bool, running: bool) -> Self {
+        Self {
+            placement: LocalRootPlacement::Local,
+            path: path.into(),
+            present,
+            current: None,
+            registered,
+            running,
+            last_used: None,
+            did: None,
+            site_name: None,
+            identity_error: None,
+            config: None,
+            configs: None,
+        }
+    }
+}
+
+schema!(LocalRoot);
+held!(LocalRoot);
+
+/// How the control server's own directory selects it, when it does — standing in it (cwd), or XYNOLOG_ROOT.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum LocalRootCurrent {
+    #[serde(rename = "cwd")]
+    Cwd,
+    #[serde(rename = "xynolog-root")]
+    XynologRoot,
+}
+
+impl LocalRootCurrent {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            LocalRootCurrent::Cwd => "cwd",
+            LocalRootCurrent::XynologRoot => "xynolog-root",
+        }
+    }
+}
+
+/// Its stack runs on this machine.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum LocalRootPlacement {
+    #[serde(rename = "local")]
+    Local,
+}
+
+impl LocalRootPlacement {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            LocalRootPlacement::Local => "local",
+        }
+    }
+}
+
 /// A local knowledge base, named explicitly: the operations that act on one local stack and never resolve one for the caller (identity administration, a service's run).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
@@ -15420,8 +15625,8 @@ held!(LogLevel);
 pub struct LogRecord {
     #[serde(rename = "requestId")]
     pub request_id: RequestId,
-    /// The role whose container wrote the line, as xynolog status names it.
-    pub service: String,
+    /// The role whose container wrote the line.
+    pub service: ServiceRole,
     /// Which of the container's streams the line was on.
     pub stream: OutputStream,
     /// The line, without its newline.
@@ -15471,8 +15676,8 @@ held!(LogsFollowParams);
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct LogsFollowResult {
-    /// The services that were followed.
-    pub services: Vec<String>,
+    /// The roles whose containers were followed.
+    pub services: Vec<ServiceRole>,
 }
 
 schema!(LogsFollowResult);
@@ -19208,116 +19413,70 @@ pub struct RetryRulesTransport {
     pub idempotent_methods: Vec<String>,
 }
 
-/// One knowledge base this machine knows: a registered or running local clone, or a codespace stack recorded here. Registration, the directory, the stack and the forward are separate facts, each stated as it is.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct Root {
-    pub placement: KbPlacement,
-    /// For a local root: the clone's path.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub path: Option<String>,
-    /// For a local root: whether the directory exists. A registered root whose directory is gone is kept, and says so.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub present: Option<bool>,
-    /// For a local root: how the control server's own directory selects it, when it does — standing in it (cwd), or XYNOLOG_ROOT.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub current: Option<RootCurrent>,
-    /// Whether the registry (roots.json) records it.
-    pub registered: bool,
-    /// Whether a stack of it is recorded on this machine.
-    pub running: bool,
-    /// When a command last used it, in RFC 3339, as the registry records it.
-    #[serde(rename = "lastUsed")]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub last_used: Option<String>,
-    /// The KB's did:web identifier, from its committed .xynolog/config.yaml — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique within a document: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are published. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub did: Option<String>,
-    /// Human-readable site name from the KB's .xynolog/config.yaml (site.siteName), for display
-    #[serde(rename = "siteName")]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub site_name: Option<String>,
-    /// Why its identity could not be read from its clone, when it could not.
-    #[serde(rename = "identityError")]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub identity_error: Option<String>,
-    /// The Inference document a start of it runs, as the registry records it.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub config: Option<String>,
-    /// For a present local root: the Inference documents its clone has, as start --config names them.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub configs: Option<Vec<String>>,
-    /// owner/name GitHub slug — present for codespace placements, where the repo is the stack's identity
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub repo: Option<String>,
-    /// For a codespace root: the codespace's name.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub codespace: Option<String>,
-    /// For a codespace root: GitHub's word for the codespace's state (Available, Shutdown), when gh answered.
-    #[serde(rename = "codespaceState")]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub codespace_state: Option<String>,
-    /// For a codespace root: the port on this machine its knowledge base is forwarded to, when one is recorded.
-    #[serde(rename = "forwardPort")]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub forward_port: Option<u64>,
-    /// For a codespace root: whether the recorded forward is alive.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub forwarded: Option<bool>,
-    /// For a codespace root: whether its knowledge base answers through the forward.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub reachable: Option<bool>,
+/// One knowledge base this machine knows: a registered or running local clone, or a codespace stack recorded here. Registration, the directory, the stack and the forward are separate facts, each stated as it is. Told apart by `placement`, a KbPlacement: a local root names its clone's path, and a codespace root its repository and codespace.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize)]
+#[serde(untagged)]
+pub enum Root {
+    LocalRoot(LocalRoot),
+    CodespaceRoot(CodespaceRoot),
 }
 
 impl Root {
-    /// The `Root` that states these and nothing else.
-    pub fn new(placement: KbPlacement, registered: bool, running: bool) -> Self {
-        Self {
-            placement,
-            path: None,
-            present: None,
-            current: None,
-            registered,
-            running,
-            last_used: None,
-            did: None,
-            site_name: None,
-            identity_error: None,
-            config: None,
-            configs: None,
-            repo: None,
-            codespace: None,
-            codespace_state: None,
-            forward_port: None,
-            forwarded: None,
-            reachable: None,
-        }
-    }
+    /// What each of its members admits, in the order of its variants.
+    pub const MEMBERS: &'static [&'static [Signature]] = &[
+        &[Signature {
+            kind: Kind::Object,
+            required: &["placement", "path", "present", "registered", "running"],
+            allowed: Some(&[
+                "placement",
+                "path",
+                "present",
+                "current",
+                "registered",
+                "running",
+                "lastUsed",
+                "did",
+                "siteName",
+                "identityError",
+                "config",
+                "configs",
+            ]),
+            fixed: &[
+                ("placement", &[Literal::Text("local")]),
+                (
+                    "current",
+                    &[Literal::Text("cwd"), Literal::Text("xynolog-root")],
+                ),
+            ],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["placement", "repo", "codespace", "registered", "running"],
+            allowed: Some(&[
+                "placement",
+                "repo",
+                "codespace",
+                "registered",
+                "running",
+                "did",
+                "siteName",
+                "codespaceState",
+                "forwardPort",
+                "forwarded",
+                "reachable",
+            ]),
+            fixed: &[("placement", &[Literal::Text("codespace")])],
+            values: None,
+        }],
+    ];
 }
 
+union!(Root, LocalRoot, CodespaceRoot);
+member!(Root::LocalRoot(LocalRoot));
+member!(Root::CodespaceRoot(CodespaceRoot));
 schema!(Root);
 held!(Root);
-
-/// For a local root: how the control server's own directory selects it, when it does — standing in it (cwd), or XYNOLOG_ROOT.
-#[derive(
-    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
-)]
-pub enum RootCurrent {
-    #[serde(rename = "cwd")]
-    Cwd,
-    #[serde(rename = "xynolog-root")]
-    XynologRoot,
-}
-
-impl RootCurrent {
-    /// The value as the wire spells it.
-    pub const fn as_str(&self) -> &'static str {
-        match self {
-            RootCurrent::Cwd => "cwd",
-            RootCurrent::XynologRoot => "xynolog-root",
-        }
-    }
-}
 
 /// roots.forget's params.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -20355,6 +20514,78 @@ pub struct ServiceOutput {
 schema!(ServiceOutput);
 held!(ServiceOutput);
 
+/// One service of a stack, as xynolog status names it: its role, whatever product fills it. Each is in one ServiceGroup, as control/service-groups.json states, and these are in that table's order. The reader holds the two to each other, and RunService's to these.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum ServiceRole {
+    #[serde(rename = "gateway")]
+    Gateway,
+    #[serde(rename = "archivist")]
+    Archivist,
+    #[serde(rename = "dispatcher")]
+    Dispatcher,
+    #[serde(rename = "messaging")]
+    Messaging,
+    #[serde(rename = "librarian")]
+    Librarian,
+    #[serde(rename = "smelter")]
+    Smelter,
+    #[serde(rename = "weaver")]
+    Weaver,
+    #[serde(rename = "graph")]
+    Graph,
+    #[serde(rename = "vectors")]
+    Vectors,
+    #[serde(rename = "identity")]
+    Identity,
+    #[serde(rename = "identity-store")]
+    IdentityStore,
+    #[serde(rename = "browser")]
+    Browser,
+    #[serde(rename = "worker")]
+    Worker,
+    #[serde(rename = "inference")]
+    Inference,
+    #[serde(rename = "embedding")]
+    Embedding,
+    #[serde(rename = "collector")]
+    Collector,
+    #[serde(rename = "traces")]
+    Traces,
+    #[serde(rename = "metrics")]
+    Metrics,
+}
+
+impl ServiceRole {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            ServiceRole::Gateway => "gateway",
+            ServiceRole::Archivist => "archivist",
+            ServiceRole::Dispatcher => "dispatcher",
+            ServiceRole::Messaging => "messaging",
+            ServiceRole::Librarian => "librarian",
+            ServiceRole::Smelter => "smelter",
+            ServiceRole::Weaver => "weaver",
+            ServiceRole::Graph => "graph",
+            ServiceRole::Vectors => "vectors",
+            ServiceRole::Identity => "identity",
+            ServiceRole::IdentityStore => "identity-store",
+            ServiceRole::Browser => "browser",
+            ServiceRole::Worker => "worker",
+            ServiceRole::Inference => "inference",
+            ServiceRole::Embedding => "embedding",
+            ServiceRole::Collector => "collector",
+            ServiceRole::Traces => "traces",
+            ServiceRole::Metrics => "metrics",
+        }
+    }
+}
+
+schema!(ServiceRole);
+held!(ServiceRole);
+
 /// service.run's params: one instance of one of a knowledge base's own services, run once from the image the target's stack documents name, unsupervised, on the caller's document, arguments and environment. contract/LAUNCHER-CONTROL.md, R1-R8.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
@@ -20548,8 +20779,8 @@ held!(ServiceStarted);
 #[serde(deny_unknown_fields)]
 pub struct ServiceStatus {
     /// The service, as xynolog status names it.
-    pub role: String,
-    /// The group it belongs to.
+    pub role: ServiceRole,
+    /// The group it belongs to: its role's, as control/service-groups.json states it.
     pub group: ServiceGroup,
     /// The product its driver names (Neo4j, Keycloak), when its record names a driver.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -20585,14 +20816,14 @@ pub struct ServiceStatus {
 impl ServiceStatus {
     /// The `ServiceStatus` that states these and nothing else.
     pub fn new(
-        role: impl Into<String>,
+        role: ServiceRole,
         group: ServiceGroup,
         state: ServiceStatusState,
         healthy: bool,
         counted: bool,
     ) -> Self {
         Self {
-            role: role.into(),
+            role,
             group,
             product: None,
             runs_on: None,

@@ -5461,6 +5461,78 @@ extension CloneResourceWithTokenResponse: Held {
   public static var heldShape: Shape { Shape(ref: "CloneResourceWithTokenResponse") }
 }
 
+public struct CodespaceRoot: Codable, Sendable, Hashable {
+  public let placement: CodespaceRootPlacement
+  public var repo: String
+  public var codespace: String
+  public var registered: Bool
+  public var running: Bool
+  public var did: String?
+  public var siteName: String?
+  public var codespaceState: String?
+  public var forwardPort: Int?
+  public var forwarded: Bool?
+  public var reachable: Bool?
+  public init(
+    repo: String, codespace: String, registered: Bool, running: Bool, did: String? = nil,
+    siteName: String? = nil, codespaceState: String? = nil, forwardPort: Int? = nil,
+    forwarded: Bool? = nil, reachable: Bool? = nil
+  ) {
+    self.placement = .codespace
+    self.repo = repo
+    self.codespace = codespace
+    self.registered = registered
+    self.running = running
+    self.did = did
+    self.siteName = siteName
+    self.codespaceState = codespaceState
+    self.forwardPort = forwardPort
+    self.forwarded = forwarded
+    self.reachable = reachable
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(
+      [
+        "placement", "repo", "codespace", "registered", "running", "did", "siteName",
+        "codespaceState", "forwardPort", "forwarded", "reachable",
+      ], in: "CodespaceRoot")
+    self.placement = try c.value("placement")
+    self.repo = try c.value("repo")
+    self.codespace = try c.value("codespace")
+    self.registered = try c.value("registered")
+    self.running = try c.value("running")
+    self.did = try c.ifPresent("did")
+    self.siteName = try c.ifPresent("siteName")
+    self.codespaceState = try c.ifPresent("codespaceState")
+    self.forwardPort = try c.ifPresent("forwardPort")
+    self.forwarded = try c.ifPresent("forwarded")
+    self.reachable = try c.ifPresent("reachable")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.placement, as: "placement")
+    try c.encode(self.repo, as: "repo")
+    try c.encode(self.codespace, as: "codespace")
+    try c.encode(self.registered, as: "registered")
+    try c.encode(self.running, as: "running")
+    try c.encodeIfPresent(self.did, as: "did")
+    try c.encodeIfPresent(self.siteName, as: "siteName")
+    try c.encodeIfPresent(self.codespaceState, as: "codespaceState")
+    try c.encodeIfPresent(self.forwardPort, as: "forwardPort")
+    try c.encodeIfPresent(self.forwarded, as: "forwarded")
+    try c.encodeIfPresent(self.reachable, as: "reachable")
+  }
+}
+
+extension CodespaceRoot: Held {
+  public static var heldShape: Shape { Shape(ref: "CodespaceRoot") }
+}
+
+public enum CodespaceRootPlacement: String, Codable, Sendable, CaseIterable {
+  case codespace = "codespace"
+}
+
 public struct CommandError: Codable, Sendable, Hashable {
   public var code: CommandErrorCode?
   public var message: String
@@ -7855,6 +7927,46 @@ public enum ControlSender: String, Codable, Sendable, CaseIterable {
 
 extension ControlSender: Held {
   public static var heldShape: Shape { Shape(ref: "ControlSender") }
+}
+
+public struct ControlServiceGroups: Codable, Sendable, Hashable {
+  public var comment: String
+  public var groups: [ControlServiceGroupsGroupsItem]
+  public init(comment: String, groups: [ControlServiceGroupsGroupsItem]) {
+    self.comment = comment
+    self.groups = groups
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["$comment", "groups"], in: "ControlServiceGroups")
+    self.comment = try c.value("$comment")
+    self.groups = try c.value("groups")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.comment, as: "$comment")
+    try c.encode(self.groups, as: "groups")
+  }
+}
+
+public struct ControlServiceGroupsGroupsItem: Codable, Sendable, Hashable {
+  public var group: ServiceGroup
+  public var roles: [ServiceRole]
+  public init(group: ServiceGroup, roles: [ServiceRole]) {
+    self.group = group
+    self.roles = roles
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["group", "roles"], in: "ControlServiceGroupsGroupsItem")
+    self.group = try c.value("group")
+    self.roles = try c.value("roles")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.group, as: "group")
+    try c.encode(self.roles, as: "roles")
+  }
 }
 
 public struct CreateAnnotationRequest: Codable, Sendable, Hashable {
@@ -16593,6 +16705,87 @@ public enum LocalEndpointKind: String, Codable, Sendable, CaseIterable {
   case local = "local"
 }
 
+public struct LocalRoot: Codable, Sendable, Hashable {
+  public let placement: LocalRootPlacement
+  public var path: String
+  public var present: Bool
+  public var current: LocalRootCurrent?
+  public var registered: Bool
+  public var running: Bool
+  public var lastUsed: String?
+  public var did: String?
+  public var siteName: String?
+  public var identityError: String?
+  public var config: String?
+  public var configs: [String]?
+  public init(
+    path: String, present: Bool, current: LocalRootCurrent? = nil, registered: Bool, running: Bool,
+    lastUsed: String? = nil, did: String? = nil, siteName: String? = nil,
+    identityError: String? = nil, config: String? = nil, configs: [String]? = nil
+  ) {
+    self.placement = .local
+    self.path = path
+    self.present = present
+    self.current = current
+    self.registered = registered
+    self.running = running
+    self.lastUsed = lastUsed
+    self.did = did
+    self.siteName = siteName
+    self.identityError = identityError
+    self.config = config
+    self.configs = configs
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(
+      [
+        "placement", "path", "present", "current", "registered", "running", "lastUsed", "did",
+        "siteName", "identityError", "config", "configs",
+      ], in: "LocalRoot")
+    self.placement = try c.value("placement")
+    self.path = try c.value("path")
+    self.present = try c.value("present")
+    self.current = try c.ifPresent("current")
+    self.registered = try c.value("registered")
+    self.running = try c.value("running")
+    self.lastUsed = try c.ifPresent("lastUsed")
+    self.did = try c.ifPresent("did")
+    self.siteName = try c.ifPresent("siteName")
+    self.identityError = try c.ifPresent("identityError")
+    self.config = try c.ifPresent("config")
+    self.configs = try c.ifPresent("configs")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.placement, as: "placement")
+    try c.encode(self.path, as: "path")
+    try c.encode(self.present, as: "present")
+    try c.encodeIfPresent(self.current, as: "current")
+    try c.encode(self.registered, as: "registered")
+    try c.encode(self.running, as: "running")
+    try c.encodeIfPresent(self.lastUsed, as: "lastUsed")
+    try c.encodeIfPresent(self.did, as: "did")
+    try c.encodeIfPresent(self.siteName, as: "siteName")
+    try c.encodeIfPresent(self.identityError, as: "identityError")
+    try c.encodeIfPresent(self.config, as: "config")
+    try c.encodeIfPresent(self.configs, as: "configs")
+  }
+}
+
+extension LocalRoot: Held {
+  public static var heldShape: Shape { Shape(ref: "LocalRoot") }
+}
+
+public enum LocalRootCurrent: String, Codable, Sendable, CaseIterable {
+  case cwd = "cwd"
+  case xynologRoot = "xynolog-root"
+}
+
+public enum LocalRootPlacement: String, Codable, Sendable, CaseIterable {
+  case local = "local"
+}
+
 public struct LocalTarget: Codable, Sendable, Hashable {
   public let kind: LocalTargetKind
   public var root: String
@@ -16644,12 +16837,13 @@ extension LogLevel: Held {
 
 public struct LogRecord: Codable, Sendable, Hashable {
   public var requestId: RequestId
-  public var service: String
+  public var service: ServiceRole
   public var stream: OutputStream
   public var line: String
   public var receivedAt: String
   public init(
-    requestId: RequestId, service: String, stream: OutputStream, line: String, receivedAt: String
+    requestId: RequestId, service: ServiceRole, stream: OutputStream, line: String,
+    receivedAt: String
   ) {
     self.requestId = requestId
     self.service = service
@@ -16715,8 +16909,8 @@ extension LogsFollowParams: Held {
 }
 
 public struct LogsFollowResult: Codable, Sendable, Hashable {
-  public var services: [String]
-  public init(services: [String]) {
+  public var services: [ServiceRole]
+  public init(services: [ServiceRole]) {
     self.services = services
   }
   public init(from decoder: any Decoder) throws {
@@ -20605,109 +20799,49 @@ public struct RetryRulesTransport: Codable, Sendable, Hashable {
   }
 }
 
-public struct Root: Codable, Sendable, Hashable {
-  public var placement: KbPlacement
-  public var path: String?
-  public var present: Bool?
-  public var current: RootCurrent?
-  public var registered: Bool
-  public var running: Bool
-  public var lastUsed: String?
-  public var did: String?
-  public var siteName: String?
-  public var identityError: String?
-  public var config: String?
-  public var configs: [String]?
-  public var repo: String?
-  public var codespace: String?
-  public var codespaceState: String?
-  public var forwardPort: Int?
-  public var forwarded: Bool?
-  public var reachable: Bool?
-  public init(
-    placement: KbPlacement, path: String? = nil, present: Bool? = nil, current: RootCurrent? = nil,
-    registered: Bool, running: Bool, lastUsed: String? = nil, did: String? = nil,
-    siteName: String? = nil, identityError: String? = nil, config: String? = nil,
-    configs: [String]? = nil, repo: String? = nil, codespace: String? = nil,
-    codespaceState: String? = nil, forwardPort: Int? = nil, forwarded: Bool? = nil,
-    reachable: Bool? = nil
-  ) {
-    self.placement = placement
-    self.path = path
-    self.present = present
-    self.current = current
-    self.registered = registered
-    self.running = running
-    self.lastUsed = lastUsed
-    self.did = did
-    self.siteName = siteName
-    self.identityError = identityError
-    self.config = config
-    self.configs = configs
-    self.repo = repo
-    self.codespace = codespace
-    self.codespaceState = codespaceState
-    self.forwardPort = forwardPort
-    self.forwarded = forwarded
-    self.reachable = reachable
-  }
+public indirect enum Root: Codable, Sendable, Hashable {
+  case localRoot(LocalRoot)
+  case codespaceRoot(CodespaceRoot)
+  static let members: [[UnionSignature]] = [
+    [
+      UnionSignature(
+        kind: .object, required: ["placement", "path", "present", "registered", "running"],
+        allowed: [
+          "placement", "path", "present", "current", "registered", "running", "lastUsed", "did",
+          "siteName", "identityError", "config", "configs",
+        ],
+        fixed: [
+          .init(property: "placement", values: [.text("local")]),
+          .init(property: "current", values: [.text("cwd"), .text("xynolog-root")]),
+        ], values: nil)
+    ],
+    [
+      UnionSignature(
+        kind: .object, required: ["placement", "repo", "codespace", "registered", "running"],
+        allowed: [
+          "placement", "repo", "codespace", "registered", "running", "did", "siteName",
+          "codespaceState", "forwardPort", "forwarded", "reachable",
+        ], fixed: [.init(property: "placement", values: [.text("codespace")])], values: nil)
+    ],
+  ]
   public init(from decoder: any Decoder) throws {
-    let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(
-      [
-        "placement", "path", "present", "current", "registered", "running", "lastUsed", "did",
-        "siteName", "identityError", "config", "configs", "repo", "codespace", "codespaceState",
-        "forwardPort", "forwarded", "reachable",
-      ], in: "Root")
-    self.placement = try c.value("placement")
-    self.path = try c.ifPresent("path")
-    self.present = try c.ifPresent("present")
-    self.current = try c.ifPresent("current")
-    self.registered = try c.value("registered")
-    self.running = try c.value("running")
-    self.lastUsed = try c.ifPresent("lastUsed")
-    self.did = try c.ifPresent("did")
-    self.siteName = try c.ifPresent("siteName")
-    self.identityError = try c.ifPresent("identityError")
-    self.config = try c.ifPresent("config")
-    self.configs = try c.ifPresent("configs")
-    self.repo = try c.ifPresent("repo")
-    self.codespace = try c.ifPresent("codespace")
-    self.codespaceState = try c.ifPresent("codespaceState")
-    self.forwardPort = try c.ifPresent("forwardPort")
-    self.forwarded = try c.ifPresent("forwarded")
-    self.reachable = try c.ifPresent("reachable")
+    self = try UnionSignature.decode(
+      from: decoder, union: "Root", members: Self.members,
+      variants: [
+        ("localRoot", { decoder in try Self.localRoot(LocalRoot(from: decoder)) }),
+        ("codespaceRoot", { decoder in try Self.codespaceRoot(CodespaceRoot(from: decoder)) }),
+      ])
   }
   public func encode(to encoder: any Encoder) throws {
-    var c = encoder.container(keyedBy: WireKey.self)
-    try c.encode(self.placement, as: "placement")
-    try c.encodeIfPresent(self.path, as: "path")
-    try c.encodeIfPresent(self.present, as: "present")
-    try c.encodeIfPresent(self.current, as: "current")
-    try c.encode(self.registered, as: "registered")
-    try c.encode(self.running, as: "running")
-    try c.encodeIfPresent(self.lastUsed, as: "lastUsed")
-    try c.encodeIfPresent(self.did, as: "did")
-    try c.encodeIfPresent(self.siteName, as: "siteName")
-    try c.encodeIfPresent(self.identityError, as: "identityError")
-    try c.encodeIfPresent(self.config, as: "config")
-    try c.encodeIfPresent(self.configs, as: "configs")
-    try c.encodeIfPresent(self.repo, as: "repo")
-    try c.encodeIfPresent(self.codespace, as: "codespace")
-    try c.encodeIfPresent(self.codespaceState, as: "codespaceState")
-    try c.encodeIfPresent(self.forwardPort, as: "forwardPort")
-    try c.encodeIfPresent(self.forwarded, as: "forwarded")
-    try c.encodeIfPresent(self.reachable, as: "reachable")
+    switch self {
+    case .localRoot(let value): try value.encode(to: encoder)
+    case .codespaceRoot(let value): try value.encode(to: encoder)
+    }
   }
 }
 
 extension Root: Held {
   public static var heldShape: Shape { Shape(ref: "Root") }
-}
-
-public enum RootCurrent: String, Codable, Sendable, CaseIterable {
-  case cwd = "cwd"
-  case xynologRoot = "xynolog-root"
 }
 
 public struct RootsForgetParams: Codable, Sendable, Hashable {
@@ -21861,6 +21995,31 @@ extension ServiceOutput: Held {
   public static var heldShape: Shape { Shape(ref: "ServiceOutput") }
 }
 
+public enum ServiceRole: String, Codable, Sendable, CaseIterable {
+  case gateway = "gateway"
+  case archivist = "archivist"
+  case dispatcher = "dispatcher"
+  case messaging = "messaging"
+  case librarian = "librarian"
+  case smelter = "smelter"
+  case weaver = "weaver"
+  case graph = "graph"
+  case vectors = "vectors"
+  case identity = "identity"
+  case identityStore = "identity-store"
+  case browser = "browser"
+  case worker = "worker"
+  case inference = "inference"
+  case embedding = "embedding"
+  case collector = "collector"
+  case traces = "traces"
+  case metrics = "metrics"
+}
+
+extension ServiceRole: Held {
+  public static var heldShape: Shape { Shape(ref: "ServiceRole") }
+}
+
 public struct ServiceRunParams: Codable, Sendable, Hashable {
   public var apiVersion: ApiVersion
   public var target: LocalTarget
@@ -22063,7 +22222,7 @@ extension ServiceStarted: Held {
 }
 
 public struct ServiceStatus: Codable, Sendable, Hashable {
-  public var role: String
+  public var role: ServiceRole
   public var group: ServiceGroup
   public var product: String?
   public var runsOn: String?
@@ -22076,7 +22235,7 @@ public struct ServiceStatus: Codable, Sendable, Hashable {
   public var realm: String?
   public var serves: [String]?
   public init(
-    role: String, group: ServiceGroup, product: String? = nil, runsOn: String? = nil,
+    role: ServiceRole, group: ServiceGroup, product: String? = nil, runsOn: String? = nil,
     state: ServiceStatusState, containerState: String? = nil, healthy: Bool, counted: Bool,
     probe: String? = nil, page: String? = nil, realm: String? = nil, serves: [String]? = nil
   ) {
@@ -31125,6 +31284,22 @@ internal let requiredSchemas: [String: Shape] = {
       "expiresAt": Shape(kinds: [.string]), "resource": Shape(ref: "ResourceDescriptor"),
       "token": Shape(kinds: [.string]),
     ])
+  shapes["CodespaceRoot"] = Shape(
+    kinds: [.object], required: ["placement", "repo", "codespace", "registered", "running"],
+    members: [
+      "codespace": Shape(kinds: [.string]), "codespaceState": Shape(kinds: [.string]),
+      "did": Shape(kinds: [.string]),
+      "forwardPort": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
+      "forwarded": Shape(kinds: [.boolean]),
+      "placement": Shape(kinds: [.string], enumeration: [.string("codespace")]),
+      "reachable": Shape(kinds: [.boolean]), "registered": Shape(kinds: [.boolean]),
+      "repo": Shape(kinds: [.string]), "running": Shape(kinds: [.boolean]),
+      "siteName": Shape(kinds: [.string]),
+    ],
+    closed: [
+      "codespace", "codespaceState", "did", "forwardPort", "forwarded", "placement", "reachable",
+      "registered", "repo", "running", "siteName",
+    ])
   shapes["CommandError"] = Shape(
     kinds: [.object], required: ["message"],
     members: [
@@ -33956,6 +34131,22 @@ internal let requiredSchemas: [String: Shape] = {
       "kbId": Shape(kinds: [.string]),
       "kind": Shape(kinds: [.string], enumeration: [.string("local")]),
     ])
+  shapes["LocalRoot"] = Shape(
+    kinds: [.object], required: ["placement", "path", "present", "registered", "running"],
+    members: [
+      "config": Shape(kinds: [.string]),
+      "configs": Shape(kinds: [.array], items: Shape(kinds: [.string])),
+      "current": Shape(kinds: [.string], enumeration: [.string("cwd"), .string("xynolog-root")]),
+      "did": Shape(kinds: [.string]), "identityError": Shape(kinds: [.string]),
+      "lastUsed": Shape(kinds: [.string]), "path": Shape(kinds: [.string]),
+      "placement": Shape(kinds: [.string], enumeration: [.string("local")]),
+      "present": Shape(kinds: [.boolean]), "registered": Shape(kinds: [.boolean]),
+      "running": Shape(kinds: [.boolean]), "siteName": Shape(kinds: [.string]),
+    ],
+    closed: [
+      "config", "configs", "current", "did", "identityError", "lastUsed", "path", "placement",
+      "present", "registered", "running", "siteName",
+    ])
   shapes["LocalTarget"] = Shape(
     kinds: [.object], required: ["kind", "root"],
     members: [
@@ -33972,7 +34163,7 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object], required: ["requestId", "service", "stream", "line", "receivedAt"],
     members: [
       "line": Shape(kinds: [.string]), "receivedAt": Shape(kinds: [.string], minLength: 1),
-      "requestId": Shape(ref: "RequestId"), "service": Shape(kinds: [.string]),
+      "requestId": Shape(ref: "RequestId"), "service": Shape(ref: "ServiceRole"),
       "stream": Shape(ref: "OutputStream"),
     ], closed: ["line", "receivedAt", "requestId", "service", "stream"])
   shapes["LogsFollowParams"] = Shape(
@@ -33983,7 +34174,7 @@ internal let requiredSchemas: [String: Shape] = {
     ], closed: ["apiVersion", "runtime", "service", "target"])
   shapes["LogsFollowResult"] = Shape(
     kinds: [.object], required: ["services"],
-    members: ["services": Shape(kinds: [.array], items: Shape(kinds: [.string]))],
+    members: ["services": Shape(kinds: [.array], items: Shape(ref: "ServiceRole"))],
     closed: ["services"])
   shapes["MarkArchiveCommand"] = Shape(
     kinds: [.object], required: ["resourceId"],
@@ -34836,26 +35027,8 @@ internal let requiredSchemas: [String: Shape] = {
       "maxDelayMs": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
     ], closed: ["attempts", "initialDelayMs", "maxDelayMs"])
   shapes["Root"] = Shape(
-    kinds: [.object], required: ["placement", "registered", "running"],
-    members: [
-      "codespace": Shape(kinds: [.string]), "codespaceState": Shape(kinds: [.string]),
-      "config": Shape(kinds: [.string]),
-      "configs": Shape(kinds: [.array], items: Shape(kinds: [.string])),
-      "current": Shape(kinds: [.string], enumeration: [.string("cwd"), .string("xynolog-root")]),
-      "did": Shape(kinds: [.string]),
-      "forwardPort": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
-      "forwarded": Shape(kinds: [.boolean]), "identityError": Shape(kinds: [.string]),
-      "lastUsed": Shape(kinds: [.string]), "path": Shape(kinds: [.string]),
-      "placement": Shape(ref: "KbPlacement"), "present": Shape(kinds: [.boolean]),
-      "reachable": Shape(kinds: [.boolean]), "registered": Shape(kinds: [.boolean]),
-      "repo": Shape(kinds: [.string]), "running": Shape(kinds: [.boolean]),
-      "siteName": Shape(kinds: [.string]),
-    ],
-    closed: [
-      "codespace", "codespaceState", "config", "configs", "current", "did", "forwardPort",
-      "forwarded", "identityError", "lastUsed", "path", "placement", "present", "reachable",
-      "registered", "repo", "running", "siteName",
-    ])
+    kinds: [.object], oneOf: [Shape(ref: "LocalRoot"), Shape(ref: "CodespaceRoot")],
+    discriminator: Discriminator(property: "placement", mapping: ["codespace": 1, "local": 0]))
   shapes["RootsForgetParams"] = Shape(
     kinds: [.object], required: ["apiVersion", "root"],
     members: [
@@ -35107,6 +35280,15 @@ internal let requiredSchemas: [String: Shape] = {
       "instance": Shape(ref: "RunInstance"), "line": Shape(kinds: [.string]),
       "requestId": Shape(ref: "RequestId"), "stream": Shape(ref: "OutputStream"),
     ], closed: ["instance", "line", "requestId", "stream"])
+  shapes["ServiceRole"] = Shape(
+    kinds: [.string],
+    enumeration: [
+      .string("gateway"), .string("archivist"), .string("dispatcher"), .string("messaging"),
+      .string("librarian"), .string("smelter"), .string("weaver"), .string("graph"),
+      .string("vectors"), .string("identity"), .string("identity-store"), .string("browser"),
+      .string("worker"), .string("inference"), .string("embedding"), .string("collector"),
+      .string("traces"), .string("metrics"),
+    ])
   shapes["ServiceRunParams"] = Shape(
     kinds: [.object],
     required: [
@@ -35180,7 +35362,7 @@ internal let requiredSchemas: [String: Shape] = {
       "group": Shape(ref: "ServiceGroup"), "healthy": Shape(kinds: [.boolean]),
       "page": Shape(kinds: [.string]), "probe": Shape(kinds: [.string]),
       "product": Shape(kinds: [.string]), "realm": Shape(kinds: [.string]),
-      "role": Shape(kinds: [.string]), "runsOn": Shape(kinds: [.string]),
+      "role": Shape(ref: "ServiceRole"), "runsOn": Shape(kinds: [.string]),
       "serves": Shape(kinds: [.array], items: Shape(kinds: [.string])),
       "state": Shape(
         kinds: [.string],

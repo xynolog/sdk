@@ -247,7 +247,7 @@ public sealed partial class HttpTransport : IDisposable
         {
             cancellation.ThrowIfCancellationRequested();
             using var request = Request(GatewayRoute.EmitOnBus.Method, GatewayRoute.EmitOnBus.Path, sent);
-            request.Headers.Add(GatewayHeader.IdempotencyKey, key);
+            request.Headers.Add(GatewayRequestHeader.IdempotencyKey, key);
             request.Content = JsonContent.Create(body);
             using var deadline = new CancellationTokenSource(TimeSpan.FromMilliseconds(Timings.EmitTimeoutMs), clock);
             using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellation, lifetime.Token, deadline.Token);
@@ -740,7 +740,7 @@ public sealed partial class HttpTransport : IDisposable
     }
 
     private static double RetryAfter(HttpResponseMessage response) =>
-        response.Headers.TryGetValues(GatewayHeader.RetryAfter, out var values)
+        response.Headers.TryGetValues(GatewayResponseHeader.RetryAfter, out var values)
             ? ProtocolFacts.RetryAfterMilliseconds(values.FirstOrDefault()) ?? 0
             : 0;
 

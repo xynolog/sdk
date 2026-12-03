@@ -9,10 +9,11 @@ import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.ServiceGroup
+import Xynolog.Internal.Generated.Models.ServiceRole
 import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data ServiceStatus = ServiceStatus
-  { serviceStatusRole :: Text,
+  { serviceStatusRole :: ServiceRole,
     serviceStatusGroup :: ServiceGroup,
     serviceStatusProduct :: Maybe Text,
     serviceStatusRunsOn :: Maybe Text,

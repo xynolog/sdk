@@ -1,5 +1,5 @@
 # Generated from protocol/specs/src/retry/rules.json; do not edit.
-# Regenerate: make generate (codegen/lib/retry_rules/python.ml)
+# Regenerate: make generate (codegen/lib/client_tables/python.ml)
 # ruff: noqa: E501, I001, RUF002, RUF022, RUF100
 
 """protocol/specs/src/retry/rules.json, read as `RetryRules`."""

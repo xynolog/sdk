@@ -8,6 +8,12 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `ClientTables.ControlServiceGroups`, Protocol's
+  `control/service-groups.json`: the group each service role is in, as `xynolog
+  status` shows them together and `--group` starts and stops them, each group's
+  roles in the order status reads them. `ClientTables` holds the clients'
+  tables, `RetryRules` among them, apart from the tables of Protocol the SDK
+  reads itself.
 - `Bus.AnswerAsync(operation, asked, handle)`, Protocol's `wire.answer`
   (bus/answer-cases.json): a service answers one request of an operation, as
   a typed read of its request channel gave it, under the request's
@@ -118,6 +124,17 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** Protocol 5c4b99d: a `Root` is one of two, told apart by its
+  `placement`: a `LocalRoot`, a clone on this machine, which always states its
+  path and whether it is present; or a `CodespaceRoot`, a codespace stack,
+  which states its repository and codespace. Each holds only what its placement
+  has, where one record held each member as optional.
+- **Breaking:** a service is named by a `ServiceRole`, not a text:
+  `LogRecord.Service` and `LogsFollowResult.Services` hold them.
+- The gateway's headers are two groups, those its operations are asked with and
+  those they answer with, which the HTTP transport names. A `Binary` runs
+  Protocol's `json/binary-cases.json`: the standard base64 of its bytes,
+  padded, as Protocol's `json/binary-cases.json` states.
 - **Breaking:** the SDK takes Protocol 539279b (protocol#164, protocol#166).
   `HttpTransport`'s stream refuses a frame whose payload holds a number
   that rounds past the greatest finite double to an infinity (`1e400`,
@@ -166,6 +183,12 @@ the coming release's, and gathers its changes as they land.
     read and kept, and on Windows its lines ended in `\r\n`. The store's tests
     run Protocol's `layout` table: the text written for each document, and
     each file the store never writes over.
+  - **Breaking:** a read of `tokens.json` that holds, anywhere, a number no
+    double holds (`1e400`) now fails, as a read of a file that is not a JSON
+    object does (protocol#168): `SignInStore.ReadAsync`, a stack's sign-in,
+    and the read before a keep, a renewal or a forget. It was read, the
+    number kept as the text it was read as, and only the write that followed
+    was refused.
 - **Breaking:** a number a payload carries without reading it is written by
   the same rule (protocol#154): each number of a `JsonElement` a model holds,
   as an emit's or a frame's payload, an open model's `AdditionalProperties`

@@ -9,8 +9,8 @@ import kotlinx.serialization.Serializable
 @Serializable
 public data class ServiceStatus(
     /** The service, as xynolog status names it. */
-    public val role: String,
-    /** The group it belongs to. */
+    public val role: ServiceRole,
+    /** The group it belongs to: its role's, as control/service-groups.json states it. */
     public val group: ServiceGroup,
     /** The product its driver names (Neo4j, Keycloak), when its record names a driver. */
     public val product: String? = null,
@@ -35,7 +35,7 @@ public data class ServiceStatus(
 ) {
     /** How Java makes a `ServiceStatus`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */
     public class Builder internal constructor(
-        private val role: String,
+        private val role: ServiceRole,
         private val group: ServiceGroup,
         private val state: ServiceStatusState,
         private val healthy: Boolean,
@@ -63,6 +63,6 @@ public data class ServiceStatus(
     public companion object {
         /** A builder of a `ServiceStatus` that states these, and what its setters add. */
         @JvmStatic
-        public fun builder(role: String, group: ServiceGroup, state: ServiceStatusState, healthy: Boolean, counted: Boolean): Builder = Builder(role, group, state, healthy, counted)
+        public fun builder(role: ServiceRole, group: ServiceGroup, state: ServiceStatusState, healthy: Boolean, counted: Boolean): Builder = Builder(role, group, state, healthy, counted)
     }
 }

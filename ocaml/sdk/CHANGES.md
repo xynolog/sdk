@@ -8,6 +8,10 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `Control_service_groups.table`, Protocol's `control/service-groups.json`: the
+  group each service role is in, as `xynolog status` shows them together and
+  `--group` starts and stops them, each group's roles in the order status reads
+  them.
 - `Bus.answer client operation asked handle`, the wire's `answer`
   (protocol's `bus/answer-cases.json`): answers one request of `operation`,
   as `Bus.frames` or `Bus.heard` read it, under its correlation id. A
@@ -166,6 +170,20 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** Protocol 5c4b99d: a `Root` is one of two, told apart by its
+  `placement`: a `LocalRoot`, a clone on this machine, which always states its
+  path and whether it is present; or a `CodespaceRoot`, a codespace stack,
+  which states its repository and codespace. Each holds only what its placement
+  has, where one record held each member as optional.
+- **Breaking:** a service is named by a `ServiceRole`, not a text:
+  `LogRecord`'s `service` and `LogsFollowResult`'s `services` hold them.
+- **Breaking:** the gateway's headers are two groups, those its operations are
+  asked with (`Gateway_http.Request_header`) and those they answer with
+  (`Gateway_http.Response_header`), in place of `Gateway_http.Header`.
+- **Breaking:** a `Records.Binary.t` holds its bytes, read from and written as
+  the standard base64 of its bytes, padded, as Protocol's
+  `json/binary-cases.json` states, which every SDK runs, where it held the JSON
+  text as it was.
 - **Breaking:** the SDK takes Protocol 539279b (protocol#164, protocol#166).
   The stream (`Wire_stream.read`) refuses a frame whose payload holds a
   number that rounds past the greatest finite double to an infinity
@@ -311,6 +329,15 @@ the coming release's, and gathers its changes as they land.
   other members in the order read, with a final newline. The store's tests run
   Protocol's `layout` table: the text written for each document, and each file
   the store never writes over.
+- **Breaking:** a read of the sign-in store's `tokens.json` that holds,
+  anywhere, a number no double holds (`1e400`, which IEEE 754's rounding
+  takes past the greatest finite double) raises `Sign_in_store.Invalid_store`,
+  as a file that is not a JSON object does (protocol#168): `find`, `session`,
+  and the read inside `save_device`, `remove`, `renew` and `sign_out`. It was
+  read, the number as an infinity: a sign-in it held was found, and a change
+  raised `Invalid_argument` as it wrote the file. The store's tests read the
+  stack of each file Protocol's `layout` table says is no document, and that
+  read fails.
 - **Breaking:** the `"refused"` branch of a conformance step's `turnedAway` is
   a type of its one value, generated from Protocol's `ConformanceStep.json`,
   so no other text reads as it: `Conformance_step_backend_turned_away.t`'s

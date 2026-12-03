@@ -35,7 +35,8 @@ import {
   EMIT_TIMEOUT_MS,
   MAX_RECONNECT_MS,
   RECONNECT_DEBOUNCE_MS,
-  gatewayHeaders,
+  gatewayRequestHeaders,
+  gatewayResponseHeaders,
   gatewayRoutes,
 } from '@xynolog/core';
 import {
@@ -691,7 +692,7 @@ export function createActorStateUnit(
           response.status,
           response.statusText,
           said,
-          retryAfterMs(response.headers.get(gatewayHeaders.retryAfter)),
+          retryAfterMs(response.headers.get(gatewayResponseHeaders.retryAfter)),
         );
       }
 
@@ -1091,7 +1092,7 @@ export function createActorStateUnit(
       // with a renewed credential too.
       const headers: Record<string, string> = {
         'Content-Type': EMIT.sends,
-        [gatewayHeaders.idempotencyKey]: uuidV4(),
+        [gatewayRequestHeaders.idempotencyKey]: uuidV4(),
       };
       const trace = getActiveTraceparent();
       if (trace) {
@@ -1171,7 +1172,9 @@ export function createActorStateUnit(
                   attempt.status,
                   attempt.statusText,
                   refusalBody(said),
-                  retryAfterMs(attempt.headers.get(gatewayHeaders.retryAfter)),
+                  retryAfterMs(
+                    attempt.headers.get(gatewayResponseHeaders.retryAfter),
+                  ),
                 );
               }
               // No count is reported as no count, never as a zero: an absent

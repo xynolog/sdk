@@ -322,12 +322,20 @@ class SignInStore:
         return _Entry(self, key)
 
     def read(self) -> dict[str, JsonValue]:
-        """The document as it is now. A file that is not there holds nothing."""
+        """The document as it is now. A file that is not there holds nothing.
+
+        A file that is no document is refused: one that is not JSON, one that
+        is not an object, and one that holds, anywhere, a number no double
+        holds (`1e400`), which is read as an infinity and which `json_text`
+        refuses as it refuses to write one.
+        """
         try:
             with open(self._path, "rb") as file:
-                return _DOCUMENT.validate_json(file.read())
+                document = _DOCUMENT.validate_json(file.read())
         except FileNotFoundError:
             return {}
+        json_text(document)
+        return document
 
     @contextmanager
     def _locked(self) -> Generator[None]:

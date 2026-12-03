@@ -30,7 +30,7 @@ from xynolog._kept_for_first_reader import KeptForFirstReader
 from xynolog.error_codes import LIMIT_REFUSAL_TRANSPORT_CODES, TransportErrorCode
 from xynolog.errors import TransportError, XynologError
 from xynolog.http._withheld import why_unanswered
-from xynolog.http.gateway_http import IDEMPOTENCY_KEY, RETRY_AFTER
+from xynolog.http.gateway_http import REQUEST_HEADER_IDEMPOTENCY_KEY, RESPONSE_HEADER_RETRY_AFTER
 from xynolog.model import WireModel
 from xynolog.required import read_as, said
 from xynolog.retry import TRANSPORT, RetryFacts, retry_after_ms
@@ -233,7 +233,7 @@ class Exchange:
         makes it, so a second attempt sends it from its start. `resend` says
         when it is sent once more.
         """
-        keyed = IDEMPOTENCY_KEY in httpx.Headers(headers)
+        keyed = REQUEST_HEADER_IDEMPOTENCY_KEY in httpx.Headers(headers)
         repeatable = TRANSPORT.retryable(RetryFacts(status=503, method=method, keyed=keyed))
         token = self._token.value if authenticated else None
         retried = False
@@ -269,7 +269,7 @@ class Exchange:
                 return response
 
             status = response.status_code
-            stated_wait_ms = retry_after_ms(response.headers.get(RETRY_AFTER))
+            stated_wait_ms = retry_after_ms(response.headers.get(RESPONSE_HEADER_RETRY_AFTER))
             body: bytes | None = None
             try:
                 # Read within the deadline too: a body not read by then says nothing.

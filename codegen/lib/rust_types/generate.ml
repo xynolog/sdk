@@ -679,7 +679,16 @@ and newtype name held doc =
             derive
               ([ "Debug"; "Clone" ] @ copied @ [ "PartialEq" ] @ ordered
               @ [ "serde::Deserialize"; "serde::Serialize" ]);
-            serde [ R.Word [ "transparent" ] ];
+            serde
+              (match held with
+              | R.Named ([ "bytes"; "Bytes" ], []) ->
+                  (* Bytes are held in JSON as their text, which
+                     binary_text.rs reads and writes. *)
+                  [
+                    R.Name_value ("try_from", R.Str "String");
+                    R.Name_value ("into", R.Str "String");
+                  ]
+              | _ -> [ R.Word [ "transparent" ] ]);
           ];
         vis = Pub;
         name;

@@ -8,6 +8,14 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `CONTROL_SERVICE_GROUPS` (`@xynolog/core`), Protocol's
+  `control/service-groups.json`: the group each service role is in, as `xynolog
+  status` shows them together and `--group` starts and stops them, each group's
+  roles in the order status reads them.
+- `binaryText` and `binaryOf` (`@xynolog/core`): a `Binary`'s text in JSON, the
+  standard base64 of its bytes, padded, as Protocol's `json/binary-cases.json`
+  states, which every SDK runs; `binaryOf` refuses, as `undefined`, a text no
+  bytes are written as.
 - Protocol 0900589 (protocol#158): the services' followed and applied channels
   are tables, `LIBRARIAN_FOLLOWED`, `SMELTER_APPLIED` and `WEAVER_FOLDED`, and
   the messages more than one service logs are `SERVICE_TELEMETRY_MESSAGES`. A
@@ -172,6 +180,19 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** Protocol 5c4b99d: a `Root` is one of two, told apart by its
+  `placement`: a `LocalRoot`, a clone on this machine, which always states its
+  path and whether it is present; or a `CodespaceRoot`, a codespace stack,
+  which states its repository and codespace. Each holds only what its placement
+  has, where one record held each member as optional.
+- **Breaking:** a service is named by a `ServiceRole`, not a text:
+  `LogRecord.service` and `LogsFollowResult.services` hold them.
+- **Breaking:** the gateway's headers are two groups, those its operations are
+  asked with (`gatewayRequestHeaders`) and those they answer with
+  (`gatewayResponseHeaders`), in place of `gatewayHeaders`.
+- **Breaking:** a `Binary` is a `Uint8Array`, the bytes read whole, not a
+  `Blob`: a `ResourceRepresentation`'s `data`, as `getBinary` and
+  `browse.resourceRepresentation` answer, is read with no `await`.
 - **Breaking:** the SDK takes Protocol 539279b (protocol#164, protocol#166).
   The HTTP transport's stream refuses a frame whose payload holds a number
   that rounds past the greatest finite double to an infinity (`1e400`,
@@ -823,6 +844,13 @@ cachePersistence? })`, `GatherNamespace`, `MatchNamespace` and
   in the order `JSON.stringify` enumerates them. The store's tests run
   Protocol's `layout` table: the text written for each document, and each
   file the store never writes over.
+- **Breaking:** a read of the sign-in store (`tokens.json`) that holds,
+  anywhere, a number no double holds (`1e400`) fails, as a read of a file
+  that is not a JSON object does (protocol#168): an entry's `held`, `keep`,
+  `renewed` and `forget` each throw. `JSON.parse` read it as an infinity, so
+  a read gave the sign-in, and only a change was refused, at its write. The
+  store's tests read each file of Protocol's `layout` table that is no
+  document, and that read fails.
 
 ### Removed
 

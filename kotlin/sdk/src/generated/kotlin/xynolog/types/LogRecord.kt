@@ -9,8 +9,8 @@ import kotlinx.serialization.Serializable
 @Serializable
 public data class LogRecord(
     public val requestId: RequestId,
-    /** The role whose container wrote the line, as xynolog status names it. */
-    public val service: String,
+    /** The role whose container wrote the line. */
+    public val service: ServiceRole,
     /** Which of the container's streams the line was on. */
     public val stream: OutputStream,
     /** The line, without its newline. */
@@ -21,7 +21,7 @@ public data class LogRecord(
     /** How Java makes a `LogRecord`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */
     public class Builder internal constructor(
         private val requestId: RequestId,
-        private val service: String,
+        private val service: ServiceRole,
         private val stream: OutputStream,
         private val line: String,
         private val receivedAt: String,
@@ -32,6 +32,6 @@ public data class LogRecord(
     public companion object {
         /** A builder of a `LogRecord` that states these, and what its setters add. */
         @JvmStatic
-        public fun builder(requestId: RequestId, service: String, stream: OutputStream, line: String, receivedAt: String): Builder = Builder(requestId, service, stream, line, receivedAt)
+        public fun builder(requestId: RequestId, service: ServiceRole, stream: OutputStream, line: String, receivedAt: String): Builder = Builder(requestId, service, stream, line, receivedAt)
     }
 }

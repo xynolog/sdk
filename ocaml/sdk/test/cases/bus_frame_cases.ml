@@ -940,15 +940,18 @@ let table : t =
             ({
                why =
                  "the greatest finite double is a number, and the frame \
-                  holding it is delivered";
+                  holding it in a `number` member its channel's schema names \
+                  is delivered";
                frame =
                  ({
-                    channel = "browse:resource-failed";
+                    channel = "job:report-progress";
                     correlation_id = None;
                     payload =
                       `Assoc
                         [
-                          ("message", `String "the resource is gone");
+                          ("resourceId", `String "res-1");
+                          ("jobId", `String "job-1");
+                          ("jobType", `String "mark");
                           ("percentage", `Float 1.7976931348623157e+308);
                         ];
                     scope = None;

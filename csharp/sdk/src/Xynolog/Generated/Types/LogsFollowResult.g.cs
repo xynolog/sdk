@@ -7,5 +7,5 @@ namespace Xynolog.Types;
 [global::Xynolog.Serialization.WireObject]
 public sealed record LogsFollowResult
 {
-    [global::Xynolog.Serialization.Wire("services")] public required global::System.Collections.Generic.IReadOnlyList<string> Services { get; init; }
+    [global::Xynolog.Serialization.Wire("services")] public required global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.ServiceRole> Services { get; init; }
 }

@@ -42,9 +42,14 @@ module Media = struct
   let get_resource_representation_with_media_token_answers = "*/*"
 end
 
-module Header = struct
-  let cache_control = "Cache-Control"
+module Request_header = struct
   let idempotency_key = "Idempotency-Key"
+  let traceparent = "traceparent"
+  let tracestate = "tracestate"
+end
+
+module Response_header = struct
+  let cache_control = "Cache-Control"
   let link = "Link"
   let retry_after = "Retry-After"
   let www_authenticate = "WWW-Authenticate"

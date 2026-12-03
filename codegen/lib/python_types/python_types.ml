@@ -218,7 +218,9 @@ let rec placed st ~what ?(tag = false) (ty : T.ty) : P.expr =
   | T.Null -> none
   | T.Any -> json
   | T.Nothing -> refuse "%s: a schema that admits nothing" what
-  | T.Scalar (T.Text { binary; _ }) -> name (if binary then "bytes" else "str")
+  | T.Scalar (T.Text { binary = true; _ }) ->
+      sub "Annotated" [ name "bytes"; P.call "StandardBase64" [] ]
+  | T.Scalar (T.Text _) -> name "str"
   | T.Scalar (T.Code vocabularies) ->
       union (List.map (fun v -> name (fst (Code_names.named v))) vocabularies)
   | T.Scalar (T.Integer _) -> name "int"
@@ -411,6 +413,10 @@ and declaration st name ~parameters (form : T.form)
     match form with T.Union _ -> true | form -> is_class form
   in
   match (form, composition) with
+  | T.Alias (T.Scalar (T.Text { binary = true; _ }) as bytes), None ->
+      (* Bytes, held as Python's own: the text JSON holds them as is read and
+         written by what annotates them, which no NewType can carry. *)
+      alias (placed st ~what:name bytes)
   | form, None when T.holds_another st.typing name ->
       (* A type of its own, as the value it holds. *)
       let held =
@@ -669,6 +675,9 @@ let module_ (typing : T.t) =
           @ (if dataclasses then [ P.From ("dataclasses", [ "dataclass" ]) ]
              else [])
           @ (if List.mem "PathLike" read then [ P.From ("os", [ "PathLike" ]) ]
+             else [])
+          @ (if List.mem "StandardBase64" read then
+               [ P.From ("xynolog._binary_text", [ "StandardBase64" ]) ]
              else [])
           @ [
               P.From

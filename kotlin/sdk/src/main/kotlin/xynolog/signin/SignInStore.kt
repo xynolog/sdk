@@ -82,14 +82,26 @@ public class SignInStore(path: Path) {
     /** Where the sign-in of the stack `key` is kept. */
     public fun entry(key: String): SignInKept = Entry(this, key)
 
-    /** The document as it is now. A file that is not there holds nothing. */
+    /**
+     * The document as it is now. A file that is not there holds nothing. A
+     * file that is no document is no store, and its read throws a
+     * [SerializationException]: one that is not JSON, one that holds no JSON
+     * object, and one that holds, anywhere, a number no double holds (`1e400`).
+     */
     public fun read(): JsonObject {
         val text = try {
             Files.readString(path)
         } catch (_: NoSuchFileException) {
             return JsonObject(emptyMap())
         }
-        return Json.parseToJsonElement(text) as? JsonObject ?: throw SerializationException("$path holds no JSON object")
+        val document = Json.parseToJsonElement(text) as? JsonObject ?: throw SerializationException("$path holds no JSON object")
+        // The number writer refuses a number no double holds.
+        try {
+            numbered(document)
+        } catch (refused: SerializationException) {
+            throw SerializationException("$path holds a number no double holds", refused)
+        }
+        return document
     }
 
     /** Change the document as one step: read it, change it, and write it when `change` says it changed. */

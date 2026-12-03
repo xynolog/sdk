@@ -1,13 +1,14 @@
-(* The retry rules as the Python SDK carries them (xynolog._retry_rules,
-   which xynolog.retry asks): the table, read as its schema's model,
-   RetryRules, as the services' tables are read. *)
+(* A clients' table as the Python SDK carries it: the table, read as its
+   schema's model, as the services' tables are read. The retry rules
+   (xynolog._retry_rules) are xynolog.retry's own; each service role's group
+   (xynolog.service_groups) is a caller's to read. *)
 
 module P = Python_syntax
 
-let file ~table ~json =
+let file ~at:(path, name) ~table ~json =
   let model = Python_types.table_model table in
   {
-    Output.path = "python/sdk/src/xynolog/_retry_rules.py";
+    Output.path;
     text =
       P.text
         {
@@ -24,8 +25,8 @@ let file ~table ~json =
           body =
             [
               P.assign "__all__"
-                ~value:(P.List (P.items [ P.item (P.Str "RULES") ]));
-              P.assign "RULES"
+                ~value:(P.List (P.items [ P.item (P.Str name) ]));
+              P.assign name
                 ~annotation:(P.sub "Final" [ P.item (P.Name model) ])
                 ~value:
                   (P.Call

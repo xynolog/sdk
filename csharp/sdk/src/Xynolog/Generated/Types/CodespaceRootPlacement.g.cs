@@ -5,8 +5,7 @@
 namespace Xynolog.Types;
 
 [global::Xynolog.Serialization.WireEnum]
-public enum RootCurrent
+public enum CodespaceRootPlacement
 {
-    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("cwd")] Cwd,
-    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("xynolog-root")] XynologRoot,
+    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("codespace")] Codespace,
 }

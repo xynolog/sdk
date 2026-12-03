@@ -2,7 +2,8 @@
    (python/sdk/src/xynolog/http/gateway_http.py): each operation as a
    GatewayRoute named for its operationId, with its method and path, and the
    media types it sends and answers with as constants of their own, stated
-   only where it has a body; each header as a constant; a bus frame's
+   only where it has a body; each header it is asked with and each it
+   answers with as a constant; a bus frame's
    members, each a constant of its name; and the client secret form, its
    fixed members as they are and the others the account's. An upload's
    members are ResourceUpload's own, in xynolog.types. *)
@@ -12,8 +13,15 @@ module P = Python_syntax
 let path = "python/sdk/src/xynolog/http/gateway_http.py"
 let route_name (r : Model.route) = Text.upper_snake r.operation_id
 
-let header_name h =
-  String.uppercase_ascii (String.concat "_" (String.split_on_char '-' h))
+(* A header's name as its constant's, after the way it goes: [Retry-After],
+   answered, is [RESPONSE_HEADER_RETRY_AFTER]. *)
+let header_name way h =
+  way ^ "_HEADER_"
+  ^ String.uppercase_ascii (String.concat "_" (String.split_on_char '-' h))
+
+let headers (m : Model.t) =
+  List.map (fun h -> ("REQUEST", h)) m.asked
+  @ List.map (fun h -> ("RESPONSE", h)) m.answered
 
 let bus_frame_name member = "BUS_FRAME_" ^ Text.upper_snake member
 let final = P.Name "Final"
@@ -115,7 +123,7 @@ let file (m : Model.t) =
     List.sort compare
       (("GatewayRoute" :: "client_secret_form" :: routes)
       @ media_names
-      @ List.map header_name m.headers
+      @ List.map (fun (way, h) -> header_name way h) (headers m)
       @ List.map bus_frame_name m.bus_frame)
   in
   {
@@ -170,7 +178,9 @@ let file (m : Model.t) =
             @ [ P.Adjacent (List.concat_map media m.routes) ]
             @ [
                 P.Adjacent
-                  (List.map (fun h -> constant (header_name h) h) m.headers);
+                  (List.map
+                     (fun (way, h) -> constant (header_name way h) h)
+                     (headers m));
                 P.Adjacent
                   (List.map
                      (fun member -> constant (bus_frame_name member) member)

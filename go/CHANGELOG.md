@@ -8,6 +8,10 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `xynolog.ControlServiceGroups`, Protocol's `control/service-groups.json`: the
+  group each service role is in, as `xynolog status` shows them together and
+  `--group` starts and stops them, each group's roles in the order status reads
+  them.
 - `Answer(ctx, wire, op, asked, refused, handle)`, the wire's `answer`: a
   service answers a request of an operation it read with `Heard` or a typed
   read, as `bus/answer-cases.json` says. The handler runs in the request's
@@ -111,6 +115,19 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** Protocol 5c4b99d: a `api.Root` is one of two, told apart by its
+  `placement`: a `api.LocalRoot`, a clone on this machine, which always states
+  its path and whether it is present; or a `api.CodespaceRoot`, a codespace
+  stack, which states its repository and codespace. Each holds only what its
+  placement has, where one record held each member as optional.
+- **Breaking:** a service is named by a `api.ServiceRole`, not a text:
+  `api.LogRecord.Service` and `api.LogsFollowResult.Services` hold them.
+- **Breaking:** the gateway's headers are two groups, those its operations are
+  asked with (`RequestHeaderIdempotencyKey`, `RequestHeaderTraceparent`,
+  `RequestHeaderTracestate`) and those they answer with
+  (`ResponseHeaderCacheControl`, `ResponseHeaderLink`,
+  `ResponseHeaderRetryAfter`, `ResponseHeaderWWWAuthenticate`), in place of the
+  one group of `Header…` constants.
 - **Breaking:** the SDK takes Protocol 539279b (protocol#164, protocol#166).
   The HTTP transport's stream refuses a frame whose payload holds a number
   that rounds past the greatest finite double to an infinity (`1e400`,
@@ -840,6 +857,13 @@ the coming release's, and gathers its changes as they land.
   members in their order and its numbers as they were spelled. The store's
   tests run Protocol's `layout` table: the text written for each document,
   and each file the store never writes over.
+- **Breaking:** a read of the sign-in store (`tokens.json`) that holds,
+  anywhere, a number no double holds (`1e400`) fails, as a read of a file
+  that is not a JSON object does (protocol#168): `SignIn`, `SignIns`, an
+  entry's `Held` and the read inside `Forget`, `Keep` and `Renewed` each
+  return the error. Such a file was read, the number kept as its text, and
+  only a write refused it. The layout table's runner reads each file the
+  store never writes over, and that read fails.
 - **Breaking:** a NaN or an infinity, which JSON has no text for, is refused
   wherever the SDK writes JSON, as RFC 8785 refuses one. encoding/json
   refuses one, as `WireJSON` does by it, so an emit or a request carrying
@@ -861,6 +885,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Fixed
 
+- An `api.Binary` with no bytes, nil among them, is written as the empty text,
+  where it was written `null`: a `Binary` is the standard base64 of its bytes,
+  padded, as Protocol's `json/binary-cases.json` states, which every SDK runs.
 - `xynologtest.FaultyTransport` marks each frame it carries as the SDK's
   transport does (`Received`), and delivers it in the trace that returns. A
   reply, sent in no trace, is in the trace its arrival began when the

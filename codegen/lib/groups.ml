@@ -28,7 +28,7 @@ let writers =
     { name = "sign-in"; files = Sign_in.files };
     { name = "discovery-url-path"; files = Discovery_url_path.files };
     { name = "client-assertion"; files = Client_assertion.files };
-    { name = "retry-rules"; files = Retry_rules.files };
+    { name = "client-tables"; files = Client_tables.files };
     { name = "media-types"; files = Media_types.files };
     { name = "stored"; files = Stored.files };
     { name = "locales"; files = Locales.files };

@@ -9,6 +9,7 @@ from __future__ import annotations
 from collections.abc import AsyncGenerator, Callable
 from dataclasses import dataclass
 from os import PathLike
+from xynolog._binary_text import StandardBase64
 from typing import Annotated, Literal, NewType, final
 from pydantic import JsonValue, Field
 from xynolog.model import WireModel
@@ -219,6 +220,7 @@ __all__ = [
     "ClientTestingScheduleLength",
     "ClientTestingSlack",
     "CloneResourceWithTokenResponse",
+    "CodespaceRoot",
     "CommandError",
     "CommandErrorCode",
     "CommentingJobParams",
@@ -308,6 +310,8 @@ __all__ = [
     "ControlRpcCodes",
     "ControlRpcCodesCodesItem",
     "ControlSender",
+    "ControlServiceGroups",
+    "ControlServiceGroupsGroupsItem",
     "CreateAnnotationRequest",
     "CreateFromTokenOptions",
     "CreateResourceResponse",
@@ -614,6 +618,8 @@ __all__ = [
     "LinkingJobParams",
     "ListResourcesResponse",
     "LocalEndpoint",
+    "LocalRoot",
+    "LocalRootCurrent",
     "LocalTarget",
     "LocalTargetKind",
     "LogFormat",
@@ -741,7 +747,6 @@ __all__ = [
     "RetryRulesRefresh",
     "RetryRulesTransport",
     "Root",
-    "RootCurrent",
     "RootsForgetParams",
     "RootsForgetResult",
     "RootsInitParams",
@@ -781,6 +786,7 @@ __all__ = [
     "ServiceHostResult",
     "ServiceIdentity",
     "ServiceOutput",
+    "ServiceRole",
     "ServiceRunParams",
     "ServiceRunResult",
     "ServiceSignalParams",
@@ -2243,10 +2249,12 @@ class BeginAuthorizationOptions(WireModel, frozen=True, extra="forbid"):
     ] = None
 
 
-Binary = NewType("Binary", bytes)
-"""
-Bytes held whole: all of them at once, read as often as wanted.
-"""
+type Binary = Annotated[
+    Annotated[bytes, StandardBase64()],
+    Field(
+        description="Bytes held whole: all of them at once, read as often as wanted. In JSON, the standard base64 of the bytes, padded (RFC 4648 section 4), as json/binary-cases.json states it."
+    ),
+]
 
 type BindBodyOperationOp = Annotated[Literal["add", "remove", "replace"], Field(description="The type of body operation")]
 
@@ -3982,6 +3990,42 @@ class CloneResourceWithTokenResponse(WireModel, frozen=True):
     resource: ResourceDescriptor
 
 
+class CodespaceRoot(WireModel, frozen=True, extra="forbid"):
+    """
+    A codespace root: a codespace stack recorded on this machine.
+    """
+
+    placement: Annotated[
+        Literal["codespace"], Field(description="Its stack runs in a GitHub codespace whose knowledge base is forwarded here.")
+    ]
+    repo: Annotated[
+        str, Field(description="owner/name GitHub slug — present for codespace placements, where the repo is the stack's identity")
+    ]
+    codespace: Annotated[str, Field(description="The codespace's name.")]
+    registered: Annotated[bool, Field(description="Whether the registry (roots.json) records it.")]
+    running: Annotated[bool, Field(description="Whether a stack of it is recorded on this machine.")]
+    did: Annotated[
+        str | None,
+        Field(
+            description='The KB\'s did:web identifier, from its committed .xynolog/config.yaml — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique within a document: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are published. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy.'
+        ),
+    ] = None
+    site_name: Annotated[
+        str | None,
+        Field(alias="siteName", description="Human-readable site name from the KB's .xynolog/config.yaml (site.siteName), for display"),
+    ] = None
+    codespace_state: Annotated[
+        str | None,
+        Field(alias="codespaceState", description="GitHub's word for the codespace's state (Available, Shutdown), when gh answered."),
+    ] = None
+    forward_port: Annotated[
+        int | None,
+        Field(alias="forwardPort", description="The port on this machine its knowledge base is forwarded to, when one is recorded."),
+    ] = None
+    forwarded: Annotated[bool | None, Field(description="Whether the recorded forward is alive.")] = None
+    reachable: Annotated[bool | None, Field(description="Whether its knowledge base answers through the forward.")] = None
+
+
 type CommentingJobParamsTone = Annotated[
     Literal["scholarly", "explanatory", "conversational", "technical"], Field(description="The voice the comments are written in.")
 ]
@@ -5011,6 +5055,53 @@ type ControlSender = Annotated[
         description="Which side of the control API sends a message: the client, whose notifications arrive on the launcher's stdin, or the launcher, whose notifications leave on its stdout (LAUNCHER-CONTROL.md F1)."
     ),
 ]
+
+type ServiceGroup = Annotated[
+    Literal["record", "index", "issuer", "knowledge-workers", "providers", "telemetry"],
+    Field(
+        description="A group of services, as xynolog status reports them and --group names them: a knowledge base's record and its index, the issuer that signs its accounts in, the knowledge workers where people and agents work on it, the providers of its models, and the telemetry that watches them all."
+    ),
+]
+
+type ServiceRole = Annotated[
+    Literal[
+        "gateway",
+        "archivist",
+        "dispatcher",
+        "messaging",
+        "librarian",
+        "smelter",
+        "weaver",
+        "graph",
+        "vectors",
+        "identity",
+        "identity-store",
+        "browser",
+        "worker",
+        "inference",
+        "embedding",
+        "collector",
+        "traces",
+        "metrics",
+    ],
+    Field(
+        description="One service of a stack, as xynolog status names it: its role, whatever product fills it. Each is in one ServiceGroup, as control/service-groups.json states, and these are in that table's order. The reader holds the two to each other, and RunService's to these."
+    ),
+]
+
+
+class ControlServiceGroupsGroupsItem(WireModel, frozen=True, extra="forbid"):
+    group: Annotated[ServiceGroup, Field(description="The group.")]
+    roles: Annotated[list[ServiceRole], Field(description="Its roles, in the order status reads them.")]
+
+
+class ControlServiceGroups(WireModel, frozen=True, extra="forbid"):
+    """
+    control/service-groups.json: each service group's roles.
+    """
+
+    comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
+    groups: list[ControlServiceGroupsGroupsItem]
 
 
 class CreateAnnotationRequest(WireModel, frozen=True):
@@ -8458,13 +8549,6 @@ class Session(WireModel, frozen=True, extra="forbid"):
     email: Annotated[str | None, Field(description="The email the session was signed in as, when the store records one.")] = None
 
 
-type ServiceGroup = Annotated[
-    Literal["record", "index", "issuer", "knowledge-workers", "providers", "telemetry"],
-    Field(
-        description="A group of services, as xynolog status reports them and --group names them: a knowledge base's record and its index, the issuer that signs its accounts in, the knowledge workers where people and agents work on it, the providers of its models, and the telemetry that watches them all."
-    ),
-]
-
 type ServiceStatusState = Annotated[
     Literal["running", "stopped", "reachable", "unreachable", "absent", "not-configured"],
     Field(
@@ -8478,8 +8562,8 @@ class ServiceStatus(WireModel, frozen=True, extra="forbid"):
     One service, as xynolog status reads it: where it runs, its state, and whether it answers. Nothing is reported that the launcher did not observe: an endpoint is named only when the stack's record or the descriptor names one, and a page to open only when the service answers.
     """
 
-    role: Annotated[str, Field(description="The service, as xynolog status names it.")]
-    group: Annotated[ServiceGroup, Field(description="The group it belongs to.")]
+    role: Annotated[ServiceRole, Field(description="The service, as xynolog status names it.")]
+    group: Annotated[ServiceGroup, Field(description="The group it belongs to: its role's, as control/service-groups.json states it.")]
     product: Annotated[str | None, Field(description="The product its driver names (Neo4j, Keycloak), when its record names a driver.")] = (
         None
     )
@@ -8953,6 +9037,48 @@ class LimitRefusal(WireModel, frozen=True):
     details: JsonValue | None = None
 
 
+type LocalRootCurrent = Annotated[
+    Literal["cwd", "xynolog-root"],
+    Field(description="How the control server's own directory selects it, when it does — standing in it (cwd), or XYNOLOG_ROOT."),
+]
+
+
+class LocalRoot(WireModel, frozen=True, extra="forbid"):
+    """
+    A local root: a clone of a knowledge base on this machine, registered, running, or both.
+    """
+
+    placement: Annotated[Literal["local"], Field(description="Its stack runs on this machine.")]
+    path: Annotated[str, Field(description="The clone's path.")]
+    present: Annotated[
+        bool, Field(description="Whether the directory exists. A registered root whose directory is gone is kept, and says so.")
+    ]
+    current: LocalRootCurrent | None = None
+    registered: Annotated[bool, Field(description="Whether the registry (roots.json) records it.")]
+    running: Annotated[bool, Field(description="Whether a stack of it is recorded on this machine.")]
+    last_used: Annotated[
+        str | None, Field(alias="lastUsed", description="When a command last used it, in RFC 3339, as the registry records it.")
+    ] = None
+    did: Annotated[
+        str | None,
+        Field(
+            description='The KB\'s did:web identifier, from its committed .xynolog/config.yaml — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique within a document: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are published. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy.'
+        ),
+    ] = None
+    site_name: Annotated[
+        str | None,
+        Field(alias="siteName", description="Human-readable site name from the KB's .xynolog/config.yaml (site.siteName), for display"),
+    ] = None
+    identity_error: Annotated[
+        str | None, Field(alias="identityError", description="Why its identity could not be read from its clone, when it could not.")
+    ] = None
+    config: Annotated[str | None, Field(description="The Inference document a start of it runs, as the registry records it.")] = None
+    configs: Annotated[
+        list[str] | None,
+        Field(description="When its directory is present: the Inference documents its clone has, as start --config names them."),
+    ] = None
+
+
 type OutputStream = Annotated[Literal["stdout", "stderr"], Field(description="Which of a container's streams a line was on.")]
 
 
@@ -8962,7 +9088,7 @@ class LogRecord(WireModel, frozen=True, extra="forbid"):
     """
 
     request_id: Annotated[RequestId, Field(alias="requestId")]
-    service: Annotated[str, Field(description="The role whose container wrote the line, as xynolog status names it.")]
+    service: Annotated[ServiceRole, Field(description="The role whose container wrote the line.")]
     stream: Annotated[OutputStream, Field(description="Which of the container's streams the line was on.")]
     line: Annotated[str, Field(description="The line, without its newline.")]
     received_at: Annotated[
@@ -8997,7 +9123,7 @@ class LogsFollowResult(WireModel, frozen=True, extra="forbid"):
     A follow whose every source ended on its own. A follow the client cancels is answered with control.cancelled.
     """
 
-    services: Annotated[list[str], Field(description="The services that were followed.")]
+    services: Annotated[list[ServiceRole], Field(description="The roles whose containers were followed.")]
 
 
 class MarkArchiveCommand(WireModel, frozen=True):
@@ -10160,73 +10286,13 @@ class RetryRules(WireModel, frozen=True, extra="forbid"):
     follow: RetryRulesFollow
 
 
-type RootCurrent = Annotated[
-    Literal["cwd", "xynolog-root"],
+type Root = Annotated[
+    LocalRoot | CodespaceRoot,
     Field(
-        description="For a local root: how the control server's own directory selects it, when it does — standing in it (cwd), or XYNOLOG_ROOT."
+        description="One knowledge base this machine knows: a registered or running local clone, or a codespace stack recorded here. Registration, the directory, the stack and the forward are separate facts, each stated as it is. Told apart by `placement`, a KbPlacement: a local root names its clone's path, and a codespace root its repository and codespace.",
+        discriminator="placement",
     ),
 ]
-
-
-class Root(WireModel, frozen=True, extra="forbid"):
-    """
-    One knowledge base this machine knows: a registered or running local clone, or a codespace stack recorded here. Registration, the directory, the stack and the forward are separate facts, each stated as it is.
-    """
-
-    placement: KbPlacement
-    path: Annotated[str | None, Field(description="For a local root: the clone's path.")] = None
-    present: Annotated[
-        bool | None,
-        Field(
-            description="For a local root: whether the directory exists. A registered root whose directory is gone is kept, and says so."
-        ),
-    ] = None
-    current: RootCurrent | None = None
-    registered: Annotated[bool, Field(description="Whether the registry (roots.json) records it.")]
-    running: Annotated[bool, Field(description="Whether a stack of it is recorded on this machine.")]
-    last_used: Annotated[
-        str | None, Field(alias="lastUsed", description="When a command last used it, in RFC 3339, as the registry records it.")
-    ] = None
-    did: Annotated[
-        str | None,
-        Field(
-            description='The KB\'s did:web identifier, from its committed .xynolog/config.yaml — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique within a document: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are published. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy.'
-        ),
-    ] = None
-    site_name: Annotated[
-        str | None,
-        Field(alias="siteName", description="Human-readable site name from the KB's .xynolog/config.yaml (site.siteName), for display"),
-    ] = None
-    identity_error: Annotated[
-        str | None, Field(alias="identityError", description="Why its identity could not be read from its clone, when it could not.")
-    ] = None
-    config: Annotated[str | None, Field(description="The Inference document a start of it runs, as the registry records it.")] = None
-    configs: Annotated[
-        list[str] | None,
-        Field(description="For a present local root: the Inference documents its clone has, as start --config names them."),
-    ] = None
-    repo: Annotated[
-        str | None, Field(description="owner/name GitHub slug — present for codespace placements, where the repo is the stack's identity")
-    ] = None
-    codespace: Annotated[str | None, Field(description="For a codespace root: the codespace's name.")] = None
-    codespace_state: Annotated[
-        str | None,
-        Field(
-            alias="codespaceState",
-            description="For a codespace root: GitHub's word for the codespace's state (Available, Shutdown), when gh answered.",
-        ),
-    ] = None
-    forward_port: Annotated[
-        int | None,
-        Field(
-            alias="forwardPort",
-            description="For a codespace root: the port on this machine its knowledge base is forwarded to, when one is recorded.",
-        ),
-    ] = None
-    forwarded: Annotated[bool | None, Field(description="For a codespace root: whether the recorded forward is alive.")] = None
-    reachable: Annotated[
-        bool | None, Field(description="For a codespace root: whether its knowledge base answers through the forward.")
-    ] = None
 
 
 class RootsForgetParams(WireModel, frozen=True, extra="forbid"):

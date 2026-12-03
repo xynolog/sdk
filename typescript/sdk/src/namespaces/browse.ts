@@ -533,10 +533,7 @@ export class Browse implements BrowseNamespace {
     // The text the bytes are, as protocol/contract/W3C-SELECTORS.md states it: a byte-order mark decides, then the
     // charset the response states, then UTF-8. A media type whose text is not its bytes (a PDF, an image) is
     // refused: its bytes are read with `resourceRepresentation`, and a PDF's text with `resourceAnchoredText`.
-    return decodeRepresentation(
-      await result.data.arrayBuffer(),
-      result.contentType,
-    );
+    return decodeRepresentation(result.data, result.contentType);
   }
 
   /**

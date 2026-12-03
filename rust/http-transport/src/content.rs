@@ -30,7 +30,7 @@ use xynolog::bus_log::bus_log;
 use xynolog::errors::{TransportError, TransportErrorCode};
 use xynolog::gateway_http::{
     GET_RESOURCE_ANCHORED_TEXT, GET_RESOURCE_ANNOTATIONS, GET_RESOURCE_JSON_LD,
-    GET_RESOURCE_REPRESENTATION, IDEMPOTENCY_KEY, UPLOAD_RESOURCE, UploadField,
+    GET_RESOURCE_REPRESENTATION, REQUEST_HEADER_IDEMPOTENCY_KEY, UPLOAD_RESOURCE, UploadField,
 };
 use xynolog::json_number;
 use xynolog::trace::active_trace;
@@ -335,7 +335,7 @@ impl ContentTransport for HttpContentTransport {
                                 None => builder,
                             };
                             Ok(builder
-                                .header(IDEMPOTENCY_KEY, key.as_str())
+                                .header(REQUEST_HEADER_IDEMPOTENCY_KEY, key.as_str())
                                 .body(form.body(
                                     lent.lend(opened),
                                     progress.clone(),

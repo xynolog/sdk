@@ -8,12 +8,12 @@ import kotlinx.serialization.Serializable
 /** A follow whose every source ended on its own. A follow the client cancels is answered with control.cancelled. */
 @Serializable
 public data class LogsFollowResult(
-    /** The services that were followed. */
-    public val services: kotlin.collections.List<String>,
+    /** The roles whose containers were followed. */
+    public val services: kotlin.collections.List<ServiceRole>,
 ) {
     /** How Java makes a `LogsFollowResult`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */
     public class Builder internal constructor(
-        private val services: kotlin.collections.List<String>,
+        private val services: kotlin.collections.List<ServiceRole>,
     ) {
         public fun build(): LogsFollowResult = LogsFollowResult(services = services)
     }
@@ -21,6 +21,6 @@ public data class LogsFollowResult(
     public companion object {
         /** A builder of a `LogsFollowResult` that states these, and what its setters add. */
         @JvmStatic
-        public fun builder(services: kotlin.collections.List<String>): Builder = Builder(services)
+        public fun builder(services: kotlin.collections.List<ServiceRole>): Builder = Builder(services)
     }
 }

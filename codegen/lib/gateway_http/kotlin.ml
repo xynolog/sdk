@@ -2,7 +2,8 @@
    (kotlin/sdk/src/generated/kotlin/xynolog/http/GatewayHttp.kt), all of it
    internal to the SDK: each operation as a GatewayRoute named for its
    operationId, with its method and path; the media types each sends and
-   answers with, stated only where it has a body; each header; an upload's
+   answers with, stated only where it has a body; each header it is asked
+   with and each it answers with; an upload's
    members, an entry each, with the name each is sent under and whether
    every upload sends it, in the schema's order; a bus frame's members, by
    name; and the client secret form, its fixed members as they are and the
@@ -13,8 +14,11 @@ module K = Kotlin_syntax
 let package = "xynolog.http"
 let route_name (r : Model.route) = Text.upper_snake r.operation_id
 
-let header_name h =
-  String.uppercase_ascii (String.concat "_" (String.split_on_char '-' h))
+(* A header's name as its constant's, after the way it goes: [Retry-After],
+   answered, is [RESPONSE_HEADER_RETRY_AFTER]. *)
+let header_name way h =
+  way ^ "_HEADER_"
+  ^ String.uppercase_ascii (String.concat "_" (String.split_on_char '-' h))
 
 let string = K.Type "String"
 let doc text = Some (K.Doc text)
@@ -132,7 +136,12 @@ let file (m : Model.t) =
     @ [
         media m;
         K.Packed
-          (List.map (fun h -> constant (header_name h) (K.Str h)) m.headers);
+          (List.map
+             (fun h -> constant (header_name "REQUEST" h) (K.Str h))
+             m.asked
+          @ List.map
+              (fun h -> constant (header_name "RESPONSE" h) (K.Str h))
+              m.answered);
         upload_fields m;
         K.Packed
           (List.map
