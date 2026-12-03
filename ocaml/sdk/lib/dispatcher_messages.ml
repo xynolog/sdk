@@ -1,4 +1,4 @@
-(* Generated from protocol/specs/src/dispatcher/messages.json. Do not edit.
+(* Generated from protocol/specs/src/dispatcher/messages.json; do not edit.
    Regenerate: make generate (codegen/lib/case_data/ocaml.ml) *)
 
 type command_error_code =

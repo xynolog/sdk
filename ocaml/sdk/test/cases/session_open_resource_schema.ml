@@ -1,4 +1,4 @@
-(* Generated from protocol/specs/src/session/OpenResource.json. Do not edit.
+(* Generated from protocol/specs/src/session/OpenResource.json; do not edit.
    Regenerate: make generate (codegen/lib/case_data/ocaml.ml) *)
 
 let schema : Yojson.Safe.t =

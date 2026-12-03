@@ -1,8 +1,5 @@
-// ⚠ GENERATED FILE — do not edit.
-//
-// Authority:   protocol/specs/src/jobs/storage.json, protocol/specs/src/components/schemas/JobType.json,
-//              protocol/specs/src/components/schemas/MarkJobParams.json
-// Regenerate:  make generate  (codegen/lib/job_storage/job_storage.ml)
+// Generated from protocol/specs/src/jobs/storage.json, protocol/specs/src/components/schemas/JobType.json and protocol/specs/src/components/schemas/MarkJobParams.json; do not edit.
+// Regenerate: make generate (codegen/lib/job_storage/job_storage.ml)
 
 /** The work-queue stream every job is published into. */
 export const JOBS_STREAM = 'JOBS';

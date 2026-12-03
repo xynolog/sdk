@@ -137,6 +137,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- Each generated module opens with the banner the other SDKs' generated
+  files carry, `(* Generated from …; do not edit.`, where it said
+  `Generated from …. Do not edit.`.
 - A delegation that fails reads what it fails with from the job's typed
   status (`Records.Job_status_response`), and one that stalls fails with no
   message and no class, where each built or read a JSON object by hand. A

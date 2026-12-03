@@ -1,4 +1,4 @@
-(* Generated from protocol/specs/src/annotations/id-cases.json. Do not edit.
+(* Generated from protocol/specs/src/annotations/id-cases.json; do not edit.
    Regenerate: make generate (codegen/lib/case_data/ocaml.ml) *)
 
 type motivation = Assessing | Commenting | Highlighting | Linking | Tagging

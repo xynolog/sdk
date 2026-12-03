@@ -1,11 +1,5 @@
-// ⚠ GENERATED FILE — do not edit.
-//
-// Authority:   the component schemas of protocol/specs/src/openapi.json
-//              the records Protocol states in its tables (codegen/lib/table_records.ml)
-//              the client types it names, of protocol/specs/src/client/types
-//              the schemas of the tables it carries as values (codegen/lib/typescript_types/table_modules.ml)
-//              protocol/specs/src/identifiers/kinds.json, for the brands
-// Regenerate:  make generate  (codegen/lib/typescript_types/typescript_types.ml)
+// Generated from the component schemas of protocol/specs/src/openapi.json, the records Protocol states in its tables (codegen/lib/table_records.ml), the client types it names, of protocol/specs/src/client/types, the schemas of the tables it carries as values (codegen/lib/typescript_types/table_modules.ml), and protocol/specs/src/identifiers/kinds.json, for the brands; do not edit.
+// Regenerate: make generate (codegen/lib/typescript_types/typescript_types.ml)
 
 import type {
   BusRequestErrorCode,

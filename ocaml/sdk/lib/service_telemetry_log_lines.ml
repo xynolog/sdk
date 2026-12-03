@@ -1,4 +1,4 @@
-(* Generated from protocol/specs/src/service-telemetry/log-lines.json. Do not edit.
+(* Generated from protocol/specs/src/service-telemetry/log-lines.json; do not edit.
    Regenerate: make generate (codegen/lib/case_data/ocaml.ml) *)
 
 type services_item = Archivist | Dispatcher | Gateway

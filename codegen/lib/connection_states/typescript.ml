@@ -13,7 +13,7 @@ let file (t : Table.t) =
     text =
       T.text
         {
-          banner = Banner.typescript_lines ~authority:[ Table.from_ ] __FILE__;
+          banner = Banner.lines ~from_:Table.from_ __FILE__;
           body =
             [
               T.import ~type_only:true [ "ConnectionState" ] "@xynolog/core";

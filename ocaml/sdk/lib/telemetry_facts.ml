@@ -1,4 +1,4 @@
-(* Generated from sdk-telemetry/telemetry.json. Do not edit.
+(* Generated from sdk-telemetry/telemetry.json; do not edit.
    Regenerate: make generate (codegen/lib/telemetry/telemetry.ml) *)
 
 let bus_emit = ("bus.emit:", Telemetry.Producer)

@@ -411,10 +411,7 @@ let typescript_names (t : t) =
     text =
       T.text
         {
-          banner =
-            Banner.typescript_lines
-              ~authority:[ "protocol/specs/src/" ^ file ]
-              __FILE__;
+          banner = Banner.lines ~from_:("protocol/specs/src/" ^ file) __FILE__;
           body =
             T.const "TELEMETRY_CHANNEL"
               ~about:[ Doc "What stands for the bus channel in a span's name." ]
@@ -431,10 +428,7 @@ let typescript (t : t) =
     text =
       T.text
         {
-          banner =
-            Banner.typescript_lines
-              ~authority:[ "protocol/specs/src/" ^ file ]
-              __FILE__;
+          banner = Banner.lines ~from_:("protocol/specs/src/" ^ file) __FILE__;
           body =
             List.map
               (fun k ->

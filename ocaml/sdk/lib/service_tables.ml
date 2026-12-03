@@ -1,4 +1,4 @@
-(* Generated from every table the services keep to (codegen/lib/roots.ml). Do not edit.
+(* Generated from every table the services keep to (codegen/lib/roots.ml); do not edit.
    Regenerate: make generate (codegen/lib/ocaml_sdk/service_tables.ml) *)
 
 module Archivist_default_entity_types = Archivist_default_entity_types

@@ -91,6 +91,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- The package documentation no longer names a launcher that consumes the
+  module by a replace directive, nor a REST client in package `api`: it
+  names the wire types there, and the module's release tag.
 - **Breaking:** the SDK takes protocol#156: `Decoded` is `Heard`, Protocol's
   `bus.heard`, as every SDK names it. It is what a typed read of a channel
   gives for one frame its transport carried, or the refusal given in a

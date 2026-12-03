@@ -1,7 +1,5 @@
-// ⚠ GENERATED FILE — do not edit.
-//
-// Authority:   protocol/specs/src/client/refresh.json
-// Regenerate:  make generate  (codegen/lib/cache_refresh/typescript.ml)
+// Generated from protocol/specs/src/client/refresh.json; do not edit.
+// Regenerate: make generate (codegen/lib/cache_refresh/typescript.ml)
 
 import type { components } from './types';
 

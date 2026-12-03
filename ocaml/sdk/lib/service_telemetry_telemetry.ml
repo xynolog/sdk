@@ -1,4 +1,4 @@
-(* Generated from protocol/specs/src/service-telemetry/telemetry.json. Do not edit.
+(* Generated from protocol/specs/src/service-telemetry/telemetry.json; do not edit.
    Regenerate: make generate (codegen/lib/case_data/ocaml.ml) *)
 
 type services_item =

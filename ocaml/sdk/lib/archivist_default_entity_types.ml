@@ -1,4 +1,4 @@
-(* Generated from protocol/specs/src/archivist/default-entity-types.json. Do not edit.
+(* Generated from protocol/specs/src/archivist/default-entity-types.json; do not edit.
    Regenerate: make generate (codegen/lib/case_data/ocaml.ml) *)
 
 type t = { comment : string; entity_types : string list }

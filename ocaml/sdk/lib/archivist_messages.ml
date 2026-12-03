@@ -1,4 +1,4 @@
-(* Generated from protocol/specs/src/archivist/messages.json. Do not edit.
+(* Generated from protocol/specs/src/archivist/messages.json; do not edit.
    Regenerate: make generate (codegen/lib/case_data/ocaml.ml) *)
 
 type boot_item = { name : string; situation : string; refusal : string }

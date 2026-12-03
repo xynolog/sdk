@@ -1,4 +1,4 @@
-(* Generated from sign-in-store/SignIn.json. Do not edit.
+(* Generated from sign-in-store/SignIn.json; do not edit.
    Regenerate: make generate (codegen/lib/sign_in/sign_in.ml) *)
 
 type t = {

@@ -110,7 +110,7 @@ let typescript names =
     text =
       T.text
         {
-          banner = Banner.typescript_lines ~authority:[ from_ ] __FILE__;
+          banner = Banner.lines ~from_ __FILE__;
           body =
             [
               T.const "CREDENTIALS" ~about:[ Doc about ]

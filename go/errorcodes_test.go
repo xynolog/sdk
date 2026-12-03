@@ -3,7 +3,8 @@ package xynolog_test
 // The failure vocabularies' two mappings, held to protocol/specs/src/errors/codes.json:
 // the code an HTTP status becomes, and the bus code a peer's wire code becomes.
 // That each vocabulary's constants are the table's codes is the drift gate's:
-// the file is generated from the table and checked against it.
+// codegen writes api/errorcodes_gen.go from the table, and make check-generated
+// holds it to that.
 
 import (
 	"encoding/json"

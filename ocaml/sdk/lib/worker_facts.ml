@@ -1,4 +1,4 @@
-(* Generated from protocol/specs/src/client/surface.json and bus/registry.json. Do not edit.
+(* Generated from protocol/specs/src/client/surface.json and bus/registry.json; do not edit.
    Regenerate: make generate (codegen/lib/worker_channels/ocaml.ml) *)
 
 let job_claim_channels =

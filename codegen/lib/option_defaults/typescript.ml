@@ -31,9 +31,7 @@ let file (t : Table.t) =
       T.text
         {
           banner =
-            Banner.typescript_lines
-              ~authority:[ "protocol/specs/src/" ^ Table.file ]
-              __FILE__;
+            Banner.lines ~from_:("protocol/specs/src/" ^ Table.file) __FILE__;
           body =
             (match schemas with
               | [] -> []
