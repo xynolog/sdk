@@ -42,12 +42,30 @@ let scope value =
 
 let safe raw = Yojson.Safe.from_string (Yojson.Raw.to_string raw)
 
+(* The way to the first number [value] holds, in the order its line holds
+   them, whose text rounds past the greatest finite double to an infinity,
+   which no SDK holds (I-JSON, RFC 7493 § 2.2): [way] and the names of the
+   members it is within, joined by dots, an array adding no step. *)
+let rec past_double way : Yojson.Raw.t -> string option = function
+  | `Intlit literal | `Floatlit literal ->
+      if Float.is_finite (float_of_string literal) then None else Some way
+  | `List values -> List.find_map (past_double way) values
+  | `Assoc members ->
+      List.find_map
+        (fun (name, value) -> past_double (way ^ "." ^ name) value)
+        members
+  | `Null | `Bool _ | `Stringlit _ -> None
+
 let recover source =
   match Strict_json.parse source with
   | Ok (`Assoc fields) -> (
       let get key read = Option.bind (List.assoc_opt key fields) read in
       let payload =
-        Option.map safe (List.assoc_opt Gateway_http.Bus_frame.payload fields)
+        Option.bind (List.assoc_opt Gateway_http.Bus_frame.payload fields)
+          (fun raw ->
+            match past_double Gateway_http.Bus_frame.payload raw with
+            | None -> Some (safe raw)
+            | Some _ -> None)
       in
       let valid_scope =
         match List.assoc_opt Gateway_http.Bus_frame.scope fields with
@@ -98,15 +116,29 @@ let decode id source =
                 Result.to_option (Identifiers.Resource_id.of_string value));
         }
       in
-      let source = safe (`Assoc fields.payload) in
-      match Hashtbl.find_opt channels route.channel with
-      | None -> Error (Unknown_channel { route; payload = source })
-      | Some (Bus_registry.Channel channel) ->
-          let raw, trace = take_trace fields.payload in
-          let payload =
-            Bus_registry.decode_received channel (Yojson.Raw.to_string raw)
-          in
-          Ok (Frame { id; route; channel; trace; source; payload }))
+      match
+        past_double Gateway_http.Bus_frame.payload (`Assoc fields.payload)
+      with
+      | Some member ->
+          Error
+            (Invalid_frame
+               {
+                 route = Some route;
+                 payload = None;
+                 fault =
+                   Models.Invalid_payload
+                     { member; reason = Enums.Frame_refusal_reason.Malformed };
+               })
+      | None -> (
+          let source = safe (`Assoc fields.payload) in
+          match Hashtbl.find_opt channels route.channel with
+          | None -> Error (Unknown_channel { route; payload = source })
+          | Some (Bus_registry.Channel channel) ->
+              let raw, trace = take_trace fields.payload in
+              let payload =
+                Bus_registry.decode_received channel (Yojson.Raw.to_string raw)
+              in
+              Ok (Frame { id; route; channel; trace; source; payload })))
 
 let field line =
   match String.index_opt line ':' with

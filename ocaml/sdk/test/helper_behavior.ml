@@ -52,7 +52,6 @@ let request_routing ~request ~member source =
             Ok (Eio.Buf_read.of_flow ~max_size:65536 (Served_body.source bus)))
           ~on_event:(fun _ ->
             if not (Promise.is_resolved seen) then Promise.resolve observe ())
-          ~on_failure:(fun message -> Alcotest.fail message)
           ()
       in
       let request =
@@ -107,7 +106,7 @@ let frame (row : Frames.cases_item) =
   let raw =
     Wire_stream.read (Eio.Buf_read.of_flow ~max_size:65536 input) |> Option.get
   in
-  let refused ~member ~reason ~told ~correlation_id =
+  let refused ~member ~reason ~told ~correlation_id ~payload =
     let told_as recipient (fault : Fault.t) correlation =
       Alcotest.(check string) "member" member fault.member;
       Alcotest.(check string)
@@ -117,20 +116,31 @@ let frame (row : Frames.cases_item) =
       Alcotest.(check string) "recipient" (Frames.told_value told) recipient;
       Alcotest.(check (option string)) "correlation" correlation_id correlation
     in
+    let written value = Yojson.Safe.to_string (normalized value) in
     match Wire_stream.normalized raw with
     | Error (Wire_stream.Refused refusal) ->
         told_as "readers"
           { member = refusal.member; reason = refusal.reason }
-          refusal.correlation_id
+          refusal.correlation_id;
+        Alcotest.(check (option string))
+          "payload"
+          (Option.map written payload)
+          (Option.map written refusal.payload)
     | Error (Wire_stream.Not_a_frame fault) ->
         told_as "failure-report" fault None
     | Ok _ -> Alcotest.fail "the frame was not refused"
   in
   match row with
-  | Frame_refused { member; reason; told; correlation_id; _ } ->
+  | Frame_refused { frame; member; reason; told; correlation_id; _ } ->
       refused ~member ~reason ~told ~correlation_id
-  | Line_refused { member; reason; told; _ } ->
-      refused ~member ~reason ~told ~correlation_id:None
+        ~payload:
+          (match frame with
+          | `Assoc members -> List.assoc_opt "payload" members
+          | _ -> None)
+  | Line_refused { member; reason; told; correlation_id; _ } ->
+      (* A line stated as data holds a number no double holds, and the
+         refusal of a payload holding one carries no payload. *)
+      refused ~member ~reason ~told ~correlation_id ~payload:None
   | Delivered { frame = expected; read; _ } -> (
       (* Envelope acceptance is distinct from the typed payload result. *)
       match Result.get_ok raw with

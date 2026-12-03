@@ -9,8 +9,8 @@
    which no JSON number is (RFC 8785, 3.2.2.3), is refused wherever the SDK
    writes one, and by a cache that keeps what it holds, in the call that puts
    it in. So is a number past every finite float, as 1e400, whose nearest
-   float is infinite (protocol#155), though a frame that carries one is read
-   as it was. *)
+   float is infinite (protocol#155); a frame on the stream that holds one is
+   refused, as bus/frame-cases.json states. *)
 module T = Protocol_cases.Json_number_cases
 module Models = Xynolog.Models
 module Anchor_rect = Xynolog.Records.Anchor_rect
@@ -219,24 +219,6 @@ let past_every_float () =
   | _ -> Alcotest.fail "Json.write of 10^400 was not refused"
   | exception Invalid_argument _ -> ()
 
-(* A frame that carries 1e400 is read as it was: its payload is its
-   channel's, and holds the literal as read. *)
-let read_past_every_float () =
-  let channel = Xynolog.Bus_registry.Channels.browse_resource_requested in
-  let payload = {|{"resourceId":"res-1","extension":1e400}|} in
-  let event =
-    Printf.sprintf "event: %s\ndata: {\"channel\":\"%s\",\"payload\":%s}\n\n"
-      Xynolog.Bus_registry.stream_event
-      (Xynolog.Bus_registry.name channel)
-      payload
-  in
-  match Xynolog.Wire_stream.read (Eio.Buf_read.of_string event) with
-  | Some (Ok (Xynolog.Wire_stream.Frame { payload = Ok read; _ })) ->
-      Alcotest.(check string)
-        "the payload as read" payload
-        (Xynolog.Bus_registry.encode read)
-  | _ -> Alcotest.fail "a frame carrying 1e400 was not read"
-
 let () =
   if T.table.cases = [] then failwith "number-cases.json states no case";
   Alcotest.run "number cases"
@@ -258,8 +240,5 @@ let () =
           Alcotest.test_case "a signal" `Quick signal;
         ] );
       ( "past every finite float",
-        [
-          Alcotest.test_case "written" `Quick past_every_float;
-          Alcotest.test_case "read" `Quick read_past_every_float;
-        ] );
+        [ Alcotest.test_case "written" `Quick past_every_float ] );
     ]

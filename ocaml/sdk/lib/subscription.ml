@@ -76,7 +76,6 @@ type t = {
   mutable scopes_changed : unit Promise.t * unit Promise.u;
   connect : sw:Switch.t -> snapshot -> (Eio.Buf_read.t, open_error) result;
   on_event : (Wire_stream.frame, Wire_stream.refusal) result -> unit;
-  on_failure : string -> unit;
   positions : (string, string) Hashtbl.t;
   seen : (string, unit) Hashtbl.t;
   recent : string Queue.t;
@@ -296,25 +295,15 @@ let dispatch t ~retired event =
             (fun () ->
               (match frame.payload with
               | Ok payload when Bus_log.active () ->
-                  (* A payload the line refuses, one holding what JSON has no
-                     text for, has no line: its refusal is told, and the frame
-                     is still delivered. *)
-                  (try
-                     Bus_log.write Service_telemetry_log_lines.Recv
-                       ~channel:route.channel
-                       ?correlation_id:route.correlation_id
-                       ?scope:
-                         (Option.map Identifiers.Resource_id.to_string
-                            route.scope)
-                       ?trace:
-                         (Option.bind trace
-                            (fun (trace : Records.Trace_carrier.t) ->
-                              Bus_log.trace_id trace.traceparent))
-                       (Yojson.Safe.from_string (Bus_registry.encode payload))
-                   with Invalid_argument refusal ->
-                     t.on_failure
-                       ("the stream carried a payload on " ^ route.channel
-                      ^ " the bus log refuses: " ^ refusal));
+                  Bus_log.write Service_telemetry_log_lines.Recv
+                    ~channel:route.channel ?correlation_id:route.correlation_id
+                    ?scope:
+                      (Option.map Identifiers.Resource_id.to_string route.scope)
+                    ?trace:
+                      (Option.bind trace
+                         (fun (trace : Records.Trace_carrier.t) ->
+                           Bus_log.trace_id trace.traceparent))
+                    (Yojson.Safe.from_string (Bus_registry.encode payload));
                   (* What closing a retired stream at once would have lost. *)
                   if Promise.is_resolved retired then
                     Bus_log.write_linger ~channel:route.channel
@@ -525,7 +514,7 @@ let run t =
   connect t.timing.reconnect_ms
 
 let start ~timing ?telemetry ~sw ~clock ~client_id ~global ~scopes ~connect
-    ~on_event ~on_failure () =
+    ~on_event () =
   let closing, close_now = Promise.create () in
   let closed, mark_closed = Promise.create () in
   let t =
@@ -540,7 +529,6 @@ let start ~timing ?telemetry ~sw ~clock ~client_id ~global ~scopes ~connect
       scopes_changed = Promise.create ();
       connect;
       on_event;
-      on_failure;
       positions = Hashtbl.create 8;
       seen = Hashtbl.create timing.seen_event_ids_count;
       recent = Queue.create ();

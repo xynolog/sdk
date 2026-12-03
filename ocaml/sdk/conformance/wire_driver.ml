@@ -62,14 +62,22 @@ let resource_of_name value =
 
 let state = Xynolog.Enums.Connection_state.to_string
 
+let http_status =
+  Option.map (fun status -> Xynolog.Records.Http_status.Http_status status)
+
 let error ?status code : Xynolog.Records.Conformance_failure.t =
-  { code = Some code; status; failure_class = None; detail = code }
+  {
+    code = Some code;
+    status = http_status status;
+    failure_class = None;
+    detail = code;
+  }
 
 let request_failed (failure : Xynolog.Request_failure.t) :
     Xynolog.Records.Conformance_failure.t =
   {
     code = Some (C.Request_failure_code.code failure.code);
-    status = failure.status;
+    status = http_status failure.status;
     failure_class = None;
     detail = failure.message;
   }
@@ -392,16 +400,7 @@ let run mode env =
           in
           let subscription =
             S.start ?telemetry ~timing:timing.transport ~sw ~clock ~client_id
-              ~global ~scopes:[] ~connect ~on_event
-              ~on_failure:(fun message ->
-                on_error
-                  {
-                    H.code = Xynolog.Error_codes.Transport.Error;
-                    status = None;
-                    message;
-                    cause = None;
-                  })
-              ()
+              ~global ~scopes:[] ~connect ~on_event ()
           in
           (http, subscription)
     in
