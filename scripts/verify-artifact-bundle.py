@@ -19,8 +19,8 @@ def sha256(path: Path) -> str:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("bundle", type=Path)
-    parser.add_argument("--sdk-commit")
-    parser.add_argument("--protocol-commit")
+    parser.add_argument("--sdk-commit", required=True)
+    parser.add_argument("--protocol-commit", required=True)
     parser.add_argument("--language", action="append", default=[])
     args = parser.parse_args()
     bundle = args.bundle.resolve()
@@ -30,9 +30,9 @@ def main() -> None:
     manifest = json.loads(manifest_path.read_text())
     if manifest.get("schema") != "xynolog-sdk-artifacts/v2":
         sys.exit("Unsupported SDK artifact manifest schema")
-    if args.sdk_commit and manifest["sdk"]["commit"] != args.sdk_commit:
+    if manifest["sdk"]["commit"] != args.sdk_commit:
         sys.exit(f"SDK commit mismatch: expected {args.sdk_commit}, got {manifest['sdk']['commit']}")
-    if args.protocol_commit and manifest["protocol"]["commit"] != args.protocol_commit:
+    if manifest["protocol"]["commit"] != args.protocol_commit:
         sys.exit(f"Protocol commit mismatch: expected {args.protocol_commit}, got {manifest['protocol']['commit']}")
     selected = set(args.language)
     carried = {Path(artifact["path"]).parts[0] for artifact in manifest["artifacts"] if artifact["ecosystem"] != "bundle-tool"}

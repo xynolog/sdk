@@ -13,7 +13,8 @@ name: Upstream lock and SDK bundle
 # comes only with the commit its tag `v<version>` names; the SDK's comes with
 # `sha256` too, its released bundle's digest. Before an upstream's first
 # release, or while `commit` is ahead of the last one, an entry names `commit`
-# alone. No lock names Protocol: the submodule is its one pin.
+# alone. No lock names Protocol: a product builds with the Protocol the SDK it
+# locks pins, as that SDK commit's `protocol` submodule.
 #
 # Images, the cli and desktop call this from CI and from their release
 # workflows, and every job that builds with the SDK needs it:
@@ -26,7 +27,8 @@ name: Upstream lock and SDK bundle
 #
 # It refuses a lock whose `version` does not name its `commit` (the census of
 # the lock's restatement of each tag), and, with `release`, one that names an
-# upstream by commit alone. It yields the SDK bundle as the artifact
+# upstream by commit alone, and a product whose own `protocol` submodule pins
+# another Protocol than the SDK's. It yields the SDK bundle as the artifact
 # `sdk-artifacts`: the SDK release's bundle, downloaded and checked against
 # `sha256`, when the lock names one; else the bundle built from `commit`. So
 # once the lock names a release, CI tests the bytes a release ships.
@@ -112,6 +114,17 @@ jobs:
           path: .xynolog-sdk
           submodules: ${{ steps.lock.outputs.tag == '' }}
 
+      - name: Protocol is the pinned SDK's, and any the product pins is the same
+        id: protocol
+        run: |
+          protocol="$(git -C .xynolog-sdk ls-tree HEAD protocol | awk '{print $3}')"
+          pinned="$(git ls-tree HEAD protocol | awk '$2 == "commit" {print $3}')"
+          if [[ -n "$pinned" && "$pinned" != "$protocol" ]]; then
+            echo "::error::The product's protocol submodule pins $pinned; the SDK it locks pins Protocol $protocol"
+            exit 1
+          fi
+          echo "commit=$protocol" >> "$GITHUB_OUTPUT"
+
       - name: Restore the bundle built from the pin
         if: steps.lock.outputs.tag == ''
         id: cache
@@ -130,16 +143,12 @@ jobs:
           built="$(bash .xynolog-sdk/scripts/resolve-artifact-bundle.sh "${languages[@]}")"
           cp -a "$built" "$BUNDLE"
 
-      - name: The downloader's languages and Protocol commit
+      - name: The downloader's languages
         if: steps.lock.outputs.tag != ''
         id: downloader
         env:
           LANGUAGES: ${{ inputs.languages }}
-        run: |
-          {
-            echo "languages=$(tr -s ' ' ',' <<< "$LANGUAGES")"
-            echo "protocol=$(git ls-tree HEAD protocol | awk '{print $3}')"
-          } >> "$GITHUB_OUTPUT"
+        run: echo "languages=$(tr -s ' ' ',' <<< "$LANGUAGES")" >> "$GITHUB_OUTPUT"
 
       - name: Download the SDK release's bundle by its digest
         if: steps.lock.outputs.tag != ''
@@ -148,7 +157,7 @@ jobs:
         with:
           tag: ${{ steps.lock.outputs.tag }}
           commit: ${{ steps.lock.outputs.commit }}
-          protocol-commit: ${{ steps.downloader.outputs.protocol }}
+          protocol-commit: ${{ steps.protocol.outputs.commit }}
           sha256: ${{ steps.lock.outputs.sha256 }}
           languages: ${{ steps.downloader.outputs.languages }}
 
@@ -163,13 +172,14 @@ jobs:
         env:
           BUNDLE: ${{ runner.temp }}/sdk-artifacts
           SDK_COMMIT: ${{ steps.lock.outputs.commit }}
+          PROTOCOL_COMMIT: ${{ steps.protocol.outputs.commit }}
           LANGUAGES: ${{ inputs.languages }}
         run: |
           languages=()
           for language in $LANGUAGES; do languages+=(--language "$language"); done
           python3 "$BUNDLE/tools/verify-artifact-bundle.py" "$BUNDLE" \
             --sdk-commit "$SDK_COMMIT" \
-            --protocol-commit "$(git ls-tree HEAD protocol | awk '{print $3}')" \
+            --protocol-commit "$PROTOCOL_COMMIT" \
             "${languages[@]}"
 
       - uses: actions/upload-artifact@v7
