@@ -90,7 +90,6 @@ QUICK: Final = TransportTiming(
 REPLY: Final = BROWSE_RESOURCE_REQUESTED.result
 """The channel of the reply a request's case awaits, which it is read on by type."""
 FAILED: Final = BROWSE_RESOURCE_REQUESTED.failure
-CHANNELS: Final = (BECKON_FOCUS.name, REPLY.name, FAILED.name, GATHER_FAILED.name)
 AWAITED: Final = "c-1"
 """The correlation id a request's case names the reply it awaits by."""
 AFTER: Final[JsonObject] = {"channel": BECKON_FOCUS.name, "payload": {"resourceId": "after"}}
@@ -115,19 +114,23 @@ def stated(frame: Frame) -> JsonObject:
     return line
 
 
-def members_of(case: RefusedFrame | RefusedLine) -> JsonObject:
+def members_of(case: DeliveredFrame | RefusedFrame | RefusedLine) -> JsonObject:
     """The members of a case's frame, or of its line: none for a line that is no JSON object.
 
     A number no double holds is read here as an infinity, or as an integer
     no float holds, which is all this runner reads of it.
     """
-    if isinstance(case, RefusedFrame):
+    if isinstance(case, DeliveredFrame | RefusedFrame):
         return case.frame
     try:
         value = _JSON.validate_json(case.data)
     except ValidationError:
         return {}
     return value if isinstance(value, dict) else {}
+
+
+CHANNELS: Final = tuple(dict.fromkeys(channel for case in TABLE.cases if isinstance(channel := members_of(case).get("channel"), str)))
+"""Each channel the table's frames and lines name, once: the channels the transport subscribes to."""
 
 
 def read_on(case: RefusedFrame | RefusedLine) -> str:

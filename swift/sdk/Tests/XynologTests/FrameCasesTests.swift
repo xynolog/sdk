@@ -174,6 +174,7 @@ private final class Unanswering: ChannelInboundHandler {
 
 /// A transport over a gateway that answers nothing, its stream open, for `run`.
 private func carrying(_ run: @Sendable (HttpTransport) async throws -> Void) async throws {
+  let channels = try namedChannels()
   let channel = try await ServerBootstrap(group: MultiThreadedEventLoopGroup.singleton)
     .childChannelInitializer { channel in
       channel.eventLoop.makeCompletedFuture {
@@ -185,7 +186,7 @@ private func carrying(_ run: @Sendable (HttpTransport) async throws -> Void) asy
   let http = HTTPClient(eventLoopGroupProvider: .singleton)
   let transport = HttpTransport(
     baseUrl: "http://127.0.0.1:\(port)", httpClient: http, token: nil,
-    channels: Set(typedReaders.keys).union(replies).sorted(), timing: TransportTiming())
+    channels: channels, timing: TransportTiming())
   await transport.openedForTest()
   do {
     try await run(transport)
@@ -217,6 +218,21 @@ extension HttpTransport {
 
 private func frameCases() throws -> [[String: JSONValue]] {
   try required(Spec.read("bus/frame-cases.json").object, "cases").array.map { try $0.object }
+}
+
+/// Each channel the table's frames and lines name, once: the channels the transport subscribes to.
+private func namedChannels() throws -> [String] {
+  var named: [String] = []
+  for row in try frameCases() {
+    let stated: JSONValue?
+    switch (row["frame"], row["data"]) {
+    case (.object(let frame)?, _): stated = frame["channel"]
+    case (nil, .string(let data)?): stated = namedBy(data)?.channel
+    default: stated = nil
+    }
+    if case .string(let channel)? = stated, !named.contains(channel) { named.append(channel) }
+  }
+  return named
 }
 
 private func line(_ frame: [String: JSONValue]) throws -> String {

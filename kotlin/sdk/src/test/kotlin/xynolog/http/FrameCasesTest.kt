@@ -75,6 +75,14 @@ private fun membersOf(data: String): JsonObject? =
         null
     }
 
+private val cases: List<JsonObject> = Spec.read("bus/frame-cases.json").jsonObject.getValue("cases").jsonArray.map { it.jsonObject }
+
+/** Each channel the table's frames and lines name, once: the channels the transport subscribes to. */
+private val CHANNELS: List<String> = cases
+    .mapNotNull { case -> (case["frame"] as? JsonObject ?: case["data"]?.jsonPrimitive?.content?.let(::membersOf))?.get("channel") }
+    .mapNotNull { channel -> (channel as? JsonPrimitive)?.takeIf { it.isString }?.content }
+    .distinct()
+
 /** What the failure report is told of a line with `fault`. */
 private fun told(fault: Fault) = Triple(TransportErrorCode.Error, null, "the stream carried what is not a frame: ${fault.said()}")
 
@@ -114,7 +122,7 @@ private fun <P> typedRead(transport: HttpTransport, channel: Channel<P>): suspen
 /** A transport over a stand-in gateway, its stream open, for `read`. */
 private fun carrying(read: suspend (StreamGateway, HttpTransport) -> Unit) = runBlocking {
     StreamGateway().use { gateway ->
-        HttpTransport(gateway.origin, MutableStateFlow("t"), (REPLIES + READ_BY_TYPE).map { it.name }.distinct(), TransportTiming()).use { transport ->
+        HttpTransport(gateway.origin, MutableStateFlow("t"), CHANNELS, TransportTiming()).use { transport ->
             withTimeout(5_000) { while (gateway.subscriptions.isEmpty()) delay(5) }
             read(gateway, transport)
         }
@@ -133,8 +141,6 @@ private fun carrying(read: suspend (StreamGateway, HttpTransport) -> Unit) = run
  * on.
  */
 class FrameCasesTest {
-    private val cases: List<JsonObject> = Spec.read("bus/frame-cases.json").jsonObject.getValue("cases").jsonArray.map { it.jsonObject }
-
     private val refused: List<JsonObject> = cases.filter { case -> case["refused"]?.jsonPrimitive?.boolean == true }
 
     private val delivered: List<JsonObject> = cases.filterNot { case -> case in refused }

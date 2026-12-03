@@ -21,6 +21,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -127,6 +128,28 @@ func readFrameCases(t *testing.T) []frameCase {
 	return table.Cases
 }
 
+// namedChannels is each channel a case's frame, or its data line, names by
+// a string: the channels this runner's transport subscribes to.
+func namedChannels(cases []frameCase) []bus.Channel {
+	var named []bus.Channel
+	for _, c := range cases {
+		text := []byte(c.Data)
+		if c.Frame != nil {
+			text = c.Frame
+		}
+		var line struct {
+			Channel any `json:"channel"`
+		}
+		if json.Unmarshal(text, &line) != nil {
+			continue
+		}
+		if channel, isText := line.Channel.(string); isText && !slices.Contains(named, bus.Channel(channel)) {
+			named = append(named, bus.Channel(channel))
+		}
+	}
+	return named
+}
+
 // awaitedID is the correlation id a request's case names its request's by.
 const awaitedID = "c-1"
 
@@ -220,7 +243,8 @@ func refusedAsStated(t *testing.T, c frameCase, channel bus.Channel, payload jso
 
 func TestEachFrameOfTheTableIsDeliveredAsItStatesOrRefusedAndToldToWhomItStates(t *testing.T) {
 	gateway := newRecordingGateway(t)
-	channels := []bus.Channel{bus.BeckonFocus.Channel(), bus.BrowseResourceResult.Channel(), bus.BrowseResourceFailed.Channel(), bus.GatherFailed.Channel()}
+	cases := readFrameCases(t)
+	channels := namedChannels(cases)
 	transport := NewHTTPTransport(HTTPTransportConfig{
 		BaseURL:  gateway.URL,
 		Token:    NewVariable("t"),
@@ -255,7 +279,7 @@ func TestEachFrameOfTheTableIsDeliveredAsItStatesOrRefusedAndToldToWhomItStates(
 	defer stopGatherFailures()
 	until(t, "the stream to open", func() bool { return transport.State().Value() == api.ConnectionStateOpen })
 
-	for at, c := range readFrameCases(t) {
+	for at, c := range cases {
 		if c.Refused && c.Read != nil {
 			t.Fatalf("%s: the table states what a refused frame is read as", c.Why)
 		}

@@ -59,7 +59,7 @@ public sealed partial class TransportTests
         var replies = BusOperations.BrowseResourceRequested;
         var gathered = BusOperations.GatherRequested;
         using var transport = new HttpTransport("http://unit.test", "token",
-            [BusChannels.BeckonFocus.Name, replies.Result.Name, replies.Failure.Name, gathered.Failure.Name], new TransportTiming(), httpClient: http);
+            NamedChannels(table), new TransportTiming(), httpClient: http);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await OpenAsync(transport);
 
@@ -214,6 +214,13 @@ public sealed partial class TransportTests
         try { return JsonNode.Parse(data) as JsonObject; }
         catch (JsonException) { return null; }
     }
+
+    /// <summary>Each channel the table's frames and lines name, once: the channels the transport subscribes to.</summary>
+    private static string[] NamedChannels(JsonDocument table) =>
+        table.RootElement.GetProperty("cases").EnumerateArray()
+            .Select(row => row.TryGetProperty("frame", out var frame) ? JsonNode.Parse(frame.GetRawText()) as JsonObject : MembersOf(Text(row, "data")))
+            .Select(members => members?["channel"] is JsonValue held && held.TryGetValue<string>(out var channel) ? channel : null)
+            .OfType<string>().Distinct().ToArray();
 
     private static bool IsTheFrameAfter(Carried carried) =>
         carried is ReceivedBusFrame received && received.Frame.Payload.TryGetProperty("resourceId", out var resource)
