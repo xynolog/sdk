@@ -222,7 +222,7 @@ public sealed class Bus
         JsonObject? copy = null;
         foreach (var property in payload.EnumerateObject())
         {
-            if (!property.Name.StartsWith('_') || WireJson.Declares(schema, property.Name)) continue;
+            if (!property.Name.StartsWith('_') || Required.Declares(schema, property.Name)) continue;
             copy ??= JsonNode.Parse(payload.GetRawText())?.AsObject() ?? throw new JsonException("A bus payload is null.");
             copy.Remove(property.Name);
         }
