@@ -1110,41 +1110,28 @@ mod tests {
         "read",
     ];
 
-    /// A typed read of a channel, made now.
-    struct TypedRead {
-        /// What it has been given: each payload as JSON, or why it was
-        /// refused.
-        reads: Box<dyn FnMut() -> Vec<Result<Value, StreamError>>>,
-        /// What a value of the channel's payload type holds of a payload the
-        /// table states: the members it names.
-        held: fn(&Value) -> Value,
-    }
+    /// What a typed read of the channel `C` on `own`, made now, has been
+    /// given: each payload as JSON, or why it was refused.
+    type Reads = Box<dyn FnMut() -> Vec<Result<Value, StreamError>>>;
 
-    fn reads_of<C: Channel>(own: &EventBus) -> TypedRead {
+    fn reads_of<C: Channel>(own: &EventBus) -> Reads {
         let mut stream = own.stream::<C>();
-        TypedRead {
-            reads: Box::new(move || {
-                given(&mut stream)
-                    .into_iter()
-                    .map(|read| {
-                        read.map(|delivered| {
-                            serde_json::to_value(delivered.payload).expect("a payload is JSON")
-                        })
+        Box::new(move || {
+            given(&mut stream)
+                .into_iter()
+                .map(|read| {
+                    read.map(|delivered| {
+                        serde_json::to_value(delivered.payload).expect("a payload is JSON")
                     })
-                    .collect()
-            }),
-            held: |stated| {
-                let held: C::Payload = serde_json::from_value(stated.clone())
-                    .expect("the table states a payload of its channel");
-                serde_json::to_value(held).expect("a payload is JSON")
-            },
-        }
+                })
+                .collect()
+        })
     }
 
     /// A typed read, made now, of a channel a delivered case is read by type
     /// on: the failure channels whose payload is a CommandError, and one
     /// that is a CommandError and more.
-    fn typed_read(own: &EventBus, on: &str) -> Option<TypedRead> {
+    fn typed_read(own: &EventBus, on: &str) -> Option<Reads> {
         match on {
             BrowseResourceFailed::NAME => Some(reads_of::<BrowseResourceFailed>(own)),
             GatherFailed::NAME => Some(reads_of::<GatherFailed>(own)),
@@ -1243,13 +1230,11 @@ mod tests {
                 let mut actor = reading(shared.clone());
                 actor.frame(0, None, &line);
                 // The stream delivers the frame as it states it; its
-                // channel's typed reader reads its payload as the case says,
-                // of which a value of its payload type holds the members it
-                // names.
+                // channel's typed reader reads its payload as the case says.
                 match (by_type.as_mut(), case.get("read")) {
-                    (Some(typed), stated) => assert_eq!(
-                        (typed.reads)(),
-                        [Ok((typed.held)(stated.unwrap_or(&frame["payload"])))],
+                    (Some(reads), stated) => assert_eq!(
+                        reads(),
+                        [Ok(stated.unwrap_or(&frame["payload"]).clone())],
                         "{why}: a typed read of {on}"
                     ),
                     (None, None) => {}
