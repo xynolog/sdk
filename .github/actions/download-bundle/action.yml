@@ -8,7 +8,7 @@ inputs:
     description: Full SDK source commit recorded in the bundle
     required: true
   protocol-commit:
-    description: Full Protocol submodule commit expected in the bundle
+    description: Full commit of the Protocol the SDK commit pins, expected in the bundle
     required: true
   sha256:
     description: SHA-256 of the versioned SDK bundle archive

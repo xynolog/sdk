@@ -31,10 +31,12 @@ $(LANGUAGES):
 codegen:
 	bash scripts/publish-local.sh codegen
 
-## verify-artifacts: Check the artifact bundle SDK_ARTIFACTS names
+## verify-artifacts: Check the artifact bundle SDK_ARTIFACTS names against this checkout's commit and Protocol pin
 verify-artifacts:
 	@test -n "$(SDK_ARTIFACTS)" || { echo 'Set SDK_ARTIFACTS to an artifact bundle path.' >&2; exit 2; }
-	python3 scripts/verify-artifact-bundle.py "$(SDK_ARTIFACTS)"
+	python3 scripts/verify-artifact-bundle.py "$(SDK_ARTIFACTS)" \
+	  --sdk-commit "$$(git rev-parse HEAD)" \
+	  --protocol-commit "$$(git ls-tree HEAD protocol | awk '{print $$3}')"
 
 ##@ Test
 ## test: Every SDK's own tests, type checks, lints and format checks

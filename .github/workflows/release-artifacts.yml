@@ -65,7 +65,7 @@ jobs:
         run: |
           make build
           SDK_ARTIFACTS="$RUNNER_TEMP/sdk-artifacts" python3 scripts/create-artifact-bundle.py all
-          python3 scripts/verify-artifact-bundle.py "$RUNNER_TEMP/sdk-artifacts"
+          SDK_ARTIFACTS="$RUNNER_TEMP/sdk-artifacts" make verify-artifacts
 
       - name: Create deterministic release archive
         shell: bash

@@ -8,11 +8,12 @@
 import { describe, it, expect, vi } from 'vitest';
 import type { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
-import { asDeclared, Bus, Refused, type Heard } from '../bus';
+import { asDeclared, Bus, heard, Refused, type Heard } from '../bus';
 import type { Delivered } from '../types';
 import { BRIDGED_CHANNELS } from '../bridging';
 import { FaultyTransport } from '../faulty-transport';
 import { EventBus } from '../event-bus';
+import { TransportError } from '../errors';
 import type { EventMap } from '../bus-protocol';
 import type { BusFrame } from '../event-bus';
 import type { TraceCarrier } from '../payload-types';
@@ -250,6 +251,46 @@ describe("Bus.frames: a payload that is not its channel's", () => {
         payload: twice,
       }),
     ]);
+  });
+});
+
+describe("heard: one thing a transport carried, read as its channel's", () => {
+  it('gives what a typed read of the channel gives for it', () => {
+    const transport = new FaultyTransport({ channels: BRIDGED_CHANNELS });
+    const carried = collect(transport.frames('beckon:focus'));
+    const typed = collect(
+      new Bus(transport, DEFAULT_CLIENT_TIMING).frames('beckon:focus'),
+    );
+    void transport.emit(
+      'beckon:focus',
+      { resourceId: RID, annotationId: annotationId('ann-1') },
+      { correlationId: 'c-1' },
+    );
+    // What a peer might send: what the payload's type says it cannot be.
+    const numbered = { resourceId: RID, annotationId: annotationId('ann-1') };
+    Reflect.set(numbered, 'resourceId', 1998);
+    void transport.emit('beckon:focus', numbered);
+
+    expect(typed.seen).toHaveLength(2);
+    expect(
+      carried.seen.map((frame) => heard('beckon:focus', frame)),
+    ).toStrictEqual(typed.seen);
+  });
+
+  it("throws for a refusal that names another channel: it is never read as this one's", () => {
+    const refusal = new Refused({
+      channel: 'job:fail',
+      member: 'payload',
+      reason: 'malformed',
+      payload: null,
+    });
+    expect(() => heard('beckon:focus', { payload: refusal })).toThrow(
+      new TransportError(
+        'a frame on job:fail read as one on beckon:focus',
+        'error',
+      ),
+    );
+    expect(heard('job:fail', { payload: refusal })).toBe(refusal);
   });
 });
 

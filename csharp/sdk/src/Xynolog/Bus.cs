@@ -141,7 +141,7 @@ public sealed class Bus
     {
         if (channel.IsScoped != resource.HasValue)
             throw new ArgumentException("A resource is required exactly for a scoped channel.", nameof(resource));
-        return DecodeFrames<T>(transport.ReceivedFrames([channel.Name], resource, cancellation), resource, cancellation);
+        return DecodeFrames(channel, transport.ReceivedFrames([channel.Name], resource, cancellation), resource, cancellation);
     }
 
     /// <summary>Emits a request and waits for its reply, giving the decoded result; a failure reply, or none within
@@ -156,20 +156,33 @@ public sealed class Bus
         return Decoded<TResult>(response.Frame.Channel, response.Frame.Payload);
     }
 
-    internal static async IAsyncEnumerable<Heard<T>> DecodeFrames<T>(IAsyncEnumerable<Carried> frames,
+    internal static async IAsyncEnumerable<Heard<T>> DecodeFrames<T>(BusChannel<T> channel, IAsyncEnumerable<Carried> frames,
         ResourceId? resource, [EnumeratorCancellation] CancellationToken cancellation) where T : class
     {
         await foreach (var carried in frames.WithCancellation(cancellation).ConfigureAwait(Spawning.Captures))
         {
             // A stream carries every scope it holds on the one channel, and another reader may hold another resource's.
             if (resource is not null && ScopeOf(carried) != resource) continue;
-            yield return HeardOf<T>(carried);
+            yield return Heard(channel, carried);
         }
     }
 
-    /// <summary>What a typed read gives for <paramref name="carried"/>: a frame, its payload decoded, or the refusal of
-    /// one whose payload is not its channel's; and a frame the transport refused, its refusal as it came.</summary>
-    internal static Heard<T> HeardOf<T>(Carried carried) where T : class => carried switch
+    /// <summary>What a typed read of <paramref name="channel"/> gives for <paramref name="carried"/>, one thing its
+    /// transport carried: a frame, its payload decoded, or the refusal of one whose payload is not its channel's; and a
+    /// frame the transport refused, its refusal as it came. A program that reads several channels as one stream, in the
+    /// order they were delivered, reads each frame as its channel's with it. Throws <see cref="TransportError"/>
+    /// (<c>error</c>) for what was carried on another channel: a typed read of <paramref name="channel"/> is never
+    /// given it.</summary>
+    public static Heard<T> Heard<T>(BusChannel<T> channel, Carried carried) where T : class
+    {
+        ArgumentNullException.ThrowIfNull(channel);
+        ArgumentNullException.ThrowIfNull(carried);
+        if (carried.Channel != channel.Name)
+            throw new TransportError(TransportErrorCode.Error, "a frame on " + carried.Channel + " read as one on " + channel.Name);
+        return Read<T>(carried);
+    }
+
+    private static Heard<T> Read<T>(Carried carried) where T : class => carried switch
     {
         RefusedBusFrame refused => new Heard<T>.Refused(refused.Refusal),
         ReceivedBusFrame received => TryDecode<T>(received.Frame.Payload, out var payload, out var fault)

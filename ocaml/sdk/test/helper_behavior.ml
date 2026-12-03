@@ -211,6 +211,77 @@ let refused_trace () =
         (List.mem_assoc Bus_registry.trace_field members)
   | _ -> Alcotest.fail "the untraced frame's payload was not read"
 
+(* What [data], one bus event's frame, is as its transport carried it to a
+   reader. *)
+let carried data =
+  Wire_stream.normalized
+    (Wire_stream.read
+       (Eio.Buf_read.of_string ("event: bus-event\ndata: " ^ data ^ "\n\n"))
+    |> Option.get)
+
+(* A frame of [beckon:focus], one whose payload is not that channel's, and the
+   refusal of one its transport refused. *)
+let focus_refusal : Records.Frame_refusal.t =
+  {
+    channel = "beckon:focus";
+    member = "correlationId";
+    reason = Enums.Frame_refusal_reason.Malformed;
+    payload = None;
+    scope = None;
+    correlation_id = None;
+  }
+
+let focus_carried () =
+  [
+    carried
+      {|{"channel":"beckon:focus","correlationId":"c-1","payload":{"resourceId":"res-1","annotationId":"ann-1","_userId":"did:web:example.org:users:alice"}}|};
+    carried {|{"channel":"beckon:focus","payload":{"resourceId":1998}}|};
+    Error (Wire_stream.Refused focus_refusal);
+  ]
+
+let heard_as_its_channel () =
+  match
+    List.map (Bus.heard Bus_registry.Channels.beckon_focus) (focus_carried ())
+  with
+  | [ Ok delivered; Error unread; Error refused ] ->
+      (* The gateway's stamp is the payload's as its channel reads it. *)
+      check "payload"
+        (`Assoc
+           [
+             ("resourceId", `String "res-1");
+             ("annotationId", `String "ann-1");
+             ("_userId", `String "did:web:example.org:users:alice");
+           ])
+        (Yojson.Safe.from_string (Bus_registry.encode delivered.payload));
+      Alcotest.(check (option string))
+        "correlation" (Some "c-1") delivered.correlation_id;
+      Alcotest.(check (option string))
+        "user" (Some "did:web:example.org:users:alice")
+        (Option.map Identifiers.User_id.to_string delivered.user_id);
+      Alcotest.(check (pair string string))
+        "fault"
+        ("payload.resourceId", "malformed")
+        (unread.member, Enums.Frame_refusal_reason.to_string unread.reason);
+      Alcotest.(check bool)
+        "the refusal as it came" true (refused = focus_refusal)
+  | _ ->
+      Alcotest.fail "heard did not give what a typed read of its channel gives"
+
+let heard_elsewhere () =
+  List.iter
+    (fun one ->
+      match Bus.heard Bus_registry.Channels.browse_resource_failed one with
+      | exception Http_wire.Failed failure ->
+          Alcotest.(check bool)
+            "code" true
+            (failure.code = Error_codes.Transport.Error);
+          Alcotest.(check string)
+            "message"
+            "a frame on beckon:focus read as one on browse:resource-failed"
+            failure.message
+      | _ -> Alcotest.fail "heard read another channel's frame as its own")
+    (focus_carried ())
+
 (* Shared cases from annotations/reader-cases.json. *)
 let annotation (row : Readers.cases_item) =
   let module A = Annotations in
@@ -523,6 +594,10 @@ let () =
         @ [
             Alcotest.test_case "a frame's trace" `Quick traced;
             Alcotest.test_case "a refused trace" `Quick refused_trace;
+            Alcotest.test_case "heard as a typed read of its channel gives it"
+              `Quick heard_as_its_channel;
+            Alcotest.test_case "never heard as another channel's" `Quick
+              heard_elsewhere;
           ] );
       ( "annotations",
         cases Readers.table.cases
