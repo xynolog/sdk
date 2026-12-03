@@ -144,6 +144,24 @@ the coming release's, and gathers its changes as they land.
   SDK runs, where it was written as an array of numbers.
 - The gateway's headers are two groups, those its operations are asked with and
   those they answer with, which the HTTP transport names.
+- **Breaking:** the SDK takes Protocol 539279b (protocol#164, protocol#166).
+  `HttpTransport`'s stream refuses a frame whose payload holds a number
+  that rounds past the greatest finite double to an infinity (`1e400`,
+  `-1e400`, an integer of 400 digits), `malformed` at the member that holds
+  it, where it delivered the frame with the number kept as its text, read
+  as `Infinity` by `toDouble`. The member is named as any fault's is, an
+  array adding no step (`payload.items.share`). A fault of the frame's own
+  is found first, and of two such numbers the first the line holds. The
+  `Refused` goes to the channel's readers with its `FrameRefusal` carrying
+  no `payload`, as does any refusal of a frame whose payload holds such a
+  number, and a request awaiting the frame's correlation id fails at once.
+  `1.7976931348623157e308` is delivered.
+- **Breaking:** the SDK takes protocol#163 and protocol#165. Every integer
+  Protocol states has a least value, so a typed read and the Required table
+  refuse one below it: a count, size, index or delay below 0; an
+  `attempt`, a page, a format version, a sequence number or a `limit` below
+  1; a `RequestId` below -(2^53 - 1). `ConformanceFailure.status` and
+  `ConformanceStepWire.status` are `HttpStatus?`, where they were `Long?`.
 - The Required table states a `Binary` text (`format: binary`) as the
   base64 of its bytes (RFC 4648 §4): padded to a whole four, and the bits a
   padded last four leaves unused zero. A value whose `Binary` member is any

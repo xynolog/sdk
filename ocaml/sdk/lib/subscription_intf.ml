@@ -52,13 +52,10 @@ module type S = sig
     scopes:scope list ->
     connect:(sw:Eio.Switch.t -> snapshot -> (Eio.Buf_read.t, open_error) result) ->
     on_event:((Wire_stream.frame, Wire_stream.refusal) result -> unit) ->
-    on_failure:(string -> unit) ->
     unit ->
     t
   (** The opener returns a subscription response body owned by its switch. A
-      retryable refusal or connection error is reported as [Retry]. A failure
-      that leaves the stream as it is, a payload the bus log refuses, is told to
-      [on_failure] as its message. *)
+      retryable refusal or connection error is reported as [Retry]. *)
 
   val hold_scope : t -> scope -> unit -> unit
   (** Hold the listed channels on a resource. The returned function releases

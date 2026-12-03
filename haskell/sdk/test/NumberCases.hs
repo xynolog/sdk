@@ -4,8 +4,9 @@
 -- written as the wire writes it, byte for byte: as a `number` member, through
 -- the model that holds it, and as a member a frame's open payload carries
 -- without naming it, through the stream's reader of a frame. A number beyond
--- the greatest double has no JSON text: written either way it is refused, and
--- an emit of a payload holding one fails in its call and sends nothing.
+-- the greatest double has no JSON text: written as a `number` member it is
+-- refused, an emit of a payload holding one fails in its call and sends
+-- nothing, and the stream refuses a frame holding one.
 module NumberCases (numberCases) where
 
 import Control.Exception (bracket, try)
@@ -28,7 +29,7 @@ import Xynolog.ErrorCodes qualified as Code
 import Xynolog.Errors (TransportError (..))
 import Xynolog.Internal.StreamFrame (ReadFrame (..), readFrame)
 import Xynolog.Transport qualified as Transport
-import Xynolog.Types (BusFrame (..), BusFramePayload (..), JobProgress (..))
+import Xynolog.Types (BusFrame (..), BusFramePayload (..), FrameRefusal (..), FrameRefusalReason (..), JobProgress (..))
 import Xynolog.WireJson (wireJson)
 
 readTable :: FilePath -> FilePath -> IO Value
@@ -63,8 +64,11 @@ refused :: String -> Either Text Lazy.ByteString -> IO ()
 refused what (Left refusal) = unless (refusal == "1e+400 is no JSON number") (ioError (userError (what ++ " was refused as " ++ Text.unpack refusal)))
 refused what (Right written) = ioError (userError (what ++ " holding 1e400 was written " ++ Char8.unpack (Lazy.toStrict written)))
 
--- | @1e400@, a `number` member a caller builds and a member a frame's
--- payload carries, is refused by the writer.
+-- | @1e400@, a `number` member a caller builds, is refused by the writer;
+-- a frame whose payload carries it is refused by the stream, as one whose
+-- exponent is past any the greatest double reaches is, which is refused
+-- without being expanded. A number below the least positive double is a
+-- number, and its frame is delivered.
 pastTheGreatestDouble :: IO ()
 pastTheGreatestDouble = do
   refused
@@ -84,10 +88,14 @@ pastTheGreatestDouble = do
             jobProgressRequestParams = Nothing
           }
     )
-  frame <- case readFrame ("{\"channel\":\"job:report-progress\",\"payload\":" <> carriedOf "1e400" <> "}") of
-    Accepted frame -> pure frame
-    unread -> ioError (userError ("the frame carrying 1e400 was not read: " ++ show unread))
-  refused "a carried member" (wireJson (busFramePayload frame))
+  forM_ ["1e400", "-1e400", "1e1000000000"] $ \number ->
+    case readFrame ("{\"channel\":\"job:report-progress\",\"payload\":" <> carriedOf number <> "}") of
+      Refused refusal
+        | refusal == FrameRefusal "job:report-progress" "payload.carried" FrameRefusalReasonMalformed Nothing Nothing Nothing -> pure ()
+      unread -> ioError (userError ("the frame carrying " ++ Text.unpack number ++ " was not refused: " ++ show unread))
+  case readFrame ("{\"channel\":\"job:report-progress\",\"payload\":" <> carriedOf "1e-400" <> "}") of
+    Accepted _ -> pure ()
+    unread -> ioError (userError ("the frame carrying 1e-400 was not delivered: " ++ show unread))
 
 -- | An emit of a payload carrying @1e400@ fails in its call with the
 -- transport's error, and its carrier is handed nothing.
@@ -125,4 +133,4 @@ numberCases root = do
   putStrLn ("PASS json/number-cases.json: " ++ show (length cases) ++ " numbers written as ECMA-262 writes them, as a number member and as a member an open payload carries")
   pastTheGreatestDouble
   emitPastTheGreatestDouble
-  putStrLn "PASS a number beyond the greatest double is refused as a number member and as a carried member, and an emit of one sends nothing"
+  putStrLn "PASS a number beyond the greatest double is refused as a number member, an emit of one sends nothing, and the stream refuses a frame holding one"

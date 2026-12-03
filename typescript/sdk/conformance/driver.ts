@@ -15,6 +15,7 @@ import {
   DEFAULT_CLIENT_TIMING,
   DEFAULT_TRANSPORT_TIMING,
   errorCodeOf,
+  faultOf,
   AccessToken,
   annotationId,
   baseUrl,
@@ -24,6 +25,7 @@ import {
   type MarkJobParams,
   type RetryBudget,
   type TransportTiming,
+  type HttpStatus,
   type components,
 } from '@xynolog/core';
 import type { Observable } from 'rxjs';
@@ -81,6 +83,10 @@ const isClientTiming = (name: string): name is keyof ClientTiming =>
 const isTransportTiming = (name: string): name is keyof TransportTiming =>
   Object.hasOwn(DEFAULT_TRANSPORT_TIMING, name);
 
+/** A status as its own schema reads it. */
+const isHttpStatus = (value: unknown): value is HttpStatus =>
+  faultOf('HttpStatus', value) === undefined;
+
 /** A failure as the protocol carries it: the SDK's code, the status when a server stated one, and a job failure's class when it has one. */
 function failure(error: unknown): components['schemas']['ConformanceFailure'] {
   const detail =
@@ -92,7 +98,7 @@ function failure(error: unknown): components['schemas']['ConformanceFailure'] {
     error instanceof JobFailedError ? error.failureClass : undefined;
   return {
     code,
-    ...(typeof status === 'number' && status > 0 ? { status } : {}),
+    ...(isHttpStatus(status) ? { status } : {}),
     ...(failureClass === undefined ? {} : { failureClass }),
     detail,
   };

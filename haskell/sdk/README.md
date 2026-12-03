@@ -804,6 +804,9 @@ Raw transport and local-bus readers receive `Carried`: `Arrived frame` or
 scope reach those readers and any request identified by their correlation ID.
 An invalid scope or unusable channel reaches the transport error report. A
 typed reader names payload faults from the frame, such as `payload.resourceId`.
+A frame whose line holds a number past the greatest double, as `1e400`, is
+refused `Malformed` at the member that holds it, an array adding no step, and
+its refusal carries no payload.
 `errors` reports each failure the transport meets, in the order met, and keeps
 for its first reader as a session's `errors` do: the latest
 `errorsKeptForFirstReaderCount` met before that reader came, the oldest beyond

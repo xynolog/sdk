@@ -25,6 +25,7 @@ import {
   resourceId,
   ServiceEnvironmentVariable,
   type JobFilter,
+  type HttpStatus,
   type components,
 } from '@xynolog/core';
 import type { TraceCarrier } from '@xynolog/core';
@@ -72,6 +73,10 @@ const say = (line: components['schemas']['ConformanceDriverLine']): void => {
   process.stdout.write(`${JSON.stringify(line)}\n`);
 };
 
+/** A status as its own schema reads it. */
+const isHttpStatus = (value: unknown): value is HttpStatus =>
+  faultOf('HttpStatus', value) === undefined;
+
 /** A failure as the protocol carries it: the SDK's code, and the status when a server stated one. */
 function failure(error: unknown): components['schemas']['ConformanceFailure'] {
   const detail =
@@ -81,7 +86,7 @@ function failure(error: unknown): components['schemas']['ConformanceFailure'] {
   const status = (error as { status?: unknown }).status;
   return {
     code,
-    ...(typeof status === 'number' && status > 0 ? { status } : {}),
+    ...(isHttpStatus(status) ? { status } : {}),
     detail,
   };
 }

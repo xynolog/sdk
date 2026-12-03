@@ -184,6 +184,28 @@ the coming release's, and gathers its changes as they land.
   the standard base64 of its bytes, padded, as Protocol's
   `json/binary-cases.json` states, which every SDK runs, where it held the JSON
   text as it was.
+- **Breaking:** the SDK takes Protocol 539279b (protocol#164, protocol#166).
+  The stream (`Wire_stream.read`) refuses a frame whose payload holds a
+  number that rounds past the greatest finite double to an infinity
+  (`1e400`, `-1e400`, an integer of 400 digits), `malformed` at the member
+  that holds it, where it delivered the frame with the number kept as read.
+  The member is named as any fault's is, an array adding no step
+  (`payload.items.share`). A fault of the frame's own is found first, and of
+  two such numbers the first the line holds. The refusal is an
+  `Invalid_frame` with the frame's route and no payload, so its channel's
+  readers are given a `Records.Frame_refusal.t` with none, and a
+  `Subscription.request` awaiting the frame's correlation id fails at once
+  with it. A frame refused for a fault of its own carries no payload either
+  when its payload holds such a number. `1.7976931348623157e308` is
+  delivered. With the bus log on, no frame the stream delivers holds a number
+  its line cannot write.
+- **Breaking:** the SDK takes protocol#163 and protocol#165. Every integer
+  Protocol states has a least value, so a typed read and the Required table
+  refuse one below it: a count, size, index or delay below 0; an `attempt`,
+  a page, a format version, a sequence number or a `limit` below 1; a
+  `RequestId` below -(2^53 - 1). The `status` of
+  `Records.Conformance_failure.t` and `Records.Conformance_step_wire.t` is a
+  `Records.Http_status.t option`, where it was an `int option`.
 - **Breaking:** the gather, mark and yield state units hold their types, as
   the other eight SDKs' do, where each held raw JSON. `State_units.Gather`'s
   `context` and `resource_context` hold a `Records.Gathered_context.t`, and
@@ -1092,9 +1114,8 @@ the coming release's, and gathers its changes as they land.
   kept cache's value refuse one. A number read past every finite float is
   read as before, kept as read: `Record_reader.json_number` refuses it, and
   `Schema_codec`, which holds a value to its shape whether it is read or
-  written, keeps it, through the new `Record_reader.read_number`.
-  `Subscription.start` takes `~on_failure`, told a failure that leaves the
-  stream as it is; `Client` tells it to `errors` as a transport failure.
+  written, keeps it, through the new `Record_reader.read_number`. A frame on
+  the stream that holds one is refused, as protocol#164 states (above).
 
 ### Removed
 
@@ -1145,12 +1166,6 @@ the coming release's, and gathers its changes as they land.
   client tested over it never heard what it emitted on a channel its stream
   names, as it does over a gateway and over the other seven SDKs' test
   transports.
-- With the bus log on, a frame whose payload holds a number past every
-  finite float, as `1e400`, has no RECV line, where writing its line raised
-  `Invalid_argument` in the stream. Its refusal is told to the
-  client's `errors` as a transport failure coded `error` saying "the stream
-  carried a payload on <channel> the bus log refuses: <its message>", and the
-  frame is delivered as before, as every Xynolog SDK does.
 
 ## 0.8.1
 

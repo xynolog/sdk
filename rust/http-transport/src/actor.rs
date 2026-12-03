@@ -41,12 +41,12 @@ use xynolog::telemetry::bus_recv;
 use xynolog::timing::{DEGRADED_THRESHOLD, MAX_RECONNECT, RECONNECT_DEBOUNCE};
 use xynolog::transport::{CONNECTION_STATE_MOVES, Frame, StreamId};
 use xynolog::types::ConnectionState;
-use xynolog::types::FrameRefusal;
 use xynolog::types::ServiceTelemetryLogLinesBusOpsItem;
 use xynolog::types::TraceCarrier;
 use xynolog::types::{
     BusEventMessageEvent, BusFrame, BusSubscribeRequest, BusSubscribeRequestScopedItem,
 };
+use xynolog::types::{FrameRefusal, FrameRefusalReason};
 use xynolog::types::{LastEventIds, ResourceId};
 
 pub(crate) enum Command {
@@ -702,11 +702,49 @@ enum Line {
 
 /// `data` read as a frame, or as why it is not one. A frame carries what
 /// BusFrame names, and nothing more. What serde refuses that the table of
-/// what BusFrame requires does not is malformed itself.
+/// what BusFrame requires does not is malformed itself, but for a number no
+/// double holds, which serde refuses too: a frame BusFrame allows that holds
+/// one is refused for the first the line holds, `malformed` (protocol's
+/// bus/frame-cases.json). A refusal whose payload holds one carries no
+/// payload, since none can be given as it came.
 fn carried(data: &str) -> Line {
-    let Ok(mut value) = serde_json::from_str::<Value>(data) else {
+    if let Ok(value) = serde_json::from_str::<Value>(data) {
+        return read(value);
+    }
+    // What serde ignores it holds to JSON's grammar without reading a
+    // number's value, so a line it ignores is JSON whatever its numbers.
+    if serde_json::from_str::<serde::de::IgnoredAny>(data).is_err() {
+        return Line::Unread(MALFORMED.to_owned());
+    }
+    let Some(past) = past_double(data) else {
         return Line::Unread(MALFORMED.to_owned());
     };
+    let Ok(value) = serde_json::from_str::<Value>(&past.line) else {
+        return Line::Unread(MALFORMED.to_owned());
+    };
+    match read(value) {
+        Line::Frame(frame) => Line::Told(FrameRefusal {
+            channel: frame.channel,
+            member: past.way,
+            reason: FrameRefusalReason::Malformed,
+            payload: None,
+            scope: frame.scope,
+            correlation_id: frame.correlation_id,
+        }),
+        Line::Told(refusal) => Line::Told(FrameRefusal {
+            payload: if past.in_payload {
+                None
+            } else {
+                refusal.payload
+            },
+            ..refusal
+        }),
+        unread @ Line::Unread(_) => unread,
+    }
+}
+
+/// `value`, a line read as JSON, held to BusFrame.
+fn read(mut value: Value) -> Line {
     match readers_of(&value) {
         Some((channel, scope)) => match FrameRefusal::of(&mut value, channel, scope) {
             Some(refusal) => Line::Told(refusal),
@@ -741,6 +779,105 @@ fn readers_of(value: &Value) -> Option<(String, Option<ResourceId>)> {
         Some(_) => return None,
     };
     Some((channel.to_owned(), scope))
+}
+
+/// The numbers a line holds whose text IEEE 754's rounding takes past the
+/// greatest finite double, to an infinity (`1e400`), which no SDK can hold.
+struct PastDouble {
+    /// The way from the frame to the first the line holds: the names of the
+    /// members it is within, and its own, joined by dots, an array adding no
+    /// step.
+    way: String,
+    /// Whether one is the frame's payload or within it.
+    in_payload: bool,
+    /// The line with each of them written as `0`, which serde reads.
+    line: String,
+}
+
+/// An object or an array a token of a line is within: an object's the
+/// name of the member it is at.
+enum Within {
+    Object(Option<String>),
+    Array,
+}
+
+/// The way to a token within `within`.
+fn way_of(within: &[Within]) -> String {
+    within
+        .iter()
+        .filter_map(|container| match container {
+            Within::Object(Some(name)) => Some(name.as_str()),
+            Within::Object(None) | Within::Array => None,
+        })
+        .collect::<Vec<_>>()
+        .join(".")
+}
+
+/// The numbers no double holds in `data`, found token by token in the order
+/// the line holds them, which a map of serde's, sorted by name, loses; none
+/// when it holds none. What is no JSON is left for serde to refuse.
+fn past_double(data: &str) -> Option<PastDouble> {
+    let bytes = data.as_bytes();
+    let mut within: Vec<Within> = Vec::new();
+    let mut at_name = false;
+    let mut found: Option<PastDouble> = None;
+    let mut copied = 0;
+    let mut at = 0;
+    while at < bytes.len() {
+        let start = at;
+        at += 1;
+        match bytes[start] {
+            b'"' => {
+                while at < bytes.len() && bytes[at] != b'"' {
+                    at += if bytes[at] == b'\\' { 2 } else { 1 };
+                }
+                at = (at + 1).min(bytes.len());
+                if at_name && let Some(Within::Object(name)) = within.last_mut() {
+                    *name = serde_json::from_str(&data[start..at]).ok();
+                }
+            }
+            b'{' => {
+                within.push(Within::Object(None));
+                at_name = true;
+            }
+            b'[' => {
+                within.push(Within::Array);
+                at_name = false;
+            }
+            b'}' | b']' => {
+                within.pop();
+                at_name = false;
+            }
+            b',' => at_name = matches!(within.last(), Some(Within::Object(_))),
+            b':' => at_name = false,
+            b'-' | b'0'..=b'9' => {
+                while at < bytes.len()
+                    && matches!(bytes[at], b'0'..=b'9' | b'-' | b'+' | b'.' | b'e' | b'E')
+                {
+                    at += 1;
+                }
+                if data[start..at].parse::<f64>().is_ok_and(f64::is_infinite) {
+                    let past = found.get_or_insert_with(|| PastDouble {
+                        way: way_of(&within),
+                        in_payload: false,
+                        line: String::with_capacity(data.len()),
+                    });
+                    past.in_payload |= matches!(
+                        within.first(),
+                        Some(Within::Object(Some(name))) if name == "payload"
+                    );
+                    past.line.push_str(&data[copied..start]);
+                    past.line.push('0');
+                    copied = at;
+                }
+            }
+            _ => {}
+        }
+    }
+    found.map(|mut past| {
+        past.line.push_str(&data[copied..]);
+        past
+    })
 }
 
 /// One connection: the subscribe request, and every event its stream
@@ -879,7 +1016,6 @@ mod tests {
     };
     use xynolog::event_bus::EventBus;
     use xynolog::transport::Lagged;
-    use xynolog::types::FrameRefusalReason;
 
     #[test]
     fn the_ids_remembered_are_the_last_ones_delivered() {
@@ -900,11 +1036,55 @@ mod tests {
         assert!(!seen.remember("c"));
     }
 
+    #[test]
+    fn a_number_no_double_holds_is_found_by_the_name_its_member_is_written_in() {
+        let line = r#"{"channel":"beckon:focus","payload":{"note":"}\"1e400[","percent":1e400}}"#;
+        let Line::Told(refusal) = carried(line) else {
+            panic!("not refused: {line}");
+        };
+        assert_eq!(
+            (refusal.member.as_str(), refusal.payload),
+            ("payload.percent", None)
+        );
+    }
+
+    #[test]
+    fn a_number_past_the_greatest_double_written_as_json_writes_none_is_no_json() {
+        for line in [
+            r#"{"channel":"beckon:focus","payload":{"share":01e400}}"#,
+            r#"{"channel":"beckon:focus","payload":{"share":1.e400}}"#,
+        ] {
+            assert_eq!(carried(line), Line::Unread(MALFORMED.to_owned()), "{line}");
+        }
+    }
+
+    #[test]
+    fn a_number_too_small_for_a_double_is_no_fault() {
+        let line = r#"{"channel":"beckon:focus","payload":{"share":1e-400}}"#;
+        let Line::Frame(frame) = carried(line) else {
+            panic!("not delivered: {line}");
+        };
+        assert_eq!(frame.payload["share"], json!(0.0));
+    }
+
     /// The channel every case of the table told to its readers is on, but a
-    /// request's, read here by type.
+    /// request's and a number's no double holds, read here by type.
     const READ: &str = "beckon:focus";
     /// The correlation id a request's case names its request's by.
     const AWAITED: &str = "c-1";
+
+    /// The channel a line a case states as `data` names: none for a line
+    /// that is no JSON object naming one. serde reads no number of a member
+    /// it ignores, so one no double holds is read past.
+    fn channel_named(data: &str) -> Option<String> {
+        #[derive(serde::Deserialize)]
+        struct Named {
+            channel: String,
+        }
+        serde_json::from_str::<Named>(data)
+            .ok()
+            .map(|named| named.channel)
+    }
 
     /// What `stream` has been given so far. Each line is carried before it
     /// is read, and carrying one delivers what it carries before it returns.
@@ -930,28 +1110,41 @@ mod tests {
         "read",
     ];
 
-    /// What a typed read of the channel `C` on `own`, made now, has been
-    /// given: each payload as JSON, or why it was refused.
-    type Reads = Box<dyn FnMut() -> Vec<Result<Value, StreamError>>>;
+    /// A typed read of a channel, made now.
+    struct TypedRead {
+        /// What it has been given: each payload as JSON, or why it was
+        /// refused.
+        reads: Box<dyn FnMut() -> Vec<Result<Value, StreamError>>>,
+        /// What a value of the channel's payload type holds of a payload the
+        /// table states: the members it names.
+        held: fn(&Value) -> Value,
+    }
 
-    fn reads_of<C: Channel>(own: &EventBus) -> Reads {
+    fn reads_of<C: Channel>(own: &EventBus) -> TypedRead {
         let mut stream = own.stream::<C>();
-        Box::new(move || {
-            given(&mut stream)
-                .into_iter()
-                .map(|read| {
-                    read.map(|delivered| {
-                        serde_json::to_value(delivered.payload).expect("a payload is JSON")
+        TypedRead {
+            reads: Box::new(move || {
+                given(&mut stream)
+                    .into_iter()
+                    .map(|read| {
+                        read.map(|delivered| {
+                            serde_json::to_value(delivered.payload).expect("a payload is JSON")
+                        })
                     })
-                })
-                .collect()
-        })
+                    .collect()
+            }),
+            held: |stated| {
+                let held: C::Payload = serde_json::from_value(stated.clone())
+                    .expect("the table states a payload of its channel");
+                serde_json::to_value(held).expect("a payload is JSON")
+            },
+        }
     }
 
     /// A typed read, made now, of a channel a delivered case is read by type
     /// on: the failure channels whose payload is a CommandError, and one
     /// that is a CommandError and more.
-    fn typed_read(own: &EventBus, on: &str) -> Option<Reads> {
+    fn typed_read(own: &EventBus, on: &str) -> Option<TypedRead> {
         match on {
             BrowseResourceFailed::NAME => Some(reads_of::<BrowseResourceFailed>(own)),
             GatherFailed::NAME => Some(reads_of::<GatherFailed>(own)),
@@ -1014,6 +1207,9 @@ mod tests {
         type Reply = <BrowseResourceRequested as Request>::Result;
         type Failure = <BrowseResourceRequested as Request>::Failure;
         for case in cases {
+            // Each case is read in a turn of the task's own: a read spends
+            // tokio's budget of a turn, and one spent reads nothing.
+            tokio::task::yield_now().await;
             let why = case["why"].as_str().expect("a case says why");
             let unknown: Vec<&String> = case
                 .as_object()
@@ -1047,11 +1243,13 @@ mod tests {
                 let mut actor = reading(shared.clone());
                 actor.frame(0, None, &line);
                 // The stream delivers the frame as it states it; its
-                // channel's typed reader reads its payload as the case says.
+                // channel's typed reader reads its payload as the case says,
+                // of which a value of its payload type holds the members it
+                // names.
                 match (by_type.as_mut(), case.get("read")) {
-                    (Some(reads), stated) => assert_eq!(
-                        reads(),
-                        [Ok(stated.unwrap_or(&frame["payload"]).clone())],
+                    (Some(typed), stated) => assert_eq!(
+                        (typed.reads)(),
+                        [Ok((typed.held)(stated.unwrap_or(&frame["payload"])))],
                         "{why}: a typed read of {on}"
                     ),
                     (None, None) => {}
@@ -1094,11 +1292,15 @@ mod tests {
                 FrameRefusalReason::Malformed if member.is_empty() => MALFORMED.to_owned(),
                 FrameRefusalReason::Malformed => format!("its `{member}` is malformed"),
             };
+            let named = match case["data"].as_str() {
+                Some(data) => channel_named(data),
+                None => frame["channel"].as_str().map(str::to_owned),
+            };
             // A refusal told to its readers is told to its channel's; one
             // told to nobody is looked for on `beckon:focus`.
             let on = match case["told"].as_str() {
-                Some("readers") => frame["channel"]
-                    .as_str()
+                Some("readers") => named
+                    .as_deref()
                     .expect("a refusal told to its readers names its channel"),
                 _ => READ,
             };
@@ -1106,6 +1308,7 @@ mod tests {
             let mut went_on = shared.hub.frames(READ);
             let mut focus = own.stream::<BeckonFocus>();
             let mut replies = own.stream::<Reply>();
+            let mut failed = own.stream::<Failure>();
             let pending = case
                 .get("request")
                 .map(|_| shared.router.track(AWAITED, &[Reply::NAME, Failure::NAME]));
@@ -1130,6 +1333,13 @@ mod tests {
                         Err(refused) => Some(refused),
                     })
                     .collect(),
+                Failure::NAME => given(&mut failed)
+                    .into_iter()
+                    .map(|read| match read {
+                        Ok(_) => panic!("{why}: a typed read of {on} gave a failure"),
+                        Err(refused) => refused,
+                    })
+                    .collect(),
                 _ => given(&mut replies)
                     .into_iter()
                     .map(|read| match read {
@@ -1138,7 +1348,9 @@ mod tests {
                     })
                     .collect(),
             };
-            // As the client's own bus is given it, which knows no scope.
+            // As the client's own bus is given it, which knows no scope. A
+            // line stated as `data` that names its readers holds a number no
+            // double holds in its payload, and its refusal carries none.
             let refusal = FrameRefusal {
                 channel: on.to_owned(),
                 member: member.to_owned(),
@@ -1158,10 +1370,11 @@ mod tests {
 
             match case["told"].as_str() {
                 Some("readers") => {
-                    // A fault within the payload is its channel's to find:
-                    // BusFrame takes any object for a payload, and the
-                    // stream delivers the frame.
-                    if member.starts_with("payload.") {
+                    // A fault within the payload of a frame is its channel's
+                    // to find: BusFrame takes any object for a payload, and
+                    // the stream delivers the frame. One of a number no
+                    // double holds, stated as `data`, is the stream's.
+                    if case.get("data").is_none() && member.starts_with("payload.") {
                         assert!(
                             matches!(carried.as_slice(), [Ok(Ok(_))]),
                             "{why}: {carried:?}"

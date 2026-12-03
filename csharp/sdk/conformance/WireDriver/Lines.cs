@@ -78,7 +78,7 @@ internal static class Lines
     internal static ConformanceFailure Failure(Exception error) => new()
     {
         Code = (error as ICodedError)?.Code,
-        Status = (error as XynologError)?.Status,
+        Status = (error as XynologError)?.Status is { } status ? new HttpStatus(status) : null,
         Detail = error.Message,
         FailureClass = (error as JobError)?.FailureClass,
     };

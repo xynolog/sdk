@@ -154,6 +154,27 @@ the coming release's, and gathers its changes as they land.
   Protocol's `json/binary-cases.json` states, which every SDK runs, where it
   was written as the bytes' UTF-8 text, which bytes that are no UTF-8 (`0xFF`)
   could not be.
+- **Breaking:** the SDK takes Protocol 539279b (protocol#164, protocol#166).
+  The HTTP transport's stream refuses a frame whose payload holds a number
+  that rounds past the greatest finite double to an infinity (`1e400`,
+  `-1e400`, an integer of 400 digits), `malformed` at the member that holds
+  it, where it delivered the frame with the number read as `inf`, or as an
+  `int` no `float` holds. The member is named as any fault's is, a list
+  adding no step (`payload.items.share`). A fault of the frame's own is
+  found first, and of two such numbers the first the line holds. The
+  `FrameRefusal` goes to the channel's readers with its `payload` `None`,
+  as does any refusal whose payload holds such a number, and a request
+  awaiting the frame's correlation id fails at once.
+  `1.7976931348623157e308` is delivered. The stream reads a line as JSON
+  alone: one holding `NaN`, `Infinity` or `-Infinity`, which pydantic's
+  reader took for a float, is no JSON, and is told to `failures()` as what
+  is not a frame, where it was delivered.
+- **Breaking:** the SDK takes protocol#163 and protocol#165. Every integer
+  Protocol states has a least value, so a typed read and the Required table
+  refuse one below it: a count, size, index or delay below 0; an
+  `attempt`, a page, a format version, a sequence number or a `limit` below
+  1; a `RequestId` below -(2^53 - 1). `ConformanceFailure.status` and
+  `ConformanceStepWire.status` are typed `HttpStatus`, where each was `int`.
 - The Required table states a `Binary` text (`format: binary`) as the
   base64 of its bytes (RFC 4648 §4): padded to a whole four, and the bits a
   padded last four leaves unused zero. A value whose `Binary` member is any
@@ -836,14 +857,6 @@ the coming release's, and gathers its changes as they land.
   always has an entry: one removed during that close builds no session, as
   before, and the activation the removal began takes over. A test removes
   one there.
-- With the bus log on, a frame whose payload holds what JSON has no text
-  for, a number past the greatest double read as an infinity, ends neither
-  the stream nor its own delivery. The `RECV` line's `ValueError` went up
-  through the stream's task before the frame was delivered, and the stream
-  ended: the transport was closed. Now no line is written of
-  it; the refusal is told to `failures()` as a `TransportError` coded
-  `error`, "the stream carried a payload on {channel} the bus log refuses:
-  …", as Kotlin tells it; and the frame is delivered as it was read.
 
 ## 0.8.1
 

@@ -29,6 +29,7 @@ from xynolog.errors import (
     XynologError,
 )
 from xynolog.model import json_text, stated
+from xynolog.required import fault_of
 from xynolog.timing import ClientTiming, TransportTiming
 from xynolog.types import (
     ConformanceDriverLine,
@@ -39,6 +40,7 @@ from xynolog.types import (
     ConformanceDriverLineReady,
     ConformanceDriverLineUnsupported,
     ConformanceFailure,
+    HttpStatus,
 )
 
 __all__ = [
@@ -198,7 +200,12 @@ def failure(error: BaseException) -> ConformanceFailure:
         case _:
             raise AssertionError(f"{type(error).__name__} is an error this driver does not know whether to read a code of")
     failure_class = error.failure_class if isinstance(error, JobError) else None
-    return stated(ConformanceFailure(code=code, status=error.status, failure_class=failure_class, detail=detail))
+    return stated(ConformanceFailure(code=code, status=_status(error.status), failure_class=failure_class, detail=detail))
+
+
+def _status(status: int | None) -> HttpStatus | None:
+    """A server's status, as its own schema reads one; none where it reads none."""
+    return None if status is None or fault_of(HttpStatus, status) is not None else HttpStatus(status)
 
 
 def exporting() -> Callable[[], None] | None:

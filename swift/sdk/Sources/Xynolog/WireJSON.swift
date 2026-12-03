@@ -34,7 +34,7 @@ func numbersRuled(_ encoded: Data) -> Data {
   return written
 }
 
-private let numberBytes = Set("-+.eE0123456789".utf8)
+let numberBytes = Set("-+.eE0123456789".utf8)
 
 /// A number JSONEncoder wrote, written as `numberText` writes it. Digits alone are written as they
 /// came: an integer's, which `integer` members are written as, or a whole double's, which

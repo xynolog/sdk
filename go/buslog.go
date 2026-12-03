@@ -164,26 +164,13 @@ func busLog(op api.ServiceTelemetryLogLinesBusOpsItem, channel string, payload a
 	}
 	line, err := busLine(op, channel, payload, envelope, trace)
 	if err != nil {
-		// An emit's payload was written before its line, and what a read or
-		// an upload asks is strings, booleans and a length: none is refused.
+		// An emit's payload was written before its line; a received frame's
+		// holds no number past the greatest double, which the stream
+		// refuses; and what a read or an upload asks is strings, booleans and
+		// a length: none is refused.
 		panic(fmt.Sprintf("the bus log refuses a payload that was written: %v", err))
 	}
 	fmt.Fprintln(os.Stderr, line)
-}
-
-// busLogReceived writes the line of a frame received, when the bus log is
-// written, in the trace it is delivered in. A payload the line refuses, one
-// holding what JSON has no text for, has no line: its refusal is returned.
-func busLogReceived(channel string, payload json.RawMessage, envelope api.Envelope, trace *api.TraceCarrier) error {
-	if !busLogged() {
-		return nil
-	}
-	line, err := busLine(api.ServiceTelemetryLogLinesBusOpsItemRECV, channel, payload, envelope, trace)
-	if err != nil {
-		return err
-	}
-	fmt.Fprintln(os.Stderr, line)
-	return nil
 }
 
 // busLingered writes, when the bus log is written, the line of a frame a

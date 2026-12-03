@@ -2,7 +2,6 @@ import { BehaviorSubject, Observable, Subject } from 'rxjs';
 import { filter, map, share } from 'rxjs/operators';
 import {
   busLog,
-  busLogEnabled,
   busLogLinger,
   uuidV4,
   retryWithBackoff,
@@ -109,19 +108,50 @@ type Received = BusFrame & {
 /** The channel and scope a frame names, which name its readers. */
 type Readers = Pick<BusFrame, 'channel' | 'scope'>;
 
-/** A frame the stream refused that names its readers: its first fault as BusFrame, its payload as it came, and its correlation id when BusFrame allows it. */
+/**
+ * A frame the stream refused that names its readers: its first fault as
+ * BusFrame, its payload as it came, and its correlation id when BusFrame
+ * allows it. One whose payload holds a number no double holds carries no
+ * payload, as none can be given as it came.
+ */
 type RefusedLine = Readers &
   Pick<BusFrame, 'correlationId'> & {
     readonly fault: Fault;
-    readonly payload: unknown;
+    readonly payload?: unknown;
   };
+
+/**
+ * The way from the frame to the first number `value` holds, in the order the
+ * line holds them, that JSON.parse took past the greatest finite double to an
+ * infinity, which no SDK can hold (I-JSON, RFC 7493 § 2.2): `way` and the
+ * names of the members it is within, joined by dots, an array adding no step.
+ * None when `value` holds no such number.
+ */
+function pastDouble(value: unknown, way: string): string | undefined {
+  if (typeof value === 'number')
+    return Number.isFinite(value) ? undefined : way;
+  const members = Array.isArray(value)
+    ? value.map((item) => [way, item] as const)
+    : isObject(value)
+      ? Object.entries(value).map(
+          ([name, member]) => [`${way}.${name}`, member] as const,
+        )
+      : [];
+  for (const [within, member] of members) {
+    const found = pastDouble(member, within);
+    if (found !== undefined) return found;
+  }
+  return undefined;
+}
 
 /**
  * `data` held to BusFrame: the frame it is; or, for one BusFrame refuses,
  * its refusal when it names its readers, and when it names none, what every
  * SDK says of its first fault. Its channel and scope name its readers when a
  * frame of them alone is one BusFrame allows, and its refusal carries its
- * correlation id when a frame of them and it is one too.
+ * correlation id when a frame of them and it is one too. A frame BusFrame
+ * allows whose payload holds a number no double holds is refused for that
+ * number, `malformed`; a refusal whose payload holds one carries no payload.
  */
 function carried(data: string): Received | RefusedLine | string {
   let value: unknown;
@@ -132,7 +162,19 @@ function carried(data: string): Received | RefusedLine | string {
     return MALFORMED;
   }
   const fault = faultOf('BusFrame', value);
-  if (fault === undefined) return value as Received;
+  if (fault === undefined) {
+    const frame = value as Received;
+    const member = pastDouble(frame.payload, 'payload');
+    if (member === undefined) return frame;
+    return {
+      channel: frame.channel,
+      ...(frame.scope === undefined ? {} : { scope: frame.scope }),
+      ...(frame.correlationId === undefined
+        ? {}
+        : { correlationId: frame.correlationId }),
+      fault: { member, reason: 'malformed' },
+    };
+  }
   if (!isObject(value)) return said(fault);
   const scope = value['scope'];
   const readers = {
@@ -150,7 +192,9 @@ function carried(data: string): Received | RefusedLine | string {
     ...(readers as Readers),
     ...(carries ? { correlationId } : {}),
     fault,
-    payload: value['payload'],
+    ...(pastDouble(value['payload'], 'payload') === undefined
+      ? { payload: value['payload'] }
+      : {}),
   };
 }
 
@@ -166,7 +210,7 @@ function framed<K extends keyof EventMap>(
         channel,
         member: frame.fault.member,
         reason: frame.fault.reason,
-        payload: frame.payload,
+        ...('payload' in frame ? { payload: frame.payload } : {}),
         ...(frame.scope !== undefined ? { scope: frame.scope } : {}),
         ...(frame.correlationId !== undefined
           ? { correlationId: frame.correlationId }
@@ -183,21 +227,6 @@ function framed<K extends keyof EventMap>(
     payload: frame.payload as EventMap[K],
     trace: frame.trace,
   };
-}
-
-/**
- * Why the bus log refuses to write `payload`: the refusal of the JSON writer
- * the SDK sends and keeps with, of a payload holding what JSON has no text
- * for; none for a payload it writes.
- */
-function lineRefusal(payload: unknown): TypeError | undefined {
-  try {
-    JSON.stringify(payload, refuseNonFinite);
-  } catch (refused) {
-    if (!(refused instanceof TypeError)) throw refused;
-    return refused;
-  }
-  return undefined;
 }
 
 /**
@@ -235,8 +264,7 @@ export interface ActorStateUnit
    * status and the code it maps to, as a refused request does; and one
    * `error`, with no status, per `data` line that names no reader (no JSON
    * object, no channel, or a scope that is no resource's id), saying what is
-   * wrong with it. With the bus log on, one `error` per frame whose payload
-   * the log refuses, which is delivered all the same. Network-level failures
+   * wrong with it. Network-level failures
    * (fetch rejections) have no status and do not emit here — they stay on
    * the reconnect path.
    */
@@ -811,28 +839,15 @@ export function createActorStateUnit(
               if (currentId !== undefined) rememberEventId(currentId);
               const deliver = (deliveredIn: TraceCarrier | undefined) => {
                 // The line of a frame received, in the trace it is
-                // delivered in. A payload the line refuses, one holding
-                // what JSON has no text for, has none, and is still
-                // delivered.
-                const refused = busLogEnabled()
-                  ? lineRefusal(parsed.payload)
-                  : undefined;
-                if (refused === undefined)
-                  busLog(
-                    'RECV',
-                    parsed.channel,
-                    parsed.payload,
-                    parsed.scope,
-                    parsed.correlationId,
-                    deliveredIn,
-                  );
-                else
-                  errors$.next(
-                    new TransportError(
-                      `the stream carried a payload on ${parsed.channel} the bus log refuses: ${refused.message}`,
-                      'error' satisfies TransportErrorCode,
-                    ),
-                  );
+                // delivered in.
+                busLog(
+                  'RECV',
+                  parsed.channel,
+                  parsed.payload,
+                  parsed.scope,
+                  parsed.correlationId,
+                  deliveredIn,
+                );
                 // Drain-window forensics: an event delivered by a
                 // SUPERSEDED (lingering) connection is one that an
                 // immediate handover abort would have discarded. Gated
