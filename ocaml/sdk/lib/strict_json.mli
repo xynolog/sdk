@@ -2,7 +2,9 @@ val parse : string -> (Yojson.Raw.t, string) result
 (** Parse strict JSON, preserving the lexical form of numbers. *)
 
 val write : Yojson.Safe.t -> string
-(** [value] as JSON text, each number as ECMA-262's Number::toString writes it
-    (RFC 8785, 3.2.2.3), as every Xynolog SDK writes one: [3], not [3.0];
-    [1e-7], not [1e-07]; negative zero as [0]. [Invalid_argument] for a NaN or
-    infinite float, which no JSON number is. *)
+(** [value] as JSON text, each number as ECMA-262's Number::toString writes the
+    float nearest it (RFC 8785, 3.2.2.3), as every Xynolog SDK writes one: [3],
+    not [3.0]; [1e-7], not [1e-07]; negative zero as [0]; an integer past 2^53
+    in magnitude as the float nearest it, [9007199254740992] for
+    [9007199254740993]. [Invalid_argument] for a NaN or infinite float, which no
+    JSON number is. *)

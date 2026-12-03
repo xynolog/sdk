@@ -17,6 +17,7 @@ import xynolog.types.BeginAuthorizationOptions
 import xynolog.types.IssuedTokens
 import xynolog.types.PendingAuthorization
 import xynolog.types.wireJson
+import xynolog.types.wireText
 import java.net.URI
 import java.net.URISyntaxException
 import java.net.URLDecoder
@@ -64,7 +65,7 @@ public suspend fun beginAuthorization(options: BeginAuthorizationOptions, pendin
         expectedDid = options.expectedDid,
         expectedName = options.expectedName,
     )
-    pending.set(PENDING_AUTHORIZATION_KEY, wireJson.encodeToString(PendingAuthorization.serializer(), record))
+    pending.set(PENDING_AUTHORIZATION_KEY, wireText(PendingAuthorization.serializer(), record))
     val asked = queryOf(
         listOf(
             "response_type" to "code",

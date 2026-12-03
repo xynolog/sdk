@@ -45,7 +45,9 @@ func Annotate(ctx context.Context, client *xynolog.Client, resource api.Resource
 	if err != nil {
 		return err
 	}
-	client.Browse.Click(annotation, nil) // a signal: this viewer's own, never sent
+	if err := client.Browse.Click(annotation, nil); err != nil { // a signal: this viewer's own, never sent
+		return err
+	}
 	if reached != nil {
 		fmt.Println(*reached)
 	}

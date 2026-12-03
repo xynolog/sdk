@@ -14,7 +14,8 @@
 
    What a shape gives is the SDK's own: a promise a [Future] of a [Result]
    (of [()], where the row returns null), a count a [Future] of a [Result] of
-   an optional count, a signal nothing, a live query [Cached], a stream
+   an optional count, a signal a [Result] of [()], whose error is the refusal
+   of a payload that cannot be written, a live query [Cached], a stream
    [Running], a delegation a [Delegation], an upload an [Upload], a worker's
    claims [Claims], and an events row the [Typed] frames of the channel the
    row observes. Every future is [Send]. *)
@@ -107,22 +108,22 @@ let file ~kinds ~held (spec : Spec.t) (methods : M.method_ list) =
   in
   let gives (m : M.method_) =
     match (m.shape, m.returns) with
-    | Promise, None -> Some (future (result (R.Tuple_of [])))
-    | Promise, Some v -> Some (future (result (held_at ~what:(returns m) v)))
-    | Count, _ -> Some (future (result (generic "Option" [ ty "u64" ])))
-    | Signal, _ -> None
-    | Cache, _ -> Some (generic "Cached" [ returned m ])
-    | Stream, _ -> Some (generic "Running" [ returned m; ty "XynologError" ])
-    | Delegation, _ -> Some (generic "Delegation" [ returned m ])
+    | Promise, None -> future (result (R.Tuple_of []))
+    | Promise, Some v -> future (result (held_at ~what:(returns m) v))
+    | Count, _ -> future (result (generic "Option" [ ty "u64" ]))
+    | Signal, _ -> result (R.Tuple_of [])
+    | Cache, _ -> generic "Cached" [ returned m ]
+    | Stream, _ -> generic "Running" [ returned m; ty "XynologError" ]
+    | Delegation, _ -> generic "Delegation" [ returned m ]
     | Upload, _ ->
         (* An upload's wrapper is no generic: it gives what the Archivist
            answers, as transport.rs types it. *)
         if returned m <> ty upload_gives then
           refuse "%s: %s.%s is an upload, and an Upload gives %s" Methods.file
             m.namespace m.name upload_gives;
-        Some (ty "Upload")
-    | Claims, _ -> Some (ty "Claims")
-    | Events, _ -> Some (generic "Typed" [ ty (observed m); ty "BusFrames" ])
+        ty "Upload"
+    | Claims, _ -> ty "Claims"
+    | Events, _ -> generic "Typed" [ ty (observed m); ty "BusFrames" ]
   in
   let parameter (m : M.method_) (p : M.parameter) =
     let what = Printf.sprintf "%s.%s's %s" m.namespace m.name p.name in
@@ -146,7 +147,7 @@ let file ~kinds ~held (spec : Spec.t) (methods : M.method_ list) =
   let declared (m : M.method_) =
     R.fn_ (R.snake m.name)
       ~params:(R.Self_ref :: List.map (parameter m) m.parameters)
-      ?ret:(gives m) []
+      ~ret:(gives m) []
   in
   let traits =
     List.map

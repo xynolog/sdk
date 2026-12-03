@@ -181,13 +181,31 @@ the coming release's, and gathers its changes as they land.
   holds exactly is written as the float nearest it (`9007199254740993` as
   `9007199254740992`, `0.123456789012345678901` as `0.12345678901234568`),
   where it was kept as read. An `integer` member read with a point or an
-  exponent is written as its digits (`3.0` as `3`). A member whose schema
-  states no kind, as an open extension's, is written as it was read.
+  exponent is written as its digits (`3.0` as `3`).
   `Storage_persister.float` writes `0.1`, where it wrote
   `0.10000000000000001`. A NaN or infinite `float` raises `Invalid_argument`
   when written, where it was written `NaN` or `Infinity`, which no JSON
   reader reads. A table record's `number` member read as digits more than an
   int holds, as `295147905179352830000`, is read, where it was refused.
+- **Breaking:** the SDK takes protocol#154: a number a payload carries without
+  reading it, as an open extension carries a member its type does not name,
+  is written as a `number` member is, as the float nearest it. A model's
+  member that no schema of it names, or whose schema states no kind, is read
+  and written with each number in it so, wherever the SDK reads or writes a
+  model (an emit's payload and its request body, a frame's payload and its
+  `source`, a record's `extra`, `Models.json`, `Models.encode`,
+  `Bus_registry.encode`): `3`, `100` and `9007199254740992` where it was read
+  `3.0`, `1E2` and `9007199254740993`, where it was kept as read.
+  `Json.write` writes a `Yojson.Safe.t`'s `` `Int `` and `` `Intlit `` so too,
+  and so the sign-in store's `tokens.json`, a bus log line's payload and a
+  stored value are written: an integer past 2^53 in magnitude as the float
+  nearest it (`9007199254740993` as `9007199254740992`,
+  `1000000000000000000000` as `1e+21`), where it was written as its digits.
+  An `integer` member keeps its digits, but in a bus frame's or an emit
+  request's `payload`, which the envelope carries: there `-0` is written
+  `0`, and an integer below -2^53, which a member with no `minimum` admits,
+  as the float nearest it. A literal past every finite float, as
+  `1e1000000000`, is still kept as read.
 - **Breaking:** the sign-in store's `tokens.json` is written in the one layout
   every Xynolog SDK writes it in, byte for byte: each object's members sorted
   by key at every depth, by code point, a member the SDK does not understand

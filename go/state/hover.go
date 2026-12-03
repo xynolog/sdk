@@ -4,8 +4,8 @@ package state
 // it, and no longer the moment it leaves.
 //
 // A pointer crossing the page hovers nothing on its way. say is told each
-// change: the annotation hovered, or nil for none. Beckon.Hover is what it is
-// usually given, and hoverDelayMs of protocol/specs/src/client/timing.json the
+// change: the annotation hovered, or nil for none; it usually calls
+// Beckon.Hover. hoverDelayMs of protocol/specs/src/client/timing.json is the
 // delay, unless the viewer was told another. Closing it forgets a rest that has
 // not run its time, and it says nothing more.
 

@@ -75,6 +75,27 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** the SDK takes protocol#154: every number `WireJSON` writes
+  is written as ECMA-262's Number::toString writes the double nearest it,
+  including one the SDK kept as the text it was read as: a union's member, a
+  `json.Number`, and a received frame's payload in the bus log. A union read
+  off the wire was written back as read (`1E2`, `2.50`), and is now written
+  `100`, `2.5`; an integer past 2^53 is written as its nearest double. A
+  number past the greatest double (`1e400`) is refused as a NaN is.
+- **Breaking:** the SDK takes protocol#155: a signal whose payload does not
+  write, one holding a NaN or an infinity, fails in the caller's own call,
+  and nothing is published or sent. Every signal returns an `error`, where
+  it returned nothing: `Beckon.Hover`, `Beckon.Sparkle`, `Bind.Initiate`,
+  `Bind.ReportBodyError`, `Browse.Click`, `Browse.OpenResource`,
+  `Browse.ResourceViewed`, `Mark.Request`, `Mark.Submit`,
+  `Mark.ReportDeleteError`, `Match.RequestSearch` and `Yield.Clone`, and the
+  namespace interfaces that declare them. The error is the one an emit gives
+  such a payload, a `*TransportError` coded error. `Browse.ResourceViewed`,
+  which is sent and not awaited, writes its payload before it hands it to
+  the send; a failure of the send is still told on the transport's failures.
+  `state.NewHoverDwell` is no longer given `Beckon.Hover` itself, whose
+  signature differs from its `say`, but a func that calls it. A test holds a
+  signal holding a NaN to the error, and to publishing nothing.
 - **Breaking:** the SDK takes protocol#153: a payload's `number` member is
   written as ECMA-262's Number::toString writes its double (RFC 8785
   § 3.2.2.3), as Protocol's `json/number-cases.json` states. A payload

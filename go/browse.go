@@ -156,17 +156,17 @@ func (n *browseNamespace) Kb(ctx context.Context) (api.KbDescription, error) {
 
 // Click signals that this viewer clicked an annotation, and where it is on
 // this viewer's screen when that is known (nil: not known).
-func (n *browseNamespace) Click(annotationID api.AnnotationId, anchorRect *api.AnchorRect) {
-	signal(n.links, bus.BrowseClick, api.BrowseClickEvent{AnnotationId: annotationID, AnchorRect: anchorRect}, api.Envelope{})
+func (n *browseNamespace) Click(annotationID api.AnnotationId, anchorRect *api.AnchorRect) error {
+	return signal(n.links, bus.BrowseClick, api.BrowseClickEvent{AnnotationId: annotationID, AnchorRect: anchorRect}, api.Envelope{})
 }
 
 // OpenResource signals that this viewer opens a resource.
-func (n *browseNamespace) OpenResource(resourceID api.ResourceId) {
-	signal(n.links, bus.BrowseResourceOpen, api.BrowseResourceOpenEvent{ResourceId: resourceID}, api.Envelope{})
+func (n *browseNamespace) OpenResource(resourceID api.ResourceId) error {
+	return signal(n.links, bus.BrowseResourceOpen, api.BrowseResourceOpenEvent{ResourceId: resourceID}, api.Envelope{})
 }
 
 // ResourceViewed reports that this viewer viewed a resource. A report, so it
 // goes over the wire; nothing awaits it.
-func (n *browseNamespace) ResourceViewed(resourceID api.ResourceId) {
-	report(n.links, bus.BrowseResourceViewed, api.BrowseResourceViewedEvent{ResourceId: resourceID})
+func (n *browseNamespace) ResourceViewed(resourceID api.ResourceId) error {
+	return report(n.links, bus.BrowseResourceViewed, api.BrowseResourceViewedEvent{ResourceId: resourceID})
 }

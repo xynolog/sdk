@@ -8,7 +8,9 @@
  * does: the rule itself. Each case is read here as the `percentage` of a
  * `job:report-progress` payload, and of the progress it carries, as a client
  * reads what its transport delivers (`asDeclared`), and the payload is
- * written back.
+ * written back. Each is read again as a member a `yield:create` payload's
+ * generator, an open extension, carries without naming it, and that payload
+ * is written back, the member held to the case's text.
  *
  * A NaN or an infinity has no JSON text, and RFC 8785 refuses to write one,
  * where `JSON.stringify` alone writes `null`: `refuseNonFinite` refuses it,
@@ -48,6 +50,30 @@ describe('a number member is written as Number::toString writes it (protocol/spe
         );
       expect(JSON.stringify(payload, refuseNonFinite)).toBe(
         payloadText(written),
+      );
+    },
+  );
+});
+
+/** A `yield:create` payload's text, its generator carrying `number` as a member its type does not name. */
+const carryingText = (number: string): string =>
+  `{"name":"Notes","storageUri":"file://notes.md","contentChecksum":"sha256-0","byteSize":1,"format":"text/markdown","generator":{"@type":"Software","carried":${number}}}`;
+
+describe('a number a payload carries without naming it is written as Number::toString writes it', () => {
+  it.each(table.cases)(
+    '$why: $read is written $written',
+    ({ read, written }) => {
+      const payload = asDeclared(
+        'yield:create',
+        JSON.parse(carryingText(read)) as EventMap['yield:create'],
+        {},
+      );
+      if (payload instanceof Refused)
+        throw new Error(
+          `${carryingText(read)} was not read: ${said(payload.refusal)}`,
+        );
+      expect(JSON.stringify(payload, refuseNonFinite)).toBe(
+        carryingText(written),
       );
     },
   );

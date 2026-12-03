@@ -131,6 +131,12 @@ let json_float value =
   if String.exists (fun c -> c = '.' || c = 'e') text then `Floatlit text
   else `Intlit text
 
+let json_number (number : [ `Intlit of string | `Floatlit of string ]) :
+    Yojson.Raw.t =
+  let (`Intlit literal | `Floatlit literal) = number in
+  let value = float_of_string literal in
+  if Float.is_finite value then json_float value else (number :> Yojson.Raw.t)
+
 let json_enum to_string value = json_string (to_string value)
 let json_list write values = `List (List.map write values)
 let json_nullable write = function None -> `Null | Some value -> write value
@@ -145,8 +151,8 @@ let json_enum_map to_string write members =
 let rec json_safe : Yojson.Safe.t -> Yojson.Raw.t = function
   | `Null -> `Null
   | `Bool value -> json_bool value
-  | `Int value -> json_int value
-  | `Intlit literal -> `Intlit literal
+  | `Int value -> json_float (Float.of_int value)
+  | `Intlit literal -> json_number (`Intlit literal)
   | `Float value -> json_float value
   | `String text -> json_string text
   | `List values -> json_list json_safe values

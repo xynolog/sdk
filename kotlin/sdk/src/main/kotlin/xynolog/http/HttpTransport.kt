@@ -49,6 +49,7 @@ import xynolog.types.ServiceTelemetryLogLinesBusOpsItem
 import xynolog.types.StatusResponse
 import xynolog.types.UserResponse
 import xynolog.types.wireJson
+import xynolog.types.wireText
 import java.io.IOException
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
@@ -119,7 +120,7 @@ public class HttpTransport @JvmOverloads constructor(
 
     /** One emit, made again inside the retry budget, its credential renewed once with a fresh budget after it, every attempt under the one key that names it. */
     private suspend fun sent(channel: String, payload: JsonObject, scope: ResourceId?, correlationId: String?): Long? {
-        val body = wireJson.encodeToString(
+        val body = wireText(
             BusEmitRequest.serializer(),
             BusEmitRequest(channel = channel, payload = payload, scope = scope, clientId = clientId, correlationId = correlationId),
         )
@@ -244,7 +245,7 @@ public class HttpTransport @JvmOverloads constructor(
     override fun getCurrentUserFuture(): CompletableFuture<UserResponse> = scope.futureOf { getCurrentUser() }
 
     override suspend fun getMediaToken(resourceId: ResourceId): MediaTokenResponse {
-        val body = wireJson.encodeToString(MediaTokenRequest.serializer(), MediaTokenRequest(resourceId = resourceId))
+        val body = wireText(MediaTokenRequest.serializer(), MediaTokenRequest(resourceId = resourceId))
         return exchange.answer(MediaTokenResponse.serializer(), CREATE_MEDIA_TOKEN.method, CREATE_MEDIA_TOKEN.path, headers = mapOf("Content-Type" to CREATE_MEDIA_TOKEN_SENDS), body = { body.toByteArray().toRequestBody() })
     }
 

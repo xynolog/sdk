@@ -1,11 +1,13 @@
-"""Every number `protocol/specs/src/json/number-cases.json` states, read off the wire as a `number` member and written back onto it.
+"""Every number `protocol/specs/src/json/number-cases.json` states, read off the wire two ways and written back onto it.
 
-Each case's `read` is the text of the `percentage`, a `number` member, of a
-`job:report-progress` frame a gateway's stream carries. The transport reads
-the frame, and the channel's typed read reads its payload as
+Each case's `read` is first the text of the `percentage`, a `number` member,
+of a `job:report-progress` frame a gateway's stream carries. The transport
+reads the frame, and the channel's typed read reads its payload as
 `JobReportProgressCommand`. That payload is emitted again, and the text the
 emit's body writes the member as is held to the case's `written`, byte for
-byte.
+byte. Then it is the text of `carried`, a member no shape names, of a
+frame's payload as the transport delivers it, and that payload is emitted
+again as it was delivered and held to `written` the same way.
 
 A NaN or an infinity has no text in JSON (RFC 8785 § 3.2.2.3): writing one
 raises, as a `number` member emitted, inside a payload's open members, in a
@@ -55,6 +57,8 @@ QUICK: Final = TransportTiming(
 )
 WRITTEN: Final = re.compile(r'"percentage":([^,}]*)')
 """The text the emit's body writes the member as."""
+CARRIED: Final = re.compile(r'"carried":([^,}]*)')
+"""The text the emit's body writes the member its payload carries without naming it as."""
 NON_FINITE: Final = (math.nan, math.inf, -math.inf)
 REFUSED: Final = "is no number JSON writes"
 """What `number_text` refuses a NaN or an infinity with."""
@@ -85,6 +89,32 @@ def test_a_number_member_is_written_as_the_table_states(case: Case) -> None:
 
     body = run(scenario())
     found = WRITTEN.search(body)
+    assert found is not None, body
+    assert found[1] == case.written
+
+
+@pytest.mark.parametrize("case", TABLE.cases, ids=lambda case: case.why)
+def test_a_number_a_payload_carries_without_naming_it_is_written_as_the_table_states(case: Case) -> None:
+    async def scenario() -> str:
+        async with (
+            GatewayServer() as gateway,
+            HttpTransport(gateway.origin, token=Variable[str | None]("t"), channels=(JOB_REPORT_PROGRESS.name,), timing=QUICK) as transport,
+        ):
+            await soon(reached(transport.state, lambda state: state == "open"))
+            frames = transport.frames(JOB_REPORT_PROGRESS.name)
+            # Written as text, so the member reaches the transport as the case spells it.
+            gateway.write(
+                "id: e-case\nevent: bus-event\n"
+                f'data: {{"channel":"{JOB_REPORT_PROGRESS.name}","payload":{{"carried":{case.read}}}}}\n\n'
+            )
+            heard = await soon(anext(frames))
+            assert isinstance(heard, Frame), heard
+            await soon(transport.emit(JOB_REPORT_PROGRESS.name, heard.payload))
+            (emitted,) = gateway.of("POST", "/bus/emit")
+            return emitted.body.decode()
+
+    body = run(scenario())
+    found = CARRIED.search(body)
     assert found is not None, body
     assert found[1] == case.written
 

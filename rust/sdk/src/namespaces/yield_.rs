@@ -131,9 +131,9 @@ impl YieldNamespace for Yield {
     }
 
     /// Signal: a clone of the open resource is wanted.
-    fn clone(&self) {
+    fn clone(&self) -> Result<(), XynologError> {
         self.links
-            .signal::<YieldClone>(&Empty {}, Envelope::default());
+            .signal::<YieldClone>(&Empty {}, Envelope::default())
     }
 }
 

@@ -113,6 +113,6 @@ func (n *yieldNamespace) CreateFromToken(ctx context.Context, options api.Create
 }
 
 // Clone signals that a clone of the open resource is wanted.
-func (n *yieldNamespace) Clone() {
-	signal(n.links, bus.YieldClone, bus.Empty{}, api.Envelope{})
+func (n *yieldNamespace) Clone() error {
+	return signal(n.links, bus.YieldClone, bus.Empty{}, api.Envelope{})
 }

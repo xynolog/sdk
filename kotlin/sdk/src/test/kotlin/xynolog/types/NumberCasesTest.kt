@@ -12,6 +12,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.TestFactory
@@ -25,6 +26,8 @@ import xynolog.http.ANSWERED
 import xynolog.http.CountingGateway
 import xynolog.http.EMIT_ON_BUS
 import xynolog.http.HttpTransport
+import xynolog.http.Line
+import xynolog.http.lineOf
 import xynolog.identifiers.AnnotationId
 import xynolog.identifiers.JobId
 import xynolog.identifiers.ResourceId
@@ -37,21 +40,44 @@ private val NOT_FINITE = listOf(Double.NaN, Double.POSITIVE_INFINITY, Double.NEG
 /** Where an annotation is on the screen, `x` across. */
 private fun rect(x: Double): AnchorRect = AnchorRect(x = x, y = 0.0, width = 1.0, height = 1.0, top = 0.0, right = 1.0, bottom = 1.0, left = 0.0)
 
+/** Each case of protocol/specs/src/json/number-cases.json. */
+private val CASES = Spec.read("json/number-cases.json").jsonObject.getValue("cases").jsonArray.map { it.jsonObject }
+
 /**
- * A `number` member is written as every implementation writes it, whatever
- * text it was read as (protocol/specs/src/json/number-cases.json): each case's
- * `read` is read as a progress report's `percentage` and written back, as text
- * and as the JSON a driver writes, and is the case's `written`. A double JSON
- * has no text for is refused wherever one is written.
+ * A number is written as every implementation writes it, whatever text it was
+ * read as and whether or not it is read (protocol/specs/src/json/number-cases.json).
+ * Each case's `read` is read as a progress report's `percentage` and written
+ * back, as text and as the JSON a driver writes, and is the case's `written`.
+ * It is read again as a member no type names: of a frame's payload, at its top
+ * and within a list, the frame read as the stream reads one and its payload
+ * written as an emit sends it, and of an open object's other members. Each is
+ * written as the case's `written`. A double JSON has no text for is refused
+ * wherever one is written.
  */
 class NumberCasesTest {
     @TestFactory
-    fun eachNumberIsWrittenAsTheTableSays(): List<DynamicTest> = Spec.read("json/number-cases.json").jsonObject.getValue("cases").jsonArray.map { it.jsonObject }.map { case ->
+    fun eachNumberIsWrittenAsTheTableSays(): List<DynamicTest> = CASES.map { case ->
         DynamicTest.dynamicTest(case.getValue("why").jsonPrimitive.content) {
             val read = wireJson.decodeFromString(JobProgress.serializer(), """{"percentage":${case.getValue("read").jsonPrimitive.content}}""")
             val written = """{"percentage":${case.getValue("written").jsonPrimitive.content}}"""
-            assertEquals(written, wireJson.encodeToString(JobProgress.serializer(), read))
+            assertEquals(written, wireText(JobProgress.serializer(), read))
             assertEquals(written, wireJson.encodeToJsonElement(JobProgress.serializer(), read).toString())
+        }
+    }
+
+    @TestFactory
+    fun eachNumberAPayloadCarriesIsWrittenAsTheTableSays(): List<DynamicTest> = CASES.map { case ->
+        DynamicTest.dynamicTest(case.getValue("why").jsonPrimitive.content) {
+            val read = case.getValue("read").jsonPrimitive.content
+            val written = case.getValue("written").jsonPrimitive.content
+            val line = lineOf("""{"channel":"browse:click","payload":{"carried":$read,"within":[$read]}}""")
+            val frame = assertInstanceOf(Line.Allowed::class.java, line).frame
+            assertEquals(
+                """{"channel":"browse:click","payload":{"carried":$written,"within":[$written]}}""",
+                wireText(BusEmitRequest.serializer(), BusEmitRequest(channel = frame.channel, payload = frame.payload)),
+            )
+            val agent = wireJson.decodeFromString(AgentSoftware.serializer(), """{"@type":"Software","carried":$read}""")
+            assertEquals("""{"@type":"Software","carried":$written}""", wireText(AgentSoftware.serializer(), agent))
         }
     }
 

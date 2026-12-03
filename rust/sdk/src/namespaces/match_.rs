@@ -103,14 +103,18 @@ impl MatchNamespace for Match {
 
     /// Signal: a search is wanted. The client's own state runs it, and
     /// answers under `correlation_id`.
-    fn request_search(&self, input: MatchSearchRequest, correlation_id: &str) {
+    fn request_search(
+        &self,
+        input: MatchSearchRequest,
+        correlation_id: &str,
+    ) -> Result<(), XynologError> {
         self.links.signal::<MatchSearchRequested>(
             &input,
             Envelope {
                 correlation_id: Some(correlation_id.to_owned()),
                 scope: None,
             },
-        );
+        )
     }
 }
 

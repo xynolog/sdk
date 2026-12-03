@@ -48,6 +48,7 @@ import xynolog.types.UploadProgressProgress
 import xynolog.types.UploadProgressStarted
 import xynolog.types.opening
 import xynolog.types.wireJson
+import xynolog.types.wireText
 import java.io.IOException
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
@@ -81,7 +82,7 @@ private class Form(request: PutBinaryRequest, private val unreleased: (Throwable
                 sourceAnnotationId = request.sourceAnnotationId,
                 sourceResourceId = request.sourceResourceId,
                 generationPrompt = request.generationPrompt?.takeIf { it.isNotEmpty() },
-                generator = request.generator?.let { wireJson.encodeToString(OneOrMoreAgents.serializer(), it) },
+                generator = request.generator?.let { wireText(OneOrMoreAgents.serializer(), it) },
                 jobId = request.jobId,
                 isDraft = request.isDraft?.toString(),
                 cloneToken = request.cloneToken?.takeIf { it.isNotEmpty() },

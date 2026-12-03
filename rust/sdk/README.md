@@ -408,7 +408,7 @@ A method's return type says how to use it.
 | `Delegation<C>` | a job another party does | `.await` for its completion, a `C`: its verb's, `MarkJobCompleteCommand` or `YieldJobCompleteCommand`; `.next()` for each of the job's events: the queue's answer that names the job first (its id is what `job.cancel` takes), the completion last. A job that does not complete is a `DelegationFailure` where its completion would be |
 | `Upload` | an upload in flight | `.await` for the resource created; as a stream, each `UploadProgress`: `Started`, `Progress` as the bytes are sent, and `Finished`; dropped, cancelled |
 | `Cached<T>` | a query, built without touching the wire | `.watch()` for its state now and as it changes; `.fresh().await?` for one read; `.invalidate()` to ask again |
-| nothing, from a plain `fn` | a signal to the client's own parts | called |
+| `Result<(), XynologError>`, from a plain `fn` | a signal to the client's own parts | called, `?` for a payload that cannot be written, which is neither published nor sent |
 | `async fn … -> Result<Option<u64>, XynologError>` | a drive at the other participants | `.await?`: how many the gateway reached, `None` when it kept no count |
 | `Typed<C, BusFrames>` | one channel's events, from now on | `.next()` |
 | `Claims` | a worker's claims, from `job.claim` | `.next().await` for the next job the worker holds, or the next claim it was refused; a held job says its own lifecycle, and `complete`, `fail` and `cancel` take it by value |
@@ -610,7 +610,7 @@ and the same case tables. What differs is how each language says "later".
 | `StreamObservable<T>` | `Running<T, E>` | `.await` for the final value, `.next()` for each report. It is consumed by value, so one operation is never started twice. |
 | `UploadObservable` | `Upload` | `.await` for the resource created; as a stream, each `UploadProgress`; dropped, cancelled. |
 | `CacheObservable<T>` | `Cached<T>` | `.watch()` for its state, `.fresh().await?` for one read. Neither is awaited itself. |
-| a method returning `void` | a plain `fn` | A signal. One that fails is said on the transport's failure stream. |
+| a method returning `void` | a plain `fn … -> Result<(), XynologError>` | A signal. A payload that cannot be written is its error, in the caller's own call, and nothing is published or sent. A report over the wire that is not sent is said on the transport's failure stream. |
 | `client.yield`, `client.match` | `client.yield_`, `client.match_` | `yield` and `match` are Rust's own words. |
 | RxJS operators | `futures::StreamExt`, `tokio-stream` | The crate brings no operator library. |
 | `@xynolog/sdk/testing` | `xynolog::testing`, behind the `testing` feature | |

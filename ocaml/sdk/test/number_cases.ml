@@ -1,10 +1,14 @@
 (* Each case of Protocol's number cases, its text read as a number member of
    an AnchorRect and written back: by the model the JSON decodes to, and by
    the record read from that model; and its text read as a float and written
-   by Json.write, the SDK's writer of JSON text. A NaN or an infinity, which
-   no JSON number is (RFC 8785, 3.2.2.3), is refused wherever the SDK writes
-   one, and by a cache that keeps what it holds, in the call that puts it
-   in. *)
+   by Json.write, the SDK's writer of JSON text. Each is read again as a
+   member an open payload carries without naming it: in a yield:create
+   payload, as its generator's, an open extension, and written back in the
+   emit request that sends it; and in a Yojson value, as the SDK reads a
+   payload it carries, and written back by Json.write. A NaN or an infinity,
+   which no JSON number is (RFC 8785, 3.2.2.3), is refused wherever the SDK
+   writes one, and by a cache that keeps what it holds, in the call that puts
+   it in. *)
 module T = Protocol_cases.Json_number_cases
 module Models = Xynolog.Models
 module Anchor_rect = Xynolog.Records.Anchor_rect
@@ -30,6 +34,30 @@ let case (row : T.cases_item) () =
       Alcotest.(check string)
         "the JSON text" row.written
         (Xynolog.Json.write (`Float (float_of_string row.read)))
+
+(* A yield:create payload whose generator carries [number] as a member its
+   type does not name. *)
+let carrying number =
+  Printf.sprintf
+    {|{"name":"Notes","storageUri":"file://notes.md","contentChecksum":"sha256-0","byteSize":1,"format":"text/markdown","generator":{"@type":"Software","carried":%s}}|}
+    number
+
+let carried (row : T.cases_item) () =
+  (match
+     Xynolog.Wire_stream.encode_emit Xynolog.Bus_registry.Channels.yield_create
+       (carrying row.read)
+   with
+  | Error _ -> Alcotest.failf "%s was refused" row.read
+  | Ok body ->
+      Alcotest.(check string)
+        "the emit request"
+        (Printf.sprintf {|{"channel":"yield:create","payload":%s}|}
+           (carrying row.written))
+        body);
+  let held = Printf.sprintf {|{"carried":%s}|} in
+  Alcotest.(check string)
+    "the open payload" (held row.written)
+    (Xynolog.Json.write (Yojson.Safe.from_string (held row.read)))
 
 let non_finite =
   [
@@ -183,6 +211,10 @@ let () =
       ( "numbers",
         List.map
           (fun row -> Alcotest.test_case row.T.why `Quick (case row))
+          T.table.cases );
+      ( "carried numbers",
+        List.map
+          (fun row -> Alcotest.test_case row.T.why `Quick (carried row))
           T.table.cases );
       ( "non-finite",
         [

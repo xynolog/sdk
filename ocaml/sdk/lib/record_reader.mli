@@ -59,6 +59,12 @@ val number_text : float -> string
     [Invalid_argument] for a float no JSON number is. *)
 
 val json_float : float -> Yojson.Raw.t
+
+val json_number : [ `Intlit of string | `Floatlit of string ] -> Yojson.Raw.t
+(** A number read as its literal, written as the float nearest it by
+    [number_text]: [3.0] as [3], [9007199254740993] as [9007199254740992]. A
+    literal past every finite float is kept as read. *)
+
 val json_enum : ('a -> string) -> 'a -> Yojson.Raw.t
 val json_list : ('a -> Yojson.Raw.t) -> 'a list -> Yojson.Raw.t
 val json_nullable : ('a -> Yojson.Raw.t) -> 'a option -> Yojson.Raw.t
@@ -69,8 +75,9 @@ val json_enum_map :
   ('key -> string) -> ('a -> Yojson.Raw.t) -> ('key * 'a) list -> Yojson.Raw.t
 
 val json_safe : Yojson.Safe.t -> Yojson.Raw.t
-(** A value as JSON, each float written by [number_text] and each integer as its
-    digits. *)
+(** A value as JSON, each number written as the float nearest it by
+    [number_text]: an integer past 2^53 in magnitude as that float, as every
+    Xynolog SDK writes a number a payload carries. *)
 
 val json_tabled : ('a -> Yojson.Safe.t) -> 'a -> Yojson.Raw.t
 val present : ('a -> Yojson.Raw.t) -> 'a Types.presence -> Yojson.Raw.t option

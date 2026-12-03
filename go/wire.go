@@ -11,7 +11,9 @@ import (
 	"errors"
 	"fmt"
 	"iter"
+	"math"
 	"reflect"
+	"strconv"
 	"time"
 
 	"github.com/google/uuid"
@@ -239,29 +241,31 @@ func heardAs[P any](frame Frame, refused error) (api.Delivered[P], error) {
 }
 
 // WireJSON is v written as JSON text, each number as ECMA-262's
-// Number::toString writes it (TRANSPORT-CONTRACT.md, a payload's numbers):
-// `3`, `0.5`, `1e-7`, `1e+21`, and negative zero `0`. The SDK writes by it
-// every JSON text that holds a number of its own: what it sends the gateway,
-// stores, and writes in the bus log, and a conformance driver's lines.
-// encoding/json writes a float64 so, but for negative zero, which it writes
-// `-0`. A NaN or an infinity, which JSON has no text for, is refused, as
-// RFC 8785 refuses one, with an error that is, or wraps, encoding/json's
-// *json.UnsupportedValueError.
+// Number::toString writes the double nearest it (TRANSPORT-CONTRACT.md, a
+// payload's numbers): `3`, `0.5`, `1e-7`, `1e+21`, negative zero `0`, and
+// `9007199254740993` as `9007199254740992`. That holds for every number the
+// text holds: a float64's, and one kept as the text it was read as, a
+// json.Number's or a union's. The SDK writes by it every JSON text that
+// holds a number: what it sends the gateway, stores, and writes in the bus
+// log, and a conformance driver's lines. A NaN or an infinity, which JSON has
+// no text for, is refused, as RFC 8785 refuses one, with an error that is,
+// or wraps, encoding/json's *json.UnsupportedValueError; so is a number past
+// the greatest double.
 func WireJSON(v any) ([]byte, error) {
 	written, err := json.Marshal(v)
 	if err != nil {
 		return nil, err
 	}
-	return unsignedZeros(written), nil
+	return numbersByTheRule(written)
 }
 
-// unsignedZeros is text, JSON text encoding/json wrote, with each number
-// written `-0` written `0`. A string, and every other number, `-0.5` among
-// them, is kept as text states it.
-func unsignedZeros(text []byte) []byte {
-	unsigned := make([]byte, 0, len(text))
+// numbersByTheRule is text, JSON text encoding/json wrote, with each number
+// written as WireJSON writes it. A string is kept as text states it.
+func numbersByTheRule(text []byte) ([]byte, error) {
+	ruled := make([]byte, 0, len(text))
 	quoted, escaped := false, false
-	for i, c := range text {
+	for at := 0; at < len(text); at++ {
+		c := text[at]
 		switch {
 		case escaped:
 			escaped = false
@@ -270,25 +274,46 @@ func unsignedZeros(text []byte) []byte {
 			quoted = c != '"'
 		case c == '"':
 			quoted = true
-		case negativeZeroAt(text, i):
+		case c == '-' || '0' <= c && c <= '9':
+			end := at + 1
+			for end < len(text) && bytes.IndexByte([]byte("0123456789+-.eE"), text[end]) >= 0 {
+				end++
+			}
+			number, err := numberText(text[at:end])
+			if err != nil {
+				return nil, err
+			}
+			ruled = append(ruled, number...)
+			at = end - 1
 			continue
 		}
-		unsigned = append(unsigned, c)
+		ruled = append(ruled, c)
 	}
-	return unsigned
+	return ruled, nil
 }
 
-// negativeZeroAt is whether text holds the number `-0` from at: a sign that
-// is no exponent's, as `1e-05`'s is, and `0` with no fraction or exponent
-// after it.
-func negativeZeroAt(text []byte, at int) bool {
-	if text[at] != '-' || at+1 == len(text) || text[at+1] != '0' {
-		return false
+// numberText is the JSON number token written as ECMA-262's Number::toString
+// writes the double nearest it, as encoding/json writes a float64, but for
+// negative zero, which it writes `-0`.
+func numberText(token []byte) ([]byte, error) {
+	f, err := strconv.ParseFloat(string(token), 64)
+	if err != nil {
+		return nil, &json.UnsupportedValueError{Str: string(token)}
 	}
-	if at > 0 && bytes.ContainsAny(text[at-1:at], "eE") {
-		return false
+	if f == 0 {
+		return []byte("0"), nil
 	}
-	return at+2 == len(text) || !bytes.ContainsAny(text[at+2:at+3], ".eE")
+	format := byte('f')
+	if abs := math.Abs(f); abs < 1e-6 || abs >= 1e21 {
+		format = 'e'
+	}
+	written := strconv.AppendFloat(nil, f, format, -1, 64)
+	// `1e-07` is written `1e-7`, as encoding/json writes it.
+	if n := len(written); format == 'e' && n >= 4 && written[n-4] == 'e' && written[n-3] == '-' && written[n-2] == '0' {
+		written[n-2] = written[n-1]
+		written = written[:n-1]
+	}
+	return written, nil
 }
 
 // payloadOf is payload as the JSON object the untyped wire carries, written

@@ -136,9 +136,21 @@ the coming release's, and gathers its changes as they land.
   where it was `5.0e-2`; one of 10^7 or more with a fraction, `12345678.5`
   where it was `1.23456785e7`; and one no double holds, as the double nearest
   it, `9007199254740993` as `9007199254740992`. Every JSON body and JSON form
-  part the SDK sends is written so. An `integer` member, and a value a model
-  carries without reading it, keep the value they were read as, laid out the
-  same way.
+  part the SDK sends is written so. An `integer` member keeps the value it
+  was read as, laid out the same way.
+- **Breaking:** a number a payload carries without reading it, as a member
+  of an open payload or an open extension that its model does not name, is
+  written as the double nearest it, as a `number` member is (protocol#154),
+  where it was written as the value it was read as: `9007199254740993` as
+  `9007199254740992`, and `0.10000000000000001` as `0.1`. An integer past
+  2^53 in magnitude is so written too, though a `Value` holds it exactly: a
+  reader that holds a number as a double does not (I-JSON, RFC 7493 § 2.2).
+  `Xynolog.WireJson.wireJson` does it, so a frame's payload emitted again,
+  the bus log, a kept value and the sign-in store's file each write such a
+  number so. An `integer` member, which Protocol bounds below 2^53, is
+  written as its digits, as it was. The number-cases test runs each case a
+  second time as a member a frame's payload carries without naming it, read
+  by the stream's frame reader and written back.
 - **Breaking:** the sign-in store's `tokens.json` is written in the one layout
   every Xynolog SDK writes it in, byte for byte: each object's members sorted
   by key at every depth, by code point, a member the SDK does not understand
@@ -721,7 +733,8 @@ the coming release's, and gathers its changes as they land.
   `number` member above lists: `1e-7` where it was `1.0e-7`, `0.05` where it
   was `5.0e-2`, `1e+21` where it was `1000000000000000000000`, and
   `12345678.5` where it was `1.23456785e7`. A value carried without being read
-  is laid out the same way. The writer is public as
+  is written as the double nearest it, as the entry above says. The writer is
+  public as
   `Xynolog.WireJson.wireJson`, a new module, and the conformance drivers
   write each line with it.
 - **Breaking:** a kept cache's value is no longer a `Double`: `Held` has no

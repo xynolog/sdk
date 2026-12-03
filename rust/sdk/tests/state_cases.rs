@@ -410,7 +410,12 @@ fn makers() -> Vec<Maker> {
                 let delay = whole_ms(field(made, "delayMs")?)?;
                 let client = client.clone();
                 Ok(Unit::HoverDwell(HoverDwell::new(
-                    move |annotation_id| client.beckon.hover(annotation_id),
+                    move |annotation_id| {
+                        client
+                            .beckon
+                            .hover(annotation_id)
+                            .expect("a hover is written")
+                    },
                     delay,
                 )))
             },

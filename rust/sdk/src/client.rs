@@ -100,24 +100,28 @@ impl Links {
 
     /// A signal to this client's own parts. A payload that does not
     /// serialize (`bus::payload_of`), one that holds a NaN or an infinity
-    /// among them, is not published, and no error is returned yet.
-    pub fn signal<C: Channel>(&self, payload: &C::Payload, envelope: Envelope) {
-        let _ = self.own.publish::<C>(payload, envelope);
+    /// among them, is not published, and its refusal is returned.
+    pub fn signal<C: Channel>(
+        &self,
+        payload: &C::Payload,
+        envelope: Envelope,
+    ) -> Result<(), XynologError> {
+        self.own.publish::<C>(payload, envelope)?;
+        Ok(())
     }
 
-    /// A report over the wire that nobody awaits. The transport tells its
-    /// failure stream of an emit it could not send, which is where a failure
-    /// of this one is heard. A payload that does not serialize
-    /// (`bus::payload_of`), one that holds a NaN or an infinity among them,
-    /// is not sent, and no error is returned yet.
-    pub fn report<C: Channel>(&self, payload: &C::Payload) {
-        let Ok(payload) = payload_of(payload) else {
-            return;
-        };
+    /// A report over the wire that nobody awaits. A payload that does not
+    /// serialize (`bus::payload_of`), one that holds a NaN or an infinity
+    /// among them, is not sent, and its refusal is returned. The transport
+    /// tells its failure stream of an emit it could not send, which is where
+    /// a failure of the send is heard.
+    pub fn report<C: Channel>(&self, payload: &C::Payload) -> Result<(), XynologError> {
+        let payload = payload_of(payload)?;
         let transport = self.transport.clone();
         tokio::spawn(async move {
             let _ = transport.emit(C::NAME, payload, Envelope::default()).await;
         });
+        Ok(())
     }
 }
 
@@ -335,5 +339,51 @@ impl XynologClient {
 impl Drop for XynologClient {
     fn drop(&mut self) {
         self.own.destroy();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::channels::{BRIDGED_CHANNELS, BrowseClick};
+    use crate::errors::TransportErrorCode;
+    use crate::testing::{FaultyTransport, as_id};
+    use crate::types::{AnchorRect, BrowseClickEvent};
+
+    #[tokio::test]
+    async fn a_report_holding_a_number_with_no_json_text_returns_the_refusal_and_sends_nothing() {
+        let transport = FaultyTransport::new(BRIDGED_CHANNELS, vec![]);
+        let wire: Arc<dyn Transport> = Arc::new(transport.clone());
+        let timing = ClientTiming::default();
+        let links = Links {
+            transport: wire.clone(),
+            wire: Bus::new(wire, timing),
+            own: EventBus::new(),
+            timing,
+        };
+        for number in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+            let click = BrowseClickEvent {
+                anchor_rect: Some(AnchorRect {
+                    x: number,
+                    y: 0.0,
+                    width: 1.0,
+                    height: 1.0,
+                    top: 0.0,
+                    right: 1.0,
+                    bottom: 1.0,
+                    left: 0.0,
+                }),
+                annotation_id: as_id("ann-1"),
+            };
+            match links.report::<BrowseClick>(&click) {
+                Err(XynologError::Transport(refusal)) => {
+                    assert_eq!(refusal.code, TransportErrorCode::Error, "{number}");
+                }
+                reported => panic!("a report at {number} gave {reported:?}"),
+            }
+        }
+        tokio::task::yield_now().await;
+        let sent = transport.emitted();
+        assert!(sent.is_empty(), "a refused report sent {sent:?}");
     }
 }

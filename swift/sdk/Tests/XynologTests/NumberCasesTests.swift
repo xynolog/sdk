@@ -7,9 +7,11 @@ import Testing
 
 // The writing of a `number` member, held to protocol/specs/src/json/number-cases.json, the table
 // every SDK's writing of a number runs. Each case's `read` is read as a generated model's `number`
-// member and written as the SDK writes to the gateway, and read as a `JSONValue` and written as
-// the SDK writes a stored value and a bus log line, and is written as the case's `written`, byte
-// for byte. A NaN or an infinity, which JSON holds no text for (RFC 8785 § 3.2.2.3), is refused.
+// member and written as the SDK writes to the gateway, read as a member an open extension carries
+// without naming it, a software generator's, and written as the SDK writes to the gateway, and
+// read as a `JSONValue` and written as the SDK writes a stored value and a bus log line, and is
+// written as the case's `written`, byte for byte. A NaN or an infinity, which JSON holds no text
+// for (RFC 8785 § 3.2.2.3), is refused.
 
 @Test func everyNumberIsWrittenAsItsCaseStates() throws {
   let cases = try required(Spec.read("json/number-cases.json").object, "cases").array
@@ -25,6 +27,27 @@ import Testing
       String(decoding: try wireJSON(model), as: UTF8.self) == "{\"semanticFloor\":\(written)}",
       "\(why)")
   }
+}
+
+@Test func everyNumberAnOpenExtensionCarriesIsWrittenAsItsCaseStates() throws {
+  let cases = try required(Spec.read("json/number-cases.json").object, "cases").array
+  for value in cases {
+    let row = try value.object
+    let why = try required(row, "why").text
+    let read = try required(row, "read").text
+    let written = try required(row, "written").text
+    let generator = try JSONDecoder().decode(
+      AgentSoftware.self, from: Data("{\"@type\":\"Software\",\"carried\":\(read)}".utf8))
+    let text = String(decoding: try wireJSON(generator), as: UTF8.self)
+    #expect(memberText("carried", in: text) == written, "\(why)")
+  }
+}
+
+/// The text `name`'s value is written as in `text`, an object whose members are scalars, in
+/// whatever order JSONEncoder writes them.
+private func memberText(_ name: String, in text: String) -> String? {
+  guard let start = text.range(of: "\"\(name)\":")?.upperBound else { return nil }
+  return String(text[start...].prefix { $0 != "," && $0 != "}" })
 }
 
 @Test func everyNumberAStoredValueOrABusLogLineHoldsIsWrittenAsItsCaseStates() throws {

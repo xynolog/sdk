@@ -15,7 +15,8 @@
 //! - an `Upload`: an upload's progress and the id of what it created;
 //! - a `Cached`: a query, sent when its `fresh` is called;
 //! - a `Claims`: a worker's claims, and each job it comes to hold;
-//! - nothing: a signal, fire-and-forget;
+//! - a `Result` of `()`: a signal, fire-and-forget, whose payload that
+//!   cannot be written is refused in the call;
 //! - a `Future` of an `Option<u64>`: a drive at the other participants, and
 //!   how many the gateway reached;
 //! - a typed stream: one channel's events, from now on.

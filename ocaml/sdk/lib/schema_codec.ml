@@ -97,20 +97,37 @@ let equal_scalar left right =
       compare_number (number left) (number right) = 0
   | _ -> left = right
 
-(* A [number] member's value written as every Xynolog SDK writes its float,
-   and an [integer] member's read with a point or an exponent written as its
-   digits. A value of no stated kind is carried as it was read, and so is a
-   literal past every finite float. *)
-let number_written kinds value =
-  let stated kind = Option.fold ~none:false ~some:(List.mem kind) kinds in
-  let as_float literal =
-    let n = float_of_string literal in
-    if Float.is_finite n then Record_reader.json_float n else value
-  in
+(* Whether [shape], one of its parts or one of its branches says [what] of a
+   value. *)
+let rec says what shape =
+  let shape = resolve shape in
+  what shape
+  || List.exists (says what) shape.all_of
+  || List.exists (says what) shape.variants
+
+(* A value a payload carries, which no shape that holds it says anything of:
+   each number in it written as every Xynolog SDK writes a number. *)
+let rec carried : Yojson.Raw.t -> Yojson.Raw.t = function
+  | (`Intlit _ | `Floatlit _) as number -> Record_reader.json_number number
+  | `List values -> `List (List.map carried values)
+  | `Assoc members ->
+      `Assoc (List.map (fun (key, value) -> (key, carried value)) members)
+  | (`Null | `Bool _ | `Stringlit _) as value -> value
+
+(* A [number] member's value written as every Xynolog SDK writes a number, and
+   an [integer] member's read with a point or an exponent written as its
+   digits. A number none of [holders] states a kind of is one a payload
+   carries, and is written as a [number] member's is. *)
+let number_written holders shape
+    (value : [ `Intlit of string | `Floatlit of string ]) =
+  let stated kind = Option.fold ~none:false ~some:(List.mem kind) shape.kinds in
   match value with
-  | `Intlit literal when stated Number -> as_float literal
-  | `Floatlit literal when stated Number || stated Integer -> as_float literal
-  | _ -> value
+  | `Intlit _ when stated Number -> Record_reader.json_number value
+  | `Floatlit _ when stated Number || stated Integer ->
+      Record_reader.json_number value
+  | _ when List.exists (says (fun shape -> shape.kinds <> None)) holders ->
+      (value :> Yojson.Raw.t)
+  | _ -> Record_reader.json_number value
 
 let check path condition = if condition then Ok () else malformed path
 
@@ -155,8 +172,14 @@ let reread fields reads =
 let by_name fields =
   List.sort (fun (left, _) (right, _) -> String.compare left right) fields
 
-let rec validate direction path shape value =
+let rec validate direction path shape value = hold direction path [] shape value
+
+(* [value] held to [shape] beside [around], the shapes that hold the same value
+   around it: the one [shape] is a part of, and the one it is a branch of
+   without its other branches. *)
+and hold direction path around shape value =
   let shape = resolve shape in
+  let holders = shape :: around in
   let* () = check path (allows_value shape value) in
   let* () =
     check path
@@ -170,24 +193,25 @@ let rec validate direction path shape value =
          ~some:(fun codes -> recognizes codes value)
          shape.recognized)
   in
-  let* value = validate_kind direction path shape value in
-  let* value = validate_variants direction path shape value in
-  validate_all direction path shape.all_of value
+  let* value = validate_kind direction path holders shape value in
+  let around_branch = { shape with variants = [] } :: around in
+  let* value = validate_variants direction path around_branch shape value in
+  validate_all direction path holders shape.all_of value
 
-and validate_all direction path parts value =
+and validate_all direction path around parts value =
   match parts with
   | [] -> Ok value
   | part :: rest ->
-      let* value = validate direction path part value in
-      validate_all direction path rest value
+      let* value = hold direction path around part value in
+      validate_all direction path around rest value
 
-and validate_kind direction path shape = function
+and validate_kind direction path holders shape = function
   | `Assoc fields ->
       let* () =
         check path
           (within Int.compare shape.min_members None (List.length fields))
       in
-      let* fields = validate_object direction path shape fields in
+      let* fields = validate_object direction path holders shape fields in
       Ok (`Assoc fields)
   | `List values -> (
       let* () =
@@ -196,10 +220,13 @@ and validate_kind direction path shape = function
              (List.length values))
       in
       match shape.items with
-      | None -> Ok (`List values)
       | Some item ->
           let* values = read_each (validate direction path item) values in
-          Ok (`List values))
+          Ok (`List values)
+      | None ->
+          if List.exists (says (fun shape -> shape.items <> None)) holders then
+            Ok (`List values)
+          else Ok (`List (List.map carried values)))
   | `Stringlit literal as value ->
       let content = text literal in
       let length =
@@ -222,10 +249,10 @@ and validate_kind direction path shape = function
                (fun numeric bound -> compare_number numeric (number bound))
                shape.minimum shape.maximum (number literal))
       in
-      Ok (number_written shape.kinds value)
+      Ok (number_written holders shape value)
   | (`Bool _ | `Null) as value -> Ok value
 
-and validate_object direction path shape received =
+and validate_object direction path holders shape received =
   let member key = List.assoc_opt key shape.members in
   let fields =
     match direction with
@@ -263,7 +290,18 @@ and validate_object direction path shape received =
             Ok [ (key, read) ])
       shape.members
   in
-  let fields = reread fields (List.concat members) in
+  let held key =
+    List.exists
+      (says (fun shape ->
+           List.mem_assoc key shape.members || shape.values <> None))
+      holders
+  in
+  let fields =
+    List.map
+      (fun (key, value) ->
+        if held key then (key, value) else (key, carried value))
+      (reread fields (List.concat members))
+  in
   let* () =
     Option.fold ~none:(Ok ())
       ~some:(fun names ->
@@ -303,7 +341,7 @@ and validate_object direction path shape received =
       in
       Ok (reread fields values)
 
-and validate_variants direction path shape value =
+and validate_variants direction path around shape value =
   match shape.variants with
   | [] -> Ok value
   | variants -> (
@@ -318,7 +356,7 @@ and validate_variants direction path shape value =
         | _ -> None
       in
       match selected with
-      | Some variant -> validate direction path variant value
+      | Some variant -> hold direction path around variant value
       | None -> (
           let candidates =
             List.filter (fun shape -> allows_value shape value) variants
@@ -326,14 +364,14 @@ and validate_variants direction path shape value =
           let rec try_rest first = function
             | [] -> first
             | variant :: rest -> (
-                match validate direction path variant value with
+                match hold direction path around variant value with
                 | Ok _ as read -> read
                 | Error _ -> try_rest first rest)
           in
           match candidates with
           | [] -> malformed path
           | first :: rest -> (
-              match validate direction path first value with
+              match hold direction path around first value with
               | Ok _ as read -> read
               | Error _ as fault -> try_rest fault rest)))
 

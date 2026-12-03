@@ -305,10 +305,10 @@ var calls = map[string]call{
 	},
 	"browse.kb": func(ctx context.Context, c *xynolog.Client, a args) { _, _ = c.Browse.Kb(ctx) },
 	"browse.click": func(_ context.Context, c *xynolog.Client, a args) {
-		c.Browse.Click(a.aid("annotationId"), optional[api.AnchorRect](a, "anchorRect"))
+		_ = c.Browse.Click(a.aid("annotationId"), optional[api.AnchorRect](a, "anchorRect"))
 	},
-	"browse.openResource":   func(_ context.Context, c *xynolog.Client, a args) { c.Browse.OpenResource(a.rid("resourceId")) },
-	"browse.resourceViewed": func(_ context.Context, c *xynolog.Client, a args) { c.Browse.ResourceViewed(a.rid("resourceId")) },
+	"browse.openResource":   func(_ context.Context, c *xynolog.Client, a args) { _ = c.Browse.OpenResource(a.rid("resourceId")) },
+	"browse.resourceViewed": func(_ context.Context, c *xynolog.Client, a args) { _ = c.Browse.ResourceViewed(a.rid("resourceId")) },
 	"mark.annotation": func(ctx context.Context, c *xynolog.Client, a args) {
 		_, _ = c.Mark.Annotation(ctx, decodeInto[api.CreateAnnotationRequest](a, a.given["input"]))
 	},
@@ -324,22 +324,22 @@ var calls = map[string]call{
 		_, _ = c.Mark.Delegate(a.rid("resourceId"), decodeInto[api.MarkJobParams](a, a.given["params"])).Wait(ctx)
 	},
 	"mark.request": func(_ context.Context, c *xynolog.Client, a args) {
-		c.Mark.Request(a.rid("source"), decodeInto[api.AnnotationSelector](a, a.given["selector"]), api.Motivation(a.text("motivation")))
+		_ = c.Mark.Request(a.rid("source"), decodeInto[api.AnnotationSelector](a, a.given["selector"]), api.Motivation(a.text("motivation")))
 	},
 	"mark.submit": func(_ context.Context, c *xynolog.Client, a args) {
-		c.Mark.Submit(decodeInto[api.MarkSubmitEvent](a, a.given["input"]))
+		_ = c.Mark.Submit(decodeInto[api.MarkSubmitEvent](a, a.given["input"]))
 	},
 	"mark.reportDeleteError": func(_ context.Context, c *xynolog.Client, a args) {
-		c.Mark.ReportDeleteError(decodeInto[api.ResourceErrorEvent](a, a.given["input"]))
+		_ = c.Mark.ReportDeleteError(decodeInto[api.ResourceErrorEvent](a, a.given["input"]))
 	},
 	"bind.body": func(ctx context.Context, c *xynolog.Client, a args) {
 		_ = c.Bind.Body(ctx, a.rid("resourceId"), a.aid("annotationId"), decodeInto[[]api.BindBodyOperation](a, a.given["operations"]))
 	},
 	"bind.initiate": func(_ context.Context, c *xynolog.Client, a args) {
-		c.Bind.Initiate(decodeInto[api.BindInitiateCommand](a, a.given["input"]))
+		_ = c.Bind.Initiate(decodeInto[api.BindInitiateCommand](a, a.given["input"]))
 	},
 	"bind.reportBodyError": func(_ context.Context, c *xynolog.Client, a args) {
-		c.Bind.ReportBodyError(decodeInto[api.ResourceErrorEvent](a, a.given["input"]))
+		_ = c.Bind.ReportBodyError(decodeInto[api.ResourceErrorEvent](a, a.given["input"]))
 	},
 	"gather.annotation": func(ctx context.Context, c *xynolog.Client, a args) {
 		_, _ = c.Gather.Annotation(a.rid("resourceId"), a.aid("annotationId"), optional[api.GatherAnnotationOptions](a, "options")).Wait(ctx)
@@ -355,7 +355,7 @@ var calls = map[string]call{
 		_, _ = c.Match.Search(a.rid("resourceId"), a.aid("referenceId"), gathered, optional[api.MatchSearchOptions](a, "options")).Wait(ctx)
 	},
 	"match.requestSearch": func(_ context.Context, c *xynolog.Client, a args) {
-		c.Match.RequestSearch(decodeInto[api.MatchSearchRequest](a, a.given["input"]), a.text("correlationId"))
+		_ = c.Match.RequestSearch(decodeInto[api.MatchSearchRequest](a, a.given["input"]), a.text("correlationId"))
 	},
 	"match.resources": func(ctx context.Context, c *xynolog.Client, a args) {
 		fresh(ctx, c.Match.Resources(a.text("search"), optional[api.ResourceSearchFilters](a, "filters")))
@@ -387,7 +387,7 @@ var calls = map[string]call{
 			Content: decodeInto[string](a, stated["content"]),
 		})
 	},
-	"yield.clone": func(_ context.Context, c *xynolog.Client, a args) { c.Yield.Clone() },
+	"yield.clone": func(_ context.Context, c *xynolog.Client, a args) { _ = c.Yield.Clone() },
 	"beckon.attention": func(ctx context.Context, c *xynolog.Client, a args) {
 		_, _ = c.Beckon.Attention(ctx, a.rid("resourceId"), optional[api.AnnotationId](a, "annotationId"))
 	},
@@ -401,9 +401,9 @@ var calls = map[string]call{
 		_, _ = c.Beckon.SparkleAll(ctx, a.aid("annotationId"))
 	},
 	"beckon.hover": func(_ context.Context, c *xynolog.Client, a args) {
-		c.Beckon.Hover(optional[api.AnnotationId](a, "annotationId"))
+		_ = c.Beckon.Hover(optional[api.AnnotationId](a, "annotationId"))
 	},
-	"beckon.sparkle": func(_ context.Context, c *xynolog.Client, a args) { c.Beckon.Sparkle(a.aid("annotationId")) },
+	"beckon.sparkle": func(_ context.Context, c *xynolog.Client, a args) { _ = c.Beckon.Sparkle(a.aid("annotationId")) },
 	"job.status": func(ctx context.Context, c *xynolog.Client, a args) {
 		_, _ = c.Job.Status(ctx, a.jid("jobId"))
 	},

@@ -1,8 +1,9 @@
 {-# LANGUAGE OverloadedStrings #-}
 
--- | Every case of json/number-cases.json: a `number` member read as the case
--- states it, through the model that holds it, and written as the wire writes
--- it, byte for byte.
+-- | Every case of json/number-cases.json, read as the case states it and
+-- written as the wire writes it, byte for byte: as a `number` member, through
+-- the model that holds it, and as a member a frame's open payload carries
+-- without naming it, through the stream's reader of a frame.
 module NumberCases (numberCases) where
 
 import Control.Monad (forM_, unless, when)
@@ -17,7 +18,8 @@ import Data.Text (Text)
 import Data.Text qualified as Text
 import Data.Text.Encoding (encodeUtf8)
 import System.FilePath ((</>))
-import Xynolog.Types (JobProgress)
+import Xynolog.Internal.StreamFrame (ReadFrame (..), readFrame)
+import Xynolog.Types (BusFrame (..), JobProgress)
 import Xynolog.WireJson (wireJson)
 
 readTable :: FilePath -> FilePath -> IO Value
@@ -33,6 +35,17 @@ stated _ _ = ioError (userError "a number case is not an object")
 progressOf :: Text -> Bytes.ByteString
 progressOf number = "{\"percentage\":" <> encodeUtf8 number <> "}"
 
+-- | A frame's payload whose one member, `carried`, no shape names.
+carriedOf :: Text -> Text
+carriedOf number = "{\"carried\":" <> number <> "}"
+
+-- | Fails unless the number read as @asRead@ was written as @expected@.
+holds :: Text -> Text -> Bytes.ByteString -> Bytes.ByteString -> IO ()
+holds why asRead wire expected =
+  unless
+    (wire == expected)
+    (ioError (userError (Text.unpack why ++ ": " ++ Text.unpack asRead ++ " was written " ++ Char8.unpack wire ++ ", not " ++ Char8.unpack expected)))
+
 numberCases :: FilePath -> IO ()
 numberCases root = do
   table <- readTable root "json/number-cases.json"
@@ -45,8 +58,9 @@ numberCases root = do
     asRead <- stated "read" row
     written <- stated "written" row
     progress <- either (\problem -> ioError (userError (Text.unpack why ++ ": " ++ problem))) pure (eitherDecodeStrict' (progressOf asRead) :: Either String JobProgress)
-    let wire = Lazy.toStrict (wireJson progress)
-    unless
-      (wire == progressOf written)
-      (ioError (userError (Text.unpack why ++ ": " ++ Text.unpack asRead ++ " was written " ++ Char8.unpack wire ++ ", not " ++ Text.unpack written)))
-  putStrLn ("PASS json/number-cases.json: " ++ show (length cases) ++ " numbers written as ECMA-262 writes them")
+    holds why asRead (Lazy.toStrict (wireJson progress)) (progressOf written)
+    frame <- case readFrame ("{\"channel\":\"job:report-progress\",\"payload\":" <> carriedOf asRead <> "}") of
+      Accepted frame -> pure frame
+      unread -> ioError (userError (Text.unpack why ++ ": the frame carrying " ++ Text.unpack asRead ++ " was not read: " ++ show unread))
+    holds why asRead (Lazy.toStrict (wireJson (busFramePayload frame))) (encodeUtf8 (carriedOf written))
+  putStrLn ("PASS json/number-cases.json: " ++ show (length cases) ++ " numbers written as ECMA-262 writes them, as a number member and as a member an open payload carries")

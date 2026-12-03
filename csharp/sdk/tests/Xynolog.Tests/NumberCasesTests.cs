@@ -6,10 +6,12 @@ using Xunit;
 
 namespace Xynolog.Tests;
 
-// protocol/specs/src/json/number-cases.json: the text every SDK writes a `number` member as. Each case's `read` is read
-// as a number member of a model, a prompt score's score and a word's position in a line of anchored text, and the model
-// is written back: each number is written as the case's `written`, byte for byte. A NaN or an infinity has no text, and
-// RFC 8785 refuses to write one: so does every writer of a number.
+// protocol/specs/src/json/number-cases.json: the text every SDK writes a number a payload holds as, whether or not it
+// reads it. Each case's `read` is read as a number member of a model, a prompt score's score and a word's position in a
+// line of anchored text, and the model is written back. It is read again as a member no type names: of a frame's
+// payload, at its top and within a list, the frame read as the transport reads one and its payload emitted, and of an
+// open model's other members, the model written back. Each number is written as the case's `written`, byte for byte. A
+// NaN or an infinity has no text, and RFC 8785 refuses to write one: so does every writer of a number.
 public sealed partial class TransportTests
 {
     [Fact]
@@ -27,6 +29,31 @@ public sealed partial class TransportTests
             Assert.True(score == "{\"candidate\":0,\"score\":" + written + "}", why + ": " + read + " as a score is written " + score);
             var line = JsonSerializer.Serialize(JsonSerializer.Deserialize<AnchoredTextExtractedEntryLinesItem>("{\"p\":1,\"y\":0,\"h\":0,\"words\":[[" + read + ",0,0,1]]}"));
             Assert.True(line == "{\"p\":1,\"y\":0,\"h\":0,\"words\":[[" + written + ",0,0,1]]}", why + ": " + read + " as a word's position is written " + line);
+        }
+    }
+
+    [Fact]
+    public async Task NumbersAPayloadCarriesRunTheSharedCases()
+    {
+        using var table = ReadSpec("json/number-cases.json");
+        var cases = table.RootElement.GetProperty("cases").EnumerateArray().ToArray();
+        Assert.NotEmpty(cases);
+        using var server = new Handler();
+        using var client = new HttpClient(server);
+        using var transport = new HttpTransport("http://unit.test", "token", [], new TransportTiming(), httpClient: client);
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        foreach (var row in cases)
+        {
+            var why = Text(row, "why");
+            var read = Text(row, "read");
+            var written = Text(row, "written");
+            var frame = JsonSerializer.Deserialize<BusFrame>("{\"channel\":\"browse:click\",\"payload\":{\"carried\":" + read + ",\"within\":[" + read + "]}}")
+                ?? throw new InvalidOperationException("A frame is null.");
+            await transport.EmitAsync(frame.Channel, frame.Payload, cancellation: deadline.Token);
+            var sent = (await server.Emits.Reader.ReadAsync(deadline.Token)).Body.GetProperty("payload").GetRawText();
+            Assert.True(sent == "{\"carried\":" + written + ",\"within\":[" + written + "]}", why + ": " + read + " carried in an emitted payload is sent " + sent);
+            var agent = JsonSerializer.Serialize(JsonSerializer.Deserialize<AgentSoftware>("{\"@type\":\"Software\",\"carried\":" + read + "}"));
+            Assert.True(agent == "{\"@type\":\"Software\",\"carried\":" + written + "}", why + ": " + read + " among an open model's other members is written " + agent);
         }
     }
 

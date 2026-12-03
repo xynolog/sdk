@@ -13,7 +13,8 @@ type frame =
       channel : 'a Bus_registry.channel;
       trace : Records.Trace_carrier.t option;
       source : Yojson.Safe.t;
-          (** The payload as it came, the gateway's stamps and all. *)
+          (** The payload as it came, the gateway's stamps and all, each number
+              in it as the float nearest it, as the frame carries it. *)
       payload : ('a Bus_registry.decoded, Bus_registry.decode_error) result;
     }
       -> frame

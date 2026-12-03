@@ -368,7 +368,13 @@ var makers = map[string]func(r *run, made map[string]any) (xynolog.StateUnit, er
 		if err != nil {
 			return nil, err
 		}
-		return state.NewHoverDwell(r.client.Beckon.Hover, delay), nil
+		// A hover's payload is an annotation's id, which always writes: an error is this run broken.
+		say := func(annotationID *api.AnnotationId) {
+			if err := r.client.Beckon.Hover(annotationID); err != nil {
+				panic(err)
+			}
+		}
+		return state.NewHoverDwell(say, delay), nil
 	},
 	"gather": func(r *run, made map[string]any) (xynolog.StateUnit, error) {
 		resource, err := decoded[api.ResourceId](made["resourceId"])

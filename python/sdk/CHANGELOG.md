@@ -178,6 +178,18 @@ the coming release's, and gathers its changes as they land.
   `json/number-cases.json` over the wire: each case's text read off a
   gateway's stream as a `number` member, emitted again, and held to the
   text the emit's body writes, byte for byte.
+- **Breaking:** an integer past 2^53 in magnitude is written as the double
+  nearest it, by the rule above (protocol#154): `9007199254740993` as
+  `9007199254740992`, and `10**21` as `1e+21`, where each was written as all
+  its digits. A reader that holds a number as a double does not
+  hold one exactly (I-JSON, RFC 7493 § 2.2). This is the text a payload's
+  open members, a frame carried and emitted again, the bus log and the
+  sign-in store write such a number as; an `integer` member, which Protocol
+  bounds below 2^53, is written as its digits, as it was. One past the
+  greatest double is refused with the `ValueError` an infinity is. The
+  number-cases test runs each case a second time as a member a frame's
+  payload carries without naming it, emitted again as the transport
+  delivered it.
 - The wire driver's frame line carries the trace the frame was delivered in
   (`trace`, the frame's `Frame.trace`), and none where it was delivered in
   none, as Protocol's `ConformanceDriverLine` states (protocol#151). A

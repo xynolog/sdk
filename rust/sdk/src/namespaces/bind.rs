@@ -41,14 +41,14 @@ impl BindNamespace for Bind {
     }
 
     /// Signal: a binding is wanted for an annotation.
-    fn initiate(&self, input: BindInitiateCommand) {
+    fn initiate(&self, input: BindInitiateCommand) -> Result<(), XynologError> {
         self.links
-            .signal::<BindInitiate>(&input, Envelope::default());
+            .signal::<BindInitiate>(&input, Envelope::default())
     }
 
     /// Signal: a body update failed where nothing could show it.
-    fn report_body_error(&self, input: ResourceErrorEvent) {
+    fn report_body_error(&self, input: ResourceErrorEvent) -> Result<(), XynologError> {
         self.links
-            .signal::<BindBodyError>(&input, Envelope::default());
+            .signal::<BindBodyError>(&input, Envelope::default())
     }
 }

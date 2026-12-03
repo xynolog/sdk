@@ -158,7 +158,12 @@ impl MarkNamespace for Mark {
     }
 
     /// Signal: a new annotation is wanted on `source`.
-    fn request(&self, source: &ResourceId, selector: AnnotationSelector, motivation: Motivation) {
+    fn request(
+        &self,
+        source: &ResourceId,
+        selector: AnnotationSelector,
+        motivation: Motivation,
+    ) -> Result<(), XynologError> {
         self.links.signal::<MarkRequested>(
             &MarkRequestedEvent {
                 source: source.clone(),
@@ -166,18 +171,18 @@ impl MarkNamespace for Mark {
                 motivation,
             },
             Envelope::default(),
-        );
+        )
     }
 
     /// Signal: submit the annotation that is pending.
-    fn submit(&self, input: MarkSubmitEvent) {
-        self.links.signal::<MarkSubmit>(&input, Envelope::default());
+    fn submit(&self, input: MarkSubmitEvent) -> Result<(), XynologError> {
+        self.links.signal::<MarkSubmit>(&input, Envelope::default())
     }
 
     /// Signal: a delete failed where nothing could show it. Said by whoever
     /// awaited [`delete`](Self::delete), which knows the resource.
-    fn report_delete_error(&self, input: ResourceErrorEvent) {
+    fn report_delete_error(&self, input: ResourceErrorEvent) -> Result<(), XynologError> {
         self.links
-            .signal::<MarkDeleteError>(&input, Envelope::default());
+            .signal::<MarkDeleteError>(&input, Envelope::default())
     }
 }

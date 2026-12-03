@@ -131,9 +131,13 @@ pub trait BrowseNamespace {
         sort: Option<BrowseDirectoryRequestSort>,
     ) -> impl Future<Output = Result<BrowseDirectoryResultResponse, XynologError>> + Send;
     fn kb(&self) -> impl Future<Output = Result<KbDescription, XynologError>> + Send;
-    fn click(&self, annotation_id: &AnnotationId, anchor_rect: Option<AnchorRect>);
-    fn open_resource(&self, resource_id: &ResourceId);
-    fn resource_viewed(&self, resource_id: &ResourceId);
+    fn click(
+        &self,
+        annotation_id: &AnnotationId,
+        anchor_rect: Option<AnchorRect>,
+    ) -> Result<(), XynologError>;
+    fn open_resource(&self, resource_id: &ResourceId) -> Result<(), XynologError>;
+    fn resource_viewed(&self, resource_id: &ResourceId) -> Result<(), XynologError>;
 }
 
 /// Annotations: their creation and removal, a resource's own metadata, and the annotating of a resource delegated as a job.
@@ -166,9 +170,14 @@ pub trait MarkNamespace {
         resource_id: &ResourceId,
         params: MarkJobParams,
     ) -> Delegation<MarkJobCompleteCommand>;
-    fn request(&self, source: &ResourceId, selector: AnnotationSelector, motivation: Motivation);
-    fn submit(&self, input: MarkSubmitEvent);
-    fn report_delete_error(&self, input: ResourceErrorEvent);
+    fn request(
+        &self,
+        source: &ResourceId,
+        selector: AnnotationSelector,
+        motivation: Motivation,
+    ) -> Result<(), XynologError>;
+    fn submit(&self, input: MarkSubmitEvent) -> Result<(), XynologError>;
+    fn report_delete_error(&self, input: ResourceErrorEvent) -> Result<(), XynologError>;
 }
 
 /// Linking a reference to what it refers to.
@@ -179,8 +188,8 @@ pub trait BindNamespace {
         annotation_id: &AnnotationId,
         operations: Vec<BindBodyOperation>,
     ) -> impl Future<Output = Result<(), XynologError>> + Send;
-    fn initiate(&self, input: BindInitiateCommand);
-    fn report_body_error(&self, input: ResourceErrorEvent);
+    fn initiate(&self, input: BindInitiateCommand) -> Result<(), XynologError>;
+    fn report_body_error(&self, input: ResourceErrorEvent) -> Result<(), XynologError>;
 }
 
 /// Assembling the context a model is given, and what refers to a resource.
@@ -211,7 +220,11 @@ pub trait MatchNamespace {
         context: GatheredContext,
         options: Option<MatchSearchOptions>,
     ) -> Running<MatchSearchResult, XynologError>;
-    fn request_search(&self, input: MatchSearchRequest, correlation_id: &str);
+    fn request_search(
+        &self,
+        input: MatchSearchRequest,
+        correlation_id: &str,
+    ) -> Result<(), XynologError>;
     fn resources(
         &self,
         search: &str,
@@ -239,7 +252,7 @@ pub trait YieldNamespace {
         &self,
         options: CreateFromTokenOptions,
     ) -> impl Future<Output = Result<CreateResourceResponse, XynologError>> + Send;
-    fn clone(&self);
+    fn clone(&self) -> Result<(), XynologError>;
 }
 
 /// Attention: driving the other participants' viewers, and this viewer's own signals.
@@ -261,8 +274,8 @@ pub trait BeckonNamespace {
         &self,
         annotation_id: &AnnotationId,
     ) -> impl Future<Output = Result<Option<u64>, XynologError>> + Send;
-    fn hover(&self, annotation_id: Option<&AnnotationId>);
-    fn sparkle(&self, annotation_id: &AnnotationId);
+    fn hover(&self, annotation_id: Option<&AnnotationId>) -> Result<(), XynologError>;
+    fn sparkle(&self, annotation_id: &AnnotationId) -> Result<(), XynologError>;
 }
 
 /// Jobs: their lifecycle as it is announced, their status, their cancellation, and, for a worker, the claiming of them.

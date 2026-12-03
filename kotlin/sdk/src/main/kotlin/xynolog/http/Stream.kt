@@ -58,6 +58,7 @@ import xynolog.types.PersistedEventId
 import xynolog.types.ServiceTelemetryLogLinesBusOpsItem
 import xynolog.types.TraceCarrier
 import xynolog.types.wireJson
+import xynolog.types.wireText
 import java.io.IOException
 import kotlin.random.Random
 import kotlin.time.TimeSource
@@ -352,7 +353,7 @@ internal class Stream(
             pendingReplies = router.awaited().ifEmpty { null },
         )
         val conn = nextConn++
-        val job = scope.launch { connection(conn, token, wireJson.encodeToString(BusSubscribeRequest.serializer(), body)) }
+        val job = scope.launch { connection(conn, token, wireText(BusSubscribeRequest.serializer(), body)) }
         connections[conn] = Connection(job, token, keepPrevious, if (keepPrevious) previous else emptyList())
         connecting = conn
     }

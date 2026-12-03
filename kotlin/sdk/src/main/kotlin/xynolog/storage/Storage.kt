@@ -11,6 +11,7 @@ import xynolog.bus.readAt
 import xynolog.bus.shapeOf
 import xynolog.cache.CachePersister
 import xynolog.types.wireJson
+import xynolog.types.wireText
 import java.math.BigDecimal
 import java.util.concurrent.ConcurrentHashMap
 
@@ -150,12 +151,12 @@ public class StoragePersister<K : Any, V : Any>(
     }
 
     /** An entry's value as the document writes it. */
-    override fun written(key: K, value: V): String = wireJson.encodeToJsonElement(this.value, value).toString()
+    override fun written(key: K, value: V): String = wireText(this.value, value)
 
     override fun save(entries: Map<K, String>) {
         val now = BigDecimal.valueOf(System.currentTimeMillis())
         val stored = entries.map { (k, valueText) ->
-            val keyText = wireJson.encodeToJsonElement(key, k).toString()
+            val keyText = wireText(key, k)
             val before = written[keyText]
             Triple(keyText, valueText, if (before != null && before.first == valueText) before.second else now)
         }.toMutableList()

@@ -8,10 +8,8 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.booleanOrNull
 import xynolog.annotations.BY_CODE_POINT
 import xynolog.bus.readOf
 import xynolog.errors.SignInError
@@ -21,8 +19,7 @@ import xynolog.session.tokenExpiry
 import xynolog.types.AccessToken
 import xynolog.types.SignIn
 import xynolog.types.StoredSession
-import xynolog.types.finite
-import xynolog.types.numberText
+import xynolog.types.numbered
 import xynolog.types.wireJson
 import java.nio.file.FileSystems
 import java.nio.file.Files
@@ -42,14 +39,14 @@ import kotlin.concurrent.withLock
  * level beyond `indent`, each member and each item on a line of its own, a
  * member as `"name": value`, an object's members in the order of their names
  * by code point at every depth, `{}` and `[]` when empty, a string as the wire
- * writes one, and a number by the number writer.
+ * writes one, and a number as the wire's writer writes it ([numbered]).
  */
 private fun laidOut(value: JsonElement, indent: String): String {
     val inner = "$indent  "
     return when (value) {
         is JsonObject -> if (value.isEmpty()) "{}" else value.keys.sortedWith(BY_CODE_POINT).joinToString(",\n", "{\n", "\n$indent}") { "$inner${JsonPrimitive(it)}: ${laidOut(value.getValue(it), inner)}" }
         is JsonArray -> if (value.isEmpty()) "[]" else value.joinToString(",\n", "[\n", "\n$indent]") { "$inner${laidOut(it, inner)}" }
-        is JsonPrimitive -> if (value.isString || value is JsonNull || value.booleanOrNull != null) value.toString() else numberText(finite(value.content.toDouble()))
+        is JsonPrimitive -> numbered(value).toString()
     }
 }
 

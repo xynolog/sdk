@@ -90,8 +90,13 @@ let payload_codecs () =
     | _ -> Alcotest.fail "expected a payload fault"
   in
   let module C = Bus.Channels in
-  round_trip C.browse_resource_requested
-    {|{"resourceId":"res-1","extension":[null,0.123456789012345678901,1e1000000000]}|};
+  Alcotest.(check string)
+    "a carried number written as the float nearest it"
+    {|{"resourceId":"res-1","extension":[null,0.12345678901234568,1e1000000000]}|}
+    (Bus.encode
+       (Result.get_ok
+          (Bus.decode C.browse_resource_requested
+             {|{"resourceId":"res-1","extension":[null,0.123456789012345678901,1e1000000000]}|})));
   round_trip C.job_cancel_ok {|{"response":{"cancelled":true}}|};
   round_trip C.mark_archive_ok "{}";
   round_trip C.yield_created
