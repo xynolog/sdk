@@ -33,6 +33,7 @@ import xynolog.types.ConformanceDriverLineOk
 import xynolog.types.ConformanceDriverLineReady
 import xynolog.types.ConformanceDriverLineUnsupported
 import xynolog.types.ConformanceFailure
+import xynolog.types.HttpStatus
 import java.io.FileDescriptor
 import java.io.FileOutputStream
 import java.io.PrintStream
@@ -56,7 +57,7 @@ public object Say {
 /** A failure as the suite reads one: the SDK's code, the status a server stated and what kind of failure a job's worker said it was, each where there is one, and its words. */
 public fun failure(error: Exception): ConformanceFailure = ConformanceFailure(
     code = (error as? XynologError)?.let(::codeOf),
-    status = (error as? TransportError)?.status?.toLong(),
+    status = (error as? TransportError)?.status?.let { HttpStatus(it.toLong()) },
     failureClass = (error as? JobError)?.failureClass,
     detail = error.message ?: "",
 )
