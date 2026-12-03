@@ -8593,6 +8593,15 @@ export interface tables {
     bucket: JobsStorageBucket;
   };
   /**
+   * librarian/answer-formats.json: the element of the array each prompt that
+   * asks for elements asks a model for.
+   */
+  LibrarianAnswerFormats: {
+    /** The rule the table states, in prose. */
+    $comment: string;
+    formats: LibrarianAnswerFormatsFormatsItem[];
+  };
+  /**
    * retry/rules.json: what each of the five retry rules retries, as sets.
    * retry/cases.json's rows are examples of them.
    */
@@ -9584,6 +9593,18 @@ export type JobsStorageBucket = {
   name: string;
   /** The component schema each of the bucket's values is. */
   record: string;
+};
+
+export type LibrarianAnswerFormatsFormatsItem = {
+  /**
+   * A prompt that asks for elements, as librarian/prompt-cases.json's
+   * `elements` names it.
+   */
+  name: string;
+  /** What an element is, in prose. */
+  about: string;
+  /** The JSON Schema of one element of the answer. */
+  element: unknown;
 };
 
 /** A boot pass or a bus request, asked about a response's status. */

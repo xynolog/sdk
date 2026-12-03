@@ -16149,6 +16149,50 @@ extension LastEventIds: Held {
   public static var heldShape: Shape { Shape(ref: "LastEventIds") }
 }
 
+public struct LibrarianAnswerFormats: Codable, Sendable, Hashable {
+  public var comment: String
+  public var formats: [LibrarianAnswerFormatsFormatsItem]
+  public init(comment: String, formats: [LibrarianAnswerFormatsFormatsItem]) {
+    self.comment = comment
+    self.formats = formats
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["$comment", "formats"], in: "LibrarianAnswerFormats")
+    self.comment = try c.value("$comment")
+    self.formats = try c.value("formats")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.comment, as: "$comment")
+    try c.encode(self.formats, as: "formats")
+  }
+}
+
+public struct LibrarianAnswerFormatsFormatsItem: Codable, Sendable, Hashable {
+  public var name: String
+  public var about: String
+  public var element: JSONValue
+  public init(name: String, about: String, element: JSONValue) {
+    self.name = name
+    self.about = about
+    self.element = element
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["name", "about", "element"], in: "LibrarianAnswerFormatsFormatsItem")
+    self.name = try c.value("name")
+    self.about = try c.value("about")
+    self.element = try c.value("element")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.name, as: "name")
+    try c.encode(self.about, as: "about")
+    try c.encode(self.element, as: "element")
+  }
+}
+
 public struct LibrarianConfig: Codable, Sendable, Hashable {
   public var kb: KbIdentity
   public var gatewayUrl: String

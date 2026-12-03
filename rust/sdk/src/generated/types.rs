@@ -14920,6 +14920,29 @@ pub struct LastEventIds(pub std::collections::BTreeMap<ResourceId, PersistedEven
 schema!(LastEventIds);
 held!(LastEventIds);
 
+/// librarian/answer-formats.json: the element of the array each prompt that asks for elements asks a model for.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct LibrarianAnswerFormats {
+    /// The rule the table states, in prose.
+    #[serde(rename = "$comment")]
+    pub _comment: String,
+    pub formats: Vec<LibrarianAnswerFormatsFormatsItem>,
+}
+
+schema!(LibrarianAnswerFormats);
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct LibrarianAnswerFormatsFormatsItem {
+    /// A prompt that asks for elements, as librarian/prompt-cases.json's `elements` names it.
+    pub name: String,
+    /// What an element is, in prose.
+    pub about: String,
+    /// The JSON Schema of one element of the answer.
+    pub element: serde_json::Value,
+}
+
 /// Everything a Librarian reads at boot: nothing in it is defaulted by the Librarian. Whoever starts a Librarian writes it, from the knowledge base's stack documents, and the Librarian reads it from the path its `--config` flag names. This schema is the contract, and a Librarian needs no launcher. Started without `--config`, or with a path that names no file, the Librarian refuses to start and says which. No secret is a value here: the graph database's password, an embedding provider's key and a model provider's key are each named by the environment variable that holds it, and the Librarian's own service account is `XYNOLOG_OIDC_CLIENT_ID` and `XYNOLOG_OIDC_CLIENT_SECRET` in its environment. A document that does not validate is refused at boot, naming each failing field.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]

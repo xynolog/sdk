@@ -8,6 +8,12 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- The Librarian's answer formats (protocol#157),
+  `servicetables.LibrarianAnswerFormats`, an `api.LibrarianAnswerFormats`,
+  with the other tables the services keep to: the schema of one element a
+  prompt asks a model for, by the prompt's name (`score`,
+  `reference-suggestions`), as it is sent: the schema's body, without its
+  `$schema` and `$id`.
 - `api.JobEventKind`, Protocol's kinds of a delegation's event. A
   `JobEvent`'s JSON names its kind by it.
 - A type for ten of Protocol's tables that no service keeps, each typed by

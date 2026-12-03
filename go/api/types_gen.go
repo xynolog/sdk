@@ -10581,6 +10581,32 @@ type KnowledgeIndexSpecWeaver struct {
 // resource's id, the id of the last recorded event delivered on it.
 type LastEventIds map[ResourceId]PersistedEventId
 
+// LibrarianAnswerFormats librarian/answer-formats.json: the element of the
+// array each prompt that asks for elements asks a model for.
+type LibrarianAnswerFormats struct {
+	// Comment The rule the table states, in prose.
+	Comment string                              `json:"$comment"`
+	Formats []LibrarianAnswerFormatsFormatsItem `json:"formats"`
+}
+
+// MarshalJSON writes v, each list its schema requires that Go holds as nil
+// written as the empty list.
+func (v LibrarianAnswerFormats) MarshalJSON() ([]byte, error) {
+	type written LibrarianAnswerFormats
+	v.Formats = listOf(v.Formats)
+	return json.Marshal(written(v))
+}
+
+type LibrarianAnswerFormatsFormatsItem struct {
+	// Name A prompt that asks for elements, as librarian/prompt-cases.json's
+	// `elements` names it.
+	Name string `json:"name"`
+	// About What an element is, in prose.
+	About string `json:"about"`
+	// Element The JSON Schema of one element of the answer.
+	Element any `json:"element"`
+}
+
 // LibrarianConfig Everything a Librarian reads at boot: nothing in it is
 // defaulted by the Librarian. Whoever starts a Librarian writes it, from the
 // knowledge base's stack documents, and the Librarian reads it from the path

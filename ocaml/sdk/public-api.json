@@ -193,6 +193,7 @@
     "lib/kept_places.ml": "75c27c9d3e86c6c8adca7b56ffc0b60118db2f9356e5617975470cd6eec1a8e0",
     "lib/kept_queries.ml": "a45ea31880a23fc9273e85a4e3f70a8c0bd4290bceb2e58e0b942c19ec95ad52",
     "lib/kept_renewal.ml": "3c69043d8304fa35dcbe80e5322ea71bb0f39d7ee57e4d772cc789b1de36ddee",
+    "lib/librarian_answer_formats.ml": "8ed08595b88e232fbd7e7546682948dd0bc7c424383effa9b49866c25928b507",
     "lib/live_facts.ml": "9f647efbe44a37bc76eb655ce6cbd34bd7f1ce8ea14e1fbf197bd5fc23e0411c",
     "lib/live_query.ml": "a8f262a3b8b26db25c0b2675bba550ed0f7c109cf5ae7b6e2311dde2f3902a97",
     "lib/live_query.mli": "e1c16b290cfa21d2581d0bf1a413aa1aee95610fa5e5b43d386ca5c460a50ef3",
@@ -249,7 +250,7 @@
     "lib/service_environment.ml": "c296da92b69dd0116b0b688d8af30f4ed01829d78c6114ac6c1c8c24a97cfc1f",
     "lib/service_environment_boot_refusals.ml": "1c9eda3e55439b222f025be9a1e4d7100ef80b6f03e09725bf5f104400837612",
     "lib/service_environment_variables.ml": "7c892314db5b5f5f479bd94cc3fd9a7d0885fe30997c8a88a158b06e78df1732",
-    "lib/service_tables.ml": "15c15003c3f7582e961bb16753426919a1e8ab0ade52e84d11553ab5fd6496cb",
+    "lib/service_tables.ml": "62420fb627243e1a21c813dbefe3743befee469a11fe623d8409797ac236678f",
     "lib/service_telemetry_log_lines.ml": "dab9efeb645f24799853c91dfb2df1649508b59b6ddf6f8b157fc5d3e15a7811",
     "lib/service_telemetry_telemetry.ml": "334813031472f0949a1bc90ead76a0b60a226d423752a68e0dd388b771590a31",
     "lib/service_token.ml": "320d5ae69fbaae583e5b917b35f9137258c7fde6b3a13d1deea9f4dd1609b09c",
@@ -42541,6 +42542,48 @@
     {
       "kind": "value",
       "path": "Xynolog.Service_tables.Jobs_storage.table",
+      "declaration": "val table : t"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Service_tables.Librarian_answer_formats",
+      "declaration": "module Librarian_answer_formats = Xynolog__.Librarian_answer_formats",
+      "alias": "Xynolog__.Librarian_answer_formats"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Service_tables.Librarian_answer_formats.formats_item",
+      "declaration": "type formats_item = {\n  name : string;\n  about : string;\n  element : Yojson.Safe.t;\n}",
+      "representation": "record",
+      "fields": [
+        "name",
+        "about",
+        "element"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_tables.Librarian_answer_formats.formats_item_json",
+      "declaration": "val formats_item_json :\n  formats_item -> [> `Assoc of (string * Yojson.Safe.t) list ]"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Service_tables.Librarian_answer_formats.t",
+      "declaration": "type t = { comment : string; formats : formats_item list; }",
+      "representation": "record",
+      "fields": [
+        "comment",
+        "formats"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_tables.Librarian_answer_formats.t_json",
+      "declaration": "val t_json :\n  t ->\n  [> `Assoc of\n       (string *\n        [> `List of [> `Assoc of (string * Yojson.Safe.t) list ] list\n         | `String of string ])\n       list ]"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_tables.Librarian_answer_formats.table",
       "declaration": "val table : t"
     },
     {

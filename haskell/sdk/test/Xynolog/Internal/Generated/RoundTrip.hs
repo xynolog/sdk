@@ -649,6 +649,8 @@ roundTrip name value = case name of
   "KnowledgeIndexSpecVectorsShared" -> toJSON <$> (parseEither parseJSON value :: Either String KnowledgeIndexSpecVectorsShared)
   "KnowledgeIndexSpecWeaver" -> toJSON <$> (parseEither parseJSON value :: Either String KnowledgeIndexSpecWeaver)
   "LastEventIds" -> toJSON <$> (parseEither parseJSON value :: Either String LastEventIds)
+  "LibrarianAnswerFormats" -> toJSON <$> (parseEither parseJSON value :: Either String LibrarianAnswerFormats)
+  "LibrarianAnswerFormatsFormatsItem" -> toJSON <$> (parseEither parseJSON value :: Either String LibrarianAnswerFormatsFormatsItem)
   "LibrarianConfig" -> toJSON <$> (parseEither parseJSON value :: Either String LibrarianConfig)
   "LibrarianConfigGather" -> toJSON <$> (parseEither parseJSON value :: Either String LibrarianConfigGather)
   "LibrarianConfigSearch" -> toJSON <$> (parseEither parseJSON value :: Either String LibrarianConfigSearch)
