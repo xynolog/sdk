@@ -26,6 +26,10 @@ the coming release's, and gathers its changes as they land.
   type of its own (`Annotation`, `ResourceDescriptor`, `GatheredContext`,
   …), generated with the rest of `types.ts`, where the SDK named some 70 of
   them by hand as `components['schemas']['X']`.
+- `@xynolog/core` names each record Protocol states in its tables as a type
+  of its own too (`Envelope`, `SignedIn`, `ChannelName`, …), generated in
+  `types.ts` beside the component schemas, where the SDK named some 50 of
+  them by hand as `records['X']`.
 - `@xynolog/core` exports `heard(channel, frame)`, Protocol's `bus.heard`
   (protocol#156): what a typed read of `channel` gives for one frame its
   transport carried. A program that reads several channels as one stream, in
@@ -161,6 +165,14 @@ the coming release's, and gathers its changes as they land.
   `UserResponse`, and `JobCompletion`, `MarkJobCompletion` and
   `YieldJobCompletion` are `JobCompleteCommand`, `MarkJobCompleteCommand`
   and `YieldJobCompleteCommand`.
+- **Breaking:** `@xynolog/core`'s frame with a channel's typed payload,
+  `BusFrame<T>`, is `Frame<T>`, as Go, Python, Rust, Kotlin and Haskell name
+  the frame a transport delivers. `BusFrame` is the component schema's own
+  type, which the hand-written one hid at the package's index.
+- **Breaking:** `@xynolog/react-ui` no longer exports `XynologResource`, an
+  alias of `ResourceDescriptor`, nor re-exports `@xynolog/core`'s
+  `Annotation`. A caller takes `ResourceDescriptor` and imports `Annotation`
+  from `@xynolog/core`.
 - The SDK takes protocol#154 and protocol#155, with no change in what it
   writes or how a signal fails. A number a payload carries without naming
   it was already read as a double and written as Number::toString writes
@@ -198,7 +210,7 @@ the coming release's, and gathers its changes as they land.
   active span's. A frame's line no longer shows the `_trace` its payload
   carried.
 - **Breaking:** a `FrameSink` takes a frame whole, `emitFrame(channel,
-  frame)`, where it took `emit(channel, payload, envelope)`, and
+frame)`, where it took `emit(channel, payload, envelope)`, and
   `relayFrames` hands it each frame as it was delivered, its trace included,
   with no scope. An `ITransport` is no longer a `FrameSink`: a relay sinks
   into an `EventBus`, or into a sink of its caller's making.
@@ -290,7 +302,7 @@ the coming release's, and gathers its changes as they land.
   method the surface states, taking its parameters and giving what its shape
   gives. The classes behind them are no longer exported. A test that built
   one takes a client's (`new XynologClient(transport, content, undefined,
-  { timing }).browse`), and one that spied on a prototype
+{ timing }).browse`), and one that spied on a prototype
   (`BindNamespace.prototype.body`) spies on a client's own
   (`vi.spyOn(client.bind, 'body')`), as `@xynolog/sdk/testing` now says. What
   the surface states no method for is not on the client's namespaces:
@@ -800,7 +812,7 @@ cachePersistence? })`, `GatherNamespace`, `MatchNamespace` and
   is installed, or none. A program whose own code or other instrumentation
   calls `propagation.inject` or `propagation.extract` installs the propagator
   it wants, such as `propagation.setGlobalPropagator(new
-  W3CTraceContextPropagator())`.
+W3CTraceContextPropagator())`.
 
 - **Breaking:** the namespaces' last aliases, for the generated types they
   named: `GatherAnnotationComplete`, `ReferencedByEntry`

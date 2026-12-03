@@ -13,7 +13,7 @@
 
 import { byCodePoint } from './by-code-point';
 import { REQUIRED_SCHEMAS } from './required-schemas';
-import type { Fault } from './payload-types';
+import type { Fault } from './types';
 /** A component schema of the spec or a table record, by its name. */
 type SchemaName = keyof typeof REQUIRED_SCHEMAS;
 

@@ -15,7 +15,7 @@ import { FaultyTransport } from '../faulty-transport';
 import { EventBus } from '../event-bus';
 import { TransportError } from '../errors';
 import type { EventMap } from '../bus-protocol';
-import type { BusFrame } from '../event-bus';
+import type { Frame } from '../event-bus';
 import { annotationId, jobId, resourceId, userId } from '../identifiers';
 import type { EventMetadata, EventOfType, StoredEvent } from '../index';
 import { DEFAULT_CLIENT_TIMING } from '../client-timing';
@@ -113,7 +113,7 @@ describe('Bus.frames: a channel of no scope', () => {
     class Traced extends FaultyTransport {
       override frames<K extends keyof EventMap>(
         channel: K,
-      ): Observable<BusFrame<EventMap[K] | Refused>> {
+      ): Observable<Frame<EventMap[K] | Refused>> {
         return super
           .frames(channel)
           .pipe(map((frame) => ({ ...frame, trace })));

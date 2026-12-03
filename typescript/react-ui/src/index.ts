@@ -9,7 +9,6 @@ export * from './types/annotation-props';
 export * from './types/AnnotationManager';
 export * from './types/navigation';
 export * from './types/TranslationManager';
-export * from './types/resource-viewer';
 
 // Lib utilities
 export * from './lib/annotation-registry';

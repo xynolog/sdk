@@ -11,7 +11,7 @@
  * Three verbs, each answering one question:
  *   emit(channel, payload, envelope?)  -- the only write path
  *   on(channel)    -> Observable<payload>   (DERIVED from frames)
- *   frames(channel) -> Observable<BusFrame> (the envelope)
+ *   frames(channel) -> Observable<Frame> (the envelope)
  *
  * A handler cannot tell which fabric it is on, so the envelope it reads must
  * not depend on the fabric: this is the same frame the wire carries.

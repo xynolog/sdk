@@ -10,7 +10,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { firstValueFrom, of, take, timeout } from 'rxjs';
 import { Refused } from '../bus';
-import { EventBus, type BusFrame } from '../event-bus';
+import { EventBus, type Frame } from '../event-bus';
 import { resourceId } from '../identifiers';
 import { relayFrames, type FrameSink, type FrameSource } from '../relay-frames';
 import { assertCarriesEnvelope } from '../envelope-conformance';
@@ -27,7 +27,7 @@ const firstFrame = (bus: EventBus, channel: typeof CHANNEL | typeof OTHER) =>
 
 /** A sink that records what it was handed, with a configurable emit result. */
 function recordingSink(result: (n: number) => unknown = () => 1) {
-  const seen: Array<{ channel: string; frame: BusFrame<unknown> }> = [];
+  const seen: Array<{ channel: string; frame: Frame<unknown> }> = [];
   let n = 0;
   const sink: FrameSink = {
     emitFrame: (channel, frame) => {

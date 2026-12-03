@@ -11,7 +11,7 @@ import {
   createFragmentSelector,
   parseFragmentSelector,
 } from '../pdf-coordinates';
-import type { PdfCoordinate } from '../payload-types';
+import type { PdfCoordinate } from '../types';
 
 describe('PDF viewrect FragmentSelector codec', () => {
   it('createFragmentSelector and parseFragmentSelector round-trip correctly', () => {

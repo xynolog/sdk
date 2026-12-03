@@ -35,7 +35,7 @@ import { KeptForFirstReader } from './kept-for-first-reader';
 import type { BaseUrl } from './branded-types';
 import { baseUrl as makeBaseUrl } from './branded-types';
 import { TRACE_FIELD, USER_FIELD, type EventMap } from './bus-protocol';
-import type { BusEnvelope, BusFrame } from './event-bus';
+import type { BusEnvelope, Frame } from './event-bus';
 import type { ITransport } from './transport';
 import { EventBus } from './event-bus';
 import {
@@ -197,7 +197,7 @@ export class FaultyTransport implements ITransport {
     // The frame as it is relayed back: its envelope, and the trace it was sent
     // under, when there is one.
     const trace = activeTrace();
-    const sent: BusFrame<EventMap[K]> =
+    const sent: Frame<EventMap[K]> =
       trace === undefined
         ? { ...envelope, payload }
         : { ...envelope, payload, trace };
@@ -324,7 +324,7 @@ export class FaultyTransport implements ITransport {
    */
   frames<K extends keyof EventMap>(
     channel: K,
-  ): Observable<BusFrame<EventMap[K] | Refused>> {
+  ): Observable<Frame<EventMap[K] | Refused>> {
     if (!this.channels.has(channel) && !isResourceScopedChannel(channel)) {
       throw new BusRequestError(
         `Transport is not subscribed to ${channel as string} — a frame on it can never arrive on this connection. Give the transport the channel.`,
@@ -356,7 +356,7 @@ export class FaultyTransport implements ITransport {
    */
   private arrive<K extends keyof EventMap>(
     channel: K,
-    frame: BusFrame<EventMap[K]>,
+    frame: Frame<EventMap[K]>,
   ): void {
     if (!this.carries(channel, frame.scope)) return;
     const { trace: sentUnder, ...sent } = frame;
