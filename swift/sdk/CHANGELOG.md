@@ -115,6 +115,11 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- The Required table states a `Binary` text (`format: binary`) as the
+  base64 of its bytes (RFC 4648 §4): padded to a whole four, and the bits a
+  padded last four leaves unused zero. A value whose `Binary` member is any
+  other text is refused by the table, alike in all nine SDKs; before, only
+  the SDKs whose decoding reads base64 refused it.
 - The SDK takes protocol#154 and protocol#155, with no change in what it
   writes or how a signal fails. A number an open extension carries was
   already held as a `Double` and written by the rule, and a test now holds

@@ -105,6 +105,11 @@ the coming release's, and gathers its changes as they land.
 - The package documentation no longer names a launcher that consumes the
   module by a replace directive, nor a REST client in package `api`: it
   names the wire types there, and the module's release tag.
+- The Required table states a `Binary` text (`format: binary`) as the
+  base64 of its bytes (RFC 4648 §4): padded to a whole four, and the bits a
+  padded last four leaves unused zero. A value whose `Binary` member is any
+  other text is refused by the table, alike in all nine SDKs; before, only
+  the SDKs whose decoding reads base64 refused it.
 - **Breaking:** the SDK takes protocol#156: `Decoded` is `Heard`, Protocol's
   `bus.heard`, as every SDK names it. It is what a typed read of a channel
   gives for one frame its transport carried, or the refusal given in a

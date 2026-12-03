@@ -161,6 +161,11 @@ the coming release's, and gathers its changes as they land.
 - Each generated module opens with the banner the other SDKs' generated
   files carry, `(* Generated from …; do not edit.`, where it said
   `Generated from …. Do not edit.`.
+- The Required table states a `Binary` text (`format: binary`) as the
+  base64 of its bytes (RFC 4648 §4): padded to a whole four, and the bits a
+  padded last four leaves unused zero. A value whose `Binary` member is any
+  other text is refused by the table, alike in all nine SDKs; before, only
+  the SDKs whose decoding reads base64 refused it.
 - A delegation that fails reads what it fails with from the job's typed
   status (`Records.Job_status_response`), and one that stalls fails with no
   message and no class, where each built or read a JSON object by hand. A

@@ -1057,7 +1057,86 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
             ..NONE
         },
     ),
-    ("Binary", of(&[Kind::String])),
+    (
+        "Binary",
+        Shape {
+            kinds: Some(&[Kind::String]),
+            pattern: Some(&[
+                Term::Group(Group {
+                    either: &[&[Term::Step(Step {
+                        of: &[(43, 43), (47, 57), (65, 90), (97, 122)],
+                        min: 4,
+                        max: Some(4),
+                    })]],
+                    min: 0,
+                    max: None,
+                }),
+                Term::Group(Group {
+                    either: &[
+                        &[
+                            Term::Step(Step {
+                                of: &[(43, 43), (47, 57), (65, 90), (97, 122)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(65, 65), (81, 81), (103, 103), (119, 119)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(61, 61)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(61, 61)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                        ],
+                        &[
+                            Term::Step(Step {
+                                of: &[(43, 43), (47, 57), (65, 90), (97, 122)],
+                                min: 2,
+                                max: Some(2),
+                            }),
+                            Term::Step(Step {
+                                of: &[
+                                    (48, 48),
+                                    (52, 52),
+                                    (56, 56),
+                                    (65, 65),
+                                    (69, 69),
+                                    (73, 73),
+                                    (77, 77),
+                                    (81, 81),
+                                    (85, 85),
+                                    (89, 89),
+                                    (99, 99),
+                                    (103, 103),
+                                    (107, 107),
+                                    (111, 111),
+                                    (115, 115),
+                                    (119, 119),
+                                ],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(61, 61)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                        ],
+                    ],
+                    min: 0,
+                    max: Some(1),
+                }),
+            ]),
+            ..NONE
+        },
+    ),
     (
         "BindBodyOperation",
         Shape {

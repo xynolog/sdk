@@ -105,6 +105,11 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- The Required table states a `Binary` text (`format: binary`) as the
+  base64 of its bytes (RFC 4648 §4): padded to a whole four, and the bits a
+  padded last four leaves unused zero. A value whose `Binary` member is any
+  other text is refused by the table, alike in all nine SDKs; before, only
+  the SDKs whose decoding reads base64 refused it.
 - **Breaking:** a `number` member is written as ECMA-262's Number::toString
   writes its double, as RFC 8785 does (protocol#153,
   `json/number-cases.json`), by one converter every model writes its numbers

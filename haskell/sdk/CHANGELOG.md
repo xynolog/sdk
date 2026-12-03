@@ -139,6 +139,11 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- The Required table states a `Binary` text (`format: binary`) as the
+  base64 of its bytes (RFC 4648 §4): padded to a whole four, and the bits a
+  padded last four leaves unused zero. A value whose `Binary` member is any
+  other text is refused by the table, alike in all nine SDKs; before, only
+  the SDKs whose decoding reads base64 refused it.
 - A content read's bus log line names which read it is beside the resource,
   as the other eight SDKs write it: `"stream": true` for a read as a stream,
   and `"graph"`, `"annotations"` or `"anchoredText": true` for those reads,

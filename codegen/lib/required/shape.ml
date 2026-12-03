@@ -7,9 +7,12 @@
    The table states whatever the schemas state that some SDK's decoding
    refuses, so a payload the table passes is one every SDK decodes. Two things
    a schema states no SDK's decoding refuses, and the table leaves them out: a
-   [format] (a date-time or a URI is text in every SDK) and [uniqueItems]. A
-   keyword the table does not know how to state is refused, so the table
-   cannot fall behind the schemas unseen.
+   date-time's or a URI's [format] (each is text in every SDK) and
+   [uniqueItems]. A text of [format: binary] is bytes, which JSON carries as
+   their base64, and every SDK decodes it so: the table states it as the
+   [pattern] of base64's texts ([binary_text]). A keyword the table does not
+   know how to state is refused, so the table cannot fall behind the schemas
+   unseen.
 
    One list a schema states the table states otherwise: the one CommandError's
    [code] is one of, which is its [recognized] codes and no [enum]. codes.json
@@ -163,6 +166,15 @@ let code_points text =
   go [] 0
 
 exception Unspellable
+
+(* The texts that are bytes' base64 (RFC 4648 §4): its alphabet in fours,
+   padded with [=] to a whole four, and the bits a padded last four leaves
+   unused zero, as an encoder writes them. A decoder that reads such a text
+   reads the bytes it was written of, and one that refuses any other refuses
+   what this refuses, so every SDK reads and refuses a [format: binary] text
+   alike. *)
+let binary_text =
+  "^([A-Za-z0-9+/]{4})*([A-Za-z0-9+/][AQgw]==|[A-Za-z0-9+/]{2}[AEIMQUYcgkosw048]=)?$"
 
 (* A pattern as the terms a text of its form is: a series of steps and
    groups. A step is a single character, a set ([[...]], [[^...]], which may
@@ -652,7 +664,7 @@ let derive ~ids ~unrecognized
         title = _;
         description = _;
         type_;
-        format = _;
+        format;
         enum;
         const;
         default = _;
@@ -723,6 +735,15 @@ let derive ~ids ~unrecognized
             | Some n when n < 0 ->
                 refuse file (at ^ "/" ^ keyword) "is %d, which is no count" n
             | bound -> bound
+          in
+          let pattern =
+            match (format, pattern) with
+            | Some Schema.Binary, None -> Some binary_text
+            | Some Schema.Binary, Some _ ->
+                refuse file (at ^ "/pattern")
+                  "is beside format binary, whose texts the table states as \
+                   base64's"
+            | (None | Some (Schema.Date_time | Schema.Uri)), pattern -> pattern
           in
           let pattern =
             Option.map
