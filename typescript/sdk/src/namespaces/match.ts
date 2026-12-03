@@ -18,6 +18,7 @@ import type {
 import { CacheObservable, StreamObservable } from '../awaitable';
 import { createCache, type Cache } from '../cache';
 import { CacheRefresher } from '../cache-refresh';
+import { signal } from './signal';
 import { MATCH_SEARCH_LIMIT } from '../option-defaults';
 import type { MatchNamespace } from './surface';
 
@@ -133,7 +134,7 @@ export class Match implements MatchNamespace {
   ): void {
     // Local emit: match-state-unit subscribes via the local bus. The key is
     // the caller's to mint and rides the envelope, never the request body.
-    this.bus.emit('match:search-requested', input, { correlationId });
+    signal(this.bus, 'match:search-requested', input, { correlationId });
   }
 
   search(

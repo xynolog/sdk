@@ -58,6 +58,7 @@ import {
   type WholeKey,
 } from '../cache-persister';
 import { BROWSE_FILES_DIR_PATH, BROWSE_FILES_SORT } from '../option-defaults';
+import { signal } from './signal';
 import type { BrowseNamespace } from './surface';
 type GetResourceResponse = components['schemas']['GetResourceResponse'];
 type ListResourcesResponse = components['schemas']['ListResourcesResponse'];
@@ -630,14 +631,14 @@ export class Browse implements BrowseNamespace {
    * geometry and stays a local-only extra; it never crosses a wire.
    */
   click(annotationId: AnnotationId, anchorRect?: AnchorRect): void {
-    this.bus.emit('browse:click', {
+    signal(this.bus, 'browse:click', {
       annotationId,
       ...(anchorRect ? { anchorRect } : {}),
     });
   }
 
   openResource(resourceId: ResourceId): void {
-    this.bus.emit('browse:resource-open', { resourceId });
+    signal(this.bus, 'browse:resource-open', { resourceId });
   }
 
   resourceViewed(resourceId: ResourceId): void {

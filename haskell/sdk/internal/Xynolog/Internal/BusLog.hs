@@ -2,7 +2,7 @@
 
 module Xynolog.Internal.BusLog (Logger (..), environmentLogger, shown, frame, content, lingered) where
 
-import Data.Aeson (Value (..), encode)
+import Data.Aeson (Value (..))
 import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KM
 import Data.ByteString qualified as Bytes
@@ -17,6 +17,7 @@ import Xynolog.Internal.Generated.BusLogLine (BusPart (..), busPartText)
 import Xynolog.ServiceEnvironment (xynologBusLog)
 import Xynolog.ServiceTables (serviceTelemetryLogLines)
 import Xynolog.Types
+import Xynolog.WireJson (wireJson)
 
 -- The existing cross-SDK switch is read at the HTTP owner's creation. It is
 -- the only process environment consulted by this SDK.
@@ -72,7 +73,7 @@ line (Logger True write) op channel scope correlation payload trace = do
                 (maybe value (\characters -> Text.take (fromInteger characters) value) (serviceTelemetryLogLinesBusPartsItemCharacters row))
                 (serviceTelemetryLogLinesBusPartsItemText row)
         _ -> ""
-  write (heading op channel <> foldMap written parts <> " " <> decodeUtf8 (Lazy.toStrict (encode (shown payload))))
+  write (heading op channel <> foldMap written parts <> " " <> decodeUtf8 (Lazy.toStrict (wireJson (shown payload))))
 
 -- | What a connection a handoff retired delivered, said after its RECV line.
 lingered :: Logger -> Text -> IO ()

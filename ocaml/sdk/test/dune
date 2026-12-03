@@ -59,7 +59,7 @@
 (test
  (name number_cases)
  (modules number_cases)
- (libraries protocol_cases xynolog yojson alcotest))
+ (libraries protocol_cases xynolog eio eio.mock yojson alcotest))
 
 (test
  (name sign_in)

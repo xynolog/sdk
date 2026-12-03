@@ -140,7 +140,7 @@ def read_back[K: Hashable, V](persister: StoragePersister[K, V], storage: Memory
     kept = persister.load()
     if kept is None:
         return {}
-    persister.save(kept)
+    persister.save({key: persister.written(key, value) for key, value in kept.items()})
     return entries_of(written_under(storage, query))
 
 

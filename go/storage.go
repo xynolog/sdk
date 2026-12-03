@@ -258,10 +258,13 @@ func (p *StoragePersister[K, V]) Save(entries map[K]V) error {
 	defer p.mu.Unlock()
 	var kept []stored
 	for key, value := range entries {
-		keyText, keyErr := json.Marshal(key)
-		valueText, valueErr := json.Marshal(value)
-		if keyErr != nil || valueErr != nil {
-			continue
+		keyText, err := WireJSON(key)
+		if err != nil {
+			return err
+		}
+		valueText, err := WireJSON(value)
+		if err != nil {
+			return err
 		}
 		at := now
 		if before, ok := p.written[string(keyText)]; ok && before.value == string(valueText) {

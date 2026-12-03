@@ -95,7 +95,7 @@ def form_of(request: PutBinaryRequest) -> dict[str, str]:
         "format": request.format,
         "storage_uri": request.storage_uri,
         "language": request.language or None,
-        "entity_types": _NAMES.dump_json(request.entity_types).decode() if request.entity_types else None,
+        "entity_types": json_text(_NAMES.dump_python(request.entity_types, mode="json")) if request.entity_types else None,
         "source_annotation_id": request.source_annotation_id,
         "source_resource_id": request.source_resource_id,
         "generation_prompt": request.generation_prompt or None,

@@ -6,8 +6,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import xynolog.annotations.BY_CODE_POINT
 import xynolog.bus.readOf
 import xynolog.errors.SignInError
 import xynolog.errors.SignInErrorCode
@@ -16,6 +21,8 @@ import xynolog.session.tokenExpiry
 import xynolog.types.AccessToken
 import xynolog.types.SignIn
 import xynolog.types.StoredSession
+import xynolog.types.finite
+import xynolog.types.numberText
 import xynolog.types.wireJson
 import java.nio.file.FileSystems
 import java.nio.file.Files
@@ -30,10 +37,20 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 
-/** The document as it is written: two spaces to a level, as every writer of it writes it. */
-private val pretty = Json {
-    prettyPrint = true
-    prettyPrintIndent = "  "
+/**
+ * `value` as the document is laid out, as every SDK writes it: two spaces to a
+ * level beyond `indent`, each member and each item on a line of its own, a
+ * member as `"name": value`, an object's members in the order of their names
+ * by code point at every depth, `{}` and `[]` when empty, a string as the wire
+ * writes one, and a number by the number writer.
+ */
+private fun laidOut(value: JsonElement, indent: String): String {
+    val inner = "$indent  "
+    return when (value) {
+        is JsonObject -> if (value.isEmpty()) "{}" else value.keys.sortedWith(BY_CODE_POINT).joinToString(",\n", "{\n", "\n$indent}") { "$inner${JsonPrimitive(it)}: ${laidOut(value.getValue(it), inner)}" }
+        is JsonArray -> if (value.isEmpty()) "[]" else value.joinToString(",\n", "[\n", "\n$indent]") { "$inner${laidOut(it, inner)}" }
+        is JsonPrimitive -> if (value.isString || value is JsonNull || value.booleanOrNull != null) value.toString() else numberText(finite(value.content.toDouble()))
+    }
 }
 
 /** Whether this system's files have POSIX permissions, so a credential's file is made readable by its owner alone. */
@@ -120,7 +137,7 @@ public class SignInStore(path: Path) {
         try {
             Files.deleteIfExists(beside)
             made(beside)
-            Files.writeString(beside, pretty.encodeToString(JsonObject.serializer(), document) + "\n", StandardOpenOption.TRUNCATE_EXISTING)
+            Files.writeString(beside, laidOut(document, "") + "\n", StandardOpenOption.TRUNCATE_EXISTING)
             Files.move(beside, path, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
         } catch (error: Throwable) {
             Files.deleteIfExists(beside)

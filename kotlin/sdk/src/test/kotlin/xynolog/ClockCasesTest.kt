@@ -512,11 +512,13 @@ private suspend fun invalidationWindow(given: JsonObject, bench: Bench): Subject
 
 /** A cache's storage: it keeps nothing to begin with, and records each save. */
 private class Saves : CachePersister<String, Int> {
-    val saved = mutableListOf<Map<String, Int>>()
+    val saved = mutableListOf<Map<String, String>>()
 
     override fun load(): Map<String, Int>? = null
 
-    override fun save(entries: Map<String, Int>) {
+    override fun written(key: String, value: Int): String = value.toString()
+
+    override fun save(entries: Map<String, String>) {
         saved += entries
     }
 }

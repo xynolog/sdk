@@ -238,14 +238,64 @@ func heardAs[P any](frame Frame, refused error) (api.Delivered[P], error) {
 	return read, nil
 }
 
-// payloadOf is payload as the JSON object the untyped wire carries, each
-// number as ECMA-262's Number::toString writes it (TRANSPORT-CONTRACT.md, a
-// payload's numbers). encoding/json writes a float64 so, but for negative
-// zero, which it writes `-0`. A payload that does not encode, or is no
-// object, is refused as a *TransportError coded error, as every SDK refuses
-// one.
+// WireJSON is v written as JSON text, each number as ECMA-262's
+// Number::toString writes it (TRANSPORT-CONTRACT.md, a payload's numbers):
+// `3`, `0.5`, `1e-7`, `1e+21`, and negative zero `0`. The SDK writes by it
+// every JSON text that holds a number of its own: what it sends the gateway,
+// stores, and writes in the bus log, and a conformance driver's lines.
+// encoding/json writes a float64 so, but for negative zero, which it writes
+// `-0`. A NaN or an infinity, which JSON has no text for, is refused, as
+// RFC 8785 refuses one, with an error that is, or wraps, encoding/json's
+// *json.UnsupportedValueError.
+func WireJSON(v any) ([]byte, error) {
+	written, err := json.Marshal(v)
+	if err != nil {
+		return nil, err
+	}
+	return unsignedZeros(written), nil
+}
+
+// unsignedZeros is text, JSON text encoding/json wrote, with each number
+// written `-0` written `0`. A string, and every other number, `-0.5` among
+// them, is kept as text states it.
+func unsignedZeros(text []byte) []byte {
+	unsigned := make([]byte, 0, len(text))
+	quoted, escaped := false, false
+	for i, c := range text {
+		switch {
+		case escaped:
+			escaped = false
+		case quoted:
+			escaped = c == '\\'
+			quoted = c != '"'
+		case c == '"':
+			quoted = true
+		case negativeZeroAt(text, i):
+			continue
+		}
+		unsigned = append(unsigned, c)
+	}
+	return unsigned
+}
+
+// negativeZeroAt is whether text holds the number `-0` from at: a sign that
+// is no exponent's, as `1e-05`'s is, and `0` with no fraction or exponent
+// after it.
+func negativeZeroAt(text []byte, at int) bool {
+	if text[at] != '-' || at+1 == len(text) || text[at+1] != '0' {
+		return false
+	}
+	if at > 0 && bytes.ContainsAny(text[at-1:at], "eE") {
+		return false
+	}
+	return at+2 == len(text) || !bytes.ContainsAny(text[at+2:at+3], ".eE")
+}
+
+// payloadOf is payload as the JSON object the untyped wire carries, written
+// by WireJSON. A payload that does not encode, or is no object, is refused as
+// a *TransportError coded error.
 func payloadOf(payload any) (map[string]any, *TransportError) {
-	encoded, err := json.Marshal(payload)
+	encoded, err := WireJSON(payload)
 	if err != nil {
 		return nil, transportErrorWithoutResponse(fmt.Sprintf("a payload of %T that does not encode: %v", payload, err), api.TransportErrorCodeError)
 	}
@@ -255,28 +305,7 @@ func payloadOf(payload any) (map[string]any, *TransportError) {
 	if err := decoder.Decode(&object); err != nil {
 		return nil, transportErrorWithoutResponse(fmt.Sprintf("a payload of %T is not a JSON object: %v", payload, err), api.TransportErrorCodeError)
 	}
-	unsignedZeros(object)
 	return object, nil
-}
-
-// unsignedZeros is value with each number written `-0` written `0`, the
-// objects and lists within it changed in place.
-func unsignedZeros(value any) any {
-	switch held := value.(type) {
-	case map[string]any:
-		for name, member := range held {
-			held[name] = unsignedZeros(member)
-		}
-	case []any:
-		for i, item := range held {
-			held[i] = unsignedZeros(item)
-		}
-	case json.Number:
-		if held == "-0" {
-			return json.Number("0")
-		}
-	}
-	return value
 }
 
 // Emit sends one frame on c: how many subscribers the gateway reached, or

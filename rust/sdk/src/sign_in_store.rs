@@ -317,8 +317,7 @@ fn entry_of(
     email: Option<String>,
     issuer: String,
     now: SystemTime,
-) -> Value {
-    // A struct of strings always serializes to an object.
+) -> serde_json::Result<Value> {
     serde_json::to_value(SignIn {
         token: session.access.0.clone(),
         refresh_token: Some(session.refresh.clone()),
@@ -329,7 +328,6 @@ fn entry_of(
         token_endpoint: session.token_endpoint.clone(),
         revocation_endpoint: session.revocation_endpoint.clone(),
     })
-    .unwrap_or(Value::Null)
 }
 
 /// See the module's documentation.
@@ -433,9 +431,13 @@ impl File {
     }
 
     /// Written beside the file and renamed over it: no reader sees half a
-    /// document, and no credential is left in a stray file.
+    /// document, and no credential is left in a stray file. The text is the
+    /// layout every Xynolog SDK writes the store in: each object's members
+    /// sorted by key at every depth (a `Map` is ordered by its keys),
+    /// indented by two spaces, each number as every SDK writes one, and
+    /// ended by a newline.
     fn write(&self, document: &Map<String, Value>) -> io::Result<()> {
-        let mut text = serde_json::to_string_pretty(document)
+        let mut text = crate::json_number::to_string_indented(document)
             .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))?;
         text.push('\n');
         let beside = self.path.with_extension("json.tmp");
@@ -496,11 +498,9 @@ impl SignInKept for Entry {
                     format!("The sign-in to {key} was not kept: {lacking}"),
                 )
             })?;
+            let entry = entry_of(&sign_in, email, issuer, SystemTime::now())?;
             file.change(|document| {
-                document.insert(
-                    key.to_owned(),
-                    entry_of(&sign_in, email, issuer, SystemTime::now()),
-                );
+                document.insert(key.to_owned(), entry);
                 (true, ())
             })
         })
@@ -516,27 +516,30 @@ impl SignInKept for Entry {
     ) -> BoxFuture<'a, Result<Option<String>, Box<dyn Error + Send + Sync>>> {
         let (read, access, refresh) = (read.clone(), access.to_owned(), refresh.to_owned());
         self.off_the_runtime(move |file, key| {
-            file.change(|document| {
+            let given = file.change(|document| {
                 let Some(sign_in) = document.get(key).and_then(sign_in_of) else {
-                    return (false, None);
+                    return (false, Ok(None));
                 };
                 let Some(kept) = session_of(&sign_in) else {
-                    return (false, None);
+                    return (false, Ok(None));
                 };
                 if kept.access != read.access || kept.refresh != read.refresh {
-                    return (false, Some(kept.access.0));
+                    return (false, Ok(Some(kept.access.0)));
                 }
                 let renewed = StoredSession {
                     access: AccessToken(access.clone()),
                     refresh,
                     ..kept
                 };
-                document.insert(
-                    key.to_owned(),
-                    entry_of(&renewed, sign_in.email, sign_in.issuer, SystemTime::now()),
-                );
-                (true, Some(access))
-            })
+                match entry_of(&renewed, sign_in.email, sign_in.issuer, SystemTime::now()) {
+                    Ok(entry) => {
+                        document.insert(key.to_owned(), entry);
+                        (true, Ok(Some(access)))
+                    }
+                    Err(refused) => (false, Err(refused)),
+                }
+            })?;
+            Ok(given?)
         })
     }
 

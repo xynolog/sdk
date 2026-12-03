@@ -1059,12 +1059,14 @@ impl Inner {
                 let mut open = open_by_kb(stored);
                 let list = open.remove(&kb_id).unwrap_or_default();
                 open.insert(kb_id.clone(), mutate(list));
-                // A map of lists of structs of strings and numbers always serializes.
-                let written = serde_json::to_string(&open).unwrap_or_default();
-                committed = Some(open);
-                Some(written)
+                let (next, written) = match crate::json_number::to_string(&open) {
+                    Ok(written) => (Some(written), Ok(open)),
+                    Err(refused) => (stored.map(str::to_owned), Err(refused)),
+                };
+                committed = Some(written);
+                next
             })?;
-        if let Some(open) = committed {
+        if let Some(open) = committed.transpose()? {
             locked(&self.kept).open_by_kb = open;
         }
         self.project();
@@ -1092,11 +1094,14 @@ impl Inner {
             .update(LAST_VIEWED_RESOURCE_BY_KB_KEY, &mut |stored| {
                 let mut viewed: HashMap<String, ResourceId> = by_kb(stored);
                 mutate(&mut viewed);
-                let written = serde_json::to_string(&viewed).unwrap_or_default();
-                committed = Some(viewed);
-                Some(written)
+                let (next, written) = match serde_json::to_string(&viewed) {
+                    Ok(written) => (Some(written), Ok(viewed)),
+                    Err(refused) => (stored.map(str::to_owned), Err(refused)),
+                };
+                committed = Some(written);
+                next
             })?;
-        if let Some(viewed) = committed {
+        if let Some(viewed) = committed.transpose()? {
             locked(&self.kept).last_viewed_by_kb = viewed;
         }
         self.project();
@@ -1110,11 +1115,14 @@ impl Inner {
             .update(OPEN_RESOURCES_BY_KB_KEY, &mut |stored| {
                 let mut by = open_by_kb(stored);
                 by.remove(kb_id);
-                let written = serde_json::to_string(&by).unwrap_or_default();
-                open = Some(by);
-                Some(written)
+                let (next, written) = match crate::json_number::to_string(&by) {
+                    Ok(written) => (Some(written), Ok(by)),
+                    Err(refused) => (stored.map(str::to_owned), Err(refused)),
+                };
+                open = Some(written);
+                next
             })?;
-        if let Some(open) = open {
+        if let Some(open) = open.transpose()? {
             locked(&self.kept).open_by_kb = open;
         }
         self.mutate_last_viewed(|viewed| {
@@ -2026,7 +2034,7 @@ mod registry_cases {
             }
             for id in stored_then.iter().filter(|id| !stored.contains(id)) {
                 there
-                    .set(&session_key(id), &signed_in(id).written())
+                    .set(&session_key(id), &signed_in(id).written().expect("written"))
                     .expect("stored");
             }
             if registered_then != registered {
@@ -2045,7 +2053,7 @@ mod registry_cases {
                     ..signed_in(id)
                 };
                 there
-                    .set(&session_key(id), &anew.written())
+                    .set(&session_key(id), &anew.written().expect("written"))
                     .expect("stored");
             }
             settled(&browser).await;

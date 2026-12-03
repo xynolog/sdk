@@ -46,11 +46,7 @@ public final class SignInStore: Sendable {
       guard output >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
       let handle = FileHandle(fileDescriptor: output, closeOnDealloc: true)
       defer { try? FileManager.default.removeItem(at: temporary) }
-      let encoder = JSONEncoder()
-      encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
-      var data = try encoder.encode(document)
-      data.append(10)
-      try handle.write(contentsOf: data)
+      try handle.write(contentsOf: Data(try storeText(.object(document)).utf8))
       try handle.synchronize()
       try handle.close()
       guard rename(temporary.path, path.path) == 0 else {
@@ -59,6 +55,37 @@ public final class SignInStore: Sendable {
     }
     return value
   }
+}
+/// `document` as the store's file holds it, in the layout every SDK writes: each object's members
+/// sorted by code point at every depth, two spaces of indentation a level, a member written
+/// `"key": value`, `{}` and `[]` when empty, and one newline at the end. Each string is written as
+/// JSON.stringify writes it (`stringText`), and each number by `wireJSON`, so a NaN or an infinity
+/// is refused.
+private func storeText(_ document: JSONValue) throws -> String {
+  func laidOut(_ value: JSONValue, at depth: Int) throws -> String {
+    let inner = String(repeating: "  ", count: depth + 1)
+    let lines: [String]
+    let opening: String
+    let closing: String
+    switch value {
+    case .object(let members):
+      lines = try members.sorted { byCodePoint($0.key, $1.key) }.map { member in
+        try inner + stringText(member.key) + ": " + laidOut(member.value, at: depth + 1)
+      }
+      opening = "{"
+      closing = "}"
+    case .array(let items):
+      lines = try items.map { try inner + laidOut($0, at: depth + 1) }
+      opening = "["
+      closing = "]"
+    case .string(let text): return stringText(text)
+    case .null, .bool, .number: return String(decoding: try wireJSON(value), as: UTF8.self)
+    }
+    guard !lines.isEmpty else { return opening + closing }
+    let outer = String(repeating: "  ", count: depth)
+    return opening + "\n" + lines.joined(separator: ",\n") + "\n" + outer + closing
+  }
+  return try laidOut(document, at: 0) + "\n"
 }
 private struct StoreEntry: SignInKept {
   let store: SignInStore

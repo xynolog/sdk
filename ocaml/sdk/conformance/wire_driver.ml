@@ -35,7 +35,7 @@ let model descriptor value =
 let write stdout line =
   Eio.Flow.copy_string (Yojson.Raw.to_string (Line.to_json line) ^ "\n") stdout
 
-let raw value = Yojson.Raw.from_string (Yojson.Safe.to_string value)
+let raw value = Yojson.Raw.from_string (Xynolog.Json.write value)
 
 (* A live query, and how its value is written as JSON. *)
 type observed =
@@ -423,7 +423,7 @@ let run mode env =
   let emit client ?scope ?correlation_id channel payload =
     H.emit client.http ~client_id:client.client_id ?scope ?correlation_id
       channel
-      (Yojson.Safe.to_string payload)
+      (Xynolog.Json.write payload)
     |> Yojson.Safe.from_string
   in
   let facade () =

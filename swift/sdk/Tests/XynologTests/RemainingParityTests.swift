@@ -18,7 +18,7 @@ import XynologTesting
   #expect(try await cache.fetch("a") == "value for a")
   #expect(await cache.get("a") == "value for a")
   #expect(await cache.keys() == ["a"])
-  await cache.set("b", value: "written")
+  try await cache.set("b", value: "written")
   #expect(cache.persistencePending())
   // A separate observer is held until disposal.
   let settled = Watched(false)
@@ -44,7 +44,7 @@ import XynologTesting
   defer { restored.dispose() }
   #expect(await restored.get("b") == "written")
   #expect(Set(await restored.keys()) == ["a", "b"])
-  await restored.remove("b", gone: BusRequestError(.busNotFound, "gone"))
+  try await restored.remove("b", gone: BusRequestError(.busNotFound, "gone"))
   #expect(await restored.get("b") == nil)
   #expect(await restored.known("b"))
 }

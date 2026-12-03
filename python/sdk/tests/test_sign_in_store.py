@@ -289,6 +289,79 @@ def test_what_the_file_holds_that_is_not_this_sign_in_is_written_back_as_it_was(
     assert document(path) == others
 
 
+def test_the_store_is_written_in_the_one_layout(tmp_path: Path) -> None:
+    """Byte for byte, as every SDK writes it: every SDK's test holds this input to this text.
+
+    Every object's members sorted by key at every depth, by code point (`"10"`
+    before `"9"`, U+FF5E before U+1F600), a member that is not a sign-in among
+    them; each number by the rule (`1.0` is `1`, `-0` is `0`, `1e21` is
+    `1e+21`, `2.5e-3` is `0.0025`); each string escaped as `JSON.stringify`
+    escapes one, `"`, `\\`, `\\b`, `\\f`, `\\n`, `\\r` and `\\t` by their own
+    escapes and the other control characters as `\\u00xx`, and the rest, `/`,
+    DEL and U+2028 among them, as they are; a sign-in's own members with their
+    text as read; two spaces of indentation; and one newline at the end.
+    """
+    path = tmp_path / FILE_NAME
+    path.write_text(
+        '{"local:gone":{"token":"g","obtainedAt":"2026-01-01T00:00:00Z","issuer":"https://issuer.example",'
+        '"tokenEndpoint":"https://issuer.example/token"},"codespace:o/r":{"tokenEndpoint":"https://issuer.example/token",'
+        '"token":"a.b.c","issuer":"https://issuer.example","obtainedAt":"2026-01-01T00:00:00Z","refreshToken":"r",'
+        '"email":"\\u00e9@example.org"},"later":{"9":true,"10":[],"Z":null,"a":{},"\\uff5e":"fullwidth",'
+        '"\\ud83d\\ude00":"astral","numbers":[1.0,-0,1e21,1e-7,0.1,100,2.5e-3,1E2],'
+        '"text":"<b>&\\/\\u00e9\\u2028\\u007f\\u001f\\n\\t\\"\\\\\\b\\f","nested":[{"y":1.50,"x":[]}]},'
+        '"Future":{"weight":1.0}}',
+        encoding="utf-8",
+    )
+    path.chmod(0o600)
+
+    run(SignInStore(path).entry("local:gone").forget())
+
+    expected = "\n".join(
+        [
+            "{",
+            '  "Future": {',
+            '    "weight": 1',
+            "  },",
+            '  "codespace:o/r": {',
+            '    "email": "\u00e9@example.org",',
+            '    "issuer": "https://issuer.example",',
+            '    "obtainedAt": "2026-01-01T00:00:00Z",',
+            '    "refreshToken": "r",',
+            '    "token": "a.b.c",',
+            '    "tokenEndpoint": "https://issuer.example/token"',
+            "  },",
+            '  "later": {',
+            '    "10": [],',
+            '    "9": true,',
+            '    "Z": null,',
+            '    "a": {},',
+            '    "nested": [',
+            "      {",
+            '        "x": [],',
+            '        "y": 1.5',
+            "      }",
+            "    ],",
+            '    "numbers": [',
+            "      1,",
+            "      0,",
+            "      1e+21,",
+            "      1e-7,",
+            "      0.1,",
+            "      100,",
+            "      0.0025,",
+            "      100",
+            "    ],",
+            '    "text": "<b>&/\u00e9\u2028\u007f\\u001f\\n\\t\\"\\\\\\b\\f",',
+            '    "\uff5e": "fullwidth",',
+            '    "\U0001f600": "astral"',
+            "  }",
+            "}",
+            "",
+        ]
+    )
+    assert path.read_bytes() == expected.encode()
+
+
 # ── What a renewal keeps while other programs renew and sign out ────────
 
 RENEWAL_MEMBERS = {"why", "kept", "holding", "meanwhile", "expired", "issues", "spends", "leaves", "gives"}

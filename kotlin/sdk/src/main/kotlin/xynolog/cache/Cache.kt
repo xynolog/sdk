@@ -34,8 +34,11 @@ public interface CachePersister<K : Any, V : Any> {
     /** What was kept, asked once, when the cache is given this persister: none when nothing was. */
     public fun load(): Map<K, V>?
 
-    /** Keep these: the cache's values, after they changed. */
-    public fun save(entries: Map<K, V>)
+    /** `value` as it is kept under `key`: what `save` is given for it. Throws for a value it cannot write. */
+    public fun written(key: K, value: V): String
+
+    /** Keep these: the cache's values, each as `written` wrote it, after they changed. */
+    public fun save(entries: Map<K, String>)
 }
 
 /** What a read of a closed client fails as: what a request of a closed bus does. */
@@ -67,8 +70,17 @@ private class Key<V : Any>(state: CacheState<V>) {
         validation = null
     }
 
+    /** The key's value as the persister keeps it, while it holds one and the cache keeps its values. */
+    var keptAs: String? = null
+
     /** Whether anything asked for the key and has not let go of it. */
     fun known(): Boolean = inFlight != null || state.value !is CacheState.Pending
+
+    /** The key holds `value`, kept as `keptAs`. */
+    fun ready(value: V, keptAs: String?) {
+        state.value = CacheState.Ready(value)
+        this.keptAs = keptAs
+    }
 }
 
 /**
@@ -91,8 +103,12 @@ private class Key<V : Any>(state: CacheState<V>) {
  * and asks for it again the first time it is observed, and saves its values
  * once they have stopped changing for client/timing.json's `saveDebounceMs`. A save the persister
  * refuses (it throws) is owed still: the cache's next change, or its closing,
- * saves them again. One a client gives its persister later (`attach`) does the
- * same from then on.
+ * saves them again. Each value is written as the persister keeps it when it is
+ * put in, and that text is what a save keeps: one a caller puts in (`set`,
+ * `patch`) that the persister cannot write is refused in that call, and the
+ * cache is left as it was; a fetch's answer it cannot write fails the fetch.
+ * One a client gives its persister later (`attach`) does the same from then
+ * on.
  */
 public class Cache<K : Any, V : Any> internal constructor(
     private val ask: suspend (K) -> V,
@@ -136,15 +152,19 @@ public class Cache<K : Any, V : Any> internal constructor(
      * Keep the cache's values with `persister` from now on, beginning with what
      * it kept: a kept value fills only a key the cache holds nothing for, is
      * shown at once, and is asked for anew the first time it is observed. What
-     * the cache holds is saved there from its next change. A closed cache, and
-     * one that keeps its values already, are left as they are.
+     * the cache holds is written as `persister` keeps it first, so one it
+     * cannot write refuses it, and the cache is left as it was; it is saved
+     * there from its next change. A closed cache, and one that keeps its
+     * values already, are left as they are.
      */
     internal fun attach(persister: CachePersister<K, V>): Unit = synchronized(lock) {
         if (disposed || keeping != null) return
+        val heldAs = keys.mapNotNull { (key, held) -> (held.state.value as? CacheState.Ready)?.let { key to persister.written(key, it.value) } }
         keeping = persister
+        heldAs.forEach { (key, keptAs) -> keys.getValue(key).keptAs = keptAs }
         persister.load()?.forEach { (key, value) ->
             if (keys[key]?.known() != true) {
-                held(key).state.value = CacheState.Ready(value)
+                held(key).ready(value, persister.written(key, value))
                 kept += key
             }
         }
@@ -152,7 +172,11 @@ public class Cache<K : Any, V : Any> internal constructor(
 
     private fun held(key: K): Key<V> = keys.getOrPut(key) { Key(CacheState.Pending) }
 
-    private fun values(): Map<K, V> = keys.mapNotNull { (key, held) -> (held.state.value as? CacheState.Ready)?.let { key to it.value } }.toMap()
+    /** `value` as the persister keeps it under `key`, when the cache keeps its values: written as it is put in, so the call that puts in one the persister cannot write throws. */
+    private fun written(key: K, value: V): String? = keeping?.written(key, value)
+
+    /** What a save keeps: each value the cache holds, as the persister wrote it. */
+    private fun entries(): Map<K, String> = keys.mapNotNull { (key, held) -> held.keptAs?.let { key to it } }.toMap()
 
     /** The values changed: save them once they have stopped changing. A save the persister refuses stays owed, for the next change or the closing to save. Called under the lock. */
     private fun oweASave() {
@@ -164,7 +188,7 @@ public class Cache<K : Any, V : Any> internal constructor(
             val entries = synchronized(lock) {
                 saving = null
                 owed = false
-                values()
+                entries()
             }
             try {
                 persister.save(entries)
@@ -231,7 +255,14 @@ public class Cache<K : Any, V : Any> internal constructor(
                 value
             } else {
                 val patched = flight.patches.fold(value) { patching, change -> change(patching) }
-                held.state.value = CacheState.Ready(patched)
+                // An answer the persister cannot write is a failure of the fetch, and the key holds what it held.
+                val keptAs = try {
+                    written(key, patched)
+                } catch (refused: Exception) {
+                    settled(key, held, flight, refused)
+                    throw refused
+                }
+                held.ready(patched, keptAs)
                 oweASave()
                 settled(key, held, flight, null)
                 patched
@@ -373,6 +404,7 @@ public class Cache<K : Any, V : Any> internal constructor(
         val held = held(key)
         held.letGo()
         held.state.value = CacheState.Failed(gone)
+        held.keptAs = null
         oweASave()
     }
 
@@ -383,10 +415,11 @@ public class Cache<K : Any, V : Any> internal constructor(
      */
     public fun set(key: K, value: V): Unit = synchronized(lock) {
         if (disposed) return
+        val keptAs = written(key, value)
         kept -= key
         val held = held(key)
         held.letGo()
-        held.state.value = CacheState.Ready(value)
+        held.ready(value, keptAs)
         oweASave()
     }
 
@@ -402,10 +435,11 @@ public class Cache<K : Any, V : Any> internal constructor(
     public fun patch(key: K, change: (V) -> V): Unit = synchronized(lock) {
         if (disposed) return
         val held = keys[key] ?: return
+        val patched = (held.state.value as? CacheState.Ready)?.value?.let(change)
+        val keptAs = patched?.let { written(key, it) }
         held.inFlight?.patches?.add(change)
-        val state = held.state.value
-        if (state is CacheState.Ready) {
-            held.state.value = CacheState.Ready(change(state.value))
+        if (patched != null) {
+            held.ready(patched, keptAs)
             oweASave()
         }
     }
@@ -415,7 +449,7 @@ public class Cache<K : Any, V : Any> internal constructor(
         val (unsaved, ended) = synchronized(lock) {
             saving?.cancel()
             saving = null
-            val unsaved = if (owed) values() else null
+            val unsaved = if (owed) entries() else null
             owed = false
             disposed = true
             val ended = keys.values.toList()

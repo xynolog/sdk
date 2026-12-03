@@ -57,8 +57,11 @@ private val persistedRows = Spec.read("client/refresh.json").jsonObject.getValue
     .filter { it["persisted"] == JsonPrimitive(true) }
 
 /** Save one entry through `kept`'s persister in `persistence`: `key` and `value` as the wire has them. */
-private fun <K : Any, V : Any> saveOne(kept: KeptQuery<K, V>, persistence: CachePersistence, key: JsonElement, value: JsonElement): Unit =
-    kept.persister(persistence).save(mapOf(wireJson.decodeFromJsonElement(kept.key, key) to wireJson.decodeFromJsonElement(kept.value, value)))
+private fun <K : Any, V : Any> saveOne(kept: KeptQuery<K, V>, persistence: CachePersistence, key: JsonElement, value: JsonElement) {
+    val persister = kept.persister(persistence)
+    val read = wireJson.decodeFromJsonElement(kept.key, key)
+    persister.save(mapOf(read to persister.written(read, wireJson.decodeFromJsonElement(kept.value, value))))
+}
 
 private fun JsonObject.text(name: String): String = getValue(name).jsonPrimitive.content
 

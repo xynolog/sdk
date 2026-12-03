@@ -70,14 +70,16 @@ private class Service {
     }
 }
 
-/** A persister that holds what it was given, and counts the saves. */
+/** A persister that holds what it was given, each value read back from the text it wrote, and counts the saves. */
 private class Kept(val kept: Map<String, Int>? = null) : CachePersister<String, Int> {
     val saves = mutableListOf<Map<String, Int>>()
 
     override fun load(): Map<String, Int>? = kept
 
-    override fun save(entries: Map<String, Int>) {
-        saves += entries.toMap()
+    override fun written(key: String, value: Int): String = value.toString()
+
+    override fun save(entries: Map<String, String>) {
+        saves += entries.mapValues { (_, text) -> text.toInt() }
     }
 }
 

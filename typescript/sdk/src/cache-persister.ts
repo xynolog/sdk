@@ -32,6 +32,7 @@ import {
   isString,
   LastEventIds,
   PersistedEventId,
+  refuseNonFinite,
 } from '@xynolog/core';
 import type {
   AnnotationId,
@@ -282,7 +283,7 @@ export function coupledLastEventId(
         [...merged].map(([scope, id]) => [scope, PersistedEventId(id)]),
       ),
     );
-    storage.set(lastEventIdKey, JSON.stringify(places));
+    storage.set(lastEventIdKey, JSON.stringify(places, refuseNonFinite));
     pending.clear();
   };
   const coupled: SessionStorage = {
@@ -537,7 +538,10 @@ export function sessionStoragePersister<K extends string, V>(opts: {
       // so for that substrate the byte cap is conservative — acceptable
       // for a guard rail.
       const text = (list: Array<[K, V, number]>): string =>
-        JSON.stringify({ version: CACHE_DOCUMENT_VERSION, entries: list });
+        JSON.stringify(
+          { version: CACHE_DOCUMENT_VERSION, entries: list },
+          refuseNonFinite,
+        );
       const encoder = new TextEncoder();
       const documentSize = (list: Array<[K, V, number]>): number =>
         encoder.encode(text(list)).length;

@@ -61,23 +61,24 @@ struct KeptValue<Value: Sendable>: Sendable {
   /// holds may be older than an event already heard (B17).
   let underway: Unsettled
   let load: @Sendable () -> Value?
-  let store: @Sendable (Value) -> Void
-  /// Keeps nothing of its key, whose value is gone.
-  let forget: @Sendable () -> Void
+  /// Keeps a value as its key's, refusing, and keeping nothing, what cannot be written as JSON.
+  let store: @Sendable (Value) throws -> Void
+  /// Keeps nothing of its key, whose value is gone, refusing a key that cannot be written as JSON.
+  let forget: @Sendable () throws -> Void
 
   init<Key>(book: StoragePersister<Key, Value>, key: Key) where Value: Codable & Held {
     underway = book.underway
     load = { book.load(key) }
-    store = { book.store(key, $0) }
-    forget = { book.store(key, nil) }
+    store = { try book.store(key, $0) }
+    forget = { try book.store(key, nil) }
   }
 
   init<Key: Encodable & Sendable>(keeping: KeptQueries, query: KeptQuery, key: Key)
   where Value: Codable {
     underway = keeping.underway
     load = { keeping.load(query, key, as: Value.self) }
-    store = { keeping.store(query, key, $0) }
-    forget = { keeping.store(query, key, Value?.none) }
+    store = { try keeping.store(query, key, $0) }
+    forget = { try keeping.store(query, key, Value?.none) }
   }
 }
 
@@ -128,11 +129,14 @@ where Key: Codable & Hashable & Sendable, Value: Codable & Sendable & Held {
     return !closed && (owed || !underway.settled)
   }
 
-  /// Keeps `value` as `key`'s, and nothing of `key` when it is nil.
-  public func store(_ key: Key, _ value: Value?) {
+  /// Keeps `value` as `key`'s, and nothing of `key` when it is nil. A key or value that cannot be
+  /// written as JSON (a NaN or an infinity among it) is refused with the writer's `EncodingError`,
+  /// and nothing kept changes.
+  public func store(_ key: Key, _ value: Value?) throws {
+    let entry = try KeptEntry(key, value)
     state.withLock { state in
       guard !state.closed else { return }
-      state.document.set(key, value, at: millisecondsNow())
+      state.document.set(entry, at: millisecondsNow())
       state.owed = true
       state.timer.restart(on: clock) { [weak self] id in self?.saved(id) }
     }
@@ -240,17 +244,28 @@ final class KeptQueries: Sendable {
   /// Makes `query`'s document hold `value` as `key`'s, and nothing of `key` when it is nil, owing
   /// no save: the save of the document's next change writes it (B17: attaching writes nothing).
   func absorb<Key: Encodable, Value: Encodable>(_ query: KeptQuery, _ key: Key, _ value: Value?) {
+    let entry: KeptEntry
+    do {
+      entry = try KeptEntry(key, value)
+    } catch {
+      preconditionFailure("A kept query holds a value it was not written as it was kept: \(error)")
+    }
     state.withLock { state in
       guard !state.closed else { return }
-      state.attached?.documents[query]?.set(key, value, at: millisecondsNow())
+      state.attached?.documents[query]?.set(entry, at: millisecondsNow())
     }
   }
 
-  /// Keeps `value` as `key`'s in `query`'s document, and nothing of `key` when it is nil.
-  func store<Key: Encodable, Value: Encodable>(_ query: KeptQuery, _ key: Key, _ value: Value?) {
+  /// Keeps `value` as `key`'s in `query`'s document, and nothing of `key` when it is nil. A key or
+  /// value that cannot be written as JSON is refused with the writer's `EncodingError`, attached
+  /// or not, and nothing kept changes.
+  func store<Key: Encodable, Value: Encodable>(_ query: KeptQuery, _ key: Key, _ value: Value?)
+    throws
+  {
+    let entry = try KeptEntry(key, value)
     state.withLock { state in
       guard state.attached != nil, !state.closed else { return }
-      state.attached?.documents[query]?.set(key, value, at: millisecondsNow())
+      state.attached?.documents[query]?.set(entry, at: millisecondsNow())
       state.attached?.owed.insert(query)
       state.saves[query, default: SaveTimer()].restart(on: clock) { [weak self] id in
         self?.saved(query, id)
@@ -606,7 +621,8 @@ struct KeptDocument: Sendable {
     }
   }
 
-  // A key or value that cannot be written as JSON, or read back as its type, is not kept.
+  // A key that cannot be written as JSON holds nothing, and a value that cannot be read back as
+  // its type is not read.
 
   func keys<Key: Decodable>(as type: Key.Type) -> [Key] {
     entries.keys.compactMap { try? JSONDecoder().decode(type, from: Data($0.utf8)) }
@@ -617,16 +633,16 @@ struct KeptDocument: Sendable {
     return try? JSONDecoder().decode(type, from: Data(entry.value.utf8))
   }
 
-  /// Keeps `value` as `key`'s, received `now`, and nothing of `key` when it is nil. A value received
-  /// again unchanged, its JSON text the text it was kept with, keeps the time it was first received.
-  mutating func set<Key: Encodable, Value: Encodable>(_ key: Key, _ value: Value?, at now: Int64) {
-    guard let key = try? keptText(key) else { return }
-    guard let value else {
-      entries[key] = nil
+  /// Keeps `entry`'s value as its key's, received `now`, and nothing of its key when it has none. A
+  /// value received again unchanged, its JSON text the text it was kept with, keeps the time it was
+  /// first received.
+  mutating func set(_ entry: KeptEntry, at now: Int64) {
+    guard let value = entry.value else {
+      entries[entry.key] = nil
       return
     }
-    guard let text = try? keptText(value), entries[key]?.value != text else { return }
-    entries[key] = (text, now)
+    guard entries[entry.key]?.value != value else { return }
+    entries[entry.key] = (value, now)
   }
 
   /// The document as written: the values received longest ago go, and are kept no more, until it
@@ -649,12 +665,25 @@ struct KeptDocument: Sendable {
   }
 }
 
+/// A key and its value as a kept document holds them, each written as JSON; no value when nothing
+/// of the key is kept. It is written as it is given, so a key or value that cannot be written is
+/// refused in the call that gives it, before anything kept changes.
+struct KeptEntry: Sendable {
+  let key: String
+  let value: String?
+
+  init<Key: Encodable, Value: Encodable>(_ key: Key, _ value: Value?) throws {
+    self.key = try keptText(key)
+    self.value = try value.map { try keptText($0) }
+  }
+}
+
 /// `value` as the JSON a kept document holds: keys sorted and slashes plain, so a key read back
 /// from storage is spelled as one made in memory.
 private func keptText(_ value: some Encodable) throws -> String {
   let encoder = JSONEncoder()
   encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
-  return String(decoding: try encoder.encode(value), as: UTF8.self)
+  return String(decoding: numbersRuled(try encoder.encode(value)), as: UTF8.self)
 }
 
 private func decodedKept<Kept: Decodable>(_ type: Kept.Type, _ value: JSONValue) throws -> Kept {

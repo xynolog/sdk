@@ -77,8 +77,10 @@ let publish entry state =
   entry.state <- state;
   List.iter (fun observer -> observer.on_state state) (List.rev entry.observers)
 
+let saved = function Ready { value } -> Some value | _ -> None
+
 let store t key entry state =
-  t.save key (match state with Ready { value } -> Some value | _ -> None);
+  t.save key (saved state);
   publish entry state
 
 let held entry =
@@ -241,34 +243,40 @@ let rec valid_way valid path value =
   | _ -> false
 
 (* A whole write lets go of the key's fetch in flight and starts none
-   (B13b, B13a). *)
+   (B13b, B13a). It is saved before the key changes: a value the save refuses
+   leaves the key as it was. *)
 let update t key state =
   if not (Promise.is_resolved t.stopped) then (
+    t.save key (saved state);
     let entry = entry t key in
     entry.restored <- false;
     entry.in_flight <- None;
     entry.patches <- [];
     entry.invalidated <- false;
-    store t key entry state)
+    publish entry state)
 
 let set t key value = update t key (Ready { value })
 let remove t key reason = update t key (Failed { error = reason })
 
 (* A patch lets go of nothing (B13b): it is kept with the fetch in flight, to
    be applied to that fetch's reply, and applied at once to the value the key
-   holds. It leaves the restored mark as it was. *)
+   holds, saved before the key changes. It leaves the restored mark as it
+   was. *)
 let patch t key change =
   if not (Promise.is_resolved t.stopped) then
     match Hashtbl.find_opt t.entries key with
-    | Some entry -> (
+    | Some entry ->
+        let patched =
+          match entry.state with
+          | Ready { value } -> Some (change value)
+          | Pending | Failed _ -> None
+        in
+        Option.iter (fun patched -> t.save key (Some patched)) patched;
         if Option.is_some entry.in_flight then
           entry.patches <- entry.patches @ [ change ];
-        match entry.state with
-        | Ready { value } ->
-            let patched = change value in
-            t.save key (Some patched);
-            publish entry (Ready { value = patched })
-        | Pending | Failed _ -> ())
+        Option.iter
+          (fun patched -> publish entry (Ready { value = patched }))
+          patched
     | None -> ()
 
 (* An annotation an event carries, written into its resource's list: in place

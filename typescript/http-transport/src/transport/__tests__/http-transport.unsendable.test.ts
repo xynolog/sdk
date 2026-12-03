@@ -12,6 +12,10 @@
  * ky is the real one here, and so are the runtime's `Request` and `Headers`:
  * the refusal is the runtime's own. `fetch` is stubbed, since nothing is to
  * be sent.
+ *
+ * Nor is an emit made of a payload that holds a NaN or an infinity, which
+ * JSON has no text for: its writing refuses it, as a `TypeError`, as
+ * `JSON.stringify` refuses any payload that does not encode.
  */
 import util from 'node:util';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -19,8 +23,11 @@ import { BehaviorSubject } from 'rxjs';
 import {
   BRIDGED_CHANNELS,
   AccessToken,
+  ContentFormat,
   baseUrl,
+  jobId,
   resourceId,
+  type EventMap,
   type XynologError,
   DEFAULT_TRANSPORT_TIMING,
 } from '@xynolog/core';
@@ -236,4 +243,53 @@ describe('a request of an address that carries a credential', () => {
     });
     expect(asked()).toEqual([]);
   });
+});
+
+describe('an emit of a payload that holds a number with no finite value', () => {
+  const NON_FINITE = [NaN, Infinity, -Infinity];
+  const refusal = (member: string, held: number): TypeError =>
+    new TypeError(
+      `The member ${member} is ${String(held)}, which is no number JSON writes`,
+    );
+
+  it.each(NON_FINITE)(
+    'is refused, and not sent, for a named number of %s',
+    async (held) => {
+      const transport = transportWith(AccessToken('a-token'));
+      const payload: EventMap['job:report-progress'] = {
+        resourceId: RESOURCE,
+        jobId: jobId('j1'),
+        jobType: 'mark',
+        percentage: held,
+      };
+
+      await expect(
+        transport.emit('job:report-progress', payload),
+      ).rejects.toThrow(refusal('percentage', held));
+      expect(asked()).toEqual([]);
+    },
+  );
+
+  it.each(NON_FINITE)(
+    "is refused, and not sent, for an open payload's number of %s",
+    async (held) => {
+      const transport = transportWith(AccessToken('a-token'));
+      const payload: EventMap['yield:create'] = {
+        name: 'Notes',
+        storageUri: 'file://notes.md',
+        contentChecksum: 'sha256-0',
+        byteSize: 1,
+        format: ContentFormat('text/markdown'),
+        generator: {
+          '@type': 'Software',
+          parameters: { sampling: [{ temperature: held }] },
+        },
+      };
+
+      await expect(transport.emit('yield:create', payload)).rejects.toThrow(
+        refusal('temperature', held),
+      );
+      expect(asked()).toEqual([]);
+    },
+  );
 });

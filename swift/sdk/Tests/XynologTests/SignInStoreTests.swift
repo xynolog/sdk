@@ -145,6 +145,74 @@ import Testing
   try await entry.forget()
   #expect(try store.read()["future"] == .array([.null, .bool(true)]))
 }
+// The store is written in the one layout every SDK writes, the same input and bytes in all nine:
+// each object's members sorted by code point at every depth ("10" before "9", U+FF5E before
+// U+1F600); two spaces of indentation a level; `"key": value`; `{}` and `[]` when empty; each
+// number by the rule; each string as JSON.stringify writes it; members the SDK does not read, and
+// a sign-in's own text, written back as read; and one newline at the end. Forgetting a sign-in is
+// what writes it. The input is ASCII, as every SDK carries it; the expected text writes each
+// character beyond printable ASCII as `\#u{…}`.
+@Test func diskStoreIsWrittenInTheLayoutEverySDKWrites() async throws {
+  let input =
+    #"{"local:gone":{"token":"g","obtainedAt":"2026-01-01T00:00:00Z","issuer":"https://issue"#
+    + #"r.example","tokenEndpoint":"https://issuer.example/token"},"codespace:o/r":{"tokenEndp"#
+    + #"oint":"https://issuer.example/token","token":"a.b.c","issuer":"https://issuer.exampl"#
+    + #"e","obtainedAt":"2026-01-01T00:00:00Z","refreshToken":"r","email":"\u00e9@example.or"#
+    + #"g"},"later":{"9":true,"10":[],"Z":null,"a":{},"\uff5e":"fullwidth","\ud83d\ude00":"ast"#
+    + #"ral","numbers":[1.0,-0,1e21,1e-7,0.1,100,2.5e-3,1E2],"text":"<b>&\/\u00e9\u2028\u007f\"#
+    + #"u001f\n\t\"\\\b\f","nested":[{"y":1.50,"x":[]}]},"Future":{"weight":1.0}}"#
+  let expected = #"""
+    {
+      "Future": {
+        "weight": 1
+      },
+      "codespace:o/r": {
+        "email": "\#u{E9}@example.org",
+        "issuer": "https://issuer.example",
+        "obtainedAt": "2026-01-01T00:00:00Z",
+        "refreshToken": "r",
+        "token": "a.b.c",
+        "tokenEndpoint": "https://issuer.example/token"
+      },
+      "later": {
+        "10": [],
+        "9": true,
+        "Z": null,
+        "a": {},
+        "nested": [
+          {
+            "x": [],
+            "y": 1.5
+          }
+        ],
+        "numbers": [
+          1,
+          0,
+          1e+21,
+          1e-7,
+          0.1,
+          100,
+          0.0025,
+          100
+        ],
+        "text": "<b>&/\#u{E9}\#u{2028}\#u{7F}\u001f\n\t\"\\\b\f",
+        "\#u{FF5E}": "fullwidth",
+        "\#u{1F600}": "astral"
+      }
+    }
+
+    """#
+  let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+  defer { try? FileManager.default.removeItem(at: root) }
+  try FileManager.default.createDirectory(
+    at: root, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+  let path = root.appendingPathComponent("tokens.json")
+  #expect(
+    FileManager.default.createFile(
+      atPath: path.path, contents: Data(input.utf8), attributes: [.posixPermissions: 0o600]))
+  try await SignInStore(path: path).entry("local:gone").forget()
+  #expect(try Data(contentsOf: path) == Data(expected.utf8))
+}
 #if os(Linux)
   @Test func diskStoreWaitsForAnotherProcessesFlock() async throws {
     let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)

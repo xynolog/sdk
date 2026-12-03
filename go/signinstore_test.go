@@ -87,11 +87,14 @@ func TestTwoWritersOfTheSignInStoreLoseNothingOfEachOthers(t *testing.T) {
 }
 
 // A member that is not a sign-in, written by a later release, is written back
-// as it was: its keys in their order and its numbers as they were spelled,
-// which a writer that decoded and re-encoded it would not keep.
+// as it reads, in the store's one layout: its members sorted and its numbers
+// by the rule.
 func TestKeepingASignInKeepsAMemberThatIsNotOne(t *testing.T) {
 	store := storeIn(t)
-	const later = `{"z":1.0,"of":"something <else> & more","a":[1e3,null]}`
+	const (
+		later        = `{"z":1.0,"of":"something <else> & more","a":[1e3,null]}`
+		laterWritten = `{"a":[1000,null],"of":"something <else> & more","z":1}`
+	)
 	if err := os.MkdirAll(filepath.Dir(store.Path()), 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -115,8 +118,8 @@ func TestKeepingASignInKeepsAMemberThatIsNotOne(t *testing.T) {
 		if err := json.Compact(&kept, document["a-later-release"]); err != nil {
 			t.Fatalf("the later release's member is gone or broken: %v\n%s", err, b)
 		}
-		if kept.String() != later {
-			t.Errorf("the later release's member was rewritten:\n got %s\nwant %s", kept.String(), later)
+		if kept.String() != laterWritten {
+			t.Errorf("the later release's member was not written back as it reads:\n got %s\nwant %s", kept.String(), laterWritten)
 		}
 	}
 	laterIsKept()
@@ -137,6 +140,82 @@ func TestKeepingASignInKeepsAMemberThatIsNotOne(t *testing.T) {
 	laterIsKept()
 	if _, kept, _ := store.SignIn("local"); kept {
 		t.Error("the stack is still signed in")
+	}
+}
+
+// The store is written in the one layout every SDK writes, byte for byte:
+// every SDK's test holds this input to this text. Every object's members are
+// sorted by key at every depth, by code point ("10" before "9", U+FF5E before
+// U+1F600), a member that is not a sign-in among them; each number by
+// WireJSON (`1.0` is `1`, `-0` is `0`, `1e21` is `1e+21`, `2.5e-3` is
+// `0.0025`); each string escaped as JSON.stringify escapes one, `"`, `\`,
+// \b, \f, \n, \r and \t by their own escapes and the other control
+// characters as \u00xx, and the rest, `/`, DEL and U+2028 among them, as they
+// are; a sign-in's own members with their text as read; two spaces of
+// indentation; and one newline at the end.
+func TestTheStoreIsWrittenInTheOneLayout(t *testing.T) {
+	store := storeIn(t)
+	if err := os.MkdirAll(filepath.Dir(store.Path()), OwnerOnlyDirMode); err != nil {
+		t.Fatal(err)
+	}
+	const before = `{"local:gone":{"token":"g","obtainedAt":"2026-01-01T00:00:00Z","issuer":"https://issuer.example",` +
+		`"tokenEndpoint":"https://issuer.example/token"},"codespace:o/r":{"tokenEndpoint":"https://issuer.example/token",` +
+		`"token":"a.b.c","issuer":"https://issuer.example","obtainedAt":"2026-01-01T00:00:00Z","refreshToken":"r",` +
+		`"email":"\u00e9@example.org"},"later":{"9":true,"10":[],"Z":null,"a":{},"\uff5e":"fullwidth",` +
+		`"\ud83d\ude00":"astral","numbers":[1.0,-0,1e21,1e-7,0.1,100,2.5e-3,1E2],` +
+		`"text":"<b>&\/\u00e9\u2028\u007f\u001f\n\t\"\\\b\f","nested":[{"y":1.50,"x":[]}]},` +
+		`"Future":{"weight":1.0}}`
+	if err := os.WriteFile(store.Path(), []byte(before), OwnerOnlyFileMode); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.Entry("local:gone").Forget(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	const want = `{
+  "Future": {
+    "weight": 1
+  },
+  "codespace:o/r": {
+    "email": "` + "\u00e9" + `@example.org",
+    "issuer": "https://issuer.example",
+    "obtainedAt": "2026-01-01T00:00:00Z",
+    "refreshToken": "r",
+    "token": "a.b.c",
+    "tokenEndpoint": "https://issuer.example/token"
+  },
+  "later": {
+    "10": [],
+    "9": true,
+    "Z": null,
+    "a": {},
+    "nested": [
+      {
+        "x": [],
+        "y": 1.5
+      }
+    ],
+    "numbers": [
+      1,
+      0,
+      1e+21,
+      1e-7,
+      0.1,
+      100,
+      0.0025,
+      100
+    ],
+    "text": "<b>&/` + "\u00e9\u2028\u007f" + `\u001f\n\t\"\\\b\f",
+    "` + "\uff5e" + `": "fullwidth",
+    "` + "\U0001f600" + `": "astral"
+  }
+}
+`
+	written, err := os.ReadFile(store.Path())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(written) != want {
+		t.Errorf("the store was written as\n%s\nwant\n%s", written, want)
 	}
 }
 

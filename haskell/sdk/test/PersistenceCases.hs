@@ -35,6 +35,7 @@ import Xynolog.Timing qualified as Timing
 import Xynolog.Timing.Settings qualified as Settings
 import Xynolog.Transport qualified as Transport
 import Xynolog.Types
+import Xynolog.WireJson (wireJson)
 
 require :: String -> Bool -> IO ()
 require label good = unless good (ioError (userError label))
@@ -52,7 +53,7 @@ persistenceCases fixtures = do
   -- @unicode@ fills the document of b and c to the most bytes one may be, in
   -- letters of two bytes each: counted as characters, a would fit beside them.
   let holding value = CacheDocument [(String "b", String "new", 20), (String "c", String value, 30)]
-      spare = Timing.maxStoredBytesCount - toInteger (Lazy.length (encode (holding "")))
+      spare = Timing.maxStoredBytesCount - toInteger (Lazy.length (wireJson (holding "")))
       unicode = Text.replicate (fromInteger (spare `div` 2)) "λ" <> Text.replicate (fromInteger (spare `mod` 2)) "x"
       desired = holding unicode
       config = Stored.StoragePersister storage "case" (readTVarIO wall) (pure ())
@@ -76,6 +77,7 @@ persistenceCases fixtures = do
     reader <- make config
     require "a corrupt or wrong-version document, or an ill-typed entry, reached a cache" . null =<< Cache.load reader
   walkedCases fixtures storage
+  writtenNumberCases
   savedCases
   coupledCases
   clientCases fixtures
@@ -102,6 +104,15 @@ walkedCases fixtures storage = do
   store [(String "a", Object (KM.fromList [("res-1", String "p-res-1-1")]), 1), (String "b", Object (KM.fromList [("a/b", String "p-a-1")]), 2)]
   placed <- Stored.newStoragePersister config (\key _ -> parseJSON key) :: IO (Cache.CachePersister Text LastEventIds)
   require "a stored map of stream places keyed by no resource's id reached a cache, or the one beside it did not" . (== ["a"]) . map fst =<< Cache.load placed
+
+-- | A stored number is written as the wire writes it.
+writtenNumberCases :: IO ()
+writtenNumberCases = do
+  storage <- Storage.newMemoryStorage
+  persister <- Stored.newStoragePersister (Stored.StoragePersister storage "numbers" (pure 0) (pure ())) (\key (_ :: Scientific) -> parseJSON key) :: IO (Cache.CachePersister Text Scientific)
+  Cache.save persister [("small", 1e-7), ("large", 1e21)]
+  raw <- Storage.get storage "numbers"
+  require "a stored number was not written as ECMA-262 writes it" (all (\entry -> maybe False (entry `Text.isInfixOf`) raw) ["[\"small\",1e-7,0]", "[\"large\",1e+21,0]"])
 
 -- | A save's follow-up runs once the cache has recorded the save, so a place
 -- written in it is gated by the cache it follows as by every other.

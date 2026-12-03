@@ -188,6 +188,16 @@ the coming release's, and gathers its changes as they land.
   when written, where it was written `NaN` or `Infinity`, which no JSON
   reader reads. A table record's `number` member read as digits more than an
   int holds, as `295147905179352830000`, is read, where it was refused.
+- **Breaking:** the sign-in store's `tokens.json` is written in the one layout
+  every Xynolog SDK writes it in, byte for byte: each object's members sorted
+  by key at every depth, by code point, a member the SDK does not understand
+  among them; each member and item on its own line, indented two spaces a
+  level, a member written `"key": value`; numbers as above; strings with only
+  the quotation mark, the backslash and the control characters escaped, DEL
+  written raw, where `Json.write` writes `\u007f`; and one newline at the end,
+  as JavaScript's `JSON.stringify(value, null, 2)` lays it out. It was
+  written as compact text, a sign-in the store saved first and the other
+  members in the order read, with a final newline.
 - **Breaking:** the `"refused"` branch of a conformance step's `turnedAway` is
   a type of its one value, generated from Protocol's `ConformanceStep.json`,
   so no other text reads as it: `Conformance_step_backend_turned_away.t`'s
@@ -943,6 +953,25 @@ the coming release's, and gathers its changes as they land.
   before it.
 - **Breaking:** `Refusals.of_error` is `Refusals.fault_of`, the surface's
   `refusals.faultOf`, as the other SDKs spell it.
+- **Breaking:** the JSON text the SDK writes from a `Yojson.Safe.t` that can
+  hold a number writes its floats as protocol#153 writes a `number`, through
+  `Json.write`, which is new and public: `3`, where it was `3.0`, `1e-7`,
+  where it was `1e-07`, and negative zero as `0`. It is the text of the
+  payload `Client` sends for a request, of `Worker.commit`'s annotations and
+  `Worker.claim`'s `accepts`, of a bus log line's payload, of the sign-in
+  store's document, of what the registry stores (a session, the open
+  resources, a pending authorization) and `Redirect_sign_in.keep` stores, of
+  an upload's `entityTypes` and `generator` parts, of a value a kept query
+  stores, of a table record a record writes, of a frame `Testing.deliver`
+  delivers, and of the conformance driver's lines. A NaN or infinite float
+  raises `Invalid_argument`, as one in a generated record's `number` member
+  already did (RFC 8785, 3.2.2.3): one in a request's, a commit's or a
+  claim's payload was written `NaN` or `Infinity` and refused by the emit as
+  `Bad_request`, which `Client` requests and `Worker.commit` returned as their
+  error, and one in a bus log line or a stored value was written so, which no
+  JSON reader reads. `State_units.Cache.set` and `patch`, on a cache made
+  with `save`, raise it in the call and leave the key as it was, where the
+  key held the value and the debounced `save` was handed it later.
 
 ### Removed
 

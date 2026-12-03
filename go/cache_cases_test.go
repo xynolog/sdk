@@ -105,7 +105,9 @@ func cacheOf[V any, K comparable](cache *Cache[K, V]) queryCache { return queryC
 
 func (c queryCacheOf[K, V]) hold(t *testing.T, key, value json.RawMessage) {
 	t.Helper()
-	c.cache.Set(readJSON[K](t, string(key)), readJSON[V](t, string(value)))
+	if err := c.cache.Set(readJSON[K](t, string(key)), readJSON[V](t, string(value))); err != nil {
+		t.Fatal(err)
+	}
 }
 
 func (c queryCacheOf[K, V]) held(t *testing.T) map[string]string {

@@ -30,12 +30,9 @@ func (m *Misuse) Error() string { return m.Why }
 // Misused is a Misuse saying why.
 func Misused(format string, args ...any) error { return &Misuse{Why: fmt.Sprintf(format, args...)} }
 
-var out struct {
-	mu      sync.Mutex
-	encoder *json.Encoder
-}
-
-func init() { out.encoder = json.NewEncoder(os.Stdout) }
+// said is held while a line is written, so lines said at once are not
+// interleaved.
+var said sync.Mutex
 
 // Say writes one line of the protocol.
 func Say(member api.ConformanceDriverLineMember) {
@@ -44,9 +41,14 @@ func Say(member api.ConformanceDriverLineMember) {
 		fmt.Fprintln(os.Stderr, err)
 		return
 	}
-	out.mu.Lock()
-	defer out.mu.Unlock()
-	if err := out.encoder.Encode(line); err != nil {
+	written, err := xynolog.WireJSON(line)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return
+	}
+	said.Lock()
+	defer said.Unlock()
+	if _, err := os.Stdout.Write(append(written, '\n')); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 	}
 }

@@ -229,14 +229,25 @@ struct LiveQueries: Sendable {
     for query in row.refetches { await refetch(query, subject: reached, coalescing: coalescing) }
   }
 
+  // What an event writes or removes was read through JSONEncoder (`member`), and what it joins
+  // was written as it was kept, so the keeping never refuses it.
+
   private func write(_ query: CacheQuery, subject: Subject) async {
     guard let value = subject.written else { return }
+    do {
+      try await written(query, value, subject: subject)
+    } catch {
+      preconditionFailure("An event's annotation could not be kept: \(error)")
+    }
+  }
+
+  private func written(_ query: CacheQuery, _ value: Annotation, subject: Subject) async throws {
     switch query {
     case .annotation:
-      for detail in annotationEntries(subject) { await detail.writeIfKnown(value) }
+      for detail in annotationEntries(subject) { try await detail.writeIfKnown(value) }
     case .annotations:
       guard let resource = subject.resource else { return }
-      await annotations.patch(resource) { current in
+      try await annotations.patch(resource) { current in
         var current = current
         if let index = current.annotations.firstIndex(where: { $0.id == value.id }) {
           current.annotations[index] = value
@@ -257,7 +268,13 @@ struct LiveQueries: Sendable {
     case .annotation:
       guard let id = subject.annotation else { return }
       let error = BusRequestError(.busNotFound, "Annotation \(id.value) was removed")
-      for detail in annotationEntries(subject) { await detail.removeIfKnown(error) }
+      for detail in annotationEntries(subject) {
+        do {
+          try await detail.removeIfKnown(error)
+        } catch {
+          preconditionFailure("An annotation's id could not be kept: \(error)")
+        }
+      }
     case .resource, .annotations, .events, .referencedBy, .resources, .matchedResources,
       .entityTypes, .tagSchemas, .engines:
       preconditionFailure(

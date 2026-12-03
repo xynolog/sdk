@@ -21,6 +21,7 @@ import {
 } from '../awaitable';
 import { delegated, type DelegatedVerb } from './delegation';
 import { deriveStallDeadlineMs } from './generation-stall';
+import { signal } from './signal';
 import type { YieldNamespace } from './surface';
 
 import type {
@@ -202,6 +203,6 @@ export class Yield implements YieldNamespace {
   }
 
   clone(): void {
-    this.bus.emit('yield:clone', undefined);
+    signal(this.bus, 'yield:clone', undefined);
   }
 }

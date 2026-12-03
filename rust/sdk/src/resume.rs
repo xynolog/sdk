@@ -104,12 +104,25 @@ impl Coupling {
         if reached.is_empty() {
             return Ok(());
         }
+        let mut refused = None;
         self.storage.update(&self.key, &mut |stored| {
             let mut places = Coupling::stored(stored);
             places.0.extend(reached.clone());
-            // A map of strings always serializes.
-            serde_json::to_string(&places).ok()
-        })
+            match serde_json::to_string(&places) {
+                Ok(written) => {
+                    refused = None;
+                    Some(written)
+                }
+                Err(error) => {
+                    refused = Some(error);
+                    stored.map(str::to_owned)
+                }
+            }
+        })?;
+        match refused {
+            Some(refused) => Err(refused.into()),
+            None => Ok(()),
+        }
     }
 }
 

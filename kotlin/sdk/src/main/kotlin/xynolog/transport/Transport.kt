@@ -425,7 +425,9 @@ public interface Transport : AutoCloseable {
      * The failures the transport meets: everything a server
      * refused, every request never answered, and every line its stream
      * carried that names no reader: one that is no frame, or a frame refused
-     * whose channel or scope cannot be read. Of what it met before anyone
+     * whose channel or scope cannot be read; and, with the bus log on, a frame
+     * delivered whose payload holds what JSON has no text for, which the log
+     * refuses to write. Of what it met before anyone
      * listened, the latest `errorsKeptForFirstReaderCount` are kept for its
      * first listener; every later listener hears from when it listens.
      */

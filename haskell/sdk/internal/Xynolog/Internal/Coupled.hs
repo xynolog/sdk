@@ -7,7 +7,7 @@ module Xynolog.Internal.Coupled (Coupled, newCoupled, savePosition, loadPosition
 import Control.Concurrent.MVar (MVar, newMVar, withMVar)
 import Control.Concurrent.STM
 import Control.Monad (unless, when)
-import Data.Aeson (Result (..), Value (..), eitherDecodeStrict', encode, fromJSON)
+import Data.Aeson (Result (..), Value (..), eitherDecodeStrict', fromJSON)
 import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KM
 import Data.ByteString.Lazy qualified as Lazy
@@ -18,6 +18,7 @@ import Data.Text.Encoding (decodeUtf8, encodeUtf8)
 import Xynolog.Internal.CacheDocument (lastEventIds)
 import Xynolog.SessionStorage qualified as Storage
 import Xynolog.Types (PersistedEventId (..), ResourceId, resourceIdValue)
+import Xynolog.WireJson (wireJson)
 
 data Coupled = Coupled
   { storage :: Storage.SessionStorage,
@@ -82,7 +83,7 @@ written coupled = withMVar (writing coupled) $ \_ -> do
     Storage.update (storage coupled) (positionKey coupled) $ \prior ->
       let merged = Map.union snapshot (positionsOf prior)
           document = Object (KM.fromList [(Key.fromText (resourceIdValue scope), String identity) | (scope, identity) <- Map.toList merged])
-       in (Just (decodeUtf8 (Lazy.toStrict (encode document))), ())
+       in (Just (decodeUtf8 (Lazy.toStrict (wireJson document))), ())
     let unwritten values = Map.differenceWith (\new old -> if new == old then Nothing else Just new) values snapshot
     atomically $ do
       modifyTVar' (pending coupled) unwritten

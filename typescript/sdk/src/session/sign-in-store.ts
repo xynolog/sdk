@@ -30,9 +30,11 @@ import {
   SIGN_IN_STORE_LOCK,
   SIGN_IN_STORE_WINDOWS_OFFSET_HIGH,
   SignInError,
+  byCodePoint,
   faultOf,
   isObject,
   ownerOnlyDirectoryAccessList,
+  refuseNonFinite,
   type SignIn,
 } from '@xynolog/core';
 import type { SignInKept } from './sign-in-kept';
@@ -182,6 +184,43 @@ function entryOf(learned: Learned, access: string, refresh: string): SignIn {
   };
 }
 
+/**
+ * `value` as the store's text, in the one layout every SDK writes it in:
+ * each object's members sorted by key, by code point, at every depth; two
+ * spaces of indentation a level, each member and each item on a line of its
+ * own; and each string and number as `JSON.stringify` writes it. Objects are
+ * laid out here and not by `JSON.stringify(value, null, 2)`, which writes an
+ * object's members in its own order: a key that is an array index first, in
+ * numeric order, whatever order the object was built in.
+ */
+function storeText(value: unknown, indent: string): string {
+  const inner = `${indent}  `;
+  const laidOut = (items: string[], open: string, close: string): string =>
+    items.length === 0
+      ? `${open}${close}`
+      : `${open}\n${items.map((item) => `${inner}${item}`).join(',\n')}\n${indent}${close}`;
+  if (Array.isArray(value))
+    return laidOut(
+      value.map((item) => storeText(item, inner)),
+      '[',
+      ']',
+    );
+  if (isObject(value))
+    return laidOut(
+      Object.keys(value)
+        .sort(byCodePoint)
+        .map(
+          (key) => `${JSON.stringify(key)}: ${storeText(value[key], inner)}`,
+        ),
+      '{',
+      '}',
+    );
+  const text = JSON.stringify(value, refuseNonFinite);
+  if (text === undefined)
+    throw new TypeError(`${String(value)} has no JSON text`);
+  return text;
+}
+
 /** See the module's documentation. */
 export class SignInStore {
   /** Whether a change is being made: one at a time, since the lock is not reentrant. */
@@ -286,7 +325,7 @@ export class SignInStore {
         if (change(document)) {
           this.files.replace(
             SIGN_IN_STORE_FILE,
-            `${JSON.stringify(Object.fromEntries(document), null, 2)}\n`,
+            `${storeText(Object.fromEntries(document), '')}\n`,
             OWNER_ONLY_FILE_MODE,
           );
         }

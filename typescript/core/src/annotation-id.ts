@@ -10,6 +10,7 @@
 import { base64url } from './base64url';
 import { byCodePoint } from './by-code-point';
 import { annotationId, type AnnotationId } from './identifiers';
+import { refuseNonFinite } from './refuse-non-finite';
 import { sha256 } from './sha256';
 
 /** The identity of an annotation — everything that makes it that annotation
@@ -53,7 +54,7 @@ export interface AnnotationIdentity {
  */
 function canonical(value: unknown): string {
   if (value === null || typeof value !== 'object')
-    return JSON.stringify(value) ?? 'null';
+    return JSON.stringify(value, refuseNonFinite) ?? 'null';
   if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
   const entries = Object.entries(value as Record<string, unknown>)
     .filter(([, v]) => v !== undefined)

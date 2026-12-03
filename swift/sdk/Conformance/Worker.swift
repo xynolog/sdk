@@ -1,5 +1,6 @@
 import AsyncHTTPClient
 import Foundation
+import OpenTelemetryApi
 import Xynolog
 
 extension Dictionary where Key == String, Value == JSONValue {
@@ -34,7 +35,8 @@ actor WorkerDriver {
   /// The waits `open` named that its claims keep.
   var claimWaits = ClaimOptions(accepts: [])
   var claims: Claims?
-  var held: (any HeldJob)?
+  /// The job the worker last came to hold, and the span it is run in.
+  var held: (job: any HeldJob, span: any Span)?
   var scopes: [ResourceHold] = []
   var reporters: [Task<Void, Never>] = []
 
@@ -83,8 +85,24 @@ actor WorkerDriver {
       })
   }
 
+  /// Hold `job`, and open the span it is run in, `job:{jobType}`, in the trace the job states.
   private func claimed(_ job: any HeldJob) async {
-    held = job
+    let stated = await continuing(job.trace) {
+      OpenTelemetry.instance.contextProvider.activeSpan?.context
+    }
+    let opened = { (tracer: any Tracer) -> any Span in
+      let opening = tracer.spanBuilder(spanName: "job:\(job.jobType.rawValue)")
+        .setSpanKind(spanKind: .consumer).setAttribute(key: "job.id", value: job.jobId.value)
+      if let stated { opening.setParent(stated) }
+      return opening.startSpan()
+    }
+    var span = opened(
+      OpenTelemetry.instance.tracerProvider.get(instrumentationName: "xynolog-conformance-driver"))
+    // A span its sampler drops is given a fresh trace whatever parent it was given
+    // (SpanBuilderSdk.prepareSpan), so one not recorded is opened again, unrecorded, in the job's.
+    if !span.isRecording { span = opened(DefaultTracer.instance) }
+    held?.span.end()
+    held = (job, span)
     await output.say(.claimed(ConformanceDriverLineClaimed(claimed: job.record)))
     let output = output
     reporters.append(
@@ -139,9 +157,18 @@ actor WorkerDriver {
       })
   }
 
-  private func working() throws -> any HeldJob {
+  /// Do `work` for the held job, in the span it is run in.
+  private func working(_ work: @Sendable (any HeldJob) async throws -> Void) async throws {
     guard let held else { throw Misuse(description: "The worker has held no job") }
-    return held
+    let job = held.job
+    try await within(held.span.context) { try await work(job) }
+  }
+
+  /// `working`, for the held job's settle: its span ends once that is done, however it went.
+  private func settling(_ settle: @Sendable (any HeldJob) async throws -> Void) async throws {
+    guard let span = held?.span else { throw Misuse(description: "The worker has held no job") }
+    defer { span.end() }
+    try await working(settle)
   }
 
   private func vitals() async throws -> JSONValue {
@@ -164,41 +191,43 @@ actor WorkerDriver {
       guard let transport else { throw Misuse(description: "The worker is closed") }
       let resource = try ResourceId(args.text("resource"))
       scopes.append(await transport.subscribeToResource(resource))
-    case "start": try await working().start()
+    case "start": try await working { try await $0.start() }
     case "progress":
-      let percentage = try args.decoded("percentage", as: Double.self)
-      let message = try args.optional("message", as: JobProgressMessage.self)
-      try await working().progress(JobProgress(percentage: percentage, message: message))
+      let progress = JobProgress(
+        percentage: try args.decoded("percentage", as: Double.self),
+        message: try args.optional("message", as: JobProgressMessage.self))
+      try await working { try await $0.progress(progress) }
     case "checkpoint":
-      try await working().checkpoint(
-        JobCheckpoint(
-          completedUnits: args.texts("completedUnits"),
-          unitCursors: args.optional("unitCursors", as: [String: UnitCursor].self)))
+      let checkpoint = JobCheckpoint(
+        completedUnits: try args.texts("completedUnits"),
+        unitCursors: try args.optional("unitCursors", as: [String: UnitCursor].self))
+      try await working { try await $0.checkpoint(checkpoint) }
     case "commit":
-      try await working().commit(
-        resourceId: ResourceId(args.text("resourceId")),
-        annotations: args.decoded("annotations", as: [Annotation].self))
+      let resourceId = try ResourceId(args.text("resourceId"))
+      let annotations = try args.decoded("annotations", as: [Annotation].self)
+      try await working { try await $0.commit(resourceId: resourceId, annotations: annotations) }
     case "complete":
-      let job = try working()
-      if let mark = job as? any HeldMarkJob {
-        try await mark.complete(args.decoded("result", as: MarkJobResult.self))
-      } else if let yield = job as? any HeldYieldJob {
-        try await yield.complete(args.decoded("result", as: YieldJobResult.self))
-      } else {
-        throw Misuse(description: "The held job has no supported verb")
+      try await settling { job in
+        if let mark = job as? any HeldMarkJob {
+          try await mark.complete(args.decoded("result", as: MarkJobResult.self))
+        } else if let yield = job as? any HeldYieldJob {
+          try await yield.complete(args.decoded("result", as: YieldJobResult.self))
+        } else {
+          throw Misuse(description: "The held job has no supported verb")
+        }
       }
     case "fail":
-      try await working().fail(
-        args.text("error"),
-        failure: JobFailure(
-          completedUnits: args.optional("completedUnits", as: [String].self),
-          unitCursors: args.optional("unitCursors", as: [String: UnitCursor].self),
-          failureClass: args.optional("failureClass", as: FailureClass.self)))
+      let message = try args.text("error")
+      let failure = JobFailure(
+        completedUnits: try args.optional("completedUnits", as: [String].self),
+        unitCursors: try args.optional("unitCursors", as: [String: UnitCursor].self),
+        failureClass: try args.optional("failureClass", as: FailureClass.self))
+      try await settling { try await $0.fail(message, failure: failure) }
     case "cancel":
-      try await working().cancel(
-        JobReached(
-          completedUnits: args.optional("completedUnits", as: [String].self),
-          unitCursors: args.optional("unitCursors", as: [String: UnitCursor].self)))
+      let reached = JobReached(
+        completedUnits: try args.optional("completedUnits", as: [String].self),
+        unitCursors: try args.optional("unitCursors", as: [String: UnitCursor].self))
+      try await settling { try await $0.cancel(reached) }
     case "vitals": return try await vitals()
     case "sync": break
     default: throw Misuse(description: "Unknown worker operation \(op)")
@@ -211,6 +240,14 @@ actor WorkerDriver {
     client?.dispose()
     for reporter in reporters { reporter.cancel() }
     for reporter in reporters { await reporter.value }
+    held?.span.end()
     held = nil
   }
+}
+
+/// Do `work` in the span whose context is `context`. A span is not `Sendable`, so the actor hands
+/// over the context, and `work` is done under a span begun here to stand for it.
+private func within(_ context: SpanContext, _ work: () async throws -> Void) async rethrows {
+  let inSpan = DefaultTracer.instance.spanBuilder(spanName: "").setParent(context).startSpan()
+  try await OpenTelemetry.instance.contextProvider.withActiveSpan(inSpan, work)
 }

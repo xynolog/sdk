@@ -232,9 +232,10 @@ func valueOr[T any](stated *T, otherwise T) T {
 	return *stated
 }
 
-// signal is a signal to the client's own parts. It never reaches the wire.
-// A payload of the registry's types always encodes, so it is always
-// published.
+// signal is a signal to the client's own parts. It never reaches the wire. A
+// payload that does not write, one holding a NaN or an infinity, which
+// WireJSON refuses, is not published, and the signal returns no error for it
+// yet.
 func signal[P any](l *links, c bus.Global[P], payload P, envelope api.Envelope) {
 	_ = Publish(l.own, c, payload, envelope)
 }

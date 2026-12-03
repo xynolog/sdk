@@ -19,6 +19,7 @@ use std::time::Duration;
 use tokio::io::AsyncBufReadExt;
 use tokio::task::{AbortHandle, JoinHandle, JoinSet};
 use xynolog::errors::{JobError, RequestFailure, TransportError, XynologError};
+use xynolog::json_number;
 use xynolog::service_environment::OTEL_EXPORTER_OTLP_ENDPOINT;
 use xynolog::timing::{ClientTiming, TransportTiming};
 use xynolog::types::{
@@ -72,11 +73,13 @@ pub fn locked<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 /// Write one line of the protocol.
 pub fn say(line: ConformanceDriverLine) {
     let mut out = std::io::stdout().lock();
-    let _ = writeln!(
-        out,
-        "{}",
-        serde_json::to_string(&line).expect("a driver line serializes")
-    );
+    let _ = writeln!(out, "{}", said(&line));
+}
+
+/// The text of one line of the protocol, each number in it written as every
+/// Xynolog SDK writes one.
+fn said(line: &ConformanceDriverLine) -> String {
+    json_number::to_string(line).expect("a driver line serializes")
 }
 
 /// A failure as the protocol carries it: the SDK's code, and the status when
@@ -431,4 +434,22 @@ pub async fn serve<D: Driver>(driver: D) {
             .expect("the telemetry is sent");
     }
     std::process::exit(0);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn a_line_writes_each_number_as_every_sdk_writes_one() {
+        let line = ConformanceDriverLine::Ok(ConformanceDriverLineOk {
+            id: 1,
+            ok: json!({ "large": 1e21, "small": 1e-6, "zero": -0.0 }),
+        });
+        assert_eq!(
+            said(&line),
+            r#"{"id":1,"ok":{"large":1e+21,"small":0.000001,"zero":0}}"#
+        );
+    }
 }

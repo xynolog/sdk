@@ -16,6 +16,7 @@ import Xynolog.Delegation qualified as Delegation
 import Xynolog.ErrorCodes qualified as Code
 import Xynolog.Errors
 import Xynolog.Types (ConformanceDriverLine (..), ConformanceDriverLineAbandoned (..), ConformanceDriverLineAbandonedAbandoned (..), ConformanceDriverLineFailed (..), ConformanceDriverLineMisuse (..), ConformanceDriverLineOk (..), ConformanceDriverLineReady (..), ConformanceDriverLineReadyReady (..), ConformanceDriverLineUnsupported (..), ConformanceDriverLineUnsupportedUnsupported (..), ConformanceFailure (..))
+import Xynolog.WireJson (wireJson)
 import Xynolog.Worker qualified as Worker
 
 data Misuse = Misuse String deriving (Show)
@@ -46,7 +47,7 @@ failure exception
 -- A line is written whole or not at all: a thread cancelled between a line's text and its newline would leave the
 -- next line on the same one.
 writeLine :: ConformanceDriverLine -> IO ()
-writeLine line = uninterruptibleMask_ (Lazy.hPut stdout (encode line <> "\n") >> hFlush stdout)
+writeLine line = uninterruptibleMask_ (Lazy.hPut stdout (wireJson line <> "\n") >> hFlush stdout)
 
 readyLine :: ConformanceDriverLine
 readyLine = ConformanceDriverLineReady (MkConformanceDriverLineReady ConformanceDriverLineReadyReadyTrue)

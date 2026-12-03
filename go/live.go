@@ -398,7 +398,7 @@ func (v *live) writeAnnotations(subject cacheSubject) {
 	}
 	written := *subject.written
 	// A patch: the list's fetch in flight can hold what the event does not (B13b).
-	v.annotations.Patch(subject.resource, func(held annotationsValue) annotationsValue {
+	err := v.annotations.Patch(subject.resource, func(held annotationsValue) annotationsValue {
 		// Where the annotation was, or at the list's end, where it is one more
 		// of the total the gateway answered with.
 		listed := make([]api.Annotation, 0, len(held.Annotations)+1)
@@ -418,6 +418,10 @@ func (v *live) writeAnnotations(subject cacheSubject) {
 		held.Annotations = listed
 		return held
 	})
+	if err != nil {
+		// The annotation was read from a frame by required.ReadAs, as the list was from an answer: each id held to its pattern, each number finite, so they write again.
+		panic(fmt.Sprintf("an annotation list read from JSON cannot be kept: %v", err))
+	}
 }
 
 func (v *live) writeAnnotation(subject cacheSubject) {
@@ -425,7 +429,10 @@ func (v *live) writeAnnotation(subject cacheSubject) {
 		return
 	}
 	v.annotationOn(subject.written.Id, subject.resource)
-	v.annotation.Set(subject.written.Id, *subject.written)
+	if err := v.annotation.Set(subject.written.Id, *subject.written); err != nil {
+		// The annotation was read from a frame by required.ReadAs: each id held to its pattern, each number finite, so it writes again.
+		panic(fmt.Sprintf("an annotation read from JSON cannot be kept: %v", err))
+	}
 }
 
 // removeAnnotation ends an annotation the cache holds as not found. What says

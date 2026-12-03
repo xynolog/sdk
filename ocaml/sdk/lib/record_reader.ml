@@ -142,8 +142,17 @@ let json_map write members =
 let json_enum_map to_string write members =
   `Assoc (List.map (fun (key, value) -> (to_string key, write value)) members)
 
-let json_tabled to_json value =
-  Yojson.Raw.from_string (Yojson.Safe.to_string (to_json value))
+let rec json_safe : Yojson.Safe.t -> Yojson.Raw.t = function
+  | `Null -> `Null
+  | `Bool value -> json_bool value
+  | `Int value -> json_int value
+  | `Intlit literal -> `Intlit literal
+  | `Float value -> json_float value
+  | `String text -> json_string text
+  | `List values -> json_list json_safe values
+  | `Assoc members -> json_map json_safe members
+
+let json_tabled to_json value = json_safe (to_json value)
 
 let present write = function
   | Types.Absent -> None

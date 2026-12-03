@@ -619,6 +619,35 @@ the coming release's, and gathers its changes as they land.
 - The corpus walk holds each number written back to the text ECMA-262's
   Number::toString writes for it (protocol#153): `3`, not `3.0`; `0.5`, not
   `0.50`. It compared a number with a fraction by value.
+- The worker conformance driver runs each job in a `job:{jobType}` span
+  carrying `job.id`, opened in the trace the job states and ended once the
+  driver has settled the job, as the other eight SDKs' drivers do.
+- **Breaking:** every JSON the SDK writes, not only what it sends the
+  gateway, writes each number as ECMA-262's Number::toString writes it
+  (protocol#153): a stored value, a kept query's cache document, the sign-in
+  store, a bus log line and the conformance driver's output lines write
+  `1e-7` where they wrote `1e-07`, and `0` where they wrote `-0`. `wireJSON`,
+  the one writer of that JSON, is public.
+- **Breaking:** a NaN or an infinity, which JSON holds no text for
+  (RFC 8785), is refused with JSONEncoder's `EncodingError` wherever the SDK
+  writes JSON. A `number` member's on an emit and in a request's body, a
+  double in an emit's open payload, before the gateway is sent anything, and
+  a stored value's were refused so already, which a test now holds; a bus
+  log line of one is not written. A kept cache's value was not: `Cache.set`,
+  `Cache.patch` and `StoragePersister.store` took a value that could not be
+  written, the cache held it, and what was kept went on holding the value
+  before it, with nothing said. They now throw, as `Cache.remove` does for a
+  key that cannot be written, and refuse such a value in the call that puts
+  it in, leaving the cache and what it keeps unchanged; a kept cache's fetch
+  whose answer cannot be written fails with that error. A cache with no
+  persister keeps nothing, and refuses nothing. The sign-in store is written
+  in the one layout every SDK writes: each object's members sorted by code
+  point at every depth, two spaces of indentation a level, a member as
+  `"key": value`, `{}` and `[]` when empty, each number by the rule, each
+  string as JavaScript's `JSON.stringify` writes it (DEL, U+2028 and all
+  beyond ASCII as they are), and one newline at the end. It was written as
+  Foundation's pretty printer writes, `"key" : value`, its keys sorted as
+  Foundation sorts them and its strings escaped as JSONEncoder escapes them.
 
 ### Fixed
 

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { refuseNonFinite } from '@xynolog/core';
 
 /**
  * Hook for managing dropdown/menu visibility with click outside handling
@@ -131,7 +132,10 @@ export function useLocalStorage<T>(
         setStoredValue(valueToStore);
 
         if (typeof window !== 'undefined') {
-          window.localStorage.setItem(key, JSON.stringify(valueToStore));
+          window.localStorage.setItem(
+            key,
+            JSON.stringify(valueToStore, refuseNonFinite),
+          );
         }
       } catch (error) {
         console.error(`Error setting localStorage key "${key}":`, error);

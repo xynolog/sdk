@@ -27,6 +27,7 @@ import {
   isObject,
   isString,
   jsonOf,
+  refuseNonFinite,
   retryWithBackoff,
   sha256,
   whyUnanswered,
@@ -214,7 +215,10 @@ export async function beginAuthorization(
       ? { expectedName: opts.expectedName }
       : {}),
   };
-  pending.set(PENDING_AUTHORIZATION_KEY, JSON.stringify(record));
+  pending.set(
+    PENDING_AUTHORIZATION_KEY,
+    JSON.stringify(record, refuseNonFinite),
+  );
   const url = new URL(issuer.authorization);
   url.searchParams.set('response_type', 'code');
   url.searchParams.set('client_id', BROWSER_CLIENT_ID);

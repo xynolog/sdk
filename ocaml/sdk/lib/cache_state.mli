@@ -25,7 +25,13 @@ val keys : t -> string list
 val invalidate : t -> string -> unit
 val invalidate_all : t -> unit
 val remove : t -> string -> Request_failure.t -> unit
+
 val set : t -> string -> Yojson.Safe.t -> unit
+(** Raises [Invalid_argument], leaving the key as it was, for a value
+    [Json.write] refuses, when the cache was made with [save]. *)
+
 val patch : t -> string -> (Yojson.Safe.t -> Yojson.Safe.t) -> unit
+(** As {!set} for the value the key holds, patched. *)
+
 val persistence_pending : t -> bool
 val dispose : t -> unit

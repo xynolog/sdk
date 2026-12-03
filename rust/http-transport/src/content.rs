@@ -32,6 +32,7 @@ use xynolog::gateway_http::{
     GET_RESOURCE_ANCHORED_TEXT, GET_RESOURCE_ANNOTATIONS, GET_RESOURCE_JSON_LD,
     GET_RESOURCE_REPRESENTATION, IDEMPOTENCY_KEY, UPLOAD_RESOURCE, UploadField,
 };
+use xynolog::json_number;
 use xynolog::trace::active_trace;
 use xynolog::transport::{BoxFuture, ContentTransport, Upload};
 use xynolog::types::AnchoredTextAnswer;
@@ -89,7 +90,7 @@ fn sent(request: &PutBinaryRequest, member: UploadField) -> Option<String> {
             .entity_types
             .as_ref()
             .filter(|entity_types| !entity_types.is_empty())
-            .map(|entity_types| json!(entity_types).to_string()),
+            .map(written),
         UploadField::SourceAnnotationId => stated(
             request
                 .source_annotation_id
@@ -100,14 +101,20 @@ fn sent(request: &PutBinaryRequest, member: UploadField) -> Option<String> {
             stated(request.source_resource_id.as_ref().map(ResourceId::as_str))
         }
         UploadField::GenerationPrompt => stated(request.generation_prompt.as_deref()),
-        UploadField::Generator => request
-            .generator
-            .as_ref()
-            .map(|generator| json!(generator).to_string()),
+        UploadField::Generator => request.generator.as_ref().map(written),
         UploadField::JobId => stated(request.job_id.as_ref().map(JobId::as_str)),
         UploadField::IsDraft => request.is_draft.map(|value| value.to_string()),
         UploadField::CloneToken => stated(request.clone_token.as_deref()),
         UploadField::ArchiveOriginal => request.archive_original.map(|value| value.to_string()),
+    }
+}
+
+/// A field's value as JSON text, each number in it written as every Xynolog
+/// SDK writes one.
+fn written(value: &impl serde::Serialize) -> String {
+    match json_number::to_string(value) {
+        Ok(written) => written,
+        Err(refused) => unreachable!("a field's value is written as JSON: {refused}"),
     }
 }
 
@@ -528,7 +535,7 @@ fn interrupted(resource_id: &ResourceId, error: &reqwest::Error) -> TransportErr
 mod tests {
     use super::*;
     use xynolog::testing::as_id;
-    use xynolog::types::{ByteSource, byte_source_of};
+    use xynolog::types::{Agent, AgentSoftware, ByteSource, OneOrMoreAgents, byte_source_of};
 
     fn request() -> PutBinaryRequest {
         PutBinaryRequest {
@@ -574,6 +581,25 @@ mod tests {
             "an absent field is not sent"
         );
         assert!(after.ends_with(&format!("--{}--\r\n", form.boundary)));
+    }
+
+    #[test]
+    fn a_generators_numbers_are_written_as_every_sdk_writes_one() {
+        let parameters = json!({ "temperature": 1e-6, "topP": -0.0 });
+        let generator = AgentSoftware {
+            parameters: parameters.as_object().cloned(),
+            ..AgentSoftware::new()
+        };
+        let mut generated = request();
+        generated.generator = Some(OneOrMoreAgents::Agent(Agent::AgentSoftware(generator)));
+        let form = Form::of(&generated);
+        let after = String::from_utf8(form.after.to_vec()).expect("text");
+        assert!(
+            after.contains(
+                "name=\"generator\"\r\n\r\n{\"@type\":\"Software\",\"parameters\":{\"temperature\":0.000001,\"topP\":0}}\r\n"
+            ),
+            "{after}"
+        );
     }
 
     /// The length of the body `form` sends when it is stated, the body, and

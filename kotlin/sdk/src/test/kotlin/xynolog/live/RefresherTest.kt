@@ -31,6 +31,8 @@ import xynolog.identifiers.AnnotationId
 import xynolog.namespaces.Live
 import xynolog.namespaces.Subject
 import xynolog.namespaces.Windows
+import xynolog.storage.CachePersistence
+import xynolog.storage.MemoryStorage
 import xynolog.transport.Frame
 import xynolog.types.Annotation
 import xynolog.types.CacheState
@@ -262,6 +264,30 @@ class RefresherTest {
         waiting.kb.deliver(event(CacheRefreshTrigger.MarkAdded))
         eventually { waiting.kb.askedFor("browse:events-requested").size == 2 }
         waiting.close()
+    }
+
+    @Test
+    fun anEventCarryingAValueAKeptCacheCannotWriteAsksAgainForEverythingHeld() = runTest {
+        // An annotation whose creator holds a member JSON has no text for: a NaN, which the stream's reader admits as a bare token.
+        val creator = JsonObject(mapOf("@type" to JsonPrimitive("Person"), "@id" to JsonPrimitive("did:web:example.org:users:alice"), "weight" to JsonPrimitive(Double.NaN)))
+        val carried = JsonObject(annotation(ANNOTATION, RESOURCE, "2026-10-06T01:00:00.000Z") + ("creator" to creator))
+        val updated = JsonObject(recorded("mark:body-updated", RESOURCE, json("""{"annotationId":"${ANNOTATION.value}"}""")) + ("annotation" to carried))
+        val enriched = CACHE_REFRESH.getValue(CacheRefreshTrigger.MarkBodyUpdated).single { it.whenIs == CacheRefreshWhen.Enriched }
+
+        suspend fun askedAfter(world: KbWorld): Map<String, Int> {
+            watched(world, everything(world))
+            delay(SETTLE)
+            val before = world.asked()
+            world.kb.deliver(Frame("mark:body-updated", updated, null, RESOURCE))
+            delay(SETTLE)
+            return since(world, before).also { world.close() }
+        }
+
+        // The event is read, and a client that keeps nothing writes what it carries.
+        assertEquals(expected(enriched.refetches, enriched.reach), askedAfter(KbWorld(StandardTestDispatcher(testScheduler), testScheduler.timeSource)))
+        // A client that keeps its queries cannot write it: the event is taken as an unreadable one.
+        val keeping = KbWorld(StandardTestDispatcher(testScheduler), testScheduler.timeSource, persistence = CachePersistence(MemoryStorage(), "kb-a", "the key of jo"))
+        assertEquals(expected(CacheQuery.entries, CacheRefreshReach.Held), askedAfter(keeping))
     }
 
     @Test

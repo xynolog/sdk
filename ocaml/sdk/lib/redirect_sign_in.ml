@@ -10,7 +10,7 @@ let url = Oauth.url
 
 let keep storage pending =
   Storage.set storage pending_authorization_key
-    (Yojson.Safe.to_string (Records.Pending_authorization.to_json pending))
+    (Strict_json.write (Records.Pending_authorization.to_json pending))
 
 let take storage =
   let held = ref None in

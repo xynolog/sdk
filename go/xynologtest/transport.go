@@ -289,7 +289,7 @@ func (f *FaultyTransport) BaseURL() string { return "faulty://simulator" }
 // on a closed transport goes nowhere.
 func (f *FaultyTransport) Emit(ctx context.Context, channel bus.Channel, payload map[string]any, envelope api.Envelope) (int, bool, error) {
 	// As it was sent: its caller changing its own payload afterwards rewrites nothing here.
-	sent, err := json.Marshal(payload)
+	sent, err := xynolog.WireJSON(payload)
 	if err != nil {
 		return 0, false, err
 	}

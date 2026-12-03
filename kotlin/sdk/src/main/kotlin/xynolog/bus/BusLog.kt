@@ -7,9 +7,11 @@ import kotlinx.serialization.json.JsonPrimitive
 import xynolog.identifiers.ResourceId
 import xynolog.services.ServiceEnvironmentVariable
 import xynolog.services.ServiceTables
+import xynolog.types.NOT_FINITE_TEXTS
 import xynolog.types.ServiceTelemetryLogLinesBusOpsItem
 import xynolog.types.ServiceTelemetryLogLinesBusPartsItem
 import xynolog.types.TraceCarrier
+import xynolog.types.finite
 
 /** What a line says in place of a credential. */
 private const val WITHHELD = "[withheld]"
@@ -87,9 +89,12 @@ internal fun busLine(op: ServiceTelemetryLogLinesBusOpsItem, channel: String, pa
         append(shown(payload))
     }
 
-/** A payload as a line shows it: as it is, less the value of each credential, wherever in it the credential is. */
+/**
+ * A payload as a line shows it: as it is, less the value of each credential, wherever in it the credential is. A
+ * number made from a double that is not finite is refused, as the wire's writer refuses it, since JSON has no text for it.
+ */
 internal fun shown(value: JsonElement): JsonElement = when (value) {
     is JsonObject -> JsonObject(value.mapValues { (name, member) -> if (name in CREDENTIAL_NAMES) JsonPrimitive(WITHHELD) else shown(member) })
     is JsonArray -> JsonArray(value.map(::shown))
-    else -> value
+    is JsonPrimitive -> value.also { if (!it.isString && it.content in NOT_FINITE_TEXTS) finite(it.content.toDouble()) }
 }

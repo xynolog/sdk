@@ -117,9 +117,10 @@ pub fn reply_channels_for(channels: &[&str]) -> Vec<&'static str> {
     replies
 }
 
-/// A payload as the bus carries it: a JSON object.
+/// A payload as the bus carries it: a JSON object. One that holds a NaN or
+/// an infinity does not serialize.
 pub fn payload_of(payload: &impl Serialize) -> Result<Map<String, Value>, TransportError> {
-    match serde_json::to_value(payload) {
+    match crate::json_number::to_value(payload) {
         Ok(Value::Object(fields)) => Ok(fields),
         Ok(other) => Err(TransportError::without_response(
             format!("a payload is a JSON object, not {other}"),

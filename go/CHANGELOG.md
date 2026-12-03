@@ -725,6 +725,48 @@ the coming release's, and gathers its changes as they land.
   as, the text the corpora state it in being the one every SDK writes:
   `0.5` read is `0.5` written, not `0.50`. It compared a number with a
   fraction by value.
+- **Breaking:** every JSON text the SDK writes holding a number of its own
+  writes it as protocol#153 states, by `WireJSON`, the SDK's one writer of
+  a JSON number, which is new and public. What is published on the client's own
+  bus (`Publish`), a cache's kept document (`StoragePersister`), a request's
+  body, an upload's JSON fields, the bus log's payloads, what
+  `xynologtest.FaultyTransport` records of an emit and the conformance
+  drivers' lines each wrote negative zero `-0`, where they write `0`; a kept
+  document holding one is written anew. Tests hold every case of the table
+  on `WireJSON` and on a kept document. The registry's stored values and
+  the bookmarks hold no double, and are written as they were.
+- **Breaking:** the sign-in store (`tokens.json`) is written in the one
+  layout every SDK writes it in, byte for byte: every object's members
+  sorted by key at every depth, those of a member that is not a sign-in
+  among them; each number by `WireJSON` (`1.0` is `1`, `-0` is `0`); two
+  spaces of indentation, a member written `"key": value`, an empty object
+  `{}` and an empty array `[]`; each string escaped as `JSON.stringify`
+  escapes one, so `<`, `>`, `&`, U+2028 and U+2029 are written as they are,
+  where encoding/json writes each of the last two as a `\u` escape; and one
+  newline at the end. A sign-in's members were written in the order `SignIn`
+  declares them, and a member that is not a sign-in as it was read, its
+  members in their order and its numbers as they were spelled. A test holds
+  the store written from one input to its text, byte for byte: the input and
+  the text every SDK's test holds.
+- **Breaking:** a NaN or an infinity, which JSON has no text for, is refused
+  wherever the SDK writes JSON, as RFC 8785 refuses one. encoding/json
+  refuses one, as `WireJSON` does by it, so an emit or a request carrying
+  one, in a named member or an open payload, was already refused as a
+  payload that does not encode, a `*TransportError` coded error.
+  `StoragePersister.Save` dropped an entry whose key or value does not
+  encode, one holding a NaN or an infinity among them, and kept the rest
+  without a word; it now refuses the save with the writer's error and keeps
+  nothing, so one such value leaves the whole document unkept, the save
+  owed and the refusal told to the cache's handler. The call that puts such
+  a value in refuses it first: `Cache.Set` and `Cache.Patch` return an
+  `error`, where they returned nothing, and a cache that keeps its values
+  (one made with a persister) answers a key or value `WireJSON` refuses with
+  that refusal and is left as it was, where it took the value and the
+  refusal reached only the background save's log line. A cache that keeps
+  nothing writes no JSON, and takes any value. The bus log, which has no
+  caller to refuse, writes `(a payload that is not JSON: …)` in place of
+  such a payload, as it did. A test holds the refusal on a typed emit, an
+  open payload, a kept value and a value put in a kept cache.
 
 ## 0.8.1
 

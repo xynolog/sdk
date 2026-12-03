@@ -80,8 +80,8 @@ the coming release's, and gathers its changes as they land.
 - The wire driver's `upload-held`, an upload of `bytes` the driver writes to
   a file of its own and gives as `ByteSource::Held`, and `resize-held`, which
   rewrites that file.
-- `json_number::to_vec(value)`, JSON text with each number in it written as
-  every Xynolog SDK writes a number.
+- `json_number::to_string(value)`, JSON text with each number in it written
+  as every Xynolog SDK writes a number.
 - The wire driver's frame line states `trace`, the trace the frame was
   delivered in (`Frame::trace`, Protocol's `Delivered.trace`), when it was
   delivered in one (protocol#151).
@@ -110,7 +110,7 @@ the coming release's, and gathers its changes as they land.
   `Option<f64>`, `Vec<Vec<f64>>`) is serialized by one function of the
   SDK's, so a `JobProgress` of `40.0` is sent as `{"percentage":40}`, where
   it was `{"percentage":40.0}`, and the HTTP transport writes an emit's body
-  with `json_number::to_vec`, where it wrote it with serde_json's own
+  with `json_number::to_string`, where it wrote it with serde_json's own
   writer. Every float an emitted payload holds is written so, one the
   payload carries without reading it among them: an open extension's
   `1.0` is sent as `1`. A number is read as the double nearest its text:
@@ -779,6 +779,57 @@ the coming release's, and gathers its changes as they land.
   The test of an upload cancelled while its connection is stalled holds,
   at the gateway's stall, that the source was opened once and its opening
   is held, and that it is released once as the upload is cancelled.
+- **Breaking:** every JSON text the SDK writes that holds a number of its
+  own is written by `json_number::to_string`, each number in it as every
+  Xynolog SDK writes one (protocol#153), where it was written by
+  serde_json's own writer: a `StoragePersister`'s stored cache document, a
+  bus log line's payload, an upload's `entityTypes` and `generator` fields,
+  a conformance driver's output line, and the knowledge bases, open
+  resources and pending sign-in a session stores. Each writes `0.000001`
+  where serde_json wrote `1e-6`, `1e+21` where it wrote `1e21`, and `0`
+  where it wrote `-0.0`. Every float it holds is written so, as an emit's
+  are, one it carries without reading it among them: a stored cache's
+  value whose open extension holds `1.0` is stored as `1`.
+- **Breaking:** a NaN or an infinity is refused wherever the SDK writes
+  JSON, as RFC 8785 refuses one (§ 3.2.2.3), where serde_json wrote it as
+  `null`. A generated `number` member and a caller's own `f64` or `f32`, at
+  any depth, are each refused: an emit's or a request's payload with the
+  `TransportError` of code `error` that `bus::payload_of` gives a payload
+  that does not serialize, `json_number::to_string` with its error, and a
+  `StoragePersister`'s save with the error it is refused with. A
+  `serde_json::Value` holds no such number, so a payload made of one is
+  unchanged.
+- **Breaking:** a cache that keeps its values writes each as its persister
+  keeps it when it is put in, and keeps that text beside the value; a save
+  is given the texts, so each value is written once. `CachePersister` has
+  a required `written(key, value)`, the value as it is kept under the key,
+  the error for one it cannot write, and `save` takes `HashMap<K, String>`,
+  each value as `written` wrote it. `StoragePersister` writes a value with
+  `json_number::to_string`, its members in the order its type states them,
+  where they were sorted. `Cache::set` and `Cache::patch` return a
+  `Result`, and refuse a value the persister cannot write with its error,
+  leaving the cache as it was (a refused patch is not kept with the fetch
+  in flight either): a value holding a NaN or an infinity, in a cache kept
+  by a `StoragePersister`, is refused in the call that puts it in, where
+  the debounced save stored the number as `null`. A fetch's answer the
+  persister cannot write is the fetch's failure, and a value the
+  persister cannot write when a cache is given it (`persisted`, or a
+  client's `attach_persistence`) leaves the cache kept nowhere, told as a
+  save it refused is.
+- **Breaking:** a stored value that does not serialize is an error, where
+  it was written as an empty text (or, for a sign-in store's entry, as
+  `null`, and the stream's places were deleted): `StoredSession::written`
+  returns a `serde_json::Result`, and `save_knowledge_bases`,
+  `begin_authorization`'s pending sign-in, the browser session's open
+  resources and last viewed resources, the stream's places, a renewal and a
+  person's key kept in storage, and the sign-in store's `keep` and
+  `renewed` each return the error, leaving what was stored as it was.
+- **Breaking:** the sign-in store is written in the one layout every
+  Xynolog SDK writes it in: each object's members sorted by key at every
+  depth, indented by two spaces, `"key": value`, each number as every SDK
+  writes one, and a newline at the end. Its layout was that already; its
+  numbers, which only a member it carries without reading holds, were
+  serde_json's: `1.0` is written `1`, `-0.0` `0` and `1e21` `1e+21`.
 
 ## 0.8.1
 

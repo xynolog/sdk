@@ -33,7 +33,7 @@ public func kbOfSessionKey(_ key: String) -> String? {
 }
 
 func storedText<Value: Encodable>(_ value: Value) throws -> String {
-  String(decoding: try JSONEncoder().encode(value), as: UTF8.self)
+  String(decoding: try wireJSON(value), as: UTF8.self)
 }
 
 func decodedStorage<Value: Decodable>(_ type: Value.Type, _ text: String?) -> Value? {

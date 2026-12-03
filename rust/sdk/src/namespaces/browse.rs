@@ -295,9 +295,17 @@ where
         self.persister.load()
     }
 
+    fn written(
+        &self,
+        key: &K,
+        value: &V,
+    ) -> Result<String, Box<dyn std::error::Error + Send + Sync>> {
+        self.persister.written(key, value)
+    }
+
     fn save<'a>(
         &'a self,
-        entries: &'a HashMap<K, V>,
+        entries: &'a HashMap<K, String>,
     ) -> BoxFuture<'a, Result<(), Box<dyn std::error::Error + Send + Sync>>> {
         Box::pin(async move {
             let mut stopped = self.writes.stopped.lock().await;
@@ -533,12 +541,18 @@ impl Live {
             // the answer is lost.
             CacheQuery::Annotations => {
                 let written = written.clone();
-                self.annotations
-                    .patch(resource, move |list| written_into(list, &written));
+                if let Err(refused) = self
+                    .annotations
+                    .patch(resource, move |list| written_into(list, &written))
+                {
+                    self.writes.refused(refused.as_ref());
+                }
             }
             CacheQuery::Annotation => {
                 locked(&self.annotation_of).insert(written.id.clone(), resource.clone());
-                self.annotation.set(&written.id, written.clone());
+                if let Err(refused) = self.annotation.set(&written.id, written.clone()) {
+                    self.writes.refused(refused.as_ref());
+                }
             }
             _ => {}
         }
@@ -1147,10 +1161,11 @@ mod tests {
         (through, said)
     }
 
-    fn holding(types: &[&str]) -> HashMap<WholeKey, Vec<String>> {
+    /// A whole key's types as the persister writes them.
+    fn holding(types: &[&str]) -> HashMap<WholeKey, String> {
         [(
             WholeKey,
-            types.iter().map(|name| (*name).to_owned()).collect(),
+            crate::json_number::to_string(types).expect("written"),
         )]
         .into()
     }

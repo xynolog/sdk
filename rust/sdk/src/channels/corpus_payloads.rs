@@ -441,12 +441,12 @@ fn let_bound(case: &str, name: &str) -> Value {
     resolved.unwrap_or_else(|| panic!("{case}'s `{name}` is known only to a run"))
 }
 
-/// `value` as serde_json writes it, read back. serde_json here keeps an
-/// object's members sorted, not in the order a case states them, so what is
-/// written is held to what is stated as JSON values, whose numbers tell `3`
-/// from `3.0`.
+/// `value` as the SDK writes it (`json_number::to_string`), read back.
+/// serde_json here keeps an object's members sorted, not in the order a case
+/// states them, so what is written is held to what is stated as JSON values,
+/// whose numbers tell `3` from `3.0`.
 fn written_back(value: &impl Serialize) -> Value {
-    let text = serde_json::to_string(value).expect("written");
+    let text = crate::json_number::to_string(value).expect("written");
     serde_json::from_str(&text).expect("written as JSON")
 }
 

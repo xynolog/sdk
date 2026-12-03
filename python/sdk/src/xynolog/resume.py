@@ -34,6 +34,7 @@ from weakref import WeakKeyDictionary
 from pydantic import JsonValue, TypeAdapter, ValidationError
 
 from xynolog.identifiers import ResourceId
+from xynolog.model import json_text
 from xynolog.required import fault_of
 from xynolog.storage import SessionStorage
 from xynolog.types import LastEventIds, PersistedEventId
@@ -168,4 +169,4 @@ class CoupledBookmarks:
         if not self._pending or (not self._sealed and self._at_rest is not None and not self._at_rest()):
             return
         reached, self._pending = self._pending, {}
-        self._storage.set(self._key, _PLACES.dump_json(LastEventIds({**self.load(), **reached})).decode())
+        self._storage.set(self._key, json_text(_PLACES.dump_python(LastEventIds({**self.load(), **reached}), mode="json")))

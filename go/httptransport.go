@@ -7,7 +7,6 @@ package xynolog
 import (
 	"bytes"
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -278,7 +277,7 @@ type emitted struct {
 // reported on the error stream as it is returned; an emit its caller abandoned
 // reports nothing.
 func (s *transportShared) emit(ctx context.Context, body api.BusEmitRequest) (int, bool, error) {
-	encoded, err := json.Marshal(body)
+	encoded, err := WireJSON(body)
 	if err != nil {
 		return 0, false, s.failures.Report(transportErrorWithoutResponse(fmt.Sprintf("an emit on %s that does not serialize: %v", body.Channel, err), api.TransportErrorCodeError))
 	}

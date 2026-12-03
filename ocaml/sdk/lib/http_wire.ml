@@ -472,7 +472,6 @@ let[@warning "+9"] upload_parts
      } :
       Records.Put_binary_request.t) =
   let open Gateway_http.Upload_field in
-  let json value = Yojson.Safe.to_string value in
   List.filter_map
     (fun (field, value) -> Option.map (fun value -> (field, value)) value)
     [
@@ -484,14 +483,18 @@ let[@warning "+9"] upload_parts
         match entity_types_ with
         | None | Some [] -> None
         | Some types ->
-            Some (json (`List (List.map (fun t -> `String t) types))) );
+            Some
+              (Strict_json.write (`List (List.map (fun t -> `String t) types)))
+      );
       ( source_annotation_id,
         Option.map Identifiers.Annotation_id.to_string source_annotation_id_ );
       ( source_resource_id,
         Option.map Identifiers.Resource_id.to_string source_resource_id_ );
       (generation_prompt, generation_prompt_);
       ( generator,
-        Option.map (fun g -> json (Table_codec.json_model g)) generator_ );
+        Option.map
+          (fun g -> Strict_json.write (Table_codec.json_model g))
+          generator_ );
       (job_id, Option.map Identifiers.Job_id.to_string job_id_);
       (is_draft, Option.map string_of_bool is_draft_);
       (clone_token, clone_token_);

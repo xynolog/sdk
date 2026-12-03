@@ -74,7 +74,7 @@ let note t ((name, _, _) as key) value =
             Option.bind value (fun json ->
                 Result.to_option
                   (Storage_persister.read q.kept.value
-                     (Yojson.Raw.from_string (Yojson.Safe.to_string json))))
+                     (Record_reader.json_safe json)))
           in
           q.held <-
             (match read with

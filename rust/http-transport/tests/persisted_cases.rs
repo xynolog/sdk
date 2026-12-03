@@ -1074,7 +1074,7 @@ fn written_over(
     storage: &dyn SessionStorage,
     signed_in: &StoredSession,
 ) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
-    storage.set(&session_key(KB), &signed_in.written())
+    storage.set(&session_key(KB), &signed_in.written()?)
 }
 
 /// How one row of `crossTab` or `inProcess` is not what the registry's client

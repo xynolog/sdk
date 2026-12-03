@@ -257,6 +257,7 @@ public final class xynolog/cache/Cache : xynolog/StateUnit {
 public abstract interface class xynolog/cache/CachePersister {
 	public abstract fun load ()Ljava/util/Map;
 	public abstract fun save (Ljava/util/Map;)V
+	public abstract fun written (Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/String;
 }
 
 public final class xynolog/cache/CacheStateKt {
@@ -1498,6 +1499,7 @@ public final class xynolog/storage/StoragePersister : xynolog/cache/CachePersist
 	public fun <init> (Lxynolog/storage/SessionStorage;Ljava/lang/String;Lkotlinx/serialization/KSerializer;Lkotlinx/serialization/KSerializer;J)V
 	public fun load ()Ljava/util/Map;
 	public fun save (Ljava/util/Map;)V
+	public fun written (Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/String;
 }
 
 public final class xynolog/telemetry/TelemetryKt {

@@ -76,14 +76,18 @@ class Kept(CachePersister[str, int]):
 
     def __init__(self, kept: Mapping[str, int] | None = None) -> None:
         self.kept = kept
-        self.saves: list[dict[str, int]] = []
+        self.saves: list[dict[str, str]] = []
 
     @override
     def load(self) -> Mapping[str, int] | None:
         return self.kept
 
     @override
-    def save(self, entries: Mapping[str, int]) -> None:
+    def written(self, key: str, value: int) -> str:
+        return str(value)
+
+    @override
+    def save(self, entries: Mapping[str, str]) -> None:
         self.saves.append(dict(entries))
 
 
@@ -255,7 +259,7 @@ def test_b9_invalidating_while_a_fetch_is_in_flight_starts_another_and_only_it_w
         service.answer(1, 5)
         assert await now(observing) == CacheStateReady(status="ready", value=5)
         await pass_time(SAVE_DEBOUNCE_MS / 1000 + 0.01, step=0.01)
-        assert persister.saves == [{KEY: 5}]
+        assert persister.saves == [{KEY: "5"}]
         # And when the one let go of is answered after all, its own reader is given its answer, and the key is not.
         service.answer(0, 3)
         assert await soon(older) == 3
@@ -263,7 +267,7 @@ def test_b9_invalidating_while_a_fetch_is_in_flight_starts_another_and_only_it_w
         assert cache.get(KEY) == 5
         assert not owing(cache)
         await pass_time(SAVE_DEBOUNCE_MS / 1000 + 0.01, step=0.01)
-        assert persister.saves == [{KEY: 5}]
+        assert persister.saves == [{KEY: "5"}]
         # Nothing is in flight now: the next observer is given the value and asks nothing.
         assert await now(cache.observe(KEY)) == CacheStateReady(status="ready", value=5)
         assert service.asked == [KEY, KEY]
@@ -577,7 +581,7 @@ def test_b13b_a_value_written_while_a_fetch_is_in_flight_lets_go_of_it() -> None
         assert await now(observing) == CacheStateReady(status="ready", value=7)
         assert not fetching(cache)
         await pass_time(SAVE_DEBOUNCE_MS / 1000 + 0.01, step=0.01)
-        assert persister.saves == [{KEY: 7}]
+        assert persister.saves == [{KEY: "7"}]
         # Its answer, coming later, is its reader's alone.
         service.answer(0, 3)
         assert await soon(older) == 3
@@ -585,7 +589,7 @@ def test_b13b_a_value_written_while_a_fetch_is_in_flight_lets_go_of_it() -> None
         assert cache.get(KEY) == 7
         assert not owing(cache)
         await pass_time(SAVE_DEBOUNCE_MS / 1000 + 0.01, step=0.01)
-        assert persister.saves == [{KEY: 7}]
+        assert persister.saves == [{KEY: "7"}]
         # A write lets go of a revalidation too: when it fails, it is not asked again, and fails nothing.
         cache.invalidate(KEY)
         await turns()
@@ -639,7 +643,7 @@ def test_b13b_patches_are_applied_to_the_value_at_once_and_to_the_answer_of_the_
         assert await now(observing) == CacheStateReady(status="ready", value=60)
         assert service.asked == [KEY, KEY]
         await pass_time(SAVE_DEBOUNCE_MS / 1000 + 0.01, step=0.01)
-        assert persister.saves[-1] == {KEY: 60}
+        assert persister.saves[-1] == {KEY: "60"}
         await tasks.close()
 
     run(scenario())
@@ -842,7 +846,7 @@ def test_b17_a_cache_given_what_was_kept_after_it_began_takes_only_the_keys_it_h
 
         # From now on its values are saved where they are kept.
         await pass_time(SAVE_DEBOUNCE_MS / 1000 + 0.02, step=0.01)
-        assert persister.saves[-1:] == [{"held": 7, KEY: 5}]
+        assert persister.saves[-1:] == [{"held": "7", KEY: "5"}]
         await tasks.close()
 
     run(scenario())
@@ -937,21 +941,21 @@ def test_b17_values_are_saved_once_they_have_stopped_changing_and_only_values() 
         assert owing(cache)
         await pass_time(0.001)
         # A failure is not a value, and is not kept.
-        assert persister.saves == [{"a": 1, "b": 2}]
+        assert persister.saves == [{"a": "1", "b": "2"}]
         assert not owing(cache)
 
         # A removal is a change too, and what is gone is no longer kept.
         cache.remove("a", BusRequestError("bus.not-found", "gone"))
         assert owing(cache)
         await pass_time(0.1, step=0.01)
-        assert persister.saves[1:] == [{"b": 2}]
+        assert persister.saves[1:] == [{"b": "2"}]
         # And a fetched value is saved as a known one is.
         fetched = cache.observe("c")
         assert await now(fetched) == CacheStatePending(status="pending")
         service.answer(2, 3)
         assert await now(fetched) == CacheStateReady(status="ready", value=3)
         await pass_time(0.1, step=0.01)
-        assert persister.saves[2:] == [{"b": 2, "c": 3}]
+        assert persister.saves[2:] == [{"b": "2", "c": "3"}]
         await tasks.close()
 
     run_still(scenario())
@@ -983,7 +987,7 @@ def test_b17_a_cache_saves_after_the_tables_wait_and_not_before() -> None:
         assert persister.saves == []
         assert owing(cache)
         await pass_time(0.001)
-        assert persister.saves == [{"a": 1}]
+        assert persister.saves == [{"a": "1"}]
         await tasks.close()
 
     run_still(scenario())
@@ -995,10 +999,10 @@ def test_b17_disposing_makes_a_save_that_was_owed_at_once_and_none_is_made_after
         cache, _, tasks = world(persister)
         cache.set("a", 1)
         cache.dispose()
-        assert persister.saves == [{"a": 1}]
+        assert persister.saves == [{"a": "1"}]
         cache.set("b", 2)
         await pass_time(0.2, step=0.05)
-        assert persister.saves == [{"a": 1}]
+        assert persister.saves == [{"a": "1"}]
 
         # With nothing owed, disposing saves nothing.
         idle = Kept({"a": 1})

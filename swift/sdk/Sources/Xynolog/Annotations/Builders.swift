@@ -55,22 +55,7 @@ func canonicalAnnotationJSON(_ value: JSONValue) throws -> String {
     }
     return number == 0
       ? "0" : String(format: "%.0f", locale: Locale(identifier: "en_US_POSIX"), number)
-  case .string(let text):
-    var escaped = "\""
-    for point in text.unicodeScalars {
-      switch point.value {
-      case 8: escaped += "\\b"
-      case 9: escaped += "\\t"
-      case 10: escaped += "\\n"
-      case 12: escaped += "\\f"
-      case 13: escaped += "\\r"
-      case 34: escaped += "\\\""
-      case 92: escaped += "\\\\"
-      case 0..<32: escaped += String(format: "\\u%04x", point.value)
-      default: escaped.unicodeScalars.append(point)
-      }
-    }
-    return escaped + "\""
+  case .string(let text): return stringText(text)
   case .array(let items):
     return "[" + (try items.map(canonicalAnnotationJSON).joined(separator: ",")) + "]"
   case .object(let members):

@@ -35,7 +35,10 @@ class Links:
         return await self.wire.emit(channel, payload)
 
     def signal[P: WireModel](self, channel: Channel[P], payload: P, *, correlation_id: str | None = None) -> None:
-        """A signal to this client's own parts. It never reaches the wire."""
+        """A signal to this client's own parts. It never reaches the wire.
+
+        A payload holding a NaN or an infinity raises the `ValueError` the own bus's `publish` raises, and is not published.
+        """
         self.own.publish(channel, payload, correlation_id=correlation_id)
 
     def report[P: WireModel](self, channel: Channel[P], payload: P) -> None:

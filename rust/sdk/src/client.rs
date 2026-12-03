@@ -98,15 +98,18 @@ impl Links {
         Ok(self.wire.emit::<C>(payload, Envelope::default()).await?)
     }
 
-    /// A signal to this client's own parts. A payload of the registry's types
-    /// is always an object; one that were not would be published to nobody.
+    /// A signal to this client's own parts. A payload that does not
+    /// serialize (`bus::payload_of`), one that holds a NaN or an infinity
+    /// among them, is not published, and no error is returned yet.
     pub fn signal<C: Channel>(&self, payload: &C::Payload, envelope: Envelope) {
         let _ = self.own.publish::<C>(payload, envelope);
     }
 
     /// A report over the wire that nobody awaits. The transport tells its
     /// failure stream of an emit it could not send, which is where a failure
-    /// of this one is heard.
+    /// of this one is heard. A payload that does not serialize
+    /// (`bus::payload_of`), one that holds a NaN or an infinity among them,
+    /// is not sent, and no error is returned yet.
     pub fn report<C: Channel>(&self, payload: &C::Payload) {
         let Ok(payload) = payload_of(payload) else {
             return;

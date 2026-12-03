@@ -102,18 +102,23 @@ public final class Cache<Key: Hashable & Sendable, Value: Sendable>: StateUnit {
     for key in await keys() { await invalidate(key) }
   }
 
-  public func remove(_ key: Key, gone: any Error) async {
-    await observe(key).replace(.failed(error: gone))
+  // A cache with a persister keeps what each of these writes, and refuses a key or value that
+  // cannot be written as JSON (a NaN or an infinity among it) with the writer's `EncodingError`,
+  // leaving what it holds unchanged, as a fetch whose answer cannot be kept fails with it. One
+  // with no persister keeps nothing, and refuses nothing.
+
+  public func remove(_ key: Key, gone: any Error) async throws {
+    try await observe(key).replace(.failed(error: gone))
   }
 
-  public func set(_ key: Key, value: Value) async {
-    await observe(key).replace(.ready(value: value))
+  public func set(_ key: Key, value: Value) async throws {
+    try await observe(key).replace(.ready(value: value))
   }
 
   /// Writes the part of `key`'s value that is known: `change` takes the value to the patched one
   /// (CACHE-SEMANTICS B13b). A key that holds neither a value nor a fetch is left as it is.
-  public func patch(_ key: Key, _ change: @escaping @Sendable (Value) -> Value) async {
-    await existing(key)?.patch(change)
+  public func patch(_ key: Key, _ change: @escaping @Sendable (Value) -> Value) async throws {
+    try await existing(key)?.patch(change)
   }
 
   public func persistencePending() -> Bool { persistenceWork?() == true }

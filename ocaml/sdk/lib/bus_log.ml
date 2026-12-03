@@ -79,7 +79,7 @@ let line op ~channel ?scope ?correlation_id ?trace payload =
     (head op ~channel
     :: List.map written Service_telemetry_log_lines.table.bus.parts)
   ^ " "
-  ^ Yojson.Safe.to_string (shown payload)
+  ^ Strict_json.write (shown payload)
 
 let linger_line ~channel =
   head Service_telemetry_log_lines.Linger ~channel

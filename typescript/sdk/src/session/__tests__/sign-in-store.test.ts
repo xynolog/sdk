@@ -587,6 +587,76 @@ describe('an entry of the sign-in store', () => {
     expect(directory.document()).toEqual({ later });
   });
 
+  // The sign-in store's layout, the same input and text in all nine SDKs:
+  // members sorted by key, by code point, at every depth; two spaces a level;
+  // each number by the rule; each string as JSON.stringify escapes it; the
+  // members it does not understand kept; one newline at the end.
+  it('writes the document in the layout every SDK writes it in', () => {
+    const directory = new Directory();
+    directory.files.set(
+      SIGN_IN_STORE_FILE,
+      [
+        '{"local:gone":{"token":"g","obtainedAt":"2026-01-01T00:00:00Z",',
+        '"issuer":"https://issuer.example",',
+        '"tokenEndpoint":"https://issuer.example/token"},',
+        '"codespace:o/r":{"tokenEndpoint":"https://issuer.example/token",',
+        '"token":"a.b.c","issuer":"https://issuer.example",',
+        '"obtainedAt":"2026-01-01T00:00:00Z","refreshToken":"r",',
+        '"email":"\\u00e9@example.org"},"later":{"9":true,"10":[],"Z":null,',
+        '"a":{},"\\uff5e":"fullwidth","\\ud83d\\ude00":"astral",',
+        '"numbers":[1.0,-0,1e21,1e-7,0.1,100,2.5e-3,1E2],',
+        '"text":"<b>&\\/\\u00e9\\u2028\\u007f\\u001f\\n\\t\\"\\\\\\b\\f",',
+        '"nested":[{"y":1.50,"x":[]}]},"Future":{"weight":1.0}}',
+      ].join(''),
+    );
+
+    new SignInStore(directory.files$()).entry('local:gone').forget();
+
+    expect(directory.files.get(SIGN_IN_STORE_FILE)).toBe(
+      [
+        '{',
+        '  "Future": {',
+        '    "weight": 1',
+        '  },',
+        '  "codespace:o/r": {',
+        '    "email": "\u00e9@example.org",',
+        '    "issuer": "https://issuer.example",',
+        '    "obtainedAt": "2026-01-01T00:00:00Z",',
+        '    "refreshToken": "r",',
+        '    "token": "a.b.c",',
+        '    "tokenEndpoint": "https://issuer.example/token"',
+        '  },',
+        '  "later": {',
+        '    "10": [],',
+        '    "9": true,',
+        '    "Z": null,',
+        '    "a": {},',
+        '    "nested": [',
+        '      {',
+        '        "x": [],',
+        '        "y": 1.5',
+        '      }',
+        '    ],',
+        '    "numbers": [',
+        '      1,',
+        '      0,',
+        '      1e+21,',
+        '      1e-7,',
+        '      0.1,',
+        '      100,',
+        '      0.0025,',
+        '      100',
+        '    ],',
+        '    "text": "<b>&/\u00e9\u2028\u007f\\u001f\\n\\t\\"\\\\\\b\\f",',
+        '    "\uff5e": "fullwidth",',
+        '    "\u{1f600}": "astral"',
+        '  }',
+        '}',
+        '',
+      ].join('\n'),
+    );
+  });
+
   it('forgetting what is not kept writes nothing', () => {
     const directory = new Directory();
 

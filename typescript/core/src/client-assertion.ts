@@ -14,6 +14,7 @@
 
 import { base64url } from './base64url';
 import { LIFETIME_SECONDS } from './client-assertion-facts';
+import { refuseNonFinite } from './refuse-non-finite';
 import { sha256 } from './sha256';
 
 /** An RSA key's public members as a JWK states them: base64url, unpadded, of the unsigned big-endian bytes. */
@@ -35,7 +36,7 @@ const NOT_RS256 =
 
 const utf8 = new TextEncoder();
 const segment = (value: object): string =>
-  base64url(utf8.encode(JSON.stringify(value)));
+  base64url(utf8.encode(JSON.stringify(value, refuseNonFinite)));
 
 /** The key's JWK thumbprint (RFC 7638): the SHA-256 of `e`, `kty` and `n`, in that order, with no whitespace. */
 export function thumbprint({ n, e }: RsaPublicMembers): string {

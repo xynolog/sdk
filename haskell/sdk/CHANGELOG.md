@@ -139,6 +139,17 @@ the coming release's, and gathers its changes as they land.
   part the SDK sends is written so. An `integer` member, and a value a model
   carries without reading it, keep the value they were read as, laid out the
   same way.
+- **Breaking:** the sign-in store's `tokens.json` is written in the one layout
+  every Xynolog SDK writes it in, byte for byte: each object's members sorted
+  by key at every depth, by code point, a member the SDK does not understand
+  among them; each member and item on its own line, indented two spaces a
+  level, a member written `"key": value`; numbers as above; strings with only
+  the quotation mark, the backslash and the control characters escaped, a
+  backspace and a form feed as `\b` and `\f`, where aeson writes `\u0008` and
+  `\u000c`; and one newline at the end, as JavaScript's
+  `JSON.stringify(value, null, 2)` lays it out. It was written as compact
+  text, its members in the order aeson's `KeyMap` held them, with no final
+  newline.
 - The wire conformance driver's frame line carries the trace the frame was
   delivered in, its `frameTrace`, and none when it was delivered in none
   (protocol#151).
@@ -702,6 +713,25 @@ the coming release's, and gathers its changes as they land.
   and none when no tracer is installed or the sampler drops it. The SDK
   already delivered it so, on `Client.wire` and on the client's own bus
   alike; tests now hold it with no tracer installed and on the bridged bus.
+- **Breaking:** every JSON text the SDK writes lays out its numbers as its
+  JSON bodies do (protocol#153), where aeson's `encode` laid them out: a
+  kept cache document, a stored session, the kept knowledge bases, a pending
+  authorization, the sign-in store's file, the bus log's payload, and
+  `Testing.Transport`'s `retryKey`. Each takes the new forms the entry for a
+  `number` member above lists: `1e-7` where it was `1.0e-7`, `0.05` where it
+  was `5.0e-2`, `1e+21` where it was `1000000000000000000000`, and
+  `12345678.5` where it was `1.23456785e7`. A value carried without being read
+  is laid out the same way. The writer is public as
+  `Xynolog.WireJson.wireJson`, a new module, and the conformance drivers
+  write each line with it.
+- **Breaking:** a kept cache's value is no longer a `Double`: `Held` has no
+  `Double` instance, so `newStoragePersister` for one does not compile. A
+  kept number is a `Scientific`, as every generated `number` member is, and
+  so a NaN or an infinity, which RFC 8785 says no JSON writer may write
+  (protocol#153), can no longer be kept. aeson's `ToJSON Double` wrote one
+  quietly into the kept cache document, where the other SDKs refuse it. A
+  value put into a kept cache by `Cache.set` or `Cache.patch` is now always
+  one the writer can write, so neither call can be refused for it.
 
 ### Removed
 

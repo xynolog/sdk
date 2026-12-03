@@ -16,6 +16,7 @@ import {
   isPlace,
   said,
   isObject,
+  refuseNonFinite,
   RESOURCE_SCOPED_CHANNELS,
   type BusEnvelope,
   type BusFrame,
@@ -555,21 +556,24 @@ export function createActorStateUnit(
     // reviewer — is what notices a required field going missing. That is
     // what makes `clientId` required in BusSubscribeRequest worth anything
     // on this side of the wire.
-    const body = JSON.stringify({
-      global: [...globalChannels],
-      scoped: [...scopedSubscriptions.entries()].map(([scope, chans]) => {
-        const watermark = scopeWatermarks.get(scope);
-        return {
-          scope,
-          channels: [...chans],
-          ...(watermark !== undefined ? { lastEventId: watermark } : {}),
-        };
-      }),
-      ...(pendingReplies.size > 0
-        ? { pendingReplies: [...pendingReplies] }
-        : {}),
-      clientId,
-    } satisfies components['schemas']['BusSubscribeRequest']);
+    const body = JSON.stringify(
+      {
+        global: [...globalChannels],
+        scoped: [...scopedSubscriptions.entries()].map(([scope, chans]) => {
+          const watermark = scopeWatermarks.get(scope);
+          return {
+            scope,
+            channels: [...chans],
+            ...(watermark !== undefined ? { lastEventId: watermark } : {}),
+          };
+        }),
+        ...(pendingReplies.size > 0
+          ? { pendingReplies: [...pendingReplies] }
+          : {}),
+        clientId,
+      } satisfies components['schemas']['BusSubscribeRequest'],
+      refuseNonFinite,
+    );
     const url = `${baseUrl}${SUBSCRIBE.path}`;
 
     const controller = new AbortController();
@@ -1054,6 +1058,9 @@ export function createActorStateUnit(
       if (envelope?.correlationId !== undefined)
         body.correlationId = envelope.correlationId;
       if (envelope?.scope) body.scope = envelope?.scope;
+      // Written once, before its line and any attempt: a payload that does
+      // not encode is refused here, and nothing is sent.
+      const sent = JSON.stringify(body, refuseNonFinite);
       // One key for this emit, the same on every attempt at it, the resend
       // with a renewed credential too.
       const headers: Record<string, string> = {
@@ -1110,7 +1117,7 @@ export function createActorStateUnit(
                 {
                   method: EMIT.method,
                   headers: { ...headers, Authorization: `Bearer ${token}` },
-                  body: JSON.stringify(body),
+                  body: sent,
                   signal:
                     signal === undefined
                       ? attemptDue

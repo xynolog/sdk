@@ -57,9 +57,8 @@ impl StoredSession {
         read_as(serde_json::from_str(stored).ok()?).ok()
     }
 
-    pub fn written(&self) -> String {
-        // A struct of strings always serializes.
-        serde_json::to_string(self).unwrap_or_default()
+    pub fn written(&self) -> serde_json::Result<String> {
+        serde_json::to_string(self)
     }
 }
 
@@ -108,10 +107,11 @@ pub(crate) fn replace_stored_session(
     kb_id: &str,
     with: Option<&StoredSession>,
 ) -> Result<Option<StoredSession>, Box<dyn std::error::Error + Send + Sync>> {
+    let written = with.map(StoredSession::written).transpose()?;
     let mut replaced = None;
     storage.update(&session_key(kb_id), &mut |stored| {
         replaced = stored.and_then(StoredSession::read);
-        with.map(StoredSession::written)
+        written.clone()
     })?;
     Ok(replaced)
 }
@@ -154,8 +154,10 @@ impl SignInKept for KeptIn {
     ) -> BoxFuture<'a, Result<Option<String>, Box<dyn Error + Send + Sync>>> {
         Box::pin(async move {
             let mut given = None;
+            let mut refused = None;
             self.storage
                 .update(&session_key(&self.kb_id), &mut |stored| {
+                    refused = None;
                     let Some(kept) = stored.and_then(StoredSession::read) else {
                         given = None;
                         return stored.map(str::to_owned);
@@ -169,16 +171,23 @@ impl SignInKept for KeptIn {
                         return stored.map(str::to_owned);
                     }
                     given = Some(access.to_owned());
-                    Some(
-                        StoredSession {
-                            access: AccessToken(access.to_owned()),
-                            refresh: refresh.to_owned(),
-                            ..kept
+                    let renewed = StoredSession {
+                        access: AccessToken(access.to_owned()),
+                        refresh: refresh.to_owned(),
+                        ..kept
+                    };
+                    match renewed.written() {
+                        Ok(written) => Some(written),
+                        Err(error) => {
+                            refused = Some(error);
+                            stored.map(str::to_owned)
                         }
-                        .written(),
-                    )
+                    }
                 })?;
-            Ok(given)
+            match refused {
+                Some(refused) => Err(refused.into()),
+                None => Ok(given),
+            }
         })
     }
 
@@ -202,22 +211,33 @@ impl SignInKept for KeptIn {
                 held => return Ok(held.as_ref().is_some_and(names)),
             }
             let mut named = false;
+            let mut refused = None;
             self.storage
                 .update(&session_key(&self.kb_id), &mut |stored| {
+                    refused = None;
                     let held = stored.and_then(StoredSession::read);
                     named = held.as_ref().is_some_and(names);
                     match held {
-                        Some(held) if named => Some(
-                            StoredSession {
+                        Some(held) if named => {
+                            let recorded = StoredSession {
                                 person_key: Some(person_key.to_owned()),
                                 ..held
+                            };
+                            match recorded.written() {
+                                Ok(written) => Some(written),
+                                Err(error) => {
+                                    refused = Some(error);
+                                    stored.map(str::to_owned)
+                                }
                             }
-                            .written(),
-                        ),
+                        }
                         _ => stored.map(str::to_owned),
                     }
                 })?;
-            Ok(named)
+            match refused {
+                Some(refused) => Err(refused.into()),
+                None => Ok(named),
+            }
         })
     }
 
@@ -272,7 +292,6 @@ pub fn save_knowledge_bases(
     storage: &dyn SessionStorage,
     knowledge_bases: &[KnowledgeBase],
 ) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
-    // A list of structs of strings and numbers always serializes.
-    let written = serde_json::to_string(knowledge_bases).unwrap_or_default();
+    let written = crate::json_number::to_string(knowledge_bases)?;
     storage.set(KNOWLEDGE_BASES_KEY, &written)
 }

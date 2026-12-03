@@ -272,7 +272,7 @@ func (c *contextReader) Read(p []byte) (int, error) {
 
 // jsonBody is a body that is v, written as JSON.
 func jsonBody(v any) (func() (io.ReadCloser, int64, *opening.Failure), error) {
-	encoded, err := json.Marshal(v)
+	encoded, err := WireJSON(v)
 	if err != nil {
 		return nil, err
 	}

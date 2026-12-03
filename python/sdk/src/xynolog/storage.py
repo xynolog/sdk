@@ -170,10 +170,14 @@ class StoragePersister[K: Hashable, V](CachePersister[K, V]):
         self._written: dict[str, tuple[str, int]] = {}
         """Each key's value as last written, and when it was received: an entry whose value has not changed keeps its time."""
 
-    def _texts(self, key: K, value: V) -> tuple[str, str]:
-        """An entry's key and value as the document writes them."""
-        key_text = json_text(self._key.dump_python(key, mode="json"))
-        return key_text, json_text(self._value.dump_python(value, mode="json", exclude_unset=True))
+    def _key_text(self, key: K) -> str:
+        """An entry's key as the document writes it."""
+        return json_text(self._key.dump_python(key, mode="json"))
+
+    @override
+    def written(self, key: K, value: V) -> str:
+        """An entry's value as the document writes it."""
+        return json_text(self._value.dump_python(value, mode="json", exclude_unset=True))
 
     @override
     def load(self) -> Mapping[K, V] | None:
@@ -193,17 +197,16 @@ class StoragePersister[K: Hashable, V](CachePersister[K, V]):
             except ValidationError:
                 continue
             kept[key] = value
-            key_text, value_text = self._texts(key, value)
-            written[key_text] = (value_text, stamp)
+            written[self._key_text(key)] = (self.written(key, value), stamp)
         self._written = written
         return kept
 
     @override
-    def save(self, entries: Mapping[K, V]) -> None:
+    def save(self, entries: Mapping[K, str]) -> None:
         now = int(time.time() * 1000)
         stored: list[tuple[str, str, int]] = []
-        for key, value in entries.items():
-            key_text, value_text = self._texts(key, value)
+        for key, value_text in entries.items():
+            key_text = self._key_text(key)
             before = self._written.get(key_text)
             stored.append((key_text, value_text, before[1] if before is not None and before[0] == value_text else now))
 

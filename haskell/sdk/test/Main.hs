@@ -67,7 +67,7 @@ import TokenStorageCases (tokenStorageCases)
 import WorkerCases (workerCases)
 import Xynolog.Channels qualified as Channels
 import Xynolog.ErrorCodes qualified as Errors
-import Xynolog.Internal.Codec (Kind (..), Signature (..), admittedBy, readMember, wireJson)
+import Xynolog.Internal.Codec (Kind (..), Signature (..), admittedBy, readMember)
 import Xynolog.Internal.Generated.ChannelRoundTrip (channelMetadata, operationMetadata, roundTripChannel)
 import Xynolog.Internal.Generated.ErrorRoundTrip (roundTripError)
 import Xynolog.Internal.Generated.RoundTrip (enumerationCases, headerSchemas, roundTrip, unionMembers)
@@ -82,6 +82,7 @@ import Xynolog.ServiceTables (serviceTables)
 import Xynolog.Tables (tables)
 import Xynolog.Timing.Settings qualified as Settings
 import Xynolog.Types qualified as Types
+import Xynolog.WireJson (wireJson)
 
 require :: String -> Bool -> IO ()
 require label good = unless good (ioError (userError label))

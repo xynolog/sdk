@@ -52,6 +52,7 @@ from xynolog.http.gateway_http import (
 )
 from xynolog.http.sse import SseParser
 from xynolog.identifiers import ResourceId
+from xynolog.model import json_text
 from xynolog.required import as_read, read_as, said
 from xynolog.resume import is_place
 from xynolog.retry import equal_jitter, retry_after_ms
@@ -720,7 +721,7 @@ class Stream:
         request = self._http.build_request(
             SUBSCRIBE_TO_BUS.method,
             f"{self._base_url}{SUBSCRIBE_TO_BUS.path}",
-            content=body.model_dump_json(exclude_none=True),
+            content=json_text(body.model_dump(mode="json", exclude_none=True)),
             headers={"Authorization": f"Bearer {token}", "Content-Type": SUBSCRIBE_TO_BUS_SENDS, "Accept": SUBSCRIBE_TO_BUS_ANSWERS},
         )
         try:

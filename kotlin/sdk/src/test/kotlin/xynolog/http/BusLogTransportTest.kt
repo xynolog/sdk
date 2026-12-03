@@ -104,9 +104,9 @@ private class HoldingGateway : AutoCloseable {
         }
     }
 
-    /** Sends a frame on `channel` of the resource, saying `said`, as event `id`, on `stream` alone. */
-    fun send(stream: Socket, id: String, said: String) {
-        val data = """{"channel":"$CHANNEL","payload":{"annotationId":"$said"},"scope":"$RESOURCE"}"""
+    /** Sends a frame on `channel` of the resource, carrying `payload` as it is written, as event `id`, on `stream` alone. */
+    fun send(stream: Socket, id: String, payload: String) {
+        val data = """{"channel":"$CHANNEL","payload":$payload,"scope":"$RESOURCE"}"""
         stream.getOutputStream().apply {
             write("event: ${BusEventMessageEvent.BusEvent.value}\nid: $id\ndata: $data\n\n".toByteArray())
             flush()
@@ -140,11 +140,40 @@ internal object RetiredDelivery {
                     while (transport.state.value != ConnectionState.Open) delay(5)
                     transport.subscribeToResource(ResourceId(RESOURCE)).use {
                         while (gateway.streams.size < 2) delay(5)
-                        gateway.send(gateway.streams[1], "e-handed-off", "handed-off")
+                        gateway.send(gateway.streams[1], "e-handed-off", """{"annotationId":"handed-off"}""")
                         handedOff.await()
-                        gateway.send(gateway.streams[0], "e-lingering", "lingering")
+                        gateway.send(gateway.streams[0], "e-lingering", """{"annotationId":"lingering"}""")
                         delivered.await()
                     }
+                }
+            }
+        }
+    }
+}
+
+/** What [NotFiniteDelivery] says on its standard output before the payload of the frame it was delivered. */
+private const val DELIVERED = "delivered "
+
+/** What [NotFiniteDelivery] says on its standard output before the failure it heard. */
+private const val FAILED = "failed "
+
+/**
+ * Opens a transport's stream to a gateway in this process, which sends a frame whose payload holds a bare `NaN`, a
+ * token the stream's reader admits and JSON has no text for. Says on its standard output the frame's payload, once
+ * delivered, and the failure the transport reported.
+ */
+internal object NotFiniteDelivery {
+    @JvmStatic
+    fun main(args: Array<String>): Unit = runBlocking {
+        HoldingGateway().use { gateway ->
+            HttpTransport(gateway.origin, MutableStateFlow<String?>("a-token"), listOf(CHANNEL), TransportTiming()).use { transport ->
+                withTimeout(20_000) {
+                    val delivered = async(start = CoroutineStart.UNDISPATCHED) { transport.frames(CHANNEL).filterIsInstance<Frame>().first() }
+                    val failed = async(start = CoroutineStart.UNDISPATCHED) { transport.failures().first() }
+                    while (gateway.streams.isEmpty()) delay(5)
+                    gateway.send(gateway.streams[0], "e-1", """{"annotationId":"a-1","at":NaN}""")
+                    println("$DELIVERED${delivered.await().payload.getValue("annotationId")}")
+                    println("$FAILED${failed.await().message}")
                 }
             }
         }
@@ -240,6 +269,17 @@ class BusLogTransportTest {
         val handedOff = lines.indexOfFirst { it.startsWith("${head(ServiceTelemetryLogLinesBusOpsItem.RECV, CHANNEL)} ") && "\"handed-off\"" in it }
         assertTrue(handedOff >= 0, "no RECV line of the frame the new stream delivered: $lines")
         assertTrue(lines.getOrNull(handedOff + 1) != lingered, "a frame the new stream delivered was said to linger: $lines")
+    }
+
+    @Test
+    fun aFrameWhosePayloadTheLineRefusesIsDeliveredAndTheRefusalIsAFailure() {
+        val (said, lines) = logged(NotFiniteDelivery)
+        assertEquals(
+            listOf("$DELIVERED\"a-1\"", "${FAILED}the stream carried a payload on $CHANNEL the bus log refuses: NaN is no JSON number"),
+            said,
+            "$lines",
+        )
+        assertTrue(lines.none { it.startsWith("${head(ServiceTelemetryLogLinesBusOpsItem.RECV, CHANNEL)} ") }, "a line was written of what JSON has no text for: $lines")
     }
 
     @Test

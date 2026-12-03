@@ -73,9 +73,7 @@ let deliver t ?id ?correlation_id ?scope channel payload =
   let frame : Records.Bus_frame.t =
     {
       channel;
-      payload =
-        Record_reader.fields_of
-          (Yojson.Raw.from_string (Yojson.Safe.to_string payload));
+      payload = Record_reader.fields_of (Record_reader.json_safe payload);
       correlation_id;
       scope;
     }

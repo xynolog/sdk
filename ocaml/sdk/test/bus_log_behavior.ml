@@ -74,6 +74,16 @@ let parts_left_out () =
     ^ Yojson.Safe.to_string payload)
     (Bus_log.line Lines.Emit ~channel ~scope:"" ~trace payload)
 
+let numbers () =
+  Alcotest.(check string)
+    "a payload's floats are written as protocol#153 writes a number"
+    (head Lines.Emit channel ^ " " ^ {|{"score":0,"low":1e-7,"whole":3}|})
+    (Bus_log.line Lines.Emit ~channel
+       (`Assoc
+          [
+            ("score", `Float (-0.)); ("low", `Float 1e-7); ("whole", `Float 3.);
+          ]))
+
 (* The lines written to stderr while [f] runs. *)
 let captured f =
   let path = Filename.temp_file "bus-log" ".txt" in
@@ -399,6 +409,7 @@ let () =
         [
           Alcotest.test_case "every part" `Quick every_part;
           Alcotest.test_case "parts left out" `Quick parts_left_out;
+          Alcotest.test_case "numbers" `Quick numbers;
         ] );
       ("handoff", [ Alcotest.test_case "linger" `Quick linger ]);
       ( "received",

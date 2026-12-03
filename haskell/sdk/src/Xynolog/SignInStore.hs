@@ -20,13 +20,17 @@ import Control.Concurrent.MVar
 import Control.Exception (IOException, bracketOnError, catch, finally, throwIO)
 import Control.Monad (unless, when)
 import Crypto.Random (getRandomBytes)
-import Data.Aeson (Object, Result (..), Value (..), eitherDecodeStrict', encode, fromJSON, toJSON)
+import Data.Aeson (Object, Result (..), Value (..), eitherDecodeStrict', fromJSON, toJSON)
 import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KM
 import Data.ByteString qualified as Bytes
 import Data.ByteString.Base64.URL qualified as Base64
+import Data.ByteString.Builder qualified as Builder
 import Data.ByteString.Char8 qualified as Char8
 import Data.ByteString.Lazy qualified as Lazy
+import Data.Char (intToDigit, ord)
+import Data.Foldable (toList)
+import Data.List (intersperse, sortOn)
 import Data.Map.Strict qualified as Map
 import Data.Text (Text)
 import Data.Text qualified as Text
@@ -50,6 +54,7 @@ import Xynolog.Internal.SignIn qualified as SignIn
 import Xynolog.Retry qualified as Retry
 import Xynolog.Tokens qualified as Tokens
 import Xynolog.Types (AccessToken (..), SignIn (..), StoredSession (..), System (..))
+import Xynolog.WireJson (wireJson)
 
 data SignInStoreOptions = SignInStoreOptions
   { signInStoreTime :: Retry.RetryOptions,
@@ -135,10 +140,51 @@ writeDocument store document = do
                     )
   bracketOnError (openBinaryFile temporary WriteMode) cleanup $ \handle -> do
     Native.fileMode temporary
-    Lazy.hPut handle (encode (Object document))
+    Lazy.hPut handle (storeText (Object document))
     hFlush handle
     hClose handle
     renameFile temporary (path store)
+
+-- | The store's text, as every Xynolog SDK writes it and as JavaScript's
+-- @JSON.stringify(value, null, 2)@ lays it out: numbers as 'wireJson' writes
+-- them; strings as 'stringText' writes them; each object's members sorted by
+-- key at every depth; each member and item on its own line indented two
+-- spaces a level, @"key": value@; and one newline at the end.
+storeText :: Value -> Lazy.ByteString
+storeText value = Builder.toLazyByteString (indented 0 value <> Builder.char7 '\n')
+
+indented :: Int -> Value -> Builder.Builder
+indented depth (Object members)
+  | not (KM.null members) =
+      block depth '{' '}' [stringText (Key.toText name) <> Builder.string7 ": " <> indented (depth + 1) member | (name, member) <- sortOn fst (KM.toList members)]
+indented depth (Array items)
+  | not (null items) = block depth '[' ']' (map (indented (depth + 1)) (toList items))
+indented _ (String text) = stringText text
+indented _ value = Builder.lazyByteString (wireJson value)
+
+-- | A string as @JSON.stringify@ writes it: only the quotation mark, the
+-- backslash and the control characters escaped, each by its short escape
+-- where JSON has one and otherwise in lower-case hex; DEL, U+2028 and every
+-- other character raw. aeson writes a backspace and a form feed in hex.
+stringText :: Text -> Builder.Builder
+stringText text = Builder.char7 '"' <> foldMap escaped (Text.unpack text) <> Builder.char7 '"'
+  where
+    escaped '"' = Builder.string7 "\\\""
+    escaped '\\' = Builder.string7 "\\\\"
+    escaped '\b' = Builder.string7 "\\b"
+    escaped '\f' = Builder.string7 "\\f"
+    escaped '\n' = Builder.string7 "\\n"
+    escaped '\r' = Builder.string7 "\\r"
+    escaped '\t' = Builder.string7 "\\t"
+    escaped character
+      | character < ' ' = Builder.string7 ("\\u00" ++ map intToDigit [ord character `div` 16, ord character `mod` 16])
+      | otherwise = Builder.charUtf8 character
+
+block :: Int -> Char -> Char -> [Builder.Builder] -> Builder.Builder
+block depth opening closing entries =
+  Builder.char7 opening <> mconcat (intersperse (Builder.char7 ',') (map (newline (depth + 1) <>) entries)) <> newline depth <> Builder.char7 closing
+  where
+    newline level = Builder.char7 '\n' <> Builder.string7 (replicate (2 * level) ' ')
 
 asStored :: SignIn -> Maybe StoredSession
 asStored value = do
