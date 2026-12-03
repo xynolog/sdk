@@ -2,7 +2,6 @@ using System.Diagnostics;
 using System.Net;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using Xynolog.Errors;
 using Xynolog.Http;
 using Xynolog.Identifiers;
 using Xynolog.Protocol;
@@ -119,46 +118,6 @@ public sealed class BusLogTests
                 Head(ServiceTelemetryLogLinesBusOpsItem.LINGER, "beckon:focus") + " " + Table.LingerNote,
             ],
             written);
-    }
-
-    [Fact]
-    public async Task AFrameWhosePayloadTheLineRefusesIsDeliveredAndTheRefusalIsAFailure()
-    {
-        using var server = new TransportTests.Handler();
-        using var client = new HttpClient(server);
-        using var transport = new HttpTransport("http://unit.test", "token", ["beckon:focus"], new TransportTiming(), httpClient: client);
-        await TransportTests.OpenAsync(transport);
-        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-        await server.Subscriptions.Reader.ReadAsync(deadline.Token);
-        await using var frames = transport.Frames("beckon:focus", deadline.Token).GetAsyncEnumerator();
-        await using var failures = transport.Errors(deadline.Token).GetAsyncEnumerator();
-        var delivered = new List<JsonElement>();
-
-        var written = await WrittenAsync(async () =>
-        {
-            var first = frames.MoveNextAsync().AsTask();
-            var failed = failures.MoveNextAsync().AsTask();
-            // A number past the greatest double, read as an infinity: what JSON has no text for.
-            server.Stream.Push("id: e-1\nevent: bus-event\ndata: {\"channel\":\"beckon:focus\",\"payload\":{\"carried\":1e400}}\n\n");
-            server.Stream.Push("id: e-2\nevent: bus-event\ndata: {\"channel\":\"beckon:focus\",\"payload\":{\"resourceId\":\"res-1\"}}\n\n");
-            Assert.True(await first);
-            delivered.Add(Assert.IsType<ReceivedBusFrame>(frames.Current).Frame.Payload);
-            Assert.True(await frames.MoveNextAsync());
-            delivered.Add(Assert.IsType<ReceivedBusFrame>(frames.Current).Frame.Payload);
-            Assert.True(await failed);
-        });
-
-        Assert.Equal(ConnectionState.Open, transport.State);
-        using var carried = JsonDocument.Parse("""{"carried":1e400}""");
-        using var after = JsonDocument.Parse("""{"resourceId":"res-1"}""");
-        Assert.Equal(2, delivered.Count);
-        Assert.True(JsonElement.DeepEquals(carried.RootElement, delivered[0]), "it is delivered as " + delivered[0].GetRawText());
-        Assert.True(JsonElement.DeepEquals(after.RootElement, delivered[1]), "it is delivered as " + delivered[1].GetRawText());
-        Assert.Equal(
-            (TransportErrorCode.Error, (int?)null, "the stream carried a payload on beckon:focus the bus log refuses: Infinity is no JSON number."),
-            (failures.Current.Code, failures.Current.Status, failures.Current.Message));
-        // No line, not even a part of one, is written of the frame the line refuses.
-        Assert.Equal([Head(ServiceTelemetryLogLinesBusOpsItem.RECV, "beckon:focus") + """ {"resourceId":"res-1"}"""], written);
     }
 
     [Fact]

@@ -94,32 +94,40 @@ public sealed partial class TransportTests
         }
 
         var line = stated.TryGetProperty("data", out var data) ? data.GetString() : null;
-        JsonNode? framed = stated.TryGetProperty("frame", out var shown) ? JsonNode.Parse(shown.GetRawText()) : null;
+        // A line stated as `data` names its channel and correlation id as a frame does, unless it is no JSON object.
+        var framed = line is null ? JsonNode.Parse(stated.GetProperty("frame").GetRawText()) : MembersOf(line);
         Assert.Equal(new[] { "member", "reason", "refused", "told", "why", line is null ? "frame" : "data" }.Order(StringComparer.Ordinal),
             stated.EnumerateObject().Select(member => member.Name).Where(name => name is not ("correlationId" or "request")).Order(StringComparer.Ordinal));
         var fault = Xynolog.Serialization.Required.At(Text(stated, "member"), stated.GetProperty("reason").Deserialize<FrameRefusalReason>());
-        var replied = framed?["channel"] is JsonValue named && named.TryGetValue<string>(out var channelNamed) && channelNamed == replies.Result.Name;
-        var channel = replied ? replies.Result.Name : BusChannels.BeckonFocus.Name;
+        var named = framed?["channel"] is JsonValue channelHeld && channelHeld.TryGetValue<string>(out var channelNamed) ? channelNamed : null;
+        // A reply's channels are read by type as beckon:focus is: every other case told to its readers is on beckon:focus.
+        var channel = named == replies.Result.Name || named == replies.Failure.Name ? named : BusChannels.BeckonFocus.Name;
+        var replied = channel != BusChannels.BeckonFocus.Name;
         var correlation = stated.TryGetProperty("correlationId", out var carriedId) ? carriedId.GetString() : null;
 
         // A request's case awaits the reply its runner's request names: this one's requests choose their own ids, so its
-        // frame carries the request's id in place of the table's.
+        // line carries the request's id in place of the table's.
         using var asking = CancellationTokenSource.CreateLinkedTokenSource(deadline.Token);
         Task<JsonElement?>? request = null;
         if (stated.TryGetProperty("request", out _))
         {
-            var frame = framed ?? throw new InvalidOperationException("A request's case carries a frame.");
             request = transport.RequestAsync(replies.Request.Name, JsonSerializer.SerializeToElement(new { resourceId = "res-1" }), new ClientTiming().BusRequestTimeoutMs, asking.Token);
             var (sent, _) = await server.Emits.Reader.ReadAsync(deadline.Token);
             var asked = Text(sent, "correlationId");
-            if (frame["correlationId"] is JsonValue held && held.TryGetValue<string>(out var id) && id == AwaitedReply) frame["correlationId"] = asked;
+            if (framed?["correlationId"] is JsonValue held && held.TryGetValue<string>(out var id) && id == AwaitedReply)
+            {
+                framed["correlationId"] = asked;
+                line = line?.Replace("\"correlationId\":\"" + AwaitedReply + "\"", "\"correlationId\":\"" + asked + "\"", StringComparison.Ordinal);
+            }
             if (correlation == AwaitedReply) correlation = asked;
         }
 
         var bus = new Bus(transport, new ClientTiming());
         await using var carried = new Reading<Carried>(transport.Frames(channel, deadline.Token));
         await using var typed = new Reading<Heard<BeckonFocusEvent>>(bus.Frames(BusChannels.BeckonFocus, cancellation: deadline.Token));
-        await using var typedReply = replied ? new Reading<Heard<BrowseResourceResult>>(bus.Frames(BusChannels.BrowseResourceResult, cancellation: deadline.Token)) : null;
+        await using var typedReply = channel == replies.Result.Name ? new Reading<FrameRefusal>(RefusalsRead(bus.Frames(replies.Result, cancellation: deadline.Token)))
+            : channel == replies.Failure.Name ? new Reading<FrameRefusal>(RefusalsRead(bus.Frames(replies.Failure, cancellation: deadline.Token)))
+            : null;
         await using var told = new Reading<TransportError>(transport.Errors(deadline.Token));
         Carry(server, "e-1", line ?? framed?.ToJsonString() ?? throw new InvalidOperationException("A case carries a frame or a line."));
         Carry(server, "e-2", NamesNoChannel);
@@ -131,16 +139,20 @@ public sealed partial class TransportTests
         switch (Text(stated, "told"))
         {
             case "readers":
-                var frame = framed ?? throw new InvalidOperationException("A case told to its readers carries a frame.");
+                var frame = framed ?? throw new InvalidOperationException("A case told to its readers names them.");
                 var refusal = typedReply is null
                     ? Assert.IsType<Heard<BeckonFocusEvent>.Refused>(Assert.Single(read)).Refusal
-                    : Assert.IsType<Heard<BrowseResourceResult>.Refused>(await typedReply.NextAsync()).Refusal;
+                    : await typedReply.NextAsync();
                 Assert.Equal((channel, fault.Member, fault.Reason), (refusal.Channel, refusal.Member, refusal.Reason));
-                Assert.True(JsonNode.DeepEquals(frame["payload"], refusal.Payload is { } given ? JsonNode.Parse(given.GetRawText()) : null));
+                // A line stated as `data` that names its readers holds a number no double holds, and its refusal carries
+                // no payload.
+                Assert.True(JsonNode.DeepEquals(line is null ? frame["payload"] : null, refusal.Payload is { } given ? JsonNode.Parse(given.GetRawText()) : null),
+                    "it is refused with the payload " + refusal.Payload?.GetRawText());
                 Assert.Equal(frame["scope"]?.GetValue<string>(), refusal.Scope?.Value);
                 Assert.Equal(correlation, refusal.CorrelationId);
-                // A payload that is not its channel's is its typed reader's to refuse: the transport delivers its frame.
-                if (fault.Member.StartsWith("payload.", StringComparison.Ordinal))
+                // A frame BusFrame allows whose payload is not its channel's is its typed reader's to refuse: the transport
+                // delivers it. A line stated as `data` is the stream's to refuse, as is a frame BusFrame does not allow.
+                if (line is null && Xynolog.Serialization.Required.FaultOf("BusFrame", stated.GetProperty("frame"), out _) is null)
                 {
                     var delivered = Assert.IsType<ReceivedBusFrame>(Assert.Single(came)).Frame.Payload;
                     Assert.True(JsonNode.DeepEquals(frame["payload"], JsonNode.Parse(delivered.GetRawText())));
@@ -185,6 +197,22 @@ public sealed partial class TransportTests
     {
         await foreach (var one in heard.WithCancellation(cancellation))
             yield return JsonSerializer.SerializeToElement(Assert.IsType<Heard<T>.Delivered>(one).Frame.Payload);
+    }
+
+    /// <summary>The refusal a typed reader gives in place of each frame.</summary>
+    private static async IAsyncEnumerable<FrameRefusal> RefusalsRead<T>(IAsyncEnumerable<Heard<T>> heard,
+        [EnumeratorCancellation] CancellationToken cancellation = default) where T : class
+    {
+        await foreach (var one in heard.WithCancellation(cancellation))
+            yield return Assert.IsType<Heard<T>.Refused>(one).Refusal;
+    }
+
+    /// <summary>The members of <paramref name="data"/>, a line a case states as it is written: none for one that is no
+    /// JSON object.</summary>
+    private static JsonObject? MembersOf(string data)
+    {
+        try { return JsonNode.Parse(data) as JsonObject; }
+        catch (JsonException) { return null; }
     }
 
     private static bool IsTheFrameAfter(Carried carried) =>
