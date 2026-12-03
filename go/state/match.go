@@ -35,7 +35,7 @@ func NewMatchStateUnit(client *xynolog.Client) *MatchStateUnit {
 // heard runs a search asked for. A frame that is not a request's, or was
 // refused, is nobody's to act on.
 func (u *MatchStateUnit) heard(frame xynolog.Frame, refused error) {
-	asked, err := xynolog.Decoded(bus.MatchSearchRequested.Request(), frame, refused)
+	asked, err := xynolog.Heard(bus.MatchSearchRequested.Request(), frame, refused)
 	if err == nil {
 		go u.search(asked.Payload, asked.CorrelationId)
 	}

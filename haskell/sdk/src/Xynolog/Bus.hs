@@ -11,6 +11,7 @@ module Xynolog.Bus
     Carried (..),
     Fault (..),
     FrameRefusalReason (..),
+    heard,
     replyChannelsFor,
     unsubscribed,
     persistedEventTypes,

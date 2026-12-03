@@ -210,6 +210,25 @@ class BusTest {
     }
 
     @Test
+    fun whatWasCarriedIsHeardAsATypedReadOfItsChannelGivesIt() = runBlocking {
+        val wire = Wire(emptySet())
+        val frames = Bus(wire, ClientTiming()).frames(Channels.FRAME_ADD_ENTITY_TYPE)
+        val carried = listOf(
+            Frame("frame:add-entity-type", json("""{"tag":"Person","_userId":"$ALICE"}"""), "c-1", null, null),
+            Frame("frame:add-entity-type", json("""{"tag":{"not":"a tag"}}""")),
+            Refused(FrameRefusal(channel = "frame:add-entity-type", member = "correlationId", reason = FrameRefusalReason.Malformed, payload = json("{}"))),
+        )
+        carried.forEach(wire::deliver)
+        assertEquals(carried.map { heard(Channels.FRAME_ADD_ENTITY_TYPE, it) }, withTimeout(5_000) { frames.take(3).toList() })
+        // What was carried on another channel is never read as this one's.
+        for (one in carried) {
+            val elsewhere = assertThrows(TransportError::class.java) { heard(Channels.PANEL_CLOSE, one) }
+            assertEquals(TransportErrorCode.Error, elsewhere.reason)
+            assertEquals("a frame on frame:add-entity-type read as one on panel:close", elsewhere.message)
+        }
+    }
+
+    @Test
     fun everyChannelsPayloadAndEveryUnionIsHeldToTheTableByItsSchemasName() {
         val payloads = Channels::class.java.fields.mapNotNull { field ->
             when (val channel = field.get(Channels)) {

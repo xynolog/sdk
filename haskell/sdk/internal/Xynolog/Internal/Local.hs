@@ -12,7 +12,7 @@ import Streaming.Prelude qualified as Stream
 import Xynolog.Channels
 import Xynolog.ErrorCodes qualified as Codes
 import Xynolog.Errors (TransportError (..))
-import Xynolog.Internal.Bus (Heard, decoded)
+import Xynolog.Internal.Bus (Heard, heard)
 import Xynolog.Internal.Transport qualified as Local
 import Xynolog.Types (BusFrame (..), BusFramePayload (..), ResourceId)
 import Xynolog.WireJson (wireJson)
@@ -42,6 +42,6 @@ events ::
   (Stream (Of (Heard payload)) IO () -> IO result) ->
   IO result
 events bus channel scope consume = Local.events bus (channelName channel) $ \frames ->
-  consume (Stream.map (decoded channel) (Stream.filter matches frames))
+  consume (Stream.map (heard channel) (Stream.filter matches frames))
   where
     matches frame = maybe True (\resource -> Local.carriedScope frame == Just resource) (scopeOf scope)

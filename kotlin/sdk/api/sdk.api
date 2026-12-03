@@ -193,6 +193,7 @@ public final class xynolog/bus/BusKt {
 	public static final fun decoded (Lxynolog/channels/Channel;Lkotlinx/serialization/json/JsonObject;)Ljava/lang/Object;
 	public static final fun decoded (Lxynolog/channels/ScopedChannel;Lkotlinx/serialization/json/JsonObject;)Ljava/lang/Object;
 	public static final fun getPERSISTED_EVENT_TYPES ()Ljava/util/List;
+	public static final fun heard (Lxynolog/channels/Channel;Lxynolog/transport/Carried;)Lxynolog/transport/Heard;
 	public static final fun replyChannelsFor ([Lxynolog/bus/Operation;)Ljava/util/List;
 	public static final fun request (Lxynolog/transport/Transport;Lxynolog/bus/Operation;Lkotlinx/serialization/json/JsonObject;JLkotlin/time/TimeSource;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun request$default (Lxynolog/transport/Transport;Lxynolog/bus/Operation;Lkotlinx/serialization/json/JsonObject;JLkotlin/time/TimeSource;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;

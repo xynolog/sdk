@@ -5,11 +5,11 @@ use serde_json::{Map, Value, json};
 use std::sync::Arc;
 use std::time::Duration;
 use tokio::time::Instant;
-use xynolog::bus::{Bus, StreamError};
+use xynolog::bus::{Bus, StreamError, heard};
 use xynolog::channels::{
-    BRIDGED_CHANNELS, BeckonFocus, BrowseEntityTypesRequested, BrowseEntityTypesResult, Channel,
-    JobCreate, MarkAdded, MarkArchived, MarkEntityTagAdded, MarkEntityTagRemoved, Recorded,
-    Request, YieldCreate, YieldCreated,
+    BRIDGED_CHANNELS, BeckonFocus, BrowseEntityTypesRequested, BrowseEntityTypesResult,
+    BrowseResourceFailed, Channel, JobCreate, MarkAdded, MarkArchived, MarkEntityTagAdded,
+    MarkEntityTagRemoved, Recorded, Request, YieldCreate, YieldCreated,
 };
 use xynolog::client::ClientTiming;
 use xynolog::errors::{RequestFailure, TransportErrorCode};
@@ -144,6 +144,72 @@ async fn a_typed_stream_decodes_each_payload_and_leaves_the_gateways_stamps_out_
             Some(Ok(_)) => panic!("delivered, and it is refused saying {said}"),
             None => panic!("the stream ended before a refusal saying {said}"),
         }
+    }
+}
+
+/// A frame, a frame whose payload is not the channel's, and a frame its
+/// transport refused, each on `channel`.
+fn carried(channel: &str) -> [Result<Frame, FrameRefusal>; 3] {
+    let frame = |payload: Value| Frame {
+        bus_frame: BusFrame {
+            channel: channel.to_owned(),
+            payload: object(payload),
+            correlation_id: Some("c-1".to_owned()),
+            scope: None,
+        },
+        trace: None,
+        stream_id: None,
+    };
+    [
+        Ok(frame(
+            json!({ "annotationId": "ann-1", "resourceId": "res-1" }),
+        )),
+        Ok(frame(json!({ "resourceId": 1998 }))),
+        Err(FrameRefusal {
+            channel: channel.to_owned(),
+            member: "correlationId".to_owned(),
+            reason: FrameRefusalReason::Malformed,
+            payload: None,
+            scope: None,
+            correlation_id: None,
+        }),
+    ]
+}
+
+#[test]
+fn what_was_carried_is_heard_as_a_typed_read_of_its_channel_gives_it() {
+    let [frame, unread, refused] = carried(BeckonFocus::NAME);
+    let delivered = heard::<BeckonFocus>(frame)
+        .expect("its channel's")
+        .expect("it decodes");
+    assert_eq!(delivered.payload.annotation_id.as_deref(), Some("ann-1"));
+    assert_eq!(&*delivered.payload.resource_id, "res-1");
+    assert_eq!(delivered.correlation_id.as_deref(), Some("c-1"));
+    let unread = heard::<BeckonFocus>(unread)
+        .expect("its channel's")
+        .expect_err("its payload is not the channel's");
+    assert_eq!(
+        (unread.member.as_str(), unread.reason),
+        ("payload.resourceId", FrameRefusalReason::Malformed)
+    );
+    let as_it_came = refused.clone().expect_err("a refusal");
+    assert_eq!(
+        heard::<BeckonFocus>(refused)
+            .expect("its channel's")
+            .expect_err("its transport refused it"),
+        as_it_came
+    );
+}
+
+#[test]
+fn what_was_carried_on_another_channel_is_never_read_as_this_ones() {
+    for one in carried(BeckonFocus::NAME) {
+        let elsewhere = heard::<BrowseResourceFailed>(one).expect_err("another channel's");
+        assert_eq!(elsewhere.code, TransportErrorCode::Error);
+        assert_eq!(
+            elsewhere.message,
+            "a frame on beckon:focus read as one on browse:resource-failed"
+        );
     }
 }
 

@@ -127,7 +127,7 @@
     "lib/bind.ml": "1b58ae3a11790d0d5f93442e41387a42eccd7cc6ef679eae93ef7c9c2a709656",
     "lib/browse.ml": "55e22837fb20ed84f5180925719eee40faba83a7d0fda2d67ecae3dddbd4308d",
     "lib/browse.mli": "f6696bb09f1dc22bb489b60952994106581947f337a01a06d8c39ec1cf477dd4",
-    "lib/bus.ml": "ad01d4cc50ce74af78eb923d91fedfa318e5efbcadfc30209ae27dcc5a6b637b",
+    "lib/bus.ml": "97cdbf14b615e02c62ccd3210ff8b5ae2ec67d6e9d567f0824bd5ff99f58107c",
     "lib/bus_log.ml": "09a3e86a52b34d4f8fa44cdc071f11b92e76b505ae9232721ede9fb5b9c3d684",
     "lib/bus_log.mli": "8527628f428f11c13f7b2934b50ff7016328da11bb287544fcb5f7e5967afd8b",
     "lib/bus_log_line.ml": "8667a136fb317a311744cd86faba10e56050a95af515215d31fc8d140b0e3160",
@@ -39923,6 +39923,11 @@
       "kind": "value",
       "path": "Xynolog.Bus.persisted_event_types",
       "declaration": "val persisted_event_types : string list"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Bus.heard",
+      "declaration": "val heard :\n  'a Xynolog__.Bus_registry.channel ->\n  (Xynolog__.Wire_stream.frame, Xynolog__.Wire_stream.refused) result ->\n  ('a Xynolog__.Bus_registry.decoded Xynolog__.Records.Delivered.t,\n   Xynolog__.Records.Frame_refusal.t)\n  result"
     },
     {
       "kind": "module",
