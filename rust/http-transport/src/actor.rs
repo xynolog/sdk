@@ -37,6 +37,7 @@ use xynolog::gateway_http::SUBSCRIBE_TO_BUS;
 use xynolog::read_as;
 use xynolog::resume::is_place;
 use xynolog::retry::{equal_jitter, retry_after};
+use xynolog::telemetry::bus_recv;
 use xynolog::timing::{DEGRADED_THRESHOLD, MAX_RECONNECT, RECONNECT_DEBOUNCE};
 use xynolog::transport::{CONNECTION_STATE_MOVES, Frame, StreamId};
 use xynolog::types::ConnectionState;
@@ -404,8 +405,7 @@ impl Actor {
             }),
             _ => None,
         };
-        let trace =
-            xynolog_telemetry::bus_recv(&bus_frame.channel, bus_frame.scope.as_deref(), trace);
+        let trace = bus_recv(&bus_frame.channel, bus_frame.scope.as_deref(), trace);
         // Written in the trace the frame is delivered in.
         bus_log(
             ServiceTelemetryLogLinesBusOpsItem::RECV,

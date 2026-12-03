@@ -130,6 +130,21 @@ public func continuing<T>(
   return try await OpenTelemetry.instance.contextProvider.withActiveSpan(held, body)
 }
 
+/// Marks the arrival of a frame received on `channel`, sent under `sentUnder`, and delivers it:
+/// `deliver` runs with the trace the frame is delivered in (``deliveredTrace(_:sentUnder:)``),
+/// inside its `bus.recv:{channel}` span (``receivedSpan(channel:scope:sentUnder:)``), which ends
+/// when `deliver` returns. The HTTP transport receives every frame through it, and the testing
+/// kit's transport every frame it carries, so a frame arrives through either as it does over the
+/// wire.
+package func arriving<T>(
+  channel: String, scope: ResourceId?, sentUnder: TraceCarrier?,
+  _ deliver: (TraceCarrier?) throws -> T
+) rethrows -> T {
+  let received = receivedSpan(channel: channel, scope: scope, sentUnder: sentUnder)
+  defer { received.end() }
+  return try deliver(deliveredTrace(received, sentUnder: sentUnder))
+}
+
 /// The span of a frame received on `channel`, Protocol's `bus.recv:{channel}`: a child of the trace
 /// it was sent under, or, when it was sent under none, the root of a trace of its own, never a
 /// child of the active span.

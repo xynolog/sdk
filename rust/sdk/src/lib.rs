@@ -75,6 +75,7 @@ pub mod sign_in_store;
 pub mod state;
 pub mod state_unit;
 pub mod storage;
+pub mod telemetry;
 #[cfg(feature = "testing")]
 pub mod testing;
 mod text_offsets;

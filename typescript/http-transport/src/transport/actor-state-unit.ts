@@ -39,17 +39,9 @@ import {
   gatewayRoutes,
 } from '@xynolog/core';
 import {
-  ATTR_BUS_CHANNEL,
-  ATTR_BUS_SCOPE,
-  SPAN_BUS_RECV,
-  SpanKind,
-  TELEMETRY_CHANNEL,
   extractTraceparent,
   getActiveTraceparent,
-  recordedTrace,
-  withSpan,
-  withTraceparent,
-  withoutTrace,
+  receivedFrame,
 } from '@xynolog/observability';
 import {
   APIError,
@@ -815,62 +807,49 @@ export function createActorStateUnit(
               // dropped read loop is re-processed rather than silently
               // swallowed by its own claim.
               if (currentId !== undefined) rememberEventId(currentId);
-              const received = () =>
-                withSpan(
-                  SPAN_BUS_RECV.replace(TELEMETRY_CHANNEL, parsed.channel),
-                  (span) => {
-                    const deliveredIn = carrier ?? recordedTrace(span);
-                    // The line of a frame received, in the trace it is
-                    // delivered in. A payload the line refuses, one holding
-                    // what JSON has no text for, has none, and is still
-                    // delivered.
-                    const refused = busLogEnabled()
-                      ? lineRefusal(parsed.payload)
-                      : undefined;
-                    if (refused === undefined)
-                      busLog(
-                        'RECV',
-                        parsed.channel,
-                        parsed.payload,
-                        parsed.scope,
-                        parsed.correlationId,
-                        deliveredIn,
-                      );
-                    else
-                      errors$.next(
-                        new TransportError(
-                          `the stream carried a payload on ${parsed.channel} the bus log refuses: ${refused.message}`,
-                          'error' satisfies TransportErrorCode,
-                        ),
-                      );
-                    // Drain-window forensics: an event delivered by a
-                    // SUPERSEDED (lingering) connection is one that an
-                    // immediate handover abort would have discarded. Gated
-                    // (per-event, bursty during overlap); flip bus logging on
-                    // to see how real the window is.
-                    if (superseded.has(controller))
-                      busLogLinger(parsed.channel);
-                    events$.next(
-                      deliveredIn ? { ...parsed, trace: deliveredIn } : parsed,
-                    );
-                  },
-                  {
-                    kind: SpanKind.CONSUMER,
-                    attrs: {
-                      [ATTR_BUS_CHANNEL]: parsed.channel,
-                      ...(parsed.scope
-                        ? { [ATTR_BUS_SCOPE]: parsed.scope }
-                        : {}),
-                    },
-                  },
+              const deliver = (deliveredIn: TraceCarrier | undefined) => {
+                // The line of a frame received, in the trace it is
+                // delivered in. A payload the line refuses, one holding
+                // what JSON has no text for, has none, and is still
+                // delivered.
+                const refused = busLogEnabled()
+                  ? lineRefusal(parsed.payload)
+                  : undefined;
+                if (refused === undefined)
+                  busLog(
+                    'RECV',
+                    parsed.channel,
+                    parsed.payload,
+                    parsed.scope,
+                    parsed.correlationId,
+                    deliveredIn,
+                  );
+                else
+                  errors$.next(
+                    new TransportError(
+                      `the stream carried a payload on ${parsed.channel} the bus log refuses: ${refused.message}`,
+                      'error' satisfies TransportErrorCode,
+                    ),
+                  );
+                // Drain-window forensics: an event delivered by a
+                // SUPERSEDED (lingering) connection is one that an
+                // immediate handover abort would have discarded. Gated
+                // (per-event, bursty during overlap); flip bus logging on
+                // to see how real the window is.
+                if (superseded.has(controller)) busLogLinger(parsed.channel);
+                events$.next(
+                  deliveredIn ? { ...parsed, trace: deliveredIn } : parsed,
                 );
+              };
               try {
-                // A frame sent under no trace is received in none: its span
-                // has no parent, whatever span was active where the stream
-                // was opened, so a trace it begins is its own.
-                await (carrier
-                  ? withTraceparent(carrier, received)
-                  : withoutTrace(received));
+                // Received in its bus.recv span, of no parent when it was
+                // sent under no trace (`receivedFrame`).
+                await receivedFrame(
+                  parsed.channel,
+                  parsed.scope,
+                  carrier,
+                  deliver,
+                );
               } catch (err) {
                 if (currentId !== undefined) forgetEventId(currentId);
                 throw err;

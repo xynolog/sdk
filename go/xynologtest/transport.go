@@ -20,8 +20,14 @@ package xynologtest
 // What is emitted through it is delivered through it, to whoever listens, as
 // a gateway gives a frame to its subscribers, in the trace it was sent in,
 // written as W3C trace context as the gateway stamps the traceparent its
-// request carried. All of its variation comes in through the schedule, so a
-// test that fixes the schedule fixes the run.
+// request carried; a reply is sent in none. Each frame it carries arrives as
+// a frame the SDK's transport reads arrives: its arrival is marked in the
+// trace it was sent under (xynolog.Received), and it is delivered in the
+// trace that marking returns. So a job a claim is answered with is in the
+// trace its reply's arrival began when the installed tracer records that
+// span, as it is over the wire (WORKER-CONTRACT T1). All of its variation
+// comes in through the schedule, so a test that fixes the schedule fixes the
+// run.
 
 import (
 	"bytes"
@@ -199,13 +205,16 @@ func (f *FaultyTransport) Counted(n int) {
 }
 
 // Deliver delivers frame as if the bus had carried it: to the request
-// awaiting it, and to whoever listens on its channel. A frame its stream
-// does not carry is dropped, as a gateway never sends it. A closed
-// transport has nobody to deliver to.
+// awaiting it, and to whoever listens on its channel. frame.Trace is the
+// trace it was sent under: its arrival is marked as a transport marks it
+// (xynolog.Received), and it is delivered in the trace that returns. A frame
+// its stream does not carry is dropped, as a gateway never sends it. A
+// closed transport has nobody to deliver to.
 func (f *FaultyTransport) Deliver(frame xynolog.Frame) {
 	if !f.carries(frame.Channel, frame.Scope) {
 		return
 	}
+	frame.Trace = xynolog.Received(frame.Channel, frame.Scope, frame.Trace)
 	f.router.Route(frame)
 	f.hub.Deliver(frame)
 }

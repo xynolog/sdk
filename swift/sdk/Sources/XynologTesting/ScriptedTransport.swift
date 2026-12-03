@@ -54,9 +54,13 @@ package final class Subscription: Sendable {
 /// its own. As a real transport, it is given its global channels and assumes none of its own: it
 /// delivers those, and a resource-scoped frame only while its scope is held, and refuses a read or a
 /// request of another. As a gateway relays a frame to the streams that name it, it delivers what is
-/// emitted through it, and each request before its reply, in the trace it was sent under; a request
-/// the wire rejects is not delivered. It delivers a reply in no trace and begins no span for it, so
-/// a job a claim is answered with is in a fresh trace of its own (WORKER-CONTRACT T1).
+/// emitted through it, and each request before its reply, sent under the trace it was sent in, and
+/// each reply sent under none; a request the wire rejects is not delivered. Each frame it carries
+/// arrives as a frame the HTTP transport reads arrives: its arrival is marked in its
+/// `bus.recv:{channel}` span, and it is delivered in the trace that marking gives (`arriving`). So a
+/// job a claim is answered with is in the trace its reply's arrival began when the installed tracer
+/// records that span, and in a fresh trace of its own otherwise, as it is over the wire
+/// (WORKER-CONTRACT T1).
 public final class ScriptedTransport: Transport {
   private struct State: Sendable {
     var requestLog: [RequestLogEntry] = []
@@ -97,9 +101,28 @@ public final class ScriptedTransport: Transport {
   }
 
   /// Deliver a frame, or a frame's refusal in its place, as the transport's stream would: one with
-  /// no scope on a channel it was not given, or with a scope it does not hold, never reaches it.
+  /// no scope on a channel it was not given, or with a scope it does not hold, never reaches it. A
+  /// frame's `trace` is the one it was sent under, and it arrives as ``arrive(_:on:)`` says.
   public func deliver(_ carried: Carried) {
-    if subscription.carries(carried) { events.yield(carried) }
+    guard subscription.carries(carried) else { return }
+    switch carried {
+    case .frame(let frame): _ = Self.arrive(frame, on: events)
+    case .refused: events.yield(carried)
+    }
+  }
+
+  /// `frame`, sent under its `trace`, as it arrives on the stream: its arrival marked as the HTTP
+  /// transport marks it, and told to whoever listens in the trace it is delivered in, which it
+  /// returns.
+  private static func arrive(_ frame: ReceivedFrame, on events: Broadcast<Carried>)
+    -> ReceivedFrame
+  {
+    arriving(channel: frame.channel, scope: frame.scope, sentUnder: frame.trace) { trace in
+      var delivered = frame
+      delivered.trace = trace
+      events.yield(.frame(delivered))
+      return delivered
+    }
   }
 
   public func frames(_ channels: [String]) async throws -> Events<Carried> {
@@ -188,13 +211,11 @@ public final class ScriptedTransport: Transport {
         let answer: [String: JSONValue]
         if let reply { answer = reply } else { answer = try await respond(operation, payload) }
         try Task.checkCancellation()
-        let frame = ReceivedFrame(channel: result, correlationId: id.uuidString, payload: answer)
-        let carried = Carried.frame(frame)
-        if subscription.carries(carried) {
-          events.yield(carried)
-          if action == .duplicateReply { events.yield(carried) }
-        }
-        return frame
+        let reply = ReceivedFrame(channel: result, correlationId: id.uuidString, payload: answer)
+        guard subscription.carries(.frame(reply)) else { return reply }
+        let delivered = Self.arrive(reply, on: events)
+        if action == .duplicateReply { _ = Self.arrive(reply, on: events) }
+        return delivered
       }
       wire.pending[id] = task
       return task
