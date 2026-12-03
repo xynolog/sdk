@@ -1,0 +1,43 @@
+(* Generated from protocol/specs/src/smelter/applied.json. Do not edit.
+   Regenerate: make generate (codegen/lib/case_data/ocaml.ml) *)
+
+type t = { comment : string; events : string list }
+
+let t_json (r : t) =
+  `Assoc
+    (List.filter_map Fun.id
+       [
+         Option.Some ("$comment", (fun s -> `String s) r.comment);
+         Option.Some
+           ( "events",
+             (fun l -> `List (List.map (fun s -> `String s) l)) r.events );
+       ])
+
+let table : t =
+  ({
+     comment =
+       "AUTHORITY for the events of the record a Smelter applies (SMELTER.md \
+        \194\167 What it follows, \194\167 What each event does). Applying an \
+        event is doing to the index, and to the anchored-text store, what \
+        SMELTER.md \194\167 What each event does says that event does, as the \
+        Smelter takes its resource's log in order. `events` is each event it \
+        applies, a recorded event of bus/registry.json (a `storedEvent` \
+        channel). Every other event of the record is taken as nothing: it \
+        changes nothing, is not counted among the events processed, and its \
+        cursor passes it.";
+     events =
+       [
+         "yield:created";
+         "yield:cloned";
+         "yield:updated";
+         "yield:representation-added";
+         "mark:archived";
+         "mark:unarchived";
+         "mark:added";
+         "mark:body-updated";
+         "mark:removed";
+         "mark:entity-tag-added";
+         "mark:entity-tag-removed";
+       ];
+   }
+    : t)

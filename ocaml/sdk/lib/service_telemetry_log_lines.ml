@@ -124,19 +124,19 @@ let table : t =
         lower-case hex, 32 and 16 digits, on a line logged inside one; and \
         `last`, the moment in UTC as RFC 3339 with milliseconds. A `simple` \
         line is `simple`, with `{timestamp}` the moment in UTC as `YYYY-MM-DD \
-        hh:mm:ss`, `{LEVEL}` the level's name in upper case, and then, when \
-        the line has any fields, a space and the JSON object of them, \
-        `requestId` and the trace's among them. THE BUS LOG (EVENT-BUS.md \
-        \194\167 Wire format: the bus log), switched on by XYNOLOG_BUS_LOG, \
-        writes to stderr one line for each frame its process sends or \
-        receives: `line`, with `{op}` one of `ops` and `{channel}` the frame's \
-        channel, or `content` for an upload or a read of bytes; then each of \
-        `parts` there is one of, with the first `characters` of it; then a \
-        space and the payload, as bus/log-cases.json says it is shown. A \
-        line's trace is the one its frame or request travels in: for what is \
-        sent (an emit, an upload, a read), the trace the traceparent it is \
-        sent with names; for a frame received, the trace it is delivered in \
-        (EVENT-BUS.md \194\167 Trace context on a relayed frame). A line of \
+        hh:mm:ss`, `{LEVEL}` the level's name in upper case and `{message}` \
+        the message, and then, when the line has any fields, a space and the \
+        JSON object of them, `requestId` and the trace's among them. THE BUS \
+        LOG (EVENT-BUS.md \194\167 Wire format: the bus log), switched on by \
+        XYNOLOG_BUS_LOG, writes to stderr one line for each frame its process \
+        sends or receives: `line`, with `{op}` one of `ops` and `{channel}` \
+        the frame's channel, or `content` for an upload or a read of bytes; \
+        then each of `parts` there is one of, with the first `characters` of \
+        it; then a space and the payload, as bus/log-cases.json says it is \
+        shown. A line's trace is the one its frame or request travels in: for \
+        what is sent (an emit, an upload, a read), the trace the traceparent \
+        it is sent with names; for a frame received, the trace it is delivered \
+        in (EVENT-BUS.md \194\167 Trace context on a relayed frame). A line of \
         what travels in no trace has no trace part. A frame received on a \
         connection a handoff retired, which is read for lingerMs after the new \
         one opens (contract/TRANSPORT-HTTP.md \194\167 Abort discipline), is \

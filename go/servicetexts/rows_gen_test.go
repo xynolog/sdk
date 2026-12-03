@@ -772,6 +772,13 @@ var rows = []row{
 		filled:   ServiceEnvironmentBootRefusalsMembersOther("{pointer}", "{why}"),
 	},
 	{
+		function: "ServiceTelemetryLogLinesLoggerSimple",
+		file:     "service-telemetry/log-lines.json",
+		table:    servicetables.ServiceTelemetryLogLines,
+		place:    []string{"logger", "simple"},
+		filled:   ServiceTelemetryLogLinesLoggerSimple("{timestamp}", "{LEVEL}", "{message}"),
+	},
+	{
 		function: "ServiceTelemetryLogLinesSupervisorLine",
 		file:     "service-telemetry/log-lines.json",
 		table:    servicetables.ServiceTelemetryLogLines,
@@ -784,6 +791,20 @@ var rows = []row{
 		table:    servicetables.ServiceTelemetryLogLines,
 		place:    []string{"supervisor", "counted"},
 		filled:   ServiceTelemetryLogLinesSupervisorCounted("{name}"),
+	},
+	{
+		function: "ServiceTelemetryMessagesLoggedConfirmedFieldsDomain",
+		file:     "service-telemetry/messages.json",
+		table:    servicetables.ServiceTelemetryMessages,
+		place:    []string{"logged", "0", "fields", "domain"},
+		filled:   ServiceTelemetryMessagesLoggedConfirmedFieldsDomain("{domain}"),
+	},
+	{
+		function: "ServiceTelemetryMessagesLoggedConfirmedFieldsDid",
+		file:     "service-telemetry/messages.json",
+		table:    servicetables.ServiceTelemetryMessages,
+		place:    []string{"logged", "0", "fields", "did"},
+		filled:   ServiceTelemetryMessagesLoggedConfirmedFieldsDid("{did}"),
 	},
 	{
 		function: "ServiceTelemetryTelemetryResourceServiceName",
@@ -1094,31 +1115,17 @@ var rows = []row{
 		filled:   WorkerMessagesWaitsMilliseconds("{milliseconds}"),
 	},
 	{
-		function: "WorkerMessagesLoggedConfirmedFieldsDomain",
-		file:     "worker/messages.json",
-		table:    servicetables.WorkerMessages,
-		place:    []string{"logged", "0", "fields", "domain"},
-		filled:   WorkerMessagesLoggedConfirmedFieldsDomain("{domain}"),
-	},
-	{
-		function: "WorkerMessagesLoggedConfirmedFieldsDid",
-		file:     "worker/messages.json",
-		table:    servicetables.WorkerMessages,
-		place:    []string{"logged", "0", "fields", "did"},
-		filled:   WorkerMessagesLoggedConfirmedFieldsDid("{did}"),
-	},
-	{
 		function: "WorkerMessagesLoggedRefusedFieldsDomain",
 		file:     "worker/messages.json",
 		table:    servicetables.WorkerMessages,
-		place:    []string{"logged", "1", "fields", "domain"},
+		place:    []string{"logged", "0", "fields", "domain"},
 		filled:   WorkerMessagesLoggedRefusedFieldsDomain("{domain}"),
 	},
 	{
 		function: "WorkerMessagesLoggedTroubleFieldsDomain",
 		file:     "worker/messages.json",
 		table:    servicetables.WorkerMessages,
-		place:    []string{"logged", "2", "fields", "domain"},
+		place:    []string{"logged", "1", "fields", "domain"},
 		filled:   WorkerMessagesLoggedTroubleFieldsDomain("{domain}"),
 	},
 }

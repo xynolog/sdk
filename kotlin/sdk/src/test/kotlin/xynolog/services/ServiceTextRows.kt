@@ -652,6 +652,12 @@ internal object ServiceTextRows {
             filled = ServiceTexts.serviceEnvironmentBootRefusalsMembersOther(pointer = "{pointer}", why = "{why}"),
         ),
         ServiceTextRow(
+            function = "serviceTelemetryLogLinesLoggerSimple",
+            table = "service-telemetry/log-lines.json",
+            place = listOf("logger", "simple"),
+            filled = ServiceTexts.serviceTelemetryLogLinesLoggerSimple(timestamp = "{timestamp}", level = "{LEVEL}", message = "{message}"),
+        ),
+        ServiceTextRow(
             function = "serviceTelemetryLogLinesSupervisorLine",
             table = "service-telemetry/log-lines.json",
             place = listOf("supervisor", "line"),
@@ -662,6 +668,18 @@ internal object ServiceTextRows {
             table = "service-telemetry/log-lines.json",
             place = listOf("supervisor", "counted"),
             filled = ServiceTexts.serviceTelemetryLogLinesSupervisorCounted(name = "{name}"),
+        ),
+        ServiceTextRow(
+            function = "serviceTelemetryMessagesLoggedConfirmedFieldsDomain",
+            table = "service-telemetry/messages.json",
+            place = listOf("logged", "0", "fields", "domain"),
+            filled = ServiceTexts.serviceTelemetryMessagesLoggedConfirmedFieldsDomain(domain = "{domain}"),
+        ),
+        ServiceTextRow(
+            function = "serviceTelemetryMessagesLoggedConfirmedFieldsDid",
+            table = "service-telemetry/messages.json",
+            place = listOf("logged", "0", "fields", "did"),
+            filled = ServiceTexts.serviceTelemetryMessagesLoggedConfirmedFieldsDid(did = "{did}"),
         ),
         ServiceTextRow(
             function = "serviceTelemetryTelemetryResourceServiceName",
@@ -928,27 +946,15 @@ internal object ServiceTextRows {
             filled = ServiceTexts.workerMessagesWaitsMilliseconds(milliseconds = "{milliseconds}"),
         ),
         ServiceTextRow(
-            function = "workerMessagesLoggedConfirmedFieldsDomain",
-            table = "worker/messages.json",
-            place = listOf("logged", "0", "fields", "domain"),
-            filled = ServiceTexts.workerMessagesLoggedConfirmedFieldsDomain(domain = "{domain}"),
-        ),
-        ServiceTextRow(
-            function = "workerMessagesLoggedConfirmedFieldsDid",
-            table = "worker/messages.json",
-            place = listOf("logged", "0", "fields", "did"),
-            filled = ServiceTexts.workerMessagesLoggedConfirmedFieldsDid(did = "{did}"),
-        ),
-        ServiceTextRow(
             function = "workerMessagesLoggedRefusedFieldsDomain",
             table = "worker/messages.json",
-            place = listOf("logged", "1", "fields", "domain"),
+            place = listOf("logged", "0", "fields", "domain"),
             filled = ServiceTexts.workerMessagesLoggedRefusedFieldsDomain(domain = "{domain}"),
         ),
         ServiceTextRow(
             function = "workerMessagesLoggedTroubleFieldsDomain",
             table = "worker/messages.json",
-            place = listOf("logged", "2", "fields", "domain"),
+            place = listOf("logged", "1", "fields", "domain"),
             filled = ServiceTexts.workerMessagesLoggedTroubleFieldsDomain(domain = "{domain}"),
         ),
     )

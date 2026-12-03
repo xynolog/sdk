@@ -317,11 +317,20 @@ public static class ServiceTexts
     /// <summary>Any other way a member is not its schema's: `{pointer}` is the member's JSON pointer, and `{why}` the validator's words, which vary and never carry the member's value. protocol/specs/src/service-environment/boot-refusals.json, /members/2/line.</summary>
     public static string ServiceEnvironmentBootRefusalsMembersOther(string pointer, string why) => global::System.String.Concat("  ", pointer, " ", why);
 
+    /// <summary>The lines of a service's logger. A line of the `simple` format. protocol/specs/src/service-telemetry/log-lines.json, /logger/simple.</summary>
+    public static string ServiceTelemetryLogLinesLoggerSimple(string timestamp, string level, string message) => global::System.String.Concat(timestamp, " [", level, "] ", message);
+
     /// <summary>The line the supervisor writes when it starts a service. The line. protocol/specs/src/service-telemetry/log-lines.json, /supervisor/line.</summary>
     public static string ServiceTelemetryLogLinesSupervisorLine(string time, string name, string count) => global::System.String.Concat("[supervise ", time, "] starting ", name, " (rapid failures so far: ", count, ")");
 
     /// <summary>The line the supervisor writes when it starts a service. What a service counts the lines that hold of, for each of its lives. protocol/specs/src/service-telemetry/log-lines.json, /supervisor/counted.</summary>
     public static string ServiceTelemetryLogLinesSupervisorCounted(string name) => global::System.String.Concat("starting ", name);
+
+    /// <summary>A knowledge base that answered `browse:kb-requested` with the domain the service's document names for it, which the service then serves (LIBRARIAN.md § Boot, SMELTER.md § Boot, WEAVER.md § Boot, WORKER-SERVICE.md R1): `{domain}` is that domain, and `{did}` the DID the knowledge base names the service's agent by. protocol/specs/src/service-telemetry/messages.json, /logged/0/fields/domain.</summary>
+    public static string ServiceTelemetryMessagesLoggedConfirmedFieldsDomain(string domain) => domain;
+
+    /// <summary>A knowledge base that answered `browse:kb-requested` with the domain the service's document names for it, which the service then serves (LIBRARIAN.md § Boot, SMELTER.md § Boot, WEAVER.md § Boot, WORKER-SERVICE.md R1): `{domain}` is that domain, and `{did}` the DID the knowledge base names the service's agent by. protocol/specs/src/service-telemetry/messages.json, /logged/0/fields/did.</summary>
+    public static string ServiceTelemetryMessagesLoggedConfirmedFieldsDid(string did) => did;
 
     /// <summary>An attribute of the resource the services' spans and metrics are exported under. Its value when nothing says another, with `{service}` the service's name. protocol/specs/src/service-telemetry/telemetry.json, /resource/0/default.</summary>
     public static string ServiceTelemetryTelemetryResourceServiceName(string service) => global::System.String.Concat("xynolog-", service);
@@ -455,15 +464,9 @@ public static class ServiceTexts
     /// <summary>A `retry-after-ms` of `{milliseconds}`, as it was sent. protocol/specs/src/worker/messages.json, /waits/1/said.</summary>
     public static string WorkerMessagesWaitsMilliseconds(string milliseconds) => global::System.String.Concat("retry-after-ms: ", milliseconds);
 
-    /// <summary>A knowledge base confirmed: `{domain}` is its domain, and `{did}` the DID it names the worker by. protocol/specs/src/worker/messages.json, /logged/0/fields/domain.</summary>
-    public static string WorkerMessagesLoggedConfirmedFieldsDomain(string domain) => domain;
-
-    /// <summary>A knowledge base confirmed: `{domain}` is its domain, and `{did}` the DID it names the worker by. protocol/specs/src/worker/messages.json, /logged/0/fields/did.</summary>
-    public static string WorkerMessagesLoggedConfirmedFieldsDid(string did) => did;
-
-    /// <summary>A knowledge base that refused the worker: `{domain}` is its domain. `reason` says why. protocol/specs/src/worker/messages.json, /logged/1/fields/domain.</summary>
+    /// <summary>A knowledge base that refused the worker: `{domain}` is its domain. `reason` says why. protocol/specs/src/worker/messages.json, /logged/0/fields/domain.</summary>
     public static string WorkerMessagesLoggedRefusedFieldsDomain(string domain) => domain;
 
-    /// <summary>A knowledge base in trouble, which the worker starts again: `{domain}` is its domain. `error` says what the trouble was, and `waitMs` how long it waits, in milliseconds. protocol/specs/src/worker/messages.json, /logged/2/fields/domain.</summary>
+    /// <summary>A knowledge base in trouble, which the worker starts again: `{domain}` is its domain. `error` says what the trouble was, and `waitMs` how long it waits, in milliseconds. protocol/specs/src/worker/messages.json, /logged/1/fields/domain.</summary>
     public static string WorkerMessagesLoggedTroubleFieldsDomain(string domain) => domain;
 }

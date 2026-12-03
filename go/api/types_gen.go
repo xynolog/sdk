@@ -10675,6 +10675,22 @@ type LibrarianEngineConfig struct {
 	ApiKeyEnv *string `json:"apiKeyEnv,omitempty"`
 }
 
+// LibrarianFollowed librarian/followed.json: the signals a Librarian follows.
+type LibrarianFollowed struct {
+	// Comment The rule the table states, in prose.
+	Comment string `json:"$comment"`
+	// Signals Each signal the Librarian follows.
+	Signals []string `json:"signals"`
+}
+
+// MarshalJSON writes v, each list its schema requires that Go holds as nil
+// written as the empty list.
+func (v LibrarianFollowed) MarshalJSON() ([]byte, error) {
+	type written LibrarianFollowed
+	v.Signals = listOf(v.Signals)
+	return json.Marshal(written(v))
+}
+
 // LibrarianHealth The Librarian's health answer (LIBRARIAN.md § Health). Its
 // port opens last, after it has begun to take requests from the bus, so a
 // Librarian whose health answers is answering.
@@ -14712,6 +14728,26 @@ type ServiceTelemetryLogLinesSupervisor struct {
 	Counted string `json:"counted"`
 }
 
+// ServiceTelemetryMessages service-telemetry/messages.json: the words of the
+// messages more than one service logs that a reader relies on.
+type ServiceTelemetryMessages struct {
+	// Comment The rule the table states, in prose.
+	Comment string `json:"$comment"`
+	// Services The services that log every message of `logged`.
+	Services []ServiceTelemetryTelemetrySpansItemServicesItem `json:"services"`
+	// Logged Each message every one of `services` logs.
+	Logged []SmelterMessagesLoggedItem `json:"logged"`
+}
+
+// MarshalJSON writes v, each list its schema requires that Go holds as nil
+// written as the empty list.
+func (v ServiceTelemetryMessages) MarshalJSON() ([]byte, error) {
+	type written ServiceTelemetryMessages
+	v.Services = listOf(v.Services)
+	v.Logged = listOf(v.Logged)
+	return json.Marshal(written(v))
+}
+
 // ServiceTelemetryTelemetry service-telemetry/telemetry.json: the telemetry
 // each Xynolog service exports over OTLP: its spans and metrics, the services
 // that export each, and the attributes each carries.
@@ -15459,6 +15495,23 @@ func (e SmeltSettledReason) Valid() bool {
 		return true
 	}
 	return false
+}
+
+// SmelterApplied smelter/applied.json: the events of the record a Smelter
+// applies.
+type SmelterApplied struct {
+	// Comment The rule the table states, in prose.
+	Comment string `json:"$comment"`
+	// Events Each event the Smelter applies.
+	Events []string `json:"events"`
+}
+
+// MarshalJSON writes v, each list its schema requires that Go holds as nil
+// written as the empty list.
+func (v SmelterApplied) MarshalJSON() ([]byte, error) {
+	type written SmelterApplied
+	v.Events = listOf(v.Events)
+	return json.Marshal(written(v))
 }
 
 // SmelterChunking The two numbers a text is cut by before it is embedded,
@@ -17190,6 +17243,23 @@ type WeaverConfig struct {
 	Port      int       `json:"port"`
 	LogLevel  LogLevel  `json:"logLevel"`
 	LogFormat LogFormat `json:"logFormat"`
+}
+
+// WeaverFolded weaver/folded.json: the events of the record a Weaver's fold
+// applies.
+type WeaverFolded struct {
+	// Comment The rule the table states, in prose.
+	Comment string `json:"$comment"`
+	// Events Each event the Weaver's fold applies.
+	Events []string `json:"events"`
+}
+
+// MarshalJSON writes v, each list its schema requires that Go holds as nil
+// written as the empty list.
+func (v WeaverFolded) MarshalJSON() ([]byte, error) {
+	type written WeaverFolded
+	v.Events = listOf(v.Events)
+	return json.Marshal(written(v))
 }
 
 // WeaverHealth The Weaver's health answer (WEAVER.md § Health). `status` is

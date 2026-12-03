@@ -400,6 +400,11 @@ let serviceTextRows: [ServiceTextRow] = [
     table: "service-environment/boot-refusals.json", place: ["members", "2", "line"],
     filled: serviceEnvironmentBootRefusalsMembersOther(pointer: "{pointer}", why: "{why}")),
   ServiceTextRow(
+    function: "serviceTelemetryLogLinesLoggerSimple", table: "service-telemetry/log-lines.json",
+    place: ["logger", "simple"],
+    filled: serviceTelemetryLogLinesLoggerSimple(
+      timestamp: "{timestamp}", level: "{LEVEL}", message: "{message}")),
+  ServiceTextRow(
     function: "serviceTelemetryLogLinesSupervisorLine", table: "service-telemetry/log-lines.json",
     place: ["supervisor", "line"],
     filled: serviceTelemetryLogLinesSupervisorLine(time: "{time}", name: "{name}", count: "{count}")
@@ -408,6 +413,14 @@ let serviceTextRows: [ServiceTextRow] = [
     function: "serviceTelemetryLogLinesSupervisorCounted",
     table: "service-telemetry/log-lines.json", place: ["supervisor", "counted"],
     filled: serviceTelemetryLogLinesSupervisorCounted(name: "{name}")),
+  ServiceTextRow(
+    function: "serviceTelemetryMessagesLoggedConfirmedFieldsDomain",
+    table: "service-telemetry/messages.json", place: ["logged", "0", "fields", "domain"],
+    filled: serviceTelemetryMessagesLoggedConfirmedFieldsDomain(domain: "{domain}")),
+  ServiceTextRow(
+    function: "serviceTelemetryMessagesLoggedConfirmedFieldsDid",
+    table: "service-telemetry/messages.json", place: ["logged", "0", "fields", "did"],
+    filled: serviceTelemetryMessagesLoggedConfirmedFieldsDid(did: "{did}")),
   ServiceTextRow(
     function: "serviceTelemetryTelemetryResourceServiceName",
     table: "service-telemetry/telemetry.json", place: ["resource", "0", "default"],
@@ -578,20 +591,12 @@ let serviceTextRows: [ServiceTextRow] = [
     place: ["waits", "1", "said"],
     filled: workerMessagesWaitsMilliseconds(milliseconds: "{milliseconds}")),
   ServiceTextRow(
-    function: "workerMessagesLoggedConfirmedFieldsDomain", table: "worker/messages.json",
-    place: ["logged", "0", "fields", "domain"],
-    filled: workerMessagesLoggedConfirmedFieldsDomain(domain: "{domain}")),
-  ServiceTextRow(
-    function: "workerMessagesLoggedConfirmedFieldsDid", table: "worker/messages.json",
-    place: ["logged", "0", "fields", "did"],
-    filled: workerMessagesLoggedConfirmedFieldsDid(did: "{did}")),
-  ServiceTextRow(
     function: "workerMessagesLoggedRefusedFieldsDomain", table: "worker/messages.json",
-    place: ["logged", "1", "fields", "domain"],
+    place: ["logged", "0", "fields", "domain"],
     filled: workerMessagesLoggedRefusedFieldsDomain(domain: "{domain}")),
   ServiceTextRow(
     function: "workerMessagesLoggedTroubleFieldsDomain", table: "worker/messages.json",
-    place: ["logged", "2", "fields", "domain"],
+    place: ["logged", "1", "fields", "domain"],
     filled: workerMessagesLoggedTroubleFieldsDomain(domain: "{domain}")),
 ]
 

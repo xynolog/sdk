@@ -872,6 +872,12 @@ let service_environment_boot_refusals_members_other ~pointer ~why =
    carry the member's value. \
    protocol/specs/src/service-environment/boot-refusals.json, /members/2/line."]
 
+let service_telemetry_log_lines_logger_simple ~timestamp ~level ~message =
+  String.concat "" [ timestamp; " ["; level; "] "; message ]
+[@@ocaml.doc
+  "The lines of a service's logger. A line of the `simple` format. \
+   protocol/specs/src/service-telemetry/log-lines.json, /logger/simple."]
+
 let service_telemetry_log_lines_supervisor_line ~time ~name ~count =
   String.concat ""
     [
@@ -893,6 +899,27 @@ let service_telemetry_log_lines_supervisor_counted ~name =
   "The line the supervisor writes when it starts a service. What a service \
    counts the lines that hold of, for each of its lives. \
    protocol/specs/src/service-telemetry/log-lines.json, /supervisor/counted."]
+
+let service_telemetry_messages_logged_confirmed_fields_domain ~domain =
+  String.concat "" [ domain ]
+[@@ocaml.doc
+  "A knowledge base that answered `browse:kb-requested` with the domain the \
+   service's document names for it, which the service then serves \
+   (LIBRARIAN.md \194\167 Boot, SMELTER.md \194\167 Boot, WEAVER.md \194\167 \
+   Boot, WORKER-SERVICE.md R1): `\\{domain\\}` is that domain, and `\\{did\\}` \
+   the DID the knowledge base names the service's agent by. \
+   protocol/specs/src/service-telemetry/messages.json, \
+   /logged/0/fields/domain."]
+
+let service_telemetry_messages_logged_confirmed_fields_did ~did =
+  String.concat "" [ did ]
+[@@ocaml.doc
+  "A knowledge base that answered `browse:kb-requested` with the domain the \
+   service's document names for it, which the service then serves \
+   (LIBRARIAN.md \194\167 Boot, SMELTER.md \194\167 Boot, WEAVER.md \194\167 \
+   Boot, WORKER-SERVICE.md R1): `\\{domain\\}` is that domain, and `\\{did\\}` \
+   the DID the knowledge base names the service's agent by. \
+   protocol/specs/src/service-telemetry/messages.json, /logged/0/fields/did."]
 
 let service_telemetry_telemetry_resource_service_name ~service =
   String.concat "" [ "xynolog-"; service ]
@@ -1341,25 +1368,12 @@ let worker_messages_waits_milliseconds ~milliseconds =
   "A `retry-after-ms` of `\\{milliseconds\\}`, as it was sent. \
    protocol/specs/src/worker/messages.json, /waits/1/said."]
 
-let worker_messages_logged_confirmed_fields_domain ~domain =
-  String.concat "" [ domain ]
-[@@ocaml.doc
-  "A knowledge base confirmed: `\\{domain\\}` is its domain, and `\\{did\\}` \
-   the DID it names the worker by. protocol/specs/src/worker/messages.json, \
-   /logged/0/fields/domain."]
-
-let worker_messages_logged_confirmed_fields_did ~did = String.concat "" [ did ]
-[@@ocaml.doc
-  "A knowledge base confirmed: `\\{domain\\}` is its domain, and `\\{did\\}` \
-   the DID it names the worker by. protocol/specs/src/worker/messages.json, \
-   /logged/0/fields/did."]
-
 let worker_messages_logged_refused_fields_domain ~domain =
   String.concat "" [ domain ]
 [@@ocaml.doc
   "A knowledge base that refused the worker: `\\{domain\\}` is its domain. \
    `reason` says why. protocol/specs/src/worker/messages.json, \
-   /logged/1/fields/domain."]
+   /logged/0/fields/domain."]
 
 let worker_messages_logged_trouble_fields_domain ~domain =
   String.concat "" [ domain ]
@@ -1367,4 +1381,4 @@ let worker_messages_logged_trouble_fields_domain ~domain =
   "A knowledge base in trouble, which the worker starts again: `\\{domain\\}` \
    is its domain. `error` says what the trouble was, and `waitMs` how long it \
    waits, in milliseconds. protocol/specs/src/worker/messages.json, \
-   /logged/2/fields/domain."]
+   /logged/1/fields/domain."]

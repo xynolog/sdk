@@ -8,6 +8,14 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- Protocol 0900589 (protocol#158): the services' followed and applied channels
+  are tables, `LIBRARIAN_FOLLOWED`, `SMELTER_APPLIED` and `WEAVER_FOLDED`, and
+  the messages more than one service logs are `SERVICE_TELEMETRY_MESSAGES`. A
+  confirmed knowledge base is logged from that shared row, so
+  `serviceTelemetryMessagesLoggedConfirmedFieldsDomain` and its `did` beside
+  it take the place of `workerMessagesLoggedConfirmedFieldsDomain` and its
+  `did`. The logger's simple line states its {message}, so
+  `serviceTelemetryLogLinesLoggerSimple` fills it.
 - `@xynolog/core` exports a function for each text of the services' tables
   that is filled (`service-texts`), beside the tables. It takes the text's
   placeholders as the members of one object, so a call that leaves one out,

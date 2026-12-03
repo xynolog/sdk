@@ -112,8 +112,11 @@ __all__ = [
     "service_environment_boot_refusals_members_missing",
     "service_environment_boot_refusals_members_undeclared",
     "service_environment_boot_refusals_members_other",
+    "service_telemetry_log_lines_logger_simple",
     "service_telemetry_log_lines_supervisor_line",
     "service_telemetry_log_lines_supervisor_counted",
+    "service_telemetry_messages_logged_confirmed_fields_domain",
+    "service_telemetry_messages_logged_confirmed_fields_did",
     "service_telemetry_telemetry_resource_service_name",
     "smelter_messages_refusals_rebuild_incomplete",
     "smelter_messages_logged_not_indexed_fields_resource_id",
@@ -158,8 +161,6 @@ __all__ = [
     "worker_messages_details_empty",
     "worker_messages_waits_seconds",
     "worker_messages_waits_milliseconds",
-    "worker_messages_logged_confirmed_fields_domain",
-    "worker_messages_logged_confirmed_fields_did",
     "worker_messages_logged_refused_fields_domain",
     "worker_messages_logged_trouble_fields_domain",
 ]
@@ -975,6 +976,13 @@ def service_environment_boot_refusals_members_other(*, pointer: str, why: str) -
     return "  " + pointer + " " + why
 
 
+def service_telemetry_log_lines_logger_simple(*, timestamp: str, level: str, message: str) -> str:
+    """The lines of a service's logger. A line of the `simple` format.
+    protocol/specs/src/service-telemetry/log-lines.json, /logger/simple.
+    """
+    return timestamp + " [" + level + "] " + message
+
+
 def service_telemetry_log_lines_supervisor_line(*, time: str, name: str, count: str) -> str:
     """The line the supervisor writes when it starts a service. The line.
     protocol/specs/src/service-telemetry/log-lines.json, /supervisor/line.
@@ -988,6 +996,26 @@ def service_telemetry_log_lines_supervisor_counted(*, name: str) -> str:
     /supervisor/counted.
     """
     return "starting " + name
+
+
+def service_telemetry_messages_logged_confirmed_fields_domain(*, domain: str) -> str:
+    """A knowledge base that answered `browse:kb-requested` with the domain the service's document
+    names for it, which the service then serves (LIBRARIAN.md § Boot, SMELTER.md § Boot,
+    WEAVER.md § Boot, WORKER-SERVICE.md R1): `{domain}` is that domain, and `{did}` the DID the
+    knowledge base names the service's agent by.
+    protocol/specs/src/service-telemetry/messages.json, /logged/0/fields/domain.
+    """
+    return domain
+
+
+def service_telemetry_messages_logged_confirmed_fields_did(*, did: str) -> str:
+    """A knowledge base that answered `browse:kb-requested` with the domain the service's document
+    names for it, which the service then serves (LIBRARIAN.md § Boot, SMELTER.md § Boot,
+    WEAVER.md § Boot, WORKER-SERVICE.md R1): `{domain}` is that domain, and `{did}` the DID the
+    knowledge base names the service's agent by.
+    protocol/specs/src/service-telemetry/messages.json, /logged/0/fields/did.
+    """
+    return did
 
 
 def service_telemetry_telemetry_resource_service_name(*, service: str) -> str:
@@ -1362,23 +1390,9 @@ def worker_messages_waits_milliseconds(*, milliseconds: str) -> str:
     return "retry-after-ms: " + milliseconds
 
 
-def worker_messages_logged_confirmed_fields_domain(*, domain: str) -> str:
-    """A knowledge base confirmed: `{domain}` is its domain, and `{did}` the DID it names the
-    worker by. protocol/specs/src/worker/messages.json, /logged/0/fields/domain.
-    """
-    return domain
-
-
-def worker_messages_logged_confirmed_fields_did(*, did: str) -> str:
-    """A knowledge base confirmed: `{domain}` is its domain, and `{did}` the DID it names the
-    worker by. protocol/specs/src/worker/messages.json, /logged/0/fields/did.
-    """
-    return did
-
-
 def worker_messages_logged_refused_fields_domain(*, domain: str) -> str:
     """A knowledge base that refused the worker: `{domain}` is its domain. `reason` says why.
-    protocol/specs/src/worker/messages.json, /logged/1/fields/domain.
+    protocol/specs/src/worker/messages.json, /logged/0/fields/domain.
     """
     return domain
 
@@ -1386,6 +1400,6 @@ def worker_messages_logged_refused_fields_domain(*, domain: str) -> str:
 def worker_messages_logged_trouble_fields_domain(*, domain: str) -> str:
     """A knowledge base in trouble, which the worker starts again: `{domain}` is its domain.
     `error` says what the trouble was, and `waitMs` how long it waits, in milliseconds.
-    protocol/specs/src/worker/messages.json, /logged/2/fields/domain.
+    protocol/specs/src/worker/messages.json, /logged/1/fields/domain.
     """
     return domain
