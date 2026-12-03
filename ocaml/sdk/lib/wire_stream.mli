@@ -38,6 +38,19 @@ type emit_error =
   | Invalid_payload of Bus_registry.decode_error
   | Invalid_envelope of Models.decode_error
 
+val encode_envelope :
+  ?scope:Identifiers.Resource_id.t ->
+  ?client_id:string ->
+  ?correlation_id:string ->
+  'a Bus_registry.channel ->
+  string ->
+  (string, emit_error) result
+(** Validate a payload and construct the body for the gateway emit request, on
+    any channel of the registry, those whose payload the gateway does not
+    validate among them: an operation's reply, which an answer sends.
+    [Invalid_argument] for a payload holding a number past every finite float,
+    as [1e400], which no JSON number is: nothing is sent. *)
+
 val encode_emit :
   ?scope:Identifiers.Resource_id.t ->
   ?client_id:string ->
@@ -45,9 +58,8 @@ val encode_emit :
   'a Bus_registry.channel ->
   string ->
   (string, emit_error) result
-(** Validate a payload and construct the body for the gateway emit request.
-    [Invalid_argument] for a payload holding a number past every finite float,
-    as [1e400], which no JSON number is: nothing is sent. *)
+(** {!encode_envelope} for a channel a program emits, one whose payload the
+    gateway validates: [Not_emittable] for any other. *)
 
 (** A refused frame: one that names its readers, told to them as its frame
     refusal, or one that names no reader, which is not a frame, by its first

@@ -127,12 +127,12 @@
     "lib/bind.ml": "1b58ae3a11790d0d5f93442e41387a42eccd7cc6ef679eae93ef7c9c2a709656",
     "lib/browse.ml": "55e22837fb20ed84f5180925719eee40faba83a7d0fda2d67ecae3dddbd4308d",
     "lib/browse.mli": "f6696bb09f1dc22bb489b60952994106581947f337a01a06d8c39ec1cf477dd4",
-    "lib/bus.ml": "97cdbf14b615e02c62ccd3210ff8b5ae2ec67d6e9d567f0824bd5ff99f58107c",
+    "lib/bus.ml": "a39e92e55f88d72194497a2be108e7ccdeb65ab7b912e9d4ecb30c4b12a46f15",
     "lib/bus_log.ml": "09a3e86a52b34d4f8fa44cdc071f11b92e76b505ae9232721ede9fb5b9c3d684",
     "lib/bus_log.mli": "8527628f428f11c13f7b2934b50ff7016328da11bb287544fcb5f7e5967afd8b",
     "lib/bus_log_line.ml": "8667a136fb317a311744cd86faba10e56050a95af515215d31fc8d140b0e3160",
-    "lib/bus_registry.ml": "774b546fe1a08bd92e870d4ec63452c7c287ea8ce54d0db46aec0f838a4c481a",
-    "lib/bus_registry.mli": "cc1a1822db770fca84ba3263e7513ea6318bc998652d03ae9ace8b3b13aebfdf",
+    "lib/bus_registry.ml": "7641b632abba6c358da980c9b0f969c64b1f799eb6afa9c02a2b90dc0cfb77e3",
+    "lib/bus_registry.mli": "79b6f429abdf212e1e70f68ec59c98100c84db5215e97ef8364726e724720a5f",
     "lib/bus_reply_bounds.ml": "f2b227aadf8284d8a8060f036e4d159f057d26f7ee21dc97af938c699b53d66c",
     "lib/byte_source.ml": "1a792f21eac43c9c05c48eaf95fdbf5dd06ea3721e92b397ac9bb74a9b868b37",
     "lib/byte_source.mli": "171b890130b6002954d8a743c2d8bf288b4c06fe8d4d3a932e58dff8413fdd48",
@@ -178,8 +178,8 @@
     "lib/hover_dwell.ml": "3c70cee22156d1ee46a85645c28e723b8458157d470a52634e0f6c80c78bf22f",
     "lib/hover_dwell.mli": "3bf63911f6482ad960a6e4d3881e4a637caa0d9929dc8d62dbf7b69421fa19af",
     "lib/http_facts.ml": "22bb288902aa4a0b628b9d02e7b694480c375b2b9e7ae856c3e27965055271d8",
-    "lib/http_wire.ml": "2aba40fa35fe69e12c9323113204e39895dcab008efebc47c439ab7d10ecf4ca",
-    "lib/http_wire.mli": "d63c361fffbdc4644b3691bb9a080f6bfaf9163fb923b7a95f854dfe934ea957",
+    "lib/http_wire.ml": "9a7ac7e6fa74e4ac13573dc9e2a33963dc7fc2dff152f729ba37bb94c07e0f29",
+    "lib/http_wire.mli": "b510babb7a3e778f9e939771a0adc4da9d6e12dda3524be48dc0bf1b805cd53c",
     "lib/identifiers.ml": "1ee61e8298715512590d2e8045869efb0687ace6df642970da0d54baffe26448",
     "lib/identifiers.mli": "d344831d9323c9ab0934e9027f4e8269b5d3554ef347c1d71b04cedc65d6a92b",
     "lib/identity.ml": "926a5ae2b89b08a294af2bbee6975347194bdaea78109f82a777b9fcff388e58",
@@ -306,8 +306,8 @@
     "lib/upload.ml": "bdabaf0be8e8b00c5076ae85541a1598bc5c5a17780fca146f18867463db065d",
     "lib/upload.mli": "5e510fb95782d188c6033b01cc5185471fad5925e824c4d944f5bfe0178cf4b3",
     "lib/weaver_folded.ml": "7b635d28b611f63a114ec10ee00958f4c2c8815997900a3ecb185035bec22b69",
-    "lib/wire_stream.ml": "daff7a6e5e3e5a36f8155c333f75247529b3b215015f72856afa7afad4d30630",
-    "lib/wire_stream.mli": "0e6eb4f0be2ac341779f5c132f22652037cc7a39ba4502c04e4f731aade99d2d",
+    "lib/wire_stream.ml": "a47f2f644934e329a237782f31912ba118e9e7a6359a7cd4dece2201c944314a",
+    "lib/wire_stream.mli": "a28c6aee5484997581c817861ad2a6bfc4a7242cdf91c8da92de65b40aaf7c6a",
     "lib/worker.ml": "43778503ffc4317b172c110d832e5819a897a053d3a39e10d07a46066d8768ae",
     "lib/worker.mli": "7411c582bffb1a98df2cc472c6f00656e252c1f4dd2f15d56058f21f09f9ca08",
     "lib/worker_answer_formats.ml": "4d307bad21e411d5e903006af57ac2f1cfdf1c9fd6f62282e1d5b4132d360278",
@@ -5282,6 +5282,11 @@
       "kind": "value",
       "path": "Xynolog.Bus_registry.reply_names",
       "declaration": "val reply_names : ('request, 'result, 'failure) operation -> string list"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Bus_registry.failure_names",
+      "declaration": "val failure_names : ('request, 'result, 'failure) operation -> string list"
     },
     {
       "kind": "value",
@@ -35757,6 +35762,11 @@
     },
     {
       "kind": "value",
+      "path": "Xynolog.Wire_stream.encode_envelope",
+      "declaration": "val encode_envelope :\n  ?scope:Xynolog__.Identifiers.Resource_id.t ->\n  ?client_id:string ->\n  ?correlation_id:string ->\n  'a Xynolog__.Bus_registry.channel -> string -> (string, emit_error) result"
+    },
+    {
+      "kind": "value",
       "path": "Xynolog.Wire_stream.encode_emit",
       "declaration": "val encode_emit :\n  ?scope:Xynolog__.Identifiers.Resource_id.t ->\n  ?client_id:string ->\n  ?correlation_id:string ->\n  'a Xynolog__.Bus_registry.channel -> string -> (string, emit_error) result"
     },
@@ -36149,6 +36159,11 @@
       "kind": "value",
       "path": "Xynolog.Http_wire.emit",
       "declaration": "val emit :\n  t ->\n  client_id:string ->\n  ?scope:Xynolog__.Identifiers.Resource_id.t ->\n  ?correlation_id:string ->\n  ?trace:Xynolog__.Records.Trace_carrier.t ->\n  'a Xynolog__.Bus_registry.channel -> string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Http_wire.reply",
+      "declaration": "val reply :\n  t ->\n  client_id:string ->\n  ?correlation_id:string ->\n  ?trace:Xynolog__.Records.Trace_carrier.t ->\n  'a Xynolog__.Bus_registry.channel -> string -> string"
     },
     {
       "kind": "value",
@@ -39934,6 +39949,11 @@
       "kind": "value",
       "path": "Xynolog.Bus.heard",
       "declaration": "val heard :\n  'a Xynolog__.Bus_registry.channel ->\n  (Xynolog__.Wire_stream.frame, Xynolog__.Wire_stream.refused) result ->\n  ('a Xynolog__.Bus_registry.decoded Xynolog__.Records.Delivered.t,\n   Xynolog__.Records.Frame_refusal.t)\n  result"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Bus.answer",
+      "declaration": "val answer :\n  Xynolog__.Client_core.t ->\n  ('request, 'reply, 'failure) Xynolog__.Bus_registry.operation ->\n  ('request Xynolog__.Bus_registry.decoded Xynolog__.Records.Delivered.t,\n   Xynolog__.Records.Frame_refusal.t)\n  result ->\n  ('request Xynolog__.Bus_registry.decoded Xynolog__.Records.Delivered.t ->\n   ('reply Xynolog__.Bus_registry.decoded, Xynolog__.Records.Command_error.t)\n   result) ->\n  unit"
     },
     {
       "kind": "module",

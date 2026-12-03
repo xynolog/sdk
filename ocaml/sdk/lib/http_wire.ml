@@ -236,11 +236,11 @@ let traced t row attributes f =
 
 let sent_in trace = Option.fold ~none:[] ~some:Traced.headers trace
 
-let emit t ~client_id ?scope ?correlation_id ?trace channel source =
+(* Posts [encoded], [source] on [channel] as the gateway's emit request, or
+   the refusal of it. *)
+let posted t ?scope ?correlation_id ?trace channel source encoded =
   let body =
-    match
-      Wire_stream.encode_emit ~client_id ?scope ?correlation_id channel source
-    with
+    match encoded with
     | Ok body -> body
     | Error _ ->
         fail t ~message:"The emit's payload is not its channel's"
@@ -298,6 +298,14 @@ let emit t ~client_id ?scope ?correlation_id ?trace channel source =
         ~attempts:retry.attempts ~initial_delay:retry.initial_delay_ms
         ~max_delay:retry.max_delay_ms ~jitter:true Gateway_http.emit_on_bus
         read_text)
+
+let emit t ~client_id ?scope ?correlation_id ?trace channel source =
+  posted t ?scope ?correlation_id ?trace channel source
+    (Wire_stream.encode_emit ~client_id ?scope ?correlation_id channel source)
+
+let reply t ~client_id ?correlation_id ?trace channel source =
+  posted t ?correlation_id ?trace channel source
+    (Wire_stream.encode_envelope ~client_id ?correlation_id channel source)
 
 let json_get t ?(auth = true) ?headers path =
   exchange t ~auth ?headers ~timeout_ms:t.timing.http_request_timeout_ms

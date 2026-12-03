@@ -105,6 +105,11 @@
  (libraries protocol_cases xynolog served_body eio.mock mtime yojson alcotest))
 
 (test
+ (name answer_cases)
+ (modules answer_cases)
+ (libraries protocol_cases xynolog served_body eio.mock yojson alcotest))
+
+(test
  (name helper_behavior)
  (modules helper_behavior annotation_id)
  (libraries protocol_cases xynolog served_body eio.mock yojson alcotest base64 digestif zarith))

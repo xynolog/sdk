@@ -142,28 +142,30 @@ type emit_error =
   | Invalid_payload of Bus_registry.decode_error
   | Invalid_envelope of Models.decode_error
 
+let encode_envelope ?scope ?client_id ?correlation_id channel source =
+  match Bus_registry.decode channel source with
+  | Error fault -> Error (Invalid_payload fault)
+  | Ok payload -> (
+      match
+        Records.Bus_emit_request.to_model
+          {
+            channel = Bus_registry.name channel;
+            payload = Record_reader.fields_of (Bus_registry.json payload);
+            scope = Option.map Identifiers.Resource_id.to_string scope;
+            client_id;
+            correlation_id;
+          }
+      with
+      | Ok model ->
+          Ok
+            (Yojson.Raw.to_string
+               (Record_reader.json_numbers Record_reader.json_number
+                  (Models.json model)))
+      | Error fault -> Error (Invalid_envelope fault))
+
 let encode_emit ?scope ?client_id ?correlation_id channel source =
   if not (Bus_registry.emittable channel) then Error Not_emittable
-  else
-    match Bus_registry.decode channel source with
-    | Error fault -> Error (Invalid_payload fault)
-    | Ok payload -> (
-        match
-          Records.Bus_emit_request.to_model
-            {
-              channel = Bus_registry.name channel;
-              payload = Record_reader.fields_of (Bus_registry.json payload);
-              scope = Option.map Identifiers.Resource_id.to_string scope;
-              client_id;
-              correlation_id;
-            }
-        with
-        | Ok model ->
-            Ok
-              (Yojson.Raw.to_string
-                 (Record_reader.json_numbers Record_reader.json_number
-                    (Models.json model)))
-        | Error fault -> Error (Invalid_envelope fault))
+  else encode_envelope ?scope ?client_id ?correlation_id channel source
 
 type refused = Refused of Records.Frame_refusal.t | Not_a_frame of Fault.t
 
