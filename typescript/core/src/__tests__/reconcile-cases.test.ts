@@ -6,7 +6,7 @@
 
 import { describe, it, expect } from 'vitest';
 import { reconcile } from '../annotation-builders';
-import type { QuotedText } from '../payload-types';
+import type { QuotedText } from '../types';
 import { table } from './cases/annotations_reconcile_cases';
 
 describe('reconciling a quoted span (protocol/specs/src/annotations/reconcile-cases.json)', () => {

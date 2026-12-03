@@ -11674,6 +11674,387 @@ export type YieldUpdateOk = components['schemas']['YieldUpdateOk'];
 export type YieldedResource = components['schemas']['YieldedResource'];
 
 /**
+ * How a quoted selection was found in a text. Which word a span is found by is
+ * reconcile's rule (specs/src/annotations/reconcile-cases.json).
+ */
+export type AnchorMethod = records['AnchorMethod'];
+
+/**
+ * What starting an authorization-code grant is told: the knowledge base to sign
+ * in to, where the issuer sends the person back, and, re-authenticating, which
+ * registered knowledge base it is and what the person believed they chose.
+ */
+export type BeginAuthorizationOptions = records['BeginAuthorizationOptions'];
+
+/**
+ * Where a live query's key stands (contract/CACHE-SEMANTICS.md): pending, with
+ * no value yet; ready, with a stored value; or failed, a value-less key's
+ * failure, which is an emission and not the stream's end.
+ */
+export type CacheStatus = records['CacheStatus'];
+
+/**
+ * A channel of the bus, by its name: each of bus/registry.json's channels, in
+ * its order. Which a channel is decides what it carries.
+ */
+export type ChannelName = records['ChannelName'];
+
+/**
+ * What a worker's claiming of jobs is told: the jobs it takes, and how long it
+ * waits for what it waits on. A wait left out is client/timing.json's of the
+ * same name.
+ */
+export type ClaimOptions = records['ClaimOptions'];
+
+/**
+ * A claim refused for a reason other than that nothing is pending, which is no
+ * fault: what a worker's claims say on `refused` (contract/WORKER-CONTRACT.md §
+ * Claiming). `bus.unauthorized` means the credential cannot claim, and will not
+ * be able to later.
+ */
+export type ClaimRefusal = records['ClaimRefusal'];
+
+/**
+ * Who the knowledge base at an address says it is, asked with a token just
+ * issued, before any entry is made for it.
+ */
+export type ConnectionIdentity = records['ConnectionIdentity'];
+
+/**
+ * What creating a resource from a clone token is told: the token, the clone's
+ * name and text, and whether the source is archived once the clone exists.
+ */
+export type CreateFromTokenOptions = records['CreateFromTokenOptions'];
+
+/**
+ * Why a delegated job's follower ended without its result: how the job ended
+ * (`job`, contract/JOBS.md § Following a job), or why a request of the follower
+ * failed (`busRequest`, `transport`). Each SDK's errors of those vocabularies
+ * carry it, as each states them.
+ */
+export type DelegationFailureCode = records['DelegationFailureCode'];
+
+/**
+ * What a device-authorization grant (RFC 8628) shows the person signing in: the
+ * code they enter, and where.
+ */
+export type DeviceCode = records['DeviceCode'];
+
+/** No launcher was found, and why. */
+export type DiscoveryAbsent = records['DiscoveryAbsent'];
+
+/** How one poll's knowledge bases changed since the last state it gave. */
+export type DiscoveryDiff = records['DiscoveryDiff'];
+
+/**
+ * The knowledge bases a launcher manages: none is a launcher that manages
+ * nothing.
+ */
+export type DiscoveryManaged = records['DiscoveryManaged'];
+
+/**
+ * What one read of a launcher's discovery document gave: a DiscoveryState's
+ * absent or managed, or that nothing changed since the last read. Told apart by
+ * `kind`, as DiscoveryState's are.
+ */
+export type DiscoveryRead = records['DiscoveryRead'];
+
+/**
+ * What a launcher's discovery document says, told apart by `kind`: no launcher
+ * was found, or the knowledge bases one manages. A launcher that manages none
+ * is not an absent one.
+ */
+export type DiscoveryState = records['DiscoveryState'];
+
+/** Nothing changed since the last read of a launcher's discovery document. */
+export type DiscoveryUnchanged = records['DiscoveryUnchanged'];
+
+/**
+ * One of the knowledge base's engines as a client joins it: the entry
+ * `browse:engines-result` names, with the inference limits the service holding
+ * its credentials reported. A client asks each such service for its limits; an
+ * engine no service reported has no `limits`.
+ */
+export type EngineWithLimits = records['EngineWithLimits'];
+
+/**
+ * What a frame carries beside its channel and its payload, as an emitter gives
+ * it: BusFrame's correlation id, and the scope it is published on, each absent
+ * when the frame carries none.
+ */
+export type Envelope = records['Envelope'];
+
+/**
+ * What a person believed they were signing in to: the did and the name of the
+ * row they clicked, or of the entry they signed in to again.
+ */
+export type Expected = records['Expected'];
+
+/**
+ * The first fault a value has as its schema allows: where it is, and why
+ * (contract/TRANSPORT-CONTRACT.md § Identity). What a refusal of a frame, a
+ * payload or an answer names.
+ */
+export type Fault = records['Fault'];
+
+/**
+ * A frame refused, given to its readers in its place: by its transport, for its
+ * first fault as BusFrame, or by its channel's typed read, for its payload's
+ * first fault as its channel's (contract/TRANSPORT-CONTRACT.md § Frames). A
+ * transport's own, never on the wire.
+ */
+export type FrameRefusal = records['FrameRefusal'];
+
+/**
+ * Why a reader refused a frame, for its first fault: `lacks`, a member it
+ * lacks; `malformed`, a member that is not of its shape. A reader's rule
+ * (specs/src/bus/frame-cases.json).
+ */
+export type FrameRefusalReason = records['FrameRefusalReason'];
+
+/**
+ * What gathering the context of a resource is told beside the resource:
+ * GatherResourceRequestOptions, each member of which a caller may leave out.
+ * client/surface.json's `gather.resource` cases state what is sent for one left
+ * out.
+ */
+export type GatherResourceOptions = records['GatherResourceOptions'];
+
+/**
+ * A held job that showed no activity for `heldJobStallMs`
+ * (contract/WORKER-CONTRACT.md V2): what a worker's claims say on `stalled`.
+ * What its host does then is the host's.
+ */
+export type HeldJobStall = records['HeldJobStall'];
+
+/** The tokens an issuer issued at the end of a sign-in. */
+export type IssuedTokens = records['IssuedTokens'];
+
+/**
+ * What a held job states when it checkpoints (`job:checkpoint`,
+ * contract/JOBS.md § Checkpoints): the units finished, and the furthest each
+ * unit begun got.
+ */
+export type JobCheckpoint = records['JobCheckpoint'];
+
+/**
+ * What a delegation's event reports of its job (contract/JOBS.md): created, the
+ * queue's naming of the job; progress; failed, a failure the queue will try
+ * again; refused, a frame of the job's that was refused; or complete, its
+ * completion.
+ */
+export type JobEventKind = records['JobEventKind'];
+
+/**
+ * What a held job's failure states beside its error (`job:fail`): what it had
+ * reached, and the failure's class when the worker knows it. What its commits
+ * observed is the held job's own to state.
+ */
+export type JobFailure = records['JobFailure'];
+
+/**
+ * How a job's `pollUntilComplete` asks for the job's status: how long it waits
+ * between its asks, and how long it goes on asking. A member left out is
+ * client/timing.json's: `jobPollMs` and `jobPollTimeoutMs`.
+ */
+export type JobPollOptions = records['JobPollOptions'];
+
+/**
+ * What a held job that stops on a cancellation states it had reached
+ * (`job:cancel`): the units finished, and the furthest each unit begun got.
+ */
+export type JobReached = records['JobReached'];
+
+/**
+ * A different knowledge base answers at a registered address. Both dids,
+ * because neither alone says what to do: a person has to recognise which
+ * knowledge base they registered and which one answers. What the session's
+ * signals raise (client/surface.json's `sessionSignals`).
+ */
+export type KbIdentityConflict = records['KbIdentityConflict'];
+
+/** What reading the active knowledge base against its entry concluded. */
+export type KbReadKind = records['KbReadKind'];
+
+/**
+ * What a knowledge base said when it was asked to describe itself, read against
+ * the entry it was asked as.
+ */
+export type KbReadVerdict = records['KbReadVerdict'];
+
+/**
+ * What the credential stored for a knowledge base says, read without asking
+ * anyone: `authenticated`, a token is stored and has not expired; `expired`, a
+ * token is stored and has expired; `signed-out`, nothing is stored.
+ */
+export type KbSessionStatus = records['KbSessionStatus'];
+
+/**
+ * Which looser search found a quoted selection, stated of a span whose
+ * `anchorMethod` is `fuzzy-match` and only then. Which search finds it is
+ * reconcile's rule (specs/src/annotations/reconcile-cases.json).
+ */
+export type MatchQuality = records['MatchQuality'];
+
+/**
+ * What a search for what a reference could refer to is told beside the
+ * reference and its context: MatchSearchRequest's other members.
+ * client/surface.json's `match.search` cases state what is sent for one left
+ * out.
+ */
+export type MatchSearchOptions = records['MatchSearchOptions'];
+
+/**
+ * A request/reply operation of the bus, by its request channel: each of
+ * bus/registry.json's operations, in its order. Which an operation is decides
+ * what its request, its result and its failure carry.
+ */
+export type OperationName = records['OperationName'];
+
+/**
+ * A rectangle on a page of a PDF, in PDF points, from the page's bottom-left
+ * corner with y increasing upward: what an RFC 3778 fragment selector names.
+ */
+export type PdfCoordinate = records['PdfCoordinate'];
+
+/**
+ * The annotation a mark state unit is composing, from the selection a request
+ * asked for, until it is submitted or cancelled.
+ */
+export type PendingAnnotation = records['PendingAnnotation'];
+
+/**
+ * What a sign-in by a page redirect remembers across the trip to the issuer and
+ * back: the verifier and the state the issuer's response must match, where the
+ * person was connecting, what they believed they were connecting to, and the
+ * issuer's endpoints, so its completion asks nothing twice.
+ */
+export type PendingAuthorization = records['PendingAuthorization'];
+
+/**
+ * A request was refused for lack of permission. What the session's signals
+ * raise (client/surface.json's `sessionSignals`).
+ */
+export type PermissionDenied = records['PermissionDenied'];
+
+/**
+ * Words of a text, as a selection quotes them: the words themselves, and maybe
+ * the text just before and just after them, which tell apart the places they
+ * occur.
+ */
+export type QuotedText = records['QuotedText'];
+
+/**
+ * Where a quoted selection was found in a text, and how it was found, told
+ * apart by `anchorMethod`, one of AnchorMethod's words: a fuzzy match also
+ * names its search, `matchQuality`, and no other states one.
+ */
+export type ReconciledSpan = records['ReconciledSpan'];
+
+/**
+ * Why a request of a client failed: a live query, a cache's load, or a read
+ * asked afresh. A request over the bus fails with a code of `busRequest`; one
+ * its transport could not carry, or one over HTTP, with a code of `transport`.
+ * Each SDK's errors of those two vocabularies carry it, as each states them.
+ */
+export type RequestFailureCode = records['RequestFailureCode'];
+
+/**
+ * A resource's bytes as the content transport answers them, whole, with the
+ * media type it answered with.
+ */
+export type ResourceRepresentation = records['ResourceRepresentation'];
+
+/**
+ * What a text search for resources is told beside its text:
+ * MatchResourcesRequest's other members. client/surface.json's
+ * `match.resources` cases state what is sent for one left out.
+ */
+export type ResourceSearchFilters = records['ResourceSearchFilters'];
+
+/**
+ * A channel a resource's scope carries, by its name: each of
+ * bus/registry.json's channels that its `audience.scoped` lists, in the
+ * registry's order. One is read for a resource.
+ */
+export type ScopedChannelName = records['ScopedChannelName'];
+
+/**
+ * Why a session ended: `expired`, the issuer refused to renew its token;
+ * `refused`, the gateway refused a token its issuer had just issued.
+ */
+export type SessionEndReason = records['SessionEndReason'];
+
+/**
+ * A session ended, and why. What the session's signals raise
+ * (client/surface.json's `sessionSignals`).
+ */
+export type SessionEnded = records['SessionEnded'];
+
+/**
+ * The entry a sign-in landed on, and what the person believed, so a host can
+ * set the two against each other and say when they differ. The sign-in stands
+ * either way: the knowledge base that answered is the one reached.
+ */
+export type SignInOutcome = records['SignInOutcome'];
+
+/**
+ * What a completed sign-in learned, as a registry is handed it to record: where
+ * it was, who the knowledge base there says it is, the tokens, and what the
+ * person believed they were signing in to.
+ */
+export type SignedIn = records['SignedIn'];
+
+/**
+ * What is kept of a sign-in: the tokens an issuer issued, the client they were
+ * issued to, and the issuer's endpoints a renewal and a sign-out need, learned
+ * once at sign-in so no session asks again. TOKENS, never a password. A stored
+ * value that lacks a member it requires is no session.
+ */
+export type StoredSession = records['StoredSession'];
+
+/**
+ * What checking one open resource against its knowledge base concluded. `gone`
+ * is the only verdict that closes it, and it means the knowledge base said the
+ * resource does not exist, not that the check failed: a failed transport, a
+ * timeout and a peer that is down are each `unknown`, and an unknown resource
+ * stays open.
+ */
+export type TabCheck = records['TabCheck'];
+
+/** What checking an open resource against its knowledge base concluded. */
+export type TabVerdict = records['TabVerdict'];
+
+/**
+ * A span of a text: the code points from `start` up to but not including `end`,
+ * the words they are, and maybe the text just before and just after them.
+ */
+export type TextSpan = records['TextSpan'];
+
+/**
+ * A channel no resource's scope carries, by its name: each of
+ * bus/registry.json's channels that its `audience.scoped` does not list, in the
+ * registry's order. One is read for no resource.
+ */
+export type UnscopedChannelName = records['UnscopedChannelName'];
+
+/**
+ * What an upload reports as it goes, told apart by `phase`: that it began, with
+ * its size when its ByteSource states one, then the bytes sent so far, then the
+ * resource made. An upload whose source states no length reports none: a size
+ * it made up would be a size the caller could not tell from a true one.
+ */
+export type UploadProgress = records['UploadProgress'];
+
+/**
+ * What a worker can say of itself at any moment (contract/WORKER-CONTRACT.md
+ * V1): what a worker's claims hand it as `vitals`, and what the worker service
+ * answers of each engine beside the engine and its jobs
+ * (worker/WorkerEngineHealth.json).
+ */
+export type WorkerVitals = records['WorkerVitals'];
+
+/**
  * A frame delivered on a channel, its payload a P, what the channel carries:
  * with its envelope, who emitted it and the trace its reader's work continues,
  * each absent where there is none.

@@ -20,9 +20,8 @@
  * Y increasing upward. The Y-flip to canvas pixels lives in the browser.
  */
 
-import type { PdfCoordinate } from './payload-types';
 import { textOffsets } from './text-offsets';
-import type { PdfTextItem, AnchoredText } from './types';
+import type { PdfTextItem, AnchoredText, PdfCoordinate } from './types';
 
 /**
  * Items whose baseline Y is within this many PDF points are treated as being on
