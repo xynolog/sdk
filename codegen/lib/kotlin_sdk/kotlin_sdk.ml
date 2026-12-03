@@ -21,10 +21,10 @@ let types_directory = directory ^ "/xynolog/types"
    generates, the schema of each table the SDK carries
    ([Service_tables]), and the sign-in store's entry, which is the store's
    own schema and no component of the API. *)
-let spec_of (spec : Spec.t) : (Types.spec, string) result =
+let spec_of (spec : Spec.t) : (Typing.t, string) result =
   match
     let sign_in = Definitions.sign_in spec in
-    Types.spec
+    Typing.joined
       [
         Typing.of_spec spec ~tables:(Service_tables.tables spec);
         Typing.make
@@ -206,7 +206,7 @@ let archivist_routes spec =
 
 (* The control API's methods and notifications ([Control]), naming the
    types [types_spec] writes. *)
-let control (types_spec : Types.spec) (spec : Spec.t) =
+let control (types_spec : Typing.t) (spec : Spec.t) =
   let from_ = "control/methods.json" in
   let* name, named, decls =
     written ~from_ (fun () ->

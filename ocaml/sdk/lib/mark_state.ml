@@ -150,7 +150,24 @@ let request_delegate t params =
           Clock.sleep_until clock deadline;
           if current () then (
             if State_value.get (fst t.progress) = None then
-              set t.progress (Some (`Assoc [ ("percentage", `Int 0) ]));
+              set t.progress
+                (Some
+                   (Yojson.Safe.from_string
+                      (Yojson.Raw.to_string
+                         (Records.Job_progress.to_json
+                            {
+                              percentage = 0.;
+                              message = None;
+                              annotation_id = None;
+                              current = None;
+                              processed = None;
+                              total = None;
+                              entities_found = None;
+                              entities_expected = None;
+                              entities_emitted = None;
+                              completed_items = None;
+                              request_params = None;
+                            }))));
             Option.iter
               (fun motivation ->
                 publish t B.Channels.mark_delegate_timeout

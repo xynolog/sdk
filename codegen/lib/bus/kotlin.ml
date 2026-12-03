@@ -27,7 +27,7 @@ type carried = {
 
 let serializer_of name = K.call (K.Member (K.Name name, "serializer")) []
 
-let carried ~(types : Types.spec) (c : R.channels_item) =
+let carried ~(types : Typing.t) (c : R.channels_item) =
   let component name =
     if List.mem name channel_types then
       Names.refuse

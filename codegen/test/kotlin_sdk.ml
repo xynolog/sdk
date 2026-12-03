@@ -10,13 +10,10 @@ let case name test = Alcotest.test_case name `Quick test
 
 (* Component schemas, each the JSON of its file, as [Typing] reads them,
    rooted on every one. *)
-let spec ?(identifiers = []) schemas : T.spec =
-  T.spec
-    [
-      Typing.make
-        (Fixture.definitions schemas)
-        ~roots:(List.map fst schemas) ~identifiers ~value_docs:[];
-    ]
+let spec ?(identifiers = []) schemas =
+  Typing.make
+    (Fixture.definitions schemas)
+    ~roots:(List.map fst schemas) ~identifiers ~value_docs:[]
 
 let generated ?identifiers schemas =
   let g = T.generate (spec ?identifiers schemas) in

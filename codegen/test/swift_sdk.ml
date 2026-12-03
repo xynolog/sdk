@@ -76,7 +76,7 @@ let () =
           refused "a type array" {|{"type":["string","integer"]}|}
             "a schema of several types the generator does not know";
           refused "an array without items" {|{"type":"array"}|}
-            "Fixture: array without items";
+            "Fixture: a list that states no items";
           refused "an empty oneOf" {|{"oneOf":[]}|}
             "Fixture: /oneOf: expected a non-empty array";
           refused "an unknown format"

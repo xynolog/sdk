@@ -237,8 +237,7 @@ let components spec (typing : T.t) ~tabled ~enum_of =
     match ty with
     | T.Scalar s -> scalar_of s
     | T.Nullable ty -> Nullable (held_of ~stated_in ty)
-    | T.List (Some ty) -> List_of (held_of ~stated_in ty)
-    | T.List None -> List_of Raw
+    | T.List ty -> List_of (held_of ~stated_in ty)
     | T.Named name -> named name
     | T.Inline i -> inline ~stated_in i
     | T.Null | T.Any | T.Nothing -> Raw
@@ -519,7 +518,7 @@ let tabled (typing : T.t) ~written ~enum_of ~rooted =
     | T.Scalar T.Boolean -> (Bool_base, None)
     | T.Scalar (T.Integer _) -> (Int_base, None)
     | T.Scalar T.Number -> (Float_base, None)
-    | T.List (Some item) ->
+    | T.List item ->
         let item, need = base_of key at ~named item in
         (List_base item, need)
     | T.Inline { form = T.Map { key = names; value }; _ } ->
@@ -642,7 +641,7 @@ let tabled (typing : T.t) ~written ~enum_of ~rooted =
           needs = Option.to_list need;
           wired;
         }
-    | T.Alias (T.List (Some item)) ->
+    | T.Alias (T.List item) ->
         let base, need = base_of key "/items" ~named:(module_ ^ "_item") item in
         {
           module_;

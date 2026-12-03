@@ -48,7 +48,7 @@ let fixture_declaration () =
 (* A generic model's round trip holds, where each of its parameters stands,
    what bounds it, or JSON where nothing does. *)
 let instance (models : M.t) n =
-  match (models.find n).parameters with
+  match (models.typing.find n).parameters with
   | [] -> S.Named n
   | parameters ->
       S.Generic
@@ -166,7 +166,7 @@ let decls ~(models : M.t) ~identifiers =
                            })
                          (List.filter
                             (fun n -> models.wire (Typing.Named n))
-                            models.names)
+                            models.typing.names)
                        @ [
                            {
                              S.patterns = [];

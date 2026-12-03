@@ -261,8 +261,7 @@ and type_of st what (ty : T.ty) =
   | T.Scalar T.Number -> named "float64"
   | T.Scalar (T.Integer _) -> named "int"
   | T.Null -> refuse "%s: null alone" what
-  | T.List (Some items) -> G.Slice (type_of st what items)
-  | T.List None -> refuse "%s: an array that states no items" what
+  | T.List items -> G.Slice (type_of st what items)
   | T.Nothing -> shape what
 
 (* A schema in place: a type of its own where it names members, states
@@ -746,8 +745,7 @@ and union_declaration st name (u : T.union) doc =
               ignore (empty st);
               empty_object
           | _ when T.admits_only_text b -> declare "text" string_
-          | T.List (Some _), _ -> declare "a list" (type_of st name b.ty)
-          | T.List None, _ -> refuse "%s: an array that states no items" name
+          | T.List _, _ -> declare "a list" (type_of st name b.ty)
           | ( T.Inline
                 {
                   form = T.Record _ | T.Empty _ | T.Map _ | T.Union _ | T.Enum _;

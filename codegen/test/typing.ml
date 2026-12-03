@@ -80,7 +80,7 @@ let generics =
         match d.form with
         | Record { members = [ results; _ ]; _ } -> (
             match results.ty with
-            | List (Some (Parameter { name = "R"; bound = None })) -> ()
+            | List (Parameter { name = "R"; bound = None }) -> ()
             | _ -> Alcotest.fail "results holds no list of R")
         | _ -> Alcotest.fail "S is no record of two members");
     case "a parameter stated beside a $ref is bound by it, in place too"
@@ -219,6 +219,48 @@ let cases =
                ("A", pattern "^a");
                ("B", pattern "b$");
              ]));
+    case "a list that states no items is refused"
+      (refused "U: a list that states no items" (fun () ->
+           typed [ ("U", {|{"type": "array"}|}) ]));
+    case "a list in place that states no items is refused"
+      (refused "U.list: a list that states no items" (fun () ->
+           typed [ ("U", object_ [] [ ("list", {|{"type": "array"}|}) ] "") ]));
+    case "typings joined declare each schema as the typing that declares it"
+      (fun () ->
+        let typing schemas =
+          Typing.make (definitions schemas) ~roots:(List.map fst schemas)
+            ~identifiers:[] ~value_docs:[]
+        in
+        let text = {|{"type": "string"}|} in
+        let joined =
+          Typing.joined
+            [
+              typing [ ("Text", text) ];
+              typing
+                [
+                  ("Text", text);
+                  ( "Texts",
+                    {|{"type": "array", "items": {"$ref": "Text.json"}}|} );
+                ];
+            ]
+        in
+        Alcotest.(check (list string)) "names" [ "Text"; "Texts" ] joined.names;
+        Alcotest.(check (list string))
+          "holders" [ "Text"; "Texts" ]
+          (List.filter (Typing.holds_another joined) joined.names));
+    case "two typings that declare a schema otherwise are refused"
+      (refused "two typings declare the schema Text otherwise" (fun () ->
+           let typing schema =
+             Typing.make
+               (definitions [ ("Text", schema) ])
+               ~roots:[ "Text" ] ~identifiers:[] ~value_docs:[]
+           in
+           ignore
+             (Typing.joined
+                [
+                  typing {|{"type": "string"}|}; typing {|{"type": "integer"}|};
+                ]);
+           ""));
     case "patterns anchored at both ends are read to their end" (fun () ->
         check "disjoint" true (Text_patterns.disjoint "^[a-z]+$" "^[0-9]+$");
         check "a text both admit" false (Text_patterns.disjoint "^[a-z]+$" "^x");
@@ -247,7 +289,10 @@ let cases =
                    [
                      {|{"type": "string", "const": "refused"}|};
                      object_ [ "readWithout" ]
-                       [ ("readWithout", {|{"type": "array"}|}) ]
+                       [
+                         ( "readWithout",
+                           {|{"type": "array", "items": {"type": "string"}}|} );
+                       ]
                        closed;
                    ] );
              ])

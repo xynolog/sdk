@@ -56,7 +56,7 @@ let rec typed (typing : Typing.t) made file (ty : Typing.ty) json : T.expr =
     | Typing.Inline i, _ -> typed_form typing made file i.form json
     | Typing.Nullable _, `Null -> T.Null
     | Typing.Nullable ty, _ -> typed typing made file ty json
-    | Typing.List (Some item), `List items ->
+    | Typing.List item, `List items ->
         T.array (List.map (typed typing made file item) items)
     | _ ->
         Definitions.refuse
