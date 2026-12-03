@@ -40,6 +40,7 @@ private func bytesOf(_ hexadecimal: String) throws -> Data {
       JSONValue.self,
       from: wireJSON(
         ResourceRepresentation(data: Binary(bytes), contentType: "application/octet-stream")))
-    #expect(try required(written.object, "data") == .string(text), "\(why): \(Array(bytes)) is written")
+    #expect(
+      try required(written.object, "data") == .string(text), "\(why): \(Array(bytes)) is written")
   }
 }
