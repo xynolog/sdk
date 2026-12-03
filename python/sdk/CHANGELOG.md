@@ -8,6 +8,10 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `xynolog.service_groups.CONTROL_SERVICE_GROUPS`, Protocol's
+  `control/service-groups.json`: the group each service role is in, as `xynolog
+  status` shows them together and `--group` starts and stops them, each group's
+  roles in the order status reads them.
 - Protocol 0900589 (protocol#158): the services' followed and applied channels
   are tables, `xynolog.service_tables.LIBRARIAN_FOLLOWED`,
   `xynolog.service_tables.SMELTER_APPLIED` and
@@ -130,6 +134,47 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** Protocol 5c4b99d: a `Root` is one of two, told apart by its
+  `placement`: a `LocalRoot`, a clone on this machine, which always states its
+  path and whether it is present; or a `CodespaceRoot`, a codespace stack,
+  which states its repository and codespace. Each holds only what its placement
+  has, where one record held each member as optional.
+- **Breaking:** a service is named by a `ServiceRole`, not a text:
+  `LogRecord.service` and `LogsFollowResult.services` hold them.
+- **Breaking:** the gateway's headers are two groups, those its operations are
+  asked with (`REQUEST_HEADER_IDEMPOTENCY_KEY`, `REQUEST_HEADER_TRACEPARENT`,
+  `REQUEST_HEADER_TRACESTATE`) and those they answer with
+  (`RESPONSE_HEADER_CACHE_CONTROL`, `RESPONSE_HEADER_LINK`,
+  `RESPONSE_HEADER_RETRY_AFTER`, `RESPONSE_HEADER_WWW_AUTHENTICATE`), in place
+  of `xynolog.http.gateway_http`'s one group (`CACHE_CONTROL`,
+  `IDEMPOTENCY_KEY`, `LINK`, `RETRY_AFTER`, `WWW_AUTHENTICATE`).
+- **Breaking:** `Binary` is Python's own `bytes`, no `NewType`: a
+  `ResourceRepresentation` is made with `data=` the bytes themselves. In JSON
+  it is read from and written as the standard base64 of its bytes, padded, as
+  Protocol's `json/binary-cases.json` states, which every SDK runs, where it
+  was written as the bytes' UTF-8 text, which bytes that are no UTF-8 (`0xFF`)
+  could not be.
+- **Breaking:** the SDK takes Protocol 539279b (protocol#164, protocol#166).
+  The HTTP transport's stream refuses a frame whose payload holds a number
+  that rounds past the greatest finite double to an infinity (`1e400`,
+  `-1e400`, an integer of 400 digits), `malformed` at the member that holds
+  it, where it delivered the frame with the number read as `inf`, or as an
+  `int` no `float` holds. The member is named as any fault's is, a list
+  adding no step (`payload.items.share`). A fault of the frame's own is
+  found first, and of two such numbers the first the line holds. The
+  `FrameRefusal` goes to the channel's readers with its `payload` `None`,
+  as does any refusal whose payload holds such a number, and a request
+  awaiting the frame's correlation id fails at once.
+  `1.7976931348623157e308` is delivered. The stream reads a line as JSON
+  alone: one holding `NaN`, `Infinity` or `-Infinity`, which pydantic's
+  reader took for a float, is no JSON, and is told to `failures()` as what
+  is not a frame, where it was delivered.
+- **Breaking:** the SDK takes protocol#163 and protocol#165. Every integer
+  Protocol states has a least value, so a typed read and the Required table
+  refuse one below it: a count, size, index or delay below 0; an
+  `attempt`, a page, a format version, a sequence number or a `limit` below
+  1; a `RequestId` below -(2^53 - 1). `ConformanceFailure.status` and
+  `ConformanceStepWire.status` are typed `HttpStatus`, where each was `int`.
 - The Required table states a `Binary` text (`format: binary`) as the
   base64 of its bytes (RFC 4648 §4): padded to a whole four, and the bits a
   padded last four leaves unused zero. A value whose `Binary` member is any
@@ -763,6 +808,13 @@ the coming release's, and gathers its changes as they land.
   and a sign-in's in `SignIn`'s field order, and each number in pydantic's
   form (`1.0`). The store's tests run Protocol's `layout` table: the text
   written for each document, and each file the store never writes over.
+- **Breaking:** a read of the sign-in store fails when `tokens.json` holds,
+  anywhere, a number no double holds (`1e400`), as it fails on a file that
+  is not a JSON object (protocol#168): a stack's `held`, and the read every
+  keep, renewal and forget makes first. pydantic read such a number as an
+  infinity, so a sign-in beside it was held, and only a write refused the
+  file. The store's tests read a stack of every file the `layout` table
+  refuses, and that read fails.
 - Forgetting a stack the store holds as JSON `null` removes it, as every
   other member is removed. The store took a `null` for no member, so the
   file kept it.
@@ -812,14 +864,6 @@ the coming release's, and gathers its changes as they land.
   always has an entry: one removed during that close builds no session, as
   before, and the activation the removal began takes over. A test removes
   one there.
-- With the bus log on, a frame whose payload holds what JSON has no text
-  for, a number past the greatest double read as an infinity, ends neither
-  the stream nor its own delivery. The `RECV` line's `ValueError` went up
-  through the stream's task before the frame was delivered, and the stream
-  ended: the transport was closed. Now no line is written of
-  it; the refusal is told to `failures()` as a `TransportError` coded
-  `error`, "the stream carried a payload on {channel} the bus log refuses:
-  …", as Kotlin tells it; and the frame is delivered as it was read.
 
 ## 0.8.1
 

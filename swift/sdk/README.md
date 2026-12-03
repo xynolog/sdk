@@ -382,7 +382,9 @@ decoded payload and principal, or `Heard.refused` with a `FrameRefusal` in place
 of a frame its transport refused or whose payload is not its channel's. A
 refusal names the channel, the way from the frame to its first fault (such as
 `payload.resourceId`) and why, holds the payload as it came, and leaves later
-frames readable. A request whose reply its transport refused fails at once.
+frames readable. A payload holding a number no double holds (`1e400`) is
+refused by the transport at that number's member, and its refusal holds no
+payload, since none can be given as it came. A request whose reply its transport refused fails at once.
 A second iterator is refused. Channel construction and payload mismatches are
 also checked by the compile-refusal suite.
 

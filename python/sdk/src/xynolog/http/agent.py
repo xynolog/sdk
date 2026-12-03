@@ -41,7 +41,7 @@ from xynolog.http._client_assertion import client_assertion
 from xynolog.http._client_assertion_facts import JWT_BEARER
 from xynolog.http._withheld import why_unanswered
 from xynolog.http.exchange import refusal
-from xynolog.http.gateway_http import GET_CURRENT_USER, RETRY_AFTER, client_secret_form
+from xynolog.http.gateway_http import GET_CURRENT_USER, RESPONSE_HEADER_RETRY_AFTER, client_secret_form
 from xynolog.http.oauth import issuer_client, object_in, post_form, seconds_in, text_in
 from xynolog.identifiers import UserId
 from xynolog.required import read_as, said
@@ -393,7 +393,7 @@ class AgentToken:
                 f"the gateway did not name the agent (HTTP {status})",
                 status,
                 response.content,
-                retry_after_ms(response.headers.get(RETRY_AFTER)),
+                retry_after_ms(response.headers.get(RESPONSE_HEADER_RETRY_AFTER)),
             )
         principal = read_as(UserResponse, response.content, UserResponse.model_validate)
         if isinstance(principal, Fault):

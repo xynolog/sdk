@@ -36,7 +36,6 @@ from xynolog.transport import (
 )
 from xynolog.types import (
     AnchoredTextAbsent,
-    Binary,
     Delivered,
     EngineWithLimits,
     FrameRefusal,
@@ -381,7 +380,7 @@ def test_a_resources_representation_is_its_bytes_as_stored_whatever_text_they_ar
 
     async def scenario() -> None:
         made = create_test_client(timing=ClientTiming())
-        made.content.seed(RESOURCE, ResourceRepresentation(data=Binary(data), content_type=content_type))
+        made.content.seed(RESOURCE, ResourceRepresentation(data=data, content_type=content_type))
         client = made.client
         try:
             representation = await client.browse.resource_representation(RESOURCE)

@@ -8,6 +8,10 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `xynolog::service_groups::control_service_groups()`, Protocol's
+  `control/service-groups.json`: the group each service role is in, as `xynolog
+  status` shows them together and `--group` starts and stops them, each group's
+  roles in the order status reads them.
 - Protocol 0900589 (protocol#158): the services' followed and applied channels
   are tables, `service_tables::librarian_followed()`,
   `service_tables::smelter_applied()` and `service_tables::weaver_folded()`,
@@ -123,6 +127,65 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** Protocol 5c4b99d: a `types::Root` is one of two, told apart by
+  its `placement`: a `types::LocalRoot`, a clone on this machine, which always
+  states its path and whether it is present; or a `types::CodespaceRoot`, a
+  codespace stack, which states its repository and codespace. Each holds only
+  what its placement has, where one record held each member as optional.
+- **Breaking:** a service is named by a `types::ServiceRole`, not a text:
+  `LogRecord::service` and `LogsFollowResult::services` hold them.
+- **Breaking:** the gateway's headers are two groups, those its operations are
+  asked with (`REQUEST_HEADER_IDEMPOTENCY_KEY`, `REQUEST_HEADER_TRACEPARENT`,
+  `REQUEST_HEADER_TRACESTATE`) and those they answer with
+  (`RESPONSE_HEADER_CACHE_CONTROL`, `RESPONSE_HEADER_LINK`,
+  `RESPONSE_HEADER_RETRY_AFTER`, `RESPONSE_HEADER_WWW_AUTHENTICATE`), in place
+  of `gateway_http`'s one group (`CACHE_CONTROL`, `IDEMPOTENCY_KEY`, `LINK`,
+  `RETRY_AFTER`, `WWW_AUTHENTICATE`).
+- **Breaking:** a `types::Binary` is read from and written as the standard
+  base64 of its bytes, padded, as Protocol's `json/binary-cases.json` states,
+  which every SDK runs, where serde wrote its bytes as an array of numbers and
+  read a text as its UTF-8. A `Binary` is made from its text with
+  `TryFrom<String>`, and its text is `String::from` it.
+- **Breaking:** the SDK takes Protocol 539279b (protocol#164, protocol#166).
+  The HTTP transport's stream refuses a frame whose payload holds a number
+  that rounds past the greatest finite double to an infinity (`1e400`,
+  `-1e400`, an integer of 400 digits), `malformed` at the member that holds
+  it, where serde_json refused the whole line and the failure report was
+  told `the stream carried what is not a frame: it is malformed`. The
+  member is named as any fault's is, an array adding no step
+  (`payload.items.share`). A fault of the frame's own is found first, and
+  of two such numbers the first the line holds. The `FrameRefusal` goes to
+  the channel's readers with its channel, scope and correlation id and no
+  payload, as does a refusal for a fault of the frame's own whose payload
+  holds one, and a request awaiting the frame's correlation id fails at
+  once. `1.7976931348623157e308` is delivered.
+- **Breaking:** the SDK takes protocol#163 and protocol#165. Every integer
+  Protocol states has a least value, so a typed read and the Required table
+  refuse one below it: a count, size, index or delay below 0; an
+  `attempt`, a page, a format version, a sequence number or a `limit` below
+  1; a `RequestId` below -(2^53 - 1). A generated integer whose least value
+  is 0 or more is a `u64`, where it was an `i64`: the fields of
+  `AnchoredTextExtractedEntry`, `AnchoredTextExtractedEntryLinesItem`,
+  `AttributedEvent`, `BrowseEventsRequest`, `BrowseResourceReorderEvent`,
+  `EnrichedResourceEvent`, `EventMetadata`, `ExtractedText`, `FileEntry`,
+  `GatheredContextMetadata`, `JobCompletedPayload`, `JobFailCommand`,
+  `JobFailedPayload`, `JobProgress`, `JobProgressCompleteCreated`,
+  `JobProgressCompletedItemsItem`,
+  `JobProgressCompletedItemsItemUnderReported`,
+  `JobProgressCreatingAnnotations`, `JobProgressCreatingTagAnnotations`,
+  `JobReportProgressCommand`, `JobStartCommand`, `JobStartedPayload`,
+  `MarkCommitOkResponse`, `MarkJobCompleteCommand`, `MarkJobDone`,
+  `OcrConfidence`, `PdfCoordinate`, `PdfTextItem`, `ResourceClonedPayload`,
+  `ResourceCreatedPayload`, `ResourceUpdatedPayload`, `Root`,
+  `SettingsHoverDelayChangedEvent`, `StoredEventResponse`, `WeaveApplied`,
+  `YieldCloneCreateCommand`, `YieldClonePersistCommand`,
+  `YieldCreateCommand`, `YieldJobCompleteCommand` and `YieldUpdateCommand`
+  that hold one, their `new` constructors' parameters, and the constants
+  `AnchoredTextDeclinedEntryV`, `AnchoredTextExtractedEntryV` and
+  `DiscoveryDocumentVersion`. `Held::attempt` and `HeldJob::attempt` return
+  a `u64`. The `status` of `ConformanceFailure` and of
+  `ConformanceStepWire` is an `Option<HttpStatus>`, where it was an
+  `Option<i64>`.
 - The Required table states a `Binary` text (`format: binary`) as the
   base64 of its bytes (RFC 4648 §4): padded to a whole four, and the bits a
   padded last four leaves unused zero. A value whose `Binary` member is any
@@ -885,6 +948,11 @@ the coming release's, and gathers its changes as they land.
   reading holds, were serde_json's: `1.0` is written `1`, `-0.0` `0` and
   `1e21` `1e+21`. The store's tests run Protocol's `layout` table: the text
   written for each document, and each file the store never writes over.
+- A read of the sign-in store fails on a file that is no document, one that
+  holds a number no double holds (`1e400`) anywhere among them, as Protocol
+  now states (protocol#168); the store's read refused it already, and its
+  tests check that each `layout` row it never writes over is not read
+  either. Forgetting a stack held as JSON `null` removes it, as before.
 - **Breaking:** a number a payload carries without reading it, as an open
   extension carries a member it does not name, is written by the rule a
   `number` member is (protocol#154, Protocol's `json/number-cases.json`)

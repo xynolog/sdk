@@ -8,6 +8,10 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `Control_service_groups.table`, Protocol's `control/service-groups.json`: the
+  group each service role is in, as `xynolog status` shows them together and
+  `--group` starts and stops them, each group's roles in the order status reads
+  them.
 - `Bus.answer client operation asked handle`, the wire's `answer`
   (protocol's `bus/answer-cases.json`): answers one request of `operation`,
   as `Bus.frames` or `Bus.heard` read it, under its correlation id. A
@@ -166,6 +170,42 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** Protocol 5c4b99d: a `Root` is one of two, told apart by its
+  `placement`: a `LocalRoot`, a clone on this machine, which always states its
+  path and whether it is present; or a `CodespaceRoot`, a codespace stack,
+  which states its repository and codespace. Each holds only what its placement
+  has, where one record held each member as optional.
+- **Breaking:** a service is named by a `ServiceRole`, not a text:
+  `LogRecord`'s `service` and `LogsFollowResult`'s `services` hold them.
+- **Breaking:** the gateway's headers are two groups, those its operations are
+  asked with (`Gateway_http.Request_header`) and those they answer with
+  (`Gateway_http.Response_header`), in place of `Gateway_http.Header`.
+- **Breaking:** a `Records.Binary.t` holds its bytes, read from and written as
+  the standard base64 of its bytes, padded, as Protocol's
+  `json/binary-cases.json` states, which every SDK runs, where it held the JSON
+  text as it was.
+- **Breaking:** the SDK takes Protocol 539279b (protocol#164, protocol#166).
+  The stream (`Wire_stream.read`) refuses a frame whose payload holds a
+  number that rounds past the greatest finite double to an infinity
+  (`1e400`, `-1e400`, an integer of 400 digits), `malformed` at the member
+  that holds it, where it delivered the frame with the number kept as read.
+  The member is named as any fault's is, an array adding no step
+  (`payload.items.share`). A fault of the frame's own is found first, and of
+  two such numbers the first the line holds. The refusal is an
+  `Invalid_frame` with the frame's route and no payload, so its channel's
+  readers are given a `Records.Frame_refusal.t` with none, and a
+  `Subscription.request` awaiting the frame's correlation id fails at once
+  with it. A frame refused for a fault of its own carries no payload either
+  when its payload holds such a number. `1.7976931348623157e308` is
+  delivered. With the bus log on, no frame the stream delivers holds a number
+  its line cannot write.
+- **Breaking:** the SDK takes protocol#163 and protocol#165. Every integer
+  Protocol states has a least value, so a typed read and the Required table
+  refuse one below it: a count, size, index or delay below 0; an `attempt`,
+  a page, a format version, a sequence number or a `limit` below 1; a
+  `RequestId` below -(2^53 - 1). The `status` of
+  `Records.Conformance_failure.t` and `Records.Conformance_step_wire.t` is a
+  `Records.Http_status.t option`, where it was an `int option`.
 - **Breaking:** the gather, mark and yield state units hold their types, as
   the other eight SDKs' do, where each held raw JSON. `State_units.Gather`'s
   `context` and `resource_context` hold a `Records.Gathered_context.t`, and
@@ -289,6 +329,15 @@ the coming release's, and gathers its changes as they land.
   other members in the order read, with a final newline. The store's tests run
   Protocol's `layout` table: the text written for each document, and each file
   the store never writes over.
+- **Breaking:** a read of the sign-in store's `tokens.json` that holds,
+  anywhere, a number no double holds (`1e400`, which IEEE 754's rounding
+  takes past the greatest finite double) raises `Sign_in_store.Invalid_store`,
+  as a file that is not a JSON object does (protocol#168): `find`, `session`,
+  and the read inside `save_device`, `remove`, `renew` and `sign_out`. It was
+  read, the number as an infinity: a sign-in it held was found, and a change
+  raised `Invalid_argument` as it wrote the file. The store's tests read the
+  stack of each file Protocol's `layout` table says is no document, and that
+  read fails.
 - **Breaking:** the `"refused"` branch of a conformance step's `turnedAway` is
   a type of its one value, generated from Protocol's `ConformanceStep.json`,
   so no other text reads as it: `Conformance_step_backend_turned_away.t`'s
@@ -1074,9 +1123,8 @@ the coming release's, and gathers its changes as they land.
   kept cache's value refuse one. A number read past every finite float is
   read as before, kept as read: `Record_reader.json_number` refuses it, and
   `Schema_codec`, which holds a value to its shape whether it is read or
-  written, keeps it, through the new `Record_reader.read_number`.
-  `Subscription.start` takes `~on_failure`, told a failure that leaves the
-  stream as it is; `Client` tells it to `errors` as a transport failure.
+  written, keeps it, through the new `Record_reader.read_number`. A frame on
+  the stream that holds one is refused, as protocol#164 states (above).
 
 ### Removed
 
@@ -1127,12 +1175,6 @@ the coming release's, and gathers its changes as they land.
   client tested over it never heard what it emitted on a channel its stream
   names, as it does over a gateway and over the other seven SDKs' test
   transports.
-- With the bus log on, a frame whose payload holds a number past every
-  finite float, as `1e400`, has no RECV line, where writing its line raised
-  `Invalid_argument` in the stream. Its refusal is told to the
-  client's `errors` as a transport failure coded `error` saying "the stream
-  carried a payload on <channel> the bus log refuses: <its message>", and the
-  frame is delivered as before, as every Xynolog SDK does.
 
 ## 0.8.1
 

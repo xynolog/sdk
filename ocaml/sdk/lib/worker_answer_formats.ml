@@ -164,6 +164,7 @@ let table : t =
                           `Assoc
                             [
                               ("type", `String "integer");
+                              ("minimum", `Int 0);
                               ("maximum", `Int 9007199254740991);
                             ] );
                       ] );

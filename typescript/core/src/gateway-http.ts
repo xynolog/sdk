@@ -80,10 +80,16 @@ export const gatewayRoutes = {
   },
 } as const;
 
-/** Each header the gateway's operations name, asked or answered. */
-export const gatewayHeaders = {
-  cacheControl: 'Cache-Control',
+/** Each header the gateway's operations are asked with. */
+export const gatewayRequestHeaders = {
   idempotencyKey: 'Idempotency-Key',
+  traceparent: 'traceparent',
+  tracestate: 'tracestate',
+} as const;
+
+/** Each header the gateway's operations answer with. */
+export const gatewayResponseHeaders = {
+  cacheControl: 'Cache-Control',
   link: 'Link',
   retryAfter: 'Retry-After',
   wwwAuthenticate: 'WWW-Authenticate',

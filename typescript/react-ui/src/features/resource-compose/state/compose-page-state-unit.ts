@@ -88,10 +88,7 @@ export function createComposePageStateUnit(
           const rId = tokenResult['@id'];
           const { data, contentType } =
             await client.browse.resourceRepresentation(rId);
-          const content = decodeWithCharset(
-            await data.arrayBuffer(),
-            contentType,
-          );
+          const content = decodeWithCharset(data, contentType);
           cloneData$.next({
             sourceResource: tokenResult,
             sourceContent: content,

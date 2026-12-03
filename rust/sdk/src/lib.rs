@@ -40,6 +40,7 @@
 
 pub mod annotations;
 pub mod archivist_http;
+mod binary_text;
 pub mod bus;
 pub mod bus_log;
 pub mod cache;
@@ -70,6 +71,7 @@ mod rfc3339;
 pub mod roles;
 pub mod running;
 pub mod service_environment;
+pub mod service_groups;
 pub mod service_tables;
 pub mod service_texts;
 pub mod session;

@@ -8,6 +8,14 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `CONTROL_SERVICE_GROUPS` (`@xynolog/core`), Protocol's
+  `control/service-groups.json`: the group each service role is in, as `xynolog
+  status` shows them together and `--group` starts and stops them, each group's
+  roles in the order status reads them.
+- `binaryText` and `binaryOf` (`@xynolog/core`): a `Binary`'s text in JSON, the
+  standard base64 of its bytes, padded, as Protocol's `json/binary-cases.json`
+  states, which every SDK runs; `binaryOf` refuses, as `undefined`, a text no
+  bytes are written as.
 - Protocol 0900589 (protocol#158): the services' followed and applied channels
   are tables, `LIBRARIAN_FOLLOWED`, `SMELTER_APPLIED` and `WEAVER_FOLDED`, and
   the messages more than one service logs are `SERVICE_TELEMETRY_MESSAGES`. A
@@ -172,6 +180,35 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** Protocol 5c4b99d: a `Root` is one of two, told apart by its
+  `placement`: a `LocalRoot`, a clone on this machine, which always states its
+  path and whether it is present; or a `CodespaceRoot`, a codespace stack,
+  which states its repository and codespace. Each holds only what its placement
+  has, where one record held each member as optional.
+- **Breaking:** a service is named by a `ServiceRole`, not a text:
+  `LogRecord.service` and `LogsFollowResult.services` hold them.
+- **Breaking:** the gateway's headers are two groups, those its operations are
+  asked with (`gatewayRequestHeaders`) and those they answer with
+  (`gatewayResponseHeaders`), in place of `gatewayHeaders`.
+- **Breaking:** a `Binary` is a `Uint8Array`, the bytes read whole, not a
+  `Blob`: a `ResourceRepresentation`'s `data`, as `getBinary` and
+  `browse.resourceRepresentation` answer, is read with no `await`.
+- **Breaking:** the SDK takes Protocol 539279b (protocol#164, protocol#166).
+  The HTTP transport's stream refuses a frame whose payload holds a number
+  that rounds past the greatest finite double to an infinity (`1e400`,
+  `-1e400`, an integer of 400 digits), `malformed` at the member that holds
+  it, where it delivered the frame with the number read as `Infinity`. The
+  member is named as any fault's is, an array adding no step
+  (`payload.items.share`). A fault of the frame's own is found first, and
+  of two such numbers the first the line holds. The refusal goes to the
+  channel's readers with no payload, and a request awaiting the frame's
+  correlation id fails at once. `1.7976931348623157e308` is delivered.
+- **Breaking:** the SDK takes protocol#163 and protocol#165. Every integer
+  Protocol states has a least value, so a typed read and the Required table
+  refuse one below it: a count, size, index or delay below 0; an
+  `attempt`, a page, a format version, a sequence number or a `limit` below
+  1; a `RequestId` below -(2^53 - 1). A status a failure or a conformance step states is typed
+  `HttpStatus`, where it was `number`.
 - Each generated module opens with the banner the other SDKs' generated
   files carry, `// Generated from …; do not edit.` and the writer that
   writes it again, where it opened `// ⚠ GENERATED FILE — do not edit.`.
@@ -807,6 +844,13 @@ cachePersistence? })`, `GatherNamespace`, `MatchNamespace` and
   in the order `JSON.stringify` enumerates them. The store's tests run
   Protocol's `layout` table: the text written for each document, and each
   file the store never writes over.
+- **Breaking:** a read of the sign-in store (`tokens.json`) that holds,
+  anywhere, a number no double holds (`1e400`) fails, as a read of a file
+  that is not a JSON object does (protocol#168): an entry's `held`, `keep`,
+  `renewed` and `forget` each throw. `JSON.parse` read it as an infinity, so
+  a read gave the sign-in, and only a change was refused, at its write. The
+  store's tests read each file of Protocol's `layout` table that is no
+  document, and that read fails.
 
 ### Removed
 
@@ -932,15 +976,6 @@ W3CTraceContextPropagator())`.
   `minWidth` or `maxWidth` changes; it read it on mount alone.
 - `assertStateUnitAxioms` in `@xynolog/core` gives the failure it reports as
   its error's `cause`, as the liveness axioms now do too.
-- With the bus log on, the HTTP transport writes no `RECV` line of a frame
-  whose payload holds what JSON has no text for, a number past the greatest
-  double read as an infinity: the refusal of the JSON the SDK writes
-  (`refuseNonFinite`) is told on the transport's errors as a
-  `TransportError` coded `error`, "the stream carried a payload on
-  {channel} the bus log refuses: …", as Kotlin tells it, and the frame is
-  delivered as it was read. The line showed the infinity, which JSON cannot
-  carry, and nobody heard of it. A line of a payload JSON writes is as it
-  was.
 
 ## 0.8.1
 

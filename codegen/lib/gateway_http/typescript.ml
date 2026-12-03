@@ -1,7 +1,7 @@
 (* The gateway's HTTP surface as the TypeScript SDK reads it
    (typescript/core/src/gateway-http.ts): each operation by its operationId,
-   with its method, path and media types; each header by its name in camel
-   case; and each credential the gateway takes as a key, where it goes and
+   with its method, path and media types; each header it is asked with, and
+   each it answers with, by its name in camel case; and each credential the gateway takes as a key, where it goes and
    its name there. An upload's members are ResourceUpload's, and the client
    secret form is ClientSecretForm, both of which the generated types already
    name. *)
@@ -30,6 +30,10 @@ let route (r : Model.route) =
            @ List.filter_map Fun.id
                [ media "sends" r.sends; media "answers" r.answers ];
        })
+
+let headers name about named =
+  S.const ~about:[ Doc about ] ~as_const:true name
+    (S.rows (List.map (fun h -> S.entry (Ident (camel h)) (Str h)) named))
 
 let api_key (scheme, (k : Model.api_key)) =
   let in_ =
@@ -67,18 +71,10 @@ let file (m : Model.t) =
                   ]
                 ~as_const:true "gatewayRoutes"
                 (S.rows (List.map route m.routes));
-              S.const
-                ~about:
-                  [
-                    Doc
-                      "Each header the gateway's operations name, asked or \
-                       answered.";
-                  ]
-                ~as_const:true "gatewayHeaders"
-                (S.rows
-                   (List.map
-                      (fun h -> S.entry (Ident (camel h)) (Str h))
-                      m.headers));
+              headers "gatewayRequestHeaders"
+                "Each header the gateway's operations are asked with." m.asked;
+              headers "gatewayResponseHeaders"
+                "Each header the gateway's operations answer with." m.answered;
               S.const
                 ~about:
                   [

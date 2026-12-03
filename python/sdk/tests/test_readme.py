@@ -55,7 +55,6 @@ from xynolog.types import (
     AccessToken,
     AgentSoftware,
     AnchoredText,
-    Binary,
     FragmentSelector,
     HttpEndpoint,
     KnowledgeBase,
@@ -283,7 +282,7 @@ def test_the_client_annotates_over_the_doubles_and_over_http(capsys: pytest.Capt
         made = create_test_client(timing=ClientTiming())
         made.transport.queue_reply("browse:resource-requested", [DESCRIBED])
         made.transport.queue_reply("job:create", [{"jobId": "job-1"}])
-        made.content.seed(RESOURCE, ResourceRepresentation(data=Binary(b"some text"), content_type="text/plain"))
+        made.content.seed(RESOURCE, ResourceRepresentation(data=b"some text", content_type="text/plain"))
         async with made.client as client:
             annotating = asyncio.ensure_future(the_client.annotate(client, RESOURCE, ANNOTATION))
             await until("the job's creation", lambda: any(asked.channel == "job:create" for asked in made.transport.request_log))

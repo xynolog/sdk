@@ -136,6 +136,29 @@ def test_a_frame_is_delivered_with_what_is_beside_its_payload_and_what_is_not_a_
     ]
 
 
+def test_a_line_holding_a_nan_or_an_infinity_written_as_a_word_is_no_json_and_names_no_reader() -> None:
+    async def scenario() -> tuple[list[Frame | FrameRefusal], list[TransportError]]:
+        async with (
+            GatewayServer() as gateway,
+            HttpTransport(gateway.origin, token=Variable[str | None]("t"), channels=CHANNELS, timing=QUICK) as transport,
+        ):
+            await opened(transport)
+            frames, failures = transport.frames("beckon:focus"), transport.failures()
+            for event_id, word in (("e-1", "NaN"), ("e-2", "Infinity"), ("e-3", "-Infinity")):
+                gateway.write(f'id: {event_id}\nevent: bus-event\ndata: {{"channel":"beckon:focus","payload":{{"carried":{word}}}}}\n\n')
+            gateway.send("e-4", {"channel": "beckon:focus", "payload": {"resourceId": "res-1"}})
+            delivered = [await soon(anext(frames))]
+            told = [await soon(anext(failures)) for _ in range(3)]
+            assert transport.state.value == "open", "the stream goes on"
+        return delivered, told
+
+    delivered, told = run(scenario())
+    assert delivered == [Frame(channel="beckon:focus", payload={"resourceId": "res-1"})]
+    assert [(failure.code, failure.status, str(failure)) for failure in told] == [
+        ("error", None, "the stream carried what is not a frame: it is malformed")
+    ] * 3
+
+
 def test_a_closed_transport_has_ended_everything_it_began() -> None:
     async def scenario() -> tuple[list[ConnectionState], list[Frame | FrameRefusal], list[XynologError], str, str, list[str]]:
         async with GatewayServer() as gateway:

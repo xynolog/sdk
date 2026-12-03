@@ -257,7 +257,7 @@ public class HttpContentTransport(private val transport: HttpTransport) : Conten
                         CreateResourceResponse.serializer(),
                         UPLOAD_RESOURCE.method,
                         UPLOAD_RESOURCE.path,
-                        headers = mapOf("Content-Type" to "$UPLOAD_RESOURCE_SENDS; boundary=${form.boundary}", IDEMPOTENCY_KEY to key),
+                        headers = mapOf("Content-Type" to "$UPLOAD_RESOURCE_SENDS; boundary=${form.boundary}", REQUEST_HEADER_IDEMPOTENCY_KEY to key),
                         body = { form.body(report) },
                         atLength = true,
                     )

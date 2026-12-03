@@ -45,11 +45,11 @@ import xynolog.types.Fault
 import xynolog.types.FrameRefusalReason
 import xynolog.types.wireJson
 
-/** The channel every case told to its readers is on but a request's, read here by type. */
+/** The channel every case told to its readers is on but a request's and a number's no double holds, read here by type. */
 private val READ = Channels.BECKON_FOCUS
 
-/** The replies a request's case awaits, of `browse:resource-requested`: the first is the channel its readers are told on. */
-private val REPLIES = listOf(Channels.BROWSE_RESOURCE_RESULT.name, Channels.BROWSE_RESOURCE_FAILED.name)
+/** The replies a request's case awaits, of `browse:resource-requested`, which a case told to its readers may be on too, read here by type. */
+private val REPLIES: List<Channel<*>> = listOf(Channels.BROWSE_RESOURCE_RESULT, Channels.BROWSE_RESOURCE_FAILED)
 
 /** The channels a delivered case's payload is read on by type: `beckon:focus`, and the failures whose code the table reads. */
 private val READ_BY_TYPE: List<Channel<*>> = listOf(READ, Channels.BROWSE_RESOURCE_FAILED, Channels.GATHER_FAILED)
@@ -66,6 +66,22 @@ private val AFTER = """{"channel": "${READ.name}", "payload": {"resourceId": "af
 private fun isAfter(heard: Heard<BeckonFocusEvent>): Boolean = heard is Heard.Delivered && heard.frame.payload.resourceId.value == "after"
 
 private fun isTheFrameAfter(carried: Carried): Boolean = carried is Frame && carried.payload["resourceId"] == JsonPrimitive("after")
+
+/** The members of a line a case states as `data`: none for a line that is no JSON object. */
+private fun membersOf(data: String): JsonObject? =
+    try {
+        wireJson.parseToJsonElement(data) as? JsonObject
+    } catch (_: IllegalArgumentException) {
+        null
+    }
+
+private val cases: List<JsonObject> = Spec.read("bus/frame-cases.json").jsonObject.getValue("cases").jsonArray.map { it.jsonObject }
+
+/** Each channel the table's frames and lines name, once: the channels the transport subscribes to. */
+private val CHANNELS: List<String> = cases
+    .mapNotNull { case -> (case["frame"] as? JsonObject ?: case["data"]?.jsonPrimitive?.content?.let(::membersOf))?.get("channel") }
+    .mapNotNull { channel -> (channel as? JsonPrimitive)?.takeIf { it.isString }?.content }
+    .distinct()
 
 /** What the failure report is told of a line with `fault`. */
 private fun told(fault: Fault) = Triple(TransportErrorCode.Error, null, "the stream carried what is not a frame: ${fault.said()}")
@@ -106,7 +122,7 @@ private fun <P> typedRead(transport: HttpTransport, channel: Channel<P>): suspen
 /** A transport over a stand-in gateway, its stream open, for `read`. */
 private fun carrying(read: suspend (StreamGateway, HttpTransport) -> Unit) = runBlocking {
     StreamGateway().use { gateway ->
-        HttpTransport(gateway.origin, MutableStateFlow("t"), (REPLIES + READ_BY_TYPE.map { it.name }).distinct(), TransportTiming()).use { transport ->
+        HttpTransport(gateway.origin, MutableStateFlow("t"), CHANNELS, TransportTiming()).use { transport ->
             withTimeout(5_000) { while (gateway.subscriptions.isEmpty()) delay(5) }
             read(gateway, transport)
         }
@@ -125,8 +141,6 @@ private fun carrying(read: suspend (StreamGateway, HttpTransport) -> Unit) = run
  * on.
  */
 class FrameCasesTest {
-    private val cases: List<JsonObject> = Spec.read("bus/frame-cases.json").jsonObject.getValue("cases").jsonArray.map { it.jsonObject }
-
     private val refused: List<JsonObject> = cases.filter { case -> case["refused"]?.jsonPrimitive?.boolean == true }
 
     private val delivered: List<JsonObject> = cases.filterNot { case -> case in refused }
@@ -176,33 +190,37 @@ class FrameCasesTest {
             assertEquals(setOf("why", if (line == null) "frame" else "data", "refused", "member", "reason", "told"), case.keys - setOf("correlationId", "request"))
             val reason = FrameRefusalReason.entries.single { it.value == case.getValue("reason").jsonPrimitive.content }
             val fault = Fault(case.getValue("member").jsonPrimitive.content, reason)
-            val replied = frame?.get("channel") == JsonPrimitive(REPLIES.first())
-            val channel = if (replied) REPLIES.first() else READ.name
+            val members = frame ?: membersOf(checkNotNull(line))
+            val reply = REPLIES.singleOrNull { members?.get("channel") == JsonPrimitive(it.name) }
+            val channel = (reply ?: READ).name
             carrying { gateway, transport ->
-                val awaiting = case["request"]?.let { transport.trackReply(AWAITED, REPLIES) }
+                val awaiting = case["request"]?.let { transport.trackReply(AWAITED, REPLIES.map { it.name }) }
                 val frames = transport.frames(channel)
                 val typed = Bus(transport, ClientTiming()).frames(READ)
-                val typedReply = Bus(transport, ClientTiming()).frames(Channels.BROWSE_RESOURCE_RESULT)
+                val typedReply = reply?.let { Bus(transport, ClientTiming()).frames(it) }
                 val failures = transport.failures()
                 gateway.send("e-1", line ?: checkNotNull(frame).toString())
                 gateway.send("e-2", NAMES_NO_CHANNEL)
                 gateway.send("e-3", AFTER)
                 val read = typed.before(::isAfter)
                 // A reply's channel carries nothing but the case's line, and the frame after it is on another.
-                val carried = if (replied) listOf(withTimeout(5_000) { frames.first() }) else frames.before(::isTheFrameAfter)
-                val heard = if (replied) listOf(withTimeout(5_000) { typedReply.first() }) else read
+                val carried = if (reply != null) listOf(withTimeout(5_000) { frames.first() }) else frames.before(::isTheFrameAfter)
+                val heard = if (typedReply != null) listOf(withTimeout(5_000) { typedReply.first() }) else read
                 when (val whom = case.getValue("told").jsonPrimitive.content) {
                     "readers" -> {
-                        assertEquals(channel, checkNotNull(frame).getValue("channel").jsonPrimitive.content)
+                        val stated = checkNotNull(members) { "a case told to its readers states no frame" }
+                        assertEquals(channel, stated.getValue("channel").jsonPrimitive.content)
                         val refused = assertInstanceOf(Refused::class.java, heard.single())
                         val refusal = refused.refusal
                         assertEquals(Triple(channel, fault.member, fault.reason), Triple(refusal.channel, refusal.member, refusal.reason))
-                        assertEquals(frame["payload"], refusal.payload)
-                        assertEquals(frame["scope"]?.jsonPrimitive?.contentOrNull, refusal.scope?.value)
+                        // A line stated as `data` holds a number no double holds, so its refusal carries no payload.
+                        assertEquals(if (line == null) stated["payload"] else null, refusal.payload)
+                        assertEquals(stated["scope"]?.jsonPrimitive?.contentOrNull, refusal.scope?.value)
                         assertEquals(case["correlationId"]?.jsonPrimitive?.content, refusal.correlationId)
-                        // A payload that is not its channel's is its typed reader's to refuse: the transport delivers its frame.
-                        if (fault.member.startsWith("payload.")) {
-                            assertEquals(frame["payload"], carried.single().frame().payload)
+                        // A frame's payload that is not its channel's is its typed reader's to refuse: the transport
+                        // delivers its frame. A number no double holds is the stream's to refuse, wherever it is.
+                        if (line == null && fault.member.startsWith("payload.")) {
+                            assertEquals(stated["payload"], carried.single().frame().payload)
                         } else {
                             assertEquals(refused, carried.single())
                         }

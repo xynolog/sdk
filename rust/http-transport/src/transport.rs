@@ -25,7 +25,9 @@ use xynolog::bus_log::bus_log;
 use xynolog::channels::RESOURCE_SCOPED_CHANNELS;
 use xynolog::errors::{BusRequestError, TransportError, TransportErrorCode};
 use xynolog::event_bus::EventBus;
-use xynolog::gateway_http::{self, EMIT_ON_BUS, GET_CURRENT_USER, IDEMPOTENCY_KEY, Method, Route};
+use xynolog::gateway_http::{
+    self, EMIT_ON_BUS, GET_CURRENT_USER, Method, REQUEST_HEADER_IDEMPOTENCY_KEY, Route,
+};
 use xynolog::retry::{self, RetryFacts, retry_after, retry_with_backoff};
 use xynolog::timing;
 use xynolog::transport::{
@@ -342,9 +344,11 @@ impl Shared {
                 }
             }
             let request = request.build();
-            let keyed = request
-                .as_ref()
-                .is_ok_and(|request| request.headers().contains_key(IDEMPOTENCY_KEY));
+            let keyed = request.as_ref().is_ok_and(|request| {
+                request
+                    .headers()
+                    .contains_key(REQUEST_HEADER_IDEMPOTENCY_KEY)
+            });
             let sending = async {
                 match request {
                     Ok(request) => self.http.execute(request).await,
@@ -548,7 +552,7 @@ impl Shared {
                     .http
                     .request(method_of(&EMIT_ON_BUS), &url)
                     .bearer_auth(sent.unwrap_or_default())
-                    .header(IDEMPOTENCY_KEY, key.as_str())
+                    .header(REQUEST_HEADER_IDEMPOTENCY_KEY, key.as_str())
                     .timeout(timing::EMIT_TIMEOUT)
                     .header(reqwest::header::CONTENT_TYPE, "application/json")
                     .body(body.clone());

@@ -864,6 +864,62 @@ let unions =
           };
         ];
       ] );
+    ( "Root",
+      [
+        [
+          {
+            kind = Object_kind;
+            required =
+              [ "placement"; "path"; "present"; "registered"; "running" ];
+            allowed =
+              Some
+                [
+                  "placement";
+                  "path";
+                  "present";
+                  "current";
+                  "registered";
+                  "running";
+                  "lastUsed";
+                  "did";
+                  "siteName";
+                  "identityError";
+                  "config";
+                  "configs";
+                ];
+            fixed =
+              [
+                ("placement", [ Text_value "local" ]);
+                ("current", [ Text_value "cwd"; Text_value "xynolog-root" ]);
+              ];
+            values = None;
+          };
+        ];
+        [
+          {
+            kind = Object_kind;
+            required =
+              [ "placement"; "repo"; "codespace"; "registered"; "running" ];
+            allowed =
+              Some
+                [
+                  "placement";
+                  "repo";
+                  "codespace";
+                  "registered";
+                  "running";
+                  "did";
+                  "siteName";
+                  "codespaceState";
+                  "forwardPort";
+                  "forwarded";
+                  "reachable";
+                ];
+            fixed = [ ("placement", [ Text_value "codespace" ]) ];
+            values = None;
+          };
+        ];
+      ] );
     ( "Graph_config",
       [
         [

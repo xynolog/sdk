@@ -381,7 +381,7 @@ func named(ctx context.Context, config AgentConfig, token string) (api.UserId, e
 		return api.UserId{}, transportErrorWithoutResponse(fmt.Sprintf("%s ended before its answer did: %v", target, err), api.TransportErrorCodeUnavailable)
 	}
 	if response.StatusCode < 200 || response.StatusCode > 299 {
-		wait, hasWait := RetryAfter(response.Header.Get(HeaderRetryAfter))
+		wait, hasWait := RetryAfter(response.Header.Get(ResponseHeaderRetryAfter))
 		return api.UserId{}, refusal(fmt.Sprintf("the gateway did not name the agent (HTTP %d)", response.StatusCode), response.StatusCode, wait, hasWait, answered)
 	}
 	user, read := required.ReadAs[api.UserResponse](answered)

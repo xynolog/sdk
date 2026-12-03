@@ -24,6 +24,7 @@ one task, in order, so the state has one writer.
 """
 
 import asyncio
+import math
 from collections import OrderedDict
 from collections.abc import Mapping
 from contextlib import suppress
@@ -31,7 +32,8 @@ from dataclasses import dataclass
 from typing import Final, Protocol, final
 
 import httpx
-from pydantic import JsonValue, TypeAdapter, ValidationError
+from pydantic import JsonValue, ValidationError
+from pydantic_core import from_json
 
 from xynolog import telemetry
 from xynolog._bus_log import bus_lingered, bus_log
@@ -45,7 +47,7 @@ from xynolog.http.gateway_http import (
     BUS_FRAME_CORRELATION_ID,
     BUS_FRAME_PAYLOAD,
     BUS_FRAME_SCOPE,
-    RETRY_AFTER,
+    RESPONSE_HEADER_RETRY_AFTER,
     SUBSCRIBE_TO_BUS,
     SUBSCRIBE_TO_BUS_ANSWERS,
     SUBSCRIBE_TO_BUS_SENDS,
@@ -53,7 +55,7 @@ from xynolog.http.gateway_http import (
 from xynolog.http.sse import SseParser
 from xynolog.identifiers import ResourceId
 from xynolog.model import json_text
-from xynolog.required import as_read, read_as, said
+from xynolog.required import UNDECODED, as_read, decoded_as, read_as, said
 from xynolog.resume import is_place
 from xynolog.retry import equal_jitter, retry_after_ms
 from xynolog.timing import DEGRADED_THRESHOLD_MS, MAX_RECONNECT_MS, RECONNECT_DEBOUNCE_MS, TransportTiming
@@ -109,18 +111,51 @@ class Unaddressed:
     fault: Fault
 
 
+def _past_double(value: JsonValue, way: str) -> str | None:
+    """The way to the first number `value` holds, in the order the line holds them, that rounds past the greatest finite double.
+
+    Such a number, which no SDK can hold (I-JSON, RFC 7493 § 2.2), is read as
+    an infinity, or as an integer `float` cannot round. Its way is `way` and
+    the names of the members it is within, joined by dots, an array adding no
+    step. None when `value` holds no such number.
+    """
+    match value:
+        case bool() | str() | None:
+            return None
+        case int():
+            try:
+                float(value)
+            except OverflowError:
+                return way
+            return None
+        case float():
+            return way if math.isinf(value) else None
+        case list():
+            return next((found for item in value if (found := _past_double(item, way)) is not None), None)
+        case dict():
+            return next((found for name, member in value.items() if (found := _past_double(member, f"{way}.{name}")) is not None), None)
+
+
 def carried(data: str) -> BusFrame | FrameRefusal | Unaddressed:
     """`data` read as a frame; or, refused for its first fault, its refusal for the readers it names, or that it names none.
 
-    A frame carries what BusFrame names and nothing more.
+    A frame carries what BusFrame names and nothing more. One BusFrame allows
+    whose payload holds a number no double holds is refused for that number,
+    `malformed`. A refusal whose payload holds one carries no payload.
     """
-    read = read_as(BusFrame, data, BusFrame.model_validate)
-    if not isinstance(read, Fault):
-        return read
     try:
-        value = _JSON.validate_json(data)
-    except ValidationError:
-        return Unaddressed(read)
+        # A line is held to JSON itself: `NaN` and `Infinity` are no JSON.
+        value: JsonValue = from_json(data, allow_inf_nan=False)
+    except ValueError:
+        return Unaddressed(UNDECODED)
+    read = decoded_as(BusFrame, value, BusFrame.model_validate)
+    if not isinstance(read, Fault):
+        member = _past_double(read.payload, BUS_FRAME_PAYLOAD)
+        if member is None:
+            return read
+        return FrameRefusal(
+            channel=read.channel, member=member, reason="malformed", payload=None, scope=read.scope, correlation_id=read.correlation_id
+        )
     if not isinstance(value, dict):
         return Unaddressed(read)
     channel, scope, correlation_id = value.get(BUS_FRAME_CHANNEL), value.get(BUS_FRAME_SCOPE), value.get(BUS_FRAME_CORRELATION_ID)
@@ -128,29 +163,14 @@ def carried(data: str) -> BusFrame | FrameRefusal | Unaddressed:
         return Unaddressed(read)
     # Carried whenever it can be read: when it is what BusFrame allows, a text of at least one character.
     carries = correlation_id if isinstance(correlation_id, str) and correlation_id != "" else None
+    payload = value.get(BUS_FRAME_PAYLOAD)
+    given = None if _past_double(payload, BUS_FRAME_PAYLOAD) is not None else payload
     if BUS_FRAME_SCOPE not in value:
-        return FrameRefusal(
-            channel=channel,
-            member=read.member,
-            reason=read.reason,
-            payload=value.get(BUS_FRAME_PAYLOAD),
-            scope=None,
-            correlation_id=carries,
-        )
+        return FrameRefusal(channel=channel, member=read.member, reason=read.reason, payload=given, scope=None, correlation_id=carries)
     held = ResourceId.parse(scope) if isinstance(scope, str) else None
     if held is None:
         return Unaddressed(read)
-    return FrameRefusal(
-        channel=channel,
-        member=read.member,
-        reason=read.reason,
-        payload=value.get(BUS_FRAME_PAYLOAD),
-        scope=held,
-        correlation_id=carries,
-    )
-
-
-_JSON: Final = TypeAdapter[JsonValue](JsonValue)
+    return FrameRefusal(channel=channel, member=read.member, reason=read.reason, payload=given, scope=held, correlation_id=carries)
 
 
 @final
@@ -591,14 +611,8 @@ class Stream:
             scope=read.scope,
             trace=telemetry.received(read.channel, read.scope, sent_under),
         )
-        # Written in the trace the frame is delivered in. A payload the line refuses, one holding what JSON has no
-        # text for, is still delivered.
-        try:
-            bus_log("RECV", frame.channel, frame.payload, scope=frame.scope, correlation_id=frame.correlation_id, trace=frame.trace)
-        except ValueError as refused:
-            self._failures.deliver(
-                TransportError("error", f"the stream carried a payload on {frame.channel} the bus log refuses: {refused}")
-            )
+        # Written in the trace the frame is delivered in.
+        bus_log("RECV", frame.channel, frame.payload, scope=frame.scope, correlation_id=frame.correlation_id, trace=frame.trace)
         if conn in self._superseded:
             # What closing a retired connection at once would have lost.
             bus_lingered(frame.channel)
@@ -766,4 +780,4 @@ async def _refusal(response: httpx.Response, deadline_ms: int) -> TransportError
         stated = "" if isinstance(words, Fault) else f": {words.error}"
     except (httpx.HTTPError, TimeoutError):
         stated = ""
-    return refusal(f"SSE connect failed: {status}{stated}", status, body, retry_after_ms(response.headers.get(RETRY_AFTER)))
+    return refusal(f"SSE connect failed: {status}{stated}", status, body, retry_after_ms(response.headers.get(RESPONSE_HEADER_RETRY_AFTER)))

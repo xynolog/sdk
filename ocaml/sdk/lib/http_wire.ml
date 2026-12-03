@@ -99,7 +99,7 @@ let sleep t = Retry.sleep_ms t.clock
 
 let retry_after headers =
   Option.bind
-    (header Gateway_http.Header.retry_after headers)
+    (header Gateway_http.Response_header.retry_after headers)
     Retry.retry_after_ms
   |> Option.fold ~none:0. ~some:float
 
@@ -143,7 +143,7 @@ let exchange t ~auth ?timeout_ms ?(headers = []) ?(body = whole "")
     ?(attempts = 1) ?(initial_delay = 0) ?(max_delay = 0) ?(jitter = false)
     (meth, path) read =
   let keyed =
-    Option.is_some (header Gateway_http.Header.idempotency_key headers)
+    Option.is_some (header Gateway_http.Request_header.idempotency_key headers)
   in
   let initial = if auth then Session.credential t.session else None in
   let rec attempt token renewed left delay =
@@ -292,7 +292,7 @@ let posted t ?scope ?correlation_id ?trace channel source encoded =
         ~headers:
           ([
              ("content-type", Gateway_http.Media.emit_on_bus_sends);
-             (Gateway_http.Header.idempotency_key, t.key ());
+             (Gateway_http.Request_header.idempotency_key, t.key ());
            ]
           @ sent_in trace)
         ~attempts:retry.attempts ~initial_delay:retry.initial_delay_ms
@@ -739,7 +739,7 @@ let put t (request : Records.Put_binary_request.t) ~on_progress =
                ( "content-type",
                  Gateway_http.Media.upload_resource_sends ^ "; boundary="
                  ^ boundary );
-               (Gateway_http.Header.idempotency_key, key);
+               (Gateway_http.Request_header.idempotency_key, key);
              ]
             @ sent_in trace)
           ~attempts:2 ~initial_delay:Client_timing.request_retry_pause_ms

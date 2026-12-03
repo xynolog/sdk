@@ -8,6 +8,10 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `controlServiceGroups`, Protocol's `control/service-groups.json`: the group
+  each service role is in, as `xynolog status` shows them together and
+  `--group` starts and stops them, each group's roles in the order status reads
+  them.
 - `Bus.answer(_:_:handle:)`, Protocol's `wire.answer` (bus/answer-cases.json):
   answers one request of an operation, as a typed read of its request channel
   gave it, under its correlation id. A delivered request is handed to the
@@ -130,6 +134,39 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** Protocol 5c4b99d: a `Root` is one of two, told apart by its
+  `placement`: a `LocalRoot`, a clone on this machine, which always states its
+  path and whether it is present; or a `CodespaceRoot`, a codespace stack,
+  which states its repository and codespace. Each holds only what its placement
+  has, where one record held each member as optional.
+- **Breaking:** a service is named by a `ServiceRole`, not a text:
+  `LogRecord.service` and `LogsFollowResult.services` hold them.
+- **Breaking:** the gateway's headers are two groups, those its operations are
+  asked with (`GatewayRequestHeader`) and those they answer with
+  (`GatewayResponseHeader`), in place of `GatewayHeader`. A `Binary` runs
+  Protocol's `json/binary-cases.json`.
+- **Breaking:** the SDK takes Protocol 539279b (protocol#164, protocol#166).
+  `HttpTransport`'s stream refuses a frame whose payload holds a number that
+  rounds past the greatest finite double to an infinity (`1e400`, `-1e400`,
+  an integer of 400 digits), `malformed` at the member that holds it, where
+  JSONDecoder refused the whole line and the failure report was told it was
+  no frame. The member is named as any fault's is, an array adding no step
+  (`payload.items.share`). A fault of the frame's own is found first, and of
+  two such numbers the first the line holds. The refusal goes to the
+  channel's readers as `Carried.refused` and `Heard.refused`, its
+  `FrameRefusal` with no `payload`, as any refusal of a frame whose payload
+  holds such a number, and a request awaiting the frame's correlation id
+  fails at once. `1.7976931348623157e308` is delivered.
+- A frame whose payload holds a number that rounds to zero (`1e-400`,
+  `-1e-400`, `2e-324`) is delivered with that zero, `-0` for a negative one.
+  JSONDecoder refused the whole line, and the failure report was told it was
+  no frame.
+- **Breaking:** the SDK takes protocol#163 and protocol#165. Every integer
+  Protocol states has a least value, so a typed read and the Required table
+  refuse one below it: a count, size, index or delay below 0; an `attempt`,
+  a page, a format version, a sequence number or a `limit` below 1; a
+  `RequestId` below -(2^53 - 1). `ConformanceFailure.status` and
+  `ConformanceStepWire.status` are `HttpStatus?`, where they were `Int?`.
 - The Required table states a `Binary` text (`format: binary`) as the
   base64 of its bytes (RFC 4648 §4): padded to a whole four, and the bits a
   padded last four leaves unused zero. A value whose `Binary` member is any
@@ -700,6 +737,11 @@ the coming release's, and gathers its changes as they land.
   strings escaped as JSONEncoder escapes them. The store's tests run
   Protocol's `layout` table: the text written for each document, and each file
   the store never writes over.
+- A read of the sign-in store fails on a file that is no document, one that
+  holds a number no double holds (`1e400`) anywhere among them, as Protocol
+  now states (protocol#168); the store's read refused it already, and its
+  tests check that each `layout` row it never writes over is not read
+  either. Forgetting a stack held as JSON `null` removes it, as before.
 - The SDK now depends only on OpenTelemetry's `opentelemetry-swift` 3.0.0,
   which again holds `OpenTelemetryApi` and `OpenTelemetrySdk`.
   `opentelemetry-swift-core` is no longer a dependency; OpenTelemetry has

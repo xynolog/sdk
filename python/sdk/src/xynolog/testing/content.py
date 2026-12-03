@@ -20,7 +20,6 @@ from xynolog.identifiers import ResourceId
 from xynolog.transport import ContentTransport, Upload
 from xynolog.types import (
     AnchoredTextAnswer,
-    Binary,
     CreateResourceResponse,
     GetAnnotationsResponse,
     GetResourceResponse,
@@ -180,7 +179,7 @@ class InMemoryContent(ContentTransport):
             except SourceFailed as failed:
                 raise unsent(f"InMemoryContent: the upload of {request.name}", failed) from failed.error
             resource_id = ResourceId(f"test-content-{len(self._stored) + 1}")
-            self._stored[resource_id] = ResourceRepresentation(data=Binary(data), content_type=request.format)
+            self._stored[resource_id] = ResourceRepresentation(data=data, content_type=request.format)
             self._calls.append(PutBinary(request, data))
             report(
                 UploadProgressProgress(phase="progress", bytes_uploaded=len(data))

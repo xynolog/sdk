@@ -50,9 +50,10 @@ func NewSignInStore(path string) *SignInStore { return &SignInStore{path: path} 
 func (s *SignInStore) Path() string { return s.path }
 
 // read is the document as it is now, each member as it was written. A file
-// that is not there holds nothing; one that is not a JSON object is an error,
-// never an empty document: a writer that took it for empty would replace
-// sign-ins it could not read.
+// that is not there holds nothing; one that is not a JSON object, or that
+// holds anywhere a number no double holds (1e400), is an error, never an
+// empty document: a writer that took it for empty would replace sign-ins it
+// could not read.
 func (s *SignInStore) read() (map[string]json.RawMessage, error) {
 	b, err := os.ReadFile(s.path)
 	if errors.Is(err, fs.ErrNotExist) {
@@ -64,6 +65,12 @@ func (s *SignInStore) read() (map[string]json.RawMessage, error) {
 	var document map[string]json.RawMessage
 	if err := json.Unmarshal(b, &document); err != nil || document == nil {
 		return nil, fmt.Errorf("%s is not a JSON object", s.path)
+	}
+	// encoding/json refuses a number no float64 holds as it decodes one, as
+	// storeText decodes the document to write it.
+	var decoded any
+	if err := json.Unmarshal(b, &decoded); err != nil {
+		return nil, fmt.Errorf("%s holds a number no double holds", s.path)
 	}
 	return document, nil
 }

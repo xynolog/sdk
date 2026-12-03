@@ -25,7 +25,8 @@ use xynolog::timing::{ClientTiming, TransportTiming};
 use xynolog::types::{
     ConformanceDriverLine, ConformanceDriverLineAbandoned, ConformanceDriverLineFailed,
     ConformanceDriverLineMisuse, ConformanceDriverLineOk, ConformanceDriverLineReady,
-    ConformanceDriverLineUnsupported, ConformanceFailure, InvalidIdentifier, RetryBudget,
+    ConformanceDriverLineUnsupported, ConformanceFailure, HttpStatus, InvalidIdentifier,
+    RetryBudget,
 };
 
 pub type Arguments = Map<String, Value>;
@@ -87,7 +88,7 @@ fn said(line: &ConformanceDriverLine) -> String {
 pub fn failure(code: &str, status: Option<u16>, detail: String) -> ConformanceFailure {
     ConformanceFailure {
         code: Some(code.to_owned()),
-        status: status.map(i64::from),
+        status: status.map(HttpStatus),
         ..ConformanceFailure::new(detail)
     }
 }

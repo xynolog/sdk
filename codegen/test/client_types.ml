@@ -17,7 +17,8 @@ let schema text =
 let model client_secret_form =
   {
     G.routes = [];
-    headers = [];
+    asked = [];
+    answered = [];
     upload_fields = [];
     client_secret_form;
     bus_frame = [];

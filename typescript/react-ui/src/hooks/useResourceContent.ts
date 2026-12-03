@@ -46,14 +46,13 @@ export function useResourceContent(
     let cancelled = false;
     client.browse
       .resourceRepresentation(rUri)
-      .then(async ({ data, contentType }) => {
-        const bytes = await data.arrayBuffer();
+      .then(({ data, contentType }) => {
         if (cancelled) return;
         setOutcome({
           client,
           rUri,
           mediaType,
-          result: { content: decodeWithCharset(bytes, contentType) },
+          result: { content: decodeWithCharset(data, contentType) },
         });
       })
       .catch((err) => {

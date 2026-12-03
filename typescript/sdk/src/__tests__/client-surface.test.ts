@@ -307,7 +307,7 @@ function recordingContent(calls: Recorded[]): IContentTransport {
     },
     async getBinary(id) {
       read('getBinary', id);
-      return { data: Binary(new Blob([])), contentType: 'text/plain' };
+      return { data: Binary(new Uint8Array()), contentType: 'text/plain' };
     },
     async getBinaryStream(id) {
       read('getBinaryStream', id);

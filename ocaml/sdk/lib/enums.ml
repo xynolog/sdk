@@ -333,6 +333,69 @@ module Service_group = struct
     | _ -> None
 end
 
+module Service_role = struct
+  type t =
+    | Gateway
+    | Archivist
+    | Dispatcher
+    | Messaging
+    | Librarian
+    | Smelter
+    | Weaver
+    | Graph
+    | Vectors
+    | Identity
+    | Identity_store
+    | Browser
+    | Worker
+    | Inference
+    | Embedding
+    | Collector
+    | Traces
+    | Metrics
+
+  let to_string = function
+    | Gateway -> "gateway"
+    | Archivist -> "archivist"
+    | Dispatcher -> "dispatcher"
+    | Messaging -> "messaging"
+    | Librarian -> "librarian"
+    | Smelter -> "smelter"
+    | Weaver -> "weaver"
+    | Graph -> "graph"
+    | Vectors -> "vectors"
+    | Identity -> "identity"
+    | Identity_store -> "identity-store"
+    | Browser -> "browser"
+    | Worker -> "worker"
+    | Inference -> "inference"
+    | Embedding -> "embedding"
+    | Collector -> "collector"
+    | Traces -> "traces"
+    | Metrics -> "metrics"
+
+  let of_string = function
+    | "gateway" -> Some Gateway
+    | "archivist" -> Some Archivist
+    | "dispatcher" -> Some Dispatcher
+    | "messaging" -> Some Messaging
+    | "librarian" -> Some Librarian
+    | "smelter" -> Some Smelter
+    | "weaver" -> Some Weaver
+    | "graph" -> Some Graph
+    | "vectors" -> Some Vectors
+    | "identity" -> Some Identity
+    | "identity-store" -> Some Identity_store
+    | "browser" -> Some Browser
+    | "worker" -> Some Worker
+    | "inference" -> Some Inference
+    | "embedding" -> Some Embedding
+    | "collector" -> Some Collector
+    | "traces" -> Some Traces
+    | "metrics" -> Some Metrics
+    | _ -> None
+end
+
 module Stack_api_version = struct
   type t = Xynolog_org_v1alpha1
 

@@ -460,6 +460,9 @@ func TestEveryLayoutIsTheTables(t *testing.T) {
 				if _, err := os.Stat(store.Path() + ".tmp"); !errors.Is(err, fs.ErrNotExist) {
 					t.Errorf("%s: a temporary file was left beside it", c.Why)
 				}
+				if _, _, err := store.SignIn("local:gone"); err == nil {
+					t.Errorf("%s: a read took the file for a store", c.Why)
+				}
 				return
 			}
 			if forgot != nil {

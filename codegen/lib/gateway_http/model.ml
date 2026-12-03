@@ -2,7 +2,8 @@
    each operation of openapi.json's paths, by its operationId, with its
    method, its path (a parameter left as [{name}], for the SDK to fill), the
    media type it sends and the one it answers with; every header the
-   gateway's operations name, asked or answered; the members of an upload
+   gateway's operations name, those they are asked with apart from those they
+   answer with, a header of both in both; the members of an upload
    (ResourceUpload); the form a service account posts with a client secret
    (session/ClientSecretForm.json), its grant the client assertion's; the
    members of a bus frame (BusFrame); and where each credential the gateway
@@ -37,7 +38,12 @@ and api_key = { in_ : Openapi.location; name : string }
 
 type t = {
   routes : route list;
-  headers : string list;  (** Each named once, as the document spells it. *)
+  asked : string list;
+      (** The headers the gateway's operations are asked with, each named once,
+          as the document spells it. *)
+  answered : string list;
+      (** The headers the gateway's operations answer with, each named once, as
+          the document spells it. *)
   upload_fields : upload_field list;  (** In the schema's order. *)
   client_secret_form : form_member list;  (** In the schema's order. *)
   bus_frame : string list;
@@ -140,6 +146,11 @@ let operations (spec : Spec.t) =
     spec.gateway.paths
   |> Result.map List.concat
 
+let named headers =
+  List.sort_uniq
+    (fun a b -> compare (String.lowercase_ascii a) (String.lowercase_ascii b))
+    headers
+
 let headers spec operations =
   let* answered =
     each
@@ -162,14 +173,10 @@ let headers spec operations =
         List.filter_map
           (fun (p : Openapi.parameter) ->
             match p.in_ with Header -> Some p.name | Path | Query -> None)
-          (Option.value o.parameters ~default:[]))
+          (Operation_parameters.of_operation spec o))
       operations
   in
-  Ok
-    (List.sort_uniq
-       (fun a b ->
-         compare (String.lowercase_ascii a) (String.lowercase_ascii b))
-       (asked @ List.concat (List.concat answered)))
+  Ok (named asked, named (List.concat (List.concat answered)))
 
 let members (spec : Spec.t) file =
   match List.assoc_opt file spec.schemas with
@@ -273,7 +280,7 @@ let derive (spec : Spec.t) =
         route spec file path method_ operation)
       operations
   in
-  let* headers = headers spec operations in
+  let* asked, answered = headers spec operations in
   let* upload_fields =
     let file = "components/schemas/ResourceUpload.json" in
     let* names = members spec file in
@@ -297,4 +304,13 @@ let derive (spec : Spec.t) =
         | _, _ -> None)
       spec.gateway.components.security_schemes
   in
-  Ok { routes; headers; upload_fields; client_secret_form; bus_frame; api_keys }
+  Ok
+    {
+      routes;
+      asked;
+      answered;
+      upload_fields;
+      client_secret_form;
+      bus_frame;
+      api_keys;
+    }

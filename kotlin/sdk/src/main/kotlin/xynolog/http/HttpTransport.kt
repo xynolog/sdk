@@ -134,7 +134,7 @@ public class HttpTransport @JvmOverloads constructor(
             val request = exchange.request(EMIT_ON_BUS.path, sent)
                 .method(EMIT_ON_BUS.method, body.toByteArray().toRequestBody())
                 .header("Content-Type", EMIT_ON_BUS_SENDS)
-                .header(IDEMPOTENCY_KEY, key)
+                .header(REQUEST_HEADER_IDEMPOTENCY_KEY, key)
                 .build()
             val failure = try {
                 when (val response = withTimeoutOrNull(Timings.EMIT_TIMEOUT_MS) { http.read(request) }) {
@@ -142,7 +142,7 @@ public class HttpTransport @JvmOverloads constructor(
                     else -> {
                         val status = response.status
                         if (status in 200..299) return accepted(response.body)
-                        val stated = retryAfterMs(response.header(RETRY_AFTER))
+                        val stated = retryAfterMs(response.header(RESPONSE_HEADER_RETRY_AFTER))
                         val message = when (val words = said(response.body)) {
                             null -> "${EMIT_ON_BUS.path} $status"
                             else -> "${EMIT_ON_BUS.path} $status: $words"

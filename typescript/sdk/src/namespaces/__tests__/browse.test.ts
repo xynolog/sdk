@@ -170,7 +170,7 @@ function makeContent(): IContentTransport {
   return {
     putBinary: vi.fn(),
     getBinary: vi.fn().mockResolvedValue({
-      data: new Blob([]),
+      data: new Uint8Array(),
       contentType: 'text/plain',
     }),
     getBinaryStream: vi.fn().mockResolvedValue({

@@ -80,8 +80,11 @@ let table : t =
         name must be (`propertyNames`), a name that is not being a fault of \
         that member. A member that holds null is carried, and null is a fault \
         of that member when its schema does not allow null. A pattern is read \
-        as ECMA-262 reads it, its groups and alternatives among it. A value of \
-        a union none of whose variants it is has the first variant's fault. A \
+        as ECMA-262 reads it, its groups and alternatives among it. A text a \
+        schema states is a code (`x-xynolog-codes`) is one of the codes of the \
+        vocabularies of errors/codes.json it names: any other text is not what \
+        it allows, though it be a code of another vocabulary. A value of a \
+        union none of whose variants it is has the first variant's fault. A \
         CASE is a value read as the schema `schema` names, the stem of its \
         file under specs/src: one that is read, or one `refused`: true, with \
         its first fault's `member` and `reason`. Protocol's own validator \
@@ -331,6 +334,67 @@ let table : t =
          (Shape_accepted
             ({
                why =
+                 "a request id is an integer as low as every SDK holds \
+                  exactly: -(2^53 - 1), its schema's least, is read";
+               schema = "RequestId";
+               value = `Int (-9007199254740991);
+             }
+              : shape_accepted)
+           : cases_item);
+         (Shape_refused
+            ({
+               why =
+                 "a request id below -(2^53 - 1) is below its schema's least, \
+                  and no SDK that holds a number as a double holds it exactly: \
+                  it is malformed";
+               schema = "RequestId";
+               value = `Int (-9007199254740993);
+               refused = true;
+               member = "";
+               reason = (Malformed : frame_refusal_reason);
+             }
+              : shape_refused)
+           : cases_item);
+         (Shape_accepted
+            ({
+               why = "an attempt is counted from 1: a first run's, 1, is read";
+               schema = "JobFailCommand";
+               value =
+                 `Assoc
+                   [
+                     ("resourceId", `String "res-1");
+                     ("jobId", `String "job-1");
+                     ("jobType", `String "mark");
+                     ("attempt", `Int 1);
+                     ("error", `String "the provider is gone");
+                   ];
+             }
+              : shape_accepted)
+           : cases_item);
+         (Shape_refused
+            ({
+               why =
+                 "an attempt is counted from 1: an attempt of 0 is below its \
+                  least, and is malformed";
+               schema = "JobFailCommand";
+               value =
+                 `Assoc
+                   [
+                     ("resourceId", `String "res-1");
+                     ("jobId", `String "job-1");
+                     ("jobType", `String "mark");
+                     ("attempt", `Int 0);
+                     ("error", `String "the provider is gone");
+                   ];
+               refused = true;
+               member = "attempt";
+               reason = (Malformed : frame_refusal_reason);
+             }
+              : shape_refused)
+           : cases_item);
+         (Shape_accepted
+            ({
+               why =
                  "an inference document names each provider it reaches by a \
                   provider's name";
                schema = "Inference";
@@ -521,6 +585,62 @@ let table : t =
                    ];
                refused = true;
                member = "limit";
+               reason = (Malformed : frame_refusal_reason);
+             }
+              : shape_refused)
+           : cases_item);
+         (Shape_accepted
+            ({
+               why =
+                 "a control failure's data names a code of the control \
+                  vocabulary, which ErrorData's code is a code of: it is read";
+               schema = "ErrorData";
+               value =
+                 `Assoc
+                   [
+                     ("code", `String "control.invalid-params");
+                     ("retryable", `Bool false);
+                   ];
+             }
+              : shape_accepted)
+           : cases_item);
+         (Shape_refused
+            ({
+               why =
+                 "a control failure's data names a code of the bus's \
+                  vocabulary, which ErrorData's code names none of: its code \
+                  is malformed";
+               schema = "ErrorData";
+               value =
+                 `Assoc
+                   [
+                     ("code", `String "bus.timeout"); ("retryable", `Bool true);
+                   ];
+               refused = true;
+               member = "code";
+               reason = (Malformed : frame_refusal_reason);
+             }
+              : shape_refused)
+           : cases_item);
+         (Shape_accepted
+            ({
+               why =
+                 "a request's failure code is a code of the bus's requests, \
+                  one of the two vocabularies it is a code of: it is read";
+               schema = "RequestFailureCode";
+               value = `String "bus.timeout";
+             }
+              : shape_accepted)
+           : cases_item);
+         (Shape_refused
+            ({
+               why =
+                 "a request's failure code that is the launcher's control code \
+                  is a code of neither vocabulary it names: it is malformed";
+               schema = "RequestFailureCode";
+               value = `String "control.failed";
+               refused = true;
+               member = "";
                reason = (Malformed : frame_refusal_reason);
              }
               : shape_refused)

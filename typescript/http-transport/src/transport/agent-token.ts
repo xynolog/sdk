@@ -25,7 +25,7 @@ import {
   retryAfterMs,
   userId,
   withinDeadline,
-  gatewayHeaders,
+  gatewayResponseHeaders,
   gatewayRoutes,
   type ServiceToken,
   type TransportTiming,
@@ -102,7 +102,7 @@ async function named(
       response.status,
       response.statusText,
       answer,
-      retryAfterMs(response.headers.get(gatewayHeaders.retryAfter)),
+      retryAfterMs(response.headers.get(gatewayResponseHeaders.retryAfter)),
     );
   }
   if (!isObject(answer) || !isString(answer['did'])) {

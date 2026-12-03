@@ -381,6 +381,81 @@ let () =
     (Model.of_string "telemetry" = Some Model.Telemetry);
   Alcotest.check Alcotest.bool "Service_group rejects unknown values" true
     (Model.of_string "" = None);
+  let module Model = Xynolog.Enums.Service_role in
+  Alcotest.check Alcotest.string "Service_role encode" "gateway"
+    (Model.to_string Model.Gateway);
+  Alcotest.check Alcotest.bool "Service_role decode" true
+    (Model.of_string "gateway" = Some Model.Gateway);
+  Alcotest.check Alcotest.string "Service_role encode" "archivist"
+    (Model.to_string Model.Archivist);
+  Alcotest.check Alcotest.bool "Service_role decode" true
+    (Model.of_string "archivist" = Some Model.Archivist);
+  Alcotest.check Alcotest.string "Service_role encode" "dispatcher"
+    (Model.to_string Model.Dispatcher);
+  Alcotest.check Alcotest.bool "Service_role decode" true
+    (Model.of_string "dispatcher" = Some Model.Dispatcher);
+  Alcotest.check Alcotest.string "Service_role encode" "messaging"
+    (Model.to_string Model.Messaging);
+  Alcotest.check Alcotest.bool "Service_role decode" true
+    (Model.of_string "messaging" = Some Model.Messaging);
+  Alcotest.check Alcotest.string "Service_role encode" "librarian"
+    (Model.to_string Model.Librarian);
+  Alcotest.check Alcotest.bool "Service_role decode" true
+    (Model.of_string "librarian" = Some Model.Librarian);
+  Alcotest.check Alcotest.string "Service_role encode" "smelter"
+    (Model.to_string Model.Smelter);
+  Alcotest.check Alcotest.bool "Service_role decode" true
+    (Model.of_string "smelter" = Some Model.Smelter);
+  Alcotest.check Alcotest.string "Service_role encode" "weaver"
+    (Model.to_string Model.Weaver);
+  Alcotest.check Alcotest.bool "Service_role decode" true
+    (Model.of_string "weaver" = Some Model.Weaver);
+  Alcotest.check Alcotest.string "Service_role encode" "graph"
+    (Model.to_string Model.Graph);
+  Alcotest.check Alcotest.bool "Service_role decode" true
+    (Model.of_string "graph" = Some Model.Graph);
+  Alcotest.check Alcotest.string "Service_role encode" "vectors"
+    (Model.to_string Model.Vectors);
+  Alcotest.check Alcotest.bool "Service_role decode" true
+    (Model.of_string "vectors" = Some Model.Vectors);
+  Alcotest.check Alcotest.string "Service_role encode" "identity"
+    (Model.to_string Model.Identity);
+  Alcotest.check Alcotest.bool "Service_role decode" true
+    (Model.of_string "identity" = Some Model.Identity);
+  Alcotest.check Alcotest.string "Service_role encode" "identity-store"
+    (Model.to_string Model.Identity_store);
+  Alcotest.check Alcotest.bool "Service_role decode" true
+    (Model.of_string "identity-store" = Some Model.Identity_store);
+  Alcotest.check Alcotest.string "Service_role encode" "browser"
+    (Model.to_string Model.Browser);
+  Alcotest.check Alcotest.bool "Service_role decode" true
+    (Model.of_string "browser" = Some Model.Browser);
+  Alcotest.check Alcotest.string "Service_role encode" "worker"
+    (Model.to_string Model.Worker);
+  Alcotest.check Alcotest.bool "Service_role decode" true
+    (Model.of_string "worker" = Some Model.Worker);
+  Alcotest.check Alcotest.string "Service_role encode" "inference"
+    (Model.to_string Model.Inference);
+  Alcotest.check Alcotest.bool "Service_role decode" true
+    (Model.of_string "inference" = Some Model.Inference);
+  Alcotest.check Alcotest.string "Service_role encode" "embedding"
+    (Model.to_string Model.Embedding);
+  Alcotest.check Alcotest.bool "Service_role decode" true
+    (Model.of_string "embedding" = Some Model.Embedding);
+  Alcotest.check Alcotest.string "Service_role encode" "collector"
+    (Model.to_string Model.Collector);
+  Alcotest.check Alcotest.bool "Service_role decode" true
+    (Model.of_string "collector" = Some Model.Collector);
+  Alcotest.check Alcotest.string "Service_role encode" "traces"
+    (Model.to_string Model.Traces);
+  Alcotest.check Alcotest.bool "Service_role decode" true
+    (Model.of_string "traces" = Some Model.Traces);
+  Alcotest.check Alcotest.string "Service_role encode" "metrics"
+    (Model.to_string Model.Metrics);
+  Alcotest.check Alcotest.bool "Service_role decode" true
+    (Model.of_string "metrics" = Some Model.Metrics);
+  Alcotest.check Alcotest.bool "Service_role rejects unknown values" true
+    (Model.of_string "" = None);
   let module Model = Xynolog.Enums.Stack_api_version in
   Alcotest.check Alcotest.string "Stack_api_version encode"
     "xynolog.org/v1alpha1"

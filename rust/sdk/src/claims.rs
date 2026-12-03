@@ -186,7 +186,7 @@ fn here(message: String) -> XynologError {
 struct Holding {
     record: HeldJobRecord,
     /// Which attempt this is, 1-based.
-    attempt: i64,
+    attempt: u64,
     annotation_id: Option<AnnotationId>,
     budget: JobMetadata,
     /// The trace the reply that handed the job over arrived in, or the one
@@ -579,7 +579,7 @@ impl<V> Held<V> {
     }
 
     /// Which attempt this is, 1-based. Every lifecycle message states it.
-    pub fn attempt(&self) -> i64 {
+    pub fn attempt(&self) -> u64 {
         self.core.holding.attempt
     }
 
@@ -870,7 +870,7 @@ impl HeldJob {
         either!(self, job => job.accepted())
     }
 
-    pub fn attempt(&self) -> i64 {
+    pub fn attempt(&self) -> u64 {
         either!(self, job => job.attempt())
     }
 
@@ -965,10 +965,8 @@ fn description_of(job_type: JobType, params: &JobParams) -> Result<Description, 
 }
 
 /// Which attempt a claimed job's is, 1-based.
-fn attempt_of(metadata: &JobMetadata) -> i64 {
-    i64::try_from(metadata.retry_count)
-        .unwrap_or(i64::MAX)
-        .saturating_add(1)
+fn attempt_of(metadata: &JobMetadata) -> u64 {
+    metadata.retry_count.saturating_add(1)
 }
 
 /// Hold the job a claim was answered with, as its verb's, described as its

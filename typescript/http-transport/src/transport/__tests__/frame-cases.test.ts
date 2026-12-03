@@ -54,7 +54,7 @@ const REFUSED_KEYS = new Set([
   'request',
 ]);
 
-/** The channel every case told to its readers is on, but a request's, read here by type. */
+/** The channel every case told to its readers is on, but a request's and a number's no double holds, read here by type. */
 const READ = 'beckon:focus';
 /** The operation a request's case awaits the reply of, and the reply's channels. */
 const REQUEST = 'browse:resource-requested';
@@ -63,6 +63,34 @@ const REPLIES = ['browse:resource-result', 'browse:resource-failed'] as const;
 const TYPED = [READ, 'browse:resource-failed', 'gather:failed'] as const;
 /** The correlation id a request's case names its request's by. */
 const AWAITED = 'c-1';
+/**
+ * The members of a line a case states as `data`: none for a line that is no
+ * JSON object. One that holds a number no double holds is read here with it
+ * as an infinity, which is all this runner reads of it.
+ */
+function membersOf(data: string): Record<string, unknown> | undefined {
+  let value: unknown;
+  try {
+    value = JSON.parse(data);
+  } catch (error) {
+    if (!(error instanceof SyntaxError)) throw error;
+    return undefined;
+  }
+  return isObject(value) ? value : undefined;
+}
+
+/** Each channel the table's frames and lines name, once: the channels the transport subscribes to. */
+const CHANNELS = [
+  ...new Set(
+    table.cases.flatMap((stated) => {
+      const members: unknown =
+        'frame' in stated ? stated.frame : membersOf(stated.data);
+      const channel = isObject(members) ? members.channel : undefined;
+      return typeof channel === 'string' ? [channel] : [];
+    }),
+  ),
+];
+
 /** The frame each case's line is followed by. */
 const AFTER = { channel: READ, payload: { resourceId: 'after' } };
 
@@ -85,7 +113,7 @@ async function carrying() {
   const stream = createActorStateUnit({
     baseUrl: 'http://localhost:4000',
     token: 'tok',
-    channels: [READ, ...REPLIES, 'gather:failed'],
+    channels: CHANNELS,
     timing: DEFAULT_TRANSPORT_TIMING,
   });
   const told: { code: string; message: string }[] = [];
@@ -207,12 +235,28 @@ describe('frame-cases.json', () => {
       const request =
         stated.request === undefined ? undefined : await asking(bus);
       const sent = 'frame' in stated ? stated.frame : undefined;
-      const members = isObject(sent) ? sent : undefined;
+      const members =
+        'data' in stated
+          ? membersOf(stated.data)
+          : isObject(sent)
+            ? sent
+            : undefined;
       // The request's own correlation id, in place of the one the case names it by.
-      const frame =
-        request !== undefined && members?.['correlationId'] === AWAITED
-          ? { ...members, correlationId: request.correlationId }
-          : sent;
+      const awaited =
+        request !== undefined && members?.['correlationId'] === AWAITED;
+      const line =
+        'data' in stated
+          ? awaited
+            ? stated.data.replace(
+                `"correlationId":"${AWAITED}"`,
+                `"correlationId":"${request.correlationId}"`,
+              )
+            : stated.data
+          : JSON.stringify(
+              awaited
+                ? { ...members, correlationId: request.correlationId }
+                : sent,
+            );
       const named =
         'correlationId' in stated ? stated.correlationId : undefined;
       const carried =
@@ -220,17 +264,12 @@ describe('frame-cases.json', () => {
           ? request.correlationId
           : named;
       const channel: keyof EventMap =
-        members?.['channel'] === REPLIES[0] ? REPLIES[0] : READ;
+        REPLIES.find((reply) => reply === members?.['channel']) ?? READ;
 
       const heard: Heard<EventMap[keyof EventMap]>[] = [];
       const reading = bus.frames(channel).subscribe((one) => heard.push(one));
       const after = firstValueFrom(bus.frames(READ).pipe(filter(isAfter)));
-      sse.push(
-        sseChunk(
-          'bus-event',
-          'data' in stated ? stated.data : JSON.stringify(frame),
-        ),
-      );
+      sse.push(sseChunk('bus-event', line));
       sse.push(sseChunk('bus-event', JSON.stringify(AFTER)));
       await after;
       reading.unsubscribe();
@@ -246,7 +285,9 @@ describe('frame-cases.json', () => {
             channel,
             member: stated.member,
             reason: stated.reason,
-            payload: members?.['payload'],
+            // A line stated as `data` that names its readers holds a number
+            // no double holds, and its refusal carries no payload.
+            ...('data' in stated ? {} : { payload: members?.['payload'] }),
             ...(carried === undefined ? {} : { correlationId: carried }),
           }),
         );

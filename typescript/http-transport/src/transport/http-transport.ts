@@ -31,7 +31,8 @@ import type {
 import {
   KeptForFirstReader,
   TransportError,
-  gatewayHeaders,
+  gatewayRequestHeaders,
+  gatewayResponseHeaders,
   gatewayRoutes,
   relayFrames,
 } from '@xynolog/core';
@@ -128,7 +129,7 @@ function refusalOf(error: HTTPError): APIError {
     response.status,
     response.statusText,
     data,
-    response.headers.get(gatewayHeaders.retryAfter),
+    response.headers.get(gatewayResponseHeaders.retryAfter),
   );
 }
 
@@ -258,7 +259,7 @@ const RETRY: RetryOptions = {
       !RETRY_RULES.transport.retryable({
         status: error.response.status,
         method: error.request.method,
-        keyed: error.request.headers.has(gatewayHeaders.idempotencyKey),
+        keyed: error.request.headers.has(gatewayRequestHeaders.idempotencyKey),
       }))
       ? false
       : undefined,

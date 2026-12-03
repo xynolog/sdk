@@ -30,7 +30,7 @@ export type Table = {
 
 export const table: Table = {
   $comment:
-    "What every SDK's reading of a value finds of it, as a value of a schema Protocol states, as every SDK's reader must. A reader holds a value to what its schema requires of it before it reads it, by the table of each schema's shape the consumer-owned generator derives from the schemas, and finds its first fault as every SDK finds one: a member it lacks (`lacks`), or a value that is not what its schema allows (`malformed`). THE RULE. A value its schema allows is read. One it does not allow is refused for its first fault, named by its way from the value (`member`: the names of the members it is within, and its own, joined by dots; empty for the value itself). What a schema states of an object's members together is held as the table states it: a set of members the object may not carry whole (a `not` of `required`), each member carried that holds null among them; the fewest members it carries (`minProperties`); and what each member's name must be (`propertyNames`), a name that is not being a fault of that member. A member that holds null is carried, and null is a fault of that member when its schema does not allow null. A pattern is read as ECMA-262 reads it, its groups and alternatives among it. A value of a union none of whose variants it is has the first variant's fault. A CASE is a value read as the schema `schema` names, the stem of its file under specs/src: one that is read, or one `refused`: true, with its first fault's `member` and `reason`. Protocol's own validator holds each case: a case that is read is a value the schema allows, and one that is refused a value it does not.",
+    "What every SDK's reading of a value finds of it, as a value of a schema Protocol states, as every SDK's reader must. A reader holds a value to what its schema requires of it before it reads it, by the table of each schema's shape the consumer-owned generator derives from the schemas, and finds its first fault as every SDK finds one: a member it lacks (`lacks`), or a value that is not what its schema allows (`malformed`). THE RULE. A value its schema allows is read. One it does not allow is refused for its first fault, named by its way from the value (`member`: the names of the members it is within, and its own, joined by dots; empty for the value itself). What a schema states of an object's members together is held as the table states it: a set of members the object may not carry whole (a `not` of `required`), each member carried that holds null among them; the fewest members it carries (`minProperties`); and what each member's name must be (`propertyNames`), a name that is not being a fault of that member. A member that holds null is carried, and null is a fault of that member when its schema does not allow null. A pattern is read as ECMA-262 reads it, its groups and alternatives among it. A text a schema states is a code (`x-xynolog-codes`) is one of the codes of the vocabularies of errors/codes.json it names: any other text is not what it allows, though it be a code of another vocabulary. A value of a union none of whose variants it is has the first variant's fault. A CASE is a value read as the schema `schema` names, the stem of its file under specs/src: one that is read, or one `refused`: true, with its first fault's `member` and `reason`. Protocol's own validator holds each case: a case that is read is a value the schema allows, and one that is refused a value it does not.",
   cases: [
     {
       why: "a runner that is somebody else's names where it is reached, and nothing the launcher runs it from",
@@ -201,6 +201,44 @@ export const table: Table = {
       reason: 'malformed',
     },
     {
+      why: "a request id is an integer as low as every SDK holds exactly: -(2^53 - 1), its schema's least, is read",
+      schema: 'RequestId',
+      value: -9007199254740991,
+    },
+    {
+      why: "a request id below -(2^53 - 1) is below its schema's least, and no SDK that holds a number as a double holds it exactly: it is malformed",
+      schema: 'RequestId',
+      value: -9007199254740992,
+      refused: true,
+      member: '',
+      reason: 'malformed',
+    },
+    {
+      why: "an attempt is counted from 1: a first run's, 1, is read",
+      schema: 'JobFailCommand',
+      value: {
+        resourceId: 'res-1',
+        jobId: 'job-1',
+        jobType: 'mark',
+        attempt: 1,
+        error: 'the provider is gone',
+      },
+    },
+    {
+      why: 'an attempt is counted from 1: an attempt of 0 is below its least, and is malformed',
+      schema: 'JobFailCommand',
+      value: {
+        resourceId: 'res-1',
+        jobId: 'job-1',
+        jobType: 'mark',
+        attempt: 0,
+        error: 'the provider is gone',
+      },
+      refused: true,
+      member: 'attempt',
+      reason: 'malformed',
+    },
+    {
       why: "an inference document names each provider it reaches by a provider's name",
       schema: 'Inference',
       value: {
@@ -346,6 +384,38 @@ export const table: Table = {
       },
       refused: true,
       member: 'limit',
+      reason: 'malformed',
+    },
+    {
+      why: "a control failure's data names a code of the control vocabulary, which ErrorData's code is a code of: it is read",
+      schema: 'ErrorData',
+      value: {
+        code: 'control.invalid-params',
+        retryable: false,
+      },
+    },
+    {
+      why: "a control failure's data names a code of the bus's vocabulary, which ErrorData's code names none of: its code is malformed",
+      schema: 'ErrorData',
+      value: {
+        code: 'bus.timeout',
+        retryable: true,
+      },
+      refused: true,
+      member: 'code',
+      reason: 'malformed',
+    },
+    {
+      why: "a request's failure code is a code of the bus's requests, one of the two vocabularies it is a code of: it is read",
+      schema: 'RequestFailureCode',
+      value: 'bus.timeout',
+    },
+    {
+      why: "a request's failure code that is the launcher's control code is a code of neither vocabulary it names: it is malformed",
+      schema: 'RequestFailureCode',
+      value: 'control.failed',
+      refused: true,
+      member: '',
       reason: 'malformed',
     },
   ],

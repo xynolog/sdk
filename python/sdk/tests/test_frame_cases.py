@@ -6,7 +6,8 @@ What the transport delivers, what a typed read of the case's channel is given,
 what the failure report is told, and what becomes of a reply awaited by the
 correlation id a request's case names are each held to the case. A frame
 delivered on a failure's channel is read by type too, and what is read is
-held to the case's `read`.
+held to the case's `read`. A refused case on a reply's or a failure's
+channel is read by type on it, the channel taken from its frame or its line.
 """
 
 import asyncio
@@ -15,7 +16,7 @@ from typing import Final, Literal
 import pytest
 from aio import run, soon, turns
 from gateway_server import GatewayServer
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, JsonValue, TypeAdapter, ValidationError
 from spec import SPEC, JsonObject
 
 from xynolog.bus import Bus, Heard, Typed
@@ -61,7 +62,7 @@ class RefusedFrame(BaseModel, frozen=True, extra="forbid"):
 
 
 class RefusedLine(BaseModel, frozen=True, extra="forbid"):
-    """A `data` line that is no JSON, which the reader refuses as malformed."""
+    """A `data` line refused as it is written: one that is no JSON, or one that holds a number no double holds."""
 
     why: str
     data: str
@@ -69,6 +70,10 @@ class RefusedLine(BaseModel, frozen=True, extra="forbid"):
     member: str
     reason: Reason
     told: Told
+    correlation_id: str | None = Field(default=None, alias="correlationId")
+    """The correlation id its refusal carries, when it carries one."""
+    request: Request | None = None
+    """What becomes of a reply awaited by `AWAITED` on the line's channel when the line is carried, when the case says."""
 
 
 class Table(BaseModel, frozen=True):
@@ -85,11 +90,11 @@ QUICK: Final = TransportTiming(
 REPLY: Final = BROWSE_RESOURCE_REQUESTED.result
 """The channel of the reply a request's case awaits, which it is read on by type."""
 FAILED: Final = BROWSE_RESOURCE_REQUESTED.failure
-CHANNELS: Final = (BECKON_FOCUS.name, REPLY.name, FAILED.name, GATHER_FAILED.name)
 AWAITED: Final = "c-1"
 """The correlation id a request's case names the reply it awaits by."""
 AFTER: Final[JsonObject] = {"channel": BECKON_FOCUS.name, "payload": {"resourceId": "after"}}
 """The frame each case's line is followed by."""
+_JSON: Final = TypeAdapter[JsonValue](JsonValue)
 
 
 def said(member: str, reason: Reason) -> str:
@@ -109,24 +114,48 @@ def stated(frame: Frame) -> JsonObject:
     return line
 
 
+def members_of(case: DeliveredFrame | RefusedFrame | RefusedLine) -> JsonObject:
+    """The members of a case's frame, or of its line: none for a line that is no JSON object.
+
+    A number no double holds is read here as an infinity, or as an integer
+    no float holds, which is all this runner reads of it.
+    """
+    if isinstance(case, DeliveredFrame | RefusedFrame):
+        return case.frame
+    try:
+        value = _JSON.validate_json(case.data)
+    except ValidationError:
+        return {}
+    return value if isinstance(value, dict) else {}
+
+
+CHANNELS: Final = tuple(dict.fromkeys(channel for case in TABLE.cases if isinstance(channel := members_of(case).get("channel"), str)))
+"""Each channel the table's frames and lines name, once: the channels the transport subscribes to."""
+
+
 def read_on(case: RefusedFrame | RefusedLine) -> str:
-    """The channel a case is read on by type: a request's case on its reply's, every other on `beckon:focus`."""
-    return REPLY.name if isinstance(case, RefusedFrame) and case.frame.get("channel") == REPLY.name else BECKON_FOCUS.name
+    """The channel a case is read on by type: a reply's or a failure's for a case on one, every other on `beckon:focus`."""
+    channel = members_of(case).get("channel")
+    return channel if isinstance(channel, str) and channel in (REPLY.name, FAILED.name) else BECKON_FOCUS.name
 
 
-def by_type(bus: Bus, channel: str) -> Typed[BeckonFocusEvent] | Typed[BrowseResourceResult]:
-    return bus.frames(REPLY) if channel == REPLY.name else bus.frames(BECKON_FOCUS)
+def by_type(bus: Bus, channel: str) -> Typed[BeckonFocusEvent] | Typed[BrowseResourceResult] | Typed[CommandError]:
+    if channel == REPLY.name:
+        return bus.frames(REPLY)
+    return bus.frames(FAILED) if channel == FAILED.name else bus.frames(BECKON_FOCUS)
 
 
-def refusal_of(case: RefusedFrame) -> FrameRefusal:
+def refusal_of(case: RefusedFrame | RefusedLine) -> FrameRefusal:
     """The refusal a case told to its readers is given as."""
-    # A frame that carries no payload is refused with none, as is one whose payload is null.
-    scope = case.frame.get("scope")
+    members = members_of(case)
+    scope = members.get("scope")
     return FrameRefusal(
         channel=read_on(case),
         member=case.member,
         reason=case.reason,
-        payload=case.frame.get("payload"),
+        # A frame that carries no payload is refused with none, as is one whose payload is null. A line told to its
+        # readers holds a number no double holds, and its refusal carries no payload.
+        payload=None if isinstance(case, RefusedLine) else members.get("payload"),
         scope=None if scope is None else ResourceId(str(scope)),
         correlation_id=case.correlation_id,
     )
@@ -152,7 +181,7 @@ def test_the_table_has_a_frame_of_each_kind() -> None:
     assert any(case.read is not None for case in DELIVERED)
     assert {case.reason for case in REFUSED} == {"lacks", "malformed"}
     assert {case.told for case in REFUSED} == {"readers", "failure-report"}
-    assert {case.request for case in REFUSED if isinstance(case, RefusedFrame) and case.request is not None} == {"fails", "waits"}
+    assert {case.request for case in REFUSED if case.request is not None} == {"fails", "waits"}
 
 
 def failure_by_type(bus: Bus, channel: str) -> Typed[CommandError] | Typed[GatherFailed]:
@@ -202,7 +231,7 @@ def test_a_refused_frame_is_told_to_whom_the_table_states_for_its_first_fault_an
 ) -> None:
     channel = read_on(case)
 
-    async def scenario() -> tuple[list[Heard[BeckonFocusEvent] | Heard[BrowseResourceResult]], list[TransportError]]:
+    async def scenario() -> tuple[list[Heard[BeckonFocusEvent] | Heard[BrowseResourceResult] | Heard[CommandError]], list[TransportError]]:
         async with (
             GatewayServer() as gateway,
             HttpTransport(gateway.origin, token=Variable[str | None]("t"), channels=CHANNELS, timing=QUICK) as transport,
@@ -216,10 +245,10 @@ def test_a_refused_frame_is_told_to_whom_the_table_states_for_its_first_fault_an
                 await soon(past_after(after))
                 assert transport.state.value == "open", "the stream goes on"
                 await turns()
-                if isinstance(case, RefusedFrame) and case.request == "fails":
+                if case.request == "fails":
                     assert replied.done(), "told at once"
                     assert replied.result() == refusal_of(case)
-                if isinstance(case, RefusedFrame) and case.request == "waits":
+                if case.request == "waits":
                     assert not replied.done(), "told nothing"
                 replied.cancel()
                 await asyncio.gather(replied, return_exceptions=True)
@@ -229,8 +258,7 @@ def test_a_refused_frame_is_told_to_whom_the_table_states_for_its_first_fault_an
 
     before, told = run(scenario())
     if case.told == "readers":
-        assert isinstance(case, RefusedFrame)
-        assert case.frame["channel"] == channel
+        assert members_of(case)["channel"] == channel
         assert before == [refusal_of(case)]
         assert told == []
     else:

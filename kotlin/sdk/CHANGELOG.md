@@ -8,6 +8,10 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `Tables.CONTROL_SERVICE_GROUPS`, Protocol's `control/service-groups.json`:
+  the group each service role is in, as `xynolog status` shows them together
+  and `--group` starts and stops them, each group's roles in the order status
+  reads them.
 - `Bus.answer(operation, asked, handle)`, the wire's `answer`, and
   `answerFuture` for Java: a service answers one request of an operation, as
   bus/answer-cases.json states. A request delivered as its channel's is handed
@@ -128,6 +132,36 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** Protocol 5c4b99d: a `Root` is one of two, told apart by its
+  `placement`: a `LocalRoot`, a clone on this machine, which always states its
+  path and whether it is present; or a `CodespaceRoot`, a codespace stack,
+  which states its repository and codespace. Each holds only what its placement
+  has, where one record held each member as optional.
+- **Breaking:** a service is named by a `ServiceRole`, not a text:
+  `LogRecord.service` and `LogsFollowResult.services` hold them.
+- **Breaking:** a `Binary` is read from and written as the standard base64 of
+  its bytes, padded, as Protocol's `json/binary-cases.json` states, which every
+  SDK runs, where it was written as an array of numbers.
+- The gateway's headers are two groups, those its operations are asked with and
+  those they answer with, which the HTTP transport names.
+- **Breaking:** the SDK takes Protocol 539279b (protocol#164, protocol#166).
+  `HttpTransport`'s stream refuses a frame whose payload holds a number
+  that rounds past the greatest finite double to an infinity (`1e400`,
+  `-1e400`, an integer of 400 digits), `malformed` at the member that holds
+  it, where it delivered the frame with the number kept as its text, read
+  as `Infinity` by `toDouble`. The member is named as any fault's is, an
+  array adding no step (`payload.items.share`). A fault of the frame's own
+  is found first, and of two such numbers the first the line holds. The
+  `Refused` goes to the channel's readers with its `FrameRefusal` carrying
+  no `payload`, as does any refusal of a frame whose payload holds such a
+  number, and a request awaiting the frame's correlation id fails at once.
+  `1.7976931348623157e308` is delivered.
+- **Breaking:** the SDK takes protocol#163 and protocol#165. Every integer
+  Protocol states has a least value, so a typed read and the Required table
+  refuse one below it: a count, size, index or delay below 0; an
+  `attempt`, a page, a format version, a sequence number or a `limit` below
+  1; a `RequestId` below -(2^53 - 1). `ConformanceFailure.status` and
+  `ConformanceStepWire.status` are `HttpStatus?`, where they were `Long?`.
 - The Required table states a `Binary` text (`format: binary`) as the
   base64 of its bytes (RFC 4648 §4): padded to a whole four, and the bits a
   padded last four leaves unused zero. A value whose `Binary` member is any
@@ -728,6 +762,11 @@ the coming release's, and gathers its changes as they land.
   they were read or made, and a number as the JVM prints a double
   (`1.0`, `1.0E21`). The store's tests run Protocol's `layout` table: the
   text written for each document, and each file the store never writes over.
+- **Breaking:** a read of the sign-in store's file that holds, anywhere, a
+  number no double holds (`1e400`) fails, with a `SerializationException`,
+  as a read of a file that holds no JSON object does (protocol#168): a
+  stack's sign-in, the whole document, and the read a forget, keep or
+  renewal makes. Such a file was read, the number kept as its text.
 
 ### Removed
 

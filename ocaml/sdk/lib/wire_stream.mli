@@ -20,7 +20,11 @@ type frame =
       -> frame
 
 (** An event BusFrame does not allow, or whose channel is none of the
-    registry's: what of its route and payload can be read, as it came. *)
+    registry's: what of its route and payload can be read, as it came. A payload
+    holding a number that rounds past the greatest finite double, to an
+    infinity, cannot be given as it came: a frame holding one BusFrame does not
+    allow, [malformed] at the member that holds it, after any fault of the
+    frame's own, and its refusal carries no payload. *)
 type refusal =
   | Invalid_frame of {
       route : route option;

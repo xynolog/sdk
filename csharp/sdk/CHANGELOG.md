@@ -8,6 +8,12 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `ClientTables.ControlServiceGroups`, Protocol's
+  `control/service-groups.json`: the group each service role is in, as `xynolog
+  status` shows them together and `--group` starts and stops them, each group's
+  roles in the order status reads them. `ClientTables` holds the clients'
+  tables, `RetryRules` among them, apart from the tables of Protocol the SDK
+  reads itself.
 - `Bus.AnswerAsync(operation, asked, handle)`, Protocol's `wire.answer`
   (bus/answer-cases.json): a service answers one request of an operation, as
   a typed read of its request channel gave it, under the request's
@@ -118,6 +124,35 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** Protocol 5c4b99d: a `Root` is one of two, told apart by its
+  `placement`: a `LocalRoot`, a clone on this machine, which always states its
+  path and whether it is present; or a `CodespaceRoot`, a codespace stack,
+  which states its repository and codespace. Each holds only what its placement
+  has, where one record held each member as optional.
+- **Breaking:** a service is named by a `ServiceRole`, not a text:
+  `LogRecord.Service` and `LogsFollowResult.Services` hold them.
+- The gateway's headers are two groups, those its operations are asked with and
+  those they answer with, which the HTTP transport names. A `Binary` runs
+  Protocol's `json/binary-cases.json`: the standard base64 of its bytes,
+  padded, as Protocol's `json/binary-cases.json` states.
+- **Breaking:** the SDK takes Protocol 539279b (protocol#164, protocol#166).
+  `HttpTransport`'s stream refuses a frame whose payload holds a number
+  that rounds past the greatest finite double to an infinity (`1e400`,
+  `-1e400`, an integer of 400 digits), `malformed` at the member that holds
+  it, where it delivered the frame with the number's text kept. The member
+  is named as any fault's is, an array adding no step
+  (`payload.items.share`). A fault of the frame's own is found first, and
+  of two such numbers the first the line holds. The `FrameRefusal` is
+  given to the channel's readers with no `Payload`, as is the refusal of a
+  frame for a fault of its own whose payload holds such a number, and a
+  request awaiting the frame's correlation id fails at once.
+  `1.7976931348623157e308` is delivered.
+- **Breaking:** the SDK takes protocol#163 and protocol#165. Every integer
+  Protocol states has a least value, so a typed read and the Required table
+  refuse one below it: a count, size, index or delay below 0; an
+  `attempt`, a page, a format version, a sequence number or a `limit` below
+  1; a `RequestId` below -(2^53 - 1). `ConformanceFailure.Status` and
+  `ConformanceStepWire.Status` are `HttpStatus?`, where they were `long?`.
 - The Required table states a `Binary` text (`format: binary`) as the
   base64 of its bytes (RFC 4648 §4): padded to a whole four, and the bits a
   padded last four leaves unused zero. A value whose `Binary` member is any
@@ -148,6 +183,12 @@ the coming release's, and gathers its changes as they land.
     read and kept, and on Windows its lines ended in `\r\n`. The store's tests
     run Protocol's `layout` table: the text written for each document, and
     each file the store never writes over.
+  - **Breaking:** a read of `tokens.json` that holds, anywhere, a number no
+    double holds (`1e400`) now fails, as a read of a file that is not a JSON
+    object does (protocol#168): `SignInStore.ReadAsync`, a stack's sign-in,
+    and the read before a keep, a renewal or a forget. It was read, the
+    number kept as the text it was read as, and only the write that followed
+    was refused.
 - **Breaking:** a number a payload carries without reading it is written by
   the same rule (protocol#154): each number of a `JsonElement` a model holds,
   as an emit's or a frame's payload, an open model's `AdditionalProperties`
@@ -771,16 +812,6 @@ the coming release's, and gathers its changes as they land.
 - A frame that carried no trace is received in a `bus.recv` span begun in no
   other trace, the root of its own; it continued whatever trace the stream's
   reader was in.
-- With the bus log on, a frame whose payload holds what JSON has no text
-  for, a number past the greatest double read as an infinity, ends neither
-  the stream nor its own delivery. The `RECV` line's `JsonException` went up
-  through the stream's reading after the frame's id was remembered and
-  before it was delivered, and ended that connection: the transport
-  reconnected, and the frame, and whatever came with it in the same read,
-  was never delivered. Now no line is written of it; the refusal
-  is told to `Errors()` as a `TransportError` coded `error`, "the stream
-  carried a payload on {channel} the bus log refuses: …", as Kotlin tells
-  it; and the frame is delivered as it was read.
 
 ## 0.8.1
 

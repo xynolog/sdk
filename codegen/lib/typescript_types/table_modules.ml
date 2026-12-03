@@ -2,15 +2,23 @@
    it is, typed as its own schema's member of types.ts's [tables] ([Places.schema_of]):
    the tables the services keep to (Roots.service_tables), in
    typescript/core/src/service-tables.ts with SERVICE_TABLES holding each by
-   its file, and the retry rules (typescript/core/src/retry-sets.ts), whose
-   sets RETRY_RULES asks. With them, the Archivist's routes
+   its file, and the clients' tables (Roots.client_tables), each in a file of
+   its own: the retry rules (typescript/core/src/retry-sets.ts), whose sets
+   RETRY_RULES asks, and each service role's group
+   (typescript/core/src/service-groups.ts). With them, the Archivist's routes
    (typescript/core/src/archivist-http.ts). *)
 
 module T = Typescript_syntax
 
 let service_path = "typescript/core/src/service-tables.ts"
-let retry_table = "retry/rules.json"
-let retry_path = "typescript/core/src/retry-sets.ts"
+
+(* The file each of the clients' tables is written in. *)
+let client_paths =
+  [
+    ("retry/rules.json", "typescript/core/src/retry-sets.ts");
+    ("control/service-groups.json", "typescript/core/src/service-groups.ts");
+  ]
+
 let archivist_path = "typescript/core/src/archivist-http.ts"
 let refusal file message = { Decode.file; pointer = ""; message }
 
@@ -146,20 +154,23 @@ let service_file typing specs spec =
       })
     (all (List.map (value typing made specs) service))
 
-let retry_file typing specs =
-  let made = ref [] in
-  Result.map
-    (fun v ->
-      {
-        Output.path = retry_path;
-        text =
-          T.text
-            {
-              banner = banner ("protocol/specs/src/" ^ retry_table);
-              body = (import_tables :: import_made made) @ [ v ];
-            };
-      })
-    (value typing made specs retry_table)
+let client_file typing specs table =
+  match List.assoc_opt table client_paths with
+  | None -> Error [ refusal table "is a clients' table no file is named for" ]
+  | Some path ->
+      let made = ref [] in
+      Result.map
+        (fun v ->
+          {
+            Output.path;
+            text =
+              T.text
+                {
+                  banner = banner ("protocol/specs/src/" ^ table);
+                  body = (import_tables :: import_made made) @ [ v ];
+                };
+          })
+        (value typing made specs table)
 
 (* Each operation of the Archivist's document, by its operationId: its
    method and its path, a [{name}] for each parameter. *)
@@ -213,8 +224,6 @@ let files ~root (spec : Spec.t) =
   let specs = Filename.concat root "protocol/specs/src" in
   let typing = Typing.of_spec spec ~tables:(Roots.carried_tables spec) in
   all
-    [
-      service_file typing specs spec;
-      retry_file typing specs;
-      archivist_file spec;
-    ]
+    (service_file typing specs spec
+     :: List.map (client_file typing specs) Roots.client_tables
+    @ [ archivist_file spec ])

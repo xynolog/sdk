@@ -9,11 +9,12 @@ import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.FailureClass
+import Xynolog.Internal.Generated.Models.HttpStatus
 import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data ConformanceFailure = ConformanceFailure
   { conformanceFailureCode :: Maybe Text,
-    conformanceFailureStatus :: Maybe Integer,
+    conformanceFailureStatus :: Maybe HttpStatus,
     conformanceFailureFailureClass :: Maybe FailureClass,
     conformanceFailureDetail :: Text
   }

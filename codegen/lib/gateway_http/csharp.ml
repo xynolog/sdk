@@ -2,7 +2,8 @@
    (csharp/sdk/src/Xynolog/Generated/GatewayHttp.g.cs), all of it internal
    to the SDK: each operation as a GatewayRoute named for its operationId,
    with its method and path; the media types each sends and answers with,
-   stated only where it has a body; each header; an upload's members and a
+   stated only where it has a body; each header it is asked with and each it
+   answers with; an upload's members and a
    bus frame's, by the name each is sent under; and the client secret form,
    its fixed members as they are and the others the account's. *)
 
@@ -162,8 +163,10 @@ let file (m : Model.t) =
             [
               routes m;
               media m;
-              static_class "GatewayHeader"
-                (List.map (fun h -> constant (header_name h) h) m.headers);
+              static_class "GatewayRequestHeader"
+                (List.map (fun h -> constant (header_name h) h) m.asked);
+              static_class "GatewayResponseHeader"
+                (List.map (fun h -> constant (header_name h) h) m.answered);
               static_class "UploadField"
                 (List.map
                    (fun (f : Model.upload_field) ->

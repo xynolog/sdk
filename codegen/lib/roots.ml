@@ -40,8 +40,8 @@ let service_tables (spec : Spec.t) =
 
 (* The tables a client keeps to that an SDK carries as a value of its own
    schema's model ([Places.schema_of]), as it carries [service_tables]: what
-   each retry rule retries. *)
-let client_tables = [ "retry/rules.json" ]
+   each retry rule retries, and the group each service role is in. *)
+let client_tables = [ "retry/rules.json"; "control/service-groups.json" ]
 
 (* Every table an SDK carries as a value of its schema's model. *)
 let carried_tables spec = service_tables spec @ client_tables
@@ -70,6 +70,8 @@ let unrooted_tables =
        generates; a ControlMethods of an SDK's is the catalog of methods
        generated from it. *)
     "control/methods.json";
+    (* An SDK carries it typed by its schema, as one of [client_tables]. *)
+    "control/service-groups.json";
     (* The Haskell SDK carries it, typed by its schema, in Xynolog.Tables, and
        the Kotlin SDK in xynolog.Tables. *)
     "locales/registry.json";

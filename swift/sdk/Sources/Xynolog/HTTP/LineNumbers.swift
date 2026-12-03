@@ -1,0 +1,95 @@
+import Foundation
+
+/// The numbers of a `data` line, read from its text in the order the line holds them, since what
+/// JSONDecoder reads keeps neither: it refuses the whole line for a number whose text IEEE 754's
+/// rounding takes past the greatest finite double, to an infinity, which no double holds (I-JSON,
+/// RFC 7493 § 2.2), and for a number whose text rounds to zero, which a double holds as zero.
+struct LineNumbers {
+  /// The line as JSONDecoder reads it: each number that rounds to zero written as that zero, and
+  /// each that rounds to an infinity written as `0`, a number still, so the frame's own faults are
+  /// those the line states.
+  let readable: Data
+  /// The way from the frame to each number that rounds to an infinity, in the order the line holds
+  /// them: the names of the members it is within, and its own, joined by dots, an array adding no
+  /// step.
+  let pastDouble: [String]
+
+  init(_ data: String) {
+    let bytes = Array(data.utf8)
+    var readable = Data(capacity: bytes.count)
+    var pastDouble: [String] = []
+    // What the scan is within, outermost first: an object, with the name of the member whose value
+    // is read once its name is, or an array, which names none.
+    var within: [String?] = []
+    var name: String?
+    var at = 0
+    while at < bytes.count {
+      let start = at
+      switch bytes[at] {
+      case UInt8(ascii: "\""):
+        at += 1
+        while at < bytes.count, bytes[at] != UInt8(ascii: "\"") {
+          at += bytes[at] == UInt8(ascii: "\\") ? 2 : 1
+        }
+        at = min(at + 1, bytes.count)
+        name = try? JSONDecoder().decode(String.self, from: Data(bytes[start..<at]))
+        readable.append(contentsOf: bytes[start..<at])
+      case UInt8(ascii: "-"), UInt8(ascii: "0")...UInt8(ascii: "9"):
+        while at < bytes.count, numberBytes.contains(bytes[at]) { at += 1 }
+        let token = bytes[start..<at]
+        if isNumber(token), let value = Double(String(decoding: token, as: UTF8.self)) {
+          if !value.isFinite {
+            pastDouble.append(within.compactMap { $0 }.joined(separator: "."))
+            readable.append(contentsOf: "0".utf8)
+          } else if value == 0 {
+            readable.append(contentsOf: (value.sign == .minus ? "-0" : "0").utf8)
+          } else {
+            readable.append(contentsOf: token)
+          }
+        } else {
+          readable.append(contentsOf: token)
+        }
+      default:
+        switch bytes[at] {
+        case UInt8(ascii: "{"), UInt8(ascii: "["): within.append(nil)
+        case UInt8(ascii: "}"), UInt8(ascii: "]"): _ = within.popLast()
+        case UInt8(ascii: ":"): if !within.isEmpty { within[within.count - 1] = name }
+        case UInt8(ascii: ","): if !within.isEmpty { within[within.count - 1] = nil }
+        default: break
+        }
+        at += 1
+        readable.append(bytes[start])
+      }
+    }
+    self.readable = readable
+    self.pastDouble = pastDouble
+  }
+
+  /// Whether a number that rounds to an infinity is within the frame's `member`.
+  func pastDouble(within member: String) -> Bool {
+    pastDouble.contains { $0 == member || $0.hasPrefix(member + ".") }
+  }
+}
+
+/// Whether `token` is a number as JSON writes one (RFC 8259 § 6).
+private func isNumber(_ token: ArraySlice<UInt8>) -> Bool {
+  var rest = token
+  func skip(_ byte: UInt8) -> Bool {
+    guard rest.first == byte else { return false }
+    rest = rest.dropFirst()
+    return true
+  }
+  func digits() -> Int {
+    let count = rest.prefix(while: { (UInt8(ascii: "0")...UInt8(ascii: "9")).contains($0) }).count
+    rest = rest.dropFirst(count)
+    return count
+  }
+  _ = skip(UInt8(ascii: "-"))
+  if !skip(UInt8(ascii: "0")), digits() == 0 { return false }
+  if skip(UInt8(ascii: ".")), digits() == 0 { return false }
+  if skip(UInt8(ascii: "e")) || skip(UInt8(ascii: "E")) {
+    _ = skip(UInt8(ascii: "+")) || skip(UInt8(ascii: "-"))
+    if digits() == 0 { return false }
+  }
+  return rest.isEmpty
+}

@@ -100,7 +100,9 @@ readDocument store = do
   case content of
     Nothing -> pure KM.empty
     Just bytes -> case eitherDecodeStrict' bytes of
-      Right (Object document) -> pure document
+      Right (Object document) -> case storeText (Object document) of
+        Right _ -> pure document
+        Left refused -> ioError (userError ("The sign-in store is not a JSON document: " <> Text.unpack refused <> "; it was not changed"))
       _ -> ioError (userError "The sign-in store is not a JSON object; it was not changed")
 
 record :: Value -> Maybe SignIn
@@ -153,7 +155,8 @@ writeDocument store document = do
 -- key at every depth, by UTF-16 code unit as RFC 8785 sorts them; each
 -- member and item on its own line indented two spaces a level,
 -- @"key": value@; and one newline at the end. A document holding a number
--- 'wireJson' refuses is refused, and nothing is written.
+-- 'wireJson' refuses is refused, and nothing is written; a read of a file
+-- holding one fails, as a file that is not a JSON object does.
 storeText :: Value -> Either Text Lazy.ByteString
 storeText value = (\written -> Builder.toLazyByteString (written <> Builder.char7 '\n')) <$> indented 0 value
 

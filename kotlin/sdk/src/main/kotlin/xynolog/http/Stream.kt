@@ -13,6 +13,7 @@ import kotlinx.coroutines.selects.onTimeout
 import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -54,6 +55,7 @@ import xynolog.types.BusSubscribeRequestScopedItem
 import xynolog.types.ConnectionState
 import xynolog.types.Fault
 import xynolog.types.FrameRefusal
+import xynolog.types.FrameRefusalReason
 import xynolog.types.PersistedEventId
 import xynolog.types.ServiceTelemetryLogLinesBusOpsItem
 import xynolog.types.TraceCarrier
@@ -562,7 +564,7 @@ internal class Stream(
                 } catch (_: IOException) {
                     null
                 }
-                val stated = retryAfterMs(response.header(RETRY_AFTER))
+                val stated = retryAfterMs(response.header(RESPONSE_HEADER_RETRY_AFTER))
                 val message = when (val words = said(read)) {
                     null -> "SSE connect failed: $status"
                     else -> "SSE connect failed: $status: $words"
@@ -603,9 +605,13 @@ internal sealed interface Line {
 
 /**
  * `data` read as a frame, held to BusFrame by the table: a frame carries what
- * BusFrame names, and nothing more. A frame BusFrame does not allow names its
- * readers when its `channel` is a text of at least one character and it
- * carries no `scope` or one that is a resource's id, whatever its first fault.
+ * BusFrame names, and nothing more. A frame BusFrame allows whose payload holds
+ * a number no double holds is refused for that number, `malformed`. A frame
+ * BusFrame does not allow names its readers when its `channel` is a text of at
+ * least one character and it carries no `scope` or one that is a resource's
+ * id, whatever its first fault. A refusal carries the payload as it came, or
+ * none of a payload holding a number no double holds, which nobody can be
+ * given as it came.
  */
 internal fun lineOf(data: String): Line {
     val element = try {
@@ -613,18 +619,42 @@ internal fun lineOf(data: String): Line {
     } catch (_: IllegalArgumentException) {
         return Line.Unaddressed(UNDECODED)
     }
-    val fault = faultOf(BusFrame.serializer().descriptor, element) ?: try {
-        return Line.Allowed(wireJson.decodeFromJsonElement(BusFrame.serializer(), element))
-    } catch (_: IllegalArgumentException) {
-        UNDECODED
-    }
-    val stated = element as? JsonObject ?: return Line.Unaddressed(fault)
+    val stated = element as? JsonObject
+    val payload = stated?.get(BUS_FRAME_PAYLOAD)
+    val pastDouble = payload?.let { pastDouble(it, BUS_FRAME_PAYLOAD) }
+    val fault = faultOf(BusFrame.serializer().descriptor, element)
+        ?: pastDouble?.let { Fault(it, FrameRefusalReason.Malformed) }
+        ?: try {
+            return Line.Allowed(wireJson.decodeFromJsonElement(BusFrame.serializer(), element))
+        } catch (_: IllegalArgumentException) {
+            UNDECODED
+        }
+    if (stated == null) return Line.Unaddressed(fault)
     val channel = (stated[BUS_FRAME_CHANNEL] as? JsonPrimitive)?.takeIf { it.isString && it.content.isNotEmpty() }?.content ?: return Line.Unaddressed(fault)
     val scope = when (val held = stated[BUS_FRAME_SCOPE]) {
         null -> null
         else -> (held as? JsonPrimitive)?.takeIf { it.isString }?.let { ResourceId.parse(it.content) } ?: return Line.Unaddressed(fault)
     }
-    return Line.Refused(FrameRefusal(channel = channel, member = fault.member, reason = fault.reason, payload = stated[BUS_FRAME_PAYLOAD], scope = scope, correlationId = correlationIdOf(channel, stated[BUS_FRAME_CORRELATION_ID])))
+    return Line.Refused(FrameRefusal(channel = channel, member = fault.member, reason = fault.reason, payload = payload.takeIf { pastDouble == null }, scope = scope, correlationId = correlationIdOf(channel, stated[BUS_FRAME_CORRELATION_ID])))
+}
+
+/**
+ * JSON's number (RFC 8259 § 6). The parser admits any bare token as a literal,
+ * and `toDouble` reads some that are no number, `Infinity` among them.
+ */
+private val JSON_NUMBER = Regex("-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?")
+
+/**
+ * The way from the frame to the first number `value` holds, in the order the
+ * line holds them, whose text rounds past the greatest finite double to an
+ * infinity, which no SDK can hold (I-JSON, RFC 7493 § 2.2): `way` and the
+ * names of the members it is within, joined by dots, an array adding no step.
+ * None when `value` holds no such number.
+ */
+private fun pastDouble(value: JsonElement, way: String): String? = when (value) {
+    is JsonObject -> value.entries.firstNotNullOfOrNull { (name, member) -> pastDouble(member, "$way.$name") }
+    is JsonArray -> value.firstNotNullOfOrNull { pastDouble(it, way) }
+    is JsonPrimitive -> way.takeIf { !value.isString && JSON_NUMBER.matches(value.content) && value.content.toDouble().isInfinite() }
 }
 
 /** The correlation id a frame on `channel` carries as `held`, when BusFrame allows it, whatever the frame's other faults. */

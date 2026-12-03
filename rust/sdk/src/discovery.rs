@@ -93,7 +93,7 @@ pub fn parse_discovery_document(text: &str) -> DiscoveryState {
     }
     match parsed["version"].as_i64() {
         None => return absent(Invalid, "missing numeric \"version\""),
-        Some(DiscoveryDocumentVersion::VALUE) => {}
+        Some(version) if u64::try_from(version) == Ok(DiscoveryDocumentVersion::VALUE) => {}
         Some(other) => {
             return absent(
                 UnsupportedVersion,

@@ -557,10 +557,10 @@ let bundle (spec : Spec.t) =
   in
   let parameter_schemas (item : Openapi.path_item) =
     List.concat_map
-      (fun (op : Openapi.operation) ->
-        match op.parameters with
-        | None -> []
-        | Some ps -> List.map (fun (p : Openapi.parameter) -> p.schema) ps)
+      (fun op ->
+        List.map
+          (fun (p : Openapi.parameter) -> p.schema)
+          (Operation_parameters.of_operation spec op))
       (Spec.operations item)
   in
   let component_responses =

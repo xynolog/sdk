@@ -93,6 +93,7 @@ type line_refused = {
   member : string;
   reason : frame_refusal_reason;
   told : told;
+  correlation_id : string option;
   request : request option;
 }
 
@@ -106,6 +107,9 @@ let line_refused_json (r : line_refused) =
          Option.Some ("member", (fun s -> `String s) r.member);
          Option.Some ("reason", frame_refusal_reason_json r.reason);
          Option.Some ("told", told_json r.told);
+         Option.map
+           (fun v -> ("correlationId", (fun s -> `String s) v))
+           r.correlation_id;
          Option.map (fun v -> ("request", request_json v)) r.request;
        ])
 
@@ -147,7 +151,22 @@ let table : t =
         consumer-owned generator): a member it lacks (`lacks`), or a member \
         that is not what BusFrame allows (`malformed`), a member BusFrame does \
         not name among them; a `data` line that is no JSON object is itself \
-        `malformed`. BusFrame takes any object for a payload, so a frame whose \
+        `malformed`. A NUMBER NO DOUBLE HOLDS. A number whose text IEEE 754's \
+        rounding takes past the greatest finite double, to an infinity \
+        (`1e400`, `-1e400`, an integer of 400 digits), is no value any SDK can \
+        hold (I-JSON, RFC 7493, its section 2.2), wherever the frame holds it \
+        and whether or not its channel's schema names its member: it is a \
+        fault of the member that holds it, `malformed`, so BusFrame does not \
+        allow the frame, and the stream refuses it before its channel's typed \
+        reader is reached. It is found after any fault of the frame's own \
+        members, as a fault within its payload is; of two such numbers, the \
+        first the line holds is the fault. Its way is named as any fault's is: \
+        an array adds no step to it, so a number in `percentages: [1, 1e400]` \
+        is `payload.percentages`, and one in `items: [{\"share\": 1e400}]` is \
+        `payload.items.share`. Its refusal carries no payload, since no SDK \
+        can give the payload as it came. The greatest finite double \
+        (`1.7976931348623157e308`) is a number, and a frame holding it is \
+        delivered. BusFrame takes any object for a payload, so a frame whose \
         payload is not its channel's is delivered by the stream and refused by \
         its channel's typed reader, for the payload's first fault. A FAULT is \
         named by its way from the frame (`member`: the names of the members it \
@@ -170,9 +189,11 @@ let table : t =
         `error`, with no status, saying `the stream carried what is not a \
         frame: ` and then its first fault. Every case told to its readers is \
         on `beckon:focus`, which every runner reads by type, but a request's \
-        (below). A FAILURE'S CODE. A failure's `code` that is none of the \
-        codes CommandError names (its `recognized` codes in the table) is read \
-        as absent, as specs/src/errors/codes.json reads it \
+        (below) and a number's no double holds, which are on \
+        `browse:resource-failed` and `browse:resource-result`, read by type as \
+        `beckon:focus` is. A FAILURE'S CODE. A failure's `code` that is none \
+        of the codes CommandError names (its `recognized` codes in the table) \
+        is read as absent, as specs/src/errors/codes.json reads it \
         (`busRequest.unrecognizedFailure`, the same as a failure that states \
         none): the stream delivers the frame as it states it, and its \
         channel's typed reader reads its payload with no code and every other \
@@ -195,17 +216,19 @@ let table : t =
         request: the request awaiting its reply goes on awaiting it. A CASE is \
         a `frame` that is delivered, with what its channel's typed reader \
         reads of its payload (`read`) where that is not the payload as the \
-        frame states it; or a `frame`, or for a line that is no JSON its \
-        `data`, `refused`: true, its first fault's `member` and `reason`, who \
-        is `told`, and the `correlationId` its refusal carries, when it \
-        carries one. A case may state a `request`: what becomes of a request \
-        awaiting the reply `c-1` on the frame's channel when the line is \
-        carried, `fails`, told of the refusal at once, or `waits`, told \
-        nothing. A runner whose requests choose their own correlation ids \
-        makes its request and carries the frame with that request's id in \
-        place of `c-1`. A request's case is on `browse:resource-result`, the \
-        result channel of `browse:resource-requested`, which its runner reads \
-        by type as it reads `beckon:focus`.";
+        frame states it; or a `frame`, or for a line that is no JSON, or that \
+        holds a number no double holds, its `data` (a case table read as JSON \
+        cannot hold that number either), `refused`: true, its first fault's \
+        `member` and `reason`, who is `told`, and the `correlationId` its \
+        refusal carries, when it carries one. A case may state a `request`: \
+        what becomes of a request awaiting the reply `c-1` on the frame's \
+        channel when the line is carried, `fails`, told of the refusal at \
+        once, or `waits`, told nothing. A runner whose requests choose their \
+        own correlation ids makes its request and carries the frame with that \
+        request's id in place of `c-1`. A request's case is on \
+        `browse:resource-result`, the result channel of \
+        `browse:resource-requested`, which its runner reads by type as it \
+        reads `beckon:focus`.";
      cases =
        [
          (Delivered
@@ -293,6 +316,7 @@ let table : t =
                member = "";
                reason = (Malformed : frame_refusal_reason);
                told = (Failure_report : told);
+               correlation_id = None;
                request = None;
              }
               : line_refused)
@@ -768,6 +792,172 @@ let table : t =
                         ("message", `String "no context");
                         ("annotationId", `String "a-1");
                       ]);
+             }
+              : delivered)
+           : cases_item);
+         (Line_refused
+            ({
+               why =
+                 "a number past the greatest double in a member its channel's \
+                  schema names is refused by the stream, naming that member, \
+                  before the channel's typed reader would find the resource \
+                  the payload lacks; the request awaiting the reply is told at \
+                  once, and fails";
+               data =
+                 "{\"channel\":\"browse:resource-result\",\"correlationId\":\"c-1\",\"payload\":{\"response\":{\"lastSequence\":1e400}}}";
+               refused = true;
+               member = "payload.response.lastSequence";
+               reason = (Malformed : frame_refusal_reason);
+               told = (Readers : told);
+               correlation_id = Some "c-1";
+               request = Some (Fails : request);
+             }
+              : line_refused)
+           : cases_item);
+         (Line_refused
+            ({
+               why =
+                 "a number past the greatest double that a payload carries \
+                  without its schema naming it is refused by the stream, \
+                  naming the member, and told to its channel's readers";
+               data =
+                 "{\"channel\":\"browse:resource-failed\",\"payload\":{\"message\":\"the \
+                  resource is gone\",\"percentage\":1e400}}";
+               refused = true;
+               member = "payload.percentage";
+               reason = (Malformed : frame_refusal_reason);
+               told = (Readers : told);
+               correlation_id = None;
+               request = None;
+             }
+              : line_refused)
+           : cases_item);
+         (Line_refused
+            ({
+               why = "a number below the least double is refused so too";
+               data =
+                 "{\"channel\":\"browse:resource-failed\",\"payload\":{\"message\":\"the \
+                  resource is gone\",\"percentage\":-1e400}}";
+               refused = true;
+               member = "payload.percentage";
+               reason = (Malformed : frame_refusal_reason);
+               told = (Readers : told);
+               correlation_id = None;
+               request = None;
+             }
+              : line_refused)
+           : cases_item);
+         (Line_refused
+            ({
+               why =
+                 "a number past the greatest double within an array is named \
+                  by the array's member";
+               data =
+                 "{\"channel\":\"browse:resource-failed\",\"payload\":{\"message\":\"the \
+                  resource is gone\",\"percentages\":[1,1e400]}}";
+               refused = true;
+               member = "payload.percentages";
+               reason = (Malformed : frame_refusal_reason);
+               told = (Readers : told);
+               correlation_id = None;
+               request = None;
+             }
+              : line_refused)
+           : cases_item);
+         (Line_refused
+            ({
+               why =
+                 "a number past the greatest double in an object within an \
+                  array is named by the array's member and then its own, an \
+                  array adding no step";
+               data =
+                 "{\"channel\":\"browse:resource-failed\",\"payload\":{\"message\":\"the \
+                  resource is \
+                  gone\",\"items\":[{\"share\":0.5},{\"share\":1e400}]}}";
+               refused = true;
+               member = "payload.items.share";
+               reason = (Malformed : frame_refusal_reason);
+               told = (Readers : told);
+               correlation_id = None;
+               request = None;
+             }
+              : line_refused)
+           : cases_item);
+         (Line_refused
+            ({
+               why =
+                 "a frame with a fault of its own and a number past the \
+                  greatest double in its payload is refused for its own";
+               data =
+                 "{\"channel\":\"browse:resource-failed\",\"payload\":{\"message\":\"the \
+                  resource is \
+                  gone\",\"percentage\":1e400},\"addedByALaterGateway\":true}";
+               refused = true;
+               member = "addedByALaterGateway";
+               reason = (Malformed : frame_refusal_reason);
+               told = (Readers : told);
+               correlation_id = None;
+               request = None;
+             }
+              : line_refused)
+           : cases_item);
+         (Line_refused
+            ({
+               why =
+                 "of two numbers past the greatest double, the first the line \
+                  holds is the fault, whatever their names' order";
+               data =
+                 "{\"channel\":\"browse:resource-failed\",\"payload\":{\"message\":\"the \
+                  resource is gone\",\"percentage\":1e400,\"count\":-1e400}}";
+               refused = true;
+               member = "payload.percentage";
+               reason = (Malformed : frame_refusal_reason);
+               told = (Readers : told);
+               correlation_id = None;
+               request = None;
+             }
+              : line_refused)
+           : cases_item);
+         (Line_refused
+            ({
+               why =
+                 "an integer of 400 digits, written with no exponent, is past \
+                  the greatest double too, and is refused so";
+               data =
+                 "{\"channel\":\"browse:resource-failed\",\"payload\":{\"message\":\"the \
+                  resource is \
+                  gone\",\"count\":1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000}}";
+               refused = true;
+               member = "payload.count";
+               reason = (Malformed : frame_refusal_reason);
+               told = (Readers : told);
+               correlation_id = None;
+               request = None;
+             }
+              : line_refused)
+           : cases_item);
+         (Delivered
+            ({
+               why =
+                 "the greatest finite double is a number, and the frame \
+                  holding it in a `number` member its channel's schema names \
+                  is delivered";
+               frame =
+                 ({
+                    channel = "job:report-progress";
+                    correlation_id = None;
+                    payload =
+                      `Assoc
+                        [
+                          ("resourceId", `String "res-1");
+                          ("jobId", `String "job-1");
+                          ("jobType", `String "mark");
+                          ("percentage", `Float 1.7976931348623157e+308);
+                        ];
+                    scope = None;
+                  }
+                   : bus_frame);
+               read = None;
              }
               : delivered)
            : cases_item);

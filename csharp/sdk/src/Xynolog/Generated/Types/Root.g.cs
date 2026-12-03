@@ -4,25 +4,10 @@
 #nullable enable
 namespace Xynolog.Types;
 
-[global::Xynolog.Serialization.WireObject]
-public sealed record Root
+[global::Xynolog.Serialization.WireUnion(typeof(Root.LocalRoot), typeof(Root.CodespaceRoot))]
+public closed record Root
 {
-    [global::Xynolog.Serialization.Wire("placement")] public required global::Xynolog.Types.KbPlacement Placement { get; init; }
-    [global::Xynolog.Serialization.Wire("path")] public string? Path { get; init; }
-    [global::Xynolog.Serialization.Wire("present")] public bool? Present { get; init; }
-    [global::Xynolog.Serialization.Wire("current")] public global::Xynolog.Types.RootCurrent? Current { get; init; }
-    [global::Xynolog.Serialization.Wire("registered")] public required bool Registered { get; init; }
-    [global::Xynolog.Serialization.Wire("running")] public required bool Running { get; init; }
-    [global::Xynolog.Serialization.Wire("lastUsed")] public string? LastUsed { get; init; }
-    [global::Xynolog.Serialization.Wire("did")] public string? Did { get; init; }
-    [global::Xynolog.Serialization.Wire("siteName")] public string? SiteName { get; init; }
-    [global::Xynolog.Serialization.Wire("identityError")] public string? IdentityError { get; init; }
-    [global::Xynolog.Serialization.Wire("config")] public string? Config { get; init; }
-    [global::Xynolog.Serialization.Wire("configs")] public global::System.Collections.Generic.IReadOnlyList<string>? Configs { get; init; }
-    [global::Xynolog.Serialization.Wire("repo")] public string? Repo { get; init; }
-    [global::Xynolog.Serialization.Wire("codespace")] public string? Codespace { get; init; }
-    [global::Xynolog.Serialization.Wire("codespaceState")] public string? CodespaceState { get; init; }
-    [global::Xynolog.Serialization.Wire("forwardPort")] public long? ForwardPort { get; init; }
-    [global::Xynolog.Serialization.Wire("forwarded")] public bool? Forwarded { get; init; }
-    [global::Xynolog.Serialization.Wire("reachable")] public bool? Reachable { get; init; }
+    internal static readonly global::Xynolog.Serialization.Signature[][] Members = [[new(global::Xynolog.Serialization.Kind.Object, ["placement", "path", "present", "registered", "running"], ["placement", "path", "present", "current", "registered", "running", "lastUsed", "did", "siteName", "identityError", "config", "configs"], [new("placement", [new global::Xynolog.Serialization.Literal.Text("local")]), new("current", [new global::Xynolog.Serialization.Literal.Text("cwd"), new global::Xynolog.Serialization.Literal.Text("xynolog-root")])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["placement", "repo", "codespace", "registered", "running"], ["placement", "repo", "codespace", "registered", "running", "did", "siteName", "codespaceState", "forwardPort", "forwarded", "reachable"], [new("placement", [new global::Xynolog.Serialization.Literal.Text("codespace")])], null)]];
+    public sealed record LocalRoot(global::Xynolog.Types.LocalRoot Value) : Root;
+    public sealed record CodespaceRoot(global::Xynolog.Types.CodespaceRoot Value) : Root;
 }

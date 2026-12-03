@@ -217,15 +217,18 @@ let table : t =
         hour from now, or an hour ago when the row lists it in `expired`. A \
         refresh token is its name. Every store each SDK has, the one on disk \
         and the one in memory, runs every row, through that SDK's renewal. \
-        `layout`: the text the store is written as (README.md, Its text). A \
-        row's `read` is the text tokens.json holds when the row begins, and \
-        the runner forgets the stack `local:gone` through that SDK's store, so \
-        a row the store is written in holds a sign-in for that stack. \
-        `written` is the text tokens.json then holds, byte for byte; null \
-        means the store refuses the change, and tokens.json is still `read`, \
-        with no temporary file left beside it. Each SDK runs every row against \
-        its store on disk; the TypeScript SDK's, through the files it is \
-        given.";
+        `layout`: the text the store is written as, and the files it is not \
+        (README.md, Its text). A row's `read` is the text tokens.json holds \
+        when the row begins, and the runner forgets the stack `local:gone` \
+        through that SDK's store, so a row the store is written in holds a \
+        member for that stack. `written` is the text tokens.json then holds, \
+        byte for byte. Null means tokens.json is no document: the store \
+        refuses the change, and tokens.json is still `read`, with no temporary \
+        file left beside it; and the runner then reads the stack `local:gone` \
+        from it, as a reader that only reads does, and that read fails too, \
+        never taking the file for an empty store. Each SDK runs every row \
+        against its store on disk; the TypeScript SDK's, through the files it \
+        is given.";
      cases =
        [
          ({
@@ -637,6 +640,14 @@ let table : t =
            : layout_item);
          ({
             why =
+              "a stack held as JSON null is forgotten as any member is: it is \
+               removed";
+            read = "{\"local:gone\":null,\"later\":true}";
+            written = Some "{\n  \"later\": true\n}\n";
+          }
+           : layout_item);
+         ({
+            why =
               "a member that is not a sign-in, written by a later release, is \
                kept, its members sorted at every depth";
             read =
@@ -773,10 +784,20 @@ let table : t =
            : layout_item);
          ({
             why =
-              "a number past the greatest double (1e400) is read as no double, \
-               and RFC 8785 writes no infinity: the store is not written";
+              "a number no double holds (1e400), which IEEE 754's rounding \
+               takes past the greatest finite double, is no number any SDK can \
+               hold (json/number-cases.json): the file is no document";
             read =
               "{\"local:gone\":{\"token\":\"g\",\"obtainedAt\":\"2026-01-01T00:00:00Z\",\"issuer\":\"https://issuer.example\",\"tokenEndpoint\":\"https://issuer.example/token\"},\"later\":{\"count\":1e400}}";
+            written = None;
+          }
+           : layout_item);
+         ({
+            why =
+              "a number no double holds is no document wherever the file holds \
+               it: -1e400 in an array of a member that is not a sign-in";
+            read =
+              "{\"local:gone\":{\"token\":\"g\",\"obtainedAt\":\"2026-01-01T00:00:00Z\",\"issuer\":\"https://issuer.example\",\"tokenEndpoint\":\"https://issuer.example/token\"},\"later\":{\"list\":[1,-1e400]}}";
             written = None;
           }
            : layout_item);

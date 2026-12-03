@@ -398,6 +398,7 @@ let components spec (typing : T.t) ~tabled ~enum_of =
 
 type base =
   | Text_base
+  | Bytes_base  (** bytes, held in JSON as their standard base64 *)
   | Bool_base
   | Int_base
   | Float_base
@@ -496,7 +497,10 @@ let tabled (typing : T.t) ~written ~enum_of ~rooted =
           when match (typing.find name).form with
                | T.Alias (T.Scalar (T.Text _)) -> true
                | _ -> false ->
-            (Text_base, None)
+            ( (match (typing.find name).form with
+              | T.Alias (T.Scalar (T.Text { binary = true; _ })) -> Bytes_base
+              | _ -> Text_base),
+              None )
         | None, None when rooted name -> (
             match (typing.find name).form with
             | T.Identifier _ ->
@@ -506,6 +510,7 @@ let tabled (typing : T.t) ~written ~enum_of ~rooted =
             | _ -> (Model_base name, None))
         | None, None ->
             refuse key at "names no schema the OCaml SDK has a type for")
+    | T.Scalar (T.Text { binary = true; _ }) -> (Bytes_base, None)
     | T.Scalar (T.Text _) -> (Text_base, None)
     | T.Scalar (T.Code [ vocabulary ]) ->
         (Code_base (Error_codes.Ocaml.module_of vocabulary), None)
@@ -1178,7 +1183,7 @@ let entry (e : entry) =
         interface stated t )
 
 let rec base_type = function
-  | Text_base -> O.type_ "string"
+  | Text_base | Bytes_base -> O.type_ "string"
   | Bool_base -> O.type_ "bool"
   | Int_base -> O.type_ "int"
   | Float_base -> O.type_ "float"
@@ -1215,6 +1220,7 @@ let no_json () =
 
 let rec base_reader = function
   | Text_base -> O.ident "string"
+  | Bytes_base -> O.ident "binary"
   | Bool_base -> O.ident "bool"
   | Int_base -> O.ident "int"
   | Float_base -> O.ident "float"
@@ -1235,6 +1241,7 @@ let rec base_reader = function
 
 let rec base_writer = function
   | Text_base -> O.ident "json_string"
+  | Bytes_base -> O.ident "json_binary"
   | Bool_base -> O.ident "json_bool"
   | Int_base -> O.ident "json_int"
   | Float_base -> O.ident "json_float"

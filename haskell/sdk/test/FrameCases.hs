@@ -16,7 +16,7 @@ import Data.ByteString.Lazy qualified as Lazy
 import Data.Foldable (toList)
 import Data.Set qualified as Set
 import Data.Text (Text)
-import Data.Text.Encoding (decodeUtf8)
+import Data.Text.Encoding (decodeUtf8, encodeUtf8)
 import Streaming.Prelude qualified as Stream
 import System.FilePath ((</>))
 import System.Timeout (timeout)
@@ -122,21 +122,29 @@ runCases root = do
           Just found -> require ("a typed reader read otherwise than the case states: " ++ show (row, found)) (found == stated)
           Nothing -> require "a frame case states a typed read on a channel its runner reads by no type" (not (KM.member "read" fields))
       _ -> withBus $ \asked clock transport input bus -> do
-        let raw = member "frame" row
-            channel = member "channel" raw
+        -- A line stated as `data` that names its readers holds a number no
+        -- double holds, which aeson holds as read, and its refusal carries
+        -- no payload.
+        (raw, payload) <- case KM.lookup "data" fields of
+          Nothing -> pure (member "frame" row, case member "frame" row of Object value -> KM.lookup "payload" value; _ -> Nothing)
+          Just _ -> either (ioError . userError) (\value -> pure (value, Nothing)) (eitherDecodeStrict' (encodeUtf8 text))
+        let channel = member "channel" raw
             inspect values = do
               publish input
               heard <- Stream.head_ values
               refusal <- case heard of Just (Bus.Refused value) -> pure value; _ -> ioError (userError "typed reader lost a refused frame")
               verify "readers" (Bus.Fault (Bus.frameRefusalMember refusal) (Bus.frameRefusalReason refusal))
-              require "refusal lost its raw payload" (Transport.frameRefusalPayload refusal == (case raw of Object value -> KM.lookup "payload" value; _ -> Nothing))
+              require "refusal gave other than the payload it is to give" (Transport.frameRefusalPayload refusal == payload)
               require "refusal carried the wrong correlation id" (fmap String (Transport.frameRefusalCorrelationId refusal) == KM.lookup "correlationId" fields)
         if channel == String (channelName BeckonFocus)
           then Bus.frames bus BeckonFocus NoScope inspect
           else
             if channel == String (channelName Channel.BrowseResourceResult)
               then Bus.frames bus Channel.BrowseResourceResult NoScope inspect
-              else ioError (userError "unread typed channel in frame cases")
+              else
+                if channel == String (channelName Channel.BrowseResourceFailed)
+                  then Bus.frames bus Channel.BrowseResourceFailed NoScope inspect
+                  else ioError (userError "unread typed channel in frame cases")
         forM_ (KM.lookup "request" fields) $ \expected -> Transport.errors transport $ \observations -> do
           resource <- either (ioError . userError) pure (mkResourceId "res-1")
           let action =

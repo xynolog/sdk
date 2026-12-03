@@ -141,7 +141,7 @@ let routes ~prefix ~no_content (spec : Spec.t) (document : Openapi.document) =
               List.filter_map
                 (fun (p : Openapi.parameter) ->
                   if p.in_ = Header && p.required then Some p.name else None)
-                (Option.value operation.parameters ~default:[])
+                (Operation_parameters.of_operation spec operation)
             in
             Ok
               ( {

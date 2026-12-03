@@ -1,13 +1,14 @@
-(* The retry rules as the Go SDK carries them (go/retry_gen.go): the table, a
-   value of package api's type of its schema, RetryRules, read from its JSON
-   as the services' tables are, which retry.go's rules ask. *)
+(* A clients' table as the Go SDK carries it: a value of package api's type
+   of its schema, read from its JSON as the services' tables are. The retry
+   rules (go/retry_gen.go) are retry.go's own; each service role's group
+   (go/service_groups_gen.go) is exported, for a caller to read. *)
 
 module G = Go_syntax
 
-let file ~table ~json =
+let file ~at:(path, name) ~table ~json =
   let model = Go_types.table_model table in
   {
-    Output.path = "go/retry_gen.go";
+    Output.path;
     text =
       G.text
         {
@@ -31,10 +32,9 @@ let file ~table ~json =
                    ~doc:
                      (G.prose
                         (Printf.sprintf
-                           "retryRules is protocol/specs/src/%s, read as \
-                            api.%s."
+                           "%s is protocol/specs/src/%s, read as api.%s." name
                            table model))
-                   "retryRules"
+                   name
                    (G.Call
                       ( G.Instance
                           ( G.Name "protocoltable.Read",

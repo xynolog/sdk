@@ -2,6 +2,7 @@ using Xynolog.Protocol;
 using Xynolog.Errors;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using System.Net.Http.Headers;
 using System.Runtime.CompilerServices;
 using System.Net.Http.Json;
@@ -246,7 +247,7 @@ public sealed partial class HttpTransport : IDisposable
         {
             cancellation.ThrowIfCancellationRequested();
             using var request = Request(GatewayRoute.EmitOnBus.Method, GatewayRoute.EmitOnBus.Path, sent);
-            request.Headers.Add(GatewayHeader.IdempotencyKey, key);
+            request.Headers.Add(GatewayRequestHeader.IdempotencyKey, key);
             request.Content = JsonContent.Create(body);
             using var deadline = new CancellationTokenSource(TimeSpan.FromMilliseconds(Timings.EmitTimeoutMs), clock);
             using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellation, lifetime.Token, deadline.Token);
@@ -530,12 +531,7 @@ public sealed partial class HttpTransport : IDisposable
         if (parent == default) Activity.Current = null;
         using var activity = SdkTelemetry.Start(TelemetrySpans.BusRecv, SdkTelemetry.BusTags(frame.Channel, frame.Scope), frame.Channel, parent);
         var deliveredIn = parent != default ? parent : activity is { Recorded: true } ? activity.Context : default;
-        // A payload the line refuses, one holding what JSON has no text for, is still delivered.
-        try { BusLog.Line(ServiceTelemetryLogLinesBusOpsItem.RECV, frame.Channel, frame.Scope, frame.CorrelationId, frame.Payload, deliveredIn); }
-        catch (JsonException refused)
-        {
-            failures.Publish(new TransportError(TransportErrorCode.Error, $"the stream carried a payload on {frame.Channel} the bus log refuses: {refused.Message}"));
-        }
+        BusLog.Line(ServiceTelemetryLogLinesBusOpsItem.RECV, frame.Channel, frame.Scope, frame.CorrelationId, frame.Payload, deliveredIn);
         // What closing a retired connection at once would have lost.
         if (connection.Retired) BusLog.Lingered(frame.Channel);
         Deliver(new ReceivedBusFrame(frame, deliveredIn) { EventId = id, Sequence = ++receivedSequence });
@@ -592,13 +588,25 @@ public sealed partial class HttpTransport : IDisposable
     }
 
     /// <summary><paramref name="data"/>, held to BusFrame before it is read as a frame. A frame carries what BusFrame
-    /// names, and nothing more; a refused one carries its correlation id when that can be read.</summary>
+    /// names, and nothing more; a refused one carries its correlation id when that can be read. A frame BusFrame allows
+    /// whose payload holds a number no double holds is refused for that number, <c>malformed</c>. A refusal carries the
+    /// payload as it came, but for one holding such a number, which none can be given as.</summary>
     private static Line LineOf(string data)
     {
         JsonElement value;
         try { value = JsonSerializer.Deserialize<JsonElement>(data); }
         catch (JsonException) { return new Line.Unaddressed(Required.Undecoded); }
-        if (TryFrame(value, out var frame, out var fault)) return new Line.Framed(frame);
+        if (TryFrame(value, out var frame, out var fault))
+            return PastDouble(value.GetProperty(BusFrameMember.Payload), BusFrameMember.Payload) is string way
+                ? new Line.Refused(new FrameRefusal
+                {
+                    Channel = frame.Channel,
+                    Member = way,
+                    Reason = FrameRefusalReason.Malformed,
+                    Scope = frame.Scope,
+                    CorrelationId = frame.CorrelationId,
+                })
+                : new Line.Framed(frame);
         if (value.ValueKind != JsonValueKind.Object) return new Line.Unaddressed(fault);
         // Its channel and scope name its readers when a frame of them alone is one BusFrame allows.
         var named = new JsonObject { [BusFrameMember.Payload] = new JsonObject() };
@@ -612,7 +620,9 @@ public sealed partial class HttpTransport : IDisposable
             named[BusFrameMember.CorrelationId] = JsonNode.Parse(correlation.GetRawText());
             if (TryFrame(JsonSerializer.SerializeToElement(named), out var correlated, out _)) correlationId = correlated.CorrelationId;
         }
-        JsonElement? payload = value.TryGetProperty(BusFrameMember.Payload, out var carried) ? carried : null;
+        JsonElement? payload = value.TryGetProperty(BusFrameMember.Payload, out var carried) && PastDouble(carried, BusFrameMember.Payload) is null
+            ? carried
+            : null;
         return new Line.Refused(new FrameRefusal
         {
             Channel = readers.Channel,
@@ -623,6 +633,18 @@ public sealed partial class HttpTransport : IDisposable
             CorrelationId = correlationId,
         });
     }
+
+    /// <summary>The way from the frame to the first number <paramref name="value"/> holds, in the order the line holds
+    /// them, whose text IEEE 754's rounding takes past the greatest finite double to an infinity, which no SDK can hold
+    /// (I-JSON, RFC 7493 § 2.2): <paramref name="way"/> and the names of the members it is within, joined by dots, an
+    /// array adding no step. Null when <paramref name="value"/> holds none.</summary>
+    private static string? PastDouble(JsonElement value, string way) => value.ValueKind switch
+    {
+        JsonValueKind.Number => double.IsFinite(double.Parse(value.GetRawText(), NumberStyles.Float, CultureInfo.InvariantCulture)) ? null : way,
+        JsonValueKind.Array => value.EnumerateArray().Select(item => PastDouble(item, way)).FirstOrDefault(found => found is not null),
+        JsonValueKind.Object => value.EnumerateObject().Select(member => PastDouble(member.Value, way + "." + member.Name)).FirstOrDefault(found => found is not null),
+        _ => null,
+    };
 
     /// <summary><paramref name="value"/> read as a frame, when BusFrame allows it; or its first fault.</summary>
     private static bool TryFrame(JsonElement value, [NotNullWhen(true)] out BusFrame? frame, [NotNullWhen(false)] out Fault? fault)
@@ -718,7 +740,7 @@ public sealed partial class HttpTransport : IDisposable
     }
 
     private static double RetryAfter(HttpResponseMessage response) =>
-        response.Headers.TryGetValues(GatewayHeader.RetryAfter, out var values)
+        response.Headers.TryGetValues(GatewayResponseHeader.RetryAfter, out var values)
             ? ProtocolFacts.RetryAfterMilliseconds(values.FirstOrDefault()) ?? 0
             : 0;
 

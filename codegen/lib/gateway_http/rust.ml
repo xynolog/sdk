@@ -2,7 +2,8 @@
    (rust/sdk/src/generated/gateway_http.rs, which rust/sdk/src/gateway_http.rs
    includes): the methods the operations use; each operation as a Route
    constant named for its operationId, with its method, path and media
-   types; each header as a constant; an upload's members, a variant each,
+   types; each header it is asked with and each it answers with as a
+   constant; an upload's members, a variant each,
    with the name each is sent under and whether every upload sends it; and
    the client secret form, its fixed members as they are and the others the
    account's, in the schema's order. Sending a form is the SDK's own. And
@@ -18,8 +19,10 @@ let derive names = R.List ([ "derive" ], List.map (fun n -> R.Word [ n ]) names)
 let route_name operation_id = Text.upper_snake operation_id
 let method_variant m = String.capitalize_ascii (String.lowercase_ascii m)
 
-let header_constant h =
-  String.uppercase_ascii (String.concat "_" (Model.words h))
+(* A header's name as its constant's, after the way it goes: [Retry-After],
+   answered, is [RESPONSE_HEADER_RETRY_AFTER]. *)
+let header_constant way h =
+  way ^ "_HEADER_" ^ String.uppercase_ascii (String.concat "_" (Model.words h))
 
 let some_str = function
   | None -> R.p "None"
@@ -49,13 +52,13 @@ let route (r : Model.route) =
             None );
     }
 
-let header h =
+let header way h =
   R.Const
     {
       doc = [];
       attrs = [];
       vis = Pub;
-      name = header_constant h;
+      name = header_constant way h;
       ty = R.str_ty;
       value = R.Str h;
     }
@@ -212,7 +215,9 @@ let file (m : Model.t) =
            R.Blank;
          ]
         @ List.concat_map (fun r -> [ route r; R.Blank ]) m.routes
-        @ List.map header m.headers @ [ R.Blank ] @ upload_fields m
+        @ List.map (header "REQUEST") m.asked
+        @ List.map (header "RESPONSE") m.answered
+        @ [ R.Blank ] @ upload_fields m
         @ [ R.Blank; client_secret_form m ]);
   }
 

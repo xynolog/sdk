@@ -1083,8 +1083,8 @@ WORKER_ANSWER_FORMATS: Final = WorkerAnswerFormats.model_validate_json(
     'd":["exact"],"additionalProperties":false}},{"name":"count","about":"The count a'
     " linking job asks of a piece beside its extraction: how many mentions of the typ"
     'e it holds (K4).","element":{"type":"object","properties":{"count":{"type":"inte'
-    'ger","maximum":9007199254740991}},"required":["count"],"additionalProperties":fa'
-    "lse}}]}"
+    'ger","minimum":0,"maximum":9007199254740991}},"required":["count"],"additionalPr'
+    'operties":false}}]}'
 )
 """protocol/specs/src/worker/answer-formats.json, read as `WorkerAnswerFormats`."""
 

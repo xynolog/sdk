@@ -8,6 +8,10 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `Xynolog.Tables.controlServiceGroups`, Protocol's
+  `control/service-groups.json`: the group each service role is in, as `xynolog
+  status` shows them together and `--group` starts and stops them, each group's
+  roles in the order status reads them.
 - `Xynolog.Bus.answer`, the wire's `answer(operation, asked, handle)`: a
   service answers one request of an operation, as `frames` or `heard` read
   it, under its correlation id, as `bus/answer-cases.json` states. The
@@ -150,6 +154,32 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** Protocol 5c4b99d: a `Root` is one of two, told apart by its
+  `placement`: a `LocalRoot`, a clone on this machine, which always states its
+  path and whether it is present; or a `CodespaceRoot`, a codespace stack,
+  which states its repository and codespace. Each holds only what its placement
+  has, where one record held each member as optional.
+- **Breaking:** a service is named by a `ServiceRole`, not a text:
+  `LogRecord`'s `service` and `LogsFollowResult`'s `services` hold them. A
+  `Binary` runs Protocol's `json/binary-cases.json`.
+- **Breaking:** the SDK takes Protocol 539279b (protocol#164, protocol#166).
+  The HTTP transport's stream refuses a frame whose payload holds a number
+  that rounds past the greatest finite double to an infinity (`1e400`,
+  `-1e400`, an integer of 400 digits), `FrameRefusalReasonMalformed` at the
+  member that holds it, where it delivered the frame with the number held as
+  read. The member is named as any fault's is, an array adding no step
+  (`payload.items.share`). A fault of the frame's own is found first, and of
+  two such numbers the first the line holds. The `FrameRefusal` goes to the
+  channel's readers with no payload, as does any refusal whose payload holds
+  such a number, and a request awaiting the frame's correlation id fails at
+  once. `1.7976931348623157e308` is delivered.
+- **Breaking:** the SDK takes protocol#163 and protocol#165. Every integer
+  Protocol states has a least value, so the Required table refuses one below
+  it, `FrameRefusalReasonMalformed`: a count, size, index or delay below 0;
+  an `attempt`, a page, a format version, a sequence number or a `limit`
+  below 1; a `RequestId` below -(2^53 - 1). `conformanceFailureStatus` and
+  `conformanceStepWireStatus` are `Maybe HttpStatus`, where they were
+  `Maybe Integer`.
 - The Required table states a `Binary` text (`format: binary`) as the
   base64 of its bytes (RFC 4648 §4): padded to a whole four, and the bits a
   padded last four leaves unused zero. A value whose `Binary` member is any
@@ -212,6 +242,15 @@ the coming release's, and gathers its changes as they land.
   text, its members in the order aeson's `KeyMap` held them, with no final
   newline. The store's tests run Protocol's `layout` table: the text written
   for each document, and each file the store never writes over.
+- **Breaking:** a read of the sign-in store's `tokens.json` that holds,
+  anywhere, a number no double holds, as `1e400`, now fails, as a file that
+  is not a JSON object does (protocol#168): `signIn`, `signIns`, a kept
+  sign-in's `held`, and the read inside a keep, a renewal or a forget each
+  fail with an `IOException`. The file is no document, and the number is
+  decided as `Xynolog.WireJson.wireJson` decides it when the store refuses to
+  write it. It was read, the number kept as aeson's `Scientific`, and the
+  sign-ins beside it given out. The store's tests read the stack back from
+  each file the `layout` table says is no document, and that read fails.
 - The wire conformance driver's frame line carries the trace the frame was
   delivered in, its `frameTrace`, and none when it was delivered in none
   (protocol#151).
@@ -871,12 +910,6 @@ the coming release's, and gathers its changes as they land.
   a parent-based sampler records what is done for it. It was delivered in no
   trace, and the job held in an unsampled one of its own. A frame a test
   `deliver`s is delivered in its `frameTrace`, where it was delivered in none.
-- With the bus log on, a frame whose payload holds a number past the
-  greatest double has no RECV line, where its line wrote `1e+400`. Its
-  refusal is reported on the transport's failures, as `TransportError` coded
-  `error` saying "the stream carried a payload on <channel> the bus log
-  refuses: 1e+400 is no JSON number", and the frame is delivered as before,
-  as every Xynolog SDK does. A bus log line never fails the call it logs.
 - A job a worker holds when `Xynolog.Worker.stop` stops it is failed in the
   job's own trace, the one its claim's reply arrived in (WORKER-CONTRACT
   T1), where it was failed in none. A job a claim is answered with as the

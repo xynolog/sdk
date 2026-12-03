@@ -427,17 +427,21 @@ private enum Line: Sendable {
 /// `data` read as a frame, held to BusFrame by the table: a frame carries what BusFrame names, and
 /// nothing more. A frame BusFrame does not allow names its readers when its `channel` is a text of
 /// at least one character and it carries no `scope` or one that is a resource's id, whatever its
-/// first fault.
+/// first fault. A frame BusFrame allows whose payload holds a number no double holds is refused
+/// for the first such number the line holds, `malformed`; and a refusal of a frame whose payload
+/// holds one carries no payload, since none can be given as it came.
 private func lineOf(_ data: String) -> Line {
-  let bytes = Data(data.utf8)
-  guard let value = try? JSONDecoder().decode(JSONValue.self, from: bytes) else {
+  let numbers = LineNumbers(data)
+  guard let value = try? JSONDecoder().decode(JSONValue.self, from: numbers.readable) else {
     return .unaddressed(.undecoded)
   }
   let fault: Fault
   if let found = faultOf("BusFrame", value) {
     fault = found
+  } else if let way = numbers.pastDouble.first {
+    fault = Fault(member: way, reason: .malformed)
   } else {
-    do { return .allowed(try JSONDecoder().decode(BusFrame.self, from: bytes)) } catch {
+    do { return .allowed(try JSONDecoder().decode(BusFrame.self, from: numbers.readable)) } catch {
       fault = .undecoded
     }
   }
@@ -454,8 +458,9 @@ private func lineOf(_ data: String) -> Line {
   }
   return .refused(
     FrameRefusal(
-      channel: channel, member: fault.member, reason: fault.reason, payload: stated["payload"],
-      scope: scope, correlationId: correlationIdOf(channel, stated["correlationId"])))
+      channel: channel, member: fault.member, reason: fault.reason,
+      payload: numbers.pastDouble(within: "payload") ? nil : stated["payload"], scope: scope,
+      correlationId: correlationIdOf(channel, stated["correlationId"])))
 }
 
 /// The correlation id a frame on `channel` carries as `held`, when BusFrame allows it, whatever the

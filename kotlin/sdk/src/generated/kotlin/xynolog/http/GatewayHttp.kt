@@ -73,11 +73,13 @@ internal const val GET_RESOURCE_ANNOTATIONS_ANSWERS = "application/json"
 internal const val GET_RESOURCE_ANCHORED_TEXT_ANSWERS = "application/json"
 internal const val GET_RESOURCE_REPRESENTATION_WITH_MEDIA_TOKEN_ANSWERS = "*/*"
 
-internal const val CACHE_CONTROL = "Cache-Control"
-internal const val IDEMPOTENCY_KEY = "Idempotency-Key"
-internal const val LINK = "Link"
-internal const val RETRY_AFTER = "Retry-After"
-internal const val WWW_AUTHENTICATE = "WWW-Authenticate"
+internal const val REQUEST_HEADER_IDEMPOTENCY_KEY = "Idempotency-Key"
+internal const val REQUEST_HEADER_TRACEPARENT = "traceparent"
+internal const val REQUEST_HEADER_TRACESTATE = "tracestate"
+internal const val RESPONSE_HEADER_CACHE_CONTROL = "Cache-Control"
+internal const val RESPONSE_HEADER_LINK = "Link"
+internal const val RESPONSE_HEADER_RETRY_AFTER = "Retry-After"
+internal const val RESPONSE_HEADER_WWW_AUTHENTICATE = "WWW-Authenticate"
 
 /** A member of an upload (`ResourceUpload`), in the schema's order. */
 internal enum class UploadField(val wire: String, val required: Boolean) {

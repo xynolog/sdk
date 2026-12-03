@@ -612,6 +612,7 @@ async fn the_store_is_written_as_the_shared_layout_says() {
                 assert!(forgotten.is_err(), "{why}");
                 assert_eq!(home.text(), read, "{why}");
                 assert!(!home.dir.join("tokens.json.tmp").exists(), "{why}");
+                assert!(home.entry("local:gone").held().await.is_err(), "{why}");
             }
             other => panic!("{why}: a row's written is text or null, not {other}"),
         }

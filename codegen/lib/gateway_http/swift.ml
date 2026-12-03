@@ -1,10 +1,10 @@
 (* The gateway's HTTP surface as the Swift SDK reads it
-   (swift/sdk/Sources/Xynolog/Generated/GatewayHTTP.swift): each operation
-   as a GatewayRoute named for its operationId, with its method and path;
-   the media types each sends and answers with, stated only where it has a
-   body; each header; an upload's members, by the name each is sent under;
-   and the client secret form, its fixed members as they are and the others
-   the account's. *)
+   (swift/sdk/Sources/Xynolog/Generated/GatewayHTTP.swift): each operation as
+   a GatewayRoute named for its operationId, with its method and path; the
+   media types each sends and answers with, stated only where it has a body;
+   each header it is asked with and each it answers with; an upload's members,
+   by the name each is sent under; and the client secret form, its fixed
+   members as they are and the others the account's. *)
 
 module S = Swift_syntax
 
@@ -113,10 +113,9 @@ let media (m : Model.t) =
            ])
        m.routes)
 
-let headers (m : Model.t) =
-  namespace ~doc:"Each header the gateway's operations name, asked or answered."
-    "GatewayHeader"
-    (List.map (fun h -> constant (header_name h) (S.String h)) m.headers)
+let headers name ~doc named =
+  namespace ~doc name
+    (List.map (fun h -> constant (header_name h) (S.String h)) named)
 
 let upload_fields (m : Model.t) =
   decl
@@ -227,7 +226,12 @@ let file (spec : Spec.t) (m : Model.t) =
                 routes m;
                 archivist_routes spec;
                 media m;
-                headers m;
+                headers "GatewayRequestHeader"
+                  ~doc:"Each header the gateway's operations are asked with."
+                  m.asked;
+                headers "GatewayResponseHeader"
+                  ~doc:"Each header the gateway's operations answer with."
+                  m.answered;
                 upload_fields m;
                 client_secret_form m;
               ];

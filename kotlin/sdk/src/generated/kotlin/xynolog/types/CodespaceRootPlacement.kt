@@ -6,15 +6,12 @@ package xynolog.types
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** For a local root: how the control server's own directory selects it, when it does — standing in it (cwd), or XYNOLOG_ROOT. */
+/** Its stack runs in a GitHub codespace whose knowledge base is forwarded here. */
 @Serializable
-public enum class RootCurrent(
+public enum class CodespaceRootPlacement(
     /** The value as the wire spells it. */
     public val value: String,
 ) {
-    @SerialName("cwd")
-    Cwd("cwd"),
-
-    @SerialName("xynolog-root")
-    XynologRoot("xynolog-root"),
+    @SerialName("codespace")
+    Codespace("codespace"),
 }

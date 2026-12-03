@@ -7,6 +7,15 @@ let within member (fault : Fault.t) =
   else { fault with member = member ^ "." ^ fault.member }
 
 let string member = function `String value -> Ok value | _ -> malformed member
+
+(* Bytes held as a Binary: in JSON, the standard base64 of them, padded
+   (RFC 4648 section 4), as json/binary-cases.json states it. *)
+let binary member json =
+  let* text = string member json in
+  match Base64.decode ~pad:true text with
+  | Ok bytes -> Ok bytes
+  | Error _ -> malformed member
+
 let bool member = function `Bool value -> Ok value | _ -> malformed member
 let int member = function `Int value -> Ok value | _ -> malformed member
 
@@ -87,6 +96,7 @@ let optional read member members =
   | Some json -> Result.map Option.some (read member json)
 
 let json_string value = `String value
+let json_binary bytes = `String (Base64.encode_exn ~pad:true bytes)
 let json_bool value = `Bool value
 let json_int value = `Int value
 

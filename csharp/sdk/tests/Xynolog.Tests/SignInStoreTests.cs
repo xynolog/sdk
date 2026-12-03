@@ -141,6 +141,10 @@ public sealed class SignInStoreTests
                     if (refused is null) failures.Add(why + ": the forget succeeded");
                     if (!after.SequenceEqual(read)) failures.Add(why + ": tokens.json is now " + Encoding.UTF8.GetString(after));
                     if (File.Exists(store.FilePath + ".tmp")) failures.Add(why + ": a temporary file is left");
+                    Exception? unread = null;
+                    try { await store.Entry("local:gone").HeldAsync(); }
+                    catch (Exception exception) { unread = exception; }
+                    if (unread is null) failures.Add(why + ": the read succeeded");
                 }
                 else if (refused is not null) failures.Add(why + ": the forget failed: " + refused.Message);
                 else if (!after.SequenceEqual(Encoding.UTF8.GetBytes(written.GetString() ?? throw new InvalidOperationException("Missing written"))))

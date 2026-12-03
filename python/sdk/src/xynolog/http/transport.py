@@ -37,8 +37,8 @@ from xynolog.http.gateway_http import (
     GET_HEALTH,
     GET_PROTECTED_RESOURCE_METADATA,
     GET_STATUS,
-    IDEMPOTENCY_KEY,
-    RETRY_AFTER,
+    REQUEST_HEADER_IDEMPOTENCY_KEY,
+    RESPONSE_HEADER_RETRY_AFTER,
 )
 from xynolog.http.stream import Bookmarks, Stream
 from xynolog.identifiers import ResourceId
@@ -336,7 +336,7 @@ class HttpTransport(Transport, GatewayOperations):
                         **telemetry.trace_headers(),
                         "Authorization": f"Bearer {token or ''}",
                         "Content-Type": EMIT_ON_BUS_SENDS,
-                        IDEMPOTENCY_KEY: key,
+                        REQUEST_HEADER_IDEMPOTENCY_KEY: key,
                     },
                 )
         except TimeoutError:
@@ -350,7 +350,7 @@ class HttpTransport(Transport, GatewayOperations):
                 f"{EMIT_ON_BUS.path} {status}: {detail}" if detail else f"{EMIT_ON_BUS.path} {status}",
                 status,
                 response.content,
-                retry_after_ms(response.headers.get(RETRY_AFTER)),
+                retry_after_ms(response.headers.get(RESPONSE_HEADER_RETRY_AFTER)),
             )
         # No count is reported as no count, never as a zero: an absent
         # `subscribers` is the gateway saying it could not count, and a body
