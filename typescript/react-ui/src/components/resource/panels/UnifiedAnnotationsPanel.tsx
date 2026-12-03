@@ -2,8 +2,7 @@
 
 import React, { useState, useEffect, useEffectEvent } from 'react';
 import { useTranslations } from '../../../contexts/TranslationContext';
-import type { components, JobId, ResourceId } from '@xynolog/core';
-type JobProgress = components['schemas']['JobProgress'];
+import type { JobId, ResourceId, JobProgress, Motivation } from '@xynolog/core';
 import type {
   RouteBuilder,
   LinkComponentProps,
@@ -27,7 +26,6 @@ import { TaggingPanel } from './TaggingPanel';
 import './UnifiedAnnotationsPanel.css';
 
 import type { Annotation } from '@xynolog/core';
-type Motivation = components['schemas']['Motivation'];
 // Derived from the annotator registry (the single motivation↔annotator
 // source) — a hand-written union here could drift from it.
 type TabKey = 'statistics' | AnnotatorKey;

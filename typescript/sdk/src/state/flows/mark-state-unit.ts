@@ -11,7 +11,6 @@ import {
   type Selector,
   type StateUnit,
   type Watched,
-  type components,
   type PendingAnnotation,
 } from '@xynolog/core';
 import {
@@ -19,8 +18,7 @@ import {
   type DelegationFailure,
 } from '../../namespaces/delegation';
 import { JobCancelledError } from '../../namespaces/job-status-poll';
-
-type JobProgress = components['schemas']['JobProgress'];
+import type { JobProgress } from '@xynolog/core';
 
 export interface MarkStateUnit extends StateUnit {
   pendingAnnotation$: Watched<PendingAnnotation | null>;

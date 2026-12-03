@@ -4,9 +4,7 @@ import {
   renderAgentLabel,
   renderAgentLabels,
 } from '../agent-label';
-import type { components } from '@xynolog/core';
-
-type Agent = components['schemas']['Agent'];
+import type { Agent } from '@xynolog/core';
 
 describe('renderAgentLabel', () => {
   describe('Software peers', () => {

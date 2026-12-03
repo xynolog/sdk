@@ -3,12 +3,13 @@
  * only; no bus. Signing in happens at the issuer (`session/oauth.ts`).
  */
 
-import type { ResourceId, components } from '@xynolog/core';
+import type {
+  ResourceId,
+  components,
+  ProtectedResourceMetadata,
+} from '@xynolog/core';
 import type { IGatewayOperations } from '@xynolog/core';
 import type { AuthNamespace } from './surface';
-
-type ProtectedResourceMetadata =
-  components['schemas']['ProtectedResourceMetadata'];
 
 export class Auth implements AuthNamespace {
   constructor(private readonly gateway: IGatewayOperations) {}

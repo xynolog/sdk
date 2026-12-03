@@ -1,8 +1,6 @@
-import type { Motivation, components } from '@xynolog/core';
+import type { Motivation, components, JobProgressMessage } from '@xynolog/core';
 import type { DelegateProgressTranslations } from '../components/DelegateProgress';
 import type en from '../../translations/en.json';
-
-type JobProgressMessage = components['schemas']['JobProgressMessage'];
 
 /** The translator shape every call site already holds (`useTranslations(ns)`). */
 type Translate = (key: string, params?: Record<string, unknown>) => string;

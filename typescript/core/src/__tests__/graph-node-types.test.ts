@@ -14,10 +14,12 @@
  * from.
  */
 import { describe, it, expect } from 'vitest';
-import type { components, KnowledgeGraphNodesItem } from '../types';
+import type {
+  components,
+  KnowledgeGraphNodesItem,
+  SemanticMatch,
+} from '../types';
 import { annotationId, resourceId } from '../identifiers';
-
-type SemanticMatch = components['schemas']['SemanticMatch'];
 
 const W3C: components['schemas']['Annotation'] = {
   '@context': 'http://www.w3.org/ns/anno.jsonld',

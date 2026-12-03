@@ -4,9 +4,7 @@ import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom';
 import { JsonLdPanel } from '../JsonLdPanel';
 import { resourceId } from '@xynolog/core';
-import type { components } from '@xynolog/core';
-
-type GetResourceResponse = components['schemas']['GetResourceResponse'];
+import type { GetResourceResponse } from '@xynolog/core';
 
 // Mock CodeMirror modules (the panel still renders the graph in CodeMirror)
 vi.mock('@codemirror/view', () => {

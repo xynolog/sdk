@@ -8,13 +8,11 @@ import {
 } from '../../../lib/delegate-progress-copy';
 import { useTranslations } from '../../../contexts/TranslationContext';
 import type { MarkStateUnit, XynologSession } from '@xynolog/sdk';
-import type { JobId, MarkJobParams, components } from '@xynolog/core';
+import type { JobId, MarkJobParams, JobProgress } from '@xynolog/core';
 import type { AnnotatorKey } from '../../../lib/annotation-registry';
 import { markJobControls } from '../../../lib/delegated-job-controls';
 import { DelegateShell } from './DelegateShell';
 import './DelegateSection.css';
-
-type JobProgress = components['schemas']['JobProgress'];
 
 /** The tone a job of `M` takes, as the job's own params type states it. */
 type ToneOf<M extends 'commenting' | 'assessing'> = NonNullable<

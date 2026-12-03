@@ -20,13 +20,12 @@ import type {
 import { markJobControls } from '../../../lib/delegated-job-controls';
 import { DelegateShell } from './DelegateShell';
 import { useSessionEventSubscriptions } from '../../../hooks/useSessionEventSubscriptions';
-import type { components, JobId, ResourceId, Selector } from '@xynolog/core';
+import type { JobId, ResourceId, Selector, JobProgress } from '@xynolog/core';
 import { getTextPositionSelector, getTargetSelector } from '@xynolog/core';
 import { TagEntry } from './TagEntry';
 import { PanelHeader } from './PanelHeader';
 
 import type { Annotation } from '@xynolog/core';
-type JobProgress = components['schemas']['JobProgress'];
 
 // Unified pending annotation type
 // Helper to extract display text from selector

@@ -17,10 +17,7 @@ import { createTestXynologWrapper } from '../../../test-utils';
 import { testTiming } from '../../../__tests__/test-timing';
 import { ResourceAnnotationsProvider } from '../../../contexts/ResourceAnnotationsContext';
 import { EventBus } from '@xynolog/core';
-import type {
-  ResourceDescriptor as XynologResource,
-  ResourceId,
-} from '@xynolog/core';
+import type { ResourceId, ResourceDescriptor } from '@xynolog/core';
 
 // ResourceViewer takes its session as a prop; ResourceAnnotationsContext
 // resolves the client via useXynolog(). Mock useXynolog to emit a minimal
@@ -52,7 +49,7 @@ vi.mock('../../../session/XynologProvider', async () => {
   };
 });
 
-const mockResource: XynologResource & { content: string } = {
+const mockResource: ResourceDescriptor & { content: string } = {
   '@context': 'https://www.w3.org/ns/activitystreams',
   '@id': 'test-123' as ResourceId,
   name: 'Test Document',

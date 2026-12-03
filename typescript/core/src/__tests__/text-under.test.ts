@@ -18,7 +18,8 @@
  * beside this file.
  */
 import { describe, it, expect } from 'vitest';
-import { textUnder, type AnchoredText } from '../pdf-anchoring';
+import { textUnder } from '../pdf-anchoring';
+import type { AnchoredText } from '../types';
 
 //   y=700  Hello world again        (page 1)
 //   y=680  Second line              (page 1)

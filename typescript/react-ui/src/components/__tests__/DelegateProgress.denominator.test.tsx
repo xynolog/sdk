@@ -15,14 +15,11 @@
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import type { components } from '@xynolog/core';
+import type { JobProgress, JobProgressMessage } from '@xynolog/core';
 import {
   DelegateProgress,
   type DelegateProgressTranslations,
 } from '../DelegateProgress';
-
-type JobProgress = components['schemas']['JobProgress'];
-type JobProgressMessage = components['schemas']['JobProgressMessage'];
 
 const TALLY = 'xynolog-delegate-tally';
 

@@ -19,10 +19,7 @@ import '@testing-library/jest-dom';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { XynologSession } from '@xynolog/sdk';
-import type {
-  ResourceDescriptor as XynologResource,
-  ResourceId,
-} from '@xynolog/core';
+import type { ResourceId, ResourceDescriptor } from '@xynolog/core';
 import { BrowseView } from '../BrowseView';
 import { ResourceViewer } from '../ResourceViewer';
 
@@ -52,7 +49,7 @@ function fakeSession(): XynologSession {
   } as unknown as XynologSession;
 }
 
-const resource: XynologResource & { content: string } = {
+const resource: ResourceDescriptor & { content: string } = {
   '@context': 'https://www.w3.org/ns/activitystreams',
   '@id': 'res-1' as ResourceId,
   name: 'Doc',

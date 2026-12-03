@@ -94,6 +94,11 @@ import type {
   TraceCarrier,
   WorkerVitals,
   components,
+  MarkJobResult,
+  YieldJobResult,
+  JobProgress,
+  DurabilityEvidence,
+  FailureClass,
 } from '@xynolog/core';
 import {
   beginTrace,
@@ -109,11 +114,6 @@ import {
 
 /** The job a `job:claimed` reply carries, running under this worker: the spec's `JobRunning`. */
 type ClaimedJob = EventMap['job:claimed']['response'];
-type MarkJobResult = components['schemas']['MarkJobResult'];
-type YieldJobResult = components['schemas']['YieldJobResult'];
-type JobProgress = components['schemas']['JobProgress'];
-type DurabilityEvidence = components['schemas']['DurabilityEvidence'];
-type FailureClass = NonNullable<EventMap['job:fail']['failureClass']>;
 
 /**
  * How weak each observation of a commit is, as evidence that the batch is on

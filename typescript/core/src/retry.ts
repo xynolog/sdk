@@ -26,10 +26,8 @@
  */
 
 import { RETRY_RULES } from './retry-rules';
-import type { components } from './types';
+import type { RetryBudget } from './types';
 import { UnansweredError } from './unanswered';
-
-export type RetryBudget = components['schemas']['RetryBudget'];
 
 /**
  * Equal jitter: half the computed ceiling, plus a random share of the other

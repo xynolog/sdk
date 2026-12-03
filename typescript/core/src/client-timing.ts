@@ -3,7 +3,7 @@
 // Authority:   protocol/specs/src/client/timing.json
 // Regenerate:  make generate  (codegen/lib/timing/typescript.ml)
 
-import type { RetryBudget } from './retry';
+import type { RetryBudget } from './types';
 
 /** The deadline on one POST /bus/emit. The gateway accepts an emit promptly; one still unanswered here means the gateway is unresponsive, and the emit is rejected rather than awaited forever. Without it a worker's emit to a wedged gateway hangs its loop. */
 export const EMIT_TIMEOUT_MS = 30000;

@@ -12,14 +12,10 @@ import {
   SpanRefusedError,
 } from '../annotation-builders';
 import type { TextSpan } from '../payload-types';
-import type { Annotation } from '../annotation-types';
 import { resourceId } from '../identifiers';
-import type { AnchoredText } from '../pdf-anchoring';
-import type { components } from '../types';
+import type { Agent, Annotation, AnchoredText } from '../types';
 import { table } from './cases/annotations_builder_cases';
 import { table as codes } from './cases/errors_codes';
-
-type Agent = components['schemas']['Agent'];
 
 /**
  * Every refusal a builder can give: the `spanRefusal` codes of

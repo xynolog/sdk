@@ -34,11 +34,9 @@ import { TransportError } from './errors';
 import { KeptForFirstReader } from './kept-for-first-reader';
 import type { BaseUrl } from './branded-types';
 import { baseUrl as makeBaseUrl } from './branded-types';
-import type { ResourceId } from './identifiers';
 import { TRACE_FIELD, USER_FIELD, type EventMap } from './bus-protocol';
 import type { BusEnvelope, BusFrame } from './event-bus';
 import type { ITransport } from './transport';
-import type { ConnectionState } from './payload-types';
 import { EventBus } from './event-bus';
 import {
   BUS_OPERATIONS,
@@ -51,6 +49,7 @@ import { RESOURCE_SCOPED_CHANNELS } from './bridged-channels';
 import { isResourceScopedChannel } from './bridging';
 import { relayFrames } from './relay-frames';
 import type { FaultAction, RequestLogEntry } from './testing-kit';
+import type { ConnectionState, ResourceId } from './types';
 
 export interface FaultyTransportConfig {
   /**

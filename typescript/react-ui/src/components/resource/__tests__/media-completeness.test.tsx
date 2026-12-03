@@ -17,10 +17,7 @@ import {
 import '@testing-library/jest-dom';
 import type { XynologSession } from '@xynolog/sdk';
 import { EventBus } from '@xynolog/core';
-import type {
-  ResourceDescriptor as XynologResource,
-  ResourceId,
-} from '@xynolog/core';
+import type { ResourceId, ResourceDescriptor } from '@xynolog/core';
 import { ResourceViewer } from '../ResourceViewer';
 
 vi.mock('react-markdown', () => ({
@@ -61,7 +58,7 @@ function fakeSession(): XynologSession {
 function makeResource(
   mediaType: string,
   content: string,
-): XynologResource & { content: string } {
+): ResourceDescriptor & { content: string } {
   return {
     '@context': 'https://www.w3.org/ns/activitystreams',
     '@id': 'res-1' as ResourceId,

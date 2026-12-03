@@ -25,10 +25,8 @@ import { uuidV4 } from './id-generation';
 import { SignInError } from './sign-in-error';
 import { refreshDelayMs, renewalDelayMs } from './token-renewal';
 import { isObject, isString } from './type-guards';
-import type { components } from './types';
+import type { ClientSecretForm } from './types';
 import { UnansweredError, jsonOf } from './unanswered';
-
-type ClientSecretForm = components['schemas']['ClientSecretForm'];
 
 /** A service account at an issuer, which proves itself with its client secret. */
 export interface SecretCredential {

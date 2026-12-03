@@ -17,8 +17,8 @@ import {
 import { currentUserOf } from '@xynolog/http-transport';
 import { createTestClient } from '../../testing';
 import { httpKb } from '../knowledge-base';
-import { XynologSession, type UserInfo } from '../xynolog-session';
-import type { SessionEndReason } from '@xynolog/core';
+import { XynologSession } from '../xynolog-session';
+import type { SessionEndReason, UserResponse } from '@xynolog/core';
 import { InMemorySessionStorage } from '../session-storage';
 import {
   getStoredSession,
@@ -72,7 +72,7 @@ describe('session — the SDK agrees with the shared table', () => {
     port: 4000,
     protocol: 'http',
   });
-  const ALICE: UserInfo = {
+  const ALICE: UserResponse = {
     did: userId('did:web:example.org:users:alice'),
     email: 'alice@example.org',
     name: 'Alice',
@@ -94,7 +94,10 @@ describe('session — the SDK agrees with the shared table', () => {
   };
 
   /** Who the gateway says a token is when it accepts the `n`th ask of a case: told apart from every other answer. */
-  const answering = (n: number): UserInfo => ({ ...ALICE, name: `Alice ${n}` });
+  const answering = (n: number): UserResponse => ({
+    ...ALICE,
+    name: `Alice ${n}`,
+  });
 
   /**
    * The gateway a session asks who its token is, over HTTP, answering the
@@ -109,7 +112,7 @@ describe('session — the SDK agrees with the shared table', () => {
   const gatewayOf = (
     script: GatewayItem[],
     most: number,
-    signedIn: UserInfo | null,
+    signedIn: UserResponse | null,
   ) => {
     const gateway = {
       received: 0,

@@ -9,7 +9,7 @@
  */
 
 import type {
-  HealthCheckResponse,
+  HealthResponse,
   IGatewayOperations,
   StatusResponse,
 } from '@xynolog/core';
@@ -18,7 +18,7 @@ import type { SystemNamespace } from './surface';
 export class System implements SystemNamespace {
   constructor(private readonly gateway: IGatewayOperations) {}
 
-  async healthCheck(): Promise<HealthCheckResponse> {
+  async healthCheck(): Promise<HealthResponse> {
     return this.gateway.healthCheck();
   }
 

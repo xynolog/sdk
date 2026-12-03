@@ -15,10 +15,7 @@ import {
 import '@testing-library/jest-dom';
 import type { XynologSession } from '@xynolog/sdk';
 import { EventBus } from '@xynolog/core';
-import type {
-  ResourceDescriptor as XynologResource,
-  ResourceId,
-} from '@xynolog/core';
+import type { ResourceId, ResourceDescriptor } from '@xynolog/core';
 import { ResourceViewer } from '../ResourceViewer';
 
 // Render the real content so jsdom text selection can target it.
@@ -42,7 +39,7 @@ const CONTENT = 'hello world selectme end';
 
 function makeResource(
   mediaType = 'text/plain',
-): XynologResource & { content: string } {
+): ResourceDescriptor & { content: string } {
   return {
     '@context': 'https://www.w3.org/ns/activitystreams',
     '@id': 'res-1' as ResourceId,

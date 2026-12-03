@@ -20,8 +20,7 @@ import {
   getSvgSelector,
   getFragmentSelector,
 } from '../web-annotation-utils';
-
-import type { Annotation } from '../annotation-types';
+import type { Annotation } from '../types';
 
 function makeAnnotation(overrides?: Partial<Annotation>): Annotation {
   return {

@@ -17,11 +17,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, act, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import type { XynologSession } from '@xynolog/sdk';
-import type {
-  Annotation,
-  ResourceDescriptor as XynologResource,
-  ResourceId,
-} from '@xynolog/core';
+import type { Annotation, ResourceId, ResourceDescriptor } from '@xynolog/core';
 import { annotationId, resourceId, EventBus } from '@xynolog/core';
 import {
   createTestXynologWrapper,
@@ -44,7 +40,7 @@ function fakeSession(): XynologSession {
   } as unknown as XynologSession;
 }
 
-const resource: XynologResource & { content: string } = {
+const resource: ResourceDescriptor & { content: string } = {
   '@context': 'https://www.w3.org/ns/activitystreams',
   '@id': 'res-1' as ResourceId,
   name: 'Doc',

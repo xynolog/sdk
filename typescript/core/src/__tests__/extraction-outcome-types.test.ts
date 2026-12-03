@@ -17,12 +17,10 @@
  * well a scan was read stays an open question). Enforced by `tsc --noEmit`.
  */
 import { describe, it, expect } from 'vitest';
-import type { components } from '../types';
+import type { ExtractionOutcome, AnchoredTextAnswer } from '../types';
 
 // A reader reaches the store only by the content read, so the wire shape
 // this pins is the schema the ROUTE answers with.
-type Outcome = components['schemas']['ExtractionOutcome'];
-type Answer = components['schemas']['AnchoredTextAnswer'];
 
 /**
  * Axioms A2 and A3 of job-result-types.test.ts, for THIS union. Both members
@@ -33,7 +31,7 @@ type Answer = components['schemas']['AnchoredTextAnswer'];
  * property — a union with nothing in band to switch on, which forces
  * `Exclude`/`Extract` probes on the store.
  */
-function describeOutcome(o: Outcome): string {
+function describeOutcome(o: ExtractionOutcome): string {
   switch (o.kind) {
     case 'extracted':
       return `${o.method}: ${o.text.length} chars`;
@@ -64,7 +62,7 @@ describe('ExtractionOutcome — the union discriminates', () => {
 
 describe('anchored-text record — extraction outcome guard', () => {
   it('a success outcome carries geometry plus provenance', () => {
-    const success: Outcome = {
+    const success: ExtractionOutcome = {
       kind: 'extracted',
       text: 'scanned words',
       items: [],
@@ -77,18 +75,21 @@ describe('anchored-text record — extraction outcome guard', () => {
   });
 
   it('a named decline is a first-class, cacheable outcome', () => {
-    const decline: Outcome = { kind: 'declined', declined: 'no-text-layer' };
+    const decline: ExtractionOutcome = {
+      kind: 'declined',
+      declined: 'no-text-layer',
+    };
     expect(decline).toBeDefined();
   });
 
   it('the answer carries the outcome', () => {
-    const outcome: Outcome = {
+    const outcome: ExtractionOutcome = {
       kind: 'extracted',
       text: 't',
       items: [],
       method: 'pdf-text-layer',
     };
-    const answer: Answer = outcome;
+    const answer: AnchoredTextAnswer = outcome;
     expect(answer).toBeDefined();
   });
 
@@ -99,7 +100,7 @@ describe('anchored-text record — extraction outcome guard', () => {
     // read cannot classify its own failure without knowing which.
     // `AnchoredTextAnswer` names them instead.
     // @ts-expect-error null is not an inhabitant of the answer type
-    const answerNull: Answer = null;
+    const answerNull: AnchoredTextAnswer = null;
     expect(answerNull).toBeNull();
   });
 
@@ -107,9 +108,12 @@ describe('anchored-text record — extraction outcome guard', () => {
     // The stored record is unchanged: an outcome is still a valid answer, and
     // the store's own type never gains the absence members — it can hold an
     // extraction or a decline, never a "not yet".
-    const stored: Outcome = { kind: 'declined', declined: 'encrypted' };
-    const asAnswer: Answer = stored;
-    const absent: Answer = { kind: 'not-yet' };
+    const stored: ExtractionOutcome = {
+      kind: 'declined',
+      declined: 'encrypted',
+    };
+    const asAnswer: AnchoredTextAnswer = stored;
+    const absent: AnchoredTextAnswer = { kind: 'not-yet' };
     expect({ asAnswer, absent }).toBeDefined();
   });
 });

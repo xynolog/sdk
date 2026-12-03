@@ -17,8 +17,8 @@ import {
   derivesTextOf,
   AUTHORABLE_MEDIA_TYPES,
   GENERATABLE_MEDIA_TYPES,
-  type SupportedMediaType,
 } from '../media-types';
+import type { SupportedMediaType } from '../types';
 
 describe('media-types registry', () => {
   describe('registry invariants', () => {

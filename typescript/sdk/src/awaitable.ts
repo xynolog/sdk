@@ -25,6 +25,7 @@ import { filter } from 'rxjs/operators';
 import type {
   CacheState,
   JobEvent,
+  JobCompleteCommand,
   UploadProgress,
   components,
 } from '@xynolog/core';
@@ -267,19 +268,8 @@ export class UploadObservable
   }
 }
 
-/**
- * How a delegated job ended when it did its work: its `job:complete`. It is
- * its verb's: a `mark` job's carries its counts or a decline
- * (`MarkJobCompletion`), a `yield` job's the resource it made or a decline
- * (`YieldJobCompletion`).
- */
-export type JobCompletion = components['schemas']['JobCompleteCommand'];
-export type MarkJobCompletion = components['schemas']['MarkJobCompleteCommand'];
-export type YieldJobCompletion =
-  components['schemas']['YieldJobCompleteCommand'];
-
 /** The completion a delegated job's last event carries. */
-function completionOf<C extends JobCompletion>(
+function completionOf<C extends JobCompleteCommand>(
   last: JobEvent<C> | undefined,
 ): C {
   if (last?.kind !== 'complete') {
@@ -297,7 +287,9 @@ function completionOf<C extends JobCompletion>(
  * completion itself, so `(await ...).result` is read without narrowing an
  * event, and is the result its verb reports.
  */
-export class DelegationObservable<C extends JobCompletion = JobCompletion>
+export class DelegationObservable<
+  C extends JobCompleteCommand = JobCompleteCommand,
+>
   extends Observable<JobEvent<C>>
   implements PromiseLike<C>
 {

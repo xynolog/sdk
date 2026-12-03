@@ -1,15 +1,13 @@
 'use client';
 
 import { useState, useEffect, type ReactNode } from 'react';
-import type { components } from '@xynolog/core';
+import type { JobProgress } from '@xynolog/core';
 import {
   DelegateProgress,
   type DelegateProgressProps,
   type DelegateDataType,
 } from '../../DelegateProgress';
 import type { DelegatedJobControls } from '../../../lib/delegated-job-controls';
-
-type JobProgress = components['schemas']['JobProgress'];
 
 export interface DelegateShellProps {
   /** localStorage persist-key suffix and CSS `data-type`. */

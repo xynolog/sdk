@@ -26,7 +26,7 @@ import type {
   EventMap,
   Logger,
   ResourceId,
-  components,
+  ProtectedResourceMetadata,
 } from '@xynolog/core';
 import {
   KeptForFirstReader,
@@ -56,7 +56,7 @@ import type {
   ConnectionState,
   IGatewayOperations,
   ITransport,
-  HealthCheckResponse,
+  HealthResponse,
   StatusResponse,
   UserResponse,
 } from '@xynolog/core';
@@ -70,9 +70,6 @@ import {
   type Watched,
 } from '@xynolog/core';
 import type { BusEnvelope, BusFrame, Refused } from '@xynolog/core';
-
-type ProtectedResourceMetadata =
-  components['schemas']['ProtectedResourceMetadata'];
 
 /**
  * Renews a token the gateway refused. `refused` is the token the refused
@@ -743,7 +740,7 @@ export class HttpTransport implements ITransport, IGatewayOperations {
 
   // ── System status ─────────────────────────────────────────────────────
 
-  async healthCheck(): Promise<HealthCheckResponse> {
+  async healthCheck(): Promise<HealthResponse> {
     const { method, path } = gatewayRoutes.getHealth;
     return this.ask(method, path, async (http) =>
       declaredBody(

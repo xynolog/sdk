@@ -20,7 +20,6 @@ import { describe, it, expect, vi } from 'vitest';
 import { BehaviorSubject, Observable, Subject } from 'rxjs';
 import { XynologError } from '../errors';
 import type { EventMap } from '../bus-protocol';
-import type { ConnectionState } from '../payload-types';
 
 import { BusRequestError, requestFailureCode } from '../bus-request';
 import { Bus, type BusPrimitive } from '../bus';
@@ -28,6 +27,7 @@ import { BUS_OPERATIONS, type BusOperationKey } from '../bus-operations';
 import { cases, type Json } from './cases/conformance_corpus';
 import { jobId, resourceId } from '../identifiers';
 import { DEFAULT_CLIENT_TIMING } from '../client-timing';
+import type { ConnectionState } from '../types';
 
 interface MockBus extends BusPrimitive {
   emitChannel: string | null;

@@ -31,7 +31,12 @@ import {
   DEFAULT_CLIENT_TIMING,
   DEFAULT_TRANSPORT_TIMING,
 } from '@xynolog/core';
-import type { AccessToken, KnowledgeBase, components } from '@xynolog/core';
+import type {
+  AccessToken,
+  KnowledgeBase,
+  components,
+  BusSubscribeRequest,
+} from '@xynolog/core';
 import { isReady } from '../../cache';
 import { mockAnnotation } from '../../__tests__/fixtures/annotation';
 import { createTestClient } from '../../testing';
@@ -56,7 +61,6 @@ import {
   refuses,
   renews,
   type FakeGateway,
-  type StreamConnect,
 } from './fake-gateway';
 import { SharedStorage, freshJwt, testSession } from './test-storage-helpers';
 import {
@@ -172,11 +176,11 @@ const firstName = (session: XynologSession, id: string): Promise<string> =>
     ),
   );
 
-type ScopeEntry = NonNullable<StreamConnect['scoped']>[number];
+type ScopeEntry = NonNullable<BusSubscribeRequest['scoped']>[number];
 
 /** The entry for `scope` of the first connect that subscribes to it. */
 const scopeEntry = (
-  connects: readonly StreamConnect[],
+  connects: readonly BusSubscribeRequest[],
   scope: string,
 ): ScopeEntry | undefined =>
   connects

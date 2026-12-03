@@ -43,7 +43,7 @@ import { XynologClient } from '../client';
 import { subscribeDiscovery, type DiscoveryTransport } from '../discovery';
 import { httpKb } from '../session/knowledge-base';
 import { signInWithDeviceGrant } from '../session/oauth';
-import { XynologSession, type UserInfo } from '../session/xynolog-session';
+import { XynologSession } from '../session/xynolog-session';
 import { InMemorySessionStorage } from '../session/session-storage';
 import { keptIn, setStoredSession } from '../session/storage';
 import {
@@ -61,6 +61,7 @@ import {
   type StepsItem,
 } from './cases/client_clock_cases';
 import { table as timing } from './cases/client_timing';
+import type { UserResponse } from '@xynolog/core';
 
 type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 
@@ -608,7 +609,7 @@ const KB = httpKb({
   port: 4000,
   protocol: 'http',
 });
-const ALICE: UserInfo = {
+const ALICE: UserResponse = {
   did: userId('did:web:example.org:users:alice'),
   email: 'alice@example.org',
   name: 'Alice',

@@ -40,7 +40,6 @@ import {
   XynologSession,
   sayOn,
   type XynologSessionConfig,
-  type UserInfo,
 } from '../xynolog-session';
 import { XynologSessionError } from '../errors';
 import {
@@ -66,6 +65,7 @@ import {
 import { getStoredSession, keptIn } from '../storage';
 import { MemorySignIn } from '../sign-in-kept';
 import { renewKept } from '../oauth';
+import type { UserResponse } from '@xynolog/core';
 
 const KB = {
   id: 'kb-alpha',
@@ -78,7 +78,7 @@ const KB = {
   },
 };
 
-const ALICE: UserInfo = {
+const ALICE: UserResponse = {
   did: userId('did:web:example.org:users:alice'),
   email: 'a@b.c',
   name: 'Alice',

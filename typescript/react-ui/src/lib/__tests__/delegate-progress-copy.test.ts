@@ -13,15 +13,14 @@
  *    A typo'd key ships the key name to the user, in every language.
  */
 import { describe, it, expect } from 'vitest';
-import { MARK_MOTIVATIONS, type components } from '@xynolog/core';
+import { MARK_MOTIVATIONS } from '@xynolog/core';
 import {
   delegateProgressCopy,
   delegateSubjectCopy,
   delegateParamLabel,
 } from '../delegate-progress-copy';
 import en from '../../../translations/en.json';
-
-type JobProgressMessage = components['schemas']['JobProgressMessage'];
+import type { JobProgressMessage } from '@xynolog/core';
 
 /** Records the key + params each call asks for, instead of translating. */
 const spy = () => {

@@ -16,8 +16,7 @@
  * catalog.
  */
 
-import type { components } from './types';
-import type { ResourceId } from './identifiers';
+import type { components, ResourceId } from './types';
 import type { EventBase } from './event-base';
 
 /** Each persisted event type and the component schema of the payload the registry states it carries. */
