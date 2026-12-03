@@ -7,7 +7,7 @@
 
 import { describe, test, it, expect } from 'vitest';
 import { reconcile } from '../annotation-builders';
-import type { ReconciledSpan } from '../payload-types';
+import type { ReconciledSpan } from '../types';
 
 // ─── Layer 1: per-anchor-method tests ────────────────────────────────────
 

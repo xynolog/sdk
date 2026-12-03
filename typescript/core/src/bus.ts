@@ -32,9 +32,14 @@ import {
   USER_FIELD,
   type EventMap,
 } from './bus-protocol';
-import type { BusEnvelope, BusFrame } from './event-bus';
-import type { Delivered, ConnectionState, ResourceId } from './types';
-import type { Fault, FrameRefusal } from './payload-types';
+import type { BusEnvelope, Frame } from './event-bus';
+import type {
+  Delivered,
+  ConnectionState,
+  ResourceId,
+  Fault,
+  FrameRefusal,
+} from './types';
 import {
   BUS_OPERATIONS,
   FAILURE_NAMES,
@@ -91,7 +96,7 @@ export interface BusPrimitive {
    */
   frames<K extends keyof EventMap>(
     channel: K,
-  ): Observable<BusFrame<EventMap[K] | Refused>>;
+  ): Observable<Frame<EventMap[K] | Refused>>;
   /** The payload view, DERIVED from `frames` so the two cannot disagree. */
   stream<K extends keyof EventMap>(
     channel: K,
@@ -245,7 +250,7 @@ export function asDeclared<K extends keyof EventMap>(
 }
 
 /** Whether its transport delivered `frame`, rather than refused it. */
-function isDelivered<T>(frame: BusFrame<T | Refused>): frame is BusFrame<T> {
+function isDelivered<T>(frame: Frame<T | Refused>): frame is Frame<T> {
   return !(frame.payload instanceof Refused);
 }
 
@@ -260,7 +265,7 @@ function isDelivered<T>(frame: BusFrame<T | Refused>): frame is BusFrame<T> {
  */
 export function heard<K extends keyof EventMap>(
   channel: K,
-  frame: BusFrame<EventMap[K] | Refused>,
+  frame: Frame<EventMap[K] | Refused>,
 ): Heard<EventMap[K]> {
   if (
     frame.payload instanceof Refused &&

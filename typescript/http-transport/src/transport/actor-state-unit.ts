@@ -20,6 +20,7 @@ import {
   refuseNonFinite,
   RESOURCE_SCOPED_CHANNELS,
   type BusEnvelope,
+  type Frame,
   type BusFrame,
   type BusPrimitive,
   type components,
@@ -100,16 +101,16 @@ export interface ActorStateUnitOptions {
  * one lifted off its payload, or, for one that carried none, that of the
  * recorded span it was received in.
  */
-type Received = components['schemas']['BusFrame'] & {
+type Received = BusFrame & {
   readonly trace?: TraceCarrier;
 };
 
 /** The channel and scope a frame names, which name its readers. */
-type Readers = Pick<components['schemas']['BusFrame'], 'channel' | 'scope'>;
+type Readers = Pick<BusFrame, 'channel' | 'scope'>;
 
 /** A frame the stream refused that names its readers: its first fault as BusFrame, its payload as it came, and its correlation id when BusFrame allows it. */
 type RefusedLine = Readers &
-  Pick<components['schemas']['BusFrame'], 'correlationId'> & {
+  Pick<BusFrame, 'correlationId'> & {
     readonly fault: Fault;
     readonly payload: unknown;
   };
@@ -156,7 +157,7 @@ function carried(data: string): Received | RefusedLine | string {
 function framed<K extends keyof EventMap>(
   channel: K,
   frame: Received | RefusedLine,
-): BusFrame<EventMap[K] | Refused> {
+): Frame<EventMap[K] | Refused> {
   if ('fault' in frame) {
     return {
       ...(frame.scope !== undefined ? { scope: frame.scope } : {}),
@@ -1012,7 +1013,7 @@ export function createActorStateUnit(
 
   const framesOn = <K extends keyof EventMap>(
     channel: K,
-  ): Observable<BusFrame<EventMap[K] | Refused>> => {
+  ): Observable<Frame<EventMap[K] | Refused>> => {
     // A channel this connection does not carry can never fire, and a
     // stream that never fires is indistinguishable from a quiet system:
     // a worker sits idle on `stream('job:queued')` while the frame flows

@@ -15,7 +15,7 @@ import { filter, map } from 'rxjs/operators';
 import type { Refused } from './bus';
 import { busLog, busLogEnabled } from './bus-log';
 import type { EventMap } from './bus-protocol';
-import type { components, records, TraceCarrier, ResourceId } from './types';
+import type { BusFrame, Envelope, TraceCarrier, ResourceId } from './types';
 
 /**
  * What the bus carries: a FRAME, not a bare payload.
@@ -37,15 +37,15 @@ import type { components, records, TraceCarrier, ResourceId } from './types';
  * frame of this process, and on one sent under no trace that no tracer
  * recorded.
  */
-export type BusFrame<T> = Readonly<
-  Pick<components['schemas']['BusFrame'], 'correlationId' | 'scope'> & {
+export type Frame<T> = Readonly<
+  Pick<BusFrame, 'correlationId' | 'scope'> & {
     payload: T;
     trace?: TraceCarrier;
   }
 >;
 
 /** The envelope half, for `emit`: the routing facts, none of which belong in a channel's domain type (Envelope). */
-export type BusEnvelope = Readonly<records['Envelope']>;
+export type BusEnvelope = Readonly<Envelope>;
 
 /**
  * RxJS-based event bus.
@@ -80,7 +80,7 @@ export type BusEnvelope = Readonly<records['Envelope']>;
  */
 /** Each channel's Subject, made when the channel is first read. */
 type Subjects<K extends keyof EventMap> = {
-  [C in K]?: Subject<BusFrame<EventMap[C] | Refused>>;
+  [C in K]?: Subject<Frame<EventMap[C] | Refused>>;
 };
 
 export class EventBus {
@@ -132,7 +132,7 @@ export class EventBus {
    */
   emitFrame<K extends keyof EventMap>(
     channel: K,
-    frame: BusFrame<EventMap[K] | Refused>,
+    frame: Frame<EventMap[K] | Refused>,
   ): number {
     const stream = this.channel(channel);
     const observers = this.observersOf(channel, frame.scope);
@@ -166,7 +166,7 @@ export class EventBus {
    */
   frames<K extends keyof EventMap>(
     channel: K,
-  ): Observable<BusFrame<EventMap[K] | Refused>> {
+  ): Observable<Frame<EventMap[K] | Refused>> {
     return this.viewOf(channel, undefined);
   }
 
@@ -174,7 +174,7 @@ export class EventBus {
   viewOf<K extends keyof EventMap>(
     channel: K,
     scope: ResourceId | undefined,
-  ): Observable<BusFrame<EventMap[K] | Refused>> {
+  ): Observable<Frame<EventMap[K] | Refused>> {
     const key = `${scope ?? ''}\u0000${String(channel)}`;
     // `asObservable()` before piping, deliberately: `Subject.pipe()` returns
     // an AnonymousSubject, which still carries `next`, so piping alone would
@@ -182,7 +182,7 @@ export class EventBus {
     const view = this.channel(channel)
       .asObservable()
       .pipe(filter((frame) => frame.scope === scope));
-    return new Observable<BusFrame<EventMap[K] | Refused>>((subscriber) => {
+    return new Observable<Frame<EventMap[K] | Refused>>((subscriber) => {
       this.observerCounts.set(key, (this.observerCounts.get(key) ?? 0) + 1);
       const inner = view.subscribe(subscriber);
       return () => {
@@ -206,16 +206,14 @@ export class EventBus {
   /** Every frame on a channel, scoped or not. Internal to the scoped view. */
   private channel<K extends keyof EventMap>(
     channel: K,
-  ): Subject<BusFrame<EventMap[K] | Refused>> {
+  ): Subject<Frame<EventMap[K] | Refused>> {
     if (this.isDestroyed) {
       throw new Error(
         `Cannot access event '${String(channel)}' on destroyed bus`,
       );
     }
     const subjects: Subjects<K> = this.subjects;
-    return (subjects[channel] ??= new Subject<
-      BusFrame<EventMap[K] | Refused>
-    >());
+    return (subjects[channel] ??= new Subject<Frame<EventMap[K] | Refused>>());
   }
 
   /**
@@ -225,9 +223,9 @@ export class EventBus {
    */
   channelStream<K extends keyof EventMap>(
     channel: K,
-  ): Observable<BusFrame<EventMap[K] | Refused>> {
+  ): Observable<Frame<EventMap[K] | Refused>> {
     const stream = this.channel(channel).asObservable();
-    return new Observable<BusFrame<EventMap[K] | Refused>>((subscriber) => {
+    return new Observable<Frame<EventMap[K] | Refused>>((subscriber) => {
       this.everyScopeCounts.set(
         channel,
         (this.everyScopeCounts.get(channel) ?? 0) + 1,
@@ -329,7 +327,7 @@ export class ScopedEventBus {
   /** Frames emitted into THIS scope only. */
   frames<K extends keyof EventMap>(
     channel: K,
-  ): Observable<BusFrame<EventMap[K] | Refused>> {
+  ): Observable<Frame<EventMap[K] | Refused>> {
     return this.parent.viewOf(channel, this.resourceId);
   }
 }

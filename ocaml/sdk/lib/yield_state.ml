@@ -5,9 +5,11 @@ type t = {
   locale : string;
   is_generating : bool State_value.t * bool State_value.writer;
   progress :
-    Yojson.Safe.t option State_value.t * Yojson.Safe.t option State_value.writer;
+    Records.Job_progress.t option State_value.t
+    * Records.Job_progress.t option State_value.writer;
   outcome :
-    Yojson.Safe.t option State_value.t * Yojson.Safe.t option State_value.writer;
+    Records.Yield_job_done.t option State_value.t
+    * Records.Yield_job_done.t option State_value.writer;
   failure :
     Delegation.failure option State_value.t
     * Delegation.failure option State_value.writer;
@@ -75,18 +77,12 @@ let generate t ?stall_ms params =
               else run.release ()
           | _ when not (current ()) -> ()
           | Progress { data } ->
-              set t.progress
-                (Some (Yojson.Safe.from_string (Models.encode data)));
+              set t.progress (Some (Records.Job_progress.of_model data));
               set t.is_generating true
-          | Complete { data } ->
-              Option.iter
-                (fun result ->
-                  set t.outcome
-                    (Some
-                       (Yojson.Safe.from_string
-                          (Yojson.Raw.to_string
-                             (Records.Yield_job_result.to_json result)))))
-                data.result
+          | Complete { data } -> (
+              match data.result with
+              | Some (YieldJobDone generated) -> set t.outcome (Some generated)
+              | Some (JobDeclined _) | None -> ())
           | Failed _ | Refused _ -> ())
         ~on_failure:(fun failure ->
           if current () then (
