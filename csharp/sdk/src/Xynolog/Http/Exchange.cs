@@ -63,7 +63,7 @@ public sealed partial class HttpTransport
         for (var attempt = 0; ; attempt++)
         {
             using var request = Request(method, path, sent);
-            if (key is not null) request.Headers.Add(GatewayHeader.IdempotencyKey, key);
+            if (key is not null) request.Headers.Add(GatewayRequestHeader.IdempotencyKey, key);
             using var deadline = new CancellationTokenSource(upload ? Timeout.InfiniteTimeSpan : TimeSpan.FromMilliseconds(timing.HttpRequestTimeoutMs), clock);
             using var linked = CancellationTokenSource.CreateLinkedTokenSource(deadline.Token, lifetime.Token, cancellation);
             HttpResponseMessage response;

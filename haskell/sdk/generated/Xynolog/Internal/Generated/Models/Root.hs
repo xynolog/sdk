@@ -2,51 +2,20 @@
 -- Regenerate: make generate (codegen/lib/haskell_sdk/haskell_sdk.ml)
 {-# LANGUAGE OverloadedStrings #-}
 
-module Xynolog.Internal.Generated.Models.Root (Root (..), RootCurrent (..), rootCurrentText) where
+module Xynolog.Internal.Generated.Models.Root (Root (..)) where
 
-import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
-import Data.Aeson.KeyMap qualified as KM
-import Data.Text (Text)
+import Data.Aeson (FromJSON (..), ToJSON (..), Value (..))
 import Xynolog.Internal.Codec
-import Xynolog.Internal.Generated.Models.KbPlacement
+import Xynolog.Internal.Generated.Models.CodespaceRoot
+import Xynolog.Internal.Generated.Models.LocalRoot
 import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
-data Root = Root
-  { rootPlacement :: KbPlacement,
-    rootPath :: Maybe Text,
-    rootPresent :: Maybe Bool,
-    rootCurrent :: Maybe RootCurrent,
-    rootRegistered :: Bool,
-    rootRunning :: Bool,
-    rootLastUsed :: Maybe Text,
-    rootDid :: Maybe Text,
-    rootSiteName :: Maybe Text,
-    rootIdentityError :: Maybe Text,
-    rootConfig :: Maybe Text,
-    rootConfigs :: Maybe [Text],
-    rootRepo :: Maybe Text,
-    rootCodespace :: Maybe Text,
-    rootCodespaceState :: Maybe Text,
-    rootForwardPort :: Maybe Integer,
-    rootForwarded :: Maybe Bool,
-    rootReachable :: Maybe Bool
-  }
-  deriving (Eq, Show)
+data Root = RootLocalRoot LocalRoot | RootCodespaceRoot CodespaceRoot deriving (Eq, Show)
 
-instance FromJSON Root where parseJSON = checked "Root" $ withObject "Root" (\fields -> Root <$> (fields .: "placement") <*> optional fields "path" <*> optional fields "present" <*> optional fields "current" <*> (fields .: "registered") <*> (fields .: "running") <*> optional fields "lastUsed" <*> optional fields "did" <*> optional fields "siteName" <*> optional fields "identityError" <*> optional fields "config" <*> optional fields "configs" <*> optional fields "repo" <*> optional fields "codespace" <*> optional fields "codespaceState" <*> optional fields "forwardPort" <*> optional fields "forwarded" <*> optional fields "reachable")
+instance FromJSON Root where parseJSON = checked "Root" $ \value -> readMember "Root" [([Signature {signatureKind = ObjectKind, signatureRequired = ["placement", "path", "present", "registered", "running"], signatureAllowed = Just ["placement", "path", "present", "current", "registered", "running", "lastUsed", "did", "siteName", "identityError", "config", "configs"], signatureFixed = [("placement", [String "local"]), ("current", [String "cwd", String "xynolog-root"])], signatureShape = Nothing, signatureValues = Nothing}], RootLocalRoot <$> parseJSON value), ([Signature {signatureKind = ObjectKind, signatureRequired = ["placement", "repo", "codespace", "registered", "running"], signatureAllowed = Just ["placement", "repo", "codespace", "registered", "running", "did", "siteName", "codespaceState", "forwardPort", "forwarded", "reachable"], signatureFixed = [("placement", [String "codespace"])], signatureShape = Nothing, signatureValues = Nothing}], RootCodespaceRoot <$> parseJSON value)] value
 
-instance ToJSON Root where toJSON value = Object (KM.fromList (concat [[("placement", toJSON (rootPlacement value))], optionalPair "path" (rootPath value), optionalPair "present" (rootPresent value), optionalPair "current" (rootCurrent value), [("registered", toJSON (rootRegistered value))], [("running", toJSON (rootRunning value))], optionalPair "lastUsed" (rootLastUsed value), optionalPair "did" (rootDid value), optionalPair "siteName" (rootSiteName value), optionalPair "identityError" (rootIdentityError value), optionalPair "config" (rootConfig value), optionalPair "configs" (rootConfigs value), optionalPair "repo" (rootRepo value), optionalPair "codespace" (rootCodespace value), optionalPair "codespaceState" (rootCodespaceState value), optionalPair "forwardPort" (rootForwardPort value), optionalPair "forwarded" (rootForwarded value), optionalPair "reachable" (rootReachable value)]))
+instance ToJSON Root where
+  toJSON (RootLocalRoot value) = toJSON value
+  toJSON (RootCodespaceRoot value) = toJSON value
 
 instance Held Root where heldAs _ = Component "Root"
-
-data RootCurrent = RootCurrentCwd | RootCurrentXynologRoot deriving (Eq, Show)
-
-instance FromJSON RootCurrent where parseJSON = \value -> if value == String "cwd" then pure RootCurrentCwd else if value == String "xynolog-root" then pure RootCurrentXynologRoot else fail "unknown enumeration member"
-
-instance ToJSON RootCurrent where
-  toJSON RootCurrentCwd = String "cwd"
-  toJSON RootCurrentXynologRoot = String "xynolog-root"
-
-rootCurrentText :: RootCurrent -> Text
-rootCurrentText RootCurrentCwd = "cwd"
-rootCurrentText RootCurrentXynologRoot = "xynolog-root"

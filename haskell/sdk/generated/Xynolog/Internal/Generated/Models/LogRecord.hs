@@ -10,11 +10,12 @@ import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.OutputStream
 import Xynolog.Internal.Generated.Models.RequestId
+import Xynolog.Internal.Generated.Models.ServiceRole
 import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data LogRecord = LogRecord
   { logRecordRequestId :: RequestId,
-    logRecordService :: Text,
+    logRecordService :: ServiceRole,
     logRecordStream :: OutputStream,
     logRecordLine :: Text,
     logRecordReceivedAt :: Text

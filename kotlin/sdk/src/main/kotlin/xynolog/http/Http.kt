@@ -58,9 +58,9 @@ private const val HELD_RETRY_AFTER = "Xynolog-Held-Retry-After"
 /** Nearest the network: a 503's `Retry-After`, moved where OkHttp's follow-ups do not read it. */
 private val holdingRetryAfter = Interceptor { chain ->
     val response = chain.proceed(chain.request())
-    val stated = response.headers(RETRY_AFTER)
+    val stated = response.headers(RESPONSE_HEADER_RETRY_AFTER)
     if (response.code != 503 || stated.isEmpty()) return@Interceptor response
-    response.newBuilder().removeHeader(RETRY_AFTER).apply { stated.forEach { addHeader(HELD_RETRY_AFTER, it) } }.build()
+    response.newBuilder().removeHeader(RESPONSE_HEADER_RETRY_AFTER).apply { stated.forEach { addHeader(HELD_RETRY_AFTER, it) } }.build()
 }
 
 /** Past OkHttp's follow-ups: a 503's `Retry-After`, put back where it was. */
@@ -68,7 +68,7 @@ private val restoringRetryAfter = Interceptor { chain ->
     val response = chain.proceed(chain.request())
     val held = response.headers(HELD_RETRY_AFTER)
     if (held.isEmpty()) return@Interceptor response
-    response.newBuilder().removeHeader(HELD_RETRY_AFTER).apply { held.forEach { addHeader(RETRY_AFTER, it) } }.build()
+    response.newBuilder().removeHeader(HELD_RETRY_AFTER).apply { held.forEach { addHeader(RESPONSE_HEADER_RETRY_AFTER, it) } }.build()
 }
 
 /**

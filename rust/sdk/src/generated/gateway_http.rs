@@ -138,11 +138,13 @@ pub const GET_RESOURCE_REPRESENTATION_WITH_MEDIA_TOKEN: Route = Route {
     answers: Some("*/*"),
 };
 
-pub const CACHE_CONTROL: &str = "Cache-Control";
-pub const IDEMPOTENCY_KEY: &str = "Idempotency-Key";
-pub const LINK: &str = "Link";
-pub const RETRY_AFTER: &str = "Retry-After";
-pub const WWW_AUTHENTICATE: &str = "WWW-Authenticate";
+pub const REQUEST_HEADER_IDEMPOTENCY_KEY: &str = "Idempotency-Key";
+pub const REQUEST_HEADER_TRACEPARENT: &str = "traceparent";
+pub const REQUEST_HEADER_TRACESTATE: &str = "tracestate";
+pub const RESPONSE_HEADER_CACHE_CONTROL: &str = "Cache-Control";
+pub const RESPONSE_HEADER_LINK: &str = "Link";
+pub const RESPONSE_HEADER_RETRY_AFTER: &str = "Retry-After";
+pub const RESPONSE_HEADER_WWW_AUTHENTICATE: &str = "WWW-Authenticate";
 
 /// A member of an upload (`ResourceUpload`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

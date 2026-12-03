@@ -340,7 +340,7 @@ public class AgentToken @JvmOverloads constructor(
         } ?: throw TransportError.withoutResponse("$url got no answer within ${timing.httpRequestTimeoutMs}ms")
         val status = response.status
         if (status !in 200..299) {
-            throw refusal("the gateway refused the agent's token (HTTP $status)", status, response.body, retryAfterMs(response.header(RETRY_AFTER)))
+            throw refusal("the gateway refused the agent's token (HTTP $status)", status, response.body, retryAfterMs(response.header(RESPONSE_HEADER_RETRY_AFTER)))
         }
         val text = response.body.toString(Charsets.UTF_8)
         val fault = faultIn(UserResponse.serializer().descriptor, text) ?: try {

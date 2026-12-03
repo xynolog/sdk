@@ -7,7 +7,7 @@ namespace Xynolog.Types;
 [global::Xynolog.Serialization.WireObject]
 public sealed record ServiceStatus
 {
-    [global::Xynolog.Serialization.Wire("role")] public required string Role { get; init; }
+    [global::Xynolog.Serialization.Wire("role")] public required global::Xynolog.Types.ServiceRole Role { get; init; }
     [global::Xynolog.Serialization.Wire("group")] public required global::Xynolog.Types.ServiceGroup Group { get; init; }
     [global::Xynolog.Serialization.Wire("product")] public string? Product { get; init; }
     [global::Xynolog.Serialization.Wire("runsOn")] public string? RunsOn { get; init; }

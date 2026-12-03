@@ -562,7 +562,7 @@ internal class Stream(
                 } catch (_: IOException) {
                     null
                 }
-                val stated = retryAfterMs(response.header(RETRY_AFTER))
+                val stated = retryAfterMs(response.header(RESPONSE_HEADER_RETRY_AFTER))
                 val message = when (val words = said(read)) {
                     null -> "SSE connect failed: $status"
                     else -> "SSE connect failed: $status: $words"

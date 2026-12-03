@@ -70,7 +70,8 @@ import {
   TransportError,
   Binary,
   busLog,
-  gatewayHeaders,
+  gatewayRequestHeaders,
+  gatewayResponseHeaders,
   gatewayRoutes,
   heldOf,
   lengthOf,
@@ -135,7 +136,7 @@ export class HttpContentTransport implements IContentTransport {
         // One key for this upload, the same on every attempt at it.
         const headers = {
           ...this.requestHeaders(token),
-          [gatewayHeaders.idempotencyKey]: uuidV4(),
+          [gatewayRequestHeaders.idempotencyKey]: uuidV4(),
           'Content-Type': form.contentType,
         };
         const signal = options?.signal;
@@ -717,7 +718,7 @@ async function uploadViaFetch(
           response.status,
           response.statusText,
           refusalBody(await response.text()),
-          response.headers.get(gatewayHeaders.retryAfter),
+          response.headers.get(gatewayResponseHeaders.retryAfter),
         );
         onFailure(refused, false);
         throw refused;
@@ -835,7 +836,7 @@ function sentViaXhr(
         xhr.status,
         xhr.statusText,
         refusalBody(xhr.responseText),
-        xhr.getResponseHeader(gatewayHeaders.retryAfter),
+        xhr.getResponseHeader(gatewayResponseHeaders.retryAfter),
       );
       onFailure(err, false);
       reject(err);

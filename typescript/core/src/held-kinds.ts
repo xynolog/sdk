@@ -14,7 +14,11 @@ export type AccessToken = records['AccessToken'];
 /** `value` held as the type `AccessToken`, unchecked: a value is held to its schema where it is read. */
 export const AccessToken = heldKind<AccessToken, string>();
 
-/** Bytes held whole: all of them at once, read as often as wanted. */
+/**
+ * Bytes held whole: all of them at once, read as often as wanted. In JSON, the
+ * standard base64 of the bytes, padded (RFC 4648 section 4), as
+ * json/binary-cases.json states it.
+ */
 export type Binary = components['schemas']['Binary'];
 
 /** `value` held as the type `Binary`, unchecked: a value is held to its schema where it is read. */

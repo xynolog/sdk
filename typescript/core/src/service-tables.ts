@@ -2535,6 +2535,7 @@ export const WORKER_ANSWER_FORMATS: tables['WorkerAnswerFormats'] = {
         properties: {
           count: {
             type: 'integer',
+            minimum: 0,
             maximum: 9007199254740991,
           },
         },

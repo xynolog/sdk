@@ -6,12 +6,12 @@ module Xynolog.Internal.Generated.Models.LogsFollowResult (LogsFollowResult (..)
 
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
-import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Generated.Models.ServiceRole
 import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data LogsFollowResult = LogsFollowResult
-  { logsFollowResultServices :: [Text]
+  { logsFollowResultServices :: [ServiceRole]
   }
   deriving (Eq, Show)
 

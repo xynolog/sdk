@@ -8,7 +8,7 @@
    go/serviceenvironment_gen.go), the tables the services keep to
    ([Service_tables], go/servicetables/tables_gen.go) and the Archivist's
    routes ([Archivist_http], go/archivisthttp_gen.go). The retry rules are
-   the retry-rules group's. *)
+   the client-tables group's. *)
 
 module Generate = Generate
 module Control = Control

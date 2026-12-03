@@ -32,7 +32,7 @@ from xynolog.http.gateway_http import (
     GET_RESOURCE_ANNOTATIONS,
     GET_RESOURCE_JSON_LD,
     GET_RESOURCE_REPRESENTATION,
-    IDEMPOTENCY_KEY,
+    REQUEST_HEADER_IDEMPOTENCY_KEY,
     UPLOAD_RESOURCE,
     UPLOAD_RESOURCE_SENDS,
     GatewayRoute,
@@ -307,7 +307,7 @@ class HttpContentTransport(ContentTransport):
                     headers={
                         "Content-Type": f"{UPLOAD_RESOURCE_SENDS}; boundary={form.boundary}",
                         **length,
-                        IDEMPOTENCY_KEY: str(uuid.uuid4()),
+                        REQUEST_HEADER_IDEMPOTENCY_KEY: str(uuid.uuid4()),
                     },
                     content=sendings.body,
                     at_length=True,

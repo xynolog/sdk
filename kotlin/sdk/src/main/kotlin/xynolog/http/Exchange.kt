@@ -134,7 +134,7 @@ internal class Exchange(
         atLength: Boolean = false,
         streamed: Boolean = false,
     ): Arriving {
-        val keyed = headers.keys.any { it.equals(IDEMPOTENCY_KEY, ignoreCase = true) }
+        val keyed = headers.keys.any { it.equals(REQUEST_HEADER_IDEMPOTENCY_KEY, ignoreCase = true) }
         val repeatable = TRANSPORT.retryable(RetryFacts(503, method, keyed))
         var sent = if (authenticated) token.value else null
         var retried = false
@@ -161,7 +161,7 @@ internal class Exchange(
             val response = begun ?: throw failed(TransportError.withoutResponse("$method $path got no answer within ${deadlineMs}ms"))
             val status = response.status
             if (status in 200..299) return response
-            val stated = retryAfterMs(response.header(RETRY_AFTER))
+            val stated = retryAfterMs(response.header(RESPONSE_HEADER_RETRY_AFTER))
             // A refusal's body is read within the deadline too: one not read by then says nothing.
             val read = try {
                 if (atLength) response.bytes() else withTimeoutOrNull(deadlineMs) { response.bytes() }

@@ -339,7 +339,7 @@ func (s *transportShared) emitOnce(ctx context.Context, token, key string, body 
 	}
 	request.Header.Set("Content-Type", routeEmitOnBusSends)
 	request.Header.Set("Authorization", "Bearer "+token)
-	request.Header.Set(HeaderIdempotencyKey, key)
+	request.Header.Set(RequestHeaderIdempotencyKey, key)
 	carryTrace(ctx, request.Header)
 	once.Request(request)
 	response, err := s.http.Do(request)
@@ -352,7 +352,7 @@ func (s *transportShared) emitOnce(ctx context.Context, token, key string, body 
 	defer response.Body.Close()
 	answered, readErr := io.ReadAll(response.Body)
 	if response.StatusCode < 200 || response.StatusCode > 299 {
-		wait, hasWait := RetryAfter(response.Header.Get(HeaderRetryAfter))
+		wait, hasWait := RetryAfter(response.Header.Get(ResponseHeaderRetryAfter))
 		detail := string(answered)
 		if len(detail) > 500 {
 			detail = detail[:500]

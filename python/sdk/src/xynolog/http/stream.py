@@ -45,7 +45,7 @@ from xynolog.http.gateway_http import (
     BUS_FRAME_CORRELATION_ID,
     BUS_FRAME_PAYLOAD,
     BUS_FRAME_SCOPE,
-    RETRY_AFTER,
+    RESPONSE_HEADER_RETRY_AFTER,
     SUBSCRIBE_TO_BUS,
     SUBSCRIBE_TO_BUS_ANSWERS,
     SUBSCRIBE_TO_BUS_SENDS,
@@ -766,4 +766,4 @@ async def _refusal(response: httpx.Response, deadline_ms: int) -> TransportError
         stated = "" if isinstance(words, Fault) else f": {words.error}"
     except (httpx.HTTPError, TimeoutError):
         stated = ""
-    return refusal(f"SSE connect failed: {status}{stated}", status, body, retry_after_ms(response.headers.get(RETRY_AFTER)))
+    return refusal(f"SSE connect failed: {status}{stated}", status, body, retry_after_ms(response.headers.get(RESPONSE_HEADER_RETRY_AFTER)))

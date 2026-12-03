@@ -31,7 +31,7 @@ import Xynolog
   #expect(GatewayRoute.getHealth.method == "GET")
   #expect(GatewayRoute.getResourceRepresentation.path.contains("{id}"))
   #expect(GatewayMedia.subscribeToBusAnswers == "text/event-stream")
-  #expect(!GatewayHeader.idempotencyKey.isEmpty)
+  #expect(!GatewayRequestHeader.idempotencyKey.isEmpty)
   #expect(UploadField.allCases.contains(.file))
   #expect(clientSecretForm(clientId: "a", clientSecret: "b").contains { $0.1 == "a" })
 }

@@ -70,6 +70,7 @@ mod rfc3339;
 pub mod roles;
 pub mod running;
 pub mod service_environment;
+pub mod service_groups;
 pub mod service_tables;
 pub mod service_texts;
 pub mod session;

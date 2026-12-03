@@ -161,7 +161,7 @@ let call
       let correlation_id = frame.correlation_id in
       let retry_key =
         Option.value
-          (List.assoc_opt Gateway_http.Header.idempotency_key headers)
+          (List.assoc_opt Gateway_http.Request_header.idempotency_key headers)
           ~default:(Option.value correlation_id ~default:channel)
       in
       let action =

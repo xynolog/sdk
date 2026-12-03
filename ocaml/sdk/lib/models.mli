@@ -139,6 +139,7 @@ val client_testing : [ `ClientTesting ] descriptor
 val clone_resource_with_token_response :
   [ `CloneResourceWithTokenResponse ] descriptor
 
+val codespace_root : [ `CodespaceRoot ] descriptor
 val command_error : [ `CommandError ] descriptor
 val commenting_job_params : [ `CommentingJobParams ] descriptor
 val conformance_bus_fetch : [ `ConformanceBusFetch ] descriptor
@@ -361,6 +362,7 @@ val limit_refusal : [ `LimitRefusal ] descriptor
 val linking_job_params : [ `LinkingJobParams ] descriptor
 val list_resources_response : [ `ListResourcesResponse ] descriptor
 val local_endpoint : [ `LocalEndpoint ] descriptor
+val local_root : [ `LocalRoot ] descriptor
 val local_target : [ `LocalTarget ] descriptor
 val log_format : [ `LogFormat ] descriptor
 val log_level : [ `LogLevel ] descriptor
@@ -487,6 +489,7 @@ val service_host_params : [ `ServiceHostParams ] descriptor
 val service_host_result : [ `ServiceHostResult ] descriptor
 val service_identity : [ `ServiceIdentity ] descriptor
 val service_output : [ `ServiceOutput ] descriptor
+val service_role : [ `ServiceRole ] descriptor
 val service_run_params : [ `ServiceRunParams ] descriptor
 val service_run_result : [ `ServiceRunResult ] descriptor
 val service_signal_params : [ `ServiceSignalParams ] descriptor

@@ -69,7 +69,7 @@ extension HttpTransport {
     let message = path + " \(status)" + (body.map { ": " + $0.error } ?? "")
     return TransportError(
       code, message, status: status,
-      retryAfterMs: retryAfterMs(response.headers.first(name: GatewayHeader.retryAfter)))
+      retryAfterMs: retryAfterMs(response.headers.first(name: GatewayResponseHeader.retryAfter)))
   }
   func begin(
     method: String, path: String, body: Data? = nil, contentType: String? = nil,
@@ -260,7 +260,7 @@ extension HttpTransport {
       var request = HTTPClientRequest(url: baseUrl + GatewayRoute.emitOnBus.path)
       request.method = .RAW(value: GatewayRoute.emitOnBus.method)
       request.headers.add(name: "Content-Type", value: GatewayMedia.emitOnBusSends)
-      request.headers.add(name: GatewayHeader.idempotencyKey, value: idempotencyKey)
+      request.headers.add(name: GatewayRequestHeader.idempotencyKey, value: idempotencyKey)
       if let credential {
         request.headers.add(name: "Authorization", value: "Bearer " + credential)
       }

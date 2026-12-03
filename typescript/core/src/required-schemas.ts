@@ -144,7 +144,12 @@ export const REQUIRED_SCHEMAS: {
     members: {
       declined: { ref: 'ExtractionDeclinedReason' },
       stamp: { kinds: ['string'], minLength: 1 },
-      v: { kinds: ['integer'], enum: [3], maximum: 9007199254740991 },
+      v: {
+        kinds: ['integer'],
+        enum: [3],
+        minimum: 1,
+        maximum: 9007199254740991,
+      },
     },
     closed: ['declined', 'stamp', 'v'],
   },
@@ -189,7 +194,7 @@ export const REQUIRED_SCHEMAS: {
           required: ['p', 'y', 'h', 'words'],
           members: {
             h: { kinds: ['number'] },
-            p: { kinds: ['integer'], maximum: 9007199254740991 },
+            p: { kinds: ['integer'], minimum: 1, maximum: 9007199254740991 },
             words: {
               kinds: ['array'],
               items: {
@@ -211,9 +216,14 @@ export const REQUIRED_SCHEMAS: {
       text: { kinds: ['string'] },
       unreadPages: {
         kinds: ['array'],
-        items: { kinds: ['integer'], maximum: 9007199254740991 },
+        items: { kinds: ['integer'], minimum: 1, maximum: 9007199254740991 },
       },
-      v: { kinds: ['integer'], enum: [3], maximum: 9007199254740991 },
+      v: {
+        kinds: ['integer'],
+        enum: [3],
+        minimum: 1,
+        maximum: 9007199254740991,
+      },
     },
     closed: [
       'lines',
@@ -885,7 +895,7 @@ export const REQUIRED_SCHEMAS: {
     kinds: ['object'],
     required: ['resourceId'],
     members: {
-      limit: { kinds: ['integer'], maximum: 9007199254740991 },
+      limit: { kinds: ['integer'], minimum: 1, maximum: 9007199254740991 },
       resourceId: { ref: 'ResourceId' },
       type: { kinds: ['string'] },
       userId: { ref: 'UserId' },
@@ -968,8 +978,8 @@ export const REQUIRED_SCHEMAS: {
     kinds: ['object'],
     required: ['oldIndex', 'newIndex'],
     members: {
-      newIndex: { kinds: ['integer'], maximum: 9007199254740991 },
-      oldIndex: { kinds: ['integer'], maximum: 9007199254740991 },
+      newIndex: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
+      oldIndex: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
     },
   },
   BrowseResourceRequest: {
@@ -1781,8 +1791,16 @@ export const REQUIRED_SCHEMAS: {
                       ],
                     },
                     format: { kinds: ['string'], enum: ['date-time'] },
-                    maximum: { kinds: ['integer'], maximum: 9007199254740991 },
-                    minimum: { kinds: ['integer'], maximum: 9007199254740991 },
+                    maximum: {
+                      kinds: ['integer'],
+                      minimum: -9007199254740991,
+                      maximum: 9007199254740991,
+                    },
+                    minimum: {
+                      kinds: ['integer'],
+                      minimum: -9007199254740991,
+                      maximum: 9007199254740991,
+                    },
                     type: {
                       kinds: ['string'],
                       enum: ['integer', 'string', 'boolean'],
@@ -2651,6 +2669,40 @@ export const REQUIRED_SCHEMAS: {
       token: { kinds: ['string'] },
     },
   },
+  CodespaceRoot: {
+    kinds: ['object'],
+    required: ['placement', 'repo', 'codespace', 'registered', 'running'],
+    members: {
+      codespace: { kinds: ['string'] },
+      codespaceState: { kinds: ['string'] },
+      did: { kinds: ['string'] },
+      forwardPort: {
+        kinds: ['integer'],
+        minimum: 1,
+        maximum: 9007199254740991,
+      },
+      forwarded: { kinds: ['boolean'] },
+      placement: { kinds: ['string'], enum: ['codespace'] },
+      reachable: { kinds: ['boolean'] },
+      registered: { kinds: ['boolean'] },
+      repo: { kinds: ['string'] },
+      running: { kinds: ['boolean'] },
+      siteName: { kinds: ['string'] },
+    },
+    closed: [
+      'codespace',
+      'codespaceState',
+      'did',
+      'forwardPort',
+      'forwarded',
+      'placement',
+      'reachable',
+      'registered',
+      'repo',
+      'running',
+      'siteName',
+    ],
+  },
   CommandError: {
     kinds: ['object'],
     required: ['message'],
@@ -2948,7 +3000,7 @@ export const REQUIRED_SCHEMAS: {
       code: { kinds: ['string'] },
       detail: { kinds: ['string'] },
       failureClass: { ref: 'FailureClass' },
-      status: { kinds: ['integer'], maximum: 9007199254740991 },
+      status: { ref: 'HttpStatus' },
     },
     closed: ['code', 'detail', 'failureClass', 'status'],
   },
@@ -3170,7 +3222,7 @@ export const REQUIRED_SCHEMAS: {
             ],
           },
           headers: { kinds: ['object'] },
-          status: { kinds: ['integer'], maximum: 9007199254740991 },
+          status: { ref: 'HttpStatus' },
           waited: {
             kinds: ['string'],
             pattern: [
@@ -4000,7 +4052,11 @@ export const REQUIRED_SCHEMAS: {
                 },
               ],
             },
-            number: { kinds: ['integer'], maximum: 9007199254740991 },
+            number: {
+              kinds: ['integer'],
+              minimum: -9007199254740991,
+              maximum: 9007199254740991,
+            },
           },
           closed: ['data', 'docs', 'name', 'number'],
         },
@@ -4156,7 +4212,12 @@ export const REQUIRED_SCHEMAS: {
     required: ['version', 'kbs'],
     members: {
       kbs: { kinds: ['array'], items: { ref: 'DiscoveredKB' } },
-      version: { kinds: ['integer'], enum: [1], maximum: 9007199254740991 },
+      version: {
+        kinds: ['integer'],
+        enum: [1],
+        minimum: 1,
+        maximum: 9007199254740991,
+      },
     },
   },
   DiscoveryManaged: {
@@ -4642,7 +4703,11 @@ export const REQUIRED_SCHEMAS: {
                   ],
                 },
                 retryable: { kinds: ['boolean'] },
-                rpc: { kinds: ['integer'], maximum: 9007199254740991 },
+                rpc: {
+                  kinds: ['integer'],
+                  minimum: -9007199254740991,
+                  maximum: 9007199254740991,
+                },
               },
               closed: ['code', 'docs', 'retryable', 'rpc'],
             },
@@ -5313,7 +5378,11 @@ export const REQUIRED_SCHEMAS: {
     kinds: ['object'],
     required: ['sequenceNumber'],
     members: {
-      sequenceNumber: { kinds: ['integer'], maximum: 9007199254740991 },
+      sequenceNumber: {
+        kinds: ['integer'],
+        minimum: 1,
+        maximum: 9007199254740991,
+      },
     },
   },
   Expected: {
@@ -5336,7 +5405,11 @@ export const REQUIRED_SCHEMAS: {
           pdfClass: { ref: 'PdfClass' },
           unreadPages: {
             kinds: ['array'],
-            items: { kinds: ['integer'], maximum: 9007199254740991 },
+            items: {
+              kinds: ['integer'],
+              minimum: 1,
+              maximum: 9007199254740991,
+            },
           },
         },
       },
@@ -5420,14 +5493,18 @@ export const REQUIRED_SCHEMAS: {
     kinds: ['object'],
     required: ['type', 'name', 'path', 'size', 'mtime', 'tracked'],
     members: {
-      annotationCount: { kinds: ['integer'], maximum: 9007199254740991 },
+      annotationCount: {
+        kinds: ['integer'],
+        minimum: 0,
+        maximum: 9007199254740991,
+      },
       creator: { kinds: ['string'] },
       entityTypes: { kinds: ['array'], items: { kinds: ['string'] } },
       mtime: { kinds: ['string'] },
       name: { kinds: ['string'] },
       path: { kinds: ['string'] },
       resourceId: { ref: 'ResourceId' },
-      size: { kinds: ['integer'], maximum: 9007199254740991 },
+      size: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
       tracked: { kinds: ['boolean'] },
       type: { kinds: ['string'], enum: ['file'] },
     },
@@ -5778,7 +5855,11 @@ export const REQUIRED_SCHEMAS: {
         members: {
           entityTypeFrequencies: {
             kinds: ['object'],
-            values: { kinds: ['integer'], maximum: 9007199254740991 },
+            values: {
+              kinds: ['integer'],
+              minimum: 0,
+              maximum: 9007199254740991,
+            },
           },
           entityTypes: { kinds: ['array'], items: { kinds: ['string'] } },
           language: { kinds: ['string'] },
@@ -6651,14 +6732,14 @@ export const REQUIRED_SCHEMAS: {
     members: {
       annotationId: { ref: 'AnnotationId' },
       annotationUri: { kinds: ['string'] },
-      attempt: { kinds: ['integer'], maximum: 9007199254740991 },
+      attempt: { kinds: ['integer'], minimum: 1, maximum: 9007199254740991 },
       durability: { ref: 'DurabilityEvidence' },
-      foundCount: { kinds: ['integer'], maximum: 9007199254740991 },
+      foundCount: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
       jobId: { ref: 'JobId' },
       jobType: { ref: 'JobType' },
       result: { kinds: ['object'] },
       resultResourceId: { ref: 'ResourceId' },
-      totalSteps: { kinds: ['integer'], maximum: 9007199254740991 },
+      totalSteps: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
     },
   },
   JobCreateCommand: {
@@ -6795,7 +6876,7 @@ export const REQUIRED_SCHEMAS: {
     members: {
       _userId: { ref: 'UserId' },
       annotationId: { ref: 'AnnotationId' },
-      attempt: { kinds: ['integer'], maximum: 9007199254740991 },
+      attempt: { kinds: ['integer'], minimum: 1, maximum: 9007199254740991 },
       completedUnits: { kinds: ['array'], items: { kinds: ['string'] } },
       durability: { ref: 'DurabilityEvidence' },
       error: { kinds: ['string'] },
@@ -6834,7 +6915,7 @@ export const REQUIRED_SCHEMAS: {
     required: ['jobId', 'jobType', 'error'],
     members: {
       annotationId: { ref: 'AnnotationId' },
-      attempt: { kinds: ['integer'], maximum: 9007199254740991 },
+      attempt: { kinds: ['integer'], minimum: 1, maximum: 9007199254740991 },
       durability: { ref: 'DurabilityEvidence' },
       error: { kinds: ['string'] },
       failureClass: { ref: 'FailureClass' },
@@ -6934,15 +7015,35 @@ export const REQUIRED_SCHEMAS: {
           kinds: ['object'],
           required: ['value', 'foundCount'],
           members: {
-            foundCount: { kinds: ['integer'], maximum: 9007199254740991 },
-            persistedCount: { kinds: ['integer'], maximum: 9007199254740991 },
+            foundCount: {
+              kinds: ['integer'],
+              minimum: 0,
+              maximum: 9007199254740991,
+            },
+            persistedCount: {
+              kinds: ['integer'],
+              minimum: 0,
+              maximum: 9007199254740991,
+            },
             underReported: {
               kinds: ['object'],
               required: ['pieces', 'found', 'counted'],
               members: {
-                counted: { kinds: ['integer'], maximum: 9007199254740991 },
-                found: { kinds: ['integer'], maximum: 9007199254740991 },
-                pieces: { kinds: ['integer'], maximum: 9007199254740991 },
+                counted: {
+                  kinds: ['integer'],
+                  minimum: 0,
+                  maximum: 9007199254740991,
+                },
+                found: {
+                  kinds: ['integer'],
+                  minimum: 0,
+                  maximum: 9007199254740991,
+                },
+                pieces: {
+                  kinds: ['integer'],
+                  minimum: 0,
+                  maximum: 9007199254740991,
+                },
               },
             },
             value: { kinds: ['string'] },
@@ -6957,12 +7058,24 @@ export const REQUIRED_SCHEMAS: {
           value: { kinds: ['string'] },
         },
       },
-      entitiesEmitted: { kinds: ['integer'], maximum: 9007199254740991 },
-      entitiesExpected: { kinds: ['integer'], maximum: 9007199254740991 },
-      entitiesFound: { kinds: ['integer'], maximum: 9007199254740991 },
+      entitiesEmitted: {
+        kinds: ['integer'],
+        minimum: 0,
+        maximum: 9007199254740991,
+      },
+      entitiesExpected: {
+        kinds: ['integer'],
+        minimum: 0,
+        maximum: 9007199254740991,
+      },
+      entitiesFound: {
+        kinds: ['integer'],
+        minimum: 0,
+        maximum: 9007199254740991,
+      },
       message: { ref: 'JobProgressMessage' },
       percentage: { kinds: ['number'] },
-      processed: { kinds: ['integer'], maximum: 9007199254740991 },
+      processed: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
       requestParams: {
         kinds: ['array'],
         items: {
@@ -6977,7 +7090,7 @@ export const REQUIRED_SCHEMAS: {
           },
         },
       },
-      total: { kinds: ['integer'], maximum: 9007199254740991 },
+      total: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
     },
   },
   JobProgressAnalyzing: {
@@ -6995,7 +7108,7 @@ export const REQUIRED_SCHEMAS: {
     required: ['code', 'count', 'motivation'],
     members: {
       code: { kinds: ['string'], enum: ['complete-created'] },
-      count: { kinds: ['integer'], maximum: 9007199254740991 },
+      count: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
       motivation: { ref: 'Motivation' },
     },
   },
@@ -7012,7 +7125,7 @@ export const REQUIRED_SCHEMAS: {
     required: ['code', 'count'],
     members: {
       code: { kinds: ['string'], enum: ['creating-annotations'] },
-      count: { kinds: ['integer'], maximum: 9007199254740991 },
+      count: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
     },
   },
   JobProgressCreatingResource: {
@@ -7025,7 +7138,7 @@ export const REQUIRED_SCHEMAS: {
     required: ['code', 'count'],
     members: {
       code: { kinds: ['string'], enum: ['creating-tag-annotations'] },
-      count: { kinds: ['integer'], maximum: 9007199254740991 },
+      count: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
     },
   },
   JobProgressDetectingEntities: {
@@ -7101,7 +7214,7 @@ export const REQUIRED_SCHEMAS: {
     members: {
       _userId: { ref: 'UserId' },
       annotationId: { ref: 'AnnotationId' },
-      attempt: { kinds: ['integer'], maximum: 9007199254740991 },
+      attempt: { kinds: ['integer'], minimum: 1, maximum: 9007199254740991 },
       jobId: { ref: 'JobId' },
       jobType: { ref: 'JobType' },
       percentage: { kinds: ['number'] },
@@ -7135,7 +7248,7 @@ export const REQUIRED_SCHEMAS: {
     members: {
       _userId: { ref: 'UserId' },
       annotationId: { ref: 'AnnotationId' },
-      attempt: { kinds: ['integer'], maximum: 9007199254740991 },
+      attempt: { kinds: ['integer'], minimum: 1, maximum: 9007199254740991 },
       jobId: { ref: 'JobId' },
       jobType: { ref: 'JobType' },
       resourceId: { ref: 'ResourceId' },
@@ -7148,7 +7261,7 @@ export const REQUIRED_SCHEMAS: {
       annotationId: { ref: 'AnnotationId' },
       jobId: { ref: 'JobId' },
       jobType: { ref: 'JobType' },
-      totalSteps: { kinds: ['integer'], maximum: 9007199254740991 },
+      totalSteps: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
     },
   },
   JobStatusRequest: {
@@ -7820,6 +7933,38 @@ export const REQUIRED_SCHEMAS: {
       kind: { kinds: ['string'], enum: ['local'] },
     },
   },
+  LocalRoot: {
+    kinds: ['object'],
+    required: ['placement', 'path', 'present', 'registered', 'running'],
+    members: {
+      config: { kinds: ['string'] },
+      configs: { kinds: ['array'], items: { kinds: ['string'] } },
+      current: { kinds: ['string'], enum: ['cwd', 'xynolog-root'] },
+      did: { kinds: ['string'] },
+      identityError: { kinds: ['string'] },
+      lastUsed: { kinds: ['string'] },
+      path: { kinds: ['string'] },
+      placement: { kinds: ['string'], enum: ['local'] },
+      present: { kinds: ['boolean'] },
+      registered: { kinds: ['boolean'] },
+      running: { kinds: ['boolean'] },
+      siteName: { kinds: ['string'] },
+    },
+    closed: [
+      'config',
+      'configs',
+      'current',
+      'did',
+      'identityError',
+      'lastUsed',
+      'path',
+      'placement',
+      'present',
+      'registered',
+      'running',
+      'siteName',
+    ],
+  },
   LocalTarget: {
     kinds: ['object'],
     required: ['kind', 'root'],
@@ -7841,7 +7986,7 @@ export const REQUIRED_SCHEMAS: {
       line: { kinds: ['string'] },
       receivedAt: { kinds: ['string'], minLength: 1 },
       requestId: { ref: 'RequestId' },
-      service: { kinds: ['string'] },
+      service: { ref: 'ServiceRole' },
       stream: { ref: 'OutputStream' },
     },
     closed: ['line', 'receivedAt', 'requestId', 'service', 'stream'],
@@ -7860,7 +8005,7 @@ export const REQUIRED_SCHEMAS: {
   LogsFollowResult: {
     kinds: ['object'],
     required: ['services'],
-    members: { services: { kinds: ['array'], items: { kinds: ['string'] } } },
+    members: { services: { kinds: ['array'], items: { ref: 'ServiceRole' } } },
     closed: ['services'],
   },
   MarkArchiveCommand: {
@@ -7893,7 +8038,11 @@ export const REQUIRED_SCHEMAS: {
         required: ['persisted', 'annotationIds'],
         members: {
           annotationIds: { kinds: ['array'], items: { ref: 'AnnotationId' } },
-          persisted: { kinds: ['integer'], maximum: 9007199254740991 },
+          persisted: {
+            kinds: ['integer'],
+            minimum: 0,
+            maximum: 9007199254740991,
+          },
         },
       },
     },
@@ -7949,7 +8098,7 @@ export const REQUIRED_SCHEMAS: {
     required: ['resourceId', 'jobId', 'jobType'],
     members: {
       _userId: { ref: 'UserId' },
-      attempt: { kinds: ['integer'], maximum: 9007199254740991 },
+      attempt: { kinds: ['integer'], minimum: 1, maximum: 9007199254740991 },
       durability: { ref: 'DurabilityEvidence' },
       jobId: { ref: 'JobId' },
       jobType: { kinds: ['string'], enum: ['mark'] },
@@ -7975,7 +8124,7 @@ export const REQUIRED_SCHEMAS: {
     members: {
       byCategory: {
         kinds: ['object'],
-        values: { kinds: ['integer'], maximum: 9007199254740991 },
+        values: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
       },
       errors: { kinds: ['integer'], minimum: 1, maximum: 9007199254740991 },
       found: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
@@ -7985,7 +8134,11 @@ export const REQUIRED_SCHEMAS: {
         minimum: 1,
         maximum: 9007199254740991,
       },
-      underReportedPieces: { kinds: ['integer'], maximum: 9007199254740991 },
+      underReportedPieces: {
+        kinds: ['integer'],
+        minimum: 0,
+        maximum: 9007199254740991,
+      },
     },
     closed: [
       'byCategory',
@@ -8565,9 +8718,13 @@ export const REQUIRED_SCHEMAS: {
     kinds: ['object'],
     required: ['mean', 'lowConfidenceWords', 'totalWords'],
     members: {
-      lowConfidenceWords: { kinds: ['integer'], maximum: 9007199254740991 },
+      lowConfidenceWords: {
+        kinds: ['integer'],
+        minimum: 0,
+        maximum: 9007199254740991,
+      },
       mean: { kinds: ['number'] },
-      totalWords: { kinds: ['integer'], maximum: 9007199254740991 },
+      totalWords: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
     },
   },
   OllamaEmbeddingConfig: {
@@ -8666,7 +8823,7 @@ export const REQUIRED_SCHEMAS: {
     required: ['page', 'x', 'y', 'width', 'height'],
     members: {
       height: { kinds: ['number'] },
-      page: { kinds: ['integer'], maximum: 9007199254740991 },
+      page: { kinds: ['integer'], minimum: 1, maximum: 9007199254740991 },
       width: { kinds: ['number'] },
       x: { kinds: ['number'] },
       y: { kinds: ['number'] },
@@ -8679,7 +8836,7 @@ export const REQUIRED_SCHEMAS: {
     members: {
       end: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
       height: { kinds: ['number'] },
-      page: { kinds: ['integer'], maximum: 9007199254740991 },
+      page: { kinds: ['integer'], minimum: 1, maximum: 9007199254740991 },
       start: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
       width: { kinds: ['number'] },
       x: { kinds: ['number'] },
@@ -9135,7 +9292,11 @@ export const REQUIRED_SCHEMAS: {
       'error',
     ],
   },
-  RequestId: { kinds: ['string', 'integer'], maximum: 9007199254740991 },
+  RequestId: {
+    kinds: ['string', 'integer'],
+    minimum: -9007199254740991,
+    maximum: 9007199254740991,
+  },
   ResourceAnnotations: {
     kinds: ['object'],
     required: ['resourceId', 'annotations', 'version', 'updatedAt'],
@@ -9155,7 +9316,11 @@ export const REQUIRED_SCHEMAS: {
     kinds: ['object'],
     required: ['name', 'format', 'contentChecksum', 'parentResourceId'],
     members: {
-      contentByteSize: { kinds: ['integer'], maximum: 9007199254740991 },
+      contentByteSize: {
+        kinds: ['integer'],
+        minimum: 0,
+        maximum: 9007199254740991,
+      },
       contentChecksum: { kinds: ['string'] },
       creator: { ref: 'Agent' },
       entityTypes: { kinds: ['array'], items: { kinds: ['string'] } },
@@ -9171,7 +9336,11 @@ export const REQUIRED_SCHEMAS: {
     kinds: ['object'],
     required: ['name', 'format', 'contentChecksum'],
     members: {
-      contentByteSize: { kinds: ['integer'], maximum: 9007199254740991 },
+      contentByteSize: {
+        kinds: ['integer'],
+        minimum: 0,
+        maximum: 9007199254740991,
+      },
       contentChecksum: { kinds: ['string'] },
       creator: { ref: 'Agent' },
       entityTypes: { kinds: ['array'], items: { kinds: ['string'] } },
@@ -9318,7 +9487,11 @@ export const REQUIRED_SCHEMAS: {
     kinds: ['object'],
     required: ['contentChecksum'],
     members: {
-      contentByteSize: { kinds: ['integer'], maximum: 9007199254740991 },
+      contentByteSize: {
+        kinds: ['integer'],
+        minimum: 0,
+        maximum: 9007199254740991,
+      },
       contentChecksum: { kinds: ['string'] },
     },
   },
@@ -9401,47 +9574,11 @@ export const REQUIRED_SCHEMAS: {
   },
   Root: {
     kinds: ['object'],
-    required: ['placement', 'registered', 'running'],
-    members: {
-      codespace: { kinds: ['string'] },
-      codespaceState: { kinds: ['string'] },
-      config: { kinds: ['string'] },
-      configs: { kinds: ['array'], items: { kinds: ['string'] } },
-      current: { kinds: ['string'], enum: ['cwd', 'xynolog-root'] },
-      did: { kinds: ['string'] },
-      forwardPort: { kinds: ['integer'], maximum: 9007199254740991 },
-      forwarded: { kinds: ['boolean'] },
-      identityError: { kinds: ['string'] },
-      lastUsed: { kinds: ['string'] },
-      path: { kinds: ['string'] },
-      placement: { ref: 'KbPlacement' },
-      present: { kinds: ['boolean'] },
-      reachable: { kinds: ['boolean'] },
-      registered: { kinds: ['boolean'] },
-      repo: { kinds: ['string'] },
-      running: { kinds: ['boolean'] },
-      siteName: { kinds: ['string'] },
+    oneOf: [{ ref: 'LocalRoot' }, { ref: 'CodespaceRoot' }],
+    discriminator: {
+      property: 'placement',
+      mapping: { local: 0, codespace: 1 },
     },
-    closed: [
-      'codespace',
-      'codespaceState',
-      'config',
-      'configs',
-      'current',
-      'did',
-      'forwardPort',
-      'forwarded',
-      'identityError',
-      'lastUsed',
-      'path',
-      'placement',
-      'present',
-      'reachable',
-      'registered',
-      'repo',
-      'running',
-      'siteName',
-    ],
   },
   RootsForgetParams: {
     kinds: ['object'],
@@ -9906,6 +10043,29 @@ export const REQUIRED_SCHEMAS: {
     },
     closed: ['instance', 'line', 'requestId', 'stream'],
   },
+  ServiceRole: {
+    kinds: ['string'],
+    enum: [
+      'gateway',
+      'archivist',
+      'dispatcher',
+      'messaging',
+      'librarian',
+      'smelter',
+      'weaver',
+      'graph',
+      'vectors',
+      'identity',
+      'identity-store',
+      'browser',
+      'worker',
+      'inference',
+      'embedding',
+      'collector',
+      'traces',
+      'metrics',
+    ],
+  },
   ServiceRunParams: {
     kinds: ['object'],
     required: [
@@ -10024,7 +10184,7 @@ export const REQUIRED_SCHEMAS: {
       probe: { kinds: ['string'] },
       product: { kinds: ['string'] },
       realm: { kinds: ['string'] },
-      role: { kinds: ['string'] },
+      role: { ref: 'ServiceRole' },
       runsOn: { kinds: ['string'] },
       serves: { kinds: ['array'], items: { kinds: ['string'] } },
       state: {
@@ -10223,7 +10383,11 @@ export const REQUIRED_SCHEMAS: {
     kinds: ['object'],
     required: ['hoverDelayMs'],
     members: {
-      hoverDelayMs: { kinds: ['integer'], maximum: 9007199254740991 },
+      hoverDelayMs: {
+        kinds: ['integer'],
+        minimum: 0,
+        maximum: 9007199254740991,
+      },
     },
   },
   SettingsListParams: {
@@ -11088,7 +11252,7 @@ export const REQUIRED_SCHEMAS: {
       timestamp: { kinds: ['string'] },
       type: { kinds: ['string'] },
       userId: { ref: 'UserId' },
-      version: { kinds: ['integer'], maximum: 9007199254740991 },
+      version: { kinds: ['integer'], minimum: 1, maximum: 9007199254740991 },
     },
   },
   StoredSession: {
@@ -11745,7 +11909,11 @@ export const REQUIRED_SCHEMAS: {
     required: ['resourceId', 'sequenceNumber'],
     members: {
       resourceId: { ref: 'ResourceId' },
-      sequenceNumber: { kinds: ['integer'], maximum: 9007199254740991 },
+      sequenceNumber: {
+        kinds: ['integer'],
+        minimum: 1,
+        maximum: 9007199254740991,
+      },
     },
   },
   WeaveRebuildCommand: {
@@ -12110,7 +12278,7 @@ export const REQUIRED_SCHEMAS: {
     members: {
       _userId: { ref: 'UserId' },
       archiveOriginal: { kinds: ['boolean'] },
-      byteSize: { kinds: ['integer'], maximum: 9007199254740991 },
+      byteSize: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
       contentChecksum: { kinds: ['string'] },
       format: { ref: 'ContentFormat' },
       name: { kinds: ['string'] },
@@ -12135,7 +12303,7 @@ export const REQUIRED_SCHEMAS: {
     ],
     members: {
       _userId: { ref: 'UserId' },
-      byteSize: { kinds: ['integer'], maximum: 9007199254740991 },
+      byteSize: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
       contentChecksum: { kinds: ['string'] },
       entityTypes: { kinds: ['array'], items: { kinds: ['string'] } },
       format: { ref: 'ContentFormat' },
@@ -12166,7 +12334,7 @@ export const REQUIRED_SCHEMAS: {
     members: {
       _roles: { kinds: ['array'], items: { kinds: ['string'] } },
       _userId: { ref: 'UserId' },
-      byteSize: { kinds: ['integer'], maximum: 9007199254740991 },
+      byteSize: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
       contentChecksum: { kinds: ['string'] },
       entityTypes: { kinds: ['array'], items: { kinds: ['string'] } },
       format: { ref: 'ContentFormat' },
@@ -12197,7 +12365,7 @@ export const REQUIRED_SCHEMAS: {
     members: {
       _userId: { ref: 'UserId' },
       annotationId: { ref: 'AnnotationId' },
-      attempt: { kinds: ['integer'], maximum: 9007199254740991 },
+      attempt: { kinds: ['integer'], minimum: 1, maximum: 9007199254740991 },
       durability: { ref: 'DurabilityEvidence' },
       jobId: { ref: 'JobId' },
       jobType: { kinds: ['string'], enum: ['yield'] },
@@ -12252,7 +12420,7 @@ export const REQUIRED_SCHEMAS: {
     required: ['resourceId', 'storageUri', 'contentChecksum', 'byteSize'],
     members: {
       _userId: { ref: 'UserId' },
-      byteSize: { kinds: ['integer'], maximum: 9007199254740991 },
+      byteSize: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
       contentChecksum: { kinds: ['string'] },
       resourceId: { ref: 'ResourceId' },
       storageUri: { kinds: ['string'] },

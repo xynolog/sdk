@@ -45,10 +45,16 @@ internal static class GatewayMedia
     internal const string GetResourceRepresentationWithMediaTokenAnswers = "*/*";
 }
 
-internal static class GatewayHeader
+internal static class GatewayRequestHeader
+{
+    internal const string IdempotencyKey = "Idempotency-Key";
+    internal const string Traceparent = "traceparent";
+    internal const string Tracestate = "tracestate";
+}
+
+internal static class GatewayResponseHeader
 {
     internal const string CacheControl = "Cache-Control";
-    internal const string IdempotencyKey = "Idempotency-Key";
     internal const string Link = "Link";
     internal const string RetryAfter = "Retry-After";
     internal const string WwwAuthenticate = "WWW-Authenticate";

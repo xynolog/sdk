@@ -265,6 +265,7 @@ export * from './gateway-http';
 export * from './archivist-http';
 // The tables the services keep to, each typed as its schema, and each of
 // their texts filled by a function.
+export * from './service-groups';
 export * from './service-tables';
 export * from './service-texts';
 export * from './sign-in';

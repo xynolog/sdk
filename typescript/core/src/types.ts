@@ -635,7 +635,11 @@ export interface components {
     BeckonSparkleEvent: {
       annotationId: components['schemas']['AnnotationId'];
     };
-    /** Bytes held whole: all of them at once, read as often as wanted. */
+    /**
+     * Bytes held whole: all of them at once, read as often as wanted. In JSON,
+     * the standard base64 of the bytes, padded (RFC 4648 section 4), as
+     * json/binary-cases.json states it.
+     */
     Binary: Blob & { readonly __brand: 'Binary' };
     /**
      * One edit to a linking annotation's body list: add or remove a body item,
@@ -1197,6 +1201,58 @@ export interface components {
       expiresAt: string;
       resource: components['schemas']['ResourceDescriptor'];
     };
+    /** A codespace root: a codespace stack recorded on this machine. */
+    CodespaceRoot: {
+      /**
+       * Its stack runs in a GitHub codespace whose knowledge base is forwarded
+       * here.
+       */
+      placement: 'codespace';
+      /**
+       * owner/name GitHub slug — present for codespace placements, where the
+       * repo is the stack's identity
+       */
+      repo: string;
+      /** The codespace's name. */
+      codespace: string;
+      /** Whether the registry (roots.json) records it. */
+      registered: boolean;
+      /** Whether a stack of it is recorded on this machine. */
+      running: boolean;
+      /**
+       * The KB's did:web identifier, from its committed .xynolog/config.yaml —
+       * "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no
+       * domain has no identity to publish, and the launcher refuses to start it
+       * rather than inventing or defaulting one. NOT unique within a document:
+       * a did names the knowledge base, not a running copy of it, so a local
+       * clone and a codespace of the same repo legitimately share one and both
+       * are published. host:port is the unique field (at most one entry per
+       * address), so consumers look up by ADDRESS and use the did to VERIFY
+       * that the copy they reached is the KB they meant — an address alone
+       * cannot say which KB is which, and an identity alone cannot say which
+       * copy.
+       */
+      did?: string;
+      /**
+       * Human-readable site name from the KB's .xynolog/config.yaml
+       * (site.siteName), for display
+       */
+      siteName?: string;
+      /**
+       * GitHub's word for the codespace's state (Available, Shutdown), when gh
+       * answered.
+       */
+      codespaceState?: string;
+      /**
+       * The port on this machine its knowledge base is forwarded to, when one
+       * is recorded.
+       */
+      forwardPort?: number;
+      /** Whether the recorded forward is alive. */
+      forwarded?: boolean;
+      /** Whether its knowledge base answers through the forward. */
+      reachable?: boolean;
+    };
     /**
      * Error response for failed bus commands. Replaces native Error objects on
      * the EventBus so payloads are serializable and OpenAPI-typed.
@@ -1335,7 +1391,7 @@ export interface components {
       /** The SDK's code for it, from specs/src/errors/codes.json. */
       code?: string;
       /** The HTTP status, when a server stated one. */
-      status?: number;
+      status?: components['schemas']['HttpStatus'];
       /** A job failure's class, when it has one. */
       failureClass?: components['schemas']['FailureClass'];
       /** The SDK's words, for a person; nothing compares it. */
@@ -3839,6 +3895,66 @@ export interface components {
       kbId: string;
     };
     /**
+     * A local root: a clone of a knowledge base on this machine, registered,
+     * running, or both.
+     */
+    LocalRoot: {
+      /** Its stack runs on this machine. */
+      placement: 'local';
+      /** The clone's path. */
+      path: string;
+      /**
+       * Whether the directory exists. A registered root whose directory is gone
+       * is kept, and says so.
+       */
+      present: boolean;
+      /**
+       * How the control server's own directory selects it, when it does —
+       * standing in it (cwd), or XYNOLOG_ROOT.
+       */
+      current?: LocalRootCurrent;
+      /** Whether the registry (roots.json) records it. */
+      registered: boolean;
+      /** Whether a stack of it is recorded on this machine. */
+      running: boolean;
+      /**
+       * When a command last used it, in RFC 3339, as the registry records it.
+       */
+      lastUsed?: string;
+      /**
+       * The KB's did:web identifier, from its committed .xynolog/config.yaml —
+       * "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no
+       * domain has no identity to publish, and the launcher refuses to start it
+       * rather than inventing or defaulting one. NOT unique within a document:
+       * a did names the knowledge base, not a running copy of it, so a local
+       * clone and a codespace of the same repo legitimately share one and both
+       * are published. host:port is the unique field (at most one entry per
+       * address), so consumers look up by ADDRESS and use the did to VERIFY
+       * that the copy they reached is the KB they meant — an address alone
+       * cannot say which KB is which, and an identity alone cannot say which
+       * copy.
+       */
+      did?: string;
+      /**
+       * Human-readable site name from the KB's .xynolog/config.yaml
+       * (site.siteName), for display
+       */
+      siteName?: string;
+      /**
+       * Why its identity could not be read from its clone, when it could not.
+       */
+      identityError?: string;
+      /**
+       * The Inference document a start of it runs, as the registry records it.
+       */
+      config?: string;
+      /**
+       * When its directory is present: the Inference documents its clone has,
+       * as start --config names them.
+       */
+      configs?: string[];
+    };
+    /**
      * A local knowledge base, named explicitly: the operations that act on one
      * local stack and never resolve one for the caller (identity
      * administration, a service's run).
@@ -3867,10 +3983,8 @@ export interface components {
      */
     LogRecord: {
       requestId: components['schemas']['RequestId'];
-      /**
-       * The role whose container wrote the line, as xynolog status names it.
-       */
-      service: string;
+      /** The role whose container wrote the line. */
+      service: components['schemas']['ServiceRole'];
       /** Which of the container's streams the line was on. */
       stream: components['schemas']['OutputStream'];
       /** The line, without its newline. */
@@ -3903,8 +4017,8 @@ export interface components {
      * is answered with control.cancelled.
      */
     LogsFollowResult: {
-      /** The services that were followed. */
-      services: string[];
+      /** The roles whose containers were followed. */
+      services: components['schemas']['ServiceRole'][];
     };
     /** Bus command to archive a resource and optionally remove its file. */
     MarkArchiveCommand: {
@@ -5063,87 +5177,13 @@ export interface components {
     /**
      * One knowledge base this machine knows: a registered or running local
      * clone, or a codespace stack recorded here. Registration, the directory,
-     * the stack and the forward are separate facts, each stated as it is.
+     * the stack and the forward are separate facts, each stated as it is. Told
+     * apart by `placement`, a KbPlacement: a local root names its clone's path,
+     * and a codespace root its repository and codespace.
      */
-    Root: {
-      placement: components['schemas']['KbPlacement'];
-      /** For a local root: the clone's path. */
-      path?: string;
-      /**
-       * For a local root: whether the directory exists. A registered root whose
-       * directory is gone is kept, and says so.
-       */
-      present?: boolean;
-      /**
-       * For a local root: how the control server's own directory selects it,
-       * when it does — standing in it (cwd), or XYNOLOG_ROOT.
-       */
-      current?: RootCurrent;
-      /** Whether the registry (roots.json) records it. */
-      registered: boolean;
-      /** Whether a stack of it is recorded on this machine. */
-      running: boolean;
-      /**
-       * When a command last used it, in RFC 3339, as the registry records it.
-       */
-      lastUsed?: string;
-      /**
-       * The KB's did:web identifier, from its committed .xynolog/config.yaml —
-       * "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no
-       * domain has no identity to publish, and the launcher refuses to start it
-       * rather than inventing or defaulting one. NOT unique within a document:
-       * a did names the knowledge base, not a running copy of it, so a local
-       * clone and a codespace of the same repo legitimately share one and both
-       * are published. host:port is the unique field (at most one entry per
-       * address), so consumers look up by ADDRESS and use the did to VERIFY
-       * that the copy they reached is the KB they meant — an address alone
-       * cannot say which KB is which, and an identity alone cannot say which
-       * copy.
-       */
-      did?: string;
-      /**
-       * Human-readable site name from the KB's .xynolog/config.yaml
-       * (site.siteName), for display
-       */
-      siteName?: string;
-      /**
-       * Why its identity could not be read from its clone, when it could not.
-       */
-      identityError?: string;
-      /**
-       * The Inference document a start of it runs, as the registry records it.
-       */
-      config?: string;
-      /**
-       * For a present local root: the Inference documents its clone has, as
-       * start --config names them.
-       */
-      configs?: string[];
-      /**
-       * owner/name GitHub slug — present for codespace placements, where the
-       * repo is the stack's identity
-       */
-      repo?: string;
-      /** For a codespace root: the codespace's name. */
-      codespace?: string;
-      /**
-       * For a codespace root: GitHub's word for the codespace's state
-       * (Available, Shutdown), when gh answered.
-       */
-      codespaceState?: string;
-      /**
-       * For a codespace root: the port on this machine its knowledge base is
-       * forwarded to, when one is recorded.
-       */
-      forwardPort?: number;
-      /** For a codespace root: whether the recorded forward is alive. */
-      forwarded?: boolean;
-      /**
-       * For a codespace root: whether its knowledge base answers through the
-       * forward.
-       */
-      reachable?: boolean;
-    };
+    Root:
+      | components['schemas']['LocalRoot']
+      | components['schemas']['CodespaceRoot'];
     /** roots.forget's params. */
     RootsForgetParams: {
       /** The version of the control API the request is written to. */
@@ -5394,6 +5434,31 @@ export interface components {
       line: string;
     };
     /**
+     * One service of a stack, as xynolog status names it: its role, whatever
+     * product fills it. Each is in one ServiceGroup, as
+     * control/service-groups.json states, and these are in that table's order.
+     * The reader holds the two to each other, and RunService's to these.
+     */
+    ServiceRole:
+      | 'gateway'
+      | 'archivist'
+      | 'dispatcher'
+      | 'messaging'
+      | 'librarian'
+      | 'smelter'
+      | 'weaver'
+      | 'graph'
+      | 'vectors'
+      | 'identity'
+      | 'identity-store'
+      | 'browser'
+      | 'worker'
+      | 'inference'
+      | 'embedding'
+      | 'collector'
+      | 'traces'
+      | 'metrics';
+    /**
      * service.run's params: one instance of one of a knowledge base's own
      * services, run once from the image the target's stack documents name,
      * unsupervised, on the caller's document, arguments and environment.
@@ -5525,8 +5590,11 @@ export interface components {
      */
     ServiceStatus: {
       /** The service, as xynolog status names it. */
-      role: string;
-      /** The group it belongs to. */
+      role: components['schemas']['ServiceRole'];
+      /**
+       * The group it belongs to: its role's, as control/service-groups.json
+       * states it.
+       */
       group: components['schemas']['ServiceGroup'];
       /**
        * The product its driver names (Neo4j, Keycloak), when its record names a
@@ -8456,6 +8524,12 @@ export interface tables {
       [key: string]: { [key: string]: BusReplyBoundsRepliesValueValue };
     };
   };
+  /** control/service-groups.json: each service group's roles. */
+  ControlServiceGroups: {
+    /** The rule the table states, in prose. */
+    $comment: string;
+    groups: ControlServiceGroupsGroupsItem[];
+  };
   /**
    * dispatcher/messages.json: the words of the dispatcher's own refusals, and
    * of the errors it writes into a job.
@@ -9396,6 +9470,9 @@ export type ClientTesting = components['schemas']['ClientTesting'];
 
 export type CloneResourceWithTokenResponse =
   components['schemas']['CloneResourceWithTokenResponse'];
+
+/** A codespace root: a codespace stack recorded on this machine. */
+export type CodespaceRoot = components['schemas']['CodespaceRoot'];
 
 /**
  * Error response for failed bus commands. Replaces native Error objects on the
@@ -10494,6 +10571,12 @@ export type ListResourcesResponse =
 export type LocalEndpoint = components['schemas']['LocalEndpoint'];
 
 /**
+ * A local root: a clone of a knowledge base on this machine, registered,
+ * running, or both.
+ */
+export type LocalRoot = components['schemas']['LocalRoot'];
+
+/**
  * A local knowledge base, named explicitly: the operations that act on one
  * local stack and never resolve one for the caller (identity administration, a
  * service's run).
@@ -10958,7 +11041,9 @@ export type RetryBudget = components['schemas']['RetryBudget'];
 /**
  * One knowledge base this machine knows: a registered or running local clone,
  * or a codespace stack recorded here. Registration, the directory, the stack
- * and the forward are separate facts, each stated as it is.
+ * and the forward are separate facts, each stated as it is. Told apart by
+ * `placement`, a KbPlacement: a local root names its clone's path, and a
+ * codespace root its repository and codespace.
  */
 export type Root = components['schemas']['Root'];
 
@@ -11075,6 +11160,14 @@ export type ServiceIdentity = components['schemas']['ServiceIdentity'];
  * launcher gives an instance none of its own secrets (R2), and keeps no copy.
  */
 export type ServiceOutput = components['schemas']['ServiceOutput'];
+
+/**
+ * One service of a stack, as xynolog status names it: its role, whatever
+ * product fills it. Each is in one ServiceGroup, as control/service-groups.json
+ * states, and these are in that table's order. The reader holds the two to each
+ * other, and RunService's to these.
+ */
+export type ServiceRole = components['schemas']['ServiceRole'];
 
 /**
  * service.run's params: one instance of one of a knowledge base's own services,
@@ -12611,6 +12704,13 @@ export type BusReplyBoundsRepliesValueValueBy = {
 export type BusReplyBoundsRepliesValueValueGrows = {
   /** What it grows with. */
   grows: string;
+};
+
+export type ControlServiceGroupsGroupsItem = {
+  /** The group. */
+  group: components['schemas']['ServiceGroup'];
+  /** Its roles, in the order status reads them. */
+  roles: components['schemas']['ServiceRole'][];
 };
 
 export type DispatcherMessagesRefusalsItem = {
@@ -14424,7 +14524,7 @@ export type ConformanceStepWire = {
    */
   at?: ConformanceStepWireAt;
   /** The status it was answered with. */
-  status?: number;
+  status?: components['schemas']['HttpStatus'];
   params?: unknown;
   body?: unknown;
   token?: unknown;
@@ -15643,6 +15743,12 @@ export type LimitRefusalValue = {
   code: LimitRefusalValueCode;
 };
 
+/**
+ * How the control server's own directory selects it, when it does — standing in
+ * it (cwd), or XYNOLOG_ROOT.
+ */
+export type LocalRootCurrent = 'cwd' | 'xynolog-root';
+
 /** What the commit persisted. */
 export type MarkCommitOkResponse = {
   /**
@@ -15810,12 +15916,6 @@ export type ResourcesLimits = {
    */
   memory: string;
 };
-
-/**
- * For a local root: how the control server's own directory selects it, when it
- * does — standing in it (cwd), or XYNOLOG_ROOT.
- */
-export type RootCurrent = 'cwd' | 'xynolog-root';
 
 /** Inference provider for the generated local stack documents. */
 export type RootsInitParamsInference = 'anthropic' | 'ollama';

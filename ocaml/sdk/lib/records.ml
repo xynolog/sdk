@@ -6797,7 +6797,7 @@ end
 module Conformance_failure = struct
   type t = {
     code : string option;
-    status : int option;
+    status : Http_status.t option;
     failure_class : Enums.Failure_class.t option;
     detail : string;
   }
@@ -6806,7 +6806,7 @@ module Conformance_failure = struct
     let reader = start fields in
     {
       code = maybe reader string "code";
-      status = maybe reader int "status";
+      status = maybe reader (tabled Http_status.of_json) "status";
       failure_class =
         maybe reader (enum Enums.Failure_class.of_string) "failureClass";
       detail = required reader string "detail";
@@ -6819,7 +6819,7 @@ module Conformance_failure = struct
     write
       [
         ("code", Option.map json_string value.code);
-        ("status", Option.map json_int value.status);
+        ("status", Option.map (json_tabled Http_status.to_json) value.status);
         ( "failureClass",
           Option.map
             (json_enum Enums.Failure_class.to_string)
@@ -6935,6 +6935,67 @@ module Auth_logout_result = struct
       (Yojson.Raw.to_string (to_json value))
 end
 
+module Codespace_root = struct
+  module Placement = struct
+    type t = Codespace
+
+    let to_string = function Codespace -> "codespace"
+    let of_string = function "codespace" -> Some Codespace | _ -> None
+  end
+
+  type t = {
+    placement : Placement.t;
+    repo : string;
+    codespace : string;
+    registered : bool;
+    running : bool;
+    did : string option;
+    site_name : string option;
+    codespace_state : string option;
+    forward_port : int option;
+    forwarded : bool option;
+    reachable : bool option;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      placement = required reader (enum Placement.of_string) "placement";
+      repo = required reader string "repo";
+      codespace = required reader string "codespace";
+      registered = required reader bool "registered";
+      running = required reader bool "running";
+      did = maybe reader string "did";
+      site_name = maybe reader string "siteName";
+      codespace_state = maybe reader string "codespaceState";
+      forward_port = maybe reader int "forwardPort";
+      forwarded = maybe reader bool "forwarded";
+      reachable = maybe reader bool "reachable";
+    }
+
+  let of_model (model : [ `CodespaceRoot ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("placement", Some ((json_enum Placement.to_string) value.placement));
+        ("repo", Some (json_string value.repo));
+        ("codespace", Some (json_string value.codespace));
+        ("registered", Some (json_bool value.registered));
+        ("running", Some (json_bool value.running));
+        ("did", Option.map json_string value.did);
+        ("siteName", Option.map json_string value.site_name);
+        ("codespaceState", Option.map json_string value.codespace_state);
+        ("forwardPort", Option.map json_int value.forward_port);
+        ("forwarded", Option.map json_bool value.forwarded);
+        ("reachable", Option.map json_bool value.reachable);
+      ]
+
+  let to_model value =
+    Models.decode Models.codespace_root (Yojson.Raw.to_string (to_json value))
+end
+
 module Field_fault = struct
   type t = { field : string; message : string }
 
@@ -7019,6 +7080,81 @@ module Identity_useradd_result = struct
       (Yojson.Raw.to_string (to_json value))
 end
 
+module Local_root = struct
+  module Placement = struct
+    type t = Local
+
+    let to_string = function Local -> "local"
+    let of_string = function "local" -> Some Local | _ -> None
+  end
+
+  module Current = struct
+    type t = Cwd | Xynolog_root
+
+    let to_string = function Cwd -> "cwd" | Xynolog_root -> "xynolog-root"
+
+    let of_string = function
+      | "cwd" -> Some Cwd
+      | "xynolog-root" -> Some Xynolog_root
+      | _ -> None
+  end
+
+  type t = {
+    placement : Placement.t;
+    path : string;
+    present : bool;
+    current : Current.t option;
+    registered : bool;
+    running : bool;
+    last_used : string option;
+    did : string option;
+    site_name : string option;
+    identity_error : string option;
+    config : string option;
+    configs : string list option;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      placement = required reader (enum Placement.of_string) "placement";
+      path = required reader string "path";
+      present = required reader bool "present";
+      current = maybe reader (enum Current.of_string) "current";
+      registered = required reader bool "registered";
+      running = required reader bool "running";
+      last_used = maybe reader string "lastUsed";
+      did = maybe reader string "did";
+      site_name = maybe reader string "siteName";
+      identity_error = maybe reader string "identityError";
+      config = maybe reader string "config";
+      configs = maybe reader (list string) "configs";
+    }
+
+  let of_model (model : [ `LocalRoot ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("placement", Some ((json_enum Placement.to_string) value.placement));
+        ("path", Some (json_string value.path));
+        ("present", Some (json_bool value.present));
+        ("current", Option.map (json_enum Current.to_string) value.current);
+        ("registered", Some (json_bool value.registered));
+        ("running", Some (json_bool value.running));
+        ("lastUsed", Option.map json_string value.last_used);
+        ("did", Option.map json_string value.did);
+        ("siteName", Option.map json_string value.site_name);
+        ("identityError", Option.map json_string value.identity_error);
+        ("config", Option.map json_string value.config);
+        ("configs", Option.map (json_list json_string) value.configs);
+      ]
+
+  let to_model value =
+    Models.decode Models.local_root (Yojson.Raw.to_string (to_json value))
+end
+
 module Local_target = struct
   module Kind = struct
     type t = Local
@@ -7051,109 +7187,30 @@ module Local_target = struct
 end
 
 module Logs_follow_result = struct
-  type t = { services : string list }
+  type t = { services : Enums.Service_role.t list }
 
   let project fields =
     let reader = start fields in
-    { services = required reader (list string) "services" }
+    {
+      services =
+        required reader (list (enum Enums.Service_role.of_string)) "services";
+    }
 
   let of_model (model : [ `LogsFollowResult ] Models.t) =
     project (fields_of (Models.json model))
 
   let to_json (value : t) =
-    write [ ("services", Some ((json_list json_string) value.services)) ]
+    write
+      [
+        ( "services",
+          Some
+            ((json_list (json_enum Enums.Service_role.to_string))
+               value.services) );
+      ]
 
   let to_model value =
     Models.decode Models.logs_follow_result
       (Yojson.Raw.to_string (to_json value))
-end
-
-module Root = struct
-  module Current = struct
-    type t = Cwd | Xynolog_root
-
-    let to_string = function Cwd -> "cwd" | Xynolog_root -> "xynolog-root"
-
-    let of_string = function
-      | "cwd" -> Some Cwd
-      | "xynolog-root" -> Some Xynolog_root
-      | _ -> None
-  end
-
-  type t = {
-    placement : Enums.Kb_placement.t;
-    path : string option;
-    present : bool option;
-    current : Current.t option;
-    registered : bool;
-    running : bool;
-    last_used : string option;
-    did : string option;
-    site_name : string option;
-    identity_error : string option;
-    config : string option;
-    configs : string list option;
-    repo : string option;
-    codespace : string option;
-    codespace_state : string option;
-    forward_port : int option;
-    forwarded : bool option;
-    reachable : bool option;
-  }
-
-  let project fields =
-    let reader = start fields in
-    {
-      placement =
-        required reader (enum Enums.Kb_placement.of_string) "placement";
-      path = maybe reader string "path";
-      present = maybe reader bool "present";
-      current = maybe reader (enum Current.of_string) "current";
-      registered = required reader bool "registered";
-      running = required reader bool "running";
-      last_used = maybe reader string "lastUsed";
-      did = maybe reader string "did";
-      site_name = maybe reader string "siteName";
-      identity_error = maybe reader string "identityError";
-      config = maybe reader string "config";
-      configs = maybe reader (list string) "configs";
-      repo = maybe reader string "repo";
-      codespace = maybe reader string "codespace";
-      codespace_state = maybe reader string "codespaceState";
-      forward_port = maybe reader int "forwardPort";
-      forwarded = maybe reader bool "forwarded";
-      reachable = maybe reader bool "reachable";
-    }
-
-  let of_model (model : [ `Root ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write
-      [
-        ( "placement",
-          Some ((json_enum Enums.Kb_placement.to_string) value.placement) );
-        ("path", Option.map json_string value.path);
-        ("present", Option.map json_bool value.present);
-        ("current", Option.map (json_enum Current.to_string) value.current);
-        ("registered", Some (json_bool value.registered));
-        ("running", Some (json_bool value.running));
-        ("lastUsed", Option.map json_string value.last_used);
-        ("did", Option.map json_string value.did);
-        ("siteName", Option.map json_string value.site_name);
-        ("identityError", Option.map json_string value.identity_error);
-        ("config", Option.map json_string value.config);
-        ("configs", Option.map (json_list json_string) value.configs);
-        ("repo", Option.map json_string value.repo);
-        ("codespace", Option.map json_string value.codespace);
-        ("codespaceState", Option.map json_string value.codespace_state);
-        ("forwardPort", Option.map json_int value.forward_port);
-        ("forwarded", Option.map json_bool value.forwarded);
-        ("reachable", Option.map json_bool value.reachable);
-      ]
-
-  let to_model value =
-    Models.decode Models.root (Yojson.Raw.to_string (to_json value))
 end
 
 module Roots_forget_params = struct
@@ -7483,7 +7540,7 @@ module Service_status = struct
   end
 
   type t = {
-    role : string;
+    role : Enums.Service_role.t;
     group : Enums.Service_group.t;
     product : string option;
     runs_on : string option;
@@ -7500,7 +7557,7 @@ module Service_status = struct
   let project fields =
     let reader = start fields in
     {
-      role = required reader string "role";
+      role = required reader (enum Enums.Service_role.of_string) "role";
       group = required reader (enum Enums.Service_group.of_string) "group";
       product = maybe reader string "product";
       runs_on = maybe reader string "runsOn";
@@ -7520,7 +7577,7 @@ module Service_status = struct
   let to_json (value : t) =
     write
       [
-        ("role", Some (json_string value.role));
+        ("role", Some ((json_enum Enums.Service_role.to_string) value.role));
         ("group", Some ((json_enum Enums.Service_group.to_string) value.group));
         ("product", Option.map json_string value.product);
         ("runsOn", Option.map json_string value.runs_on);
@@ -9630,7 +9687,7 @@ module Conformance_step_wire = struct
   type t = {
     wire : string;
     at : At.t option;
-    status : int option;
+    status : Http_status.t option;
     params : Yojson.Raw.t Types.presence;
     body : Yojson.Raw.t Types.presence;
     token : Yojson.Raw.t Types.presence;
@@ -9646,7 +9703,7 @@ module Conformance_step_wire = struct
     {
       wire = required reader string "wire";
       at = maybe reader (enum At.of_string) "at";
-      status = maybe reader int "status";
+      status = maybe reader (tabled Http_status.of_json) "status";
       params = optional reader raw "params";
       body = optional reader raw "body";
       token = optional reader raw "token";
@@ -9662,7 +9719,7 @@ module Conformance_step_wire = struct
       [
         ("wire", Some (json_string value.wire));
         ("at", Option.map (json_enum At.to_string) value.at);
-        ("status", Option.map json_int value.status);
+        ("status", Option.map (json_tabled Http_status.to_json) value.status);
         ("params", present json_raw value.params);
         ("body", present json_raw value.body);
         ("token", present json_raw value.token);
@@ -12666,7 +12723,7 @@ end
 module Log_record = struct
   type t = {
     request_id : Request_id.t;
-    service : string;
+    service : Enums.Service_role.t;
     stream : Enums.Output_stream.t;
     line : string;
     received_at : string;
@@ -12676,7 +12733,7 @@ module Log_record = struct
     let reader = start fields in
     {
       request_id = required reader Request_id.read "requestId";
-      service = required reader string "service";
+      service = required reader (enum Enums.Service_role.of_string) "service";
       stream = required reader (enum Enums.Output_stream.of_string) "stream";
       line = required reader string "line";
       received_at = required reader string "receivedAt";
@@ -12689,7 +12746,8 @@ module Log_record = struct
     write
       [
         ("requestId", Some (Request_id.to_json value.request_id));
-        ("service", Some (json_string value.service));
+        ( "service",
+          Some ((json_enum Enums.Service_role.to_string) value.service) );
         ("stream", Some ((json_enum Enums.Output_stream.to_string) value.stream));
         ("line", Some (json_string value.line));
         ("receivedAt", Some (json_string value.received_at));
@@ -12798,31 +12856,6 @@ module Progress = struct
 
   let to_model value =
     Models.decode Models.progress (Yojson.Raw.to_string (to_json value))
-end
-
-module Roots_list_result = struct
-  type t = { roots : Root.t list; warnings : string list option }
-
-  let project fields =
-    let reader = start fields in
-    {
-      roots = required reader (list (record Root.project)) "roots";
-      warnings = maybe reader (list string) "warnings";
-    }
-
-  let of_model (model : [ `RootsListResult ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write
-      [
-        ("roots", Some ((json_list Root.to_json) value.roots));
-        ("warnings", Option.map (json_list json_string) value.warnings);
-      ]
-
-  let to_model value =
-    Models.decode Models.roots_list_result
-      (Yojson.Raw.to_string (to_json value))
 end
 
 module Service_output = struct
@@ -15233,6 +15266,81 @@ module Control_cli_commands_value_flags_value = struct
         Control_cli_commands_value_flags_value_cli_only.to_json value
 end
 
+module Root = struct
+  type t = LocalRoot of Local_root.t | CodespaceRoot of Codespace_root.t
+
+  let members =
+    [
+      [
+        {
+          kind = Object_kind;
+          required = [ "placement"; "path"; "present"; "registered"; "running" ];
+          allowed =
+            Some
+              [
+                "placement";
+                "path";
+                "present";
+                "current";
+                "registered";
+                "running";
+                "lastUsed";
+                "did";
+                "siteName";
+                "identityError";
+                "config";
+                "configs";
+              ];
+          fixed =
+            [
+              ("placement", [ Text_value "local" ]);
+              ("current", [ Text_value "cwd"; Text_value "xynolog-root" ]);
+            ];
+          values = None;
+        };
+      ];
+      [
+        {
+          kind = Object_kind;
+          required =
+            [ "placement"; "repo"; "codespace"; "registered"; "running" ];
+          allowed =
+            Some
+              [
+                "placement";
+                "repo";
+                "codespace";
+                "registered";
+                "running";
+                "did";
+                "siteName";
+                "codespaceState";
+                "forwardPort";
+                "forwarded";
+                "reachable";
+              ];
+          fixed = [ ("placement", [ Text_value "codespace" ]) ];
+          values = None;
+        };
+      ];
+    ]
+
+  let read value =
+    match member members value with
+    | 0 -> LocalRoot ((record Local_root.project) value)
+    | 1 -> CodespaceRoot ((record Codespace_root.project) value)
+    | _ -> assert false
+
+  let of_model (model : [ `Root ] Models.t) = read (Models.json model)
+
+  let to_json = function
+    | LocalRoot value -> Local_root.to_json value
+    | CodespaceRoot value -> Codespace_root.to_json value
+
+  let to_model value =
+    Models.decode Models.root (Yojson.Raw.to_string (to_json value))
+end
+
 module Errors_codes_bus_request = struct
   type t = {
     docs : string;
@@ -16925,6 +17033,31 @@ module Knowledge_base_status = struct
 
   let to_model value =
     Models.decode Models.knowledge_base_status
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Roots_list_result = struct
+  type t = { roots : Root.t list; warnings : string list option }
+
+  let project fields =
+    let reader = start fields in
+    {
+      roots = required reader (list Root.read) "roots";
+      warnings = maybe reader (list string) "warnings";
+    }
+
+  let of_model (model : [ `RootsListResult ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("roots", Some ((json_list Root.to_json) value.roots));
+        ("warnings", Option.map (json_list json_string) value.warnings);
+      ]
+
+  let to_model value =
+    Models.decode Models.roots_list_result
       (Yojson.Raw.to_string (to_json value))
 end
 

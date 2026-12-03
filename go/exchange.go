@@ -114,7 +114,7 @@ func (s *transportShared) exchange(ctx context.Context, spec request) (answered,
 			made.Header.Set("Content-Type", spec.contentType)
 		}
 		if spec.idempotencyKey != "" {
-			made.Header.Set(HeaderIdempotencyKey, spec.idempotencyKey)
+			made.Header.Set(RequestHeaderIdempotencyKey, spec.idempotencyKey)
 		}
 		if spec.authenticated && token != "" {
 			made.Header.Set("Authorization", "Bearer "+token)
@@ -166,7 +166,7 @@ func (s *transportShared) exchange(ctx context.Context, spec request) (answered,
 		}
 		response.Body.Close()
 		cancel()
-		wait, hasWait := RetryAfter(response.Header.Get(HeaderRetryAfter))
+		wait, hasWait := RetryAfter(response.Header.Get(ResponseHeaderRetryAfter))
 		refused := refusal(refusalMessage(response, said), response.StatusCode, wait, hasWait, said)
 		if refused.Code == api.TransportErrorCodeUnauthorized {
 			if !renewed {

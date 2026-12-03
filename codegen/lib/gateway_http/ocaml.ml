@@ -1,8 +1,9 @@
 (* The gateway's HTTP surface as the OCaml SDK reads it
    (ocaml/sdk/lib/gateway_http.ml): each operation as its method and path,
    named for its operationId in snake case; the media types each sends and
-   answers with, in [Media], stated only where it has a body; each header,
-   in [Header]; an upload's members, in [Upload_field], each by the name it
+   answers with, in [Media], stated only where it has a body; each header it
+   is asked with, in [Request_header], and each it answers with, in
+   [Response_header]; an upload's members, in [Upload_field], each by the name it
    is sent under and [all] in the schema's order; a bus frame's members, in
    [Bus_frame]; and the client secret form, its fixed members as they are
    and the others the account's. *)
@@ -93,8 +94,10 @@ let file (m : Model.t) =
     (List.map route m.routes
     @ [
         media m;
-        O.module_ "Header"
-          (List.map (fun h -> O.let_ (header_name h) (O.string h)) m.headers);
+        O.module_ "Request_header"
+          (List.map (fun h -> O.let_ (header_name h) (O.string h)) m.asked);
+        O.module_ "Response_header"
+          (List.map (fun h -> O.let_ (header_name h) (O.string h)) m.answered);
         upload_fields m;
         O.module_ "Bus_frame"
           (List.map

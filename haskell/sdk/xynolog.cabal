@@ -333,6 +333,7 @@ library internal
     Xynolog.Internal.Generated.Models.ClientTesting
     Xynolog.Internal.Generated.Models.CloneResourceWithTokenResponse
     Xynolog.Internal.Generated.Models.CloneResourceWithTokenResponseBusEnvelope
+    Xynolog.Internal.Generated.Models.CodespaceRoot
     Xynolog.Internal.Generated.Models.CommandError
     Xynolog.Internal.Generated.Models.CommentingJobParams
     Xynolog.Internal.Generated.Models.ConformanceBusFetch
@@ -350,6 +351,7 @@ library internal
     Xynolog.Internal.Generated.Models.ControlCli
     Xynolog.Internal.Generated.Models.ControlRpcCodes
     Xynolog.Internal.Generated.Models.ControlSender
+    Xynolog.Internal.Generated.Models.ControlServiceGroups
     Xynolog.Internal.Generated.Models.CreateAnnotationRequest
     Xynolog.Internal.Generated.Models.CreateFromTokenOptions
     Xynolog.Internal.Generated.Models.CreateResourceResponse
@@ -549,6 +551,7 @@ library internal
     Xynolog.Internal.Generated.Models.LinkingJobParams
     Xynolog.Internal.Generated.Models.ListResourcesResponse
     Xynolog.Internal.Generated.Models.LocalEndpoint
+    Xynolog.Internal.Generated.Models.LocalRoot
     Xynolog.Internal.Generated.Models.LocalTarget
     Xynolog.Internal.Generated.Models.LocalesRegistry
     Xynolog.Internal.Generated.Models.LogFormat
@@ -676,6 +679,7 @@ library internal
     Xynolog.Internal.Generated.Models.ServiceHostResult
     Xynolog.Internal.Generated.Models.ServiceIdentity
     Xynolog.Internal.Generated.Models.ServiceOutput
+    Xynolog.Internal.Generated.Models.ServiceRole
     Xynolog.Internal.Generated.Models.ServiceRunParams
     Xynolog.Internal.Generated.Models.ServiceRunResult
     Xynolog.Internal.Generated.Models.ServiceSignalParams

@@ -85,13 +85,19 @@ const (
 	routeGetResourceRepresentationWithMediaTokenAnswers = "*/*"
 )
 
-// Each header the gateway's operations name, asked or answered.
+// Each header the gateway's operations are asked with.
 const (
-	HeaderCacheControl    = "Cache-Control"
-	HeaderIdempotencyKey  = "Idempotency-Key"
-	HeaderLink            = "Link"
-	HeaderRetryAfter      = "Retry-After"
-	HeaderWWWAuthenticate = "WWW-Authenticate"
+	RequestHeaderIdempotencyKey = "Idempotency-Key"
+	RequestHeaderTraceparent    = "traceparent"
+	RequestHeaderTracestate     = "tracestate"
+)
+
+// Each header the gateway's operations answer with.
+const (
+	ResponseHeaderCacheControl    = "Cache-Control"
+	ResponseHeaderLink            = "Link"
+	ResponseHeaderRetryAfter      = "Retry-After"
+	ResponseHeaderWWWAuthenticate = "WWW-Authenticate"
 )
 
 const (

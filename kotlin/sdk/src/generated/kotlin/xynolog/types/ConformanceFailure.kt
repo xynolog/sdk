@@ -1,5 +1,6 @@
 // Generated from the component schemas in protocol/specs/src; do not edit.
 // Regenerate: make generate (codegen/lib/kotlin_sdk/kotlin_sdk.ml)
+@file:OptIn(kotlin.ExperimentalStdlibApi::class)
 
 package xynolog.types
 
@@ -11,7 +12,8 @@ public data class ConformanceFailure(
     /** The SDK's code for it, from specs/src/errors/codes.json. */
     public val code: String? = null,
     /** The HTTP status, when a server stated one. */
-    public val status: Long? = null,
+    @get:JvmExposeBoxed
+    public val status: HttpStatus? = null,
     /** A job failure's class, when it has one. */
     public val failureClass: FailureClass? = null,
     /** The SDK's words, for a person; nothing compares it. */
@@ -22,11 +24,14 @@ public data class ConformanceFailure(
         private val detail: String,
     ) {
         private var code: String? = null
-        private var status: Long? = null
+        private var status: HttpStatus? = null
         private var failureClass: FailureClass? = null
 
         public fun code(code: String?): Builder = apply { this.code = code }
-        public fun status(status: Long?): Builder = apply { this.status = status }
+
+        @JvmExposeBoxed
+        public fun status(status: HttpStatus?): Builder = apply { this.status = status }
+
         public fun failureClass(failureClass: FailureClass?): Builder = apply { this.failureClass = failureClass }
 
         public fun build(): ConformanceFailure = ConformanceFailure(code = code, status = status, failureClass = failureClass, detail = detail)

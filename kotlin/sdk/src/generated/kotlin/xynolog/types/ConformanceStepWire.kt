@@ -1,5 +1,6 @@
 // Generated from the component schemas in protocol/specs/src; do not edit.
 // Regenerate: make generate (codegen/lib/kotlin_sdk/kotlin_sdk.ml)
+@file:OptIn(kotlin.ExperimentalStdlibApi::class)
 
 package xynolog.types
 
@@ -14,7 +15,8 @@ public data class ConformanceStepWire(
     /** When it is read: on arrival, once answered (the default), or once its stream has caught up. */
     public val at: ConformanceStepWireAt? = null,
     /** The status it was answered with. */
-    public val status: Long? = null,
+    @get:JvmExposeBoxed
+    public val status: HttpStatus? = null,
     public val params: JsonElement? = null,
     public val body: JsonElement? = null,
     public val token: JsonElement? = null,
@@ -33,7 +35,7 @@ public data class ConformanceStepWire(
         private val wire: String,
     ) {
         private var at: ConformanceStepWireAt? = null
-        private var status: Long? = null
+        private var status: HttpStatus? = null
         private var params: JsonElement? = null
         private var body: JsonElement? = null
         private var token: JsonElement? = null
@@ -44,7 +46,10 @@ public data class ConformanceStepWire(
         private var waited: String? = null
 
         public fun at(at: ConformanceStepWireAt?): Builder = apply { this.at = at }
-        public fun status(status: Long?): Builder = apply { this.status = status }
+
+        @JvmExposeBoxed
+        public fun status(status: HttpStatus?): Builder = apply { this.status = status }
+
         public fun params(params: JsonElement?): Builder = apply { this.params = params }
         public fun body(body: JsonElement?): Builder = apply { this.body = body }
         public fun token(token: JsonElement?): Builder = apply { this.token = token }

@@ -410,7 +410,7 @@ extension HttpTransport: ContentTransport {
       wire.headers.add(
         name: "Content-Type",
         value: GatewayMedia.uploadResourceSends + "; boundary=" + form.boundary)
-      wire.headers.add(name: GatewayHeader.idempotencyKey, value: idempotencyKey)
+      wire.headers.add(name: GatewayRequestHeader.idempotencyKey, value: idempotencyKey)
       if let credential { wire.headers.add(name: "Authorization", value: "Bearer " + credential) }
       let failure = SourceFailure()
       wire.body = .stream(
