@@ -184,8 +184,9 @@ the coming release's, and gathers its changes as they land.
   its digits. A reader that holds a number as a double does not
   hold one exactly (I-JSON, RFC 7493 § 2.2). This is the text a payload's
   open members, a frame carried and emitted again, the bus log and the
-  sign-in store write such a number as; an `integer` member, which Protocol
-  bounds below 2^53, is written as its digits, as it was. One past the
+  sign-in store write such a number as. So is an `integer` member's: Protocol
+  bounds each one above at 2^53 − 1, but some state no lower bound, and one
+  below −2^53 is written as its nearest double. One past the
   greatest double is refused with the `ValueError` an infinity is. The
   number-cases test runs each case a second time as a member a frame's
   payload carries without naming it, emitted again as the transport
