@@ -16,7 +16,7 @@
  */
 import type { Observable, Subscription } from 'rxjs';
 import type { Refused } from './bus';
-import type { BusFrame } from './event-bus';
+import type { Frame } from './event-bus';
 import type { EventMap } from './bus-protocol';
 
 /**
@@ -27,7 +27,7 @@ import type { EventMap } from './bus-protocol';
 export interface FrameSource {
   frames<K extends keyof EventMap>(
     channel: K,
-  ): Observable<BusFrame<EventMap[K] | Refused>>;
+  ): Observable<Frame<EventMap[K] | Refused>>;
 }
 
 /**
@@ -38,7 +38,7 @@ export interface FrameSource {
 export interface FrameSink {
   emitFrame<K extends keyof EventMap>(
     channel: K,
-    frame: BusFrame<EventMap[K] | Refused>,
+    frame: Frame<EventMap[K] | Refused>,
   ): unknown;
 }
 

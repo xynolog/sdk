@@ -29,7 +29,7 @@ import type {
   ConnectionState,
   EventMap,
   BusEnvelope,
-  BusFrame,
+  Frame,
   Refused,
   IContentTransport,
   IGatewayOperations,
@@ -78,7 +78,7 @@ export function inMemoryTransport(
   // a refusal among it, as a transport delivers one in place of a frame it refused.
   const frames = <K extends keyof EventMap>(
     channel: K,
-  ): Observable<BusFrame<EventMap[K] | Refused>> => bus.frames(channel);
+  ): Observable<Frame<EventMap[K] | Refused>> => bus.frames(channel);
 
   return {
     baseUrl: baseUrl('http://transport.test'),

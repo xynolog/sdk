@@ -16,7 +16,7 @@
 
 import { occurrencesOf, textOffsets, type TextOffsets } from './text-offsets';
 
-import type { MatchQuality } from './payload-types';
+import type { MatchQuality } from './types';
 
 /**
  * Normalize text for comparison - handles common document editing changes

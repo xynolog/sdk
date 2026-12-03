@@ -148,6 +148,16 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** the gather, mark and yield state units hold their types, as
+  the other eight SDKs' do, where each held raw JSON. `State_units.Gather`'s
+  `context` and `resource_context` hold a `Records.Gathered_context.t`, and
+  its `error` and `resource_error` the request's `Request_failure.t`, its
+  code and message. `State_units.Mark.progress` and
+  `State_units.Yield.progress` hold a `Records.Job_progress.t`, and
+  `State_units.Yield.outcome` the `Records.Yield_job_done.t` a run made: a
+  run its job declined has no outcome, where the unit held the decline. The
+  gather unit asks `Client.Gather`, so a gather of a resource takes its
+  options' defaults from there.
 - The Required table states a `Binary` text (`format: binary`) as the
   base64 of its bytes (RFC 4648 §4): padded to a whole four, and the bits a
   padded last four leaves unused zero. A value whose `Binary` member is any
