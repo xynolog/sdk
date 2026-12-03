@@ -9589,8 +9589,14 @@ let table : t =
               "What the bus's registry gives a program beside its channels: \
                the reply channels of given operations, the refusal of a \
                request whose replies cannot arrive, and the channels whose \
-               events the record keeps; and what a transport delivers in place \
-               of a frame it refuses, and why it refuses it.";
+               events the record keeps; what a transport delivers in place of \
+               a frame it refuses, and why it refuses it; and the typed read \
+               of one thing a transport carried, as its channel's, which is \
+               what a typed read of that channel gives for it: the frame, its \
+               payload as the channel types it, or a refusal in its place. A \
+               program that reads several channels as one stream, in the order \
+               they were delivered, reads each frame as its channel's with it; \
+               given what names another channel, it fails.";
             members =
               [
                 (Function
@@ -9644,6 +9650,10 @@ let table : t =
                       fields = None;
                     }
                      : modules_item_members_item_type)
+                  : modules_item_members_item);
+                (Function
+                   ({ member = "heard"; kind = "function"; named = None }
+                     : modules_item_members_item_function)
                   : modules_item_members_item);
               ];
           }
