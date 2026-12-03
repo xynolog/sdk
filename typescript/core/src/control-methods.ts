@@ -1,7 +1,5 @@
-// ⚠ GENERATED FILE — do not edit.
-//
-// Authority:   protocol/specs/src/control/methods.json
-// Regenerate:  make generate  (codegen/lib/typescript_types/typescript_types.ml)
+// Generated from protocol/specs/src/control/methods.json; do not edit.
+// Regenerate: make generate (codegen/lib/typescript_types/typescript_types.ml)
 
 import type { components } from './types';
 

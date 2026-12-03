@@ -474,35 +474,6 @@ let readings =
           (names [ ("X", object_ {|"a":{"type":["string","integer"]}|}) ] ()));
   ]
 
-(* A directory of generated files refuses one no run writes. *)
-let stale =
-  [
-    case "a file no run writes is refused" (fun () ->
-        let root = Filename.temp_dir "csharp" "" in
-        let directory = "Generated" in
-        Sys.mkdir (Filename.concat root directory) 0o755;
-        List.iter
-          (fun name ->
-            Out_channel.with_open_bin
-              (Filename.concat root (directory ^ "/" ^ name))
-              (fun oc -> output_string oc "x"))
-          [ "Kept.g.cs"; "Gone.g.cs" ];
-        Alcotest.(check (list string))
-          "refusals"
-          [
-            "Generated/Gone.g.cs: /: is a generated file no run writes: delete \
-             it";
-          ]
-          (List.map Decode.error_to_string
-             (Output.stale ~root ~directory
-                [ { Output.path = "Generated/Kept.g.cs"; text = "x" } ])));
-  ]
-
 let () =
   Alcotest.run "csharp_sdk"
-    [
-      ("refusals", refusals);
-      ("readings", readings);
-      ("writings", writings);
-      ("stale", stale);
-    ]
+    [ ("refusals", refusals); ("readings", readings); ("writings", writings) ]

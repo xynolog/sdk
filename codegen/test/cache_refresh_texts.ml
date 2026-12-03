@@ -282,10 +282,8 @@ CACHE_REFRESH: Final[Mapping[CacheRefreshTrigger, tuple[CacheRefresh, ...]]] = M
 |xx}
 
 let typescript =
-  {xx|// ⚠ GENERATED FILE — do not edit.
-//
-// Authority:   protocol/specs/src/client/refresh.json
-// Regenerate:  make generate  (codegen/lib/cache_refresh/typescript.ml)
+  {xx|// Generated from protocol/specs/src/client/refresh.json; do not edit.
+// Regenerate: make generate (codegen/lib/cache_refresh/typescript.ml)
 
 import type { components } from './types';
 

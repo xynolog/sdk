@@ -1,7 +1,5 @@
-// ⚠ GENERATED FILE — do not edit.
-//
-// Authority:   protocol/specs/src/components/schemas/MatchResourcesResponse.json
-// Regenerate:  make generate  (codegen/lib/case_data/typescript.ml)
+// Generated from protocol/specs/src/components/schemas/MatchResourcesResponse.json; do not edit.
+// Regenerate: make generate (codegen/lib/case_data/typescript.ml)
 
 export const schema = {
   $schema: 'https://json-schema.org/draft/2020-12/schema',

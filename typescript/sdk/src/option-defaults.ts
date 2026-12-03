@@ -1,7 +1,5 @@
-// ⚠ GENERATED FILE — do not edit.
-//
-// Authority:   protocol/specs/src/client/option-defaults.json
-// Regenerate:  make generate  (codegen/lib/option_defaults/typescript.ml)
+// Generated from protocol/specs/src/client/option-defaults.json; do not edit.
+// Regenerate: make generate (codegen/lib/option_defaults/typescript.ml)
 
 import type { KbTarget } from '@xynolog/core';
 

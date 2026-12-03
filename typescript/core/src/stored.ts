@@ -1,7 +1,5 @@
-// ⚠ GENERATED FILE — do not edit.
-//
-// Authority:   protocol/specs/src/session/stored.json
-// Regenerate:  make generate  (codegen/lib/stored/stored.ml)
+// Generated from protocol/specs/src/session/stored.json; do not edit.
+// Regenerate: make generate (codegen/lib/stored/stored.ml)
 
 /** The registered knowledge bases: a JSON list of KnowledgeBase (components/schemas/KnowledgeBase.json). */
 export const STORAGE_KEY = 'xynolog.knowledgeBases';

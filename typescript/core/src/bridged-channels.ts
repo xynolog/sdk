@@ -1,7 +1,5 @@
-// ⚠ GENERATED FILE — do not edit.
-//
-// Authority:   protocol/specs/src/bus/registry.json  (channels, payloads, operations)
-// Regenerate:  make generate  (codegen/lib/bus/typescript.ml)
+// Generated from protocol/specs/src/bus/registry.json (channels, payloads, operations); do not edit.
+// Regenerate: make generate (codegen/lib/bus/typescript.ml)
 // Go counterpart: codegen/lib/bus/go.ml → go/bus
 //
 // Payload schemas themselves live in the OpenAPI components; the registry

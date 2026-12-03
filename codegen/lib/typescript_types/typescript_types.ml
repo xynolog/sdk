@@ -323,9 +323,10 @@ let held_kinds_text ~typing named =
   T.text
     {
       banner =
-        Banner.typescript_lines
-          ~authority:
-            [ "the schemas of protocol/specs/src that hold a value of another" ]
+        Banner.lines
+          ~from_:
+            "the schemas of protocol/specs/src that hold a value of another \
+             schema"
           __FILE__;
       body =
         T.Adjacent
@@ -515,17 +516,15 @@ let written (spec : Spec.t) =
   ( names,
     {
       T.banner =
-        Banner.typescript_lines
-          ~authority:
-            [
-              "the component schemas of protocol/specs/src/openapi.json";
-              "the records Protocol states in its tables \
-               (codegen/lib/table_records.ml)";
-              "the client types it names, of protocol/specs/src/client/types";
-              "the schemas of the tables it carries as values \
-               (codegen/lib/typescript_types/table_modules.ml)";
-              "protocol/specs/src/identifiers/kinds.json, for the brands";
-            ]
+        Banner.lines
+          ~from_:
+            "the component schemas of protocol/specs/src/openapi.json, the \
+             records Protocol states in its tables \
+             (codegen/lib/table_records.ml), the client types it names, of \
+             protocol/specs/src/client/types, the schemas of the tables it \
+             carries as values \
+             (codegen/lib/typescript_types/table_modules.ml), and \
+             protocol/specs/src/identifiers/kinds.json, for the brands"
           __FILE__;
       body =
         (match Typing.codes typing with
@@ -591,9 +590,7 @@ let control_text (spec : Spec.t) =
   T.text
     {
       banner =
-        Banner.typescript_lines
-          ~authority:[ "protocol/specs/src/control/methods.json" ]
-          __FILE__;
+        Banner.lines ~from_:"protocol/specs/src/control/methods.json" __FILE__;
       body =
         [
           T.import ~type_only:true [ "components" ] "./types";

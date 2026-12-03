@@ -1,8 +1,5 @@
-// ⚠ GENERATED FILE — do not edit.
-//
-// Authority:   protocol/specs/src/components/schemas/JobCreateCommand.json,
-//              protocol/specs/src/components/schemas/JobType.json
-// Regenerate:  make generate  (codegen/lib/job_storage/job_storage.ml)
+// Generated from protocol/specs/src/components/schemas/JobCreateCommand.json and protocol/specs/src/components/schemas/JobType.json; do not edit.
+// Regenerate: make generate (codegen/lib/job_storage/job_storage.ml)
 
 import type { components, JobType } from '@xynolog/core';
 

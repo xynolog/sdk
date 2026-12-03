@@ -1,4 +1,4 @@
-(* Generated from session/client-assertion-cases.json. Do not edit.
+(* Generated from session/client-assertion-cases.json; do not edit.
    Regenerate: make generate (codegen/lib/ocaml_sdk/facts.ml) *)
 
 let lifetime_seconds = 60

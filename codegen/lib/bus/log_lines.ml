@@ -140,7 +140,7 @@ let typescript v =
     text =
       S.text
         {
-          banner = Banner.typescript_lines ~authority:[ from_ ] __FILE__;
+          banner = Banner.lines ~from_ __FILE__;
           body = closed "BUS_PARTS" "BusPart" about_parts v;
         };
   }

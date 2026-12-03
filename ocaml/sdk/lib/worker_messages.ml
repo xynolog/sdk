@@ -1,4 +1,4 @@
-(* Generated from protocol/specs/src/worker/messages.json. Do not edit.
+(* Generated from protocol/specs/src/worker/messages.json; do not edit.
    Regenerate: make generate (codegen/lib/case_data/ocaml.ml) *)
 
 type own_boot_refusal = { name : string; situation : string; refusal : string }

@@ -1,4 +1,4 @@
-(* Generated from session/oauth.json. Do not edit.
+(* Generated from session/oauth.json; do not edit.
    Regenerate: make generate (codegen/lib/oauth_clients/oauth_clients.ml) *)
 
 let browser = "xynolog-browser"

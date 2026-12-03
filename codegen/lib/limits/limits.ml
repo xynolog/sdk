@@ -78,9 +78,8 @@ let typescript t =
       S.text
         {
           banner =
-            Banner.typescript_lines
-              ~authority:
-                [ "protocol/specs/src/openapi.json and the files it names" ]
+            Banner.lines
+              ~from_:"protocol/specs/src/openapi.json and the files it names"
               __FILE__;
           body =
             [

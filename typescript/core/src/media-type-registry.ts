@@ -1,7 +1,5 @@
-// ⚠ GENERATED FILE — do not edit.
-//
-// Authority:   protocol/specs/src/media-types/registry.json
-// Regenerate:  make generate  (codegen/lib/media_types/media_types.ml)
+// Generated from protocol/specs/src/media-types/registry.json; do not edit.
+// Regenerate: make generate (codegen/lib/media_types/media_types.ml)
 
 export type RenderMode = 'text' | 'image' | 'pdf' | 'none';
 export type AnchoringModel = 'text-selector' | 'spatial' | 'none';

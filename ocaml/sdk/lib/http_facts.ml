@@ -1,4 +1,4 @@
-(* Generated from error codes. Do not edit.
+(* Generated from error codes; do not edit.
    Regenerate: make generate (codegen/lib/ocaml_sdk/http_facts.ml) *)
 
 let status_code = function

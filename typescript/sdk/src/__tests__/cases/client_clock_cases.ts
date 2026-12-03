@@ -1,7 +1,5 @@
-// ⚠ GENERATED FILE — do not edit.
-//
-// Authority:   protocol/specs/src/client/clock-cases.json
-// Regenerate:  make generate  (codegen/lib/case_data/typescript.ml)
+// Generated from protocol/specs/src/client/clock-cases.json; do not edit.
+// Regenerate: make generate (codegen/lib/case_data/typescript.ml)
 
 export type Subject =
   | 'degradedStream'

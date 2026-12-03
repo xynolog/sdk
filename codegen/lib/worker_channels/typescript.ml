@@ -15,12 +15,10 @@ let file (constants : Table.t list) =
       T.text
         {
           banner =
-            Banner.typescript_lines
-              ~authority:
-                [
-                  "protocol/specs/src/" ^ Table.file;
-                  "protocol/specs/src/bus/registry.json";
-                ]
+            Banner.lines
+              ~from_:
+                ("protocol/specs/src/" ^ Table.file
+               ^ " and protocol/specs/src/bus/registry.json")
               __FILE__;
           body =
             T.import ~type_only:true [ "EventMap" ] "@xynolog/core"

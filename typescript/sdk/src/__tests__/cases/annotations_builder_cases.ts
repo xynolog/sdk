@@ -1,7 +1,5 @@
-// ⚠ GENERATED FILE — do not edit.
-//
-// Authority:   protocol/specs/src/annotations/builder-cases.json
-// Regenerate:  make generate  (codegen/lib/case_data/typescript.ml)
+// Generated from protocol/specs/src/annotations/builder-cases.json; do not edit.
+// Regenerate: make generate (codegen/lib/case_data/typescript.ml)
 
 export type Json =
   null | boolean | number | string | Json[] | { [key: string]: Json };

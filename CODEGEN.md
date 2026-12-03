@@ -5,24 +5,41 @@ revision is part of every SDK source revision. SDK builds reject an uninitialize
 mismatched, or modified submodule. They never select a sibling checkout or a
 branch tip.
 
-Before producing language artifacts, `make build` bundles both OpenAPI documents
-from `protocol/specs/src/` using the Protocol repository's locked toolchain. The
-language generators then read those bundles or the same pinned `specs/src/`
-files. Generated SDK code belongs to this repository, not Protocol.
+One generator, [`codegen/`](codegen/README.md) (`xynolog-codegen`), reads the
+pinned `protocol/specs/src/` and writes the Protocol-derived files of all nine
+SDKs: their types, tables and the texts the tables state. Those files are
+committed, and `make generate` writes them. No build step of any SDK runs a
+generator. Generated SDK code belongs to this repository, not Protocol, and it
+is derived data and types only: logic stays hand-written.
 
-Generation runs as part of building the SDK artifact, with language-native tools:
+Each generated file opens with the generator's banner, which names what it is
+generated from and the writer that writes it again: `Generated from …; do not
+edit.`, and in Go, whose tools read that line, `Code generated … DO NOT EDIT.`
 
-| SDK | Protocol-derived output | Generation point |
-| --- | --- | --- |
-| TypeScript | OpenAPI types, registries, limits, and client tables | codegen/ writes committed source (`make check-generated`); emitted npm packages carry built output |
-| Python | OpenAPI models and protocol tables | codegen/ writes committed source (`make check-generated`); wheel carries generated models |
-| Go | API types, REST client and registry tables | codegen/ writes committed source (`make check-generated`); module artifact carries generated Go source |
-| Rust | Wire types, bus operations, and protocol tables | codegen/ writes committed source (`make check-generated`); the crate carries it |
-| C# | API and protocol types | codegen/ writes committed source under `src/Xynolog/Generated` (`make check-generated`); NuGet package carries compiled output |
-| Kotlin | API types and tables | codegen/ writes committed source under `src/generated` (`make check-generated`); Maven artifact carries compiled output |
-| Swift | Wire models and protocol tables | SwiftPM plugin; source archive carries the same pinned Protocol tree at the package's expected relative path |
-| Haskell | Protocol and conformance tables | SDK-owned generator and checks |
-| OCaml | Bus registry and protocol tables | SDK-owned generator and checks |
+## The gate
+
+`make check-generated`, which CI's generated job runs and CI Gate waits on,
+holds the committed files to the generator:
+
+- It empties, in a copy of the checkout, every file that says it is generated,
+  runs the generator into the copy, and fails on each file that differs from
+  the committed one. A hand edit fails, and so does a writer that reads its
+  own output.
+- Its census, [`scripts/generated-census.py`](scripts/generated-census.py),
+  fails on a committed file that says it is generated, or lies in a generated
+  directory, that the run doesn't write; on a file the run writes that doesn't
+  say it is generated; and on a build step, of each kind a generator could run
+  as, that it doesn't name with its reason. A file another tool writes, such as
+  a lockfile, is named there by its path with that tool, so a new one fails
+  until it is named.
+
+The census reads build configuration: npm's build and lifecycle scripts,
+Cargo's build scripts and build dependencies, Gradle's plugins and tasks,
+SwiftPM's plugins, MSBuild's targets, analyzers and packages, `//go:generate`,
+Python's build backend and hooks, Cabal's build type and build tools, and
+dune's rules, preprocessors and instrumentation. A compiler's expansion of the
+source's own declarations, such as a Rust derive or C#'s `[LibraryImport]`, is
+no build step: it derives code from the source, not from Protocol.
 
 A Protocol change therefore follows one path: update the SDK's submodule pointer,
 regenerate and drift-check the SDK-owned outputs, build the affected native

@@ -495,7 +495,7 @@ jobs:
   # job builds no generator, nor fetches its locked packages, and runs no
   # OCaml toolchain container.
   generated:
-    name: Generated files are what their generators write
+    name: Generated files are what the generator writes, and no build step runs another
     needs: [checks, bundles, codegen]
     runs-on: ubuntu-latest
     timeout-minutes: 60

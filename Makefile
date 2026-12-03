@@ -55,7 +55,7 @@ test-tooling:
 generate:
 	bash scripts/make-target.sh generate
 
-## check-generated: Fail when a committed generated file differs from what its generator writes
+## check-generated: Fail when a committed generated file differs from what the generator writes from Protocol alone, when a file says it is generated and the generator doesn't write it, or the generator writes one that doesn't say so, and when a build step runs another generator
 check-generated:
 	bash scripts/make-target.sh check-generated
 

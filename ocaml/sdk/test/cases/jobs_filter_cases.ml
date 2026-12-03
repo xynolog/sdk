@@ -1,4 +1,4 @@
-(* Generated from protocol/specs/src/jobs/filter-cases.json. Do not edit.
+(* Generated from protocol/specs/src/jobs/filter-cases.json; do not edit.
    Regenerate: make generate (codegen/lib/case_data/ocaml.ml) *)
 
 type job_type = Mark | Yield

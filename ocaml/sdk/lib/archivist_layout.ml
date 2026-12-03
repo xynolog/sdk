@@ -1,4 +1,4 @@
-(* Generated from protocol/specs/src/archivist/layout.json. Do not edit.
+(* Generated from protocol/specs/src/archivist/layout.json; do not edit.
    Regenerate: make generate (codegen/lib/case_data/ocaml.ml) *)
 
 type tree = Root | State_home | Anchored_text_dir

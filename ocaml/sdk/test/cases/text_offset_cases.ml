@@ -1,4 +1,4 @@
-(* Generated from protocol/specs/src/text/offset-cases.json. Do not edit.
+(* Generated from protocol/specs/src/text/offset-cases.json; do not edit.
    Regenerate: make generate (codegen/lib/case_data/ocaml.ml) *)
 
 type spans_item = { exact : string; occurrence : int; start : int; end_ : int }

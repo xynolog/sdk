@@ -1,4 +1,4 @@
-(* Generated from media-types/registry.json. Do not edit.
+(* Generated from media-types/registry.json; do not edit.
    Regenerate: make generate (codegen/lib/media_types/media_types.ml) *)
 
 let types =
