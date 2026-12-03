@@ -938,7 +938,10 @@ async fn a_closed_client_delivers_nothing_and_refuses_what_is_asked_of_it() {
     assert!(client.bus().destroyed());
     assert_eq!(signals.next().await, None);
 
-    client.beckon.hover(Some(&as_id("ann-1")));
+    client
+        .beckon
+        .hover(Some(&as_id("ann-1")))
+        .expect("a closed client's signal is written, and published nowhere");
     let refusal = client
         .frame
         .add_entity_type("Person")

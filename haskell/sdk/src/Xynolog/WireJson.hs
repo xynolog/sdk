@@ -10,16 +10,18 @@ import Data.ByteString.Lazy qualified as Lazy
 import Data.Char (intToDigit)
 import Data.Foldable (toList)
 import Data.Scientific (Scientific, toDecimalDigits)
+import Xynolog.Internal.Codec (nearestDouble)
 
 -- | The JSON text a value is written as: each number as ECMA-262's
--- Number::toString lays out the digits it holds (RFC 8785, section
--- 3.2.2.3), so @3@, not @3.0@, and @1e-7@, not @1.0e-7@; everything else
--- as aeson writes it.
+-- Number::toString writes the double nearest it (RFC 8785, section
+-- 3.2.2.3), so @3@, not @3.0@, @1e-7@, not @1.0e-7@, and
+-- @9007199254740993@, which a value carried without being read holds
+-- exactly, as @9007199254740992@; everything else as aeson writes it.
 wireJson :: (ToJSON value) => value -> Lazy.ByteString
 wireJson = Encoding.encodingToLazyByteString . wireEncoding . toJSON
 
 wireEncoding :: Value -> Encoding.Encoding
-wireEncoding (Number number) = Encoding.unsafeToEncoding (Builder.string7 (numberText number))
+wireEncoding (Number number) = Encoding.unsafeToEncoding (Builder.string7 (numberText (nearestDouble number)))
 wireEncoding (Object members) = Encoding.pairs (foldMap (\(name, member) -> Encoding.pair name (wireEncoding member)) (KM.toList members))
 wireEncoding (Array items) = Encoding.list wireEncoding (toList items)
 wireEncoding value = toEncoding value

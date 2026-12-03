@@ -308,11 +308,12 @@ internal sealed class WireNumberConverter : JsonConverter<double>
     private static readonly WireNumberConverter Instance = new();
     private static readonly ConditionalWeakTable<JsonSerializerOptions, JsonSerializerOptions> Numbered = new();
 
-    /// <summary><paramref name="options"/>, with each number written as this converter writes it.</summary>
+    /// <summary><paramref name="options"/>, with each number written as this converter writes it: a <c>number</c>
+    /// member's, and each number of a JSON value a model carries without reading it (<see cref="WireCarriedConverter"/>).</summary>
     internal static JsonSerializerOptions Writing(JsonSerializerOptions options) =>
         options.Converters.Contains(Instance)
             ? options
-            : Numbered.GetValue(options, given => new JsonSerializerOptions(given) { Converters = { Instance } });
+            : Numbered.GetValue(options, given => new JsonSerializerOptions(given) { Converters = { Instance, WireCarriedConverter.Instance } });
 
     public override double Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options) => reader.GetDouble();
 
@@ -343,6 +344,52 @@ internal sealed class WireNumberConverter : JsonConverter<double>
             : digits[..1] + (count == 1 ? "" : "." + digits[1..]) + (point > 0 ? "e+" : "e-")
                 + Math.Abs(point - 1).ToString(CultureInfo.InvariantCulture);
         return value < 0 ? "-" + text : text;
+    }
+}
+
+/// <summary>
+/// A JSON value a model carries without reading it, as an open payload or an open model's other members: written as it
+/// was read, but for each number in it, which is written as <see cref="WireNumberConverter"/> writes one, whatever text
+/// it was read as (protocol/specs/src/json/number-cases.json).
+/// </summary>
+internal sealed class WireCarriedConverter : JsonConverter<JsonElement>
+{
+    internal static readonly WireCarriedConverter Instance = new();
+
+    public override JsonElement Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options)
+    {
+        using var document = JsonDocument.ParseValue(ref reader);
+        return document.RootElement.Clone();
+    }
+
+    public override void Write(Utf8JsonWriter writer, JsonElement value, JsonSerializerOptions options)
+    {
+        switch (value.ValueKind)
+        {
+            case JsonValueKind.Object:
+                writer.WriteStartObject();
+                foreach (var member in value.EnumerateObject())
+                {
+                    writer.WritePropertyName(member.Name);
+                    Write(writer, member.Value, options);
+                }
+                writer.WriteEndObject();
+                break;
+            case JsonValueKind.Array:
+                writer.WriteStartArray();
+                foreach (var item in value.EnumerateArray())
+                {
+                    Write(writer, item, options);
+                }
+                writer.WriteEndArray();
+                break;
+            case JsonValueKind.Number:
+                writer.WriteRawValue(WireNumberConverter.Text(value.GetDouble()), skipInputValidation: true);
+                break;
+            default:
+                value.WriteTo(writer);
+                break;
+        }
     }
 }
 

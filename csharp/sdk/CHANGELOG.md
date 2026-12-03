@@ -87,8 +87,7 @@ the coming release's, and gathers its changes as they land.
   `1.2345678901234568E+20`; a number from 10^-6 to below 10^-4 as a decimal
   (`0.00001`), where it was `1E-05`; and any other exponent with a lower-case
   `e`, a `+` only on a positive one and no leading zero (`1e+21`, `1e-7`),
-  where it was `1E+21` and `1E-07`. A JSON value a model carries unread is
-  still written as it was read.
+  where it was `1E+21` and `1E-07`.
   - **Breaking:** the sign-in store (`tokens.json`) is written in the one
     layout every SDK writes, byte for byte: `JSON.stringify(value, null, 2)`'s
     two-space indentation and `"key": value`, `{}` and `[]` when empty, every
@@ -101,6 +100,15 @@ the coming release's, and gathers its changes as they land.
     HTML-sensitive characters (`<`, `>`, `&`, `'`, `+` and more) and every
     non-ASCII character. The members were in the order read and kept, and on
     Windows its lines ended in `\r\n`.
+- **Breaking:** a number a payload carries without reading it is written by
+  the same rule (protocol#154): each number of a `JsonElement` a model holds,
+  as an emit's or a frame's payload, an open model's `AdditionalProperties`
+  or a member such as `AgentSoftware.Parameters`. It was written as the text
+  it was read as: a carried `3.0` as `3.0`, `1E2` as `1E2`, and
+  `9007199254740993` as its digits. Now they are `3`, `100` and
+  `9007199254740992`. Every model writes a carried value so, through the
+  converters it writes its numbers through, on the wire and off it. The bus
+  log shows a payload's numbers so too, where it showed them as read.
 - **Breaking:** the SDK takes protocol#151, under which a conformance case's
   `telemetry` is `recorded` or `dropped`, where it was `true`, and a
   conformance driver's `frame` line carries the trace the frame was delivered

@@ -226,11 +226,15 @@ func TestAStateSetToWhatItAlreadyHoldsWakesNobody(t *testing.T) {
 		if got := seen(); !slices.Equal(got, []api.AnnotationId{{}}) {
 			t.Fatalf("a reader was first given %v, not none", got)
 		}
-		client.Beckon.Hover(&annotation)
+		if err := client.Beckon.Hover(&annotation); err != nil {
+			t.Fatal(err)
+		}
 		if got := seen(); !slices.Equal(got, []api.AnnotationId{{}, annotation}) {
 			t.Fatalf("a hover gave the reader %v", got)
 		}
-		client.Beckon.Hover(&annotation)
+		if err := client.Beckon.Hover(&annotation); err != nil {
+			t.Fatal(err)
+		}
 		if got := seen(); len(got) != 2 {
 			t.Fatalf("the same hover again woke the reader: %v", got)
 		}

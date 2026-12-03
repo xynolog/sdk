@@ -186,6 +186,16 @@ the coming release's, and gathers its changes as they land.
   alone, left out, in a list, or as a union's member. Its Kotlin and Java
   type is still `Double`. The tests compare JSON as it is written, so a
   number written back other than as it was read fails them.
+- **Breaking:** a number a payload carries without reading it is written by
+  the same rule (protocol#154): a member of an open payload, a frame's
+  payload sent on in an emit, an open object's other members, and every
+  other `JsonPrimitive` the SDK writes. It was written as the `JsonPrimitive`
+  held it: a carried `3.0` as `3.0`, `1E2` as `100.0`, `1e21` as `1.0E21`,
+  and `9007199254740993` as its digits. Now they are `3`, `100`, `1e+21` and
+  `9007199254740992`. The SDK writes all its JSON, on the wire and off it,
+  through one writer that writes every number so. The bus log shows a
+  payload's numbers by it, where it showed them as read; the sign-in store
+  wrote them so already, and now does through the same writer.
 - **Breaking:** the client's namespaces are the interfaces Protocol's
   `client/surface.json` states, generated: `xynolog.namespaces.BrowseNamespace`
   and the rest are interfaces, and the classes behind them, which the

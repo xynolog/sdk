@@ -400,7 +400,9 @@ func TestStateUnits(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	made.Client.Beckon.Hover(&annotation)
+	if err := made.Client.Beckon.Hover(&annotation); err != nil {
+		t.Fatal(err)
+	}
 	beckon.Close()
 	select {
 	case <-done:

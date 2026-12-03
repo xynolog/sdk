@@ -12,6 +12,7 @@ import xynolog.registry.isPlace
 import xynolog.types.LastEventIds
 import xynolog.types.PersistedEventId
 import xynolog.types.wireJson
+import xynolog.types.wireText
 
 /**
  * A stream's place in each scope, kept in `storage` under `key` as
@@ -118,7 +119,7 @@ public class CoupledBookmarks(private val beneath: SessionStorage, private val k
             if (pending.isEmpty() || !mayWrite()) return
             LinkedHashMap(pending).also { pending.clear() }
         }
-        beneath.set(key, wireJson.encodeToString(LastEventIds.serializer(), LastEventIds(load().value + reached)))
+        beneath.set(key, wireText(LastEventIds.serializer(), LastEventIds(load().value + reached)))
     }
 
     /**

@@ -74,10 +74,22 @@ def number_text(value: float) -> str:
     return f"{sign}{digits[0]}{point}e{'+' if n > 1 else '-'}{abs(n - 1)}"
 
 
-def json_text(value: JsonValue) -> str:
-    """`value` as JSON with no white space, each number as `number_text` writes it and each integer as its digits.
+def _nearest(value: int) -> float:
+    """The double nearest `value`; past the greatest double, an infinity, as ECMA-262 reads one."""
+    try:
+        return float(value)
+    except OverflowError:
+        return math.inf if value > 0 else -math.inf
 
-    A string is written as `json` writes one that is not held to ASCII.
+
+def json_text(value: JsonValue) -> str:
+    """`value` as JSON with no white space, each number as `number_text` writes the double nearest it.
+
+    An integer up to 2^53 in magnitude is so written as its digits. One past
+    it, which a reader that holds a number as a double does not hold exactly
+    (I-JSON, RFC 7493 § 2.2), is written as the double nearest it:
+    `9007199254740993` as `9007199254740992`. A string is written as `json`
+    writes one that is not held to ASCII.
     """
     match value:
         case None:
@@ -85,7 +97,7 @@ def json_text(value: JsonValue) -> str:
         case bool():
             return "true" if value else "false"
         case int():
-            return str(value)
+            return number_text(_nearest(value))
         case float():
             return number_text(value)
         case str():

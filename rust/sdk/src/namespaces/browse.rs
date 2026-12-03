@@ -1005,32 +1005,36 @@ impl BrowseNamespace for Browse {
 
     /// Signal: open an annotation for this viewer, and where it is on this
     /// viewer's screen when that is known.
-    fn click(&self, annotation_id: &AnnotationId, anchor_rect: Option<AnchorRect>) {
+    fn click(
+        &self,
+        annotation_id: &AnnotationId,
+        anchor_rect: Option<AnchorRect>,
+    ) -> Result<(), XynologError> {
         self.links.signal::<BrowseClick>(
             &BrowseClickEvent {
                 anchor_rect,
                 annotation_id: annotation_id.clone(),
             },
             Envelope::default(),
-        );
+        )
     }
 
     /// Signal: open a resource for this viewer.
-    fn open_resource(&self, resource_id: &ResourceId) {
+    fn open_resource(&self, resource_id: &ResourceId) -> Result<(), XynologError> {
         self.links.signal::<BrowseResourceOpen>(
             &BrowseResourceOpenEvent {
                 resource_id: resource_id.clone(),
             },
             Envelope::default(),
-        );
+        )
     }
 
     /// Report, over the wire, that this viewer arrived at a resource.
-    fn resource_viewed(&self, resource_id: &ResourceId) {
+    fn resource_viewed(&self, resource_id: &ResourceId) -> Result<(), XynologError> {
         self.links
             .report::<BrowseResourceViewed>(&BrowseResourceViewedEvent {
                 resource_id: resource_id.clone(),
-            });
+            })
     }
 }
 

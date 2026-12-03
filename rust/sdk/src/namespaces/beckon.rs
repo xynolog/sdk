@@ -71,22 +71,22 @@ impl BeckonNamespace for Beckon {
     }
 
     /// Signal: this viewer hovers an annotation, or none.
-    fn hover(&self, annotation_id: Option<&AnnotationId>) {
+    fn hover(&self, annotation_id: Option<&AnnotationId>) -> Result<(), XynologError> {
         self.links.signal::<BeckonHover>(
             &BeckonHoverEvent {
                 annotation_id: annotation_id.cloned(),
             },
             Envelope::default(),
-        );
+        )
     }
 
     /// Signal: sparkle an annotation on this viewer alone.
-    fn sparkle(&self, annotation_id: &AnnotationId) {
+    fn sparkle(&self, annotation_id: &AnnotationId) -> Result<(), XynologError> {
         self.links.signal::<BeckonSparkle>(
             &BeckonSparkleEvent {
                 annotation_id: annotation_id.clone(),
             },
             Envelope::default(),
-        );
+        )
     }
 }

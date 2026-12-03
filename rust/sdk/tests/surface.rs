@@ -147,6 +147,12 @@ fn call(world: &World, namespace: &str, method: &str, args: Args) {
             });
         }};
     }
+    // A signal's payload is the case's, which is written.
+    macro_rules! signal {
+        ($call:expr) => {
+            $call.unwrap_or_else(|error| panic!("{namespace}.{method}: {error}"))
+        };
+    }
     match (namespace, method) {
         ("frame", "addEntityType") => {
             let entity_type = args.text("type");
@@ -223,15 +229,21 @@ fn call(world: &World, namespace: &str, method: &str, args: Args) {
             go!(client.browse.files(dir_path.as_deref(), args.given("sort")))
         }
         ("browse", "kb") => go!(client.browse.kb()),
-        ("browse", "click") => client
-            .browse
-            .click(&as_id(&args.text("annotationId")), args.given("anchorRect")),
-        ("browse", "openResource") => client
-            .browse
-            .open_resource(&as_id(&args.text("resourceId"))),
-        ("browse", "resourceViewed") => client
-            .browse
-            .resource_viewed(&as_id(&args.text("resourceId"))),
+        ("browse", "click") => signal!(
+            client
+                .browse
+                .click(&as_id(&args.text("annotationId")), args.given("anchorRect"))
+        ),
+        ("browse", "openResource") => signal!(
+            client
+                .browse
+                .open_resource(&as_id(&args.text("resourceId")))
+        ),
+        ("browse", "resourceViewed") => signal!(
+            client
+                .browse
+                .resource_viewed(&as_id(&args.text("resourceId")))
+        ),
 
         ("mark", "annotation") => go!(client.mark.annotation(args.typed("input"))),
         ("mark", "delete") => {
@@ -263,13 +275,15 @@ fn call(world: &World, namespace: &str, method: &str, args: Args) {
                 .delegate(&as_id(&args.text("resourceId")), params)
                 .into_future())
         }
-        ("mark", "request") => client.mark.request(
+        ("mark", "request") => signal!(client.mark.request(
             &as_id(&args.text("source")),
             args.typed("selector"),
             args.typed("motivation"),
-        ),
-        ("mark", "submit") => client.mark.submit(args.typed("input")),
-        ("mark", "reportDeleteError") => client.mark.report_delete_error(args.typed("input")),
+        )),
+        ("mark", "submit") => signal!(client.mark.submit(args.typed("input"))),
+        ("mark", "reportDeleteError") => {
+            signal!(client.mark.report_delete_error(args.typed("input")))
+        }
 
         ("bind", "body") => {
             let (resource_id, annotation_id) = (args.text("resourceId"), args.text("annotationId"));
@@ -279,8 +293,8 @@ fn call(world: &World, namespace: &str, method: &str, args: Args) {
                 args.typed("operations")
             ))
         }
-        ("bind", "initiate") => client.bind.initiate(args.typed("input")),
-        ("bind", "reportBodyError") => client.bind.report_body_error(args.typed("input")),
+        ("bind", "initiate") => signal!(client.bind.initiate(args.typed("input"))),
+        ("bind", "reportBodyError") => signal!(client.bind.report_body_error(args.typed("input"))),
 
         ("gather", "annotation") => {
             let mut options = GatherAnnotationOptions::default();
@@ -330,9 +344,11 @@ fn call(world: &World, namespace: &str, method: &str, args: Args) {
                 )
                 .into_future())
         }
-        ("match", "requestSearch") => client
-            .match_
-            .request_search(args.typed("input"), &args.text("correlationId")),
+        ("match", "requestSearch") => signal!(
+            client
+                .match_
+                .request_search(args.typed("input"), &args.text("correlationId"))
+        ),
         ("match", "resources") => go!(client
             .match_
             .resources(&args.text("search"), args.given("filters"))
@@ -389,7 +405,7 @@ fn call(world: &World, namespace: &str, method: &str, args: Args) {
             );
             go!(client.yield_.create_from_token(options))
         }
-        ("yield", "clone") => client.yield_.clone(),
+        ("yield", "clone") => signal!(client.yield_.clone()),
 
         ("beckon", "attention") => {
             let resource_id = args.text("resourceId");
@@ -410,12 +426,14 @@ fn call(world: &World, namespace: &str, method: &str, args: Args) {
             let annotation_id = args.text("annotationId");
             go!(client.beckon.sparkle_all(&as_id(&annotation_id)))
         }
-        ("beckon", "hover") => client.beckon.hover(
-            args.optional_text("annotationId")
-                .map(|id| as_id(&id))
-                .as_ref(),
+        ("beckon", "hover") => signal!(
+            client.beckon.hover(
+                args.optional_text("annotationId")
+                    .map(|id| as_id(&id))
+                    .as_ref(),
+            )
         ),
-        ("beckon", "sparkle") => client.beckon.sparkle(&as_id(&args.text("annotationId"))),
+        ("beckon", "sparkle") => signal!(client.beckon.sparkle(&as_id(&args.text("annotationId")))),
 
         ("job", "status") => {
             let job_id = args.text("jobId");

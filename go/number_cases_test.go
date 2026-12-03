@@ -1,11 +1,14 @@
 package xynolog_test
 
 // A number is written as protocol/specs/src/json/number-cases.json states,
-// whatever text it was read as. Each case's `read` is the percentage of a
-// job:report-progress frame, read by the channel's typed reader and emitted
-// again, and the percentage the emit carries is the case's `written`, byte
-// for byte. Each is written so by WireJSON too, which writes every JSON text
-// the SDK writes, and by a cache that keeps it.
+// whatever text it was read as. Each case's `read` is run twice through a
+// frame read by its channel's typed reader and emitted again: as the
+// percentage of a job:report-progress frame, a number its type names, and as
+// a member of a browse:resource-result's resource that its type does not
+// name, which the resource carries without reading it. The member the emit
+// carries is the case's `written`, byte for byte, in both. Each is written so
+// by WireJSON too, which writes every JSON text the SDK writes, and by a cache
+// that keeps it.
 
 import (
 	"context"
@@ -62,8 +65,20 @@ func heldAs(t *testing.T, text string) float64 {
 func TestEveryNumberIsWrittenAsTheTableStates(t *testing.T) {
 	for _, c := range readNumberCases(t) {
 		t.Run(c.Why, func(t *testing.T) {
-			if written := emittedNumber(t, c.Read); written != c.Written {
+			emitted := reEmitted(t, bus.JobReportProgress, `{"resourceId":"res-1","jobId":"job-1","jobType":"mark","percentage":`+c.Read+`}`)
+			if written := memberText(t, emitted, "percentage"); written != c.Written {
 				t.Errorf("%s is written %s, want %s", c.Read, written, c.Written)
+			}
+		})
+	}
+}
+
+func TestEveryCarriedNumberIsWrittenAsTheTableStates(t *testing.T) {
+	for _, c := range readNumberCases(t) {
+		t.Run(c.Why, func(t *testing.T) {
+			emitted := reEmitted(t, bus.BrowseResourceResult, `{"response":{"resource":{"@context":"https://schema.org/","@id":"res-1","name":"One","representations":[],"carried":`+c.Read+`},"lastSequence":1}}`)
+			if written := memberText(t, emitted, "response", "resource", "carried"); written != c.Written {
+				t.Errorf("%s is carried as %s, want %s", c.Read, written, c.Written)
 			}
 		})
 	}
@@ -84,9 +99,11 @@ func TestWireJSONWritesEveryNumberAsTheTableStates(t *testing.T) {
 	}
 }
 
-// Only a number that is negative zero is written `0`: a string's text, any
-// other negative number, and an exponent's sign, are written as they are.
-func TestWireJSONUnsignsOnlyNegativeZero(t *testing.T) {
+// Every number WireJSON writes is written by the rule, whatever holds it: a
+// float64, and a number kept as the text it was read as, a json.Number's or
+// raw text's, as a union keeps what it read. A string's text is written as
+// it is.
+func TestWireJSONWritesEveryNumberByTheRule(t *testing.T) {
 	negativeZero := math.Copysign(0, -1)
 	for _, c := range []struct {
 		held    any
@@ -95,9 +112,12 @@ func TestWireJSONUnsignsOnlyNegativeZero(t *testing.T) {
 		{"-0", `"-0"`},
 		{`a "-0" b`, `"a \"-0\" b"`},
 		{`\`, `"\\"`},
+		{"1E2", `"1E2"`},
 		{-0.5, `-0.5`},
-		{json.RawMessage(`1e-05`), `1e-05`},
-		{json.RawMessage(`1E-07`), `1E-07`},
+		{json.RawMessage(`1e-05`), `0.00001`},
+		{json.RawMessage(`1E-07`), `1e-7`},
+		{json.RawMessage(`{"x":[1E2,-0.0,2.50]}`), `{"x":[100,0,2.5]}`},
+		{json.Number("9007199254740993"), `9007199254740992`},
 	} {
 		t.Run(c.written, func(t *testing.T) {
 			written, err := xynolog.WireJSON([]any{c.held, negativeZero})
@@ -109,6 +129,13 @@ func TestWireJSONUnsignsOnlyNegativeZero(t *testing.T) {
 			}
 		})
 	}
+	t.Run("a number past the greatest double is refused", func(t *testing.T) {
+		_, err := xynolog.WireJSON(json.RawMessage(`[1e400]`))
+		var unsupported *json.UnsupportedValueError
+		if !errors.As(err, &unsupported) {
+			t.Errorf("1e400 was answered %v, want a *json.UnsupportedValueError", err)
+		}
+	})
 }
 
 func TestAKeptNumberIsWrittenAsTheTableStates(t *testing.T) {
@@ -136,9 +163,10 @@ func TestAKeptNumberIsWrittenAsTheTableStates(t *testing.T) {
 }
 
 // A NaN or an infinity has no JSON text, and RFC 8785 refuses to write one.
-// Wherever the SDK writes JSON it is refused, loudly, and nothing is sent or
-// kept: a typed emit's named number and an open payload's number, as a
-// payload that does not encode is, a *TransportError coded error; a kept
+// Wherever the SDK writes JSON it is refused, loudly, and nothing is sent,
+// published or kept: a typed emit's named number, an open payload's number
+// and a signal's number, as a payload that does not encode is, a
+// *TransportError coded error, in the caller's own call; a kept
 // value, as a save refused; and a value put in a cache that keeps its
 // values, by the Set or Patch that puts it in, which leaves the cache as it
 // was.
@@ -174,6 +202,37 @@ func TestANumberWithNoFiniteValueIsRefusedWhereverItIsWritten(t *testing.T) {
 				t.Cleanup(transport.Close)
 				_, _, err := transport.Emit(context.Background(), bus.JobReportProgress.Channel(), map[string]any{"n": []any{map[string]any{"n": held}}}, api.Envelope{})
 				refusedAsUnencodable(t, err)
+			})
+			t.Run("a signal's number", func(t *testing.T) {
+				made := xynologtest.NewTestClient(xynologtest.TestClientConfig{Timing: xynolog.DefaultClientTiming()})
+				t.Cleanup(made.Transport.Close)
+				t.Cleanup(made.Client.Close)
+				annotation, err := api.ParseAnnotationId("ann-1")
+				if err != nil {
+					t.Fatal(err)
+				}
+				ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+				defer cancel()
+				clicks := xynolog.Published(ctx, made.Client.Bus, bus.BrowseClick)
+				refusedAsUnencodable(t, made.Client.Browse.Click(annotation, &api.AnchorRect{X: held}))
+				// The same click with a finite rectangle is published: the number is its only fault.
+				if err := made.Client.Browse.Click(annotation, &api.AnchorRect{X: 0.5}); err != nil {
+					t.Fatal(err)
+				}
+				heard := false
+				for click, err := range clicks {
+					if err != nil {
+						t.Fatalf("the reader was given %v", err)
+					}
+					if click.Payload.AnchorRect == nil || click.Payload.AnchorRect.X != 0.5 {
+						t.Errorf("the first click published was %+v, want only the finite one", click.Payload)
+					}
+					heard = true
+					break
+				}
+				if !heard {
+					t.Fatal("no click was published")
+				}
 			})
 			t.Run("a kept value", func(t *testing.T) {
 				storage := xynolog.NewMemoryStorage()
@@ -221,49 +280,55 @@ func refusedAsUnencodable(t *testing.T, err error) {
 	t.Helper()
 	var refused *xynolog.TransportError
 	if !errors.As(err, &refused) || refused.Code != api.TransportErrorCodeError || !strings.Contains(refused.Message, "unsupported value") {
-		t.Errorf("the emit was answered %v, want a *TransportError coded error naming the unsupported value", err)
+		t.Errorf("the call was answered %v, want a *TransportError coded error naming the unsupported value", err)
 	}
 }
 
-// emittedNumber is the text a percentage read as read is emitted as. Each
-// call has a transport of its own, since what is emitted through one comes
-// back to its listeners.
-func emittedNumber(t *testing.T, read string) string {
+// reEmitted is payload, the text of a frame on c, read by c's typed reader
+// and emitted again: the payload the emit carries. Each call has a transport
+// of its own, since what is emitted through one comes back to its listeners.
+func reEmitted[P any](t *testing.T, c bus.Emittable[P], payload string) json.RawMessage {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	transport := xynologtest.NewFaultyTransport(xynologtest.FaultyConfig{Channels: []bus.Channel{bus.JobReportProgress.Channel()}})
+	transport := xynologtest.NewFaultyTransport(xynologtest.FaultyConfig{Channels: []bus.Channel{c.Channel()}})
 	w := xynolog.NewWire(transport, xynolog.DefaultClientTiming())
-	frames, err := xynolog.Frames(ctx, w, bus.JobReportProgress)
+	frames, err := xynolog.Frames(ctx, w, c)
 	if err != nil {
 		t.Fatal(err)
 	}
-	transport.Deliver(xynolog.Frame{
-		Channel: bus.JobReportProgress.Channel(),
-		Payload: json.RawMessage(`{"resourceId":"res-1","jobId":"job-1","jobType":"mark","percentage":` + read + `}`),
-	})
-	var progress api.JobReportProgressCommand
+	transport.Deliver(xynolog.Frame{Channel: c.Channel(), Payload: json.RawMessage(payload)})
+	var read P
 	delivered := false
 	for frame, err := range frames {
 		if err != nil {
 			t.Fatalf("the reader was given %v", err)
 		}
-		progress, delivered = frame.Payload, true
+		read, delivered = frame.Payload, true
 		break
 	}
 	if !delivered {
 		t.Fatal("the reader was given nothing")
 	}
-	if _, _, err := xynolog.Emit(ctx, w, bus.JobReportProgress, progress, api.Envelope{}); err != nil {
+	if _, _, err := xynolog.Emit(ctx, w, c, read, api.Envelope{}); err != nil {
 		t.Fatal(err)
 	}
 	emitted := transport.Emitted()
 	if len(emitted) != 1 {
 		t.Fatalf("%d frames were emitted, want 1", len(emitted))
 	}
-	var members map[string]json.RawMessage
-	if err := json.Unmarshal(emitted[0].Payload, &members); err != nil {
-		t.Fatal(err)
+	return emitted[0].Payload
+}
+
+// memberText is the text of the member at path in the JSON object text.
+func memberText(t *testing.T, text json.RawMessage, path ...string) string {
+	t.Helper()
+	for _, name := range path {
+		var members map[string]json.RawMessage
+		if err := json.Unmarshal(text, &members); err != nil {
+			t.Fatal(err)
+		}
+		text = members[name]
 	}
-	return string(members["percentage"])
+	return string(text)
 }

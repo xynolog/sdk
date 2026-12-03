@@ -234,17 +234,23 @@ func valueOr[T any](stated *T, otherwise T) T {
 
 // signal is a signal to the client's own parts. It never reaches the wire. A
 // payload that does not write, one holding a NaN or an infinity, which
-// WireJSON refuses, is not published, and the signal returns no error for it
-// yet.
-func signal[P any](l *links, c bus.Global[P], payload P, envelope api.Envelope) {
-	_ = Publish(l.own, c, payload, envelope)
+// WireJSON refuses, is not published, and the signal is a *TransportError
+// coded error.
+func signal[P any](l *links, c bus.Global[P], payload P, envelope api.Envelope) error {
+	return Publish(l.own, c, payload, envelope)
 }
 
-// report is a report over the wire that nobody awaits. The transport tells
-// its failures of an emit it could not send, which is where a failure of
-// this one is heard.
-func report[P any](l *links, c bus.Emittable[P], payload P) {
+// report is a report over the wire that nobody awaits. Its payload is written
+// in the caller's call: one that does not write is not sent, and the report
+// is a *TransportError coded error. The transport tells its failures of an
+// emit it could not send, which is where a failure of the send is heard.
+func report[P any](l *links, c bus.Emittable[P], payload P) error {
+	object, refused := payloadOf(payload)
+	if refused != nil {
+		return refused
+	}
 	l.run(func(ctx context.Context) {
-		_, _, _ = Emit(ctx, l.wire, c, payload, api.Envelope{})
+		_, _, _ = l.wire.transport.Emit(ctx, c.Channel(), object, api.Envelope{})
 	})
+	return nil
 }

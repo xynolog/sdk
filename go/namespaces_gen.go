@@ -39,9 +39,9 @@ type BrowseNamespace interface {
 	AnnotationHistory(ctx context.Context, resourceId api.ResourceId, annotationId api.AnnotationId) (api.GetAnnotationHistoryResponse, error)
 	Files(ctx context.Context, dirPath *string, sort *api.BrowseDirectoryRequestSort) (api.BrowseDirectoryResultResponse, error)
 	Kb(ctx context.Context) (api.KbDescription, error)
-	Click(annotationId api.AnnotationId, anchorRect *api.AnchorRect)
-	OpenResource(resourceId api.ResourceId)
-	ResourceViewed(resourceId api.ResourceId)
+	Click(annotationId api.AnnotationId, anchorRect *api.AnchorRect) error
+	OpenResource(resourceId api.ResourceId) error
+	ResourceViewed(resourceId api.ResourceId) error
 }
 
 // MarkNamespace: Annotations: their creation and removal, a resource's own
@@ -53,16 +53,16 @@ type MarkNamespace interface {
 	Unarchive(ctx context.Context, resourceId api.ResourceId) error
 	UpdateEntityTypes(ctx context.Context, resourceId api.ResourceId, current []string, updated []string) error
 	Delegate(resourceId api.ResourceId, params api.MarkJobParams) *Delegation[api.MarkJobCompleteCommand]
-	Request(source api.ResourceId, selector api.AnnotationSelector, motivation api.Motivation)
-	Submit(input api.MarkSubmitEvent)
-	ReportDeleteError(input api.ResourceErrorEvent)
+	Request(source api.ResourceId, selector api.AnnotationSelector, motivation api.Motivation) error
+	Submit(input api.MarkSubmitEvent) error
+	ReportDeleteError(input api.ResourceErrorEvent) error
 }
 
 // BindNamespace: Linking a reference to what it refers to.
 type BindNamespace interface {
 	Body(ctx context.Context, resourceId api.ResourceId, annotationId api.AnnotationId, operations []api.BindBodyOperation) error
-	Initiate(input api.BindInitiateCommand)
-	ReportBodyError(input api.ResourceErrorEvent)
+	Initiate(input api.BindInitiateCommand) error
+	ReportBodyError(input api.ResourceErrorEvent) error
 }
 
 // GatherNamespace: Assembling the context a model is given, and what refers
@@ -77,7 +77,7 @@ type GatherNamespace interface {
 // resources by text.
 type MatchNamespace interface {
 	Search(resourceId api.ResourceId, referenceId api.AnnotationId, context_ api.GatheredContext, options *api.MatchSearchOptions) *Running[api.MatchSearchResult]
-	RequestSearch(input api.MatchSearchRequest, correlationId string)
+	RequestSearch(input api.MatchSearchRequest, correlationId string) error
 	Resources(search string, filters *api.ResourceSearchFilters) *Cached[api.MatchResourcesResponse]
 }
 
@@ -89,7 +89,7 @@ type YieldNamespace interface {
 	CloneToken(ctx context.Context, resourceId api.ResourceId) (api.CloneResourceWithTokenResponse, error)
 	FromToken(ctx context.Context, token string) (api.ResourceDescriptor, error)
 	CreateFromToken(ctx context.Context, options api.CreateFromTokenOptions) (api.CreateResourceResponse, error)
-	Clone()
+	Clone() error
 }
 
 // BeckonNamespace: Attention: driving the other participants' viewers, and
@@ -99,8 +99,8 @@ type BeckonNamespace interface {
 	Click(ctx context.Context, annotationId api.AnnotationId) (*int64, error)
 	OpenResource(ctx context.Context, resourceId api.ResourceId) (*int64, error)
 	SparkleAll(ctx context.Context, annotationId api.AnnotationId) (*int64, error)
-	Hover(annotationId *api.AnnotationId)
-	Sparkle(annotationId api.AnnotationId)
+	Hover(annotationId *api.AnnotationId) error
+	Sparkle(annotationId api.AnnotationId) error
 }
 
 // JobNamespace: Jobs: their lifecycle as it is announced, their status, their

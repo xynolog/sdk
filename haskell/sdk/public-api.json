@@ -726,7 +726,7 @@
     "src/Xynolog/Transport.hs": "88464eeea5bd8da13fc8f5ada7c2e45964467c615d0a8d178b3e7ffda538a823",
     "src/Xynolog/Transport/Facts.hs": "548bdcf8961b6738c423cefca152c8914589825ce4cbe43e15f0478d191fc94c",
     "src/Xynolog/Types.hs": "7e8db1aeb68124ce0d0f6dab9b91c584f7fc9ab76f188e2319d003dbdcc29188",
-    "src/Xynolog/WireJson.hs": "6b243ddcb2228cde8868d413f364bb2536537d16955620ef89ca83f19e354447",
+    "src/Xynolog/WireJson.hs": "ce7104e50bba5d6ad8a94640498330450bf1fd146945fd539caf5f9c425cc380",
     "src/Xynolog/Worker.hs": "f1f1d23c8f585eec1db17aa0d9fa3ef550b4fe6af3067c42723a3a89f0dc3cdc",
     "src/Xynolog/Yield.hs": "c6b735ced9d17e2e896b6e2656d80bfccdb1e7f924089dbd1a4db1ccb4b0551c",
     "xynolog.cabal.in": "fc1fc3c154efa1932fd86601dac60856384472f49ea5f319a3706080b801446d"

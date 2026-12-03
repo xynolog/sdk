@@ -10,6 +10,7 @@ import xynolog.types.AccessToken
 import xynolog.types.KnowledgeBase
 import xynolog.types.StoredSession
 import xynolog.types.wireJson
+import xynolog.types.wireText
 
 /** A stored value as a session; null when it is no session, as the table holds it. */
 private fun sessionIn(stored: String): StoredSession? {
@@ -21,7 +22,7 @@ private fun sessionIn(stored: String): StoredSession? {
     }
 }
 
-private fun writtenOf(session: StoredSession): String = wireJson.encodeToString(StoredSession.serializer(), session)
+private fun writtenOf(session: StoredSession): String = wireText(StoredSession.serializer(), session)
 
 /** The session stored for a knowledge base; null when none is, or what is stored lacks a member a session has. */
 public fun storedSession(storage: SessionStorage, kbId: String): StoredSession? = storage.get(sessionKey(kbId))?.let(::sessionIn)
@@ -92,7 +93,7 @@ public fun loadKnowledgeBases(storage: SessionStorage): List<KnowledgeBase> {
 
 /** Store the registered knowledge bases, in place of what was stored. */
 public fun saveKnowledgeBases(storage: SessionStorage, kbs: List<KnowledgeBase>): Unit =
-    storage.set(KNOWLEDGE_BASES_KEY, wireJson.encodeToString(ListSerializer(KnowledgeBase.serializer()), kbs))
+    storage.set(KNOWLEDGE_BASES_KEY, wireText(ListSerializer(KnowledgeBase.serializer()), kbs))
 
 /** A knowledge base's sign-in, kept where a registry keeps it. */
 private class KeptIn(private val storage: SessionStorage, private val kbId: String) : SignInKept {

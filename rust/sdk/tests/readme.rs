@@ -682,12 +682,15 @@ async fn the_application_renders_the_annotation_being_composed_in_the_active_kno
     settle().await;
 
     let client = clients.lock().expect("clients")[0].clone();
-    client.mark.request(
-        &as_id("res-1"),
-        serde_json::from_value(json!({ "type": "TextQuoteSelector", "exact": "hello" }))
-            .expect("a selector"),
-        Motivation::Highlighting,
-    );
+    client
+        .mark
+        .request(
+            &as_id("res-1"),
+            serde_json::from_value(json!({ "type": "TextQuoteSelector", "exact": "hello" }))
+                .expect("a selector"),
+            Motivation::Highlighting,
+        )
+        .expect("a request is written");
 
     let shown = tokio::time::timeout(Duration::from_secs(60), renders.recv())
         .await

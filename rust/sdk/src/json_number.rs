@@ -5,7 +5,11 @@
 //! digits (`3`, `123456789012345680000`), a number of at least 10^-6 and
 //! below 10^21 a decimal (`0.5`, `0.000001`), any other written with an
 //! exponent (`1e+21`, `1e-7`), each in the fewest digits that read back as
-//! its double, and `-0` as `0`. Every generated field that holds a number is
+//! its double, and `-0` as `0`. A number a payload carries without reading
+//! it, as an open extension carries a member it does not name, is written so
+//! too: serde_json holds one read as an integer exactly, and one past 2^53 in
+//! magnitude is written as the double nearest it (`9007199254740993` as
+//! `9007199254740992`). Every generated field that holds a number is
 //! serialized by `write`, and every JSON text the SDK writes that holds a
 //! number of its own is written by `to_string`. A NaN or an infinity has no
 //! JSON text, so writing one is an error (§ 3.2.2.3), never a `null`.
@@ -109,11 +113,41 @@ fn nearest_shortest(number: f64) -> (String, i32) {
     (rounded.trim_end_matches('0').to_owned(), first)
 }
 
-/// serde_json's compact JSON, each float in it written as `written` writes
+/// The largest magnitude up to which every integer is a double.
+const EXACT: u64 = 1 << 53;
+
+/// The text the rule writes for an integer of `magnitude`, negative where
+/// `negative`: its digits up to 2^53, and past it the double nearest it as
+/// `written` writes that double.
+fn written_whole(negative: bool, magnitude: u64) -> String {
+    let sign = if negative { "-" } else { "" };
+    if magnitude <= EXACT {
+        format!("{sign}{magnitude}")
+    } else {
+        format!("{sign}{}", written(magnitude as f64))
+    }
+}
+
+/// serde_json's compact JSON, each number in it written as `written` writes
+/// its double: an integer serde_json holds exactly as `written_whole` writes
 /// it.
 struct Ecma262;
 
 impl Formatter for Ecma262 {
+    fn write_i64<W>(&mut self, writer: &mut W, value: i64) -> io::Result<()>
+    where
+        W: ?Sized + io::Write,
+    {
+        writer.write_all(written_whole(value < 0, value.unsigned_abs()).as_bytes())
+    }
+
+    fn write_u64<W>(&mut self, writer: &mut W, value: u64) -> io::Result<()>
+    where
+        W: ?Sized + io::Write,
+    {
+        writer.write_all(written_whole(false, value).as_bytes())
+    }
+
     fn write_f64<W>(&mut self, writer: &mut W, value: f64) -> io::Result<()>
     where
         W: ?Sized + io::Write,
@@ -122,11 +156,25 @@ impl Formatter for Ecma262 {
     }
 }
 
-/// serde_json's JSON indented by two spaces, each float in it written as
+/// serde_json's JSON indented by two spaces, each number in it written as
 /// `Ecma262` writes it.
 struct Indented(PrettyFormatter<'static>);
 
 impl Formatter for Indented {
+    fn write_i64<W>(&mut self, writer: &mut W, value: i64) -> io::Result<()>
+    where
+        W: ?Sized + io::Write,
+    {
+        Ecma262.write_i64(writer, value)
+    }
+
+    fn write_u64<W>(&mut self, writer: &mut W, value: u64) -> io::Result<()>
+    where
+        W: ?Sized + io::Write,
+    {
+        Ecma262.write_u64(writer, value)
+    }
+
     fn write_f64<W>(&mut self, writer: &mut W, value: f64) -> io::Result<()>
     where
         W: ?Sized + io::Write,
@@ -653,5 +701,21 @@ mod tests {
         }
         let progress = serde_json::to_value(JobProgress::new(40.0)).expect("serialized");
         assert_eq!(progress, json!({ "percentage": 40 }));
+    }
+
+    #[test]
+    fn a_carried_integer_past_2_to_the_53_is_written_as_its_nearest_double() {
+        let carried: Value = serde_json::from_str(
+            r#"{"at":9007199254740992,"past":9007199254740993,"below":-9007199254740993,"most":18446744073709551615}"#,
+        )
+        .expect("read");
+        assert_eq!(
+            super::to_string(&carried).expect("written"),
+            r#"{"at":9007199254740992,"below":-9007199254740992,"most":18446744073709552000,"past":9007199254740992}"#
+        );
+        assert_eq!(
+            super::to_string_indented(&carried).expect("written"),
+            "{\n  \"at\": 9007199254740992,\n  \"below\": -9007199254740992,\n  \"most\": 18446744073709552000,\n  \"past\": 9007199254740992\n}"
+        );
     }
 }

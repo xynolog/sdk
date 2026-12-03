@@ -91,6 +91,11 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- The SDK takes protocol#154 and protocol#155, with no change in what it
+  writes or how a signal fails. A number an open extension carries was
+  already held as a `Double` and written by the rule, and a test now holds
+  every case of `json/number-cases.json` so; a signal whose payload holds a
+  NaN already throws in the caller's call.
 - **Breaking:** every `number` member the SDK sends the gateway is written as
   ECMA-262's Number::toString writes it, as RFC 8785 writes a number
   (protocol#153): a whole number below 10^21 in magnitude as its digits

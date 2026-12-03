@@ -74,6 +74,7 @@ import xynolog.types.TabCheckGone
 import xynolog.types.TabCheckReady
 import xynolog.types.TabCheckUnknown
 import xynolog.types.wireJson
+import xynolog.types.wireText
 import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
@@ -705,7 +706,7 @@ public class XynologBrowser(config: XynologBrowserConfig) : AutoCloseable {
             val byKb = openByKbOf(stored).orEmpty().toMutableMap()
             byKb[kbId] = change(byKb[kbId].orEmpty())
             committed = byKb
-            wireJson.encodeToString(OPEN_BY_KB, byKb)
+            wireText(OPEN_BY_KB, byKb)
         }
         openByKb = committed
     }
@@ -714,7 +715,7 @@ public class XynologBrowser(config: XynologBrowserConfig) : AutoCloseable {
     private fun changeViewed(change: (Map<String, ResourceId>) -> Map<String, ResourceId>) {
         var committed = viewedByKb
         storage.update(LAST_VIEWED_RESOURCE_BY_KB_KEY) { stored ->
-            change(storedAs(VIEWED_BY_KB, stored).orEmpty()).also { committed = it }.let { wireJson.encodeToString(VIEWED_BY_KB, it) }
+            change(storedAs(VIEWED_BY_KB, stored).orEmpty()).also { committed = it }.let { wireText(VIEWED_BY_KB, it) }
         }
         viewedByKb = committed
         project()
@@ -724,7 +725,7 @@ public class XynologBrowser(config: XynologBrowserConfig) : AutoCloseable {
     private fun forgetOpenOf(kbId: String): Unit = synchronized(lock) {
         var committed = openByKb
         storage.update(OPEN_RESOURCES_BY_KB_KEY) { stored ->
-            (openByKbOf(stored).orEmpty() - kbId).also { committed = it }.let { wireJson.encodeToString(OPEN_BY_KB, it) }
+            (openByKbOf(stored).orEmpty() - kbId).also { committed = it }.let { wireText(OPEN_BY_KB, it) }
         }
         openByKb = committed
         changeViewed { it - kbId }

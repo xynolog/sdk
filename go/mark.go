@@ -63,17 +63,17 @@ func (n *markNamespace) Delegate(resourceID api.ResourceId, params api.MarkJobPa
 }
 
 // Request signals that a new annotation is wanted on source.
-func (n *markNamespace) Request(source api.ResourceId, selector api.AnnotationSelector, motivation api.Motivation) {
-	signal(n.links, bus.MarkRequested, api.MarkRequestedEvent{Source: source, Selector: selector, Motivation: motivation}, api.Envelope{})
+func (n *markNamespace) Request(source api.ResourceId, selector api.AnnotationSelector, motivation api.Motivation) error {
+	return signal(n.links, bus.MarkRequested, api.MarkRequestedEvent{Source: source, Selector: selector, Motivation: motivation}, api.Envelope{})
 }
 
 // Submit signals: submit the annotation that is pending.
-func (n *markNamespace) Submit(input api.MarkSubmitEvent) {
-	signal(n.links, bus.MarkSubmit, input, api.Envelope{})
+func (n *markNamespace) Submit(input api.MarkSubmitEvent) error {
+	return signal(n.links, bus.MarkSubmit, input, api.Envelope{})
 }
 
 // ReportDeleteError signals that a delete failed where nothing could show
 // it. Said by whoever waited for Delete, which knows the resource.
-func (n *markNamespace) ReportDeleteError(input api.ResourceErrorEvent) {
-	signal(n.links, bus.MarkDeleteError, input, api.Envelope{})
+func (n *markNamespace) ReportDeleteError(input api.ResourceErrorEvent) error {
+	return signal(n.links, bus.MarkDeleteError, input, api.Envelope{})
 }

@@ -7,12 +7,12 @@
 //! the viewer's focus to it. Every focus it says names its resource.
 
 use super::{Held, Tasks, said, signal};
-use crate::channels::{BeckonFocus, BeckonHover, BrowseClick, Channel};
+use crate::channels::{BeckonFocus, BeckonHover, BeckonSparkle, BrowseClick, Channel};
 use crate::client::XynologClient;
 use crate::event_bus::BusFrames;
-use crate::prelude::BeckonNamespace;
 use crate::state_unit::StateUnit;
 use crate::types::BeckonFocusEvent;
+use crate::types::BeckonSparkleEvent;
 use crate::types::Envelope;
 use crate::types::{AnnotationId, ResourceId};
 use std::sync::Arc;
@@ -80,7 +80,11 @@ async fn listen(shared: Arc<Shared>, mut heard: BusFrames) {
         if let Some(hover) = said::<BeckonHover>(&frame) {
             shared.hovered.set(hover.annotation_id.clone());
             if let Some(annotation_id) = hover.annotation_id {
-                shared.client.beckon.sparkle(&annotation_id);
+                signal::<BeckonSparkle>(
+                    &shared.client,
+                    &BeckonSparkleEvent { annotation_id },
+                    Envelope::default(),
+                );
             }
         } else if let Some(click) = said::<BrowseClick>(&frame) {
             shared.focus(click.annotation_id);

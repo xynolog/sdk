@@ -830,6 +830,33 @@ the coming release's, and gathers its changes as they land.
   writes one, and a newline at the end. Its layout was that already; its
   numbers, which only a member it carries without reading holds, were
   serde_json's: `1.0` is written `1`, `-0.0` `0` and `1e21` `1e+21`.
+- **Breaking:** a number a payload carries without reading it, as an open
+  extension carries a member it does not name, is written by the rule a
+  `number` member is (protocol#154, Protocol's `json/number-cases.json`)
+  when serde_json holds it as an integer too: one past 2^53 in magnitude is
+  written as the double nearest it, `9007199254740993` as
+  `9007199254740992` and `18446744073709551615` as `18446744073709552000`,
+  where its digits were written as they were read. One of 2^53 or less is
+  written as its digits, as before. `json_number::to_string` writes every
+  JSON text the SDK writes so, an emit's body, a stored cache and the
+  sign-in store among them. A payload is a JSON value by the time it is
+  written, where a generated `integer` member and a carried integer are
+  one, so the rule reaches both: every `integer` schema of Protocol's
+  bounds its member at 2^53 - 1 above, and one within its bounds keeps its
+  digits, but for a member whose schema states no minimum, below -2^53.
+- **Breaking:** a signal returns the refusal of a payload that cannot be
+  written, in the caller's own call, as Protocol's `client/surface.json`
+  states a call fails (protocol#155), where it published nothing and
+  returned nothing.
+  `browse.click`, `browse.open_resource`, `browse.resource_viewed`,
+  `mark.request`, `mark.submit`, `mark.report_delete_error`,
+  `bind.initiate`, `bind.report_body_error`, `match_.request_search`,
+  `yield_.clone`, `beckon.hover` and `beckon.sparkle` each return
+  `Result<(), XynologError>`: the `TransportError` of code `error` that
+  `bus::payload_of` gives a payload holding a NaN or an infinity, and then
+  nothing is published or sent. A report over the wire
+  (`browse.resource_viewed`) that is written and then not sent is still
+  said on the transport's failure stream.
 
 ## 0.8.1
 

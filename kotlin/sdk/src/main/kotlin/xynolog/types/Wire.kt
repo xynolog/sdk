@@ -3,15 +3,22 @@ package xynolog.types
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
+import kotlinx.serialization.SerializationStrategy
 import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonDecoder
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonEncoder
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.JsonUnquotedLiteral
+import kotlinx.serialization.json.booleanOrNull
 import java.math.BigDecimal
 import java.math.MathContext
 import java.math.RoundingMode
@@ -24,6 +31,28 @@ import kotlin.math.abs
  * by the rest, which the generator marks to ignore what a later gateway adds.
  */
 internal val wireJson: Json = Json { encodeDefaults = false }
+
+/**
+ * The text the SDK writes `value` as, on the wire and off it: [wireJson]'s,
+ * with each number in it by [numbered]. A number a payload carries without
+ * reading it, as an open payload's member, is written by the rule as a
+ * `number` member is.
+ */
+internal fun <T> wireText(serializer: SerializationStrategy<T>, value: T): String = numbered(wireJson.encodeToJsonElement(serializer, value)).toString()
+
+/**
+ * `value`, each number in it written as [WireNumberSerializer] writes one
+ * (protocol/specs/src/json/number-cases.json): the double nearest its text, by
+ * [numberText], whatever text it was read as. An integer within 2^53 in
+ * magnitude is written as its digits, so a typed one its schema bounds there
+ * keeps them.
+ */
+internal fun numbered(value: JsonElement): JsonElement = when (value) {
+    is JsonObject -> JsonObject(value.mapValues { (_, member) -> numbered(member) })
+    is JsonArray -> JsonArray(value.map { numbered(it) })
+    is JsonPrimitive ->
+        if (value.isString || value is JsonNull || value.booleanOrNull != null) value else JsonUnquotedLiteral(numberText(finite(value.content.toDouble())))
+}
 
 /**
  * A protocol `number`: a `Double`, written as [WireNumberSerializer] writes
@@ -58,9 +87,6 @@ internal object WireNumberSerializer : KSerializer<Double> {
 
 /** `value`, when it is finite: JSON has no text for a NaN or an infinity, so one is refused (RFC 8785 § 3.2.2.3). */
 internal fun finite(value: Double): Double = if (value.isFinite()) value else throw SerializationException("$value is no JSON number")
-
-/** The text a JSON number made from a double (`JsonPrimitive(Double.NaN)`) holds when the double is not finite. */
-internal val NOT_FINITE_TEXTS: Set<String> = setOf(Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY).mapTo(HashSet()) { it.toString() }
 
 /**
  * The text of a finite `value`, as ECMA-262's Number::toString lays out its

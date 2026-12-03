@@ -71,11 +71,17 @@ async fn a_state_set_to_what_it_already_is_wakes_nobody() {
     let unit = BeckonStateUnit::new(client.clone(), &as_id(RES));
     let mut hovered = unit.hovered_annotation_id();
 
-    client.beckon.hover(Some(&as_id("ann-1")));
+    client
+        .beckon
+        .hover(Some(&as_id("ann-1")))
+        .expect("a hover is written");
     settle().await;
     assert!(hovered.moved());
 
-    client.beckon.hover(Some(&as_id("ann-1")));
+    client
+        .beckon
+        .hover(Some(&as_id("ann-1")))
+        .expect("a hover is written");
     settle().await;
     assert!(!hovered.moved());
 }
@@ -270,17 +276,23 @@ async fn mark_acts_on_what_it_hears_in_the_order_it_was_said() {
 
     for round in 0..150 {
         let last = format!("round-{round}");
-        client.mark.request(
-            &as_id(RES),
-            requested_selector("first"),
-            Motivation::Highlighting,
-        );
+        client
+            .mark
+            .request(
+                &as_id(RES),
+                requested_selector("first"),
+                Motivation::Highlighting,
+            )
+            .expect("a request is written");
         unit.cancel_pending();
-        client.mark.request(
-            &as_id(RES),
-            requested_selector(&last),
-            Motivation::Commenting,
-        );
+        client
+            .mark
+            .request(
+                &as_id(RES),
+                requested_selector(&last),
+                Motivation::Commenting,
+            )
+            .expect("a request is written");
 
         let wanted = pending_of(quote(&last), Motivation::Commenting);
         tokio::time::timeout(

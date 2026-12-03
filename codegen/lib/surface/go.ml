@@ -13,11 +13,12 @@
 
    What a shape gives is the SDK's own: a promise is its value and an error
    (an error alone, where the row returns null), a count how many the
-   gateway reached, nil where it kept no count, and an error, a signal
-   nothing, a live query a [*Cached], a stream a [*Running], a delegation a
-   [*Delegation], an upload an [*Upload], a worker's claims [*Claims], and an
-   events row each event delivered, or the failure to read one. A promise,
-   a count, an upload and an events row take the call's context first. *)
+   gateway reached, nil where it kept no count, and an error, a signal an
+   error alone, a payload that does not write, a live query a [*Cached], a
+   stream a [*Running], a delegation a [*Delegation], an upload an
+   [*Upload], a worker's claims [*Claims], and an events row each event
+   delivered, or the failure to read one. A promise, a count, an upload and
+   an events row take the call's context first. *)
 
 module M = Methods
 module G = Go_syntax
@@ -117,7 +118,7 @@ let file (spec : Spec.t) (methods : M.method_ list) =
     | Promise, None -> Unnamed [ Named "error" ]
     | Promise, Some _ -> Unnamed [ returned m; Named "error" ]
     | Count, _ -> Unnamed [ Pointer (Named "int64"); Named "error" ]
-    | Signal, _ -> Unnamed []
+    | Signal, _ -> Unnamed [ Named "error" ]
     | Cache, _ -> Unnamed [ pointer "Cached" [ returned m ] ]
     | Stream, _ -> Unnamed [ pointer "Running" [ returned m ] ]
     | Delegation, _ -> Unnamed [ pointer "Delegation" [ returned m ] ]

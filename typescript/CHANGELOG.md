@@ -132,6 +132,11 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- The SDK takes protocol#154 and protocol#155, with no change in what it
+  writes or how a signal fails. A number a payload carries without naming
+  it was already read as a double and written as Number::toString writes
+  it, and a test now holds every case of `json/number-cases.json` so; a
+  signal whose payload holds a NaN already throws in the caller's call.
 - **Breaking:** `initObservabilityNode` (`@xynolog/observability/node`)
   records the spans the sampler `OTEL_TRACES_SAMPLER` names, with
   `OTEL_TRACES_SAMPLER_ARG` for a ratio, as every Xynolog SDK does:
