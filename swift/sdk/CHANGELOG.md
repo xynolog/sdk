@@ -8,6 +8,21 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `Bus.answer(_:_:handle:)`, Protocol's `wire.answer` (bus/answer-cases.json):
+  answers one request of an operation, as a typed read of its request channel
+  gave it, under its correlation id. A delivered request is handed to the
+  async throwing `handle` in its trace, and what it answers with is sent on
+  the result channel. A `CommandError`, now an `Error`, that it throws is sent
+  on the failure channel as it is, and any other error as a `CommandError`
+  whose `message` is the error as `String(describing:)` writes it. A failure
+  states again each of the operation's `failureNames` as the request states
+  it. A refusal is never handed to `handle`: it is answered on the failure
+  channel with its first fault, when it carries a correlation id and its
+  payload states what the failure names as the failure allows it, and is not
+  answered otherwise. It throws what the send throws. The task's own
+  cancellation is no failure: a `CancellationError` that `handle` throws while
+  the task is cancelled is thrown again and nothing is sent, and one it throws
+  while the task is not is answered as any other error is.
 - Protocol 0900589 (protocol#158): the services' followed and applied channels
   are tables, `librarianFollowed`, `smelterApplied` and `weaverFolded`, and
   the messages more than one service logs are `serviceTelemetryMessages`. A

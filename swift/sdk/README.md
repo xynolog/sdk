@@ -386,6 +386,14 @@ frames readable. A request whose reply its transport refused fails at once.
 A second iterator is refused. Channel construction and payload mismatches are
 also checked by the compile-refusal suite.
 
+A service answers each request of an operation it holds with
+`wire.answer(operation, heard) { request in … }`, as Protocol's
+bus/answer-cases.json states: what the handler returns goes on the result
+channel, and a `CommandError` it throws, or any other error as a
+`CommandError` with its message, on the failure channel, under the request's
+correlation id. A refusal is answered with its first fault when someone can be
+told, and is never handed to the handler.
+
 `client.bus` is the client's own bus: local signals stay local, while received
 wire frames are bridged into it. Every listener starts when asked for and keeps
 every subsequent event. `dispose()` cancels the bridge, disposes the transport
