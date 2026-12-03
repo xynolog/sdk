@@ -317,8 +317,7 @@ public sealed partial class HttpTransport : IDisposable
             ownsTurn = false;
             var frame = await Spawning.WaitAsync(reply.Completion.Task, linked.Token).ConfigureAwait(Spawning.Captures) switch
             {
-                RefusedBusFrame refused => throw new TransportError(TransportErrorCode.Error,
-                    "a frame on " + refused.Channel + " is not that channel's: " + Required.At(refused.Refusal.Member, refused.Refusal.Reason).Said()),
+                RefusedBusFrame refused => throw new TransportError(TransportErrorCode.Error, Bus.NotThatChannels(refused.Refusal)),
                 ReceivedBusFrame received => received,
             };
             if (frame.Frame.Channel == replies.Failure) throw Answered(replies.Failure, frame.Frame.Payload);
@@ -547,7 +546,7 @@ public sealed partial class HttpTransport : IDisposable
     /// '-', and a 00 has exactly those four. <c>ActivityContext.TryParse</c> reads the four: each lowercase hex of its
     /// length, version ff and an all-zero trace-id or parent-id no trace. A tracestate that does not parse is discarded,
     /// and never affects the traceparent.</summary>
-    private static ActivityContext SentUnder(TraceCarrier carrier)
+    internal static ActivityContext SentUnder(TraceCarrier carrier)
     {
         const int FourFields = 55;
         var traceparent = carrier.Traceparent;

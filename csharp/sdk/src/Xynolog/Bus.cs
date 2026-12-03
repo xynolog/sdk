@@ -156,6 +156,89 @@ public sealed class Bus
         return Decoded<TResult>(response.Frame.Channel, response.Frame.Payload);
     }
 
+    /// <summary>Answers one request of <paramref name="operation"/>, as a typed read of its request channel gave it
+    /// (<see cref="Frames{T}"/>, or <see cref="Heard{T}"/> for a stream of several channels), under the request's
+    /// correlation id, and none when it carried none (Protocol's bus/answer-cases.json).
+    /// <para>A delivered request is handed to <paramref name="handle"/> in the trace it was delivered in. What the handler
+    /// answers with is sent on the operation's result channel. A <see cref="CommandFailure"/> it throws sends its
+    /// <see cref="CommandError"/> on the failure channel as it is; any other exception sends a CommandError whose message
+    /// is the exception's, and nothing else of it, except an <see cref="OperationCanceledException"/> thrown once
+    /// <paramref name="cancellation"/> is cancelled: that is the caller's own, and is thrown again with nothing sent. A
+    /// failure states again, beside the error, each member the failure
+    /// names as the request states it: <c>browse:directory-failed</c> the request's <c>path</c>.</para>
+    /// <para>A refusal is never handed to <paramref name="handle"/>. It is answered on the failure channel with "a frame
+    /// on <c>channel</c> is not that channel's: " and its first fault, beside each member the failure names as the
+    /// refused payload states it, when the refusal carries a correlation id and its payload states each such member as
+    /// the failure allows it. Otherwise nobody can be told, and it is not answered.</para>
+    /// <para>Throws what the emit of the answer throws, a refusal's answer included.</para></summary>
+    public async Task AnswerAsync<TRequest, TResult, TFailure>(BusOperation<TRequest, TResult, TFailure> operation,
+        Heard<TRequest> asked, Func<Types.Delivered<TRequest>, Task<TResult>> handle, CancellationToken cancellation = default)
+        where TRequest : class where TResult : class where TFailure : class
+    {
+        ArgumentNullException.ThrowIfNull(operation);
+        ArgumentNullException.ThrowIfNull(asked);
+        ArgumentNullException.ThrowIfNull(handle);
+        switch (asked)
+        {
+            case Heard<TRequest>.Refused { Refusal: var refusal }:
+                if (refusal.CorrelationId is null) return;
+                if (FailureOf(operation, refusal.Payload, new CommandError { Message = NotThatChannels(refusal) }) is { } refused)
+                    await EmitAsync(operation.Failure, refused, correlationId: refusal.CorrelationId, cancellation: cancellation).ConfigureAwait(Spawning.Captures);
+                return;
+            case Heard<TRequest>.Delivered { Frame: var request }:
+                using (HeldJob.InTrace(request.Trace is { } carrier ? HttpTransport.SentUnder(carrier) : default, "answer"))
+                {
+                    TResult answered;
+                    try { answered = await handle(request).ConfigureAwait(Spawning.Captures); }
+                    catch (CommandFailure failure)
+                    {
+                        await FailAsync(operation, request, failure.Error, cancellation).ConfigureAwait(Spawning.Captures);
+                        return;
+                    }
+                    catch (Exception raised) when (raised is not OperationCanceledException || !cancellation.IsCancellationRequested)
+                    {
+                        await FailAsync(operation, request, new CommandError { Message = raised.Message }, cancellation).ConfigureAwait(Spawning.Captures);
+                        return;
+                    }
+                    await EmitAsync(operation.Result, answered, correlationId: request.CorrelationId, cancellation: cancellation).ConfigureAwait(Spawning.Captures);
+                }
+                return;
+        }
+    }
+
+    /// <summary>Sends <paramref name="error"/> on the failure channel of <paramref name="operation"/>, beside what the
+    /// failure names as <paramref name="request"/> states it, which a request delivered as its channel's always
+    /// does.</summary>
+    private Task FailAsync<TRequest, TResult, TFailure>(BusOperation<TRequest, TResult, TFailure> operation,
+        Types.Delivered<TRequest> request, CommandError error, CancellationToken cancellation)
+        where TRequest : class where TResult : class where TFailure : class
+    {
+        var failure = FailureOf(operation, JsonSerializer.SerializeToElement(request.Payload), error)
+            ?? throw new InvalidOperationException(operation.Failure.Name + " names what " + operation.Request.Name + " does not state as it allows");
+        return EmitAsync(operation.Failure, failure, correlationId: request.CorrelationId, cancellation: cancellation);
+    }
+
+    /// <summary><paramref name="error"/> as a failure of <paramref name="operation"/>, beside each member the failure
+    /// names as <paramref name="request"/> states it; null when the request does not state one, or the failure does not
+    /// allow it as it is stated.</summary>
+    private static TFailure? FailureOf<TRequest, TResult, TFailure>(BusOperation<TRequest, TResult, TFailure> operation,
+        JsonElement? request, CommandError error)
+        where TRequest : class where TResult : class where TFailure : class
+    {
+        var failure = JsonSerializer.SerializeToNode(error) as JsonObject
+            ?? throw new JsonException("A CommandError is written as no object.");
+        foreach (var name in BusOperations.FailureFields(operation.Request.Name))
+        {
+            if (request is not { ValueKind: JsonValueKind.Object } stated || !stated.TryGetProperty(name, out var value)) return null;
+            failure[name] = JsonSerializer.SerializeToNode(value);
+        }
+        return TryDecode<TFailure>(JsonSerializer.SerializeToElement(failure), out var decoded, out _) ? decoded : null;
+    }
+
+    /// <summary>What every SDK says of <paramref name="refusal"/>: its channel, and its first fault.</summary>
+    internal static string NotThatChannels(FrameRefusal refusal) =>
+        "a frame on " + refusal.Channel + " is not that channel's: " + Required.At(refusal.Member, refusal.Reason).Said();
+
     internal static async IAsyncEnumerable<Heard<T>> DecodeFrames<T>(BusChannel<T> channel, IAsyncEnumerable<Carried> frames,
         ResourceId? resource, [EnumeratorCancellation] CancellationToken cancellation) where T : class
     {
