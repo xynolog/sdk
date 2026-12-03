@@ -380,6 +380,70 @@ let layout () =
   in
   List.iter run Store_cases.table.layout
 
+(* Shared rows from sign-in-store/cases.json: a keep of a sign-in never
+   writes over a document the store cannot read or write. *)
+let keep_refused () =
+  Eio_mock.Backend.run_full @@ fun env ->
+  let clock =
+    Clock.make ~wall:(Eio.Stdenv.clock env)
+      ~monotonic:(Eio.Stdenv.mono_clock env)
+      ~jitter:(Random.State.make [| 1 |])
+  in
+  let issuer = issuer ~clock () in
+  let tokens =
+    let device =
+      get
+        (O.begin_device ~clock ~timing
+           (fun _ ->
+             ( 200,
+               {|{"device_code":"device","user_code":"USER","verification_uri":"https://issuer.example/verify","expires_in":30}|}
+             ))
+           issuer)
+    in
+    match
+      O.poll_device ~clock ~timing
+        (fun _ -> token_response "kept")
+        issuer device
+    with
+    | Ok (O.Issued tokens) -> tokens
+    | _ -> failwith "the poll issued no tokens"
+  in
+  let run (row : Store_cases.layout_item) =
+    let directory = Filename.temp_file "xynolog-keep" "" in
+    Unix.unlink directory;
+    Unix.mkdir directory 0o700;
+    Fun.protect
+      ~finally:(fun () ->
+        Array.iter
+          (fun name -> Unix.unlink (Filename.concat directory name))
+          (Sys.readdir directory);
+        Unix.rmdir directory)
+      (fun () ->
+        let path = Filename.concat directory "tokens.json" in
+        Out_channel.with_open_gen [ Open_wronly; Open_creat; Open_excl ]
+          0o600 path (fun file -> output_string file row.read);
+        let store = Store.make ~timing ~clock ~directory in
+        let refused =
+          match
+            Store.save_device store ~key:"local:example.org" ~issuer tokens
+          with
+          | Ok () | Error _ -> false
+          | exception (Store.Invalid_store | Invalid_argument _) -> true
+        in
+        Alcotest.(check bool) row.why true refused;
+        Alcotest.(check string)
+          row.why row.read
+          (In_channel.with_open_bin path In_channel.input_all);
+        Alcotest.(check (list string))
+          row.why
+          [ "tokens.json"; "tokens.lock" ]
+          (List.sort String.compare (Array.to_list (Sys.readdir directory))))
+  in
+  List.iter run
+    (List.filter
+       (fun (row : Store_cases.layout_item) -> Option.is_none row.written)
+       Store_cases.table.layout)
+
 let renewals () =
   Eio_mock.Backend.run_full @@ fun env ->
   (* The store reads its file at the instant the kept tokens were obtained,
@@ -757,6 +821,8 @@ let () =
           Alcotest.test_case "state paths" `Quick paths;
           Alcotest.test_case "renewal interleavings" `Quick renewals;
           Alcotest.test_case "the text every SDK writes" `Quick layout;
+          Alcotest.test_case "a keep never writes over what it cannot read"
+            `Quick keep_refused;
         ] );
       ( "store",
         [
