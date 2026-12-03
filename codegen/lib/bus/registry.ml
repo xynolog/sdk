@@ -253,22 +253,19 @@ let failure_names ~ids component channel (o : R.operations_item) =
     | R.Schema { schema = name; _ } -> (
         match named component name with
         | Schema.Schema
-            {
-              all_of = Some [ Schema.Schema { ref_ = Some error; _ }; own ];
-              _;
-            }
+            { all_of = Some [ Schema.Schema { ref_ = Some error; _ }; own ]; _ }
           when referred ids error = command_error -> (
             match composition own with
             | Some keyword ->
                 problem
-                  "%s carries %s, whose own members are composed with %s: \
-                   what it requires is not read from its own required"
+                  "%s carries %s, whose own members are composed with %s: what \
+                   it requires is not read from its own required"
                   o.failure name keyword
             | None -> required own)
         | _ ->
             problem
-              "%s carries %s, which is neither %s nor all of %s and one \
-               object of its own"
+              "%s carries %s, which is neither %s nor all of %s and one object \
+               of its own"
               o.failure name command_error command_error)
     | Envelope _ | Empty _ | Void _ | Stored_event _ ->
         problem "%s is the failure of %s and carries no %s" o.failure o.request

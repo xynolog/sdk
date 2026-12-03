@@ -378,8 +378,8 @@ let channels_file ~banner t ~limits ~reply_names ~failure_names =
             [
               "What an operation's failure states again from its request \
                beside the error: each a member its request requires, which \
-               answer takes from the request, or from the payload of a \
-               request it refused.";
+               answer takes from the request, or from the payload of a request \
+               it refused.";
             ];
           name = "operationFailureNames";
           type_ = T_fun (operation_type, T_list (t_name "Text"));

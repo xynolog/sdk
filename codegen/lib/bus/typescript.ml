@@ -607,14 +607,14 @@ let operations (bus : Registry.t) =
                     "";
                     "A failure names what failed by stating a member of its \
                      request again: the";
-                    "directory a read was for, the reference a search was \
-                     for. Whoever answers";
+                    "directory a read was for, the reference a search was for. \
+                     Whoever answers";
                     "(`Bus.answer`) takes each from the request, or from the \
                      payload of a request";
                     "it refused. Most failures name nothing.";
                     "";
-                    "Each list is what the failure's component schema \
-                     requires beyond";
+                    "Each list is what the failure's component schema requires \
+                     beyond";
                     "CommandError's. The generator refuses a name the \
                      request's schema does not";
                     "require, and the `satisfies` below holds each to the \

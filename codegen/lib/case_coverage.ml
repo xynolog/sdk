@@ -152,8 +152,7 @@ let tables : (string * (Coverage_sdk.t -> coverage)) list =
           Run_by [ "csharp/sdk/tests/Xynolog.Tests/AnswerCasesTests.cs" ]
       | Haskell -> Run_by [ "haskell/sdk/test/AnswerCases.hs" ]
       | Kotlin ->
-          Run_by
-            [ "kotlin/sdk/src/test/kotlin/xynolog/bus/AnswerCasesTest.kt" ]
+          Run_by [ "kotlin/sdk/src/test/kotlin/xynolog/bus/AnswerCasesTest.kt" ]
       | Ocaml -> Run_by [ "ocaml/sdk/test/answer_cases.ml" ]
       | Swift ->
           Run_by [ "swift/sdk/Tests/XynologTests/AnswerCasesTests.swift" ] );

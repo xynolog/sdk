@@ -409,8 +409,8 @@ let files (spec : Spec.t) (bus : Bus.Registry.t) ~shapes =
                    (List.map O.string (List.assoc o.request bus.reply_names)) );
                ( "failure_names",
                  O.list
-                   (List.map O.string
-                      (List.assoc o.request bus.failure_names)) );
+                   (List.map O.string (List.assoc o.request bus.failure_names))
+               );
                ("operation_effect", some (effect_ o.request));
              ]))
       operations
