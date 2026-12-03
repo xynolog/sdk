@@ -713,7 +713,9 @@ and unions are algebraic types. JSON numbers use `Integer` or `Scientific`,
 and date and URI values retain their `Text` spelling.
 `Xynolog.WireJson.wireJson` writes a value as JSON text as the SDK writes
 everything it sends, keeps and logs: each number as ECMA-262's
-Number::toString writes it, `1e-7`, not `1.0e-7`.
+Number::toString writes it, `1e-7`, not `1.0e-7`. A number beyond the
+greatest double, as `1e400`, has no JSON text: `wireJson` answers `Left`,
+naming it, and the call that would send or keep it fails.
 
 `Xynolog.Channels` provides GADT descriptors. Each channel has its own payload
 type and scope kind; each operation fixes its request, result, and failure

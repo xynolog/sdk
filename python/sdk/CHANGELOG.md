@@ -758,6 +758,14 @@ the coming release's, and gathers its changes as they land.
   always has an entry: one removed during that close builds no session, as
   before, and the activation the removal began takes over. A test removes
   one there.
+- With the bus log on, a frame whose payload holds what JSON has no text
+  for, a number past the greatest double read as an infinity, ends neither
+  the stream nor its own delivery. The `RECV` line's `ValueError` went up
+  through the stream's task before the frame was delivered, and the stream
+  ended: the transport was closed. Now no line is written of
+  it; the refusal is told to `failures()` as a `TransportError` coded
+  `error`, "the stream carried a payload on {channel} the bus log refuses:
+  …", as Kotlin tells it; and the frame is delivered as it was read.
 
 ## 0.8.1
 

@@ -52,6 +52,7 @@ let request_routing ~request ~member source =
             Ok (Eio.Buf_read.of_flow ~max_size:65536 (Served_body.source bus)))
           ~on_event:(fun _ ->
             if not (Promise.is_resolved seen) then Promise.resolve observe ())
+          ~on_failure:(fun message -> Alcotest.fail message)
           ()
       in
       let request =

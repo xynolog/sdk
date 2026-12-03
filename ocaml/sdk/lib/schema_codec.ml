@@ -106,28 +106,27 @@ let rec says what shape =
   || List.exists (says what) shape.variants
 
 (* A value a payload carries, which no shape that holds it says anything of:
-   each number in it written as every Xynolog SDK writes a number. *)
-let rec carried : Yojson.Raw.t -> Yojson.Raw.t = function
-  | (`Intlit _ | `Floatlit _) as number -> Record_reader.json_number number
-  | `List values -> `List (List.map carried values)
-  | `Assoc members ->
-      `Assoc (List.map (fun (key, value) -> (key, carried value)) members)
-  | (`Null | `Bool _ | `Stringlit _) as value -> value
+   each number in it written as every Xynolog SDK writes a number. A shape is
+   held to on reading and writing alike, so one past every finite float is
+   kept as read: what writes it, as [Wire_stream.encode_emit] and [Json.write]
+   do, refuses it. *)
+let carried = Record_reader.json_numbers Record_reader.read_number
 
 (* A [number] member's value written as every Xynolog SDK writes a number, and
    an [integer] member's read with a point or an exponent written as its
    digits. A number none of [holders] states a kind of is one a payload
-   carries, and is written as a [number] member's is. *)
+   carries, and is written as a [number] member's is. One past every finite
+   float is kept as read, as [carried] keeps one. *)
 let number_written holders shape
     (value : [ `Intlit of string | `Floatlit of string ]) =
   let stated kind = Option.fold ~none:false ~some:(List.mem kind) shape.kinds in
   match value with
-  | `Intlit _ when stated Number -> Record_reader.json_number value
+  | `Intlit _ when stated Number -> Record_reader.read_number value
   | `Floatlit _ when stated Number || stated Integer ->
-      Record_reader.json_number value
+      Record_reader.read_number value
   | _ when List.exists (says (fun shape -> shape.kinds <> None)) holders ->
       (value :> Yojson.Raw.t)
-  | _ -> Record_reader.json_number value
+  | _ -> Record_reader.read_number value
 
 let check path condition = if condition then Ok () else malformed path
 

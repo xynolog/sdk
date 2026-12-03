@@ -201,8 +201,10 @@ upload driver identifier progress sourceOf args = do
   http <- opened driver
   bytes <- bytesArgument args
   let fields = foldr KM.delete args ["id", "op", "bytes"]
-      formValue key value = if key `elem` ["entityTypes", "isDraft"] then String (decodeUtf8 (Lazy.toStrict (wireJson value))) else value
-  metadata <- decode (Object (KM.mapWithKey formValue fields))
+      formValue key value
+        | key `elem` ["entityTypes", "isDraft"] = either (throwIO . Misuse . Text.unpack) (pure . String . decodeUtf8 . Lazy.toStrict) (wireJson value)
+        | otherwise = pure value
+  metadata <- decode . Object =<< KM.traverseWithKey formValue fields
   -- The driver protocol reports the bytes sent: the upload's start and its end are its answer's.
   let notice (UploadProgressProgress sent) =
         when progress

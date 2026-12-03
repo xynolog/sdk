@@ -145,7 +145,10 @@ func TestALineIsTheTablesHeadThenEachPartWithAValueInTheTablesOrderThenThePayloa
 			t.Fatalf("the table's part %q is given no value here", row.Text)
 		}
 	}
-	line := busLine(api.ServiceTelemetryLogLinesBusOpsItemEMIT, "mark:create-request", payload, api.Envelope{CorrelationId: &correlationID, Scope: &scope}, within)
+	line, err := busLine(api.ServiceTelemetryLogLinesBusOpsItemEMIT, "mark:create-request", payload, api.Envelope{CorrelationId: &correlationID, Scope: &scope}, within)
+	if err != nil {
+		t.Fatal(err)
+	}
 	if !strings.HasPrefix(line, tag) {
 		t.Fatalf("the line is %q, want it to begin %q", line, tag)
 	}
@@ -172,14 +175,20 @@ func TestALineIsTheTablesHeadThenEachPartWithAValueInTheTablesOrderThenThePayloa
 	} {
 		rest := maps.Clone(every)
 		delete(rest, absent.name)
-		line := busLine(api.ServiceTelemetryLogLinesBusOpsItemEMIT, "mark:create-request", payload, absent.envelope, absent.trace)
+		line, err := busLine(api.ServiceTelemetryLogLinesBusOpsItemEMIT, "mark:create-request", payload, absent.envelope, absent.trace)
+		if err != nil {
+			t.Fatal(err)
+		}
 		if tag := head + partsLine(t, rest) + " "; !strings.HasPrefix(line, tag) {
 			t.Errorf("with no %s the line is %q, want it to begin %q", absent.name, line, tag)
 		}
 	}
 
 	// With no part, the line is its head and its payload.
-	bare := busLine(api.ServiceTelemetryLogLinesBusOpsItemGET, "content", map[string]any{"resourceId": "res-1"}, api.Envelope{}, nil)
+	bare, err := busLine(api.ServiceTelemetryLogLinesBusOpsItemGET, "content", map[string]any{"resourceId": "res-1"}, api.Envelope{}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
 	if want := tablesHead(api.ServiceTelemetryLogLinesBusOpsItemGET, "content") + ` {"resourceId":"res-1"}`; bare != want {
 		t.Errorf("the line is %q, want %q", bare, want)
 	}
@@ -266,6 +275,76 @@ func TestAFrameARetiredConnectionDeliversIsWrittenAsReceivedAndThenAsLingered(t 
 	want := []string{received("on-the-new"), received("on-the-retired"), lingered}
 	var written []string
 	until(t, "the lines of both frames", func() bool {
+		written = lines()
+		return len(written) >= len(want)
+	})
+	if !slices.Equal(written, want) {
+		t.Errorf("the bus log wrote\n%s\nwant\n%s", strings.Join(written, "\n"), strings.Join(want, "\n"))
+	}
+}
+
+// A frame whose payload the line refuses, one holding what JSON has no text
+// for, is written no line, not even a part of one: the refusal is told to the
+// failure report, and the frame is delivered as it was read, and so is the
+// frame after it.
+func TestAFrameWhosePayloadTheLineRefusesIsDeliveredAndTheRefusalIsTold(t *testing.T) {
+	if !busLogged() {
+		again := exec.Command(os.Args[0], "-test.run=^"+t.Name()+"$", "-test.count=1")
+		again.Env = append(os.Environ(), string(ServiceEnvironmentVariableXynologBusLog)+"=1")
+		if said, err := again.CombinedOutput(); err != nil {
+			t.Fatalf("with the bus log written, the test failed: %v\n%s", err, said)
+		}
+		return
+	}
+	lines := busLogLines(t)
+
+	gateway := newRecordingGateway(t)
+	transport := gateway.transport(nil, []bus.Channel{bus.BeckonFocus.Channel()})
+	defer transport.Close()
+	told := make(chan *TransportError, 1)
+	defer transport.Failures(func(failure *TransportError) {
+		select {
+		case told <- failure:
+		default:
+		}
+	})()
+	frames, err := transport.Frames(context.Background(), bus.BeckonFocus.Channel())
+	if err != nil {
+		t.Fatal(err)
+	}
+	heard := make(chan string, 2)
+	go func() {
+		for frame := range frames {
+			heard <- string(frame.Payload)
+		}
+	}()
+	until(t, "the stream to open", func() bool { return transport.State().Value() == api.ConnectionStateOpen })
+	// A number past the greatest double, which no double holds.
+	gateway.sendData("e-1", `{"channel":"beckon:focus","payload":{"carried":1e400}}`)
+	gateway.sendData("e-2", `{"channel":"beckon:focus","payload":{"resourceId":"res-1"}}`)
+
+	for _, want := range []string{`{"carried":1e400}`, `{"resourceId":"res-1"}`} {
+		select {
+		case got := <-heard:
+			if got != want {
+				t.Fatalf("heard %s, want %s", got, want)
+			}
+		case <-time.After(10 * time.Second):
+			t.Fatalf("%s is not heard", want)
+		}
+	}
+	select {
+	case failure := <-told:
+		_, stated := failure.Status()
+		if want := "the stream carried a payload on beckon:focus the bus log refuses: json: unsupported value: 1e400"; failure.Code != api.TransportErrorCodeError || stated || failure.Message != want {
+			t.Errorf("told %q (%v) %q, want %q", failure.Code, stated, failure.Message, want)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("the refusal is not told")
+	}
+	want := []string{tablesHead(api.ServiceTelemetryLogLinesBusOpsItemRECV, "beckon:focus") + ` {"resourceId":"res-1"}`}
+	var written []string
+	until(t, "the line of the frame after", func() bool {
 		written = lines()
 		return len(written) >= len(want)
 	})

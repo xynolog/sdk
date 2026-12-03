@@ -121,8 +121,13 @@ newContent http = do
               part name value = "--" <> marker <> "\r\nContent-Disposition: form-data; name=\"" <> quoted name <> "\"\r\n\r\n" <> value <> "\r\n"
           fields <- case toJSON metadata of Object fields -> pure fields; _ -> throwIO (TransportError Code.TransportBadRequest "Upload metadata is not an object" Nothing Nothing)
           when (KM.member "file" fields) (throwIO (TransportError Code.TransportBadRequest "Upload metadata includes the file part" Nothing Nothing))
+          parts <-
+            either
+              (\unwritten -> throwIO (TransportError Code.TransportError unwritten Nothing Nothing))
+              pure
+              (traverse (\(name, value) -> part (Key.toText name) <$> (case value of String text -> Right (encodeUtf8 text); _ -> Lazy.toStrict <$> wireJson value)) (KM.toList fields))
           let prefix =
-                Bytes.concat [part (Key.toText name) (case value of String text -> encodeUtf8 text; _ -> Lazy.toStrict (wireJson value)) | (name, value) <- KM.toList fields]
+                Bytes.concat parts
                   <> "--"
                   <> marker
                   <> "\r\nContent-Disposition: form-data; name=\"file\"; filename=\""

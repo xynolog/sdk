@@ -784,10 +784,24 @@ the coming release's, and gathers its changes as they land.
   (one made with a persister) answers a key or value `WireJSON` refuses with
   that refusal and is left as it was, where it took the value and the
   refusal reached only the background save's log line. A cache that keeps
-  nothing writes no JSON, and takes any value. The bus log, which has no
-  caller to refuse, writes `(a payload that is not JSON: …)` in place of
-  such a payload, as it did. A test holds the refusal on a typed emit, an
-  open payload, a kept value and a value put in a kept cache.
+  nothing writes no JSON, and takes any value. The bus log writes no line
+  of such a payload (see Fixed). A test holds the refusal on a typed emit,
+  an open payload, a kept value and a value put in a kept cache.
+
+### Fixed
+
+- With the bus log on, a frame whose payload holds what JSON has no text
+  for, a number past the greatest double, is written no line: the refusal
+  is told to `Failures` as a `*TransportError` coded error, "the stream
+  carried a payload on {channel} the bus log refuses: …", as Kotlin tells
+  it, and the frame is delivered as it was read. Its `RECV` line said
+  `(a payload that is not JSON: …)` in place of the payload, and the refusal
+  reached no one. An emit's payload is written before its `EMIT` line, so
+  one that does not encode is refused with no line, where the line was
+  written first. A read's line shows its resource as the text its path
+  asks for, so the zero `ResourceId`, which `WireJSON` refuses, is written
+  `""`. The bus log has no other place for such a payload, and
+  `(a payload that is not JSON: …)` is gone.
 
 ## 0.8.1
 

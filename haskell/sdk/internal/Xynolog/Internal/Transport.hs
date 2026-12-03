@@ -75,6 +75,7 @@ import Xynolog.Internal.StateValue qualified as State
 import Xynolog.Internal.Telemetry (traceCarrier)
 import Xynolog.Transport.Facts
 import Xynolog.Types (BusFrame (..), BusFramePayload (..), ConnectionState (..), Fault (..), FrameRefusal (..), ResourceId, TraceCarrier)
+import Xynolog.WireJson (wireJson)
 
 data Frame = Frame {wireFrame :: BusFrame, frameTrace :: Maybe TraceCarrier} deriving (Eq, Show)
 
@@ -166,6 +167,9 @@ emit (Transport runtime) frame = do
   case fromJSON (toJSON frame) :: Result BusFrame of
     Error _ -> raiseTransportError (Transport runtime) (TransportError Codes.TransportError "invalid bus envelope" Nothing Nothing)
     Success _ -> pure ()
+  case wireJson frame of
+    Left refusal -> raiseTransportError (Transport runtime) (TransportError Codes.TransportError refusal Nothing Nothing)
+    Right _ -> pure ()
   sendFrame (options runtime) frame `catch` \failure -> do
     raiseTransportError (Transport runtime) failure
 

@@ -2,6 +2,7 @@
 
 module Xynolog.Internal.BusLog (Logger (..), environmentLogger, shown, frame, content, lingered) where
 
+import Control.Monad (void)
 import Data.Aeson (Value (..))
 import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KM
@@ -54,9 +55,11 @@ parts =
 
 -- | The line of one frame sent or received, or of one read or upload of
 -- content, that travels in @trace@: for what is sent, the trace it is sent
--- with; for a frame received, the trace it is delivered in.
-line :: Logger -> ServiceTelemetryLogLinesBusOpsItem -> Text -> Maybe ResourceId -> Maybe Text -> Value -> Maybe TraceCarrier -> IO ()
-line (Logger False _) _ _ _ _ _ _ = pure ()
+-- with; for a frame received, the trace it is delivered in. A payload with no
+-- JSON text has no line: its refusal is answered instead, and a line never
+-- fails the call it logs.
+line :: Logger -> ServiceTelemetryLogLinesBusOpsItem -> Text -> Maybe ResourceId -> Maybe Text -> Value -> Maybe TraceCarrier -> IO (Maybe Text)
+line (Logger False _) _ _ _ _ _ _ = pure Nothing
 line (Logger True write) op channel scope correlation payload trace = do
   let valued BusPartScope = resourceIdValue <$> scope
       valued BusPartCorrelationId = correlation
@@ -73,14 +76,16 @@ line (Logger True write) op channel scope correlation payload trace = do
                 (maybe value (\characters -> Text.take (fromInteger characters) value) (serviceTelemetryLogLinesBusPartsItemCharacters row))
                 (serviceTelemetryLogLinesBusPartsItemText row)
         _ -> ""
-  write (heading op channel <> foldMap written parts <> " " <> decodeUtf8 (Lazy.toStrict (wireJson (shown payload))))
+  case wireJson (shown payload) of
+    Left refusal -> pure (Just refusal)
+    Right text -> Nothing <$ write (heading op channel <> foldMap written parts <> " " <> decodeUtf8 (Lazy.toStrict text))
 
 -- | What a connection a handoff retired delivered, said after its RECV line.
 lingered :: Logger -> Text -> IO ()
 lingered (Logger False _) _ = pure ()
 lingered (Logger True write) channel = write (heading ServiceTelemetryLogLinesBusOpsItemLINGER channel <> " " <> serviceTelemetryLogLinesBusLingerNote bus)
 
-frame :: Logger -> ServiceTelemetryLogLinesBusOpsItem -> BusFrame -> Maybe TraceCarrier -> IO ()
+frame :: Logger -> ServiceTelemetryLogLinesBusOpsItem -> BusFrame -> Maybe TraceCarrier -> IO (Maybe Text)
 frame logger op value =
   line
     logger
@@ -90,5 +95,7 @@ frame logger op value =
     (busFrameCorrelationId value)
     (Object (busFramePayloadAdditionalProperties (busFramePayload value)))
 
+-- | A content line's payload is the SDK's own account of a read or an
+-- upload; the call it logs refuses one with no JSON text itself.
 content :: Logger -> ServiceTelemetryLogLinesBusOpsItem -> Value -> Maybe TraceCarrier -> IO ()
-content logger op = line logger op "content" Nothing Nothing
+content logger op payload = void . line logger op "content" Nothing Nothing payload

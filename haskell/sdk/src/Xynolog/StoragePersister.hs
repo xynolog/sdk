@@ -15,6 +15,7 @@ import Data.Map.Strict qualified as Map
 import Data.Proxy (Proxy (..))
 import Data.Scientific (Scientific)
 import Data.Text (Text)
+import Data.Text qualified as Text
 import Data.Text.Encoding (decodeUtf8, encodeUtf8)
 import Xynolog.Internal.Cache qualified as Cache
 import Xynolog.Internal.CacheDocument (CacheDocument (..))
@@ -61,22 +62,26 @@ newStoragePersister options decodeKey = do
       load = modifyMVar stamps $ \_ -> do
         raw <- Storage.get (persisterStorage options) (persisterStorageKey options)
         let kept = maybe [] entriesOf raw
-        pure (Map.fromList [(keyId key, (wireJson value, at)) | (_, _, key, value, at) <- kept], [(identity, parsed) | (identity, parsed, _, _, _) <- kept])
+        pure (Map.fromList [(keyId key, (written, at)) | (_, _, key, value, at) <- kept, Right written <- [wireJson value]], [(identity, parsed) | (identity, parsed, _, _, _) <- kept])
+      -- A value or key with no JSON text refuses the save: nothing is written.
       save values = modifyMVar stamps $ \previous -> do
         now <- round <$> persisterWallNow options
-        let records =
-              [ let encoded = toJSON value
-                    identity = toJSON key
-                    at = case Map.lookup (keyId identity) previous of Just (prior, stamp) | prior == wireJson encoded -> stamp; _ -> now
-                 in (identity, encoded, at)
-              | (key, value) <- values
-              ]
-            bytes entries = wireJson (CacheDocument entries)
-            fits entries = toInteger (Lazy.length (bytes entries)) <= Timing.maxStoredBytesCount
-            fit entries
-              | fits entries = entries
-              | otherwise = case entries of [] -> []; _ : rest -> fit rest
-            retained = if fits records then records else fit (sortOn (\(_, _, at) -> at) records)
-        Storage.set (persisterStorage options) (persisterStorageKey options) (decodeUtf8 (Lazy.toStrict (bytes retained)))
-        pure (Map.fromList [(keyId key, (wireJson value, at)) | (key, value, at) <- retained], ())
+        let record (key, value) = do
+              written <- wireJson value
+              let identity = toJSON key
+                  at = case Map.lookup (keyId identity) previous of Just (prior, stamp) | prior == written -> stamp; _ -> now
+              pure ((identity, toJSON value, at), written)
+            fits document = toInteger (Lazy.length document) <= Timing.maxStoredBytesCount
+            fit entries = do
+              document <- wireJson (CacheDocument (map fst entries))
+              case entries of
+                _ : rest | not (fits document) -> fit rest
+                _ -> pure (entries, document)
+            retained = do
+              records <- traverse record values
+              whole <- wireJson (CacheDocument (map fst records))
+              if fits whole then pure (records, whole) else fit (sortOn (\((_, _, at), _) -> at) records)
+        (kept, document) <- either (ioError . userError . Text.unpack) pure retained
+        Storage.set (persisterStorage options) (persisterStorageKey options) (decodeUtf8 (Lazy.toStrict document))
+        pure (Map.fromList [(keyId identity, (written, at)) | ((identity, _, at), written) <- kept], ())
   pure (Cache.CachePersister load save (persisterSaved options))

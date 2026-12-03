@@ -191,8 +191,8 @@ errors owner consume = Broadcast.withSubscription (failures owner) $ \reader ->
   let loop = do value <- liftIO (atomically (Broadcast.next reader)); case value of { Nothing -> pure (); Just next -> Stream.yield next >> loop }
    in consume loop
 
-jsonText :: (ToJSON value) => value -> Text
-jsonText = decodeUtf8 . Lazy.toStrict . wireJson
+jsonText :: (ToJSON value) => value -> Either Text Text
+jsonText = fmap (decodeUtf8 . Lazy.toStrict) . wireJson
 
 readJSON :: (FromJSON value) => Maybe Text -> Maybe value
 readJSON = (>>= either (const Nothing) Just . eitherDecodeStrict' . encodeUtf8)
@@ -392,12 +392,15 @@ activate owner version key = do
 
 writeKbs :: XynologBrowser -> ([KnowledgeBase] -> [KnowledgeBase]) -> IO [KnowledgeBase]
 writeKbs owner change = do
-  values <- Storage.update (storage owner) knowledgeBasesKey $ \raw ->
+  written <- Storage.update (storage owner) knowledgeBasesKey $ \raw ->
     let before = case readJSON raw :: Maybe [Value] of
           Nothing -> []
           Just entries -> [value | entry <- entries, Just value <- [readValue entry]]
         next = change before
-     in (Just (jsonText next), next)
+     in case jsonText next of
+          Right text -> (Just text, Right next)
+          Left refusal -> (raw, Left refusal)
+  values <- either (ioError . userError . Text.unpack) pure written
   atomically (State.update (registered owner) values)
   pure values
 
@@ -502,7 +505,7 @@ changeDocument :: XynologBrowser -> Text -> (KM.KeyMap Value -> KM.KeyMap Value)
 changeDocument owner key transform = do
   result <- Storage.update (storage owner) key $ \raw -> case document raw of
     Nothing -> (raw, Left "The registry document is not an object; it was not changed")
-    Just values -> let next = transform values in (Just (jsonText (Object next)), Right next)
+    Just values -> let next = transform values in either (\refusal -> (raw, Left (Text.unpack refusal))) (\text -> (Just text, Right next)) (jsonText (Object next))
   either (ioError . userError) pure result
 
 removeKb :: XynologBrowser -> Text -> IO ()

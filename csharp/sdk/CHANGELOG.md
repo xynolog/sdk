@@ -705,6 +705,16 @@ the coming release's, and gathers its changes as they land.
 - A frame that carried no trace is received in a `bus.recv` span begun in no
   other trace, the root of its own; it continued whatever trace the stream's
   reader was in.
+- With the bus log on, a frame whose payload holds what JSON has no text
+  for, a number past the greatest double read as an infinity, ends neither
+  the stream nor its own delivery. The `RECV` line's `JsonException` went up
+  through the stream's reading after the frame's id was remembered and
+  before it was delivered, and ended that connection: the transport
+  reconnected, and the frame, and whatever came with it in the same read,
+  was never delivered. Now no line is written of it; the refusal
+  is told to `Errors()` as a `TransportError` coded `error`, "the stream
+  carried a payload on {channel} the bus log refuses: …", as Kotlin tells
+  it; and the frame is delivered as it was read.
 
 ## 0.8.1
 

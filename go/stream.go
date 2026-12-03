@@ -480,8 +480,10 @@ func (s *stream) frame(conn uint64, id string, hasID bool, data string) {
 	payload, sentUnder := withoutTrace(frame.Payload)
 	frame.Payload = payload
 	frame.Trace = received(frame.Channel, frame.Scope, sentUnder)
-	// Written in the trace the frame is delivered in.
-	busLog(api.ServiceTelemetryLogLinesBusOpsItemRECV, string(frame.Channel), payload, frame.Envelope, frame.Trace)
+	// A payload the line refuses is still delivered.
+	if err := busLogReceived(string(frame.Channel), payload, frame.Envelope, frame.Trace); err != nil {
+		s.shared.failures.Report(transportErrorWithoutResponse(fmt.Sprintf("the stream carried a payload on %s the bus log refuses: %v", frame.Channel, err), api.TransportErrorCodeError))
+	}
 	if _, retired := s.superseded[conn]; retired {
 		// What closing a retired connection at once would have lost.
 		busLingered(string(frame.Channel))

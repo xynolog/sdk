@@ -392,7 +392,16 @@ let run mode env =
           in
           let subscription =
             S.start ?telemetry ~timing:timing.transport ~sw ~clock ~client_id
-              ~global ~scopes:[] ~connect ~on_event ()
+              ~global ~scopes:[] ~connect ~on_event
+              ~on_failure:(fun message ->
+                on_error
+                  {
+                    H.code = Xynolog.Error_codes.Transport.Error;
+                    status = None;
+                    message;
+                    cause = None;
+                  })
+              ()
           in
           (http, subscription)
     in

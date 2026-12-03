@@ -128,6 +128,7 @@ change store@(SignInStore options filename turn) transform = withMVar turn $ \()
 
 writeDocument :: SignInStore -> Object -> IO ()
 writeDocument store document = do
+  text <- either (ioError . userError . Text.unpack) pure (storeText (Object document))
   -- Named here, not by openBinaryTempFile: on Windows that names its file with
   -- GetTempFileNameW, which refuses a directory longer than MAX_PATH.
   suffix <- Char8.unpack . Base64.encodeUnpadded <$> (getRandomBytes 16 :: IO Bytes.ByteString)
@@ -140,7 +141,7 @@ writeDocument store document = do
                     )
   bracketOnError (openBinaryFile temporary WriteMode) cleanup $ \handle -> do
     Native.fileMode temporary
-    Lazy.hPut handle (storeText (Object document))
+    Lazy.hPut handle text
     hFlush handle
     hClose handle
     renameFile temporary (path store)
@@ -149,18 +150,19 @@ writeDocument store document = do
 -- @JSON.stringify(value, null, 2)@ lays it out: numbers as 'wireJson' writes
 -- them; strings as 'stringText' writes them; each object's members sorted by
 -- key at every depth; each member and item on its own line indented two
--- spaces a level, @"key": value@; and one newline at the end.
-storeText :: Value -> Lazy.ByteString
-storeText value = Builder.toLazyByteString (indented 0 value <> Builder.char7 '\n')
+-- spaces a level, @"key": value@; and one newline at the end. A document
+-- holding a number 'wireJson' refuses is refused, and nothing is written.
+storeText :: Value -> Either Text Lazy.ByteString
+storeText value = (\written -> Builder.toLazyByteString (written <> Builder.char7 '\n')) <$> indented 0 value
 
-indented :: Int -> Value -> Builder.Builder
+indented :: Int -> Value -> Either Text Builder.Builder
 indented depth (Object members)
   | not (KM.null members) =
-      block depth '{' '}' [stringText (Key.toText name) <> Builder.string7 ": " <> indented (depth + 1) member | (name, member) <- sortOn fst (KM.toList members)]
+      block depth '{' '}' <$> traverse (\(name, member) -> (\written -> stringText (Key.toText name) <> Builder.string7 ": " <> written) <$> indented (depth + 1) member) (sortOn fst (KM.toList members))
 indented depth (Array items)
-  | not (null items) = block depth '[' ']' (map (indented (depth + 1)) (toList items))
-indented _ (String text) = stringText text
-indented _ value = Builder.lazyByteString (wireJson value)
+  | not (null items) = block depth '[' ']' <$> traverse (indented (depth + 1)) (toList items)
+indented _ (String text) = Right (stringText text)
+indented _ value = Builder.lazyByteString <$> wireJson value
 
 -- | A string as @JSON.stringify@ writes it: only the quotation mark, the
 -- backslash and the control characters escaped, each by its short escape

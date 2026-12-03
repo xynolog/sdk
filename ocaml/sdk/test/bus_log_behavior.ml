@@ -264,6 +264,96 @@ let received_traced () =
       Alcotest.failf "%d bus.recv:job:created spans were recorded"
         (List.length spans)
 
+(* A frame whose payload holds a number past every finite float, as 1e400,
+   has no RECV line: its refusal is heard as the transport's failure, and it
+   and the frame after it are delivered. *)
+let refused_payload () =
+  Eio_mock.Backend.run @@ fun () ->
+  Switch.run @@ fun sw ->
+  let clock =
+    Clock.make
+      ~monotonic:(Eio_mock.Clock.Mono.make ())
+      ~wall:(Eio_mock.Clock.make ())
+      ~jitter:(Random.State.make [| 1 |])
+  in
+  let session =
+    Session.start ~timing:Client_timing.transport_defaults ~sw ~clock
+      ~initial_token:(Some "token")
+      ~renew:(fun ~holding:_ -> Session.Refused)
+      ()
+  in
+  let streams = ref [] in
+  let call ~sw:_ ~meth:_ ~path ~headers:_ ~body:_ =
+    assert (path = "/bus/subscribe");
+    let queue = Served_body.create () in
+    streams := queue :: !streams;
+    (200, [], Served_body.source queue)
+  in
+  let delivered = ref [] in
+  let client =
+    Client.connect ~client_timing:Client_timing.client_defaults
+      ~transport_timing:Client_timing.transport_defaults ~sw ~clock ~session
+      ~client_id:"refused-test"
+      ~key:(fun () -> "refused-key")
+      ~call ~global:[]
+      ~on_event:(function
+        | Ok (Wire_stream.Frame { route; _ }) ->
+            delivered := !delivered @ [ route.correlation_id ]
+        | Error _ -> ())
+      ()
+  in
+  let heard = ref [] in
+  let _release =
+    Client.errors client
+      ~on_value:(function
+        | Client.Transport_failure failure ->
+            heard := !heard @ [ failure.Http_wire.message ]
+        | Client.Own _ -> ())
+      ~on_close:ignore
+  in
+  settle ();
+  let stream =
+    match !streams with
+    | [ stream ] -> stream
+    | _ -> Alcotest.fail "the client opened no single stream"
+  in
+  let channel = "browse:resource-requested" in
+  let frame correlation_id extension =
+    Printf.sprintf
+      "event: bus-event\n\
+       data: \
+       {\"channel\":\"%s\",\"correlationId\":\"%s\",\"payload\":{\"resourceId\":\"res-1\",\"extension\":%s}}\n\n"
+      channel correlation_id extension
+  in
+  let lines =
+    captured (fun () ->
+        Eio.Stream.add stream (frame "past-every-float" "1e400");
+        Eio.Stream.add stream (frame "finite" "1");
+        settle ())
+  in
+  Client.close client;
+  Session.close session;
+  settle ();
+  Alcotest.(check (list (option string)))
+    "both frames are delivered"
+    [ Some "past-every-float"; Some "finite" ]
+    !delivered;
+  Alcotest.(check (list string))
+    "the refusal is heard"
+    [
+      "the stream carried a payload on " ^ channel
+      ^ " the bus log refuses: Record_reader.number_text: a JSON number is \
+         finite";
+    ]
+    !heard;
+  Alcotest.(check (list string))
+    "only the finite frame has a RECV line"
+    [
+      Bus_log.line Lines.Recv ~channel ~correlation_id:"finite"
+        (`Assoc [ ("resourceId", `String "res-1"); ("extension", `Int 1) ]);
+    ]
+    lines
+
 (* An emit given no trace, an upload, then a read of a resource's content
    whole, as a stream, and as its graph, annotations and anchored text, from a
    gateway that answers each; gives the traceparent each request was sent with,
@@ -415,6 +505,7 @@ let () =
       ( "received",
         [
           Alcotest.test_case "in its recorded root span" `Quick received_traced;
+          Alcotest.test_case "a payload the line refuses" `Quick refused_payload;
         ] );
       ( "requests",
         [

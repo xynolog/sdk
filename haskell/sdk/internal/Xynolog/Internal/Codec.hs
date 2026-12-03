@@ -8,8 +8,10 @@ module Xynolog.Internal.Codec
     base64Value,
     checked,
     nearestDouble,
+    numberText,
     optional,
     optionalPair,
+    pastDoubles,
     readMember,
     withoutFields,
   )
@@ -21,9 +23,10 @@ import Data.Aeson.KeyMap qualified as KM
 import Data.Aeson.Types (Parser)
 import Data.ByteString (ByteString)
 import Data.ByteString.Base64 qualified as Base64
+import Data.Char (intToDigit)
 import Data.Either (isRight)
 import Data.List (find, sortOn)
-import Data.Scientific (Scientific, isInteger, scientific, toRealFloat)
+import Data.Scientific (Scientific, isInteger, scientific, toDecimalDigits, toRealFloat)
 import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Text.Encoding (decodeLatin1, encodeUtf8)
@@ -50,12 +53,35 @@ checked name parser = either (fail . T.unpack) parser . readNamed name
 -- beyond the greatest double is held as read.
 nearestDouble :: Scientific -> Scientific
 nearestDouble number
-  | isInfinite double = number
+  | pastDoubles number = number
   | double < 0 = negate (shortest (negate double))
   | double == 0 = 0
   | otherwise = shortest double
   where
     double = toRealFloat number :: Double
+
+-- | Whether a number is beyond the greatest double, so that the double
+-- nearest it is infinite.
+pastDoubles :: Scientific -> Bool
+pastDoubles number = isInfinite (toRealFloat number :: Double)
+
+-- | A number laid out as ECMA-262's Number::toString lays out the double
+-- nearest it: its digits d1..dk and exponent n, of 0.d1..dk × 10^n, those of
+-- 'nearestDouble'. A number beyond the greatest double is laid out as held.
+numberText :: Scientific -> String
+numberText = laidOut . nearestDouble
+  where
+    laidOut number
+      | number < 0 = '-' : laidOut (negate number)
+      | number == 0 = "0"
+      | count <= power && power <= 21 = digits ++ replicate (power - count) '0'
+      | 0 < power && power <= 21 = take power digits ++ "." ++ drop power digits
+      | -6 < power && power <= 0 = "0." ++ replicate (negate power) '0' ++ digits
+      | otherwise = take 1 digits ++ (if count > 1 then '.' : drop 1 digits else "") ++ "e" ++ (if power > 0 then "+" else "-") ++ show (abs (power - 1))
+      where
+        (places, power) = toDecimalDigits number
+        digits = map intToDigit places
+        count = length digits
 
 -- | The fewest digits that read back as a positive double, of those the
 -- nearest it, and of two as near the even one, as ECMA-262's

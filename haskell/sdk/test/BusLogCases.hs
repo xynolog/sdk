@@ -41,7 +41,7 @@ busLineHead op channel = Text.replace "{channel}" channel (Text.replace "{op}" (
 -- value, then the payload.
 tableLine :: ServiceTelemetryLogLinesBusOpsItem -> Text -> (BusPart -> Maybe Text) -> Value -> Text
 tableLine op channel valued payload =
-  busLineHead op channel <> tableParts valued <> " " <> decodeUtf8 (Lazy.toStrict (wireJson payload))
+  busLineHead op channel <> tableParts valued <> " " <> either (error . Text.unpack) (decodeUtf8 . Lazy.toStrict) (wireJson payload)
 
 -- | Each of the table's parts that has a value, in the table's order, cut to
 -- its characters.
@@ -78,8 +78,13 @@ lineCases = do
       onlyCorrelation BusPartScope = Nothing
       onlyCorrelation BusPartCorrelationId = Just correlation
       onlyCorrelation BusPartTraceId = Nothing
-  Log.frame logger ServiceTelemetryLogLinesBusOpsItemEMIT scoped (Just traced)
-  Log.frame logger ServiceTelemetryLogLinesBusOpsItemRECV unscoped Nothing
+  sent <- Log.frame logger ServiceTelemetryLogLinesBusOpsItemEMIT scoped (Just traced)
+  received <- Log.frame logger ServiceTelemetryLogLinesBusOpsItemRECV unscoped Nothing
+  require "a bus line refused a payload with JSON text" (sent == Nothing && received == Nothing)
+  -- A payload holding a number beyond the greatest double has no JSON text:
+  -- it has no line, and its refusal is answered.
+  refused <- Log.frame logger ServiceTelemetryLogLinesBusOpsItemRECV (unscoped {busFramePayload = BusFramePayload (KM.fromList [("carried", Number 1e400)])}) Nothing
+  require ("a bus line did not answer the refusal of 1e400: " ++ show refused) (refused == Just "1e+400 is no JSON number")
   Log.lingered logger channel
   written <- readIORef linesSeen
   require

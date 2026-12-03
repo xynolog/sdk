@@ -53,7 +53,8 @@ persistenceCases fixtures = do
   -- @unicode@ fills the document of b and c to the most bytes one may be, in
   -- letters of two bytes each: counted as characters, a would fit beside them.
   let holding value = CacheDocument [(String "b", String "new", 20), (String "c", String value, 30)]
-      spare = Timing.maxStoredBytesCount - toInteger (Lazy.length (wireJson (holding "")))
+  bare <- either (ioError . userError . Text.unpack) pure (wireJson (holding ""))
+  let spare = Timing.maxStoredBytesCount - toInteger (Lazy.length bare)
       unicode = Text.replicate (fromInteger (spare `div` 2)) "λ" <> Text.replicate (fromInteger (spare `mod` 2)) "x"
       desired = holding unicode
       config = Stored.StoragePersister storage "case" (readTVarIO wall) (pure ())

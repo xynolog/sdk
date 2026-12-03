@@ -591,8 +591,14 @@ class Stream:
             scope=read.scope,
             trace=telemetry.received(read.channel, read.scope, sent_under),
         )
-        # Written in the trace the frame is delivered in.
-        bus_log("RECV", frame.channel, frame.payload, scope=frame.scope, correlation_id=frame.correlation_id, trace=frame.trace)
+        # Written in the trace the frame is delivered in. A payload the line refuses, one holding what JSON has no
+        # text for, is still delivered.
+        try:
+            bus_log("RECV", frame.channel, frame.payload, scope=frame.scope, correlation_id=frame.correlation_id, trace=frame.trace)
+        except ValueError as refused:
+            self._failures.deliver(
+                TransportError("error", f"the stream carried a payload on {frame.channel} the bus log refuses: {refused}")
+            )
         if conn in self._superseded:
             # What closing a retired connection at once would have lost.
             bus_lingered(frame.channel)

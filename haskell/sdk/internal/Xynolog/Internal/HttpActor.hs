@@ -240,9 +240,14 @@ runActor http = do
                   Telemetry.withReceived
                     frame
                     ( \receipt -> do
-                        -- Written in the trace the frame is delivered in.
+                        -- Written in the trace the frame is delivered in. A
+                        -- payload the line refuses is still delivered.
                         let delivered = Transport.delivered receipt frame
-                        BusLog.frame (logger http) ServiceTelemetryLogLinesBusOpsItemRECV (Transport.wireFrame delivered) (Transport.frameTrace delivered)
+                        refused <- BusLog.frame (logger http) ServiceTelemetryLogLinesBusOpsItemRECV (Transport.wireFrame delivered) (Transport.frameTrace delivered)
+                        forM_ refused $ \unwritten ->
+                          Transport.reportError
+                            (input http)
+                            (TransportError Code.TransportError ("the stream carried a payload on " <> busFrameChannel frame <> " the bus log refuses: " <> unwritten) Nothing Nothing)
                         lingering <- readTVarIO retired
                         when lingering (BusLog.lingered (logger http) (busFrameChannel frame))
                         context <- getContext

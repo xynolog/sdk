@@ -192,7 +192,8 @@ beginAuthorization options begin storage = do
       previous = parseQuery (encodeUtf8 (Text.pack (uriQuery address)))
       owned = map (encodeUtf8 . fst) fields
       query = renderQuery True (filter ((`notElem` owned) . fst) previous ++ map (\(key, value) -> (encodeUtf8 key, Just (encodeUtf8 value))) fields)
-  Storage.set storage pendingAuthorizationKey (decodeUtf8 (Lazy.toStrict (wireJson pending)))
+  stored <- either (ioError . userError . Text.unpack) (pure . decodeUtf8 . Lazy.toStrict) (wireJson pending)
+  Storage.set storage pendingAuthorizationKey stored
   pure (Text.pack (uriToString Prelude.id address {uriQuery = Text.unpack (decodeUtf8 query)} ""))
 
 completeAuthorization :: IssuerOptions -> Text -> Storage.SessionStorage -> IO (PendingAuthorization, IssuedTokens)

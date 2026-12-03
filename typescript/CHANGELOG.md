@@ -856,6 +856,15 @@ cachePersistence? })`, `GatherNamespace`, `MatchNamespace` and
   `minWidth` or `maxWidth` changes; it read it on mount alone.
 - `assertStateUnitAxioms` in `@xynolog/core` gives the failure it reports as
   its error's `cause`, as the liveness axioms now do too.
+- With the bus log on, the HTTP transport writes no `RECV` line of a frame
+  whose payload holds what JSON has no text for, a number past the greatest
+  double read as an infinity: the refusal of the JSON the SDK writes
+  (`refuseNonFinite`) is told on the transport's errors as a
+  `TransportError` coded `error`, "the stream carried a payload on
+  {channel} the bus log refuses: …", as Kotlin tells it, and the frame is
+  delivered as it was read. The line showed the infinity, which JSON cannot
+  carry, and nobody heard of it. A line of a payload JSON writes is as it
+  was.
 
 ## 0.8.1
 

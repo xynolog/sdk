@@ -990,6 +990,20 @@ the coming release's, and gathers its changes as they land.
   JSON reader reads. `State_units.Cache.set` and `patch`, on a cache made
   with `save`, raise it in the call and leave the key as it was, where the
   key held the value and the debounced `save` was handed it later.
+- **Breaking:** a number past the greatest float, as `1e400`, is refused in
+  the caller's own call, as a NaN or an infinity is (protocol#155), where it
+  was written as read: the float nearest it is infinite, which has no JSON
+  text. `Wire_stream.encode_emit` of a payload carrying one, and so an emit,
+  a request, a signal or a report, raises `Invalid_argument`, and nothing is
+  sent. `Json.write` of an `` `Intlit `` past every finite float raises it, as
+  of an infinite `` `Float `` (which `Yojson.Safe` reads `1e400` as), and so a
+  bus log line's payload, the sign-in store's document, a stored value and a
+  kept cache's value refuse one. A number read past every finite float is
+  read as before, kept as read: `Record_reader.json_number` refuses it, and
+  `Schema_codec`, which holds a value to its shape whether it is read or
+  written, keeps it, through the new `Record_reader.read_number`.
+  `Subscription.start` takes `~on_failure`, told a failure that leaves the
+  stream as it is; `Client` tells it to `errors` as a transport failure.
 
 ### Removed
 
@@ -1029,6 +1043,15 @@ the coming release's, and gathers its changes as they land.
   - `Bus.frame_refusal`.
   - The `fault` types of `Models`, `Bus_registry` and `Selector`, each of
     which restated `Fault.t`.
+
+### Fixed
+
+- With the bus log on, a frame whose payload holds a number past every
+  finite float, as `1e400`, has no RECV line, where writing its line raised
+  `Invalid_argument` in the stream. Its refusal is told to the
+  client's `errors` as a transport failure coded `error` saying "the stream
+  carried a payload on <channel> the bus log refuses: <its message>", and the
+  frame is delivered as before, as every Xynolog SDK does.
 
 ## 0.8.1
 
