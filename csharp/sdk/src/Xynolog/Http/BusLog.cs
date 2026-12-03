@@ -68,8 +68,8 @@ internal static class BusLog
             var shown = row.Characters is long characters ? value[..(int)Math.Min(characters, value.Length)] : value;
             line.Append(row.Text.Replace(Placeholder(part), shown, StringComparison.Ordinal));
         }
-        var shown = JsonSerializer.SerializeToElement(Shown(JsonNode.Parse(payload.GetRawText())));
-        return line.Append(' ').Append(JsonSerializer.Serialize(shown, WireNumberConverter.Writing(JsonSerializerOptions.Default))).ToString();
+        var payloadShown = JsonSerializer.SerializeToElement(Shown(JsonNode.Parse(payload.GetRawText())));
+        return line.Append(' ').Append(JsonSerializer.Serialize(payloadShown, WireNumberConverter.Writing(JsonSerializerOptions.Default))).ToString();
     }
 
     /// <summary>The line of a frame a retired connection delivered: its head, and the table's note.</summary>

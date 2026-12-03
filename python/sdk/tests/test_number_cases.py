@@ -77,8 +77,7 @@ def test_a_number_member_is_written_as_the_table_states(case: Case) -> None:
             frames = bus.frames(JOB_REPORT_PROGRESS)
             # Written as text, so the member reaches the transport as the case spells it.
             gateway.write(
-                "id: e-case\nevent: bus-event\n"
-                f'data: {{"channel":"{JOB_REPORT_PROGRESS.name}","payload":'
+                f'id: e-case\nevent: bus-event\ndata: {{"channel":"{JOB_REPORT_PROGRESS.name}","payload":'
                 f'{{"resourceId":"res-1","jobId":"job-1","jobType":"mark","percentage":{case.read}}}}}\n\n'
             )
             heard = await soon(anext(frames))
@@ -104,8 +103,7 @@ def test_a_number_a_payload_carries_without_naming_it_is_written_as_the_table_st
             frames = transport.frames(JOB_REPORT_PROGRESS.name)
             # Written as text, so the member reaches the transport as the case spells it.
             gateway.write(
-                "id: e-case\nevent: bus-event\n"
-                f'data: {{"channel":"{JOB_REPORT_PROGRESS.name}","payload":{{"carried":{case.read}}}}}\n\n'
+                f'id: e-case\nevent: bus-event\ndata: {{"channel":"{JOB_REPORT_PROGRESS.name}","payload":{{"carried":{case.read}}}}}\n\n'
             )
             heard = await soon(anext(frames))
             assert isinstance(heard, Frame), heard

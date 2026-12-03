@@ -229,15 +229,21 @@ fn call(world: &World, namespace: &str, method: &str, args: Args) {
             go!(client.browse.files(dir_path.as_deref(), args.given("sort")))
         }
         ("browse", "kb") => go!(client.browse.kb()),
-        ("browse", "click") => signal!(client
-            .browse
-            .click(&as_id(&args.text("annotationId")), args.given("anchorRect"))),
-        ("browse", "openResource") => signal!(client
-            .browse
-            .open_resource(&as_id(&args.text("resourceId")))),
-        ("browse", "resourceViewed") => signal!(client
-            .browse
-            .resource_viewed(&as_id(&args.text("resourceId")))),
+        ("browse", "click") => signal!(
+            client
+                .browse
+                .click(&as_id(&args.text("annotationId")), args.given("anchorRect"))
+        ),
+        ("browse", "openResource") => signal!(
+            client
+                .browse
+                .open_resource(&as_id(&args.text("resourceId")))
+        ),
+        ("browse", "resourceViewed") => signal!(
+            client
+                .browse
+                .resource_viewed(&as_id(&args.text("resourceId")))
+        ),
 
         ("mark", "annotation") => go!(client.mark.annotation(args.typed("input"))),
         ("mark", "delete") => {
@@ -338,9 +344,11 @@ fn call(world: &World, namespace: &str, method: &str, args: Args) {
                 )
                 .into_future())
         }
-        ("match", "requestSearch") => signal!(client
-            .match_
-            .request_search(args.typed("input"), &args.text("correlationId"))),
+        ("match", "requestSearch") => signal!(
+            client
+                .match_
+                .request_search(args.typed("input"), &args.text("correlationId"))
+        ),
         ("match", "resources") => go!(client
             .match_
             .resources(&args.text("search"), args.given("filters"))
@@ -418,11 +426,13 @@ fn call(world: &World, namespace: &str, method: &str, args: Args) {
             let annotation_id = args.text("annotationId");
             go!(client.beckon.sparkle_all(&as_id(&annotation_id)))
         }
-        ("beckon", "hover") => signal!(client.beckon.hover(
-            args.optional_text("annotationId")
-                .map(|id| as_id(&id))
-                .as_ref(),
-        )),
+        ("beckon", "hover") => signal!(
+            client.beckon.hover(
+                args.optional_text("annotationId")
+                    .map(|id| as_id(&id))
+                    .as_ref(),
+            )
+        ),
         ("beckon", "sparkle") => signal!(client.beckon.sparkle(&as_id(&args.text("annotationId")))),
 
         ("job", "status") => {
