@@ -685,6 +685,13 @@ the coming release's, and gathers its changes as they land.
   strings escaped as JSONEncoder escapes them. The store's tests run
   Protocol's `layout` table: the text written for each document, and each file
   the store never writes over.
+- The SDK now depends only on OpenTelemetry's `opentelemetry-swift` 3.0.0,
+  which again holds `OpenTelemetryApi` and `OpenTelemetrySdk`.
+  `opentelemetry-swift-core` is no longer a dependency; OpenTelemetry has
+  paused its development. `grpc-swift` and `swift-metrics` also go: they came
+  in only through `opentelemetry-swift` 2.6.0. An application that depends on
+  `opentelemetry-swift-core` itself has to move to `opentelemetry-swift`
+  3.0.0 as well, because the two packages have modules with the same names.
 
 ### Fixed
 

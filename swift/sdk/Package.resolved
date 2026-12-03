@@ -1,5 +1,5 @@
 {
-  "originHash" : "fedcd2f5d3567b354e373cb9a07ad44a0d0411e9da71e295bc5fea4c6ff6c29c",
+  "originHash" : "4c9e1bab4ac7b58ea9009cb9c0bbb633c439faa17130a264eb4be7c99c5b3406",
   "pins" : [
     {
       "identity" : "async-http-client",
@@ -11,30 +11,12 @@
       }
     },
     {
-      "identity" : "grpc-swift",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/grpc/grpc-swift.git",
-      "state" : {
-        "revision" : "65d0084f6d7db34b0dfcb1c956b8dd8da8ef9d23",
-        "version" : "1.27.6"
-      }
-    },
-    {
       "identity" : "opentelemetry-swift",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/open-telemetry/opentelemetry-swift.git",
       "state" : {
-        "revision" : "9f350e65e1ae4555da5a0c215b2f1883dbffd2ef",
-        "version" : "2.6.0"
-      }
-    },
-    {
-      "identity" : "opentelemetry-swift-core",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/open-telemetry/opentelemetry-swift-core.git",
-      "state" : {
-        "revision" : "c6fcee77cfc21ba400366f12475217c7b6e1d605",
-        "version" : "2.6.0"
+        "revision" : "1e7d845801d4e48a0627afd7203897986393cd16",
+        "version" : "3.0.0"
       }
     },
     {
@@ -146,15 +128,6 @@
       }
     },
     {
-      "identity" : "swift-metrics",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/apple/swift-metrics.git",
-      "state" : {
-        "revision" : "2c13e7385089ea705ee3009ea6cbe41db843930e",
-        "version" : "2.13.0"
-      }
-    },
-    {
       "identity" : "swift-nio",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/apple/swift-nio.git",
@@ -213,8 +186,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/apple/swift-protobuf.git",
       "state" : {
-        "revision" : "3d537cb81aef272a03cb3be815439e9bf0eb3bd3",
-        "version" : "1.39.0"
+        "revision" : "e4042831ebb4b6774a88d8c7fa75df6e1b25cd1b",
+        "version" : "1.42.1"
       }
     },
     {
