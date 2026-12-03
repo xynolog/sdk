@@ -121,13 +121,13 @@ archivistRouteAuthenticated ArchivistGetResourceAnnotations = True
 archivistRouteAuthenticated ArchivistGetResourceContent = True
 archivistRouteAuthenticated ArchivistGetResourceJsonLd = True
 
-archivistRouteRequiredHeaders :: ArchivistRoute request answer -> [(ByteString, Text)]
+archivistRouteRequiredHeaders :: ArchivistRoute request answer -> [ByteString]
 archivistRouteRequiredHeaders ArchivistListAnchoredTextEntries = []
 archivistRouteRequiredHeaders ArchivistPutAnchoredTextStamp = []
 archivistRouteRequiredHeaders ArchivistListStreams = []
 archivistRouteRequiredHeaders ArchivistGetResourceEvents = []
 archivistRouteRequiredHeaders ArchivistGetHealth = []
-archivistRouteRequiredHeaders ArchivistStoreResource = [("Xynolog-Principal", "ArchivistStoreResourceHeader0"), ("Idempotency-Key", "ArchivistStoreResourceHeader2")]
+archivistRouteRequiredHeaders ArchivistStoreResource = ["Xynolog-Principal", "Idempotency-Key"]
 archivistRouteRequiredHeaders ArchivistGetResourceAnchoredText = []
 archivistRouteRequiredHeaders ArchivistPutResourceAnchoredText = []
 archivistRouteRequiredHeaders ArchivistGetStoredResourceAnchoredText = []

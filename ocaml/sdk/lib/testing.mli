@@ -65,6 +65,11 @@ val call :
   headers:(string * string) list ->
   body:Eio.Flow.source_ty Eio.Resource.t ->
   int * (string * string) list * Eio.Flow.source_ty Eio.Resource.t
+(** Answer one request as the gateway would. An emit is relayed as the gateway
+    relays it, before any reply: to each stream that hears its channel
+    ([deliver]), in the trace its [traceparent] and [tracestate] headers name,
+    written in its payload's trace field. One the schedule rejects is relayed to
+    nobody. *)
 
 type liveness_scenario = {
   outputs : (unit -> unit) list;

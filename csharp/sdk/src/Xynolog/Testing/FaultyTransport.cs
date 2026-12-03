@@ -2,9 +2,11 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Threading.Channels;
 using Xynolog.Errors;
 using Xynolog.Http;
+using Xynolog.Protocol;
 using Xynolog.Serialization;
 using Xynolog.Types;
 
@@ -13,7 +15,10 @@ namespace Xynolog.Testing;
 /// <summary>Returns the response carried by a result, or throws a Xynolog error to send a refusal.</summary>
 public delegate JsonElement? Respond(string operation, JsonElement payload);
 
-/// <summary>A scripted HTTP gateway for the SDK's real emit and SSE transport.</summary>
+/// <summary>A scripted HTTP gateway for the SDK's real emit and SSE transport. It relays each frame emitted through it
+/// as the gateway does, before any reply: to every open subscription that names its channel (on its scope, for a scoped
+/// one), and a correlated one to its client's alone, in the trace its request's <c>traceparent</c> header names. A
+/// request the schedule rejects is relayed to nobody.</summary>
 public sealed class FaultyTransport(IEnumerable<FaultAction>? schedule = null, Respond? respond = null,
     TimeProvider? timeProvider = null) : HttpMessageHandler
 {
@@ -91,6 +96,7 @@ public sealed class FaultyTransport(IEnumerable<FaultAction>? schedule = null, R
         }
         if (action is FaultAction.RejectEmit)
             return new HttpResponseMessage(HttpStatusCode.BadRequest) { Content = JsonContent.Create(new { error = $"Scripted rejection of {sent.Channel}." }) };
+        lock (gate) SendFrame(Relayed(sent, request), NextEventId(), sent.CorrelationId is null ? null : sent.ClientId);
         if (sent.CorrelationId is not null)
         {
             var frame = Reply(sent);
@@ -117,6 +123,26 @@ public sealed class FaultyTransport(IEnumerable<FaultAction>? schedule = null, R
         var content = request.Content ?? throw new InvalidOperationException("Missing request body");
         return await content.ReadFromJsonAsync<T>(cancellationToken).ConfigureAwait(Spawning.Captures)
             ?? throw new InvalidOperationException("Missing request payload");
+    }
+
+    /// <summary>The frame <paramref name="sent"/> is relayed as, as the gateway relays an emit: on its channel, scope and
+    /// correlation id, its payload carrying in its trace field the trace the request's <c>traceparent</c> and
+    /// <c>tracestate</c> headers name, when it names one.</summary>
+    private static BusFrame Relayed(BusEmitRequest sent, HttpRequestMessage request)
+    {
+        var payload = sent.Payload;
+        if (request.Headers.TryGetValues("traceparent", out var traceparents))
+        {
+            var fields = JsonObject.Create(sent.Payload) ?? throw new InvalidOperationException($"The emit on '{sent.Channel}' has no payload object.");
+            var carrier = new TraceCarrier
+            {
+                Traceparent = traceparents.Single(),
+                Tracestate = request.Headers.TryGetValues("tracestate", out var tracestates) ? tracestates.Single() : null,
+            };
+            fields[ProtocolFacts.TraceField] = JsonSerializer.SerializeToNode(carrier);
+            payload = JsonSerializer.SerializeToElement(fields);
+        }
+        return new BusFrame { Channel = sent.Channel, Scope = sent.Scope, CorrelationId = sent.CorrelationId, Payload = payload };
     }
 
     private BusFrame Reply(BusEmitRequest sent)

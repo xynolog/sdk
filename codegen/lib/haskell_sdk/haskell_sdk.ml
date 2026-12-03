@@ -1,8 +1,8 @@
 (* The Haskell SDK's modules that no other group's table owns: the models of
-   every schema it reads or writes, with the module that exports them, the
-   schemas it validates against and the round trips its tests drive; its
-   HTTP routes; its transport's facts; its bus's channels and operations,
-   with each operation's failure; the launcher's control API; and its
+   every schema it reads or writes, with the module that exports them and
+   the round trips its tests drive; its HTTP routes; its transport's facts;
+   its bus's channels and operations, with each operation's failure and what
+   its reply states beside its response; the launcher's control API; and its
    namespaces' methods' types ([Namespaces]). Each group that owns a table
    writes the Haskell SDK's module of it itself. *)
 
@@ -110,6 +110,11 @@ let files ~root (spec : Spec.t) =
   let within file result = Result.map_error (refused file) result in
   let* user_field = User_stamp.field spec.tables.identifiers_kinds in
   let transport = Transport.derive ~user_field spec in
+  let* replies =
+    Bus.Registry.derive ~ids:spec.ids
+      ~component:(Bus.Registry.component spec)
+      ~user_field spec.tables.bus_registry
+  in
   let* http =
     within "openapi.json"
       (Http.routes ~prefix:Http.gateway_prefix ~no_content:false spec
@@ -124,11 +129,10 @@ let files ~root (spec : Spec.t) =
     within "bus/registry.json" (Channels.derive spec.tables.bus_registry)
   in
   let* client_types = client_types spec in
-  let* definitions, validated_roots =
+  let* definitions =
     within "openapi.json"
       (Definitions.derive spec ~client_types
          ~http:(http.schemas @ archivist.schemas)
-         ~headers:(http.headers @ archivist.headers)
          ~envelopes:bus.envelopes)
   in
   let identifiers =
@@ -224,64 +228,22 @@ let files ~root (spec : Spec.t) =
   let* manifest =
     within "haskell/sdk/xynolog.cabal.in" (manifest ~root models.module_names)
   in
-  let* validated =
-    (* A root is validated as Protocol states it; what the models mint
-       beside the roots, as they type it, with each place within a file they
-       name once written where it is referred to. *)
-    let places = Schema_names.places_in_place spec in
-    let find name =
-      match
-        ( List.assoc_opt name validated_roots,
-          List.assoc_opt name models.definitions )
-      with
-      | Some s, _ -> Ok s
-      | None, Some s -> places s
-      | None, None -> Error ("unknown schema reference: " ^ name)
-    in
-    let merged =
-      Normalize.everywhere spec.Spec.ids ~referenced:Definitions.referenced
-        ~find
-    in
-    (* The SDK's validator finds what a [$ref] names by a schema's name in
-       the table, which names no place within a file. *)
-    let place_named =
-      Schema.cata
-        ~boolean:(fun _ -> None)
-        ~schema:(fun (l : string option Schema.layer) ->
-          match l.ref_ with
-          | Some (r : Decode.reference) when String.contains r.target '#' ->
-              Some r.target
-          | _ -> List.find_map Fun.id (Schema.children l))
-    in
-    Spec.all
-      (List.map
-         (fun (name, _) ->
-           match merged name with
-           | Ok s -> (
-               match place_named s with
-               | None -> Ok (name, s)
-               | Some target ->
-                   Error
-                     (refused "openapi.json"
-                        (name ^ ": $ref " ^ target
-                       ^ " names a place within a file, which the validated \
-                          table holds no schema of")))
-           | Error message ->
-               Error (refused "openapi.json" (name ^ ": " ^ message)))
-         (List.sort
-            (fun (a, _) (b, _) -> String.compare a b)
-            (models.definitions @ http.headers @ archivist.headers)))
-  in
-  let* codes =
-    Error_codes.Table.derive ~rpc_codes:spec.tables.control_rpc_codes
-      spec.tables.errors_codes
+  (* A model holds the members it does not name where its form keeps them:
+     an object open to others, or one that names none and does not close. *)
+  let holding name =
+    List.mem name models.typing.names
+    &&
+    match (models.typing.find name).form with
+    | Typing.Record { rest = Open | Of _; _ } | Map _ -> true
+    | Empty { rest; _ } -> rest <> Typing.Closed
+    | _ -> false
   in
   let* round_trip =
     within "openapi.json"
       (Companions.round_trip_module
          ~banner:(banner "protocol/specs/src")
          ~enumerations:models.enumerations ~unions:models.unions
-         ~headers:(List.map fst (http.headers @ archivist.headers))
+         ~holding:(List.filter holding (List.map fst models.definitions))
          (List.map
             (fun (n, _) ->
               ( n,
@@ -301,11 +263,6 @@ let files ~root (spec : Spec.t) =
           (Companions.types_module
              ~banner:(banner "protocol/specs/src")
              models.module_names);
-        H.file ~under:"generated"
-          (Companions.schemas_module
-             ~banner:(banner "protocol/specs/src")
-             ~vocabularies:(Error_codes.Table.vocabularies codes)
-             validated);
         H.file ~under:"test" round_trip;
         H.file ~under:"src"
           (Http.file
@@ -326,7 +283,7 @@ let files ~root (spec : Spec.t) =
         H.file ~under:"src"
           (Channels.channels_file
              ~banner:(banner "protocol/specs/src/bus/registry.json")
-             bus ~limits);
+             bus ~limits ~reply_names:replies.reply_names);
         H.file ~under:"test"
           (Channels.round_trip_file
              ~banner:(banner "protocol/specs/src/bus/registry.json")

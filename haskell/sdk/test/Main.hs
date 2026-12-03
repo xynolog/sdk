@@ -1,4 +1,3 @@
-{-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE OverloadedStrings #-}
 
 module Main (main) where
@@ -11,7 +10,6 @@ import CacheCases (cacheCases)
 import CacheDocumentCases (cacheDocumentCases)
 import ClientAssertionCases (clientAssertionCases)
 import ClockCases (cacheClockCases, clientClockCases, clockCensus, discoveryClockCases, httpClockCases, jobPollClockCases)
-import Control.Applicative ((<|>))
 import Control.Monad (forM, forM_, unless)
 import Data.Aeson (FromJSON, ToJSON, Value (..), eitherDecodeStrict', parseJSON, toJSON)
 import Data.Aeson.Key qualified as Key
@@ -19,7 +17,6 @@ import Data.Aeson.KeyMap qualified as KM
 import Data.Aeson.Types (parseEither)
 import Data.ByteString qualified as Bytes
 import Data.ByteString.Char8 qualified as Char8
-import Data.Char (isDigit, isSpace)
 import Data.Either (isLeft)
 import Data.Foldable (toList)
 import Data.IORef (modifyIORef', newIORef, readIORef)
@@ -51,7 +48,6 @@ import RegistryErrorsCases (registryErrorsCases)
 import RegistryRuntimeCases (registryRuntimeCases)
 import ResourceCases (resourceCases)
 import Runtime (runtimeCases)
-import SchemaCases qualified
 import SessionCases (sessionCases, sessionClockCases)
 import ShapeCases (shapeCases)
 import SignInStoreCases (signInStoreCases, storeWriter)
@@ -61,6 +57,7 @@ import System.Directory (doesDirectoryExist, listDirectory)
 import System.Environment (getArgs)
 import System.FilePath (takeBaseName, takeFileName, (</>))
 import System.IO (BufferMode (LineBuffering), hSetBuffering, stdout, utf8)
+import TableSamples (admitsNull, channelShape, flat, memberNames, requiredNames, sample, sampleNamed, schemaShapes, shapeMembers, variant)
 import TestingCases (testingCases)
 import TextCases (textCases)
 import TokenStorageCases (tokenStorageCases)
@@ -70,13 +67,11 @@ import Xynolog.ErrorCodes qualified as Errors
 import Xynolog.Internal.Codec (Kind (..), Signature (..), admittedBy, readMember)
 import Xynolog.Internal.Generated.ChannelRoundTrip (channelMetadata, operationMetadata, roundTripChannel)
 import Xynolog.Internal.Generated.ErrorRoundTrip (roundTripError)
-import Xynolog.Internal.Generated.RoundTrip (enumerationCases, headerSchemas, roundTrip, unionMembers)
-import Xynolog.Internal.Generated.Schemas (schemas)
+import Xynolog.Internal.Generated.RoundTrip (enumerationCases, holdingUnnamed, roundTrip, unionMembers)
 import Xynolog.Internal.Generated.ServiceEnvironmentValues (serviceEnvironmentValues)
 import Xynolog.Internal.Generated.TimingValues (timingValues)
 import Xynolog.Internal.Held (HeldAs (..))
 import Xynolog.Internal.Required qualified as Required
-import Xynolog.Internal.Schema (checkSchema, validate)
 import Xynolog.Retry qualified as Retry
 import Xynolog.ServiceTables (serviceTables)
 import Xynolog.ServiceTexts (archivistLayoutEventFileName, archivistLayoutEventStreamPath, archivistMessagesRefusalsUnassignedJob, gatewayMessagesMessagesNotFound)
@@ -102,212 +97,55 @@ array _ = []
 at :: Key.Key -> Value -> Value
 at key value = maybe Null id (KM.lookup key (object value))
 
--- Whether a property's schema admits null: null its second type, or a member of its union.
-admitsNull :: Value -> Bool
-admitsNull field = case at "type" field of
-  Array names -> String "null" `V.elem` names
-  _ -> any (elem (Object (KM.fromList [("type", String "null")])) . array . flip at field) ["anyOf", "oneOf"]
-
--- A part of a pattern of Protocol's subset of ECMA-262: a character of a
--- class, or a group of alternatives, each with its fewest repetitions.
-data Atom = Character (Char -> Bool) | Alternatives [[(Atom, Int)]]
-
--- The shortest text [pattern] matches: each part repeated as few times as it
--- may, a class's first letter, digit or punctuation it allows, and a group's
--- first alternative. An end the pattern does not anchor takes nothing more.
-patternSample :: Text -> Text
-patternSample pattern = T.pack (render (fst (alternatives (T.unpack (T.dropWhileEnd (== '$') (T.dropWhile (== '^') pattern))))))
-  where
-    render = \case
-      first : _ -> concatMap (\(atom, fewest) -> concat (replicate fewest (one atom))) first
-      [] -> ""
-    one = \case
-      Character allows -> take 1 (filter allows (['a' .. 'z'] ++ ['A' .. 'Z'] ++ ['0' .. '9'] ++ "-_.:/@~{} "))
-      Alternatives choices -> render choices
-    alternatives text = case series text of
-      (first, '|' : more) -> let (others, rest) = alternatives more in (first : others, rest)
-      (first, rest) -> ([first], rest)
-    series text = case text of
-      c : _ | c `elem` (")|" :: String) -> ([], text)
-      [] -> ([], [])
-      _ ->
-        let (atom, afterAtom) = part text
-            (fewest, afterCount) = count afterAtom
-            (others, rest) = series afterCount
-         in ((atom, fewest) : others, rest)
-    part = \case
-      '(' : text -> let (choices, rest) = alternatives text in (Alternatives choices, drop 1 rest)
-      '[' : '^' : text -> let (allows, rest) = members text in (Character (not . allows), rest)
-      '[' : text -> let (allows, rest) = members text in (Character allows, rest)
-      '\\' : c : text -> (Character (escaped c), text)
-      '.' : text -> (Character (/= '\n'), text)
-      c : text -> (Character (== c), text)
-      [] -> (Character (const False), [])
-    members = \case
-      ']' : text -> (const False, text)
-      '\\' : c : text -> let (others, rest) = members text in (\x -> escaped c x || others x, rest)
-      low : '-' : high : text | high /= ']' -> let (others, rest) = members text in (\x -> (x >= low && x <= high) || others x, rest)
-      c : text -> let (others, rest) = members text in (\x -> x == c || others x, rest)
-      [] -> (const False, [])
-    escaped = \case
-      'S' -> not . isSpace
-      's' -> isSpace
-      'd' -> isDigit
-      c -> (== c)
-    count = \case
-      '*' : text -> (0, text)
-      '+' : text -> (1, text)
-      '?' : text -> (0, text)
-      '{' : text -> let (digits, rest) = span isDigit text in (read digits, drop 1 (dropWhile (/= '}') rest))
-      text -> (1, text)
-
--- [fields] without its alternatives, and with [alternative] beside it: each
--- member as both state it, and the members both require.
-within :: KM.KeyMap Value -> Value -> KM.KeyMap Value
-within fields alternative = KM.unionWithKey beside (KM.delete "oneOf" (KM.delete "anyOf" fields)) (object alternative)
-  where
-    beside "properties" (Object own) (Object stated) = Object (KM.unionWith (\mine theirs -> Object (KM.union (object theirs) (object mine))) own stated)
-    beside "required" (Array own) (Array stated) = Array (own <> stated)
-    beside _ _ stated = stated
-
--- Names an object's [propertyNames] allow, most likely first; any name when
--- it states none.
-memberNames :: Value -> [Text]
-memberNames schema = case at "propertyNames" schema of
-  Null -> ["__haskell_probe"]
-  names -> allowed names
-  where
-    allowed names = case at "$ref" names of
-      String reference | Just target <- Map.lookup (T.pack (takeBaseName (T.unpack reference))) schemas -> allowed target
-      _ -> case at "enum" names of
-        Array values -> [name | String name <- toList values]
-        _ -> case at "pattern" names of
-          String pattern -> [patternSample pattern]
-          _ -> []
-
-sample :: Int -> Value -> Either String Value
-sample = variant 0
-
--- A value [schema] admits: its required members and the first valid
--- choice at each place, or, as variant [k] above 0, every optional member
--- it can sample too and the k-th valid choice at each place.
-variant :: Int -> Int -> Value -> Either String Value
-variant k depth schema
-  | depth > 40 = Left "required schema recursion exceeds sample budget"
-  | otherwise = do
-      let fields = object schema
-          nested = variant k (depth + 1)
-          unstatedMember owner = case at "additionalProperties" owner of
-            Bool False -> Left "required member is neither stated nor allowed"
-            Null -> Right (Bool True)
-            definition -> nested definition
-          choose candidates = case filter (either (const False) (const True) . validate schemas schema) candidates of
-            valid@(_ : _) -> Right (valid !! (k `mod` length valid))
-            [] -> Left ("no valid generated sample for " ++ show schema)
-      case KM.lookup "$ref" fields of
-        Just (String reference) -> case Map.lookup (T.pack (takeBaseName (T.unpack reference))) schemas of
-          Just target -> nested target
-          Nothing -> Left "sample reference has no schema"
-        _ -> case KM.lookup "enum" fields <|> fmap (Array . pure) (KM.lookup "const" fields) of
-          Just (Array values) -> choose (toList values)
-          _ -> case KM.lookup "oneOf" fields <|> KM.lookup "anyOf" fields of
-            Just (Array alternatives)
-              | KM.member "type" fields -> choose [value | Right value <- map (nested . Object . within fields) (toList alternatives)]
-              | otherwise -> choose [value | Right value <- map nested (toList alternatives)]
-            _ -> case KM.lookup "type" fields of
-              Just (String "string")
-                | KM.lookup "format" fields == Just (String "binary") ->
-                    -- Bytes are base64 in JSON, so a sample of them is too.
-                    choose [String text | text <- ["", "YQ==", "YWI=", "YWJj"]]
-              Just (String "string") -> do
-                let width = case KM.lookup "minLength" fields of Just (Number n) -> ceiling n; _ -> 0
-                let patterned = case KM.lookup "pattern" fields of Just (String pattern) -> [patternSample pattern]; _ -> []
-                choose [String text | text <- patterned ++ [T.replicate width "a", "a", "did:example:probe", "did:web:probe", "e-a", "e-a:b:c", "p-a-1", T.replicate 64 "a"]]
-              Just (String "integer") -> choose [Number (case KM.lookup "minimum" fields of Just (Number n) -> fromInteger (ceiling n); _ -> 0)]
-              Just (String "number") -> choose [Number (case KM.lookup "minimum" fields of Just (Number n) -> n; _ -> 0)]
-              Just (String "boolean") -> Right (Bool False)
-              Just (String "null") -> Right Null
-              Just (Array names) | [declared, String "null"] <- toList names -> nested (Object (KM.insert "type" declared fields))
-              Just (String "array") -> do
-                let size = case KM.lookup "minItems" fields of Just (Number n) -> ceiling n; _ -> 0
-                    member = at "items" schema
-                items <- case (KM.lookup "uniqueItems" fields, at "enum" member) of
-                  (Just (Bool True), Array values) -> Right (take size (toList values))
-                  _ -> mapM (const (nested member)) [1 :: Int .. size]
-                choose [Array (V.fromList items)]
-              Just (String "object") -> do
-                let properties = object (at "properties" schema)
-                required <-
-                  mapM
-                    ( \key -> case key of
-                        String name -> do
-                          let member = Key.fromText name
-                          (,) member <$> maybe (unstatedMember schema) nested (KM.lookup member properties)
-                        _ -> Left "required name is not a string"
-                    )
-                    (array (at "required" schema))
-                let fewest = case KM.lookup "minProperties" fields of Just (Number n) -> ceiling n; _ -> 0
-                    optional = [(key, definition) | (key, definition) <- KM.toList properties, not (any ((== key) . fst) required)]
-                added <-
-                  if k > 0
-                    then Right [(key, value) | (key, definition) <- optional, Right value <- [nested definition]]
-                    else mapM (\(key, definition) -> (,) key <$> nested definition) (take (fewest - length required) optional)
-                let stated = required ++ added
-                    unstated = [Key.fromText name | name <- memberNames schema, not (any ((== Key.fromText name) . fst) stated)]
-                extra <- mapM (\key -> (,) key <$> unstatedMember schema) (take (fewest - length stated) unstated)
-                choose [Object (KM.fromList (stated ++ extra))]
-              Nothing -> Right Null
-              _ -> Left "sample shape unsupported"
-
--- Whether an object holds the members its schema does not name: when it says
--- what they are, or names none of its own.
-holdsOthers :: Value -> Bool
-holdsOthers schema = at "additionalProperties" schema /= Null || KM.null (object (at "properties" schema))
-
 expectRoundTrip :: Text -> Value -> IO ()
 expectRoundTrip name value = case roundTrip name value of
   Left reason -> ioError (userError (T.unpack name ++ ": " ++ reason))
   Right encoded -> require (T.unpack name ++ " was not written back as read: " ++ show (wireJson value) ++ " -> " ++ show (wireJson encoded)) (encoded == value)
 
+-- Every component schema has a shape in the Required table, and every shape's
+-- sample is one it admits and its model writes back as read: with each member
+-- that may be null null, and absent where it is optional; with a member its
+-- shape does not name, kept where its model holds such members and dropped
+-- where it does not; filled out with what it may hold; and, of an enumeration,
+-- each of its values but no other.
 schemaCases :: FilePath -> IO ()
 schemaCases root = do
   files <- listDirectory (root </> "protocol/specs/src/components/schemas")
   forM_ [T.pack (takeBaseName file) | file <- files, ".json" `isSuffixOf` file] $ \name ->
-    require ("missing generated schema: " ++ T.unpack name) (Map.member name schemas)
-  -- A header's schema validates a route's header; no type holds it.
-  forM_ headerSchemas $ \name ->
-    require ("missing header schema: " ++ T.unpack name) (Map.member name schemas)
-  forM_ (Map.toAscList (Map.withoutKeys schemas (Set.fromList headerSchemas))) $ \(name, definition) -> do
-    either (ioError . userError . ((T.unpack name ++ ": ") ++)) pure (checkSchema schemas definition)
-    value <- either (ioError . userError . ((T.unpack name ++ ": ") ++)) pure (sample 0 definition)
+    require ("the Required table has no shape of component " ++ T.unpack name) (Map.member name schemaShapes)
+  forM_ (Map.toAscList schemaShapes) $ \(name, shape) -> do
+    value <- either (ioError . userError . ((T.unpack name ++ ": ") ++)) pure (sample 0 shape)
+    require
+      ("the Required table refused its own sample of " ++ T.unpack name ++ ": " ++ show (Required.faultOf name value))
+      (Required.faultOf name value == Nothing)
     expectRoundTrip name value
-    let properties = object (at "properties" definition)
-        required = array (at "required" definition)
-    forM_ (KM.toList properties) $ \(key, field) -> do
+    let own = flat shape
+        required = requiredNames own
+    forM_ (shapeMembers own) $ \(key, field) ->
       if not (admitsNull field)
         then pure ()
         else do
-          expectRoundTrip name (Object (KM.insert key Null (object value)))
-          if String (Key.toText key) `elem` required
+          expectRoundTrip name (Object (KM.insert (Key.fromText key) Null (object value)))
+          if key `elem` required
             then pure ()
-            else expectRoundTrip name (Object (KM.delete key (object value)))
+            else expectRoundTrip name (Object (KM.delete (Key.fromText key) (object value)))
     case value of
-      Object fields | at "type" definition == String "object" && at "additionalProperties" definition /= Bool False && at "maxProperties" definition == Null -> do
-        extra <- case at "additionalProperties" definition of
-          typed@(Object _) -> either (ioError . userError) pure (sample 0 typed)
-          _ -> pure (Number 18446744073709551617)
-        case [Key.fromText probe | probe <- memberNames definition, not (KM.member (Key.fromText probe) fields)] of
+      Object fields | at "kinds" own == Array (V.fromList [String "object"]) && all (\word -> at word own == Null) ["closed", "oneOf"] -> do
+        extra <- case at "values" own of
+          Null -> pure (Number 18446744073709551617)
+          values -> either (ioError . userError) pure (sample 0 values)
+        case [Key.fromText probe | probe <- memberNames own, not (KM.member (Key.fromText probe) fields)] of
           probe : _
-            | holdsOthers definition -> expectRoundTrip name given
+            | name `elem` holdingUnnamed -> expectRoundTrip name given
             | otherwise -> require (T.unpack name ++ " kept a member its schema does not name: " ++ show given) (either (const False) (== value) (roundTrip name given))
             where
               given = Object (KM.insert probe extra fields)
           [] -> pure ()
       _ -> pure ()
-    forM_ [1 .. 3] $ \k -> case variant k 0 definition of
+    forM_ [1 .. 3] $ \k -> case variant k 0 shape of
       Right fuller -> expectRoundTrip name fuller
-      Left _ -> pure ()
-    case at "enum" definition of
+      Left reason -> ioError (userError (T.unpack name ++ " variant " ++ show k ++ ": " ++ reason))
+    case at "enum" own of
       Array values -> do
         mapM_ (expectRoundTrip name) values
         let unknown candidate = if String candidate `V.elem` values then unknown (candidate <> "_") else candidate
@@ -551,8 +389,7 @@ channelCases root = do
       String "void" -> pure "EmptyBusPayload"
       _ -> ioError (userError "unrecognized channel shape")
     require "channel metadata disagrees with the registry" (channelMetadata name == Right (name, named, String name `elem` array (at "scoped" (at "audience" registry))))
-    schema <- maybe (ioError (userError ("missing generated channel schema: " ++ T.unpack named))) pure (Map.lookup named schemas)
-    payload <- either (ioError . userError) pure (sample 0 schema)
+    payload <- either (ioError . userError) pure (sample 0 (channelShape name))
     stamped <- case payload of
       Object fields -> pure (Object (KM.insert "__testStamp" (String "gateway-owned") fields))
       _ -> ioError (userError "channel payload is not an object")
@@ -778,27 +615,11 @@ runCases root = do
   cacheCases
   saveClock <- cacheClockCases root
   httpClock <- httpClockCases root
-  SchemaCases.schemaCases
-  let noSpace = Object (KM.fromList [("type", String "string"), ("pattern", String "^\\S+$")])
-      dot = Object (KM.fromList [("type", String "string"), ("pattern", String "^x.+z$")])
-  forM_ ["\xa0", "\x2028", "\xfeff"] $ \separator ->
-    require "ECMAScript whitespace accepted by non-space pattern" (isLeft (validate schemas noSpace (String ("x" <> separator))))
-  forM_ ["\n", "\r", "\x2028", "\x2029"] $ \separator ->
-    require "ECMAScript dot matched line terminator" (isLeft (validate schemas dot (String ("x" <> separator <> "z"))))
   schemaCases root
   enumerationValueCases
   unionMemberCases
-  specification <- readJSON (root </> "protocol/specs/src/openapi.json")
-  forM_ (KM.keys (object (at "schemas" (at "components" specification)))) $ \key -> do
-    let name = Key.toText key
-    shape <- maybe (ioError (userError "missing native schema for common required-shape proof")) pure (Map.lookup name schemas)
-    value <- either (ioError . userError) pure (sample 0 shape)
-    require
-      ("common required shape refused native sample: " ++ T.unpack name ++ " " ++ show (Required.faultOf name value))
-      (Required.faultOf name value == Nothing)
-  putStrLn "PASS common required-shape reader accepts every generated component sample"
   requiredWalkerCases
-  putStrLn "PASS generated schema samples, null presence, open members, exact numbers and enums"
+  putStrLn "PASS Required-table samples, null presence, open members, exact numbers and enums"
   resourceCases root
   frameCases root
   shapeCases root
@@ -816,25 +637,25 @@ runCases root = do
   factCases root
   retryCases root
   metadata <-
-    either (ioError . userError) pure (sample 0 (Object (KM.singleton "$ref" (String "JobMetadata.json"))))
+    either (ioError . userError) pure (sampleNamed "JobMetadata")
       >>= either (ioError . userError) pure . parseEither parseJSON
   workerCases root metadata
   gatewayCases root
   kb <-
-    either (ioError . userError) pure (sample 0 (Object (KM.singleton "$ref" (String "DiscoveredKB.json"))))
+    either (ioError . userError) pure (sampleNamed "DiscoveredKB")
       >>= either (ioError . userError) pure . parseEither parseJSON
   document <-
-    either (ioError . userError) pure (sample 0 (Object (KM.singleton "$ref" (String "DiscoveryDocument.json"))))
+    either (ioError . userError) pure (sampleNamed "DiscoveryDocument")
       >>= either (ioError . userError) pure . parseEither parseJSON
   discoveryCases kb document
   httpDiscoveryCases document
   discoveryClock <- discoveryClockCases root kb
   command <-
-    either (ioError . userError) pure (sample 0 (Object (KM.singleton "$ref" (String "FrameAddEntityTypeCommand.json"))))
+    either (ioError . userError) pure (sampleNamed "FrameAddEntityTypeCommand")
       >>= either (ioError . userError) pure . parseEither parseJSON
-  event <- either (ioError . userError) pure (sample 0 (Object (KM.singleton "$ref" (String "EnrichedResourceEvent.json"))))
+  event <- either (ioError . userError) pure (sampleNamed "EnrichedResourceEvent")
   browse <-
-    either (ioError . userError) pure (sample 0 (Object (KM.singleton "$ref" (String "BrowseResourceRequest.json"))))
+    either (ioError . userError) pure (sampleNamed "BrowseResourceRequest")
       >>= either (ioError . userError) pure . parseEither parseJSON
   errorTable <- readJSON (root </> "protocol/specs/src/errors/codes.json")
   let busErrors = at "busRequest" errorTable
@@ -844,7 +665,13 @@ runCases root = do
     code <- either (ioError . userError) pure (parseEither parseJSON (at "code" row))
     pure (Just wire, code, Just wire)
   busCases root command browse event (failureRows ++ [(Nothing, fallback, Nothing), (Just "__unknown_test_code", fallback, Nothing)])
-  fixtures <- traverse (either (ioError . userError) pure . sample 0) schemas
+  schemaFixtures <- traverse (either (ioError . userError) pure . sample 0) schemaShapes
+  -- A payload a channel names by no component schema, an envelope or the
+  -- empty payload, is sampled from the channel's own shape.
+  channelFixtures <- forM Channels.channelNames $ \name -> do
+    (_, named, _) <- either (ioError . userError) pure (channelMetadata name)
+    (named,) <$> either (ioError . userError) pure (sample 0 (channelShape name))
+  let fixtures = Map.union schemaFixtures (Map.fromList channelFixtures)
   registryRuntimeCases fixtures
   testingCases fixtures
   registryCases root fixtures

@@ -1051,6 +1051,14 @@ the coming release's, and gathers its changes as they land.
 
 ### Fixed
 
+- `Testing.call` relays each frame emitted through it as the gateway does,
+  before any reply: to every open stream that names its channel (on its
+  scope, for a scoped one), in the trace the request's `traceparent` and
+  `tracestate` headers name, written in its payload's trace field. A request
+  the schedule rejects is relayed to nobody. It relayed only replies, so a
+  client tested over it never heard what it emitted on a channel its stream
+  names, as it does over a gateway and over the other seven SDKs' test
+  transports.
 - With the bus log on, a frame whose payload holds a number past every
   finite float, as `1e400`, has no RECV line, where writing its line raised
   `Invalid_argument` in the stream. Its refusal is told to the

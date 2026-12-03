@@ -172,10 +172,35 @@ let call
             action
       in
       t.log <- { channel; action; correlation_id; retry_key; payload } :: t.log;
+      (* As the gateway relays an emit, before any reply: to each stream that
+         hears its channel, in the trace its request's headers name, written
+         in its payload's trace field. *)
+      let relay () =
+        let relayed =
+          match (List.assoc_opt "traceparent" headers, payload) with
+          | None, _ -> payload
+          | Some traceparent, `Assoc fields ->
+              let carrier : Records.Trace_carrier.t =
+                {
+                  traceparent;
+                  tracestate = List.assoc_opt "tracestate" headers;
+                }
+              in
+              `Assoc
+                (( Bus_registry.trace_field,
+                   Records.Trace_carrier.to_json carrier )
+                :: fields)
+          | Some _, _ -> invalid_arg "an emit whose payload is no object"
+        in
+        deliver t ?correlation_id ?scope:frame.scope channel relayed
+      in
       match action with
       | Reject_emit -> (503, [], Eio.Flow.string_source "{}")
-      | Drop_reply -> (202, [], Eio.Flow.string_source "{}")
+      | Drop_reply ->
+          relay ();
+          (202, [], Eio.Flow.string_source "{}")
       | Deliver | Delay _ | Duplicate_reply ->
+          relay ();
           let response =
             if Queue.is_empty t.queued then t.respond ~channel payload
             else Queue.take t.queued
