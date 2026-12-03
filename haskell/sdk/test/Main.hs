@@ -143,7 +143,7 @@ schemaCases root = do
       _ -> pure ()
     forM_ [1 .. 3] $ \k -> case variant k 0 shape of
       Right fuller -> expectRoundTrip name fuller
-      Left _ -> pure ()
+      Left reason -> ioError (userError (T.unpack name ++ " variant " ++ show k ++ ": " ++ reason))
     case at "enum" own of
       Array values -> do
         mapM_ (expectRoundTrip name) values

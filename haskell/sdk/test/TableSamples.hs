@@ -17,6 +17,7 @@ module TableSamples
   )
 where
 
+import Control.Monad (foldM)
 import Data.Aeson (Value (..), eitherDecodeStrict', parseJSON)
 import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KM
@@ -180,7 +181,9 @@ variant k depth shape
               [] -> choose [Null]
               kind : _ -> ofKind kind
   where
-    nested = variant k (depth + 1)
+    -- A fuller variant fills the outer levels; deeper ones hold only what
+    -- they must, which bounds a shape that holds itself.
+    nested = variant (if depth < 3 then k else 0) (depth + 1)
     choose candidates = case filter (admits shape) candidates of
       valid@(_ : _) -> Right (valid !! (k `mod` length valid))
       [] -> Left ("no admitted sample of " ++ show shape)
@@ -207,10 +210,13 @@ variant k depth shape
       "number" -> choose [case at "minimum" shape of Number n -> Number n; _ -> Number 0]
       "boolean" -> choose [Bool False]
       "array" -> do
-        let size = maybe 0 id (whole "minItems")
+        let fewest = maybe 0 id (whole "minItems")
+            size = if k > 0 then maybe (max fewest 1) (min (max fewest 1)) (whole "maxItems") else fewest
             item = at "items" shape
-        items <- case at "enum" (resolved item) of
-          Array values -> Right (take size (toList values))
+        items <- case (item, at "enum" (resolved item)) of
+          -- An array its shape bounds no item of holds any.
+          (Null, _) -> Right (replicate size (Bool True))
+          (_, Array values) -> Right (take size (toList values))
           _ -> mapM (const (nested item)) (replicate size ())
         choose [Array (V.fromList items)]
       "object" -> do
@@ -219,12 +225,20 @@ variant k depth shape
         given <- mapM (\name -> (,) (Key.fromText name) <$> maybe (unstatedMember name) nested (lookup name stated)) required
         let fewest = maybe 0 id (whole "minMembers")
             optional = [(name, member) | (name, member) <- stated, name `notElem` required]
-        added <-
+        held <-
           if k > 0
-            then Right [(Key.fromText name, value) | (name, member) <- optional, Right value <- [nested member]]
-            else mapM (\(name, member) -> (,) (Key.fromText name) <$> nested member) (take (fewest - length given) optional)
-        let held = given ++ added
-            unstated = [name | name <- memberNames shape, Key.fromText name `notElem` map fst held]
-        extra <- mapM (\name -> (,) (Key.fromText name) <$> unstatedMember name) (take (fewest - length held) unstated)
+            then foldM fuller given optional
+            else (given ++) <$> mapM (\(name, member) -> (,) (Key.fromText name) <$> nested member) (take (fewest - length given) optional)
+        let unstated = [name | name <- memberNames shape, Key.fromText name `notElem` map fst held]
+            -- A fuller variant states one member its shape names by no name.
+            wanted = if k > 0 && at "values" shape /= Null then max 1 (fewest - length held) else fewest - length held
+        extra <- mapM (\name -> (,) (Key.fromText name) <$> unstatedMember name) (take wanted unstated)
         choose [Object (KM.fromList (held ++ extra))]
       _ -> Left ("required shape of unread kind " ++ T.unpack kind)
+    -- An optional member is kept unless stating it turns an admitted value
+    -- into a refused one (a member another excludes).
+    fuller held (name, member) = do
+      value <- nested member
+      let with = held ++ [(Key.fromText name, value)]
+          judged = admits shape . Object . KM.fromList
+      Right (if judged held && not (judged with) then held else with)
