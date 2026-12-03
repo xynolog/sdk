@@ -369,7 +369,8 @@ export const table: Table = {
       'An upload in flight: its progress, then the id of the resource created.',
     cache:
       'A live query. Building it touches nothing; its one-shot read asks the service now.',
-    signal: 'Fire-and-forget. Nothing is returned and nothing is awaited.',
+    signal:
+      "Fire-and-forget: nothing is awaited, and no value is returned. A call whose payload cannot be written (one holding a NaN or an infinity, TRANSPORT-CONTRACT.md) fails in the caller's own call, as every other call does, and nothing is sent or published. How a call fails is its language's: an error returned, or one raised.",
     count:
       'A drive at the other participants: resolves with how many the gateway reached, or with no count when it kept none.',
     events: "The events of one channel of the client's own bus, from now on.",
