@@ -240,11 +240,28 @@ function isDelivered<T>(frame: BusFrame<T | Refused>): frame is BusFrame<T> {
   return !(frame.payload instanceof Refused);
 }
 
-/** `frame` as a frame of `channel`, or its refusal when its transport refused it or its payload is not that channel's. */
-function heard<K extends keyof EventMap>(
+/**
+ * What a typed read of `channel` gives for `frame`, one its transport carried:
+ * the frame, its payload as `channel` types it, or its refusal when its
+ * transport refused it or its payload is not that channel's. A program that
+ * reads several channels as one stream, in the order they were delivered,
+ * reads each frame as its channel's with it. A frame names its channel by the
+ * read that gave it, and a refusal names its own: one that names another
+ * channel throws a `TransportError` coded `error`.
+ */
+export function heard<K extends keyof EventMap>(
   channel: K,
   frame: BusFrame<EventMap[K] | Refused>,
 ): Heard<EventMap[K]> {
+  if (
+    frame.payload instanceof Refused &&
+    frame.payload.refusal.channel !== channel
+  ) {
+    throw new TransportError(
+      `a frame on ${frame.payload.refusal.channel} read as one on ${channel}`,
+      'error',
+    );
+  }
   const declared = asDeclared(channel, frame.payload, frame);
   if (declared instanceof Refused) return declared;
   const stamped = (frame.payload as Record<string, unknown>)[USER_FIELD];

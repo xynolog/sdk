@@ -317,7 +317,14 @@ export {
   BusRequestError,
   requestFailureCode,
 } from './bus-request';
-export { Bus, Refused, asDeclared, type BusPrimitive, type Heard } from './bus';
+export {
+  Bus,
+  Refused,
+  asDeclared,
+  heard,
+  type BusPrimitive,
+  type Heard,
+} from './bus';
 // The client's deadlines, retry budgets and stream cadence, generated from
 // protocol/specs/src/client/timing.json — the table every SDK generates from.
 export * from './client-timing';

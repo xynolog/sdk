@@ -62,9 +62,33 @@ func held<Value: Decodable>(
 private func inPayload(_ member: String) -> String {
   member.isEmpty ? "payload" : "payload.\(member)"
 }
-/// What a typed read of `channel` gives for `carried`: a frame, its payload decoded, or the refusal
-/// of one whose payload is not the channel's; and a frame the transport refused, its refusal as it
-/// came.
+/// What a typed read of `channel` gives for `carried`, one thing its transport carried: a frame,
+/// its payload decoded, or the refusal of one whose payload is not the channel's; and a frame the
+/// transport refused, its refusal as it came. A program that reads several channels as one
+/// stream, in the order they were delivered, reads each frame as its channel's with it. Throws
+/// `TransportError` (`.error`) for what was carried on another channel: a typed read of `channel`
+/// is never given it.
+public func heard<Payload>(_ channel: Channel<Payload>, _ carried: Carried) throws(TransportError)
+  -> Heard<Payload>
+{
+  try onlyOn(channel.name, carried)
+  return heard(Payload.self, on: channel.name, stamps: channel.stamps, carried)
+}
+/// What a typed read of `channel`, read for the resource whose scope `carried` was delivered on,
+/// gives for it, as `heard(_:_:)` gives for a channel of no scope.
+public func heard<Payload>(_ channel: ScopedChannel<Payload>, _ carried: Carried)
+  throws(TransportError) -> Heard<Payload>
+{
+  try onlyOn(channel.name, carried)
+  return heard(Payload.self, on: channel.name, stamps: channel.stamps, carried)
+}
+/// Throws for `carried` when it was carried on another channel than `channel`.
+private func onlyOn(_ channel: String, _ carried: Carried) throws(TransportError) {
+  if carried.channel != channel {
+    throw TransportError(.error, "a frame on \(carried.channel) read as one on \(channel)")
+  }
+}
+/// What a typed read of the channel named `channel` gives for `carried`, which was carried on it.
 func heard<Payload: Decodable & Sendable>(
   _ type: Payload.Type, on channel: String, stamps: Set<String>, _ carried: Carried
 ) -> Heard<Payload> {

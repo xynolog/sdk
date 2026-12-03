@@ -4906,7 +4906,7 @@ export const table: Table = {
     },
     {
       module: 'bus',
-      docs: "What the bus's registry gives a program beside its channels: the reply channels of given operations, the refusal of a request whose replies cannot arrive, and the channels whose events the record keeps; and what a transport delivers in place of a frame it refuses, and why it refuses it.",
+      docs: "What the bus's registry gives a program beside its channels: the reply channels of given operations, the refusal of a request whose replies cannot arrive, and the channels whose events the record keeps; what a transport delivers in place of a frame it refuses, and why it refuses it; and the typed read of one thing a transport carried, as its channel's, which is what a typed read of that channel gives for it: the frame, its payload as the channel types it, or a refusal in its place. A program that reads several channels as one stream, in the order they were delivered, reads each frame as its channel's with it; given what names another channel, it fails.",
       members: [
         {
           member: 'replyChannelsFor',
@@ -4931,6 +4931,10 @@ export const table: Table = {
         {
           member: 'Carried',
           kind: 'type',
+        },
+        {
+          member: 'heard',
+          kind: 'function',
         },
       ],
     },

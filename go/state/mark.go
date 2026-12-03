@@ -171,12 +171,12 @@ func (u *MarkStateUnit) DismissProgress() {
 func (u *MarkStateUnit) heard(frame xynolog.Frame, refused error) {
 	switch frame.Channel {
 	case bus.MarkRequested.Channel():
-		request, err := xynolog.Decoded(bus.MarkRequested, frame, refused)
+		request, err := xynolog.Heard(bus.MarkRequested, frame, refused)
 		if err == nil && request.Payload.Source == u.resourceID {
 			u.pending.Set(&api.PendingAnnotation{Selector: request.Payload.Selector, Motivation: request.Payload.Motivation})
 		}
 	case bus.MarkSubmit.Channel():
-		submission, err := xynolog.Decoded(bus.MarkSubmit, frame, refused)
+		submission, err := xynolog.Heard(bus.MarkSubmit, frame, refused)
 		if err == nil && submission.Payload.Source == u.resourceID {
 			go u.create(submission.Payload)
 		}

@@ -16,7 +16,10 @@ else
   BUNDLE="$(python3 "$ROOT/scripts/create-artifact-bundle.py" --path "${LANGUAGES[@]}")"
 fi
 
-VERIFY_ARGS=()
+VERIFY_ARGS=(
+  --sdk-commit "$(git -C "$ROOT" rev-parse HEAD)"
+  --protocol-commit "$(git -C "$ROOT" ls-tree HEAD protocol | awk '{print $3}')"
+)
 for language in "${LANGUAGES[@]}"; do
   VERIFY_ARGS+=(--language "$language")
 done

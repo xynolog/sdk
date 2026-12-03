@@ -195,13 +195,14 @@ internal sealed class JobFollower(Bus wire, EventBus bus, JobNamespace jobs, Tim
     /// refusal of a frame refused.</summary>
     private static Heard<Lifecycle> Read(Carried carried)
     {
-        if (carried.Channel == BusChannels.JobReportProgress.Name) return Said<JobReportProgressCommand>(carried, progress => new Lifecycle.Progress(progress));
-        if (carried.Channel == BusChannels.JobFail.Name) return Said<JobFailCommand>(carried, failure => new Lifecycle.Failed(failure));
-        return Said<JobCompleteCommand>(carried, completion => new Lifecycle.Complete(completion));
+        if (carried.Channel == BusChannels.JobReportProgress.Name) return Said(BusChannels.JobReportProgress, carried, progress => new Lifecycle.Progress(progress));
+        if (carried.Channel == BusChannels.JobFail.Name) return Said(BusChannels.JobFail, carried, failure => new Lifecycle.Failed(failure));
+        return Said(BusChannels.JobComplete, carried, completion => new Lifecycle.Complete(completion));
     }
 
-    private static Heard<Lifecycle> Said<TPayload>(Carried carried, Func<TPayload, Lifecycle> said) where TPayload : class =>
-        Bus.HeardOf<TPayload>(carried) switch
+    private static Heard<Lifecycle> Said<TPayload>(BusChannel<TPayload> channel, Carried carried, Func<TPayload, Lifecycle> said)
+        where TPayload : class =>
+        Bus.Heard(channel, carried) switch
         {
             Heard<TPayload>.Delivered { Frame: var delivered } => new Heard<Lifecycle>.Delivered(new Types.Delivered<Lifecycle>
             {

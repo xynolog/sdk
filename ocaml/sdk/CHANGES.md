@@ -8,6 +8,13 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `Bus.heard channel carried`, Protocol's `bus.heard` (protocol#156): what a
+  typed read of `channel` gives for one thing `Bus.frames` hands its
+  receiver, the frame's payload as `channel` types it in a
+  `Records.Delivered.t`, or its refusal. A program that reads several
+  channels as one stream, in the order they were delivered, reads each frame
+  as its channel's with it. What names another channel, or none, raises
+  `Http_wire.Failed` coded `Error`.
 - `Client_timing.client_rows`, `transport_rows` and `claim_options_rows`:
   each entry of Protocol's `client/timing.json` that the record (or
   `Records.Claim_options.t`) holds, by its name, with the `row` that sets it
