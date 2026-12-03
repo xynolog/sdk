@@ -208,7 +208,7 @@ export const table: Table = {
     {
       why: "a request id below -(2^53 - 1) is below its schema's least, and no SDK that holds a number as a double holds it exactly: it is malformed",
       schema: 'RequestId',
-      value: -9007199254740993,
+      value: -9007199254740992,
       refused: true,
       member: '',
       reason: 'malformed',
