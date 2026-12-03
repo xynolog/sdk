@@ -38,7 +38,6 @@ public sealed class PatternTests
     public void AValueIsHeldToItsSchemasPatternAsEcma262ReadsIt(string schema, string json, bool admitted)
     {
         using var value = JsonDocument.Parse(json);
-        if (admitted) WireJson.Validate(schema, value.RootElement);
-        else Assert.Throws<JsonException>(() => WireJson.Validate(schema, value.RootElement));
+        Assert.Equal(admitted, Required.FaultOf(schema, value.RootElement, out _) is null);
     }
 }

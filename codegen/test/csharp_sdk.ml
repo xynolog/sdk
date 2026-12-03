@@ -350,14 +350,13 @@ let readings =
             "/// <summary>Bytes the SDK opens and reads,";
           ];
         Fixture.lacks text "Serialization.");
-    case
-      "a record that holds a source of bytes has no wire form: no converter, \
-       and no schema the SDK validates against" (fun () ->
+    case "a record that holds a source of bytes has no wire form: no converter"
+      (fun () ->
         List.iter
           (fun held ->
-            let t = source_and_holder ~held () in
-            Fixture.lacks (model_text t "X") "Serialization.";
-            Alcotest.(check (list string)) "schemas" [] (List.map fst t.schemas))
+            Fixture.lacks
+              (model_text (source_and_holder ~held ()) "X")
+              "Serialization.")
           [ false; true ]);
     case
       "a code of several vocabularies is the error codes' type, no model of \
@@ -445,15 +444,6 @@ let readings =
         Alcotest.(check (option string))
           "code" None
           (t.member_type "CommandError" "code"));
-    case "what the type writers do not read of a schema is validated" (fun () ->
-        let stated =
-          {|{"type":"object","properties":{"a":{"type":"string","const":"c"},"b":{"type":"object","additionalProperties":{"type":"string"},"propertyNames":{"type":"string","maxLength":3},"minProperties":1,"not":{"required":["x"]}}}}|}
-        in
-        Alcotest.(check string)
-          "validated" stated
-          (Yojson.Safe.to_string
-             (Schema.runtime
-                (List.assoc "X" (models [ ("X", stated) ]).schemas))));
     case "a schema that is true is any JSON, no model of its own" (fun () ->
         Alcotest.(check (list string))
           "models" [ "X" ]
@@ -482,17 +472,6 @@ let readings =
         Alcotest.(check (list string))
           "models" [ "X"; "XA" ]
           (names [ ("X", object_ {|"a":{"type":["string","integer"]}|}) ] ()));
-    case "the schemas are those given, then each made in place, in order"
-      (fun () ->
-        Alcotest.(check (list string))
-          "schemas" [ "B"; "A"; "AKind" ]
-          (List.map fst
-             (models
-                [
-                  ("B", {|{"type":"string","enum":["b"]}|});
-                  ("A", object_ {|"kind":{"type":"string","enum":["a"]}|});
-                ])
-               .schemas));
   ]
 
 (* A directory of generated files refuses one no run writes. *)

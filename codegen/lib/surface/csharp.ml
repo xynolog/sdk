@@ -45,7 +45,7 @@ let csharp_name name = if List.mem name C.keywords then name ^ "_" else name
 let file (spec : Spec.t) (methods : M.method_ list) =
   let models =
     match Csharp_sdk.models spec with
-    | Ok (_, models) -> models
+    | Ok models -> models
     | Error errors ->
         refuse "%s"
           (String.concat "; " (List.map Decode.error_to_string errors))

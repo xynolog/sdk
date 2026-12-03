@@ -341,8 +341,7 @@ writes:
 - `csharp-sdk`: the C# SDK's models of the component schemas, of the
   schemas it reads beside them and of the records Protocol states in its
   tables (`Table_records`), each with its converter
-  (`Csharp_sdk.Models`), every schema they are made from as the SDK
-  validates a value against it, the code each of the wire's failure codes
+  (`Csharp_sdk.Models`), the code each of the wire's failure codes
   becomes, and the tables the SDK reads as Protocol writes them. The `bus`,
   `required`, `unicode-case`, `identifiers` and `option-defaults` groups
   each write the C# SDK's file of their own table. `Csharp_syntax` is the
