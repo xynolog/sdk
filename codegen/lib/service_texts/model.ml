@@ -59,10 +59,6 @@ let owned =
        table itself, as Bus.Log_lines names its parts: a part's placeholder
        cut to its [characters]. *)
     ("service-telemetry/log-lines.json", "/bus");
-    (* The logger's simple line, whose {message} the table's prose does not
-       state as it states {timestamp} and {LEVEL}: it is written as the
-       table's $comment describes, until the table states it. *)
-    ("service-telemetry/log-lines.json", "/logger");
   ]
 
 let error table pointer message = { Decode.file = table; pointer; message }

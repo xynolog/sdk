@@ -26,11 +26,15 @@ from xynolog.types import (
     JobsBudgets,
     JobsStorage,
     LibrarianAnswerFormats,
+    LibrarianFollowed,
     ServiceEnvironmentBootRefusals,
     ServiceEnvironmentVariables,
     ServiceTelemetryLogLines,
+    ServiceTelemetryMessages,
     ServiceTelemetryTelemetry,
+    SmelterApplied,
     SmelterMessages,
+    WeaverFolded,
     WorkerAnswerFormats,
     WorkerMessages,
 )
@@ -49,12 +53,16 @@ __all__ = [
     "JOBS_BUDGETS",
     "JOBS_STORAGE",
     "LIBRARIAN_ANSWER_FORMATS",
+    "LIBRARIAN_FOLLOWED",
     "SERVICE_ENVIRONMENT_BOOT_REFUSALS",
     "SERVICE_ENVIRONMENT_VARIABLES",
     "SERVICE_TABLES",
     "SERVICE_TELEMETRY_LOG_LINES",
+    "SERVICE_TELEMETRY_MESSAGES",
     "SERVICE_TELEMETRY_TELEMETRY",
+    "SMELTER_APPLIED",
     "SMELTER_MESSAGES",
+    "WEAVER_FOLDED",
     "WORKER_ANSWER_FORMATS",
     "WORKER_MESSAGES",
 ]
@@ -560,6 +568,17 @@ LIBRARIAN_ANSWER_FORMATS: Final = LibrarianAnswerFormats.model_validate_json(
 )
 """protocol/specs/src/librarian/answer-formats.json, read as `LibrarianAnswerFormats`."""
 
+LIBRARIAN_FOLLOWED: Final = LibrarianFollowed.model_validate_json(
+    '{"$comment":"AUTHORITY for the signals a Librarian follows (LIBRARIAN.md \\u00a7 '
+    "What it answers, \\u00a7 The two waits). Following a signal is naming its channel"
+    " on the Librarian's stream and noting each frame of it the moment it is delivere"
+    "d, behind no request, as how far another service's store has got for a resource;"
+    " a signal whose payload is not its channel's is logged and passed by. `signals` "
+    "is each channel it follows, a channel of bus/registry.json, and none is a record"
+    'ed event. It follows no other.","signals":["weave:applied","smelt:settled"]}'
+)
+"""protocol/specs/src/librarian/followed.json, read as `LibrarianFollowed`."""
+
 SERVICE_ENVIRONMENT_BOOT_REFUSALS: Final = ServiceEnvironmentBootRefusals.model_validate_json(
     '{"$comment":"AUTHORITY for what a service that reads a configuration document wr'
     "ites when it will not start on that document or on its environment: `line`, once"
@@ -710,36 +729,53 @@ SERVICE_TELEMETRY_LOG_LINES: Final = ServiceTelemetryLogLines.model_validate_jso
     "r-case hex, 32 and 16 digits, on a line logged inside one; and `last`, the momen"
     "t in UTC as RFC 3339 with milliseconds. A `simple` line is `simple`, with `{time"
     "stamp}` the moment in UTC as `YYYY-MM-DD hh:mm:ss`, `{LEVEL}` the level's name i"
-    "n upper case, and then, when the line has any fields, a space and the JSON objec"
-    "t of them, `requestId` and the trace's among them. THE BUS LOG (EVENT-BUS.md \\u0"
-    "0a7 Wire format: the bus log), switched on by XYNOLOG_BUS_LOG, writes to stderr "
-    "one line for each frame its process sends or receives: `line`, with `{op}` one o"
-    "f `ops` and `{channel}` the frame's channel, or `content` for an upload or a rea"
-    "d of bytes; then each of `parts` there is one of, with the first `characters` of"
-    " it; then a space and the payload, as bus/log-cases.json says it is shown. A lin"
-    "e's trace is the one its frame or request travels in: for what is sent (an emit,"
-    " an upload, a read), the trace the traceparent it is sent with names; for a fram"
-    "e received, the trace it is delivered in (EVENT-BUS.md \\u00a7 Trace context on a"
-    " relayed frame). A line of what travels in no trace has no trace part. A frame r"
-    "eceived on a connection a handoff retired, which is read for lingerMs after the "
-    "new one opens (contract/TRANSPORT-HTTP.md \\u00a7 Abort discipline), is written o"
-    "nce as any received frame is, and then once more as `LINGER`: `line`, with `{cha"
-    "nnel}` the frame's channel, then a space and `lingerNote`, and nothing else. THE"
-    " SUPERVISOR writes `line` each time it starts the service, with `{time}` the mom"
-    "ent in UTC as `YYYY-MM-DDThh:mm:ssZ`, `{name}` SUPERVISE_NAME and `{count}` the "
-    "rapid failures so far, to the file SUPERVISE_EVENTS names; a service counts each"
-    ' line of that file that holds `counted` as one of its lives.","logger":{"service'
-    's":["archivist","dispatcher","gateway"],"json":{"first":["level","message"],"req'
-    'uestId":"requestId","trace":["trace_id","span_id"],"last":"timestamp"},"simple":'
-    '"{timestamp} [{LEVEL}] {message}"},"bus":{"line":"[bus {op}] {channel}","parts":'
-    '[{"part":"the frame\'s scope","text":" scope={scope}"},{"part":"the frame\'s corre'
-    'lationId","text":" cid={correlationId}","characters":8},{"part":"the trace the f'
-    'rame or request travels in","text":" trace={traceId}","characters":8}],"ops":["E'
-    'MIT","RECV","SSE","PUT","GET","LINGER"],"lingerNote":"delivered on superseded co'
-    'nnection"},"supervisor":{"line":"[supervise {time}] starting {name} (rapid failu'
-    'res so far: {count})","counted":"starting {name}"}}'
+    "n upper case and `{message}` the message, and then, when the line has any fields"
+    ", a space and the JSON object of them, `requestId` and the trace's among them. T"
+    "HE BUS LOG (EVENT-BUS.md \\u00a7 Wire format: the bus log), switched on by XYNOLO"
+    "G_BUS_LOG, writes to stderr one line for each frame its process sends or receive"
+    "s: `line`, with `{op}` one of `ops` and `{channel}` the frame's channel, or `con"
+    "tent` for an upload or a read of bytes; then each of `parts` there is one of, wi"
+    "th the first `characters` of it; then a space and the payload, as bus/log-cases."
+    "json says it is shown. A line's trace is the one its frame or request travels in"
+    ": for what is sent (an emit, an upload, a read), the trace the traceparent it is"
+    " sent with names; for a frame received, the trace it is delivered in (EVENT-BUS."
+    "md \\u00a7 Trace context on a relayed frame). A line of what travels in no trace "
+    "has no trace part. A frame received on a connection a handoff retired, which is "
+    "read for lingerMs after the new one opens (contract/TRANSPORT-HTTP.md \\u00a7 Abo"
+    "rt discipline), is written once as any received frame is, and then once more as "
+    "`LINGER`: `line`, with `{channel}` the frame's channel, then a space and `linger"
+    "Note`, and nothing else. THE SUPERVISOR writes `line` each time it starts the se"
+    "rvice, with `{time}` the moment in UTC as `YYYY-MM-DDThh:mm:ssZ`, `{name}` SUPER"
+    "VISE_NAME and `{count}` the rapid failures so far, to the file SUPERVISE_EVENTS "
+    "names; a service counts each line of that file that holds `counted` as one of it"
+    's lives.","logger":{"services":["archivist","dispatcher","gateway"],"json":{"fir'
+    'st":["level","message"],"requestId":"requestId","trace":["trace_id","span_id"],"'
+    'last":"timestamp"},"simple":"{timestamp} [{LEVEL}] {message}"},"bus":{"line":"[b'
+    'us {op}] {channel}","parts":[{"part":"the frame\'s scope","text":" scope={scope}"'
+    '},{"part":"the frame\'s correlationId","text":" cid={correlationId}","characters"'
+    ':8},{"part":"the trace the frame or request travels in","text":" trace={traceId}'
+    '","characters":8}],"ops":["EMIT","RECV","SSE","PUT","GET","LINGER"],"lingerNote"'
+    ':"delivered on superseded connection"},"supervisor":{"line":"[supervise {time}] '
+    'starting {name} (rapid failures so far: {count})","counted":"starting {name}"}}'
 )
 """protocol/specs/src/service-telemetry/log-lines.json, read as `ServiceTelemetryLogLines`."""
+
+SERVICE_TELEMETRY_MESSAGES: Final = ServiceTelemetryMessages.model_validate_json(
+    '{"$comment":"AUTHORITY for the messages more than one service logs that a reader'
+    " of its output relies on, word for word: each service's own messages.json holds "
+    "the messages it alone logs. `services` is each service that logs every row of `l"
+    "ogged`. `logged` is each such message, at its `level`, with the facts named in `"
+    "fields`, each of the form given, and the facts named in `carries` beside them. A"
+    " field's `{name}` is filled as the row's `situation` says, and nothing else in i"
+    't varies.","services":["librarian","smelter","weaver","worker"],"logged":[{"name'
+    '":"confirmed","level":"info","situation":"A knowledge base that answered `browse'
+    ":kb-requested` with the domain the service's document names for it, which the se"
+    "rvice then serves (LIBRARIAN.md \\u00a7 Boot, SMELTER.md \\u00a7 Boot, WEAVER.md \\"
+    "u00a7 Boot, WORKER-SERVICE.md R1): `{domain}` is that domain, and `{did}` the DI"
+    'D the knowledge base names the service\'s agent by.","message":"Knowledge base co'
+    'nfirmed","fields":{"domain":"{domain}","did":"{did}"},"carries":[]}]}'
+)
+"""protocol/specs/src/service-telemetry/messages.json, read as `ServiceTelemetryMessages`."""
 
 SERVICE_TELEMETRY_TELEMETRY: Final = ServiceTelemetryTelemetry.model_validate_json(
     '{"$comment":"The telemetry each Xynolog service exports over OTLP, in any langua'
@@ -952,6 +988,20 @@ SERVICE_TELEMETRY_TELEMETRY: Final = ServiceTelemetryTelemetry.model_validate_js
 )
 """protocol/specs/src/service-telemetry/telemetry.json, read as `ServiceTelemetryTelemetry`."""
 
+SMELTER_APPLIED: Final = SmelterApplied.model_validate_json(
+    '{"$comment":"AUTHORITY for the events of the record a Smelter applies (SMELTER.m'
+    "d \\u00a7 What it follows, \\u00a7 What each event does). Applying an event is doi"
+    "ng to the index, and to the anchored-text store, what SMELTER.md \\u00a7 What eac"
+    "h event does says that event does, as the Smelter takes its resource's log in or"
+    "der. `events` is each event it applies, a recorded event of bus/registry.json (a"
+    " `storedEvent` channel). Every other event of the record is taken as nothing: it"
+    " changes nothing, is not counted among the events processed, and its cursor pass"
+    'es it.","events":["yield:created","yield:cloned","yield:updated","yield:represen'
+    'tation-added","mark:archived","mark:unarchived","mark:added","mark:body-updated"'
+    ',"mark:removed","mark:entity-tag-added","mark:entity-tag-removed"]}'
+)
+"""protocol/specs/src/smelter/applied.json, read as `SmelterApplied`."""
+
 SMELTER_MESSAGES: Final = SmelterMessages.model_validate_json(
     '{"$comment":"AUTHORITY for the words of the Smelter\'s refusals and of the messag'
     "es it logs that a reader of its output relies on (SMELTER.md), word for word. A "
@@ -984,6 +1034,18 @@ SMELTER_MESSAGES: Final = SmelterMessages.model_validate_json(
     'tus}"},"carries":["slice","error"]}]}'
 )
 """protocol/specs/src/smelter/messages.json, read as `SmelterMessages`."""
+
+WEAVER_FOLDED: Final = WeaverFolded.model_validate_json(
+    '{"$comment":"AUTHORITY for the events of the record a Weaver\'s fold applies (WEA'
+    "VER.md \\u00a7 The fold). Applying an event is changing the graph as WEAVER.md \\u"
+    "00a7 The fold says that event changes it, and as weaver/fold-cases.json states i"
+    "t. `events` is each event the fold applies, a recorded event of bus/registry.jso"
+    "n (a `storedEvent` channel). Every other event of a resource's log is taken as n"
+    'othing: it changes nothing in the graph, and its cursor passes it.","events":["y'
+    'ield:created","mark:archived","mark:unarchived","mark:added","mark:removed","mar'
+    'k:body-updated","mark:entity-tag-added","mark:entity-tag-removed"]}'
+)
+"""protocol/specs/src/weaver/folded.json, read as `WeaverFolded`."""
 
 WORKER_ANSWER_FORMATS: Final = WorkerAnswerFormats.model_validate_json(
     '{"$comment":"AUTHORITY for what a Worker service asks a model to answer in (WORK'
@@ -1038,124 +1100,122 @@ WORKER_MESSAGES: Final = WorkerMessages.model_validate_json(
     "lause of WORKER-SERVICE.md names; an error no clause names is the implementation"
     "'s to word; an error that repeats what another said (the record's refusal of a r"
     "esource or of a commit, the claim's of a job the worker stopped holding) is that"
-    " one's words, not these. `logged` is each message a Worker service logs, at its "
-    "`level`, with the facts named in `fields`, each of the form given, and the facts"
-    ' named in `carries` beside them.","boot":[{"name":"unnamed","situation":"Started'
-    ' without `--config <path>` or `--config=<path>` naming a path.","bootRefusal":"u'
-    'nnamed"},{"name":"unreadable","situation":"The path names no file the service ca'
-    'n read.","bootRefusal":"unreadable"},{"name":"not-json","situation":"The file is'
-    ' not JSON.","bootRefusal":"not-json"},{"name":"invalid","situation":"The documen'
-    "t is not a WorkerConfig: `{path}` is the path as it was given, and `{reasons}` o"
-    'ne line of `reasons`, for the first way it is not.","refusal":"{path} is not a w'
-    'orker configuration document (WorkerConfig):\\n{reasons}"},{"name":"key-unset","s'
-    'ituation":"`XYNOLOG_OIDC_CLIENT_KEY` is unset or empty.","refusal":"XYNOLOG_OIDC'
-    "_CLIENT_KEY is not set in the worker's environment: a worker signs in as a servi"
-    'ce account"},{"name":"key-unreadable","situation":"`XYNOLOG_OIDC_CLIENT_KEY` is '
-    'not a PEM private key the service can read without a passphrase.","refusal":"XYN'
-    "OLOG_OIDC_CLIENT_KEY in the worker's environment is not an unencrypted PEM priva"
-    'te key"},{"name":"key-not-rsa","situation":"`XYNOLOG_OIDC_CLIENT_KEY` is a priva'
-    'te key that is not RSA.","refusal":"XYNOLOG_OIDC_CLIENT_KEY in the worker\'s envi'
-    'ronment is not an RSA key: a worker signs its assertions with RS256"},{"name":"a'
-    'pi-key-unset","situation":"An engine names, by its `apiKeyEnv`, a variable that '
-    "is unset or empty: `{knowledgeBase}` is the index of its knowledge base in `know"
-    "ledgeBases`, and `{engine}` its index in that one's `engines`, each in decimal d"
-    'igits.","refusal":"knowledgeBases[{knowledgeBase}].engines[{engine}].apiKeyEnv n'
-    'ames a variable that is not set in the worker\'s environment"},{"name":"domain-tw'
-    'ice","situation":"Two of `knowledgeBases` name one `domain`: `{later}` is the in'
-    'dex of the later, and `{earlier}` of the earlier, each in decimal digits.","refu'
-    'sal":"knowledgeBases[{later}].domain is the domain of knowledgeBases[{earlier}]:'
-    ' a worker serves a knowledge base once"},{"name":"none-admits","situation":"Ever'
-    'y knowledge base refused the service before any was confirmed.","refusal":"No kn'
-    'owledge base admits this worker: each of its knowledgeBases refused it"},{"name"'
-    ':"cannot-listen","situation":"The service cannot listen on its `port`: `{port}` '
-    "is the port, in decimal digits, and `{why}` the system's reason, which varies.\","
-    '"refusal":"Cannot listen on port {port}: {why}"}],"reasons":[{"name":"missing","'
-    'situation":"An object without a member its schema requires: `{member}` is the me'
-    'mber\'s name.","line":"  Missing required property: {member}"},{"name":"other","s'
-    'ituation":"Any other way the document is not its schema\'s: `{member}` is the nam'
-    "es on the way from the document to the member, joined by `.`, with no index of a"
-    'n array.","line":"  {member}: is not what the schema states"}],"job":{"mark":"ma'
-    'rk ({motivation})","yield":"yield"},"errors":[{"name":"unextractable","situation'
-    '":"A job on a resource whose media type has no text the worker can read: `{resou'
-    'rceId}` is the resource, and `{mediaType}` its media type.","error":"Cannot run '
-    "{job} on resource {resourceId}: media type '{mediaType}' has no extractable text"
-    ' to analyze"},{"name":"not-settled","situation":"A job on a resource whose ancho'
-    'red text the Smelter has not yet settled: `{resourceId}` is the resource.","erro'
-    'r":"Anchored text not yet derived for resource {resourceId} \\u2014 Smelter has n'
-    'ot settled; retrying"},{"name":"anchored-declined","situation":"A job on a resou'
-    "rce the anchored-text consult declines: `{resourceId}` is the resource, and `{de"
-    'clined}` what the consult answered, `no-map` or `unknown`.","error":"Cannot run '
-    "{job} on resource {resourceId}: anchored-text consult returned '{declined}'\"},{\""
-    'name":"not-served","situation":"A job of a motivation the engine that took it do'
-    'es not serve.","error":"Worker not configured for job: {job}"},{"name":"no-proce'
-    'ssor","situation":"A tagging job handed over without the schema it names.","erro'
-    'r":"No processor for job: {job}"},{"name":"window-too-small","situation":"A mode'
-    "l whose window leaves a piece 64 tokens or fewer: `{contextTokens}` is the windo"
-    "w, `{scaffoldTokens}` the tokens of the prompt without its piece, and `{inputBud"
-    'get}` what is left, each in decimal digits.","error":"Inference window too small'
-    " for detection: context {contextTokens} tokens minus scaffold {scaffoldTokens} l"
-    "eaves an input budget of {inputBudget} (need > 64). Use a model with a larger co"
-    'ntext window or reduce the prompt scaffold."},{"name":"ollama-refused","situatio'
-    'n":"An Ollama engine\'s generation refused: `{status}` is the status, and `{body}'
-    '` the body, as it was sent.","error":"Ollama API error ({status}): {body}"},{"na'
-    'me":"anthropic-refused","situation":"An Anthropic engine\'s request refused: `{sa'
-    "id}` is what its client says of the refusal, which varies, and carries the refus"
-    'al\'s status and the words of its body\'s `error.message`.","error":"{said}"},{"na'
-    'me":"unreadable","situation":"An answer that cannot be read: `{detail}` is one o'
-    "f `details`, and `{stopReason}` why the model stopped, `end_turn` where an Ollam"
-    'a engine\'s says `stop`.","error":"Structured response could not be read: {detail'
-    '} (stop_reason: {stopReason})"},{"name":"wait-stated","situation":"A refusal who'
-    "se stated wait is over 120 seconds: `{failure}` is the refusal's error, `anthrop"
-    'ic-refused` or `anthropic-limits-refused`, and `{said}` one of `waits`.","error"'
-    ':"{failure}; the provider said to wait ({said}), which is longer than the 120 se'
-    'conds this driver waits"},{"name":"withheld","situation":"An answer the provider'
-    " withheld: `{why}` is ` ({category})` where it states a category and `: {explana"
-    "tion}` where it states an explanation, in that order, each left out where it sta"
-    'tes none.","error":"The provider withheld its answer: refusal{why}"},{"name":"no'
-    '-structured-outputs","situation":"A mark job on an Anthropic model the Models AP'
-    'I does not report strict structured outputs for: `{model}` is the model.","error'
-    "\":\"Model '{model}' does not report support for strict structured outputs (Models"
-    " API capabilities.structured_outputs). It is refused: a generation the provider "
-    "does not hold to the schema can come back unreadable. Give the agent that does t"
-    'his work a model that reports supported: true."},{"name":"ollama-limits-refused"'
-    ',"situation":"`/api/show` refused: `{model}` is the model, `{status}` the status'
-    ', and `{said}` the body, as it was sent.","error":"Failed to discover model limi'
-    "ts for '{model}' from Ollama's /api/show: refused with status {status}: {said}\"}"
-    ',{"name":"anthropic-limits-refused","situation":"The Models API refused: `{model'
-    "}` is the model, `{status}` the status, and `{said}` what `anthropic-refused` sa"
-    'ys of the refusal.","error":"Failed to discover model limits for \'{model}\' from '
-    'the Models API: refused with status {status}: {said}"},{"name":"no-context-lengt'
-    'h","situation":"`/api/show` answered with no context length: `{model}` is the mo'
-    'del.","error":"/api/show reports no context length for \'{model}\'"},{"name":"unsu'
-    'pported-output","situation":"A yield job for a media type the worker does not ge'
-    "nerate: `{mediaType}` is the job's `outputMediaType`, and `{generatable}` each m"
-    "edia type media-types/registry.json says is generatable, in its order, joined by"
-    ' ` or `.","error":"Unsupported outputMediaType for generation: {mediaType}. Gene'
-    'ration produces {generatable}."},{"name":"over-window","situation":"A yield job '
-    "whose prompt and length are together over its model's window: `{promptTokens}` i"
-    "s the tokens of the prompt, `{maxTokens}` the job's `maxTokens`, `{model}` the m"
-    'odel, and `{contextTokens}` its window, each number in decimal digits.","error":'
-    '"The prompt (~{promptTokens} tokens) and the {maxTokens} tokens asked for are to'
-    "gether over the context window of '{model}' ({contextTokens} tokens)\"}],\"details"
-    '":[{"name":"not-json","situation":"An answer that is not JSON.","detail":"respon'
-    'se is not valid JSON"},{"name":"not-array","situation":"An answer that is JSON a'
-    "nd not an array: `{kind}` is what it is, `object`, `string`, `number`, `boolean`"
-    ' or `null`.","detail":"parsed to {kind}, not an array"},{"name":"empty","situati'
-    'on":"An answer with no text.","detail":"response is empty"}],"waits":[{"name":"s'
-    'econds","situation":"A `retry-after` of `{seconds}`, as it was sent.","said":"re'
-    'try-after: {seconds}"},{"name":"milliseconds","situation":"A `retry-after-ms` of'
-    ' `{milliseconds}`, as it was sent.","said":"retry-after-ms: {milliseconds}"}],"l'
-    'ogged":[{"name":"confirmed","level":"info","situation":"A knowledge base confirm'
-    'ed: `{domain}` is its domain, and `{did}` the DID it names the worker by.","mess'
-    'age":"Knowledge base confirmed","fields":{"domain":"{domain}","did":"{did}"},"ca'
-    'rries":[]},{"name":"refused","level":"error","situation":"A knowledge base that '
-    'refused the worker: `{domain}` is its domain. `reason` says why.","message":"Kno'
-    'wledge base refused the worker","fields":{"domain":"{domain}"},"carries":["reaso'
-    'n"]},{"name":"trouble","level":"warn","situation":"A knowledge base in trouble, '
-    "which the worker starts again: `{domain}` is its domain. `error` says what the t"
-    'rouble was, and `waitMs` how long it waits, in milliseconds.","message":"Knowled'
-    'ge base in trouble \\u2014 starting it again","fields":{"domain":"{domain}"},"car'
-    'ries":["error","waitMs"]}]}'
+    " one's words, not these. `logged` is each message a Worker service logs that no "
+    "other service logs, at its `level`, with the facts named in `fields`, each of th"
+    "e form given, and the facts named in `carries` beside them. A message other serv"
+    'ices log too, such as `confirmed`, is service-telemetry/messages.json\'s.","boot"'
+    ':[{"name":"unnamed","situation":"Started without `--config <path>` or `--config='
+    '<path>` naming a path.","bootRefusal":"unnamed"},{"name":"unreadable","situation'
+    '":"The path names no file the service can read.","bootRefusal":"unreadable"},{"n'
+    'ame":"not-json","situation":"The file is not JSON.","bootRefusal":"not-json"},{"'
+    'name":"invalid","situation":"The document is not a WorkerConfig: `{path}` is the'
+    " path as it was given, and `{reasons}` one line of `reasons`, for the first way "
+    'it is not.","refusal":"{path} is not a worker configuration document (WorkerConf'
+    'ig):\\n{reasons}"},{"name":"key-unset","situation":"`XYNOLOG_OIDC_CLIENT_KEY` is '
+    'unset or empty.","refusal":"XYNOLOG_OIDC_CLIENT_KEY is not set in the worker\'s e'
+    'nvironment: a worker signs in as a service account"},{"name":"key-unreadable","s'
+    'ituation":"`XYNOLOG_OIDC_CLIENT_KEY` is not a PEM private key the service can re'
+    'ad without a passphrase.","refusal":"XYNOLOG_OIDC_CLIENT_KEY in the worker\'s env'
+    'ironment is not an unencrypted PEM private key"},{"name":"key-not-rsa","situatio'
+    'n":"`XYNOLOG_OIDC_CLIENT_KEY` is a private key that is not RSA.","refusal":"XYNO'
+    "LOG_OIDC_CLIENT_KEY in the worker's environment is not an RSA key: a worker sign"
+    's its assertions with RS256"},{"name":"api-key-unset","situation":"An engine nam'
+    "es, by its `apiKeyEnv`, a variable that is unset or empty: `{knowledgeBase}` is "
+    "the index of its knowledge base in `knowledgeBases`, and `{engine}` its index in"
+    ' that one\'s `engines`, each in decimal digits.","refusal":"knowledgeBases[{knowl'
+    "edgeBase}].engines[{engine}].apiKeyEnv names a variable that is not set in the w"
+    'orker\'s environment"},{"name":"domain-twice","situation":"Two of `knowledgeBases'
+    "` name one `domain`: `{later}` is the index of the later, and `{earlier}` of the"
+    ' earlier, each in decimal digits.","refusal":"knowledgeBases[{later}].domain is '
+    'the domain of knowledgeBases[{earlier}]: a worker serves a knowledge base once"}'
+    ',{"name":"none-admits","situation":"Every knowledge base refused the service bef'
+    'ore any was confirmed.","refusal":"No knowledge base admits this worker: each of'
+    ' its knowledgeBases refused it"},{"name":"cannot-listen","situation":"The servic'
+    "e cannot listen on its `port`: `{port}` is the port, in decimal digits, and `{wh"
+    'y}` the system\'s reason, which varies.","refusal":"Cannot listen on port {port}:'
+    ' {why}"}],"reasons":[{"name":"missing","situation":"An object without a member i'
+    'ts schema requires: `{member}` is the member\'s name.","line":"  Missing required'
+    ' property: {member}"},{"name":"other","situation":"Any other way the document is'
+    " not its schema's: `{member}` is the names on the way from the document to the m"
+    'ember, joined by `.`, with no index of an array.","line":"  {member}: is not wha'
+    't the schema states"}],"job":{"mark":"mark ({motivation})","yield":"yield"},"err'
+    'ors":[{"name":"unextractable","situation":"A job on a resource whose media type '
+    "has no text the worker can read: `{resourceId}` is the resource, and `{mediaType"
+    '}` its media type.","error":"Cannot run {job} on resource {resourceId}: media ty'
+    'pe \'{mediaType}\' has no extractable text to analyze"},{"name":"not-settled","sit'
+    'uation":"A job on a resource whose anchored text the Smelter has not yet settled'
+    ': `{resourceId}` is the resource.","error":"Anchored text not yet derived for re'
+    'source {resourceId} \\u2014 Smelter has not settled; retrying"},{"name":"anchored'
+    '-declined","situation":"A job on a resource the anchored-text consult declines: '
+    "`{resourceId}` is the resource, and `{declined}` what the consult answered, `no-"
+    'map` or `unknown`.","error":"Cannot run {job} on resource {resourceId}: anchored'
+    '-text consult returned \'{declined}\'"},{"name":"not-served","situation":"A job of'
+    ' a motivation the engine that took it does not serve.","error":"Worker not confi'
+    'gured for job: {job}"},{"name":"no-processor","situation":"A tagging job handed '
+    'over without the schema it names.","error":"No processor for job: {job}"},{"name'
+    '":"window-too-small","situation":"A model whose window leaves a piece 64 tokens '
+    "or fewer: `{contextTokens}` is the window, `{scaffoldTokens}` the tokens of the "
+    "prompt without its piece, and `{inputBudget}` what is left, each in decimal digi"
+    'ts.","error":"Inference window too small for detection: context {contextTokens} '
+    "tokens minus scaffold {scaffoldTokens} leaves an input budget of {inputBudget} ("
+    "need > 64). Use a model with a larger context window or reduce the prompt scaffo"
+    'ld."},{"name":"ollama-refused","situation":"An Ollama engine\'s generation refuse'
+    'd: `{status}` is the status, and `{body}` the body, as it was sent.","error":"Ol'
+    'lama API error ({status}): {body}"},{"name":"anthropic-refused","situation":"An '
+    "Anthropic engine's request refused: `{said}` is what its client says of the refu"
+    "sal, which varies, and carries the refusal's status and the words of its body's "
+    '`error.message`.","error":"{said}"},{"name":"unreadable","situation":"An answer '
+    "that cannot be read: `{detail}` is one of `details`, and `{stopReason}` why the "
+    'model stopped, `end_turn` where an Ollama engine\'s says `stop`.","error":"Struct'
+    'ured response could not be read: {detail} (stop_reason: {stopReason})"},{"name":'
+    '"wait-stated","situation":"A refusal whose stated wait is over 120 seconds: `{fa'
+    "ilure}` is the refusal's error, `anthropic-refused` or `anthropic-limits-refused"
+    '`, and `{said}` one of `waits`.","error":"{failure}; the provider said to wait ('
+    '{said}), which is longer than the 120 seconds this driver waits"},{"name":"withh'
+    'eld","situation":"An answer the provider withheld: `{why}` is ` ({category})` wh'
+    "ere it states a category and `: {explanation}` where it states an explanation, i"
+    'n that order, each left out where it states none.","error":"The provider withhel'
+    'd its answer: refusal{why}"},{"name":"no-structured-outputs","situation":"A mark'
+    " job on an Anthropic model the Models API does not report strict structured outp"
+    'uts for: `{model}` is the model.","error":"Model \'{model}\' does not report suppo'
+    "rt for strict structured outputs (Models API capabilities.structured_outputs). I"
+    "t is refused: a generation the provider does not hold to the schema can come bac"
+    "k unreadable. Give the agent that does this work a model that reports supported:"
+    ' true."},{"name":"ollama-limits-refused","situation":"`/api/show` refused: `{mod'
+    "el}` is the model, `{status}` the status, and `{said}` the body, as it was sent."
+    '","error":"Failed to discover model limits for \'{model}\' from Ollama\'s /api/show'
+    ': refused with status {status}: {said}"},{"name":"anthropic-limits-refused","sit'
+    'uation":"The Models API refused: `{model}` is the model, `{status}` the status, '
+    'and `{said}` what `anthropic-refused` says of the refusal.","error":"Failed to d'
+    "iscover model limits for '{model}' from the Models API: refused with status {sta"
+    'tus}: {said}"},{"name":"no-context-length","situation":"`/api/show` answered wit'
+    'h no context length: `{model}` is the model.","error":"/api/show reports no cont'
+    'ext length for \'{model}\'"},{"name":"unsupported-output","situation":"A yield job'
+    " for a media type the worker does not generate: `{mediaType}` is the job's `outp"
+    "utMediaType`, and `{generatable}` each media type media-types/registry.json says"
+    ' is generatable, in its order, joined by ` or `.","error":"Unsupported outputMed'
+    'iaType for generation: {mediaType}. Generation produces {generatable}."},{"name"'
+    ':"over-window","situation":"A yield job whose prompt and length are together ove'
+    "r its model's window: `{promptTokens}` is the tokens of the prompt, `{maxTokens}"
+    "` the job's `maxTokens`, `{model}` the model, and `{contextTokens}` its window, "
+    'each number in decimal digits.","error":"The prompt (~{promptTokens} tokens) and'
+    " the {maxTokens} tokens asked for are together over the context window of '{mode"
+    'l}\' ({contextTokens} tokens)"}],"details":[{"name":"not-json","situation":"An an'
+    'swer that is not JSON.","detail":"response is not valid JSON"},{"name":"not-arra'
+    'y","situation":"An answer that is JSON and not an array: `{kind}` is what it is,'
+    ' `object`, `string`, `number`, `boolean` or `null`.","detail":"parsed to {kind},'
+    ' not an array"},{"name":"empty","situation":"An answer with no text.","detail":"'
+    'response is empty"}],"waits":[{"name":"seconds","situation":"A `retry-after` of '
+    '`{seconds}`, as it was sent.","said":"retry-after: {seconds}"},{"name":"millisec'
+    'onds","situation":"A `retry-after-ms` of `{milliseconds}`, as it was sent.","sai'
+    'd":"retry-after-ms: {milliseconds}"}],"logged":[{"name":"refused","level":"error'
+    '","situation":"A knowledge base that refused the worker: `{domain}` is its domai'
+    'n. `reason` says why.","message":"Knowledge base refused the worker","fields":{"'
+    'domain":"{domain}"},"carries":["reason"]},{"name":"trouble","level":"warn","situ'
+    'ation":"A knowledge base in trouble, which the worker starts again: `{domain}` i'
+    "s its domain. `error` says what the trouble was, and `waitMs` how long it waits,"
+    ' in milliseconds.","message":"Knowledge base in trouble \\u2014 starting it again'
+    '","fields":{"domain":"{domain}"},"carries":["error","waitMs"]}]}'
 )
 """protocol/specs/src/worker/messages.json, read as `WorkerMessages`."""
 
@@ -1233,11 +1293,15 @@ SERVICE_TABLES: Final[Mapping[str, WireModel]] = MappingProxyType(
         "jobs/budgets.json": JOBS_BUDGETS,
         "jobs/storage.json": JOBS_STORAGE,
         "librarian/answer-formats.json": LIBRARIAN_ANSWER_FORMATS,
+        "librarian/followed.json": LIBRARIAN_FOLLOWED,
         "service-environment/boot-refusals.json": SERVICE_ENVIRONMENT_BOOT_REFUSALS,
         "service-environment/variables.json": SERVICE_ENVIRONMENT_VARIABLES,
         "service-telemetry/log-lines.json": SERVICE_TELEMETRY_LOG_LINES,
+        "service-telemetry/messages.json": SERVICE_TELEMETRY_MESSAGES,
         "service-telemetry/telemetry.json": SERVICE_TELEMETRY_TELEMETRY,
+        "smelter/applied.json": SMELTER_APPLIED,
         "smelter/messages.json": SMELTER_MESSAGES,
+        "weaver/folded.json": WEAVER_FOLDED,
         "worker/answer-formats.json": WORKER_ANSWER_FORMATS,
         "worker/messages.json": WORKER_MESSAGES,
         "bus/reply-bounds.json": BUS_REPLY_BOUNDS,

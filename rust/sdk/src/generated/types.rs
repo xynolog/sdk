@@ -15025,6 +15025,19 @@ impl LibrarianEngineConfig {
 schema!(LibrarianEngineConfig);
 held!(LibrarianEngineConfig);
 
+/// librarian/followed.json: the signals a Librarian follows.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct LibrarianFollowed {
+    /// The rule the table states, in prose.
+    #[serde(rename = "$comment")]
+    pub _comment: String,
+    /// Each signal the Librarian follows.
+    pub signals: Vec<String>,
+}
+
+schema!(LibrarianFollowed);
+
 /// The Librarian's health answer (LIBRARIAN.md § Health). Its port opens last, after it has begun to take requests from the bus, so a Librarian whose health answers is answering.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
@@ -20778,6 +20791,21 @@ pub struct ServiceTelemetryLogLinesSupervisor {
     pub counted: String,
 }
 
+/// service-telemetry/messages.json: the words of the messages more than one service logs that a reader relies on.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ServiceTelemetryMessages {
+    /// The rule the table states, in prose.
+    #[serde(rename = "$comment")]
+    pub _comment: String,
+    /// The services that log every message of `logged`.
+    pub services: Vec<ServiceTelemetryTelemetrySpansItemServicesItem>,
+    /// Each message every one of `services` logs.
+    pub logged: Vec<SmelterMessagesLoggedItem>,
+}
+
+schema!(ServiceTelemetryMessages);
+
 /// service-telemetry/telemetry.json: the telemetry each Xynolog service exports over OTLP: its spans and metrics, the services that export each, and the attributes each carries.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
@@ -21806,6 +21834,19 @@ impl SmeltSettledReason {
         }
     }
 }
+
+/// smelter/applied.json: the events of the record a Smelter applies.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct SmelterApplied {
+    /// The rule the table states, in prose.
+    #[serde(rename = "$comment")]
+    pub _comment: String,
+    /// Each event the Smelter applies.
+    pub events: Vec<String>,
+}
+
+schema!(SmelterApplied);
 
 /// The two numbers a text is cut by before it is embedded, both in tokens, a token being taken as four code points.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -24636,6 +24677,19 @@ pub struct WeaverConfig {
 
 schema!(WeaverConfig);
 held!(WeaverConfig);
+
+/// weaver/folded.json: the events of the record a Weaver's fold applies.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct WeaverFolded {
+    /// The rule the table states, in prose.
+    #[serde(rename = "$comment")]
+    pub _comment: String,
+    /// Each event the Weaver's fold applies.
+    pub events: Vec<String>,
+}
+
+schema!(WeaverFolded);
 
 /// The Weaver's health answer (WEAVER.md § Health). `status` is `ok` whenever the Weaver answers: it says nothing of whether the Weaver can reach the gateway or the graph.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]

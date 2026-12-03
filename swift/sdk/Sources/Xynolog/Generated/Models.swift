@@ -16339,6 +16339,26 @@ extension LibrarianEngineConfig: Held {
   public static var heldShape: Shape { Shape(ref: "LibrarianEngineConfig") }
 }
 
+public struct LibrarianFollowed: Codable, Sendable, Hashable {
+  public var comment: String
+  public var signals: [String]
+  public init(comment: String, signals: [String]) {
+    self.comment = comment
+    self.signals = signals
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["$comment", "signals"], in: "LibrarianFollowed")
+    self.comment = try c.value("$comment")
+    self.signals = try c.value("signals")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.comment, as: "$comment")
+    try c.encode(self.signals, as: "signals")
+  }
+}
+
 public struct LibrarianHealth: Codable, Sendable, Hashable {
   public let status: LibrarianHealthStatus
   public var kb: KbDid
@@ -22299,6 +22319,33 @@ public struct ServiceTelemetryLogLinesSupervisor: Codable, Sendable, Hashable {
   }
 }
 
+public struct ServiceTelemetryMessages: Codable, Sendable, Hashable {
+  public var comment: String
+  public var services: [ServiceTelemetryTelemetrySpansItemServicesItem]
+  public var logged: [SmelterMessagesLoggedItem]
+  public init(
+    comment: String, services: [ServiceTelemetryTelemetrySpansItemServicesItem],
+    logged: [SmelterMessagesLoggedItem]
+  ) {
+    self.comment = comment
+    self.services = services
+    self.logged = logged
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["$comment", "services", "logged"], in: "ServiceTelemetryMessages")
+    self.comment = try c.value("$comment")
+    self.services = try c.value("services")
+    self.logged = try c.value("logged")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.comment, as: "$comment")
+    try c.encode(self.services, as: "services")
+    try c.encode(self.logged, as: "logged")
+  }
+}
+
 public struct ServiceTelemetryTelemetry: Codable, Sendable, Hashable {
   public var comment: String
   public var sdk: [ServiceTelemetryTelemetrySpansItemServicesItem: [String]]
@@ -23399,6 +23446,26 @@ public enum SmeltSettledReason: String, Codable, Sendable, CaseIterable {
   case encrypted = "encrypted"
   case corrupt = "corrupt"
   case tooLarge = "too-large"
+}
+
+public struct SmelterApplied: Codable, Sendable, Hashable {
+  public var comment: String
+  public var events: [String]
+  public init(comment: String, events: [String]) {
+    self.comment = comment
+    self.events = events
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["$comment", "events"], in: "SmelterApplied")
+    self.comment = try c.value("$comment")
+    self.events = try c.value("events")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.comment, as: "$comment")
+    try c.encode(self.events, as: "events")
+  }
 }
 
 public struct SmelterChunking: Codable, Sendable, Hashable {
@@ -26134,6 +26201,26 @@ public struct WeaverConfig: Codable, Sendable, Hashable {
 
 extension WeaverConfig: Held {
   public static var heldShape: Shape { Shape(ref: "WeaverConfig") }
+}
+
+public struct WeaverFolded: Codable, Sendable, Hashable {
+  public var comment: String
+  public var events: [String]
+  public init(comment: String, events: [String]) {
+    self.comment = comment
+    self.events = events
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["$comment", "events"], in: "WeaverFolded")
+    self.comment = try c.value("$comment")
+    self.events = try c.value("events")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.comment, as: "$comment")
+    try c.encode(self.events, as: "events")
+  }
 }
 
 public struct WeaverHealth: Codable, Sendable, Hashable {

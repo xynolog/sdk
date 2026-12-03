@@ -8,6 +8,17 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- Protocol 0900589 (protocol#158): the services' followed and applied channels
+  are tables, `service_tables::librarian_followed()`,
+  `service_tables::smelter_applied()` and `service_tables::weaver_folded()`,
+  and the messages more than one service logs are
+  `service_tables::service_telemetry_messages()`. A confirmed knowledge base
+  is logged from that shared row, so
+  `service_texts::service_telemetry_messages_logged_confirmed_fields_domain`
+  and its `did` beside it take the place of
+  `worker_messages_logged_confirmed_fields_domain` and its `did`. The logger's
+  simple line states its {message}, so
+  `service_texts::service_telemetry_log_lines_logger_simple` fills it.
 - `service_texts`: a function for each text of the services' tables that is
   filled, beside `service_tables`. Each of the text's placeholders is a
   parameter, in the order they appear, and the function answers the text

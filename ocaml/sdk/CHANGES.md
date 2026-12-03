@@ -8,6 +8,17 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- Protocol 0900589 (protocol#158): the services' followed and applied channels
+  are tables, `Service_tables.Librarian_followed.table`,
+  `Service_tables.Smelter_applied.table` and
+  `Service_tables.Weaver_folded.table`, and the messages more than one service
+  logs are `Service_tables.Service_telemetry_messages.table`. A confirmed
+  knowledge base is logged from that shared row, so
+  `Service_texts.service_telemetry_messages_logged_confirmed_fields_domain`
+  and its `did` beside it take the place of
+  `worker_messages_logged_confirmed_fields_domain` and its `did`. The logger's
+  simple line states its {message}, so
+  `Service_texts.service_telemetry_log_lines_logger_simple` fills it.
 - `Service_texts`: a function for each text of the services' tables that is
   filled, beside `Service_tables`. Each of the text's placeholders is a
   labelled argument (`archivist_messages_refusals_unassigned_job ~channel
@@ -136,6 +147,17 @@ the coming release's, and gathers its changes as they land.
   it was asked about is, before the session is ready.
 
 ### Changed
+
+- **Breaking:** the gather, mark and yield state units hold their types, as
+  the other eight SDKs' do, where each held raw JSON. `State_units.Gather`'s
+  `context` and `resource_context` hold a `Records.Gathered_context.t`, and
+  its `error` and `resource_error` the request's `Request_failure.t`, its
+  code and message. `State_units.Mark.progress` and
+  `State_units.Yield.progress` hold a `Records.Job_progress.t`, and
+  `State_units.Yield.outcome` the `Records.Yield_job_done.t` a run made: a
+  run its job declined has no outcome, where the unit held the decline. The
+  gather unit asks `Client.Gather`, so a gather of a resource takes its
+  options' defaults from there.
 
 - A delegation that fails reads what it fails with from the job's typed
   status (`Records.Job_status_response`), and one that stalls fails with no

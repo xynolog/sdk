@@ -8,6 +8,14 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- Protocol 0900589 (protocol#158): the services' followed and applied channels
+  are tables, `librarianFollowed`, `smelterApplied` and `weaverFolded`, and
+  the messages more than one service logs are `serviceTelemetryMessages`. A
+  confirmed knowledge base is logged from that shared row, so
+  `serviceTelemetryMessagesLoggedConfirmedFieldsDomain` and its `did` beside
+  it take the place of `workerMessagesLoggedConfirmedFieldsDomain` and its
+  `did`. The logger's simple line states its {message}, so
+  `serviceTelemetryLogLinesLoggerSimple` fills it.
 - A function for each text of the services' tables that is filled, beside
   the tables. Each of the text's placeholders is a labelled parameter, in the
   order they appear: `archivistMessagesRefusalsUnassignedJob(channel:jobId:

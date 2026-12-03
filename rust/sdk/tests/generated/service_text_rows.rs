@@ -31,7 +31,7 @@ pub struct Numbered {
 /// Every text's function, called with each placeholder its own name and a number in the digits its table states, beside the table and the place of the text it fills.
 ///
 /// Each that takes no number.
-pub fn rows() -> [Row; 153] {
+pub fn rows() -> [Row; 154] {
     [
         Row {
             function: "archivist_layout_event_stream_path",
@@ -694,6 +694,16 @@ pub fn rows() -> [Row; 153] {
             filled: service_environment_boot_refusals_members_other("{pointer}", "{why}"),
         },
         Row {
+            function: "service_telemetry_log_lines_logger_simple",
+            table: "service-telemetry/log-lines.json",
+            place: &["logger", "simple"],
+            filled: service_telemetry_log_lines_logger_simple(
+                "{timestamp}",
+                "{LEVEL}",
+                "{message}",
+            ),
+        },
+        Row {
             function: "service_telemetry_log_lines_supervisor_line",
             table: "service-telemetry/log-lines.json",
             place: &["supervisor", "line"],
@@ -704,6 +714,18 @@ pub fn rows() -> [Row; 153] {
             table: "service-telemetry/log-lines.json",
             place: &["supervisor", "counted"],
             filled: service_telemetry_log_lines_supervisor_counted("{name}"),
+        },
+        Row {
+            function: "service_telemetry_messages_logged_confirmed_fields_domain",
+            table: "service-telemetry/messages.json",
+            place: &["logged", "0", "fields", "domain"],
+            filled: service_telemetry_messages_logged_confirmed_fields_domain("{domain}"),
+        },
+        Row {
+            function: "service_telemetry_messages_logged_confirmed_fields_did",
+            table: "service-telemetry/messages.json",
+            place: &["logged", "0", "fields", "did"],
+            filled: service_telemetry_messages_logged_confirmed_fields_did("{did}"),
         },
         Row {
             function: "service_telemetry_telemetry_resource_service_name",
@@ -981,27 +1003,15 @@ pub fn rows() -> [Row; 153] {
             filled: worker_messages_waits_milliseconds("{milliseconds}"),
         },
         Row {
-            function: "worker_messages_logged_confirmed_fields_domain",
-            table: "worker/messages.json",
-            place: &["logged", "0", "fields", "domain"],
-            filled: worker_messages_logged_confirmed_fields_domain("{domain}"),
-        },
-        Row {
-            function: "worker_messages_logged_confirmed_fields_did",
-            table: "worker/messages.json",
-            place: &["logged", "0", "fields", "did"],
-            filled: worker_messages_logged_confirmed_fields_did("{did}"),
-        },
-        Row {
             function: "worker_messages_logged_refused_fields_domain",
             table: "worker/messages.json",
-            place: &["logged", "1", "fields", "domain"],
+            place: &["logged", "0", "fields", "domain"],
             filled: worker_messages_logged_refused_fields_domain("{domain}"),
         },
         Row {
             function: "worker_messages_logged_trouble_fields_domain",
             table: "worker/messages.json",
-            place: &["logged", "2", "fields", "domain"],
+            place: &["logged", "1", "fields", "domain"],
             filled: worker_messages_logged_trouble_fields_domain("{domain}"),
         },
     ]

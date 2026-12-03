@@ -8601,6 +8601,13 @@ export interface tables {
     $comment: string;
     formats: LibrarianAnswerFormatsFormatsItem[];
   };
+  /** librarian/followed.json: the signals a Librarian follows. */
+  LibrarianFollowed: {
+    /** The rule the table states, in prose. */
+    $comment: string;
+    /** Each signal the Librarian follows. */
+    signals: string[];
+  };
   /**
    * retry/rules.json: what each of the five retry rules retries, as sets.
    * retry/cases.json's rows are examples of them.
@@ -8679,6 +8686,18 @@ export interface tables {
     supervisor: ServiceTelemetryLogLinesSupervisor;
   };
   /**
+   * service-telemetry/messages.json: the words of the messages more than one
+   * service logs that a reader relies on.
+   */
+  ServiceTelemetryMessages: {
+    /** The rule the table states, in prose. */
+    $comment: string;
+    /** The services that log every message of `logged`. */
+    services: ServiceTelemetryTelemetrySpansItemServicesItem[];
+    /** Each message every one of `services` logs. */
+    logged: SmelterMessagesLoggedItem[];
+  };
+  /**
    * service-telemetry/telemetry.json: the telemetry each Xynolog service
    * exports over OTLP: its spans and metrics, the services that export each,
    * and the attributes each carries.
@@ -8698,6 +8717,13 @@ export interface tables {
     spans: ServiceTelemetryTelemetrySpansItem[];
     metrics: ServiceTelemetryTelemetryMetricsItem[];
   };
+  /** smelter/applied.json: the events of the record a Smelter applies. */
+  SmelterApplied: {
+    /** The rule the table states, in prose. */
+    $comment: string;
+    /** Each event the Smelter applies. */
+    events: string[];
+  };
   /**
    * smelter/messages.json: the words of the Smelter's refusals, and of the
    * messages it logs that a reader relies on.
@@ -8709,6 +8735,13 @@ export interface tables {
     refusals: SmelterMessagesRefusalsItem[];
     /** Each message the Smelter logs that a reader of its output relies on. */
     logged: SmelterMessagesLoggedItem[];
+  };
+  /** weaver/folded.json: the events of the record a Weaver's fold applies. */
+  WeaverFolded: {
+    /** The rule the table states, in prose. */
+    $comment: string;
+    /** Each event the Weaver's fold applies. */
+    events: string[];
   };
   /**
    * worker/answer-formats.json: the element of the array each kind of detection
@@ -13080,6 +13113,30 @@ export type ServiceTelemetryLogLinesSupervisor = {
   counted: string;
 };
 
+export type SmelterMessagesLoggedItem = {
+  /** The situation's name. */
+  name: string;
+  level: components['schemas']['LogLevel'];
+  /**
+   * When it is written, what fills each `{name}` of its fields, and what each
+   * fact it carries says.
+   */
+  situation: string;
+  /** The line's message, word for word. */
+  message: string;
+  /**
+   * The facts the line is logged with whose form is stated, by name: each a
+   * text whose `{name}` is filled as the row's `situation` says. A fact that is
+   * a number is its decimal digits.
+   */
+  fields: { [key: string]: string };
+  /**
+   * The facts the line is logged with beside `fields`, whose value the row's
+   * `situation` says and whose form is not stated. The line may carry others.
+   */
+  carries: string[];
+};
+
 /**
  * An attribute of the resource the services' spans and metrics are exported
  * under.
@@ -13202,30 +13259,6 @@ export type SmelterMessagesRefusalsItem = {
    * `situation` names, and nothing else in it varies.
    */
   message: string;
-};
-
-export type SmelterMessagesLoggedItem = {
-  /** The situation's name. */
-  name: string;
-  level: components['schemas']['LogLevel'];
-  /**
-   * When it is written, what fills each `{name}` of its fields, and what each
-   * fact it carries says.
-   */
-  situation: string;
-  /** The line's message, word for word. */
-  message: string;
-  /**
-   * The facts the line is logged with whose form is stated, by name: each a
-   * text whose `{name}` is filled as the row's `situation` says. A fact that is
-   * a number is its decimal digits.
-   */
-  fields: { [key: string]: string };
-  /**
-   * The facts the line is logged with beside `fields`, whose value the row's
-   * `situation` says and whose form is not stated. The line may carry others.
-   */
-  carries: string[];
 };
 
 export type WorkerAnswerFormatsFormatsItem = {
