@@ -152,6 +152,42 @@ public sealed class SignInStoreTests
     }
 
     [Fact]
+    public async Task AKeepNeverWritesOverAFileTheLayoutRefuses()
+    {
+        using var table = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "specs/sign-in-store/cases.json")));
+        var signIn = new StoredSession
+        {
+            Access = new AccessToken(TokenTests.Jwt(new { iss = "https://issuer.example", email = "alice@example.com", exp = 2000000000 })),
+            Refresh = "refresh-1",
+            ClientId = SignInPolicy.ScriptClientId,
+            TokenEndpoint = "https://issuer.example/token",
+        };
+        var failures = new List<string>();
+        foreach (var row in table.RootElement.GetProperty("layout").EnumerateArray().Where(row => row.GetProperty("written").ValueKind == JsonValueKind.Null))
+        {
+            var why = row.GetProperty("why").GetString();
+            var read = Encoding.UTF8.GetBytes(row.GetProperty("read").GetString() ?? throw new InvalidOperationException("Missing read"));
+            var directory = Path.Combine(Path.GetTempPath(), "xynolog store " + Guid.NewGuid());
+            try
+            {
+                var store = new SignInStore(directory);
+                StorePermissions.CreateDirectory(directory);
+                await File.WriteAllBytesAsync(store.FilePath, read);
+                if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(store.FilePath, StorePermissions.FileMode);
+                Exception? refused = null;
+                try { await store.Entry("stack").KeepAsync(signIn); }
+                catch (Exception exception) { refused = exception; }
+                if (refused is null) failures.Add(why + ": the keep succeeded");
+                var after = await File.ReadAllBytesAsync(store.FilePath);
+                if (!after.SequenceEqual(read)) failures.Add(why + ": tokens.json is now " + Encoding.UTF8.GetString(after));
+                if (File.Exists(store.FilePath + ".tmp")) failures.Add(why + ": a temporary file is left");
+            }
+            finally { if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true); }
+        }
+        Assert.True(failures.Count == 0, string.Join("\n", failures));
+    }
+
+    [Fact]
     public async Task AnEntryWhoseAccessTokenIsEmptyIsNoSignIn()
     {
         var directory = Path.Combine(Path.GetTempPath(), "xynolog store " + Guid.NewGuid());
