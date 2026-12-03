@@ -173,6 +173,32 @@ import Testing
         == ["tokens.json", signInLockName], "\(why)")
   }
 }
+@Test func diskStoreRefusesAKeepOverEveryLayoutRowItCannotWrite() async throws {
+  let token = try jwt(.object(["iss": .string("https://issuer"), "exp": .number(1_900_000_000)]))
+  let signIn = StoredSession(
+    access: AccessToken(token), refresh: "refresh", clientId: scriptClientID,
+    tokenEndpoint: "http://issuer/token")
+  for value in try required(Spec.read("sign-in-store/cases.json").object, "layout").array {
+    let row = try value.object
+    guard try required(row, "written") == .null else { continue }
+    let why = try required(row, "why").text
+    let read = try required(row, "read").text
+    let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: root) }
+    try FileManager.default.createDirectory(
+      at: root, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+    let path = root.appendingPathComponent("tokens.json")
+    #expect(
+      FileManager.default.createFile(
+        atPath: path.path, contents: Data(read.utf8), attributes: [.posixPermissions: 0o600]))
+    let entry = SignInStore(path: path).entry("local:test")
+    await #expect(throws: (any Error).self, "\(why)") { try await entry.keep(signIn) }
+    #expect(try Data(contentsOf: path) == Data(read.utf8), "\(why)")
+    #expect(
+      try Set(FileManager.default.contentsOfDirectory(atPath: root.path))
+        == ["tokens.json", signInLockName], "\(why)")
+  }
+}
 #if os(Linux)
   @Test func diskStoreWaitsForAnotherProcessesFlock() async throws {
     let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)

@@ -484,11 +484,7 @@ class SignInStoreTest {
         DynamicTest.dynamicTest(why) {
             assertEquals(setOf("why", "read", "written"), row.keys, why)
             val read = row.getValue("read").jsonPrimitive.content
-            val path = Files.createTempDirectory("sign-in-store").resolve(FILE_NAME)
-            Files.writeString(path, read)
-            if ("posix" in path.fileSystem.supportedFileAttributeViews()) {
-                Files.setPosixFilePermissions(path, java.nio.file.attribute.PosixFilePermissions.fromString("rw-------"))
-            }
+            val path = holding(read)
             val forgetting = runCatching { runBlocking { SignInStore(path).entry("local:gone").forget() } }
             when (val written = row.textOrNull("written")) {
                 null -> {
@@ -502,6 +498,30 @@ class SignInStoreTest {
                 }
             }
         }
+    }
+
+    @TestFactory
+    fun aKeepNeverWritesOverWhatTheStoreRefuses(): List<DynamicTest> =
+        table.getValue("layout").jsonArray.map { it.jsonObject }.filter { it.textOrNull("written") == null }.map { row ->
+            val why = row.getValue("why").jsonPrimitive.content
+            DynamicTest.dynamicTest(why) {
+                val read = row.getValue("read").jsonPrimitive.content
+                val path = holding(read)
+                val keeping = runCatching { runBlocking { SignInStore(path).entry("local").keep(held(signedIn(1))) } }
+                assertTrue(keeping.isFailure, why)
+                assertEquals(read, Files.readString(path), why)
+                assertFalse(Files.exists(path.resolveSibling("$FILE_NAME.tmp")), why)
+            }
+        }
+
+    /** tokens.json holding `text`, made owner-only as the store makes it. */
+    private fun holding(text: String): Path {
+        val path = Files.createTempDirectory("sign-in-store").resolve(FILE_NAME)
+        Files.writeString(path, text)
+        if ("posix" in path.fileSystem.supportedFileAttributeViews()) {
+            Files.setPosixFilePermissions(path, java.nio.file.attribute.PosixFilePermissions.fromString("rw-------"))
+        }
+        return path
     }
 
     @Test

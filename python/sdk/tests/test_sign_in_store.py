@@ -329,6 +329,24 @@ def test_every_layout_is_the_tables(row: JsonObject, tmp_path: Path) -> None:
         assert path.read_bytes() == text(written, "written").encode(), why
 
 
+REFUSING = [row for row in LAYOUT if row["written"] is None]
+
+
+@pytest.mark.parametrize("row", REFUSING, ids=[text(row["why"], "why") for row in REFUSING])
+def test_a_keep_never_writes_over_a_file_the_table_refuses(row: JsonObject, tmp_path: Path) -> None:
+    why = text(row["why"], "why")
+    path = tmp_path / FILE_NAME
+    held_text = text(row["read"], "read").encode()
+    path.write_bytes(held_text)
+    path.chmod(0o600)
+
+    with pytest.raises(ValueError, match=REFUSED):
+        run(SignInStore(path).entry("local").keep(held(signed_in(1))))
+
+    assert path.read_bytes() == held_text, why
+    assert sorted(found.name for found in tmp_path.iterdir()) == ["tokens.json", "tokens.lock"], why
+
+
 # ── What a renewal keeps while other programs renew and sign out ────────
 
 RENEWAL_MEMBERS = {"why", "kept", "holding", "meanwhile", "expired", "issues", "spends", "leaves", "gives"}
