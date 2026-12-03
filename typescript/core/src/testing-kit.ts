@@ -1,7 +1,5 @@
-// ⚠ GENERATED FILE — do not edit.
-//
-// Authority:   protocol/specs/src/client/testing.json
-// Regenerate:  make generate  (codegen/lib/testing/typescript.ml)
+// Generated from protocol/specs/src/client/testing.json; do not edit.
+// Regenerate: make generate (codegen/lib/testing/typescript.ml)
 
 import type { Arbitrary } from 'fast-check';
 import type { Observable } from 'rxjs';

@@ -1,7 +1,5 @@
-// ⚠ GENERATED FILE — do not edit.
-//
-// Authority:   protocol/specs/src/locales/registry.json
-// Regenerate:  make generate  (codegen/lib/locales/locales.ml)
+// Generated from protocol/specs/src/locales/registry.json; do not edit.
+// Regenerate: make generate (codegen/lib/locales/locales.ml)
 
 /** The code of every supported language, in the registry's order. */
 export const LOCALE_CODES = [

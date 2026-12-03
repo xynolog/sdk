@@ -1,7 +1,5 @@
-// ⚠ GENERATED FILE — do not edit.
-//
-// Authority:   the schemas of protocol/specs/src that hold a value of another
-// Regenerate:  make generate  (codegen/lib/typescript_types/typescript_types.ml)
+// Generated from the schemas of protocol/specs/src that hold a value of another schema; do not edit.
+// Regenerate: make generate (codegen/lib/typescript_types/typescript_types.ml)
 
 import type { components, records } from './types';
 import { heldKind } from './held-kind';

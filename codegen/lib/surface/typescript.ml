@@ -193,9 +193,7 @@ let file (spec : Spec.t) (methods : M.method_ list) =
       T.text
         {
           banner =
-            Banner.typescript_lines
-              ~authority:[ "protocol/specs/src/" ^ Methods.file ]
-              __FILE__;
+            Banner.lines ~from_:("protocol/specs/src/" ^ Methods.file) __FILE__;
           body = imports @ interfaces;
         };
   }

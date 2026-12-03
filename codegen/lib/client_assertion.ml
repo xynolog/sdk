@@ -80,7 +80,7 @@ let typescript (t : T.t) =
     text =
       S.text
         {
-          banner = Banner.typescript_lines ~authority:[ from_ ] __FILE__;
+          banner = Banner.lines ~from_ __FILE__;
           body =
             [
               S.const "JWT_BEARER" ~about:[ Doc type_about ]

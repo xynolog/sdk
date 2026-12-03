@@ -11,8 +11,7 @@ let text (t : Table.t) =
   T.text
     {
       banner =
-        Banner.typescript_lines
-          ~authority:[ "protocol/specs/src/text/encoding-cases.json" ]
+        Banner.lines ~from_:"protocol/specs/src/text/encoding-cases.json"
           __FILE__;
       body =
         [

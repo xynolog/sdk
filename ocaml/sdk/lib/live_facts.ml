@@ -1,4 +1,4 @@
-(* Generated from client/refresh.json. Do not edit.
+(* Generated from client/refresh.json; do not edit.
    Regenerate: make generate (codegen/lib/cache_refresh/ocaml.ml) *)
 
 module Query = struct

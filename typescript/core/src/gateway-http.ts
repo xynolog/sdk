@@ -1,7 +1,5 @@
-// ⚠ GENERATED FILE — do not edit.
-//
-// Authority:   protocol/specs/src/openapi.json and its paths
-// Regenerate:  make generate  (codegen/lib/gateway_http/typescript.ml)
+// Generated from protocol/specs/src/openapi.json and its paths; do not edit.
+// Regenerate: make generate (codegen/lib/gateway_http/typescript.ml)
 
 /** Each operation of the gateway, by its operationId: its method, its path (a `{name}` for each parameter, which the caller fills), and the media types it sends and answers with. */
 export const gatewayRoutes = {

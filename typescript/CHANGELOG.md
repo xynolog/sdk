@@ -160,6 +160,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- Each generated module opens with the banner the other SDKs' generated
+  files carry, `// Generated from …; do not edit.` and the writer that
+  writes it again, where it opened `// ⚠ GENERATED FILE — do not edit.`.
 - The Required table states a `Binary` text (`format: binary`) as the
   base64 of its bytes (RFC 4648 §4): padded to a whole four, and the bits a
   padded last four leaves unused zero. A value whose `Binary` member is any

@@ -1,4 +1,4 @@
-(* Generated from protocol/specs/src/bus/reply-bounds.json. Do not edit.
+(* Generated from protocol/specs/src/bus/reply-bounds.json; do not edit.
    Regenerate: make generate (codegen/lib/case_data/ocaml.ml) *)
 
 type by = { by : string }

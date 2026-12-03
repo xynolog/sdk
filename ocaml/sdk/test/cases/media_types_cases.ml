@@ -1,4 +1,4 @@
-(* Generated from protocol/specs/src/media-types/cases.json. Do not edit.
+(* Generated from protocol/specs/src/media-types/cases.json; do not edit.
    Regenerate: make generate (codegen/lib/case_data/ocaml.ml) *)
 
 type clone_format_item = {

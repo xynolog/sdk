@@ -52,8 +52,7 @@ let file (m : Model.t) =
       S.text
         {
           banner =
-            Banner.typescript_lines
-              ~authority:[ "protocol/specs/src/openapi.json and its paths" ]
+            Banner.lines ~from_:"protocol/specs/src/openapi.json and its paths"
               __FILE__;
           body =
             [

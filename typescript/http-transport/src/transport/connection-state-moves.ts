@@ -1,7 +1,5 @@
-// ⚠ GENERATED FILE — do not edit.
-//
-// Authority:   protocol/specs/src/client/connection-states.json
-// Regenerate:  make generate  (codegen/lib/connection_states/typescript.ml)
+// Generated from protocol/specs/src/client/connection-states.json; do not edit.
+// Regenerate: make generate (codegen/lib/connection_states/typescript.ml)
 
 import type { ConnectionState } from '@xynolog/core';
 

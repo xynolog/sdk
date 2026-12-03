@@ -116,8 +116,7 @@ let rec to_json : Walk.value -> Yojson.Safe.t = function
   | Case (name, c, None) ->
       invalid_arg (name ^ "'s case " ^ c.name ^ " lacks its payload")
 
-let banner file =
-  Banner.typescript_lines ~authority:[ "protocol/specs/src/" ^ file ] __FILE__
+let banner file = Banner.lines ~from_:("protocol/specs/src/" ^ file) __FILE__
 
 (* The module of [model], whose rows are [rows], at [path]. *)
 let file ~path (model : M.model) rows =
@@ -170,11 +169,12 @@ let corpus ~path (cases : Corpus.case list) =
       T.text
         {
           banner =
-            Banner.typescript_lines
-              ~authority:
-                (List.map
-                   (fun directory -> "protocol/" ^ directory)
-                   Places.corpus)
+            Banner.lines
+              ~from_:
+                (String.concat ", "
+                   (List.map
+                      (fun directory -> "protocol/" ^ directory)
+                      Places.corpus))
               __FILE__;
           body =
             [

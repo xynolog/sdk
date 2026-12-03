@@ -737,10 +737,8 @@ def control_code_retryable(code: ControlErrorCode) -> bool:
 |}
 
 let typescript =
-  {|// ⚠ GENERATED FILE — do not edit.
-//
-// Authority:   protocol/specs/src/errors/codes.json
-// Regenerate:  make generate  (codegen/lib/error_codes/typescript.ml)
+  {|// Generated from protocol/specs/src/errors/codes.json; do not edit.
+// Regenerate: make generate (codegen/lib/error_codes/typescript.ml)
 
 /** Why a bus request failed. */
 export type BusRequestErrorCode =

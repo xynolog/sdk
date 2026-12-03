@@ -1,4 +1,4 @@
-(* Generated from protocol/specs/src/openapi.json and its paths. Do not edit.
+(* Generated from protocol/specs/src/openapi.json and its paths; do not edit.
    Regenerate: make generate (codegen/lib/gateway_http/ocaml.ml) *)
 
 let get_health = ("GET", "/api/health")

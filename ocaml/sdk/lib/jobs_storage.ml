@@ -1,4 +1,4 @@
-(* Generated from protocol/specs/src/jobs/storage.json. Do not edit.
+(* Generated from protocol/specs/src/jobs/storage.json; do not edit.
    Regenerate: make generate (codegen/lib/case_data/ocaml.ml) *)
 
 type stream = { name : string; subject_root : string }

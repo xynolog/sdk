@@ -324,11 +324,9 @@ let writers =
     case "TypeScript's table" (fun () ->
         Alcotest.(check string)
           "text"
-          "// ⚠ GENERATED FILE — do not edit.\n\
-           //\n\
-           // Authority:   protocol/specs/src/text/encoding-cases.json\n\
-           // Regenerate:  make generate  \
-           (codegen/lib/encodings/typescript.ml)\n\n\
+          "// Generated from protocol/specs/src/text/encoding-cases.json; do \
+           not edit.\n\
+           // Regenerate: make generate (codegen/lib/encodings/typescript.ml)\n\n\
            /** The encodings of the Encoding Standard whose labels every \
            reader of a resource's text refuses, by their names in lower case. \
            */\n\

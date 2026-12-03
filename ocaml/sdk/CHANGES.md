@@ -158,6 +158,9 @@ the coming release's, and gathers its changes as they land.
   run its job declined has no outcome, where the unit held the decline. The
   gather unit asks `Client.Gather`, so a gather of a resource takes its
   options' defaults from there.
+- Each generated module opens with the banner the other SDKs' generated
+  files carry, `(* Generated from …; do not edit.`, where it said
+  `Generated from …. Do not edit.`.
 - The Required table states a `Binary` text (`format: binary`) as the
   base64 of its bytes (RFC 4648 §4): padded to a whole four, and the bits a
   padded last four leaves unused zero. A value whose `Binary` member is any

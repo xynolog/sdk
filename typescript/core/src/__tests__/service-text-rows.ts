@@ -1,7 +1,5 @@
-// ⚠ GENERATED FILE — do not edit.
-//
-// Authority:   the services' tables of protocol/specs/src
-// Regenerate:  make generate  (codegen/lib/service_texts/typescript.ml)
+// Generated from the services' tables of protocol/specs/src; do not edit.
+// Regenerate: make generate (codegen/lib/service_texts/typescript.ml)
 
 import {
   archivistLayoutEventStreamPath,

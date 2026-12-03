@@ -1,4 +1,4 @@
-(* Generated from protocol/specs/src/session/gateway-url-cases.json. Do not edit.
+(* Generated from protocol/specs/src/session/gateway-url-cases.json; do not edit.
    Regenerate: make generate (codegen/lib/case_data/ocaml.ml) *)
 
 type cases_item = {

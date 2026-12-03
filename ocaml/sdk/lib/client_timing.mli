@@ -1,4 +1,4 @@
-(* Generated from protocol/specs/src/client/timing.json. Do not edit.
+(* Generated from protocol/specs/src/client/timing.json; do not edit.
    Regenerate: make generate (codegen/lib/ocaml_sdk/client_timing.ml) *)
 
 val emit_timeout_ms : int

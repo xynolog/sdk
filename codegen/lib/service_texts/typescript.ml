@@ -78,7 +78,7 @@ let file texts =
     text =
       S.text
         {
-          banner = Banner.typescript_lines ~authority:[ Docs.from_ ] __FILE__;
+          banner = Banner.lines ~from_:Docs.from_ __FILE__;
           body = List.map text texts;
         };
   }
@@ -145,7 +145,7 @@ let rows_file texts =
     text =
       S.text
         {
-          banner = Banner.typescript_lines ~authority:[ Docs.from_ ] __FILE__;
+          banner = Banner.lines ~from_:Docs.from_ __FILE__;
           body =
             [
               S.Import

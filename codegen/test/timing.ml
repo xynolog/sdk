@@ -407,10 +407,8 @@ class TransportTiming:
 |}
 
 let typescript =
-  {|// ⚠ GENERATED FILE — do not edit.
-//
-// Authority:   protocol/specs/src/client/timing.json
-// Regenerate:  make generate  (codegen/lib/timing/typescript.ml)
+  {|// Generated from protocol/specs/src/client/timing.json; do not edit.
+// Regenerate: make generate (codegen/lib/timing/typescript.ml)
 
 import type { RetryBudget } from './types';
 
