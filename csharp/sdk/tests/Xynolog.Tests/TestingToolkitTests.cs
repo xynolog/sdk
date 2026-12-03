@@ -1,5 +1,7 @@
+using System.Diagnostics;
 using System.Text.Json;
 using Xynolog.Errors;
+using Xynolog.Http;
 using Xynolog.Registry;
 using Xynolog.SignIn;
 using Xynolog.State;
@@ -87,6 +89,26 @@ public sealed partial class TransportTests
         Parallel.For(0, 100, _ => first.Update("count", text => new string('a', (text?.Length ?? 0) + 1)));
         Assert.Equal(100, second.Get("count")?.Length);
         Assert.Equal(2, heard.Count);
+    }
+
+    [Fact]
+    public async Task WhatIsEmittedIsRelayedToTheStreamsThatNameItInTheTraceItWasSentIn()
+    {
+        using var gateway = new FaultyTransport();
+        using var http = new HttpClient(gateway);
+        using var transport = new HttpTransport("http://unit.test", "token", ["beckon:focus"], new TransportTiming(), httpClient: http);
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        await using var frames = transport.Frames("beckon:focus", deadline.Token).GetAsyncEnumerator();
+        await OpenAsync(transport);
+        var focus = JsonSerializer.SerializeToElement(new { resourceId = "res-1", annotationId = "ann-1" });
+
+        using var sending = new Activity("sending").SetIdFormat(ActivityIdFormat.W3C).Start();
+        var next = frames.MoveNextAsync().AsTask();
+        await transport.EmitAsync("beckon:focus", focus, cancellation: deadline.Token);
+        Assert.True(await next);
+        var relayed = Assert.IsType<ReceivedBusFrame>(frames.Current);
+        Assert.True(JsonElement.DeepEquals(focus, relayed.Frame.Payload), "it is relayed as " + relayed.Frame.Payload.GetRawText());
+        Assert.Equal(sending.TraceId, relayed.Trace.TraceId);
     }
 
     [Fact]

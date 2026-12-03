@@ -1483,6 +1483,75 @@ let observe_during_invalidation () =
   Live_query.close query;
   Alcotest.(check bool) "observer started another fetch" false duplicate
 
+(* A frame emitted through the testing kit's gateway is relayed as the gateway
+   relays it: to the stream that hears its channel, in the trace its request
+   was sent in. *)
+let relayed_emit () =
+  Eio_mock.Backend.run_full @@ fun env ->
+  Switch.run @@ fun sw ->
+  let clock =
+    Clock.make
+      ~monotonic:(Eio.Stdenv.mono_clock env)
+      ~wall:(Eio.Stdenv.clock env)
+      ~jitter:(Random.State.make [| 2 |])
+  in
+  let transport =
+    Testing.transport ~sw ~clock ~schedule:[] ~respond:(fun ~channel:_ _ ->
+        None)
+  in
+  let session =
+    Session.start ~timing:Client_timing.transport_defaults ~sw ~clock
+      ~initial_token:(Some "token")
+      ~renew:(fun ~holding:_ -> Session.Refused)
+      ()
+  in
+  let relayed = Eio.Stream.create 1 in
+  let on_event = function
+    | Ok (Wire_stream.Frame { route; trace; _ })
+      when route.channel = "beckon:focus" ->
+        Eio.Stream.add relayed trace
+    | _ -> ()
+  in
+  let client =
+    Client.connect ~client_timing:Client_timing.client_defaults
+      ~transport_timing:Client_timing.transport_defaults ~sw ~clock ~session
+      ~client_id:"test"
+      ~key:(fun () -> "key")
+      ~call:(Testing.call transport)
+      ~global:[ Bus_registry.Channel Bus_registry.Channels.beckon_focus ]
+      ~on_event ()
+  in
+  Fun.protect
+    ~finally:(fun () ->
+      Client.close client;
+      Client.await_closed client;
+      Session.close session)
+    (fun () ->
+      let bus = Client.subscription client in
+      let rec await_open () =
+        match Subscription.state bus with
+        | Xynolog.Enums.Connection_state.Open -> ()
+        | Xynolog.Enums.Connection_state.Closed -> failwith "test bus closed"
+        | from ->
+            ignore (Subscription.await_state_change bus ~from);
+            await_open ()
+      in
+      await_open ();
+      let sent_in =
+        {
+          Records.Trace_carrier.traceparent =
+            "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01";
+          tracestate = Some "congo=t61rcWkgMzE";
+        }
+      in
+      ignore
+        (Http_wire.emit (Client.http client) ~client_id:"test" ~trace:sent_in
+           Bus_registry.Channels.beckon_focus
+           {|{"resourceId":"res-1","annotationId":"ann-1"}|});
+      check
+        (Eio.Stream.take relayed = Some sent_in)
+        "an emit is relayed in the trace it was sent in")
+
 let () =
   Alcotest.run "OCaml completion"
     [
@@ -1548,5 +1617,7 @@ let () =
           Alcotest.test_case "liveness and negative controls" `Quick testing;
           Alcotest.test_case "real client reconnect and persisted query" `Quick
             real_delivery;
+          Alcotest.test_case "an emit is relayed in the trace it was sent in"
+            `Quick relayed_emit;
         ] );
     ]

@@ -668,6 +668,14 @@ the coming release's, and gathers its changes as they land.
 
 ### Fixed
 
+- `Xynolog.Testing.FaultyTransport` relays each frame emitted through it as
+  the gateway does, before any reply: to every open stream that names its
+  channel (on its scope, for a scoped one), in the trace the request's
+  `traceparent` and `tracestate` headers name, written in its payload's
+  trace field. A request the schedule rejects is relayed to nobody. It
+  relayed only replies, so a client tested over it never heard what it
+  emitted on a channel its stream names, as it does over a gateway and over
+  the other seven SDKs' test transports.
 - On .NET 11, a held file that opens and is not a regular file, a character
   device or a FIFO among them, ends the upload before it is sent, with no
   cause: "could not be opened: it is not a regular file", as in the other
