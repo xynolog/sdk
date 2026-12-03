@@ -12,7 +12,6 @@ import {
   reconcile,
   SpanRefusedError,
 } from '../annotation-builders';
-import type { TextSpan } from '../payload-types';
 import { resourceId } from '../identifiers';
 import type {
   Agent,
@@ -20,6 +19,7 @@ import type {
   Motivation,
   AnchoredText,
   Selector,
+  TextSpan,
 } from '../types';
 import { getTargetSelector } from '../web-annotation-utils';
 

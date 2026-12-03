@@ -414,6 +414,7 @@ let written (spec : Spec.t) =
          typing;
          components;
          stated_records;
+         records;
          generics;
          unwritten;
          table_names;
@@ -451,9 +452,10 @@ let written (spec : Spec.t) =
                  parameters ))
           ~about:(about d.description)
   in
-  (* Each component schema by its name, but one that holds a value of
-     another, which held-kinds.ts names beside its constructor. *)
-  let named_schemas =
+  (* Each component schema and each record that takes no type arguments by
+     its name, but one that holds a value of another, which held-kinds.ts
+     names beside its constructor. *)
+  let by_name named_as names =
     List.filter_map
       (fun name ->
         if Typing.holds_another typing name then None
@@ -461,9 +463,10 @@ let written (spec : Spec.t) =
           Some
             (T.type_alias name
                ~about:(about (typing.find name).description)
-               (T.schema name)))
-      components
+               (named_as name)))
+      names
   in
+  let named_schemas = by_name T.schema components @ by_name record records in
   let interfaces =
     [
       T.Interface

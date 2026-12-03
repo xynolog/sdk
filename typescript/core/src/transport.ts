@@ -36,12 +36,12 @@ import type {
   ConnectionState,
   AnchoredTextAnswer,
   ResourceId,
+  ResourceRepresentation,
 } from './types';
-import type { ResourceRepresentation } from './payload-types';
 import type { BaseUrl } from './branded-types';
 import type { AccessToken } from './held-kinds';
 import type { EventMap } from './bus-protocol';
-import type { BusEnvelope, BusFrame } from './event-bus';
+import type { BusEnvelope, Frame } from './event-bus';
 import type { EventBus } from './event-bus';
 import type { Refused } from './bus';
 import type { TransportError } from './errors';
@@ -169,7 +169,7 @@ export interface ITransport {
    */
   frames<K extends keyof EventMap>(
     channel: K,
-  ): Observable<BusFrame<EventMap[K] | Refused>>;
+  ): Observable<Frame<EventMap[K] | Refused>>;
 
   /**
    * Stream of transport-level errors surfaced from typed-wire methods or

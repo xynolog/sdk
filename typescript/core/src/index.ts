@@ -76,58 +76,6 @@ export {
 } from './bus-protocol';
 export type { EnrichedEventType } from './bus-protocol';
 
-// The records Protocol states in its tables, by their names
-export type {
-  EngineWithLimits,
-  ResourceRepresentation,
-  ConnectionIdentity,
-  Expected,
-  SignInOutcome,
-  KbReadVerdict,
-  TabCheck,
-  KbSessionStatus,
-  SessionEnded,
-  PermissionDenied,
-  KbIdentityConflict,
-  SessionEndReason,
-  StoredSession,
-  PendingAuthorization,
-  AnchorMethod,
-  MatchQuality,
-  FrameRefusalReason,
-  DiscoveryAbsent,
-  DiscoveryManaged,
-  DiscoveryUnchanged,
-  DiscoveryState,
-  DiscoveryRead,
-  DiscoveryDiff,
-  BeginAuthorizationOptions,
-  DeviceCode,
-  IssuedTokens,
-  PdfCoordinate,
-  PendingAnnotation,
-  QuotedText,
-  TextSpan,
-  ReconciledSpan,
-  UploadProgress,
-  ClaimOptions,
-  CreateFromTokenOptions,
-  GatherResourceOptions,
-  JobPollOptions,
-  MatchSearchOptions,
-  ResourceSearchFilters,
-  WorkerVitals,
-  HeldJobStall,
-  ClaimRefusal,
-  JobCheckpoint,
-  JobFailure,
-  JobReached,
-  Fault,
-  FrameRefusal,
-  RequestFailureCode,
-  DelegationFailureCode,
-} from './payload-types';
-
 // Event utilities
 export { getAnnotationIdFromEvent } from './event-utils';
 
@@ -135,7 +83,7 @@ export { getAnnotationIdFromEvent } from './event-utils';
 export {
   EventBus,
   ScopedEventBus,
-  type BusFrame,
+  type Frame,
   type BusEnvelope,
 } from './event-bus';
 export { relayFrames, type FrameSource, type FrameSink } from './relay-frames';
