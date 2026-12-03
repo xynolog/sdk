@@ -808,6 +808,13 @@ the coming release's, and gathers its changes as they land.
   and a sign-in's in `SignIn`'s field order, and each number in pydantic's
   form (`1.0`). The store's tests run Protocol's `layout` table: the text
   written for each document, and each file the store never writes over.
+- **Breaking:** a read of the sign-in store fails when `tokens.json` holds,
+  anywhere, a number no double holds (`1e400`), as it fails on a file that
+  is not a JSON object (protocol#168): a stack's `held`, and the read every
+  keep, renewal and forget makes first. pydantic read such a number as an
+  infinity, so a sign-in beside it was held, and only a write refused the
+  file. The store's tests read a stack of every file the `layout` table
+  refuses, and that read fails.
 - Forgetting a stack the store holds as JSON `null` removes it, as every
   other member is removed. The store took a `null` for no member, so the
   file kept it.

@@ -239,6 +239,8 @@ storeLayout table = do
           require ("layout row's " ++ change ++ " was not refused (" ++ why ++ ")") (isLeft outcome)
           require ("layout row's " ++ change ++ " wrote over its file (" ++ why ++ "): " ++ show text) (text == original)
           require ("layout row's " ++ change ++ " left a temporary file (" ++ why ++ "): " ++ show names) (not (any (isPrefixOf (Store.signInFileName <> ".tmp")) names))
+        readBack <- try (SignIn.held (Store.entry store "local:gone")) :: IO (Either IOException (Maybe StoredSession))
+        require ("layout row's read was not refused (" ++ why ++ "): " ++ show readBack) (isLeft readBack)
 
 nativeOwnerPolicy :: FilePath -> Store.SignInStore -> IO ()
 nativeOwnerPolicy root store = do

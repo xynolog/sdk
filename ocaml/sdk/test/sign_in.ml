@@ -337,7 +337,8 @@ let paths () =
     Store_cases.table.cases
 
 (* Shared rows from sign-in-store/cases.json: the text the store is written
-   as, or that a document it cannot read is never written over. *)
+   as, or that a document it cannot read is never written over and never
+   read. *)
 let layout () =
   Eio_mock.Backend.run_full @@ fun env ->
   let clock =
@@ -363,7 +364,7 @@ let layout () =
         let refused =
           match Store.remove store ~key:"local:gone" with
           | () -> false
-          | exception (Store.Invalid_store | Invalid_argument _) -> true
+          | exception Store.Invalid_store -> true
         in
         let text = In_channel.with_open_bin path In_channel.input_all in
         match row.written with
@@ -376,7 +377,12 @@ let layout () =
             Alcotest.(check (list string))
               row.why
               [ "tokens.json"; "tokens.lock" ]
-              (List.sort String.compare (Array.to_list (Sys.readdir directory))))
+              (List.sort String.compare (Array.to_list (Sys.readdir directory)));
+            Alcotest.(check bool)
+              row.why true
+              (match Store.find store ~key:"local:gone" with
+              | _ -> false
+              | exception Store.Invalid_store -> true))
   in
   List.iter run Store_cases.table.layout
 
@@ -428,7 +434,7 @@ let keep_refused () =
             Store.save_device store ~key:"local:example.org" ~issuer tokens
           with
           | Ok () | Error _ -> false
-          | exception (Store.Invalid_store | Invalid_argument _) -> true
+          | exception Store.Invalid_store -> true
         in
         Alcotest.(check bool) row.why true refused;
         Alcotest.(check string)

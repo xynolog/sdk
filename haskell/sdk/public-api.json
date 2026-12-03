@@ -704,7 +704,7 @@
     "src/Xynolog/Session.hs": "8e76b9cea4e50dd9bc87e6dba2d6a4f7289a89826c44cc2321661c49b8fb0e1c",
     "src/Xynolog/SessionStorage.hs": "df2c1c25c872b501a8ba43f49e4eb00e5626de3e1a9466993aa8a0f01796e404",
     "src/Xynolog/SignIn.hs": "00e99fbbf689da48a389108e82934bdb178633df0a4bb24d376e30a999e8b7e6",
-    "src/Xynolog/SignInStore.hs": "fe9c9e4bf252660bfe36ca7461b9122918dd7b0c490d7543e6c252e0e949721e",
+    "src/Xynolog/SignInStore.hs": "d8c7b300962fa7d6cc05764d6d71a4e3bbcdd9f317ee3340e1a5b6a31a317233",
     "src/Xynolog/State/Beckon.hs": "49c0ec6c7093b4c91feb0d5f69c8d370a2fa9db7841bcb3588c871e3d2353b83",
     "src/Xynolog/State/Gather.hs": "36e77ee919645e91ec219f44e0a22ae3fc902a25d79a3367dac82c5b9b159286",
     "src/Xynolog/State/HoverDwell.hs": "96277d28b161eda056da1b542493ef662f6afca2ccb2057177981fd148c8c298",

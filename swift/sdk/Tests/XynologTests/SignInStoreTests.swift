@@ -166,6 +166,7 @@ import Testing
     case .null:
       await #expect(throws: (any Error).self, "\(why)") { try await entry.forget() }
       #expect(try Data(contentsOf: path) == Data(read.utf8), "\(why)")
+      await #expect(throws: (any Error).self, "\(why)") { try await entry.held() }
     default: throw SpecFailure.shape("expected text or null")
     }
     #expect(

@@ -948,6 +948,11 @@ the coming release's, and gathers its changes as they land.
   reading holds, were serde_json's: `1.0` is written `1`, `-0.0` `0` and
   `1e21` `1e+21`. The store's tests run Protocol's `layout` table: the text
   written for each document, and each file the store never writes over.
+- A read of the sign-in store fails on a file that is no document, one that
+  holds a number no double holds (`1e400`) anywhere among them, as Protocol
+  now states (protocol#168); the store's read refused it already, and its
+  tests check that each `layout` row it never writes over is not read
+  either. Forgetting a stack held as JSON `null` removes it, as before.
 - **Breaking:** a number a payload carries without reading it, as an open
   extension carries a member it does not name, is written by the rule a
   `number` member is (protocol#154, Protocol's `json/number-cases.json`)

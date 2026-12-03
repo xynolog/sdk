@@ -491,6 +491,8 @@ class SignInStoreTest {
                     assertTrue(forgetting.isFailure, why)
                     assertEquals(read, Files.readString(path), why)
                     assertFalse(Files.exists(path.resolveSibling("$FILE_NAME.tmp")), why)
+                    val reading = runCatching { runBlocking { SignInStore(path).entry("local:gone").held() } }
+                    assertTrue(reading.isFailure, why)
                 }
                 else -> {
                     forgetting.getOrThrow()

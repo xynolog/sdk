@@ -844,6 +844,13 @@ cachePersistence? })`, `GatherNamespace`, `MatchNamespace` and
   in the order `JSON.stringify` enumerates them. The store's tests run
   Protocol's `layout` table: the text written for each document, and each
   file the store never writes over.
+- **Breaking:** a read of the sign-in store (`tokens.json`) that holds,
+  anywhere, a number no double holds (`1e400`) fails, as a read of a file
+  that is not a JSON object does (protocol#168): an entry's `held`, `keep`,
+  `renewed` and `forget` each throw. `JSON.parse` read it as an infinity, so
+  a read gave the sign-in, and only a change was refused, at its write. The
+  store's tests read each file of Protocol's `layout` table that is no
+  document, and that read fails.
 
 ### Removed
 

@@ -324,6 +324,8 @@ def test_every_layout_is_the_tables(row: JsonObject, tmp_path: Path) -> None:
             run(gone.forget())
         assert path.read_bytes() == held_text, why
         assert sorted(found.name for found in tmp_path.iterdir()) == ["tokens.json", "tokens.lock"], why
+        with pytest.raises(ValueError, match=REFUSED):
+            run(gone.held())
     else:
         run(gone.forget())
         assert path.read_bytes() == text(written, "written").encode(), why
