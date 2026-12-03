@@ -8,6 +8,12 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `@xynolog/core` exports a function for each text of the services' tables
+  that is filled (`service-texts`), beside the tables. It takes the text's
+  placeholders as the members of one object, so a call that leaves one out,
+  or names one the text has not, fails its type check:
+  `archivistMessagesRefusalsUnassignedJob({ channel, jobId, resourceId })`.
+  An event file's number is written in the table's `digits`.
 - `@xynolog/core` exports `heard(channel, frame)`, Protocol's `bus.heard`
   (protocol#156): what a typed read of `channel` gives for one frame its
   transport carried. A program that reads several channels as one stream, in

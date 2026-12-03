@@ -106,25 +106,23 @@ let path segments =
   if segments = [] then invalid_arg "Rust_syntax: an empty path"
   else String.concat "::" (List.map segment segments)
 
-(* A string literal as Rust's Debug writes it. Only ASCII: every width below
-   is counted in bytes. *)
+(* A string literal as Rust's Debug writes it, but a character outside ASCII
+   written as its [\u{..}] escape: every width below is counted in bytes. *)
 let quote text =
   let b = Buffer.create (String.length text + 2) in
   Buffer.add_char b '"';
-  String.iter
-    (fun c ->
-      match c with
-      | '"' -> Buffer.add_string b "\\\""
-      | '\\' -> Buffer.add_string b "\\\\"
-      | '\n' -> Buffer.add_string b "\\n"
-      | '\r' -> Buffer.add_string b "\\r"
-      | '\t' -> Buffer.add_string b "\\t"
-      | c when Char.code c < 0x20 || Char.code c = 0x7f ->
-          Buffer.add_string b (Printf.sprintf "\\u{%x}" (Char.code c))
-      | c when Char.code c >= 0x80 ->
-          invalid_arg ("Rust_syntax: a string that is not ASCII: " ^ text)
-      | c -> Buffer.add_char b c)
-    text;
+  Text.fold_uchars
+    (fun () u ->
+      match Uchar.to_int u with
+      | 0x22 -> Buffer.add_string b "\\\""
+      | 0x5C -> Buffer.add_string b "\\\\"
+      | 0x0A -> Buffer.add_string b "\\n"
+      | 0x0D -> Buffer.add_string b "\\r"
+      | 0x09 -> Buffer.add_string b "\\t"
+      | c when c < 0x20 || c >= 0x7f ->
+          Buffer.add_string b (Printf.sprintf "\\u{%x}" c)
+      | c -> Buffer.add_char b (Char.chr c))
+    () text;
   Buffer.add_char b '"';
   Buffer.contents b
 
@@ -290,7 +288,7 @@ type item =
   | Fn of fn_
   | Trait of { doc : string list; vis : vis; name : string; fns : fn_ list }
       (** A trait of the methods [fns] declare, whose bodies are none. *)
-  | Use of string list  (** [use a::b::C;] *)
+  | Use of string list  (** [use a::b::C;], or [use a::b::*;] of ["*"] last. *)
   | Type_alias of { doc : string list; vis : vis; name : string; ty : ty }
   | Macro_item of string * expr list
   | Blank
@@ -1583,7 +1581,13 @@ let item_text = function
         @ List.map (fn_declaration_text ~indent:4) fns
         @ [ "}" ])
   | Use segments ->
-      let text = "use " ^ path segments ^ ";" in
+      (* A last segment [*] imports every public name of the module. *)
+      let used =
+        match List.rev segments with
+        | "*" :: (_ :: _ as module_) -> path (List.rev module_) ^ "::*"
+        | _ -> path segments
+      in
+      let text = "use " ^ used ^ ";" in
       if String.length text > max_width then
         invalid_arg ("Rust_syntax: a use too long: " ^ text);
       text

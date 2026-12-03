@@ -50,6 +50,7 @@ let writers =
     { name = "kotlin-sdk"; files = Kotlin_sdk.files };
     { name = "csharp-sdk"; files = Csharp_sdk.files };
     { name = "case-data"; files = Case_data.files };
+    { name = "service-texts"; files = Service_texts.files };
   ]
 
 let sdk =

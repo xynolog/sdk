@@ -8,6 +8,12 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `xynolog.services.ServiceTexts`: a function for each text of the services'
+  tables that is filled, beside `ServiceTables`. Each of the text's
+  placeholders is a parameter, in the order they appear, and may be named:
+  `ServiceTexts.archivistMessagesRefusalsUnassignedJob(channel = ..., jobId =
+  ..., resourceId = ...)`. An event file's number is a `ULong`, written in
+  the table's `digits`.
 - The Librarian's answer formats (protocol#157),
   `ServiceTables.LIBRARIAN_ANSWER_FORMATS`, a `LibrarianAnswerFormats`, with
   the other tables the services keep to: the schema of one element a prompt

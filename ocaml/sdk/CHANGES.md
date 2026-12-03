@@ -8,6 +8,11 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `Service_texts`: a function for each text of the services' tables that is
+  filled, beside `Service_tables`. Each of the text's placeholders is a
+  labelled argument (`archivist_messages_refusals_unassigned_job ~channel
+  ~job_id ~resource_id`), and a text with none takes `()`. An event file's
+  number is written in the table's `digits`.
 - The Librarian's answer formats (protocol#157),
   `Service_tables.Librarian_answer_formats.table`, with the other tables the
   services keep to: the schema of one element a prompt asks a model for, by

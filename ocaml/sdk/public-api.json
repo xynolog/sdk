@@ -253,6 +253,7 @@
     "lib/service_tables.ml": "62420fb627243e1a21c813dbefe3743befee469a11fe623d8409797ac236678f",
     "lib/service_telemetry_log_lines.ml": "dab9efeb645f24799853c91dfb2df1649508b59b6ddf6f8b157fc5d3e15a7811",
     "lib/service_telemetry_telemetry.ml": "334813031472f0949a1bc90ead76a0b60a226d423752a68e0dd388b771590a31",
+    "lib/service_texts.ml": "fbbb056d0809ae4efe697e27e0c2f12229d17e69264d02dfc0f3d134b1431cba",
     "lib/service_token.ml": "320d5ae69fbaae583e5b917b35f9137258c7fde6b3a13d1deea9f4dd1609b09c",
     "lib/service_token.mli": "bcb7204497bee5af0b1dc3642e09c211dfcd2f82dbb3b7165cbb3b3a2f5925e7",
     "lib/session.ml": "4f31be7155086d6d580a3f48de194149ae037a6edb24828002f1b921b67b34ae",
@@ -308,8 +309,8 @@
     "lib/worker_answer_formats.ml": "4d307bad21e411d5e903006af57ac2f1cfdf1c9fd6f62282e1d5b4132d360278",
     "lib/worker_facts.ml": "2d7077df05d7d6f8099e878b30a29fefadb5d78f4078a57e9aa878cacb81557e",
     "lib/worker_messages.ml": "f1afd7b85f6a93528e39a878d15d51c8047c00320f07417fd85ccef28554cfc7",
-    "lib/xynolog.ml": "c2900dc4295398da5a5ff49cea1ead7e0f663784257131cde130494adee46161",
-    "lib/xynolog.mli": "c96e9fee42d19f0343653fd4ac2730e3b19be842a29ec79219bf69f3cbdbefc1",
+    "lib/xynolog.ml": "7654e7700f12975b2cc466e6ea04f1096d4e0226ccc64726ec3c25971a5d8c9e",
+    "lib/xynolog.mli": "c178c5de479f39b03864e4a2f613743474ebf48f1503fc796cf7387802c05644",
     "lib/yield.ml": "7f35fb716dca2b2c8b99a59a97b7ef5836c03fb4e148c7bd8e18ff8103e66141",
     "lib/yield.mli": "b5975c6ad32d98d2ef4164a90fa690f17894ce3ec922c1600976cd4d2634bf0f",
     "lib/yield_state.ml": "1044fa628338b0d450a35f3e50ab6261072f588e98c75fb0751edc79cc56bb97",
@@ -43925,6 +43926,782 @@
       "kind": "value",
       "path": "Xynolog.Service_tables.Bus_reply_bounds.table",
       "declaration": "val table : t"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Service_texts",
+      "declaration": "module Service_texts = Xynolog__.Service_texts",
+      "alias": "Xynolog__.Service_texts"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.archivist_layout_event_stream_path",
+      "declaration": "val archivist_layout_event_stream_path :\n  shard:string -> resource_id:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.archivist_layout_event_file_name",
+      "declaration": "val archivist_layout_event_file_name : number:int -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.archivist_layout_view_path",
+      "declaration": "val archivist_layout_view_path : shard:string -> resource_id:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.archivist_layout_storage_uri_index_path",
+      "declaration": "val archivist_layout_storage_uri_index_path :\n  shard:string -> uri_hash:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.archivist_layout_anchored_text_entry_path",
+      "declaration": "val archivist_layout_anchored_text_entry_path :\n  shard:string -> content_checksum:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.archivist_messages_boot_no_project_file",
+      "declaration": "val archivist_messages_boot_no_project_file : unit -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.archivist_messages_boot_not_a_checkout",
+      "declaration": "val archivist_messages_boot_not_a_checkout :\n  root:string -> why:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.archivist_messages_boot_gateway_silent",
+      "declaration": "val archivist_messages_boot_gateway_silent :\n  gateway:string -> reason:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.archivist_messages_boot_gateway_elsewhere",
+      "declaration": "val archivist_messages_boot_gateway_elsewhere :\n  gateway:string ->\n  served:string -> root:string -> tree:string -> did:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.archivist_messages_unsent_too_large",
+      "declaration": "val archivist_messages_unsent_too_large :\n  bytes:string -> max_body_bytes:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.archivist_messages_unsent_not_sent",
+      "declaration": "val archivist_messages_unsent_not_sent : why:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.archivist_messages_refusals_uncited_worker",
+      "declaration": "val archivist_messages_refusals_uncited_worker : channel:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.archivist_messages_refusals_unassigned_job",
+      "declaration": "val archivist_messages_refusals_unassigned_job :\n  channel:string -> job_id:string -> resource_id:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.archivist_messages_refusals_not_the_holder",
+      "declaration": "val archivist_messages_refusals_not_the_holder :\n  channel:string -> job_id:string -> holder:string -> writer:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.archivist_messages_refusals_sourceless_create",
+      "declaration": "val archivist_messages_refusals_sourceless_create : unit -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.archivist_messages_refusals_multi_agent_create",
+      "declaration": "val archivist_messages_refusals_multi_agent_create : unit -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.archivist_messages_refusals_generator_not_executor",
+      "declaration": "val archivist_messages_refusals_generator_not_executor :\n  channel:string -> generator:string -> executor:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.archivist_messages_refusals_executor_not_software",
+      "declaration": "val archivist_messages_refusals_executor_not_software :\n  channel:string -> executor:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.archivist_messages_refusals_annotation_with_creator",
+      "declaration": "val archivist_messages_refusals_annotation_with_creator :\n  channel:string -> annotation_id:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.archivist_messages_refusals_multi_agent_annotation",
+      "declaration": "val archivist_messages_refusals_multi_agent_annotation :\n  channel:string -> annotation_id:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.archivist_messages_refusals_not_annotatable",
+      "declaration": "val archivist_messages_refusals_not_annotatable : media_type:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.archivist_messages_refusals_storage_uri_scheme",
+      "declaration": "val archivist_messages_refusals_storage_uri_scheme : uri:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.archivist_messages_refusals_storage_uri_outside",
+      "declaration": "val archivist_messages_refusals_storage_uri_outside : uri:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.archivist_messages_refusals_checksum_mismatch",
+      "declaration": "val archivist_messages_refusals_checksum_mismatch :\n  uri:string -> expected:string -> actual:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.archivist_messages_refusals_unarchive_without_file",
+      "declaration": "val archivist_messages_refusals_unarchive_without_file : uri:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.archivist_messages_refusals_entity_type_not_registered",
+      "declaration": "val archivist_messages_refusals_entity_type_not_registered :\n  types:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.archivist_messages_refusals_resource_not_found",
+      "declaration": "val archivist_messages_refusals_resource_not_found : unit -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.archivist_messages_refusals_annotation_not_found",
+      "declaration": "val archivist_messages_refusals_annotation_not_found : unit -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.archivist_messages_refusals_path_escapes",
+      "declaration": "val archivist_messages_refusals_path_escapes : unit -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.archivist_messages_refusals_path_not_found",
+      "declaration": "val archivist_messages_refusals_path_not_found : unit -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.archivist_messages_refusals_clone_source_not_found",
+      "declaration": "val archivist_messages_refusals_clone_source_not_found : unit -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.archivist_messages_refusals_clone_content_not_found",
+      "declaration": "val archivist_messages_refusals_clone_content_not_found : unit -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.archivist_messages_refusals_invalid_token",
+      "declaration": "val archivist_messages_refusals_invalid_token : unit -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.archivist_messages_refusals_token_expired",
+      "declaration": "val archivist_messages_refusals_token_expired : unit -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.archivist_messages_refusals_token_source_not_found",
+      "declaration": "val archivist_messages_refusals_token_source_not_found : unit -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.archivist_messages_http_stream_listing_failed",
+      "declaration": "val archivist_messages_http_stream_listing_failed : unit -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.archivist_messages_http_events_bad_request",
+      "declaration": "val archivist_messages_http_events_bad_request : unit -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.archivist_messages_http_event_read_failed",
+      "declaration": "val archivist_messages_http_event_read_failed : unit -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.archivist_messages_http_content_read_failed",
+      "declaration": "val archivist_messages_http_content_read_failed : unit -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.archivist_messages_http_content_no_resource",
+      "declaration": "val archivist_messages_http_content_no_resource : id:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.archivist_messages_http_content_no_representation",
+      "declaration": "val archivist_messages_http_content_no_representation : id:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.archivist_messages_http_jsonld_not_found",
+      "declaration": "val archivist_messages_http_jsonld_not_found : unit -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.archivist_messages_http_annotations_not_found",
+      "declaration": "val archivist_messages_http_annotations_not_found : unit -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.archivist_messages_http_anchored_text_read_failed",
+      "declaration": "val archivist_messages_http_anchored_text_read_failed : unit -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.archivist_messages_http_anchored_text_not_a_write",
+      "declaration": "val archivist_messages_http_anchored_text_not_a_write : why:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.archivist_messages_http_anchored_text_write_not_found",
+      "declaration": "val archivist_messages_http_anchored_text_write_not_found : unit -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.archivist_messages_http_anchored_text_stored_not_found",
+      "declaration": "val archivist_messages_http_anchored_text_stored_not_found : unit -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.archivist_messages_http_anchored_text_no_entry",
+      "declaration": "val archivist_messages_http_anchored_text_no_entry : unit -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.archivist_messages_http_upload_unattributed",
+      "declaration": "val archivist_messages_http_upload_unattributed : unit -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.archivist_messages_http_upload_not_multipart",
+      "declaration": "val archivist_messages_http_upload_not_multipart : unit -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.archivist_messages_http_upload_unsupported_media",
+      "declaration": "val archivist_messages_http_upload_unsupported_media : type_:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.archivist_messages_http_upload_key_reused",
+      "declaration": "val archivist_messages_http_upload_key_reused : unit -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.archivist_messages_http_upload_refused",
+      "declaration": "val archivist_messages_http_upload_refused : refusal:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.archivist_messages_logged_not_an_event_fields_what",
+      "declaration": "val archivist_messages_logged_not_an_event_fields_what :\n  path:string -> line:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.dispatcher_messages_refusals_create_without_user",
+      "declaration": "val dispatcher_messages_refusals_create_without_user : unit -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.dispatcher_messages_refusals_entity_type_not_registered",
+      "declaration": "val dispatcher_messages_refusals_entity_type_not_registered :\n  types:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.dispatcher_messages_refusals_tag_schema_not_registered",
+      "declaration": "val dispatcher_messages_refusals_tag_schema_not_registered :\n  schema_id:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.dispatcher_messages_refusals_yield_parameter",
+      "declaration": "val dispatcher_messages_refusals_yield_parameter : params:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.dispatcher_messages_refusals_not_a_worker",
+      "declaration": "val dispatcher_messages_refusals_not_a_worker : unit -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.dispatcher_messages_refusals_none_pending",
+      "declaration": "val dispatcher_messages_refusals_none_pending : unit -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.dispatcher_messages_refusals_claim_without_user",
+      "declaration": "val dispatcher_messages_refusals_claim_without_user : unit -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.dispatcher_messages_refusals_job_not_found",
+      "declaration": "val dispatcher_messages_refusals_job_not_found : unit -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.dispatcher_messages_errors_presumed_dead",
+      "declaration": "val dispatcher_messages_errors_presumed_dead : minutes:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.gateway_media_token_claims_iss",
+      "declaration": "val gateway_media_token_claims_iss : domain:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.gateway_media_token_claims_sub",
+      "declaration": "val gateway_media_token_claims_sub : resource_id:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.gateway_messages_messages_no_credential",
+      "declaration": "val gateway_messages_messages_no_credential : unit -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.gateway_messages_messages_refused_token",
+      "declaration": "val gateway_messages_messages_refused_token : unit -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.gateway_messages_messages_refused_media_token",
+      "declaration": "val gateway_messages_messages_refused_media_token : unit -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.gateway_messages_messages_refusal_rate",
+      "declaration": "val gateway_messages_messages_refusal_rate : unit -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.gateway_messages_messages_not_json",
+      "declaration": "val gateway_messages_messages_not_json : unit -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.gateway_messages_messages_no_idempotency_key",
+      "declaration": "val gateway_messages_messages_no_idempotency_key : unit -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.gateway_messages_messages_idempotency_key_not_text",
+      "declaration": "val gateway_messages_messages_idempotency_key_not_text : unit -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.gateway_messages_messages_idempotency_key_length",
+      "declaration": "val gateway_messages_messages_idempotency_key_length :\n  min_length:string -> max_length:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.gateway_messages_messages_unknown_channel",
+      "declaration": "val gateway_messages_messages_unknown_channel : channel:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.gateway_messages_messages_invalid_payload",
+      "declaration": "val gateway_messages_messages_invalid_payload :\n  channel:string -> problems:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.gateway_messages_messages_correlation_without_client",
+      "declaration": "val gateway_messages_messages_correlation_without_client :\n  channel:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.gateway_messages_messages_no_subscription",
+      "declaration": "val gateway_messages_messages_no_subscription : unit -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.gateway_messages_messages_duplicate_scope",
+      "declaration": "val gateway_messages_messages_duplicate_scope : scope:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.gateway_messages_messages_not_found",
+      "declaration": "val gateway_messages_messages_not_found : unit -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.gateway_messages_messages_resource_not_found",
+      "declaration": "val gateway_messages_messages_resource_not_found : unit -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.gateway_messages_messages_representation_not_found",
+      "declaration": "val gateway_messages_messages_representation_not_found : unit -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.gateway_messages_messages_correlation_claimed",
+      "declaration": "val gateway_messages_messages_correlation_claimed :\n  correlation_id:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.gateway_messages_messages_too_large",
+      "declaration": "val gateway_messages_messages_too_large : max_body_bytes:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.gateway_messages_messages_idempotency_key_reused",
+      "declaration": "val gateway_messages_messages_idempotency_key_reused : unit -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.gateway_messages_messages_emit_rate",
+      "declaration": "val gateway_messages_messages_emit_rate : unit -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.gateway_messages_messages_unanswered_requests",
+      "declaration": "val gateway_messages_messages_unanswered_requests : max:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.gateway_messages_messages_streams",
+      "declaration": "val gateway_messages_messages_streams : unit -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.gateway_messages_messages_internal",
+      "declaration": "val gateway_messages_messages_internal : unit -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.gateway_messages_messages_content_store_unavailable",
+      "declaration": "val gateway_messages_messages_content_store_unavailable : unit -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.gateway_messages_messages_plane_unavailable",
+      "declaration": "val gateway_messages_messages_plane_unavailable : unit -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.gateway_messages_messages_capacity",
+      "declaration": "val gateway_messages_messages_capacity : unit -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.gateway_messages_failures_peer_unavailable",
+      "declaration": "val gateway_messages_failures_peer_unavailable : channel:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.gateway_messages_challenges_no_credential",
+      "declaration": "val gateway_messages_challenges_no_credential : origin:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.gateway_messages_challenges_refused",
+      "declaration": "val gateway_messages_challenges_refused : origin:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.service_environment_boot_refusals_line",
+      "declaration": "val service_environment_boot_refusals_line : refusal:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.service_environment_boot_refusals_refusals_unnamed",
+      "declaration": "val service_environment_boot_refusals_refusals_unnamed :\n  service:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.service_environment_boot_refusals_refusals_unreadable",
+      "declaration": "val service_environment_boot_refusals_refusals_unreadable :\n  service:string -> path:string -> reason:string -> schema:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.service_environment_boot_refusals_refusals_not_json",
+      "declaration": "val service_environment_boot_refusals_refusals_not_json :\n  path:string -> reason:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.service_environment_boot_refusals_refusals_invalid",
+      "declaration": "val service_environment_boot_refusals_refusals_invalid :\n  path:string -> service:string -> schema:string -> members:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.service_environment_boot_refusals_refusals_no_service_account",
+      "declaration": "val service_environment_boot_refusals_refusals_no_service_account :\n  missing:string -> service:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.service_environment_boot_refusals_refusals_unset",
+      "declaration": "val service_environment_boot_refusals_refusals_unset :\n  field:string -> name:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.service_environment_boot_refusals_members_missing",
+      "declaration": "val service_environment_boot_refusals_members_missing :\n  pointer:string -> member:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.service_environment_boot_refusals_members_undeclared",
+      "declaration": "val service_environment_boot_refusals_members_undeclared :\n  pointer:string -> members:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.service_environment_boot_refusals_members_other",
+      "declaration": "val service_environment_boot_refusals_members_other :\n  pointer:string -> why:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.service_telemetry_log_lines_supervisor_line",
+      "declaration": "val service_telemetry_log_lines_supervisor_line :\n  time:string -> name:string -> count:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.service_telemetry_log_lines_supervisor_counted",
+      "declaration": "val service_telemetry_log_lines_supervisor_counted : name:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.service_telemetry_telemetry_resource_service_name",
+      "declaration": "val service_telemetry_telemetry_resource_service_name :\n  service:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.smelter_messages_refusals_rebuild_incomplete",
+      "declaration": "val smelter_messages_refusals_rebuild_incomplete :\n  failed:string -> total:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.smelter_messages_logged_not_indexed_fields_resource_id",
+      "declaration": "val smelter_messages_logged_not_indexed_fields_resource_id :\n  resource_id:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.smelter_messages_logged_not_indexed_fields_reason",
+      "declaration": "val smelter_messages_logged_not_indexed_fields_reason :\n  reason:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.smelter_messages_logged_not_indexed_fields_content_type",
+      "declaration": "val smelter_messages_logged_not_indexed_fields_content_type :\n  media_type:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.smelter_messages_logged_not_indexed_fields_content_checksum",
+      "declaration": "val smelter_messages_logged_not_indexed_fields_content_checksum :\n  checksum:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.smelter_messages_logged_content_unread_fields_resource_id",
+      "declaration": "val smelter_messages_logged_content_unread_fields_resource_id :\n  resource_id:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.smelter_messages_logged_event_failed_fields_resource_id",
+      "declaration": "val smelter_messages_logged_event_failed_fields_resource_id :\n  resource_id:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.smelter_messages_logged_event_failed_fields_provider",
+      "declaration": "val smelter_messages_logged_event_failed_fields_provider :\n  provider:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.smelter_messages_logged_event_failed_fields_model",
+      "declaration": "val smelter_messages_logged_event_failed_fields_model :\n  model:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.smelter_messages_logged_event_failed_fields_status",
+      "declaration": "val smelter_messages_logged_event_failed_fields_status :\n  status:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_boot_invalid",
+      "declaration": "val worker_messages_boot_invalid : path:string -> reasons:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_boot_key_unset",
+      "declaration": "val worker_messages_boot_key_unset : unit -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_boot_key_unreadable",
+      "declaration": "val worker_messages_boot_key_unreadable : unit -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_boot_key_not_rsa",
+      "declaration": "val worker_messages_boot_key_not_rsa : unit -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_boot_api_key_unset",
+      "declaration": "val worker_messages_boot_api_key_unset :\n  knowledge_base:string -> engine:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_boot_domain_twice",
+      "declaration": "val worker_messages_boot_domain_twice :\n  later:string -> earlier:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_boot_none_admits",
+      "declaration": "val worker_messages_boot_none_admits : unit -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_boot_cannot_listen",
+      "declaration": "val worker_messages_boot_cannot_listen : port:string -> why:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_reasons_missing",
+      "declaration": "val worker_messages_reasons_missing : member:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_reasons_other",
+      "declaration": "val worker_messages_reasons_other : member:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_job_mark",
+      "declaration": "val worker_messages_job_mark : motivation:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_errors_unextractable",
+      "declaration": "val worker_messages_errors_unextractable :\n  job:string -> resource_id:string -> media_type:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_errors_not_settled",
+      "declaration": "val worker_messages_errors_not_settled : resource_id:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_errors_anchored_declined",
+      "declaration": "val worker_messages_errors_anchored_declined :\n  job:string -> resource_id:string -> declined:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_errors_not_served",
+      "declaration": "val worker_messages_errors_not_served : job:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_errors_no_processor",
+      "declaration": "val worker_messages_errors_no_processor : job:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_errors_window_too_small",
+      "declaration": "val worker_messages_errors_window_too_small :\n  context_tokens:string ->\n  scaffold_tokens:string -> input_budget:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_errors_ollama_refused",
+      "declaration": "val worker_messages_errors_ollama_refused :\n  status:string -> body:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_errors_anthropic_refused",
+      "declaration": "val worker_messages_errors_anthropic_refused : said:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_errors_unreadable",
+      "declaration": "val worker_messages_errors_unreadable :\n  detail:string -> stop_reason:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_errors_wait_stated",
+      "declaration": "val worker_messages_errors_wait_stated :\n  failure:string -> said:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_errors_withheld",
+      "declaration": "val worker_messages_errors_withheld : why:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_errors_no_structured_outputs",
+      "declaration": "val worker_messages_errors_no_structured_outputs : model:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_errors_ollama_limits_refused",
+      "declaration": "val worker_messages_errors_ollama_limits_refused :\n  model:string -> status:string -> said:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_errors_anthropic_limits_refused",
+      "declaration": "val worker_messages_errors_anthropic_limits_refused :\n  model:string -> status:string -> said:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_errors_no_context_length",
+      "declaration": "val worker_messages_errors_no_context_length : model:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_errors_unsupported_output",
+      "declaration": "val worker_messages_errors_unsupported_output :\n  media_type:string -> generatable:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_errors_over_window",
+      "declaration": "val worker_messages_errors_over_window :\n  prompt_tokens:string ->\n  max_tokens:string -> model:string -> context_tokens:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_details_not_json",
+      "declaration": "val worker_messages_details_not_json : unit -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_details_not_array",
+      "declaration": "val worker_messages_details_not_array : kind:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_details_empty",
+      "declaration": "val worker_messages_details_empty : unit -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_waits_seconds",
+      "declaration": "val worker_messages_waits_seconds : seconds:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_waits_milliseconds",
+      "declaration": "val worker_messages_waits_milliseconds : milliseconds:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_logged_confirmed_fields_domain",
+      "declaration": "val worker_messages_logged_confirmed_fields_domain : domain:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_logged_confirmed_fields_did",
+      "declaration": "val worker_messages_logged_confirmed_fields_did : did:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_logged_refused_fields_domain",
+      "declaration": "val worker_messages_logged_refused_fields_domain : domain:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.worker_messages_logged_trouble_fields_domain",
+      "declaration": "val worker_messages_logged_trouble_fields_domain : domain:string -> string"
     },
     {
       "kind": "module",

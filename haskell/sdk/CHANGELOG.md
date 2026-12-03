@@ -8,6 +8,12 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `Xynolog.ServiceTexts`, a new public module: a function for each text of
+  the services' tables that is filled, beside `Xynolog.ServiceTables`. Each
+  of the text's placeholders is an argument, in the order they appear
+  (`archivistMessagesRefusalsUnassignedJob channel jobId resourceId`), and a
+  text with none is a `Text`. An event file's number is a `Natural`, written
+  in the table's `digits`.
 - The Librarian's answer formats (protocol#157),
   `Xynolog.ServiceTables.librarianAnswerFormats`, a `LibrarianAnswerFormats`,
   with the other tables the services keep to: the schema of one element a
