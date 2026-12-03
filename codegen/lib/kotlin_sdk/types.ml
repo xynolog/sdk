@@ -82,61 +82,14 @@ let after_last_dot name =
   | None -> name
   | Some i -> String.sub name (i + 1) (String.length name - i - 1)
 
-(* What a generation reads: the schemas it writes, each [Typing]'s
-   declaration of one of [typings], in the order of their names. *)
-type spec = {
-  names : string list;
-  find : string -> T.declaration;
-  wire : T.ty -> bool;
-      (** Whether a value of a type is ever JSON ([Typing.has_wire_form]). *)
-  holds_another : string -> bool;
-      (** Whether a schema holds a value of another type
-          ([Typing.holds_another]). *)
-  keys : string list;  (** The types a map's members are named by. *)
-}
-
-let spec typings =
-  let names =
-    List.sort String.compare
-      (List.concat_map (fun (t : T.t) -> t.names) typings)
-  in
-  List.iteri
-    (fun i name ->
-      if i > 0 && List.nth names (i - 1) = name then
-        refuse
-          "two schemas the types write are named %s: a component, a table's \
-           record or the sign-in store's entry"
-          name)
-    names;
-  let typing name =
-    match List.find_opt (fun (t : T.t) -> List.mem name t.names) typings with
-    | Some t -> t
-    | None -> refuse "the spec declares no schema %s" name
-  in
-  {
-    names;
-    find = (fun name -> (typing name).find name);
-    (* A schema asked of the typing that declares it, and a type in place of
-       the first, whose names every other's types hold. *)
-    wire =
-      (fun ty ->
-        match (ty, typings) with
-        | T.Named name, _ -> T.has_wire_form (typing name) ty
-        | _, first :: _ -> T.has_wire_form first ty
-        | _, [] -> refuse "no schemas to write");
-    holds_another =
-      (fun name -> List.exists (fun t -> T.holds_another t name) typings);
-    keys = List.concat_map T.keys typings;
-  }
-
 (* The kinds of id among them. *)
-let identifiers spec =
+let identifiers (spec : T.t) =
   List.filter
     (fun name ->
       match (spec.find name).form with T.Identifier _ -> true | _ -> false)
     spec.names
 
-let is_identifier spec name =
+let is_identifier (spec : T.t) name =
   List.mem name spec.names
   && match (spec.find name).form with T.Identifier _ -> true | _ -> false
 
@@ -173,7 +126,7 @@ type written =
   | Declared of (string list -> K.decl list)
 
 type state = {
-  spec : spec;
+  spec : T.t;
   written : (string, written) Hashtbl.t;
   identifiers_written : (string, K.decl) Hashtbl.t;
   unions_of : (string, string list) Hashtbl.t;
@@ -184,7 +137,7 @@ type state = {
           class of bytes. *)
 }
 
-let state spec =
+let state (spec : T.t) =
   {
     spec;
     written = Hashtbl.create 512;
@@ -209,7 +162,7 @@ let doc = function
 
 (* The codes of several vocabularies among the schemas, in the order of their
    names. *)
-let several_vocabularies spec =
+let several_vocabularies (spec : T.t) =
   List.filter_map
     (fun code ->
       let d = spec.find code in
@@ -333,7 +286,7 @@ and declare_named st name =
         Hashtbl.replace st.written name Pending;
         Hashtbl.replace st.written name
           (declaration st name ~parameters:d.parameters
-             ~wire:(st.spec.wire (T.Named name))
+             ~wire:(T.has_wire_form st.spec (T.Named name))
              form (doc d.node_description)))
 
 (* A type of its own written in place, declared by the name [Typing] gives
@@ -343,7 +296,7 @@ and inline st (i : T.inline) =
     Hashtbl.replace st.written i.name Pending;
     Hashtbl.replace st.written i.name
       (declaration st i.name ~parameters:i.parameters
-         ~wire:(st.spec.wire (T.Inline i))
+         ~wire:(T.has_wire_form st.spec (T.Inline i))
          i.form (doc i.node_description)));
   of_parameters i.name i.parameters
 
@@ -372,8 +325,7 @@ and type_of st what (ty : T.ty) =
   | T.Scalar T.Boolean -> t "Boolean"
   | T.Scalar T.Number -> t wire_number
   | T.Scalar (T.Integer _) -> t "Long"
-  | T.List (Some items) -> list_of (type_of st what items)
-  | T.List None -> refuse "%s: a list that states no items" what
+  | T.List items -> list_of (type_of st what items)
   | T.Inline i -> in_place st what i
   | T.Null | T.Nothing ->
       refuse "%s: a schema shape the generator does not know" what
@@ -425,8 +377,8 @@ and declaration st name ~parameters ~wire (form : T.form) about : written =
      of it is held to its own schema; one that is never JSON, a read-once
      stream, states nothing to hold it to, and is the type it names. *)
   let holding ?(bytes = false) type_ =
-    if st.spec.holds_another name then
-      if List.mem name st.spec.keys then
+    if T.holds_another st.spec name then
+      if List.mem name (T.keys st.spec) then
         refuse "%s holds a value of another type, and keys a map" name
       else holder st name ~bytes type_ about
     else if not wire then
@@ -458,16 +410,12 @@ and declaration st name ~parameters ~wire (form : T.form) about : written =
       constant_declaration name v about
   | T.Enum _ ->
       refuse "%s: only string enumerations and constants are generated" name
-  | T.Alias (T.Scalar (T.Text { binary = true; _ })) ->
-      holding ~bytes:true (t "ByteArray")
-  | T.Alias (T.Scalar (T.Text _)) -> holding (t "String")
-  | T.Alias (T.Scalar (T.Integer _)) -> holding (t "Long")
-  | T.Alias (T.Scalar T.Number) -> holding (t wire_number)
-  | T.Alias (T.Scalar T.Boolean) -> holding (t "Boolean")
-  | T.Alias T.Stream -> holding (type_of st name T.Stream)
   | T.Alias (T.Source { held }) -> source_declaration name ~held about
+  | T.Alias (T.Scalar (T.Text { binary; _ }) as held) ->
+      holding ~bytes:binary (type_of st name held)
+  | T.Alias ((T.Scalar _ | T.List _ | T.Stream) as held) ->
+      holding (type_of st name held)
   | T.Map { key; value } -> holding (map_of st name key value)
-  | T.Alias (T.List (Some items)) -> holding (list_of (type_of st name items))
   | T.Empty { rest = T.Open; _ } -> holding (t "JsonObject")
   | T.Empty { rest; _ } ->
       (* An object with nothing to state is one value: the same [{}] every time. *)
@@ -669,7 +617,7 @@ and holds_bytes st what (ty : T.ty) =
   match ty with
   | T.Nullable inner -> holds_bytes st what inner
   | T.Scalar (T.Text { binary = true; _ }) -> true
-  | T.List (Some items) when holds_bytes st what items ->
+  | T.List items when holds_bytes st what items ->
       refuse "%s: a list of bytes, which Kotlin compares array by array" what
   | _ -> false
 
@@ -1403,7 +1351,7 @@ type generated = {
           hold a value of to its schema. *)
 }
 
-let generate spec =
+let generate (spec : T.t) =
   List.iter
     (fun name ->
       if List.exists (fun i -> after_last_dot i = name) imported then
@@ -1455,7 +1403,7 @@ let generate spec =
 (* The properties of the data class declared of [name], each by its Kotlin
    name, with the type it is read as, what it is, and whether Java reads it
    boxed. *)
-let properties spec name =
+let properties (spec : T.t) name =
   let st = state spec in
   match (spec.find name).form with
   | T.Record { members; _ } ->

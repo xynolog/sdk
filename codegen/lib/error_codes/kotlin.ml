@@ -179,7 +179,7 @@ let control_answers (t : Table.t) =
         (fun r -> K.Bool r);
     ]
 
-let file ~(types : Kotlin_sdk.Types.spec) (t : Table.t) =
+let file ~(types : Typing.t) (t : Table.t) =
   let code_type =
     Kotlin_sdk.Types.value_type_of types ~component:"CommandError"
       ~member:(Some "code")
