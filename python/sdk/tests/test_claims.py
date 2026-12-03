@@ -1543,7 +1543,8 @@ def test_a_held_job_states_the_trace_its_reply_arrived_in_and_one_of_its_own_whe
                 )
             )
             first = await reading
-            assert first.trace == arrived_in
+            # In its reply's trace: the arrival's own span when the process's tracer records it, and what it brought otherwise.
+            assert trace_of(first.trace) == trace_of(arrived_in)
 
             w.offered.append(running("job-2", params=highlighting()))
             with in_span(7):

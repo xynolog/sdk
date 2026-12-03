@@ -20,13 +20,19 @@ and it carries only what a stream that names them carries: a frame on one of
 those channels, and a frame on a channel a resource's scope carries, on the
 scope of a resource it holds. What is emitted through it, and what a test
 delivers, reaches whoever listens only then, as a gateway gives a frame to the
-streams that name it. All of its variation comes in through the schedule, so a
+streams that name it. Each frame it carries arrives as a frame an
+`HttpTransport` reads arrives: its arrival is marked in the trace it was sent
+under (`telemetry.received`), a reply's in none, and it is delivered in the
+trace that marking returns. So a job a claim is answered with is in the trace
+its reply's arrival began when the installed tracer records that span, as it
+is over the wire (WORKER-CONTRACT T1). All of its variation comes in through the schedule, so a
 test that fixes the schedule fixes the run.
 """
 
 import asyncio
 from collections import deque
 from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
+from dataclasses import replace
 from typing import Final, NoReturn, final, override
 
 from pydantic import JsonValue
@@ -168,11 +174,18 @@ class FaultyTransport(Transport):
     def deliver(self, frame: Frame | FrameRefusal) -> None:
         """Deliver a frame, or its refusal, as if the bus had carried it: one its stream does not carry reaches nobody.
 
-        A closed transport has nobody to deliver to.
+        A frame's `trace` is the one it was sent under. Its arrival is marked
+        as an `HttpTransport` marks it (`telemetry.received`), and it is
+        delivered in the trace that returns: a frame sent under none is in the
+        trace its arrival began when the installed tracer records it. A closed
+        transport has nobody to deliver to.
         """
-        if self._carries(frame):
-            self._router.route(frame)
-            self._hub.deliver(frame)
+        if not self._carries(frame):
+            return
+        if isinstance(frame, Frame):
+            frame = replace(frame, trace=telemetry.received(frame.channel, frame.scope, frame.trace))
+        self._router.route(frame)
+        self._hub.deliver(frame)
 
     # ── What a test reads ───────────────────────────────────────────────
 

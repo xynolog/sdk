@@ -805,6 +805,17 @@ cachePersistence? })`, `GatherNamespace`, `MatchNamespace` and
 
 ### Fixed
 
+- `FaultyTransport` (`@xynolog/core/testing`) marks each frame its stream
+  carries as `HttpTransport` marks a frame it reads: in its
+  `bus.recv:{channel}` span, in the trace it was sent under, and delivers it
+  in the trace that gives. A reply, sent under none, is in the trace its
+  arrival began when the installed tracer records it, so a job held over the
+  double is in that trace, and a parent-based sampler records what is done
+  for it. It was delivered in no trace, and the job held in an unsampled one
+  of its own. The marking is `@xynolog/observability`'s `receivedFrame`,
+  which `HttpTransport` now receives every frame through too, and which
+  `@xynolog/core` reaches through the new `setArrivalMarker`, registered when
+  `@xynolog/observability` loads, as `setActiveTraceProvider` is.
 - A frame a transport bridges onto a client's own bus (`client.bus`) is in
   the trace the transport delivered it in, as the other SDKs' bridges keep
   it. It was published there with none.

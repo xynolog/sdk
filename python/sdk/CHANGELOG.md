@@ -728,6 +728,13 @@ the coming release's, and gathers its changes as they land.
 
 ### Fixed
 
+- `xynolog.testing.FaultyTransport` marks each frame's arrival as
+  `HttpTransport` does (`telemetry.received`, a `bus.recv:{channel}` span in
+  the trace it was sent under), and delivers it in the trace that returns. A
+  reply, sent under none, is in the trace its arrival began when the installed
+  tracer records it, so a job held over the double is in that trace, and a
+  parent-based sampler records what is done for it. It was delivered in no
+  trace, and the job held in an unsampled one of its own.
 - A session asks the gateway who its token is once, whatever status it is
   answered with: a 503 or another status the transport rule retries is the
   gateway's word, and is not asked again. Only an ask that got no answer is

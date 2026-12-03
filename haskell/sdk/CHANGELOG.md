@@ -811,6 +811,14 @@ the coming release's, and gathers its changes as they land.
 
 ### Fixed
 
+- `Xynolog.Testing.Transport`'s `FaultyTransport` marks each frame's arrival
+  as the HTTP transport does (`bus.recv:{channel}`, in the trace it was sent
+  under), and delivers it in that trace or, sent under none, in the one its
+  arrival began when the installed tracer records it. A reply is sent under
+  none, so a job held over the double is in its reply's arrival's trace, and
+  a parent-based sampler records what is done for it. It was delivered in no
+  trace, and the job held in an unsampled one of its own. A frame a test
+  `deliver`s is delivered in its `frameTrace`, where it was delivered in none.
 - With the bus log on, a frame whose payload holds a number past the
   greatest double has no RECV line, where its line wrote `1e+400`. Its
   refusal is reported on the transport's failures, as `TransportError` coded

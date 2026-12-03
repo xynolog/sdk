@@ -89,7 +89,6 @@ Xynolog's terms, and names no span, kind or attribute of its own:
 | Function | Row |
 |---|---|
 | `bus_emit(channel, scope, send)` | `bus.emit:{channel}`, and the count |
-| `bus_recv(channel, scope, sent_under)` | `bus.recv:{channel}` |
 | `content_put(format, size_bytes, upload)` | `content.put` |
 | `content_get(resource_id, stream, read)` | `content.get` |
 | `content_get_graph(resource_id, read)` | `content.get_graph` |
@@ -99,6 +98,12 @@ Xynolog's terms, and names no span, kind or attribute of its own:
 // The span's name, its kind and its attributes are the table's.
 let created = content_put("image/png", Some(256), upload).await;
 ```
+
+A frame's arrival, `bus.recv:{channel}`, is the SDK's own
+`xynolog::telemetry::bus_recv(channel, scope, sent_under)`, which the SDK's
+test double marks each frame's arrival with too, so a transport and the
+double mark it the same way. The table's names, and `on_the_bus`, are the
+SDK's `xynolog::telemetry` as well.
 
 The SDK's `xynolog::trace::active_trace()` is the trace context of the span
 that is running, as a `TraceCarrier`: what a transport puts on what it
@@ -120,7 +125,7 @@ two more functions:
 | Function | |
 |---|---|
 | `in_span`, `in_span_now` | Run work in a span |
-| `on_the_bus` | The attributes a span or a count of the bus carries |
+| `xynolog::telemetry::on_the_bus` | The attributes a span or a count of the bus carries |
 
 A caller's trace, as the parent of what is done for it, is the SDK's
 `xynolog::trace::continued`; running work in the trace a frame arrived in is

@@ -5,11 +5,14 @@
 //!
 //! A transport reports through one function per row of the SDK telemetry
 //! table (protocol/specs/src/sdk-telemetry/telemetry.json): [`bus_emit`], which is
-//! also the `xynolog.bus.sent` count, [`bus_recv`], [`content_put`],
-//! [`content_get`], [`content_get_graph`], [`content_get_annotations`] and
-//! [`content_get_anchored_text`].
+//! also the `xynolog.bus.sent` count, [`content_put`], [`content_get`],
+//! [`content_get_graph`], [`content_get_annotations`] and
+//! [`content_get_anchored_text`]. A frame's arrival is the SDK's own
+//! [`xynolog::telemetry::bus_recv`], which its test double marks a frame's
+//! arrival with too.
 //! It names no span, kind or attribute of its own: each is the table's, in
-//! [`table`]. It puts [`xynolog::trace::active_trace`] on what it sends.
+//! [`xynolog::telemetry::table`]. It puts [`xynolog::trace::active_trace`] on
+//! what it sends.
 //!
 //! A service's own spans are the service telemetry table's, which it states
 //! itself over [`in_span`] and [`in_span_now`], continuing a caller's trace
@@ -30,17 +33,7 @@ use opentelemetry::context::FutureExt;
 use opentelemetry::trace::{SpanKind, TraceContextExt, Tracer};
 use opentelemetry::{Context, KeyValue, global};
 use std::future::Future;
-use xynolog::trace::{received, written};
-use xynolog::types::TraceCarrier;
-
-/// The SDK telemetry table's names: each span's, each metric's and each
-/// attribute key's, generated from protocol/specs/src/sdk-telemetry/telemetry.json.
-pub mod table {
-    include!("generated/table.rs");
-}
-
-/// The instrumentation scope every span and count here is made under.
-const SCOPE: &str = "xynolog";
+use xynolog::telemetry::{SCOPE, on_the_bus, table};
 
 // ── The SDK telemetry table ──────────────────────────────────────────────
 
@@ -61,28 +54,6 @@ pub async fn bus_emit<T>(channel: &str, scope: Option<&str>, send: impl Future<O
         send,
     )
     .await
-}
-
-/// `bus.recv:{channel}`: a frame's arrival, in the trace it was sent under,
-/// read as W3C writes it; a frame sent under none is received in a span of
-/// no parent, never the active span's. Answers the trace that what is done
-/// for the frame continues: the span's own, written as W3C writes it, when
-/// it is recorded; else the one the frame came with, or none.
-pub fn bus_recv(
-    channel: &str,
-    scope: Option<&str>,
-    sent_under: Option<TraceCarrier>,
-) -> Option<TraceCarrier> {
-    let context = started(
-        table::SPAN_BUS_RECV.replace(table::CHANNEL, channel),
-        SpanKind::Consumer,
-        on_the_bus(channel, scope),
-        &received(sent_under.as_ref()),
-    );
-    let span = context.span();
-    let recorded = span.is_recording().then(|| written(span.span_context()));
-    span.end();
-    recorded.or(sent_under)
 }
 
 /// `content.put`: an upload, and its size when its source states one.
@@ -170,16 +141,6 @@ pub async fn content_get_anchored_text<T>(resource_id: &str, read: impl Future<O
         read,
     )
     .await
-}
-
-/// What a span or a count of the bus carries: the channel, and the scope
-/// when there is one.
-pub fn on_the_bus(channel: &str, scope: Option<&str>) -> Vec<KeyValue> {
-    let mut attributes = vec![KeyValue::new(table::ATTR_BUS_CHANNEL, channel.to_owned())];
-    if let Some(scope) = scope {
-        attributes.push(KeyValue::new(table::ATTR_BUS_SCOPE, scope.to_owned()));
-    }
-    attributes
 }
 
 fn started(name: String, kind: SpanKind, attributes: Vec<KeyValue>, parent: &Context) -> Context {

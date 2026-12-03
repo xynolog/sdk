@@ -371,9 +371,9 @@ builders to the same answers.
   `job.trace()` is the trace the job's reply arrived in, which is its
   claim's: a `TraceCarrier` (`traceparent`, and `tracestate` when there is
   one). A reply that arrived in none is given a trace of its own, begun as
-  the SDK reads it, which is no claim's and no other job's. Over HTTP the
-  transport receives that reply in its `bus.recv:job:claimed` span, of no
-  parent, and the job's trace is that span's, sampled as the installed
+  the SDK reads it, which is no claim's and no other job's. Over HTTP, and
+  over the testing kit's `FaultyTransport`, the transport receives that reply
+  in its `bus.recv:job:claimed` span, of no parent, and the job's trace is that span's, sampled as the installed
   OpenTelemetry sampler says; a reply received in no recorded span is given
   a fresh trace written unsampled (`-00`). A worker that exports telemetry
   runs the job in it with one call,
