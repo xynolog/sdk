@@ -144,28 +144,25 @@ func TestKeepingASignInKeepsAMemberThatIsNotOne(t *testing.T) {
 }
 
 // A file that cannot be read as the document is never written over by a
-// Keep: the sign-ins it may hold are not this writer's to discard. The layout
-// table holds a forget to the same.
+// Keep either: each file the layout table's forget is refused on.
 func TestKeepingASignInRefusesAFileItCannotRead(t *testing.T) {
-	for name, content := range map[string]string{
-		"not JSON":      `{"local": {"token": "half a docu`,
-		"not an object": `["local"]`,
-		"null":          `null`,
-		"empty":         ``,
-	} {
-		t.Run(name, func(t *testing.T) {
+	for _, c := range layoutCases(t) {
+		if c.Written != nil {
+			continue
+		}
+		t.Run(c.Why, func(t *testing.T) {
 			store := storeIn(t)
-			if err := os.MkdirAll(filepath.Dir(store.Path()), 0o700); err != nil {
+			if err := os.MkdirAll(filepath.Dir(store.Path()), OwnerOnlyDirMode); err != nil {
 				t.Fatal(err)
 			}
-			if err := os.WriteFile(store.Path(), []byte(content), 0o600); err != nil {
+			if err := os.WriteFile(store.Path(), []byte(c.Read), OwnerOnlyFileMode); err != nil {
 				t.Fatal(err)
 			}
 			if err := store.Entry("local").Keep(context.Background(), heldFor(1)); err == nil {
 				t.Error("Keep wrote over a file it could not read")
 			}
-			if b, _ := os.ReadFile(store.Path()); string(b) != content {
-				t.Errorf("the file was changed:\n got %q\nwant %q", b, content)
+			if b, _ := os.ReadFile(store.Path()); string(b) != c.Read {
+				t.Errorf("the file was changed:\n got %q\nwant %q", b, c.Read)
 			}
 			if _, err := os.Stat(store.Path() + ".tmp"); !errors.Is(err, fs.ErrNotExist) {
 				t.Error("a temporary file was left beside it")

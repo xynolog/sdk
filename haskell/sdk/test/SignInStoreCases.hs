@@ -197,13 +197,6 @@ nativeFileCases root = withDirectory $ \directory -> do
   require "file renewal kept a member SignIn does not name" (optional "futureProperty" (member "local:main" written) == Null)
   renewed <- Store.signIn store "local:main" >>= maybe (ioError (userError "renewal was not kept")) pure
   require "renewal replaced the identity learned at sign-in" (signInEmail renewed == signInEmail initial && signInIssuer renewed == signInIssuer initial)
-  forM_ ["null", "[]", "{unfinished", "\"text\""] $ \bad -> do
-    Bytes.writeFile (Store.path store) bad
-    refused <- try (SignIn.keep kept first) :: IO (Either IOException ())
-    require "writer accepted a corrupt/nonobject document" (case refused of Left _ -> True; _ -> False)
-    require "writer replaced an unreadable sign-in file" . (== bad) =<< Bytes.readFile (Store.path store)
-  removeFile (Store.path store)
-  SignIn.keep kept first
   noIssuer <- try (SignIn.keep kept (held "not-a-token" "refresh")) :: IO (Either SignInError ())
   require "file store kept an issuerless token" (case noIssuer of Left _ -> True; _ -> False)
   wrongClient <- try (SignIn.keep kept first {storedSessionClientId = "another-client"}) :: IO (Either SignInError ())
@@ -239,9 +232,13 @@ storeLayout table = do
         require ("layout row failed (" ++ why ++ "): " ++ show forgotten) (isRight forgotten)
         require ("layout row wrote another text (" ++ why ++ "): " ++ show after) (after == expected)
       Nothing -> do
-        require ("layout row was not refused (" ++ why ++ ")") (isLeft forgotten)
-        require ("layout row wrote over its file (" ++ why ++ "): " ++ show after) (after == original)
-        require ("layout row left a temporary file (" ++ why ++ "): " ++ show files) (not (any (isPrefixOf (Store.signInFileName <> ".tmp")) files))
+        kept <- try (SignIn.keep (Store.entry store "local:gone") (held (jwt now "layout" False) "layout-refresh")) :: IO (Either IOException ())
+        afterKeep <- Bytes.readFile (Store.path store)
+        filesAfterKeep <- listDirectory directory
+        forM_ [("forget", forgotten, after, files), ("keep", kept, afterKeep, filesAfterKeep)] $ \(change, outcome, text, names) -> do
+          require ("layout row's " ++ change ++ " was not refused (" ++ why ++ ")") (isLeft outcome)
+          require ("layout row's " ++ change ++ " wrote over its file (" ++ why ++ "): " ++ show text) (text == original)
+          require ("layout row's " ++ change ++ " left a temporary file (" ++ why ++ "): " ++ show names) (not (any (isPrefixOf (Store.signInFileName <> ".tmp")) names))
 
 nativeOwnerPolicy :: FilePath -> Store.SignInStore -> IO ()
 nativeOwnerPolicy root store = do

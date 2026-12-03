@@ -699,23 +699,44 @@ async fn a_file_that_cannot_be_read_is_the_error_and_is_never_written_over() {
     let home = Home::new();
     std::fs::create_dir_all(&home.dir).expect("a directory");
     std::fs::write(home.path(), "{ not json").expect("a file");
-    let kept = home.entry("local");
 
-    let read = kept.held().await.expect_err("the file cannot be read");
-    let kept_over = kept
-        .keep(script(&issued("a1"), "r1"))
+    let read = home
+        .entry("local")
+        .held()
         .await
-        .expect_err("the file cannot be changed");
-    let forgotten = kept.forget().await.expect_err("the file cannot be changed");
+        .expect_err("the file cannot be read");
 
     assert!(read.to_string().starts_with("Could not read"), "{read}");
-    for failed in [kept_over, forgotten] {
-        assert!(
-            failed.to_string().starts_with("Could not change"),
-            "{failed}"
-        );
-    }
     assert_eq!(home.text(), "{ not json");
+
+    let table: Value = serde_json::from_str(include_str!("../specs/sign-in-store/cases.json"))
+        .expect("the table is JSON");
+    let refused: Vec<&Value> = table["layout"]
+        .as_array()
+        .expect("the table has a layout")
+        .iter()
+        .filter(|row| row["written"].is_null())
+        .collect();
+    assert!(!refused.is_empty());
+    for row in refused {
+        let why = &row["why"];
+        let read = row["read"].as_str().expect("a row's read is text");
+        let home = Home::new();
+        std::fs::create_dir_all(&home.dir).expect("a directory");
+        std::fs::write(home.path(), read).expect("a file");
+
+        let kept_over = home.entry("local").keep(script(&issued("a1"), "r1")).await;
+
+        let Err(kept_over) = kept_over else {
+            panic!("{why}: the file cannot be changed")
+        };
+        assert!(
+            kept_over.to_string().starts_with("Could not change"),
+            "{why}: {kept_over}"
+        );
+        assert_eq!(home.text(), read, "{why}");
+        assert!(!home.dir.join("tokens.json.tmp").exists(), "{why}");
+    }
 }
 
 #[test]

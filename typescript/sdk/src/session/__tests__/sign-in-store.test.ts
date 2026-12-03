@@ -617,20 +617,37 @@ describe('an entry of the sign-in store', () => {
     everyLockLetGo(directory);
   });
 
-  it('reads a document that is no JSON object as an error, never as empty, and writes nothing over it', () => {
-    for (const text of ['[]', '{"local": ', 'null']) {
+  it.each(
+    table.layout
+      .filter((row) => row.written === null)
+      .map((row) => [row.why, row] as const),
+  )(
+    'keeps nothing over a file it refuses to write (sign-in-store/cases.json, layout): %s',
+    (_why, row) => {
       const directory = new Directory();
-      directory.files.set(SIGN_IN_STORE_FILE, text);
+      directory.files.set(SIGN_IN_STORE_FILE, row.read);
       const entry = new SignInStore(directory.files$()).entry(KEY);
 
-      expect(() => entry.held()).toThrow();
       expect(() =>
         entry.keep(scriptSession(jwt({ iss: ISSUER }), 'refresh-1')),
       ).toThrow();
-      expect(directory.files.get(SIGN_IN_STORE_FILE)).toBe(text);
+      expect(directory.replaced).toEqual([]);
+      expect(directory.files.get(SIGN_IN_STORE_FILE)).toBe(row.read);
       everyLockLetGo(directory);
-    }
-  });
+    },
+  );
+
+  it.each(['[]', '{"local": ', 'null'])(
+    'a read of a document that is no JSON object fails, and is never taken as empty: %s',
+    (text) => {
+      const directory = new Directory();
+      directory.files.set(SIGN_IN_STORE_FILE, text);
+
+      expect(() =>
+        new SignInStore(directory.files$()).entry(KEY).held(),
+      ).toThrow();
+    },
+  );
 });
 
 describe('XynologSession.fromKept over an entry of the sign-in store', () => {
