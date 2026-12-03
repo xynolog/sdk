@@ -8,6 +8,12 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `service_texts`: a function for each text of the services' tables that is
+  filled, beside `service_tables`. Each of the text's placeholders is a
+  parameter, in the order they appear, and the function answers the text
+  filled: `archivist_messages_refusals_unassigned_job(channel, job_id,
+  resource_id)`. An event file's number is a `u64`, written in the table's
+  `digits`: `archivist_layout_event_file_name(7)` is `events-000007.jsonl`.
 - `types::JobEventKind`, Protocol's kinds of a delegation's event.
 - `option_defaults`, what an option the client decides is when its caller
   leaves it out, generated from Protocol's `client/option-defaults.json`.

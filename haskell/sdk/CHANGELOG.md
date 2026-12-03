@@ -8,6 +8,12 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `Xynolog.ServiceTexts`, a new public module: a function for each text of
+  the services' tables that is filled, beside `Xynolog.ServiceTables`. Each
+  of the text's placeholders is an argument, in the order they appear
+  (`archivistMessagesRefusalsUnassignedJob channel jobId resourceId`), and a
+  text with none is a `Text`. An event file's number is a `Natural`, written
+  in the table's `digits`.
 - `Xynolog.Telemetry.inTrace`, a new public module and function, runs an
   application's own work in a trace the SDK hands it: a frame's `frameTrace`
   or a held job's `Worker.trace`, given as a `Maybe TraceCarrier`. A span

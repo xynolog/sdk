@@ -13,7 +13,8 @@
 //! admits (`media_types`); the readers of a resource's description, and of
 //! its bytes as text (`resources`); the knowledge bases a launcher
 //! manages (`discovery`), and its control API (`control`); the tables the
-//! services keep to (`service_tables`) and the Archivist's routes
+//! services keep to (`service_tables`), each of their texts filled
+//! (`service_texts`), and the Archivist's routes
 //! (`archivist_http`); when a failure is worth another attempt; whether a
 //! job is one a claim takes (`job_filter`); where the job queue keeps its
 //! jobs (`job_storage`); a worker's side of the job queue:
@@ -70,6 +71,7 @@ pub mod roles;
 pub mod running;
 pub mod service_environment;
 pub mod service_tables;
+pub mod service_texts;
 pub mod session;
 pub mod sign_in_store;
 pub mod state;

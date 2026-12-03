@@ -258,17 +258,27 @@ let keywords =
   ]
 
 let builtin_types =
-  [ "string"; "int"; "long"; "double"; "bool"; "uint"; "byte"; "void" ]
+  [ "string"; "int"; "long"; "ulong"; "double"; "bool"; "uint"; "byte"; "void" ]
 
 let is_word = function
   | 'A' .. 'Z' | 'a' .. 'z' | '0' .. '9' | '_' -> true
   | _ -> false
 
 let identifier name =
-  name <> ""
-  && (match name.[0] with '0' .. '9' -> false | _ -> true)
-  && String.for_all is_word name
-  && not (List.mem name keywords)
+  let plain name =
+    name <> ""
+    && (match name.[0] with '0' .. '9' -> false | _ -> true)
+    && String.for_all is_word name
+  in
+  (plain name && not (List.mem name keywords))
+  ||
+  (* A keyword as a name, verbatim: [@params]. *)
+  String.length name > 1
+  && name.[0] = '@'
+  && List.mem (String.sub name 1 (String.length name - 1)) keywords
+
+(* [name], verbatim where it is a keyword. *)
+let verbatim name = if List.mem name keywords then "@" ^ name else name
 
 let refuse fmt =
   Printf.ksprintf (fun m -> invalid_arg ("Csharp_syntax: " ^ m)) fmt

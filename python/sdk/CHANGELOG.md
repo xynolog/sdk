@@ -8,6 +8,13 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `xynolog.service_texts`: a function for each text of the services' tables
+  that is filled, beside `xynolog.service_tables`. Each of the text's
+  placeholders is a keyword-only parameter, so mypy and pyright refuse a
+  call that leaves one out or names one the text has not:
+  `archivist_messages_refusals_unassigned_job(channel=..., job_id=...,
+  resource_id=...)`. An event file's number is written in the table's
+  `digits`.
 - `xynolog.namespaces._surface`: a protocol per namespace, generated from
   Protocol's `client/surface.json` (`FrameNamespace`, `BrowseNamespace`, …),
   a method per row taking the row's parameters and giving what its shape

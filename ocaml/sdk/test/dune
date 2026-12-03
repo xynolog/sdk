@@ -154,3 +154,8 @@
  (name bus_log_behavior)
  (modules bus_log_behavior)
  (libraries xynolog served_body recorded_tracer eio.mock mtime yojson opentelemetry alcotest unix str))
+
+(test
+ (name service_texts)
+ (modules service_texts)
+ (libraries xynolog alcotest))

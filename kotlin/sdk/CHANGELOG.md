@@ -8,6 +8,12 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `xynolog.services.ServiceTexts`: a function for each text of the services'
+  tables that is filled, beside `ServiceTables`. Each of the text's
+  placeholders is a parameter, in the order they appear, and may be named:
+  `ServiceTexts.archivistMessagesRefusalsUnassignedJob(channel = ..., jobId =
+  ..., resourceId = ...)`. An event file's number is a `ULong`, written in
+  the table's `digits`.
 - `xynolog.telemetry.continuing` is public: an application runs its own work
   in a trace the SDK hands it, a frame's `trace` or a held job's. A span
   started in that work is a child of the carrier's span. It has two forms.

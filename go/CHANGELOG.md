@@ -8,6 +8,11 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- Package `servicetexts`: a function for each text of the services' tables
+  that is filled, beside package `servicetables`. Each of the text's
+  placeholders is a parameter, in the order they appear:
+  `ArchivistMessagesRefusalsUnassignedJob(channel, jobId, resourceId)`. An
+  event file's number is a `uint64`, written in the table's `digits`.
 - `Received`, which marks a frame's arrival as a transport marks each frame
   it receives (a `bus.recv:{channel}` span in the trace it was sent under, a
   root of its own for one sent under none), and returns the trace the frame

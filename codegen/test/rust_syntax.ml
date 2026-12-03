@@ -20,8 +20,8 @@ let cases =
   [
     case "a string is quoted and escaped as Rust's Debug writes it"
       (writes {|"a\"\\\n\u{1}"|} (expr (R.Str "a\"\\\n\001")));
-    case "a string that is not ASCII is refused"
-      (refuses (expr (R.Str "caf\195\169")));
+    case "a character of a string outside ASCII is written as its escape"
+      (writes {|"caf\u{e9}"|} (expr (R.Str "caf\195\169")));
     case "an integral float below 1e16 is written in decimal, as Debug does"
       (writes "9007199254740991.0" (expr (R.Float 9007199254740991.)));
     case "a float Debug writes with an exponent is refused"

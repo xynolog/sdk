@@ -8,6 +8,12 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `Xynolog.Services.ServiceTexts`: a method for each text of the services'
+  tables that is filled, beside `ServiceTables`. Each of the text's
+  placeholders is a parameter, in the order they appear:
+  `ServiceTexts.ArchivistMessagesRefusalsUnassignedJob(channel, jobId,
+  resourceId)`. An event file's number is a `ulong`, written in the table's
+  `digits`.
 - `ReceivedBusFrame.Carrier`: the W3C trace context a delivered frame's
   `Trace` is, as `Delivered` carries it; null when it was delivered in none.
   A typed read of a channel gives the same in `Delivered.Trace`, which it

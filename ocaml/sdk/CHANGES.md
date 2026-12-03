@@ -8,6 +8,11 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `Service_texts`: a function for each text of the services' tables that is
+  filled, beside `Service_tables`. Each of the text's placeholders is a
+  labelled argument (`archivist_messages_refusals_unassigned_job ~channel
+  ~job_id ~resource_id`), and a text with none takes `()`. An event file's
+  number is written in the table's `digits`.
 - `Client_timing.client_rows`, `transport_rows` and `claim_options_rows`:
   each entry of Protocol's `client/timing.json` that the record (or
   `Records.Claim_options.t`) holds, by its name, with the `row` that sets it
