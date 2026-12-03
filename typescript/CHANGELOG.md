@@ -32,6 +32,18 @@ the coming release's, and gathers its changes as they land.
   the order they were delivered, reads each frame as its channel's with it.
   A refusal that names another channel throws a `TransportError` coded
   `error`.
+- `Bus.answer(operation, asked, handle)`, Protocol's wire `answer`
+  (bus/answer-cases.json): a service answers one request of an operation, as
+  `frames` or `heard` read it, under its correlation id. What `handle`
+  resolves with goes on the result channel. A `CommandError` it rejects with
+  goes on the failure channel as it is, and an `Error` as a `CommandError` of
+  its message alone; either states again what the failure names
+  (`FAILURE_NAMES`) as the request states it. A refusal is never handled: it
+  is answered on the failure channel naming its first fault, when it has a
+  correlation id and states what the failure names. `handle` runs in the
+  trace the request was delivered in, which `@xynolog/observability`
+  continues through core's new `setTraceContinuation`. `answer` rejects with
+  the send's error.
 - `@xynolog/core` exports `PERSISTED_EVENT_PAYLOADS`: each persisted event
   type and the component schema of the payload it carries, as the other
   SDKs offer a recorded event's payload by its channel.

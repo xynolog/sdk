@@ -157,11 +157,13 @@ export {
   type BusLogTag,
   type PayloadBusOp,
 } from './bus-log';
-// The trace work runs in, and a frame's arrival, which `@xynolog/observability` answers once loaded.
+// The trace work runs in, a frame's arrival, and work that continues a delivered frame's trace, which `@xynolog/observability` answers once loaded.
 export {
   setActiveTraceProvider,
   setArrivalMarker,
+  setTraceContinuation,
   type ArrivalMarker,
+  type TraceContinuation,
 } from './active-trace';
 
 // The annotation builders: what a worker turns a model's words into

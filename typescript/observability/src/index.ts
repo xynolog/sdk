@@ -68,6 +68,7 @@ import {
   faultOf,
   setActiveTraceProvider,
   setArrivalMarker,
+  setTraceContinuation,
   TRACE_FIELD,
   type TraceCarrier,
 } from '@xynolog/core';
@@ -179,6 +180,10 @@ export function withTraceparent<T>(
     fn,
   );
 }
+
+// `@xynolog/core`'s continuation, which `Bus.answer` handles a request in,
+// is this one, from the moment this module loads.
+setTraceContinuation(withTraceparent);
 
 /**
  * Run `fn` in no trace: a span started inside it, and every continuation it
