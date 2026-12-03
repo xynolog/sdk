@@ -78,12 +78,11 @@ let place steps =
   String.concat ""
     (List.map (function Member m -> "/" ^ escape m | Row _ -> "/*") steps)
 
-let is_owned table steps =
+let is_under (t, under) table steps =
   let at = place steps in
-  List.exists
-    (fun (t, under) ->
-      t = table && (at = under || String.starts_with ~prefix:(under ^ "/") at))
-    owned
+  t = table && (at = under || String.starts_with ~prefix:(under ^ "/") at)
+
+let is_owned table steps = List.exists (fun o -> is_under o table steps) owned
 
 (* [resourceId], [event-stream] and [LEVEL] as lower-case words. *)
 let words name =
@@ -129,7 +128,7 @@ type leaf = {
 
 (* Every text of [json] that is no prose and no row's name, with the row it
    is in. *)
-let leaves table json =
+let texts json =
   let rec walk steps row parent value acc =
     match value with
     | `String text -> { steps = List.rev steps; text; row; parent } :: acc
@@ -152,7 +151,31 @@ let leaves table json =
     | _ -> acc
   in
   List.rev (walk [] None json json [])
-  |> List.filter (fun l -> not (is_owned table l.steps))
+
+let leaves table json =
+  List.filter (fun l -> not (is_owned table l.steps)) (texts json)
+
+let has_hole l =
+  match Placeholders.pieces l.text with
+  | Ok pieces -> Placeholders.holes pieces <> []
+  | Error _ -> false
+
+(* Each place of [owned] that holds no text with a placeholder in the table
+   [read] gives, refused: another generator owns nothing there. *)
+let unowned read =
+  List.filter_map
+    (fun ((table, under) as o) ->
+      if
+        List.exists
+          (fun l -> is_under o table l.steps && has_hole l)
+          (texts (read table))
+      then None
+      else
+        Some
+          (error table under
+             "is owned by another generator, and holds no text with a \
+              placeholder"))
+    owned
 
 let rec value_at steps value =
   match (steps, value) with
@@ -169,7 +192,7 @@ let area_and_stem table =
 (* [describe steps] is what the table's schema says of each member on the
    way to [steps], outermost first. *)
 let derive ~describe ~table json =
-  let comment = Option.value ~default:"" (text_member "$comment" json) in
+  let comment = Option.to_list (text_member "$comment" json) in
   let refusals = ref [] in
   let refuse steps message =
     refusals := error table (pointer steps) message :: !refusals
@@ -200,7 +223,7 @@ let derive ~describe ~table json =
     let described = describe l.steps in
     let stated =
       List.concat_map Placeholders.named
-        ((comment :: Option.to_list situation) @ described)
+        (comment @ Option.to_list situation @ described)
     in
     List.iter
       (fun hole ->
@@ -335,15 +358,18 @@ let describe (spec : Spec.t) table steps =
    [Roots.service_tables]' order and each table's; refused where a table
    names what it does not state, or two would be named alike. *)
 let all ~root (spec : Spec.t) =
+  let read table =
+    Yojson.Safe.from_file (Filename.concat root ("protocol/specs/src/" ^ table))
+  in
   let results =
     List.map
-      (fun table ->
-        derive ~describe:(describe spec table) ~table
-          (Yojson.Safe.from_file
-             (Filename.concat root ("protocol/specs/src/" ^ table))))
+      (fun table -> derive ~describe:(describe spec table) ~table (read table))
       (Roots.service_tables spec)
   in
-  match List.concat_map (function Error e -> e | Ok _ -> []) results with
+  match
+    List.concat_map (function Error e -> e | Ok _ -> []) results
+    @ unowned read
+  with
   | _ :: _ as errors -> Error errors
   | [] ->
       let texts =

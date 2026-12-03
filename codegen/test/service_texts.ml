@@ -101,6 +101,26 @@ let cases =
         | _ -> Alcotest.fail "its number is not written in six digits");
         refuses "/eventFile/name" "names no {number}"
           (layout "events-{count}.jsonl"));
+    case "a place another generator owns, which holds no placeholder" (fun () ->
+        let read routes table =
+          Yojson.Safe.from_string
+            (match table with
+            | "archivist/messages.json" ->
+                Printf.sprintf {|{ "http": [ { "route": %S } ] }|} routes
+            | _ ->
+                {|{ "bus": { "line": "{channel} {op}" },
+                    "logger": { "simple": "{timestamp} {message}" } }|})
+        in
+        Alcotest.(check int)
+          "each owned place holds a placeholder" 0
+          (List.length (M.unowned (read "/resources/{id}")));
+        match M.unowned (read "/resources") with
+        | [ { file = "archivist/messages.json"; pointer = "/http/*/route"; _ } ]
+          ->
+            ()
+        | errors ->
+            Alcotest.failf "refused %s"
+              (String.concat "; " (List.map Decode.error_to_string errors)));
   ]
 
 let placeholders =
