@@ -13,6 +13,12 @@ the coming release's, and gathers its changes as they land.
   order they appear: `archivistMessagesRefusalsUnassignedJob(channel:jobId:
   resourceId:)`. An event file's number is a `UInt`, written in the table's
   `digits`.
+- `heard(_:_:)`, Protocol's `bus.heard` (protocol#156), for a `Channel` and
+  a `ScopedChannel`: what a typed read of the channel gives for one thing
+  its transport carried. A program that reads several channels as one
+  stream, in the order they were delivered, reads each frame as its
+  channel's with it. What names another channel throws `TransportError`
+  (`.error`).
 - A held job gives its params as the worker read them, typed by its verb and
   without what the dispatcher adds: `HeldMarkJob.description` is a
   `MarkJobParams`, `HeldYieldJob.description` a `GenerationJobParams`

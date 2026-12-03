@@ -14,6 +14,11 @@ the coming release's, and gathers its changes as they land.
   (`archivistMessagesRefusalsUnassignedJob channel jobId resourceId`), and a
   text with none is a `Text`. An event file's number is a `Natural`, written
   in the table's `digits`.
+- `Xynolog.Bus.heard`, Protocol's `bus.heard` (protocol#156): what a typed
+  read of a channel gives for one thing its transport carried. A program
+  that reads several channels as one stream, in the order they were
+  delivered, reads each frame as its channel's with it. What names another
+  channel throws `TransportError` (`error`).
 - `Xynolog.Telemetry.inTrace`, a new public module and function, runs an
   application's own work in a trace the SDK hands it: a frame's `frameTrace`
   or a held job's `Worker.trace`, given as a `Maybe TraceCarrier`. A span

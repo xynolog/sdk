@@ -21,19 +21,24 @@ public sealed class SerializationTests
     }
 
     [Theory]
-    [InlineData("JobStoredResultEmpty", "{\"unexpected\":1}", "maxProperties")]
+    [InlineData("SecretRef", "{\"fromEnv\":\"A\",\"unexpected\":1}", "unexpected")]
     [InlineData("CommandError", "{}", "message")]
     [InlineData("CommandError", "{\"message\":null}", "message")]
     [InlineData("CommandError", "{\"message\":3}", "message")]
     [InlineData("CommandError", "{\"message\":\"no\",\"code\":null}", "code")]
-    [InlineData("CommandError", "{\"message\":\"no\",\"code\":\"unknown\"}", "code")]
     [InlineData("AgentSoftware", "{\"@type\":\"Person\"}", "@type")]
     [InlineData("BrowseResourceResult", "{\"response\":{\"lastSequence\":1}}", "resource")]
-    [InlineData("GetAnnotationsResponse", "{\"annotations\":[{}],\"total\":1}", "annotations[0]")]
+    [InlineData("GetAnnotationsResponse", "{\"annotations\":[{}],\"total\":1}", "`annotations.")]
     public void MalformedMembersReportTheirPath(string schema, string source, string member)
     {
         var error = Assert.Throws<JsonException>(() => JsonSerializer.Deserialize(source, Model(schema)));
         Assert.Contains(member, error.Message);
+    }
+
+    [Fact]
+    public void ACodeNoneOfThoseRecognizedIsReadAsAbsent()
+    {
+        Assert.Null(JsonSerializer.Deserialize<Xynolog.Types.CommandError>("{\"message\":\"no\",\"code\":\"unknown\"}")?.Code);
     }
 
     [Fact]
@@ -52,7 +57,8 @@ public sealed class SerializationTests
     [Fact]
     public void AnUnsetJsonMemberIsRefusedWhenWritten()
     {
-        var refused = Assert.Throws<JsonException>(() => JsonSerializer.Serialize(Activator.CreateInstance<Xynolog.Types.ArchivistLayoutStorageUriIndex>()));
+        var unset = new Xynolog.Types.ArchivistLayoutStorageUriIndex { Tree = Xynolog.Types.ArchivistLayoutEventStreamTree.Root, Path = "index", Schema = default };
+        var refused = Assert.Throws<JsonException>(() => JsonSerializer.Serialize(unset));
         Assert.Equal("ArchivistLayoutStorageUriIndex.schema is unset.", refused.Message);
     }
 

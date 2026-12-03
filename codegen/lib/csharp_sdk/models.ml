@@ -8,19 +8,17 @@
    value of it is held to its own schema; a kind of id is
    Xynolog.Identifiers', and a code of several vocabularies is
    Xynolog.Errors' (csharp_sdk.ml). What a
-   schema states in place is a model of its own, named as [Typing] names it.
-   Every schema the models are made from, those made in place too, is what
-   the SDK validates a value against (WireSchemas), read at the place
-   [Typing] reads its shape. A model of a schema of no wire form
-   ([Typing.has_wire_form]) is no model System.Text.Json reads or writes: it
-   names no converter, and is no WireSchemas schema. The SDK's own error is
+   schema states in place is a model of its own, named as [Typing] names it,
+   read at the place [Typing] reads its shape. A model of a schema of no
+   wire form ([Typing.has_wire_form]) is no model System.Text.Json reads or
+   writes: it names no converter. The SDK's own error is
    System.Exception, and a read-once stream System.IO.Stream: C# exports no
    alias, so a schema of a stream is the stream. A schema of a source of
    bytes is a partial record of the function that opens them as a stream and
    their length, where it is known; the SDK writes its constructor from whole
    bytes.
 
-   A schema that states an allOf is validated as what its validated parts
+   A schema that states an allOf is modelled as what its modelled parts
    merge to ([Normalize]). An object's properties are in order of name. One
    that is required is [required]; one that is required, not nullable and
    admits one string is that string, and is no property to set; and one
@@ -66,11 +64,11 @@ let layer what = function
   | Schema.Schema s -> s
   | Boolean_schema _ -> refuse "%s is not a schema object." what
 
-(* What a validated schema states at a place its shape states, which the
+(* What a modelled schema states at a place its shape states, which the
    shape keeps of it ([Normalize.shape_only]). *)
 let stated what = function
   | Some s -> s
-  | None -> refuse "the schema validated states no %s" what
+  | None -> refuse "the schema modelled states no %s" what
 
 let property_of key v =
   stated key (Option.bind (layer key v).properties (List.assoc_opt key))
@@ -81,7 +79,7 @@ let values_of v =
   match (layer "additionalProperties" v).additional_properties with
   | Some (Schema _ as values) -> values
   | Some (Boolean_schema _) | None ->
-      refuse "the schema validated states no additionalProperties"
+      refuse "the schema modelled states no additionalProperties"
 
 let keys_of v = stated "propertyNames" (layer "propertyNames" v).property_names
 
@@ -98,7 +96,7 @@ let member_of i v =
 type state = {
   find : string -> T.declaration;
   typings : T.t;  (** Every typing the models are made of, as one. *)
-  validated : (string, Schema.t) Hashtbl.t;
+  modelled : (string, Schema.t) Hashtbl.t;
       (** Each model's schema, as the SDK validates a value against it. *)
   mutable order : string list;  (** The models' names, last first. *)
   read_from : (string, string) Hashtbl.t;
@@ -137,14 +135,14 @@ let within state wired declare =
   state.within <- wired;
   Fun.protect ~finally:(fun () -> state.within <- holder) declare
 
-let define state name validated =
-  if Hashtbl.mem state.validated name then
+let define state name modelled =
+  if Hashtbl.mem state.modelled name then
     refuse "%s is named twice among the schemas the models are made from" name;
-  Hashtbl.replace state.validated name validated;
+  Hashtbl.replace state.modelled name modelled;
   state.order <- name :: state.order
 
-let validated state name =
-  match Hashtbl.find_opt state.validated name with
+let modelled state name =
+  match Hashtbl.find_opt state.modelled name with
   | Some v -> v
   | None -> refuse "No component schema names %s." name
 
@@ -227,10 +225,10 @@ and declare_named state name =
               generic "IReadOnlyList"
                 [
                   type_of state name "Item"
-                    (items, items_of (validated state name));
+                    (items, items_of (modelled state name));
                 ]
           | T.Map { key; value } ->
-              map_of state name "" key value (validated state name)
+              map_of state name "" key value (modelled state name)
           | form -> (
               match plain state form with
               | Some held -> held
@@ -246,7 +244,7 @@ and declare_named state name =
             Hashtbl.replace state.written name
               (within state wired (fun () ->
                    declare state name ~wired ~parameters:d.parameters form
-                     d.composition (validated state name))));
+                     d.composition (modelled state name))));
           C.T (types ^ name))
 
 (* A model that holds a value of [held], read and written as that value by
@@ -269,34 +267,34 @@ and holder name held =
 
 (* A dictionary of [owner]'s [property], each of its keys a [key] (text,
    where it says none), of what [value] admits. *)
-and map_of state owner property key value validated =
+and map_of state owner property key value modelled =
   generic "IReadOnlyDictionary"
     [
       (match key with
       | Some key ->
-          type_of state owner (property ^ "Key") (key, keys_of validated)
+          type_of state owner (property ^ "Key") (key, keys_of modelled)
       | None -> C.T "string");
-      type_of state owner (property ^ "Value") (value, values_of validated);
+      type_of state owner (property ^ "Value") (value, values_of modelled);
     ]
 
 (* A model of its own written in place, named as [Typing] names it. *)
-and inline state owner property (i : T.inline) validated =
+and inline state owner property (i : T.inline) modelled =
   if not (Hashtbl.mem state.written i.name) then (
-    define state i.name validated;
+    define state i.name modelled;
     Hashtbl.replace state.written i.name [];
     let wired = wire state ~in_place:true i.name (T.Inline i) in
     Hashtbl.replace state.written i.name
       (within state wired (fun () ->
            declare state i.name ~wired ~parameters:i.parameters i.form
-             i.composition validated)));
+             i.composition modelled)));
   Hashtbl.replace state.inlined (owner ^ "." ^ property) i.name;
   of_parameters (types ^ i.name) i.parameters
 
-(* The type of a value of [owner]'s [property], of [ty], validated as
-   [validated]. *)
-and type_of state owner property ((ty : T.ty), validated) =
+(* The type of a value of [owner]'s [property], of [ty], modelled as
+   [modelled]. *)
+and type_of state owner property ((ty : T.ty), modelled) =
   match ty with
-  | T.Nullable inner -> type_of state owner property (inner, validated)
+  | T.Nullable inner -> type_of state owner property (inner, modelled)
   | T.Named name -> named state name
   | T.Parameter p -> C.T p.name
   | T.Sdk_error -> sdk_error
@@ -304,7 +302,7 @@ and type_of state owner property ((ty : T.ty), validated) =
   | T.Source _ ->
       refuse "%s.%s: a source of bytes in place, which no schema names" owner
         property
-  | T.Inline i -> in_place state owner property i validated
+  | T.Inline i -> in_place state owner property i modelled
   | T.Scalar (T.Text { binary = true; _ }) -> C.Array (T "byte")
   | T.Scalar (T.Code (_ :: _ :: _ as vocabularies)) ->
       refuse
@@ -318,13 +316,13 @@ and type_of state owner property ((ty : T.ty), validated) =
   | T.Scalar T.Boolean -> T "bool"
   | T.List (Some items) ->
       generic "IReadOnlyList"
-        [ type_of state owner (property ^ "Item") (items, items_of validated) ]
+        [ type_of state owner (property ^ "Item") (items, items_of modelled) ]
   | T.Any -> element
   | T.List None | T.Null | T.Nothing ->
       refuse "%s.%s has an unsupported type shape." owner property
 
-and in_place state owner property (i : T.inline) validated =
-  let inline () = inline state owner property i validated in
+and in_place state owner property (i : T.inline) modelled =
+  let inline () = inline state owner property i modelled in
   match (i.form, i.composition) with
   | T.Union u, None when Deviations.text_union u -> T "string"
   | _, Some _
@@ -334,8 +332,7 @@ and in_place state owner property (i : T.inline) validated =
   | T.Enum { base = Some T.Number; _ }, None -> T "double"
   | (T.Empty _ as form), None when T.holds_none form -> inline ()
   | T.Empty _, None -> element
-  | T.Map { key; value }, None ->
-      map_of state owner property key value validated
+  | T.Map { key; value }, None -> map_of state owner property key value modelled
   | ( ( T.Enum { base = None | Some (T.Code _); _ }
       | T.Alias _ | T.Identifier _ | T.Json ),
       None ) ->
@@ -343,24 +340,23 @@ and in_place state owner property (i : T.inline) validated =
 
 (* A model as the record, union or enumeration it is, named to the
    hand-written converter that reads and writes it where it is [wired],
-   validated as [validated], or what its allOf's validated parts merge to. *)
-and declare state name ~wired ~parameters (form : T.form) composition validated
-    =
+   modelled as [modelled], or what its allOf's modelled parts merge to. *)
+and declare state name ~wired ~parameters (form : T.form) composition modelled =
   let read_as attribute : C.attribute list =
     if wired then
       [ { name = "global::Xynolog.Serialization." ^ attribute; args = [] } ]
     else []
   in
-  let validated =
+  let modelled =
     match composition with
-    | Some _ -> Schema.Schema (merged state name validated)
-    | None -> validated
+    | Some _ -> Schema.Schema (merged state name modelled)
+    | None -> modelled
   in
   match form with
   | T.Record { members; rest } ->
       object_ state name ~wired ~parameters ~attributes:(read_as "WireObject")
-        members rest validated
-  | T.Union u -> union state name ~wired ~parameters u validated
+        members rest modelled
+  | T.Union u -> union state name ~wired ~parameters u modelled
   | _ when parameters <> [] ->
       refuse "%s: a generic schema other than a record or a union." name
   | T.Enum
@@ -376,7 +372,7 @@ and declare state name ~wired ~parameters (form : T.form) composition validated
       enum name ~wired ~attributes:(read_as "WireEnum") ~docs values
   | T.Empty { rest; _ } ->
       object_ state name ~wired ~parameters:[]
-        ~attributes:(read_as "WireObject") [] rest validated
+        ~attributes:(read_as "WireObject") [] rest modelled
   | T.Alias (T.Source { held }) -> source name ~held
   | T.Map _ | T.Alias _ | T.Identifier _ | T.Json ->
       refuse "%s is not an object schema." name
@@ -463,11 +459,11 @@ and source name ~held =
         };
     ]
 
-(* [name]'s validated [schema] with its allOf merged ([Normalize]). *)
+(* [name]'s modelled [schema] with its allOf merged ([Normalize]). *)
 and merged state name schema =
   match
     Normalize.normalize state.ids
-      ~find:(fun r -> Ok (validated state (referenced state r)))
+      ~find:(fun r -> Ok (modelled state (referenced state r)))
       schema
   with
   | Ok s -> s
@@ -552,7 +548,7 @@ and enum name ~wired ~attributes ~docs values =
   ]
 
 and object_ state name ~wired ~parameters ~attributes (members : T.member list)
-    (rest : T.rest) validated =
+    (rest : T.rest) modelled =
   (* An object whose other members are anything keeps them as JSON; one whose
      other members are of a schema keeps them as that schema's type. *)
   let rest =
@@ -560,7 +556,7 @@ and object_ state name ~wired ~parameters ~attributes (members : T.member list)
     | T.Open -> Some (C.T "string", element)
     | T.Of value ->
         Some
-          (C.T "string", type_of state name "Value" (value, values_of validated))
+          (C.T "string", type_of state name "Value" (value, values_of modelled))
     | T.Closed | T.Unstated -> None
   in
   (* A property another schema states is that schema's, and so are the
@@ -575,7 +571,7 @@ and object_ state name ~wired ~parameters ~attributes (members : T.member list)
         let field = field_name name m.wire in
         let nullable = match m.ty with T.Nullable _ -> true | _ -> false in
         let type_ =
-          type_of state m.owner field (m.ty, property_of m.wire validated)
+          type_of state m.owner field (m.ty, property_of m.wire modelled)
         in
         (* A member of one value, required and not null, is that value. *)
         let constant =
@@ -689,7 +685,7 @@ and object_ state name ~wired ~parameters ~attributes (members : T.member list)
    object written in place, with its fields on the case, as each SDK whose
    cases are of their own states a generic union's. A generic union's
    converter is named its cases unbound. *)
-and union state name ~wired ~parameters (u : T.union) validated =
+and union state name ~wired ~parameters (u : T.union) modelled =
   (match T.apart_by_pattern_only u with
   | Some (a, b) ->
       refuse
@@ -701,11 +697,11 @@ and union state name ~wired ~parameters (u : T.union) validated =
     List.mapi
       (fun i (b : T.branch) ->
         let case = identifier (Text.pascal b.variant) in
-        let validated = member_of i validated in
+        let modelled = member_of i modelled in
         ( case,
           match parameters with
-          | [] -> Held (type_of state name b.variant (b.ty, validated))
-          | _ -> Flat (flattened state name ~parameters case b validated) ))
+          | [] -> Held (type_of state name b.variant (b.ty, modelled))
+          | _ -> Flat (flattened state name ~parameters case b modelled) ))
       u.branches
   in
   let names = List.map fst cases in
@@ -814,17 +810,17 @@ and union state name ~wired ~parameters (u : T.union) validated =
   ]
 
 (* The case [case] of the generic union [union]: its member [b], an object
-   written in place, declared as the case. Its schema is validated by the
+   written in place, declared as the case. Its schema is modelled by the
    name [Typing] gives the member, which is the union's and the case's, as
    the converter names a case's schema. *)
-and flattened state union ~parameters case (b : T.branch) validated =
+and flattened state union ~parameters case (b : T.branch) modelled =
   match b.ty with
   | T.Inline ({ form = T.Record { members; rest }; composition = None; _ } as i)
     -> (
       if i.name <> union ^ case then
         refuse "%s: its member %s is named %s, not %s%s" union b.variant i.name
           union case;
-      define state i.name validated;
+      define state i.name modelled;
       let wired = wire state ~in_place:true i.name (T.Inline i) in
       let attributes : C.attribute list =
         if wired then
@@ -834,7 +830,7 @@ and flattened state union ~parameters case (b : T.branch) validated =
       match
         within state wired (fun () ->
             object_ state i.name ~wired ~parameters:[] ~attributes members rest
-              validated)
+              modelled)
       with
       | [ C.Type t ] ->
           C.Type
@@ -848,9 +844,6 @@ and flattened state union ~parameters case (b : T.branch) validated =
 
 type t = {
   models : (string * C.decl list) list;  (** By name. *)
-  schemas : (string * Schema.t) list;
-      (** Every schema the models are made from, as the SDK validates a value
-          against it, in the order each was named. *)
   member_type : string -> string -> string option;
       (** The model of its own a member of a model is made as. *)
   held : (string * string) option -> T.ty -> C.type_;
@@ -864,7 +857,7 @@ type t = {
 }
 
 (* The models of [typings]' schemas: [roots] are the schemas the models are
-   made from, in order, each validated, and each what a [$ref] to where it
+   made from, in order, each modelled, and each what a [$ref] to where it
    is read from names; [made] are the bus's payload types beside them. *)
 let make ~ids ~(typings : T.t list) ~roots ~made =
   let find name =
@@ -881,7 +874,7 @@ let make ~ids ~(typings : T.t list) ~roots ~made =
           names = List.concat_map (fun (t : T.t) -> t.names) typings;
           find;
         };
-      validated = Hashtbl.create 1024;
+      modelled = Hashtbl.create 1024;
       order = [];
       read_from = Hashtbl.create 1024;
       ids;
@@ -894,11 +887,11 @@ let make ~ids ~(typings : T.t list) ~roots ~made =
   in
   try
     List.iter
-      (fun (name, path, validated) ->
+      (fun (name, path, modelled) ->
         Hashtbl.replace state.read_from path name;
-        define state name validated)
+        define state name modelled)
       roots;
-    List.iter (fun (name, validated) -> define state name validated) made;
+    List.iter (fun (name, modelled) -> define state name modelled) made;
     List.iter
       (fun name -> ignore (declare_named state name))
       (List.sort String.compare (List.rev state.order));
@@ -909,13 +902,6 @@ let make ~ids ~(typings : T.t list) ~roots ~made =
             (fun name decls acc -> (name, decls) :: acc)
             state.written []
           |> List.sort (fun (a, _) (b, _) -> String.compare a b);
-        schemas =
-          List.rev
-            (List.filter_map
-               (fun name ->
-                 if Hashtbl.find_opt state.wired name = Some false then None
-                 else Some (name, validated state name))
-               state.order);
         member_type =
           (fun owner property ->
             Hashtbl.find_opt state.inlined
@@ -928,7 +914,7 @@ let make ~ids ~(typings : T.t list) ~roots ~made =
                 match at with
                 | Some (owner, part) ->
                     type_of state owner part
-                      (ty, property_of part (validated state owner))
+                      (ty, property_of part (modelled state owner))
                 | None -> type_of state "" "" (ty, Schema.Schema Schema.empty)
               with Refused message -> Definitions.refuse "%s" message
             in

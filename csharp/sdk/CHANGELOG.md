@@ -14,6 +14,11 @@ the coming release's, and gathers its changes as they land.
   `ServiceTexts.ArchivistMessagesRefusalsUnassignedJob(channel, jobId,
   resourceId)`. An event file's number is a `ulong`, written in the table's
   `digits`.
+- `Bus.Heard(channel, carried)`, Protocol's `bus.heard` (protocol#156): what
+  a typed read of `channel` gives for one thing its transport carried. A
+  program that reads several channels as one stream, in the order they were
+  delivered, reads each frame as its channel's with it. What names another
+  channel throws `TransportError` (`error`).
 - `ReceivedBusFrame.Carrier`: the W3C trace context a delivered frame's
   `Trace` is, as `Delivered` carries it; null when it was delivered in none.
   A typed read of a channel gives the same in `Delivered.Trace`, which it
@@ -662,6 +667,16 @@ the coming release's, and gathers its changes as they land.
   `JsonException` saying it is no JSON number, as for any payload that does
   not encode, and send nothing. It was System.Text.Json's
   `ArgumentException`. A test holds the refusal for a NaN and each infinity.
+- A model is held to the Required table, the one every SDK reads by, where
+  it was held to a JSON Schema validator of the SDK's own beside it. A model
+  of a component schema read through `System.Text.Json` refuses what the
+  table refuses, naming its first fault as every SDK names it ("a
+  ResourceDescriptor where its `@id` is malformed"). A model made in place
+  is held as part of the component it is read in; read alone, it still
+  refuses a member that is not its constant. A model is written as it is
+  built, as the other SDKs write theirs, and a required member left unset
+  is still refused. The SDK no longer carries a JSON Schema of every type
+  it models.
 
 ### Removed
 

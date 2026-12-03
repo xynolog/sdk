@@ -1,5 +1,5 @@
 (* The laws of the generator's allOf merge (Normalize.merge), by which it
-   writes the Haskell SDK's types and the schemas it validates against.
+   writes the SDKs' types.
 
    - An empty part is its identity, and a part merged with itself is that part.
    - It is associative, so the parts of an allOf may be merged in any grouping.

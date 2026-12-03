@@ -246,6 +246,32 @@ def test_frames_by_type_carry_their_payload_decoded_and_who_emitted_them(caplog:
     assert caplog.records == []
 
 
+def test_what_was_carried_is_heard_as_a_typed_read_of_its_channel_gives_it() -> None:
+    carried: list[Frame | FrameRefusal] = [
+        Frame(channel="beckon:focus", payload={"resourceId": "res-1", "annotationId": "ann-1"}, correlation_id="cid-1", scope=RESOURCE),
+        Frame(channel="beckon:focus", payload={"annotationId": "ann-1"}),
+        FrameRefusal(channel="beckon:focus", member="payload", reason="malformed", payload=None, scope=None, correlation_id="cid-2"),
+    ]
+
+    async def scenario() -> None:
+        transport = FaultyTransport(channels=("beckon:focus",))
+        frames = Bus(transport, ClientTiming()).frames(BECKON_FOCUS)
+        for one in carried:
+            transport.deliver(one)
+        async with frames:
+            assert [await soon(anext(frames)) for _ in carried] == [heard(BECKON_FOCUS, one) for one in carried]
+
+    run(scenario())
+    # What was carried on another channel is never read as this one's.
+    for one in carried:
+        with pytest.raises(TransportError) as elsewhere:
+            heard(BROWSE_RESOURCE_FAILED, one)
+        assert (elsewhere.value.code, elsewhere.value.message) == (
+            "error",
+            "a frame on beckon:focus read as one on browse:resource-failed",
+        )
+
+
 def test_a_resource_s_channel_is_read_for_a_resource_whose_scope_the_read_holds_and_whose_frames_alone_it_is_given() -> None:
     other = ResourceId("res-2")
 

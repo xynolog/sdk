@@ -6,7 +6,8 @@ using Xunit;
 
 namespace Xynolog.Tests;
 
-/// <summary>A model's members are declared, and written, in its schema's order.</summary>
+/// <summary>A model's members are declared, and written, in its schema's order: a component schema's, as
+/// protocol/specs/src/components/schemas states it.</summary>
 public sealed class MemberOrderTests
 {
     [Fact]
@@ -14,7 +15,9 @@ public sealed class MemberOrderTests
     {
         var models = typeof(HttpEndpoint).Assembly.GetTypes()
             .Where(type => type.Namespace == "Xynolog.Types" && type.GetCustomAttribute<WireObjectAttribute>() is not null)
-            .Select(type => (Type: type, Schema: WireJson.Definition(WireJson.SchemaOf(type))))
+            .Select(type => (Type: type, File: Path.Join(AppContext.BaseDirectory, "specs", "components", "schemas", WireJson.SchemaOf(type) + ".json")))
+            .Where(model => File.Exists(model.File))
+            .Select(model => (model.Type, Schema: JsonDocument.Parse(File.ReadAllText(model.File)).RootElement))
             .Where(model => model.Schema.TryGetProperty("properties", out _))
             .ToArray();
         Assert.True(models.Length > 100, models.Length + " models");

@@ -209,11 +209,20 @@ private fun <P> delivered(frame: Frame, payload: P): Heard.Delivered<P> =
 private fun inPayload(member: String): String = if (member.isEmpty()) "payload" else "payload.$member"
 
 /**
- * What a typed read of `channel` gives for `carried`: a frame, its payload
- * decoded, or the refusal of one whose payload is not the channel's; and a
- * frame the transport refused, its refusal as it came.
+ * What a typed read of `channel` gives for `carried`, one thing its transport
+ * carried: a frame, its payload decoded, or the refusal of one whose payload
+ * is not the channel's; and a frame the transport refused, its refusal as it
+ * came. A program that reads several channels as one stream, in the order
+ * they were delivered, reads each frame as its channel's with it. Throws
+ * `TransportError` (`Error`) for what was carried on another channel: a typed
+ * read of `channel` is never given it.
  */
-internal fun <P> heard(channel: Channel<P>, carried: Carried): Heard<P> = heard(channel.payload, channel.stamps, carried)
+public fun <P> heard(channel: Channel<P>, carried: Carried): Heard<P> {
+    if (carried.channel != channel.name) {
+        throw TransportError(TransportErrorCode.Error, "a frame on ${carried.channel} read as one on ${channel.name}")
+    }
+    return heard(channel.payload, channel.stamps, carried)
+}
 
 private fun <P> heard(payload: KSerializer<P>, stamps: Set<String>, carried: Carried): Heard<P> {
     val frame = when (carried) {
