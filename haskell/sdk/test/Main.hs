@@ -4,6 +4,7 @@ module Main (main) where
 
 import ActorCases (actorCases)
 import AnnotationCases (annotationCases)
+import AnswerCases (answerCases)
 import BusCases (busCases)
 import BusLogCases (busLogCases)
 import CacheCases (cacheCases)
@@ -683,6 +684,7 @@ runCases root = do
     code <- either (ioError . userError) pure (parseEither parseJSON (at "code" row))
     pure (Just wire, code, Just wire)
   busCases root command browse event (failureRows ++ [(Nothing, fallback, Nothing), (Just "__unknown_test_code", fallback, Nothing)])
+  answerCases root
   schemaFixtures <- traverse (either (ioError . userError) pure . sample 0) schemaShapes
   -- A payload a channel names by no component schema, an envelope or the
   -- empty payload, is sampled from the channel's own shape.

@@ -83,3 +83,112 @@ let heard (type a) (channel : a Bus_registry.channel) carried :
                 user_id = emitter source;
                 trace;
               })
+
+(* Answers [asked], one request of [operation] as [frames] or [heard] read it
+   on the operation's request channel, under its correlation id, and under
+   none when it carried none. A request delivered as its channel's is handed
+   to [handle], and its answer is sent in the trace the request was delivered
+   in: what [handle] answers with on the operation's result channel, and the
+   [Records.Command_error.t] it fails with on its failure channel as it is.
+   An exception [handle] raises is sent there as a CommandError whose message
+   is the exception as [Printexc.to_string] says it, and nothing else of it.
+   A failure states again, beside the error, each member the operation's
+   failure names, as the request states it.
+
+   A refusal is never handed to [handle]. It is answered on the failure
+   channel, saying the refused frame's first fault, beside each member the
+   failure names as the refused payload states it: when the refusal carries a
+   correlation id, and the refused payload states each as the failure allows
+   it. Otherwise nobody can be told, and it is not answered. Raises what the
+   send raises, [Http_wire.Failed], a refusal's answer included. *)
+let answer (type request reply failure) client
+    (operation : (request, reply, failure) Bus_registry.operation)
+    (asked :
+      ( request Bus_registry.decoded Records.Delivered.t,
+        Records.Frame_refusal.t )
+      result)
+    (handle :
+      request Bus_registry.decoded Records.Delivered.t ->
+      (reply Bus_registry.decoded, Records.Command_error.t) result) =
+  let send : type payload.
+      ?trace:Records.Trace_carrier.t ->
+      ?correlation_id:string ->
+      payload Bus_registry.channel ->
+      payload Bus_registry.decoded ->
+      unit =
+   fun ?trace ?correlation_id channel payload ->
+    ignore
+      (Http_wire.reply (Client_core.http client)
+         ~client_id:(Client_core.client_id client)
+         ?correlation_id ?trace channel
+         (Bus_registry.encode payload))
+  in
+  let failure = Bus_registry.failure operation in
+  (* The failure that says [error], beside each member the failure names as
+     [stated], a request's payload, states it: or the failure channel's
+     refusal of it, when [stated] does not state each as the failure allows
+     it. *)
+  let failed stated (error : Records.Command_error.t) =
+    let named = Bus_registry.failure_names operation in
+    let restated =
+      match stated with
+      | Some (`Assoc members) ->
+          List.filter (fun (member, _) -> List.mem member named) members
+      | _ -> []
+    in
+    Bus_registry.decode failure
+      (Yojson.Safe.to_string
+         (Yojson.Safe.Util.combine
+            (Yojson.Safe.from_string
+               (Yojson.Raw.to_string (Records.Command_error.to_json error)))
+            (`Assoc restated)))
+  in
+  match asked with
+  | Error refusal -> (
+      match refusal.correlation_id with
+      | None -> ()
+      | Some correlation_id -> (
+          match
+            failed refusal.payload
+              {
+                Records.Command_error.code = None;
+                message =
+                  Wire_stream.refusal_message (Wire_stream.Refused refusal);
+                details = None;
+              }
+          with
+          | Ok failure_payload -> send ~correlation_id failure failure_payload
+          | Error _ -> ()))
+  | Ok delivered -> (
+      let answered =
+        match handle delivered with
+        | answered -> answered
+        | exception (Eio.Cancel.Cancelled _ as cancelled) -> raise cancelled
+        | exception raised ->
+            Error
+              {
+                Records.Command_error.code = None;
+                message = Printexc.to_string raised;
+                details = None;
+              }
+      in
+      let sent channel payload =
+        send ?trace:delivered.trace ?correlation_id:delivered.correlation_id
+          channel payload
+      in
+      match answered with
+      | Ok result -> sent (Bus_registry.result operation) result
+      | Error error -> (
+          match
+            failed
+              (Some
+                 (Yojson.Safe.from_string
+                    (Bus_registry.encode delivered.payload)))
+              error
+          with
+          | Ok failure_payload -> sent failure failure_payload
+          | Error _ ->
+              invalid_arg
+                (Bus_registry.name failure ^ " names what "
+                ^ Bus_registry.name (Bus_registry.request operation)
+                ^ " does not state")))

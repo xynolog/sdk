@@ -8,6 +8,19 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `Bus.answer(operation, asked, handle)`, the wire's `answer`, and
+  `answerFuture` for Java: a service answers one request of an operation, as
+  bus/answer-cases.json states. A request delivered as its channel's is handed
+  to `handle` in the trace it was delivered in, and what it answers with is
+  sent on the result channel. A `CommandFailure` it throws is sent on the
+  failure channel as its `error` is, and any other exception as a
+  `CommandError` with that exception's message and nothing else. A failure
+  states again what the operation's `failureNames` name, as the request states
+  it. A refusal is never handed to `handle`: it is answered on the failure
+  channel with its first fault when it carries a correlation id and states
+  what the failure names as the failure allows it, and otherwise not at all.
+  What is sent carries the request's correlation id, and `answer` throws what
+  its send throws.
 - Protocol 0900589 (protocol#158): the services' followed and applied channels
   are tables, `ServiceTables.LIBRARIAN_FOLLOWED`,
   `ServiceTables.SMELTER_APPLIED` and `ServiceTables.WEAVER_FOLDED`, and the

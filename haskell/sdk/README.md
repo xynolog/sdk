@@ -773,6 +773,18 @@ frames are checked against the same generated rules that the other SDKs use;
 a diagnostic never includes the rejected value. The trace field is lifted out
 of the payload.
 
+A service answers a request of an operation with `Bus.answer bus operation
+asked handle`, where `asked` is what `Bus.frames` on the request channel (or
+`Bus.heard`) gave. `handle` runs in the request's trace and returns
+`Either CommandError output`: `Right` is sent on the result channel, and
+`Left`, or an exception it throws as a `CommandError` of its
+`displayException`, on the failure channel, beside what
+`operationFailureNames` names as the request states it. An asynchronous
+exception is thrown on. A refusal is answered with its first fault when it
+carries a correlation id and states what the failure names, and is never
+handed to `handle`. What is sent carries the request's correlation id, and
+`answer` throws what the send throws.
+
 `Xynolog.EventBus` is the client's separate local plane. A transport bridge
 publishes raw replies there before request continuations can emit derived
 signals. Detach a bridge through its returned release action. Closing a

@@ -464,4 +464,12 @@ public static class BusOperations
         "match:search-requested" => ["referenceId"],
         _ => [],
     };
+    internal static string[] FailureFields(string operation) => operation switch
+    {
+        "browse:directory-requested" => ["path"],
+        "gather:requested" => ["annotationId"],
+        "gather:resource-requested" => ["resourceId"],
+        "match:search-requested" => ["referenceId"],
+        _ => [],
+    };
 }

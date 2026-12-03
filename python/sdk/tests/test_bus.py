@@ -43,6 +43,7 @@ from xynolog.types import (
     BeckonFocusEvent,
     BeckonHoverEvent,
     BrowseKbRequest,
+    BrowseKbResult,
     CommandError,
     CreateAnnotationRequest,
     Delivered,
@@ -488,13 +489,19 @@ def test_a_request_is_answered_under_its_correlation_id_with_its_result_or_its_f
         async def broken(heard: Delivered[MatchSearchRequest]) -> MatchSearchResult | CommandError:
             raise RuntimeError("the index is corrupt")
 
+        async def wordless(heard: Delivered[MatchSearchRequest]) -> MatchSearchResult | CommandError:
+            raise RuntimeError
+
         await bus.answer(MATCH_SEARCH_REQUESTED, asked("c1"), found)
         await bus.answer(MATCH_SEARCH_REQUESTED, asked("c2"), unindexed)
         await bus.answer(MATCH_SEARCH_REQUESTED, asked("c3"), broken)
+        await bus.answer(MATCH_SEARCH_REQUESTED, asked("c4"), wordless)
         assert [(frame.channel, dict(frame.payload), frame.correlation_id) for frame in transport.emitted] == [
             ("match:search-results", {"referenceId": "ann-1", "response": []}, "c1"),
             ("match:search-failed", {"referenceId": "ann-1", "code": "peer-unavailable", "message": "No index yet"}, "c2"),
             ("match:search-failed", {"referenceId": "ann-1", "message": "the index is corrupt"}, "c3"),
+            # An exception's message is sent as it is, an empty one too: no other words stand in for it.
+            ("match:search-failed", {"referenceId": "ann-1", "message": ""}, "c4"),
         ]
         # The answer is worked out in the trace the request was sent under.
         assert [None if trace is None else trace.traceparent[:35] for trace in traces] == [asked_under.traceparent[:35]]
@@ -505,46 +512,52 @@ def test_a_request_is_answered_under_its_correlation_id_with_its_result_or_its_f
 def test_a_request_that_is_not_its_channels_is_answered_as_failed_when_it_can_be_and_otherwise_is_not() -> None:
     malformed: dict[str, JsonValue] = {"resourceId": "res-1", "referenceId": "ann-1", "context": "not a context"}
 
-    def refused(payload: JsonValue, correlation_id: str | None) -> FrameRefusal:
-        return FrameRefusal(
-            channel="match:search-requested",
-            member="payload.context",
-            reason="malformed",
-            payload=payload,
-            scope=None,
-            correlation_id=correlation_id,
-        )
+    def refused(channel: str, member: str, payload: JsonValue, correlation_id: str | None) -> FrameRefusal:
+        return FrameRefusal(channel=channel, member=member, reason="malformed", payload=payload, scope=None, correlation_id=correlation_id)
+
+    handed: list[str] = []
 
     async def never(heard: Delivered[MatchSearchRequest]) -> MatchSearchResult | CommandError:
-        raise AssertionError("a request that is not its channel's is not handled")
+        handed.append(MATCH_SEARCH_REQUESTED.request.name)
+        return CommandError(message="handled")
+
+    async def never_kb(heard: Delivered[BrowseKbRequest]) -> BrowseKbResult | CommandError:
+        handed.append(BROWSE_KB_REQUESTED.request.name)
+        return CommandError(message="handled")
 
     async def scenario() -> None:
         transport = FaultyTransport(channels=())
         bus = Bus(transport, ClientTiming())
-        await bus.answer(MATCH_SEARCH_REQUESTED, refused(malformed, "c1"), never)
+        await bus.answer(MATCH_SEARCH_REQUESTED, refused("match:search-requested", "payload.context", malformed, "c1"), never)
         # With no correlation id nobody can be told; and a failure that names the reference cannot name one the request lacks.
-        await bus.answer(MATCH_SEARCH_REQUESTED, refused(malformed, None), never)
-        await bus.answer(MATCH_SEARCH_REQUESTED, refused({"resourceId": "res-1"}, "c2"), never)
-        await bus.answer(MATCH_SEARCH_REQUESTED, refused(None, "c3"), never)
+        await bus.answer(MATCH_SEARCH_REQUESTED, refused("match:search-requested", "payload.context", malformed, None), never)
+        await bus.answer(MATCH_SEARCH_REQUESTED, refused("match:search-requested", "payload.context", {"resourceId": "res-1"}, "c2"), never)
+        await bus.answer(MATCH_SEARCH_REQUESTED, refused("match:search-requested", "payload", None, "c3"), never)
+        # A payload that is no object states nothing, which is all a failure that names nothing beside the error needs.
+        await bus.answer(BROWSE_KB_REQUESTED, refused("browse:kb-requested", "payload", None, "c4"), never_kb)
         assert [(frame.channel, dict(frame.payload), frame.correlation_id) for frame in transport.emitted] == [
             (
                 "match:search-failed",
                 {
                     "referenceId": "ann-1",
-                    "message": "The request on match:search-requested is not what that channel carries: its `payload.context` is malformed",
+                    "message": "a frame on match:search-requested is not that channel's: its `payload.context` is malformed",
                 },
                 "c1",
             ),
+            ("browse:kb-failed", {"message": "a frame on browse:kb-requested is not that channel's: its `payload` is malformed"}, "c4"),
         ]
+        assert handed == []
 
     run(scenario())
 
 
-def test_each_operations_failure_is_a_command_error_naming_beside_it_only_what_its_request_names() -> None:
+def test_each_operations_failure_is_a_command_error_naming_beside_it_its_failure_names_which_its_request_requires() -> None:
     errors = {field.alias or name for name, field in CommandError.model_fields.items()}
     for name, operation in OPERATIONS.items():
         (failure,) = operation.failure.members
         assert issubclass(failure, CommandError), name
         named = {field.alias or member for member, field in failure.model_fields.items()} - errors
+        assert set(operation.failure_names) == named, name
         for asked in operation.request.members:
-            assert named <= {field.alias or member for member, field in asked.model_fields.items()}, name
+            required = {field.alias or member for member, field in asked.model_fields.items() if field.is_required()}
+            assert named <= required, name

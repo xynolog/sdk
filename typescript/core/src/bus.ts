@@ -6,7 +6,7 @@
  * signals (`beckon:hover`, `mark:requested`, the selections) never cross the
  * wire: they are on the client's own bus, `client.bus`.
  *
- * Three verbs:
+ * Four verbs:
  *
  * - `emit` sends a frame on a channel.
  * - `frames` reads a channel's frames, each with its envelope, who emitted
@@ -19,6 +19,9 @@
  *   told the reader in its place, as a `Refused` (`asDeclared`), and the
  *   frames after it follow.
  * - `request` sends an operation's request and awaits its reply.
+ * - `answer` answers a request of an operation, for the service that holds
+ *   it: on its result channel or its failure channel, under the request's
+ *   correlation id (protocol/specs/src/bus/answer-cases.json).
  */
 
 import { Observable, firstValueFrom, merge, race } from 'rxjs';
@@ -38,7 +41,11 @@ import type {
   FrameRefusal,
   Envelope,
 } from './types';
-import { BUS_OPERATIONS, type BusOperationKey } from './bus-operations';
+import {
+  BUS_OPERATIONS,
+  FAILURE_NAMES,
+  type BusOperationKey,
+} from './bus-operations';
 import {
   BusRequestError,
   classifyFailureCode,
@@ -53,6 +60,8 @@ import type {
   UnscopedChannel,
 } from './bridged-channels';
 import { isResourceScopedChannel } from './bridging';
+import { continuing } from './active-trace';
+import { isObject } from './type-guards';
 import { uuidV4 } from './id-generation';
 import { userId } from './identifiers';
 
@@ -280,6 +289,31 @@ export function heard<K extends keyof EventMap>(
     ...(typeof stamped === 'string' ? { userId: userId(stamped) } : {}),
     ...(frame.trace !== undefined ? { trace: frame.trace } : {}),
   };
+}
+
+/**
+ * `error` as a payload of `operation`'s failure channel: beside it, each
+ * member the failure names (`FAILURE_NAMES`) as `request` states it. None
+ * when `request` does not state one as the failure allows it.
+ */
+function failureOf<Op extends BusOperationKey>(
+  operation: Op,
+  request: unknown,
+  error: Readonly<Record<string, unknown>>,
+) {
+  const names: readonly string[] = FAILURE_NAMES[operation];
+  const stated: Readonly<Record<string, unknown>> = isObject(request)
+    ? request
+    : {};
+  const read = readAs(BUS_OPERATIONS[operation].failure, {
+    ...error,
+    ...Object.fromEntries(
+      names
+        .filter((name) => name in stated)
+        .map((name) => [name, stated[name]]),
+    ),
+  });
+  return 'fault' in read ? undefined : read.payload;
 }
 
 /** Fails with the signal's reason when it aborts; says nothing until then. */
@@ -666,5 +700,67 @@ export class Bus {
     } finally {
       releaseTracking?.();
     }
+  }
+
+  /**
+   * Answer `asked`, one request of `operation` as a read of its request
+   * channel gave it (`frames`, or `heard`), for the service that holds the
+   * operation (protocol/specs/src/bus/answer-cases.json).
+   *
+   * A request delivered as its channel's is handed to `handle`, in the trace
+   * it was delivered in (`Delivered`'s `trace`). What `handle` resolves with
+   * is sent on the operation's result channel. A `CommandError` it rejects
+   * with is sent on the failure channel as it is; an `Error` it rejects with
+   * is sent there as a `CommandError` whose `message` is the error's, and
+   * nothing else of it. A failure states again, beside the error, each member
+   * the failure names (`FAILURE_NAMES`), as the request states it.
+   *
+   * A `Refused`, given in place of a request whose payload is not its
+   * channel's, is never handed to `handle`. It is answered on the failure
+   * channel, naming the frame's first fault, when it carries a correlation id
+   * and its payload states each member the failure names as the failure
+   * allows it. Otherwise nobody can be told, and it is not answered.
+   *
+   * What is sent carries the request's correlation id, and none when the
+   * request carried none. Rejects with what the send rejects with, a
+   * refusal's answer included; and with what `handle` rejects with when it is
+   * neither an `Error` nor a `CommandError`, which is no failure to send.
+   */
+  async answer<Op extends BusOperationKey>(
+    operation: Op,
+    asked: Heard<EventMap[Op]>,
+    handle: (request: Delivered<EventMap[Op]>) => Promise<BusResult<Op>>,
+  ): Promise<void> {
+    const { result, failure } = BUS_OPERATIONS[operation];
+    if (asked instanceof Refused) {
+      const { correlationId, payload } = asked.refusal;
+      if (correlationId === undefined) return;
+      const failed = failureOf(operation, payload, {
+        message: notTheFrames(asked),
+      });
+      if (failed !== undefined)
+        await this.#transport.emit(failure, failed, { correlationId });
+      return;
+    }
+    const envelope: Envelope =
+      asked.correlationId === undefined
+        ? {}
+        : { correlationId: asked.correlationId };
+    await continuing(asked.trace, async () => {
+      let answered: BusResult<Op>;
+      try {
+        answered = await handle(asked);
+      } catch (raised) {
+        const error =
+          raised instanceof Error ? { message: raised.message } : raised;
+        const failed = isObject(error)
+          ? failureOf(operation, asked.payload, error)
+          : undefined;
+        if (failed === undefined) throw raised;
+        await this.#transport.emit(failure, failed, envelope);
+        return;
+      }
+      await this.#transport.emit(result, answered, envelope);
+    });
   }
 }

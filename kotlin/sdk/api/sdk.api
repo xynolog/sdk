@@ -175,6 +175,8 @@ public final class xynolog/bus/Bus {
 	public fun <init> (Lxynolog/transport/Transport;Lxynolog/ClientTiming;Lkotlin/coroutines/CoroutineContext;)V
 	public fun <init> (Lxynolog/transport/Transport;Lxynolog/ClientTiming;Lkotlin/coroutines/CoroutineContext;Lkotlin/time/TimeSource;)V
 	public synthetic fun <init> (Lxynolog/transport/Transport;Lxynolog/ClientTiming;Lkotlin/coroutines/CoroutineContext;Lkotlin/time/TimeSource;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun answer (Lxynolog/bus/Operation;Lxynolog/transport/Heard;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun answerFuture (Lxynolog/bus/Operation;Lxynolog/transport/Heard;Ljava/util/function/Function;)Ljava/util/concurrent/CompletableFuture;
 	public final fun emit-mNhzOW0 (Lxynolog/channels/Channel;Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun emit-mNhzOW0$default (Lxynolog/bus/Bus;Lxynolog/channels/Channel;Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public final fun emitFuture (Lxynolog/channels/Channel;Ljava/lang/Object;Lxynolog/identifiers/ResourceId;Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
@@ -203,6 +205,11 @@ public final class xynolog/bus/BusKt {
 	public static synthetic fun requestFuture$default (Lxynolog/transport/Transport;Lxynolog/bus/Operation;Lkotlinx/serialization/json/JsonObject;JLkotlin/coroutines/CoroutineContext;Lkotlin/time/TimeSource;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
 }
 
+public final class xynolog/bus/CommandFailure : java/lang/Exception {
+	public fun <init> (Lxynolog/types/CommandError;)V
+	public final fun getError ()Lxynolog/types/CommandError;
+}
+
 public final class xynolog/bus/EventBus : xynolog/transport/FrameSink {
 	public fun <init> ()V
 	public fun deliver (Lxynolog/transport/Carried;)V
@@ -221,6 +228,7 @@ public final class xynolog/bus/EventBus : xynolog/transport/FrameSink {
 
 public final class xynolog/bus/Operation {
 	public final fun getFailure ()Lxynolog/channels/Channel;
+	public final fun getFailureNames ()Ljava/util/List;
 	public final fun getReplyNames ()Ljava/util/List;
 	public final fun getRequest ()Lxynolog/channels/Channel;
 	public final fun getResult ()Lxynolog/channels/Channel;

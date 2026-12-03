@@ -7,6 +7,7 @@ module Xynolog.Internal.Bus
     BusOptions (..),
     newBus,
     emit,
+    answer,
     frames,
     request,
     requestDelivered,
@@ -24,9 +25,9 @@ where
 
 import Control.Concurrent.Async (race)
 import Control.Concurrent.STM
-import Control.Exception (bracket, throw, throwIO)
-import Control.Monad (forM_, unless, when)
-import Data.Aeson (Result (..), Value (..), fromJSON)
+import Control.Exception (SomeAsyncException, SomeException (..), bracket, displayException, fromException, throw, throwIO, try)
+import Control.Monad (forM_, unless, void, when)
+import Data.Aeson (Result (..), Value (..), fromJSON, toJSON)
 import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KM
 import Data.List (nub)
@@ -45,10 +46,11 @@ import Xynolog.Internal.Generated.ClientTiming (ClientTiming (..))
 import Xynolog.Internal.Generated.OperationFailure qualified as OperationFailure
 import Xynolog.Internal.Required qualified as Required
 import Xynolog.Internal.StateValue qualified as State
+import Xynolog.Internal.Telemetry (inTrace)
 import Xynolog.Internal.Transport (Carried (..))
 import Xynolog.Internal.Transport qualified as Transport
 import Xynolog.Transport.Facts (userField)
-import Xynolog.Types (BusFrame (..), BusFramePayload (..), ConnectionState (..), Delivered (..), Fault (..), FrameRefusal (..), FrameRefusalReason (..), ResourceId)
+import Xynolog.Types (BusFrame (..), BusFramePayload (..), CommandError (..), ConnectionState (..), Delivered (..), Fault (..), FrameRefusal (..), FrameRefusalReason (..), ResourceId)
 
 data BusOptions = BusOptions
   { -- | Monotonic nanoseconds in the wait's coordinate system.
@@ -73,7 +75,10 @@ scopeValue NoScope = Nothing
 scopeValue (InScope resource) = Just resource
 
 emit :: Bus -> Channel scope payload -> payload -> ScopeArg scope -> Maybe Text -> IO (Maybe Integer)
-emit (Bus _ _ transport) channel payload scope correlation = case encodePayload channel payload of
+emit bus channel payload = emitValue bus channel (encodePayload channel payload)
+
+emitValue :: Bus -> Channel scope payload -> Value -> ScopeArg scope -> Maybe Text -> IO (Maybe Integer)
+emitValue (Bus _ _ transport) channel value scope correlation = case value of
   Object fields -> case decodePayload channel (Object fields) of
     Left _ -> Transport.raiseTransportError transport (TransportError Codes.TransportError "outgoing payload is not its channel's" Nothing Nothing)
     Right _ -> Transport.emit transport (BusFrame (channelName channel) correlation (BusFramePayload fields) (scopeValue scope))
@@ -119,6 +124,48 @@ heard channel (Transport.Arrived frame) =
                       frameRefusalCorrelationId = busFrameCorrelationId (Transport.wireFrame frame)
                     }
                 )
+
+-- | Answers one request of @operation@, as a typed read of its request channel gave it ('frames', or
+-- 'heard' for a stream of several channels), under the request's correlation id, and none when it
+-- carried none. A delivered request is handed to @handle@ in the trace it was delivered in. What it
+-- answers with ('Right') is sent on the operation's result channel; a 'CommandError' it fails with
+-- ('Left') on its failure channel as it is, and an exception it throws there as a 'CommandError' whose
+-- message is the exception's 'displayException' and nothing else of it. An asynchronous exception is
+-- thrown on, never answered. A failure states again, beside the error, each member the operation's
+-- failure names ('operationFailureNames') as the request states it.
+--
+-- A refusal is never handed to @handle@. It is answered on the failure channel with its first fault
+-- ('Transport.refusalSaid'), beside what the failure names as the refused payload states it, when the
+-- refusal carries a correlation id and the refused payload states each as the failure allows it;
+-- otherwise nobody can be told, and it is not answered. Throws what the send throws, a refusal's
+-- answer included.
+answer :: Bus -> Operation input output failure -> Heard input -> (Delivered input -> IO (Either CommandError output)) -> IO ()
+answer bus operation asked handle = case asked of
+  Refused refusal -> forM_ (frameRefusalCorrelationId refusal) $ \correlation ->
+    case decodePayload failure (failed (frameRefusalPayload refusal) (CommandError Nothing (Transport.refusalSaid refusal) Nothing)) of
+      Right payload -> void (emit bus failure payload NoScope (Just correlation))
+      Left _ -> pure ()
+  Heard delivered -> inTrace (deliveredTrace delivered) $ do
+    handled <- try (handle delivered)
+    answered <- case handled of
+      Right outcome -> pure outcome
+      Left raised
+        | Just (_ :: SomeAsyncException) <- fromException raised -> throwIO raised
+        | SomeException inner <- raised -> pure (Left (CommandError Nothing (Text.pack (displayException inner)) Nothing))
+    let correlation = deliveredCorrelationId delivered
+    void $ case answered of
+      Right payload -> emit bus result payload NoScope correlation
+      Left commandError -> emitValue bus failure (failed (Just (encodePayload requested (deliveredPayload delivered))) commandError) NoScope correlation
+  where
+    (requested, result, failure) = operationChannels operation
+    -- The error, beside each member the failure names as the request states it.
+    failed stated commandError =
+      let named = case stated of
+            Just (Object fields) -> KM.filterWithKey (\key _ -> Key.toText key `elem` operationFailureNames operation) fields
+            _ -> KM.empty
+       in case toJSON commandError of
+            Object fields -> Object (fields <> named)
+            other -> other
 
 frames :: Bus -> Channel scope payload -> ScopeArg scope -> (Stream (Of (Heard payload)) IO () -> IO result) -> IO result
 frames (Bus _ _ transport) channel scope consume = Transport.frames transport (channelName channel) $ \wire ->

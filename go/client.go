@@ -49,7 +49,7 @@ type Client struct {
 	Bus *EventBus
 	// Wire is the bus over the transport, typed by channel: an emit, a
 	// channel's frames, a request (Emit, Frames, FramesOf, Request), which
-	// has the client's BusRequestTimeout.
+	// has the client's BusRequestTimeout, and the answer to one (Answer).
 	Wire *Wire
 
 	// Frame is the vocabulary: what kinds of things exist.

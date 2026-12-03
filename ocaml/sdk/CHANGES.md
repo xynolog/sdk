@@ -8,6 +8,24 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `Bus.answer client operation asked handle`, the wire's `answer`
+  (protocol's `bus/answer-cases.json`): answers one request of `operation`,
+  as `Bus.frames` or `Bus.heard` read it, under its correlation id. A
+  request delivered as its channel's is handed to `handle`, and what it
+  answers with is sent in the request's trace: `Ok` on the result channel,
+  `Error` a `Records.Command_error.t` on the failure channel as it is, and an
+  exception it raises there as a CommandError with only its message, as
+  `Printexc.to_string` says it. A failure states again each member the
+  operation's `failure_names` names, as the request states it. A refusal is
+  never handed to `handle`: it is answered on the failure channel with its
+  first fault, when it carries a correlation id and its payload states what
+  the failure names; otherwise it is not answered. Raises what the send
+  raises.
+- `Http_wire.reply`, what `Bus.answer` sends with: `Http_wire.emit` of an
+  operation's reply, on its channel whether or not the gateway validates
+  the channel's payload. `Wire_stream.encode_envelope` is the body
+  `Wire_stream.encode_emit` builds, for any channel of the registry;
+  `encode_emit` is it for a channel a program emits.
 - Protocol 0900589 (protocol#158): the services' followed and applied channels
   are tables, `Service_tables.Librarian_followed.table`,
   `Service_tables.Smelter_applied.table` and

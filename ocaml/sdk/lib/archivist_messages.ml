@@ -471,9 +471,12 @@ let table : t =
            : refusals_item);
          ({
             name = "resource-not-found";
-            operations = [ "browse:resource-requested" ];
+            operations = [ "browse:resource-requested"; "mark:create-request" ];
             code = Some (Not_found : command_error_code);
-            situation = "A resource with no events.";
+            situation =
+              "A resource the Archivist holds no view of, one with no events; \
+               and, for `mark:create-request`, a target whose resource's view \
+               holds no representation, so names no media type to annotate.";
             message = "Resource not found";
           }
            : refusals_item);

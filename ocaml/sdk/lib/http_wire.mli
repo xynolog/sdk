@@ -47,6 +47,18 @@ val emit :
   string ->
   string
 
+val reply :
+  t ->
+  client_id:string ->
+  ?correlation_id:string ->
+  ?trace:Records.Trace_carrier.t ->
+  'a Bus_registry.channel ->
+  string ->
+  string
+(** {!emit} of a reply of an operation, which an answer sends: on its channel
+    whether or not the gateway validates the channel's payload
+    (contract/TRANSPORT-HTTP.md § POST /bus/emit). *)
+
 val health : t -> string
 val status : t -> string
 val current_user : t -> string

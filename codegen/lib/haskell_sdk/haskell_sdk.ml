@@ -258,7 +258,8 @@ let files ~root (spec : Spec.t) =
         H.file ~under:"src"
           (Channels.channels_file
              ~banner:(banner "protocol/specs/src/bus/registry.json")
-             bus ~limits ~reply_names:replies.reply_names);
+             bus ~limits ~reply_names:replies.reply_names
+             ~failure_names:replies.failure_names);
         H.file ~under:"test"
           (Channels.round_trip_file
              ~banner:(banner "protocol/specs/src/bus/registry.json")

@@ -65,6 +65,26 @@ let operations (bus : Registry.t) =
           constant
             ~doc:
               [
+                "What an operation's failure states again from its request \
+                 beside the error, by the request's\n\
+                 channel: each a member the request requires, which \
+                 `Bus::answer` takes from the request,\n\
+                 or from the payload of a request it refused. An operation \
+                 that is not here states nothing\n\
+                 beside it.";
+              ]
+            "FAILURE_NAMES"
+            (R.Ref (None, R.Slice (R.Tuple_of [ R.str_ty; str_slice ])))
+            (R.Ref_of
+               (R.Array
+                  (List.filter_map
+                     (fun (request, names) ->
+                       if names = [] then None
+                       else Some (R.Tuple [ R.Str request; strings names ]))
+                     bus.failure_names)));
+          constant
+            ~doc:
+              [
                 "The operations that report the limits of the engines a \
                  service holds a client for.";
               ]

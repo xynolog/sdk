@@ -472,6 +472,18 @@ read keeps its resource subscribed until the enumerator ends. A failure whose `c
 of the codes `CommandError` names is read with no code, its other members kept, by a typed
 read and by the request it answers alike.
 
+A service answers a request with `client.Wire.AnswerAsync(operation, asked, handle)`, `asked` being
+what a typed read of the operation's request channel gave (`Frames`, or `Bus.Heard` for a stream
+of several channels). `handle` runs in the request's trace, and what it answers with is sent on
+the result channel under the request's correlation id. A `CommandFailure` it throws sends its
+`CommandError` on the failure channel as it is; any other exception sends a `CommandError` with
+the exception's message, except the caller's own cancellation, which is thrown again with nothing
+sent. A failure states again what its schema requires beyond `CommandError`'s,
+as the request states it. A refusal is never handed to `handle`: it is answered on the failure
+channel, saying "a frame on `<channel>` is not that channel's: " and its first fault, when it
+carries a correlation id and states what the failure names, and is otherwise not answered.
+`AnswerAsync` throws what the emit of the answer throws.
+
 A delegation's events tell a refused `job:report-progress`, `job:fail` or `job:complete` as
 `JobEvent<T>.Refused`, its `Data` naming the channel, member and reason: it names no job, is no word of
 the job, and starts the silence again neither for the follower nor for a `MarkStateUnit`.

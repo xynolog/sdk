@@ -1,14 +1,16 @@
 /**
  * The trace work runs in, as the wire carries one: a W3C `TraceCarrier`
- * (`traceparent`, and `tracestate` when there is one), or none. And the
- * arrival of a frame a transport receives, which a trace may begin with.
+ * (`traceparent`, and `tracestate` when there is one), or none. The arrival
+ * of a frame a transport receives, which a trace may begin with. And work
+ * that continues the trace a frame was delivered in.
  *
  * `@xynolog/core` does not depend on `@opentelemetry/api`.
- * `@xynolog/observability` registers both when it loads: the active trace,
- * the active span written by its one W3C writer (`getActiveTraceparent`), and
- * the arrival, the `bus.recv:{channel}` span a transport receives a frame in
- * (`receivedFrame`). With none registered there is no trace: no tracer, no
- * trace. The bus log's `trace=` part and the testing kit's frames read the
+ * `@xynolog/observability` registers all three when it loads: the active
+ * trace, the active span written by its one W3C writer
+ * (`getActiveTraceparent`); the arrival, the `bus.recv:{channel}` span a
+ * transport receives a frame in (`receivedFrame`); and the continuation,
+ * work run with a carried trace as its parent (`withTraceparent`). With none
+ * registered there is no trace: no tracer, no trace. The bus log's `trace=` part and the testing kit's frames read the
  * active trace, and the testing kit marks each frame's arrival.
  */
 
@@ -61,4 +63,37 @@ export function arrived(
 ): void {
   if (arrivalMarker === undefined) deliver(sentUnder);
   else arrivalMarker(channel, scope, sentUnder, deliver);
+}
+
+/**
+ * What runs work in the trace a frame was delivered in: it runs `work` with
+ * `deliveredIn` as its parent, or as it is when there is none, and gives what
+ * `work` gives.
+ */
+export type TraceContinuation = <T>(
+  deliveredIn: TraceCarrier | undefined,
+  work: () => T,
+) => T;
+
+let traceContinuation: TraceContinuation | undefined;
+
+/** Register what runs work in a delivered frame's trace; `undefined` registers none. */
+export function setTraceContinuation(
+  continuation: TraceContinuation | undefined,
+): void {
+  traceContinuation = continuation;
+}
+
+/**
+ * Run `work` in `deliveredIn`, the trace a frame was delivered in, as the
+ * registered continuation runs it. With none registered there is no trace to
+ * continue, and `work` runs as it is.
+ */
+export function continuing<T>(
+  deliveredIn: TraceCarrier | undefined,
+  work: () => T,
+): T {
+  return traceContinuation === undefined
+    ? work()
+    : traceContinuation(deliveredIn, work);
 }

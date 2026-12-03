@@ -263,3 +263,64 @@ export const REPLY_NAMES = {
   readonly [Op in BusOperationKey]: readonly (keyof EventMap[Op] &
     keyof EventMap[(typeof BUS_OPERATIONS)[Op]['result'] & EventName])[];
 };
+
+/**
+ * FAILURE_NAMES — what each operation's failure states again from its request,
+ * beside the error.
+ *
+ * A failure names what failed by stating a member of its request again: the
+ * directory a read was for, the reference a search was for. Whoever answers
+ * (`Bus.answer`) takes each from the request, or from the payload of a request
+ * it refused. Most failures name nothing.
+ *
+ * Each list is what the failure's component schema requires beyond
+ * CommandError's. The generator refuses a name the request's schema does not
+ * require, and the `satisfies` below holds each to the TypeScript types of both
+ * payloads.
+ */
+export const FAILURE_NAMES = {
+  'bind:update-body': [],
+  'browse:resource-requested': [],
+  'browse:resources-requested': [],
+  'browse:annotation-requested': [],
+  'browse:annotation-history-requested': [],
+  'browse:events-requested': [],
+  'browse:entity-types-requested': [],
+  'browse:tag-schemas-requested': [],
+  'browse:engines-requested': [],
+  'browse:profiles-requested': [],
+  'browse:kb-requested': [],
+  'browse:directory-requested': ['path'],
+  'frame:add-entity-type': [],
+  'frame:add-tag-schema': [],
+  'gather:requested': ['annotationId'],
+  'gather:resource-requested': ['resourceId'],
+  'gather:summary-requested': [],
+  'gather:referenced-by-requested': [],
+  'gather:limits-requested': [],
+  'job:create': [],
+  'job:status-requested': [],
+  'job:limits-requested': [],
+  'job:cancel-requested': [],
+  'job:claim': [],
+  'mark:create-request': [],
+  'mark:commit': [],
+  'mark:delete': [],
+  'mark:archive': [],
+  'mark:unarchive': [],
+  'mark:update-entity-types': [],
+  'match:search-requested': ['referenceId'],
+  'match:resources-requested': [],
+  'match:limits-requested': [],
+  'weave:rebuild': [],
+  'smelt:rebuild-anchors': [],
+  'yield:create': [],
+  'yield:clone-persist': [],
+  'yield:update': [],
+  'yield:clone-create': [],
+  'yield:clone-resource-requested': [],
+  'yield:clone-token-requested': [],
+} as const satisfies {
+  readonly [Op in BusOperationKey]: readonly (keyof EventMap[Op] &
+    keyof EventMap[(typeof BUS_OPERATIONS)[Op]['failure'] & EventName])[];
+};

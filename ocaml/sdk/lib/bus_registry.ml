@@ -31,6 +31,7 @@ type ('request, 'result, 'failure) operation = {
   result : 'result channel;
   failure : 'failure channel;
   reply_names : string list;
+  failure_names : string list;
   operation_effect : operation_effect option;
 }
 
@@ -88,6 +89,7 @@ let request value = value.request
 let result value = value.result
 let failure value = value.failure
 let reply_names value = value.reply_names
+let failure_names value = value.failure_names
 let trace_field = "_trace"
 let stream_event = "bus-event"
 
@@ -2055,6 +2057,7 @@ module Operations = struct
       result = Channels.bind_body_updated;
       failure = Channels.bind_body_update_failed;
       reply_names = [];
+      failure_names = [];
       operation_effect = Some Writes;
     }
 
@@ -2064,6 +2067,7 @@ module Operations = struct
       result = Channels.browse_resource_result;
       failure = Channels.browse_resource_failed;
       reply_names = [];
+      failure_names = [];
       operation_effect = Some Reads;
     }
 
@@ -2073,6 +2077,7 @@ module Operations = struct
       result = Channels.browse_resources_result;
       failure = Channels.browse_resources_failed;
       reply_names = [];
+      failure_names = [];
       operation_effect = Some Reads;
     }
 
@@ -2082,6 +2087,7 @@ module Operations = struct
       result = Channels.browse_annotation_result;
       failure = Channels.browse_annotation_failed;
       reply_names = [];
+      failure_names = [];
       operation_effect = Some Reads;
     }
 
@@ -2091,6 +2097,7 @@ module Operations = struct
       result = Channels.browse_annotation_history_result;
       failure = Channels.browse_annotation_history_failed;
       reply_names = [];
+      failure_names = [];
       operation_effect = Some Reads;
     }
 
@@ -2100,6 +2107,7 @@ module Operations = struct
       result = Channels.browse_events_result;
       failure = Channels.browse_events_failed;
       reply_names = [];
+      failure_names = [];
       operation_effect = Some Reads;
     }
 
@@ -2109,6 +2117,7 @@ module Operations = struct
       result = Channels.browse_entity_types_result;
       failure = Channels.browse_entity_types_failed;
       reply_names = [];
+      failure_names = [];
       operation_effect = Some Reads;
     }
 
@@ -2118,6 +2127,7 @@ module Operations = struct
       result = Channels.browse_tag_schemas_result;
       failure = Channels.browse_tag_schemas_failed;
       reply_names = [];
+      failure_names = [];
       operation_effect = Some Reads;
     }
 
@@ -2127,6 +2137,7 @@ module Operations = struct
       result = Channels.browse_engines_result;
       failure = Channels.browse_engines_failed;
       reply_names = [];
+      failure_names = [];
       operation_effect = Some Reads;
     }
 
@@ -2136,6 +2147,7 @@ module Operations = struct
       result = Channels.browse_profiles_result;
       failure = Channels.browse_profiles_failed;
       reply_names = [];
+      failure_names = [];
       operation_effect = Some Reads;
     }
 
@@ -2145,6 +2157,7 @@ module Operations = struct
       result = Channels.browse_kb_result;
       failure = Channels.browse_kb_failed;
       reply_names = [];
+      failure_names = [];
       operation_effect = Some Reads;
     }
 
@@ -2154,6 +2167,7 @@ module Operations = struct
       result = Channels.browse_directory_result;
       failure = Channels.browse_directory_failed;
       reply_names = [];
+      failure_names = [ "path" ];
       operation_effect = Some Reads;
     }
 
@@ -2163,6 +2177,7 @@ module Operations = struct
       result = Channels.frame_entity_type_add_ok;
       failure = Channels.frame_entity_type_add_failed;
       reply_names = [];
+      failure_names = [];
       operation_effect = Some Writes;
     }
 
@@ -2172,6 +2187,7 @@ module Operations = struct
       result = Channels.frame_tag_schema_add_ok;
       failure = Channels.frame_tag_schema_add_failed;
       reply_names = [];
+      failure_names = [];
       operation_effect = Some Writes;
     }
 
@@ -2181,6 +2197,7 @@ module Operations = struct
       result = Channels.gather_complete;
       failure = Channels.gather_failed;
       reply_names = [ "annotationId" ];
+      failure_names = [ "annotationId" ];
       operation_effect = Some Reads;
     }
 
@@ -2190,6 +2207,7 @@ module Operations = struct
       result = Channels.gather_resource_complete;
       failure = Channels.gather_resource_failed;
       reply_names = [ "resourceId" ];
+      failure_names = [ "resourceId" ];
       operation_effect = Some Reads;
     }
 
@@ -2199,6 +2217,7 @@ module Operations = struct
       result = Channels.gather_summary_result;
       failure = Channels.gather_summary_failed;
       reply_names = [];
+      failure_names = [];
       operation_effect = Some Reads;
     }
 
@@ -2208,6 +2227,7 @@ module Operations = struct
       result = Channels.gather_referenced_by_result;
       failure = Channels.gather_referenced_by_failed;
       reply_names = [];
+      failure_names = [];
       operation_effect = Some Reads;
     }
 
@@ -2217,6 +2237,7 @@ module Operations = struct
       result = Channels.gather_limits_result;
       failure = Channels.gather_limits_failed;
       reply_names = [];
+      failure_names = [];
       operation_effect = Some Reads;
     }
 
@@ -2226,6 +2247,7 @@ module Operations = struct
       result = Channels.job_created;
       failure = Channels.job_create_failed;
       reply_names = [];
+      failure_names = [];
       operation_effect = Some Writes;
     }
 
@@ -2235,6 +2257,7 @@ module Operations = struct
       result = Channels.job_status_result;
       failure = Channels.job_status_failed;
       reply_names = [];
+      failure_names = [];
       operation_effect = Some Reads;
     }
 
@@ -2244,6 +2267,7 @@ module Operations = struct
       result = Channels.job_limits_result;
       failure = Channels.job_limits_failed;
       reply_names = [];
+      failure_names = [];
       operation_effect = Some Reads;
     }
 
@@ -2253,6 +2277,7 @@ module Operations = struct
       result = Channels.job_cancel_ok;
       failure = Channels.job_cancel_failed;
       reply_names = [];
+      failure_names = [];
       operation_effect = Some Writes;
     }
 
@@ -2262,6 +2287,7 @@ module Operations = struct
       result = Channels.job_claimed;
       failure = Channels.job_claim_failed;
       reply_names = [];
+      failure_names = [];
       operation_effect = Some Writes;
     }
 
@@ -2271,6 +2297,7 @@ module Operations = struct
       result = Channels.mark_create_ok;
       failure = Channels.mark_create_failed;
       reply_names = [];
+      failure_names = [];
       operation_effect = Some Writes;
     }
 
@@ -2280,6 +2307,7 @@ module Operations = struct
       result = Channels.mark_commit_ok;
       failure = Channels.mark_commit_failed;
       reply_names = [];
+      failure_names = [];
       operation_effect = Some Writes;
     }
 
@@ -2289,6 +2317,7 @@ module Operations = struct
       result = Channels.mark_delete_ok;
       failure = Channels.mark_delete_failed;
       reply_names = [];
+      failure_names = [];
       operation_effect = Some Writes;
     }
 
@@ -2298,6 +2327,7 @@ module Operations = struct
       result = Channels.mark_archive_ok;
       failure = Channels.mark_archive_failed;
       reply_names = [];
+      failure_names = [];
       operation_effect = Some Writes;
     }
 
@@ -2307,6 +2337,7 @@ module Operations = struct
       result = Channels.mark_unarchive_ok;
       failure = Channels.mark_unarchive_failed;
       reply_names = [];
+      failure_names = [];
       operation_effect = Some Writes;
     }
 
@@ -2316,6 +2347,7 @@ module Operations = struct
       result = Channels.mark_update_entity_types_ok;
       failure = Channels.mark_update_entity_types_failed;
       reply_names = [];
+      failure_names = [];
       operation_effect = Some Writes;
     }
 
@@ -2325,6 +2357,7 @@ module Operations = struct
       result = Channels.match_search_results;
       failure = Channels.match_search_failed;
       reply_names = [ "referenceId" ];
+      failure_names = [ "referenceId" ];
       operation_effect = Some Reads;
     }
 
@@ -2334,6 +2367,7 @@ module Operations = struct
       result = Channels.match_resources_result;
       failure = Channels.match_resources_failed;
       reply_names = [];
+      failure_names = [];
       operation_effect = Some Reads;
     }
 
@@ -2343,6 +2377,7 @@ module Operations = struct
       result = Channels.match_limits_result;
       failure = Channels.match_limits_failed;
       reply_names = [];
+      failure_names = [];
       operation_effect = Some Reads;
     }
 
@@ -2352,6 +2387,7 @@ module Operations = struct
       result = Channels.weave_rebuild_ok;
       failure = Channels.weave_rebuild_failed;
       reply_names = [];
+      failure_names = [];
       operation_effect = Some Writes;
     }
 
@@ -2361,6 +2397,7 @@ module Operations = struct
       result = Channels.smelt_rebuild_anchors_ok;
       failure = Channels.smelt_rebuild_anchors_failed;
       reply_names = [];
+      failure_names = [];
       operation_effect = Some Writes;
     }
 
@@ -2370,6 +2407,7 @@ module Operations = struct
       result = Channels.yield_create_ok;
       failure = Channels.yield_create_failed;
       reply_names = [];
+      failure_names = [];
       operation_effect = Some Writes;
     }
 
@@ -2379,6 +2417,7 @@ module Operations = struct
       result = Channels.yield_clone_persist_ok;
       failure = Channels.yield_clone_persist_failed;
       reply_names = [];
+      failure_names = [];
       operation_effect = Some Writes;
     }
 
@@ -2388,6 +2427,7 @@ module Operations = struct
       result = Channels.yield_update_ok;
       failure = Channels.yield_update_failed;
       reply_names = [];
+      failure_names = [];
       operation_effect = Some Writes;
     }
 
@@ -2397,6 +2437,7 @@ module Operations = struct
       result = Channels.yield_clone_created;
       failure = Channels.yield_clone_create_failed;
       reply_names = [];
+      failure_names = [];
       operation_effect = Some Writes;
     }
 
@@ -2406,6 +2447,7 @@ module Operations = struct
       result = Channels.yield_clone_resource_result;
       failure = Channels.yield_clone_resource_failed;
       reply_names = [];
+      failure_names = [];
       operation_effect = Some Reads;
     }
 
@@ -2415,6 +2457,7 @@ module Operations = struct
       result = Channels.yield_clone_token_generated;
       failure = Channels.yield_clone_token_failed;
       reply_names = [];
+      failure_names = [];
       operation_effect = Some Reads;
     }
 end

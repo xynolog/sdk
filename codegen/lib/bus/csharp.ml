@@ -251,6 +251,26 @@ let operations (bus : Registry.t) =
                      bus.reply_names
                    @ [ (Discard, C.Collection []) ] ));
         };
+      C.Method
+        {
+          modifiers = [ Internal; Static ];
+          returns = C.Array (C.T "string");
+          name = "FailureFields";
+          params = [ { by = `Value; type_ = C.T "string"; name = "operation" } ];
+          body =
+            Arrow
+              (C.Switch
+                 ( Name "operation",
+                   List.filter_map
+                     (fun (request, names) ->
+                       if names = [] then None
+                       else
+                         Some
+                           ( C.Value (C.Str request),
+                             C.Collection (List.map (fun n -> C.Str n) names) ))
+                     bus.failure_names
+                   @ [ (Discard, C.Collection []) ] ));
+        };
     ]
 
 (* A list of channels, by name. *)

@@ -65,6 +65,77 @@ public struct Bus: Sendable {
       throw TransportError(.error, notTheChannels(operation.result.name, error))
     }
   }
+  /// Answers one request of `operation`, as a typed read of its request channel gave it
+  /// (`frames(operation.request)`, or `heard(operation.request, carried)`), under its correlation
+  /// id, or under none when it carried none, as Protocol's bus/answer-cases.json states. A request
+  /// delivered as its channel's is handed to `handle` in the trace it was delivered in
+  /// (`Delivered.trace`), and what `handle` answers with is sent on the operation's result channel.
+  /// A `CommandError` it throws is sent on the operation's failure channel as it is; any other
+  /// error it throws is sent there as a `CommandError` whose `message` is the error as
+  /// `String(describing:)` writes it, and nothing else of it. A failure states again, beside the
+  /// error, each member the operation's `failureNames` names, as the request states it. The task's
+  /// own cancellation is no failure: a `CancellationError` `handle` throws while the task is
+  /// cancelled is thrown again, and nothing is sent; one it throws while the task is not is
+  /// answered as any other error is.
+  ///
+  /// A refusal is never handed to `handle`. It is answered on the failure channel, as a
+  /// `CommandError` that names its first fault, when it carries a correlation id and its payload
+  /// states each member the failure names as the failure allows it. Otherwise nobody can be told,
+  /// and it is not answered. Throws what the send of the answer throws.
+  public func answer<Request, Result, Failure>(
+    _ operation: Operation<Request, Result, Failure>, _ asked: Heard<Request>,
+    handle: (Delivered<Request>) async throws -> Result
+  ) async throws {
+    switch asked {
+    case .refused(let refusal):
+      guard let correlationId = refusal.correlationId else { return }
+      let stated: [String: JSONValue] =
+        if case .object(let payload)? = refusal.payload { payload } else { [:] }
+      let written = try wirePayload(CommandError(message: notTheFrames(refusal)))
+      let failure: Failure
+      do throws(Fault) {
+        failure = try failed(operation, written, stating: stated)
+      } catch { return }
+      _ = try await emit(operation.failure, failure, correlationId: correlationId)
+    case .delivered(let delivered):
+      try await continuing(delivered.trace) {
+        let result: Result
+        do {
+          result = try await handle(delivered)
+        } catch {
+          if error is CancellationError, Task.isCancelled { throw error }
+          let thrown = error as? CommandError ?? CommandError(message: String(describing: error))
+          let written = try wirePayload(thrown)
+          let stated = try wirePayload(delivered.payload)
+          let failure: Failure
+          do throws(Fault) {
+            failure = try failed(operation, written, stating: stated)
+          } catch {
+            throw TransportError(.error, notTheChannels(operation.failure.name, error))
+          }
+          _ = try await emit(operation.failure, failure, correlationId: delivered.correlationId)
+          return
+        }
+        _ = try await emit(operation.result, result, correlationId: delivered.correlationId)
+      }
+    }
+  }
+}
+
+/// A handler's failure: what `Bus.answer` sends on the operation's failure channel as it is.
+extension CommandError: Error {}
+
+/// `error`, a `CommandError` as the wire writes it, as a payload of `operation`'s failure channel,
+/// beside each member the operation's `failureNames` names as `request` states it. Refused for its
+/// first fault when `request` does not state one of them as the failure allows it.
+private func failed<Request, Result, Failure>(
+  _ operation: Operation<Request, Result, Failure>, _ error: [String: JSONValue],
+  stating request: [String: JSONValue]
+) throws(Fault) -> Failure {
+  let named = request.filter { operation.failureNames.contains($0.key) }
+  return try held(
+    Failure.self, named.merging(error) { _, written in written }, on: operation.failure.name,
+    stamps: operation.failure.stamps)
 }
 
 /// A request of the operation whose request channel is `operation`, over `transport`, as far as

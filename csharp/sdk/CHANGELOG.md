@@ -8,6 +8,19 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `Bus.AnswerAsync(operation, asked, handle)`, Protocol's `wire.answer`
+  (bus/answer-cases.json): a service answers one request of an operation, as
+  a typed read of its request channel gave it, under the request's
+  correlation id. The handler runs in the request's trace; what it answers
+  with goes on the result channel, and a `CommandFailure` it throws sends its
+  `CommandError` on the failure channel as it is, any other exception a
+  `CommandError` with the exception's message; a cancellation of the caller's
+  own token is thrown again, and nothing is sent. A failure states again what
+  the failure names as the request states it (`BusOperations.FailureFields`).
+  A refusal is never handled: it is answered on the failure channel, "a frame
+  on `<channel>` is not that channel's: " and its first fault, when it carries
+  a correlation id and states what the failure names; otherwise it is not
+  answered. It throws what the emit throws.
 - Protocol 0900589 (protocol#158): the services' followed and applied channels
   are tables, `ServiceTables.LibrarianFollowed`,
   `ServiceTables.SmelterApplied` and `ServiceTables.WeaverFolded`, and the

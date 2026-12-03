@@ -183,7 +183,7 @@ let dispatch name type_ channels body =
 let texts values = H.List (List.map (fun v -> H.Str v) values)
 let extensions = [ "DataKinds"; "GADTs"; "KindSignatures"; "OverloadedStrings" ]
 
-let channels_file ~banner t ~limits ~reply_names =
+let channels_file ~banner t ~limits ~reply_names ~failure_names =
   let registry = t.registry in
   let globals =
     List.fold_left
@@ -369,6 +369,30 @@ let channels_file ~banner t ~limits ~reply_names =
                       (List.map
                          (fun name -> H.Str name)
                          (List.assoc o.request.name reply_names));
+                })
+              t.operations;
+        };
+      Value
+        {
+          about =
+            [
+              "What an operation's failure states again from its request \
+               beside the error: each a member its request requires, which \
+               answer takes from the request, or from the payload of a request \
+               it refused.";
+            ];
+          name = "operationFailureNames";
+          type_ = T_fun (operation_type, T_list (t_name "Text"));
+          clauses =
+            List.map
+              (fun o ->
+                {
+                  H.patterns = [ Constructor (constructor_of o, []) ];
+                  body =
+                    List
+                      (List.map
+                         (fun name -> H.Str name)
+                         (List.assoc o.request.name failure_names));
                 })
               t.operations;
         };

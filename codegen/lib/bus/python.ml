@@ -235,6 +235,11 @@ let operations (bus : Registry.t) =
              P.keyword "request" (channel o.request);
              P.keyword "result" (channel o.result);
              P.keyword "failure" (channel o.failure);
+             P.keyword "failure_names"
+               (P.tuple
+                  (List.map
+                     (fun name -> P.item (P.Str name))
+                     (List.assoc o.request bus.failure_names)));
            ])
   in
   let requests =

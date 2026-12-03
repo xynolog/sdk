@@ -40,8 +40,9 @@
 //! at run time. That is the transport's own `emit` and `frames`, and
 //! `request` here, over a transport.
 //!
-//! A service holds the other side of an operation: `questions` gives each
-//! request that reaches it, and `Question::answer` sends its reply.
+//! A service holds the other side of an operation: it reads each request
+//! as its channel's, and `answer` hands it to a handler and sends what the
+//! handler gives on the operation's result or failure channel.
 
 use crate::channels::{
     Channel, Request, Scoped, USER_FIELD, Unscoped, payload_shape, payload_stamps,
@@ -51,6 +52,7 @@ use crate::errors::{
 };
 use crate::required::fault_of;
 use crate::timing::ClientTiming;
+use crate::trace::continuing;
 use crate::transport::{Frame, Frames, Lagged, ResourceHold, Transport};
 use crate::types::Fault;
 use crate::types::FrameRefusal;
@@ -579,101 +581,168 @@ impl Bus {
 
 // ── Answering ───────────────────────────────────────────────────────────
 
-/// A request of the operation `R` that reached this client: what was asked,
-/// by whom, and in which trace. It is answered once, on `R`'s result or
-/// failure channel, under the asker's correlation id.
-pub struct Question<R: Request> {
-    pub asked: Delivered<<R as Channel>::Payload>,
-    bus: Bus,
+/// Why a handler given to `Bus::answer` did not answer its request: a
+/// `CommandError`, sent as it is, or an error of Rust's own, sent as a
+/// `CommandError` whose `message` is that error's `Display` and nothing else
+/// of it. `?` makes either of one.
+#[derive(Debug)]
+pub enum HandlerError {
+    Command(CommandError),
+    Other(Box<dyn std::error::Error + Send + Sync>),
 }
 
-impl<R: Request> Question<R> {
-    /// Send `outcome`: a result on `R`'s result channel, a failure on its
-    /// failure channel. The transport sends it in the trace current where
-    /// this is called, so a service answers from inside the span it opened
-    /// in `asked.trace`.
-    pub async fn answer(
-        self,
-        outcome: Result<<R::Result as Channel>::Payload, <R::Failure as Channel>::Payload>,
-    ) -> Result<(), TransportError> {
-        let envelope = Envelope {
-            correlation_id: self.asked.correlation_id,
-            scope: None,
-        };
-        match outcome {
-            Ok(result) => self.bus.emit::<R::Result>(&result, envelope).await,
-            Err(failure) => self.bus.emit::<R::Failure>(&failure, envelope).await,
-        }
-        .map(|_| ())
+impl From<CommandError> for HandlerError {
+    fn from(error: CommandError) -> HandlerError {
+        HandlerError::Command(error)
     }
 }
 
-/// The requests of the operation `R` that reach this client, from the
-/// moment it is asked for them.
-pub struct Questions<R: Request> {
-    frames: Typed<R>,
-    bus: Bus,
-}
-
-impl<R: Request + Unscoped> Questions<R> {
-    /// The next request; `None` when the stream has ended. A request whose
-    /// payload is not `R`'s is refused, and its asker is told so on `R`'s
-    /// failure channel when it can be: when the request names a correlation
-    /// id, and states the members `R`'s failure carries beside the error.
-    pub async fn next(&mut self) -> Option<Result<Question<R>, StreamError>> {
-        match self.frames.next().await? {
-            Ok(asked) => Some(Ok(Question {
-                asked,
-                bus: self.bus.clone(),
-            })),
-            Err(StreamError::Refused(refusal)) => {
-                if let (Some(correlation_id), Some(failure)) =
-                    (&refusal.correlation_id, refused_failure::<R>(&refusal))
-                {
-                    let envelope = Envelope {
-                        correlation_id: Some(correlation_id.clone()),
-                        scope: None,
-                    };
-                    // The asker waits until it stops waiting when this is
-                    // not sent; the refusal is given to the reader either way.
-                    let _ = self.bus.emit::<R::Failure>(&failure, envelope).await;
-                }
-                Some(Err(StreamError::Refused(refusal)))
-            }
-            Err(lagged) => Some(Err(lagged)),
-        }
+impl<E: std::error::Error + Send + Sync + 'static> From<E> for HandlerError {
+    fn from(error: E) -> HandlerError {
+        HandlerError::Other(Box::new(error))
     }
 }
 
-/// The failure that tells the asker of a refused request why: the refusal,
-/// beside the members of the request that `R`'s failure carries again, held
-/// to the failure's channel (`decoded`). None when the request does not state
-/// one the failure needs, or states one the channel refuses.
-fn refused_failure<R: Request>(refusal: &FrameRefusal) -> Option<<R::Failure as Channel>::Payload> {
-    let Some(Value::Object(asked)) = &refusal.payload else {
-        return None;
-    };
-    let mut failure: Map<String, Value> = asked
+/// What the failure of the operation requested on `request` states again
+/// from its request beside the error (`FAILURE_NAMES`).
+fn failure_names(request: &str) -> &'static [&'static str] {
+    FAILURE_NAMES
         .iter()
-        .filter(|(member, _)| !member.starts_with('_'))
-        .map(|(member, value)| (member.clone(), value.clone()))
-        .collect();
-    let refused = payload_of(&CommandError::new(refusal.to_string())).ok()?;
-    for member in ["code", "details"] {
-        failure.remove(member);
-    }
-    failure.extend(refused);
-    decoded::<R::Failure>(failure).ok()
+        .find(|(asked, _)| *asked == request)
+        .map_or(&[][..], |(_, named)| *named)
+}
+
+/// Each member the failure of the operation requested on `request` states
+/// again, as `asked` states it; `None` when it does not state one.
+fn stated_again(request: &str, asked: Option<&Value>) -> Option<Map<String, Value>> {
+    failure_names(request)
+        .iter()
+        .map(|name| Some(((*name).to_owned(), asked?.get(*name)?.clone())))
+        .collect()
+}
+
+/// `error` as a failure of the operation `R`, beside what it states again
+/// from the request (`stated`), held to the failure's channel.
+fn failure_of<R: Request>(
+    error: &CommandError,
+    stated: Map<String, Value>,
+) -> Result<<R::Failure as Channel>::Payload, TransportError> {
+    let mut failure = stated;
+    failure.extend(payload_of(error)?);
+    decoded::<R::Failure>(failure).map_err(|fault| {
+        TransportError::without_response(
+            format!(
+                "a payload on {} is not that channel's: {fault}",
+                <R::Failure as Channel>::NAME
+            ),
+            TransportErrorCode::Error,
+        )
+    })
 }
 
 impl Bus {
-    /// The requests of the operation `R` that reach this client from now on,
-    /// each to be answered (`Question::answer`): the side of an operation a
-    /// service holds.
-    pub fn questions<R: Request + Unscoped>(&self) -> Result<Questions<R>, BusRequestError> {
-        Ok(Questions {
-            frames: self.frames::<R>()?,
-            bus: self.clone(),
-        })
+    /// Answer one request of the operation `R`, `asked` as `heard::<R>` or a
+    /// typed read of `R` gives it (protocol/specs/src/bus/answer-cases.json).
+    ///
+    /// A request delivered as `R`'s is handed to `handle`, in the trace it
+    /// was delivered in (`Delivered::trace`). What `handle` answers with is
+    /// sent on `R`'s result channel; what it fails with on `R`'s failure
+    /// channel, beside each member the failure states again as the request
+    /// states it (`FAILURE_NAMES`: `browse:directory-failed` the request's
+    /// `path`).
+    ///
+    /// A refusal is never handed to `handle`. It is answered on the failure
+    /// channel with its first fault, `a frame on <channel> is not that
+    /// channel's: …`, when it carries a correlation id and its payload states
+    /// each member the failure names as the failure allows it. Otherwise
+    /// nobody can be told, and it is not answered.
+    ///
+    /// What is sent carries the request's correlation id, and none when the
+    /// request carried none.
+    ///
+    /// # Errors
+    ///
+    /// The send's `TransportError`, a refusal's answer included. A refusal on
+    /// a channel other than `R`'s is one (`error`), as `heard` says of it.
+    pub async fn answer<R: Request, Fut>(
+        &self,
+        asked: Result<Delivered<R::Payload>, FrameRefusal>,
+        handle: impl FnOnce(Delivered<R::Payload>) -> Fut,
+    ) -> Result<(), TransportError>
+    where
+        Fut: Future<Output = Result<<R::Result as Channel>::Payload, HandlerError>>,
+    {
+        match asked {
+            Ok(request) => {
+                let trace = request.trace.clone();
+                continuing(trace.as_ref(), self.handled::<R, Fut>(request, handle)).await
+            }
+            Err(refusal) => self.refused::<R>(refusal).await,
+        }
+    }
+
+    /// A request delivered as `R`'s, handed to `handle` and answered with
+    /// what it gives.
+    async fn handled<R: Request, Fut>(
+        &self,
+        request: Delivered<R::Payload>,
+        handle: impl FnOnce(Delivered<R::Payload>) -> Fut,
+    ) -> Result<(), TransportError>
+    where
+        Fut: Future<Output = Result<<R::Result as Channel>::Payload, HandlerError>>,
+    {
+        let envelope = Envelope {
+            correlation_id: request.correlation_id.clone(),
+            scope: None,
+        };
+        let stated = stated_again(R::NAME, Some(&Value::Object(payload_of(&request.payload)?)));
+        match handle(request).await {
+            Ok(result) => self.emit::<R::Result>(&result, envelope).await?,
+            Err(failed) => {
+                let error = match failed {
+                    HandlerError::Command(error) => error,
+                    HandlerError::Other(error) => CommandError::new(error.to_string()),
+                };
+                let stated = stated.ok_or_else(|| {
+                    TransportError::without_response(
+                        format!(
+                            "a request on {} does not state {:?}, which its failure states again",
+                            R::NAME,
+                            failure_names(R::NAME)
+                        ),
+                        TransportErrorCode::Error,
+                    )
+                })?;
+                let failure = failure_of::<R>(&error, stated)?;
+                self.emit::<R::Failure>(&failure, envelope).await?
+            }
+        };
+        Ok(())
+    }
+
+    /// A refusal in place of a request of `R`, answered when its asker can
+    /// be told.
+    async fn refused<R: Request>(&self, refusal: FrameRefusal) -> Result<(), TransportError> {
+        if refusal.channel != R::NAME {
+            return Err(TransportError::without_response(
+                format!("a frame on {} read as one on {}", refusal.channel, R::NAME),
+                TransportErrorCode::Error,
+            ));
+        }
+        let Some(correlation_id) = refusal.correlation_id.clone() else {
+            return Ok(());
+        };
+        let Some(stated) = stated_again(R::NAME, refusal.payload.as_ref()) else {
+            return Ok(());
+        };
+        let Ok(failure) = failure_of::<R>(&CommandError::new(refusal.to_string()), stated) else {
+            return Ok(());
+        };
+        let envelope = Envelope {
+            correlation_id: Some(correlation_id),
+            scope: None,
+        };
+        self.emit::<R::Failure>(&failure, envelope).await?;
+        Ok(())
     }
 }

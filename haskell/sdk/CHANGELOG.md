@@ -8,6 +8,17 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `Xynolog.Bus.answer`, the wire's `answer(operation, asked, handle)`: a
+  service answers one request of an operation, as `frames` or `heard` read
+  it, under its correlation id, as `bus/answer-cases.json` states. The
+  handler, `Delivered input -> IO (Either CommandError output)`, runs in the
+  request's trace; `Right` goes on the result channel, `Left` on the failure
+  channel as it is, and an exception it throws there as a `CommandError` of
+  its `displayException`; an asynchronous one is thrown on. A failure states
+  again what `operationFailureNames` names, as the request states it. A
+  refusal is never handled: it is answered with its first fault when it
+  carries a correlation id and states what the failure names, and otherwise
+  not at all. `answer` throws what the send throws.
 - Protocol 0900589 (protocol#158): the services' followed and applied channels
   are tables, `Xynolog.ServiceTables.librarianFollowed`,
   `Xynolog.ServiceTables.smelterApplied` and

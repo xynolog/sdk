@@ -46,7 +46,8 @@ let reference target : S.schema =
     }
 
 let value ?(required = true) parameter schema : S.parameters_item =
-  Value { parameter; schema = Some schema; required; absent = None }
+  Value
+    { parameter; schema = Some schema; required; absent = None; refused = None }
 
 let callback ?(required = false) parameter : S.parameters_item =
   Callback

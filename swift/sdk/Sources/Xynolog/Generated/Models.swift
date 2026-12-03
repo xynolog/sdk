@@ -28656,6 +28656,7 @@ public struct Operation<
   public let result: Channel<Result>
   public let failure: Channel<Failure>
   public let replyNames: [String]
+  public let failureNames: [String]
 }
 public enum Channels {
   public static let yieldCreated: Channel<StoredEventResponse> = .init(
@@ -29038,166 +29039,168 @@ public enum Operations {
   public static let bindUpdateBody:
     Operation<BindUpdateBodyCommand, BindBodyUpdated, CommandError> = .init(
       request: Channels.bindUpdateBody, result: Channels.bindBodyUpdated,
-      failure: Channels.bindBodyUpdateFailed, replyNames: [])
+      failure: Channels.bindBodyUpdateFailed, replyNames: [], failureNames: [])
   public static let browseResourceRequested:
     Operation<BrowseResourceRequest, BrowseResourceResult, CommandError> = .init(
       request: Channels.browseResourceRequested, result: Channels.browseResourceResult,
-      failure: Channels.browseResourceFailed, replyNames: [])
+      failure: Channels.browseResourceFailed, replyNames: [], failureNames: [])
   public static let browseResourcesRequested:
     Operation<BrowseResourcesRequest, BrowseResourcesResult, CommandError> = .init(
       request: Channels.browseResourcesRequested, result: Channels.browseResourcesResult,
-      failure: Channels.browseResourcesFailed, replyNames: [])
+      failure: Channels.browseResourcesFailed, replyNames: [], failureNames: [])
   public static let browseAnnotationRequested:
     Operation<BrowseAnnotationRequest, BrowseAnnotationResult, CommandError> = .init(
       request: Channels.browseAnnotationRequested, result: Channels.browseAnnotationResult,
-      failure: Channels.browseAnnotationFailed, replyNames: [])
+      failure: Channels.browseAnnotationFailed, replyNames: [], failureNames: [])
   public static let browseAnnotationHistoryRequested:
     Operation<BrowseAnnotationHistoryRequest, BrowseAnnotationHistoryResult, CommandError> = .init(
       request: Channels.browseAnnotationHistoryRequested,
       result: Channels.browseAnnotationHistoryResult,
-      failure: Channels.browseAnnotationHistoryFailed, replyNames: [])
+      failure: Channels.browseAnnotationHistoryFailed, replyNames: [], failureNames: [])
   public static let browseEventsRequested:
     Operation<BrowseEventsRequest, BrowseEventsResult, CommandError> = .init(
       request: Channels.browseEventsRequested, result: Channels.browseEventsResult,
-      failure: Channels.browseEventsFailed, replyNames: [])
+      failure: Channels.browseEventsFailed, replyNames: [], failureNames: [])
   public static let browseEntityTypesRequested:
     Operation<BrowseEntityTypesRequest, BrowseEntityTypesResult, CommandError> = .init(
       request: Channels.browseEntityTypesRequested, result: Channels.browseEntityTypesResult,
-      failure: Channels.browseEntityTypesFailed, replyNames: [])
+      failure: Channels.browseEntityTypesFailed, replyNames: [], failureNames: [])
   public static let browseTagSchemasRequested:
     Operation<BrowseTagSchemasRequest, BrowseTagSchemasResult, CommandError> = .init(
       request: Channels.browseTagSchemasRequested, result: Channels.browseTagSchemasResult,
-      failure: Channels.browseTagSchemasFailed, replyNames: [])
+      failure: Channels.browseTagSchemasFailed, replyNames: [], failureNames: [])
   public static let browseEnginesRequested:
     Operation<BrowseEnginesRequest, BrowseEnginesResult, CommandError> = .init(
       request: Channels.browseEnginesRequested, result: Channels.browseEnginesResult,
-      failure: Channels.browseEnginesFailed, replyNames: [])
+      failure: Channels.browseEnginesFailed, replyNames: [], failureNames: [])
   public static let browseProfilesRequested:
     Operation<BrowseProfilesRequest, BrowseProfilesResult, CommandError> = .init(
       request: Channels.browseProfilesRequested, result: Channels.browseProfilesResult,
-      failure: Channels.browseProfilesFailed, replyNames: [])
+      failure: Channels.browseProfilesFailed, replyNames: [], failureNames: [])
   public static let browseKbRequested: Operation<BrowseKbRequest, BrowseKbResult, CommandError> =
     .init(
       request: Channels.browseKbRequested, result: Channels.browseKbResult,
-      failure: Channels.browseKbFailed, replyNames: [])
+      failure: Channels.browseKbFailed, replyNames: [], failureNames: [])
   public static let browseDirectoryRequested:
     Operation<BrowseDirectoryRequest, BrowseDirectoryResult, BrowseDirectoryFailed> = .init(
       request: Channels.browseDirectoryRequested, result: Channels.browseDirectoryResult,
-      failure: Channels.browseDirectoryFailed, replyNames: [])
+      failure: Channels.browseDirectoryFailed, replyNames: [], failureNames: ["path"])
   public static let frameAddEntityType:
     Operation<FrameAddEntityTypeCommand, BusEmptyPayload, CommandError> = .init(
       request: Channels.frameAddEntityType, result: Channels.frameEntityTypeAddOk,
-      failure: Channels.frameEntityTypeAddFailed, replyNames: [])
+      failure: Channels.frameEntityTypeAddFailed, replyNames: [], failureNames: [])
   public static let frameAddTagSchema:
     Operation<FrameAddTagSchemaCommand, BusEmptyPayload, CommandError> = .init(
       request: Channels.frameAddTagSchema, result: Channels.frameTagSchemaAddOk,
-      failure: Channels.frameTagSchemaAddFailed, replyNames: [])
+      failure: Channels.frameTagSchemaAddFailed, replyNames: [], failureNames: [])
   public static let gatherRequested:
     Operation<GatherAnnotationRequest, GatherAnnotationComplete, GatherFailed> = .init(
       request: Channels.gatherRequested, result: Channels.gatherComplete,
-      failure: Channels.gatherFailed, replyNames: ["annotationId"])
+      failure: Channels.gatherFailed, replyNames: ["annotationId"], failureNames: ["annotationId"])
   public static let gatherResourceRequested:
     Operation<GatherResourceRequest, GatherResourceComplete, GatherResourceFailed> = .init(
       request: Channels.gatherResourceRequested, result: Channels.gatherResourceComplete,
-      failure: Channels.gatherResourceFailed, replyNames: ["resourceId"])
+      failure: Channels.gatherResourceFailed, replyNames: ["resourceId"],
+      failureNames: ["resourceId"])
   public static let gatherSummaryRequested:
     Operation<GatherSummaryRequest, ResponseEnvelope<ContextualSummaryResponse>, CommandError> =
       .init(
         request: Channels.gatherSummaryRequested, result: Channels.gatherSummaryResult,
-        failure: Channels.gatherSummaryFailed, replyNames: [])
+        failure: Channels.gatherSummaryFailed, replyNames: [], failureNames: [])
   public static let gatherReferencedByRequested:
     Operation<GatherReferencedByRequest, GatherReferencedByResult, CommandError> = .init(
       request: Channels.gatherReferencedByRequested, result: Channels.gatherReferencedByResult,
-      failure: Channels.gatherReferencedByFailed, replyNames: [])
+      failure: Channels.gatherReferencedByFailed, replyNames: [], failureNames: [])
   public static let gatherLimitsRequested:
     Operation<InferenceLimitsRequest, InferenceLimitsResult, CommandError> = .init(
       request: Channels.gatherLimitsRequested, result: Channels.gatherLimitsResult,
-      failure: Channels.gatherLimitsFailed, replyNames: [])
+      failure: Channels.gatherLimitsFailed, replyNames: [], failureNames: [])
   public static let jobCreate: Operation<JobCreateCommand, JobCreatedResult, CommandError> = .init(
     request: Channels.jobCreate, result: Channels.jobCreated, failure: Channels.jobCreateFailed,
-    replyNames: [])
+    replyNames: [], failureNames: [])
   public static let jobStatusRequested: Operation<JobStatusRequest, JobStatusResult, CommandError> =
     .init(
       request: Channels.jobStatusRequested, result: Channels.jobStatusResult,
-      failure: Channels.jobStatusFailed, replyNames: [])
+      failure: Channels.jobStatusFailed, replyNames: [], failureNames: [])
   public static let jobLimitsRequested:
     Operation<InferenceLimitsRequest, InferenceLimitsResult, CommandError> = .init(
       request: Channels.jobLimitsRequested, result: Channels.jobLimitsResult,
-      failure: Channels.jobLimitsFailed, replyNames: [])
+      failure: Channels.jobLimitsFailed, replyNames: [], failureNames: [])
   public static let jobCancelRequested:
     Operation<JobCancelRequest, ResponseEnvelope<JobCancelResult>, CommandError> = .init(
       request: Channels.jobCancelRequested, result: Channels.jobCancelOk,
-      failure: Channels.jobCancelFailed, replyNames: [])
+      failure: Channels.jobCancelFailed, replyNames: [], failureNames: [])
   public static let jobClaim: Operation<JobClaimCommand, JobClaimedResult, CommandError> = .init(
     request: Channels.jobClaim, result: Channels.jobClaimed, failure: Channels.jobClaimFailed,
-    replyNames: [])
+    replyNames: [], failureNames: [])
   public static let markCreateRequest: Operation<MarkCreateRequest, MarkCreateOk, CommandError> =
     .init(
       request: Channels.markCreateRequest, result: Channels.markCreateOk,
-      failure: Channels.markCreateFailed, replyNames: [])
+      failure: Channels.markCreateFailed, replyNames: [], failureNames: [])
   public static let markCommit: Operation<MarkCommitCommand, MarkCommitOk, CommandError> = .init(
     request: Channels.markCommit, result: Channels.markCommitOk, failure: Channels.markCommitFailed,
-    replyNames: [])
+    replyNames: [], failureNames: [])
   public static let markDelete: Operation<MarkDeleteCommand, MarkDeleteOk, CommandError> = .init(
     request: Channels.markDelete, result: Channels.markDeleteOk, failure: Channels.markDeleteFailed,
-    replyNames: [])
+    replyNames: [], failureNames: [])
   public static let markArchive: Operation<MarkArchiveCommand, BusEmptyPayload, CommandError> =
     .init(
       request: Channels.markArchive, result: Channels.markArchiveOk,
-      failure: Channels.markArchiveFailed, replyNames: [])
+      failure: Channels.markArchiveFailed, replyNames: [], failureNames: [])
   public static let markUnarchive: Operation<MarkUnarchiveCommand, BusEmptyPayload, CommandError> =
     .init(
       request: Channels.markUnarchive, result: Channels.markUnarchiveOk,
-      failure: Channels.markUnarchiveFailed, replyNames: [])
+      failure: Channels.markUnarchiveFailed, replyNames: [], failureNames: [])
   public static let markUpdateEntityTypes:
     Operation<MarkUpdateEntityTypesCommand, BusEmptyPayload, CommandError> = .init(
       request: Channels.markUpdateEntityTypes, result: Channels.markUpdateEntityTypesOk,
-      failure: Channels.markUpdateEntityTypesFailed, replyNames: [])
+      failure: Channels.markUpdateEntityTypesFailed, replyNames: [], failureNames: [])
   public static let matchSearchRequested:
     Operation<MatchSearchRequest, MatchSearchResult, MatchSearchFailed> = .init(
       request: Channels.matchSearchRequested, result: Channels.matchSearchResults,
-      failure: Channels.matchSearchFailed, replyNames: ["referenceId"])
+      failure: Channels.matchSearchFailed, replyNames: ["referenceId"],
+      failureNames: ["referenceId"])
   public static let matchResourcesRequested:
     Operation<MatchResourcesRequest, MatchResourcesResult, CommandError> = .init(
       request: Channels.matchResourcesRequested, result: Channels.matchResourcesResult,
-      failure: Channels.matchResourcesFailed, replyNames: [])
+      failure: Channels.matchResourcesFailed, replyNames: [], failureNames: [])
   public static let matchLimitsRequested:
     Operation<InferenceLimitsRequest, InferenceLimitsResult, CommandError> = .init(
       request: Channels.matchLimitsRequested, result: Channels.matchLimitsResult,
-      failure: Channels.matchLimitsFailed, replyNames: [])
+      failure: Channels.matchLimitsFailed, replyNames: [], failureNames: [])
   public static let weaveRebuild: Operation<WeaveRebuildCommand, BusEmptyPayload, CommandError> =
     .init(
       request: Channels.weaveRebuild, result: Channels.weaveRebuildOk,
-      failure: Channels.weaveRebuildFailed, replyNames: [])
+      failure: Channels.weaveRebuildFailed, replyNames: [], failureNames: [])
   public static let smeltRebuildAnchors:
     Operation<SmeltRebuildAnchorsCommand, BusEmptyPayload, CommandError> = .init(
       request: Channels.smeltRebuildAnchors, result: Channels.smeltRebuildAnchorsOk,
-      failure: Channels.smeltRebuildAnchorsFailed, replyNames: [])
+      failure: Channels.smeltRebuildAnchorsFailed, replyNames: [], failureNames: [])
   public static let yieldCreate: Operation<YieldCreateCommand, YieldCreateOk, CommandError> = .init(
     request: Channels.yieldCreate, result: Channels.yieldCreateOk,
-    failure: Channels.yieldCreateFailed, replyNames: [])
+    failure: Channels.yieldCreateFailed, replyNames: [], failureNames: [])
   public static let yieldClonePersist:
     Operation<YieldClonePersistCommand, YieldClonePersistOk, CommandError> = .init(
       request: Channels.yieldClonePersist, result: Channels.yieldClonePersistOk,
-      failure: Channels.yieldClonePersistFailed, replyNames: [])
+      failure: Channels.yieldClonePersistFailed, replyNames: [], failureNames: [])
   public static let yieldUpdate: Operation<YieldUpdateCommand, YieldUpdateOk, CommandError> = .init(
     request: Channels.yieldUpdate, result: Channels.yieldUpdateOk,
-    failure: Channels.yieldUpdateFailed, replyNames: [])
+    failure: Channels.yieldUpdateFailed, replyNames: [], failureNames: [])
   public static let yieldCloneCreate:
     Operation<YieldCloneCreateCommand, YieldCloneCreated, CommandError> = .init(
       request: Channels.yieldCloneCreate, result: Channels.yieldCloneCreated,
-      failure: Channels.yieldCloneCreateFailed, replyNames: [])
+      failure: Channels.yieldCloneCreateFailed, replyNames: [], failureNames: [])
   public static let yieldCloneResourceRequested:
     Operation<YieldCloneResourceRequest, ResponseEnvelope<GetResourceByTokenResponse>, CommandError> =
       .init(
         request: Channels.yieldCloneResourceRequested, result: Channels.yieldCloneResourceResult,
-        failure: Channels.yieldCloneResourceFailed, replyNames: [])
+        failure: Channels.yieldCloneResourceFailed, replyNames: [], failureNames: [])
   public static let yieldCloneTokenRequested:
     Operation<
       YieldCloneTokenRequest, ResponseEnvelope<CloneResourceWithTokenResponse>, CommandError
     > = .init(
       request: Channels.yieldCloneTokenRequested, result: Channels.yieldCloneTokenGenerated,
-      failure: Channels.yieldCloneTokenFailed, replyNames: [])
+      failure: Channels.yieldCloneTokenFailed, replyNames: [], failureNames: [])
   public static let limits:
     [Operation<InferenceLimitsRequest, InferenceLimitsResult, CommandError>] = [
       gatherLimitsRequested, jobLimitsRequested, matchLimitsRequested,

@@ -5,7 +5,7 @@
 {-# LANGUAGE KindSignatures #-}
 {-# LANGUAGE OverloadedStrings #-}
 
-module Xynolog.Channels (Scope (..), ScopeArg (..), Channel (..), channelName, channelNames, globalChannels, scopedChannels, channelSchema, persistedEventTypes, persistedEventPayloads, channelIsScoped, encodePayload, decodePayload, Operation (..), SomeOperation (..), allOperations, limitsOperations, operationChannels, operationReplyNames) where
+module Xynolog.Channels (Scope (..), ScopeArg (..), Channel (..), channelName, channelNames, globalChannels, scopedChannels, channelSchema, persistedEventTypes, persistedEventPayloads, channelIsScoped, encodePayload, decodePayload, Operation (..), SomeOperation (..), allOperations, limitsOperations, operationChannels, operationReplyNames, operationFailureNames) where
 
 import Data.Aeson (Value, parseJSON, toJSON)
 import Data.Aeson.Types (parseEither)
@@ -1307,3 +1307,47 @@ operationReplyNames YieldUpdateOperation = []
 operationReplyNames YieldCloneCreateOperation = []
 operationReplyNames YieldCloneResourceRequestedOperation = []
 operationReplyNames YieldCloneTokenRequestedOperation = []
+
+-- | What an operation's failure states again from its request beside the error: each a member its request requires, which answer takes from the request, or from the payload of a request it refused.
+operationFailureNames :: Operation input output failure -> [Text]
+operationFailureNames BindUpdateBodyOperation = []
+operationFailureNames BrowseResourceRequestedOperation = []
+operationFailureNames BrowseResourcesRequestedOperation = []
+operationFailureNames BrowseAnnotationRequestedOperation = []
+operationFailureNames BrowseAnnotationHistoryRequestedOperation = []
+operationFailureNames BrowseEventsRequestedOperation = []
+operationFailureNames BrowseEntityTypesRequestedOperation = []
+operationFailureNames BrowseTagSchemasRequestedOperation = []
+operationFailureNames BrowseEnginesRequestedOperation = []
+operationFailureNames BrowseProfilesRequestedOperation = []
+operationFailureNames BrowseKbRequestedOperation = []
+operationFailureNames BrowseDirectoryRequestedOperation = ["path"]
+operationFailureNames FrameAddEntityTypeOperation = []
+operationFailureNames FrameAddTagSchemaOperation = []
+operationFailureNames GatherRequestedOperation = ["annotationId"]
+operationFailureNames GatherResourceRequestedOperation = ["resourceId"]
+operationFailureNames GatherSummaryRequestedOperation = []
+operationFailureNames GatherReferencedByRequestedOperation = []
+operationFailureNames GatherLimitsRequestedOperation = []
+operationFailureNames JobCreateOperation = []
+operationFailureNames JobStatusRequestedOperation = []
+operationFailureNames JobLimitsRequestedOperation = []
+operationFailureNames JobCancelRequestedOperation = []
+operationFailureNames JobClaimOperation = []
+operationFailureNames MarkCreateRequestOperation = []
+operationFailureNames MarkCommitOperation = []
+operationFailureNames MarkDeleteOperation = []
+operationFailureNames MarkArchiveOperation = []
+operationFailureNames MarkUnarchiveOperation = []
+operationFailureNames MarkUpdateEntityTypesOperation = []
+operationFailureNames MatchSearchRequestedOperation = ["referenceId"]
+operationFailureNames MatchResourcesRequestedOperation = []
+operationFailureNames MatchLimitsRequestedOperation = []
+operationFailureNames WeaveRebuildOperation = []
+operationFailureNames SmeltRebuildAnchorsOperation = []
+operationFailureNames YieldCreateOperation = []
+operationFailureNames YieldClonePersistOperation = []
+operationFailureNames YieldUpdateOperation = []
+operationFailureNames YieldCloneCreateOperation = []
+operationFailureNames YieldCloneResourceRequestedOperation = []
+operationFailureNames YieldCloneTokenRequestedOperation = []

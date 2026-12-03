@@ -33,6 +33,11 @@ type Replies struct {
 	// the request, which whoever answers states again (the resource a context
 	// was gathered for, the reference a search was for). None, for most.
 	ReplyNames []string
+	// FailureNames is what the failure states again from the request beside
+	// its error: members the request requires, which whoever answers takes
+	// from it, or from the payload of a request it refused (the directory a
+	// read was for, the reference a search was for). None, for most.
+	FailureNames []string
 }
 
 // Global is a channel delivered with no resource's scope: what is read with

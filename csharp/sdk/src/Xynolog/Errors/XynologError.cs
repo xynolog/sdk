@@ -140,3 +140,20 @@ public sealed class UnknownKbError(string kbId) : XynologError("No knowledge bas
     /// <summary>The id the registry holds no entry of.</summary>
     public string KbId { get; } = kbId;
 }
+
+/// <summary>What a handler <see cref="Bus.AnswerAsync{TRequest, TResult, TFailure}"/> runs throws to fail the request it
+/// was handed with <see cref="Error"/>, which is sent on the operation's failure channel as it is. Any other exception
+/// the handler throws is sent there as a <see cref="CommandError"/> with the exception's message, and nothing else of
+/// it.</summary>
+public sealed class CommandFailure : Exception
+{
+    /// <summary>A failure that sends <paramref name="error"/>.</summary>
+    public CommandFailure(CommandError error) : base(error?.Message)
+    {
+        ArgumentNullException.ThrowIfNull(error);
+        Error = error;
+    }
+
+    /// <summary>The error sent on the operation's failure channel.</summary>
+    public CommandError Error { get; }
+}

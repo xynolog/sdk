@@ -389,7 +389,10 @@ def archivist_messages_refusals_entity_type_not_registered(*, types: str) -> str
 
 
 def archivist_messages_refusals_resource_not_found() -> str:
-    """A resource with no events. protocol/specs/src/archivist/messages.json, /refusals/15/message."""
+    """A resource the Archivist holds no view of, one with no events; and, for
+    `mark:create-request`, a target whose resource's view holds no representation, so names no
+    media type to annotate. protocol/specs/src/archivist/messages.json, /refusals/15/message.
+    """
     return "Resource not found"
 
 

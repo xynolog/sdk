@@ -83,7 +83,7 @@ public static class ServiceTexts
     /// <summary>Types to add that are not in the vocabulary: `{types}` is each that is not, in the order the command names them, joined by `, `. protocol/specs/src/archivist/messages.json, /refusals/14/message.</summary>
     public static string ArchivistMessagesRefusalsEntityTypeNotRegistered(string types) => global::System.String.Concat("Entity type not registered: ", types);
 
-    /// <summary>A resource with no events. protocol/specs/src/archivist/messages.json, /refusals/15/message.</summary>
+    /// <summary>A resource the Archivist holds no view of, one with no events; and, for `mark:create-request`, a target whose resource's view holds no representation, so names no media type to annotate. protocol/specs/src/archivist/messages.json, /refusals/15/message.</summary>
     public static string ArchivistMessagesRefusalsResourceNotFound() => "Resource not found";
 
     /// <summary>An annotation the resource's view does not hold. protocol/specs/src/archivist/messages.json, /refusals/16/message.</summary>
