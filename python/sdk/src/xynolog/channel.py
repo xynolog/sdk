@@ -186,6 +186,9 @@ class AnyOperation(Protocol):
     def failure(self) -> AnyChannel: ...
 
     @property
+    def failure_names(self) -> tuple[str, ...]: ...
+
+    @property
     def reply_names(self) -> tuple[str, ...]: ...
 
 

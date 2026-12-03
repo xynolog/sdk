@@ -144,12 +144,15 @@ async def _result_of(transport: Transport, operation: AnyOperation, payload: Map
     if reply is None:
         raise BusRequestError("bus.closed", f"Bus closed before a reply on {result}")
     if isinstance(reply, FrameRefusal):
-        raise TransportError(
-            "error", f"a frame on {reply.channel} is not that channel's: {said(Fault(member=reply.member, reason=reply.reason))}"
-        )
+        raise TransportError("error", _not_its_channels(reply))
     if reply.channel == result:
         return reply
     raise _answered(operation.failure, reply.payload)
+
+
+def _not_its_channels(refusal: FrameRefusal) -> str:
+    """What is said of a frame refused in place of its channel's: its first fault, in the words every SDK says one in."""
+    return f"a frame on {refusal.channel} is not that channel's: {said(Fault(member=refusal.member, reason=refusal.reason))}"
 
 
 def _answered(channel: AnyChannel, failure: Mapping[str, JsonValue]) -> BusRequestError | TransportError:
@@ -362,55 +365,58 @@ class Bus:
     async def answer[Q: WireModel, R: WireModel, F: WireModel](
         self, operation: Operation[Q, R, F], asked: Heard[Q], handle: Callable[[Delivered[Q]], Awaitable[R | CommandError]]
     ) -> None:
-        """Answer one request of `operation`, as `frames(operation.request)` read it, under its correlation id.
+        """Answer one request of `operation`, as `frames(operation.request)` or `heard` read it, under its correlation id.
 
-        `handle` is run in the trace the request was sent under. What it
-        answers with is sent on the operation's result channel; a
-        `CommandError` it answers with, or what it raises, on its failure
-        channel. A failure names what the failure channel carries beside the
-        error as the request named it: `MatchSearchFailed`'s `referenceId`.
+        A request delivered as its channel's is handed to `handle`, in the
+        trace it was sent under. What `handle` answers with is sent on the
+        operation's result channel. A `CommandError` it answers with is sent
+        on the failure channel as it is, and an exception it raises as a
+        `CommandError` whose `message` is the exception's, and nothing else of
+        it. A failure states again, beside the error, the operation's
+        `failure_names` as the request states them.
 
-        A request that is not its channel's is answered as failed, naming
-        its fault and nothing it held, when it has a correlation id and
-        names what its failure must. Otherwise nobody can be told, and it
-        is not answered. Raises what the emit of the answer raises.
+        A refusal in place of a request is never handed to `handle`. It is
+        answered on the failure channel, `a frame on <channel> is not that
+        channel's: ` and its first fault, beside the failure's names as the
+        refused payload states them, when it carries a correlation id and
+        that payload states each as the failure allows it. Otherwise nobody
+        can be told, and it is not answered.
+
+        What is sent carries the request's correlation id, and none when it
+        carried none. Raises what the emit raises, a refusal's answer
+        included.
         """
         match asked:
             case FrameRefusal():
-                if asked.correlation_id is None or not isinstance(asked.payload, dict):
+                stated: Mapping[str, JsonValue] = asked.payload if isinstance(asked.payload, dict) else {}
+                if asked.correlation_id is None or any(name not in stated for name in operation.failure_names):
                     return
-                fault = Fault(member=asked.member, reason=asked.reason)
-                refused = CommandError(message=f"The request on {asked.channel} is not what that channel carries: {said(fault)}")
-                failure = _failure_of(operation.failure, asked.payload, refused)
-                if failure is not None:
-                    await self.emit(operation.failure, failure, correlation_id=asked.correlation_id)
+                try:
+                    failure = _failure_of(operation, stated, CommandError(message=_not_its_channels(asked)))
+                except ValidationError:
+                    return
+                await self.emit(operation.failure, failure, correlation_id=asked.correlation_id)
             case Delivered():
                 with telemetry.continuing(asked.trace):
                     try:
                         answered = await handle(asked)
                     except Exception as raised:
-                        answered = CommandError(message=str(raised) or type(raised).__name__)
-                    if not isinstance(answered, CommandError):
+                        answered = CommandError(message=str(raised))
+                    if isinstance(answered, CommandError):
+                        failure = _failure_of(operation, operation.request.encode(asked.payload), answered)
+                        await self.emit(operation.failure, failure, correlation_id=asked.correlation_id)
+                    else:
                         await self.emit(operation.result, answered, correlation_id=asked.correlation_id)
-                        return
-                    failure = _failure_of(operation.failure, operation.request.encode(asked.payload), answered)
-                    if failure is None:
-                        raise TypeError(f"{operation.failure.name} names what {operation.request.name} does not")
-                    await self.emit(operation.failure, failure, correlation_id=asked.correlation_id)
 
 
-def _failure_of[F: WireModel](failure: Channel[F], request: Mapping[str, JsonValue], error: CommandError) -> F | None:
-    """`error` as a payload of `failure`: with what it names beside the error, as `request` names it. None when `request` does not."""
-    if len(failure.members) != 1:
-        raise TypeError(f"{failure.name} carries one of several shapes, and a failure is answered with one")
-    (failed,) = failure.members
-    named = [field.alias or name for name, field in failed.model_fields.items() if name not in CommandError.model_fields]
-    if any(name not in request for name in named):
-        return None
-    try:
-        return failure.decode({**{name: request[name] for name in named}, **written(error)})
-    except ValidationError:
-        return None
+def _failure_of[Q: WireModel, R: WireModel, F: WireModel](
+    operation: Operation[Q, R, F], request: Mapping[str, JsonValue], error: CommandError
+) -> F:
+    """`error` as a payload of `operation`'s failure, with its `failure_names` as `request` states them.
+
+    Raises `ValidationError` when `request` does not state one as the failure allows it.
+    """
+    return operation.failure.decode({**{name: request[name] for name in operation.failure_names}, **written(error)})
 
 
 async def answer_of[Q: WireModel, R: WireModel, F: WireModel](

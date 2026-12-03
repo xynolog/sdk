@@ -100,12 +100,20 @@ the coming release's, and gathers its changes as they land.
   `ArchivistRoute`, its method and its path.
 - `xynolog.http.oauth.stored_session_of(client_id, issuer, tokens)`: what is
   kept of a sign-in, for a caller that completes the redirect grant itself.
-- `Bus.answer`, a request's answering side: it runs a handler on a request
-  `frames` read, in the trace it was sent under, and sends what it answers on
-  the operation's result channel, or a `CommandError` it answers or raises
-  on its failure channel, under the request's correlation id. The failure
-  names what its schema names beside the error as the request named it. A
-  request that is not its channel's is answered as failed when it can be.
+- `Bus.answer(operation, asked, handle)`, Protocol's wire `answer`, as
+  `bus/answer-cases.json` states it and `tests/test_answer_cases.py` runs it:
+  it hands a request that `frames` or `heard` read to `handle`, in the trace
+  it was sent under, and sends what it answers on the operation's result
+  channel, and a `CommandError` it answers on its failure channel as it is,
+  under the request's correlation id. An exception `handle` raises is sent as
+  a `CommandError` with the exception's message and nothing else, an empty
+  one too. A failure states again the operation's `failure_names`
+  (`Operation.failure_names`, generated) as the request states them. A
+  refusal is never handled: it is answered `a frame on <channel> is not that
+  channel's: ` and its first fault, when it carries a correlation id and its
+  payload states each failure name as the failure allows it, a payload that
+  is no object included when the failure names nothing; otherwise it is not
+  answered. `answer` raises what the emit raises.
 - `xynolog.error_codes.CONTROL_RPC_*`, each code of `control/rpc-codes.json`,
   and `control_rpc_code(code)` and `control_code_retryable(code)`: the
   JSON-RPC code each control error code is answered with, and whether a

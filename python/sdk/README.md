@@ -991,14 +991,18 @@ async def read(origin: str, token: str, resource: ResourceId) -> None:
   bus's `bus_request_timeout_ms` to be answered, unless it states a
   `timeout_ms` of its own; `xynolog.bus.request` states one always.
 - **A request is answered** with `bus.answer(operation, heard, handle)`, for
-  each `heard` that `bus.frames(operation.request)` gives. `handle` is run in
-  the trace the request was sent under, and what it answers goes back under
-  the request's correlation id: a result on the operation's result channel,
-  and a `CommandError` it answers or raises on its failure channel, with
-  what the failure names beside the error (`MatchSearchFailed`'s
-  `referenceId`) as the request named it. A `FrameRefusal` is answered as
-  failed, naming its fault, when it has a correlation id and names what its
-  failure must; otherwise it is not answered.
+  each `heard` that `bus.frames(operation.request)`, or `xynolog.bus.heard`,
+  gives. `handle` is run in the trace the request was sent under, and what it
+  answers goes back under the request's correlation id: a result on the
+  operation's result channel, a `CommandError` it answers on the failure
+  channel as it is, and an exception it raises there as a `CommandError`
+  with the exception's message and nothing else. A failure states again the
+  operation's `failure_names` (`MatchSearchFailed`'s `referenceId`) as the
+  request states them. A `FrameRefusal` is never handed to `handle`: it is
+  answered on the failure channel, `a frame on <channel> is not that
+  channel's: ` and its first fault, when it has a correlation id and its
+  payload states each of the failure's names as the failure allows it;
+  otherwise it is not answered. What the emit raises, `answer` raises.
 - **Frames** are a sequence: each reader is given every one, in order, however
   far behind it falls. Each is a `Heard`: a `Delivered`, its payload its
   channel's, or a `FrameRefusal` (`xynolog.types`) in place of a frame

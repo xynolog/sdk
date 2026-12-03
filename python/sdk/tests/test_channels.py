@@ -185,7 +185,9 @@ def test_every_operation_of_the_registry_names_its_three_channels() -> None:
 def test_a_reply_states_one_shape_s_names_and_one_of_several_shapes_is_refused() -> None:
     assert operations.JOB_CREATE.reply_names == ()
     assert operations.GATHER_REQUESTED.reply_names == ("annotationId",)
-    answered_by_several = Operation(request=channels.JOB_CREATE, result=channels.JOB_QUEUED, failure=channels.JOB_CREATE_FAILED)
+    answered_by_several = Operation(
+        request=channels.JOB_CREATE, result=channels.JOB_QUEUED, failure=channels.JOB_CREATE_FAILED, failure_names=()
+    )
     with pytest.raises(TypeError, match="job:queued answers with one of several shapes"):
         _ = answered_by_several.reply_names
 
