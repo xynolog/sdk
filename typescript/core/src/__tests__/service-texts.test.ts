@@ -2,7 +2,8 @@
  * A text of the services' tables, filled by its function: each placeholder is
  * the member of its name, a call that leaves one out or names one the text has
  * not fails its type check, and a number is written in the digits its table
- * states.
+ * states. Every function, each placeholder given its own name, answers the
+ * text of its table as the SDK holds it.
  */
 
 import { describe, it, expect } from 'vitest';
@@ -12,6 +13,25 @@ import {
   archivistMessagesRefusalsUnassignedJob,
   gatewayMessagesMessagesNotFound,
 } from '../service-texts';
+import { SERVICE_TABLES } from '../service-tables';
+import { NUMBERED, ROWS } from './service-text-rows';
+
+/** The text at `place` in `table`, as the SDK holds the table. */
+function textAt(table: string, place: readonly string[]): string {
+  let value: unknown = Object.entries(SERVICE_TABLES).find(
+    ([file]) => file === table,
+  )?.[1];
+  for (const step of place) {
+    if (typeof value !== 'object' || value === null) {
+      throw new Error(`${table} holds nothing at ${place.join('/')}`);
+    }
+    value = Object.entries(value).find(([key]) => key === step)?.[1];
+  }
+  if (typeof value !== 'string') {
+    throw new Error(`${table} holds no text at ${place.join('/')}`);
+  }
+  return value;
+}
 
 describe('service texts', () => {
   it('fills each placeholder of a refusal with the member of its name', () => {
@@ -56,5 +76,16 @@ describe('service texts', () => {
       });
     expect(typeof short).toBe('function');
     expect(typeof extra).toBe('function');
+  });
+
+  it('answers, for every text given its placeholders names, the text its table states', () => {
+    for (const row of ROWS) {
+      expect(row.filled, row.function).toBe(textAt(row.table, row.place));
+    }
+    for (const row of NUMBERED) {
+      expect(row.filled, row.function).toBe(
+        textAt(row.table, row.place).replace('{number}', row.number),
+      );
+    }
   });
 });

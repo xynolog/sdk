@@ -301,6 +301,7 @@ let files ~root (spec : Spec.t) =
     @ [
         H.file ~under:"generated" (Bus.Log_lines.haskell bus_log_line);
         H.file ~under:"generated" (Texts.module_ texts);
+        H.file ~under:"test" (Texts.rows_module texts);
         H.file ~under:"generated" (Worker.file spec);
         H.file ~under:"generated" held_job;
         H.file ~under:"generated" namespaces;

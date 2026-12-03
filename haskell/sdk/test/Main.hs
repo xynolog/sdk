@@ -69,6 +69,7 @@ import Xynolog.Internal.Generated.ChannelRoundTrip (channelMetadata, operationMe
 import Xynolog.Internal.Generated.ErrorRoundTrip (roundTripError)
 import Xynolog.Internal.Generated.RoundTrip (enumerationCases, holdingUnnamed, roundTrip, unionMembers)
 import Xynolog.Internal.Generated.ServiceEnvironmentValues (serviceEnvironmentValues)
+import Xynolog.Internal.Generated.ServiceTextRows (numberedServiceTextRows, serviceTextRows)
 import Xynolog.Internal.Generated.TimingValues (timingValues)
 import Xynolog.Internal.Held (HeldAs (..))
 import Xynolog.Internal.Required qualified as Required
@@ -211,6 +212,23 @@ serviceTextCases = do
   require "a path was not filled" (archivistLayoutEventStreamPath "2b/bb" "res-1" == ".xynolog/events/2b/bb/res-1")
   require "an event file's number was not written in its digits" (archivistLayoutEventFileName 7 == "events-000007.jsonl")
   require "an event file's number past its digits was cut" (archivistLayoutEventFileName 1234567 == "events-1234567.jsonl")
+  forM_ serviceTextRows $ \(function, table, place, filled) ->
+    require (T.unpack function <> " given its placeholders' names is not its table's text") (Just filled == textAt table place)
+  forM_ numberedServiceTextRows $ \(function, table, place, number, filled) ->
+    require
+      (T.unpack function <> " given its placeholders' names is not its table's text")
+      (Just filled == fmap (T.replace "{number}" number) (textAt table place))
+
+-- The text at a place in a table, as Xynolog.ServiceTables holds it.
+textAt :: Text -> [Text] -> Maybe Text
+textAt table place = lookup table serviceTables >>= down place
+  where
+    down [] (String text) = Just text
+    down (step : rest) (Object members) = KM.lookup (Key.fromText step) members >>= down rest
+    down (step : rest) (Array rows) = case reads (T.unpack step) of
+      [(index, "")] -> rows V.!? index >>= down rest
+      _ -> Nothing
+    down _ _ = Nothing
 
 filesUnder :: FilePath -> IO [FilePath]
 filesUnder directory = do

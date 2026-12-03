@@ -116,3 +116,106 @@ let file texts =
           decls = List.map text texts;
         };
   }
+
+(* go/servicetexts/rows_gen_test.go, which servicetexts_test.go reads:
+   [Rows]. *)
+let rows_path = "go/servicetexts/rows_gen_test.go"
+
+let rows_file texts =
+  let plain, numbered = Rows.split texts in
+  let call (t : Model.t) =
+    G.call (pascal t.words)
+      (List.map
+         (fun p ->
+           match Rows.given p with
+           | `Text given -> G.Quoted given
+           | `Number n -> G.Int (int_of_string (Rows.digits n)))
+         t.params)
+  in
+  let row (t : Model.t) extra =
+    G.item
+      (G.lines
+         ([
+            G.keyed "function" (G.Quoted (pascal t.words));
+            G.keyed "file" (G.Quoted t.table);
+            G.keyed "table"
+              (G.Name ("servicetables." ^ Go_types.table_model t.table));
+            G.keyed "place"
+              (G.inline ~of_:(G.Slice (G.Named "string"))
+                 (List.map (fun s -> G.item (G.Quoted s)) t.path));
+          ]
+         @ extra
+         @ [ G.keyed "filled" (call t) ]))
+  in
+  let field doc name type_ =
+    { G.doc = G.prose doc; names = [ name ]; type_; tag = None }
+  in
+  let string_ = G.Named "string" in
+  let common =
+    [
+      field "function is the function's name." "function" string_;
+      field "file is the table's file under protocol/specs/src." "file" string_;
+      field "table is the table, as package servicetables holds it." "table"
+        (G.Named "any");
+      field
+        "place is the text's place there: each member's name or row's index."
+        "place" (G.Slice string_);
+    ]
+  in
+  let filled = field "filled is what the function answers." "filled" string_ in
+  let type_ name doc fields =
+    G.Type
+      {
+        doc = G.prose doc;
+        name;
+        params = [];
+        def = Struct { fields; spacing = Spaced };
+      }
+  in
+  {
+    Output.path = rows_path;
+    text =
+      G.text
+        {
+          header =
+            G.verbatim
+              ("Code generated from " ^ Docs.from_
+             ^ " — DO NOT EDIT.\n\nRegenerate: make generate ("
+             ^ Banner.writer __FILE__ ^ ")");
+          package = "servicetexts";
+          imports = [ [ "github.com/xynolog/sdk/go/servicetables" ] ];
+          decls =
+            [
+              type_ "row" "row is a text's function, called as rows says."
+                (common @ [ filled ]);
+              type_ "numberedRow"
+                "numberedRow is a text's function that takes a number, called \
+                 as numbered says."
+                (common
+                @ [
+                    field "number is the digits its number is given." "number"
+                      string_;
+                    filled;
+                  ]);
+              G.Var
+                (G.spec
+                   ~doc:
+                     (G.prose
+                        ("rows is each that takes no number. " ^ Rows.about))
+                   "rows"
+                   (G.lines ~of_:(G.Slice (G.Named "row"))
+                      (List.map (fun t -> row t []) plain)));
+              G.Var
+                (G.spec
+                   ~doc:
+                     (G.prose
+                        ("numbered is each that takes a number. " ^ Rows.about))
+                   "numbered"
+                   (G.lines ~of_:(G.Slice (G.Named "numberedRow"))
+                      (List.map
+                         (fun (t, digits) ->
+                           row t [ G.keyed "number" (G.Quoted digits) ])
+                         numbered)));
+            ];
+        };
+  }

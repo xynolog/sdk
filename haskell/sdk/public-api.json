@@ -728,7 +728,7 @@
     "src/Xynolog/WireJson.hs": "8846845e91145d79382f070b4a11ac9a689af34e5a44320474bc2618eb2e502b",
     "src/Xynolog/Worker.hs": "f1f1d23c8f585eec1db17aa0d9fa3ef550b4fe6af3067c42723a3a89f0dc3cdc",
     "src/Xynolog/Yield.hs": "c6b735ced9d17e2e896b6e2656d80bfccdb1e7f924089dbd1a4db1ccb4b0551c",
-    "xynolog.cabal.in": "3f5fa7c766b1a4123475914f22a7366995f3389c4c1b2b70654c45aaaa51a071"
+    "xynolog.cabal.in": "8799ab12230c06e835bbad21256ef59256f37b74b0bc04a5a635143f0dd6c11b"
   },
   "modules": {
     "Xynolog.Annotations": {

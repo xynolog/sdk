@@ -28,6 +28,9 @@ type param = { hole : string; form : form }
 type t = {
   table : string;  (** Its table's file under protocol/specs/src. *)
   pointer : string;  (** Its place in the table. *)
+  path : string list;
+      (** The same place, each step a member's name or a row's index in decimal.
+      *)
   words : string list;
       (** Its function's name, in lower-case words: its table's area and stem,
           then each member and row name on the way to it, a row's own text
@@ -275,6 +278,10 @@ let derive ~describe ~table json =
           {
             table;
             pointer = pointer l.steps;
+            path =
+              List.map
+                (function Member m -> m | Row i -> string_of_int i)
+                l.steps;
             words = area_and_stem table @ named;
             about =
               (match situation with

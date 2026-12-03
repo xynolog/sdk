@@ -288,7 +288,7 @@ type item =
   | Fn of fn_
   | Trait of { doc : string list; vis : vis; name : string; fns : fn_ list }
       (** A trait of the methods [fns] declare, whose bodies are none. *)
-  | Use of string list  (** [use a::b::C;] *)
+  | Use of string list  (** [use a::b::C;], or [use a::b::*;] of ["*"] last. *)
   | Type_alias of { doc : string list; vis : vis; name : string; ty : ty }
   | Macro_item of string * expr list
   | Blank
@@ -1581,7 +1581,13 @@ let item_text = function
         @ List.map (fn_declaration_text ~indent:4) fns
         @ [ "}" ])
   | Use segments ->
-      let text = "use " ^ path segments ^ ";" in
+      (* A last segment [*] imports every public name of the module. *)
+      let used =
+        match List.rev segments with
+        | "*" :: (_ :: _ as module_) -> path (List.rev module_) ^ "::*"
+        | _ -> path segments
+      in
+      let text = "use " ^ used ^ ";" in
       if String.length text > max_width then
         invalid_arg ("Rust_syntax: a use too long: " ^ text);
       text

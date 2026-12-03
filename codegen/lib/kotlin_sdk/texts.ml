@@ -58,3 +58,99 @@ let declarations texts =
   ]
 
 let writer = __FILE__
+
+(* kotlin/sdk/src/test/kotlin/xynolog/services/ServiceTextRows.kt, which
+   ServiceTextsTest.kt reads: [Service_texts.Rows]. *)
+let rows_path = "kotlin/sdk/src/test/kotlin/xynolog/services/ServiceTextRows.kt"
+
+let rows_file texts =
+  let module R = Service_texts.Rows in
+  let plain, numbered = R.split texts in
+  let call (t : M.t) =
+    K.named_call ~layout:K.Inline
+      (K.Member (K.Name name, camel t.words))
+      (List.map
+         (fun (p : M.param) ->
+           ( camel (M.words p.hole),
+             match R.given p with
+             | `Text given -> K.Str given
+             | `Number n ->
+                 K.call
+                   (K.Member (K.Int (int_of_string (R.digits n)), "toULong"))
+                   [] ))
+         t.params)
+  in
+  let row type_ (t : M.t) extra =
+    K.named_call ~layout:K.Lines (K.Name type_)
+      ([
+         ("function", K.Str (camel t.words));
+         ("table", K.Str t.table);
+         ("place", K.call (K.Name "listOf") (List.map (fun s -> K.Str s) t.path));
+       ]
+      @ extra
+      @ [ ("filled", call t) ])
+  in
+  let field about name type_ =
+    K.param ~about:(K.Doc about)
+      ~binding:(K.Bound { visibility = K.Default; mutable_ = false })
+      name type_
+  in
+  let string_ = K.Type "String" in
+  let common =
+    [
+      field "The function's name." "function" string_;
+      field "The table's file under protocol/specs/src." "table" string_;
+      field "The text's place there: each member's name or row's index." "place"
+        (K.Generic ("List", [ string_ ]));
+    ]
+  in
+  let filled = field "What the function answers." "filled" string_ in
+  let data name about params =
+    K.class_ ~about:(K.Doc about) ~visibility:K.Internal
+      ~constructor:(K.constructor params) K.Data_class name
+  in
+  let all name type_ about rows =
+    K.property ~about:(K.Doc about)
+      ~type_:(K.Generic ("List", [ K.Type type_ ]))
+      ~value:(K.Same_line (K.call ~layout:K.Lines (K.Name "listOf") rows))
+      name
+  in
+  {
+    Output.path = rows_path;
+    text =
+      K.text
+        {
+          banner = Banner.lines ~from_:Service_texts.Docs.from_ writer;
+          file_annotations = [];
+          package = "xynolog.services";
+          imports = [];
+          decls =
+            [
+              data "ServiceTextRow"
+                "A text's function, called as `ServiceTextRows.ROWS` says."
+                (common @ [ filled ]);
+              data "NumberedServiceTextRow"
+                "A text's function that takes a number, called as \
+                 `ServiceTextRows.NUMBERED` says."
+                (common
+                @ [
+                    field "The digits its number is given." "number" string_;
+                    filled;
+                  ]);
+              K.class_ ~about:(K.Doc R.about) ~visibility:K.Internal
+                ~members:
+                  [
+                    all "ROWS" "ServiceTextRow" "Each that takes no number."
+                      (List.map (fun t -> row "ServiceTextRow" t []) plain);
+                    all "NUMBERED" "NumberedServiceTextRow"
+                      "Each that takes a number."
+                      (List.map
+                         (fun (t, digits) ->
+                           row "NumberedServiceTextRow" t
+                             [ ("number", K.Str digits) ])
+                         numbered);
+                  ]
+                K.Object "ServiceTextRows";
+            ];
+        };
+  }

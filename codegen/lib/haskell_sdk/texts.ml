@@ -141,3 +141,64 @@ let module_ texts =
       ];
     body = List.map text texts;
   }
+
+(* Xynolog.Internal.Generated.ServiceTextRows, under test/, which Main.hs
+   reads: [Service_texts.Rows], each row its function's name, its table's
+   file, its place there and what it answers, and a numbered row the digits
+   its number is given before what it answers. *)
+let rows_module texts =
+  let module R = Service_texts.Rows in
+  let plain, numbered = R.split texts in
+  let call (t : M.t) =
+    match
+      List.map
+        (fun p ->
+          match R.given p with
+          | `Text given -> H.Str given
+          | `Number n -> H.Int (int_of_string (R.digits n)))
+        t.params
+    with
+    | [] -> H.Name (camel t.words)
+    | args -> H.Apply (H.Name (camel t.words), args)
+  in
+  let row (t : M.t) extra =
+    H.Tuple
+      ([
+         H.Str (camel t.words);
+         H.Str t.table;
+         H.List (List.map (fun s -> H.Str s) t.path);
+       ]
+      @ extra
+      @ [ call t ])
+  in
+  let text = H.T_name "Text" in
+  {
+    H.banner = Banner.lines ~from_:Service_texts.Docs.from_ __FILE__;
+    extensions = [ "OverloadedStrings" ];
+    name = "Xynolog.Internal.Generated.ServiceTextRows";
+    imports = [ H.import "Data.Text" ~items:[ Plain "Text" ]; H.import name ];
+    body =
+      [
+        H.value
+          ~about:
+            [
+              R.about
+              ^ " Each that takes no number: its name, its table, its place \
+                 there, and what it answers.";
+            ]
+          "serviceTextRows"
+          (H.T_list (H.T_tuple [ text; text; H.T_list text; text ]))
+          (H.List (List.map (fun t -> row t []) plain));
+        H.value
+          ~about:
+            [
+              R.about
+              ^ " Each that takes a number: its name, its table, its place \
+                 there, the digits its number is given, and what it answers.";
+            ]
+          "numberedServiceTextRows"
+          (H.T_list (H.T_tuple [ text; text; H.T_list text; text; text ]))
+          (H.List
+             (List.map (fun (t, digits) -> row t [ H.Str digits ]) numbered));
+      ];
+  }

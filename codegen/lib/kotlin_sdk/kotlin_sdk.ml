@@ -228,14 +228,18 @@ let service_environment (spec : Spec.t) =
     (Service_environment.declarations spec.tables.service_environment_variables)
 
 (* The texts of the services' tables that are filled ([Texts]), in the
-   package of the services' tables. *)
+   package of the services' tables, and the rows the test of every one
+   reads. *)
 let service_texts ~root spec =
   Result.map
     (fun texts ->
-      data_file
-        ~banner:(Banner.lines ~from_:Service_texts.Docs.from_ Texts.writer)
-        ~package:Service_tables.package ~name:Texts.name
-        ~imports:[ "xynolog.Generated" ] (Texts.declarations texts))
+      [
+        data_file
+          ~banner:(Banner.lines ~from_:Service_texts.Docs.from_ Texts.writer)
+          ~package:Service_tables.package ~name:Texts.name
+          ~imports:[ "xynolog.Generated" ] (Texts.declarations texts);
+        Texts.rows_file texts;
+      ])
     (Service_texts.Model.all ~root spec)
 
 let files ~root (spec : Spec.t) =
@@ -245,7 +249,9 @@ let files ~root (spec : Spec.t) =
   let* control =
     Result.bind (types_of spec) (fun types_spec -> control types_spec spec)
   in
-  let tables = [ control; routes; service_environment spec; texts ] @ carried in
+  let tables =
+    [ control; routes; service_environment spec ] @ texts @ carried
+  in
   Result.map_error refused
     (let* files = generate spec in
      let files = files @ tables in

@@ -258,7 +258,18 @@ let keywords =
   ]
 
 let builtin_types =
-  [ "string"; "int"; "long"; "ulong"; "double"; "bool"; "uint"; "byte"; "void" ]
+  [
+    "string";
+    "int";
+    "long";
+    "ulong";
+    "double";
+    "bool";
+    "uint";
+    "byte";
+    "void";
+    "object";
+  ]
 
 let is_word = function
   | 'A' .. 'Z' | 'a' .. 'z' | '0' .. '9' | '_' -> true

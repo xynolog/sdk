@@ -72,3 +72,99 @@ let file texts =
             :: List.map text texts;
         };
   }
+
+(* python/sdk/tests/service_text_rows.py, which tests/test_service_texts.py
+   reads: [Rows]. *)
+let rows_path = "python/sdk/tests/service_text_rows.py"
+
+let rows_file texts =
+  let plain, numbered = Rows.split texts in
+  let call (t : Model.t) =
+    P.call
+      ("service_texts." ^ snake t.words)
+      (List.map
+         (fun (p : Model.param) ->
+           P.keyword
+             (snake (Model.words p.hole))
+             (match Rows.given p with
+             | `Text given -> P.Str given
+             | `Number n -> P.Int (int_of_string (Rows.digits n))))
+         t.params)
+  in
+  let fields (t : Model.t) =
+    [
+      P.keyword "function" (P.Str (snake t.words));
+      P.keyword "table" (P.Str t.table);
+      P.keyword "place" (P.strings t.path);
+    ]
+  in
+  let str = P.Name "str" in
+  let common =
+    [
+      P.field ~doc:"The function's name." "function" str;
+      P.field ~doc:"The table's file under protocol/specs/src." "table" str;
+      P.field ~doc:"The text's place there: each member's name or row's index."
+        "place"
+        (P.sub "tuple" [ P.item str; P.item P.Ellipsis ]);
+    ]
+  in
+  let filled = P.field ~doc:"What the function answers." "filled" str in
+  let all name rows row doc =
+    P.assign ~annotation:(P.Name "Final")
+      ~value:(P.tuple ~magic:true (List.map (fun r -> P.item (row r)) rows))
+      ~doc:(P.As_is doc) name
+  in
+  {
+    Output.path = rows_path;
+    text =
+      P.text
+        {
+          header = Banner.python_lines ~from_:Docs.from_ __FILE__;
+          doc = Wrapped (Rows.about ^ " A test holds each to the text there.");
+          imports =
+            [
+              [
+                From ("dataclasses", [ "dataclass" ]);
+                From ("typing", [ "Final"; "final" ]);
+              ];
+              [ From ("xynolog", [ "service_texts" ]) ];
+            ];
+          body =
+            [
+              P.assign "__all__"
+                ~value:
+                  (P.List
+                     (P.items
+                        (List.map
+                           (fun n -> P.item (P.Str n))
+                           [ "NUMBERED"; "ROWS"; "Numbered"; "Row" ])));
+              P.frozen_dataclass
+                ~doc:(P.As_is "A text's function, called as `ROWS` says.") "Row"
+                (common @ [ filled ]);
+              P.frozen_dataclass
+                ~doc:
+                  (P.As_is
+                     "A text's function that takes a number, called as \
+                      `NUMBERED` says.")
+                "Numbered"
+                (common
+                @ [
+                    P.field ~doc:"The digits its number is given." "number" str;
+                    filled;
+                  ]);
+              all "ROWS" plain
+                (fun t ->
+                  P.call "Row" (fields t @ [ P.keyword "filled" (call t) ]))
+                "Each text's function that takes no number.";
+              all "NUMBERED" numbered
+                (fun (t, digits) ->
+                  P.call "Numbered"
+                    (fields t
+                    @ [
+                        P.keyword "number" (P.Str digits);
+                        P.keyword "filled" (call t);
+                      ]))
+                "Each text's function that takes a number.";
+            ];
+        };
+  }

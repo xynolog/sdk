@@ -89,3 +89,131 @@ let file texts =
             ];
         };
   }
+
+(* csharp/sdk/tests/Xynolog.Tests/Generated/ServiceTextRows.g.cs, which
+   ServiceTextsTests.cs reads: [Rows]. *)
+let rows_path = "csharp/sdk/tests/Xynolog.Tests/Generated/ServiceTextRows.g.cs"
+
+let rows_file texts =
+  let plain, numbered = Rows.split texts in
+  let call (t : Model.t) =
+    C.Call
+      ( C.Name ("ServiceTexts." ^ pascal t.words),
+        [],
+        List.map
+          (fun p ->
+            C.Arg
+              (match Rows.given p with
+              | `Text given -> C.Str given
+              | `Number n -> C.Int (int_of_string (Rows.digits n))))
+          t.params )
+  in
+  let row (t : Model.t) extra =
+    ( C.Str (pascal t.words),
+      C.New
+        {
+          type_ = None;
+          args =
+            Some
+              ([
+                 C.Arg (C.Str t.table);
+                 C.Arg
+                   (C.Name
+                      ("ServiceTables."
+                      ^ Definitions.stem (Places.schema_of t.table)));
+                 C.Arg (C.Collection (List.map (fun s -> C.Str s) t.path));
+               ]
+              @ extra
+              @ [ C.Arg (call t) ]);
+          init = None;
+        } )
+  in
+  let param type_ name = { C.by = `Value; type_ = C.T type_; name } in
+  let list = C.Generic ("IReadOnlyList", [ C.T "string" ]) in
+  let common =
+    [
+      param "string" "Table";
+      param "object" "Value";
+      { C.by = `Value; type_ = list; name = "Place" };
+    ]
+  in
+  let record name params =
+    C.Type
+      {
+        attributes = [];
+        modifiers = [ Internal; Sealed ];
+        kind = Record;
+        name;
+        generics = [];
+        params = Some params;
+        base = None;
+        body = None;
+      }
+  in
+  let by_function name about type_ rows row =
+    C.Documented
+      ( about,
+        C.Property
+          {
+            attributes = [];
+            modifiers = [ Internal; Static ];
+            type_ =
+              C.Generic ("IReadOnlyDictionary", [ C.T "string"; C.T type_ ]);
+            name;
+            accessors = [ Get ];
+            value =
+              Some
+                (C.New
+                   {
+                     type_ =
+                       Some
+                         (C.Generic ("Dictionary", [ C.T "string"; C.T type_ ]));
+                     args = None;
+                     init = Some (C.Keyed (List.map row rows));
+                   });
+          } )
+  in
+  let records =
+    [
+      record "ServiceTextRow" (common @ [ param "string" "Filled" ]);
+      record "NumberedServiceTextRow"
+        (common @ [ param "string" "Number"; param "string" "Filled" ]);
+    ]
+  in
+  {
+    Output.path = rows_path;
+    text =
+      C.text
+        {
+          header = Banner.lines ~from_:Docs.from_ __FILE__;
+          nullable = false;
+          usings = [ "System.Collections.Generic"; "Xynolog.Services" ];
+          namespace = "Xynolog.Tests";
+          decls =
+            C.Type
+              {
+                attributes = [];
+                modifiers = [ Internal; Static ];
+                kind = Class;
+                name = "ServiceTextRows";
+                generics = [];
+                params = None;
+                base = None;
+                body =
+                  Some
+                    ( Spaced,
+                      [
+                        by_function "Rows"
+                          (Rows.about
+                         ^ " Each that takes no number, by its function.")
+                          "ServiceTextRow" plain (fun t -> row t []);
+                        by_function "Numbered"
+                          (Rows.about
+                         ^ " Each that takes a number, by its function.")
+                          "NumberedServiceTextRow" numbered (fun (t, digits) ->
+                            row t [ C.Arg (C.Str digits) ]);
+                      ] );
+              }
+            :: records;
+        };
+  }

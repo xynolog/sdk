@@ -157,5 +157,5 @@
 
 (test
  (name service_texts)
- (modules service_texts)
- (libraries xynolog alcotest))
+ (modules service_texts service_text_rows)
+ (libraries xynolog yojson alcotest))
