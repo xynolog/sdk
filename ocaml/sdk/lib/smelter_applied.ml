@@ -1,4 +1,4 @@
-(* Generated from protocol/specs/src/smelter/applied.json. Do not edit.
+(* Generated from protocol/specs/src/smelter/applied.json; do not edit.
    Regenerate: make generate (codegen/lib/case_data/ocaml.ml) *)
 
 type t = { comment : string; events : string list }
