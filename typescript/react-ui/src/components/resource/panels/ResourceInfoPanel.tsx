@@ -5,6 +5,8 @@ import type {
   JobId,
   ResourceId,
   YieldJobDone,
+  Agent,
+  JobProgress,
 } from '@xynolog/core';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslations } from '../../../contexts/TranslationContext';
@@ -18,9 +20,6 @@ import { DelegateShell } from './DelegateShell';
 import { delegateProgressTranslations } from '../../../lib/delegate-progress-copy';
 import { delegatedJobControls } from '../../../lib/delegated-job-controls';
 import './ResourceInfoPanel.css';
-
-type Agent = components['schemas']['Agent'];
-type JobProgress = components['schemas']['JobProgress'];
 
 interface Props {
   /** Session carrying the client and event bus; null renders inert. */

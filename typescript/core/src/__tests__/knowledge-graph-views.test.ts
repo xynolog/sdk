@@ -3,10 +3,8 @@
  */
 import { describe, it, expect } from 'vitest';
 import { deriveViews } from '../knowledge-graph-views';
-import type { components } from '../types';
+import type { KnowledgeGraph } from '../types';
 import { resourceId, annotationId } from '../identifiers';
-
-type KnowledgeGraph = components['schemas']['KnowledgeGraph'];
 
 describe('deriveViews', () => {
   it('derives connections from main→peer edges (name, entityTypes, bidirectional)', () => {

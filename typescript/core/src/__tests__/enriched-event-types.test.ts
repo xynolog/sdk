@@ -11,8 +11,8 @@ import { describe, it, expect } from 'vitest';
 import type { EventMap, EnrichedEventType } from '../bus-protocol';
 import type { PersistedEventType } from '../persisted-events';
 import { ENRICHED_EVENT_TYPES } from '../bus-protocol';
-import type { Annotation } from '../annotation-types';
 import { annotationId, resourceId, userId } from '../identifiers';
+import type { Annotation } from '../types';
 
 const envelope = {
   id: 'evt-1',

@@ -13,10 +13,8 @@
  * one answer.
  */
 
-import type { components } from './types';
+import type { components, JobFilter } from './types';
 import { isObject } from './type-guards';
-
-type JobFilter = components['schemas']['JobFilter'];
 
 /** A job as a filter is compared with it: announced, or held. */
 export interface FilterableJob {

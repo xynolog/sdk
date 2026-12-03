@@ -1,12 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import type { components } from '@xynolog/core';
+import type { JobProgress, JobProgressMessage } from '@xynolog/core';
 import type { AnnotatorKey } from '../lib/annotation-registry';
 import { ItemFoundLog } from './ItemFoundLog';
-
-type JobProgress = components['schemas']['JobProgress'];
-type JobProgressMessage = components['schemas']['JobProgressMessage'];
 
 /**
  * Every string this component renders. Required by default and with NO English

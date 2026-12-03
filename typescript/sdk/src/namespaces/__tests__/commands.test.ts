@@ -23,9 +23,12 @@ import { Match } from '../match';
 import { Yield } from '../yield';
 import { Job } from '../job';
 import { JobFailedError } from '../job-status-poll';
-import type { PutBinaryProgress, UploadProgress } from '@xynolog/core';
+import type {
+  PutBinaryProgress,
+  UploadProgress,
+  JobCompleteCommand,
+} from '@xynolog/core';
 import type { JobEvent } from '@xynolog/core';
-import type { JobCompletion } from '../../awaitable';
 import type {
   EventMap,
   IGatewayOperations,
@@ -320,7 +323,7 @@ describe('Mark', () => {
   });
 
   it('delegate() returns Observable that emits on job:report-progress', async () => {
-    const progress: JobEvent<JobCompletion>[] = [];
+    const progress: JobEvent<JobCompleteCommand>[] = [];
     const completed = new Promise<void>((resolve) => {
       mark
         .delegate(RID, { motivation: 'linking', entityTypes: ['Person'] })
@@ -359,7 +362,7 @@ describe('Mark', () => {
   // The id is what `job.cancel` names, so a follower's caller has it before
   // anything else of the job.
   it("delegate() gives the job's id first, as the queue answered its creation, ahead of a frame it held", async () => {
-    const events: JobEvent<JobCompletion>[] = [];
+    const events: JobEvent<JobCompleteCommand>[] = [];
     const completed = new Promise<void>((resolve) => {
       mark
         .delegate(RID, { motivation: 'linking', entityTypes: ['Person'] })
@@ -419,7 +422,7 @@ describe('Mark', () => {
       DEFAULT_CLIENT_TIMING,
     );
 
-    const progress: JobEvent<JobCompletion>[] = [];
+    const progress: JobEvent<JobCompleteCommand>[] = [];
     let completed = false;
     m.delegate(RID, { motivation: 'highlighting' }).subscribe({
       next: (p) => progress.push(p),
@@ -703,7 +706,7 @@ describe('Mark', () => {
       DEFAULT_CLIENT_TIMING,
     );
 
-    const events: JobEvent<JobCompletion>[] = [];
+    const events: JobEvent<JobCompleteCommand>[] = [];
     let completed = false;
     m.delegate(RID, { motivation: 'highlighting' }).subscribe({
       next: (e) => events.push(e),
@@ -1850,7 +1853,7 @@ describe('Yield', () => {
   });
 
   it('delegate() emits progress and completes on job:complete', async () => {
-    const progress: JobEvent<JobCompletion>[] = [];
+    const progress: JobEvent<JobCompleteCommand>[] = [];
     const completed = new Promise<void>((resolve) => {
       yld
         .delegate({ title: 'T', storageUri: 'file://x', context: CTX_ANN })

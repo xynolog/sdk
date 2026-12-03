@@ -61,7 +61,8 @@ import type {
   ResourceId,
   PutBinaryOptions,
   PutBinaryProgress,
-  components,
+  GetResourceResponse,
+  GetAnnotationsResponse,
 } from '@xynolog/core';
 import {
   REQUEST_RETRY_PAUSE_MS,
@@ -102,9 +103,6 @@ import type {
   ResourceRepresentation,
   ResourceRepresentationStream,
 } from '@xynolog/core';
-
-type GetResourceResponse = components['schemas']['GetResourceResponse'];
-type GetAnnotationsResponse = components['schemas']['GetAnnotationsResponse'];
 
 const UPLOAD = gatewayRoutes.uploadResource;
 

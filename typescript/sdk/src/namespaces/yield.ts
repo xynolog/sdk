@@ -3,7 +3,8 @@ import type {
   EventBus,
   GenerationJobParams,
   ClientTiming,
-  components,
+  CloneResourceWithTokenResponse,
+  YieldJobCompleteCommand,
 } from '@xynolog/core';
 import {
   cloneFormat,
@@ -14,11 +15,7 @@ import {
 
 import type { Bus, IContentTransport } from '@xynolog/core';
 import { isReportedJobResult, isYieldJobResult } from '@xynolog/core';
-import {
-  UploadObservable,
-  type DelegationObservable,
-  type YieldJobCompletion,
-} from '../awaitable';
+import { UploadObservable, type DelegationObservable } from '../awaitable';
 import { delegated, type DelegatedVerb } from './delegation';
 import { deriveStallDeadlineMs } from './generation-stall';
 import { signal } from './signal';
@@ -30,11 +27,8 @@ import type {
   ResourceDescriptor,
 } from '@xynolog/core';
 
-type CloneResourceWithTokenResponse =
-  components['schemas']['CloneResourceWithTokenResponse'];
-
 /** A `yield` job's completion, as its follower hears or learns it. */
-const YIELD: DelegatedVerb<YieldJobCompletion> = {
+const YIELD: DelegatedVerb<YieldJobCompleteCommand> = {
   jobType: 'yield',
   heard: (frame) => (frame.jobType === 'yield' ? frame : undefined),
   learned: (status, resourceId) => {
@@ -135,7 +129,7 @@ export class Yield implements YieldNamespace {
   delegate(
     params: GenerationJobParams,
     stallDeadlineMs?: number,
-  ): DelegationObservable<YieldJobCompletion> {
+  ): DelegationObservable<YieldJobCompleteCommand> {
     // The resource read here is for the completion the status poll stands in
     // for; the wire carries none, and the dispatcher derives its own from the
     // same focus.

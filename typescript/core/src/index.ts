@@ -12,8 +12,6 @@ export type * from './types';
 
 // Branded types (compile-time type safety)
 export type {
-  // OpenAPI types
-  Motivation,
   // System identifiers
   EntityType,
   BaseUrl,
@@ -28,7 +26,6 @@ export {
 export * from './held-kinds';
 
 // The kinds of id, generated from the spec
-export type { ResourceId, AnnotationId, JobId, UserId } from './identifiers';
 export {
   resourceId,
   annotationId,
@@ -55,17 +52,8 @@ export {
 } from './job-storage';
 export { jobSubject } from './job-subject';
 
-// Graph types
-export type { ResourceDescriptor } from './graph';
-
 // Event base types (persistence model foundations)
-export type {
-  EventBase,
-  EventMetadata,
-  StoredEvent,
-  EnrichedEvent,
-  AttributedEvent,
-} from './event-base';
+export type { EventBase, StoredEvent, EnrichedEvent } from './event-base';
 
 // Persisted events (the event types written to the log)
 export type {
@@ -88,38 +76,10 @@ export {
 } from './bus-protocol';
 export type { EnrichedEventType } from './bus-protocol';
 
-// Payload type aliases (OpenAPI schema shortcuts used across the codebase)
+// The records Protocol states in its tables, by their names
 export type {
-  AnchorRect,
-  Selector,
-  GatheredContext,
-  MarkJobParams,
-  JobFilter,
-  JobResult,
-  MarkJobDone,
-  YieldJobDone,
-  MarkJobResult,
-  YieldJobResult,
-  UnitCursor,
-  GenerationJobParams,
-  JobType,
-  EngineEntry,
   EngineWithLimits,
   ResourceRepresentation,
-  KbDescription,
-  DiscoveryDocument,
-  DiscoveredKB,
-  KbTarget,
-  KnowledgeBase,
-  NewKnowledgeBase,
-  KbRead,
-  KbEndpoint,
-  HttpEndpoint,
-  LocalEndpoint,
-  OpenResource,
-  System,
-  AnnotationBody,
-  BodyOperation,
   ConnectionIdentity,
   Expected,
   SignInOutcome,
@@ -135,7 +95,6 @@ export type {
   AnchorMethod,
   MatchQuality,
   FrameRefusalReason,
-  DiscoveryAbsentReason,
   DiscoveryAbsent,
   DiscoveryManaged,
   DiscoveryUnchanged,
@@ -157,16 +116,12 @@ export type {
   JobPollOptions,
   MatchSearchOptions,
   ResourceSearchFilters,
-  TraceCarrier,
-  ConnectionState,
   WorkerVitals,
-  WorkerActiveJob,
   HeldJobStall,
   ClaimRefusal,
   JobCheckpoint,
   JobFailure,
   JobReached,
-  HeldJobRecord,
   Fault,
   FrameRefusal,
   RequestFailureCode,
@@ -258,11 +213,6 @@ export {
 
 // PDF text <-> geometry anchoring (locate/textUnder are inverses)
 export { locate, textUnder } from './pdf-anchoring';
-export type {
-  AnchoredText,
-  AnchoredTextAnswer,
-  PdfTextItem,
-} from './pdf-anchoring';
 
 // ResourceDescriptor accessors
 export {
@@ -284,9 +234,6 @@ export type {
   IContentTransport,
   PutBinaryOptions,
   PutBinaryProgress,
-  HealthCheckResponse,
-  StatusResponse,
-  UserResponse,
 } from './transport';
 // An upload's bytes made from whole bytes, how long a source states it is,
 // an opening of any source, a source read whole, and what its failures are.
@@ -362,7 +309,6 @@ export {
   type ControlResult,
   type ControlNotification,
   type ControlNotificationParams,
-  type ControlErrorData,
 } from './control-methods';
 export * from './oauth-clients';
 // The keys a registry and its sessions keep what they keep under, generated
@@ -445,18 +391,11 @@ export {
   GENERATABLE_MEDIA_TYPES,
 } from './media-types';
 export type {
-  SupportedMediaType,
   MediaTypeCapabilities,
   RenderMode,
   AnchoringModel,
   TextSource,
 } from './media-types';
-
-// Annotation types
-export type { Annotation } from './annotation-types';
-
-// Tag-schema type aliases (the schemas themselves are runtime-registered per KB)
-export type { TagSchema, TagCategory } from './tag-schemas';
 
 // ID generation
 export { uuidV4 } from './id-generation';
@@ -498,7 +437,7 @@ export {
   isRetryableRequestError,
   retryAfterMs,
 } from './retry';
-export type { HttpStatusError, RetryBudget } from './retry';
+export type { HttpStatusError } from './retry';
 
 // Browser ↔ launcher KB discovery — the canonical served URL of the
 // launcher's discovery document.

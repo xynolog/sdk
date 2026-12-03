@@ -24,12 +24,16 @@ import { markJobControls } from '../../../lib/delegated-job-controls';
 import { DelegateShell } from './DelegateShell';
 import { ItemFoundLog } from '../../ItemFoundLog';
 import { ReferenceEntry } from './ReferenceEntry';
-import type { components, JobId, ResourceId, Selector } from '@xynolog/core';
+import type {
+  components,
+  JobId,
+  ResourceId,
+  Selector,
+  JobProgress,
+} from '@xynolog/core';
 import { getTextPositionSelector, getTargetSelector } from '@xynolog/core';
 import { PanelHeader } from './PanelHeader';
 import './ReferencesPanel.css';
-
-type JobProgress = components['schemas']['JobProgress'];
 
 import type { Annotation } from '@xynolog/core';
 type ReferencedBy =

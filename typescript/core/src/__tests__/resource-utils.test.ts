@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vitest';
-import type { components } from '../types';
+import type { Representation, ResourceDescriptor } from '../types';
 import { resourceId } from '../identifiers';
 import {
   getResourceId,
@@ -11,9 +11,6 @@ import {
   getResourceEntityTypes,
   isDraft,
 } from '../resource-utils';
-
-import type { ResourceDescriptor } from '../graph';
-type Representation = components['schemas']['Representation'];
 
 function makeResource(
   overrides?: Partial<ResourceDescriptor>,

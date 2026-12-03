@@ -9,9 +9,10 @@ import type {
   JobId,
   ResourceId,
   components,
+  JobCompleteCommand,
 } from '@xynolog/core';
 import { BusRequestError, TransportError } from '@xynolog/core';
-import { DelegationObservable, type JobCompletion } from '../awaitable';
+import { DelegationObservable } from '../awaitable';
 import { GenerationStallError } from './generation-stall';
 import {
   JobCancelledError,
@@ -56,11 +57,11 @@ export function delegationFailure(error: unknown): DelegationFailure {
  * stream did not carry the frame. The status does not say which verb its
  * result is, so each verb reads its own, and answers nothing for another's.
  */
-export interface DelegatedVerb<C extends JobCompletion> {
+export interface DelegatedVerb<C extends JobCompleteCommand> {
   /** What `mark` or `yield` this is, for an error's words. */
   readonly jobType: C['jobType'];
   /** A `job:complete` frame as this verb's, or nothing when it is another's. */
-  heard(frame: JobCompletion): C | undefined;
+  heard(frame: JobCompleteCommand): C | undefined;
   /** The completion a complete job's status stands for, or nothing when its type or its result is another verb's. */
   learned(
     status: components['schemas']['JobStatusResponse'],
@@ -105,7 +106,7 @@ export interface DelegatedVerb<C extends JobCompletion> {
  * and there is nothing to cancel. Then the stream errors with
  * `GenerationStallError`.
  */
-export function delegated<C extends JobCompletion>(
+export function delegated<C extends JobCompleteCommand>(
   wire: Bus,
   bus: EventBus,
   timing: ClientTiming,

@@ -19,11 +19,9 @@ import {
   DEFAULT_CLIENT_TIMING,
   Bus,
 } from '@xynolog/core';
-import type { EventMap, components } from '@xynolog/core';
+import type { EventMap, CreateAnnotationRequest } from '@xynolog/core';
 import { Mark } from '../namespaces/mark';
 import { inMemoryTransport } from './helpers/in-memory-transport';
-
-type CreateAnnotationRequest = components['schemas']['CreateAnnotationRequest'];
 
 function makeTransport() {
   const bus = new EventBus();

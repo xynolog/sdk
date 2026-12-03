@@ -1,9 +1,7 @@
 import { useEffect, useState } from 'react';
-import type { ResourceId, components } from '@xynolog/core';
+import type { ResourceId, GetResourceResponse } from '@xynolog/core';
 import { useXynolog } from '../session/XynologProvider';
 import { useObservable } from './useObservable';
-
-type GetResourceResponse = components['schemas']['GetResourceResponse'];
 
 export interface UseResourceGraphResult {
   graph: GetResourceResponse | null;

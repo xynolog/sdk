@@ -17,9 +17,7 @@
  * free-form relationshipType. The graph is a projection of the event log (the system of record),
  * read here because it is the queryable projection at gather time.
  */
-import type { components, KnowledgeGraphNodesItem } from './types';
-
-type KnowledgeGraph = components['schemas']['KnowledgeGraph'];
+import type { KnowledgeGraphNodesItem, KnowledgeGraph } from './types';
 
 export interface GraphViews {
   connections: {

@@ -9,17 +9,18 @@
  * Target can be a resource's id or an object with source and optional selector
  */
 
-import type { components } from './types';
-import type { Selector } from './payload-types';
-import type { Annotation } from './annotation-types';
-import type { ResourceId } from './identifiers';
+import type {
+  TextPositionSelector,
+  TextQuoteSelector,
+  SvgSelector,
+  FragmentSelector,
+  Annotation,
+  Selector,
+  ResourceId,
+} from './types';
 
 type HighlightAnnotation = Annotation;
 type ReferenceAnnotation = Annotation;
-type TextPositionSelector = components['schemas']['TextPositionSelector'];
-type TextQuoteSelector = components['schemas']['TextQuoteSelector'];
-type SvgSelector = components['schemas']['SvgSelector'];
-type FragmentSelector = components['schemas']['FragmentSelector'];
 
 // Re-export selector types for convenience
 export type {

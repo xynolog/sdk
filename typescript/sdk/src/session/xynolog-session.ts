@@ -58,9 +58,9 @@ import {
 } from '@xynolog/core';
 import type {
   ClientTiming,
-  components,
   StateUnit,
   TransportTiming,
+  UserResponse,
 } from '@xynolog/core';
 import {
   XynologClient,
@@ -89,8 +89,6 @@ import {
 } from './oauth';
 import { sharedRenewal, type SharedRenewal } from './shared-renewal';
 import { KEPT_SIGN_IN_SESSION_FROM_KEPT_VALIDATE } from '../option-defaults';
-
-export type UserInfo = components['schemas']['UserResponse'];
 
 /** Why a renewal gave no token, for whoever reads the error. */
 const notRenewed = (failure: string | undefined): string =>
@@ -145,7 +143,7 @@ export interface XynologSessionConfig {
    * for service-principal sessions (worker, CLI tools) where there
    * is no user record to fetch.
    */
-  validate?: (token: AccessToken) => Promise<UserInfo | null>;
+  validate?: (token: AccessToken) => Promise<UserResponse | null>;
   /**
    * Invoked once when the session ends, with why. Frontend consumers wire
    * this to a UI signal that surfaces the session-ended modal.
@@ -220,7 +218,7 @@ export class XynologSession implements StateUnit {
   /** The token the transport sends: the present one, and each after it. Only the session writes it. */
   readonly token$: Watched<AccessToken | null>;
   /** Who is signed in, once the gateway has said. Only the session writes it. */
-  readonly user$: Watched<UserInfo | null>;
+  readonly user$: Watched<UserResponse | null>;
   readonly streamState$: Observable<ConnectionState>;
   /**
    * The session's one stream of what went wrong, each said once: its own
@@ -244,7 +242,7 @@ export class XynologSession implements StateUnit {
   readonly ready: Promise<void>;
 
   readonly #heldToken$: BehaviorSubject<AccessToken | null>;
-  readonly #heldUser$: BehaviorSubject<UserInfo | null>;
+  readonly #heldUser$: BehaviorSubject<UserResponse | null>;
   /** What the session says on `errors$`: its own errors and its transport's failures. */
   readonly #said = new KeptForFirstReader<
     XynologSessionError | TransportError
@@ -262,7 +260,7 @@ export class XynologSession implements StateUnit {
   ) => Promise<string | null>;
   private readonly doValidate?: (
     token: AccessToken,
-  ) => Promise<UserInfo | null>;
+  ) => Promise<UserResponse | null>;
   private readonly onAuthFailed: (reason: SessionEndReason) => void;
   private refreshTimer: ReturnType<typeof setTimeout> | null = null;
   /** The next renewal owed after one that got no answer, and the step of the wait after it. */
@@ -291,7 +289,7 @@ export class XynologSession implements StateUnit {
     this.client = config.client;
     this.#heldToken$ = config.token$;
     this.token$ = watched(this.#heldToken$);
-    this.#heldUser$ = new BehaviorSubject<UserInfo | null>(null);
+    this.#heldUser$ = new BehaviorSubject<UserResponse | null>(null);
     this.user$ = watched(this.#heldUser$);
     this.#transportFailures = this.client.transport.errors$.subscribe(
       (failure) => this.#said.say(failure),
@@ -752,7 +750,7 @@ export class XynologSession implements StateUnit {
     clientTiming: ClientTiming;
     transportTiming: TransportTiming;
     refresh?: (holding: string | null) => Promise<string | null>;
-    validate?: (token: AccessToken) => Promise<UserInfo | null>;
+    validate?: (token: AccessToken) => Promise<UserResponse | null>;
     onAuthFailed?: (reason: SessionEndReason) => void;
   }): OpenedSession {
     return XynologSession.overHttp(opts, undefined);

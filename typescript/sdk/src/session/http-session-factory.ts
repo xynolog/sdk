@@ -32,11 +32,12 @@ import {
 } from '@xynolog/core';
 import { XynologClient } from '../client';
 import { personKeeping } from '../cache-persister';
-import { XynologSession, sayOn, type UserInfo } from './xynolog-session';
+import { XynologSession, sayOn } from './xynolog-session';
 import { XynologSessionError } from './errors';
 import { kbGatewayUrl, keptIn } from './storage';
 import { renewKept } from './oauth';
 import type { SessionFactory, SessionFactoryOptions } from './session-factory';
+import type { UserResponse } from '@xynolog/core';
 
 export function createHttpSessionFactory(opts: {
   clientTiming: ClientTiming;
@@ -136,7 +137,9 @@ export function createHttpSessionFactory(opts: {
      * session is `ready`: the kept caches fill what this life has not asked
      * for, and the kept places what the stream has not seen.
      */
-    const performValidate = async (token: AccessToken): Promise<UserInfo> => {
+    const performValidate = async (
+      token: AccessToken,
+    ): Promise<UserResponse> => {
       const user = await currentUserOf(gateway, token, transportTiming, fetch);
       keeps.named(token, user.did, client, transport);
       return user;

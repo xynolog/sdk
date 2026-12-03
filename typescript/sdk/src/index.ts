@@ -49,9 +49,6 @@ export {
   CacheObservable,
   DelegationObservable,
   UploadObservable,
-  type JobCompletion,
-  type MarkJobCompletion,
-  type YieldJobCompletion,
 } from './awaitable';
 
 // A worker's side of the job queue: what `job.claim` returns, the jobs it
@@ -129,6 +126,11 @@ export type {
   ResourceDescriptor,
   TagCategory,
   TagSchema,
+  // What a delegated job completes with, and who signed in
+  JobCompleteCommand,
+  MarkJobCompleteCommand,
+  YieldJobCompleteCommand,
+  UserResponse,
   // The options the client's methods take
   ClaimOptions,
   CreateFromTokenOptions,
@@ -233,7 +235,6 @@ export {
   XynologSession,
   type OpenedSession,
   type XynologSessionConfig,
-  type UserInfo,
 } from './session/xynolog-session';
 // A software agent's sign-in: a worker's, or one of the knowledge base's own services'.
 export {

@@ -1,6 +1,4 @@
-import type { components } from '@xynolog/core';
-
-type Agent = components['schemas']['Agent'];
+import type { Agent } from '@xynolog/core';
 
 /**
  * Compose a display label for an Agent at render time. An agent's `name`

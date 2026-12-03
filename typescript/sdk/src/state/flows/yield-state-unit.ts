@@ -7,16 +7,14 @@ import {
   type StateUnit,
   type Watched,
   type YieldJobDone,
-  type components,
 } from '@xynolog/core';
-import type { DelegationObservable, YieldJobCompletion } from '../../awaitable';
+import type { DelegationObservable } from '../../awaitable';
 import {
   delegationFailure,
   type DelegationFailure,
 } from '../../namespaces/delegation';
 import { JobCancelledError } from '../../namespaces/job-status-poll';
-
-type JobProgress = components['schemas']['JobProgress'];
+import type { JobProgress, YieldJobCompleteCommand } from '@xynolog/core';
 
 export interface YieldStateUnit extends StateUnit {
   isGenerating$: Watched<boolean>;
@@ -90,7 +88,7 @@ export function createYieldStateUnit(
   // (`delegated`), shared with every other consumption — there is exactly
   // one. A stall arrives here as a plain stream error
   // (GenerationStallError), handled below like any other.
-  const drive = (gen$: DelegationObservable<YieldJobCompletion>): void => {
+  const drive = (gen$: DelegationObservable<YieldJobCompleteCommand>): void => {
     // This job's id. At the job's end it is forgotten only while it is still
     // the one held: a job generated later replaces it.
     let created: JobId | null = null;

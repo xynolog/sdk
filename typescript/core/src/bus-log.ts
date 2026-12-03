@@ -30,8 +30,7 @@ import { CREDENTIALS } from './bus-log-credentials';
 import { ServiceEnvironmentVariable } from './service-environment';
 import { SERVICE_TELEMETRY_LOG_LINES } from './service-tables';
 import { isObject } from './type-guards';
-import type { TraceCarrier } from './payload-types';
-import type { ServiceTelemetryLogLinesBusOpsItem } from './types';
+import type { ServiceTelemetryLogLinesBusOpsItem, TraceCarrier } from './types';
 
 const NODE_BUS_LOG =
   typeof process !== 'undefined' &&

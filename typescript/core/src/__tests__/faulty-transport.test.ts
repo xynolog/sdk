@@ -28,15 +28,9 @@ import {
   ERRORS_KEPT_FOR_FIRST_READER_COUNT,
   DEFAULT_CLIENT_TIMING,
 } from '../client-timing';
-import {
-  annotationId,
-  resourceId,
-  userId,
-  type ResourceId,
-} from '../identifiers';
+import { annotationId, resourceId, userId } from '../identifiers';
 import type { EventMap } from '../bus-protocol';
-import type { GatheredContext } from '../payload-types';
-import type { components } from '../types';
+import type { components, GatheredContext, ResourceId } from '../types';
 
 const OP = 'browse:resources-requested';
 

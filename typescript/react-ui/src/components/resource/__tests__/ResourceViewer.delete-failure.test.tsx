@@ -13,10 +13,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { screen, act, waitFor, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import type {
-  Annotation,
-  ResourceDescriptor as XynologResource,
-} from '@xynolog/core';
+import type { Annotation, ResourceDescriptor } from '@xynolog/core';
 import { annotationId, resourceId } from '@xynolog/core';
 import {
   createTestXynologWrapper,
@@ -26,7 +23,7 @@ import {
 import { testTiming } from '../../../__tests__/test-timing';
 import { ResourceViewer } from '../ResourceViewer';
 
-const resource: XynologResource & { content: string } = {
+const resource: ResourceDescriptor & { content: string } = {
   '@context': 'https://www.w3.org/ns/activitystreams',
   '@id': resourceId('res-1'),
   name: 'Doc',

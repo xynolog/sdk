@@ -21,13 +21,13 @@ import { describe, it, expect, vi } from 'vitest';
 import { act, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import type {
-  ResourceDescriptor as XynologResource,
   ResourceId,
   StoredEvent,
   EventOfType,
   UserId,
   EventMetadata,
   Annotation,
+  ResourceDescriptor,
 } from '@xynolog/core';
 import { annotationId, resourceId as makeResourceId } from '@xynolog/core';
 import {
@@ -41,7 +41,7 @@ import { ResourceViewer } from '../ResourceViewer';
 
 const TEST_USER = 'did:web:test:users:test' as UserId;
 
-function makeResource(id: string): XynologResource & { content: string } {
+function makeResource(id: string): ResourceDescriptor & { content: string } {
   return {
     '@context': 'https://www.w3.org/ns/activitystreams',
     '@id': id as ResourceId,

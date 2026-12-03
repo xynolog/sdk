@@ -9,7 +9,7 @@
  * and bus-protocol.ts (the full EventMap).
  */
 
-import type { components } from './types';
+import type { components, EventMetadata } from './types';
 import type { PersistedEvent } from './persisted-events';
 
 // ── Core event shape ─────────────────────────────────────────────────────────
@@ -31,9 +31,6 @@ export type EventBase = Omit<
   components['schemas']['StoredEventResponse'],
   'type' | 'payload' | 'metadata'
 >;
-
-/** Persistence metadata attached to every stored event. */
-export type EventMetadata = components['schemas']['EventMetadata'];
 
 // ── StoredEvent: flat intersection of event + metadata ───────────────────────
 
@@ -62,10 +59,3 @@ type EnrichmentFields = Omit<
   components['schemas']['EnrichedResourceEvent'],
   keyof components['schemas']['StoredEventResponse']
 >;
-
-/**
- * A persisted event as a history reply carries it: the stored event, and the
- * agent its `userId` identifies. The agent is derived when the reply is made
- * and is in no log.
- */
-export type AttributedEvent = components['schemas']['AttributedEvent'];

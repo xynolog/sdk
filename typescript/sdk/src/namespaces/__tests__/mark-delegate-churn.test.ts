@@ -26,11 +26,10 @@ import {
   DEFAULT_CLIENT_TIMING,
   Bus,
 } from '@xynolog/core';
-import type { ResourceId } from '@xynolog/core';
+import type { ResourceId, JobCompleteCommand } from '@xynolog/core';
 import { Mark } from '../mark';
 import { Job } from '../job';
 import type { JobEvent } from '@xynolog/core';
-import type { JobCompletion } from '../../awaitable';
 import { inMemoryTransport } from '../../__tests__/helpers/in-memory-transport';
 
 const flush = () => new Promise<void>((r) => setTimeout(r, 0));
@@ -97,7 +96,7 @@ describe('mark.delegate — no SSE churn', () => {
       DEFAULT_CLIENT_TIMING,
     );
 
-    const events: JobEvent<JobCompletion>[] = [];
+    const events: JobEvent<JobCompleteCommand>[] = [];
     let completed = false;
     mark
       .delegate(rId, { motivation: 'linking', entityTypes: ['Person'] })
@@ -211,7 +210,7 @@ describe('job:complete delivered twice', () => {
       DEFAULT_CLIENT_TIMING,
     );
 
-    const completes: JobEvent<JobCompletion>[] = [];
+    const completes: JobEvent<JobCompleteCommand>[] = [];
     let completeCount = 0;
     mark
       .delegate(rId, { motivation: 'linking', entityTypes: ['Person'] })

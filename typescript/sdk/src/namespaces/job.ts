@@ -6,7 +6,7 @@ import type {
   EventMap,
   Refused,
   JobId,
-  components,
+  JobStatusResponse,
 } from '@xynolog/core';
 import type { ClaimOptions, ITransport, JobPollOptions } from '@xynolog/core';
 import {
@@ -16,8 +16,6 @@ import {
 } from '@xynolog/core';
 import { ClaimsObservable } from '../claims';
 import type { JobNamespace } from './surface';
-
-type JobStatusResponse = components['schemas']['JobStatusResponse'];
 
 export class Job implements JobNamespace {
   constructor(

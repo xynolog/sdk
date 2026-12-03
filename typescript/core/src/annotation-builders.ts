@@ -20,19 +20,11 @@
  */
 
 import { annotationIdFor } from './annotation-id';
-import type { Annotation } from './annotation-types';
-import type { Motivation } from './branded-types';
 import { XynologError } from './errors';
 import { findBestTextMatch, buildContentCache } from './fuzzy-anchor';
 import type { SpanRefusal } from './error-codes';
-import type { ResourceId } from './identifiers';
-import type {
-  QuotedText,
-  ReconciledSpan,
-  Selector,
-  TextSpan,
-} from './payload-types';
-import { locate, type AnchoredText } from './pdf-anchoring';
+import type { QuotedText, ReconciledSpan, TextSpan } from './payload-types';
+import { locate } from './pdf-anchoring';
 import { createFragmentSelector } from './pdf-coordinates';
 import { contextOf } from './text-context';
 import {
@@ -41,10 +33,15 @@ import {
   textOffsets,
   type TextOffsets,
 } from './text-offsets';
-import type { components } from './types';
-
-type Agent = components['schemas']['Agent'];
-type TextQuoteSelector = components['schemas']['TextQuoteSelector'];
+import type {
+  Agent,
+  TextQuoteSelector,
+  Annotation,
+  Motivation,
+  Selector,
+  AnchoredText,
+  ResourceId,
+} from './types';
 
 /**
  * A span `annotationOfSpan` refused. `code` names the refusal: one of the

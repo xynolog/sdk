@@ -5,10 +5,8 @@
  * to a free string, and if the code vocabulary loses a census-derived member.
  */
 import { describe, it, expect } from 'vitest';
-import type { components } from '../types.js';
+import type { JobProgress, JobProgressMessage } from '../types';
 
-type JobProgress = components['schemas']['JobProgress'];
-type JobProgressMessage = components['schemas']['JobProgressMessage'];
 type Message = NonNullable<JobProgress['message']>;
 
 describe('JobProgress message shape (A6, type half)', () => {

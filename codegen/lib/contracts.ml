@@ -391,7 +391,7 @@ let identifier_kinds t (spec : Spec.t) =
           declares (t.generated "go/api/ids_gen.go") ("\ntype ", " struct") n
       | Typescript ->
           declares
-            (t.generated "typescript/core/src/identifiers.ts")
+            (t.generated "typescript/core/src/types.ts")
             ("export type ", " =") n
       | Python ->
           declares
