@@ -19,6 +19,7 @@ import Data.Text qualified as Text
 import Streaming.Prelude qualified as Stream
 import System.FilePath ((</>))
 import System.Timeout (timeout)
+import TableSamples (channelShape, flat, shapeMembers)
 import Xynolog.Bus qualified as Bus
 import Xynolog.Channels qualified as Channel
 import Xynolog.Client qualified as Client
@@ -26,7 +27,6 @@ import Xynolog.Content qualified as Content
 import Xynolog.Delegation qualified as Delegation
 import Xynolog.ErrorCodes qualified as Code
 import Xynolog.Errors (BusRequestError (..), RequestFailure (..), TransportError (..))
-import Xynolog.Internal.Generated.Schemas (schemas)
 import Xynolog.Internal.Generated.TimingValues (timingValues)
 import Xynolog.Internal.StateTasks qualified as Tasks
 import Xynolog.Internal.Transport qualified as Local
@@ -255,15 +255,12 @@ makeRig time config = do
     unexpected :: IO result
     unexpected = ioError (userError "state-unit case unexpectedly used content transport")
 
--- The operation's generated success channel and schema determine wrapping.
+-- The operation's success channel's shape in the Required table determines wrapping.
 deliverReply :: Transport.TransportInput -> BusFrame -> Value -> IO ()
 deliverReply input request value = case [Channel.SomeOperation operation | Channel.SomeOperation operation <- Channel.allOperations, let (channel, _, _) = Channel.operationChannels operation, Channel.channelName channel == busFrameChannel request] of
   [Channel.SomeOperation operation] -> do
     let (_, reply, _) = Channel.operationChannels operation
-        schema = Channel.channelSchema reply
-        declared = maybe (error "no generated reply schema") id (Map.lookup schema schemas)
-        properties = objectFields (member "properties" declared)
-        wrapped = if KM.member "response" properties then Object (KM.singleton "response" value) else value
+        wrapped = if any ((== "response") . fst) (shapeMembers (flat (channelShape (Channel.channelName reply)))) then Object (KM.singleton "response" value) else value
     Transport.receive input (BusFrame (Channel.channelName reply) (busFrameCorrelationId request) (BusFramePayload (objectFields wrapped)) Nothing)
   _ -> ioError (userError "state-unit reply has no generated operation")
 

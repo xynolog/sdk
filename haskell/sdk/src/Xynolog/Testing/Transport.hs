@@ -28,7 +28,6 @@ import Data.Aeson (Object, Value (..), toJSON)
 import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KM
 import Data.ByteString.Lazy qualified as Lazy
-import Data.Foldable (toList)
 import Data.Map.Strict qualified as Map
 import Data.Set (Set)
 import Data.Set qualified as Set
@@ -39,7 +38,6 @@ import Xynolog.Channels qualified as Channels
 import Xynolog.ErrorCodes qualified as Code
 import Xynolog.Errors (TransportError (..))
 import Xynolog.Internal.Cache qualified as Canonical
-import Xynolog.Internal.Generated.Schemas (schemas)
 import Xynolog.Internal.Generated.Testing
 import Xynolog.Internal.StateTasks qualified as Tasks
 import Xynolog.Internal.Telemetry (activeTrace)
@@ -122,7 +120,7 @@ newFaultyTransport clock schedule respond channels = do
                     [] -> pure Nothing
                     next : rest -> writeTVar replies (Map.insert name rest allReplies) >> pure (Just next)
                 response <- maybe (respond name payload) pure queued
-                envelope <- successPayload (Channels.channelSchema success) payload response
+                envelope <- successPayload (Channels.operationReplyNames operation) payload response
                 case Channels.decodePayload success (Object envelope) of
                   Left diagnostic -> throwIO (TransportError Code.TransportError ("Scripted response is not its channel's: " <> name <> " " <> Text.pack diagnostic) Nothing Nothing)
                   Right _ -> pure ()
@@ -170,23 +168,10 @@ sentIn frame = do
     Nothing -> frame
     Just sentUnder -> frame {busFramePayload = BusFramePayload (KM.insert (Key.fromText traceField) (toJSON sentUnder) (busFramePayloadAdditionalProperties (busFramePayload frame)))}
 
-successPayload :: Text -> Object -> Maybe Value -> IO Object
-successPayload name asked response = do
-  schema <- maybe (ioError (userError "missing generated scripted-reply schema")) pure (Map.lookup name schemas)
-  case schema of
-    Object fields -> do
-      required <- case KM.lookup "required" fields of
-        Just (Array names) -> traverse (\value -> case value of String key -> pure (Key.fromText key); _ -> ioError (userError "invalid required reply name")) names
-        Nothing -> pure mempty
-        _ -> ioError (userError "invalid required reply vocabulary")
-      named <-
-        traverse
-          ( \key ->
-              if key == "response"
-                then pure Nothing
-                else
-                  maybe (ioError (userError "scripted reply names a field its request did not state")) (pure . Just . (key,)) (KM.lookup key asked)
-          )
-          required
-      pure (KM.fromList [pair | Just pair <- toList named] <> maybe mempty (KM.singleton "response") response)
-    _ -> ioError (userError "scripted reply schema is not an object")
+successPayload :: [Text] -> Object -> Maybe Value -> IO Object
+successPayload names asked response = do
+  stated <-
+    traverse
+      (\name -> maybe (ioError (userError "scripted reply names a field its request did not state")) (pure . (Key.fromText name,)) (KM.lookup (Key.fromText name) asked))
+      names
+  pure (KM.fromList stated <> maybe mempty (KM.singleton "response") response)
