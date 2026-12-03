@@ -145,7 +145,7 @@ routeAuthenticated GetResourceAnchoredText = True
 routeAuthenticated GetResourceAnnotations = True
 routeAuthenticated GetResourceJsonLd = True
 
-routeRequiredHeaders :: HttpRoute request answer -> [(ByteString, Text)]
+routeRequiredHeaders :: HttpRoute request answer -> [ByteString]
 routeRequiredHeaders GetHealthAtRoot = []
 routeRequiredHeaders GetProtectedResourceMetadata = []
 routeRequiredHeaders GetHealth = []
@@ -154,9 +154,9 @@ routeRequiredHeaders GetResourceRepresentationWithMediaToken = []
 routeRequiredHeaders GetStatus = []
 routeRequiredHeaders CreateMediaToken = []
 routeRequiredHeaders GetCurrentUser = []
-routeRequiredHeaders EmitOnBus = [("Idempotency-Key", "EmitOnBusHeader0")]
+routeRequiredHeaders EmitOnBus = ["Idempotency-Key"]
 routeRequiredHeaders SubscribeToBus = []
-routeRequiredHeaders UploadResource = [("Idempotency-Key", "UploadResourceHeader0")]
+routeRequiredHeaders UploadResource = ["Idempotency-Key"]
 routeRequiredHeaders GetResourceRepresentation = []
 routeRequiredHeaders GetResourceAnchoredText = []
 routeRequiredHeaders GetResourceAnnotations = []

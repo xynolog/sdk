@@ -302,7 +302,7 @@ exchange ::
 exchange http route resource body key override resend trace headers consume = do
   requiredHeaders <- case (routeRequiredHeaders route, key) of
     ([], Nothing) -> pure []
-    ([(name, _)], Just value) -> pure [(CI.mk name, encodeUtf8 value)]
+    ([name], Just value) -> pure [(CI.mk name, encodeUtf8 value)]
     _ -> throwIO (HttpFailure (TransportError Code.TransportBadRequest "HTTP required headers were not supplied" Nothing Nothing) False)
   renewed <- newTVarIO False
   let attempt retries = do

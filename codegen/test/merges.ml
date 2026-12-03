@@ -1,6 +1,4 @@
-(* The generator's allOf merge on the cases each keyword's rule decides, and
-   [Normalize.everywhere], which writes the schemas the Haskell SDK validates
-   against with no allOf left in them. *)
+(* The generator's allOf merge on the cases each keyword's rule decides. *)
 
 open Xynolog_codegen
 
@@ -139,12 +137,6 @@ let keywords () =
           ~find:(find_referenced [ ("Cycle", all_of [ named "Cycle" ]) ])
           (all_of [ named "Cycle" ])))
 
-(* [schema], named among [definitions], as [Normalize.everywhere] writes it. *)
-let everywhere ?(definitions = [ ("Text", text) ]) schema =
-  Normalize.everywhere ids ~referenced:named_by
-    ~find:(find (("Subject", schema) :: definitions))
-    "Subject"
-
 let object_ properties =
   layer
     { Schema.empty with type_ = Some [ Object ]; properties = Some properties }
@@ -156,48 +148,6 @@ let schema =
     ( = )
 
 let written = Alcotest.result schema Alcotest.string
-
-let everywhere_cases () =
-  let long = layer { Schema.empty with min_length = Some 2 } in
-  Alcotest.check written "a property two parts state differently is merged too"
-    (Ok (object_ [ ("a", layer { text_layer with min_length = Some 2 }) ]))
-    (everywhere
-       (all_of
-          [
-            object_ [ ("a", text) ];
-            layer { Schema.empty with properties = Some [ ("a", long) ] };
-          ]));
-  Alcotest.check written "an allOf below the top is merged"
-    (Ok (object_ [ ("a", text) ]))
-    (everywhere (object_ [ ("a", all_of [ named "Text" ]) ]));
-  Alcotest.check written "a reference outside an allOf stays one"
-    (Ok (object_ [ ("a", named "Text") ]))
-    (everywhere (object_ [ ("a", named "Text") ]));
-  let node = object_ [ ("child", all_of [ named "Node" ]) ] in
-  Alcotest.(check bool)
-    "a schema an allOf expands within itself" true
-    (Result.is_error (everywhere ~definitions:[ ("Node", node) ] node));
-  let tree =
-    object_
-      [ ("children", layer { Schema.empty with items = Some (named "Tree") }) ]
-  in
-  Alcotest.check written "a schema that refers to itself outside an allOf"
-    (Ok tree)
-    (everywhere ~definitions:[ ("Tree", tree) ] tree);
-  let thing = object_ [ ("b", text) ] in
-  Alcotest.check written "each schema an allOf expands is merged as well"
-    (Ok
-       (object_
-          [ ("b", text); ("a", layer { text_layer with min_length = Some 2 }) ]))
-    (everywhere
-       ~definitions:
-         [
-           ("Text", text);
-           ("Thing", thing);
-           ("Wrapped", all_of [ named "Thing" ]);
-         ]
-       (all_of
-          [ named "Wrapped"; object_ [ ("a", all_of [ named "Text"; long ]) ] ]))
 
 (* A schema that closes what its [$ref] and its [allOf] compose, as
    [Normalize.closed] reads it. *)
@@ -265,8 +215,8 @@ let closed_cases () =
           }))
 
 (* [Normalize.shape_only] keeps a map's keys where a schema of their own
-   names them, which is their type, and drops a bound on them, which only a
-   validator reads; [Normalize.dropped] names only what it drops. *)
+   names them, which is their type, and drops a bound on them, which no type
+   holds. *)
 let shape_cases () =
   let map_keyed keys =
     layer
@@ -296,21 +246,13 @@ let shape_cases () =
          type_ = Some [ Object ];
          additional_properties = Some text;
        })
-    (Normalize.shape_only bounded);
-  Alcotest.(check (list string))
-    "only the bound is dropped" []
-    (Normalize.dropped by_name);
-  Alcotest.(check (list string))
-    "the bound is named" [ "propertyNames" ]
-    (Normalize.dropped bounded)
+    (Normalize.shape_only bounded)
 
 let () =
   Alcotest.run "merges"
     [
       ( "each keyword",
         [ Alcotest.test_case "merged by its rule" `Quick keywords ] );
-      ( "everywhere",
-        [ Alcotest.test_case "no allOf is left" `Quick everywhere_cases ] );
       ( "closed",
         [
           Alcotest.test_case "unevaluatedProperties closes one object" `Quick

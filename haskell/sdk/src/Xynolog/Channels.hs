@@ -5,7 +5,7 @@
 {-# LANGUAGE KindSignatures #-}
 {-# LANGUAGE OverloadedStrings #-}
 
-module Xynolog.Channels (Scope (..), ScopeArg (..), Channel (..), channelName, channelNames, globalChannels, scopedChannels, channelSchema, persistedEventTypes, persistedEventPayloads, channelIsScoped, encodePayload, decodePayload, Operation (..), SomeOperation (..), allOperations, limitsOperations, operationChannels) where
+module Xynolog.Channels (Scope (..), ScopeArg (..), Channel (..), channelName, channelNames, globalChannels, scopedChannels, channelSchema, persistedEventTypes, persistedEventPayloads, channelIsScoped, encodePayload, decodePayload, Operation (..), SomeOperation (..), allOperations, limitsOperations, operationChannels, operationReplyNames) where
 
 import Data.Aeson (Value, parseJSON, toJSON)
 import Data.Aeson.Types (parseEither)
@@ -1263,3 +1263,47 @@ operationChannels YieldUpdateOperation = (YieldUpdate, YieldUpdateOk, YieldUpdat
 operationChannels YieldCloneCreateOperation = (YieldCloneCreate, YieldCloneCreated, YieldCloneCreateFailed)
 operationChannels YieldCloneResourceRequestedOperation = (YieldCloneResourceRequested, YieldCloneResourceResult, YieldCloneResourceFailed)
 operationChannels YieldCloneTokenRequestedOperation = (YieldCloneTokenRequested, YieldCloneTokenGenerated, YieldCloneTokenFailed)
+
+-- | What an operation's reply states beside its response: each a member of its request, which the gateway states again.
+operationReplyNames :: Operation input output failure -> [Text]
+operationReplyNames BindUpdateBodyOperation = []
+operationReplyNames BrowseResourceRequestedOperation = []
+operationReplyNames BrowseResourcesRequestedOperation = []
+operationReplyNames BrowseAnnotationRequestedOperation = []
+operationReplyNames BrowseAnnotationHistoryRequestedOperation = []
+operationReplyNames BrowseEventsRequestedOperation = []
+operationReplyNames BrowseEntityTypesRequestedOperation = []
+operationReplyNames BrowseTagSchemasRequestedOperation = []
+operationReplyNames BrowseEnginesRequestedOperation = []
+operationReplyNames BrowseProfilesRequestedOperation = []
+operationReplyNames BrowseKbRequestedOperation = []
+operationReplyNames BrowseDirectoryRequestedOperation = []
+operationReplyNames FrameAddEntityTypeOperation = []
+operationReplyNames FrameAddTagSchemaOperation = []
+operationReplyNames GatherRequestedOperation = ["annotationId"]
+operationReplyNames GatherResourceRequestedOperation = ["resourceId"]
+operationReplyNames GatherSummaryRequestedOperation = []
+operationReplyNames GatherReferencedByRequestedOperation = []
+operationReplyNames GatherLimitsRequestedOperation = []
+operationReplyNames JobCreateOperation = []
+operationReplyNames JobStatusRequestedOperation = []
+operationReplyNames JobLimitsRequestedOperation = []
+operationReplyNames JobCancelRequestedOperation = []
+operationReplyNames JobClaimOperation = []
+operationReplyNames MarkCreateRequestOperation = []
+operationReplyNames MarkCommitOperation = []
+operationReplyNames MarkDeleteOperation = []
+operationReplyNames MarkArchiveOperation = []
+operationReplyNames MarkUnarchiveOperation = []
+operationReplyNames MarkUpdateEntityTypesOperation = []
+operationReplyNames MatchSearchRequestedOperation = ["referenceId"]
+operationReplyNames MatchResourcesRequestedOperation = []
+operationReplyNames MatchLimitsRequestedOperation = []
+operationReplyNames WeaveRebuildOperation = []
+operationReplyNames SmeltRebuildAnchorsOperation = []
+operationReplyNames YieldCreateOperation = []
+operationReplyNames YieldClonePersistOperation = []
+operationReplyNames YieldUpdateOperation = []
+operationReplyNames YieldCloneCreateOperation = []
+operationReplyNames YieldCloneResourceRequestedOperation = []
+operationReplyNames YieldCloneTokenRequestedOperation = []

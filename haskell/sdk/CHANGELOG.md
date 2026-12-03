@@ -104,6 +104,10 @@ the coming release's, and gathers its changes as they land.
   its replacement opened: the head with its channel, then the note of
   `service-telemetry/log-lines.json`. Every bus log line's op, head and parts
   are written from that table and the generated `BusOp` and `BusPart`.
+- `Xynolog.Channels.operationReplyNames`: what an operation's reply states
+  beside its `response`, each a member of its request that the gateway
+  states again, generated from the bus registry, from which the other eight
+  SDKs derive it too. `Testing.Transport` answers a scripted operation with it.
 
 ### Changed
 
@@ -803,6 +807,13 @@ the coming release's, and gathers its changes as they land.
   `discoveryAbsentReasonText`, in place of `DiscoveryAbsentCode`,
   `DiscoveryAbsentNotFound`, …, `discoveryAbsentCode` and
   `parseDiscoveryAbsentCode`.
+- The SDK no longer carries a JSON Schema of every Protocol type, nor a
+  JSON-Schema validator of its own beside the Required table: it holds a
+  value to the table alone. `Testing.Transport` reads
+  what a reply states beside its response from `operationReplyNames`, where it
+  read the reply's schema. A route's required headers are named alone, where
+  each named the schema only that validator held. The SDK no longer depends
+  on `regex-tdfa`.
 
 ### Fixed
 

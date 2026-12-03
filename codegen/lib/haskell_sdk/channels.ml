@@ -1,6 +1,7 @@
 (* The Haskell SDK's bus: a constructor of Channel for each of the registry's
    channels, typed by its scope and its payload's model, and of Operation for
-   each operation, typed by what it asks, answers and fails with; each
+   each operation, typed by what it asks, answers and fails with, and what
+   its reply states beside its response; each
    failure's words and code, the code read as one of the bus request codes as
    errors/codes.json reads it; and the round trips the tests drive. A
    channel's payload is its schema's model, a stored event's the stored or
@@ -182,7 +183,7 @@ let dispatch name type_ channels body =
 let texts values = H.List (List.map (fun v -> H.Str v) values)
 let extensions = [ "DataKinds"; "GADTs"; "KindSignatures"; "OverloadedStrings" ]
 
-let channels_file ~banner t ~limits =
+let channels_file ~banner t ~limits ~reply_names =
   let registry = t.registry in
   let globals =
     List.fold_left
@@ -346,6 +347,28 @@ let channels_file ~banner t ~limits =
                         Name o.result.constructor;
                         Name o.failure.constructor;
                       ];
+                })
+              t.operations;
+        };
+      Value
+        {
+          about =
+            [
+              "What an operation's reply states beside its response: each a \
+               member of its request, which the gateway states again.";
+            ];
+          name = "operationReplyNames";
+          type_ = T_fun (operation_type, T_list (t_name "Text"));
+          clauses =
+            List.map
+              (fun o ->
+                {
+                  H.patterns = [ Constructor (constructor_of o, []) ];
+                  body =
+                    List
+                      (List.map
+                         (fun name -> H.Str name)
+                         (List.assoc o.request.name reply_names));
                 })
               t.operations;
         };

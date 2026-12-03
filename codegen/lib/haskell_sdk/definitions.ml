@@ -68,19 +68,17 @@ let without_properties keys (s : Schema.schema) =
   }
 
 (* The roots ([Roots]), each the schema of the file its reference
-   names, with each file it refers to that no generation names written in its
-   place ([Schema_names.in_place]): as the models type it
-   ([Normalize.shape_only]), and as the SDK validates a value against it, each
-   place of several types the [anyOf] of each
-   ([Normalize.several_types_throughout]). *)
+   names, as the models type it ([Normalize.shape_only]), each place of
+   several types the [anyOf] of each ([Normalize.several_types_throughout]),
+   with each file it refers to that no generation names written in its place
+   ([Schema_names.in_place]). *)
 let components (spec : Spec.t) =
-  let typed_in_place = Schema_names.in_place spec ~places:false in
-  let in_place = Schema_names.in_place spec ~places:true in
+  let in_place = Schema_names.in_place spec ~places:false in
   let rooted name s =
-    let validated = Normalize.several_types_throughout s in
-    let* typed = typed_in_place (Normalize.shape_only validated) in
-    let* validated = in_place validated in
-    Ok (name, (typed, validated))
+    let* typed =
+      in_place (Normalize.shape_only (Normalize.several_types_throughout s))
+    in
+    Ok (name, typed)
   in
   let* roots =
     each
@@ -115,26 +113,8 @@ let titled ids records (r : Decode.reference) =
     | None ->
         raise (Unresolved ("reference into a table not read: " ^ r.target))
 
-(* [headers] are validated by name and never typed: the routes hold a
-   required header's value to its schema, and no caller constructs one. *)
-let derive (spec : Spec.t) ~client_types ~http ~headers ~envelopes =
-  let* roots = components spec in
-  let components = List.map (fun (name, (typed, _)) -> (name, typed)) roots in
-  (* What is derived from a root's shape is validated as that shape: a root
-     whose shape drops what its validator reads ([Normalize.dropped]) is
-     refused. *)
-  let shaped name =
-    match List.assoc_opt name roots with
-    | Some (_, validated) -> (
-        match Normalize.dropped validated with
-        | [] -> Ok ()
-        | keyword :: _ ->
-            Error
-              (name ^ " states " ^ keyword
-             ^ ", which what is derived from its shape drops"))
-    | None -> Error (name ^ " schema missing")
-  in
-  let* () = shaped "ResourceUpload" in
+let derive (spec : Spec.t) ~client_types ~http ~envelopes =
+  let* components = components spec in
   let component name =
     match List.assoc_opt name components with
     | Some s -> Ok s
@@ -185,26 +165,18 @@ let derive (spec : Spec.t) ~client_types ~http ~headers ~envelopes =
     [ ("ResourceUploadMetadata", metadata) ] @ stored @ http @ envelopes
   in
   let* () =
-    match
-      List.find_opt
-        (fun (n, _) -> List.mem_assoc n components)
-        (derived @ headers)
-    with
+    match List.find_opt (fun (n, _) -> List.mem_assoc n components) derived with
     | Some (n, _) -> Error ("a derived schema's name is owned by OpenAPI: " ^ n)
     | None -> Ok ()
   in
   let all = components @ derived in
-  let names = List.map fst (all @ headers) in
+  let names = List.map fst all in
   let* () =
     if List.length (List.sort_uniq String.compare names) <> List.length names
-    then Error "two schemas the models type or validate share a name"
+    then Error "two schemas the models type share a name"
     else Ok ()
   in
-  let canonical_each =
-    List.map (fun (n, s) -> (n, canonical ~rewrite:unchanged s))
-  in
   Ok
-    ( List.sort (fun (a, _) (b, _) -> String.compare a b) (canonical_each all),
-      canonical_each
-        (List.map (fun (name, (_, validated)) -> (name, validated)) roots
-        @ headers) )
+    (List.sort
+       (fun (a, _) (b, _) -> String.compare a b)
+       (List.map (fun (n, s) -> (n, canonical ~rewrite:unchanged s)) all))
