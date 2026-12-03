@@ -3,6 +3,7 @@ module Xynolog.Bus
     BusOptions (..),
     newBus,
     emit,
+    answer,
     frames,
     request,
     Delivered (..),

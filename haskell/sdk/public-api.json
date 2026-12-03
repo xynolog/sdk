@@ -613,7 +613,7 @@
     "internal/Xynolog/Internal/Auth.hs": "82cc5244b137e5ce5edeef4bd0c73d0494b768ab4e8d13b0ed4bbecd11db72f2",
     "internal/Xynolog/Internal/Broadcast.hs": "336246ac6d68e996f3a618dc295e2ca88445c7c04c6aa189b8271a763bc19ee8",
     "internal/Xynolog/Internal/Browse.hs": "dd7a74f3b5a19ab26b1785e56dce9836714f529cbba9dc4cd80be33c708872eb",
-    "internal/Xynolog/Internal/Bus.hs": "ccc4588e4a5f83194c76f249b98dabed3410795ac4d2ca111fb5de18821d2601",
+    "internal/Xynolog/Internal/Bus.hs": "d67fc0102b1eb81535ab6536a28b79fd7b568fd68f1d64f3406bf74acd5d2571",
     "internal/Xynolog/Internal/BusLog.hs": "c19b8cbc14574e86669cc4e3be20e44646630c2a1db373475ebd47bc29b26609",
     "internal/Xynolog/Internal/Cache.hs": "ae53e9205f593a008713096d4f619313d1d06e94fc069eb40ff9df8eff7f8cfc",
     "internal/Xynolog/Internal/CacheDocument.hs": "2fc480b4263d4ee660ab958b7b3579c3aaef9cd6c905e83b28749d77dac1f807",
@@ -663,9 +663,9 @@
     "src/Xynolog/Beckon.hs": "a85d03afe665040ec581921450c8d8f6edad9f5c04c4eba5a9937e1b76c1aaca",
     "src/Xynolog/Bind.hs": "660af71a3e3a51d59fde829d41d0d0f14dd5a4b1bd88ce504ab8f512690703f8",
     "src/Xynolog/Browse.hs": "5dd062517450e629a5a3d2ac386e45005ab57333b62f6fde5d1cc825178f3cc1",
-    "src/Xynolog/Bus.hs": "223c0e34f2ea42cec7da5f0df9592a43af2b79dcce234adbe92d5a17b490aa9a",
+    "src/Xynolog/Bus.hs": "bb245096d83ca681ccec2c48d6798fa4bdd29ccfbd2a09c17b85bd95ae23eb2e",
     "src/Xynolog/Cache.hs": "73350831633bee45ccbc25a9f55929d775888a987e6de73e141ff938bd57cbea",
-    "src/Xynolog/Channels.hs": "955de8904e50ce6be4aec31cb63aa04c270f9577010dccd785f338e307d75ca1",
+    "src/Xynolog/Channels.hs": "f6afbc5dc170ddf6eb8a2a8bf2efc845f4a7f50499daff666522834dab2e3872",
     "src/Xynolog/Claims.hs": "890ec782704b0b52cec69c66b224ef8146f738759d5c757c654d6a5c7ecd0204",
     "src/Xynolog/Client.hs": "3304ad38bcdd908a6209b98ea3b59caa22340180f2b6bd9c2e0f6c90c669e9e1",
     "src/Xynolog/ClientAssertion.hs": "005c48b41c7a88d97d4ca368e705575c165bc184f10e75e2a180d42f608865dc",
@@ -733,7 +733,7 @@
     "src/Xynolog/WireJson.hs": "8846845e91145d79382f070b4a11ac9a689af34e5a44320474bc2618eb2e502b",
     "src/Xynolog/Worker.hs": "f1f1d23c8f585eec1db17aa0d9fa3ef550b4fe6af3067c42723a3a89f0dc3cdc",
     "src/Xynolog/Yield.hs": "c6b735ced9d17e2e896b6e2656d80bfccdb1e7f924089dbd1a4db1ccb4b0551c",
-    "xynolog.cabal.in": "8799ab12230c06e835bbad21256ef59256f37b74b0bc04a5a635143f0dd6c11b"
+    "xynolog.cabal.in": "1b3a6cf399ea0d87397634649e5037c840618923f1fe801f2d2c0a2015ed9ad4"
   },
   "modules": {
     "Xynolog.Annotations": {
@@ -1112,6 +1112,7 @@
         "FrameRejected": "Xynolog.Internal.Generated.Models.FrameRefusal.FrameRefusal -> Xynolog.Internal.Transport.Carried",
         "Heard": "Xynolog.Internal.Generated.Models.Delivered.Delivered payload -> Xynolog.Internal.Bus.Heard payload",
         "Refused": "Xynolog.Internal.Generated.Models.FrameRefusal.FrameRefusal -> Xynolog.Internal.Bus.Heard payload",
+        "answer": "Xynolog.Internal.Bus.Bus -> Xynolog.Channels.Operation input output failure -> Xynolog.Internal.Bus.Heard input -> (Xynolog.Internal.Generated.Models.Delivered.Delivered input -> IO (Either Xynolog.Internal.Generated.Models.CommandError.CommandError output)) -> IO ()",
         "deliveredCorrelationId": "Xynolog.Internal.Generated.Models.Delivered.Delivered p -> Maybe Data.Text.Internal.Text",
         "deliveredPayload": "Xynolog.Internal.Generated.Models.Delivered.Delivered p -> p",
         "deliveredScope": "Xynolog.Internal.Generated.Models.Delivered.Delivered p -> Maybe Xynolog.Internal.Generated.Models.ResourceId.ResourceId",
@@ -1460,6 +1461,7 @@
         "globalChannels": "[Data.Text.Internal.Text]",
         "limitsOperations": "[Xynolog.Channels.Operation Xynolog.Internal.Generated.Models.InferenceLimitsRequest.InferenceLimitsRequest Xynolog.Internal.Generated.Models.InferenceLimitsResult.InferenceLimitsResult Xynolog.Internal.Generated.Models.CommandError.CommandError]",
         "operationChannels": "Xynolog.Channels.Operation input output failure -> (Xynolog.Channels.Channel Xynolog.Channels.Global input, Xynolog.Channels.Channel Xynolog.Channels.Global output, Xynolog.Channels.Channel Xynolog.Channels.Global failure)",
+        "operationFailureNames": "Xynolog.Channels.Operation input output failure -> [Data.Text.Internal.Text]",
         "operationReplyNames": "Xynolog.Channels.Operation input output failure -> [Data.Text.Internal.Text]",
         "persistedEventPayloads": "[(Data.Text.Internal.Text, Data.Text.Internal.Text)]",
         "persistedEventTypes": "[Data.Text.Internal.Text]",
