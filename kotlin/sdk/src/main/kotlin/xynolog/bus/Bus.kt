@@ -9,9 +9,12 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.future.await
 import kotlinx.coroutines.jdk9.asPublisher
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
@@ -26,6 +29,7 @@ import xynolog.errors.TransportErrorCode
 import xynolog.errors.XynologError
 import xynolog.identifiers.ResourceId
 import xynolog.identifiers.UserId
+import xynolog.telemetry.continuing
 import xynolog.telemetry.futureOf
 import xynolog.transport.Carried
 import xynolog.transport.Events
@@ -43,8 +47,11 @@ import xynolog.types.FrameRefusal
 import xynolog.types.wireJson
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CompletionStage
 import java.util.concurrent.Flow.Publisher
+import java.util.function.Function
 import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.TimeSource
 
 /** The type of every event of the record. */
@@ -99,6 +106,9 @@ private fun <P> encoded(channel: Channel<P>, payload: P): JsonObject = wireJson.
 
 /** What is said of a payload on `channel` that has `fault`, in every SDK's words. */
 private fun notTheChannels(channel: String, fault: Fault): String = "a payload on $channel is not that channel's: ${fault.said()}"
+
+/** What is said of a frame refused in place of one on its channel, in every SDK's words. */
+private fun refusedAs(refusal: FrameRefusal): String = "a frame on ${refusal.channel} is not that channel's: ${Fault(refusal.member, refusal.reason).said()}"
 
 /**
  * Send `payload` as the request of `operation`, and wait for its reply, all
@@ -169,7 +179,7 @@ internal suspend fun resultOf(transport: Transport, operation: Operation<*, *, *
             listOf(pending.frame())
         } ?: throw timedOut()
         when (val reply = came.single() ?: throw BusRequestError(BusRequestErrorCode.Closed, "Bus closed before a reply on $result")) {
-            is Refused -> throw TransportError(TransportErrorCode.Error, "a frame on ${reply.channel} is not that channel's: ${Fault(reply.refusal.member, reply.refusal.reason).said()}")
+            is Refused -> throw TransportError(TransportErrorCode.Error, refusedAs(reply.refusal))
             is Frame -> {
                 if (reply.channel == result) return reply
                 throw answered(operation.failure, reply.payload)
@@ -193,6 +203,26 @@ private fun answered(channel: Channel<*>, failure: JsonObject): XynologError {
     val fault = asRead.fault ?: return asRead.value.jsonObject.let { read -> BusRequestError.answered(wireJson.decodeFromJsonElement(CommandError.serializer(), read).message, read) }
     return TransportError(TransportErrorCode.Error, notTheChannels(channel.name, fault))
 }
+
+/**
+ * `error` as a payload of `operation`'s failure channel, beside each member
+ * the failure names as `request` states it: null when `request` does not
+ * state one, or states one as the failure's schema does not allow it.
+ */
+private fun <F> failureOf(operation: Operation<*, *, F>, request: JsonElement?, error: CommandError): F? {
+    val named = operation.failureNames.associateWith { name -> (request as? JsonObject)?.get(name) ?: return null }
+    val failure = JsonObject(wireJson.encodeToJsonElement(CommandError.serializer(), error).jsonObject + named)
+    return reading(operation.failure.payload, operation.failure.stamps, failure, { it }) { null }
+}
+
+/**
+ * What a handler of `Bus.answer` throws to fail with `error`: it is sent on
+ * the operation's failure channel as it is.
+ */
+public class CommandFailure(
+    /** The failure, as the wire carries it. */
+    public val error: CommandError,
+) : Exception(error.message)
 
 private fun <P> delivered(frame: Frame, payload: P): Heard.Delivered<P> =
     Heard.Delivered(
@@ -330,4 +360,60 @@ public class Bus @JvmOverloads constructor(
     @JvmOverloads
     public fun <Q, R, F> requestFuture(operation: Operation<Q, R, F>, payload: Q, timeoutMs: Long = timing.busRequestTimeoutMs): CompletableFuture<R> =
         scope.futureOf { request(operation, payload, timeoutMs) }
+
+    /**
+     * Answer one request of `operation`, as a read of its request channel
+     * gives it (`frames`, or `heard` for a stream of several channels), under
+     * the request's correlation id, or none when it carried none.
+     *
+     * A request delivered as its channel's is handed to `handle`, in the trace
+     * it was delivered in. What `handle` answers with is sent on the
+     * operation's result channel. A `CommandFailure` it throws is sent on the
+     * failure channel as its `error` is; any other exception as a
+     * `CommandError` whose `message` is that exception's, and nothing else of
+     * it. Cancelled, it sends nothing. A failure states again, beside the
+     * error, each member the operation's `failureNames` names, as the request
+     * states it.
+     *
+     * A refusal in its place is never handed to `handle`. It is answered on
+     * the failure channel, saying `a frame on <channel> is not that
+     * channel's:` and its first fault, beside each member the failure names as
+     * the refused payload states it, when it carries a correlation id and the
+     * refused payload states each as the failure allows it. Otherwise nobody
+     * can be told, and it is not answered. Throws what the send of the answer
+     * throws, a refusal's answer included.
+     */
+    public suspend fun <Q, R, F> answer(operation: Operation<Q, R, F>, asked: Heard<Q>, handle: suspend (Delivered<Q>) -> R) {
+        when (asked) {
+            is Refused -> {
+                val correlationId = asked.refusal.correlationId ?: return
+                val failure = failureOf(operation, asked.refusal.payload, CommandError(message = refusedAs(asked.refusal))) ?: return
+                emit(operation.failure, failure, correlationId = correlationId)
+            }
+            is Heard.Delivered -> withContext(continuing(asked.frame.trace)) {
+                val request = asked.frame
+                val answered = try {
+                    handle(request)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (failure: CommandFailure) {
+                    return@withContext failed(operation, request, failure.error)
+                } catch (raised: Exception) {
+                    return@withContext failed(operation, request, CommandError(message = raised.message.orEmpty()))
+                }
+                emit(operation.result, answered, correlationId = request.correlationId)
+            }
+        }
+    }
+
+    /** Send `said` as `operation`'s failure of `request`, beside each member the failure names as the request states it. */
+    private suspend fun <Q, F> failed(operation: Operation<Q, *, F>, request: Delivered<Q>, said: CommandError) {
+        val failure = failureOf(operation, encoded(operation.request, request.payload), said)
+            ?: error("${operation.failure.name} names what ${operation.request.name} does not state as it allows")
+        emit(operation.failure, failure, correlationId = request.correlationId)
+    }
+
+    /** `answer`, for Java: `handle` answers as the stage it returns completes, or fails as it fails. */
+    public fun <Q, R, F> answerFuture(operation: Operation<Q, R, F>, asked: Heard<Q>, handle: Function<Delivered<Q>, CompletionStage<R>>): CompletableFuture<Unit> =
+        scope.futureOf { answer(operation, asked) { handle.apply(it).await() } }
 }

@@ -1,5 +1,6 @@
 package xynolog.bus
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -50,6 +51,8 @@ import xynolog.transport.Watched
 import xynolog.types.AnchoredTextAnswer
 import xynolog.types.BrowseProfilesRequest
 import xynolog.types.BusPingMessage
+import xynolog.types.CommandError
+import xynolog.types.CommandErrorCode
 import xynolog.types.ConformanceCase
 import xynolog.types.ConformanceStepBackend
 import xynolog.types.ConformanceStepBackendBackend
@@ -67,6 +70,7 @@ import xynolog.types.JobCompleteCommand
 import xynolog.types.TraceCarrier
 import xynolog.types.wireJson
 import java.util.concurrent.CompletableFuture
+import java.util.concurrent.TimeUnit
 import kotlin.io.path.readText
 
 private fun json(text: String): JsonObject = Json.parseToJsonElement(text).jsonObject
@@ -378,6 +382,41 @@ class BusTest {
         frames.close()
         assertEquals(0, wire.holds[ONE])
         assertEquals(emptyList<Heard<*>>(), withTimeout(5_000) { frames.toList() })
+    }
+
+    @Test
+    fun anAnswerFailsWithTheErrorItsSendFailsWithAndAFailingHandlerAnswersNothingElse() = runBlocking {
+        val wire = Wire(emptySet())
+        wire.answer = { throw TransportError(TransportErrorCode.Unavailable, "the gateway went away") }
+        val request = heard(Channels.FRAME_ADD_ENTITY_TYPE, Frame("frame:add-entity-type", json("""{"tag":"Person"}"""), "c-1"))
+        val unsent = assertThrows(TransportError::class.java) { runBlocking { Bus(wire, ClientTiming()).answer(ADD, request) { EmptyObject } } }
+        assertEquals("the gateway went away", unsent.message)
+        // The send failed once, and was not answered again as the handler's failure.
+        assertEquals(listOf("frame:entity-type-add-ok"), wire.emitted.map { it.channel })
+    }
+
+    @Test
+    fun javaAnswersByAFutureWithAResultOrACommandFailure() {
+        val wire = Wire(emptySet())
+        val bus = Bus(wire, ClientTiming())
+        val request = heard(Channels.FRAME_ADD_ENTITY_TYPE, Frame("frame:add-entity-type", json("""{"tag":"Person"}"""), "c-1"))
+        bus.answerFuture(ADD, request) { CompletableFuture.completedFuture(EmptyObject) }.get(5, TimeUnit.SECONDS)
+        bus.answerFuture(ADD, request) { CompletableFuture.failedFuture<EmptyObject>(CommandFailure(CommandError(code = CommandErrorCode.NotFound, message = "no such type"))) }.get(5, TimeUnit.SECONDS)
+        assertEquals(
+            listOf(
+                Emitted("frame:entity-type-add-ok", json("{}"), null, "c-1"),
+                Emitted("frame:entity-type-add-failed", json("""{"code":"not-found","message":"no such type"}"""), null, "c-1"),
+            ),
+            wire.emitted,
+        )
+    }
+
+    @Test
+    fun anAnswerWhoseHandlerIsCancelledSendsNothing() = runBlocking {
+        val wire = Wire(emptySet())
+        val request = heard(Channels.FRAME_ADD_ENTITY_TYPE, Frame("frame:add-entity-type", json("""{"tag":"Person"}"""), "c-1"))
+        assertThrows(CancellationException::class.java) { runBlocking { Bus(wire, ClientTiming()).answer(ADD, request) { throw CancellationException("given up") } } }
+        assertEquals(emptyList<Emitted>(), wire.emitted)
     }
 
     @Test
