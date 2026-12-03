@@ -63,11 +63,17 @@ the coming release's, and gathers its changes as they land.
   engine, the jobs the worker claims and its vitals, with times at the
   millisecond.
 - `Route::path_for(resource_id)` fills a gateway route's path for a resource.
-- `bus.questions::<R>()`: the side of an operation a service answers. Each
-  `Question<R>` holds the request as it was asked, and `answer` sends its
-  result or failure, typed by the operation, under the asker's correlation id.
-  A request that is not the operation's is refused, and its asker is told why
-  on the failure channel when the request states what the failure carries.
+- `bus.answer::<R, _>(asked, handle)`, Protocol's `wire.answer`: the side of
+  an operation a service answers, held by `bus/answer-cases.json`. `asked` is
+  what `heard::<R>` gives, a request or the refusal in its place. A request is
+  handed to `handle` in the trace it was delivered in; what `handle` answers
+  with goes on the result channel, and what it fails with, a `HandlerError`,
+  on the failure channel: a `CommandError` as it is, any other error as a
+  `CommandError` with its message. A failure states again what its operation's
+  `FAILURE_NAMES` name, as the request states them. A refusal is answered
+  with its first fault when it carries a correlation id and states what the
+  failure names. What is sent carries the request's correlation id, and
+  `answer` fails with the send's error.
 - `xynolog::control`: the launcher's control API, from
   `control/methods.json`. Each method and notification is a marker whose
   associated types are what it carries (`LauncherAbout`, `RootsInit`,
