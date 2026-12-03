@@ -113,9 +113,12 @@ let readings (reg : R.t) =
                          ( "carried",
                            C.Is
                              ( C.Call
-                                 ( Name "Bus.HeardOf",
+                                 ( Name "Bus.Heard",
                                    [ t ],
-                                   [ Arg (Name "carried") ] ),
+                                   [
+                                     Arg (Name (member (Registry.name c)));
+                                     Arg (Name "carried");
+                                   ] ),
                                C.Member_type
                                  (C.Generic ("Heard", [ t ]), "Delivered") ) )
                      ))

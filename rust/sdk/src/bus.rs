@@ -367,6 +367,36 @@ fn not_the_channels(fault: Fault, frame: Frame) -> FrameRefusal {
     }
 }
 
+/// What a typed read of the channel `C` gives for `carried`, one thing its
+/// transport carried: a frame, its payload decoded, or the refusal of one
+/// whose payload is not the channel's; and a frame the transport refused, its
+/// refusal as it came. A program that reads several channels as one stream,
+/// in the order they were delivered, reads each frame as its channel's with
+/// it.
+///
+/// # Errors
+///
+/// `TransportError` (`error`) for what was carried on another channel: a
+/// typed read of `C` is never given it.
+pub fn heard<C: Channel>(
+    carried: Result<Frame, FrameRefusal>,
+) -> Result<Result<Delivered<C::Payload>, FrameRefusal>, TransportError> {
+    let channel = match &carried {
+        Ok(frame) => &frame.bus_frame.channel,
+        Err(refusal) => &refusal.channel,
+    };
+    if channel != C::NAME {
+        return Err(TransportError::without_response(
+            format!("a frame on {channel} read as one on {}", C::NAME),
+            TransportErrorCode::Error,
+        ));
+    }
+    Ok(match carried {
+        Ok(frame) => delivered::<C, _>(frame, not_the_channels),
+        Err(refusal) => Err(refusal),
+    })
+}
+
 /// The frames of the channel `C`, each with its payload decoded, out of the
 /// frames `F` gives: a transport's (`Frames`), or a client's own bus's
 /// (`crate::event_bus::BusFrames`).

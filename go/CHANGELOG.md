@@ -85,6 +85,11 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** the SDK takes protocol#156: `Decoded` is `Heard`, Protocol's
+  `bus.heard`, as every SDK names it. It is what a typed read of a channel
+  gives for one frame its transport carried, or the refusal given in a
+  frame's place; what names another channel is a `*TransportError` coded
+  `error`, as it was.
 - **Breaking:** the SDK takes protocol#154: every number `WireJSON` writes
   is written as ECMA-262's Number::toString writes the double nearest it,
   including one the SDK kept as the text it was read as: a union's member, a

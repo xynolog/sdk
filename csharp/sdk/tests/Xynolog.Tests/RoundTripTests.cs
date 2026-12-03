@@ -141,7 +141,8 @@ public sealed class RoundTripTests
             JsonElement wire;
             try
             {
-                wire = JsonSerializer.SerializeToElement(Activator.CreateInstance(type), type);
+                // An unset model is refused when it is written, or what it writes is no value the table admits.
+                wire = Required.Held(WireJson.SchemaOf(type), JsonSerializer.SerializeToElement(Activator.CreateInstance(type), type));
             }
             catch (JsonException)
             {
@@ -186,7 +187,7 @@ public sealed class RoundTripTests
         var copy = payload.DeepClone();
         if (copy is JsonObject members)
         {
-            foreach (var name in members.Select(member => member.Key).Where(name => name.StartsWith('_') && !WireJson.Declares(schema, name)).ToArray())
+            foreach (var name in members.Select(member => member.Key).Where(name => name.StartsWith('_') && !Required.Declares(schema, name)).ToArray())
             {
                 members.Remove(name);
             }

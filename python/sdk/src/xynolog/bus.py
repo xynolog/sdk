@@ -56,7 +56,7 @@ from xynolog.transport import ConnectionState, Frame, ResourceHold, Transport
 from xynolog.types import CommandError, Delivered, Fault, FrameRefusal
 from xynolog.watched import NeverReached, reached
 
-__all__ = ["Bus", "Heard", "Typed", "decoded", "reply_channels_for", "request"]
+__all__ = ["Bus", "Heard", "Typed", "decoded", "heard", "reply_channels_for", "request"]
 
 _FAILURE: Final = TypeAdapter[dict[str, JsonValue]](dict[str, JsonValue])
 
@@ -229,11 +229,15 @@ def heard[P: WireModel](channel: Channel[P] | ScopedChannel[P, WireModel], carri
 
     A frame, its payload as `channel` types it; the refusal of one whose
     payload is not that channel's, its fault named within `payload`; and
-    the transport's refusal of a frame, as it is.
+    the transport's refusal of a frame, as it is. A program that reads
+    several channels as one stream, in the order they were delivered (a
+    transport's `bridge_into`), reads each frame as its channel's with it.
 
-    The package's own, and no part of what this module offers: it is not in
-    `__all__`. A follower reads several channels as one, in order.
+    Raises `TransportError`, coded `error`, for what was carried on another
+    channel: a typed read of `channel` is never given it.
     """
+    if carried.channel != channel.name:
+        raise TransportError("error", f"a frame on {carried.channel} read as one on {channel.name}")
     if isinstance(carried, FrameRefusal):
         return carried
     read = _read(channel, carried)

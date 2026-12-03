@@ -14,6 +14,12 @@ the coming release's, and gathers its changes as they land.
   or names one the text has not, fails its type check:
   `archivistMessagesRefusalsUnassignedJob({ channel, jobId, resourceId })`.
   An event file's number is written in the table's `digits`.
+- `@xynolog/core` exports `heard(channel, frame)`, Protocol's `bus.heard`
+  (protocol#156): what a typed read of `channel` gives for one frame its
+  transport carried. A program that reads several channels as one stream, in
+  the order they were delivered, reads each frame as its channel's with it.
+  A refusal that names another channel throws a `TransportError` coded
+  `error`.
 - `@xynolog/core` exports `PERSISTED_EVENT_PAYLOADS`: each persisted event
   type and the component schema of the payload it carries, as the other
   SDKs offer a recorded event's payload by its channel.

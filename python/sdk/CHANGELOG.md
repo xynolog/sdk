@@ -15,6 +15,12 @@ the coming release's, and gathers its changes as they land.
   `archivist_messages_refusals_unassigned_job(channel=..., job_id=...,
   resource_id=...)`. An event file's number is written in the table's
   `digits`.
+- `xynolog.bus.heard(channel, carried)` is public, Protocol's `bus.heard`
+  (protocol#156): what a typed read of `channel` gives for one thing its
+  transport carried. A program that reads several channels as one stream, in
+  the order they were delivered, reads each frame as its channel's with it.
+  What was carried on another channel raises `TransportError`, coded
+  `error`.
 - `xynolog.namespaces._surface`: a protocol per namespace, generated from
   Protocol's `client/surface.json` (`FrameNamespace`, `BrowseNamespace`, …),
   a method per row taking the row's parameters and giving what its shape

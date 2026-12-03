@@ -186,12 +186,13 @@ func Published[P any](ctx context.Context, b *EventBus, c bus.Global[P]) iter.Se
 	return typed[P](b.FramesOn(ctx, c.Channel(), nil))
 }
 
-// Decoded is a frame read as a frame of c, its payload decoded: how a reader
-// of several channels at once (FramesAmong) reads each frame and the refusal
-// given in a frame's place, by its channel. A frame of another channel is a
-// *TransportError saying so; a frame refused, and one whose payload is not
-// c's, is its *api.FrameRefusal.
-func Decoded[P any](c bus.Global[P], frame Frame, refused error) (api.Delivered[P], error) {
+// Heard is what a typed read of c gives for one frame its transport carried,
+// or the refusal given in a frame's place: the frame, its payload decoded, or
+// the *api.FrameRefusal of a frame refused or of one whose payload is not c's.
+// A reader of several channels as one, in the order they were delivered
+// (FramesAmong), reads each frame as its channel's with it. What was carried
+// on another channel is a *TransportError, coded error, saying so.
+func Heard[P any](c bus.Global[P], frame Frame, refused error) (api.Delivered[P], error) {
 	if frame.Channel != c.Channel() {
 		return api.Delivered[P]{}, transportErrorWithoutResponse(fmt.Sprintf("a frame on %s read as one on %s", frame.Channel, c.Channel()), api.TransportErrorCodeError)
 	}

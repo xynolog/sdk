@@ -47,7 +47,7 @@ public sealed class UnionTests
         Assert.IsType<AnchoredTextAnswer.ExtractionDeclined>(Answer("{\"kind\":\"declined\",\"declined\":\"encrypted\"}"));
         Assert.Contains("declined", Assert.Throws<JsonException>(() => Answer("{\"kind\":\"declined\"}")).Message);
         Assert.Equal(
-            "a AnchoredTextAnswer states a `kind` that is one of `extracted`, `declined`, `not-yet`, `no-map`, `unknown`",
+            "a AnchoredTextAnswer where it has no `text`",
             Assert.Throws<JsonException>(() => Answer("{\"kind\":\"later\"}")).Message);
     }
 
@@ -61,7 +61,7 @@ public sealed class UnionTests
         };
         Assert.Equal(wire, JsonSerializer.Serialize(refused));
         Assert.Equal(refused, JsonSerializer.Deserialize<JobEvent<MarkJobCompleteCommand>>(wire));
-        Assert.StartsWith("JobEvent.data.member: missing required", Assert.Throws<JsonException>(() =>
+        Assert.Equal("a JobEvent where it has no `data.member`", Assert.Throws<JsonException>(() =>
             JsonSerializer.Deserialize<JobEvent<MarkJobCompleteCommand>>("{\"kind\":\"refused\",\"data\":{\"channel\":\"job:complete\"}}")).Message);
     }
 
@@ -70,7 +70,7 @@ public sealed class UnionTests
     {
         Assert.Null(Signature.Member(Json("\"text\""), AnchoredTextAnswer.Members));
         Assert.Equal(
-            "a JobStoredProgress that is none of its members",
+            "a JobStoredProgress where it is malformed",
             Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<JobStoredProgress>("\"text\"")).Message);
     }
 

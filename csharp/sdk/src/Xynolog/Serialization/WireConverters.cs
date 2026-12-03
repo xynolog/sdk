@@ -66,7 +66,7 @@ internal sealed class WireConstantAttribute(object value) : JsonConverterAttribu
 /// <summary>
 /// A model read from and written to its schema's object. What each property is comes from its declaration:
 /// one with no setter is the schema's constant, a <c>required</c> one must be present (and is null only where its type admits null), and any other is absent when null.
-/// The model is validated against its schema, named as the type is, and its members are written in the order they are declared, its schema's order,
+/// The model is held to the Required table as its schema, named as the type is (<see cref="Required.Held"/>), and its members are written in the order they are declared, its schema's order,
 /// each number among them as <see cref="WireNumberConverter"/> writes it.
 /// </summary>
 internal sealed class WireObjectConverter<T> : JsonConverter<T>
@@ -92,8 +92,7 @@ internal sealed class WireObjectConverter<T> : JsonConverter<T>
     public override T Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options)
     {
         using var document = JsonDocument.ParseValue(ref reader);
-        var root = document.RootElement;
-        WireJson.Validate(Schema, root);
+        var root = Required.Held(Schema, document.RootElement);
         var model = Activator.CreateInstance(typeof(T)) as T ?? throw new JsonException("Cannot make a " + Schema + ".");
         foreach (var member in Members)
         {
@@ -122,7 +121,7 @@ internal sealed class WireObjectConverter<T> : JsonConverter<T>
                 fields.Add(pair.Name, pair.Value);
             }
         }
-        WireJson.WriteObject(writer, Schema, fields);
+        WireJson.WriteObject(writer, fields);
     }
 
     private enum Kind
@@ -174,6 +173,11 @@ internal sealed class WireObjectConverter<T> : JsonConverter<T>
                     }
                     break;
                 case Kind.Constant:
+                    var constant = JsonSerializer.SerializeToElement(Property.GetValue(model), Property.PropertyType, options);
+                    if (!root.TryGetProperty(Wire, out var stated) || !JsonElement.DeepEquals(stated, constant))
+                    {
+                        throw new JsonException(Schema + "." + Wire + " is not " + constant.GetRawText() + ".");
+                    }
                     break;
             }
         }
@@ -181,7 +185,7 @@ internal sealed class WireObjectConverter<T> : JsonConverter<T>
         internal void Write(object model, Dictionary<string, JsonElement> fields, JsonSerializerOptions options)
         {
             var value = Property.GetValue(model);
-            if (value is JsonElement { ValueKind: JsonValueKind.Undefined })
+            if (value is JsonElement { ValueKind: JsonValueKind.Undefined } || (Kind == Kind.Required && value is null))
             {
                 throw new JsonException(Schema + "." + Wire + " is unset.");
             }
@@ -204,8 +208,8 @@ internal sealed class WireObjectConverter<T> : JsonConverter<T>
 }
 
 /// <summary>
-/// A union read as the one member whose signature admits the value (<see cref="Signature.Member"/>), validated against
-/// that member's schema, and written as the member it holds. A value one member names but does not admit is refused as
+/// A union held to the Required table as its schema (<see cref="Required.Held"/>), read as the one member whose
+/// signature admits the value (<see cref="Signature.Member"/>), and written as the member it holds. A value one member names but does not admit is refused as
 /// that member says, and one none names is refused. Its cases are the records nested in it, one per member, each
 /// holding its member as <c>Value</c>, given in the members' order, and its <c>Members</c> each one's signatures. A
 /// generic union names its cases unbound, each read as the case of the union's own type arguments, and each case is its
@@ -238,9 +242,8 @@ internal sealed class WireUnionConverter<T> : JsonConverter<T>
     public override T Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options)
     {
         using var document = JsonDocument.ParseValue(ref reader);
-        var root = document.RootElement;
+        var root = Required.Held(Schema, document.RootElement);
         var (at, admitted) = Signature.Member(root, Members) ?? throw new JsonException(Signature.NoneOf(Schema, Members));
-        WireJson.ValidateMember(Schema, at, root);
         var held = cases[at];
         var value = WireJson.Read(root, Holds ? ValueOf(held).PropertyType : held, options);
         if (!admitted)
@@ -395,7 +398,7 @@ internal sealed class WireCarriedConverter : JsonConverter<JsonElement>
 
 /// <summary>
 /// A model that holds one value of another type, its <c>Value</c>, read from and written as that value.
-/// The value is validated against the model's schema, named as the type is.
+/// The value is held to the Required table as the model's schema, named as the type is (<see cref="Required.Held"/>).
 /// </summary>
 internal sealed class WireValueConverter<T> : JsonConverter<T>
     where T : class
@@ -409,8 +412,7 @@ internal sealed class WireValueConverter<T> : JsonConverter<T>
     public override T Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options)
     {
         using var document = JsonDocument.ParseValue(ref reader);
-        var root = document.RootElement;
-        WireJson.Validate(Schema, root);
+        var root = Required.Held(Schema, document.RootElement);
         return (T)Made.Invoke([WireJson.Read(root, Value.PropertyType, options)]);
     }
 
@@ -433,14 +435,13 @@ internal sealed class WireEnumConverter<T> : JsonConverter<T>
     public override T Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options)
     {
         using var document = JsonDocument.ParseValue(ref reader);
-        var root = document.RootElement;
-        WireJson.Validate(Schema, root);
-        return Constant(root.GetString());
+        var root = Required.Held(Schema, document.RootElement);
+        return root.ValueKind == JsonValueKind.String ? Constant(root.GetString()) : throw new JsonException("a " + Schema + " is a text");
     }
 
     public override void Write(Utf8JsonWriter writer, T value, JsonSerializerOptions options) => writer.WriteStringValue(Wire(value));
 
-    /// <summary>A member's name of a map keyed by the enumeration, which the map's schema validates.</summary>
+    /// <summary>A member's name of a map keyed by the enumeration, which the table holds to the map's names.</summary>
     public override T ReadAsPropertyName(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options) => Constant(reader.GetString());
 
     public override void WriteAsPropertyName(Utf8JsonWriter writer, T value, JsonSerializerOptions options) => writer.WritePropertyName(Wire(value));

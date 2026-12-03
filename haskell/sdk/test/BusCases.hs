@@ -4,7 +4,7 @@ module BusCases (busCases) where
 
 import Control.Concurrent.Async (async, cancel, wait)
 import Control.Concurrent.STM
-import Control.Exception (AsyncException (UserInterrupt), bracket, finally, throwIO, try)
+import Control.Exception (AsyncException (UserInterrupt), bracket, evaluate, finally, throwIO, try)
 import Control.Monad (forM_, unless)
 import Data.Aeson (Value (..), eitherDecodeStrict', parseJSON, toJSON)
 import Data.Aeson.Key qualified as Key
@@ -78,7 +78,7 @@ requestOptions clock waits = do
 -- read with.
 busCases :: FilePath -> FrameAddEntityTypeCommand -> BrowseResourceRequest -> Value -> [(Maybe Text.Text, Code.BusRequestCode, Maybe Text.Text)] -> IO ()
 busCases root command browse event failureRows = do
-  result <- timeout 10000000 (requests command >> requestFailures command browse failureRows >> jobCancelOutcomes root >> scopesAndFrames event >> lifecycle >> keptForFirstReader >> contextCases command)
+  result <- timeout 10000000 (requests command >> requestFailures command browse failureRows >> jobCancelOutcomes root >> scopesAndFrames event >> heardCases >> lifecycle >> keptForFirstReader >> contextCases command)
   require "typed bus liveness deadline expired" (result == Just ())
   putStrLn "PASS typed bus attachment, correlation, deadlines, scopes, identity, traces and disposal"
 
@@ -348,6 +348,43 @@ requests command = do
     require "closing during emit did not report closed" (fmap busRequestErrorCode (either Just (const Nothing) outcome) == Just Code.BusRequestClosed)
     cleanup <- atomically (tryTakeTMVar released)
     require "closing left the request's emit running" (cleanup == Just ())
+
+-- | What a typed read of a channel gives for each thing its transport carried: a frame, a frame whose
+-- payload is not the channel's, and a frame its transport refused; and what was carried on another
+-- channel is never read as the channel's.
+heardCases :: IO ()
+heardCases = do
+  resource <- either (ioError . userError) pure (mkResourceId "res-1")
+  let focus = channelName BeckonFocus
+      refusal =
+        Bus.FrameRefusal
+          { Bus.frameRefusalChannel = focus,
+            Bus.frameRefusalMember = "correlationId",
+            Bus.frameRefusalReason = FrameRefusalReasonMalformed,
+            Bus.frameRefusalPayload = Nothing,
+            Bus.frameRefusalScope = Nothing,
+            Bus.frameRefusalCorrelationId = Nothing
+          }
+      carried =
+        [ Transport.Arrived (Transport.Frame (BusFrame focus (Just "c-1") (body (Object (KM.fromList [("resourceId", String "res-1")]))) Nothing) Nothing),
+          Transport.Arrived (Transport.Frame (BusFrame focus Nothing (body (Object (KM.fromList [("resourceId", Number 1998)]))) Nothing) Nothing),
+          Transport.FrameRejected refusal
+        ]
+  case map (Bus.heard BeckonFocus) carried of
+    [Bus.Heard delivered, Bus.Refused unread, Bus.Refused refused] -> do
+      require "heard lost the frame's payload" (Bus.deliveredPayload delivered == BeckonFocusEvent Nothing resource)
+      require "heard lost the frame's correlation id" (Bus.deliveredCorrelationId delivered == Just "c-1")
+      require "heard named another fault" (Bus.frameRefusalMember unread == "payload.resourceId" && Bus.frameRefusalReason unread == FrameRefusalReasonMalformed)
+      require "heard changed the transport's refusal" (refused == refusal)
+    _ -> ioError (userError "heard did not give what a typed read of its channel gives")
+  forM_ carried $ \one -> do
+    elsewhere <- try (evaluate (Bus.heard BrowseResourceFailed one)) :: IO (Either TransportError (Bus.Heard CommandError))
+    case elsewhere of
+      Left failure ->
+        require
+          "another channel's frame failed in other words"
+          (transportErrorCode failure == Code.TransportError && transportErrorMessage failure == "a frame on beckon:focus read as one on browse:resource-failed")
+      Right _ -> ioError (userError "heard read another channel's frame as its own")
 
 scopesAndFrames :: Value -> IO ()
 scopesAndFrames event = rig (const (pure Nothing)) (pure ()) $ \transport input -> do

@@ -61,7 +61,7 @@ func (u *BeckonStateUnit) focus(annotationID api.AnnotationId) {
 func (u *BeckonStateUnit) heard(frame xynolog.Frame, refused error) {
 	switch frame.Channel {
 	case bus.BeckonHover.Channel():
-		hover, err := xynolog.Decoded(bus.BeckonHover, frame, refused)
+		hover, err := xynolog.Heard(bus.BeckonHover, frame, refused)
 		if err != nil {
 			return
 		}
@@ -73,7 +73,7 @@ func (u *BeckonStateUnit) heard(frame xynolog.Frame, refused error) {
 		u.hovered.Set(hovered)
 		_ = xynolog.Publish(u.client.Bus, bus.BeckonSparkle, api.BeckonSparkleEvent{AnnotationId: hovered}, api.Envelope{})
 	case bus.BrowseClick.Channel():
-		click, err := xynolog.Decoded(bus.BrowseClick, frame, refused)
+		click, err := xynolog.Heard(bus.BrowseClick, frame, refused)
 		if err == nil {
 			u.focus(click.Payload.AnnotationId)
 		}
