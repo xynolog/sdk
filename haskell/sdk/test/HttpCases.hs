@@ -233,9 +233,12 @@ httpCases root fixtures = do
       let busOptions = Bus.BusOptions (Retry.retryNow time) (Retry.retryWaitUntil time) (UUID.toText <$> fresh)
       client <- Client.newClient (Http.transport http) (Http.content http) (Just (Http.gateway http)) busOptions Settings.protocolClientTiming Settings.protocolTransportTiming Nothing
       let contents = Client.content client
-          fromFixture name = case Map.lookup name fixtures of
-            Nothing -> error ("test fixture missing: " ++ Text.unpack name)
-            Just value -> case fromJSON value of Error reason -> error reason; Success answer -> answer
+          decoded value = case fromJSON value of Error reason -> error reason; Success answer -> answer
+          fromFixture name = maybe (error ("test fixture missing: " ++ Text.unpack name)) decoded (Map.lookup name fixtures)
+          -- An upload's metadata is the upload without its file.
+          uploadMetadata = case Map.lookup "ResourceUpload" fixtures of
+            Just (Object upload) -> decoded (Object (KM.delete "file" upload))
+            _ -> error "test fixture missing: ResourceUpload"
       resource <- either (ioError . userError) pure (mkResourceId "download")
       ( do
           atomically (State.current (Client.state client) >>= check . (== Transport.ConnectionStateOpen))
@@ -445,7 +448,7 @@ httpCases root fixtures = do
           opens <- newIORef (0 :: Int)
           progress <- newIORef []
           let metadata =
-                (fromFixture "ResourceUploadMetadata")
+                uploadMetadata
                   { resourceUploadMetadataName = "upload λ\".txt",
                     resourceUploadMetadataFormat = "text/plain",
                     resourceUploadMetadataStorageUri = "local",

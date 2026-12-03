@@ -355,47 +355,6 @@ let normalize ids ~find schema =
   in
   (expand schema).whole []
 
-(* Each schema [find] names, by its name, with every [allOf] in it merged:
-   what each node holds is merged first, then the node's own [allOf], each
-   part that refers to a schema given that schema merged, and then what that
-   merge makes, which states a property two parts state differently as the
-   [allOf] of both. [referenced] is the name of the schema a reference names.
-   A schema whose merge needs its own is refused: written merged, it would
-   never end. *)
-let everywhere ids ~referenced ~find =
-  let written = Hashtbl.create 64 in
-  let rec named within name =
-    match Hashtbl.find_opt written name with
-    | Some s -> Ok s
-    | None ->
-        let* () =
-          if List.mem name within then
-            Error ("recursive schema intersection: " ^ name)
-          else Ok ()
-        in
-        let* s = find name in
-        let* s = merged (name :: within) s in
-        Hashtbl.replace written name s;
-        Ok s
-  and merged within = function
-    | Schema.Boolean_schema _ as b -> Ok b
-    | Schema l -> (
-        let each l =
-          Result.map
-            (fun l -> Schema.Schema l)
-            (Schema.traverse (merged within) l)
-        in
-        let* s = each l in
-        match s with
-        | Schema { all_of = Some _; _ } ->
-            let* l =
-              normalize ids ~find:(fun r -> named within (referenced r)) s
-            in
-            each l
-        | s -> Ok s)
-  in
-  named []
-
 (* A schema that closes what it composes ([unevaluatedProperties]), as the
    one object it means: what its [$ref] and its [allOf] merge to, with its own
    keywords on top. Every member they state is one it evaluates, so over the
@@ -497,20 +456,6 @@ let several_types_throughout : Schema.t -> Schema.t =
 let names_keys = function
   | Some (Schema.Schema l) -> Schema.keywords l = [ "$ref" ]
   | _ -> false
-
-(* What [shape_only] drops of a schema that a validator reads: each keyword,
-   at any place. *)
-let rec dropped = function
-  | Schema.Boolean_schema _ -> []
-  | Schema.Schema l ->
-      List.filter
-        (fun k ->
-          List.mem k [ "not"; "minProperties" ]
-          || (k = "propertyNames" && not (names_keys l.property_names)))
-        (Schema.keywords l)
-      @ (if only_constraints l l.one_of then [ "oneOf" ] else [])
-      @ (if only_constraints l l.any_of then [ "anyOf" ] else [])
-      @ List.concat_map dropped (Schema.children l)
 
 let shape_only : Schema.t -> Schema.t =
   Schema.cata

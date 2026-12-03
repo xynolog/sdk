@@ -1,8 +1,7 @@
 (* What the Haskell SDK's models come with: Xynolog.Types, which exports every
-   model module; the schemas the SDK validates against at run time, each
-   without what only describes it; the carried tables' values; and the
-   dispatcher the round-trip tests decode and encode each model's examples
-   by, and what each union's members admit. *)
+   model module; the carried tables' values; and the dispatcher the
+   round-trip tests decode and encode each model's examples by, what each
+   union's members admit, and which models hold members they do not name. *)
 
 module H = Haskell_syntax
 
@@ -38,86 +37,6 @@ let rec value : Yojson.Safe.t -> H.expr = function
   | `Bool b -> Apply (Name "Bool", [ Name (if b then "True" else "False") ])
   | `Null -> Name "Null"
   | `Intlit _ -> invalid_arg "Companions: no JSON value of this kind"
-
-(* [schema] with each text of a vocabulary of errors/codes.json
-   ([x-xynolog-codes]) stated as an enumeration of its codes, which the
-   runtime form of a schema leaves out: the code types the models read it as
-   hold it to no other, as the required table does. One that also allows
-   null is either null or one of the codes. *)
-let coded (vocabularies : Error_codes.Table.vocabulary list) =
-  Schema.cata
-    ~boolean:(fun b -> Schema.Boolean_schema b)
-    ~schema:(fun (layer : Schema.schema) ->
-      match layer.codes with
-      | None -> Schema.Schema layer
-      | Some members -> (
-          match Error_codes.Table.enum vocabularies members with
-          | Error member ->
-              invalid_arg
-                ("Companions: errors/codes.json has no vocabulary " ^ member)
-          | Ok codes -> (
-              let enum = Some codes in
-              match layer.type_ with
-              | Some [ Schema.String ] -> Schema.Schema { layer with enum }
-              | Some [ Schema.String; Schema.Null ] ->
-                  Schema.Schema
-                    {
-                      layer with
-                      type_ = None;
-                      one_of =
-                        Some
-                          [
-                            Schema.Schema
-                              { Schema.empty with type_ = Some [ Schema.Null ] };
-                            Schema.Schema
-                              {
-                                Schema.empty with
-                                type_ = Some [ Schema.String ];
-                                enum;
-                              };
-                          ];
-                    }
-              | _ ->
-                  invalid_arg
-                    ("Companions: a code of " ^ String.concat ", " members
-                   ^ " is neither text nor text or null"))))
-
-let schemas_module ~banner ~vocabularies definitions =
-  let body =
-    [
-      H.value "schemas" (T_name "Schemas")
-        (Apply
-           ( Name "Map.fromList",
-             [
-               List
-                 (List.map
-                    (fun (name, schema) ->
-                      H.Tuple
-                        [
-                          Str name;
-                          value (Schema.runtime (coded vocabularies schema));
-                        ])
-                    definitions);
-             ] ));
-    ]
-  in
-  let used = H.uses body in
-  {
-    H.banner;
-    extensions = [ "OverloadedStrings" ];
-    name = "Xynolog.Internal.Generated.Schemas";
-    imports =
-      [
-        H.import "Data.Aeson" ~items:[ All "Value" ];
-        H.import "Data.Aeson.KeyMap" ~qualified:"KM";
-      ]
-      @ [ H.import "Data.Map.Strict" ~qualified:"Map" ]
-      @ (if List.mem "V.fromList" used.values then
-           [ H.import "Data.Vector" ~qualified:"V" ]
-         else [])
-      @ [ H.import "Xynolog.Internal.Schema" ~items:[ Plain "Schemas" ] ];
-    body;
-  }
 
 (* A module of carried tables ([Carried_tables.modules]): each table's rows as
    its type's value, and every table's path with its value as JSON, which the
@@ -337,9 +256,9 @@ let union_members unions =
          clauses = [ { patterns = []; body = List listed } ];
        })
 
-(* The round trip of each of [names] by its type, and [headers], the schemas
-   only a route's required header names, which no type holds. *)
-let round_trip_module ~banner ~enumerations ~unions ~headers names =
+(* The round trip of each of [names] by its type, and [holding], the models
+   that hold the members they do not name. *)
+let round_trip_module ~banner ~enumerations ~unions ~holding names =
   let ( let* ) = Result.bind in
   let* members = union_members unions in
   Ok
@@ -421,7 +340,7 @@ let round_trip_module ~banner ~enumerations ~unions ~headers names =
             };
           enumeration_cases enumerations;
           members;
-          H.value "headerSchemas" (T_list (T_name "Text"))
-            (List (List.map (fun name -> H.Str name) headers));
+          H.value "holdingUnnamed" (T_list (T_name "Text"))
+            (List (List.map (fun name -> H.Str name) holding));
         ];
     }

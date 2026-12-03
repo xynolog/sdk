@@ -322,12 +322,12 @@ writes:
   a model of every schema it reads or writes, from the gateway's components,
   the client registry's records, the stored session's, the HTTP routes'
   bodies and the bus's envelopes, each `allOf` merged into one object, a
-  module per cycle of references, with `Xynolog.Types`, the schemas it
-  validates against, each `allOf` in them merged, and the round trips its
-  tests drive; its HTTP routes and
+  module per cycle of references, with `Xynolog.Types` and the round trips
+  its tests drive; its HTTP routes and
   what a refused credential is, from the reference transport; its
   transport's facts, from `TRANSPORT-HTTP.md`; its bus's channels and
-  operations, with each operation's failure; the worker's channels, each
+  operations, with each operation's failure and what its reply states
+  beside its response; the worker's channels, each
   constant of `client/surface.json` that names them, as the
   `worker-channels` group resolves it; the facts of tables no group
   writes for it; and its manifest, with the repository's `LICENSE`. A
@@ -341,8 +341,7 @@ writes:
 - `csharp-sdk`: the C# SDK's models of the component schemas, of the
   schemas it reads beside them and of the records Protocol states in its
   tables (`Table_records`), each with its converter
-  (`Csharp_sdk.Models`), every schema they are made from as the SDK
-  validates a value against it, the code each of the wire's failure codes
+  (`Csharp_sdk.Models`), the code each of the wire's failure codes
   becomes, and the tables the SDK reads as Protocol writes them. The `bus`,
   `required`, `unicode-case`, `identifiers` and `option-defaults` groups
   each write the C# SDK's file of their own table. `Csharp_syntax` is the

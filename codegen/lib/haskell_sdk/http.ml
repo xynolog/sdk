@@ -21,16 +21,13 @@ type route = {
   output_media : string option;  (** None when the success has no content. *)
   status : string;
   authenticated : bool;
-  headers : (string * string) list;  (** Each header, and its schema's name. *)
+  headers : string list;  (** Each header it requires, by name. *)
 }
 
 type t = {
   routes : route list;
   schemas : (string * Schema.t) list;
       (** What the routes state in place, by the names the models give them. *)
-  headers : (string * Schema.t) list;
-      (** Each required header's schema, by the name its route holds it to:
-          validated, never typed, since no caller constructs a header. *)
 }
 
 let refused message = Error message
@@ -141,17 +138,10 @@ let routes ~prefix ~no_content (spec : Spec.t) (document : Openapi.document) =
                           [ (constructor ^ "Request", schema) ] ))
             in
             let headers =
-              List.concat
-                (List.mapi
-                   (fun i (p : Openapi.parameter) ->
-                     if p.in_ = Header && p.required then
-                       [
-                         ( p.name,
-                           constructor ^ "Header" ^ string_of_int i,
-                           p.schema );
-                       ]
-                     else [])
-                   (Option.value operation.parameters ~default:[]))
+              List.filter_map
+                (fun (p : Openapi.parameter) ->
+                  if p.in_ = Header && p.required then Some p.name else None)
+                (Option.value operation.parameters ~default:[])
             in
             Ok
               ( {
@@ -165,26 +155,19 @@ let routes ~prefix ~no_content (spec : Spec.t) (document : Openapi.document) =
                   output_media = media;
                   status;
                   authenticated;
-                  headers = List.map (fun (h, n, _) -> (h, n)) headers;
+                  headers;
                 },
-                extra @ request_extra,
-                List.map (fun (_, n, s) -> (n, s)) headers ))
+                extra @ request_extra ))
           operations)
       (List.sort
          (fun (a, _) (b, _) -> String.compare a b)
          document.Openapi.paths)
   in
   let rows = List.concat rows in
-  let names = List.map (fun (r, _, _) -> r.constructor) rows in
+  let names = List.map (fun (r, _) -> r.constructor) rows in
   if List.length (List.sort_uniq String.compare names) <> List.length names then
     refused "HTTP constructor collision"
-  else
-    Ok
-      {
-        routes = List.map (fun (r, _, _) -> r) rows;
-        schemas = List.concat_map (fun (_, s, _) -> s) rows;
-        headers = List.concat_map (fun (_, _, h) -> h) rows;
-      }
+  else Ok { routes = List.map fst rows; schemas = List.concat_map snd rows }
 
 (* What a route table is declared as: its GADT, and the functions that give
    each route's facts, named [lower] and the fact. *)
@@ -248,10 +231,9 @@ let headed table routes =
     dispatch table "Authenticated" (text "Bool") routes (fun r ->
         Name (if r.authenticated then "True" else "False"));
     dispatch table "RequiredHeaders"
-      (H.T_list (T_tuple [ text "ByteString"; text "Text" ]))
+      (H.T_list (text "ByteString"))
       routes
-      (fun r ->
-        List (List.map (fun (h, n) -> H.Tuple [ Str h; Str n ]) r.headers));
+      (fun r -> List (List.map (fun h -> H.Str h) r.headers));
   ]
 
 let routes_module ~banner ~name body routes =
