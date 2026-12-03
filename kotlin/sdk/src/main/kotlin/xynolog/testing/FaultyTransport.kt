@@ -28,6 +28,7 @@ import xynolog.transport.Events
 import xynolog.transport.Frame
 import xynolog.transport.FrameSink
 import xynolog.transport.PendingReply
+import xynolog.transport.Refused
 import xynolog.transport.ReplyRouter
 import xynolog.transport.ResourceHold
 import xynolog.transport.Transport
@@ -86,8 +87,13 @@ public fun retryKeyOf(channel: String, payload: JsonObject): String =
  * scope whose channel it names, and a frame on a resource's scope while the
  * scope is held, on a channel a scope carries (`RESOURCE_SCOPED_CHANNELS`).
  * That holds of a frame sent through it, which comes back to it, of each
- * reply, and of what a test delivers. Its replies arrive, and a delayed one
- * waits, on `context`, under the job `context` has when it has one.
+ * reply, and of what a test delivers. Each frame it carries arrives as a
+ * frame the HTTP transport reads arrives: its arrival is marked in the trace
+ * it was sent under (`Telemetry.received`), a reply's in none, and it is
+ * delivered in the trace that returns. So a job a claim is answered with is in
+ * the trace its reply's arrival began when the installed tracer records that
+ * span, as it is over the wire (WORKER-CONTRACT T1). Its replies arrive, and a
+ * delayed one waits, on `context`, under the job `context` has when it has one.
  */
 public class FaultyTransport @JvmOverloads constructor(
     private val channels: Collection<String>,
@@ -130,11 +136,22 @@ public class FaultyTransport @JvmOverloads constructor(
     /** Change the connection's state, as a wire would. */
     public fun setState(state: ConnectionState): Unit = connection.set(state)
 
-    /** Deliver a frame, or a frame's refusal, as a gateway would: it arrives when the stream carries it. */
+    /**
+     * Deliver a frame, or a frame's refusal, as a gateway would: it arrives
+     * when the stream carries it. A frame's `trace` is the one it was sent
+     * under. Its arrival is marked as the HTTP transport marks it
+     * (`Telemetry.received`), and it is delivered in the trace that returns: a
+     * frame sent under none is in the trace its arrival began when the
+     * installed tracer records it.
+     */
     public fun deliver(carried: Carried) {
         if (!carries(carried)) return
-        router.route(carried)
-        hub.deliver(carried, null)
+        val arrived = when (carried) {
+            is Frame -> carried.copy(trace = Telemetry.received(carried.channel, carried.scope, carried.trace))
+            is Refused -> carried
+        }
+        router.route(arrived)
+        hub.deliver(arrived, null)
     }
 
     /** Whether the stream carries `carried`: on no scope, a channel it names; on a scope, one held and a channel a scope carries. */

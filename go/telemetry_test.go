@@ -10,25 +10,23 @@ package xynolog
 
 import (
 	"context"
-	"crypto/rand"
 	"encoding/json"
 	"fmt"
 	"iter"
 	"net/http"
 	"reflect"
 	"strings"
-	"sync"
 	"testing"
 	"time"
 
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/propagation"
 	"go.opentelemetry.io/otel/trace"
-	"go.opentelemetry.io/otel/trace/embedded"
 	"go.opentelemetry.io/otel/trace/noop"
 
 	"github.com/xynolog/sdk/go/api"
 	"github.com/xynolog/sdk/go/bus"
+	"github.com/xynolog/sdk/go/internal/sampling"
 	"github.com/xynolog/sdk/go/internal/wiretrace"
 )
 
@@ -156,8 +154,8 @@ func TestACarriedTraceIsContinuedWithNoW3CPropagatorInstalled(t *testing.T) {
 	focus := bus.BeckonFocus.Channel()
 	for _, propagator := range eachPropagator[1:] {
 		propagating(t, propagator)
-		tracer := &samplingTracer{samples: true}
-		tracing(t, samplingProvider{tracer: tracer})
+		tracer := &sampling.Tracer{Samples: true}
+		tracing(t, tracer.Provider())
 		continued := Continuing(context.Background(), sent)
 		parent := trace.SpanContextFromContext(continued)
 		if !parent.IsRemote() || traceparentOf(parent) != aTraceparent || parent.TraceState().String() != aTracestate {
@@ -166,11 +164,11 @@ func TestACarriedTraceIsContinuedWithNoW3CPropagatorInstalled(t *testing.T) {
 		_, work := otel.Tracer("test").Start(continued, "work")
 		work.End()
 		begun := work.SpanContext()
-		if begun.TraceID() != parent.TraceID() || begun.SpanID() == parent.SpanID() || len(tracer.rootsNamed("work")) != 0 {
-			t.Errorf("propagating with %T: a span started continuing %s is %s, and the tracer began %v", propagator, aTraceparent, traceparentOf(begun), tracer.rootsNamed("work"))
+		if begun.TraceID() != parent.TraceID() || begun.SpanID() == parent.SpanID() || len(tracer.RootsNamed("work")) != 0 {
+			t.Errorf("propagating with %T: a span started continuing %s is %s, and the tracer began %v", propagator, aTraceparent, traceparentOf(begun), tracer.RootsNamed("work"))
 		}
-		got := received(focus, nil, sent)
-		arrivals := tracer.rootsNamed(spanBusRecv.named(focus))
+		got := Received(focus, nil, sent)
+		arrivals := tracer.RootsNamed(spanBusRecv.named(focus))
 		if got == nil || len(arrivals) != 0 {
 			t.Fatalf("propagating with %T: a frame sent under %s is read in %+v, and the tracer began %v", propagator, aTraceparent, got, arrivals)
 		}
@@ -189,8 +187,8 @@ func TestACarriedTraceWhoseArrivalSpanIsDroppedIsDeliveredAsItCame(t *testing.T)
 	sent := &api.TraceCarrier{Traceparent: "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-00", Tracestate: &tracestate}
 	for _, propagator := range eachPropagator {
 		propagating(t, propagator)
-		tracing(t, samplingProvider{tracer: &samplingTracer{samples: true}})
-		if got := received(bus.BeckonFocus.Channel(), nil, sent); !reflect.DeepEqual(got, sent) {
+		tracing(t, (&sampling.Tracer{Samples: true}).Provider())
+		if got := Received(bus.BeckonFocus.Channel(), nil, sent); !reflect.DeepEqual(got, sent) {
 			t.Errorf("propagating with %T: a frame sent under %+v, whose arrival span was dropped, is delivered in %+v", propagator, sent, got)
 		}
 	}
@@ -228,84 +226,12 @@ func TestWithNoProviderAFrameIsContinuedInTheTraceItBrought(t *testing.T) {
 		t.Fatal(err)
 	}
 	sent := aTrace()
-	if got := received(bus.Channel("beckon:focus"), &scope, sent); !reflect.DeepEqual(got, sent) {
+	if got := Received(bus.Channel("beckon:focus"), &scope, sent); !reflect.DeepEqual(got, sent) {
 		t.Fatalf("a frame sent under %+v is continued in %+v", sent, got)
 	}
-	if got := received(bus.Channel("beckon:focus"), nil, nil); got != nil {
+	if got := Received(bus.Channel("beckon:focus"), nil, nil); got != nil {
 		t.Fatalf("a frame sent under no trace is continued in %+v", got)
 	}
-}
-
-// samplingTracer is a tracer an application installs, cut down to what the
-// SDK asks of one: a span it starts continues its parent's trace, and a root
-// begins a trace of its own, sampled as its sampler, which samples every
-// trace or none, says. A span is recorded when it is sampled, and dropped
-// when it is not. It keeps each root it began.
-type samplingTracer struct {
-	embedded.Tracer
-	samples bool
-	mu      sync.Mutex
-	roots   []begunRoot
-}
-
-// begunRoot is a root span a samplingTracer began: its name and its trace.
-type begunRoot struct {
-	name  string
-	begun trace.SpanContext
-}
-
-// samplingProvider is the provider whose every tracer is its samplingTracer.
-type samplingProvider struct {
-	embedded.TracerProvider
-	tracer *samplingTracer
-}
-
-func (p samplingProvider) Tracer(string, ...trace.TracerOption) trace.Tracer { return p.tracer }
-
-func (s *samplingTracer) Start(ctx context.Context, name string, options ...trace.SpanStartOption) (context.Context, trace.Span) {
-	config := trace.NewSpanStartConfig(options...)
-	parent := trace.SpanContextFromContext(ctx)
-	var traceID trace.TraceID
-	var spanID trace.SpanID
-	_, _ = rand.Read(spanID[:])
-	flags := trace.TraceFlags(0)
-	if parent.IsValid() && !config.NewRoot() {
-		traceID, flags = parent.TraceID(), parent.TraceFlags()
-	} else {
-		_, _ = rand.Read(traceID[:])
-		if s.samples {
-			flags = trace.FlagsSampled
-		}
-	}
-	begun := trace.NewSpanContext(trace.SpanContextConfig{TraceID: traceID, SpanID: spanID, TraceFlags: flags})
-	if !parent.IsValid() || config.NewRoot() {
-		s.mu.Lock()
-		s.roots = append(s.roots, begunRoot{name: name, begun: begun})
-		s.mu.Unlock()
-	}
-	span := sampledSpan{trace.SpanFromContext(trace.ContextWithSpanContext(ctx, begun))}
-	return trace.ContextWithSpan(ctx, span), span
-}
-
-// sampledSpan is a span a samplingTracer began: recorded when its sampler
-// sampled it, and dropped otherwise.
-type sampledSpan struct {
-	trace.Span
-}
-
-func (s sampledSpan) IsRecording() bool { return s.SpanContext().IsSampled() }
-
-// rootsNamed is each root the tracer began under name, so far.
-func (s *samplingTracer) rootsNamed(name string) []begunRoot {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	var named []begunRoot
-	for _, root := range s.roots {
-		if root.name == name {
-			named = append(named, root)
-		}
-	}
-	return named
 }
 
 // tracing installs tracer as the process's for the test, as an application
@@ -325,7 +251,7 @@ func traceparentOf(begun trace.SpanContext) string {
 // trace has ids of its own and is written unsampled: nothing recorded it.
 func TestWithNoTracerAJobsFreshTraceIsWrittenUnsampled(t *testing.T) {
 	tracing(t, noop.NewTracerProvider())
-	if got := received(bus.JobClaim.Replies().Result, nil, nil); got != nil {
+	if got := Received(bus.JobClaim.Replies().Result, nil, nil); got != nil {
 		t.Fatalf("with no tracer, a reply that brought no trace is read in %+v", got)
 	}
 	seen := map[string]bool{}
@@ -362,10 +288,10 @@ func TestAFrameThatBroughtNoTraceIsInItsArrivalsSpanOnlyWhenTheInstalledTracerRe
 		for _, propagator := range eachPropagator {
 			propagating(t, propagator)
 			for _, samples := range []bool{true, false} {
-				tracer := &samplingTracer{samples: samples}
-				tracing(t, samplingProvider{tracer: tracer})
-				got := received(channel, nil, nil)
-				roots := tracer.rootsNamed(spanBusRecv.named(channel))
+				tracer := &sampling.Tracer{Samples: samples}
+				tracing(t, tracer.Provider())
+				got := Received(channel, nil, nil)
+				roots := tracer.RootsNamed(spanBusRecv.named(channel))
 				if len(roots) != 1 {
 					t.Fatalf("%s, propagating with %T, sampling %v: the tracer began %v", channel, propagator, samples, roots)
 				}
@@ -375,7 +301,7 @@ func TestAFrameThatBroughtNoTraceIsInItsArrivalsSpanOnlyWhenTheInstalledTracerRe
 					}
 					continue
 				}
-				if got == nil || got.Traceparent != traceparentOf(roots[0].begun) || got.Tracestate != nil || !strings.HasSuffix(got.Traceparent, "-01") {
+				if got == nil || got.Traceparent != traceparentOf(roots[0].Begun) || got.Tracestate != nil || !strings.HasSuffix(got.Traceparent, "-01") {
 					t.Errorf("%s, propagating with %T: a frame whose arrival span was recorded is read in %+v, and the tracer began %v", channel, propagator, got, roots)
 				}
 			}
@@ -423,16 +349,16 @@ func TestATracelessFrameIsDeliveredInItsArrivalsTraceOnlyWhenTheInstalledTracerR
 	defer stopFocus()
 	until(t, "the stream to open", func() bool { return transport.State().Value() == api.ConnectionStateOpen })
 
-	recording, dropping := &samplingTracer{samples: true}, &samplingTracer{samples: false}
+	recording, dropping := &sampling.Tracer{Samples: true}, &sampling.Tracer{Samples: false}
 	for at, setup := range []struct {
 		name     string
 		provider trace.TracerProvider
 		// began is the tracer installed, nil for none.
-		began *samplingTracer
+		began *sampling.Tracer
 	}{
 		{"with no tracer installed", noop.NewTracerProvider(), nil},
-		{"with a tracer that records the arrival span", samplingProvider{tracer: recording}, recording},
-		{"with a sampler that drops the arrival span", samplingProvider{tracer: dropping}, dropping},
+		{"with a tracer that records the arrival span", recording.Provider(), recording},
+		{"with a sampler that drops the arrival span", dropping.Provider(), dropping},
 	} {
 		tracing(t, setup.provider)
 		gateway.sendData(fmt.Sprintf("traceless-%d", at), line)
@@ -446,12 +372,12 @@ func TestATracelessFrameIsDeliveredInItsArrivalsTraceOnlyWhenTheInstalledTracerR
 		}
 		var want *api.TraceCarrier
 		if setup.began != nil {
-			roots := setup.began.rootsNamed(spanBusRecv.named(focus))
+			roots := setup.began.RootsNamed(spanBusRecv.named(focus))
 			if len(roots) != 1 {
 				t.Fatalf("%s: the tracer began %v", setup.name, roots)
 			}
-			if setup.began.samples {
-				want = &api.TraceCarrier{Traceparent: traceparentOf(roots[0].begun)}
+			if setup.began.Samples {
+				want = &api.TraceCarrier{Traceparent: traceparentOf(roots[0].Begun)}
 			}
 		}
 		if !reflect.DeepEqual(frame.Trace, want) {

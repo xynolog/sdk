@@ -479,7 +479,7 @@ func (s *stream) frame(conn uint64, id string, hasID bool, data string) {
 	}
 	payload, sentUnder := withoutTrace(frame.Payload)
 	frame.Payload = payload
-	frame.Trace = received(frame.Channel, frame.Scope, sentUnder)
+	frame.Trace = Received(frame.Channel, frame.Scope, sentUnder)
 	// A payload the line refuses is still delivered.
 	if err := busLogReceived(string(frame.Channel), payload, frame.Envelope, frame.Trace); err != nil {
 		s.shared.failures.Report(transportErrorWithoutResponse(fmt.Sprintf("the stream carried a payload on %s the bus log refuses: %v", frame.Channel, err), api.TransportErrorCodeError))

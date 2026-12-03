@@ -14,6 +14,11 @@ the coming release's, and gathers its changes as they land.
   prompt asks a model for, by the prompt's name (`score`,
   `reference-suggestions`), as it is sent: the schema's body, without its
   `$schema` and `$id`.
+- `Received`, which marks a frame's arrival as a transport marks each frame
+  it receives (a `bus.recv:{channel}` span in the trace it was sent under, a
+  root of its own for one sent under none), and returns the trace the frame
+  is delivered in. The SDK's transport and `xynologtest.FaultyTransport`
+  both mark arrival by it.
 - `api.JobEventKind`, Protocol's kinds of a delegation's event. A
   `JobEvent`'s JSON names its kind by it.
 - A type for ten of Protocol's tables that no service keeps, each typed by
@@ -801,6 +806,12 @@ the coming release's, and gathers its changes as they land.
 
 ### Fixed
 
+- `xynologtest.FaultyTransport` marks each frame it carries as the SDK's
+  transport does (`Received`), and delivers it in the trace that returns. A
+  reply, sent in no trace, is in the trace its arrival began when the
+  installed tracer records it, so a job held over the double is in that
+  trace, and a parent-based sampler records what is done for it. It was
+  delivered in no trace, and the job held in an unsampled one of its own.
 - With the bus log on, a frame whose payload holds what JSON has no text
   for, a number past the greatest double, is written no line: the refusal
   is told to `Failures` as a `*TransportError` coded error, "the stream

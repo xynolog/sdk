@@ -72,10 +72,11 @@ the coming release's, and gathers its changes as they land.
 - `stored_session_of(client_id, issuer, tokens)` in `xynolog-http-transport`:
   the session a completed sign-in keeps.
 - A held job's `accepted()`: whether a filter it was claimed with accepts it.
-- `xynolog_telemetry::table` names each span, metric and attribute key of
-  the SDK telemetry table (`SPAN_CONTENT_GET`, `METRIC_XYNOLOG_BUS_SENT`,
+- `telemetry::table` names each span, metric and attribute key of the SDK
+  telemetry table (`SPAN_CONTENT_GET`, `METRIC_XYNOLOG_BUS_SENT`,
   `ATTR_RESOURCE_ID`, …, and `CHANNEL`, what stands for the channel in a
-  span's name), and the crate's spans and count are named by them.
+  span's name), and the spans and count of `telemetry::bus_recv` and of
+  `xynolog-telemetry` are named by them.
 - `errors::CONTROL_RPC_*`, each code of `control/rpc-codes.json`, and
   `ControlErrorCode::rpc` and `retryable`: the JSON-RPC code each control
   error code is answered with, and whether a request it failed is worth
@@ -99,6 +100,17 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** `testing::FaultyTransport` marks each frame's arrival as
+  the HTTP transport does, and delivers it in the trace that marking
+  answers. A reply, sent under none, is in the trace its
+  `bus.recv:{channel}` span began when the installed tracer records it, so
+  a job held over the double is in that trace, and a parent-based sampler
+  records what is done for it. It was delivered in no trace, and the job
+  held in an unsampled one of its own. So that the double and the transport
+  mark it with one function, `bus_recv` and `on_the_bus` move from
+  `xynolog_telemetry` to the SDK's new `telemetry` module
+  (`xynolog::telemetry::bus_recv`, `xynolog::telemetry::on_the_bus`), with
+  the table's names and `telemetry::SCOPE`, the instrumentation scope.
 - **Breaking:** the SDK takes protocol#150, which states the bus log's ops as
   an enum. `ServiceTelemetryLogLinesBusOpsItem` is that enum, generated with
   the other Protocol types, and the log-lines table's `bus.ops` holds it,

@@ -9,13 +9,18 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"iter"
 	"reflect"
 	"slices"
 	"testing"
 
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/trace/noop"
+
 	xynolog "github.com/xynolog/sdk/go"
 	"github.com/xynolog/sdk/go/api"
 	"github.com/xynolog/sdk/go/bus"
+	"github.com/xynolog/sdk/go/internal/sampling"
 	"github.com/xynolog/sdk/go/internal/timing"
 	"github.com/xynolog/sdk/go/xynologtest"
 )
@@ -167,5 +172,58 @@ func TestARequestComesBackBeforeItsReplyAndNoneTheWireRejects(t *testing.T) {
 	}
 	if len(listener.refused) != 0 {
 		t.Errorf("refused %v", listener.refused)
+	}
+}
+
+// A job a claim over the double is handed, in a reply of no trace, is in the
+// trace that reply's arrival began, as it is over the wire (WORKER-CONTRACT
+// T1): the double marks the arrival as a transport does, as a root of its
+// own, never a child of the claim's emit. So the installed tracer's sampler,
+// parent-based as OpenTelemetry's default is, records what is done for the
+// job.
+func TestAJobHeldOverTheDoubleIsInItsRepliesArrivalsTraceAndWhatIsDoneForItIsRecorded(t *testing.T) {
+	tracer := &sampling.Tracer{Samples: true}
+	otel.SetTracerProvider(tracer.Provider())
+	t.Cleanup(func() { otel.SetTracerProvider(noop.NewTracerProvider()) })
+
+	transport := xynologtest.NewFaultyTransport(xynologtest.FaultyConfig{Channels: xynolog.JobClaimChannels})
+	defer transport.Close()
+	transport.QueueReply(bus.JobClaim.Request().Channel(), json.RawMessage(`{"status":"running","metadata":{"id":"job-1","type":"mark",`+
+		`"userId":"did:web:example.org:users:alice","created":"2026-10-01T00:00:00.000Z","retryCount":0,"maxRetries":1},`+
+		`"params":{"resourceId":"res-1","motivation":"highlighting"},"startedAt":"2026-10-01T00:00:01.000Z","progress":{}}`))
+	client := xynologtest.NewTestClient(xynologtest.TestClientConfig{Transport: transport, Timing: xynolog.DefaultClientTiming()}).Client
+	defer client.Close()
+	var marks []api.JobFilter
+	if err := json.Unmarshal([]byte(`[{"jobType":"mark","params":{"motivation":"highlighting"}}]`), &marks); err != nil {
+		t.Fatal(err)
+	}
+	claims := client.Job.Claim(api.ClaimOptions{Accepts: marks})
+	defer claims.Close()
+	next, stop := iter.Pull2(claims.All())
+	defer stop()
+	job, err, more := next()
+	if !more || err != nil {
+		t.Fatalf("no job was held: %v", err)
+	}
+
+	arrivals := tracer.Named("bus.recv:" + string(bus.JobClaim.Replies().Result))
+	if len(arrivals) != 1 {
+		t.Fatalf("the reply's arrival was marked by %+v", arrivals)
+	}
+	arrival := arrivals[0]
+	if arrival.Parent.IsValid() || !arrival.Begun.IsSampled() {
+		t.Fatalf("the reply's arrival is marked under %+v, in %+v: not a sampled root", arrival.Parent, arrival.Begun)
+	}
+	in := "00-" + arrival.Begun.TraceID().String() + "-" + arrival.Begun.SpanID().String() + "-" + arrival.Begun.TraceFlags().String()
+	held := job.Trace()
+	if held.Traceparent != in || held.Tracestate != nil {
+		t.Fatalf("the job is held in %+v, not its reply's arrival's %s", held, in)
+	}
+
+	_, work := otel.Tracer("worker").Start(xynolog.Continuing(context.Background(), &held), "work")
+	work.End()
+	worked := tracer.Named("work")
+	if len(worked) != 1 || worked[0].Parent.SpanID() != arrival.Begun.SpanID() || worked[0].Parent.TraceID() != arrival.Begun.TraceID() || !work.IsRecording() {
+		t.Fatalf("what was done for the job, %+v, is not recorded as the arrival's child", worked)
 	}
 }

@@ -202,8 +202,12 @@ export {
   type BusLogTag,
   type PayloadBusOp,
 } from './bus-log';
-// The trace work runs in, which `@xynolog/observability` answers once loaded.
-export { setActiveTraceProvider } from './active-trace';
+// The trace work runs in, and a frame's arrival, which `@xynolog/observability` answers once loaded.
+export {
+  setActiveTraceProvider,
+  setArrivalMarker,
+  type ArrivalMarker,
+} from './active-trace';
 
 // The annotation builders: what a worker turns a model's words into
 // annotations with. Every SDK has the three, and

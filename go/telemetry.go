@@ -75,7 +75,7 @@ func Continuing(ctx context.Context, trace *api.TraceCarrier) context.Context {
 
 // freshTrace is a trace begun for a job whose reply carried none and was read
 // in none, which is so when no tracer is installed to record the reply's
-// arrival span, or its sampler dropped that span (received): its ids are
+// arrival span, or its sampler dropped that span (Received): its ids are
 // drawn here from a cryptographic source, never the dropped span's, and it is
 // written unsampled, as the flag says the caller may have recorded it and
 // nothing did.
@@ -155,14 +155,16 @@ func emitting(ctx context.Context, channel bus.Channel, scope *api.ResourceId) (
 	return startSpan(ctx, spanBusEmit, spanBusEmit.named(channel), attributes...)
 }
 
-// received marks a frame's arrival, in the trace it was sent under, and is
-// the trace the work done for the frame continues: the arrival's span when
-// the installed tracer records it, and otherwise the trace the frame brought,
-// as it brought it, which is none for a frame sent under none. A frame sent
-// under none is marked by a root of its own. With no tracer installed, or a
-// sampler that dropped the span, the span's ids are never handed on
+// Received marks a frame's arrival, in the trace it was sent under, as a
+// transport marks each frame it receives, and is the trace the work done for
+// the frame continues, which the transport delivers it in (Frame.Trace): the
+// arrival's span when the installed tracer records it, and otherwise the
+// trace the frame brought, as it brought it, which is none for a frame sent
+// under none. A frame sent under none is marked by a root of its own, never a
+// child of the span current where it is received. With no tracer installed,
+// or a sampler that dropped the span, the span's ids are never handed on
 // (EVENT-BUS § Trace context on a relayed frame).
-func received(channel bus.Channel, scope *api.ResourceId, sentUnder *api.TraceCarrier) *api.TraceCarrier {
+func Received(channel bus.Channel, scope *api.ResourceId, sentUnder *api.TraceCarrier) *api.TraceCarrier {
 	_, span := startSpan(Continuing(context.Background(), sentUnder), spanBusRecv, spanBusRecv.named(channel), onTheBus(channel, scope)...)
 	defer span.End()
 	if !span.IsRecording() {
