@@ -1414,15 +1414,18 @@ extension InstalledTelemetry {
     #expect(exported.named(claimedRecvSpan).isEmpty, "\(exported.named(claimedRecvSpan))")
   }
 
-  // WORKER-CONTRACT T1: the testing kit's transport, as Go's, Python's and Rust's, delivers a
-  // claim's reply in no trace and begins no span for it, so the job it hands over is in a fresh
-  // trace begun through no tracer, unsampled (`-00`), even under a tracer that records every span,
-  // and no `bus.recv:job:claimed` span is begun for it.
-  @Test func aJobOverTheTestingKitsTransportIsInAFreshUnsampledTraceAndNoRecvSpan() async throws {
+  // WORKER-CONTRACT T1 and Protocol's telemetry table: the testing kit's transport marks a claim's
+  // reply's arrival as the HTTP transport does, in one `bus.recv:job:claimed` span. A reply sent
+  // under no trace is received in a root, and the job it hands over is in that span's trace, so a
+  // parent-based sampler, as a deployment's is, records what is done for the job.
+  @Test func aJobOverTheTestingKitsTransportIsInItsRepliesRecvSpanAndWhatIsDoneForItIsRecorded()
+    async throws
+  {
     let exported = RecordedSpans()
-    let traces = TracerProviderBuilder().with(sampler: Samplers.alwaysOn).add(
-      spanProcessor: SimpleSpanProcessor(spanExporter: exported)
-    ).build()
+    let traces = TracerProviderBuilder().with(
+      sampler: Samplers.parentBased(root: Samplers.alwaysOn)
+    )
+    .add(spanProcessor: SimpleSpanProcessor(spanExporter: exported)).build()
     OpenTelemetry.registerTracerProvider(tracerProvider: traces)
     defer {
       traces.shutdown()
@@ -1446,9 +1449,25 @@ extension InstalledTelemetry {
     }
     let job = try #require(try await withinTestDeadline { await reading.value })
     await claims.stop()
+    let work = await continuing(job.trace) {
+      traces.get(instrumentationName: "a worker").spanBuilder(spanName: "the job's work")
+        .startSpan()
+    }
+    work.end()
     traces.forceFlush()
-    try expectFreshUnsampled(job.trace)
-    #expect(exported.named(claimedRecvSpan).isEmpty, "\(exported.named(claimedRecvSpan))")
+    // The provider is the process's, so other tests' recv spans are exported here too.
+    let jobTraceId = try #require(job.trace.traceparent.split(separator: "-").dropFirst().first)
+    let received = exported.named(claimedRecvSpan).filter { $0.traceId.hexString == jobTraceId }
+    #expect(received.count == 1, "\(received.map(\.spanId))")
+    let arrival = try #require(received.first)
+    #expect(arrival.parentSpanId == nil, "a reply sent under no trace is received in a root")
+    #expect(arrival.traceFlags.sampled)
+    #expect(
+      job.trace.traceparent == "00-\(arrival.traceId.hexString)-\(arrival.spanId.hexString)-01")
+    let worked = try #require(
+      exported.named("the job's work").first { $0.traceId == arrival.traceId },
+      "what was done for the job was not recorded")
+    #expect(worked.parentSpanId == arrival.spanId)
   }
 }
 
@@ -1774,55 +1793,60 @@ private func heardOverScripted(
 
 // EVENT-BUS § Trace context on a relayed frame: a scripted transport delivers what is emitted
 // through it as a gateway relays it, to a stream that names its channel, in the trace it was sent
-// under, written as W3C trace context; one on a channel its stream does not name reaches nobody.
-@Test func aScriptedTransportDeliversWhatIsEmittedThroughItInTheTraceItWasSentUnder() async throws {
-  let focus: [String: JSONValue] = ["resourceId": .string("res-1")]
-  let given = [Channels.beckonFocus.name]
-  let transport = ScriptedTransport(channels: given)
-  let heard = try await heardOverScripted(transport, reading: given) {
-    let reached = try await transport.emit(
-      channel: Channels.beckonFocus.name, payload: focus, scope: nil, correlationId: nil,
-      trace: sentTrace)
-    #expect(reached == 1)
-    _ = try await transport.emit(
-      channel: Channels.beckonHover.name, payload: ["annotationId": .string("ann-1")], scope: nil,
-      correlationId: nil, trace: sentTrace)
-    _ = try await transport.emit(
-      channel: Channels.beckonFocus.name, payload: focus, scope: nil, correlationId: "c-1",
-      trace: nil)
-  }
-  #expect(
-    heard == [
-      ReceivedFrame(channel: Channels.beckonFocus.name, payload: focus, trace: sentTrace),
-      ReceivedFrame(channel: Channels.beckonFocus.name, correlationId: "c-1", payload: focus),
-    ])
-}
-
-// A scripted transport delivers a request, in the trace it was sent under, before its reply, as a
-// gateway relays it; a request the wire rejects never reaches the gateway, and is not delivered.
-@Test func aScriptedTransportDeliversARequestBeforeItsReplyAndNoneTheWireRejects() async throws {
-  let operation = Operations.browseKbRequested
-  let given = [operation.request.name, operation.result.name, operation.failure.name]
-  let kb: JSONValue = .object(["name": .string("KB"), "domain": .string("example.org")])
-  let answer: [String: JSONValue] = ["response": kb]
-  let transport = ScriptedTransport(
-    channels: given, schedule: [.deliver, .rejectEmit], respond: { _, _ in answer })
-  let heard = try await heardOverScripted(transport, reading: given) {
-    _ = try await transport.request(
-      operation: operation.request.name, payload: [:], trace: sentTrace, enqueued: nil)
-    await #expect(throws: BusRequestError.self) {
-      try await transport.request(
-        operation: operation.request.name, payload: [:], trace: sentTrace, enqueued: nil)
+// under, written as W3C trace context, as the HTTP transport delivers a frame with no tracer
+// installed; one on a channel its stream does not name reaches nobody.
+extension InstalledTelemetry {
+  @Test func aScriptedTransportDeliversWhatIsEmittedThroughItInTheTraceItWasSentUnder() async throws
+  {
+    let focus: [String: JSONValue] = ["resourceId": .string("res-1")]
+    let given = [Channels.beckonFocus.name]
+    let transport = ScriptedTransport(channels: given)
+    let heard = try await heardOverScripted(transport, reading: given) {
+      let reached = try await transport.emit(
+        channel: Channels.beckonFocus.name, payload: focus, scope: nil, correlationId: nil,
+        trace: sentTrace)
+      #expect(reached == 1)
+      _ = try await transport.emit(
+        channel: Channels.beckonHover.name, payload: ["annotationId": .string("ann-1")], scope: nil,
+        correlationId: nil, trace: sentTrace)
+      _ = try await transport.emit(
+        channel: Channels.beckonFocus.name, payload: focus, scope: nil, correlationId: "c-1",
+        trace: nil)
     }
+    #expect(
+      heard == [
+        ReceivedFrame(channel: Channels.beckonFocus.name, payload: focus, trace: sentTrace),
+        ReceivedFrame(channel: Channels.beckonFocus.name, correlationId: "c-1", payload: focus),
+      ])
   }
-  #expect(transport.requestLog.map(\.action) == [.deliver, .rejectEmit])
-  let asked = try #require(transport.requestLog.first?.correlationId)
-  #expect(
-    heard == [
-      ReceivedFrame(
-        channel: operation.request.name, correlationId: asked, payload: [:], trace: sentTrace),
-      ReceivedFrame(channel: operation.result.name, correlationId: asked, payload: answer),
-    ])
+
+  // A scripted transport delivers a request, in the trace it was sent under, before its reply, as a
+  // gateway relays it, with no tracer installed; a request the wire rejects never reaches the
+  // gateway, and is not delivered.
+  @Test func aScriptedTransportDeliversARequestBeforeItsReplyAndNoneTheWireRejects() async throws {
+    let operation = Operations.browseKbRequested
+    let given = [operation.request.name, operation.result.name, operation.failure.name]
+    let kb: JSONValue = .object(["name": .string("KB"), "domain": .string("example.org")])
+    let answer: [String: JSONValue] = ["response": kb]
+    let transport = ScriptedTransport(
+      channels: given, schedule: [.deliver, .rejectEmit], respond: { _, _ in answer })
+    let heard = try await heardOverScripted(transport, reading: given) {
+      _ = try await transport.request(
+        operation: operation.request.name, payload: [:], trace: sentTrace, enqueued: nil)
+      await #expect(throws: BusRequestError.self) {
+        try await transport.request(
+          operation: operation.request.name, payload: [:], trace: sentTrace, enqueued: nil)
+      }
+    }
+    #expect(transport.requestLog.map(\.action) == [.deliver, .rejectEmit])
+    let asked = try #require(transport.requestLog.first?.correlationId)
+    #expect(
+      heard == [
+        ReceivedFrame(
+          channel: operation.request.name, correlationId: asked, payload: [:], trace: sentTrace),
+        ReceivedFrame(channel: operation.result.name, correlationId: asked, payload: answer),
+      ])
+  }
 }
 
 /// A trace a frame is sent under, as a test states it, and the trace a frame sent under it is

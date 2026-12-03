@@ -1,6 +1,6 @@
 //! A process that installed its own OpenTelemetry. Every row of the SDK
 //! telemetry table (protocol/specs/src/sdk-telemetry/telemetry.json) is what one of
-//! this crate's functions records, of the row's kind and with its attributes,
+//! this crate's functions, or the SDK's `bus_recv`, records, of the row's kind and with its attributes,
 //! and nothing else is recorded under a row's name: a row added to the table
 //! with no function here fails this. It installs no propagator: a trace
 //! travels as W3C trace context all the same. Its own binary, because what
@@ -12,12 +12,13 @@ use opentelemetry_sdk::metrics::data::{AggregatedMetrics, MetricData};
 use opentelemetry_sdk::metrics::{InMemoryMetricExporter, SdkMeterProvider};
 use opentelemetry_sdk::trace::{InMemorySpanExporter, SdkTracerProvider, SpanData};
 use serde_json::Value;
+use xynolog::telemetry::bus_recv;
 use xynolog::testing::examples::assert_readme_shows;
 use xynolog::trace::{active_trace, continued, continuing};
 use xynolog::types::TraceCarrier;
 use xynolog_telemetry::{
-    bus_emit, bus_recv, content_get, content_get_anchored_text, content_get_annotations,
-    content_get_graph, content_put, in_span_now,
+    bus_emit, content_get, content_get_anchored_text, content_get_annotations, content_get_graph,
+    content_put, in_span_now,
 };
 
 /// The active span's trace id, when a span is active.

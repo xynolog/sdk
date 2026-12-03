@@ -8,6 +8,7 @@ import asyncio
 import os
 from collections.abc import AsyncGenerator, Mapping
 from contextlib import aclosing
+from dataclasses import replace
 from pathlib import Path
 from typing import Final, final, override
 
@@ -311,7 +312,10 @@ def test_what_is_only_sent_is_delivered_to_whoever_listens_and_into_a_clients_bu
         on_the_bus = client.bus.frames(BECKON_FOCUS)
         # One subscriber reached: this transport delivers what is emitted through it on a channel its stream names.
         assert await transport.emit("beckon:focus", {"resourceId": "res-1", "annotationId": "ann-1"}, scope=RESOURCE) == 1
-        assert await soon(anext(heard)) == Frame(
+        # In the trace its arrival began when the process's tracer records it, as test_telemetry holds, and in none otherwise.
+        focus = await soon(anext(heard))
+        assert isinstance(focus, Frame), focus
+        assert replace(focus, trace=None) == Frame(
             channel="beckon:focus", payload={"resourceId": "res-1", "annotationId": "ann-1"}, scope=RESOURCE
         )
         bussed = await soon(anext(on_the_bus))

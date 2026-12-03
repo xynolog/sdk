@@ -106,8 +106,8 @@ the coming release's, and gathers its changes as they land.
   are written from that table and the generated `BusOp` and `BusPart`.
 - `Xynolog.Channels.operationReplyNames`: what an operation's reply states
   beside its `response`, each a member of its request that the gateway
-  states again, generated from the bus registry as the other eight SDKs
-  generate it. `Testing.Transport` answers a scripted operation with it.
+  states again, generated from the bus registry, from which the other eight
+  SDKs derive it too. `Testing.Transport` answers a scripted operation with it.
 
 ### Changed
 
@@ -809,7 +809,7 @@ the coming release's, and gathers its changes as they land.
   `parseDiscoveryAbsentCode`.
 - The SDK no longer carries a JSON Schema of every Protocol type, nor a
   JSON-Schema validator of its own beside the Required table: it holds a
-  value to the table alone, as the other SDKs do. `Testing.Transport` reads
+  value to the table alone. `Testing.Transport` reads
   what a reply states beside its response from `operationReplyNames`, where it
   read the reply's schema. A route's required headers are named alone, where
   each named the schema only that validator held. The SDK no longer depends
@@ -817,6 +817,14 @@ the coming release's, and gathers its changes as they land.
 
 ### Fixed
 
+- `Xynolog.Testing.Transport`'s `FaultyTransport` marks each frame's arrival
+  as the HTTP transport does (`bus.recv:{channel}`, in the trace it was sent
+  under), and delivers it in that trace or, sent under none, in the one its
+  arrival began when the installed tracer records it. A reply is sent under
+  none, so a job held over the double is in its reply's arrival's trace, and
+  a parent-based sampler records what is done for it. It was delivered in no
+  trace, and the job held in an unsampled one of its own. A frame a test
+  `deliver`s is delivered in its `frameTrace`, where it was delivered in none.
 - With the bus log on, a frame whose payload holds a number past the
   greatest double has no RECV line, where its line wrote `1e+400`. Its
   refusal is reported on the transport's failures, as `TransportError` coded

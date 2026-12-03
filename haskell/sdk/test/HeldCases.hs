@@ -19,6 +19,7 @@ import Data.Aeson.KeyMap qualified as KM
 import Data.ByteString qualified as Bytes
 import Data.Char (isHexDigit)
 import Data.Foldable (toList)
+import Data.IORef (readIORef)
 import Data.Map.Strict qualified as Map
 import Data.Set qualified as Set
 import Data.Text (Text)
@@ -28,6 +29,7 @@ import OpenTelemetry.Context qualified as Context
 import OpenTelemetry.Context.ThreadLocal (getContext)
 import OpenTelemetry.Processor.Span (FlushResult (..), ShutdownResult (..), SpanProcessor (..))
 import OpenTelemetry.Propagator qualified as Propagator
+import OpenTelemetry.Trace.Core (ImmutableSpan (..), SpanHot (..))
 import OpenTelemetry.Trace.Core qualified as Trace
 import OpenTelemetry.Trace.Id qualified as Id
 import Streaming.Prelude qualified as Stream
@@ -39,6 +41,9 @@ import Xynolog.Channels qualified as Ch
 import Xynolog.ErrorCodes qualified as Code
 import Xynolog.Errors (BusRequestError (..))
 import Xynolog.Internal.Transport qualified as Internal
+import Xynolog.Retry (RetryOptions (..))
+import Xynolog.Telemetry qualified as Telemetry
+import Xynolog.Testing.Transport qualified as Faulty
 import Xynolog.Timing (errorsKeptForFirstReaderCount)
 import Xynolog.Timing.Settings qualified as Settings
 import Xynolog.Transport qualified as Transport
@@ -192,6 +197,7 @@ heldCases root bound fixtures = do
           >> yieldJob fixtures
           >> malformedParams fixtures
           >> freshTraces fixtures
+          >> heldOverTheDouble fixtures
           >> describedJobs root bound fixtures
           >> refusalsKept fixtures
           >> stallsKept fixtures
@@ -539,6 +545,75 @@ freshTraces fixtures = do
     case held of
       Just (Worker.HeldMark job) -> require ("a job whose reply's receipt was recorded is not in that receipt's trace: " ++ show (Worker.trace job)) (Worker.trace job == receipt)
       _ -> ioError (userError "the claim whose receipt was recorded did not hand over a mark job")
+
+-- | A job claimed over the testing kit's transport, its reply sent under no
+-- trace, is in the trace its reply's arrival began, as over the wire: the
+-- double marks a frame's arrival as the HTTP transport does, one root
+-- @bus.recv:job:claimed@ span, so the installed tracer's sampler, parent-based
+-- as a deployment's is, records what is done for the job.
+heldOverTheDouble :: Map.Map Text Value -> IO ()
+heldOverTheDouble fixtures = do
+  ambient <- Trace.getGlobalTracerProvider
+  ended <- newTVarIO []
+  let recording =
+        SpanProcessor
+          { spanProcessorOnStart = \_ _ -> pure (),
+            spanProcessorOnEnd = \done -> do
+              hot <- readIORef (spanHot done)
+              parent <- traverse Trace.getSpanContext (spanParent done)
+              atomically (modifyTVar' ended (++ [(hotName hot, spanContext done, parent)])),
+            spanProcessorShutdown = pure ShutdownSuccess,
+            spanProcessorForceFlush = pure FlushSuccess
+          }
+      arrivalName = "bus.recv:" <> channelName JobClaimed
+      workedName = "the worker's"
+  flip finally (Trace.setGlobalTracerProvider ambient) $ do
+    Trace.createTracerProvider [recording] Trace.emptyTracerProviderOptions >>= Trace.setGlobalTracerProvider
+    running <- record fixtures
+    filterValue <- fixture fixtures "JobFilter"
+    offered <- newTVarIO [running]
+    clock <- newTVarIO 0
+    ids <- newTVarIO (0 :: Integer)
+    let retryClock = RetryOptions (readTVarIO clock) (\due -> atomically (readTVar clock >>= check . (>= due))) (pure 0)
+        busClock =
+          Bus.BusOptions
+            (readTVarIO clock)
+            (\due -> atomically (readTVar clock >>= check . (>= due)))
+            (atomically $ do modifyTVar' ids (+ 1); number <- readTVar ids; pure (T.pack (show number)))
+        dispatching name _
+          | name == channelName JobClaim = atomically $ do
+              held <- readTVar offered
+              case held of
+                next : rest -> writeTVar offered rest >> pure (Just (toJSON next))
+                [] -> pure Nothing
+          | otherwise = ioError (userError ("nothing is scripted to answer " ++ T.unpack name))
+    bracket (Faulty.newFaultyTransport retryClock [] dispatching (Set.fromList channelNames)) (Transport.dispose . Faulty.carrier) $ \over -> do
+      Faulty.refuseWhen over $ \name _ -> do
+        pending <- readTVarIO offered
+        pure (if name == channelName JobClaim && null pending then Just (KM.fromList [("message", String "No pending job matches"), ("code", String "none-pending")]) else Nothing)
+      bracket (Worker.newClaims (Faulty.carrier over) busClock Settings.protocolClientTiming (ClaimOptions {claimOptionsAccepts = [filterValue], claimOptionsHeldJobStallCheckMs = Nothing, claimOptionsHeldJobStallMs = Nothing, claimOptionsJobClaimTimeoutMs = Nothing, claimOptionsMarkCommitTimeoutMs = Nothing})) Worker.stop $ \worker -> do
+        received <- timeout 5000000 (Worker.next worker)
+        job <- case received of
+          Just (Just (Worker.HeldMark value)) -> pure value
+          _ -> ioError (userError "the job claimed over the testing kit's transport was not handed over within 5 s")
+        provider <- Trace.getGlobalTracerProvider
+        tracer <- Trace.getTracer provider (Trace.instrumentationLibrary "held-cases" "0") Trace.tracerOptions
+        Telemetry.inTrace (Just (Worker.trace job)) (Trace.inSpan tracer workedName Trace.defaultSpanArguments (pure ()))
+        spans <- timeout 5000000 $ atomically $ do
+          held <- readTVar ended
+          let arrivals = [(context, parent) | (name, context, parent) <- held, name == arrivalName]
+              worked = [parent | (name, _, parent) <- held, name == workedName]
+          check (not (null arrivals) && not (null worked))
+          pure (arrivals, worked)
+        let hex context = Id.traceIdBaseEncodedText Id.Base16 (Trace.traceId context) <> "-" <> Id.spanIdBaseEncodedText Id.Base16 (Trace.spanId context)
+        case spans of
+          Just ([(arrival, Nothing)], [Just parent]) -> do
+            require ("the reply's arrival was not sampled: " ++ show arrival) (Trace.isSampled (Trace.traceFlags arrival))
+            require
+              ("the held job is not in the trace its reply's arrival began: " ++ show (Worker.trace job, arrival))
+              (traceCarrierTraceparent (Worker.trace job) == "00-" <> hex arrival <> "-01")
+            require ("what was done for the job was not recorded as its arrival's child: " ++ show (parent, arrival)) (hex parent == hex arrival)
+          _ -> ioError (userError ("the reply's arrival was not recorded as one span of no parent, with the job's work its child: " ++ show spans))
 
 -- | A held job gives its params as the worker read them, its verb's, without
 -- what the dispatcher adds (WORKER-CONTRACT R3): each case's claim is answered

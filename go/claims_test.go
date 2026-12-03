@@ -29,6 +29,7 @@ import (
 
 	"github.com/xynolog/sdk/go/api"
 	"github.com/xynolog/sdk/go/bus"
+	"github.com/xynolog/sdk/go/internal/sampling"
 	"github.com/xynolog/sdk/go/internal/timing"
 	"github.com/xynolog/sdk/go/internal/wiretrace"
 )
@@ -1348,15 +1349,15 @@ func TestAHeldJobStatesTheTraceItsReplyArrivedIn(t *testing.T) {
 // read in no trace, and the job is begun in a fresh trace of its own, written
 // unsampled, whose ids are not the dropped span's.
 func TestAHeldJobWhoseRepliesArrivalSpanWasDroppedStatesAFreshTrace(t *testing.T) {
-	dropping := &samplingTracer{samples: false}
-	tracing(t, samplingProvider{tracer: dropping})
+	dropping := &sampling.Tracer{Samples: false}
+	tracing(t, dropping.Provider())
 	reply := bus.JobClaim.Replies().Result
 	w := newClaimWorld(t)
-	w.wire.replyTrace = received(reply, nil, nil)
+	w.wire.replyTrace = Received(reply, nil, nil)
 	if w.wire.replyTrace != nil {
 		t.Fatalf("a reply whose arrival span was dropped is read in %+v", w.wire.replyTrace)
 	}
-	dropped := dropping.rootsNamed(spanBusRecv.named(reply))
+	dropped := dropping.RootsNamed(spanBusRecv.named(reply))
 	if len(dropped) != 1 {
 		t.Fatalf("the tracer began %v", dropped)
 	}
@@ -1368,8 +1369,8 @@ func TestAHeldJobWhoseRepliesArrivalSpanWasDroppedStatesAFreshTrace(t *testing.T
 	if len(parts) != 4 || parts[0] != "00" || parts[3] != "00" || held.Tracestate != nil {
 		t.Fatalf("the job states %+v", held)
 	}
-	if parts[1] == dropped[0].begun.TraceID().String() || parts[2] == dropped[0].begun.SpanID().String() {
-		t.Errorf("the job states %s, with the ids of the dropped span %s", held.Traceparent, traceparentOf(dropped[0].begun))
+	if parts[1] == dropped[0].Begun.TraceID().String() || parts[2] == dropped[0].Begun.SpanID().String() {
+		t.Errorf("the job states %s, with the ids of the dropped span %s", held.Traceparent, traceparentOf(dropped[0].Begun))
 	}
 }
 

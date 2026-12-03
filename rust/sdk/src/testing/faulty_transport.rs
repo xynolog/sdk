@@ -11,7 +11,13 @@
 //! the wire failing, and the schedule applies to it as to any reply.
 //!
 //! Each frame is emitted in the trace of the span it was sent from, as a wire
-//! transport puts the active span's on what it sends.
+//! transport puts the active span's on what it sends. Each frame it carries
+//! arrives as a frame a wire transport reads arrives: its arrival is marked
+//! in the trace it was sent under ([`crate::telemetry::bus_recv`]), a reply's
+//! in none, and it is delivered in the trace that marking answers. So a job a
+//! claim is answered with is in the trace its reply's arrival began when the
+//! installed tracer records that span, as it is over the wire
+//! (WORKER-CONTRACT T1).
 //!
 //! A request nobody scripted a response for is refused, naming the
 //! operation. A double that answered it with an empty success would hand its
@@ -32,6 +38,7 @@ use crate::channels::{RESOURCE_SCOPED_CHANNELS, TRACE_FIELD, USER_FIELD};
 use crate::errors::{BusRequestError, BusRequestErrorCode, TransportError, TransportErrorCode};
 use crate::event_bus::EventBus;
 use crate::locked;
+use crate::telemetry::bus_recv;
 use crate::trace::active_trace;
 use crate::transport::{
     BoxFuture, Events, FailureListener, FailureStream, Failures, Frame, FrameHub, Frames,
@@ -103,7 +110,9 @@ impl Inner {
 
     /// A frame, or the refusal a transport delivers in its place, when the
     /// stream carries it: to the request that awaits it, to the client's own
-    /// bus, and to its channel's readers, as a wire transport does.
+    /// bus, and to its channel's readers, as a wire transport does. A frame's
+    /// `trace` is the one it was sent under: its arrival is marked as a wire
+    /// transport marks it, and it is delivered in the trace that answers.
     fn deliver(&self, carried: Result<Frame, FrameRefusal>) {
         if self.closed.load(Ordering::SeqCst) {
             return;
@@ -118,6 +127,14 @@ impl Inner {
         if !self.carries(channel, scope) {
             return;
         }
+        let carried = carried.map(|frame| Frame {
+            trace: bus_recv(
+                &frame.bus_frame.channel,
+                frame.bus_frame.scope.as_deref(),
+                frame.trace,
+            ),
+            ..frame
+        });
         self.router.route(carried.as_ref());
         self.bridge(&carried);
         self.hub.deliver(carried);
@@ -237,7 +254,7 @@ impl FaultyTransport {
     }
 
     /// Every frame emitted through it, in order: the requests, and what was
-    /// only sent.
+    /// only sent, each in the trace it was sent in.
     pub fn emitted(&self) -> Vec<Frame> {
         locked(&self.inner.emitted).clone()
     }
@@ -270,7 +287,8 @@ impl FaultyTransport {
     }
 
     /// Deliver a frame as if the bus had carried it: one the stream does not
-    /// carry is lost, as on a wire.
+    /// carry is lost, as on a wire. Its `trace` is the one it was sent under,
+    /// and it arrives in the trace its arrival's marking answers.
     pub fn deliver(&self, frame: Frame) {
         self.inner.deliver(Ok(frame));
     }

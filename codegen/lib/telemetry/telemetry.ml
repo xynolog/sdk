@@ -592,9 +592,9 @@ let haskell_names (t : t) =
         @ List.map (row haskell_metric) t.metrics;
     }
 
-(* The table as the Rust telemetry crate reports it
-   (rust/telemetry/src/lib.rs): a constant per span, per metric and per
-   attribute key, each named by its words. *)
+(* The table as the Rust SDK reports it (rust/sdk/src/telemetry.rs), where
+   both its transports and the telemetry crate reach it: a constant per span,
+   per metric and per attribute key, each named by its words. *)
 let rust (t : t) =
   let module R = Rust_syntax in
   let constant ?(doc = []) name value =
@@ -603,7 +603,7 @@ let rust (t : t) =
   in
   let row name (r : row) = constant ~doc:[ r.meaning ] (name r) r.name in
   {
-    Output.path = "rust/telemetry/src/generated/table.rs";
+    Output.path = "rust/sdk/src/generated/telemetry_table.rs";
     text =
       R.text
         ~header:(Banner.lines ~from_:("protocol/specs/src/" ^ file) __FILE__)

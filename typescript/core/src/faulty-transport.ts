@@ -13,7 +13,13 @@
  *
  * Each frame emitted is relayed back in the trace it was sent under, the
  * active trace at the emit (`activeTrace`), as a gateway relays a frame in
- * the trace its sender put on it; a reply carries none.
+ * the trace its sender put on it; a reply carries none. Each frame its
+ * stream carries arrives as a frame a wire transport reads arrives: its
+ * arrival is marked in the trace it was sent under (`arrived`, the
+ * `bus.recv:{channel}` span `@xynolog/observability` registers), and it is
+ * delivered in the trace that gives. So a job a claim is answered with is in
+ * the trace its reply's arrival began when the installed tracer records that
+ * span, as it is over the wire (WORKER-CONTRACT T1).
  *
  * Deterministic-by-construction: no `Date.now`, no randomness of its own —
  * all variation comes in through the schedule (fast-check owns the seed).
@@ -22,8 +28,8 @@
  */
 
 import { BehaviorSubject, type Observable } from 'rxjs';
-import { filter, map } from 'rxjs/operators';
-import { activeTrace } from './active-trace';
+import { map } from 'rxjs/operators';
+import { activeTrace, arrived } from './active-trace';
 import { TransportError } from './errors';
 import { KeptForFirstReader } from './kept-for-first-reader';
 import type { BaseUrl } from './branded-types';
@@ -129,7 +135,7 @@ export class FaultyTransport implements ITransport {
   /** Every request-channel emit, in order — the L2 accounting surface. */
   readonly requestLog: RequestLogEntry[] = [];
 
-  /** Every frame emitted, a request's echo and its reply included: what a reader is given is gated in `frames`. */
+  /** Every frame its stream carries, a request's echo and its reply included, as it arrived (`arrive`). */
   private readonly bus = new EventBus();
   private readonly channels: ReadonlySet<keyof EventMap>;
   /** The resources whose scopes are held, each with how many hold it. */
@@ -198,7 +204,7 @@ export class FaultyTransport implements ITransport {
         : { ...envelope, payload, trace };
     if (!isOperation(name)) {
       // Non-request channel: forward as it was sent (scoped or global).
-      this.bus.emitFrame(channel, sent);
+      this.arrive(channel, sent);
       return 1;
     }
 
@@ -230,7 +236,7 @@ export class FaultyTransport implements ITransport {
     // synthesize the registry reply per the action. The envelope rides along:
     // a handler watching this double must read the same frame it would across
     // a broker.
-    this.bus.emitFrame(channel, sent);
+    this.arrive(channel, sent);
 
     // The gateway's answer is computed ONCE per request that reaches it —
     // the reply QUEUE scripts the gateway, the fault schedule scripts the
@@ -262,8 +268,9 @@ export class FaultyTransport implements ITransport {
         response === undefined ? { ...named } : { ...named, response };
       const resultChannel = BUS_OPERATIONS[name].result as keyof EventMap;
       // The key rides back on the envelope, never inside the reply payload.
-      this.bus.emit(resultChannel, replyPayload as EventMap[keyof EventMap], {
+      this.arrive(resultChannel, {
         correlationId: envelope?.correlationId,
+        payload: replyPayload as EventMap[keyof EventMap],
       });
     };
 
@@ -326,16 +333,40 @@ export class FaultyTransport implements ITransport {
         { channel },
       );
     }
-    return this.bus
-      .channelStream(channel)
-      .pipe(
-        filter((frame) =>
-          frame.scope === undefined
-            ? this.channels.has(channel)
-            : isResourceScopedChannel(channel) &&
-              this.scopeRefCounts.has(frame.scope),
-        ),
+    return this.bus.channelStream(channel);
+  }
+
+  /**
+   * Whether its stream carries a frame on `channel`, on `scope`: one of no
+   * scope on a channel this transport was given, and one of a resource's
+   * scope on a resource-scoped channel while that scope is held.
+   */
+  private carries(
+    channel: keyof EventMap,
+    scope: ResourceId | undefined,
+  ): boolean {
+    return scope === undefined
+      ? this.channels.has(channel)
+      : isResourceScopedChannel(channel) && this.scopeRefCounts.has(scope);
+  }
+
+  /**
+   * A frame `frame`, sent under its `trace`, arriving on the stream: one the
+   * stream does not carry reaches nobody, and one it carries has its arrival
+   * marked (`arrived`) and is delivered in the trace that gives.
+   */
+  private arrive<K extends keyof EventMap>(
+    channel: K,
+    frame: BusFrame<EventMap[K]>,
+  ): void {
+    if (!this.carries(channel, frame.scope)) return;
+    const { trace: sentUnder, ...sent } = frame;
+    arrived(channel, frame.scope, sentUnder, (deliveredIn) => {
+      this.bus.emitFrame(
+        channel,
+        deliveredIn === undefined ? sent : { ...sent, trace: deliveredIn },
       );
+    });
   }
 
   /**

@@ -4,7 +4,12 @@
 -- | A real native carrier over scripted answers and faults. Unscripted
 -- operations fail by name; a lost reply still consumes its queued answer. An
 -- emitted frame comes back to the carrier's listeners as a gateway relays it,
--- in the trace it was sent in.
+-- in the trace it was sent in. Each frame it carries arrives as a frame the
+-- HTTP transport reads arrives: its arrival is marked in the trace it was sent
+-- under, a reply's in none, and it is delivered in that trace or, sent under
+-- none, in the one its arrival began when the installed tracer records it. So
+-- a job a claim is answered with is in that trace, as over the wire
+-- (WORKER-CONTRACT T1).
 module Xynolog.Testing.Transport
   ( FaultAction (..),
     FaultyTransport,
@@ -34,13 +39,15 @@ import Data.Set qualified as Set
 import Data.Text (Text)
 import Data.Text qualified as Text
 import Data.Text.Encoding (decodeUtf8)
+import OpenTelemetry.Context.ThreadLocal (getContext)
 import Xynolog.Channels qualified as Channels
 import Xynolog.ErrorCodes qualified as Code
 import Xynolog.Errors (TransportError (..))
 import Xynolog.Internal.Cache qualified as Canonical
 import Xynolog.Internal.Generated.Testing
 import Xynolog.Internal.StateTasks qualified as Tasks
-import Xynolog.Internal.Telemetry (activeTrace)
+import Xynolog.Internal.Telemetry (activeTrace, withReceived)
+import Xynolog.Internal.Transport qualified as Internal
 import Xynolog.Retry (RetryOptions (..))
 import Xynolog.Transport qualified as Transport
 import Xynolog.Transport.Facts (traceField, userField)
@@ -87,7 +94,7 @@ newFaultyTransport clock schedule respond channels = do
         | otherwise = pure False
       arriving input frame = do
         carried <- carries input (busFrameChannel frame) (busFrameScope frame)
-        when carried (Transport.receive input frame)
+        when carried (arrived input frame)
       choose index = case schedule of [] -> Deliver; first : rest -> (first : rest) !! (index `mod` length schedule)
       send frame = do
         echo <- sentIn frame
@@ -152,7 +159,7 @@ newFaultyTransport clock schedule respond channels = do
         ( \carried -> do
             heard <- carries input (Transport.carriedChannel carried) (Transport.carriedScope carried)
             when heard $ case carried of
-              Transport.Arrived frame -> Transport.receive input (Transport.wireFrame frame)
+              Transport.Arrived frame -> arrived input (underTrace (Transport.frameTrace frame) (Transport.wireFrame frame))
               Transport.FrameRejected refusalValue -> Transport.receiveRefusal input refusalValue
         )
     )
@@ -162,11 +169,22 @@ newFaultyTransport clock schedule respond channels = do
 -- it whatever propagator the process installed, as the gateway stamps the
 -- trace its request's headers carry; as it was sent when no span is active.
 sentIn :: BusFrame -> IO BusFrame
-sentIn frame = do
-  active <- activeTrace
-  pure $ case active of
-    Nothing -> frame
-    Just sentUnder -> frame {busFramePayload = BusFramePayload (KM.insert (Key.fromText traceField) (toJSON sentUnder) (busFramePayloadAdditionalProperties (busFramePayload frame)))}
+sentIn frame = (`underTrace` frame) <$> activeTrace
+
+-- | A frame as the wire carries it: the trace it was sent under, when it was
+-- sent under one, in its payload's trace field.
+underTrace :: Maybe TraceCarrier -> BusFrame -> BusFrame
+underTrace Nothing frame = frame
+underTrace (Just sentUnder) frame = frame {busFramePayload = BusFramePayload (KM.insert (Key.fromText traceField) (toJSON sentUnder) (busFramePayloadAdditionalProperties (busFramePayload frame)))}
+
+-- | A frame's arrival, as the HTTP transport's: marked in its own span,
+-- @bus.recv:{channel}@ ('withReceived'), and delivered in that span's context,
+-- in the trace the frame was sent under or, sent under none, in the one its
+-- arrival began when the installed tracer records it.
+arrived :: Transport.TransportInput -> BusFrame -> IO ()
+arrived input frame = withReceived frame $ \receipt -> do
+  context <- getContext
+  atomically (Internal.receiveContextSTM (Just context) receipt input frame)
 
 successPayload :: [Text] -> Object -> Maybe Value -> IO Object
 successPayload names asked response = do

@@ -315,28 +315,28 @@ public actor HttpTransport: Transport, GatewayOperations {
     let trace = payload.removeValue(forKey: traceField).flatMap {
       try? readAs(TraceCarrier.self, $0)
     }
-    let received = receivedSpan(channel: wire.channel, scope: wire.scope, sentUnder: trace)
-    defer { received.end() }
     wire.payload = payload
-    let frame = ReceivedFrame(
-      wire, trace: deliveredTrace(received, sentUnder: trace), eventId: eventId)
-    if let id = eventId, isPersistedEventId(id), let scope = frame.scope {
-      watermarks.value[scope] = PersistedEventId(id)
+    let received = wire
+    arriving(channel: received.channel, scope: received.scope, sentUnder: trace) { delivered in
+      let frame = ReceivedFrame(received, trace: delivered, eventId: eventId)
+      if let id = eventId, isPersistedEventId(id), let scope = frame.scope {
+        watermarks.value[scope] = PersistedEventId(id)
+      }
+      // Written in the trace the frame is delivered in.
+      BusLog.line(
+        .recv, channel: frame.channel, payload: frame.payload, scope: frame.scope,
+        correlationID: frame.correlationId, traceparent: frame.trace?.traceparent)
+      // What closing a retired connection at once would have lost.
+      if lingering { BusLog.linger(channel: frame.channel) }
+      if let correlation = frame.correlationId, let waiter = pending[correlation],
+        frame.channel == waiter.result || frame.channel == waiter.failure
+      {
+        pending.removeValue(forKey: correlation)
+        waiter.cancel()
+        waiter.complete(.success(frame))
+      }
+      told(.frame(frame))
     }
-    // Written in the trace the frame is delivered in.
-    BusLog.line(
-      .recv, channel: frame.channel, payload: frame.payload, scope: frame.scope,
-      correlationID: frame.correlationId, traceparent: frame.trace?.traceparent)
-    // What closing a retired connection at once would have lost.
-    if lingering { BusLog.linger(channel: frame.channel) }
-    if let correlation = frame.correlationId, let waiter = pending[correlation],
-      frame.channel == waiter.result || frame.channel == waiter.failure
-    {
-      pending.removeValue(forKey: correlation)
-      waiter.cancel()
-      waiter.complete(.success(frame))
-    }
-    told(.frame(frame))
   }
   func connectionRefused(_ id: UUID, error: TransportError) {
     guard let connection = connections.removeValue(forKey: id), !lifetime.ended else { return }
