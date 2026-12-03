@@ -166,28 +166,6 @@ func isAfterFailure(t *testing.T, frame Frame) bool {
 	return sameJSON(t, string(frame.Payload), string(stated.Payload))
 }
 
-// heldAs is payload as a value of P holds it, written again as JSON: the
-// members P names.
-func heldAs[P any](t *testing.T, payload json.RawMessage) string {
-	t.Helper()
-	var held P
-	if err := json.Unmarshal(payload, &held); err != nil {
-		t.Fatal(err)
-	}
-	written, err := json.Marshal(held)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return string(written)
-}
-
-// heldBy is heldAs of the type each failure channel read by type here is
-// read as.
-var heldBy = map[bus.Channel]func(*testing.T, json.RawMessage) string{
-	bus.BrowseResourceFailed.Channel(): heldAs[api.CommandError],
-	bus.GatherFailed.Channel():         heldAs[api.GatherFailed],
-}
-
 // typedRead is what a typed read gives until the frame it stops at: each
 // payload it reads, written again as JSON, and each error, which must be a
 // *api.FrameRefusal.
@@ -402,12 +380,11 @@ func TestEachFrameOfTheTableIsDeliveredAsItStatesOrRefusedAndToldToWhomItStates(
 				}
 				continue
 			}
-			// What the typed reader reads, by the table: the payload as the frame states it, unless the case says otherwise, of which a Go value of the channel's type holds the members it names.
-			stating := stated.Payload
+			// What the typed reader reads, by the table: the payload as the frame states it, unless the case says otherwise.
+			want := stated.Payload
 			if c.Read != nil {
-				stating = c.Read
+				want = c.Read
 			}
-			want := heldBy[stated.Channel](t, stating)
 			if refusals := readBy[stated.Channel]; len(refusals) != 0 || len(reads) != 1 || !sameJSON(t, reads[0], string(want)) {
 				t.Errorf("%s: the typed reader of %s reads %v and refuses %v, and the table says it reads %s", c.Why, stated.Channel, reads, refusals, want)
 			}
