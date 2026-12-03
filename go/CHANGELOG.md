@@ -8,6 +8,15 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `Answer(ctx, wire, op, asked, refused, handle)`, the wire's `answer`: a
+  service answers a request of an operation it read with `Heard` or a typed
+  read, as `bus/answer-cases.json` says. The handler runs in the request's
+  trace; its result goes on the result channel, and an error it fails with on
+  the failure channel, a `*api.CommandError` as it is and any other as a
+  `CommandError` of its message, beside the operation's `FailureNames` as the
+  request states them. A refusal is never handled, and is answered with its
+  words when it carries a correlation id and states what the failure names.
+  `*api.CommandError` is an `error`.
 - Protocol 0900589 (protocol#158): the services' followed and applied channels
   are tables, `servicetables.LibrarianFollowed`,
   `servicetables.SmelterApplied` and `servicetables.WeaverFolded`, and the

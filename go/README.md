@@ -990,6 +990,17 @@ func Read(ctx context.Context, origin, token string, resource api.ResourceId) er
   and a request's reply is its operation's result. By name, with JSON
   objects, it is the transport's own `Emit` and `Frames`, and
   `xynolog.RequestOf` over a transport.
+- **A request is answered** by `xynolog.Answer(ctx, wire, op, asked, refused, handle)`,
+  for a service that holds the operation: `asked` and `refused` are what
+  `xynolog.Heard` or a typed read of the request channel gives. `handle` runs
+  in the request's trace, and what it answers with goes on the operation's
+  result channel, under the request's correlation id. A `*api.CommandError`
+  it fails with goes on the failure channel as it is, and any other error as
+  a `CommandError` with that error's message, beside what the failure states
+  again of the request (`browse:directory-failed` its `path`). A refused
+  request is never handled: it is answered on the failure channel with the
+  refusal's words, when it carries a correlation id and its payload states
+  what the failure needs, and otherwise not at all.
 - **A request** waits for the stream to be open before it is sent, is
   answered once, and is abandoned by cancelling its context. `xynolog.Request`
   has the wire's `BusRequestTimeout`, the client's for `client.Wire`: a caller

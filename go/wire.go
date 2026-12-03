@@ -409,3 +409,106 @@ func requestAsking[Q, R, F any](ctx context.Context, w *Wire, op bus.Operation[Q
 	}
 	return answer.Payload, nil
 }
+
+// Answer answers one request of op under its correlation id, and none when
+// the request carried none. asked and refused are what Heard, or a typed read
+// of op's request channel (Frames), gives for it: the request delivered, or
+// the error given in its place.
+//
+// handle is handed the request delivered, in the trace it was delivered in
+// (Continuing). What it answers with is sent on op's result channel. An error
+// it fails with is sent on op's failure channel: a *api.CommandError as it
+// is, and any other as a CommandError whose message is that error's, and
+// nothing else of it. A failure states again, beside its error, each member
+// op's failure names (bus.Replies' FailureNames) as the request states it:
+// browse:directory-failed the request's path.
+//
+// A refusal (*api.FrameRefusal) is never handed to handle. It is answered on
+// op's failure channel with what it says, `a frame on <channel> is not that
+// channel's: <its first fault>`, beside each member the failure names as the
+// refused payload states it. That is so only when the refusal carries a
+// correlation id and the refused payload states each such member as the
+// failure allows it; otherwise nobody can be told, and it is not answered. An
+// error in asked's place that is no refusal is what Answer fails with, and
+// nothing is sent.
+//
+// Answer fails with the error of the send, a refusal's answer included
+// (protocol/specs/src/bus/answer-cases.json).
+func Answer[Q, R, F any](ctx context.Context, w *Wire, op bus.Operation[Q, R, F], asked api.Delivered[Q], refused error, handle func(context.Context, api.Delivered[Q]) (R, error)) error {
+	failureNames := op.Replies().FailureNames
+	var refusal *api.FrameRefusal
+	if errors.As(refused, &refusal) {
+		if refusal.CorrelationId == nil {
+			return nil
+		}
+		// A refused payload that is no JSON object states no member.
+		stated, _ := payloadOf(refusal.Payload)
+		failure, states, err := failurePayload[F](failureNames, stated, api.CommandError{Message: refusal.Error()})
+		if err != nil || !states {
+			return err
+		}
+		return w.answer(ctx, op.Failure().Channel(), failure, refusal.CorrelationId)
+	}
+	if refused != nil {
+		return refused
+	}
+
+	traced := Continuing(ctx, asked.Trace)
+	answered, err := handle(traced, asked)
+	if err == nil {
+		result, unwritten := payloadOf(answered)
+		if unwritten != nil {
+			return unwritten
+		}
+		return w.answer(traced, op.Result().Channel(), result, asked.CorrelationId)
+	}
+	var failed *api.CommandError
+	if !errors.As(err, &failed) {
+		failed = &api.CommandError{Message: err.Error()}
+	}
+	request, unwritten := payloadOf(asked.Payload)
+	if unwritten != nil {
+		return unwritten
+	}
+	failure, states, err := failurePayload[F](failureNames, request, *failed)
+	if err != nil {
+		return err
+	}
+	if !states {
+		return transportErrorWithoutResponse(fmt.Sprintf("the failure answering a request on %s is not %s's", op.Request().Channel(), op.Failure().Channel()), api.TransportErrorCodeError)
+	}
+	return w.answer(traced, op.Failure().Channel(), failure, asked.CorrelationId)
+}
+
+// answer sends payload on channel, under correlationID: what answers a
+// request.
+func (w *Wire) answer(ctx context.Context, channel bus.Channel, payload map[string]any, correlationID *string) error {
+	_, _, err := w.transport.Emit(ctx, channel, payload, api.Envelope{CorrelationId: correlationID})
+	return err
+}
+
+// failurePayload is failed as a payload of F, the failure of an operation
+// whose failure names names: beside the error, each of them as stated states
+// it. states is false when stated does not state each, or the failure is not
+// what F allows.
+func failurePayload[F any](names []string, stated map[string]any, failed api.CommandError) (failure map[string]any, states bool, err error) {
+	failure, refused := payloadOf(failed)
+	if refused != nil {
+		return nil, false, refused
+	}
+	for _, name := range names {
+		value, ok := stated[name]
+		if !ok {
+			return nil, false, nil
+		}
+		failure[name] = value
+	}
+	written, err := WireJSON(failure)
+	if err != nil {
+		return nil, false, err
+	}
+	if _, _, faulty := required.ReadFramePayload(written, reflect.TypeFor[F]()); faulty {
+		return nil, false, nil
+	}
+	return failure, true, nil
+}
