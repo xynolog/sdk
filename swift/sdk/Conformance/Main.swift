@@ -68,7 +68,7 @@ func failure(_ error: any Error) -> ConformanceFailure {
   let detail = String(describing: error)
   return switch error {
   case let error as TransportError:
-    ConformanceFailure(code: error.code, status: error.status, detail: detail)
+    ConformanceFailure(code: error.code, status: error.status.map(HttpStatus.init), detail: detail)
   case let error as BusRequestError: ConformanceFailure(code: error.code, detail: detail)
   case let error as JobError:
     ConformanceFailure(code: error.code, failureClass: error.failureClass, detail: detail)

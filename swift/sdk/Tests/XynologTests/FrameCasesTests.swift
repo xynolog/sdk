@@ -14,21 +14,57 @@ import Testing
 // told before that line, and what becomes of a request awaiting the case's reply are each held to
 // the case; the frame's coming shows the stream went on. A delivered frame on a channel this
 // runner reads by type is read so too, and what its typed reader reads is held to the case's
-// `read`, or to the payload as the frame states it. A request chooses its own correlation id, so a
-// request's case is carried with that id in place of the table's.
+// `read`, or to the payload as the frame states it, each as a value of the channel's type holds
+// it. A request chooses its own correlation id, so a request's case is carried with that id in
+// place of the table's, in its frame or in its `data` line.
 
-/// The channel every case told to its readers is on but a request's, read here by type.
+/// The channel every case told to its readers is on but a request's and a number's no double
+/// holds, read here by type.
 private let read = Channels.beckonFocus
 
-/// The replies a request's case awaits, of `browse:resource-requested`: the first is the channel
-/// its readers are told on.
+/// The replies a request's case awaits, of `browse:resource-requested`, on which a request's case
+/// and a number's no double holds are told to their readers.
 private let replies = [Channels.browseResourceResult.name, Channels.browseResourceFailed.name]
+
+/// The refusals a typed reader of one of the replies is given, made before the case's line is
+/// carried: what it is given first, nil for a payload it heard.
+private func refusalsHeard<Payload>(_ channel: Xynolog.Channel<Payload>)
+  -> @Sendable (HttpTransport) async throws -> @Sendable () async throws -> [FrameRefusal?]
+{
+  { transport in
+    let typed = try await Bus(transport, timing: ClientTiming()).frames(channel)
+    return { try await first(1, of: typed).map(refusalOf) }
+  }
+}
+
+private let replyReaders:
+  [String: @Sendable (HttpTransport) async throws -> @Sendable () async throws -> [FrameRefusal?]] =
+    [
+      Channels.browseResourceResult.name: refusalsHeard(Channels.browseResourceResult),
+      Channels.browseResourceFailed.name: refusalsHeard(Channels.browseResourceFailed),
+    ]
+
+/// What a case's `data` line names, read from the line as the runner reads it: its channel, its
+/// correlation id and its scope. A line that holds a number no double holds is read so too, since
+/// none of these is that number.
+private struct Named: Decodable {
+  let channel: JSONValue?
+  let correlationId: JSONValue?
+  let scope: JSONValue?
+}
+
+private func namedBy(_ data: String) -> Named? {
+  try? JSONDecoder().decode(Named.self, from: Data(data.utf8))
+}
 
 /// A typed reader of one channel over a transport, made before the case's line is carried.
 private struct TypedReading: Sendable {
   /// What it reads of the first frame it is given: the payload it decoded, as the wire states it,
   /// or nil for a refusal.
   let first: @Sendable () async throws -> JSONValue?
+  /// A payload as a value of the channel's type holds it, as the wire states it: the members the
+  /// type names.
+  let held: @Sendable (JSONValue) throws -> JSONValue
 }
 
 private func readingByType<Payload>(_ channel: Xynolog.Channel<Payload>)
@@ -36,12 +72,14 @@ private func readingByType<Payload>(_ channel: Xynolog.Channel<Payload>)
 {
   { transport in
     let typed = try await Bus(transport, timing: ClientTiming()).frames(channel)
-    return TypedReading {
-      guard case .delivered(let delivered)? = try await first(1, of: typed).first else {
-        return nil
-      }
-      return .object(try wirePayload(delivered.payload))
-    }
+    return TypedReading(
+      first: {
+        guard case .delivered(let delivered)? = try await first(1, of: typed).first else {
+          return nil
+        }
+        return .object(try wirePayload(delivered.payload))
+      },
+      held: { .object(try wirePayload(decoded(Payload.self, $0))) })
   }
 }
 
@@ -229,8 +267,9 @@ private func awaitingReply(_ transport: HttpTransport) async throws -> (
       Issue.record("it states what a typed reader of \(channel) reads, and none is made: \(why)")
       continue
     }
-    // What its typed reader reads is the payload as the frame states it, unless the case says.
-    let expected = value["read"] ?? stated["payload"]
+    // What its typed reader reads is the payload as the frame states it, unless the case says, of
+    // which a value of the channel's type holds the members it names.
+    let expected = try #require(value["read"] ?? stated["payload"], "\(why)")
     try await carrying { transport in
       let frames = try await transport.frames([channel])
       let typed = try await reader?(transport)
@@ -245,9 +284,44 @@ private func awaitingReply(_ transport: HttpTransport) async throws -> (
       #expect(JSONValue.object(frame.payload) == stated["payload"], "\(why)")
       #expect(frame.correlationId.map(JSONValue.string) == stated["correlationId"], "\(why)")
       #expect(frame.scope.map { JSONValue.string($0.value) } == stated["scope"], "\(why)")
-      if let typed { #expect(try await typed.first() == expected, "\(why)") }
+      if let typed { #expect(try await typed.first() == typed.held(expected), "\(why)") }
       #expect(try await first(1, of: failures).map(Told.init) == [Told(.undecoded)], "\(why)")
     }
+  }
+}
+
+// A number whose text rounds to zero is that zero, which JSONDecoder refuses the whole line for,
+// and the greatest finite double is a number: a frame holding them is delivered with each. A
+// number JSON does not write, which Double reads, is no number, and its line no JSON.
+@Test func aFrameHoldingNumbersEveryDoubleHoldsIsDeliveredWithThem() async throws {
+  try await carrying { transport in
+    let frames = try await transport.frames([read.name])
+    let failures = failuresTold(by: transport)
+    await transport.carryForTest(
+      #"{"channel":"beckon:focus","payload":{"small":1e-400,"less":-1e-400,"#
+        + #""greatest":1.7976931348623157e308,"items":[{"share":2e-324}]}}"#, id: "e-1")
+    for number in ["0.", "01", ".5", "1e", "-"] {
+      await transport.carryForTest(
+        #"{"channel":"beckon:focus","payload":{"n":\#(number)}}"#, id: "e-\(number)")
+    }
+    await transport.carryForTest(namesNoChannel, id: "e-2")
+    guard case .frame(let frame)? = try await first(1, of: frames).first else {
+      Issue.record("the frame is not delivered")
+      return
+    }
+    #expect(
+      frame.payload == [
+        "small": .number(0), "less": .number(0), "greatest": .number(.greatestFiniteMagnitude),
+        "items": .array([.object(["share": .number(0)])]),
+      ])
+    guard case .number(let less)? = frame.payload["less"] else {
+      Issue.record("`less` is \(String(describing: frame.payload["less"]))")
+      return
+    }
+    #expect(less.sign == .minus)
+    #expect(
+      try await first(6, of: failures).map(Told.init)
+        == Array(repeating: Told(.undecoded), count: 6))
   }
 }
 
@@ -266,11 +340,13 @@ private func awaitingReply(_ transport: HttpTransport) async throws -> (
     let fault = Fault(member: try required(value, "member").text, reason: reason)
     let told = try required(value, "told").text
     let request = try value["request"]?.text
-    let replied = stated?["channel"] == .string(replies[0])
-    let channel = replied ? replies[0] : read.name
+    let named = data.flatMap(namedBy)
+    let namedChannel = stated?["channel"] ?? named?.channel
+    let channel = replies.first { namedChannel == .string($0) } ?? read.name
+    let onRead = channel == read.name
     try await carrying { transport in
       let awaiting = request == nil ? nil : try await awaitingReply(transport)
-      // A request chooses its own correlation id: the case's frame is carried with it.
+      // A request chooses its own correlation id: the case's line is carried with it.
       let correlation: (JSONValue?) -> JSONValue? = { stated in
         guard let awaiting, stated == .string(awaited) else { return stated }
         return .string(awaiting.1)
@@ -279,23 +355,30 @@ private func awaitingReply(_ transport: HttpTransport) async throws -> (
       frame?["correlationId"] = correlation(stated?["correlationId"])
       let frames = try await transport.frames([channel])
       let typed = try await Bus(transport, timing: ClientTiming()).frames(read)
-      let typedReply = try await Bus(transport, timing: ClientTiming()).frames(
-        Channels.browseResourceResult)
+      let typedReply = try await replyReaders[channel]?(transport)
       let failures = failuresTold(by: transport)
       let text: String
-      if let data { text = data } else { text = try line(#require(frame)) }
+      if let data {
+        text =
+          if let awaiting, named?.correlationId == .string(awaited) {
+            data.replacingOccurrences(
+              of: #""correlationId":"\#(awaited)""#, with: #""correlationId":"\#(awaiting.1)""#)
+          } else {
+            data
+          }
+      } else {
+        text = try line(#require(frame))
+      }
       await transport.carryForTest(text, id: "e-1")
       await transport.carryForTest(namesNoChannel, id: "e-2")
       await transport.carryForTest(after, id: "e-3")
       let readByType = try await before(typed, isAfter)
       // A reply's channel carries nothing but the case's line, and the frame after it is on another.
-      let carried = try await replied ? first(1, of: frames) : before(frames, isTheFrameAfter)
-      let heard =
-        try await replied ? first(1, of: typedReply).map(refusalOf) : readByType.map(refusalOf)
+      let carried = try await onRead ? before(frames, isTheFrameAfter) : first(1, of: frames)
+      let heard = try await typedReply?() ?? readByType.map(refusalOf)
       switch told {
       case "readers":
-        let frame = try #require(frame, "\(why)")
-        #expect(frame["channel"] == .string(channel), "\(why)")
+        #expect(namedChannel == .string(channel), "\(why)")
         guard heard.count == 1, let refusal = heard[0] else {
           Issue.record("its typed reader is given \(heard), not its refusal: \(why)")
           return
@@ -303,14 +386,18 @@ private func awaitingReply(_ transport: HttpTransport) async throws -> (
         #expect(refusal.channel == channel, "\(why)")
         #expect(refusal.member == fault.member, "\(why)")
         #expect(refusal.reason == fault.reason, "\(why)")
-        #expect(refusal.payload == frame["payload"], "\(why)")
-        #expect(refusal.scope.map { JSONValue.string($0.value) } == frame["scope"], "\(why)")
+        // A line stated as `data` that names its readers holds a number no double holds, and its
+        // refusal carries no payload.
+        #expect(refusal.payload == frame?["payload"], "\(why)")
+        #expect(
+          refusal.scope.map { JSONValue.string($0.value) } == (frame?["scope"] ?? named?.scope),
+          "\(why)")
         #expect(
           refusal.correlationId.map(JSONValue.string) == correlation(value["correlationId"]),
           "\(why)")
-        // A payload that is not its channel's is its typed reader's to refuse: the transport
-        // delivers its frame.
-        if fault.member.hasPrefix("payload.") {
+        // A frame's payload that is not its channel's is its typed reader's to refuse: the
+        // transport delivers its frame. A number no double holds is the stream's to refuse.
+        if let frame, fault.member.hasPrefix("payload.") {
           guard carried.count == 1, case .frame(let delivered) = carried[0] else {
             Issue.record("the transport delivers \(carried), not the frame: \(why)")
             return
