@@ -30,7 +30,6 @@ import {
   SIGN_IN_STORE_LOCK,
   SIGN_IN_STORE_WINDOWS_OFFSET_HIGH,
   SignInError,
-  byCodePoint,
   faultOf,
   isObject,
   ownerOnlyDirectoryAccessList,
@@ -185,13 +184,15 @@ function entryOf(learned: Learned, access: string, refresh: string): SignIn {
 }
 
 /**
- * `value` as the store's text, in the one layout every SDK writes it in:
- * each object's members sorted by key, by code point, at every depth; two
+ * `value` as the store's text, in the one layout every SDK writes it in
+ * (protocol/specs/src/sign-in-store, Its text): each object's members sorted
+ * by key, by UTF-16 code unit as RFC 8785 sorts them, at every depth; two
  * spaces of indentation a level, each member and each item on a line of its
- * own; and each string and number as `JSON.stringify` writes it. Objects are
- * laid out here and not by `JSON.stringify(value, null, 2)`, which writes an
- * object's members in its own order: a key that is an array index first, in
- * numeric order, whatever order the object was built in.
+ * own; and each string and number as `JSON.stringify` writes it, which is
+ * RFC 8785's. Objects are laid out here and not by
+ * `JSON.stringify(value, null, 2)`, which writes an object's members in its
+ * own order: a key that is an array index first, in numeric order, whatever
+ * order the object was built in.
  */
 function storeText(value: unknown, indent: string): string {
   const inner = `${indent}  `;
@@ -208,7 +209,7 @@ function storeText(value: unknown, indent: string): string {
   if (isObject(value))
     return laidOut(
       Object.keys(value)
-        .sort(byCodePoint)
+        .sort()
         .map(
           (key) => `${JSON.stringify(key)}: ${storeText(value[key], inner)}`,
         ),

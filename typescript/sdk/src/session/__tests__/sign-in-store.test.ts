@@ -4,8 +4,9 @@
  * (sign-in-store/cases.json, `cases`), what a renewal of a kept sign-in writes
  * and gives while other programs renew it and sign it out (`renewals`), run
  * through `renewKept` over an entry of the store and over a `MemorySignIn`,
- * what an entry keeps and forgets, what the store hands its caller's files,
- * and a session over an entry.
+ * the text the store is written as (`layout`), what an entry keeps and
+ * forgets, what the store hands its caller's files, and a session over an
+ * entry.
  *
  * The files are a directory in memory whose lock excludes every other holder,
  * as the contract's does. Nothing here touches a disk or takes a lock of the
@@ -587,75 +588,25 @@ describe('an entry of the sign-in store', () => {
     expect(directory.document()).toEqual({ later });
   });
 
-  // The sign-in store's layout, the same input and text in all nine SDKs:
-  // members sorted by key, by code point, at every depth; two spaces a level;
-  // each number by the rule; each string as JSON.stringify escapes it; the
-  // members it does not understand kept; one newline at the end.
-  it('writes the document in the layout every SDK writes it in', () => {
-    const directory = new Directory();
-    directory.files.set(
-      SIGN_IN_STORE_FILE,
-      [
-        '{"local:gone":{"token":"g","obtainedAt":"2026-01-01T00:00:00Z",',
-        '"issuer":"https://issuer.example",',
-        '"tokenEndpoint":"https://issuer.example/token"},',
-        '"codespace:o/r":{"tokenEndpoint":"https://issuer.example/token",',
-        '"token":"a.b.c","issuer":"https://issuer.example",',
-        '"obtainedAt":"2026-01-01T00:00:00Z","refreshToken":"r",',
-        '"email":"\\u00e9@example.org"},"later":{"9":true,"10":[],"Z":null,',
-        '"a":{},"\\uff5e":"fullwidth","\\ud83d\\ude00":"astral",',
-        '"numbers":[1.0,-0,1e21,1e-7,0.1,100,2.5e-3,1E2],',
-        '"text":"<b>&\\/\\u00e9\\u2028\\u007f\\u001f\\n\\t\\"\\\\\\b\\f",',
-        '"nested":[{"y":1.50,"x":[]}]},"Future":{"weight":1.0}}',
-      ].join(''),
-    );
+  it.each(table.layout.map((row) => [row.why, row] as const))(
+    'forgetting local:gone writes the layout (sign-in-store/cases.json, layout): %s',
+    (_why, row) => {
+      const directory = new Directory();
+      directory.files.set(SIGN_IN_STORE_FILE, row.read);
+      const entry = new SignInStore(directory.files$()).entry('local:gone');
 
-    new SignInStore(directory.files$()).entry('local:gone').forget();
-
-    expect(directory.files.get(SIGN_IN_STORE_FILE)).toBe(
-      [
-        '{',
-        '  "Future": {',
-        '    "weight": 1',
-        '  },',
-        '  "codespace:o/r": {',
-        '    "email": "\u00e9@example.org",',
-        '    "issuer": "https://issuer.example",',
-        '    "obtainedAt": "2026-01-01T00:00:00Z",',
-        '    "refreshToken": "r",',
-        '    "token": "a.b.c",',
-        '    "tokenEndpoint": "https://issuer.example/token"',
-        '  },',
-        '  "later": {',
-        '    "10": [],',
-        '    "9": true,',
-        '    "Z": null,',
-        '    "a": {},',
-        '    "nested": [',
-        '      {',
-        '        "x": [],',
-        '        "y": 1.5',
-        '      }',
-        '    ],',
-        '    "numbers": [',
-        '      1,',
-        '      0,',
-        '      1e+21,',
-        '      1e-7,',
-        '      0.1,',
-        '      100,',
-        '      0.0025,',
-        '      100',
-        '    ],',
-        '    "text": "<b>&/\u00e9\u2028\u007f\\u001f\\n\\t\\"\\\\\\b\\f",',
-        '    "\uff5e": "fullwidth",',
-        '    "\u{1f600}": "astral"',
-        '  }',
-        '}',
-        '',
-      ].join('\n'),
-    );
-  });
+      if (row.written === null) {
+        expect(() => entry.forget()).toThrow();
+        expect(directory.replaced).toEqual([]);
+        expect(directory.files.get(SIGN_IN_STORE_FILE)).toBe(row.read);
+      } else {
+        entry.forget();
+        expect(directory.files.get(SIGN_IN_STORE_FILE)).toBe(row.written);
+      }
+      expect([...directory.files.keys()]).toEqual([SIGN_IN_STORE_FILE]);
+      everyLockLetGo(directory);
+    },
+  );
 
   it('forgetting what is not kept writes nothing', () => {
     const directory = new Directory();
@@ -666,20 +617,37 @@ describe('an entry of the sign-in store', () => {
     everyLockLetGo(directory);
   });
 
-  it('reads a document that is no JSON object as an error, never as empty, and writes nothing over it', () => {
-    for (const text of ['[]', '{"local": ', 'null']) {
+  it.each(
+    table.layout
+      .filter((row) => row.written === null)
+      .map((row) => [row.why, row] as const),
+  )(
+    'keeps nothing over a file it refuses to write (sign-in-store/cases.json, layout): %s',
+    (_why, row) => {
       const directory = new Directory();
-      directory.files.set(SIGN_IN_STORE_FILE, text);
+      directory.files.set(SIGN_IN_STORE_FILE, row.read);
       const entry = new SignInStore(directory.files$()).entry(KEY);
 
-      expect(() => entry.held()).toThrow();
       expect(() =>
         entry.keep(scriptSession(jwt({ iss: ISSUER }), 'refresh-1')),
       ).toThrow();
-      expect(directory.files.get(SIGN_IN_STORE_FILE)).toBe(text);
+      expect(directory.replaced).toEqual([]);
+      expect(directory.files.get(SIGN_IN_STORE_FILE)).toBe(row.read);
       everyLockLetGo(directory);
-    }
-  });
+    },
+  );
+
+  it.each(['[]', '{"local": ', 'null'])(
+    'a read of a document that is no JSON object fails, and is never taken as empty: %s',
+    (text) => {
+      const directory = new Directory();
+      directory.files.set(SIGN_IN_STORE_FILE, text);
+
+      expect(() =>
+        new SignInStore(directory.files$()).entry(KEY).held(),
+      ).toThrow();
+    },
+  );
 });
 
 describe('XynologSession.fromKept over an entry of the sign-in store', () => {

@@ -121,17 +121,20 @@ the coming release's, and gathers its changes as they land.
   `e`, a `+` only on a positive one and no leading zero (`1e+21`, `1e-7`),
   where it was `1E+21` and `1E-07`.
   - **Breaking:** the sign-in store (`tokens.json`) is written in the one
-    layout every SDK writes, byte for byte: `JSON.stringify(value, null, 2)`'s
-    two-space indentation and `"key": value`, `{}` and `[]` when empty, every
-    object's members sorted by code point at every depth, each number by the
-    rule above, and one closing `\n`. Members the SDK does not understand are
-    sorted too, and their numbers are written by the rule (`1.0` read is `1`
-    written), where they were written as read. A string escapes only `"`, `\`
-    and the control characters, as `JSON.stringify` does, with lower-case hex
-    (`\u001f`); it was System.Text.Json's default escaping, which escaped the
-    HTML-sensitive characters (`<`, `>`, `&`, `'`, `+` and more) and every
-    non-ASCII character. The members were in the order read and kept, and on
-    Windows its lines ended in `\r\n`.
+    layout every SDK writes, byte for byte, the text Protocol states
+    (protocol#160): `JSON.stringify(value, null, 2)`'s two-space indentation
+    and `"key": value`, `{}` and `[]` when empty, every object's members
+    sorted by UTF-16 code unit at every depth, as RFC 8785 sorts them, each
+    number by the rule above, and one closing `\n`. Members the SDK does not
+    understand are sorted too, and their numbers are written by the rule
+    (`1.0` read is `1` written), where they were written as read. A string
+    escapes only `"`, `\` and the control characters, as `JSON.stringify`
+    does, with lower-case hex (`\u001f`); it was System.Text.Json's default
+    escaping, which escaped the HTML-sensitive characters (`<`, `>`, `&`, `'`,
+    `+` and more) and every non-ASCII character. The members were in the order
+    read and kept, and on Windows its lines ended in `\r\n`. The store's tests
+    run Protocol's `layout` table: the text written for each document, and
+    each file the store never writes over.
 - **Breaking:** a number a payload carries without reading it is written by
   the same rule (protocol#154): each number of a `JsonElement` a model holds,
   as an emit's or a frame's payload, an open model's `AdditionalProperties`

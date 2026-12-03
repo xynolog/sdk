@@ -870,11 +870,15 @@ the coming release's, and gathers its changes as they land.
   person's key kept in storage, and the sign-in store's `keep` and
   `renewed` each return the error, leaving what was stored as it was.
 - **Breaking:** the sign-in store is written in the one layout every
-  Xynolog SDK writes it in: each object's members sorted by key at every
-  depth, indented by two spaces, `"key": value`, each number as every SDK
-  writes one, and a newline at the end. Its layout was that already; its
-  numbers, which only a member it carries without reading holds, were
-  serde_json's: `1.0` is written `1`, `-0.0` `0` and `1e21` `1e+21`.
+  Xynolog SDK writes it in, the text Protocol states (protocol#160): each
+  object's members sorted by key at every depth, by UTF-16 code unit as RFC
+  8785 sorts them (§ 3.2.3), indented by two spaces, `"key": value`, each
+  number as every SDK writes one, and a newline at the end. Its keys were
+  sorted by code point, which puts a key past U+FFFF after one of
+  U+E000–U+FFFF, and its numbers, which only a member it carries without
+  reading holds, were serde_json's: `1.0` is written `1`, `-0.0` `0` and
+  `1e21` `1e+21`. The store's tests run Protocol's `layout` table: the text
+  written for each document, and each file the store never writes over.
 - **Breaking:** a number a payload carries without reading it, as an open
   extension carries a member it does not name, is written by the rule a
   `number` member is (protocol#154, Protocol's `json/number-cases.json`)

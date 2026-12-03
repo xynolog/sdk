@@ -166,11 +166,24 @@ let add_json_string buffer text =
     text;
   Buffer.add_char buffer '"'
 
+(* [text] as UTF-16BE bytes, whose byte order is UTF-16 code unit order. *)
+let utf_16be text =
+  let buffer = Buffer.create (2 * String.length text) in
+  let rec encode index =
+    if index < String.length text then (
+      let decoded = String.get_utf_8_uchar text index in
+      Buffer.add_utf_16be_uchar buffer (Uchar.utf_decode_uchar decoded);
+      encode (index + Uchar.utf_decode_length decoded))
+  in
+  encode 0;
+  Buffer.contents buffer
+
 (* The store's text, as every Xynolog SDK writes it and as JavaScript's
    JSON.stringify(value, null, 2) lays it out: numbers as Strict_json.write
    writes them, strings as add_json_string writes them, each object's members
-   sorted by key at every depth, each member and item on its own line indented
-   two spaces a level, and one newline at the end. *)
+   sorted by key at every depth by UTF-16 code unit as RFC 8785 sorts them,
+   each member and item on its own line indented two spaces a level, and one
+   newline at the end. *)
 let store_text value =
   let buffer = Buffer.create 256 in
   let newline depth =
@@ -196,7 +209,8 @@ let store_text value =
             Buffer.add_string buffer ": ";
             indented (depth + 1) member)
           (List.stable_sort
-             (fun (left, _) (right, _) -> String.compare left right)
+             (fun (left, _) (right, _) ->
+               String.compare (utf_16be left) (utf_16be right))
              members)
     | `List (_ :: _ as items) ->
         block depth '[' ']' (indented (depth + 1)) items

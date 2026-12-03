@@ -34,6 +34,7 @@ import Data.List (intersperse, sortOn)
 import Data.Map.Strict qualified as Map
 import Data.Text (Text)
 import Data.Text qualified as Text
+import Data.Text.Encoding (encodeUtf16BE)
 import Data.Time (UTCTime, defaultTimeLocale, formatTime)
 import Data.Time.Clock.POSIX (posixSecondsToUTCTime, utcTimeToPOSIXSeconds)
 import Data.Time.Format.ISO8601 (iso8601ParseM)
@@ -149,16 +150,17 @@ writeDocument store document = do
 -- | The store's text, as every Xynolog SDK writes it and as JavaScript's
 -- @JSON.stringify(value, null, 2)@ lays it out: numbers as 'wireJson' writes
 -- them; strings as 'stringText' writes them; each object's members sorted by
--- key at every depth; each member and item on its own line indented two
--- spaces a level, @"key": value@; and one newline at the end. A document
--- holding a number 'wireJson' refuses is refused, and nothing is written.
+-- key at every depth, by UTF-16 code unit as RFC 8785 sorts them; each
+-- member and item on its own line indented two spaces a level,
+-- @"key": value@; and one newline at the end. A document holding a number
+-- 'wireJson' refuses is refused, and nothing is written.
 storeText :: Value -> Either Text Lazy.ByteString
 storeText value = (\written -> Builder.toLazyByteString (written <> Builder.char7 '\n')) <$> indented 0 value
 
 indented :: Int -> Value -> Either Text Builder.Builder
 indented depth (Object members)
   | not (KM.null members) =
-      block depth '{' '}' <$> traverse (\(name, member) -> (\written -> stringText (Key.toText name) <> Builder.string7 ": " <> written) <$> indented (depth + 1) member) (sortOn fst (KM.toList members))
+      block depth '{' '}' <$> traverse (\(name, member) -> (\written -> stringText (Key.toText name) <> Builder.string7 ": " <> written) <$> indented (depth + 1) member) (sortOn (encodeUtf16BE . Key.toText . fst) (KM.toList members))
 indented depth (Array items)
   | not (null items) = block depth '[' ']' <$> traverse (indented (depth + 1)) (toList items)
 indented _ (String text) = Right (stringText text)

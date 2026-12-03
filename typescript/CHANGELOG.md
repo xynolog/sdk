@@ -787,12 +787,14 @@ cachePersistence? })`, `GatherNamespace`, `MatchNamespace` and
   signal's own call, and no subscriber receives it. `requestSearch` refused
   one only later, as a `match:search-failed` frame.
 - **Breaking:** the sign-in store (`tokens.json`) is written in the one
-  layout every SDK writes it in: each object's members sorted by key, by code
-  point, at every depth, those it does not understand among them; two spaces
+  layout every SDK writes it in, the text Protocol states (protocol#160):
+  each object's members sorted by key, by UTF-16 code unit as RFC 8785 sorts
+  them, at every depth, those it does not understand among them; two spaces
   of indentation a level, each member and item on a line of its own; each
   number by the rule; one newline at the end. It wrote each object's members
-  in the order `JSON.stringify` enumerates them. `@xynolog/core` exports
-  `byCodePoint`, the order it sorts them in.
+  in the order `JSON.stringify` enumerates them. The store's tests run
+  Protocol's `layout` table: the text written for each document, and each
+  file the store never writes over.
 
 ### Removed
 

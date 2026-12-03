@@ -242,13 +242,6 @@ export type StatedEventMap = {
   // ========================================================================
 
   // Reads.
-  //
-  // Reply `response` payloads carry DOMAIN-flavored documents: the KS serves
-  // real, validated ids, so these declare the branded `Annotation` /
-  // `ResourceDescriptor` (annotation-types.ts / graph.ts) rather than the raw
-  // OpenAPI flavors — consumers must never need to re-brand (`as Annotation[]`)
-  // what the protocol already guarantees. Field overrides via Omit +
-  // intersection; envelope shape per the reply-shape standard.
   'browse:resource-requested': components['schemas']['BrowseResourceRequest'];
   'browse:resource-result': components['schemas']['BrowseResourceResult'];
   'browse:resource-failed': components['schemas']['CommandError'];
