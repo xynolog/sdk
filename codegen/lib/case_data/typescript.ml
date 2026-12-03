@@ -86,13 +86,27 @@ let declares_json : M.decl -> bool = function
   | Variant (_, cases) ->
       List.exists (fun (c : M.case) -> uses_json c.payload) cases
 
-(* A value as the JSON it is in the table. *)
+(* [n] as JavaScript reads it: where no double holds it exactly, the double
+   nearest it, written in its digits, as JSON.parse of the table gives it and
+   a number literal of [n]'s own digits would lose. *)
+let integer n : Yojson.Safe.t =
+  let nearest = Printf.sprintf "%.0f" (Float.of_int n) in
+  if nearest = string_of_int n then `Int n else `Intlit nearest
+
+let rec held : Yojson.Safe.t -> Yojson.Safe.t = function
+  | `Int n -> integer n
+  | `List items -> `List (List.map held items)
+  | `Assoc pairs -> `Assoc (List.map (fun (k, v) -> (k, held v)) pairs)
+  | v -> v
+
+(* A value as the JSON it is in the table, its integers as JavaScript reads
+   them. *)
 let rec to_json : Walk.value -> Yojson.Safe.t = function
   | String s -> `String s
-  | Int n -> `Int n
+  | Int n -> integer n
   | Float f -> `Float f
   | Bool b -> `Bool b
-  | Json j -> j
+  | Json j -> held j
   | List items -> `List (List.map to_json items)
   | Map pairs ->
       `Assoc
