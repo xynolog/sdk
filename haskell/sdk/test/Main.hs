@@ -69,11 +69,13 @@ import Xynolog.Internal.Generated.ChannelRoundTrip (channelMetadata, operationMe
 import Xynolog.Internal.Generated.ErrorRoundTrip (roundTripError)
 import Xynolog.Internal.Generated.RoundTrip (enumerationCases, holdingUnnamed, roundTrip, unionMembers)
 import Xynolog.Internal.Generated.ServiceEnvironmentValues (serviceEnvironmentValues)
+import Xynolog.Internal.Generated.ServiceTextRows (numberedServiceTextRows, serviceTextRows)
 import Xynolog.Internal.Generated.TimingValues (timingValues)
 import Xynolog.Internal.Held (HeldAs (..))
 import Xynolog.Internal.Required qualified as Required
 import Xynolog.Retry qualified as Retry
 import Xynolog.ServiceTables (serviceTables)
+import Xynolog.ServiceTexts (archivistLayoutEventFileName, archivistLayoutEventStreamPath, archivistMessagesRefusalsUnassignedJob, gatewayMessagesMessagesNotFound)
 import Xynolog.Tables (tables)
 import Xynolog.Timing.Settings qualified as Settings
 import Xynolog.Types qualified as Types
@@ -195,6 +197,38 @@ tableCases :: FilePath -> IO ()
 tableCases root = forM_ (serviceTables ++ tables) $ \(file, carried) -> do
   stated <- readJSON (root </> "protocol/specs/src" </> T.unpack file)
   require (T.unpack file ++ " is not carried as Protocol states it") (carried == stated)
+
+-- A text of the services' tables, filled by its function: each placeholder is
+-- the argument in its place, and a number is written in the digits its table
+-- states.
+serviceTextCases :: IO ()
+serviceTextCases = do
+  require
+    "a refusal was not its text with each placeholder filled"
+    ( archivistMessagesRefusalsUnassignedJob "mark:commit" "job-1" "res-1"
+        == "mark:commit refused: cites job job-1, but the log of res-1 holds no assignment of it, and the job did not make it"
+    )
+  require "a text with no placeholder was not its text" (gatewayMessagesMessagesNotFound == "Not found")
+  require "a path was not filled" (archivistLayoutEventStreamPath "2b/bb" "res-1" == ".xynolog/events/2b/bb/res-1")
+  require "an event file's number was not written in its digits" (archivistLayoutEventFileName 7 == "events-000007.jsonl")
+  require "an event file's number past its digits was cut" (archivistLayoutEventFileName 1234567 == "events-1234567.jsonl")
+  forM_ serviceTextRows $ \(function, table, place, filled) ->
+    require (T.unpack function <> " given its placeholders' names is not its table's text") (Just filled == textAt table place)
+  forM_ numberedServiceTextRows $ \(function, table, place, number, filled) ->
+    require
+      (T.unpack function <> " given its placeholders' names is not its table's text")
+      (Just filled == fmap (T.replace "{number}" number) (textAt table place))
+
+-- The text at a place in a table, as Xynolog.ServiceTables holds it.
+textAt :: Text -> [Text] -> Maybe Text
+textAt table place = lookup table serviceTables >>= down place
+  where
+    down [] (String text) = Just text
+    down (step : rest) (Object members) = KM.lookup (Key.fromText step) members >>= down rest
+    down (step : rest) (Array rows) = case reads (T.unpack step) of
+      [(index, "")] -> rows V.!? index >>= down rest
+      _ -> Nothing
+    down _ _ = Nothing
 
 filesUnder :: FilePath -> IO [FilePath]
 filesUnder directory = do
@@ -615,6 +649,8 @@ runCases root = do
   putStrLn "PASS shared identifier acceptance/refusal cases"
   tableCases root
   putStrLn "PASS every carried table as Protocol states it"
+  serviceTextCases
+  putStrLn "PASS each text of the services' tables filled by its function"
   channelCases root
   factCases root
   retryCases root

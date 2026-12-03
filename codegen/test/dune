@@ -29,6 +29,11 @@
  (libraries xynolog_codegen xynolog-protocol xynolog-protocol.schema yojson alcotest))
 
 (test
+ (name service_texts)
+ (modules service_texts)
+ (libraries xynolog_codegen xynolog-protocol xynolog-protocol.schema yojson alcotest))
+
+(test
  (name registries)
  (modules registries)
  (libraries xynolog_codegen xynolog-protocol xynolog-protocol.schema yojson alcotest))

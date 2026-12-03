@@ -8,6 +8,11 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- A function for each text of the services' tables that is filled, beside
+  the tables. Each of the text's placeholders is a labelled parameter, in the
+  order they appear: `archivistMessagesRefusalsUnassignedJob(channel:jobId:
+  resourceId:)`. An event file's number is a `UInt`, written in the table's
+  `digits`.
 - The Librarian's answer formats (protocol#157), `librarianAnswerFormats`, a
   `LibrarianAnswerFormats`, with the other tables the services keep to: the
   schema of one element a prompt asks a model for, by the prompt's name

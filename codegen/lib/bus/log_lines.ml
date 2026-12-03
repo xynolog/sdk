@@ -18,21 +18,13 @@ let about_parts =
 
 let error pointer message = { Decode.file; pointer; message }
 
-let is_word = function
-  | 'A' .. 'Z' | 'a' .. 'z' | '0' .. '9' -> true
-  | _ -> false
-
 (* [ scope={scope}] names [scope]: a part's text is its label, then its one
    placeholder, last. *)
 let placeholder (p : T.parts_item) =
-  let text = p.text in
-  match String.index_opt text '{' with
-  | Some at when at > 0 && String.ends_with ~suffix:"}" text ->
-      let name = String.sub text (at + 1) (String.length text - at - 2) in
-      if name <> "" && String.for_all is_word name then Some name else None
-  | _ -> None
+  match Placeholders.pieces p.text with
+  | Ok [ Literal _; Hole name ] -> Some name
+  | Ok _ | Error _ -> None
 
-let occurrences ~of_ text = List.length (Text.split ~sub:of_ text) - 1
 let camel text = String.uncapitalize_ascii (Text.pascal text)
 
 let distinct pointer what names =
@@ -45,12 +37,16 @@ let distinct pointer what names =
 let vocabulary (t : T.t) =
   let bus = t.bus in
   let head =
-    if
-      occurrences ~of_:"{op}" bus.line = 1
-      && occurrences ~of_:"{channel}" bus.line = 1
-      && occurrences ~of_:"{" bus.line = 2
-    then []
-    else [ error "/bus/line" "is not a head of one {op} and one {channel}" ]
+    match Placeholders.pieces bus.line with
+    | Ok pieces
+      when List.filter_map
+             (function
+               | Placeholders.Hole name -> Some name | Literal _ -> None)
+             pieces
+           |> List.sort String.compare = [ "channel"; "op" ] ->
+        []
+    | Ok _ | Error _ ->
+        [ error "/bus/line" "is not a head of one {op} and one {channel}" ]
   in
   let parts =
     List.mapi
