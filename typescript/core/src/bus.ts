@@ -29,13 +29,14 @@ import {
   USER_FIELD,
   type EventMap,
 } from './bus-protocol';
-import type { BusEnvelope, Frame } from './event-bus';
+import type { Frame } from './event-bus';
 import type {
   Delivered,
   ConnectionState,
   ResourceId,
   Fault,
   FrameRefusal,
+  Envelope,
 } from './types';
 import { BUS_OPERATIONS, type BusOperationKey } from './bus-operations';
 import {
@@ -71,7 +72,7 @@ export interface BusPrimitive {
   emit<K extends keyof EventMap>(
     channel: K,
     payload: EventMap[K],
-    envelope?: BusEnvelope,
+    envelope?: Envelope,
     signal?: AbortSignal,
   ): Promise<number | undefined>;
   /**
@@ -222,7 +223,7 @@ function readAs<K extends keyof EventMap>(
 export function asDeclared<K extends keyof EventMap>(
   channel: K,
   payload: EventMap[K] | Refused,
-  envelope: BusEnvelope,
+  envelope: Envelope,
 ): EventMap[K] | Refused {
   if (payload instanceof Refused) return payload;
   const read = readAs(channel, payload);
@@ -308,7 +309,7 @@ export class Bus {
   emit<K extends keyof EventMap>(
     channel: K,
     payload: EventMap[K],
-    envelope?: BusEnvelope,
+    envelope?: Envelope,
   ): Promise<number | undefined> {
     return this.#transport.emit(channel, payload, envelope);
   }

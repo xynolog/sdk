@@ -16,12 +16,12 @@
  * instance, so the gate moves with the code it guards.
  */
 import type { EventMap } from './bus-protocol';
-import type { BusEnvelope } from './event-bus';
+import type { Envelope } from './types';
 
 /** The narrow shape this check needs — satisfied by `BusPrimitive`,
  *  `ITransport`, and anything else that relays frames. */
 export interface EnvelopeRelay {
-  emit(channel: never, payload: never, envelope?: BusEnvelope): unknown;
+  emit(channel: never, payload: never, envelope?: Envelope): unknown;
 }
 
 export interface EnvelopeConformanceSpec {
@@ -45,9 +45,11 @@ export async function assertCarriesEnvelope(
   spec: EnvelopeConformanceSpec,
 ): Promise<void> {
   const correlationId = `envelope-conformance-${Math.random().toString(36).slice(2)}`;
-  await (
-    spec.relay.emit as (c: unknown, p: unknown, e?: BusEnvelope) => unknown
-  )(spec.channel, spec.payload, { correlationId });
+  await (spec.relay.emit as (c: unknown, p: unknown, e?: Envelope) => unknown)(
+    spec.channel,
+    spec.payload,
+    { correlationId },
+  );
   const seen = await spec.observe();
   if (seen !== correlationId) {
     throw new Error(

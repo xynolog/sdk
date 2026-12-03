@@ -19,7 +19,7 @@ import {
   isObject,
   refuseNonFinite,
   RESOURCE_SCOPED_CHANNELS,
-  type BusEnvelope,
+  type Envelope,
   type Frame,
   type BusFrame,
   type BusPrimitive,
@@ -1056,7 +1056,7 @@ export function createActorStateUnit(
     emit: async <K extends keyof EventMap>(
       channel: K,
       payload: EventMap[K],
-      envelope?: BusEnvelope,
+      envelope?: Envelope,
       signal?: AbortSignal,
     ): Promise<number | undefined> => {
       // The bus.emit span lives at the transport contract layer

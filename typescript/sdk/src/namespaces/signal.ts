@@ -1,6 +1,6 @@
 import {
   refuseNonFinite,
-  type BusEnvelope,
+  type Envelope,
   type EventBus,
   type EventMap,
 } from '@xynolog/core';
@@ -16,7 +16,7 @@ export function signal<K extends keyof EventMap>(
   bus: EventBus,
   channel: K,
   payload: EventMap[K],
-  envelope?: BusEnvelope,
+  envelope?: Envelope,
 ): void {
   JSON.stringify(payload, refuseNonFinite);
   bus.emit(channel, payload, envelope);
