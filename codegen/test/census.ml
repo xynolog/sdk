@@ -95,8 +95,35 @@ let () =
           | "required", _ -> ("required", `List [])
           | member -> member)))
     "openapi.json: /: failure message must be a required string";
+  let no_string_message =
+    members
+      (List.map (function
+        | "message", _ -> ("message", `Bool false)
+        | member -> member))
+  in
   swift_refused specs ~why:"makes a failure's message no string"
     (fun copied ->
+      rewrite
+        (Filename.concat copied "bus/answer-cases.json")
+        (members
+           (List.map (function
+             | "cases", `List cases ->
+                 ( "cases",
+                   `List
+                     (List.map
+                        (members
+                           (List.map (function
+                             | "handled", handled ->
+                                 ( "handled",
+                                   members
+                                     (List.map (function
+                                       | "fails", error ->
+                                           ("fails", no_string_message error)
+                                       | member -> member))
+                                     handled )
+                             | member -> member)))
+                        cases) )
+             | member -> member)));
       command_error copied
         (List.map (function
           | "properties", properties ->
