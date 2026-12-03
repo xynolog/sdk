@@ -79,6 +79,18 @@ function membersOf(data: string): Record<string, unknown> | undefined {
   return isObject(value) ? value : undefined;
 }
 
+/** Each channel the table's frames and lines name, once: the channels the transport subscribes to. */
+const CHANNELS = [
+  ...new Set(
+    table.cases.flatMap((stated) => {
+      const members: unknown =
+        'frame' in stated ? stated.frame : membersOf(stated.data);
+      const channel = isObject(members) ? members.channel : undefined;
+      return typeof channel === 'string' ? [channel] : [];
+    }),
+  ),
+];
+
 /** The frame each case's line is followed by. */
 const AFTER = { channel: READ, payload: { resourceId: 'after' } };
 
@@ -101,7 +113,7 @@ async function carrying() {
   const stream = createActorStateUnit({
     baseUrl: 'http://localhost:4000',
     token: 'tok',
-    channels: [READ, ...REPLIES, 'gather:failed'],
+    channels: CHANNELS,
     timing: DEFAULT_TRANSPORT_TIMING,
   });
   const told: { code: string; message: string }[] = [];
