@@ -281,9 +281,10 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
     },
     {
       name: 'resource-not-found',
-      operations: ['browse:resource-requested'],
+      operations: ['browse:resource-requested', 'mark:create-request'],
       code: 'not-found',
-      situation: 'A resource with no events.',
+      situation:
+        "A resource the Archivist holds no view of, one with no events; and, for `mark:create-request`, a target whose resource's view holds no representation, so names no media type to annotate.",
       message: 'Resource not found',
     },
     {

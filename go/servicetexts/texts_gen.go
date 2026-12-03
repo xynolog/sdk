@@ -213,7 +213,9 @@ func ArchivistMessagesRefusalsEntityTypeNotRegistered(types string) string {
 
 // ArchivistMessagesRefusalsResourceNotFound fills
 // protocol/specs/src/archivist/messages.json, /refusals/15/message. A
-// resource with no events.
+// resource the Archivist holds no view of, one with no events; and, for
+// `mark:create-request`, a target whose resource's view holds no
+// representation, so names no media type to annotate.
 func ArchivistMessagesRefusalsResourceNotFound() string {
 	return "Resource not found"
 }

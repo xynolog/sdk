@@ -1,4 +1,4 @@
-(* Generated from protocol/specs/src/bus/answer-cases.json. Do not edit.
+(* Generated from protocol/specs/src/bus/answer-cases.json; do not edit.
    Regenerate: make generate (codegen/lib/case_data/ocaml.ml) *)
 
 type operation_name =
