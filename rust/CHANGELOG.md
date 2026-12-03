@@ -798,10 +798,7 @@ the coming release's, and gathers its changes as they land.
   that does not serialize, `json_number::to_string` with its error, and a
   `StoragePersister`'s save with the error it is refused with. A
   `serde_json::Value` holds no such number, so a payload made of one is
-  unchanged. A signal or a report, which returns nothing (`browse.click`
-  with an `AnchorRect` holding a NaN, `match.request_search`, and the
-  rest), panics with the refusal, where its frame was dropped unheard: a
-  payload no frame can carry is its caller's error.
+  unchanged.
 - **Breaking:** a cache that keeps its values writes each as its persister
   keeps it when it is put in, and keeps that text beside the value; a save
   is given the texts, so each value is written once. `CachePersister` has

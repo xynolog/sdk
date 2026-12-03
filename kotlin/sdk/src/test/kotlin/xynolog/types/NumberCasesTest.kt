@@ -1,7 +1,9 @@
 package xynolog.types
 
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -23,8 +25,17 @@ import xynolog.http.ANSWERED
 import xynolog.http.CountingGateway
 import xynolog.http.EMIT_ON_BUS
 import xynolog.http.HttpTransport
+import xynolog.identifiers.AnnotationId
 import xynolog.identifiers.JobId
 import xynolog.identifiers.ResourceId
+import xynolog.testing.TestClient
+import xynolog.transport.Frame
+
+/** Each double JSON has no text for. */
+private val NOT_FINITE = listOf(Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY)
+
+/** Where an annotation is on the screen, `x` across. */
+private fun rect(x: Double): AnchorRect = AnchorRect(x = x, y = 0.0, width = 1.0, height = 1.0, top = 0.0, right = 1.0, bottom = 1.0, left = 0.0)
 
 /**
  * A `number` member is written as every implementation writes it, whatever
@@ -45,7 +56,7 @@ class NumberCasesTest {
     }
 
     @TestFactory
-    fun aNumberThatIsNotFiniteIsRefusedWhereverItIsWritten(): List<DynamicTest> = listOf(Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY).map { number ->
+    fun aNumberThatIsNotFiniteIsRefusedWhereverItIsWritten(): List<DynamicTest> = NOT_FINITE.map { number ->
         DynamicTest.dynamicTest("$number") {
             val payload = JsonObject(mapOf("at" to JsonArray(listOf(JsonPrimitive(number)))))
             CountingGateway { ANSWERED }.use { gateway ->
@@ -59,6 +70,23 @@ class NumberCasesTest {
             }
             val line = assertThrows(SerializationException::class.java) { busLine(ServiceTelemetryLogLinesBusOpsItem.EMIT, Channels.BECKON_FOCUS.name, payload, null, null, null) }
             assertEquals("$number is no JSON number", line.message)
+        }
+    }
+
+    @TestFactory
+    fun aSignalHoldingANumberThatIsNotFiniteIsRefusedInTheCallersCallAndPublishesNothing(): List<DynamicTest> = NOT_FINITE.map { number ->
+        DynamicTest.dynamicTest("$number") {
+            val made = TestClient(ClientTiming())
+            made.transport.use {
+                made.client.use { client ->
+                    val heard = client.bus.framesOn(Channels.BROWSE_CLICK.name, null)
+                    val refused = assertThrows(SerializationException::class.java) { client.browse.click(AnnotationId("ann-1"), rect(number)) }
+                    assertEquals("$number is no JSON number", refused.message)
+                    client.browse.click(AnnotationId("ann-1"), rect(1.0))
+                    val first = runBlocking { withTimeout(5_000) { heard.first() } }
+                    assertEquals(rect(1.0), wireJson.decodeFromJsonElement(BrowseClickEvent.serializer(), (first as Frame).payload).anchorRect, "the first click heard is the finite one")
+                }
+            }
         }
     }
 }

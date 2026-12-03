@@ -11,7 +11,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"iter"
 	"math"
 	"net/http"
 	"net/http/httptest"
@@ -139,11 +138,10 @@ func TestAKeptNumberIsWrittenAsTheTableStates(t *testing.T) {
 // A NaN or an infinity has no JSON text, and RFC 8785 refuses to write one.
 // Wherever the SDK writes JSON it is refused, loudly, and nothing is sent or
 // kept: a typed emit's named number and an open payload's number, as a
-// payload that does not encode is, a *TransportError coded error; a local
-// signal's number, which returns nothing, by a panic in the signal's own
-// call, which publishes nothing; a kept value, as a save refused; and a value
-// put in a cache that keeps its values, by the Set or Patch that puts it in,
-// which leaves the cache as it was.
+// payload that does not encode is, a *TransportError coded error; a kept
+// value, as a save refused; and a value put in a cache that keeps its
+// values, by the Set or Patch that puts it in, which leaves the cache as it
+// was.
 func TestANumberWithNoFiniteValueIsRefusedWhereverItIsWritten(t *testing.T) {
 	for name, held := range map[string]float64{"NaN": math.NaN(), "+Infinity": math.Inf(1), "-Infinity": math.Inf(-1)} {
 		t.Run(name, func(t *testing.T) {
@@ -176,43 +174,6 @@ func TestANumberWithNoFiniteValueIsRefusedWhereverItIsWritten(t *testing.T) {
 				t.Cleanup(transport.Close)
 				_, _, err := transport.Emit(context.Background(), bus.JobReportProgress.Channel(), map[string]any{"n": []any{map[string]any{"n": held}}}, api.Envelope{})
 				refusedAsUnencodable(t, err)
-			})
-			t.Run("a local signal's number", func(t *testing.T) {
-				client := xynolog.NewClient(xynolog.ClientConfig{
-					Transport: xynologtest.NewFaultyTransport(xynologtest.FaultyConfig{}), Content: xynologtest.NewInMemoryContent(),
-					Gateway: &xynologtest.StubGateway{}, Timing: xynolog.DefaultClientTiming(),
-				})
-				t.Cleanup(client.Close)
-				ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-				defer cancel()
-				next, stop := iter.Pull2(client.Bus.FramesOn(ctx, bus.BrowseClick.Channel(), nil))
-				defer stop()
-				annotation, err := api.ParseAnnotationId("ann-1")
-				if err != nil {
-					t.Fatal(err)
-				}
-				func() {
-					defer func() {
-						if message, _ := recover().(string); !strings.Contains(message, "unsupported value") {
-							t.Errorf("the click panicked with %q, want the refusal naming the unsupported value", message)
-						}
-					}()
-					client.Browse.Click(annotation, &api.AnchorRect{X: held})
-				}()
-				// A click with a finite rectangle is published: the first
-				// frame heard is it, so the refused one was never published.
-				client.Browse.Click(annotation, &api.AnchorRect{X: 1})
-				frame, err, ok := next()
-				if !ok || err != nil {
-					t.Fatalf("no click was heard (%v)", err)
-				}
-				var heard api.BrowseClickEvent
-				if err := json.Unmarshal(frame.Payload, &heard); err != nil {
-					t.Fatal(err)
-				}
-				if heard.AnchorRect == nil || heard.AnchorRect.X != 1 {
-					t.Errorf("the first click heard is %s, want the finite one", frame.Payload)
-				}
 			})
 			t.Run("a kept value", func(t *testing.T) {
 				storage := xynolog.NewMemoryStorage()

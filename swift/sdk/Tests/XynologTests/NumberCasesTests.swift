@@ -86,3 +86,30 @@ import Testing
   }
   #expect(emitted.withLock({ $0 }) == 0)
 }
+
+// A local signal returns nothing (client/surface.json), so one whose payload holds a NaN or an
+// infinity fails in the caller's own call, with the writer's EncodingError, and publishes nothing:
+// the first click a reader hears is the finite one made after it.
+@Test func aSignalWhosePayloadHoldsANumberWithNoFiniteValueThrowsAndPublishesNothing()
+  async throws
+{
+  let client = try await XynologClient(
+    transport: ScriptedTransport(channels: bridgedChannels), timing: ClientTiming())
+  defer { client.dispose() }
+  let annotation = try AnnotationId("ann-1")
+  func at(_ x: Double) -> AnchorRect {
+    AnchorRect(x: x, y: 0, width: 1, height: 1, top: 0, right: 1, bottom: 1, left: 0)
+  }
+  for nonFinite in [Double.nan, .infinity, -.infinity] {
+    var clicks = client.bus.frames(Channels.browseClick).makeAsyncIterator()
+    #expect(throws: EncodingError.self, "\(nonFinite)") {
+      try client.browse.click(annotation, anchorRect: at(nonFinite))
+    }
+    try client.browse.click(annotation, anchorRect: at(2))
+    guard case .delivered(let first)? = try await clicks.next() else {
+      Issue.record("The finite click was not heard after \(nonFinite)")
+      continue
+    }
+    #expect(first.payload.anchorRect?.x == 2, "\(nonFinite)")
+  }
+}

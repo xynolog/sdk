@@ -765,14 +765,8 @@ the coming release's, and gathers its changes as they land.
   refusal reached only the background save's log line. A cache that keeps
   nothing writes no JSON, and takes any value. The bus log, which has no
   caller to refuse, writes `(a payload that is not JSON: …)` in place of
-  such a payload, as it did. A signal to the client's own bus
-  (`Browse.Click`, `Mark.Submit`, `Beckon.Hover`, …) returns nothing, and
-  dropped the refusal without a word, publishing nothing; it now panics
-  with the refusal's message in the caller's own call, a programming error
-  as a NaN or an infinity in a payload is, and still publishes nothing. A
-  test holds the refusal on a typed emit, an open payload, a local signal
-  (`Browse.Click` with a NaN in its rectangle), a kept value and a value put
-  in a kept cache.
+  such a payload, as it did. A test holds the refusal on a typed emit, an
+  open payload, a kept value and a value put in a kept cache.
 
 ## 0.8.1
 

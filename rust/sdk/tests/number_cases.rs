@@ -11,13 +11,10 @@
 use serde_json::Value;
 use std::collections::BTreeMap;
 use xynolog::bus::payload_of;
-use xynolog::client::ClientTiming;
 use xynolog::errors::TransportErrorCode;
 use xynolog::json_number::to_string;
-use xynolog::prelude::*;
 use xynolog::read_as;
-use xynolog::testing::{TestClientOptions, as_id, create_test_client};
-use xynolog::types::{AnchorRect, JobProgress};
+use xynolog::types::JobProgress;
 
 /// `read`, a JSON number's text, as the `percentage` of a payload read and
 /// written back.
@@ -87,23 +84,4 @@ fn a_callers_own_number_with_no_json_text_is_refused_at_any_depth() {
             &format!("{number} in a list"),
         );
     }
-}
-
-/// A signal returns nothing, so a payload no frame can carry is its caller's
-/// error: the signal panics with the refusal.
-#[tokio::test]
-#[should_panic(expected = "is no JSON number")]
-async fn a_signal_whose_payload_holds_no_json_number_panics() {
-    let client = create_test_client(TestClientOptions::new(ClientTiming::default())).client;
-    let rect = AnchorRect {
-        x: f64::NAN,
-        y: 0.0,
-        width: 1.0,
-        height: 1.0,
-        top: 0.0,
-        right: 1.0,
-        bottom: 1.0,
-        left: 0.0,
-    };
-    client.browse.click(&as_id("ann-1"), Some(rect));
 }

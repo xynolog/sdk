@@ -108,6 +108,74 @@ let cache_put () =
        (fun (key, value) -> (key, Option.map Xynolog.Json.write value))
        !saved)
 
+(* A signal returns nothing, so a click whose anchor holds a NaN or an
+   infinity is refused in the caller's own call and publishes nothing: the
+   first click heard is the finite one after it. *)
+let signal () =
+  Eio_mock.Backend.run @@ fun () ->
+  Eio.Switch.run @@ fun sw ->
+  let clock =
+    Xynolog.Clock.make
+      ~monotonic:(Eio_mock.Clock.Mono.make ())
+      ~wall:(Eio_mock.Clock.make ())
+      ~jitter:(Random.State.make [| 1 |])
+  in
+  let transport =
+    Xynolog.Testing.transport ~sw ~clock ~schedule:[]
+      ~respond:(fun ~channel:_ _ -> None)
+  in
+  let session =
+    Xynolog.Session.start ~timing:Xynolog.Client_timing.transport_defaults ~sw
+      ~clock ~initial_token:(Some "token")
+      ~renew:(fun ~holding:_ -> Xynolog.Session.Refused)
+      ()
+  in
+  let client =
+    Xynolog.Client.connect ~client_timing:Xynolog.Client_timing.client_defaults
+      ~transport_timing:Xynolog.Client_timing.transport_defaults ~sw ~clock
+      ~session ~client_id:"number-cases"
+      ~key:(fun () -> "key")
+      ~call:(Xynolog.Testing.call transport)
+      ~global:[] ~on_event:ignore ()
+  in
+  let heard = ref [] in
+  let (_ : Xynolog.Client.unsubscribe) =
+    Xynolog.Client.on_channel client Xynolog.Bus_registry.Channels.browse_click
+      (fun click ->
+        let anchor =
+          Yojson.Safe.Util.member "anchorRect"
+            (Yojson.Safe.from_string (Xynolog.Bus_registry.encode click))
+        in
+        heard :=
+          !heard
+          @ [ Yojson.Safe.to_string (Yojson.Safe.Util.member "x" anchor) ])
+  in
+  let annotation =
+    Result.get_ok (Xynolog.Identifiers.Annotation_id.of_string "ann-1")
+  in
+  let click x =
+    Xynolog.Client.Browse.click client
+      ~anchor_rect:
+        Anchor_rect.
+          {
+            x;
+            y = 0.;
+            width = 0.;
+            height = 0.;
+            top = 0.;
+            right = 0.;
+            bottom = 0.;
+            left = 0.;
+          }
+      annotation
+  in
+  refused click ();
+  click 2.5;
+  Alcotest.(check (list string)) "the clicks heard" [ "2.5" ] !heard;
+  Xynolog.Client.close client;
+  Xynolog.Client.await_closed client;
+  Xynolog.Session.close session
+
 let () =
   if T.table.cases = [] then failwith "number-cases.json states no case";
   Alcotest.run "number cases"
@@ -122,5 +190,6 @@ let () =
           Alcotest.test_case "an open payload" `Quick (refused open_payload);
           Alcotest.test_case "a bus log line" `Quick (refused bus_log_line);
           Alcotest.test_case "a cache's put" `Quick cache_put;
+          Alcotest.test_case "a signal" `Quick signal;
         ] );
     ]

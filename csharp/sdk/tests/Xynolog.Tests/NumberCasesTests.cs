@@ -59,4 +59,29 @@ public sealed partial class TransportTests
         // which refuses it.
         Assert.ThrowsAny<ArgumentException>(() => JsonSerializer.SerializeToElement(value));
     }
+
+    // A local signal returns nothing (client/surface.json), so a payload with no finite number fails in the caller's own
+    // call and is never published: the first frame heard is the finite click after it.
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
+    public async Task ASignalWithNoFiniteNumberThrowsAndPublishesNothing(double value)
+    {
+        static AnchorRect Rect(double x) => new() { X = x, Y = 0, Width = 1, Height = 1, Top = 0, Right = 1, Bottom = 1, Left = 0 };
+        using var server = new Handler();
+        using var http = new HttpClient(server);
+        using var client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming(), "token", http);
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        using var listening = client.Bus.Listen([BusChannels.BrowseClick.Name]);
+        var annotation = AnnotationId.Parse("ann-1");
+
+        Assert.Contains("is no JSON number", Assert.Throws<JsonException>(() => client.Browse.Click(annotation, Rect(value))).Message);
+        client.Browse.Click(annotation, Rect(1));
+
+        var frame = Assert.IsType<ReceivedBusFrame>(await listening.Reader.ReadAsync(deadline.Token)).Frame;
+        Assert.Equal(1d, frame.Payload.GetProperty("anchorRect").GetProperty("x").GetDouble());
+        Assert.False(listening.Reader.TryPeek(out _));
+        Assert.False(server.Emits.Reader.TryPeek(out _));
+    }
 }

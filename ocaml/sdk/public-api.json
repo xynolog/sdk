@@ -263,7 +263,7 @@
     "lib/session_state.mli": "2d80dfb662af09086f4a238c824d85b6b61abb4072d52c84e2f62f8dee63e822",
     "lib/sign_in.ml": "c64adaae1c29821756e0da9aa05406b393a634bd56e7490e2d0e631777c91eef",
     "lib/sign_in.mli": "d193877db05525bc7268cacbfb5e0ca45970fc65f35bede2bea70f6d691f3362",
-    "lib/sign_in_store.ml": "7945739d1631ee26af659c5bcd3e90945f3e367bdc0f3052498c85c66cce85c0",
+    "lib/sign_in_store.ml": "a7b10d907964b1e0945db9cefa3c8a063d622cb43608555945c90d4684de6052",
     "lib/sign_in_store.mli": "a9abf44adfb8a248e426795bd1f4a2ed09b36886760ea39e9178be077f6b174b",
     "lib/sign_in_store_names.ml": "3339dba3b41d74a767840d9afeb9e41390c025c28a5e98659e518cd9b25ae514",
     "lib/smelter_messages.ml": "b8e465e5674f6aa99f3689a6a470d6aa1d3f483ae7be948ee970e9c5f9fd8ca0",
@@ -278,8 +278,8 @@
     "lib/storage_persister.mli": "e66949568c4078e2bcacdfa9291569c3457b8af68d8154d80c6f12906659b2a8",
     "lib/store_lock.c": "eabd8be0cddddbbc42d15612aca09cadae3faff4b1da1dcb2b78df1c47e6c88f",
     "lib/store_policy.ml": "7bfd8187be45e4f0c13ed8ccfd0fb3de109e7437ad66d00f4e1de1cd4cbf68a6",
-    "lib/strict_json.ml": "798721d283111a2280af0dd0fa8c8a6813f06974d2ef41043d17bdbfc750f1c2",
-    "lib/strict_json.mli": "be711455d2f788b2355fbfbeca365c7dbaa060594d38b23e83816c532f157bc2",
+    "lib/strict_json.ml": "669f7022a7d75ad3df2a6c4fea651ff104b6252a75140696255381bbb473aae9",
+    "lib/strict_json.mli": "8d37d9dac10c84a100e87062c6f2ea9ec4455f25df9cc8475520dcc3ce351c25",
     "lib/subscription.ml": "5c00beb0e6ebe9deeda986ab67e8b490e9ae7195e4e2373f42ae67772765b136",
     "lib/subscription.mli": "e8d48f50068f35a7fbe748b7a83c90a97f1f89a43d7daaeeb02fc51803e095ea",
     "lib/subscription_intf.ml": "321f576032563fa1948e932f02d22862239093ca25739d74135c2b6b3b8e32b6",
@@ -6557,11 +6557,6 @@
       "kind": "value",
       "path": "Xynolog.Json.write",
       "declaration": "val write : Yojson.Safe.t -> string"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Json.write_indented",
-      "declaration": "val write_indented : Yojson.Safe.t -> string"
     },
     {
       "kind": "module",

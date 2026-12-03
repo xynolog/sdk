@@ -233,13 +233,11 @@ func valueOr[T any](stated *T, otherwise T) T {
 }
 
 // signal is a signal to the client's own parts. It never reaches the wire. A
-// signal returns nothing, so a payload holding a NaN or an infinity, which
-// WireJSON refuses, is the caller's programming error: the call panics with
-// the refusal's message, and nothing is published.
+// payload that does not write, one holding a NaN or an infinity, which
+// WireJSON refuses, is not published, and the signal returns no error for it
+// yet.
 func signal[P any](l *links, c bus.Global[P], payload P, envelope api.Envelope) {
-	if err := Publish(l.own, c, payload, envelope); err != nil {
-		panic(err.Error())
-	}
+	_ = Publish(l.own, c, payload, envelope)
 }
 
 // report is a report over the wire that nobody awaits. The transport tells

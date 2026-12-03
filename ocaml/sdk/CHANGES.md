@@ -197,8 +197,7 @@ the coming release's, and gathers its changes as they land.
   written raw, where `Json.write` writes `\u007f`; and one newline at the end,
   as JavaScript's `JSON.stringify(value, null, 2)` lays it out. It was
   written as compact text, a sign-in the store saved first and the other
-  members in the order read, with a final newline. `Json.write_indented`
-  writes it.
+  members in the order read, with a final newline.
 - **Breaking:** the `"refused"` branch of a conformance step's `turnedAway` is
   a type of its one value, generated from Protocol's `ConformanceStep.json`,
   so no other text reads as it: `Conformance_step_backend_turned_away.t`'s

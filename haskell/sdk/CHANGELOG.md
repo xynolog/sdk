@@ -149,7 +149,7 @@ the coming release's, and gathers its changes as they land.
   `\u000c`; and one newline at the end, as JavaScript's
   `JSON.stringify(value, null, 2)` lays it out. It was written as compact
   text, its members in the order aeson's `KeyMap` held them, with no final
-  newline. `Xynolog.WireJson.indentedWireJson` writes it.
+  newline.
 - The wire conformance driver's frame line carries the trace the frame was
   delivered in, its `frameTrace`, and none when it was delivered in none
   (protocol#151).
