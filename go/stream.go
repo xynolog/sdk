@@ -421,7 +421,8 @@ func carried(data string) (Frame, api.Fault, bool) {
 // refusalOf is the refusal of data, which BusFrame refused for fault, and
 // true when the channel and the scope it carries name its readers; false
 // when they do not, and it names no reader. It carries data's correlation id
-// when that can be read.
+// when that can be read, and its payload when that holds no number past the
+// greatest double.
 func refusalOf(data string, fault api.Fault) (*api.FrameRefusal, bool) {
 	var members map[string]json.RawMessage
 	if json.Unmarshal([]byte(data), &members) != nil {
@@ -437,6 +438,11 @@ func refusalOf(data string, fault api.Fault) (*api.FrameRefusal, bool) {
 		return nil, false
 	}
 	readers.Payload = members[busFramePayload]
+	// A payload that holds a number no double holds cannot be given as it
+	// came, and the refusal carries none.
+	if _, past := required.PastDouble(readers.Payload, busFramePayload); past {
+		readers.Payload = nil
+	}
 	// Its correlation id can be read when a frame of it and its readers alone is one BusFrame allows.
 	if correlationID, has := members[busFrameCorrelationId]; has {
 		named[busFrameCorrelationId] = correlationID
@@ -473,17 +479,21 @@ func (s *stream) frame(conn uint64, id string, hasID bool, data string) {
 			s.shared.failures.Report(transportErrorWithoutResponse(fmt.Sprintf("the stream carried what is not a frame: %s", fault), api.TransportErrorCodeError))
 			return
 		}
-		s.shared.router.RouteRefusal(refusal)
-		s.shared.hub.DeliverRefusal(refusal)
+		s.refuse(refusal)
+		return
+	}
+	// A number no double holds is a fault of the member that holds it, found
+	// after the frame's own. Its refusal carries no payload, as none can be
+	// given as it came.
+	if member, past := required.PastDouble(frame.Payload, busFramePayload); past {
+		frame.Payload = nil
+		s.refuse(frameRefusal(frame, api.Fault{Member: member, Reason: api.FrameRefusalReasonMalformed}))
 		return
 	}
 	payload, sentUnder := withoutTrace(frame.Payload)
 	frame.Payload = payload
 	frame.Trace = Received(frame.Channel, frame.Scope, sentUnder)
-	// A payload the line refuses is still delivered.
-	if err := busLogReceived(string(frame.Channel), payload, frame.Envelope, frame.Trace); err != nil {
-		s.shared.failures.Report(transportErrorWithoutResponse(fmt.Sprintf("the stream carried a payload on %s the bus log refuses: %v", frame.Channel, err), api.TransportErrorCodeError))
-	}
+	busLog(api.ServiceTelemetryLogLinesBusOpsItemRECV, string(frame.Channel), payload, frame.Envelope, frame.Trace)
 	if _, retired := s.superseded[conn]; retired {
 		// What closing a retired connection at once would have lost.
 		busLingered(string(frame.Channel))
@@ -498,6 +508,13 @@ func (s *stream) frame(conn uint64, id string, hasID bool, data string) {
 		frame.place = eventPlace{scope: *frame.Scope, id: id}
 	}
 	s.shared.hub.Deliver(frame)
+}
+
+// refuse tells refusal to the readers it names, and to the request awaiting
+// its correlation id.
+func (s *stream) refuse(refusal *api.FrameRefusal) {
+	s.shared.router.RouteRefusal(refusal)
+	s.shared.hub.DeliverRefusal(refusal)
 }
 
 func (s *stream) refused(conn uint64, err *TransportError) {

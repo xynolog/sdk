@@ -19,10 +19,12 @@ import (
 	_ "embed"
 	"encoding/json"
 	"fmt"
+	"io"
 	"math"
 	"reflect"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 
@@ -259,11 +261,103 @@ func IsShape(generated reflect.Type) bool {
 // member it leaves out; or, true, payload's first fault. Payload that is not
 // JSON is given as it is, with no fault, for whatever decodes it to say so.
 func Read(payload []byte, generated reflect.Type) ([]byte, api.Fault, bool) {
-	var value any
-	if json.Unmarshal(payload, &value) != nil {
+	value, isJSON := decoded(payload)
+	if !isJSON {
 		return payload, api.Fault{}, false
 	}
 	return readOf(shapeOf(generated), payload, value)
+}
+
+// decoded is payload decoded as a value is held to a shape, and true; false
+// when payload is not JSON. A number is a float64: one whose text rounds past
+// the greatest finite double is the infinity it rounds to, where
+// encoding/json refuses the whole text.
+func decoded(payload []byte) (any, bool) {
+	decoder := json.NewDecoder(bytes.NewReader(payload))
+	decoder.UseNumber()
+	var value any
+	if decoder.Decode(&value) != nil {
+		return nil, false
+	}
+	if _, err := decoder.Token(); err != io.EOF {
+		return nil, false
+	}
+	return doubles(value), true
+}
+
+// doubles is value, decoded with each number as its text, with each number
+// as the double its text rounds to.
+func doubles(value any) any {
+	switch held := value.(type) {
+	case json.Number:
+		// The decoder took the text for a number, so the one refusal
+		// ParseFloat gives is ErrRange, beside the infinity it rounds to.
+		double, _ := strconv.ParseFloat(held.String(), 64)
+		return double
+	case map[string]any:
+		for name, member := range held {
+			held[name] = doubles(member)
+		}
+	case []any:
+		for at, item := range held {
+			held[at] = doubles(item)
+		}
+	}
+	return value
+}
+
+// PastDouble is the way from way to the first number payload holds, in the
+// order its text holds them, whose text rounds past the greatest finite
+// double, to an infinity, and true; false when it holds none. The way names
+// each member the number is within, joined by dots, an array adding no step.
+// Payload is one JSON value.
+func PastDouble(payload []byte, way string) (string, bool) {
+	decoder := json.NewDecoder(bytes.NewReader(payload))
+	decoder.UseNumber()
+	// open is each object and array the next token is within, innermost last.
+	type container struct {
+		way        string
+		object     bool
+		awaitsName bool
+		// name is, in an object, the name of the member whose value is next.
+		name string
+	}
+	var open []container
+	for {
+		token, err := decoder.Token()
+		if err == io.EOF {
+			return "", false
+		}
+		if err != nil {
+			panic(fmt.Sprintf("PastDouble is given what is not JSON: %v", err))
+		}
+		at := way
+		if n := len(open); n > 0 {
+			top := &open[n-1]
+			if delim, isDelim := token.(json.Delim); isDelim && (delim == '}' || delim == ']') {
+				open = open[:n-1]
+				continue
+			}
+			switch {
+			case top.object && top.awaitsName:
+				top.name, top.awaitsName = token.(string), false
+				continue
+			case top.object:
+				at = within(top.way, top.name)
+				top.awaitsName = true
+			default:
+				at = top.way
+			}
+		}
+		switch held := token.(type) {
+		case json.Delim:
+			open = append(open, container{way: at, object: held == '{', awaitsName: held == '{'})
+		case json.Number:
+			if double, _ := strconv.ParseFloat(held.String(), 64); math.IsInf(double, 0) {
+				return at, true
+			}
+		}
+	}
 }
 
 // ReadNamed is Read of payload as the schema of that name reads it: one the
@@ -273,8 +367,8 @@ func ReadNamed(payload []byte, name string) ([]byte, api.Fault, bool) {
 	if _, named := schemas()[name]; !named {
 		panic("schemas_gen.json holds no schema " + name)
 	}
-	var value any
-	if json.Unmarshal(payload, &value) != nil {
+	value, isJSON := decoded(payload)
+	if !isJSON {
 		return payload, api.Fault{}, false
 	}
 	return readOf(&shape{Ref: name}, payload, value)
@@ -297,8 +391,8 @@ func readOf(s *shape, payload []byte, value any) ([]byte, api.Fault, bool) {
 
 // Carries is whether payload is JSON with no fault as a value of generated.
 func Carries(payload []byte, generated reflect.Type) bool {
-	var value any
-	if json.Unmarshal(payload, &value) != nil {
+	value, isJSON := decoded(payload)
+	if !isJSON {
 		return false
 	}
 	_, _, faulty := faultOf(shapeOf(generated), value, "")
@@ -321,8 +415,8 @@ func ReadAs[T any](payload []byte) (T, bool) {
 // generated does not name is the bus's, not the payload's, and is left out
 // before the payload is held to its shape. What is read keeps it.
 func ReadFramePayload(payload []byte, generated reflect.Type) ([]byte, api.Fault, bool) {
-	var value any
-	if json.Unmarshal(payload, &value) != nil {
+	value, isJSON := decoded(payload)
+	if !isJSON {
 		return payload, api.Fault{}, false
 	}
 	read := shapeOf(generated)

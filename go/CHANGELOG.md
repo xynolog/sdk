@@ -111,6 +111,27 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** the SDK takes Protocol 539279b (protocol#164, protocol#166).
+  The HTTP transport's stream refuses a frame whose payload holds a number
+  that rounds past the greatest finite double to an infinity (`1e400`,
+  `-1e400`, an integer of 400 digits), `malformed` at the member that holds
+  it, where it delivered the frame with the number's text. The member is
+  named as any fault's is, an array adding no step (`payload.items.share`).
+  A fault of the frame's own is found first, and of two such numbers the
+  first the line holds. The `*api.FrameRefusal` goes to the channel's
+  readers with no payload, as does any refusal of a frame whose payload
+  holds such a number, and a request awaiting the frame's correlation id
+  fails at once. `1.7976931348623157e308` is delivered. The Required table
+  holds such a number to its shape as the infinity it rounds to, where the
+  whole value was given unread.
+- **Breaking:** the SDK takes protocol#163 and protocol#165. Every integer
+  Protocol states has a least value, so a typed read and the Required table
+  refuse one below it: a count, size, index or delay below 0; an
+  `attempt`, a page, a format version, a sequence number or a `limit` below
+  1; a `RequestId` below -(2^53 - 1). A status a failure or a conformance
+  step states, `api.ConformanceFailure.Status` and
+  `api.ConformanceStepWire.Status`, is a `*api.HttpStatus`, where it was a
+  `*int`.
 - The package documentation no longer names a launcher that consumes the
   module by a replace directive, nor a REST client in package `api`: it
   names the wire types there, and the module's release tag.
@@ -846,18 +867,14 @@ the coming release's, and gathers its changes as they land.
   installed tracer records it, so a job held over the double is in that
   trace, and a parent-based sampler records what is done for it. It was
   delivered in no trace, and the job held in an unsampled one of its own.
-- With the bus log on, a frame whose payload holds what JSON has no text
-  for, a number past the greatest double, is written no line: the refusal
-  is told to `Failures` as a `*TransportError` coded error, "the stream
-  carried a payload on {channel} the bus log refuses: …", as Kotlin tells
-  it, and the frame is delivered as it was read. Its `RECV` line said
-  `(a payload that is not JSON: …)` in place of the payload, and the refusal
-  reached no one. An emit's payload is written before its `EMIT` line, so
-  one that does not encode is refused with no line, where the line was
-  written first. A read's line shows its resource as the text its path
-  asks for, so the zero `ResourceId`, which `WireJSON` refuses, is written
-  `""`. The bus log has no other place for such a payload, and
-  `(a payload that is not JSON: …)` is gone.
+- The bus log writes no line of a payload that does not encode. An emit's
+  payload is written before its `EMIT` line, so one that does not encode is
+  refused with no line, where the line was written first. A read's line
+  shows its resource as the text its path asks for, so the zero
+  `ResourceId`, which `WireJSON` refuses, is written `""`. A received
+  frame's payload holding a number past the greatest double, which a `RECV`
+  line said as `(a payload that is not JSON: …)`, is refused by the stream
+  and has no line. `(a payload that is not JSON: …)` is gone.
 
 ## 0.8.1
 

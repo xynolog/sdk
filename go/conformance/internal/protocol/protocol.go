@@ -59,7 +59,8 @@ func Failure(err xynolog.CodedError) api.ConformanceFailure {
 	code := err.ErrorCode()
 	failure := api.ConformanceFailure{Code: &code, Detail: err.Error()}
 	if status, ok := err.Status(); ok {
-		failure.Status = &status
+		held := api.HttpStatus(status)
+		failure.Status = &held
 	}
 	var job *xynolog.JobError
 	if errors.As(err, &job) {
