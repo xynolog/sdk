@@ -240,10 +240,18 @@ let focus_carried () =
   ]
 
 let heard_as_its_channel () =
-  match List.map (Bus.heard Bus_registry.Channels.beckon_focus) (focus_carried ()) with
+  match
+    List.map (Bus.heard Bus_registry.Channels.beckon_focus) (focus_carried ())
+  with
   | [ Ok delivered; Error unread; Error refused ] ->
+      (* The gateway's stamp is the payload's as its channel reads it. *)
       check "payload"
-        (`Assoc [ ("resourceId", `String "res-1"); ("annotationId", `String "ann-1") ])
+        (`Assoc
+           [
+             ("resourceId", `String "res-1");
+             ("annotationId", `String "ann-1");
+             ("_userId", `String "did:web:example.org:users:alice");
+           ])
         (Yojson.Safe.from_string (Bus_registry.encode delivered.payload));
       Alcotest.(check (option string))
         "correlation" (Some "c-1") delivered.correlation_id;
@@ -254,8 +262,10 @@ let heard_as_its_channel () =
         "fault"
         ("payload.resourceId", "malformed")
         (unread.member, Enums.Frame_refusal_reason.to_string unread.reason);
-      Alcotest.(check bool) "the refusal as it came" true (refused = focus_refusal)
-  | _ -> Alcotest.fail "heard did not give what a typed read of its channel gives"
+      Alcotest.(check bool)
+        "the refusal as it came" true (refused = focus_refusal)
+  | _ ->
+      Alcotest.fail "heard did not give what a typed read of its channel gives"
 
 let heard_elsewhere () =
   List.iter
@@ -266,7 +276,8 @@ let heard_elsewhere () =
             "code" true
             (failure.code = Error_codes.Transport.Error);
           Alcotest.(check string)
-            "message" "a frame on beckon:focus read as one on browse:resource-failed"
+            "message"
+            "a frame on beckon:focus read as one on browse:resource-failed"
             failure.message
       | _ -> Alcotest.fail "heard read another channel's frame as its own")
     (focus_carried ())

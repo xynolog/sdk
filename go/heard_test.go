@@ -11,8 +11,8 @@ import (
 	"github.com/xynolog/sdk/go/bus"
 )
 
-// read is what a typed read gives for one thing its transport carried.
-type read struct {
+// heardFrame is what a typed read gives for one thing its transport carried.
+type heardFrame struct {
 	frame api.Delivered[api.BeckonFocusEvent]
 	err   error
 }
@@ -28,13 +28,13 @@ func TestWhatWasCarriedIsHeardAsATypedReadOfItsChannelGivesIt(t *testing.T) {
 	b.DeliverRefusal(&api.FrameRefusal{Channel: "beckon:focus", Member: "payload", Reason: api.FrameRefusalReasonMalformed, CorrelationId: &cid})
 	b.Close()
 
-	var want, got []read
+	var want, got []heardFrame
 	for frame, err := range typedRead {
-		want = append(want, read{frame, err})
+		want = append(want, heardFrame{frame, err})
 	}
 	for frame, refused := range among {
 		heard, err := Heard(bus.BeckonFocus, frame, refused)
-		got = append(got, read{heard, err})
+		got = append(got, heardFrame{heard, err})
 
 		// What was carried on another channel is never read as this one's.
 		_, elsewhere := Heard(bus.BrowseResourceFailed, frame, refused)
