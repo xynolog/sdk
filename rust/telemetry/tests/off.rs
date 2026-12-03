@@ -4,11 +4,12 @@
 //! because what a process installed is the process's.
 
 use opentelemetry::trace::TraceContextExt;
+use xynolog::telemetry::bus_recv;
 use xynolog::trace::{active_trace, continued, continuing};
 use xynolog::types::TraceCarrier;
 use xynolog_telemetry::{
-    bus_emit, bus_recv, content_get, content_get_anchored_text, content_get_annotations,
-    content_get_graph, content_put,
+    bus_emit, content_get, content_get_anchored_text, content_get_annotations, content_get_graph,
+    content_put,
 };
 
 const SENDER: &str = "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01";

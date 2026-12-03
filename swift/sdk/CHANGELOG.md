@@ -162,9 +162,9 @@ the coming release's, and gathers its changes as they land.
   `bus.recv:job:claimed` span (Protocol's `bus.recv:{channel}`): every message
   the job sends is sent in it, and the SDK begins no span of its own for the
   job. A reply is received in at most one such span, its transport's: one its
-  transport delivers in no trace, as the HTTP transport does when no tracer
-  records its span, and the testing kit's `ScriptedTransport` and a transport
-  of your own may, gives the job a fresh trace begun through no tracer, its
+  transport delivers in no trace, as the HTTP transport and the testing kit's
+  `ScriptedTransport` do when no tracer records its span, and a transport of
+  your own may, gives the job a fresh trace begun through no tracer, its
   ids drawn from the system's secure random source, unsampled (`-00`). The
   SDK began a `job:<jobType>` span, which Protocol's telemetry table does not
   name, with a `job.id` attribute it does not name either.
@@ -656,6 +656,14 @@ the coming release's, and gathers its changes as they land.
 
 ### Fixed
 
+- `ScriptedTransport` marks each frame it carries as the HTTP transport marks
+  one it receives, in a `bus.recv:{channel}` span in the trace the frame was
+  sent under, and delivers it in the trace the HTTP transport would. A reply,
+  sent under none, is in the trace its arrival began when the installed tracer
+  records that span, so a job held over the testing kit is in that trace, and
+  a parent-based sampler records what is done for it. It delivered a reply in
+  no trace and began no span for it, so the job held was in an unsampled
+  trace of its own and none of its spans was recorded.
 - A frame whose `traceparent` has a version that is not hex
   (`zz-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01`) no longer
   stops the process. The SDK now reads a carried trace itself, as W3C trace

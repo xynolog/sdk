@@ -13,6 +13,7 @@ drops it.
 import re
 import subprocess
 import sys
+from collections.abc import Mapping
 from contextlib import aclosing
 from pathlib import Path
 
@@ -51,7 +52,7 @@ from xynolog.telemetry_table import (
     SpanKindName,
     SpanRow,
 )
-from xynolog.testing import InMemoryContent, StubGateway
+from xynolog.testing import FaultyTransport, InMemoryContent, StubGateway
 from xynolog.timing import ClientTiming, TransportTiming
 from xynolog.transport import Frame, byte_source_of
 from xynolog.types import ClaimOptions, ClaimRefusal, PutBinaryRequest, TraceCarrier
@@ -350,6 +351,19 @@ async def delivered_in_no_trace() -> Frame:
         return frame
 
 
+def job_trace_traceless() -> dict[str, JsonValue]:
+    """What protocol/conformance/worker/cases/job-trace-traceless.json names.
+
+    Among them, the job it hands out of a reply of no trace (`job2`), and what
+    its worker `accepts`.
+    """
+    names: dict[str, JsonValue] = dict(BOUND)
+    for step in objects(read(CONFORMANCE / "worker/cases/job-trace-traceless.json")["steps"], "the case's steps"):
+        if isinstance(bindings := step.get("let"), dict):
+            names.update({name: resolved(bound, names) for name, bound in bindings.items()})
+    return names
+
+
 async def held_in_no_trace() -> TraceCarrier:
     """The trace a worker's job states whose claim's reply arrived in no trace, claimed through a transport.
 
@@ -357,10 +371,7 @@ async def held_in_no_trace() -> TraceCarrier:
     hands out of a reply of no trace (`job2`), to a worker that claims what it
     `accepts`.
     """
-    names: dict[str, JsonValue] = dict(BOUND)
-    for step in objects(read(CONFORMANCE / "worker/cases/job-trace-traceless.json")["steps"], "the case's steps"):
-        if isinstance(bindings := step.get("let"), dict):
-            names.update({name: resolved(bound, names) for name, bound in bindings.items()})
+    names = job_trace_traceless()
     offered = [names["job2"]]
     async with (
         GatewayServer() as gateway,
@@ -418,6 +429,56 @@ def test_a_frame_of_no_trace_is_delivered_in_its_arrivals_trace_written_as_w3c_w
     finally:
         set_global_textmap(configured)
     in_its_arrivals_trace(frame, exporter)
+
+
+async def held_over_the_test_transport() -> TraceCarrier:
+    """The trace a job states that a claim over the SDK's test transport was handed, in a reply of no trace.
+
+    A span is begun in it, as a worker begins one for the job it holds. The job
+    is protocol/conformance/worker/cases/job-trace-traceless.json's `job2`.
+    """
+    names = job_trace_traceless()
+    offered = [names["job2"]]
+
+    def dispatching(operation: str, payload: Mapping[str, JsonValue]) -> JsonValue:
+        return offered.pop()
+
+    def none_pending(operation: str, payload: Mapping[str, JsonValue]) -> Mapping[str, JsonValue] | None:
+        return None if offered else {"message": "No pending job matches", "code": "none-pending"}
+
+    transport = FaultyTransport(channels=JOB_CLAIM_CHANNELS, make_response=dispatching)
+    transport.refuse_when(none_pending)
+    client = XynologClient(transport, InMemoryContent(), StubGateway(), timing=ClientTiming())
+    async with client, client.job.claim(ClaimOptions.model_validate({"accepts": names["accepts"]})) as claims:
+        held = await soon(anext(claims))
+        assert not isinstance(held, ClaimRefusal), held
+        with telemetry.continuing(held.trace), trace.get_tracer("test").start_as_current_span("the worker's"):
+            pass
+        return held.trace
+
+
+def test_a_job_held_over_the_test_transport_is_in_its_replys_arrivals_trace_and_what_is_done_for_it_is_recorded(
+    exported: tuple[InMemorySpanExporter, InMemoryMetricReader],
+) -> None:
+    """The test transport marks a reply's arrival as a transport does.
+
+    So the installed tracer's sampler, parent-based as a deployment's is,
+    records what is done for the job.
+    """
+    exporter, _ = exported
+    exporter.clear()
+    held_in = run(held_over_the_test_transport())
+    spans = exporter.get_finished_spans()
+    (arrival,) = [span for span in spans if span.name == "bus.recv:job:claimed"]
+    assert arrival.parent is None, "a reply that arrived in no trace continues another"
+    assert arrival.context is not None
+    assert arrival.context.trace_flags.sampled
+    assert held_in == TraceCarrier(
+        traceparent=f"00-{arrival.context.trace_id:032x}-{arrival.context.span_id:016x}-{arrival.context.trace_flags:02x}"
+    )
+    (worked,) = [span for span in spans if span.name == "the worker's"]
+    assert worked.parent is not None, "what was done for the job was recorded in no trace of its"
+    assert (worked.parent.trace_id, worked.parent.span_id) == (arrival.context.trace_id, arrival.context.span_id)
 
 
 ARRIVED_UNDER_A_SAMPLER_THAT_SAMPLES_NOTHING = """

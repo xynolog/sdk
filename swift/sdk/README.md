@@ -317,7 +317,10 @@ a test of a full client gives it `bridgedChannels`, and a worker's test
 `jobClaimChannels`. As a gateway relays a frame, it delivers what is emitted
 through it, and each request before its reply, in the trace it was sent under,
 when its stream names the channel; a request its schedule rejects is not
-delivered. It keeps no
+delivered. Each frame it carries arrives as one the HTTP transport receives
+does, its arrival marked in a `bus.recv:{channel}` span: a reply, sent under
+no trace, is delivered in the trace its arrival began when the installed tracer
+records that span, so a job held over it is in that trace. It keeps no
 deadline: a dropped reply never comes, and the client's bus fails the request
 at its own. `fail(_:)` tells a `TransportError` to each listener of its
 failures, as a transport does of a request the gateway refused, so a session

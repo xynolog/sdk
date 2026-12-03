@@ -9,6 +9,12 @@ import io.opentelemetry.api.trace.TraceFlags
 import io.opentelemetry.api.trace.TraceId
 import io.opentelemetry.api.trace.TraceState
 import io.opentelemetry.sdk.OpenTelemetrySdk
+import io.opentelemetry.sdk.common.CompletableResultCode
+import io.opentelemetry.sdk.trace.SdkTracerProvider
+import io.opentelemetry.sdk.trace.data.SpanData
+import io.opentelemetry.sdk.trace.export.SimpleSpanProcessor
+import io.opentelemetry.sdk.trace.export.SpanExporter
+import io.opentelemetry.sdk.trace.samplers.Sampler
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
@@ -51,6 +57,7 @@ import xynolog.identifiers.JobId
 import xynolog.identifiers.ResourceId
 import xynolog.resolved
 import xynolog.telemetry.callersTrace
+import xynolog.telemetry.continuing
 import xynolog.testing.Deliver
 import xynolog.testing.DropReply
 import xynolog.testing.FaultAction
@@ -79,6 +86,7 @@ import xynolog.types.UnitCursor
 import xynolog.types.WorkerEngineHealth
 import xynolog.types.YieldJobDone
 import xynolog.types.wireJson
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.io.path.readText
 import kotlin.time.Duration.Companion.seconds
 
@@ -156,6 +164,30 @@ private fun claimedInWorkerCases(): List<Triple<String, String, JsonObject>> =
             Triple(file.fileName.toString(), claimed.getValue("jobType").jsonPrimitive.content, claimed.getValue("params").jsonObject)
         }
     }
+
+/** Each span ended while the OpenTelemetry it was given to is installed. */
+private class KeptSpans : SpanExporter {
+    val spans = CopyOnWriteArrayList<SpanData>()
+
+    override fun export(spans: Collection<SpanData>): CompletableResultCode {
+        this.spans += spans
+        return CompletableResultCode.ofSuccess()
+    }
+
+    override fun flush(): CompletableResultCode = CompletableResultCode.ofSuccess()
+
+    override fun shutdown(): CompletableResultCode = CompletableResultCode.ofSuccess()
+}
+
+/** An OpenTelemetry whose tracer samples as `sampler` says, installed as the process's: what it ends is kept. */
+private fun installed(sampler: Sampler): KeptSpans {
+    GlobalOpenTelemetry.resetForTest()
+    val kept = KeptSpans()
+    OpenTelemetrySdk.builder()
+        .setTracerProvider(SdkTracerProvider.builder().setSampler(sampler).addSpanProcessor(SimpleSpanProcessor.create(kept)).build())
+        .buildAndRegisterGlobal()
+    return kept
+}
 
 private suspend fun held(claims: Claims): HeldJob = checkNotNull(claims.next()) { "the claims ended" }
 
@@ -928,12 +960,56 @@ class ClaimsTest {
             val claim = w.desk.transport.requestLog.single()
             val arrivedIn = TraceCarrier("00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01")
             w.desk.transport.deliver(Frame("job:claimed", obj("response" to running("job-1")), claim.correlationId, trace = arrivedIn))
-            assertEquals(arrivedIn, checkNotNull(reading.await()) { "the claims ended" }.trace)
+            // The installed tracer records the reply's arrival, a child of the trace it was sent under: the job is in that trace.
+            assertEquals("0af7651916cd43dd8448eb211c80319c", checkNotNull(reading.await()) { "the claims ended" }.trace.traceparent.split('-')[1])
             // Stopped from inside a span of another trace, as a host's shutdown may be.
             inSpan('c') { async(callersTrace()) { claims.stop() } }.await()
             val failed = w.desk.transport.emitted.filter { it.channel == "job:fail" }
             assertEquals(listOf("The worker stopped while it held the job"), failed.map { it.payload.getValue("error").jsonPrimitive.content })
             assertEquals("0af7651916cd43dd8448eb211c80319c", failed.single().trace?.traceparent?.split('-')?.get(1), "the stop's failure continues the job's trace")
+            w.over()
+        } finally {
+            GlobalOpenTelemetry.resetForTest()
+        }
+    }
+
+    @Test
+    fun aJobHeldOverTheTestTransportIsInItsReplysArrivalsTraceAndWhatIsDoneForItIsRecorded() = runTest(timeout = LIMIT) {
+        // A deployment's sampler, which samples a root and follows a parent: the job's spans are recorded only if its trace is sampled.
+        val kept = installed(Sampler.parentBased(Sampler.alwaysOn()))
+        try {
+            val w = World(this, WORKER)
+            w.desk.offered += running("job-1")
+            val claims = w.client.job.claim(ClaimOptions(EVERYTHING))
+            val job = held(claims)
+            // What a worker does for the job, in the trace the job states.
+            continuing(job.trace) { GlobalOpenTelemetry.getTracer("test").spanBuilder("the worker's").startSpan().end() }
+            val arrival = kept.spans.filter { it.name == "bus.recv:job:claimed" }.also { assertEquals(1, it.size, "arrivals ${kept.spans}") }.single()
+            assertFalse(arrival.parentSpanContext.isValid, "a reply that arrived in no trace continues another")
+            assertTrue(arrival.spanContext.isSampled)
+            assertEquals("00-${arrival.traceId}-${arrival.spanId}-${arrival.spanContext.traceFlags.asHex()}", job.trace.traceparent)
+            val worked = kept.spans.single { it.name == "the worker's" }
+            assertEquals(arrival.traceId to arrival.spanId, worked.parentSpanContext.traceId to worked.parentSpanContext.spanId, "what was done for the job is in its arrival's trace")
+            finish(job)
+            claims.stop()
+            w.over()
+        } finally {
+            GlobalOpenTelemetry.resetForTest()
+        }
+    }
+
+    @Test
+    fun aJobHeldOverTheTestTransportWhoseArrivalTheSamplerDroppedStatesAFreshUnsampledTrace() = runTest(timeout = LIMIT) {
+        val kept = installed(Sampler.alwaysOff())
+        try {
+            val w = World(this, WORKER)
+            w.desk.offered += running("job-1")
+            val claims = w.client.job.claim(ClaimOptions(EVERYTHING))
+            val job = held(claims)
+            assertEquals(emptyList<SpanData>(), kept.spans)
+            assertTrue(Regex("00-[0-9a-f]{32}-[0-9a-f]{16}-00").matches(job.trace.traceparent), job.trace.traceparent)
+            finish(job)
+            claims.stop()
             w.over()
         } finally {
             GlobalOpenTelemetry.resetForTest()
