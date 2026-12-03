@@ -1,4 +1,4 @@
-(* Generated from protocol/specs/src/annotations/reader-cases.json. Do not edit.
+(* Generated from protocol/specs/src/annotations/reader-cases.json; do not edit.
    Regenerate: make generate (codegen/lib/case_data/ocaml.ml) *)
 
 type reads = {

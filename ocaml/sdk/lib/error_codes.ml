@@ -1,4 +1,4 @@
-(* Generated from protocol/specs/src/errors/codes.json. Do not edit.
+(* Generated from protocol/specs/src/errors/codes.json; do not edit.
    Regenerate: make generate (codegen/lib/error_codes/ocaml.ml) *)
 
 module Bus_request = struct

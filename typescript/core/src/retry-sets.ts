@@ -1,7 +1,5 @@
-// ⚠ GENERATED FILE — do not edit.
-//
-// Authority:   protocol/specs/src/retry/rules.json
-// Regenerate:  make generate  (codegen/lib/typescript_types/table_modules.ml)
+// Generated from protocol/specs/src/retry/rules.json; do not edit.
+// Regenerate: make generate (codegen/lib/typescript_types/table_modules.ml)
 
 import type { tables } from './types';
 

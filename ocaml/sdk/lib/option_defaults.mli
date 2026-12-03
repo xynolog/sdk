@@ -1,4 +1,4 @@
-(* Generated from protocol/specs/src/client/option-defaults.json. Do not edit.
+(* Generated from protocol/specs/src/client/option-defaults.json; do not edit.
    Regenerate: make generate (codegen/lib/option_defaults/ocaml.ml) *)
 
 val browse_files_dir_path : string

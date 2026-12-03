@@ -1,4 +1,4 @@
-(* Generated from protocol/specs/src/sign-in-store/cases.json. Do not edit.
+(* Generated from protocol/specs/src/sign-in-store/cases.json; do not edit.
    Regenerate: make generate (codegen/lib/case_data/ocaml.ml) *)
 
 type system = Macos | Windows | Other
@@ -142,10 +142,26 @@ let renewals_item_json (r : renewals_item) =
                r.gives );
        ])
 
+type layout_item = { why : string; read : string; written : string option }
+
+let layout_item_json (r : layout_item) =
+  `Assoc
+    (List.filter_map Fun.id
+       [
+         Option.Some ("why", (fun s -> `String s) r.why);
+         Option.Some ("read", (fun s -> `String s) r.read);
+         Option.Some
+           ( "written",
+             (function
+               | Option.None -> `Null | Option.Some v -> (fun s -> `String s) v)
+               r.written );
+       ])
+
 type t = {
   comment : string;
   cases : cases_item list;
   renewals : renewals_item list;
+  layout : layout_item list;
 }
 
 let t_json (r : t) =
@@ -158,12 +174,14 @@ let t_json (r : t) =
          Option.Some
            ( "renewals",
              (fun l -> `List (List.map renewals_item_json l)) r.renewals );
+         Option.Some
+           ("layout", (fun l -> `List (List.map layout_item_json l)) r.layout);
        ])
 
 let table : t =
   ({
      comment =
-       "Two tables, which each SDK that reads the store runs. `cases`: where \
+       "Three tables, which each SDK that reads the store runs. `cases`: where \
         the launcher's state home is: the directory that holds tokens.json \
         (and the launcher's own stack.json and discovery/kbs.json). Every \
         program that finds those files computes it the same way. `os` is the \
@@ -198,7 +216,16 @@ let table : t =
         who signed in and at which issuer (`email`, `iss`) and expiring an \
         hour from now, or an hour ago when the row lists it in `expired`. A \
         refresh token is its name. Every store each SDK has, the one on disk \
-        and the one in memory, runs every row, through that SDK's renewal.";
+        and the one in memory, runs every row, through that SDK's renewal. \
+        `layout`: the text the store is written as (README.md, Its text). A \
+        row's `read` is the text tokens.json holds when the row begins, and \
+        the runner forgets the stack `local:gone` through that SDK's store, so \
+        a row the store is written in holds a sign-in for that stack. \
+        `written` is the text tokens.json then holds, byte for byte; null \
+        means the store refuses the change, and tokens.json is still `read`, \
+        with no temporary file left beside it. Each SDK runs every row against \
+        its store on disk; the TypeScript SDK's, through the files it is \
+        given.";
      cases =
        [
          ({
@@ -569,6 +596,220 @@ let table : t =
             gives = None;
           }
            : renewals_item);
+       ];
+     layout =
+       [
+         ({
+            why =
+              "the members of the document and of each sign-in are sorted by \
+               key, each written `\"key\": value` and indented by two spaces \
+               at each depth, and the text ends in one newline";
+            read =
+              "{\"local:gone\":{\"token\":\"g\",\"obtainedAt\":\"2026-01-01T00:00:00Z\",\"issuer\":\"https://issuer.example\",\"tokenEndpoint\":\"https://issuer.example/token\"},\"local:b\":{\"tokenEndpoint\":\"https://issuer.example/token\",\"token\":\"a.b.c\",\"issuer\":\"https://issuer.example\",\"obtainedAt\":\"2026-01-01T00:00:00Z\",\"refreshToken\":\"r\",\"email\":\"\\u00e9@example.org\"},\"codespace:o/r\":{\"tokenEndpoint\":\"https://issuer.example/token\",\"token\":\"a.b.c\",\"issuer\":\"https://issuer.example\",\"obtainedAt\":\"2026-01-01T00:00:00Z\",\"refreshToken\":\"r\",\"email\":\"\\u00e9@example.org\"}}";
+            written =
+              Some
+                "{\n\
+                \  \"codespace:o/r\": {\n\
+                \    \"email\": \"\195\169@example.org\",\n\
+                \    \"issuer\": \"https://issuer.example\",\n\
+                \    \"obtainedAt\": \"2026-01-01T00:00:00Z\",\n\
+                \    \"refreshToken\": \"r\",\n\
+                \    \"token\": \"a.b.c\",\n\
+                \    \"tokenEndpoint\": \"https://issuer.example/token\"\n\
+                \  },\n\
+                \  \"local:b\": {\n\
+                \    \"email\": \"\195\169@example.org\",\n\
+                \    \"issuer\": \"https://issuer.example\",\n\
+                \    \"obtainedAt\": \"2026-01-01T00:00:00Z\",\n\
+                \    \"refreshToken\": \"r\",\n\
+                \    \"token\": \"a.b.c\",\n\
+                \    \"tokenEndpoint\": \"https://issuer.example/token\"\n\
+                \  }\n\
+                 }\n";
+          }
+           : layout_item);
+         ({
+            why = "forgetting the only sign-in leaves the empty document";
+            read =
+              "{\"local:gone\":{\"token\":\"g\",\"obtainedAt\":\"2026-01-01T00:00:00Z\",\"issuer\":\"https://issuer.example\",\"tokenEndpoint\":\"https://issuer.example/token\"}}";
+            written = Some "{}\n";
+          }
+           : layout_item);
+         ({
+            why =
+              "a member that is not a sign-in, written by a later release, is \
+               kept, its members sorted at every depth";
+            read =
+              "{\"local:gone\":{\"token\":\"g\",\"obtainedAt\":\"2026-01-01T00:00:00Z\",\"issuer\":\"https://issuer.example\",\"tokenEndpoint\":\"https://issuer.example/token\"},\"later\":{\"z\":\"last\",\"a\":{\"y\":true,\"x\":[{\"b\":null,\"a\":\"first\"}]}}}";
+            written =
+              Some
+                "{\n\
+                \  \"later\": {\n\
+                \    \"a\": {\n\
+                \      \"x\": [\n\
+                \        {\n\
+                \          \"a\": \"first\",\n\
+                \          \"b\": null\n\
+                \        }\n\
+                \      ],\n\
+                \      \"y\": true\n\
+                \    },\n\
+                \    \"z\": \"last\"\n\
+                \  }\n\
+                 }\n";
+          }
+           : layout_item);
+         ({
+            why =
+              "a key is sorted as text, not as a number: \"10\" before \"9\"";
+            read =
+              "{\"local:gone\":{\"token\":\"g\",\"obtainedAt\":\"2026-01-01T00:00:00Z\",\"issuer\":\"https://issuer.example\",\"tokenEndpoint\":\"https://issuer.example/token\"},\"later\":{\"9\":\"nine\",\"10\":\"ten\",\"Z\":\"upper\",\"a\":\"lower\"}}";
+            written =
+              Some
+                "{\n\
+                \  \"later\": {\n\
+                \    \"10\": \"ten\",\n\
+                \    \"9\": \"nine\",\n\
+                \    \"Z\": \"upper\",\n\
+                \    \"a\": \"lower\"\n\
+                \  }\n\
+                 }\n";
+          }
+           : layout_item);
+         ({
+            why =
+              "keys are sorted by UTF-16 code unit, as RFC 8785 sorts them: a \
+               key past U+FFFF (U+1F600) before U+FF5E, which code point order \
+               puts after it";
+            read =
+              "{\"local:gone\":{\"token\":\"g\",\"obtainedAt\":\"2026-01-01T00:00:00Z\",\"issuer\":\"https://issuer.example\",\"tokenEndpoint\":\"https://issuer.example/token\"},\"later\":{\"\\uff5e\":\"fullwidth \
+               tilde\",\"\\ud83d\\ude00\":\"astral\",\"\\u00e9\":\"latin\",\"z\":\"ascii\"}}";
+            written =
+              Some
+                "{\n\
+                \  \"later\": {\n\
+                \    \"z\": \"ascii\",\n\
+                \    \"\195\169\": \"latin\",\n\
+                \    \"\240\159\152\128\": \"astral\",\n\
+                \    \"\239\189\158\": \"fullwidth tilde\"\n\
+                \  }\n\
+                 }\n";
+          }
+           : layout_item);
+         ({
+            why = "an empty object is written {} and an empty array []";
+            read =
+              "{\"local:gone\":{\"token\":\"g\",\"obtainedAt\":\"2026-01-01T00:00:00Z\",\"issuer\":\"https://issuer.example\",\"tokenEndpoint\":\"https://issuer.example/token\"},\"later\":{\"object\":{},\"array\":[],\"nested\":[{}, \
+               []]}}";
+            written =
+              Some
+                "{\n\
+                \  \"later\": {\n\
+                \    \"array\": [],\n\
+                \    \"nested\": [\n\
+                \      {},\n\
+                \      []\n\
+                \    ],\n\
+                \    \"object\": {}\n\
+                \  }\n\
+                 }\n";
+          }
+           : layout_item);
+         ({
+            why =
+              "a string escapes only \", \\ and the characters below U+0020, \
+               as RFC 8785 escapes them: \\b, \\f, \\n, \\r and \\t by their \
+               own escapes and the others as \\u00xx; /, <, >, &, U+007F, \
+               U+2028 and every other character are written as they are";
+            read =
+              "{\"local:gone\":{\"token\":\"g\",\"obtainedAt\":\"2026-01-01T00:00:00Z\",\"issuer\":\"https://issuer.example\",\"tokenEndpoint\":\"https://issuer.example/token\"},\"later\":{\"text\":\"<b>&\\/\\u00e9\\u2028\\u2029\\u007f\\u0000\\u001f\\n\\r\\t\\\"\\\\\\b\\f\",\"key \
+               \\\"quoted\\\"\\n\":\"its key escaped as a string is\"}}";
+            written =
+              Some
+                "{\n\
+                \  \"later\": {\n\
+                \    \"key \\\"quoted\\\"\\n\": \"its key escaped as a string \
+                 is\",\n\
+                \    \"text\": \
+                 \"<b>&/\195\169\226\128\168\226\128\169\127\\u0000\\u001f\\n\\r\\t\\\"\\\\\\b\\f\"\n\
+                \  }\n\
+                 }\n";
+          }
+           : layout_item);
+         ({
+            why =
+              "each number is written by the number rule \
+               (json/number-cases.json), whatever text it was read as";
+            read =
+              "{\"local:gone\":{\"token\":\"g\",\"obtainedAt\":\"2026-01-01T00:00:00Z\",\"issuer\":\"https://issuer.example\",\"tokenEndpoint\":\"https://issuer.example/token\"},\"later\":{\"numbers\":[3.0,-0,-0.0,1E2,0.50,1e21,1e-7,2.5e-5,123e-20,0.1]}}";
+            written =
+              Some
+                "{\n\
+                \  \"later\": {\n\
+                \    \"numbers\": [\n\
+                \      3,\n\
+                \      0,\n\
+                \      0,\n\
+                \      100,\n\
+                \      0.5,\n\
+                \      1e+21,\n\
+                \      1e-7,\n\
+                \      0.000025,\n\
+                \      1.23e-18,\n\
+                \      0.1\n\
+                \    ]\n\
+                \  }\n\
+                 }\n";
+          }
+           : layout_item);
+         ({
+            why = "an integer past 2^53 is written as the double nearest it";
+            read =
+              "{\"local:gone\":{\"token\":\"g\",\"obtainedAt\":\"2026-01-01T00:00:00Z\",\"issuer\":\"https://issuer.example\",\"tokenEndpoint\":\"https://issuer.example/token\"},\"later\":{\"count\":9007199254740993}}";
+            written =
+              Some
+                "{\n  \"later\": {\n    \"count\": 9007199254740992\n  }\n}\n";
+          }
+           : layout_item);
+         ({
+            why =
+              "a number past the greatest double (1e400) is read as no double, \
+               and RFC 8785 writes no infinity: the store is not written";
+            read =
+              "{\"local:gone\":{\"token\":\"g\",\"obtainedAt\":\"2026-01-01T00:00:00Z\",\"issuer\":\"https://issuer.example\",\"tokenEndpoint\":\"https://issuer.example/token\"},\"later\":{\"count\":1e400}}";
+            written = None;
+          }
+           : layout_item);
+         ({
+            why = "a file that is not JSON is never written over";
+            read = "{\"local:gone\": {\"token\": \"half a docu";
+            written = None;
+          }
+           : layout_item);
+         ({
+            why = "a JSON array is not the document";
+            read = "[\"local:gone\"]";
+            written = None;
+          }
+           : layout_item);
+         ({
+            why = "JSON null is not the document";
+            read = "null";
+            written = None;
+          }
+           : layout_item);
+         ({
+            why = "a JSON string is not the document";
+            read = "\"local:gone\"";
+            written = None;
+          }
+           : layout_item);
+         ({
+            why = "an empty file is not the document";
+            read = "";
+            written = None;
+          }
+           : layout_item);
        ];
    }
     : t)

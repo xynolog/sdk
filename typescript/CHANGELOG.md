@@ -172,6 +172,14 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- Each generated module opens with the banner the other SDKs' generated
+  files carry, `// Generated from …; do not edit.` and the writer that
+  writes it again, where it opened `// ⚠ GENERATED FILE — do not edit.`.
+- The Required table states a `Binary` text (`format: binary`) as the
+  base64 of its bytes (RFC 4648 §4): padded to a whole four, and the bits a
+  padded last four leaves unused zero. A value whose `Binary` member is any
+  other text is refused by the table, alike in all nine SDKs; before, only
+  the SDKs whose decoding reads base64 refused it.
 - **Breaking:** five types take the name of the component schema that types
   them: `HealthCheckResponse` is `HealthResponse`, `UserInfo` is
   `UserResponse`, and `JobCompletion`, `MarkJobCompletion` and
@@ -503,8 +511,10 @@ frame)`, where it took `emit(channel, payload, envelope)`, and
   states `request`, where it resolved to that payload's `response`.
   `BusResult<Op>` types what it resolves to; `BusReply` is gone. A caller
   reads `.response` itself.
-- `BusEnvelope` is Protocol's `Envelope`, where it was BusFrame's envelope
-  members, which state the same.
+- **Breaking:** `BusEnvelope` is gone. What `emit` and a transport take
+  beside a payload is Protocol's `Envelope` record, which `@xynolog/core`
+  exports by its name, where `BusEnvelope` named the bus frame's envelope
+  members.
 - **Breaking:** `Delivered` is generated from Protocol's
   `client/types/Delivered.json` and exported by `@xynolog/core`, where
   `bus.ts` declared an interface of its own. It carries no `status`, and
@@ -789,12 +799,14 @@ cachePersistence? })`, `GatherNamespace`, `MatchNamespace` and
   signal's own call, and no subscriber receives it. `requestSearch` refused
   one only later, as a `match:search-failed` frame.
 - **Breaking:** the sign-in store (`tokens.json`) is written in the one
-  layout every SDK writes it in: each object's members sorted by key, by code
-  point, at every depth, those it does not understand among them; two spaces
+  layout every SDK writes it in, the text Protocol states (protocol#160):
+  each object's members sorted by key, by UTF-16 code unit as RFC 8785 sorts
+  them, at every depth, those it does not understand among them; two spaces
   of indentation a level, each member and item on a line of its own; each
   number by the rule; one newline at the end. It wrote each object's members
-  in the order `JSON.stringify` enumerates them. `@xynolog/core` exports
-  `byCodePoint`, the order it sorts them in.
+  in the order `JSON.stringify` enumerates them. The store's tests run
+  Protocol's `layout` table: the text written for each document, and each
+  file the store never writes over.
 
 ### Removed
 

@@ -1,7 +1,5 @@
-// ⚠ GENERATED FILE — do not edit.
-//
-// Authority:   protocol/specs/src/sdk-telemetry/telemetry.json
-// Regenerate:  make generate  (codegen/lib/telemetry/telemetry.ml)
+// Generated from protocol/specs/src/sdk-telemetry/telemetry.json; do not edit.
+// Regenerate: make generate (codegen/lib/telemetry/telemetry.ml)
 
 /** What stands for the bus channel in a span's name. */
 export const TELEMETRY_CHANNEL = '{channel}';

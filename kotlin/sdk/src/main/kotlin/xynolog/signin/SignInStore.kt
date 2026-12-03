@@ -10,7 +10,6 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import xynolog.annotations.BY_CODE_POINT
 import xynolog.bus.readOf
 import xynolog.errors.SignInError
 import xynolog.errors.SignInErrorCode
@@ -38,13 +37,14 @@ import kotlin.concurrent.withLock
  * `value` as the document is laid out, as every SDK writes it: two spaces to a
  * level beyond `indent`, each member and each item on a line of its own, a
  * member as `"name": value`, an object's members in the order of their names
- * by code point at every depth, `{}` and `[]` when empty, a string as the wire
- * writes one, and a number as the wire's writer writes it ([numbered]).
+ * by UTF-16 code unit at every depth (RFC 8785's order, which is a [String]'s
+ * own), `{}` and `[]` when empty, a string as the wire writes one, and a number
+ * as the wire's writer writes it ([numbered]).
  */
 private fun laidOut(value: JsonElement, indent: String): String {
     val inner = "$indent  "
     return when (value) {
-        is JsonObject -> if (value.isEmpty()) "{}" else value.keys.sortedWith(BY_CODE_POINT).joinToString(",\n", "{\n", "\n$indent}") { "$inner${JsonPrimitive(it)}: ${laidOut(value.getValue(it), inner)}" }
+        is JsonObject -> if (value.isEmpty()) "{}" else value.keys.sorted().joinToString(",\n", "{\n", "\n$indent}") { "$inner${JsonPrimitive(it)}: ${laidOut(value.getValue(it), inner)}" }
         is JsonArray -> if (value.isEmpty()) "[]" else value.joinToString(",\n", "[\n", "\n$indent]") { "$inner${laidOut(it, inner)}" }
         is JsonPrimitive -> numbered(value).toString()
     }

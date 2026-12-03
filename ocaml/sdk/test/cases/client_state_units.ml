@@ -1,4 +1,4 @@
-(* Generated from protocol/specs/src/client/state-units.json. Do not edit.
+(* Generated from protocol/specs/src/client/state-units.json; do not edit.
    Regenerate: make generate (codegen/lib/case_data/ocaml.ml) *)
 
 type fixtures = { context : Yojson.Safe.t; generation : Yojson.Safe.t }

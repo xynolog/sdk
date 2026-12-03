@@ -116,64 +116,39 @@ public sealed class SignInStoreTests
     }
 
     [Fact]
-    public async Task TheStoreIsWrittenInTheOneLayoutEverySdkWrites()
+    public async Task EveryLayoutRowRuns()
     {
-        var directory = Path.Combine(Path.GetTempPath(), "xynolog store " + Guid.NewGuid());
-        try
+        using var table = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "specs/sign-in-store/cases.json")));
+        var failures = new List<string>();
+        foreach (var row in table.RootElement.GetProperty("layout").EnumerateArray())
         {
-            var store = new SignInStore(directory);
-            StorePermissions.CreateDirectory(directory);
-            await File.WriteAllTextAsync(store.FilePath,
-                "{\"local:gone\":{\"token\":\"g\",\"obtainedAt\":\"2026-01-01T00:00:00Z\",\"issuer\":\"https://issuer.example\",\"tokenEndpoint\":\"https://issuer.example/token\"},"
-                + "\"codespace:o/r\":{\"tokenEndpoint\":\"https://issuer.example/token\",\"token\":\"a.b.c\",\"issuer\":\"https://issuer.example\",\"obtainedAt\":\"2026-01-01T00:00:00Z\",\"refreshToken\":\"r\",\"email\":\"\\u00e9@example.org\"},"
-                + "\"later\":{\"9\":true,\"10\":[],\"Z\":null,\"a\":{},\"\\uff5e\":\"fullwidth\",\"\\ud83d\\ude00\":\"astral\",\"numbers\":[1.0,-0,1e21,1e-7,0.1,100,2.5e-3,1E2],"
-                + "\"text\":\"<b>&\\/\\u00e9\\u2028\\u007f\\u001f\\n\\t\\\"\\\\\\b\\f\",\"nested\":[{\"y\":1.50,\"x\":[]}]},"
-                + "\"Future\":{\"weight\":1.0}}");
-            if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(store.FilePath, StorePermissions.FileMode);
-            await store.Entry("local:gone").ForgetAsync();
-            var expected = string.Join("\n",
-                "{",
-                "  \"Future\": {",
-                "    \"weight\": 1",
-                "  },",
-                "  \"codespace:o/r\": {",
-                "    \"email\": \"\u00E9@example.org\",",
-                "    \"issuer\": \"https://issuer.example\",",
-                "    \"obtainedAt\": \"2026-01-01T00:00:00Z\",",
-                "    \"refreshToken\": \"r\",",
-                "    \"token\": \"a.b.c\",",
-                "    \"tokenEndpoint\": \"https://issuer.example/token\"",
-                "  },",
-                "  \"later\": {",
-                "    \"10\": [],",
-                "    \"9\": true,",
-                "    \"Z\": null,",
-                "    \"a\": {},",
-                "    \"nested\": [",
-                "      {",
-                "        \"x\": [],",
-                "        \"y\": 1.5",
-                "      }",
-                "    ],",
-                "    \"numbers\": [",
-                "      1,",
-                "      0,",
-                "      1e+21,",
-                "      1e-7,",
-                "      0.1,",
-                "      100,",
-                "      0.0025,",
-                "      100",
-                "    ],",
-                "    \"text\": \"<b>&/\u00E9\u2028\u007F\\u001f\\n\\t\\\"\\\\\\b\\f\",",
-                "    \"\uFF5E\": \"fullwidth\",",
-                "    \"\U0001F600\": \"astral\"",
-                "  }",
-                "}",
-                "");
-            Assert.Equal(Encoding.UTF8.GetBytes(expected), await File.ReadAllBytesAsync(store.FilePath));
+            var why = row.GetProperty("why").GetString();
+            var read = Encoding.UTF8.GetBytes(row.GetProperty("read").GetString() ?? throw new InvalidOperationException("Missing read"));
+            var written = row.GetProperty("written");
+            var directory = Path.Combine(Path.GetTempPath(), "xynolog store " + Guid.NewGuid());
+            try
+            {
+                var store = new SignInStore(directory);
+                StorePermissions.CreateDirectory(directory);
+                await File.WriteAllBytesAsync(store.FilePath, read);
+                if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(store.FilePath, StorePermissions.FileMode);
+                Exception? refused = null;
+                try { await store.Entry("local:gone").ForgetAsync(); }
+                catch (Exception exception) { refused = exception; }
+                var after = await File.ReadAllBytesAsync(store.FilePath);
+                if (written.ValueKind == JsonValueKind.Null)
+                {
+                    if (refused is null) failures.Add(why + ": the forget succeeded");
+                    if (!after.SequenceEqual(read)) failures.Add(why + ": tokens.json is now " + Encoding.UTF8.GetString(after));
+                    if (File.Exists(store.FilePath + ".tmp")) failures.Add(why + ": a temporary file is left");
+                }
+                else if (refused is not null) failures.Add(why + ": the forget failed: " + refused.Message);
+                else if (!after.SequenceEqual(Encoding.UTF8.GetBytes(written.GetString() ?? throw new InvalidOperationException("Missing written"))))
+                    failures.Add(why + ": tokens.json is " + Encoding.UTF8.GetString(after));
+            }
+            finally { if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true); }
         }
-        finally { if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true); }
+        Assert.True(failures.Count == 0, string.Join("\n", failures));
     }
 
     [Fact]

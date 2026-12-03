@@ -1,4 +1,4 @@
-(* Generated from OpenAPI object components and discriminator mappings, and the records of Protocol's tables. Do not edit.
+(* Generated from OpenAPI object components and discriminator mappings, and the records of Protocol's tables; do not edit.
    Regenerate: make generate (codegen/lib/ocaml_sdk/records.ml) *)
 
 module Pending_authorization_issuer : sig

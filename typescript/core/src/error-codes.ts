@@ -1,7 +1,5 @@
-// ⚠ GENERATED FILE — do not edit.
-//
-// Authority:   protocol/specs/src/errors/codes.json
-// Regenerate:  make generate  (codegen/lib/error_codes/typescript.ml)
+// Generated from protocol/specs/src/errors/codes.json; do not edit.
+// Regenerate: make generate (codegen/lib/error_codes/typescript.ml)
 
 /** Why a bus request did not resolve. Some members restate a failure the answering peer declared on the wire (`wire` names its `CommandError.code`); the rest are facts only the requesting side knows, which is why this vocabulary and the wire's stay separate. */
 export type BusRequestErrorCode =

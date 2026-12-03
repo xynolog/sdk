@@ -130,6 +130,11 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- The Required table states a `Binary` text (`format: binary`) as the
+  base64 of its bytes (RFC 4648 §4): padded to a whole four, and the bits a
+  padded last four leaves unused zero. A value whose `Binary` member is any
+  other text is refused by the table, alike in all nine SDKs; before, only
+  the SDKs whose decoding reads base64 refused it.
 - **Breaking:** the SDK takes protocol#150, which states the bus log's ops as
   an enum. `ServiceTelemetryLogLinesBusOpsItem` is that enum, generated with
   the other Protocol types, and the log-lines table's `bus.ops` holds it,
@@ -747,16 +752,20 @@ the coming release's, and gathers its changes as they land.
   writer wrote them, and would have written a NaN or an infinity as `null`
   or `Infinity`.
 - **Breaking:** the sign-in store (`tokens.json`) is written in the one
-  layout every SDK writes it in, byte for byte: every object's members
-  sorted by key at every depth, those of a member that is not a sign-in
-  among them; each number and string as `json_text` writes it (`1.0` is
+  layout every SDK writes it in, byte for byte, the text Protocol states
+  (protocol#160): every object's members sorted by key at every depth, by
+  UTF-16 code unit as RFC 8785 sorts them, those of a member that is not a
+  sign-in among them; each number and string as `json_text` writes it (`1.0` is
   `1`, and what is not ASCII is written as it is, as `JSON.stringify`
   writes it); two spaces of indentation, a member written `"key": value`,
   an empty object `{}` and an empty array `[]`; and one newline at the end.
   pydantic wrote it, with each object's members in the order they were read
   and a sign-in's in `SignIn`'s field order, and each number in pydantic's
-  form (`1.0`). A test holds the store written from one input to its text,
-  byte for byte: the input and the text every SDK's test holds.
+  form (`1.0`). The store's tests run Protocol's `layout` table: the text
+  written for each document, and each file the store never writes over.
+- Forgetting a stack the store holds as JSON `null` removes it, as every
+  other member is removed. The store took a `null` for no member, so the
+  file kept it.
 
 ### Fixed
 

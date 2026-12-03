@@ -14,6 +14,7 @@ import Data.Aeson.KeyMap qualified as KM
 import Data.ByteString qualified as Bytes
 import Data.ByteString.Base64.URL qualified as Base64
 import Data.ByteString.Lazy qualified as Lazy
+import Data.Either (isLeft, isRight)
 import Data.Foldable (toList)
 import Data.List (isPrefixOf)
 import Data.Map.Strict qualified as Map
@@ -170,7 +171,7 @@ signInStoreCases root = do
     expected <- case member "leaves" row of Null -> pure Nothing; value -> Just <$> pair value
     require "kept renewal overwrote a competing renewal/sign-out" (remains == expected)
   nativeFileCases root
-  storeLayout
+  storeLayout table
   putStrLn "PASS every state-home and kept-renewal case over memory, registry and native file stores"
 
 nativeFileCases :: FilePath -> IO ()
@@ -184,9 +185,7 @@ nativeFileCases root = withDirectory $ \directory -> do
   require
     "file store lost issuer/email learned at sign-in"
     (signInIssuer initial == "http://issuer.test" && signInEmail initial == Just "account@example.test")
-  let future = object ["futureVersion" .= (3 :: Integer), "large" .= (9007199254740993 :: Integer)]
-      -- An integer past 2^53 is written as its nearest double (protocol#154).
-      futureWritten = object ["futureVersion" .= (3 :: Integer), "large" .= (9007199254740992 :: Integer)]
+  let future = object ["futureVersion" .= (3 :: Integer)]
       original = toJSON initial
       extend (Object fields) = Object (KM.insert "futureProperty" future fields)
       extend _ = error "generated SignIn is not an object"
@@ -194,17 +193,10 @@ nativeFileCases root = withDirectory $ \directory -> do
   current <- SignIn.held kept >>= maybe (ioError (userError "extended sign-in was unreadable")) pure
   void (SignIn.renewed kept current (IssuedTokens (jwt now "rotated" False) "rotated-refresh"))
   written <- readJSON (Store.path store)
-  require "file renewal erased an unknown document member" (member "futureEntry" written == futureWritten)
+  require "file renewal erased an unknown document member" (member "futureEntry" written == future)
   require "file renewal kept a member SignIn does not name" (optional "futureProperty" (member "local:main" written) == Null)
   renewed <- Store.signIn store "local:main" >>= maybe (ioError (userError "renewal was not kept")) pure
   require "renewal replaced the identity learned at sign-in" (signInEmail renewed == signInEmail initial && signInIssuer renewed == signInIssuer initial)
-  forM_ ["null", "[]", "{unfinished", "\"text\""] $ \bad -> do
-    Bytes.writeFile (Store.path store) bad
-    refused <- try (SignIn.keep kept first) :: IO (Either IOException ())
-    require "writer accepted a corrupt/nonobject document" (case refused of Left _ -> True; _ -> False)
-    require "writer replaced an unreadable sign-in file" . (== bad) =<< Bytes.readFile (Store.path store)
-  removeFile (Store.path store)
-  SignIn.keep kept first
   noIssuer <- try (SignIn.keep kept (held "not-a-token" "refresh")) :: IO (Either SignInError ())
   require "file store kept an issuerless token" (case noIssuer of Left _ -> True; _ -> False)
   wrongClient <- try (SignIn.keep kept first {storedSessionClientId = "another-client"}) :: IO (Either SignInError ())
@@ -222,64 +214,31 @@ nativeFileCases root = withDirectory $ \directory -> do
   files <- listDirectory directory
   require "sign-in writer left a temporary credential file" (not (any (isPrefixOf (Store.signInFileName <> ".tmp")) files))
 
--- The store is written in the one layout every SDK writes, byte for byte, the
--- same input and expected text in all nine: members sorted by key at every
--- depth by code point, members the SDK does not understand among them, two
--- spaces a level, numbers by the rule, strings escaped as JSON.stringify
--- escapes them, and one final newline.
-storeLayout :: IO ()
-storeLayout = withDirectory $ \directory -> do
-  time <- Time.newTime
-  store <- Store.newSignInStore (storeOptions time) (directory </> Store.signInFileName)
-  Bytes.writeFile
-    (Store.path store)
-    "{\"local:gone\":{\"token\":\"g\",\"obtainedAt\":\"2026-01-01T00:00:00Z\",\"issuer\":\"https://issuer.example\",\"tokenEndpoint\":\"https://issuer.example/token\"},\"codespace:o/r\":{\"tokenEndpoint\":\"https://issuer.example/token\",\"token\":\"a.b.c\",\"issuer\":\"https://issuer.example\",\"obtainedAt\":\"2026-01-01T00:00:00Z\",\"refreshToken\":\"r\",\"email\":\"\\u00e9@example.org\"},\"later\":{\"9\":true,\"10\":[],\"Z\":null,\"a\":{},\"\\uff5e\":\"fullwidth\",\"\\ud83d\\ude00\":\"astral\",\"numbers\":[1.0,-0,1e21,1e-7,0.1,100,2.5e-3,1E2],\"text\":\"<b>&\\/\\u00e9\\u2028\\u007f\\u001f\\n\\t\\\"\\\\\\b\\f\",\"nested\":[{\"y\":1.50,\"x\":[]}]},\"Future\":{\"weight\":1.0}}"
-  SignIn.forget (Store.entry store "local:gone")
-  written <- Bytes.readFile (Store.path store)
-  let expected =
-        encodeUtf8
-          ( Text.unlines
-              [ "{",
-                "  \"Future\": {",
-                "    \"weight\": 1",
-                "  },",
-                "  \"codespace:o/r\": {",
-                "    \"email\": \"\xE9@example.org\",",
-                "    \"issuer\": \"https://issuer.example\",",
-                "    \"obtainedAt\": \"2026-01-01T00:00:00Z\",",
-                "    \"refreshToken\": \"r\",",
-                "    \"token\": \"a.b.c\",",
-                "    \"tokenEndpoint\": \"https://issuer.example/token\"",
-                "  },",
-                "  \"later\": {",
-                "    \"10\": [],",
-                "    \"9\": true,",
-                "    \"Z\": null,",
-                "    \"a\": {},",
-                "    \"nested\": [",
-                "      {",
-                "        \"x\": [],",
-                "        \"y\": 1.5",
-                "      }",
-                "    ],",
-                "    \"numbers\": [",
-                "      1,",
-                "      0,",
-                "      1e+21,",
-                "      1e-7,",
-                "      0.1,",
-                "      100,",
-                "      0.0025,",
-                "      100",
-                "    ],",
-                "    \"text\": \"<b>&/\xE9\x2028\x7F\\u001f\\n\\t\\\"\\\\\\b\\f\",",
-                "    \"\xFF5E\": \"fullwidth\",",
-                "    \"\x1F600\": \"astral\"",
-                "  }",
-                "}"
-              ]
-          )
-  require ("sign-in store wrote another layout: " ++ show written) (written == expected)
+storeLayout :: Value -> IO ()
+storeLayout table = do
+  require "sign-in store authority has no layout rows" (not (null (array (member "layout" table))))
+  forM_ (array (member "layout" table)) $ \row -> withDirectory $ \directory -> do
+    why <- decode (member "why" row) :: IO String
+    original <- encodeUtf8 <$> (decode (member "read" row) :: IO Text)
+    written <- fmap encodeUtf8 <$> (decode (member "written" row) :: IO (Maybe Text))
+    time <- Time.newTime
+    store <- Store.newSignInStore (storeOptions time) (directory </> Store.signInFileName)
+    Bytes.writeFile (Store.path store) original
+    forgotten <- try (SignIn.forget (Store.entry store "local:gone")) :: IO (Either IOException ())
+    after <- Bytes.readFile (Store.path store)
+    files <- listDirectory directory
+    case written of
+      Just expected -> do
+        require ("layout row failed (" ++ why ++ "): " ++ show forgotten) (isRight forgotten)
+        require ("layout row wrote another text (" ++ why ++ "): " ++ show after) (after == expected)
+      Nothing -> do
+        kept <- try (SignIn.keep (Store.entry store "local:gone") (held (jwt now "layout" False) "layout-refresh")) :: IO (Either IOException ())
+        afterKeep <- Bytes.readFile (Store.path store)
+        filesAfterKeep <- listDirectory directory
+        forM_ [("forget", forgotten, after, files), ("keep", kept, afterKeep, filesAfterKeep)] $ \(change, outcome, text, names) -> do
+          require ("layout row's " ++ change ++ " was not refused (" ++ why ++ ")") (isLeft outcome)
+          require ("layout row's " ++ change ++ " wrote over its file (" ++ why ++ "): " ++ show text) (text == original)
+          require ("layout row's " ++ change ++ " left a temporary file (" ++ why ++ "): " ++ show names) (not (any (isPrefixOf (Store.signInFileName <> ".tmp")) names))
 
 nativeOwnerPolicy :: FilePath -> Store.SignInStore -> IO ()
 nativeOwnerPolicy root store = do

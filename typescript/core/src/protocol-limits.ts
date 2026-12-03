@@ -1,7 +1,5 @@
-// ⚠ GENERATED FILE — do not edit.
-//
-// Authority:   protocol/specs/src/openapi.json and the files it names
-// Regenerate:  make generate  (codegen/lib/limits/limits.ml)
+// Generated from protocol/specs/src/openapi.json and the files it names; do not edit.
+// Regenerate: make generate (codegen/lib/limits/limits.ml)
 
 /** Each operation's `x-xynolog-limits`, by `METHOD path`. */
 export const operationLimits = {

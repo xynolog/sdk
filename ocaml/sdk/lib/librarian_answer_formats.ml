@@ -1,4 +1,4 @@
-(* Generated from protocol/specs/src/librarian/answer-formats.json. Do not edit.
+(* Generated from protocol/specs/src/librarian/answer-formats.json; do not edit.
    Regenerate: make generate (codegen/lib/case_data/ocaml.ml) *)
 
 type formats_item = { name : string; about : string; element : Yojson.Safe.t }

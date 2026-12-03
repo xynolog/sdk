@@ -176,7 +176,14 @@ the coming release's, and gathers its changes as they land.
   run its job declined has no outcome, where the unit held the decline. The
   gather unit asks `Client.Gather`, so a gather of a resource takes its
   options' defaults from there.
-
+- Each generated module opens with the banner the other SDKs' generated
+  files carry, `(* Generated from …; do not edit.`, where it said
+  `Generated from …. Do not edit.`.
+- The Required table states a `Binary` text (`format: binary`) as the
+  base64 of its bytes (RFC 4648 §4): padded to a whole four, and the bits a
+  padded last four leaves unused zero. A value whose `Binary` member is any
+  other text is refused by the table, alike in all nine SDKs; before, only
+  the SDKs whose decoding reads base64 refused it.
 - A delegation that fails reads what it fails with from the job's typed
   status (`Records.Job_status_response`), and one that stalls fails with no
   message and no class, where each built or read a JSON object by hand. A
@@ -270,15 +277,18 @@ the coming release's, and gathers its changes as they land.
   as the float nearest it. A literal past every finite float, as
   `1e1000000000`, is still kept as read.
 - **Breaking:** the sign-in store's `tokens.json` is written in the one layout
-  every Xynolog SDK writes it in, byte for byte: each object's members sorted
-  by key at every depth, by code point, a member the SDK does not understand
-  among them; each member and item on its own line, indented two spaces a
-  level, a member written `"key": value`; numbers as above; strings with only
-  the quotation mark, the backslash and the control characters escaped, DEL
-  written raw, where `Json.write` writes `\u007f`; and one newline at the end,
-  as JavaScript's `JSON.stringify(value, null, 2)` lays it out. It was
-  written as compact text, a sign-in the store saved first and the other
-  members in the order read, with a final newline.
+  every Xynolog SDK writes it in, byte for byte, the text Protocol states
+  (protocol#160): each object's members sorted by key at every depth, by
+  UTF-16 code unit as RFC 8785 sorts them, a member the SDK does not
+  understand among them; each member and item on its own line, indented two
+  spaces a level, a member written `"key": value`; numbers as above; strings
+  with only the quotation mark, the backslash and the control characters
+  escaped, DEL written raw, where `Json.write` writes `\u007f`; and one
+  newline at the end, as JavaScript's `JSON.stringify(value, null, 2)` lays it
+  out. It was written as compact text, a sign-in the store saved first and the
+  other members in the order read, with a final newline. The store's tests run
+  Protocol's `layout` table: the text written for each document, and each file
+  the store never writes over.
 - **Breaking:** the `"refused"` branch of a conformance step's `turnedAway` is
   a type of its one value, generated from Protocol's `ConformanceStep.json`,
   so no other text reads as it: `Conformance_step_backend_turned_away.t`'s

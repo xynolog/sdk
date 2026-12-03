@@ -61,9 +61,7 @@ let text (t : Table.t) =
   T.text
     {
       banner =
-        Banner.typescript_lines
-          ~authority:[ "protocol/specs/src/client/timing.json" ]
-          __FILE__;
+        Banner.lines ~from_:"protocol/specs/src/client/timing.json" __FILE__;
       body =
         T.import ~type_only:true [ "RetryBudget" ] "./types"
         :: (List.map constant (Table.fixed t)

@@ -1,7 +1,5 @@
-// ⚠ GENERATED FILE — do not edit.
-//
-// Authority:   protocol/specs/src/session/oauth.json
-// Regenerate:  make generate  (codegen/lib/oauth_clients/oauth_clients.ml)
+// Generated from protocol/specs/src/session/oauth.json; do not edit.
+// Regenerate: make generate (codegen/lib/oauth_clients/oauth_clients.ml)
 
 /** An application a person uses: the authorization-code grant with PKCE (RFC 7636), at a redirect address the registration lists. */
 export const BROWSER_CLIENT_ID = 'xynolog-browser';

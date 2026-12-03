@@ -1,4 +1,4 @@
-(* Generated from the string enums among the schemas protocol/specs/src roots, its client types and its tables. Do not edit.
+(* Generated from the string enums among the schemas protocol/specs/src roots, its client types and its tables; do not edit.
    Regenerate: make generate (codegen/lib/ocaml_sdk/enums.ml) *)
 
 module Api_version = struct

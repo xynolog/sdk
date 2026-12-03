@@ -13,9 +13,8 @@ let text (shapes : (string * Shape.shape) list) =
   T.text
     {
       banner =
-        Banner.typescript_lines ~authority:[ Table.authority ]
-          ~notes:[ "The rules:   codegen/lib/required/shape.ml" ]
-          __FILE__;
+        Banner.lines ~from_:Table.authority __FILE__
+        @ [ "The rules: codegen/lib/required/shape.ml" ];
       body =
         [
           T.Adjacent

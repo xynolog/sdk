@@ -44,9 +44,6 @@ export type Frame<T> = Readonly<
   }
 >;
 
-/** The envelope half, for `emit`: the routing facts, none of which belong in a channel's domain type (Envelope). */
-export type BusEnvelope = Readonly<Envelope>;
-
 /**
  * RxJS-based event bus.
  *
@@ -115,7 +112,7 @@ export class EventBus {
   emit<K extends keyof EventMap>(
     channel: K,
     payload: EventMap[K] | Refused,
-    envelope: BusEnvelope = {},
+    envelope: Envelope = {},
   ): number {
     return this.emitFrame(channel, { ...envelope, payload });
   }
@@ -311,7 +308,7 @@ export class ScopedEventBus {
   emit<K extends keyof EventMap>(
     channel: K,
     payload: EventMap[K],
-    envelope: BusEnvelope = {},
+    envelope: Envelope = {},
   ): number {
     return this.parent.emit(channel, payload, {
       ...envelope,

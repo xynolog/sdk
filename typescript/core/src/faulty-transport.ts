@@ -35,7 +35,7 @@ import { KeptForFirstReader } from './kept-for-first-reader';
 import type { BaseUrl } from './branded-types';
 import { baseUrl as makeBaseUrl } from './branded-types';
 import { TRACE_FIELD, USER_FIELD, type EventMap } from './bus-protocol';
-import type { BusEnvelope, Frame } from './event-bus';
+import type { Frame } from './event-bus';
 import type { ITransport } from './transport';
 import { EventBus } from './event-bus';
 import {
@@ -49,7 +49,7 @@ import { RESOURCE_SCOPED_CHANNELS } from './bridged-channels';
 import { isResourceScopedChannel } from './bridging';
 import { relayFrames } from './relay-frames';
 import type { FaultAction, RequestLogEntry } from './testing-kit';
-import type { ConnectionState, ResourceId } from './types';
+import type { ConnectionState, ResourceId, Envelope } from './types';
 
 export interface FaultyTransportConfig {
   /**
@@ -188,7 +188,7 @@ export class FaultyTransport implements ITransport {
   async emit<K extends keyof EventMap>(
     channel: K,
     payload: EventMap[K],
-    envelope?: BusEnvelope,
+    envelope?: Envelope,
   ): Promise<number | undefined> {
     // The double models exactly one connected participant, so a delivered
     // emit reports `1`; post-dispose it is inert and reports no count.

@@ -291,12 +291,10 @@ let typescript (entry : Flat.t) (o : Owner_only.t) (names : Contract.t) =
       S.text
         {
           banner =
-            Banner.typescript_lines
-              ~authority:
-                [
-                  "protocol/specs/src/sign-in-store (SignIn.json, \
-                   owner-only.json, README.md)";
-                ]
+            Banner.lines
+              ~from_:
+                "protocol/specs/src/sign-in-store (SignIn.json, \
+                 owner-only.json, README.md)"
               __FILE__;
           body =
             [

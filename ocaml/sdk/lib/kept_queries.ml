@@ -1,4 +1,4 @@
-(* Generated from session/stored.json and client/refresh.json. Do not edit.
+(* Generated from session/stored.json and client/refresh.json; do not edit.
    Regenerate: make generate (codegen/lib/stored/stored.ml) *)
 
 type ('key, 'value) t = {

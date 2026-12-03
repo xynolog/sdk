@@ -1,7 +1,5 @@
-// ⚠ GENERATED FILE — do not edit.
-//
-// Authority:   protocol/specs/src/service-environment/variables.json
-// Regenerate:  make generate  (codegen/lib/service_environment/service_environment.ml)
+// Generated from protocol/specs/src/service-environment/variables.json; do not edit.
+// Regenerate: make generate (codegen/lib/service_environment/service_environment.ml)
 
 /** Every environment variable a Xynolog service reads, beside its configuration document, each by its name. */
 export const ServiceEnvironmentVariable = {

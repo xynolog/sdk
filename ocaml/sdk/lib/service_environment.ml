@@ -1,4 +1,4 @@
-(* Generated from protocol/specs/src/service-environment/variables.json. Do not edit.
+(* Generated from protocol/specs/src/service-environment/variables.json; do not edit.
    Regenerate: make generate (codegen/lib/service_environment/service_environment.ml) *)
 
 let jwt_secret = "JWT_SECRET"

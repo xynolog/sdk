@@ -1,4 +1,4 @@
-(* Generated from protocol/specs/src/session/StoredSession.json. Do not edit.
+(* Generated from protocol/specs/src/session/StoredSession.json; do not edit.
    Regenerate: make generate (codegen/lib/case_data/ocaml.ml) *)
 
 let schema : Yojson.Safe.t =

@@ -732,18 +732,14 @@ let files ~root (spec : Spec.t) =
   let* tables = protocol_tables ~root spec in
   let* services = Services.file ~root spec in
   let* control = Control.file models spec in
-  let written = List.map model_file models.models in
-  match Output.stale ~root ~directory:types written with
-  | [] ->
-      Ok
-        (written
-        @ [
-            failures;
-            error_codes;
-            timings timing;
-            timing_records timing;
-            tables;
-            services;
-            control;
-          ])
-  | stale -> Error stale
+  Ok
+    (List.map model_file models.models
+    @ [
+        failures;
+        error_codes;
+        timings timing;
+        timing_records timing;
+        tables;
+        services;
+        control;
+      ])

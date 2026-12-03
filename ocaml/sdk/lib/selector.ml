@@ -1,4 +1,4 @@
-(* Generated from Selector.json and its component branches. Do not edit.
+(* Generated from Selector.json and its component branches; do not edit.
    Regenerate: make generate (codegen/lib/ocaml_sdk/selector.ml) *)
 
 open Selector_codec

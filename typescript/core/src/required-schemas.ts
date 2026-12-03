@@ -1,8 +1,6 @@
-// ⚠ GENERATED FILE — do not edit.
-//
-// Authority:   every schema Protocol roots (codegen/lib/roots.ml), each record its tables state, each client type every SDK generates, the sign-in store's entry (protocol/specs/src/sign-in-store/SignIn.json), and protocol/specs/src/client/discovery-absent.json
-// Regenerate:  make generate  (codegen/lib/required/typescript.ml)
-// The rules:   codegen/lib/required/shape.ml
+// Generated from every schema Protocol roots (codegen/lib/roots.ml), each record its tables state, each client type every SDK generates, the sign-in store's entry (protocol/specs/src/sign-in-store/SignIn.json), and protocol/specs/src/client/discovery-absent.json; do not edit.
+// Regenerate: make generate (codegen/lib/required/typescript.ml)
+// The rules: codegen/lib/required/shape.ml
 
 import type { Shape } from './required';
 import type { components, records } from './types';
@@ -622,7 +620,93 @@ export const REQUIRED_SCHEMAS: {
     },
     closed: ['expectedDid', 'expectedName', 'kbId', 'redirectUri', 'target'],
   },
-  Binary: { kinds: ['string'] },
+  Binary: {
+    kinds: ['string'],
+    pattern: [
+      {
+        either: [
+          [
+            {
+              of: [
+                [43, 43],
+                [47, 57],
+                [65, 90],
+                [97, 122],
+              ],
+              min: 4,
+              max: 4,
+            },
+          ],
+        ],
+        min: 0,
+      },
+      {
+        either: [
+          [
+            {
+              of: [
+                [43, 43],
+                [47, 57],
+                [65, 90],
+                [97, 122],
+              ],
+              min: 1,
+              max: 1,
+            },
+            {
+              of: [
+                [65, 65],
+                [81, 81],
+                [103, 103],
+                [119, 119],
+              ],
+              min: 1,
+              max: 1,
+            },
+            { of: [[61, 61]], min: 1, max: 1 },
+            { of: [[61, 61]], min: 1, max: 1 },
+          ],
+          [
+            {
+              of: [
+                [43, 43],
+                [47, 57],
+                [65, 90],
+                [97, 122],
+              ],
+              min: 2,
+              max: 2,
+            },
+            {
+              of: [
+                [48, 48],
+                [52, 52],
+                [56, 56],
+                [65, 65],
+                [69, 69],
+                [73, 73],
+                [77, 77],
+                [81, 81],
+                [85, 85],
+                [89, 89],
+                [99, 99],
+                [103, 103],
+                [107, 107],
+                [111, 111],
+                [115, 115],
+                [119, 119],
+              ],
+              min: 1,
+              max: 1,
+            },
+            { of: [[61, 61]], min: 1, max: 1 },
+          ],
+        ],
+        min: 0,
+        max: 1,
+      },
+    ],
+  },
   BindBodyOperation: {
     kinds: ['object'],
     required: ['op'],

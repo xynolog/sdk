@@ -1,7 +1,5 @@
-// ⚠ GENERATED FILE — do not edit.
-//
-// Authority:   protocol/specs/src/identifiers/kinds.json and each kind's schema
-// Regenerate:  make generate  (codegen/lib/identifiers/typescript.ml)
+// Generated from protocol/specs/src/identifiers/kinds.json and each kind's schema; do not edit.
+// Regenerate: make generate (codegen/lib/identifiers/typescript.ml)
 
 /**
  * The kinds of id. Each is a type of its own, so one kind is not taken for

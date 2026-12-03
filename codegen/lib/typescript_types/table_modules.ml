@@ -25,7 +25,7 @@ let constant table =
 let table_type table =
   T.T_index (T_name "tables", T_str (Definitions.stem (Places.schema_of table)))
 
-let banner authority = Banner.typescript_lines ~authority __FILE__
+let banner from_ = Banner.lines ~from_ __FILE__
 
 let parsed specs file =
   match Decode.parse_file ~root:specs file with
@@ -125,7 +125,7 @@ let service_file typing specs spec =
         text =
           T.text
             {
-              banner = banner [ "the services' tables of protocol/specs/src" ];
+              banner = banner "the services' tables of protocol/specs/src";
               body =
                 (import_tables :: import_made made)
                 @ values
@@ -155,7 +155,7 @@ let retry_file typing specs =
         text =
           T.text
             {
-              banner = banner [ "protocol/specs/src/" ^ retry_table ];
+              banner = banner ("protocol/specs/src/" ^ retry_table);
               body = (import_tables :: import_made made) @ [ v ];
             };
       })
@@ -178,8 +178,7 @@ let archivist_file (spec : Spec.t) =
           T.text
             {
               banner =
-                banner
-                  [ "protocol/specs/src/archivist/openapi.json and its paths" ];
+                banner "protocol/specs/src/archivist/openapi.json and its paths";
               body =
                 [
                   T.const

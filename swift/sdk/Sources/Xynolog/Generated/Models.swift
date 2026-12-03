@@ -29973,7 +29973,33 @@ internal let requiredSchemas: [String: Shape] = {
       "kbId": Shape(kinds: [.string]), "redirectUri": Shape(kinds: [.string]),
       "target": Shape(ref: "HttpEndpoint"),
     ], closed: ["expectedDid", "expectedName", "kbId", "redirectUri", "target"])
-  shapes["Binary"] = Shape(kinds: [.string])
+  shapes["Binary"] = Shape(
+    kinds: [.string],
+    pattern: [
+      .group(
+        Group(
+          either: [[.step(Step(of: [43...43, 47...57, 65...90, 97...122], min: 4, max: 4))]],
+          min: 0, max: nil)),
+      .group(
+        Group(
+          either: [
+            [
+              .step(Step(of: [43...43, 47...57, 65...90, 97...122], min: 1, max: 1)),
+              .step(Step(of: [65...65, 81...81, 103...103, 119...119], min: 1, max: 1)),
+              .step(Step(of: [61...61], min: 1, max: 1)),
+              .step(Step(of: [61...61], min: 1, max: 1)),
+            ],
+            [
+              .step(Step(of: [43...43, 47...57, 65...90, 97...122], min: 2, max: 2)),
+              .step(
+                Step(
+                  of: [
+                    48...48, 52...52, 56...56, 65...65, 69...69, 73...73, 77...77, 81...81, 85...85,
+                    89...89, 99...99, 103...103, 107...107, 111...111, 115...115, 119...119,
+                  ], min: 1, max: 1)), .step(Step(of: [61...61], min: 1, max: 1)),
+            ],
+          ], min: 0, max: 1)),
+    ])
   shapes["BindBodyOperation"] = Shape(
     kinds: [.object], required: ["op"],
     members: [

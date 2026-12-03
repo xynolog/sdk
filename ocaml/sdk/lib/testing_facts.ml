@@ -1,4 +1,4 @@
-(* Generated from client/testing.json. Do not edit.
+(* Generated from client/testing.json; do not edit.
    Regenerate: make generate (codegen/lib/testing/ocaml.ml) *)
 
 type fault_action =

@@ -150,6 +150,11 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- The Required table states a `Binary` text (`format: binary`) as the
+  base64 of its bytes (RFC 4648 §4): padded to a whole four, and the bits a
+  padded last four leaves unused zero. A value whose `Binary` member is any
+  other text is refused by the table, alike in all nine SDKs; before, only
+  the SDKs whose decoding reads base64 refused it.
 - A content read's bus log line names which read it is beside the resource,
   as the other eight SDKs write it: `"stream": true` for a read as a stream,
   and `"graph"`, `"annotations"` or `"anchoredText": true` for those reads,
@@ -195,16 +200,18 @@ the coming release's, and gathers its changes as they land.
   second time as a member a frame's payload carries without naming it, read
   by the stream's frame reader and written back.
 - **Breaking:** the sign-in store's `tokens.json` is written in the one layout
-  every Xynolog SDK writes it in, byte for byte: each object's members sorted
-  by key at every depth, by code point, a member the SDK does not understand
-  among them; each member and item on its own line, indented two spaces a
-  level, a member written `"key": value`; numbers as above; strings with only
-  the quotation mark, the backslash and the control characters escaped, a
-  backspace and a form feed as `\b` and `\f`, where aeson writes `\u0008` and
-  `\u000c`; and one newline at the end, as JavaScript's
+  every Xynolog SDK writes it in, byte for byte, the text Protocol states
+  (protocol#160): each object's members sorted by key at every depth, by
+  UTF-16 code unit as RFC 8785 sorts them, a member the SDK does not
+  understand among them; each member and item on its own line, indented two
+  spaces a level, a member written `"key": value`; numbers as above; strings
+  with only the quotation mark, the backslash and the control characters
+  escaped, a backspace and a form feed as `\b` and `\f`, where aeson writes
+  `\u0008` and `\u000c`; and one newline at the end, as JavaScript's
   `JSON.stringify(value, null, 2)` lays it out. It was written as compact
   text, its members in the order aeson's `KeyMap` held them, with no final
-  newline.
+  newline. The store's tests run Protocol's `layout` table: the text written
+  for each document, and each file the store never writes over.
 - The wire conformance driver's frame line carries the trace the frame was
   delivered in, its `frameTrace`, and none when it was delivered in none
   (protocol#151).
