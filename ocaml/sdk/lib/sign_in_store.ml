@@ -67,6 +67,11 @@ let refresh_token entry = nonempty entry.Sign_in.refresh_token
 let expires_at entry =
   Option.bind (nonempty entry.Sign_in.expires_at) parse_time
 
+let every_number_a_double document =
+  match Record_reader.json_numbers Record_reader.json_number document with
+  | _ -> true
+  | exception Invalid_argument _ -> false
+
 let document t =
   try
     let path = file t Sign_in_store_names.document in
@@ -78,7 +83,7 @@ let document t =
     then raise Invalid_store;
     let body = In_channel.with_open_bin path In_channel.input_all in
     match Strict_json.parse body with
-    | Ok (`Assoc _) -> (
+    | Ok (`Assoc _ as document) when every_number_a_double document -> (
         match Yojson.Safe.from_string body with
         | `Assoc entries -> entries
         | _ -> raise Invalid_store)

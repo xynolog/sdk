@@ -737,6 +737,11 @@ the coming release's, and gathers its changes as they land.
   strings escaped as JSONEncoder escapes them. The store's tests run
   Protocol's `layout` table: the text written for each document, and each file
   the store never writes over.
+- A read of the sign-in store fails on a file that is no document, one that
+  holds a number no double holds (`1e400`) anywhere among them, as Protocol
+  now states (protocol#168); the store's read refused it already, and its
+  tests check that each `layout` row it never writes over is not read
+  either. Forgetting a stack held as JSON `null` removes it, as before.
 - The SDK now depends only on OpenTelemetry's `opentelemetry-swift` 3.0.0,
   which again holds `OpenTelemetryApi` and `OpenTelemetrySdk`.
   `opentelemetry-swift-core` is no longer a dependency; OpenTelemetry has

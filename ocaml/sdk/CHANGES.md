@@ -329,6 +329,15 @@ the coming release's, and gathers its changes as they land.
   other members in the order read, with a final newline. The store's tests run
   Protocol's `layout` table: the text written for each document, and each file
   the store never writes over.
+- **Breaking:** a read of the sign-in store's `tokens.json` that holds,
+  anywhere, a number no double holds (`1e400`, which IEEE 754's rounding
+  takes past the greatest finite double) raises `Sign_in_store.Invalid_store`,
+  as a file that is not a JSON object does (protocol#168): `find`, `session`,
+  and the read inside `save_device`, `remove`, `renew` and `sign_out`. It was
+  read, the number as an infinity: a sign-in it held was found, and a change
+  raised `Invalid_argument` as it wrote the file. The store's tests read the
+  stack of each file Protocol's `layout` table says is no document, and that
+  read fails.
 - **Breaking:** the `"refused"` branch of a conformance step's `turnedAway` is
   a type of its one value, generated from Protocol's `ConformanceStep.json`,
   so no other text reads as it: `Conformance_step_backend_turned_away.t`'s

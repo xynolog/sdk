@@ -4,9 +4,9 @@
  * (sign-in-store/cases.json, `cases`), what a renewal of a kept sign-in writes
  * and gives while other programs renew it and sign it out (`renewals`), run
  * through `renewKept` over an entry of the store and over a `MemorySignIn`,
- * the text the store is written as (`layout`), what an entry keeps and
- * forgets, what the store hands its caller's files, and a session over an
- * entry.
+ * the text the store is written as and the files it reads as none
+ * (`layout`), what an entry keeps and forgets, what the store hands its
+ * caller's files, and a session over an entry.
  *
  * The files are a directory in memory whose lock excludes every other holder,
  * as the contract's does. Nothing here touches a disk or takes a lock of the
@@ -599,6 +599,7 @@ describe('an entry of the sign-in store', () => {
         expect(() => entry.forget()).toThrow();
         expect(directory.replaced).toEqual([]);
         expect(directory.files.get(SIGN_IN_STORE_FILE)).toBe(row.read);
+        expect(() => entry.held(), row.why).toThrow();
       } else {
         entry.forget();
         expect(directory.files.get(SIGN_IN_STORE_FILE)).toBe(row.written);

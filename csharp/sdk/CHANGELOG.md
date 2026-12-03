@@ -183,6 +183,12 @@ the coming release's, and gathers its changes as they land.
     read and kept, and on Windows its lines ended in `\r\n`. The store's tests
     run Protocol's `layout` table: the text written for each document, and
     each file the store never writes over.
+  - **Breaking:** a read of `tokens.json` that holds, anywhere, a number no
+    double holds (`1e400`) now fails, as a read of a file that is not a JSON
+    object does (protocol#168): `SignInStore.ReadAsync`, a stack's sign-in,
+    and the read before a keep, a renewal or a forget. It was read, the
+    number kept as the text it was read as, and only the write that followed
+    was refused.
 - **Breaking:** a number a payload carries without reading it is written by
   the same rule (protocol#154): each number of a `JsonElement` a model holds,
   as an emit's or a frame's payload, an open model's `AdditionalProperties`

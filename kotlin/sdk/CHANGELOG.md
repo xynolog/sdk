@@ -762,6 +762,11 @@ the coming release's, and gathers its changes as they land.
   they were read or made, and a number as the JVM prints a double
   (`1.0`, `1.0E21`). The store's tests run Protocol's `layout` table: the
   text written for each document, and each file the store never writes over.
+- **Breaking:** a read of the sign-in store's file that holds, anywhere, a
+  number no double holds (`1e400`) fails, with a `SerializationException`,
+  as a read of a file that holds no JSON object does (protocol#168): a
+  stack's sign-in, the whole document, and the read a forget, keep or
+  renewal makes. Such a file was read, the number kept as its text.
 
 ### Removed
 

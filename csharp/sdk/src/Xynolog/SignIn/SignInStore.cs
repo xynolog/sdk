@@ -32,16 +32,38 @@ public sealed partial class SignInStore
     /// <summary>The sign-in kept under one key of the store.</summary>
     public ISignInKept Entry(string key) => new EntryKept(this, key);
 
-    /// <summary>Reads the whole store, as an empty object when its file does not exist yet.</summary>
+    /// <summary>Reads the whole store, as an empty object when its file does not exist yet. A file that is no
+    /// document fails the read: one that is not JSON, not a JSON object, or holds anywhere a number no double holds
+    /// (<c>1e400</c>).</summary>
     public async Task<JsonObject> ReadAsync(CancellationToken cancellation = default)
     {
         try
         {
             using var file = new FileStream(FilePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 4096, FileOptions.Asynchronous);
-            return (await JsonNode.ParseAsync(file, cancellationToken: cancellation).ConfigureAwait(Spawning.Captures))?.AsObject() ?? throw new JsonException("The sign-in store holds no JSON object");
+            var document = (await JsonNode.ParseAsync(file, cancellationToken: cancellation).ConfigureAwait(Spawning.Captures))?.AsObject() ?? throw new JsonException("The sign-in store holds no JSON object");
+            RefuseNumbersNoDoubleHolds(document);
+            return document;
         }
         catch (FileNotFoundException) { return new JsonObject(); }
         catch (DirectoryNotFoundException) { return new JsonObject(); }
+    }
+
+    // Each number is held to the text the layout's writer would write for it, from its nearest double: an infinity,
+    // a text IEEE 754's rounding takes past the greatest finite double, has none.
+    private static void RefuseNumbersNoDoubleHolds(JsonNode? node)
+    {
+        switch (node?.GetValueKind())
+        {
+            case JsonValueKind.Object:
+                foreach (var member in node.AsObject()) RefuseNumbersNoDoubleHolds(member.Value);
+                break;
+            case JsonValueKind.Array:
+                foreach (var item in node.AsArray()) RefuseNumbersNoDoubleHolds(item);
+                break;
+            case JsonValueKind.Number:
+                _ = WireNumberConverter.Text(node.GetValue<double>());
+                break;
+        }
     }
 
     /// <summary>Changes the store under its lock: <paramref name="change"/> edits the document read, and the file is

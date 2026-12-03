@@ -242,6 +242,15 @@ the coming release's, and gathers its changes as they land.
   text, its members in the order aeson's `KeyMap` held them, with no final
   newline. The store's tests run Protocol's `layout` table: the text written
   for each document, and each file the store never writes over.
+- **Breaking:** a read of the sign-in store's `tokens.json` that holds,
+  anywhere, a number no double holds, as `1e400`, now fails, as a file that
+  is not a JSON object does (protocol#168): `signIn`, `signIns`, a kept
+  sign-in's `held`, and the read inside a keep, a renewal or a forget each
+  fail with an `IOException`. The file is no document, and the number is
+  decided as `Xynolog.WireJson.wireJson` decides it when the store refuses to
+  write it. It was read, the number kept as aeson's `Scientific`, and the
+  sign-ins beside it given out. The store's tests read the stack back from
+  each file the `layout` table says is no document, and that read fails.
 - The wire conformance driver's frame line carries the trace the frame was
   delivered in, its `frameTrace`, and none when it was delivered in none
   (protocol#151).

@@ -857,6 +857,13 @@ the coming release's, and gathers its changes as they land.
   members in their order and its numbers as they were spelled. The store's
   tests run Protocol's `layout` table: the text written for each document,
   and each file the store never writes over.
+- **Breaking:** a read of the sign-in store (`tokens.json`) that holds,
+  anywhere, a number no double holds (`1e400`) fails, as a read of a file
+  that is not a JSON object does (protocol#168): `SignIn`, `SignIns`, an
+  entry's `Held` and the read inside `Forget`, `Keep` and `Renewed` each
+  return the error. Such a file was read, the number kept as its text, and
+  only a write refused it. The layout table's runner reads each file the
+  store never writes over, and that read fails.
 - **Breaking:** a NaN or an infinity, which JSON has no text for, is refused
   wherever the SDK writes JSON, as RFC 8785 refuses one. encoding/json
   refuses one, as `WireJSON` does by it, so an emit or a request carrying
