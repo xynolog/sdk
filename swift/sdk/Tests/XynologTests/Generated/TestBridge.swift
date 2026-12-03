@@ -340,6 +340,7 @@ func roundTripModel(_ name: String, _ value: JSONValue) throws -> Data {
   case "KnowledgeGraph": return try roundTrip(KnowledgeGraph.self, value)
   case "KnowledgeIndex": return try roundTrip(KnowledgeIndex.self, value)
   case "LastEventIds": return try roundTrip(LastEventIds.self, value)
+  case "LibrarianAnswerFormats": return try roundTrip(LibrarianAnswerFormats.self, value)
   case "LibrarianConfig": return try roundTrip(LibrarianConfig.self, value)
   case "LibrarianEngineConfig": return try roundTrip(LibrarianEngineConfig.self, value)
   case "LibrarianHealth": return try roundTrip(LibrarianHealth.self, value)

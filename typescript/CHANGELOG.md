@@ -67,11 +67,10 @@ the coming release's, and gathers its changes as they land.
   holding each by its file: the variables each service reads and its boot
   refusals, its telemetry and log lines, each service's messages, the job
   budgets and storage, the reply bounds, the embedding requests, the
-  worker's answer formats, the gateway's media token and response headers,
-  and the Archivist's layout and default entity types
+  worker's and the Librarian's answer formats, the gateway's media token and
+  response headers, and the Archivist's layout and default entity types
   (`SERVICE_ENVIRONMENT_VARIABLES`, `JOBS_BUDGETS`, `GATEWAY_MESSAGES`, …).
-  The Librarian's element schemas (`LIBRARIAN_PROMPT_SCORE_SCHEMA`), and the
-  Archivist's routes, `archivistRoutes`.
+  The Archivist's routes, `archivistRoutes`.
 - `storedSessionOf(clientId, issuer, tokens)`: what is kept of a sign-in.
 - `httpEndpointOf(address)`: the HTTP endpoint a gateway's address names,
   the inverse of `kbGatewayUrl`.
