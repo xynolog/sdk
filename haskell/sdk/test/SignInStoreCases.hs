@@ -185,6 +185,8 @@ nativeFileCases root = withDirectory $ \directory -> do
     "file store lost issuer/email learned at sign-in"
     (signInIssuer initial == "http://issuer.test" && signInEmail initial == Just "account@example.test")
   let future = object ["futureVersion" .= (3 :: Integer), "large" .= (9007199254740993 :: Integer)]
+      -- An integer past 2^53 is written as its nearest double (protocol#154).
+      futureWritten = object ["futureVersion" .= (3 :: Integer), "large" .= (9007199254740992 :: Integer)]
       original = toJSON initial
       extend (Object fields) = Object (KM.insert "futureProperty" future fields)
       extend _ = error "generated SignIn is not an object"
@@ -192,7 +194,7 @@ nativeFileCases root = withDirectory $ \directory -> do
   current <- SignIn.held kept >>= maybe (ioError (userError "extended sign-in was unreadable")) pure
   void (SignIn.renewed kept current (IssuedTokens (jwt now "rotated" False) "rotated-refresh"))
   written <- readJSON (Store.path store)
-  require "file renewal erased an unknown document member" (member "futureEntry" written == future)
+  require "file renewal erased an unknown document member" (member "futureEntry" written == futureWritten)
   require "file renewal kept a member SignIn does not name" (optional "futureProperty" (member "local:main" written) == Null)
   renewed <- Store.signIn store "local:main" >>= maybe (ioError (userError "renewal was not kept")) pure
   require "renewal replaced the identity learned at sign-in" (signInEmail renewed == signInEmail initial && signInIssuer renewed == signInIssuer initial)
