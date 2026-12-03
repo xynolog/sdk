@@ -77,8 +77,6 @@ import type {
 } from '../../../contexts/RoutingContext';
 import { toGenerationParams } from '../generation-params';
 
-type XynologResource = ResourceDescriptor;
-
 /**
  * What the page loads for the view each render mode mounts. Exhaustive over
  * `RenderMode` on purpose: a new mode fails to compile here until someone
@@ -97,7 +95,7 @@ export interface ResourceViewerPageProps {
   /**
    * The resource to display
    */
-  resource: XynologResource;
+  resource: ResourceDescriptor;
 
   /**
    * Resource URI

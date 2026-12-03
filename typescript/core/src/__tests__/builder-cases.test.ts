@@ -11,9 +11,8 @@ import {
   annotationOfSpan,
   SpanRefusedError,
 } from '../annotation-builders';
-import type { TextSpan } from '../payload-types';
 import { resourceId } from '../identifiers';
-import type { Agent, Annotation, AnchoredText } from '../types';
+import type { Agent, Annotation, AnchoredText, TextSpan } from '../types';
 import { table } from './cases/annotations_builder_cases';
 import { table as codes } from './cases/errors_codes';
 

@@ -1,13 +1,12 @@
 import { TransportError, XynologError } from './errors';
 import type { EventMap, EventName } from './bus-protocol';
 import { BUS_OPERATIONS, type BusOperationKey } from './bus-operations';
-import type { CommandErrorCode } from './types';
+import type { CommandErrorCode, RequestFailureCode } from './types';
 import {
   busRequestCodeByWireCode,
   unrecognizedFailureCode,
   type BusRequestErrorCode,
 } from './error-codes';
-import type { RequestFailureCode } from './payload-types';
 
 /**
  * What a registered operation resolves to: its result channel's payload, as

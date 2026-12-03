@@ -22,7 +22,7 @@ import { BehaviorSubject, Subject, map, type Observable } from 'rxjs';
 import { readyValue } from '@xynolog/sdk';
 import { inMemoryContent } from '@xynolog/sdk/testing';
 import type {
-  BusFrame,
+  Frame,
   ConnectionState,
   EventMap,
   TransportError,
@@ -79,7 +79,7 @@ function inMemoryTransport(
   // there is no frame any wire carries, and is the test's own fault.
   const frames = <K extends keyof EventMap>(
     channel: K,
-  ): Observable<BusFrame<EventMap[K]>> =>
+  ): Observable<Frame<EventMap[K]>> =>
     bus.frames(channel).pipe(
       map(({ payload, ...envelope }) => {
         if (payload instanceof Refused)

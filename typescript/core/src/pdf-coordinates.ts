@@ -14,7 +14,7 @@
  * RFC 3778 PDF Fragment Identifiers: https://tools.ietf.org/html/rfc3778
  */
 
-import type { PdfCoordinate } from './payload-types';
+import type { PdfCoordinate } from './types';
 
 /**
  * Serialize a PdfCoordinate to an RFC 3778 FragmentSelector value.

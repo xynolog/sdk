@@ -69,7 +69,7 @@ import {
   type TransportTiming,
   type Watched,
 } from '@xynolog/core';
-import type { BusEnvelope, BusFrame, Refused } from '@xynolog/core';
+import type { BusEnvelope, Frame, Refused } from '@xynolog/core';
 
 /**
  * Renews a token the gateway refused. `refused` is the token the refused
@@ -592,7 +592,7 @@ export class HttpTransport implements ITransport, IGatewayOperations {
 
   frames<K extends keyof EventMap>(
     channel: K,
-  ): Observable<BusFrame<EventMap[K] | Refused>> {
+  ): Observable<Frame<EventMap[K] | Refused>> {
     return this.actor.frames(channel);
   }
 

@@ -23,7 +23,6 @@ import { annotationIdFor } from './annotation-id';
 import { XynologError } from './errors';
 import { findBestTextMatch, buildContentCache } from './fuzzy-anchor';
 import type { SpanRefusal } from './error-codes';
-import type { QuotedText, ReconciledSpan, TextSpan } from './payload-types';
 import { locate } from './pdf-anchoring';
 import { createFragmentSelector } from './pdf-coordinates';
 import { contextOf } from './text-context';
@@ -41,6 +40,9 @@ import type {
   Selector,
   AnchoredText,
   ResourceId,
+  QuotedText,
+  ReconciledSpan,
+  TextSpan,
 } from './types';
 
 /**
