@@ -67,9 +67,9 @@ export {
 } from '@xynolog/core/testing';
 
 /**
- * Minimal in-memory `IContentTransport`. Stores what `putBinary` receives: a
- * `Blob` as it is, and a source it opens opened once and read through, and
- * reports all of its bytes as sent, once. It reads a source as the HTTP
+ * Minimal in-memory `IContentTransport`. Stores the bytes `putBinary`
+ * receives: a `Blob`'s, and a source's, opened once and read through, and
+ * reports all of them as sent, once. It reads a source as the HTTP
  * transport reads one into a `Blob` (`heldOf`), so a source that cannot be
  * opened, fails as it is read, or gives other than the length it states ends
  * the upload with a `TransportError` coded `error`, its cause the source's
@@ -90,7 +90,7 @@ export function inMemoryContent(): IContentTransport {
       request: PutBinaryRequest,
       options?: PutBinaryOptions,
     ): Promise<{ resourceId: ResourceId }> {
-      const data =
+      const held =
         request.file instanceof Blob
           ? request.file
           : // A release that fails changes nothing of the upload, and this double has no error stream to report it on.
@@ -98,12 +98,12 @@ export function inMemoryContent(): IContentTransport {
       const length = lengthOf(request.file);
       options?.onProgress?.(
         length === undefined
-          ? { bytesUploaded: data.size }
-          : { bytesUploaded: data.size, totalBytes: length },
+          ? { bytesUploaded: held.size }
+          : { bytesUploaded: held.size, totalBytes: length },
       );
       const rId = makeResourceId(`test-content-${++seq}`);
       store.set(rId as string, {
-        data: Binary(data),
+        data: Binary(new Uint8Array(await held.arrayBuffer())),
         contentType: String(request.format),
       });
       return { resourceId: rId };
@@ -120,11 +120,10 @@ export function inMemoryContent(): IContentTransport {
       rId: ResourceId,
     ): Promise<ResourceRepresentationStream> {
       const { data, contentType } = await this.getBinary(rId);
-      const bytes = new Uint8Array(await data.arrayBuffer());
       return {
         stream: new ReadableStream<Uint8Array>({
           start(controller) {
-            controller.enqueue(bytes);
+            controller.enqueue(data);
             controller.close();
           },
         }),

@@ -14,5 +14,5 @@ public class Binary(
 
     override fun hashCode(): Int = listOf(value.contentHashCode()).hashCode()
 
-    internal object Serializer : WrapperSerializer<Binary, ByteArray>(Binary::class, kotlinx.serialization.serializer(), { Binary(it) }, Binary::value)
+    internal object Serializer : WrapperSerializer<Binary, ByteArray>(Binary::class, StandardBase64Serializer, { Binary(it) }, Binary::value)
 }

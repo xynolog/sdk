@@ -39,11 +39,11 @@ and api_key = { in_ : Openapi.location; name : string }
 type t = {
   routes : route list;
   asked : string list;
-      (** The headers the gateway's operations are asked with, each named
-          once, as the document spells it. *)
-  answered : string list;
-      (** The headers the gateway's operations answer with, each named once,
+      (** The headers the gateway's operations are asked with, each named once,
           as the document spells it. *)
+  answered : string list;
+      (** The headers the gateway's operations answer with, each named once, as
+          the document spells it. *)
   upload_fields : upload_field list;  (** In the schema's order. *)
   client_secret_form : form_member list;  (** In the schema's order. *)
   bus_frame : string list;
@@ -304,4 +304,13 @@ let derive (spec : Spec.t) =
         | _, _ -> None)
       spec.gateway.components.security_schemes
   in
-  Ok { routes; asked; answered; upload_fields; client_secret_form; bus_frame; api_keys }
+  Ok
+    {
+      routes;
+      asked;
+      answered;
+      upload_fields;
+      client_secret_form;
+      bus_frame;
+      api_keys;
+    }

@@ -8,6 +8,10 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `Control_service_groups.table`, Protocol's `control/service-groups.json`: the
+  group each service role is in, as `xynolog status` shows them together and
+  `--group` starts and stops them, each group's roles in the order status reads
+  them.
 - `Bus.answer client operation asked handle`, the wire's `answer`
   (protocol's `bus/answer-cases.json`): answers one request of `operation`,
   as `Bus.frames` or `Bus.heard` read it, under its correlation id. A
@@ -166,6 +170,20 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** Protocol 5c4b99d: a `Root` is one of two, told apart by its
+  `placement`: a `LocalRoot`, a clone on this machine, which always states its
+  path and whether it is present; or a `CodespaceRoot`, a codespace stack,
+  which states its repository and codespace. Each holds only what its placement
+  has, where one record held each member as optional.
+- **Breaking:** a service is named by a `ServiceRole`, not a text:
+  `LogRecord`'s `service` and `LogsFollowResult`'s `services` hold them.
+- **Breaking:** the gateway's headers are two groups, those its operations are
+  asked with (`Gateway_http.Request_header`) and those they answer with
+  (`Gateway_http.Response_header`), in place of `Gateway_http.Header`.
+- **Breaking:** a `Records.Binary.t` holds its bytes, read from and written as
+  the standard base64 of its bytes, padded, as Protocol's
+  `json/binary-cases.json` states, which every SDK runs, where it held the JSON
+  text as it was.
 - **Breaking:** the gather, mark and yield state units hold their types, as
   the other eight SDKs' do, where each held raw JSON. `State_units.Gather`'s
   `context` and `resource_context` hold a `Records.Gathered_context.t`, and

@@ -1157,7 +1157,9 @@ export function createActorStateUnit(
                   attempt.status,
                   attempt.statusText,
                   refusalBody(said),
-                  retryAfterMs(attempt.headers.get(gatewayResponseHeaders.retryAfter)),
+                  retryAfterMs(
+                    attempt.headers.get(gatewayResponseHeaders.retryAfter),
+                  ),
                 );
               }
               // No count is reported as no count, never as a zero: an absent

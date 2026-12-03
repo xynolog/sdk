@@ -18,6 +18,7 @@ let client_paths =
     ("retry/rules.json", "typescript/core/src/retry-sets.ts");
     ("control/service-groups.json", "typescript/core/src/service-groups.ts");
   ]
+
 let archivist_path = "typescript/core/src/archivist-http.ts"
 let refusal file message = { Decode.file; pointer = ""; message }
 
@@ -161,7 +162,7 @@ let client_file typing specs table =
       Result.map
         (fun v ->
           {
-            Output.path = path;
+            Output.path;
             text =
               T.text
                 {
@@ -223,6 +224,6 @@ let files ~root (spec : Spec.t) =
   let specs = Filename.concat root "protocol/specs/src" in
   let typing = Typing.of_spec spec ~tables:(Roots.carried_tables spec) in
   all
-    ((service_file typing specs spec
-     :: List.map (client_file typing specs) Roots.client_tables)
+    (service_file typing specs spec
+     :: List.map (client_file typing specs) Roots.client_tables
     @ [ archivist_file spec ])

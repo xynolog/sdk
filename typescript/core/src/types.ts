@@ -640,7 +640,7 @@ export interface components {
      * the standard base64 of the bytes, padded (RFC 4648 section 4), as
      * json/binary-cases.json states it.
      */
-    Binary: Blob & { readonly __brand: 'Binary' };
+    Binary: Uint8Array & { readonly __brand: 'Binary' };
     /**
      * One edit to a linking annotation's body list: add or remove a body item,
      * or replace an existing one.

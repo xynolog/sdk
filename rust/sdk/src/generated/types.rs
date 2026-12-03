@@ -2154,7 +2154,7 @@ held!(BeginAuthorizationOptions);
 #[derive(
     Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Deserialize, serde::Serialize,
 )]
-#[serde(transparent)]
+#[serde(try_from = "String", into = "String")]
 pub struct Binary(pub bytes::Bytes);
 
 schema!(Binary);

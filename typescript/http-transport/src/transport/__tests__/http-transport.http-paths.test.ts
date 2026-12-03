@@ -243,12 +243,14 @@ describe('HttpTransport — HTTP wire shape', () => {
             h === 'content-type' ? 'text/plain' : null,
           ),
         },
-        blob: vi.fn().mockResolvedValue(new Blob([text])),
+        arrayBuffer: vi
+          .fn()
+          .mockResolvedValue(new TextEncoder().encode(text).buffer),
       } as never);
 
       const result = await content.getBinary(testResourceId);
       expect(result.contentType).toBe('text/plain');
-      expect(await result.data.text()).toBe(text);
+      expect(new TextDecoder().decode(result.data)).toBe(text);
     });
 
     test('getBinaryStream returns readable stream', async () => {

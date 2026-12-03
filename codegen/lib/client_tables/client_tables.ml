@@ -25,7 +25,8 @@ let carried =
       {
         go = ("go/service_groups_gen.go", "ControlServiceGroups");
         rust = ("rust/sdk/src/generated/service_groups.rs", Pub);
-        python = ("python/sdk/src/xynolog/service_groups.py", "CONTROL_SERVICE_GROUPS");
+        python =
+          ("python/sdk/src/xynolog/service_groups.py", "CONTROL_SERVICE_GROUPS");
       } );
   ]
 
@@ -36,7 +37,9 @@ let files ~root (_ : Spec.t) =
     List.filter_map
       (fun (table, _) ->
         if List.mem table Roots.client_tables then None
-        else Some (refusal table "is carried, but is not one of the clients' tables"))
+        else
+          Some
+            (refusal table "is carried, but is not one of the clients' tables"))
       carried
   in
   let written, unnamed =
@@ -44,7 +47,9 @@ let files ~root (_ : Spec.t) =
       (fun table ->
         match List.assoc_opt table carried with
         | None ->
-            Right (refusal table "is one of the clients' tables no SDK file is named for")
+            Right
+              (refusal table
+                 "is one of the clients' tables no SDK file is named for")
         | Some { go; rust; python } ->
             let json =
               Yojson.Safe.to_string

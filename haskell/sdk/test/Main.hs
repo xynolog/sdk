@@ -5,6 +5,7 @@ module Main (main) where
 import ActorCases (actorCases)
 import AnnotationCases (annotationCases)
 import AnswerCases (answerCases)
+import BinaryCases (binaryCases)
 import BusCases (busCases)
 import BusLogCases (busLogCases)
 import CacheCases (cacheCases)
@@ -719,3 +720,4 @@ runCases root = do
   corpusCases root
   numbersWrittenBack root
   numberCases root
+  binaryCases root

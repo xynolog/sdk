@@ -105,7 +105,7 @@ let rec type_of ~(names : names) (ty : Typing.ty) : T.type_ =
   | Any -> unknown
   | Nothing -> T_name "never"
   | Nullable ty -> union [ type_of ~names ty; T_name "null" ]
-  | Scalar (Text { binary = true; _ }) -> T_name "Blob"
+  | Scalar (Text { binary = true; _ }) -> T_name "Uint8Array"
   | Scalar (Text _) -> T_name "string"
   | Scalar (Code vocabularies) ->
       union

@@ -8,7 +8,7 @@ module P = Python_syntax
 let file ~at:(path, name) ~table ~json =
   let model = Python_types.table_model table in
   {
-    Output.path = path;
+    Output.path;
     text =
       P.text
         {

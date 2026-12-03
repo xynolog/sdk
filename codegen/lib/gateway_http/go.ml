@@ -118,8 +118,7 @@ let headers way about named =
   G.Consts
     {
       doc = G.prose about;
-      specs =
-        List.map (fun h -> G.spec (header_name way h) (G.Quoted h)) named;
+      specs = List.map (fun h -> G.spec (header_name way h) (G.Quoted h)) named;
       spacing = Packed;
     }
 
@@ -175,8 +174,7 @@ let file (m : Model.t) =
                     spacing = Packed;
                   };
                 headers "Request"
-                  "Each header the gateway's operations are asked with."
-                  m.asked;
+                  "Each header the gateway's operations are asked with." m.asked;
                 headers "Response"
                   "Each header the gateway's operations answer with." m.answered;
                 G.Consts

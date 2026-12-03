@@ -9,6 +9,7 @@ from __future__ import annotations
 from collections.abc import AsyncGenerator, Callable
 from dataclasses import dataclass
 from os import PathLike
+from xynolog._binary_text import StandardBase64
 from typing import Annotated, Literal, NewType, final
 from pydantic import JsonValue, Field
 from xynolog.model import WireModel
@@ -2248,10 +2249,12 @@ class BeginAuthorizationOptions(WireModel, frozen=True, extra="forbid"):
     ] = None
 
 
-Binary = NewType("Binary", bytes)
-"""
-Bytes held whole: all of them at once, read as often as wanted. In JSON, the standard base64 of the bytes, padded (RFC 4648 section 4), as json/binary-cases.json states it.
-"""
+type Binary = Annotated[
+    Annotated[bytes, StandardBase64()],
+    Field(
+        description="Bytes held whole: all of them at once, read as often as wanted. In JSON, the standard base64 of the bytes, padded (RFC 4648 section 4), as json/binary-cases.json states it."
+    ),
+]
 
 type BindBodyOperationOp = Annotated[Literal["add", "remove", "replace"], Field(description="The type of body operation")]
 

@@ -243,7 +243,7 @@ export class HttpContentTransport implements IContentTransport {
         );
         const contentType =
           response.headers.get('content-type') || 'application/octet-stream';
-        const data = Binary(await response.blob());
+        const data = Binary(new Uint8Array(await response.arrayBuffer()));
         return { data, contentType };
       },
       {

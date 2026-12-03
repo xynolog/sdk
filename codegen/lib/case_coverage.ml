@@ -287,6 +287,22 @@ let tables : (string * (Coverage_sdk.t -> coverage)) list =
       | Ocaml -> Run_by [ "ocaml/sdk/test/helper_behavior.ml" ]
       | Swift ->
           Run_by [ "swift/sdk/Tests/XynologTests/WorkerTablesTests.swift" ] );
+    ( "json/binary-cases.json",
+      function
+      | Typescript ->
+          Run_by [ "typescript/core/src/__tests__/binary-cases.test.ts" ]
+      | Python -> Run_by [ "python/sdk/tests/test_binary_cases.py" ]
+      | Rust -> Run_by [ "rust/sdk/tests/binary_cases.rs" ]
+      | Go -> Run_by [ "go/binary_cases_test.go" ]
+      | Csharp ->
+          Run_by [ "csharp/sdk/tests/Xynolog.Tests/BinaryCasesTests.cs" ]
+      | Haskell -> Run_by [ "haskell/sdk/test/BinaryCases.hs" ]
+      | Kotlin ->
+          Run_by
+            [ "kotlin/sdk/src/test/kotlin/xynolog/types/BinaryCasesTest.kt" ]
+      | Ocaml -> Run_by [ "ocaml/sdk/test/binary_cases.ml" ]
+      | Swift ->
+          Run_by [ "swift/sdk/Tests/XynologTests/BinaryCasesTests.swift" ] );
     ( "json/number-cases.json",
       function
       | Typescript ->

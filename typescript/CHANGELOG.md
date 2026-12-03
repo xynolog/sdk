@@ -8,6 +8,14 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `CONTROL_SERVICE_GROUPS` (`@xynolog/core`), Protocol's
+  `control/service-groups.json`: the group each service role is in, as `xynolog
+  status` shows them together and `--group` starts and stops them, each group's
+  roles in the order status reads them.
+- `binaryText` and `binaryOf` (`@xynolog/core`): a `Binary`'s text in JSON, the
+  standard base64 of its bytes, padded, as Protocol's `json/binary-cases.json`
+  states, which every SDK runs; `binaryOf` refuses, as `undefined`, a text no
+  bytes are written as.
 - Protocol 0900589 (protocol#158): the services' followed and applied channels
   are tables, `LIBRARIAN_FOLLOWED`, `SMELTER_APPLIED` and `WEAVER_FOLDED`, and
   the messages more than one service logs are `SERVICE_TELEMETRY_MESSAGES`. A
@@ -172,6 +180,19 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** Protocol 5c4b99d: a `Root` is one of two, told apart by its
+  `placement`: a `LocalRoot`, a clone on this machine, which always states its
+  path and whether it is present; or a `CodespaceRoot`, a codespace stack,
+  which states its repository and codespace. Each holds only what its placement
+  has, where one record held each member as optional.
+- **Breaking:** a service is named by a `ServiceRole`, not a text:
+  `LogRecord.service` and `LogsFollowResult.services` hold them.
+- **Breaking:** the gateway's headers are two groups, those its operations are
+  asked with (`gatewayRequestHeaders`) and those they answer with
+  (`gatewayResponseHeaders`), in place of `gatewayHeaders`.
+- **Breaking:** a `Binary` is a `Uint8Array`, the bytes read whole, not a
+  `Blob`: a `ResourceRepresentation`'s `data`, as `getBinary` and
+  `browse.resourceRepresentation` answer, is read with no `await`.
 - Each generated module opens with the banner the other SDKs' generated
   files carry, `// Generated from …; do not edit.` and the writer that
   writes it again, where it opened `// ⚠ GENERATED FILE — do not edit.`.

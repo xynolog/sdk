@@ -22,6 +22,7 @@ import {
   AccessToken,
   annotationId,
   baseUrl,
+  binaryText,
   byteSourceOf,
   jobId,
   resourceId,
@@ -381,7 +382,7 @@ const operations: Record<
     );
     return {
       contentType,
-      bytes: Buffer.from(await data.arrayBuffer()).toString('base64'),
+      bytes: binaryText(data),
     };
   },
 

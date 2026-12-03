@@ -1417,11 +1417,11 @@ module Binary = struct
 
   let of_json : Yojson.Safe.t -> (t, Fault.t) result =
     let open Table_codec in
-    fun json -> Result.map (fun value -> Binary value) (string "" json)
+    fun json -> Result.map (fun value -> Binary value) (binary "" json)
 
   let to_json : t -> Yojson.Safe.t =
     let open Table_codec in
-    fun (Binary value) -> json_string value
+    fun (Binary value) -> json_binary value
 end
 
 module Content_format = struct

@@ -8,6 +8,10 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `xynolog.ControlServiceGroups`, Protocol's `control/service-groups.json`: the
+  group each service role is in, as `xynolog status` shows them together and
+  `--group` starts and stops them, each group's roles in the order status reads
+  them.
 - `Answer(ctx, wire, op, asked, refused, handle)`, the wire's `answer`: a
   service answers a request of an operation it read with `Heard` or a typed
   read, as `bus/answer-cases.json` says. The handler runs in the request's
@@ -111,6 +115,19 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** Protocol 5c4b99d: a `api.Root` is one of two, told apart by its
+  `placement`: a `api.LocalRoot`, a clone on this machine, which always states
+  its path and whether it is present; or a `api.CodespaceRoot`, a codespace
+  stack, which states its repository and codespace. Each holds only what its
+  placement has, where one record held each member as optional.
+- **Breaking:** a service is named by a `api.ServiceRole`, not a text:
+  `api.LogRecord.Service` and `api.LogsFollowResult.Services` hold them.
+- **Breaking:** the gateway's headers are two groups, those its operations are
+  asked with (`RequestHeaderIdempotencyKey`, `RequestHeaderTraceparent`,
+  `RequestHeaderTracestate`) and those they answer with
+  (`ResponseHeaderCacheControl`, `ResponseHeaderLink`,
+  `ResponseHeaderRetryAfter`, `ResponseHeaderWWWAuthenticate`), in place of the
+  one group of `Header…` constants.
 - The package documentation no longer names a launcher that consumes the
   module by a replace directive, nor a REST client in package `api`: it
   names the wire types there, and the module's release tag.
@@ -840,6 +857,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Fixed
 
+- An `api.Binary` with no bytes, nil among them, is written as the empty text,
+  where it was written `null`: a `Binary` is the standard base64 of its bytes,
+  padded, as Protocol's `json/binary-cases.json` states, which every SDK runs.
 - `xynologtest.FaultyTransport` marks each frame it carries as the SDK's
   transport does (`Received`), and delivers it in the trace that returns. A
   reply, sent in no trace, is in the trace its arrival began when the

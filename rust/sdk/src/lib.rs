@@ -40,6 +40,7 @@
 
 pub mod annotations;
 pub mod archivist_http;
+mod binary_text;
 pub mod bus;
 pub mod bus_log;
 pub mod cache;

@@ -22,7 +22,7 @@ export const AccessToken = heldKind<AccessToken, string>();
 export type Binary = components['schemas']['Binary'];
 
 /** `value` held as the type `Binary`, unchecked: a value is held to its schema where it is read. */
-export const Binary = heldKind<Binary, Blob>();
+export const Binary = heldKind<Binary, Uint8Array>();
 
 /**
  * Content format as a MIME type, optionally with parameters. The base type

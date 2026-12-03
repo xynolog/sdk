@@ -8,6 +8,10 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `xynolog.service_groups.CONTROL_SERVICE_GROUPS`, Protocol's
+  `control/service-groups.json`: the group each service role is in, as `xynolog
+  status` shows them together and `--group` starts and stops them, each group's
+  roles in the order status reads them.
 - Protocol 0900589 (protocol#158): the services' followed and applied channels
   are tables, `xynolog.service_tables.LIBRARIAN_FOLLOWED`,
   `xynolog.service_tables.SMELTER_APPLIED` and
@@ -130,6 +134,26 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** Protocol 5c4b99d: a `Root` is one of two, told apart by its
+  `placement`: a `LocalRoot`, a clone on this machine, which always states its
+  path and whether it is present; or a `CodespaceRoot`, a codespace stack,
+  which states its repository and codespace. Each holds only what its placement
+  has, where one record held each member as optional.
+- **Breaking:** a service is named by a `ServiceRole`, not a text:
+  `LogRecord.service` and `LogsFollowResult.services` hold them.
+- **Breaking:** the gateway's headers are two groups, those its operations are
+  asked with (`REQUEST_HEADER_IDEMPOTENCY_KEY`, `REQUEST_HEADER_TRACEPARENT`,
+  `REQUEST_HEADER_TRACESTATE`) and those they answer with
+  (`RESPONSE_HEADER_CACHE_CONTROL`, `RESPONSE_HEADER_LINK`,
+  `RESPONSE_HEADER_RETRY_AFTER`, `RESPONSE_HEADER_WWW_AUTHENTICATE`), in place
+  of `xynolog.http.gateway_http`'s one group (`CACHE_CONTROL`,
+  `IDEMPOTENCY_KEY`, `LINK`, `RETRY_AFTER`, `WWW_AUTHENTICATE`).
+- **Breaking:** `Binary` is Python's own `bytes`, no `NewType`: a
+  `ResourceRepresentation` is made with `data=` the bytes themselves. In JSON
+  it is read from and written as the standard base64 of its bytes, padded, as
+  Protocol's `json/binary-cases.json` states, which every SDK runs, where it
+  was written as the bytes' UTF-8 text, which bytes that are no UTF-8 (`0xFF`)
+  could not be.
 - The Required table states a `Binary` text (`format: binary`) as the
   base64 of its bytes (RFC 4648 §4): padded to a whole four, and the bits a
   padded last four leaves unused zero. A value whose `Binary` member is any
