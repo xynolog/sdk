@@ -178,11 +178,20 @@ let operations (bus : Registry.t) =
                                       [] ));
                              ]
                             @
-                            match List.assoc o.request bus.reply_names with
+                            (match List.assoc o.request bus.reply_names with
                             | [] -> []
                             | names ->
                                 [
                                   G.keyed "ReplyNames"
+                                    (G.inline ~of_:(G.Slice (G.Named "string"))
+                                       (quoted names));
+                                ])
+                            @
+                            match List.assoc o.request bus.failure_names with
+                            | [] -> []
+                            | names ->
+                                [
+                                  G.keyed "FailureNames"
                                     (G.inline ~of_:(G.Slice (G.Named "string"))
                                        (quoted names));
                                 ])))

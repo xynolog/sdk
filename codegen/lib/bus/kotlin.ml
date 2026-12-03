@@ -207,18 +207,25 @@ let operations_file ~types (bus : Registry.t) =
     K.Name ("Operations." ^ constant o.request)
   in
   let member (o : R.operations_item) =
-    let names =
-      match List.assoc o.request bus.reply_names with
+    let listed = function
       | [] -> K.call (K.Name "emptyList") []
       | names -> strings names
     in
+    let names = listed (List.assoc o.request bus.reply_names) in
+    let failure_names = listed (List.assoc o.request bus.failure_names) in
     K.property
       ~annotations:[ K.annotation "JvmField" ]
       ~visibility:K.Public ~type_:(operation_type o)
       ~value:
         (K.Below
            (K.call (K.Name "Operation")
-              [ channel o.request; channel o.result; channel o.failure; names ]))
+              [
+                channel o.request;
+                channel o.result;
+                channel o.failure;
+                names;
+                failure_names;
+              ]))
       (constant o.request)
   in
   let first, rest = bus.limits in

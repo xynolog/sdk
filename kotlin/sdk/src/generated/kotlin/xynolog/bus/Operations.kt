@@ -89,167 +89,167 @@ import xynolog.types.YieldUpdateOk
 public object Operations {
     @JvmField
     public val BIND_UPDATE_BODY: Operation<BindUpdateBodyCommand, BindBodyUpdated, CommandError> =
-        Operation(Channels.BIND_UPDATE_BODY, Channels.BIND_BODY_UPDATED, Channels.BIND_BODY_UPDATE_FAILED, emptyList())
+        Operation(Channels.BIND_UPDATE_BODY, Channels.BIND_BODY_UPDATED, Channels.BIND_BODY_UPDATE_FAILED, emptyList(), emptyList())
 
     @JvmField
     public val BROWSE_RESOURCE_REQUESTED: Operation<BrowseResourceRequest, BrowseResourceResult, CommandError> =
-        Operation(Channels.BROWSE_RESOURCE_REQUESTED, Channels.BROWSE_RESOURCE_RESULT, Channels.BROWSE_RESOURCE_FAILED, emptyList())
+        Operation(Channels.BROWSE_RESOURCE_REQUESTED, Channels.BROWSE_RESOURCE_RESULT, Channels.BROWSE_RESOURCE_FAILED, emptyList(), emptyList())
 
     @JvmField
     public val BROWSE_RESOURCES_REQUESTED: Operation<BrowseResourcesRequest, BrowseResourcesResult, CommandError> =
-        Operation(Channels.BROWSE_RESOURCES_REQUESTED, Channels.BROWSE_RESOURCES_RESULT, Channels.BROWSE_RESOURCES_FAILED, emptyList())
+        Operation(Channels.BROWSE_RESOURCES_REQUESTED, Channels.BROWSE_RESOURCES_RESULT, Channels.BROWSE_RESOURCES_FAILED, emptyList(), emptyList())
 
     @JvmField
     public val BROWSE_ANNOTATION_REQUESTED: Operation<BrowseAnnotationRequest, BrowseAnnotationResult, CommandError> =
-        Operation(Channels.BROWSE_ANNOTATION_REQUESTED, Channels.BROWSE_ANNOTATION_RESULT, Channels.BROWSE_ANNOTATION_FAILED, emptyList())
+        Operation(Channels.BROWSE_ANNOTATION_REQUESTED, Channels.BROWSE_ANNOTATION_RESULT, Channels.BROWSE_ANNOTATION_FAILED, emptyList(), emptyList())
 
     @JvmField
     public val BROWSE_ANNOTATION_HISTORY_REQUESTED: Operation<BrowseAnnotationHistoryRequest, BrowseAnnotationHistoryResult, CommandError> =
-        Operation(Channels.BROWSE_ANNOTATION_HISTORY_REQUESTED, Channels.BROWSE_ANNOTATION_HISTORY_RESULT, Channels.BROWSE_ANNOTATION_HISTORY_FAILED, emptyList())
+        Operation(Channels.BROWSE_ANNOTATION_HISTORY_REQUESTED, Channels.BROWSE_ANNOTATION_HISTORY_RESULT, Channels.BROWSE_ANNOTATION_HISTORY_FAILED, emptyList(), emptyList())
 
     @JvmField
     public val BROWSE_EVENTS_REQUESTED: Operation<BrowseEventsRequest, BrowseEventsResult, CommandError> =
-        Operation(Channels.BROWSE_EVENTS_REQUESTED, Channels.BROWSE_EVENTS_RESULT, Channels.BROWSE_EVENTS_FAILED, emptyList())
+        Operation(Channels.BROWSE_EVENTS_REQUESTED, Channels.BROWSE_EVENTS_RESULT, Channels.BROWSE_EVENTS_FAILED, emptyList(), emptyList())
 
     @JvmField
     public val BROWSE_ENTITY_TYPES_REQUESTED: Operation<BrowseEntityTypesRequest, BrowseEntityTypesResult, CommandError> =
-        Operation(Channels.BROWSE_ENTITY_TYPES_REQUESTED, Channels.BROWSE_ENTITY_TYPES_RESULT, Channels.BROWSE_ENTITY_TYPES_FAILED, emptyList())
+        Operation(Channels.BROWSE_ENTITY_TYPES_REQUESTED, Channels.BROWSE_ENTITY_TYPES_RESULT, Channels.BROWSE_ENTITY_TYPES_FAILED, emptyList(), emptyList())
 
     @JvmField
     public val BROWSE_TAG_SCHEMAS_REQUESTED: Operation<BrowseTagSchemasRequest, BrowseTagSchemasResult, CommandError> =
-        Operation(Channels.BROWSE_TAG_SCHEMAS_REQUESTED, Channels.BROWSE_TAG_SCHEMAS_RESULT, Channels.BROWSE_TAG_SCHEMAS_FAILED, emptyList())
+        Operation(Channels.BROWSE_TAG_SCHEMAS_REQUESTED, Channels.BROWSE_TAG_SCHEMAS_RESULT, Channels.BROWSE_TAG_SCHEMAS_FAILED, emptyList(), emptyList())
 
     @JvmField
     public val BROWSE_ENGINES_REQUESTED: Operation<BrowseEnginesRequest, BrowseEnginesResult, CommandError> =
-        Operation(Channels.BROWSE_ENGINES_REQUESTED, Channels.BROWSE_ENGINES_RESULT, Channels.BROWSE_ENGINES_FAILED, emptyList())
+        Operation(Channels.BROWSE_ENGINES_REQUESTED, Channels.BROWSE_ENGINES_RESULT, Channels.BROWSE_ENGINES_FAILED, emptyList(), emptyList())
 
     @JvmField
     public val BROWSE_PROFILES_REQUESTED: Operation<BrowseProfilesRequest, BrowseProfilesResult, CommandError> =
-        Operation(Channels.BROWSE_PROFILES_REQUESTED, Channels.BROWSE_PROFILES_RESULT, Channels.BROWSE_PROFILES_FAILED, emptyList())
+        Operation(Channels.BROWSE_PROFILES_REQUESTED, Channels.BROWSE_PROFILES_RESULT, Channels.BROWSE_PROFILES_FAILED, emptyList(), emptyList())
 
     @JvmField
     public val BROWSE_KB_REQUESTED: Operation<BrowseKbRequest, BrowseKbResult, CommandError> =
-        Operation(Channels.BROWSE_KB_REQUESTED, Channels.BROWSE_KB_RESULT, Channels.BROWSE_KB_FAILED, emptyList())
+        Operation(Channels.BROWSE_KB_REQUESTED, Channels.BROWSE_KB_RESULT, Channels.BROWSE_KB_FAILED, emptyList(), emptyList())
 
     @JvmField
     public val BROWSE_DIRECTORY_REQUESTED: Operation<BrowseDirectoryRequest, BrowseDirectoryResult, BrowseDirectoryFailed> =
-        Operation(Channels.BROWSE_DIRECTORY_REQUESTED, Channels.BROWSE_DIRECTORY_RESULT, Channels.BROWSE_DIRECTORY_FAILED, emptyList())
+        Operation(Channels.BROWSE_DIRECTORY_REQUESTED, Channels.BROWSE_DIRECTORY_RESULT, Channels.BROWSE_DIRECTORY_FAILED, emptyList(), listOf("path"))
 
     @JvmField
     public val FRAME_ADD_ENTITY_TYPE: Operation<FrameAddEntityTypeCommand, EmptyObject, CommandError> =
-        Operation(Channels.FRAME_ADD_ENTITY_TYPE, Channels.FRAME_ENTITY_TYPE_ADD_OK, Channels.FRAME_ENTITY_TYPE_ADD_FAILED, emptyList())
+        Operation(Channels.FRAME_ADD_ENTITY_TYPE, Channels.FRAME_ENTITY_TYPE_ADD_OK, Channels.FRAME_ENTITY_TYPE_ADD_FAILED, emptyList(), emptyList())
 
     @JvmField
     public val FRAME_ADD_TAG_SCHEMA: Operation<FrameAddTagSchemaCommand, EmptyObject, CommandError> =
-        Operation(Channels.FRAME_ADD_TAG_SCHEMA, Channels.FRAME_TAG_SCHEMA_ADD_OK, Channels.FRAME_TAG_SCHEMA_ADD_FAILED, emptyList())
+        Operation(Channels.FRAME_ADD_TAG_SCHEMA, Channels.FRAME_TAG_SCHEMA_ADD_OK, Channels.FRAME_TAG_SCHEMA_ADD_FAILED, emptyList(), emptyList())
 
     @JvmField
     public val GATHER_REQUESTED: Operation<GatherAnnotationRequest, GatherAnnotationComplete, GatherFailed> =
-        Operation(Channels.GATHER_REQUESTED, Channels.GATHER_COMPLETE, Channels.GATHER_FAILED, listOf("annotationId"))
+        Operation(Channels.GATHER_REQUESTED, Channels.GATHER_COMPLETE, Channels.GATHER_FAILED, listOf("annotationId"), listOf("annotationId"))
 
     @JvmField
     public val GATHER_RESOURCE_REQUESTED: Operation<GatherResourceRequest, GatherResourceComplete, GatherResourceFailed> =
-        Operation(Channels.GATHER_RESOURCE_REQUESTED, Channels.GATHER_RESOURCE_COMPLETE, Channels.GATHER_RESOURCE_FAILED, listOf("resourceId"))
+        Operation(Channels.GATHER_RESOURCE_REQUESTED, Channels.GATHER_RESOURCE_COMPLETE, Channels.GATHER_RESOURCE_FAILED, listOf("resourceId"), listOf("resourceId"))
 
     @JvmField
     public val GATHER_SUMMARY_REQUESTED: Operation<GatherSummaryRequest, Response<ContextualSummaryResponse>, CommandError> =
-        Operation(Channels.GATHER_SUMMARY_REQUESTED, Channels.GATHER_SUMMARY_RESULT, Channels.GATHER_SUMMARY_FAILED, emptyList())
+        Operation(Channels.GATHER_SUMMARY_REQUESTED, Channels.GATHER_SUMMARY_RESULT, Channels.GATHER_SUMMARY_FAILED, emptyList(), emptyList())
 
     @JvmField
     public val GATHER_REFERENCED_BY_REQUESTED: Operation<GatherReferencedByRequest, GatherReferencedByResult, CommandError> =
-        Operation(Channels.GATHER_REFERENCED_BY_REQUESTED, Channels.GATHER_REFERENCED_BY_RESULT, Channels.GATHER_REFERENCED_BY_FAILED, emptyList())
+        Operation(Channels.GATHER_REFERENCED_BY_REQUESTED, Channels.GATHER_REFERENCED_BY_RESULT, Channels.GATHER_REFERENCED_BY_FAILED, emptyList(), emptyList())
 
     @JvmField
     public val GATHER_LIMITS_REQUESTED: Operation<InferenceLimitsRequest, InferenceLimitsResult, CommandError> =
-        Operation(Channels.GATHER_LIMITS_REQUESTED, Channels.GATHER_LIMITS_RESULT, Channels.GATHER_LIMITS_FAILED, emptyList())
+        Operation(Channels.GATHER_LIMITS_REQUESTED, Channels.GATHER_LIMITS_RESULT, Channels.GATHER_LIMITS_FAILED, emptyList(), emptyList())
 
     @JvmField
     public val JOB_CREATE: Operation<JobCreateCommand, JobCreatedResult, CommandError> =
-        Operation(Channels.JOB_CREATE, Channels.JOB_CREATED, Channels.JOB_CREATE_FAILED, emptyList())
+        Operation(Channels.JOB_CREATE, Channels.JOB_CREATED, Channels.JOB_CREATE_FAILED, emptyList(), emptyList())
 
     @JvmField
     public val JOB_STATUS_REQUESTED: Operation<JobStatusRequest, JobStatusResult, CommandError> =
-        Operation(Channels.JOB_STATUS_REQUESTED, Channels.JOB_STATUS_RESULT, Channels.JOB_STATUS_FAILED, emptyList())
+        Operation(Channels.JOB_STATUS_REQUESTED, Channels.JOB_STATUS_RESULT, Channels.JOB_STATUS_FAILED, emptyList(), emptyList())
 
     @JvmField
     public val JOB_LIMITS_REQUESTED: Operation<InferenceLimitsRequest, InferenceLimitsResult, CommandError> =
-        Operation(Channels.JOB_LIMITS_REQUESTED, Channels.JOB_LIMITS_RESULT, Channels.JOB_LIMITS_FAILED, emptyList())
+        Operation(Channels.JOB_LIMITS_REQUESTED, Channels.JOB_LIMITS_RESULT, Channels.JOB_LIMITS_FAILED, emptyList(), emptyList())
 
     @JvmField
     public val JOB_CANCEL_REQUESTED: Operation<JobCancelRequest, Response<JobCancelResult>, CommandError> =
-        Operation(Channels.JOB_CANCEL_REQUESTED, Channels.JOB_CANCEL_OK, Channels.JOB_CANCEL_FAILED, emptyList())
+        Operation(Channels.JOB_CANCEL_REQUESTED, Channels.JOB_CANCEL_OK, Channels.JOB_CANCEL_FAILED, emptyList(), emptyList())
 
     @JvmField
     public val JOB_CLAIM: Operation<JobClaimCommand, JobClaimedResult, CommandError> =
-        Operation(Channels.JOB_CLAIM, Channels.JOB_CLAIMED, Channels.JOB_CLAIM_FAILED, emptyList())
+        Operation(Channels.JOB_CLAIM, Channels.JOB_CLAIMED, Channels.JOB_CLAIM_FAILED, emptyList(), emptyList())
 
     @JvmField
     public val MARK_CREATE_REQUEST: Operation<MarkCreateRequest, MarkCreateOk, CommandError> =
-        Operation(Channels.MARK_CREATE_REQUEST, Channels.MARK_CREATE_OK, Channels.MARK_CREATE_FAILED, emptyList())
+        Operation(Channels.MARK_CREATE_REQUEST, Channels.MARK_CREATE_OK, Channels.MARK_CREATE_FAILED, emptyList(), emptyList())
 
     @JvmField
     public val MARK_COMMIT: Operation<MarkCommitCommand, MarkCommitOk, CommandError> =
-        Operation(Channels.MARK_COMMIT, Channels.MARK_COMMIT_OK, Channels.MARK_COMMIT_FAILED, emptyList())
+        Operation(Channels.MARK_COMMIT, Channels.MARK_COMMIT_OK, Channels.MARK_COMMIT_FAILED, emptyList(), emptyList())
 
     @JvmField
     public val MARK_DELETE: Operation<MarkDeleteCommand, MarkDeleteOk, CommandError> =
-        Operation(Channels.MARK_DELETE, Channels.MARK_DELETE_OK, Channels.MARK_DELETE_FAILED, emptyList())
+        Operation(Channels.MARK_DELETE, Channels.MARK_DELETE_OK, Channels.MARK_DELETE_FAILED, emptyList(), emptyList())
 
     @JvmField
     public val MARK_ARCHIVE: Operation<MarkArchiveCommand, EmptyObject, CommandError> =
-        Operation(Channels.MARK_ARCHIVE, Channels.MARK_ARCHIVE_OK, Channels.MARK_ARCHIVE_FAILED, emptyList())
+        Operation(Channels.MARK_ARCHIVE, Channels.MARK_ARCHIVE_OK, Channels.MARK_ARCHIVE_FAILED, emptyList(), emptyList())
 
     @JvmField
     public val MARK_UNARCHIVE: Operation<MarkUnarchiveCommand, EmptyObject, CommandError> =
-        Operation(Channels.MARK_UNARCHIVE, Channels.MARK_UNARCHIVE_OK, Channels.MARK_UNARCHIVE_FAILED, emptyList())
+        Operation(Channels.MARK_UNARCHIVE, Channels.MARK_UNARCHIVE_OK, Channels.MARK_UNARCHIVE_FAILED, emptyList(), emptyList())
 
     @JvmField
     public val MARK_UPDATE_ENTITY_TYPES: Operation<MarkUpdateEntityTypesCommand, EmptyObject, CommandError> =
-        Operation(Channels.MARK_UPDATE_ENTITY_TYPES, Channels.MARK_UPDATE_ENTITY_TYPES_OK, Channels.MARK_UPDATE_ENTITY_TYPES_FAILED, emptyList())
+        Operation(Channels.MARK_UPDATE_ENTITY_TYPES, Channels.MARK_UPDATE_ENTITY_TYPES_OK, Channels.MARK_UPDATE_ENTITY_TYPES_FAILED, emptyList(), emptyList())
 
     @JvmField
     public val MATCH_SEARCH_REQUESTED: Operation<MatchSearchRequest, MatchSearchResult, MatchSearchFailed> =
-        Operation(Channels.MATCH_SEARCH_REQUESTED, Channels.MATCH_SEARCH_RESULTS, Channels.MATCH_SEARCH_FAILED, listOf("referenceId"))
+        Operation(Channels.MATCH_SEARCH_REQUESTED, Channels.MATCH_SEARCH_RESULTS, Channels.MATCH_SEARCH_FAILED, listOf("referenceId"), listOf("referenceId"))
 
     @JvmField
     public val MATCH_RESOURCES_REQUESTED: Operation<MatchResourcesRequest, MatchResourcesResult, CommandError> =
-        Operation(Channels.MATCH_RESOURCES_REQUESTED, Channels.MATCH_RESOURCES_RESULT, Channels.MATCH_RESOURCES_FAILED, emptyList())
+        Operation(Channels.MATCH_RESOURCES_REQUESTED, Channels.MATCH_RESOURCES_RESULT, Channels.MATCH_RESOURCES_FAILED, emptyList(), emptyList())
 
     @JvmField
     public val MATCH_LIMITS_REQUESTED: Operation<InferenceLimitsRequest, InferenceLimitsResult, CommandError> =
-        Operation(Channels.MATCH_LIMITS_REQUESTED, Channels.MATCH_LIMITS_RESULT, Channels.MATCH_LIMITS_FAILED, emptyList())
+        Operation(Channels.MATCH_LIMITS_REQUESTED, Channels.MATCH_LIMITS_RESULT, Channels.MATCH_LIMITS_FAILED, emptyList(), emptyList())
 
     @JvmField
     public val WEAVE_REBUILD: Operation<WeaveRebuildCommand, EmptyObject, CommandError> =
-        Operation(Channels.WEAVE_REBUILD, Channels.WEAVE_REBUILD_OK, Channels.WEAVE_REBUILD_FAILED, emptyList())
+        Operation(Channels.WEAVE_REBUILD, Channels.WEAVE_REBUILD_OK, Channels.WEAVE_REBUILD_FAILED, emptyList(), emptyList())
 
     @JvmField
     public val SMELT_REBUILD_ANCHORS: Operation<SmeltRebuildAnchorsCommand, EmptyObject, CommandError> =
-        Operation(Channels.SMELT_REBUILD_ANCHORS, Channels.SMELT_REBUILD_ANCHORS_OK, Channels.SMELT_REBUILD_ANCHORS_FAILED, emptyList())
+        Operation(Channels.SMELT_REBUILD_ANCHORS, Channels.SMELT_REBUILD_ANCHORS_OK, Channels.SMELT_REBUILD_ANCHORS_FAILED, emptyList(), emptyList())
 
     @JvmField
     public val YIELD_CREATE: Operation<YieldCreateCommand, YieldCreateOk, CommandError> =
-        Operation(Channels.YIELD_CREATE, Channels.YIELD_CREATE_OK, Channels.YIELD_CREATE_FAILED, emptyList())
+        Operation(Channels.YIELD_CREATE, Channels.YIELD_CREATE_OK, Channels.YIELD_CREATE_FAILED, emptyList(), emptyList())
 
     @JvmField
     public val YIELD_CLONE_PERSIST: Operation<YieldClonePersistCommand, YieldClonePersistOk, CommandError> =
-        Operation(Channels.YIELD_CLONE_PERSIST, Channels.YIELD_CLONE_PERSIST_OK, Channels.YIELD_CLONE_PERSIST_FAILED, emptyList())
+        Operation(Channels.YIELD_CLONE_PERSIST, Channels.YIELD_CLONE_PERSIST_OK, Channels.YIELD_CLONE_PERSIST_FAILED, emptyList(), emptyList())
 
     @JvmField
     public val YIELD_UPDATE: Operation<YieldUpdateCommand, YieldUpdateOk, CommandError> =
-        Operation(Channels.YIELD_UPDATE, Channels.YIELD_UPDATE_OK, Channels.YIELD_UPDATE_FAILED, emptyList())
+        Operation(Channels.YIELD_UPDATE, Channels.YIELD_UPDATE_OK, Channels.YIELD_UPDATE_FAILED, emptyList(), emptyList())
 
     @JvmField
     public val YIELD_CLONE_CREATE: Operation<YieldCloneCreateCommand, YieldCloneCreated, CommandError> =
-        Operation(Channels.YIELD_CLONE_CREATE, Channels.YIELD_CLONE_CREATED, Channels.YIELD_CLONE_CREATE_FAILED, emptyList())
+        Operation(Channels.YIELD_CLONE_CREATE, Channels.YIELD_CLONE_CREATED, Channels.YIELD_CLONE_CREATE_FAILED, emptyList(), emptyList())
 
     @JvmField
     public val YIELD_CLONE_RESOURCE_REQUESTED: Operation<YieldCloneResourceRequest, Response<GetResourceByTokenResponse>, CommandError> =
-        Operation(Channels.YIELD_CLONE_RESOURCE_REQUESTED, Channels.YIELD_CLONE_RESOURCE_RESULT, Channels.YIELD_CLONE_RESOURCE_FAILED, emptyList())
+        Operation(Channels.YIELD_CLONE_RESOURCE_REQUESTED, Channels.YIELD_CLONE_RESOURCE_RESULT, Channels.YIELD_CLONE_RESOURCE_FAILED, emptyList(), emptyList())
 
     @JvmField
     public val YIELD_CLONE_TOKEN_REQUESTED: Operation<YieldCloneTokenRequest, Response<CloneResourceWithTokenResponse>, CommandError> =
-        Operation(Channels.YIELD_CLONE_TOKEN_REQUESTED, Channels.YIELD_CLONE_TOKEN_GENERATED, Channels.YIELD_CLONE_TOKEN_FAILED, emptyList())
+        Operation(Channels.YIELD_CLONE_TOKEN_REQUESTED, Channels.YIELD_CLONE_TOKEN_GENERATED, Channels.YIELD_CLONE_TOKEN_FAILED, emptyList(), emptyList())
 }
 
 /** Each operation of the registry, by its request's channel. */

@@ -215,6 +215,16 @@ pub const REPLY_NAMES: &[(&str, &[&str])] = &[
     ("gather:resource-requested", &["resourceId"]),
     ("match:search-requested", &["referenceId"]),
 ];
+/// What an operation's failure states again from its request beside the error, by the request's
+/// channel: each a member the request requires, which `Bus::answer` takes from the request,
+/// or from the payload of a request it refused. An operation that is not here states nothing
+/// beside it.
+pub const FAILURE_NAMES: &[(&str, &[&str])] = &[
+    ("browse:directory-requested", &["path"]),
+    ("gather:requested", &["annotationId"]),
+    ("gather:resource-requested", &["resourceId"]),
+    ("match:search-requested", &["referenceId"]),
+];
 /// The operations that report the limits of the engines a service holds a client for.
 pub const LIMITS_OPERATIONS: &[&str] = &[
     "gather:limits-requested",

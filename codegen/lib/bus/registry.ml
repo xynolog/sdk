@@ -33,6 +33,9 @@ type t = {
   reply_names : (string * string list) list;
       (* Each operation's request, with what its result states beside its
          response, in the order the result's schema requires them. *)
+  failure_names : (string * string list) list;
+      (* Each operation's request, with what its failure states again from it
+         beside the error, in the order the failure's schema requires them. *)
   stamps : (string * string list) list;
       (* Each channel of channelOrder.eventMap, with the stamps its payload's
          schema declares: its properties whose names begin with "_". *)
@@ -236,6 +239,54 @@ let reply_names component channel (o : R.operations_item) =
      | None -> ());
   names
 
+(* What an operation's failure states again from its request beside the error:
+   what its schema requires beyond CommandError's. The schema is CommandError,
+   or all of CommandError and one object of its own, and each name it requires
+   is one its request requires, since whoever answers a request takes each
+   from it, a request refused in place of one among them (EVENT-BUS.md § the
+   handler's side). *)
+let failure_names ~ids component channel (o : R.operations_item) =
+  let command_error = "CommandError" in
+  let names =
+    match channel o.failure with
+    | R.Schema { schema; _ } when schema = command_error -> []
+    | R.Schema { schema = name; _ } -> (
+        match named component name with
+        | Schema.Schema
+            {
+              all_of = Some [ Schema.Schema { ref_ = Some error; _ }; own ];
+              _;
+            }
+          when referred ids error = command_error -> (
+            match composition own with
+            | Some keyword ->
+                problem
+                  "%s carries %s, whose own members are composed with %s: \
+                   what it requires is not read from its own required"
+                  o.failure name keyword
+            | None -> required own)
+        | _ ->
+            problem
+              "%s carries %s, which is neither %s nor all of %s and one \
+               object of its own"
+              o.failure name command_error command_error)
+    | Envelope _ | Empty _ | Void _ | Stored_event _ ->
+        problem "%s is the failure of %s and carries no %s" o.failure o.request
+          command_error
+  in
+  (if names <> [] then
+     let requires =
+       match channel o.request with
+       | R.Schema { schema; _ } -> required (named component schema)
+       | _ -> []
+     in
+     match List.find_opt (fun name -> not (List.mem name requires)) names with
+     | Some unrequired ->
+         problem "%s names %S beside its error, which %s does not require"
+           o.failure unrequired o.request
+     | None -> ());
+  names
+
 (* An operation's replies are correlated; a recorded event on a resource's
    scope is positioned; every other channel that crosses is passing. Protocol's
    reader gives each channel one place on the axes, so each has one class. *)
@@ -287,6 +338,16 @@ let derive ~ids ~component ~user_field (reg : R.t) =
           attempt
             (Printf.sprintf "/operations/%d" i)
             (fun () -> reply_names component channel o)
+            [] ))
+      reg.operations
+  in
+  let failure_names =
+    List.mapi
+      (fun i (o : R.operations_item) ->
+        ( o.request,
+          attempt
+            (Printf.sprintf "/operations/%d" i)
+            (fun () -> failure_names ~ids component channel o)
             [] ))
       reg.operations
   in
@@ -380,6 +441,7 @@ let derive ~ids ~component ~user_field (reg : R.t) =
           ids;
           channel;
           reply_names;
+          failure_names;
           stamps;
           attrs;
           limits = (first, rest);

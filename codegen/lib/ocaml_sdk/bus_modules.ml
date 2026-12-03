@@ -228,6 +228,7 @@ let files (spec : Spec.t) (bus : Bus.Registry.t) ~shapes =
         triple
     @ [
         O.val_ "reply_names" (of_operation (O.type_ "list" ~args:[ string ]));
+        O.val_ "failure_names" (of_operation (O.type_ "list" ~args:[ string ]));
         O.val_ "trace_field" string;
         O.val_ "stream_event" string;
       ]
@@ -315,6 +316,7 @@ let files (spec : Spec.t) (bus : Bus.Registry.t) ~shapes =
                  triple
               @ [
                   ("reply_names", O.type_ "list" ~args:[ string ]);
+                  ("failure_names", O.type_ "list" ~args:[ string ]);
                   ("operation_effect", option "operation_effect");
                 ]));
          O.type_declaration "decoded" ~params:[ "a" ]
@@ -362,6 +364,7 @@ let files (spec : Spec.t) (bus : Bus.Registry.t) ~shapes =
           "result";
           "failure";
           "reply_names";
+          "failure_names";
         ]
     @ [
         O.let_ "trace_field" (O.string reg.trace.field);
@@ -404,6 +407,10 @@ let files (spec : Spec.t) (bus : Bus.Registry.t) ~shapes =
                ( "reply_names",
                  O.list
                    (List.map O.string (List.assoc o.request bus.reply_names)) );
+               ( "failure_names",
+                 O.list
+                   (List.map O.string
+                      (List.assoc o.request bus.failure_names)) );
                ("operation_effect", some (effect_ o.request));
              ]))
       operations

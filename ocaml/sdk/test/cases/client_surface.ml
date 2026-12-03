@@ -264,6 +264,7 @@ type value = {
   schema : schema option;
   required : bool;
   absent : bool option;
+  refused : reference option;
 }
 
 let value_json (r : value) =
@@ -274,6 +275,7 @@ let value_json (r : value) =
          Option.map (fun v -> ("schema", schema_json v)) r.schema;
          Option.Some ("required", (fun b -> `Bool b) r.required);
          Option.map (fun v -> ("absent", (fun b -> `Bool b) v)) r.absent;
+         Option.map (fun v -> ("refused", reference_json v)) r.refused;
        ])
 
 type callback = {
@@ -1185,6 +1187,7 @@ let table : t =
                                    : schema);
                              required = true;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -1227,6 +1230,7 @@ let table : t =
                                    : schema);
                              required = true;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -1286,6 +1290,7 @@ let table : t =
                                    : schema);
                              required = true;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -1365,6 +1370,7 @@ let table : t =
                                    : schema);
                              required = true;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -1417,6 +1423,7 @@ let table : t =
                                    : schema);
                              required = false;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -1513,6 +1520,7 @@ let table : t =
                                    : schema);
                              required = true;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -1565,6 +1573,7 @@ let table : t =
                                    : schema);
                              required = true;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -1583,6 +1592,7 @@ let table : t =
                                    : schema);
                              required = true;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -1745,6 +1755,7 @@ let table : t =
                                    : schema);
                              required = true;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -1795,6 +1806,7 @@ let table : t =
                                    : schema);
                              required = true;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -1853,6 +1865,7 @@ let table : t =
                                    : schema);
                              required = true;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -1904,6 +1917,7 @@ let table : t =
                                    : schema);
                              required = true;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -1954,6 +1968,7 @@ let table : t =
                                    : schema);
                              required = true;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -2005,6 +2020,7 @@ let table : t =
                                    : schema);
                              required = true;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -2057,6 +2073,7 @@ let table : t =
                                    : schema);
                              required = true;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -2110,6 +2127,7 @@ let table : t =
                                    : schema);
                              required = true;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -2128,6 +2146,7 @@ let table : t =
                                    : schema);
                              required = true;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -2190,6 +2209,7 @@ let table : t =
                                    : schema);
                              required = false;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -2208,6 +2228,7 @@ let table : t =
                                    : schema);
                              required = false;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -2311,6 +2332,7 @@ let table : t =
                                    : schema);
                              required = true;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -2329,6 +2351,7 @@ let table : t =
                                    : schema);
                              required = false;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -2416,6 +2439,7 @@ let table : t =
                                    : schema);
                              required = true;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -2458,6 +2482,7 @@ let table : t =
                                    : schema);
                              required = true;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -2510,6 +2535,7 @@ let table : t =
                                    : schema);
                              required = true;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -2584,6 +2610,7 @@ let table : t =
                                    : schema);
                              required = true;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -2602,6 +2629,7 @@ let table : t =
                                    : schema);
                              required = true;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -2654,6 +2682,7 @@ let table : t =
                                    : schema);
                              required = true;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -2696,6 +2725,7 @@ let table : t =
                                    : schema);
                              required = true;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -2739,6 +2769,7 @@ let table : t =
                                    : schema);
                              required = true;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -2757,6 +2788,7 @@ let table : t =
                                    : schema);
                              required = true;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -2775,6 +2807,7 @@ let table : t =
                                    : schema);
                              required = true;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -2831,6 +2864,7 @@ let table : t =
                                    : schema);
                              required = true;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -2849,6 +2883,7 @@ let table : t =
                                    : schema);
                              required = true;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -3063,6 +3098,7 @@ let table : t =
                                    : schema);
                              required = true;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -3081,6 +3117,7 @@ let table : t =
                                    : schema);
                              required = true;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -3099,6 +3136,7 @@ let table : t =
                                    : schema);
                              required = true;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -3153,6 +3191,7 @@ let table : t =
                                    : schema);
                              required = true;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -3215,6 +3254,7 @@ let table : t =
                                    : schema);
                              required = true;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -3280,6 +3320,7 @@ let table : t =
                                    : schema);
                              required = true;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -3298,6 +3339,7 @@ let table : t =
                                    : schema);
                              required = true;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -3316,6 +3358,7 @@ let table : t =
                                    : schema);
                              required = true;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -3373,6 +3416,7 @@ let table : t =
                                    : schema);
                              required = true;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -3432,6 +3476,7 @@ let table : t =
                                    : schema);
                              required = true;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -3498,6 +3543,7 @@ let table : t =
                                    : schema);
                              required = true;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -3516,6 +3562,7 @@ let table : t =
                                    : schema);
                              required = true;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -3534,6 +3581,7 @@ let table : t =
                                    : schema);
                              required = false;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -3657,6 +3705,7 @@ let table : t =
                                    : schema);
                              required = true;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -3675,6 +3724,7 @@ let table : t =
                                    : schema);
                              required = false;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -3810,6 +3860,7 @@ let table : t =
                                    : schema);
                              required = true;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -3871,6 +3922,7 @@ let table : t =
                                    : schema);
                              required = true;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -3889,6 +3941,7 @@ let table : t =
                                    : schema);
                              required = true;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -3907,6 +3960,7 @@ let table : t =
                                    : schema);
                              required = true;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -3925,6 +3979,7 @@ let table : t =
                                    : schema);
                              required = false;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -4025,6 +4080,7 @@ let table : t =
                                    : schema);
                              required = true;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -4043,6 +4099,7 @@ let table : t =
                                    : schema);
                              required = true;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -4109,6 +4166,7 @@ let table : t =
                                    : schema);
                              required = true;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -4127,6 +4185,7 @@ let table : t =
                                    : schema);
                              required = false;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -4240,6 +4299,7 @@ let table : t =
                                    : schema);
                              required = true;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -4308,6 +4368,7 @@ let table : t =
                                    : schema);
                              required = true;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -4335,6 +4396,7 @@ let table : t =
                                    : schema);
                              required = false;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -4463,6 +4525,7 @@ let table : t =
                                    : schema);
                              required = true;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -4516,6 +4579,7 @@ let table : t =
                                    : schema);
                              required = true;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -4569,6 +4633,7 @@ let table : t =
                                    : schema);
                              required = true;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -4769,6 +4834,7 @@ let table : t =
                                    : schema);
                              required = true;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -4787,6 +4853,7 @@ let table : t =
                                    : schema);
                              required = false;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -4849,6 +4916,7 @@ let table : t =
                                    : schema);
                              required = true;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -4891,6 +4959,7 @@ let table : t =
                                    : schema);
                              required = true;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -4931,6 +5000,7 @@ let table : t =
                                    : schema);
                              required = true;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -4971,6 +5041,7 @@ let table : t =
                                    : schema);
                              required = true;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -5021,6 +5092,7 @@ let table : t =
                                    : schema);
                              required = true;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -5262,6 +5334,7 @@ let table : t =
                                    : schema);
                              required = true;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -5313,6 +5386,7 @@ let table : t =
                                    : schema);
                              required = true;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -5331,6 +5405,7 @@ let table : t =
                                    : schema);
                              required = false;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -5399,6 +5474,7 @@ let table : t =
                                    : schema);
                              required = true;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -5449,6 +5525,7 @@ let table : t =
                                    : schema);
                              required = true;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -5584,6 +5661,7 @@ let table : t =
                                    : schema);
                              required = true;
                              absent = None;
+                             refused = None;
                            }
                             : value)
                          : parameters_item);
@@ -6282,6 +6360,7 @@ let table : t =
                                                   : schema);
                                             required = true;
                                             absent = None;
+                                            refused = None;
                                           }
                                            : value)
                                         : parameters_item);
@@ -6323,6 +6402,7 @@ let table : t =
                                                   : schema);
                                             required = true;
                                             absent = None;
+                                            refused = None;
                                           }
                                            : value)
                                         : parameters_item);
@@ -6364,6 +6444,7 @@ let table : t =
                                                   : schema);
                                             required = true;
                                             absent = None;
+                                            refused = None;
                                           }
                                            : value)
                                         : parameters_item);
@@ -6382,6 +6463,7 @@ let table : t =
                                                   : schema);
                                             required = true;
                                             absent = None;
+                                            refused = None;
                                           }
                                            : value)
                                         : parameters_item);
@@ -6437,6 +6519,7 @@ let table : t =
                                                   : schema);
                                             required = true;
                                             absent = None;
+                                            refused = None;
                                           }
                                            : value)
                                         : parameters_item);
@@ -6478,6 +6561,7 @@ let table : t =
                                                   : schema);
                                             required = true;
                                             absent = None;
+                                            refused = None;
                                           }
                                            : value)
                                         : parameters_item);
@@ -6496,6 +6580,7 @@ let table : t =
                                                   : schema);
                                             required = false;
                                             absent = None;
+                                            refused = None;
                                           }
                                            : value)
                                         : parameters_item);
@@ -6537,6 +6622,7 @@ let table : t =
                                                   : schema);
                                             required = false;
                                             absent = None;
+                                            refused = None;
                                           }
                                            : value)
                                         : parameters_item);
@@ -6734,6 +6820,7 @@ let table : t =
                                                   : schema);
                                             required = true;
                                             absent = None;
+                                            refused = None;
                                           }
                                            : value)
                                         : parameters_item);
@@ -6941,6 +7028,7 @@ let table : t =
                                                   : schema);
                                             required = true;
                                             absent = None;
+                                            refused = None;
                                           }
                                            : value)
                                         : parameters_item);
@@ -6975,6 +7063,7 @@ let table : t =
                                                   : schema);
                                             required = false;
                                             absent = None;
+                                            refused = None;
                                           }
                                            : value)
                                         : parameters_item);
@@ -7201,6 +7290,7 @@ let table : t =
                                                   : schema);
                                             required = true;
                                             absent = None;
+                                            refused = None;
                                           }
                                            : value)
                                         : parameters_item);
@@ -7219,6 +7309,7 @@ let table : t =
                                                   : schema);
                                             required = false;
                                             absent = None;
+                                            refused = None;
                                           }
                                            : value)
                                         : parameters_item);
@@ -7258,6 +7349,7 @@ let table : t =
                                                   : schema);
                                             required = true;
                                             absent = None;
+                                            refused = None;
                                           }
                                            : value)
                                         : parameters_item);
@@ -7276,6 +7368,7 @@ let table : t =
                                                   : schema);
                                             required = false;
                                             absent = None;
+                                            refused = None;
                                           }
                                            : value)
                                         : parameters_item);
@@ -7397,6 +7490,7 @@ let table : t =
                                                   : schema);
                                             required = true;
                                             absent = None;
+                                            refused = None;
                                           }
                                            : value)
                                         : parameters_item);
@@ -7466,6 +7560,7 @@ let table : t =
                                                   : schema);
                                             required = true;
                                             absent = None;
+                                            refused = None;
                                           }
                                            : value)
                                         : parameters_item);
@@ -7620,6 +7715,7 @@ let table : t =
                                                   : schema);
                                             required = true;
                                             absent = None;
+                                            refused = None;
                                           }
                                            : value)
                                         : parameters_item);
@@ -7760,6 +7856,7 @@ let table : t =
                                                   : schema);
                                             required = true;
                                             absent = None;
+                                            refused = None;
                                           }
                                            : value)
                                         : parameters_item);
@@ -7799,6 +7896,7 @@ let table : t =
                                                   : schema);
                                             required = true;
                                             absent = None;
+                                            refused = None;
                                           }
                                            : value)
                                         : parameters_item);
@@ -7838,6 +7936,7 @@ let table : t =
                                                   : schema);
                                             required = true;
                                             absent = None;
+                                            refused = None;
                                           }
                                            : value)
                                         : parameters_item);
@@ -7979,6 +8078,7 @@ let table : t =
                                                   : schema);
                                             required = true;
                                             absent = None;
+                                            refused = None;
                                           }
                                            : value)
                                         : parameters_item);
@@ -8042,6 +8142,7 @@ let table : t =
                                                   : schema);
                                             required = true;
                                             absent = None;
+                                            refused = None;
                                           }
                                            : value)
                                         : parameters_item);
@@ -8082,6 +8183,7 @@ let table : t =
                                                   : schema);
                                             required = true;
                                             absent = None;
+                                            refused = None;
                                           }
                                            : value)
                                         : parameters_item);
@@ -8122,6 +8224,7 @@ let table : t =
                                                   : schema);
                                             required = true;
                                             absent = None;
+                                            refused = None;
                                           }
                                            : value)
                                         : parameters_item);
@@ -8203,6 +8306,7 @@ let table : t =
                                                   : schema);
                                             required = true;
                                             absent = None;
+                                            refused = None;
                                           }
                                            : value)
                                         : parameters_item);
@@ -8257,6 +8361,7 @@ let table : t =
                                                   : schema);
                                             required = true;
                                             absent = None;
+                                            refused = None;
                                           }
                                            : value)
                                         : parameters_item);
@@ -8266,6 +8371,7 @@ let table : t =
                                             schema = None;
                                             required = true;
                                             absent = None;
+                                            refused = None;
                                           }
                                            : value)
                                         : parameters_item);
@@ -8301,6 +8407,7 @@ let table : t =
                                                   : schema);
                                             required = true;
                                             absent = None;
+                                            refused = None;
                                           }
                                            : value)
                                         : parameters_item);
@@ -8315,6 +8422,7 @@ let table : t =
                                                   : schema);
                                             required = true;
                                             absent = None;
+                                            refused = None;
                                           }
                                            : value)
                                         : parameters_item);
@@ -8350,6 +8458,7 @@ let table : t =
                                                   : schema);
                                             required = true;
                                             absent = None;
+                                            refused = None;
                                           }
                                            : value)
                                         : parameters_item);
@@ -8673,6 +8782,7 @@ let table : t =
                                                   : schema);
                                             required = true;
                                             absent = Some true;
+                                            refused = None;
                                           }
                                            : value)
                                         : parameters_item);
@@ -8733,9 +8843,12 @@ let table : t =
              continues (client/types/Delivered.json `trace`). A channel of a \
              resource's scope is read for one resource, and the read holds \
              that resource's scope while it is read. The client's own \
-             in-process signals are on its own bus, never here. It hands out \
-             no transport: a client's transport is the client's `transport`, \
-             and only there.";
+             in-process signals are on its own bus, never here. It answers a \
+             request of an operation for a service that holds that operation \
+             (`answer`, as bus/answer-cases.json states): on its result \
+             channel or its failure channel, under the request's correlation \
+             id. It hands out no transport: a client's transport is the \
+             client's `transport`, and only there.";
           made =
             [
               ("ocaml", "Bus");
@@ -8776,6 +8889,7 @@ let table : t =
                                                 : schema);
                                           required = true;
                                           absent = None;
+                                          refused = None;
                                         }
                                          : value)
                                       : parameters_item);
@@ -8804,6 +8918,7 @@ let table : t =
                                                 : schema);
                                           required = true;
                                           absent = None;
+                                          refused = None;
                                         }
                                          : value)
                                       : parameters_item);
@@ -8822,6 +8937,7 @@ let table : t =
                                                 : schema);
                                           required = false;
                                           absent = None;
+                                          refused = None;
                                         }
                                          : value)
                                       : parameters_item);
@@ -8874,6 +8990,7 @@ let table : t =
                                                 : schema);
                                           required = true;
                                           absent = None;
+                                          refused = None;
                                         }
                                          : value)
                                       : parameters_item);
@@ -8961,6 +9078,7 @@ let table : t =
                                                 : schema);
                                           required = true;
                                           absent = None;
+                                          refused = None;
                                         }
                                          : value)
                                       : parameters_item);
@@ -8979,6 +9097,7 @@ let table : t =
                                                 : schema);
                                           required = true;
                                           absent = None;
+                                          refused = None;
                                         }
                                          : value)
                                       : parameters_item);
@@ -9066,6 +9185,7 @@ let table : t =
                                                 : schema);
                                           required = true;
                                           absent = None;
+                                          refused = None;
                                         }
                                          : value)
                                       : parameters_item);
@@ -9094,6 +9214,7 @@ let table : t =
                                                 : schema);
                                           required = true;
                                           absent = None;
+                                          refused = None;
                                         }
                                          : value)
                                       : parameters_item);
@@ -9122,6 +9243,7 @@ let table : t =
                                                 : schema);
                                           required = false;
                                           absent = None;
+                                          refused = None;
                                         }
                                          : value)
                                       : parameters_item);
@@ -9143,6 +9265,158 @@ let table : t =
                                         }
                                          : item_value_schema)
                                       : returns);
+                                absent = None;
+                              }
+                               : signature);
+                       }
+                        : function_)
+                     : gives);
+               }
+                : wire_members_item);
+              ({
+                 member = "answer";
+                 gives =
+                   (Function
+                      ({
+                         form = "function";
+                         signature =
+                           Some
+                             ({
+                                parameters =
+                                  [
+                                    (Value
+                                       ({
+                                          parameter = "operation";
+                                          schema =
+                                            Some
+                                              (Reference
+                                                 ({
+                                                    ref =
+                                                      "https://xynolog.org/protocol/OperationName.json";
+                                                    type_arguments = None;
+                                                  }
+                                                   : reference)
+                                                : schema);
+                                          required = true;
+                                          absent = None;
+                                          refused = None;
+                                        }
+                                         : value)
+                                      : parameters_item);
+                                    (Value
+                                       ({
+                                          parameter = "asked";
+                                          schema =
+                                            Some
+                                              (Reference
+                                                 ({
+                                                    ref =
+                                                      "https://xynolog.org/protocol/Delivered.json";
+                                                    type_arguments =
+                                                      Some
+                                                        [
+                                                          ( "P",
+                                                            (Decided
+                                                               ({
+                                                                  decided =
+                                                                    ({
+                                                                       by =
+                                                                         (By_parameter
+                                                                            ({
+                                                                               parameter =
+                                                                                "operation";
+                                                                             }
+                                                                              : by_parameter)
+                                                                           : by);
+                                                                       in_ =
+                                                                         (Request
+                                                                           : in_);
+                                                                     }
+                                                                      : decided);
+                                                                }
+                                                                 : item_value_schema)
+                                                              : type_arguments_value)
+                                                          );
+                                                        ];
+                                                  }
+                                                   : reference)
+                                                : schema);
+                                          required = true;
+                                          absent = None;
+                                          refused =
+                                            Some
+                                              ({
+                                                 ref =
+                                                   "https://xynolog.org/protocol/FrameRefusal.json";
+                                                 type_arguments = None;
+                                               }
+                                                : reference);
+                                        }
+                                         : value)
+                                      : parameters_item);
+                                    (Callback
+                                       ({
+                                          parameter = "handle";
+                                          calls =
+                                            (Reference
+                                               ({
+                                                  ref =
+                                                    "https://xynolog.org/protocol/Delivered.json";
+                                                  type_arguments =
+                                                    Some
+                                                      [
+                                                        ( "P",
+                                                          (Decided
+                                                             ({
+                                                                decided =
+                                                                  ({
+                                                                     by =
+                                                                       (By_parameter
+                                                                          ({
+                                                                             parameter =
+                                                                               "operation";
+                                                                           }
+                                                                            : by_parameter)
+                                                                         : by);
+                                                                     in_ =
+                                                                       (Request
+                                                                         : in_);
+                                                                   }
+                                                                    : decided);
+                                                              }
+                                                               : item_value_schema)
+                                                            : type_arguments_value)
+                                                        );
+                                                      ];
+                                                }
+                                                 : reference)
+                                              : schema);
+                                          required = true;
+                                          returns =
+                                            Some
+                                              (Decided
+                                                 ({
+                                                    decided =
+                                                      ({
+                                                         by =
+                                                           (By_parameter
+                                                              ({
+                                                                 parameter =
+                                                                   "operation";
+                                                               }
+                                                                : by_parameter)
+                                                             : by);
+                                                         in_ = (Result : in_);
+                                                       }
+                                                        : decided);
+                                                  }
+                                                   : item_value_schema)
+                                                : schema);
+                                        }
+                                         : callback)
+                                      : parameters_item);
+                                  ];
+                                returns = None;
                                 absent = None;
                               }
                                : signature);

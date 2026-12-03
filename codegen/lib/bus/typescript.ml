@@ -596,6 +596,66 @@ let operations (bus : Registry.t) =
                   (fun (request, names) ->
                     T.entry (channel_key request) (T.strings names))
                   bus.reply_names));
+          T.const "FAILURE_NAMES" ~as_const:true
+            ~about:
+              [
+                Block
+                  [
+                    "FAILURE_NAMES — what each operation's failure states \
+                     again from its request,";
+                    "beside the error.";
+                    "";
+                    "A failure names what failed by stating a member of its \
+                     request again: the";
+                    "directory a read was for, the reference a search was \
+                     for. Whoever answers";
+                    "(`Bus.answer`) takes each from the request, or from the \
+                     payload of a request";
+                    "it refused. Most failures name nothing.";
+                    "";
+                    "Each list is what the failure's component schema \
+                     requires beyond";
+                    "CommandError's. The generator refuses a name the \
+                     request's schema does not";
+                    "require, and the `satisfies` below holds each to the \
+                     TypeScript types of both";
+                    "payloads.";
+                  ];
+              ]
+            ~satisfies:
+              (T_mapped
+                 {
+                   layout = Rows;
+                   readonly = true;
+                   key = "Op";
+                   in_ = T_name "BusOperationKey";
+                   value =
+                     T_readonly
+                       (T_array
+                          (T_paren
+                             (T_intersection
+                                [
+                                  T_keyof
+                                    (T_index (T_name "EventMap", T_name "Op"));
+                                  T_keyof
+                                    (T_index
+                                       ( T_name "EventMap",
+                                         T_intersection
+                                           [
+                                             T_index
+                                               ( T_index
+                                                   ( T_paren bus_operations,
+                                                     T_name "Op" ),
+                                                 str "failure" );
+                                             T_name "EventName";
+                                           ] ));
+                                ])));
+                 })
+            (T.rows
+               (List.map
+                  (fun (request, names) ->
+                    T.entry (channel_key request) (T.strings names))
+                  bus.failure_names));
         ];
     }
 

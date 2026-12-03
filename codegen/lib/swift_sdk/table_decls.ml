@@ -872,12 +872,13 @@ let channel_types =
         field ~modifiers:[ "public" ] "failure"
           (S.Generic ("Channel", [ S.Named "Failure" ]));
         field ~modifiers:[ "public" ] "replyNames" (S.Array_of string_type);
+        field ~modifiers:[ "public" ] "failureNames" (S.Array_of string_type);
       ];
   ]
 
 type row = { payload : S.type_; schema : D.t option; stamps : string list }
 
-let channels models ~shapes (registry : Tables.Bus_registry.t) =
+let channels models ~shapes ~failure_names (registry : Tables.Bus_registry.t) =
   let scoped = registry.audience.scoped
   and everyone = registry.audience.everyone in
   let component n =
@@ -1033,6 +1034,8 @@ let channels models ~shapes (registry : Tables.Bus_registry.t) =
                         arg "result" (channel_of op.result);
                         arg "failure" (channel_of op.failure);
                         arg "replyNames" (strings reply_names);
+                        arg "failureNames"
+                          (strings (List.assoc op.request failure_names));
                       ]);
              }))
       registry.operations
@@ -1702,7 +1705,20 @@ let declarations models ~(spec : Spec.t) ~view ~shapes ~timing ~codes
       (S.String tables.bus_registry.trace.field)
   in
   let user = constant [ "public" ] "userField" None (S.String user_field) in
-  let channel_decls, channels = channels models ~shapes tables.bus_registry in
+  let failure_names =
+    match
+      Bus.Registry.derive ~ids:spec.ids
+        ~component:(Bus.Registry.component spec)
+        ~user_field tables.bus_registry
+    with
+    | Ok bus -> bus.failure_names
+    | Error problems ->
+        refuse "%s"
+          (String.concat "; " (List.map Decode.error_to_string problems))
+  in
+  let channel_decls, channels =
+    channels models ~shapes ~failure_names tables.bus_registry
+  in
   let refresh = cache_refresh tables.client_refresh ~channels in
   let kept_decls =
     kept models ~shapes tables.client_refresh tables.session_stored

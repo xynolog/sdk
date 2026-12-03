@@ -197,6 +197,13 @@ class Operation[Request: WireModel, Result: WireModel, Failure: WireModel]:
     request: Channel[Request]
     result: Channel[Result]
     failure: Channel[Failure]
+    failure_names: tuple[str, ...]
+    """What the failure states again from the request beside its error, by the names the wire gives them.
+
+    Each is a member the request requires, which `Bus.answer` takes from the
+    request, or from the payload of a request it refused. Nothing, for most
+    operations.
+    """
 
     @property
     def reply_names(self) -> tuple[str, ...]:

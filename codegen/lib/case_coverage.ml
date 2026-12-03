@@ -141,6 +141,22 @@ let tables : (string * (Coverage_sdk.t -> coverage)) list =
           Absent
             "The Archivist files keys in its own stores; no SDK files or reads \
              a shard." );
+    ( "bus/answer-cases.json",
+      function
+      | Typescript ->
+          Run_by [ "typescript/core/src/__tests__/answer-cases.test.ts" ]
+      | Python -> Run_by [ "python/sdk/tests/test_answer_cases.py" ]
+      | Rust -> Run_by [ "rust/sdk/tests/answer_cases.rs" ]
+      | Go -> Run_by [ "go/answer_cases_test.go" ]
+      | Csharp ->
+          Run_by [ "csharp/sdk/tests/Xynolog.Tests/AnswerCasesTests.cs" ]
+      | Haskell -> Run_by [ "haskell/sdk/test/AnswerCases.hs" ]
+      | Kotlin ->
+          Run_by
+            [ "kotlin/sdk/src/test/kotlin/xynolog/bus/AnswerCasesTest.kt" ]
+      | Ocaml -> Run_by [ "ocaml/sdk/test/answer_cases.ml" ]
+      | Swift ->
+          Run_by [ "swift/sdk/Tests/XynologTests/AnswerCasesTests.swift" ] );
     ( "bus/event-id-cases.json",
       function
       | Typescript | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml
