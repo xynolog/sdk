@@ -9,7 +9,7 @@ the coming release's, and gathers its changes as they land.
 ### Added
 
 - The Librarian's answer formats (protocol#157),
-  `Service_tables.Librarian_answer_formats`, with the other tables the
+  `Service_tables.Librarian_answer_formats.table`, with the other tables the
   services keep to: the schema of one element a prompt asks a model for, by
   the prompt's name (`score`, `reference-suggestions`), as it is sent: the
   schema's body, without its `$schema` and `$id`.
