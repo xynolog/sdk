@@ -178,22 +178,26 @@ fn carried(channel: &str) -> [Result<Frame, FrameRefusal>; 3] {
 
 #[test]
 fn what_was_carried_is_heard_as_a_typed_read_of_its_channel_gives_it() {
-    let [frame, unread, refused] =
-        carried(BeckonFocus::NAME).map(|one| heard::<BeckonFocus>(one).expect("its channel's"));
-    let delivered = frame.expect("it decodes");
+    let [frame, unread, refused] = carried(BeckonFocus::NAME);
+    let delivered = heard::<BeckonFocus>(frame)
+        .expect("its channel's")
+        .expect("it decodes");
     assert_eq!(delivered.payload.annotation_id.as_deref(), Some("ann-1"));
     assert_eq!(&*delivered.payload.resource_id, "res-1");
     assert_eq!(delivered.correlation_id.as_deref(), Some("c-1"));
-    let unread = unread.expect_err("its payload is not the channel's");
+    let unread = heard::<BeckonFocus>(unread)
+        .expect("its channel's")
+        .expect_err("its payload is not the channel's");
     assert_eq!(
         (unread.member.as_str(), unread.reason),
         ("payload.resourceId", FrameRefusalReason::Malformed)
     );
+    let as_it_came = refused.clone().expect_err("a refusal");
     assert_eq!(
-        refused.expect_err("its transport refused it"),
-        carried(BeckonFocus::NAME)[2]
-            .clone()
-            .expect_err("a refusal")
+        heard::<BeckonFocus>(refused)
+            .expect("its channel's")
+            .expect_err("its transport refused it"),
+        as_it_came
     );
 }
 
