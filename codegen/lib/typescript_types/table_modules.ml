@@ -3,17 +3,14 @@
    the tables the services keep to (Roots.service_tables), in
    typescript/core/src/service-tables.ts with SERVICE_TABLES holding each by
    its file, and the retry rules (typescript/core/src/retry-sets.ts), whose
-   sets RETRY_RULES asks. With them, each schema the Librarian sends a model
-   as it is (librarian/elements/, typescript/core/src/librarian-elements.ts),
-   and the Archivist's routes (typescript/core/src/archivist-http.ts). *)
+   sets RETRY_RULES asks. With them, the Archivist's routes
+   (typescript/core/src/archivist-http.ts). *)
 
 module T = Typescript_syntax
 
 let service_path = "typescript/core/src/service-tables.ts"
 let retry_table = "retry/rules.json"
 let retry_path = "typescript/core/src/retry-sets.ts"
-let elements = "librarian/elements"
-let elements_path = "typescript/core/src/librarian-elements.ts"
 let archivist_path = "typescript/core/src/archivist-http.ts"
 let refusal file message = { Decode.file; pointer = ""; message }
 
@@ -56,7 +53,7 @@ let rec typed (typing : Typing.t) made file (ty : Typing.ty) json : T.expr =
     | Typing.Inline i, _ -> typed_form typing made file i.form json
     | Typing.Nullable _, `Null -> T.Null
     | Typing.Nullable ty, _ -> typed typing made file ty json
-    | Typing.List (Some item), `List items ->
+    | Typing.List item, `List items ->
         T.array (List.map (typed typing made file item) items)
     | _ ->
         Definitions.refuse
@@ -164,48 +161,6 @@ let retry_file typing specs =
       })
     (value typing made specs retry_table)
 
-(* [LibrarianPromptScore.json] is [LIBRARIAN_PROMPT_SCORE_SCHEMA]. *)
-let element_constant file =
-  String.uppercase_ascii (Text.snake (Definitions.stem file)) ^ "_SCHEMA"
-
-let elements_file specs =
-  let names =
-    Sys.readdir (Filename.concat specs elements)
-    |> Array.to_list
-    |> List.filter (fun n -> Filename.check_suffix n ".json")
-    |> List.sort compare
-  in
-  Result.map
-    (fun consts ->
-      {
-        Output.path = elements_path;
-        text =
-          T.text
-            {
-              banner = banner [ "protocol/specs/src/" ^ elements ];
-              body = consts;
-            };
-      })
-    (all
-       (List.map
-          (fun name ->
-            let file = elements ^ "/" ^ name in
-            Result.map
-              (fun json ->
-                T.const (element_constant file) ~as_const:true
-                  ~about:
-                    [
-                      Doc
-                        (Printf.sprintf
-                           "protocol/specs/src/%s: the JSON Schema of an \
-                            element the Librarian asks a model for, as it is \
-                            sent."
-                           file);
-                    ]
-                  (Json_rows json))
-              (parsed specs file))
-          names))
-
 (* Each operation of the Archivist's document, by its operationId: its
    method and its path, a [{name}] for each parameter. *)
 let archivist_file (spec : Spec.t) =
@@ -262,6 +217,5 @@ let files ~root (spec : Spec.t) =
     [
       service_file typing specs spec;
       retry_file typing specs;
-      elements_file specs;
       archivist_file spec;
     ]

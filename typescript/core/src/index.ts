@@ -372,12 +372,10 @@ export * from './stored';
 // protocol/specs/src/openapi.json and its paths.
 export * from './gateway-http';
 export * from './archivist-http';
-// The tables the services keep to, each typed as its schema, each of their
-// texts filled by a function, and the schemas of what the Librarian asks a
-// model for.
+// The tables the services keep to, each typed as its schema, and each of
+// their texts filled by a function.
 export * from './service-tables';
 export * from './service-texts';
-export * from './librarian-elements';
 export * from './sign-in';
 export {
   BUS_OPERATIONS,

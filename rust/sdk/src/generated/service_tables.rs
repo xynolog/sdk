@@ -77,6 +77,13 @@ pub fn jobs_storage() -> Result<types::JobsStorage, Error> {
     serde_json::from_str(JOBS_STORAGE_TEXT)
 }
 
+const LIBRARIAN_ANSWER_FORMATS_TEXT: &str = "{\"$comment\":\"AUTHORITY for what the Librarian asks a model to answer in (LIBRARIAN.md \\u00a7 The prompts): the JSON Schema of one element of the array a prompt asks for. `formats` has one row for each prompt librarian/prompt-cases.json's `elements` names, named by it. Each `element` is the schema `elements` names for its prompt (librarian/elements/) without its `$schema` and `$id`: a provider is handed the schema's body, and nothing that names it, written as it is here, member for member.\",\"formats\":[{\"name\":\"score\",\"about\":\"A score: a candidate's number as `candidate`, and how well it answers the reference as `score`.\",\"element\":{\"type\":\"object\",\"properties\":{\"candidate\":{\"type\":\"number\"},\"score\":{\"type\":\"number\"}},\"required\":[\"candidate\",\"score\"],\"additionalProperties\":false}},{\"name\":\"reference-suggestions\",\"about\":\"A suggestion of what to look at next for a reference, as `suggestion`.\",\"element\":{\"type\":\"object\",\"properties\":{\"suggestion\":{\"type\":\"string\"}},\"required\":[\"suggestion\"],\"additionalProperties\":false}}]}";
+
+/// protocol/specs/src/librarian/answer-formats.json, read as `LibrarianAnswerFormats`.
+pub fn librarian_answer_formats() -> Result<types::LibrarianAnswerFormats, Error> {
+    serde_json::from_str(LIBRARIAN_ANSWER_FORMATS_TEXT)
+}
+
 const SERVICE_ENVIRONMENT_BOOT_REFUSALS_TEXT: &str = "{\"$comment\":\"AUTHORITY for what a service that reads a configuration document writes when it will not start on that document or on its environment: `line`, once, to stderr, with the refusal in place of `{refusal}`, and then it exits with `exitCode` without ever serving. `services` is each service that refuses so; each refusal is one of `refusals`, word for word, with each `{name}` filled as the row's `situation` says and nothing else varying. `{service}` is the service's name, as `services` writes it, and `{schema}` its document's schema: `GatewayConfig`, `ArchivistConfig` or `DispatcherConfig`. The refusals are checked in the order they are listed, and the first that fails is the one written. A refusal never carries a value of the document or of the environment: it names members and variables.\",\"services\":[\"gateway\",\"archivist\",\"dispatcher\"],\"line\":\"[fatal] {refusal}\",\"exitCode\":1,\"refusals\":[{\"name\":\"unnamed\",\"situation\":\"Started without `--config <path>` or `--config=<path>` naming a path.\",\"refusal\":\"The {service}'s configuration document is not named: start it with --config <path>\"},{\"name\":\"unreadable\",\"situation\":\"The path names no file the service can read: `{path}` is the path as it was given, and `{reason}` the system's reason, which varies.\",\"refusal\":\"Cannot read the {service}'s configuration document at {path} ({reason}). The launcher writes it; a {service} started another way is given one ({schema} in protocol/specs/).\"},{\"name\":\"not-json\",\"situation\":\"The file is not JSON: `{path}` is the path as it was given, and `{reason}` the parser's reason, which varies.\",\"refusal\":\"{path} is not JSON: {reason}\"},{\"name\":\"invalid\",\"situation\":\"The document is not its schema's: `{path}` is the path as it was given, and `{members}` is one line of `members` for each way it is not, each on a line of its own.\",\"refusal\":\"{path} is not a {service} configuration document ({schema}):\\n{members}\"},{\"name\":\"no-service-account\",\"situation\":\"`XYNOLOG_OIDC_CLIENT_ID` or `XYNOLOG_OIDC_CLIENT_SECRET` is unset or empty: `{missing}` is each that is, in that order, joined by ` and `.\",\"refusal\":\"{missing} not set \\u2014 this {service} has no service account to sign in with.\\nThe launcher passes both for each service it starts; a {service} started another way needs the client its realm registers for it (XYNOLOG_OIDC_CLIENT_ID=xynolog-{service}).\"},{\"name\":\"unset\",\"situation\":\"A member of the document names an environment variable that is unset or empty: `{field}` is the member's JSON pointer, and `{name}` the variable.\",\"refusal\":\"{field} names the environment variable {name}, which is not set\"}],\"members\":[{\"name\":\"missing\",\"situation\":\"An object without a member its schema requires: `{pointer}` is the object's JSON pointer, `/` for the document itself, and `{member}` the member.\",\"line\":\"  {pointer} is missing {member}\"},{\"name\":\"undeclared\",\"situation\":\"An object with members its schema does not declare: `{pointer}` is the object's JSON pointer, `/` for the document itself, and `{members}` the members, joined by `, `.\",\"line\":\"  {pointer} does not declare {members}\"},{\"name\":\"other\",\"situation\":\"Any other way a member is not its schema's: `{pointer}` is the member's JSON pointer, and `{why}` the validator's words, which vary and never carry the member's value.\",\"line\":\"  {pointer} {why}\"}]}";
 
 /// protocol/specs/src/service-environment/boot-refusals.json, read as `ServiceEnvironmentBootRefusals`.
@@ -146,6 +153,7 @@ pub const SERVICE_TABLE_FILES: &[&str] = &[
     "graph/schema.json",
     "jobs/budgets.json",
     "jobs/storage.json",
+    "librarian/answer-formats.json",
     "service-environment/boot-refusals.json",
     "service-environment/variables.json",
     "service-telemetry/log-lines.json",
@@ -175,6 +183,9 @@ pub fn service_table(file: &str) -> Option<Result<serde_json::Value, Error>> {
         "graph/schema.json" => Some(graph_schema().and_then(serde_json::to_value)),
         "jobs/budgets.json" => Some(jobs_budgets().and_then(serde_json::to_value)),
         "jobs/storage.json" => Some(jobs_storage().and_then(serde_json::to_value)),
+        "librarian/answer-formats.json" => {
+            Some(librarian_answer_formats().and_then(serde_json::to_value))
+        }
         "service-environment/boot-refusals.json" => {
             Some(service_environment_boot_refusals().and_then(serde_json::to_value))
         }

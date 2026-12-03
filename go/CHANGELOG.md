@@ -13,6 +13,12 @@ the coming release's, and gathers its changes as they land.
   placeholders is a parameter, in the order they appear:
   `ArchivistMessagesRefusalsUnassignedJob(channel, jobId, resourceId)`. An
   event file's number is a `uint64`, written in the table's `digits`.
+- The Librarian's answer formats (protocol#157),
+  `servicetables.LibrarianAnswerFormats`, an `api.LibrarianAnswerFormats`,
+  with the other tables the services keep to: the schema of one element a
+  prompt asks a model for, by the prompt's name (`score`,
+  `reference-suggestions`), as it is sent: the schema's body, without its
+  `$schema` and `$id`.
 - `Received`, which marks a frame's arrival as a transport marks each frame
   it receives (a `bus.recv:{channel}` span in the trace it was sent under, a
   root of its own for one sent under none), and returns the trace the frame

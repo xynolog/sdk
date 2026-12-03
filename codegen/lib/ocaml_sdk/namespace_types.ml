@@ -147,7 +147,7 @@ let held records (typing : T.t) ~what (v : M.value) =
       let rec type_of = function
         | T.Named name -> named records typing ~what name
         | T.Scalar s -> Ok (Records.held_type (Records.scalar_of s))
-        | T.List (Some item) ->
+        | T.List item ->
             let* item = type_of item in
             Ok (O.type_ "list" ~args:[ item ])
         | _ -> refusal (what ^ " is no schema, member, scalar or list of one")

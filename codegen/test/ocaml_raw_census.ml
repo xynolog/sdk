@@ -66,8 +66,7 @@ let rec agrees (held : R.held) ty =
   match (held, resolved ty) with
   | Raw, _ -> untyped ty
   | Nullable held, Nullable ty -> agrees held ty
-  | List_of Raw, List None -> true
-  | List_of held, List (Some ty) -> agrees held ty
+  | List_of held, List ty -> agrees held ty
   | (Map_of held | Enum_map_of (_, held)), _ -> (
       match map_value ty with
       | Some value -> agrees held value

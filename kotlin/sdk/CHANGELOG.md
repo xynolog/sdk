@@ -14,6 +14,11 @@ the coming release's, and gathers its changes as they land.
   `ServiceTexts.archivistMessagesRefusalsUnassignedJob(channel = ..., jobId =
   ..., resourceId = ...)`. An event file's number is a `ULong`, written in
   the table's `digits`.
+- The Librarian's answer formats (protocol#157),
+  `ServiceTables.LIBRARIAN_ANSWER_FORMATS`, a `LibrarianAnswerFormats`, with
+  the other tables the services keep to: the schema of one element a prompt
+  asks a model for, by the prompt's name (`score`, `reference-suggestions`),
+  as it is sent: the schema's body, without its `$schema` and `$id`.
 - `xynolog.bus.heard(channel, carried)` is public, Protocol's `bus.heard`
   (protocol#156): what a typed read of `channel` gives for one thing its
   transport carried. A program that reads several channels as one stream, in

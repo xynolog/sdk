@@ -485,8 +485,7 @@ and type_of st what (ty_ : T.ty) =
   | T.Scalar T.Number -> ty "f64"
   | T.Scalar (T.Integer { minimum; maximum }) -> integer_ty ~minimum ~maximum
   | T.Null -> refuse "%s: null alone" what
-  | T.List (Some items) -> generic "Vec" [ type_of st what items ]
-  | T.List None -> refuse "%s: an array that states no items" what
+  | T.List items -> generic "Vec" [ type_of st what items ]
   | T.Nothing -> shape what
 
 and in_place st what (i : T.inline) =

@@ -163,19 +163,21 @@ let start_open t ~command ~resource ?stall_ms ~completion ~on_report ~on_failure
       Hashtbl.remove t.listeners listener;
       Fun.protect ~finally:(fun () -> Promise.resolve stop ()) on_close)
   in
-  let fail code payload =
-    let failure_class =
-      match field "failureClass" payload with
-      | `String value -> Enums.Failure_class.of_string value
-      | _ -> None
-    in
-    let message =
-      match field "error" payload with
-      | `String message -> Some message
-      | _ -> None
-    in
+  let fail code ~message ~failure_class =
     on_failure { code; message; failure_class };
     finish ()
+  in
+  (* A job's fail signal, its error and its class as it states them. *)
+  let failed_by payload =
+    fail (`Job Error_codes.Job.Failed)
+      ~message:
+        (match field "error" payload with
+        | `String message -> Some message
+        | _ -> None)
+      ~failure_class:
+        (match field "failureClass" payload with
+        | `String value -> Enums.Failure_class.of_string value
+        | _ -> None)
   in
   let fail_request (failure : Request_failure.t) =
     on_failure
@@ -235,7 +237,7 @@ let start_open t ~command ~resource ?stall_ms ~completion ~on_report ~on_failure
               retrying := true;
               decoded Models.job_fail_command ~unread payload (fun data ->
                   on_report (Failed { data })))
-            else fail (`Job Error_codes.Job.Failed) payload
+            else failed_by payload
       | _ -> ()
   in
 
@@ -292,7 +294,8 @@ let start_open t ~command ~resource ?stall_ms ~completion ~on_report ~on_failure
                               B.Channels.job_cancel_requested cancel)
                        with H.Failed _ -> ());
                       if not !finished then
-                        fail (`Job Error_codes.Job.Stalled) (`Assoc []))
+                        fail (`Job Error_codes.Job.Stalled) ~message:None
+                          ~failure_class:None)
                     else if
                       Mtime.Span.compare elapsed (span (poll_delay ())) < 0
                     then monitor ()
@@ -306,16 +309,15 @@ let start_open t ~command ~resource ?stall_ms ~completion ~on_report ~on_failure
                         (match
                            Result.map
                              (fun value ->
-                               ( value,
-                                 Models.decode Models.job_status_response
-                                   (Yojson.Safe.to_string value) ))
+                               Models.decode Models.job_status_response
+                                 (Yojson.Safe.to_string value))
                              status
                          with
-                        | Ok (_, Ok response)
+                        | Ok (Ok response)
                           when (Records.Job_status_response.of_model response)
                                  .job_id <> id ->
                             refuse "The status is not the followed job's."
-                        | Ok (value, Ok response) -> (
+                        | Ok (Ok response) -> (
                             let status =
                               Records.Job_status_response.of_model response
                             in
@@ -328,11 +330,16 @@ let start_open t ~command ~resource ?stall_ms ~completion ~on_report ~on_failure
                                          (Records.Job_complete_command.to_json
                                             completion))
                                 | None -> refuse completion_unread)
-                            | Failed -> fail (`Job Error_codes.Job.Failed) value
+                            | Failed ->
+                                fail (`Job Error_codes.Job.Failed)
+                                  ~message:status.error
+                                  ~failure_class:status.failure_class
                             | Cancelled ->
-                                fail (`Job Error_codes.Job.Cancelled) value
+                                fail (`Job Error_codes.Job.Cancelled)
+                                  ~message:status.error
+                                  ~failure_class:status.failure_class
                             | Pending | Running -> ())
-                        | Ok (_, Error _) -> ()
+                        | Ok (Error _) -> ()
                         | Error failure ->
                             if
                               not (Retry.retryable Follow ~code:failure.code ())

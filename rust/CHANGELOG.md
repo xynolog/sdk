@@ -14,6 +14,12 @@ the coming release's, and gathers its changes as they land.
   filled: `archivist_messages_refusals_unassigned_job(channel, job_id,
   resource_id)`. An event file's number is a `u64`, written in the table's
   `digits`: `archivist_layout_event_file_name(7)` is `events-000007.jsonl`.
+- The Librarian's answer formats (protocol#157),
+  `service_tables::librarian_answer_formats()`, a `LibrarianAnswerFormats`,
+  with the other tables the services keep to: the schema of one element a
+  prompt asks a model for, by the prompt's name (`score`,
+  `reference-suggestions`), as it is sent: the schema's body, without its
+  `$schema` and `$id`.
 - `bus::heard::<C>(carried)`, Protocol's `bus.heard` (protocol#156): what a
   typed read of the channel `C` gives for one thing its transport carried. A
   program that reads several channels as one stream, in the order they were

@@ -28,7 +28,7 @@ type kept = {
   value : K.type_;
 }
 
-let kept ~(types : Types.spec) (q : Table.query) =
+let kept ~(types : Typing.t) (q : Table.query) =
   let key, keyed =
     match q.per with
     (* A query per nothing keeps its one entry under the whole key, and reads
@@ -83,7 +83,7 @@ let row (r : Table.row) =
       | Some Unenriched -> K.Name "CacheRefreshWhen.Unenriched");
     ]
 
-let file ~(types : Types.spec) (t : Table.t) =
+let file ~(types : Typing.t) (t : Table.t) =
   let kept =
     List.map (kept ~types)
       (List.filter (fun (q : Table.query) -> q.persisted) t.queries)

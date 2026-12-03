@@ -538,6 +538,7 @@ library internal
     Xynolog.Internal.Generated.Models.KnowledgeGraph
     Xynolog.Internal.Generated.Models.KnowledgeIndex
     Xynolog.Internal.Generated.Models.LastEventIds
+    Xynolog.Internal.Generated.Models.LibrarianAnswerFormats
     Xynolog.Internal.Generated.Models.LibrarianConfig
     Xynolog.Internal.Generated.Models.LibrarianEngineConfig
     Xynolog.Internal.Generated.Models.LibrarianHealth

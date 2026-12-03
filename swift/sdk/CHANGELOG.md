@@ -13,6 +13,11 @@ the coming release's, and gathers its changes as they land.
   order they appear: `archivistMessagesRefusalsUnassignedJob(channel:jobId:
   resourceId:)`. An event file's number is a `UInt`, written in the table's
   `digits`.
+- The Librarian's answer formats (protocol#157), `librarianAnswerFormats`, a
+  `LibrarianAnswerFormats`, with the other tables the services keep to: the
+  schema of one element a prompt asks a model for, by the prompt's name
+  (`score`, `reference-suggestions`), as it is sent: the schema's body,
+  without its `$schema` and `$id`.
 - `heard(_:_:)`, Protocol's `bus.heard` (protocol#156), for a `Channel` and
   a `ScopedChannel`: what a typed read of the channel gives for one thing
   its transport carried. A program that reads several channels as one
