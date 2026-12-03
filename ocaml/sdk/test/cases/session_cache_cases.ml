@@ -1,4 +1,4 @@
-(* Generated from protocol/specs/src/session/cache-cases.json. Do not edit.
+(* Generated from protocol/specs/src/session/cache-cases.json; do not edit.
    Regenerate: make generate (codegen/lib/case_data/ocaml.ml) *)
 
 type kept_item = { key : string; value : Yojson.Safe.t }

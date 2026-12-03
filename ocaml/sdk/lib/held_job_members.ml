@@ -1,4 +1,4 @@
-(* Generated from protocol/specs/src/client/surface.json and client/types. Do not edit.
+(* Generated from protocol/specs/src/client/surface.json and client/types; do not edit.
    Regenerate: make generate (codegen/lib/ocaml_sdk/held_job_members.ml) *)
 
 module Held_job_record = struct

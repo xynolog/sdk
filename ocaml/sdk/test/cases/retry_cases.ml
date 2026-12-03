@@ -1,4 +1,4 @@
-(* Generated from protocol/specs/src/retry/cases.json. Do not edit.
+(* Generated from protocol/specs/src/retry/cases.json; do not edit.
    Regenerate: make generate (codegen/lib/case_data/ocaml.ml) *)
 
 type boot = { why : string; rule : string; status : int; retries : bool }

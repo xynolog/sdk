@@ -70,9 +70,7 @@ let text (t : Table.t) =
   T.text
     {
       banner =
-        Banner.typescript_lines
-          ~authority:[ "protocol/specs/src/client/refresh.json" ]
-          __FILE__;
+        Banner.lines ~from_:"protocol/specs/src/client/refresh.json" __FILE__;
       body =
         [
           T.import ~type_only:true [ "components" ] "./types";

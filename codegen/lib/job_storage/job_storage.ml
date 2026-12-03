@@ -254,13 +254,10 @@ let typescript t =
       S.text
         {
           banner =
-            Banner.typescript_lines
-              ~authority:
-                [
-                  "protocol/specs/src/" ^ file ^ ", protocol/specs/src/"
-                  ^ job_type ^ ",";
-                  "protocol/specs/src/" ^ mark_params;
-                ]
+            Banner.lines
+              ~from_:
+                ("protocol/specs/src/" ^ file ^ ", protocol/specs/src/"
+               ^ job_type ^ " and protocol/specs/src/" ^ mark_params)
               __FILE__;
           body =
             [
@@ -405,12 +402,10 @@ let typescript_params t =
       S.text
         {
           banner =
-            Banner.typescript_lines
-              ~authority:
-                [
-                  "protocol/specs/src/" ^ create_command ^ ",";
-                  "protocol/specs/src/" ^ job_type;
-                ]
+            Banner.lines
+              ~from_:
+                ("protocol/specs/src/" ^ create_command
+               ^ " and protocol/specs/src/" ^ job_type)
               __FILE__;
           body =
             [

@@ -1,7 +1,5 @@
-// ⚠ GENERATED FILE — do not edit.
-//
-// Authority:   protocol/specs/src/client/surface.json
-// Regenerate:  make generate  (codegen/lib/surface/typescript.ml)
+// Generated from protocol/specs/src/client/surface.json; do not edit.
+// Regenerate: make generate (codegen/lib/surface/typescript.ml)
 
 import type {
   BrowseDirectoryRequestSort,

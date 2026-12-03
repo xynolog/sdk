@@ -1,4 +1,4 @@
-(* Generated from protocol/conformance/sdk/wire, protocol/conformance/sdk/live, protocol/conformance/worker/cases. Do not edit.
+(* Generated from protocol/conformance/sdk/wire, protocol/conformance/sdk/live, protocol/conformance/worker/cases; do not edit.
    Regenerate: make generate (codegen/lib/case_data/ocaml.ml) *)
 
 let cases : (string * Yojson.Safe.t) list =

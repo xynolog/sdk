@@ -15,7 +15,6 @@ let files ~root (spec : Spec.t) =
   let go = Go.file kinds in
   let* derivation = Required.derive spec in
   let* ocaml = Ocaml.files spec derivation.shapes in
-  let csharp = Csharp.files kinds in
-  match Output.stale ~root ~directory:Csharp.directory csharp with
-  | [] -> Ok ([ go; Python.file kinds; Typescript.file kinds ] @ ocaml @ csharp)
-  | stale -> Error stale
+  Ok
+    ([ go; Python.file kinds; Typescript.file kinds ]
+    @ ocaml @ Csharp.files kinds)

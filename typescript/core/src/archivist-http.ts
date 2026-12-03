@@ -1,7 +1,5 @@
-// ⚠ GENERATED FILE — do not edit.
-//
-// Authority:   protocol/specs/src/archivist/openapi.json and its paths
-// Regenerate:  make generate  (codegen/lib/typescript_types/table_modules.ml)
+// Generated from protocol/specs/src/archivist/openapi.json and its paths; do not edit.
+// Regenerate: make generate (codegen/lib/typescript_types/table_modules.ml)
 
 /** Each operation of the Archivist, by its operationId: its method, and its path (a `{name}` for each parameter, which the caller fills). */
 export const archivistRoutes = {

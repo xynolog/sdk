@@ -1,4 +1,4 @@
-(* Generated from protocol/specs/src/client/surface.json. Do not edit.
+(* Generated from protocol/specs/src/client/surface.json; do not edit.
    Regenerate: make generate (codegen/lib/ocaml_sdk/namespace_types.ml) *)
 
 open Records

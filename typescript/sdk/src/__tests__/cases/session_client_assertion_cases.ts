@@ -1,7 +1,5 @@
-// ⚠ GENERATED FILE — do not edit.
-//
-// Authority:   protocol/specs/src/session/client-assertion-cases.json
-// Regenerate:  make generate  (codegen/lib/case_data/typescript.ml)
+// Generated from protocol/specs/src/session/client-assertion-cases.json; do not edit.
+// Regenerate: make generate (codegen/lib/case_data/typescript.ml)
 
 export type Jwk = {
   kty: string;

@@ -84,9 +84,7 @@ let text (t : Table.t) =
   T.text
     {
       banner =
-        Banner.typescript_lines
-          ~authority:[ "protocol/specs/src/errors/codes.json" ]
-          __FILE__;
+        Banner.lines ~from_:"protocol/specs/src/errors/codes.json" __FILE__;
       body =
         [
           union t.bus;

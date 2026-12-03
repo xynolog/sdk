@@ -1,4 +1,4 @@
-(* Generated from protocol/specs/src/service-telemetry/log-lines.json. Do not edit.
+(* Generated from protocol/specs/src/service-telemetry/log-lines.json; do not edit.
    Regenerate: make generate (codegen/lib/bus/log_lines.ml) *)
 
 type part = Scope | Correlation_id | Trace_id

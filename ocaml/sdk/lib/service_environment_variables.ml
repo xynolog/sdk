@@ -1,4 +1,4 @@
-(* Generated from protocol/specs/src/service-environment/variables.json. Do not edit.
+(* Generated from protocol/specs/src/service-environment/variables.json; do not edit.
    Regenerate: make generate (codegen/lib/case_data/ocaml.ml) *)
 
 type service_telemetry_telemetry_services_item =

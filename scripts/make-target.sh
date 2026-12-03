@@ -419,6 +419,14 @@ case "${1:-}" in
     # from the committed one. Handed a directory, either runs the
     # xynolog-codegen in it, as test-codegen or codegen-binary writes it,
     # building none: CI's generated job runs the one its codegen job tested.
+    #
+    # check-generated first empties, in the copy, every file that says it is
+    # generated, so the run must write each again from Protocol alone, and a
+    # hand edit or a writer that reads its own output differs. After the run,
+    # the census (generated-census.py) fails on a file that says it is
+    # generated, or lies in a generated directory, that the run doesn't write;
+    # on one the run writes that doesn't say so; and on a build step that runs
+    # another generator.
     if (($# == 2)); then
       generator="$(cd "$2" && pwd -P)"
       [[ -x "$generator/xynolog-codegen" ]] || { echo "make-target.sh: $2 holds no executable xynolog-codegen" >&2; exit 1; }
@@ -434,6 +442,8 @@ case "${1:-}" in
       target=$work/sdk
       mkdir "$target"
       checkout_archive "$ROOT" . | tar -C "$target" -xf -
+      in_container "$PYTHON_IMAGE" "git config --global --add safe.directory $COPY
+python3 $COPY/scripts/generated-census.py blank /target" --volume "$target:/target"
     fi
     if (($# == 2)); then
       # Linked statically, it runs in the Node step's image.
@@ -473,10 +483,13 @@ case "${1:-}" in
           drifted=$((drifted + 1))
         fi
       done < "$work/written"
+      census=0
+      in_container "$PYTHON_IMAGE" "git config --global --add safe.directory $COPY
+python3 $COPY/scripts/generated-census.py check /work/written" --volume "$work:/work" || census=$?
       if ((drifted)); then
         echo "$drifted generated files differ from what their generators write: run make generate" >&2
-        exit 1
       fi
+      if ((drifted || census)); then exit 1; fi
     fi
     ;;
   *)

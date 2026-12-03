@@ -1,4 +1,4 @@
-(* Generated from protocol/specs/src/embedding/requests.json. Do not edit.
+(* Generated from protocol/specs/src/embedding/requests.json; do not edit.
    Regenerate: make generate (codegen/lib/case_data/ocaml.ml) *)
 
 type providers_value = { texts_per_request : int; at_once : int }

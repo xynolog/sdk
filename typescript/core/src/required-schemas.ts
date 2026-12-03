@@ -1,8 +1,6 @@
-// ⚠ GENERATED FILE — do not edit.
-//
-// Authority:   every schema Protocol roots (codegen/lib/roots.ml), each record its tables state, each client type every SDK generates, the sign-in store's entry (protocol/specs/src/sign-in-store/SignIn.json), and protocol/specs/src/client/discovery-absent.json
-// Regenerate:  make generate  (codegen/lib/required/typescript.ml)
-// The rules:   codegen/lib/required/shape.ml
+// Generated from every schema Protocol roots (codegen/lib/roots.ml), each record its tables state, each client type every SDK generates, the sign-in store's entry (protocol/specs/src/sign-in-store/SignIn.json), and protocol/specs/src/client/discovery-absent.json; do not edit.
+// Regenerate: make generate (codegen/lib/required/typescript.ml)
+// The rules: codegen/lib/required/shape.ml
 
 import type { Shape } from './required';
 import type { components, records } from './types';

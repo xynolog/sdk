@@ -1,7 +1,5 @@
-// ⚠ GENERATED FILE — do not edit.
-//
-// Authority:   protocol/specs/src/sdk-telemetry/telemetry.json
-// Regenerate:  make generate  (codegen/lib/telemetry/telemetry.ml)
+// Generated from protocol/specs/src/sdk-telemetry/telemetry.json; do not edit.
+// Regenerate: make generate (codegen/lib/telemetry/telemetry.ml)
 
 /** An attribute key a row of the telemetry table lists. */
 export const ATTR_BUS_CHANNEL = 'bus.channel';

@@ -1,4 +1,4 @@
-(* Generated from protocol/specs/src/sign-in-store/SignIn.json. Do not edit.
+(* Generated from protocol/specs/src/sign-in-store/SignIn.json; do not edit.
    Regenerate: make generate (codegen/lib/case_data/ocaml.ml) *)
 
 let schema : Yojson.Safe.t =

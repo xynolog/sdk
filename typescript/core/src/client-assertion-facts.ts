@@ -1,7 +1,5 @@
-// ⚠ GENERATED FILE — do not edit.
-//
-// Authority:   protocol/specs/src/session/client-assertion-cases.json
-// Regenerate:  make generate  (codegen/lib/client_assertion.ml)
+// Generated from protocol/specs/src/session/client-assertion-cases.json; do not edit.
+// Regenerate: make generate (codegen/lib/client_assertion.ml)
 
 /** The grant's client_assertion_type for an assertion that is a JWT. */
 export const JWT_BEARER =

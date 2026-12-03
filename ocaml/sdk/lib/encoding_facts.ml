@@ -1,4 +1,4 @@
-(* Generated from text/encoding-cases.json. Do not edit.
+(* Generated from text/encoding-cases.json; do not edit.
    Regenerate: make generate (codegen/lib/encodings/ocaml.ml) *)
 
 let labels =

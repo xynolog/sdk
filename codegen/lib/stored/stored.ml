@@ -567,10 +567,7 @@ let typescript t =
     text =
       S.text
         {
-          banner =
-            Banner.typescript_lines
-              ~authority:[ "protocol/specs/src/" ^ file ]
-              __FILE__;
+          banner = Banner.lines ~from_:("protocol/specs/src/" ^ file) __FILE__;
           body =
             List.map
               (fun k -> text (typescript_name k) k.row.docs k.row.key)

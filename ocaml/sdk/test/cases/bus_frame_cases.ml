@@ -1,4 +1,4 @@
-(* Generated from protocol/specs/src/bus/frame-cases.json. Do not edit.
+(* Generated from protocol/specs/src/bus/frame-cases.json; do not edit.
    Regenerate: make generate (codegen/lib/case_data/ocaml.ml) *)
 
 type bus_frame = {

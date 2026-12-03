@@ -1,4 +1,4 @@
-(* Generated from protocol/specs/src/session/persisted-cases.json. Do not edit.
+(* Generated from protocol/specs/src/session/persisted-cases.json; do not edit.
    Regenerate: make generate (codegen/lib/case_data/ocaml.ml) *)
 
 type people_value = { did : string; person_key : string }

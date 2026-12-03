@@ -1,4 +1,4 @@
-(* Generated from the services' tables of protocol/specs/src. Do not edit.
+(* Generated from the services' tables of protocol/specs/src; do not edit.
    Regenerate: make generate (codegen/lib/service_texts/ocaml.ml) *)
 
 type row = {

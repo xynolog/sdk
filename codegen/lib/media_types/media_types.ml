@@ -359,10 +359,7 @@ let typescript (t : T.t) =
     text =
       S.text
         {
-          banner =
-            Banner.typescript_lines
-              ~authority:[ "protocol/specs/src/" ^ file ]
-              __FILE__;
+          banner = Banner.lines ~from_:("protocol/specs/src/" ^ file) __FILE__;
           body =
             [
               S.Adjacent

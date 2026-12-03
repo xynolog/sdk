@@ -1,8 +1,5 @@
-// ⚠ GENERATED FILE — do not edit.
-//
-// Authority:   protocol/specs/src/client/surface.json
-//              protocol/specs/src/bus/registry.json
-// Regenerate:  make generate  (codegen/lib/worker_channels/typescript.ml)
+// Generated from protocol/specs/src/client/surface.json and protocol/specs/src/bus/registry.json; do not edit.
+// Regenerate: make generate (codegen/lib/worker_channels/typescript.ml)
 
 import type { EventMap } from '@xynolog/core';
 

@@ -112,7 +112,7 @@ let text (s : T.t) records =
   in
   S.text
     {
-      banner = Banner.typescript_lines ~authority:[ Table.from_ ] __FILE__;
+      banner = Banner.lines ~from_:Table.from_ __FILE__;
       body =
         [
           S.Adjacent

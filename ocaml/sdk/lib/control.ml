@@ -1,4 +1,4 @@
-(* Generated from protocol/specs/src/control/methods.json. Do not edit.
+(* Generated from protocol/specs/src/control/methods.json; do not edit.
    Regenerate: make generate (codegen/lib/ocaml_sdk/control.ml) *)
 
 module Method = struct

@@ -1,4 +1,4 @@
-(* Generated from protocol/specs/src/gateway/response-headers.json. Do not edit.
+(* Generated from protocol/specs/src/gateway/response-headers.json; do not edit.
    Regenerate: make generate (codegen/lib/case_data/ocaml.ml) *)
 
 type every_item = { name : string; value : string }

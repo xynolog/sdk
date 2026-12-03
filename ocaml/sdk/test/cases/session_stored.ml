@@ -1,4 +1,4 @@
-(* Generated from protocol/specs/src/session/stored.json. Do not edit.
+(* Generated from protocol/specs/src/session/stored.json; do not edit.
    Regenerate: make generate (codegen/lib/case_data/ocaml.ml) *)
 
 type keys_item = { member : string; key : string; docs : string }

@@ -42,11 +42,9 @@ let text kinds =
   T.text
     {
       banner =
-        Banner.typescript_lines
-          ~authority:
-            [
-              "protocol/specs/src/identifiers/kinds.json and each kind's schema";
-            ]
+        Banner.lines
+          ~from_:
+            "protocol/specs/src/identifiers/kinds.json and each kind's schema"
           __FILE__;
       body =
         T.Comment

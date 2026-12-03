@@ -1,9 +1,5 @@
-// ⚠ GENERATED FILE — do not edit.
-//
-// Authority:   protocol/conformance/sdk/wire
-//              protocol/conformance/sdk/live
-//              protocol/conformance/worker/cases
-// Regenerate:  make generate  (codegen/lib/case_data/typescript.ml)
+// Generated from protocol/conformance/sdk/wire, protocol/conformance/sdk/live, protocol/conformance/worker/cases; do not edit.
+// Regenerate: make generate (codegen/lib/case_data/typescript.ml)
 
 export type Json =
   null | boolean | number | string | Json[] | { [key: string]: Json };
