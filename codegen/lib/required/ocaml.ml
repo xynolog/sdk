@@ -92,6 +92,7 @@ let rec shape : Shape.shape -> Parsetree.expression = function
                      members))
               b.members;
             part "closed" (some strings) b.closed;
+            part "held" (some strings) b.held;
             part "items" (some shape) b.items;
             part "values" (some shape) b.values;
             nonempty "variants" (fun s -> O.list (List.map shape s)) b.one_of;

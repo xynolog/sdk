@@ -1,6 +1,10 @@
 val parse : string -> (Yojson.Raw.t, string) result
 (** Parse strict JSON, preserving the lexical form of numbers. *)
 
+val read : string -> (Yojson.Safe.t, string) result
+(** Strict JSON, as {!parse} reads it, held as a [Yojson.Safe.t]: the one way a
+    JSON text received, stored or carried in a token is read. *)
+
 val write : Yojson.Safe.t -> string
 (** [value] as JSON text, each number as ECMA-262's Number::toString writes the
     float nearest it (RFC 8785, 3.2.2.3), as every Xynolog SDK writes one: [3],

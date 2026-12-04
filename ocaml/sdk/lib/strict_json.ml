@@ -117,4 +117,7 @@ let parse source =
   | Invalid_json index -> Error (Printf.sprintf "Invalid JSON at byte %d" index)
   | Yojson.Json_error message -> Error message
 
+let read source =
+  Result.map (fun _ -> Yojson.Safe.from_string source) (parse source)
+
 let write value = Yojson.Raw.to_string (Record_reader.json_safe value)

@@ -54,6 +54,14 @@
    - [members]: what an object's member must be, where the object has it and
      it is not null, by the order of the names' code points;
    - [closed]: an object carries no member but these;
+   - [held]: an object names these members and says nothing of others: a
+     typed read reads past every other member, holding it not and writing it
+     not back. The names are those of the object and of every shape that holds
+     the same value beside it, its parts and the branch it is, together; a
+     member none of them names is read past wherever one of them states
+     [held]. Only the TypeScript and OCaml SDKs' tables state it ([holding]),
+     whose typed reads hold the value they read; every other SDK reads a value
+     into the type Typing gives it, which holds no such member;
    - [items]: what each item of an array must be;
    - [values]: what each value of a map must be;
    - [oneOf]: the value is one of these variants, and a [discriminator] the
@@ -117,6 +125,7 @@ and body = {
   required : string list option;
   members : (string * shape) list;
   closed : string list option;
+  held : string list option;
   items : shape option;
   values : shape option;
   one_of : shape list;
@@ -142,6 +151,7 @@ let empty =
     required = None;
     members = [];
     closed = None;
+    held = None;
     items = None;
     values = None;
     one_of = [];
@@ -402,15 +412,20 @@ let variants file at (schema : _ Schema.layer) =
 
 (* What a schema reads as, given its file and where in that it is: the kinds
    of value it allows, whether it is an object closed to members it does not
-   name, and its shape. *)
+   name, whether one that holds any member, whether the table states [held]
+   of it, in its own shape or one it refers to, and its shape. *)
 type reading = {
   kinds_of : string -> string -> kind list;
   closed_schema : string -> string -> bool;
+  open_schema : string -> string -> bool;
+  holds : string -> string -> bool;
+  referred_held : string -> string -> bool;
   shape_of : string -> string -> shape;
 }
 
 type t = {
   shapes : (string * shape) list;
+  holding : (string * shape) list;
   inline :
     file:string -> pointer:string -> Schema.t -> (shape, Decode.error) result;
 }
@@ -556,6 +571,9 @@ let derive ~ids ~unrecognized
             kinds_of =
               (fun file at -> if allowed then all_kinds else refused file at);
             closed_schema = (fun _ _ -> false);
+            open_schema = (fun _ _ -> allowed);
+            holds = (fun _ _ -> false);
+            referred_held = (fun _ _ -> false);
             shape_of =
               (fun file at -> if allowed then Shape empty else refused file at);
           })
@@ -563,6 +581,9 @@ let derive ~ids ~unrecognized
           {
             kinds_of = kinds_of l;
             closed_schema = closed_schema l;
+            open_schema = open_schema l;
+            holds = holds l;
+            referred_held = referred_held l;
             shape_of = shape_of l;
           })
         schema
@@ -639,6 +660,58 @@ let derive ~ids ~unrecognized
               || List.exists
                    (fun (_, part) -> part.closed_schema file at)
                    (Option.value schema.all_of ~default:[]))
+    and open_schema l file at =
+      match view file at l with
+      | Or_null _ -> false
+      | Plain { schema; _ } -> (
+          match Option.map target schema.ref_ with
+          | Some (`Within (file, pointer, schema)) ->
+              (read schema).open_schema file pointer
+          | Some (`Named name) ->
+              let file, schema = Hashtbl.find file_of name in
+              (read schema).open_schema file ""
+          | None ->
+              (match schema.additional_properties with
+                | Some ((Boolean_schema true | Schema _), _) -> true
+                | _ -> false)
+              || List.exists
+                   (fun (_, part) -> part.open_schema file at)
+                   (Option.value schema.all_of ~default:[]))
+    (* Whether the table states [held] of a value this schema describes, in
+       its own shape or a part's. *)
+    and holds l file at =
+      match view file at l with
+      | Or_null _ -> false
+      | Plain { schema; _ } -> (
+          match Option.map target schema.ref_ with
+          | Some (`Within (file, pointer, schema)) ->
+              (read schema).holds file pointer
+          | Some (`Named name) ->
+              let file, schema = Hashtbl.find file_of name in
+              (read schema).holds file ""
+          | None ->
+              (not (open_schema l file at))
+              && (Option.value schema.properties ~default:[] <> []
+                 || List.exists
+                      (fun (_, part) -> part.holds file at)
+                      (Option.value schema.all_of ~default:[])))
+    (* Whether a schema this one refers to, as itself or as a part, has the
+       table state [held]: a shape the table states once for every place
+       that refers to it. *)
+    and referred_held l file at =
+      match view file at l with
+      | Or_null _ -> false
+      | Plain { schema; _ } -> (
+          match Option.map target schema.ref_ with
+          | Some (`Within (file, pointer, schema)) ->
+              (read schema).holds file pointer
+          | Some (`Named name) ->
+              let file, schema = Hashtbl.find file_of name in
+              (read schema).holds file ""
+          | None ->
+              List.exists
+                (fun (_, part) -> part.referred_held file at)
+                (Option.value schema.all_of ~default:[]))
     and shape_of l file at =
       match view file at l with
       | Or_null inner -> or_null file at inner
@@ -777,6 +850,22 @@ let derive ~ids ~unrecognized
                   n (List.length names)
             | _, None -> None
           in
+          (* Whether the object holds any member, by its own
+             additionalProperties or a part's: then none of it is read
+             past. *)
+          let opens =
+            (match additional_properties with
+              | Some ((Boolean_schema true | Schema _), _) -> true
+              | _ -> false)
+            || List.exists
+                 (fun (_, part) -> part.open_schema file (at ^ "/allOf"))
+                 (Option.value all_of ~default:[])
+          in
+          let held =
+            match additional_properties with
+            | None when names <> [] && not opens -> Some names
+            | _ -> None
+          in
           let values =
             match additional_properties with
             | Some (Schema _, value) ->
@@ -790,6 +879,22 @@ let derive ~ids ~unrecognized
                 refuse file (at ^ "/discriminator")
                   "is beside no oneOf or anyOf"
             | Some (keyword, variants), discriminator ->
+                let open_variant =
+                  List.exists
+                    (fun (_, variant) ->
+                      variant.open_schema file (at ^ "/" ^ keyword))
+                    variants
+                in
+                if (names <> [] || all_of <> None) && open_variant then
+                  refuse file
+                    (at ^ "/" ^ keyword)
+                    "has a branch that holds any member beside members its \
+                     object names, which a typed read would read past";
+                if opens then
+                  refuse file
+                    (at ^ "/" ^ keyword)
+                    "is beside additionalProperties that hold any member, \
+                     which a typed read of a branch would read past";
                 let shapes =
                   List.mapi
                     (fun i (_, variant) ->
@@ -904,9 +1009,33 @@ let derive ~ids ~unrecognized
                   refuse file (at ^ "/allOf")
                     "has a closed part, which would refuse the other parts' \
                      members";
+                if
+                  opens
+                  && List.exists
+                       (fun (_, part) ->
+                         part.referred_held file (at ^ "/allOf"))
+                       parts
+                then
+                  refuse file (at ^ "/allOf")
+                    "holds any member beside a part that refers to members it \
+                     names and nothing of others, which a typed read would \
+                     read past";
+                let rec unheld = function
+                  | Ref _ as shape -> shape
+                  | Shape b ->
+                      Shape
+                        {
+                          b with
+                          held = None;
+                          all_of = List.map unheld b.all_of;
+                        }
+                in
                 List.mapi
                   (fun i (_, part) ->
-                    part.shape_of file (Printf.sprintf "%s/allOf/%d" at i))
+                    let shape =
+                      part.shape_of file (Printf.sprintf "%s/allOf/%d" at i)
+                    in
+                    if opens then unheld shape else shape)
                   parts
           in
           Shape
@@ -925,6 +1054,7 @@ let derive ~ids ~unrecognized
                 (match required with Some (_ :: _) -> required | _ -> None);
               members;
               closed;
+              held;
               items =
                 Option.map
                   (fun (_, item) -> item.shape_of file (at ^ "/items"))
@@ -1011,41 +1141,82 @@ let derive ~ids ~unrecognized
         settle ())
     in
     settle ();
-    let rec pruned = function
-      | Ref _ as shape -> if can_fault shape then shape else Shape empty
+    (* Which components hold a member a typed read reads past, found as
+       [can_fault] finds what can be wrong. *)
+    let can_hold_component = Hashtbl.create 256 in
+    let rec can_hold = function
+      | Ref name -> Hashtbl.mem can_hold_component name
       | Shape b ->
-          let kept = function
-            | Some shape when can_fault shape -> Some (pruned shape)
+          b.held <> None
+          || List.exists (fun (_, member) -> can_hold member) b.members
+          || Option.fold ~none:false ~some:can_hold b.items
+          || Option.fold ~none:false ~some:can_hold b.values
+          || List.exists can_hold b.one_of
+          || List.exists can_hold b.all_of
+    in
+    let rec settle_held () =
+      let found =
+        List.filter
+          (fun (name, shape) ->
+            (not (Hashtbl.mem can_hold_component name)) && can_hold shape)
+          unpruned
+      in
+      if found <> [] then (
+        List.iter
+          (fun (name, _) -> Hashtbl.replace can_hold_component name ())
+          found;
+        settle_held ())
+    in
+    settle_held ();
+    (* A shape with each part [kept] judges says nothing of left out, and
+       [held] stated only where [holds]. *)
+    let rec pruned ~kept ~holds = function
+      | Ref _ as shape -> if kept shape then shape else Shape empty
+      | Shape b ->
+          let within = function
+            | Some shape when kept shape -> Some (pruned ~kept ~holds shape)
             | _ -> None
           in
-          let unions = List.exists can_fault b.one_of in
+          let unions = List.exists kept b.one_of in
           Shape
             {
               b with
+              held = (if holds then b.held else None);
               members =
                 List.filter_map
                   (fun (name, member) ->
-                    if can_fault member then Some (name, pruned member)
+                    if kept member then Some (name, pruned ~kept ~holds member)
                     else None)
                   b.members;
-              items = kept b.items;
-              values = kept b.values;
-              one_of = (if unions then List.map pruned b.one_of else []);
+              items = within b.items;
+              values = within b.values;
+              one_of =
+                (if unions then List.map (pruned ~kept ~holds) b.one_of else []);
               discriminator = (if unions then b.discriminator else None);
-              all_of = List.map pruned (List.filter can_fault b.all_of);
-              names = kept b.names;
+              all_of =
+                List.map (pruned ~kept ~holds) (List.filter kept b.all_of);
+              names = within b.names;
             }
     in
-    let shapes =
+    let table ~kept ~holds =
       List.sort
         (fun (a, _) (b, _) -> String.compare a b)
-        (List.map (fun (name, shape) -> (name, pruned shape)) unpruned)
+        (List.map
+           (fun (name, shape) -> (name, pruned ~kept ~holds shape))
+           unpruned)
+    in
+    let shapes = table ~kept:can_fault ~holds:false in
+    let holding =
+      table ~kept:(fun shape -> can_fault shape || can_hold shape) ~holds:true
     in
     let inline ~file ~pointer schema =
-      try Ok (pruned ((read schema).shape_of file pointer))
+      try
+        Ok
+          (pruned ~kept:can_fault ~holds:false
+             ((read schema).shape_of file pointer))
       with Refused error -> Error error
     in
-    Ok { shapes; inline }
+    Ok { shapes; holding; inline }
   with Refused error -> Error [ error ]
 
 (* ── As JSON ──────────────────────────────────────────────────────────── *)
@@ -1135,6 +1306,7 @@ let rec to_json ~pairs = function
                           (fun (name, shape) -> (name, to_json ~pairs shape))
                           members) ));
              part "closed" (Option.map strings b.closed);
+             part "held" (Option.map strings b.held);
              part "items" (Option.map (to_json ~pairs) b.items);
              part "values" (Option.map (to_json ~pairs) b.values);
              list "oneOf" (List.map (to_json ~pairs) b.one_of);

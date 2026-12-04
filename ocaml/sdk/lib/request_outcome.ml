@@ -65,6 +65,15 @@ let of_reply = function
   | Ok (Subscription.Failure payload) -> Error (of_failure payload)
   | Error error -> Error (of_error error)
 
+let unreadable what =
+  Error
+    {
+      Request_failure.code = `Transport Error_codes.Transport.Error;
+      message = "The reply does not read as " ^ what ^ ".";
+      status = None;
+      cause = None;
+    }
+
 let of_http (failure : Http_wire.failure) =
   {
     Request_failure.code = `Transport failure.code;

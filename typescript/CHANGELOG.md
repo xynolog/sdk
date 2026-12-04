@@ -180,6 +180,21 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** Protocol 9848eb0 (protocol#170): a typed read reads past a
+  member an object's schema does not name, where the schema names members and
+  says nothing of others (states no `additionalProperties`), at any depth, in
+  each part of an `allOf` and in the branch of a union the value is: what
+  `Bus.frames`, `Bus.heard` and a request's reply give holds it not, where it
+  held every member the frame carried. So do a gateway answer's body as its
+  operation declares it, a claimed job's params and the discovery document,
+  which are read as every typed read reads (`readOfShape`, which
+  `@xynolog/core` now exports), so a code none of a member's recognized codes
+  is read as absent in them too, where they were held to their schema and
+  kept whole. An object whose schema names no member holds whatever members
+  it is given, and one whose schema or a part of it allows other members
+  (`additionalProperties` true, or a schema) keeps them, as `ScoredResource`
+  keeps every member `ResourceDescriptor` allows. The table
+  (`required-schemas.ts`) states the names as `held`.
 - **Breaking:** Protocol 5c4b99d: a `Root` is one of two, told apart by its
   `placement`: a `LocalRoot`, a clone on this machine, which always states its
   path and whether it is present; or a `CodespaceRoot`, a codespace stack,

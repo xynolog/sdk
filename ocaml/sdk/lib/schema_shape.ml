@@ -22,6 +22,7 @@ type t = {
   required : string list;
   members : (string * t) list;
   closed : string list option;
+  held : string list option;
   items : t option;
   values : t option;
   variants : t list;
@@ -48,6 +49,7 @@ let any =
     required = [];
     members = [];
     closed = None;
+    held = None;
     items = None;
     values = None;
     variants = [];

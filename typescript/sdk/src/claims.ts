@@ -66,12 +66,12 @@ import {
   MARK_COMMIT_TIMEOUT_MS,
   Bus,
   Refused,
-  faultOf,
   isObject,
   isString,
   jobMatchesFilter,
   KeptForFirstReader,
   membersOf,
+  readOfShape,
   said,
 } from '@xynolog/core';
 import type {
@@ -251,11 +251,11 @@ function readAs<S extends (typeof JOB_PARAMS_SCHEMAS)[JobType]>(
   schema: S,
   value: unknown,
 ): { read: components['schemas'][S] } | { fault: Fault } {
-  const fault = faultOf(schema, value);
-  // With no fault, `value` holds every member `schema` requires, each as it states.
-  return fault === undefined
-    ? { read: value as components['schemas'][S] }
-    : { fault };
+  const reading = readOfShape({ ref: schema }, value);
+  // With no fault, what is read holds every member `schema` requires, each as it states.
+  return 'fault' in reading
+    ? reading
+    : { read: reading.read as components['schemas'][S] };
 }
 
 /** A claimed job's params, read as its verb's, and the annotation the job is anchored to. */

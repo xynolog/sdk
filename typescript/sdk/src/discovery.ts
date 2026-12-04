@@ -4,7 +4,7 @@
  * The launcher publishes an export view of the KBs it manages
  * (`DiscoveryDocument`, served by the frontend image at `DISCOVERY_URL_PATH`).
  * This module owns every consumer-side semantic so no consumer re-derives
- * them: the one validator (the document's schema, read by `faultOf`), the
+ * them: the one validator (the document's schema, read by `readOfShape`), the
  * `version` compatibility gate (unknown → absent + diagnostic, never a
  * partial parse), the TYPED absent-vs-managed distinction ("no launcher
  * detected" vs "launcher manages nothing"), and the poll/diff subscription
@@ -24,9 +24,9 @@ import { Observable } from 'rxjs';
 import {
   DISCOVERY_INTERVAL_MS,
   DISCOVERY_URL_PATH,
-  faultOf,
   isNumber,
   isObject,
+  readOfShape,
   said,
   withinDeadline,
 } from '@xynolog/core';
@@ -72,15 +72,16 @@ export function parseDiscoveryDocument(text: string): DiscoveryState {
   // A document of a version this client does not speak is refused whole, and
   // so is one with any entry that is not what its schema says: a partial
   // parse would silently hide a running knowledge base.
-  const fault = faultOf('DiscoveryDocument', parsed);
-  if (fault === undefined) {
-    const { kbs } = parsed as DiscoveryDocument;
+  const reading = readOfShape({ ref: 'DiscoveryDocument' }, parsed);
+  if (!('fault' in reading)) {
+    const { kbs } = reading.read as DiscoveryDocument;
     // Protocol states no range for a port; this client refuses what no TCP
     // port is.
     return kbs.every((kb) => kb.port >= 1 && kb.port <= 65535)
       ? { kind: 'managed', kbs }
       : absent('invalid', 'a kb entry has a port outside 1-65535');
   }
+  const { fault } = reading;
   const version = isObject(parsed) ? parsed['version'] : undefined;
   return fault.member === 'version' && isNumber(version)
     ? absent(

@@ -362,6 +362,59 @@ describe('readOfShape', () => {
       fault: malformed('code'),
     });
   });
+
+  it('reads past a member no shape that holds its object names, where one of them states held, at any depth', () => {
+    const part: Shape = {
+      kinds: ['object'],
+      members: { a: { kinds: ['string'] } },
+      held: ['a'],
+    };
+    const shape: Shape = {
+      kinds: ['object'],
+      members: {
+        inner: { allOf: [part, { kinds: ['object'], held: ['b'] }] },
+        open: { kinds: ['object'] },
+      },
+      held: ['inner', 'open'],
+    };
+    const value = {
+      inner: { a: 'x', b: 1, c: 2 },
+      open: { any: 1 },
+      unnamed: true,
+    };
+    expect(readOfShape(shape, value)).toEqual({
+      read: { inner: { a: 'x', b: 1 }, open: { any: 1 } },
+    });
+    expect(value.inner).toEqual({ a: 'x', b: 1, c: 2 });
+  });
+
+  it("reads past a member neither an object's shape nor the branch it is names", () => {
+    const shape: Shape = {
+      kinds: ['object'],
+      held: ['kind'],
+      oneOf: [
+        { kinds: ['object'], required: ['x'], held: ['x'] },
+        { kinds: ['object'], required: ['y'], held: ['y'] },
+      ],
+    };
+    expect(readOfShape(shape, { kind: 'k', y: 1, x2: 2 })).toEqual({
+      read: { kind: 'k', y: 1 },
+    });
+  });
+
+  it('keeps every member of an object a part allows any member of', () => {
+    const value = {
+      '@context': 'c',
+      '@id': 'res-1',
+      name: 'n',
+      representations: [],
+      score: 1,
+      unnamed: true,
+    };
+    expect(readOfShape({ ref: 'ScoredResource' }, value)).toEqual({
+      read: value,
+    });
+  });
 });
 
 describe('membersOf', () => {

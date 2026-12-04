@@ -1,5 +1,6 @@
 /**
- * An answer's body, read as the schema its operation declares.
+ * An answer's body, read as the schema its operation declares, as every
+ * typed read reads one (`readOfShape`).
  *
  * Every SDK's transport holds an answer to what the schema of its declared
  * body requires before it reads it, and refuses one with a fault, wherever
@@ -7,7 +8,7 @@
  * answer is not its declared body and names the fault.
  */
 
-import { faultOf, said, type components } from '@xynolog/core';
+import { readOfShape, said, type components } from '@xynolog/core';
 import { APIError } from './api-error';
 
 type Schemas = components['schemas'];
@@ -42,9 +43,9 @@ export async function declaredBody<K extends keyof Schemas>(
     if (!(error instanceof SyntaxError)) throw error;
     throw refused(MALFORMED);
   }
-  const fault = faultOf(schema, body);
-  if (fault !== undefined) throw refused(said(fault));
-  return body as Schemas[K];
+  const reading = readOfShape({ ref: schema }, body);
+  if ('fault' in reading) throw refused(said(reading.fault));
+  return reading.read as Schemas[K];
 
   function refused(words: string): APIError {
     const failure = APIError.fromStatus(

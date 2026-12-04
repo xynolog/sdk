@@ -127,20 +127,26 @@ let frame (row : Frames.cases_item) =
           (Option.map written payload)
           (Option.map written refusal.payload)
     | Error (Wire_stream.Not_a_frame fault) ->
-        told_as "failure-report" fault None
+        told_as "failure-report" fault None;
+        Alcotest.(check (option string))
+          "payload" None
+          (Option.map written payload)
     | Ok _ -> Alcotest.fail "the frame was not refused"
   in
   match row with
-  | Frame_refused { frame; member; reason; told; correlation_id; _ } ->
+  | Frame_refused { frame; member; reason; told; correlation_id; payload; _ } ->
       refused ~member ~reason ~told ~correlation_id
         ~payload:
-          (match frame with
-          | `Assoc members -> List.assoc_opt "payload" members
-          | _ -> None)
-  | Line_refused { member; reason; told; correlation_id; _ } ->
-      (* A line stated as data holds a number no double holds, and the
-         refusal of a payload holding one carries no payload. *)
-      refused ~member ~reason ~told ~correlation_id ~payload:None
+          (match (payload, frame) with
+          | Frames.As_it_came, `Assoc members ->
+              List.assoc_opt "payload" members
+          | Frames.As_it_came, _ | Frames.None, _ -> None)
+  | Line_refused { member; reason; told; correlation_id; payload; _ } ->
+      refused ~member ~reason ~told ~correlation_id
+        ~payload:
+          (match payload with
+          | "none" -> None
+          | column -> Alcotest.failf "a line refused with payload %S" column)
   | Delivered { frame = expected; read; _ } -> (
       (* Envelope acceptance is distinct from the typed payload result. *)
       match Result.get_ok raw with

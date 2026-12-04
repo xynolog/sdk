@@ -37,6 +37,14 @@ let write stdout line =
 
 let raw value = Yojson.Raw.from_string (Xynolog.Json.write value)
 
+(* A JSON text the gateway or the suite sent, read as the SDK reads one
+   ([Xynolog.Json.read]): one that is no JSON raises as Yojson's reader
+   raises. *)
+let received text =
+  match Xynolog.Json.read text with
+  | Ok json -> json
+  | Error message -> raise (Yojson.Json_error message)
+
 (* A live query, and how its value is written as JSON. *)
 type observed =
   | Observed : 'v Xynolog.Client.query * ('v -> Yojson.Safe.t) -> observed
@@ -432,7 +440,7 @@ let run mode env =
     H.emit client.http ~client_id:client.client_id ?scope ?correlation_id
       channel
       (Xynolog.Json.write payload)
-    |> Yojson.Safe.from_string
+    |> received
   in
   let facade () =
     match !live with
@@ -445,9 +453,7 @@ let run mode env =
     let module R = Xynolog.Records in
     let name, resource, argument = query_key value in
     let resource () = resource_of_name (Option.get resource) in
-    let argued descriptor =
-      model descriptor (Yojson.Safe.from_string (Option.get argument))
-    in
+    let argued descriptor = model descriptor (received (Option.get argument)) in
     let written to_json value =
       Yojson.Safe.from_string (Yojson.Raw.to_string (to_json value))
     in
@@ -899,32 +905,29 @@ let run mode env =
             ok
               (`Assoc (List.filter (fun (name, _) -> name = "response") fields))
         | Error failure -> failed (request_failed failure))
-    | "health" -> ok (Yojson.Safe.from_string (H.health (get_client ()).http))
-    | "status" -> ok (Yojson.Safe.from_string (H.status (get_client ()).http))
-    | "current-user" ->
-        ok (Yojson.Safe.from_string (H.current_user (get_client ()).http))
+    | "health" -> ok (received (H.health (get_client ()).http))
+    | "status" -> ok (received (H.status (get_client ()).http))
+    | "current-user" -> ok (received (H.current_user (get_client ()).http))
     | "protected-resource-metadata" ->
-        ok
-          (Yojson.Safe.from_string
-             (H.protected_resource_metadata (get_client ()).http))
+        ok (received (H.protected_resource_metadata (get_client ()).http))
     | "media-token" ->
         ok
-          (Yojson.Safe.from_string
+          (received
              (H.media_token (get_client ()).http
                 (resource_of_name (string "resource" input))))
     | "graph" ->
         ok
-          (Yojson.Safe.from_string
+          (received
              (H.graph (get_client ()).http
                 (resource_of_name (string "resource" input))))
     | "annotations" ->
         ok
-          (Yojson.Safe.from_string
+          (received
              (H.annotations (get_client ()).http
                 (resource_of_name (string "resource" input))))
     | "anchored-text" ->
         ok
-          (Yojson.Safe.from_string
+          (received
              (H.anchored_text (get_client ()).http
                 (resource_of_name (string "resource" input))))
     | ("get" | "get-stream") as op ->
@@ -960,9 +963,7 @@ let run mode env =
                    { progress = { upload = id; bytes_uploaded; total_bytes } })
           | Progress _ | Started _ | Finished _ -> ()
         in
-        ok
-          (Yojson.Safe.from_string
-             (H.put (get_client ()).http request ~on_progress))
+        ok (received (H.put (get_client ()).http request ~on_progress))
     | "resize-held" ->
         let name = string "file" input in
         (match Hashtbl.find_opt held_files name with
@@ -982,7 +983,7 @@ let run mode env =
     match Eio.Buf_read.line input with
     | exception End_of_file -> close ()
     | line ->
-        let input = Yojson.Safe.from_string line in
+        let input = received line in
         let id = J.to_int (field "id" input) in
         Fiber.fork ~sw (fun () ->
             let answer =

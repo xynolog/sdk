@@ -71,10 +71,7 @@ let ask ~clock ~(timing : Client_timing.transport) http ~code request =
    JSON. *)
 let answer ~clock ~timing http ~code request =
   let* status, body = ask ~clock ~timing http ~code request in
-  Ok
-    ( status,
-      try Some (Yojson.Safe.from_string body) with Yojson.Json_error _ -> None
-    )
+  Ok (status, Result.to_option (Strict_json.read body))
 
 (* The body of an answer that grants [request]. Any other answer fails as
    [code], with its status. *)

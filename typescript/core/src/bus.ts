@@ -199,7 +199,9 @@ const notTheFrames = ({ refusal }: Refused): string =>
  * channel's payload type does not declare (`CHANNEL_STAMPS`) is the bus's,
  * not the payload's, and is left out before the payload is held to its shape.
  * So is a member the table reads as absent: a failure's code that is none of
- * CommandError's recognized codes, which is read as a failure that states none.
+ * CommandError's recognized codes, which is read as a failure that states none;
+ * and a member the table reads past, one the payload's schema does not name
+ * where it says nothing of others.
  */
 function readAs<K extends keyof EventMap>(
   channel: K,

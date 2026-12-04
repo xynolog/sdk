@@ -73,9 +73,11 @@ let make ~(timing : Client_timing.client) ?restore ?save ~sw ~clock ~bus ~http
     match asked query with
     | None -> invalid_arg (misused query)
     | Some (Annotations id) -> (
-        try Ok (Yojson.Safe.from_string (Http_wire.annotations http id))
-        with Http_wire.Failed failure ->
-          Error (Request_outcome.of_http failure))
+        match Strict_json.read (Http_wire.annotations http id) with
+        | Ok annotations -> Ok annotations
+        | Error _ -> Request_outcome.unreadable "annotations"
+        | exception Http_wire.Failed failure ->
+            Error (Request_outcome.of_http failure))
     | Some (Operation (B.Operation operation)) ->
         let field name = Option.map (fun value -> (name, `String value)) in
         let payload =

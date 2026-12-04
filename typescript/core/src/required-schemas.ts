@@ -104,6 +104,7 @@ export const REQUIRED_SCHEMAS: {
       x: { kinds: ['number'] },
       y: { kinds: ['number'] },
     },
+    held: ['bottom', 'height', 'left', 'right', 'top', 'width', 'x', 'y'],
   },
   AnchoredText: {
     kinds: ['object'],
@@ -112,6 +113,7 @@ export const REQUIRED_SCHEMAS: {
       items: { kinds: ['array'], items: { ref: 'PdfTextItem' } },
       text: { kinds: ['string'] },
     },
+    held: ['items', 'text'],
   },
   AnchoredTextAbsent: {
     kinds: ['object'],
@@ -119,6 +121,7 @@ export const REQUIRED_SCHEMAS: {
     members: {
       kind: { kinds: ['string'], enum: ['not-yet', 'no-map', 'unknown'] },
     },
+    held: ['kind'],
   },
   AnchoredTextAnswer: {
     kinds: ['object'],
@@ -308,6 +311,19 @@ export const REQUIRED_SCHEMAS: {
       type: { kinds: ['string'], enum: ['Annotation'] },
       wasAttributedTo: { ref: 'OneOrMoreAgents' },
     },
+    held: [
+      '@context',
+      'body',
+      'created',
+      'creator',
+      'generator',
+      'id',
+      'modified',
+      'motivation',
+      'target',
+      'type',
+      'wasAttributedTo',
+    ],
   },
   AnnotationAddedPayload: {
     kinds: ['object'],
@@ -316,6 +332,7 @@ export const REQUIRED_SCHEMAS: {
       annotation: { ref: 'Annotation' },
       contentChecksum: { kinds: ['string'] },
     },
+    held: ['annotation', 'contentChecksum'],
   },
   AnnotationBodies: {
     kinds: ['object', 'array'],
@@ -339,6 +356,7 @@ export const REQUIRED_SCHEMAS: {
       annotationId: { ref: 'AnnotationId' },
       operations: { kinds: ['array'], items: { ref: 'BodyOperation' } },
     },
+    held: ['annotationId', 'operations'],
   },
   AnnotationId: {
     kinds: ['string'],
@@ -360,6 +378,7 @@ export const REQUIRED_SCHEMAS: {
     kinds: ['object'],
     required: ['annotationId'],
     members: { annotationId: { ref: 'AnnotationId' } },
+    held: ['annotationId'],
   },
   AnnotationSelector: {
     kinds: ['object', 'array'],
@@ -376,6 +395,7 @@ export const REQUIRED_SCHEMAS: {
       source: { ref: 'ResourceId' },
       type: { kinds: ['string'], enum: ['SpecificResource'] },
     },
+    held: ['selector', 'source', 'type'],
   },
   ApiVersion: { kinds: ['string'], enum: ['control.xynolog.org/v1alpha1'] },
   ArchivistConfig: {
@@ -483,6 +503,7 @@ export const REQUIRED_SCHEMAS: {
         maximum: 9007199254740991,
       },
     },
+    held: ['events', 'lastSequence'],
   },
   ArchivistHealth: {
     kinds: ['object'],
@@ -499,6 +520,7 @@ export const REQUIRED_SCHEMAS: {
       },
       status: { kinds: ['string'], enum: ['ok'] },
     },
+    held: ['actors', 'status'],
   },
   ArchivistStream: {
     kinds: ['object'],
@@ -552,6 +574,7 @@ export const REQUIRED_SCHEMAS: {
         kinds: ['object'],
         required: ['agent'],
         members: { agent: { ref: 'Agent' } },
+        held: ['agent'],
       },
     ],
   },
@@ -602,6 +625,7 @@ export const REQUIRED_SCHEMAS: {
       annotationId: { ref: 'AnnotationId' },
       resourceId: { ref: 'ResourceId' },
     },
+    held: ['annotationId', 'resourceId'],
   },
   BeckonHoverEvent: {
     kinds: ['object'],
@@ -612,11 +636,13 @@ export const REQUIRED_SCHEMAS: {
         oneOf: [{ kinds: ['null'] }, { ref: 'AnnotationId' }],
       },
     },
+    held: ['annotationId'],
   },
   BeckonSparkleEvent: {
     kinds: ['object'],
     required: ['annotationId'],
     members: { annotationId: { ref: 'AnnotationId' } },
+    held: ['annotationId'],
   },
   BeginAuthorizationOptions: {
     kinds: ['object'],
@@ -726,6 +752,7 @@ export const REQUIRED_SCHEMAS: {
       oldItem: { ref: 'AnnotationBody' },
       op: { kinds: ['string'], enum: ['add', 'remove', 'replace'] },
     },
+    held: ['item', 'newItem', 'oldItem', 'op'],
   },
   BindBodyUpdated: { kinds: ['object'] },
   BindInitiateCommand: {
@@ -737,6 +764,7 @@ export const REQUIRED_SCHEMAS: {
       entityTypes: { kinds: ['array'], items: { kinds: ['string'] } },
       resourceId: { ref: 'ResourceId' },
     },
+    held: ['annotationId', 'defaultTitle', 'entityTypes', 'resourceId'],
   },
   BindUpdateBodyCommand: {
     kinds: ['object'],
@@ -747,6 +775,7 @@ export const REQUIRED_SCHEMAS: {
       operations: { kinds: ['array'], items: { ref: 'BindBodyOperation' } },
       resourceId: { ref: 'ResourceId' },
     },
+    held: ['_userId', 'annotationId', 'operations', 'resourceId'],
   },
   BodyOperation: {
     kinds: ['object'],
@@ -763,6 +792,7 @@ export const REQUIRED_SCHEMAS: {
       item: { ref: 'AnnotationBody' },
       op: { kinds: ['string'], enum: ['add'] },
     },
+    held: ['item', 'op'],
   },
   BodyOperationRemove: {
     kinds: ['object'],
@@ -771,6 +801,7 @@ export const REQUIRED_SCHEMAS: {
       item: { ref: 'AnnotationBody' },
       op: { kinds: ['string'], enum: ['remove'] },
     },
+    held: ['item', 'op'],
   },
   BodyOperationReplace: {
     kinds: ['object'],
@@ -780,6 +811,7 @@ export const REQUIRED_SCHEMAS: {
       oldItem: { ref: 'AnnotationBody' },
       op: { kinds: ['string'], enum: ['replace'] },
     },
+    held: ['newItem', 'oldItem', 'op'],
   },
   BodyPurpose: {
     kinds: ['string'],
@@ -806,11 +838,13 @@ export const REQUIRED_SCHEMAS: {
       annotationId: { ref: 'AnnotationId' },
       resourceId: { ref: 'ResourceId' },
     },
+    held: ['annotationId', 'resourceId'],
   },
   BrowseAnnotationHistoryResult: {
     kinds: ['object'],
     required: ['response'],
     members: { response: { ref: 'GetAnnotationHistoryResponse' } },
+    held: ['response'],
   },
   BrowseAnnotationRequest: {
     kinds: ['object'],
@@ -819,11 +853,13 @@ export const REQUIRED_SCHEMAS: {
       annotationId: { ref: 'AnnotationId' },
       resourceId: { ref: 'ResourceId' },
     },
+    held: ['annotationId', 'resourceId'],
   },
   BrowseAnnotationResult: {
     kinds: ['object'],
     required: ['response'],
     members: { response: { ref: 'GetAnnotationResponse' } },
+    held: ['response'],
   },
   BrowseClickEvent: {
     kinds: ['object'],
@@ -832,6 +868,7 @@ export const REQUIRED_SCHEMAS: {
       anchorRect: { ref: 'AnchorRect' },
       annotationId: { ref: 'AnnotationId' },
     },
+    held: ['anchorRect', 'annotationId'],
   },
   BrowseDirectoryFailed: {
     kinds: ['object'],
@@ -841,6 +878,7 @@ export const REQUIRED_SCHEMAS: {
         kinds: ['object'],
         required: ['path'],
         members: { path: { kinds: ['string'] } },
+        held: ['path'],
       },
     ],
   },
@@ -851,11 +889,13 @@ export const REQUIRED_SCHEMAS: {
       path: { kinds: ['string'] },
       sort: { kinds: ['string'], enum: ['name', 'mtime', 'annotationCount'] },
     },
+    held: ['path', 'sort'],
   },
   BrowseDirectoryResult: {
     kinds: ['object'],
     required: ['response'],
     members: { response: { ref: 'BrowseDirectoryResultResponse' } },
+    held: ['response'],
   },
   BrowseDirectoryResultResponse: {
     kinds: ['object'],
@@ -877,19 +917,23 @@ export const REQUIRED_SCHEMAS: {
         members: {
           engines: { kinds: ['array'], items: { ref: 'EngineEntry' } },
         },
+        held: ['engines'],
       },
     },
+    held: ['response'],
   },
   BrowseEntityTypeClickedEvent: {
     kinds: ['object'],
     required: ['entityType'],
     members: { entityType: { kinds: ['string'] } },
+    held: ['entityType'],
   },
   BrowseEntityTypesRequest: { kinds: ['object'] },
   BrowseEntityTypesResult: {
     kinds: ['object'],
     required: ['response'],
     members: { response: { ref: 'GetEntityTypesResponse' } },
+    held: ['response'],
   },
   BrowseEventsRequest: {
     kinds: ['object'],
@@ -900,27 +944,32 @@ export const REQUIRED_SCHEMAS: {
       type: { kinds: ['string'] },
       userId: { ref: 'UserId' },
     },
+    held: ['limit', 'resourceId', 'type', 'userId'],
   },
   BrowseEventsResult: {
     kinds: ['object'],
     required: ['response'],
     members: { response: { ref: 'GetEventsResponse' } },
+    held: ['response'],
   },
   BrowseExternalNavigateEvent: {
     kinds: ['object'],
     required: ['url'],
     members: { resourceId: { ref: 'ResourceId' }, url: { kinds: ['string'] } },
+    held: ['resourceId', 'url'],
   },
   BrowseKbRequest: { kinds: ['object'] },
   BrowseKbResult: {
     kinds: ['object'],
     required: ['response'],
     members: { response: { ref: 'KbDescription' } },
+    held: ['response'],
   },
   BrowseLinkClickedEvent: {
     kinds: ['object'],
     required: ['href'],
     members: { href: { kinds: ['string'] }, label: { kinds: ['string'] } },
+    held: ['href', 'label'],
   },
   BrowsePanelOpenEvent: {
     kinds: ['object'],
@@ -931,11 +980,13 @@ export const REQUIRED_SCHEMAS: {
       panel: { kinds: ['string'] },
       scrollToAnnotationId: { ref: 'AnnotationId' },
     },
+    held: ['anchorRect', 'motivation', 'panel', 'scrollToAnnotationId'],
   },
   BrowsePanelToggleEvent: {
     kinds: ['object'],
     required: ['panel'],
     members: { panel: { kinds: ['string'] } },
+    held: ['panel'],
   },
   BrowseProfilesRequest: {
     kinds: ['object'],
@@ -963,16 +1014,19 @@ export const REQUIRED_SCHEMAS: {
         closed: ['profiles'],
       },
     },
+    held: ['response'],
   },
   BrowseResourceCloseEvent: {
     kinds: ['object'],
     required: ['resourceId'],
     members: { resourceId: { ref: 'ResourceId' } },
+    held: ['resourceId'],
   },
   BrowseResourceOpenEvent: {
     kinds: ['object'],
     required: ['resourceId'],
     members: { resourceId: { ref: 'ResourceId' } },
+    held: ['resourceId'],
   },
   BrowseResourceReorderEvent: {
     kinds: ['object'],
@@ -981,11 +1035,13 @@ export const REQUIRED_SCHEMAS: {
       newIndex: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
       oldIndex: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
     },
+    held: ['newIndex', 'oldIndex'],
   },
   BrowseResourceRequest: {
     kinds: ['object'],
     required: ['resourceId'],
     members: { resourceId: { ref: 'ResourceId' } },
+    held: ['resourceId'],
   },
   BrowseResourceResult: {
     kinds: ['object'],
@@ -1005,11 +1061,13 @@ export const REQUIRED_SCHEMAS: {
         closed: ['lastSequence', 'resource'],
       },
     },
+    held: ['response'],
   },
   BrowseResourceViewedEvent: {
     kinds: ['object'],
     required: ['resourceId'],
     members: { resourceId: { ref: 'ResourceId' } },
+    held: ['resourceId'],
   },
   BrowseResourcesRequest: {
     kinds: ['object'],
@@ -1019,22 +1077,26 @@ export const REQUIRED_SCHEMAS: {
       limit: { kinds: ['integer'], minimum: 1, maximum: 9007199254740991 },
       offset: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
     },
+    held: ['archived', 'entityType', 'limit', 'offset'],
   },
   BrowseResourcesResult: {
     kinds: ['object'],
     required: ['response'],
     members: { response: { ref: 'ListResourcesResponse' } },
+    held: ['response'],
   },
   BrowseRouterPushEvent: {
     kinds: ['object'],
     required: ['path'],
     members: { path: { kinds: ['string'] }, reason: { kinds: ['string'] } },
+    held: ['path', 'reason'],
   },
   BrowseTagSchemasRequest: { kinds: ['object'] },
   BrowseTagSchemasResult: {
     kinds: ['object'],
     required: ['response'],
     members: { response: { ref: 'GetTagSchemasResponse' } },
+    held: ['response'],
   },
   Browser: {
     kinds: ['object'],
@@ -1065,6 +1127,7 @@ export const REQUIRED_SCHEMAS: {
         maximum: 9007199254740991,
       },
     },
+    held: ['subscribers'],
   },
   BusEmitRequest: {
     kinds: ['object'],
@@ -1076,6 +1139,7 @@ export const REQUIRED_SCHEMAS: {
       payload: { kinds: ['object'] },
       scope: { ref: 'ResourceId' },
     },
+    held: ['channel', 'clientId', 'correlationId', 'payload', 'scope'],
   },
   BusEventMessage: {
     kinds: ['object'],
@@ -2453,6 +2517,7 @@ export const REQUIRED_SCHEMAS: {
       client_secret: { kinds: ['string'] },
       grant_type: { kinds: ['string'], enum: ['client_credentials'] },
     },
+    held: ['client_id', 'client_secret', 'grant_type'],
   },
   ClientTesting: {
     kinds: ['object'],
@@ -2668,6 +2733,7 @@ export const REQUIRED_SCHEMAS: {
       resource: { ref: 'ResourceDescriptor' },
       token: { kinds: ['string'] },
     },
+    held: ['expiresAt', 'resource', 'token'],
   },
   CodespaceRoot: {
     kinds: ['object'],
@@ -2719,6 +2785,7 @@ export const REQUIRED_SCHEMAS: {
       details: { kinds: ['string'] },
       message: { kinds: ['string'] },
     },
+    held: ['code', 'details', 'message'],
   },
   CommentingJobParams: {
     kinds: ['object'],
@@ -3731,6 +3798,7 @@ export const REQUIRED_SCHEMAS: {
           before: { kinds: ['string'] },
           selected: { kinds: ['string'] },
         },
+        held: ['after', 'before', 'selected'],
       },
       relevantFields: {
         kinds: ['object'],
@@ -3744,6 +3812,7 @@ export const REQUIRED_SCHEMAS: {
       },
       summary: { kinds: ['string'] },
     },
+    held: ['context', 'relevantFields', 'summary'],
   },
   ControlCli: {
     kinds: ['object'],
@@ -4073,6 +4142,7 @@ export const REQUIRED_SCHEMAS: {
       motivation: { ref: 'Motivation' },
       target: { ref: 'AnnotationTarget' },
     },
+    held: ['body', 'motivation', 'target'],
   },
   CreateFromTokenOptions: {
     kinds: ['object'],
@@ -4089,6 +4159,7 @@ export const REQUIRED_SCHEMAS: {
     kinds: ['object'],
     required: ['resourceId'],
     members: { resourceId: { ref: 'ResourceId' } },
+    held: ['resourceId'],
   },
   CursorsPath: { kinds: ['string'], minLength: 1 },
   DelegationFailureCode: {
@@ -4171,6 +4242,7 @@ export const REQUIRED_SCHEMAS: {
       repo: { kinds: ['string'] },
       siteName: { kinds: ['string'] },
     },
+    held: ['did', 'host', 'managedBy', 'placement', 'port', 'repo', 'siteName'],
   },
   DiscoveryAbsent: {
     kinds: ['object'],
@@ -4219,6 +4291,7 @@ export const REQUIRED_SCHEMAS: {
         maximum: 9007199254740991,
       },
     },
+    held: ['kbs', 'version'],
   },
   DiscoveryManaged: {
     kinds: ['object'],
@@ -4409,18 +4482,24 @@ export const REQUIRED_SCHEMAS: {
     kinds: ['object'],
     allOf: [
       { ref: 'StoredEventResponse' },
-      { kinds: ['object'], members: { annotation: { ref: 'Annotation' } } },
+      {
+        kinds: ['object'],
+        members: { annotation: { ref: 'Annotation' } },
+        held: ['annotation'],
+      },
     ],
   },
   EntityTagChangedPayload: {
     kinds: ['object'],
     required: ['entityType'],
     members: { entityType: { kinds: ['string'] } },
+    held: ['entityType'],
   },
   EntityTypeAddedPayload: {
     kinds: ['object'],
     required: ['entityType'],
     members: { entityType: { kinds: ['string'] } },
+    held: ['entityType'],
   },
   EntityTypesProjection: {
     kinds: ['object'],
@@ -4508,6 +4587,7 @@ export const REQUIRED_SCHEMAS: {
       error: { kinds: ['string'] },
       hint: { kinds: ['string'] },
     },
+    held: ['code', 'details', 'error', 'hint'],
   },
   ErrorsCodes: {
     kinds: ['object'],
@@ -5384,6 +5464,7 @@ export const REQUIRED_SCHEMAS: {
         maximum: 9007199254740991,
       },
     },
+    held: ['sequenceNumber'],
   },
   Expected: {
     kinds: ['object'],
@@ -5412,6 +5493,7 @@ export const REQUIRED_SCHEMAS: {
             },
           },
         },
+        held: ['kind', 'method', 'ocrConfidence', 'pdfClass', 'unreadPages'],
       },
     ],
   },
@@ -5422,6 +5504,7 @@ export const REQUIRED_SCHEMAS: {
       declined: { ref: 'ExtractionDeclinedReason' },
       kind: { kinds: ['string'], enum: ['declined'] },
     },
+    held: ['declined', 'kind'],
   },
   ExtractionDeclinedReason: {
     kinds: ['string'],
@@ -5544,16 +5627,19 @@ export const REQUIRED_SCHEMAS: {
       type: { kinds: ['string'], enum: ['FragmentSelector'] },
       value: { kinds: ['string'] },
     },
+    held: ['conformsTo', 'type', 'value'],
   },
   FrameAddEntityTypeCommand: {
     kinds: ['object'],
     required: ['tag'],
     members: { _userId: { ref: 'UserId' }, tag: { kinds: ['string'] } },
+    held: ['_userId', 'tag'],
   },
   FrameAddTagSchemaCommand: {
     kinds: ['object'],
     required: ['schema'],
     members: { _userId: { ref: 'UserId' }, schema: { ref: 'TagSchema' } },
+    held: ['_userId', 'schema'],
   },
   FrameRefusal: {
     kinds: ['object'],
@@ -5686,6 +5772,7 @@ export const REQUIRED_SCHEMAS: {
       annotationId: { ref: 'AnnotationId' },
       response: { ref: 'GatheredContext' },
     },
+    held: ['annotationId', 'response'],
   },
   GatherAnnotationOptions: {
     kinds: ['object'],
@@ -5694,6 +5781,7 @@ export const REQUIRED_SCHEMAS: {
       includeSourceContext: { kinds: ['boolean'] },
       includeTargetContext: { kinds: ['boolean'] },
     },
+    held: ['contextWindow', 'includeSourceContext', 'includeTargetContext'],
   },
   GatherAnnotationRequest: {
     kinds: ['object'],
@@ -5703,6 +5791,7 @@ export const REQUIRED_SCHEMAS: {
       options: { ref: 'GatherAnnotationOptions' },
       resourceId: { ref: 'ResourceId' },
     },
+    held: ['annotationId', 'options', 'resourceId'],
   },
   GatherFailed: {
     kinds: ['object'],
@@ -5712,6 +5801,7 @@ export const REQUIRED_SCHEMAS: {
         kinds: ['object'],
         required: ['annotationId'],
         members: { annotationId: { ref: 'AnnotationId' } },
+        held: ['annotationId'],
       },
     ],
   },
@@ -5722,11 +5812,13 @@ export const REQUIRED_SCHEMAS: {
       motivation: { ref: 'Motivation' },
       resourceId: { ref: 'ResourceId' },
     },
+    held: ['motivation', 'resourceId'],
   },
   GatherReferencedByResult: {
     kinds: ['object'],
     required: ['response'],
     members: { response: { ref: 'GetReferencedByResponse' } },
+    held: ['response'],
   },
   GatherResourceComplete: {
     kinds: ['object'],
@@ -5735,6 +5827,7 @@ export const REQUIRED_SCHEMAS: {
       resourceId: { ref: 'ResourceId' },
       response: { ref: 'GatheredContext' },
     },
+    held: ['resourceId', 'response'],
   },
   GatherResourceFailed: {
     kinds: ['object'],
@@ -5744,6 +5837,7 @@ export const REQUIRED_SCHEMAS: {
         kinds: ['object'],
         required: ['resourceId'],
         members: { resourceId: { ref: 'ResourceId' } },
+        held: ['resourceId'],
       },
     ],
   },
@@ -5771,6 +5865,7 @@ export const REQUIRED_SCHEMAS: {
       options: { ref: 'GatherResourceRequestOptions' },
       resourceId: { ref: 'ResourceId' },
     },
+    held: ['options', 'resourceId'],
   },
   GatherResourceRequestOptions: {
     kinds: ['object'],
@@ -5782,6 +5877,13 @@ export const REQUIRED_SCHEMAS: {
       includeSummary: { kinds: ['boolean'] },
       maxResources: { kinds: ['integer'], minimum: 1, maximum: 200 },
     },
+    held: [
+      'depth',
+      'excludeEntityTypes',
+      'includeContent',
+      'includeSummary',
+      'maxResources',
+    ],
   },
   GatherSummaryRequest: {
     kinds: ['object'],
@@ -5790,6 +5892,7 @@ export const REQUIRED_SCHEMAS: {
       annotationId: { ref: 'AnnotationId' },
       resourceId: { ref: 'ResourceId' },
     },
+    held: ['annotationId', 'resourceId'],
   },
   GatheredContext: {
     kinds: ['object'],
@@ -5812,6 +5915,7 @@ export const REQUIRED_SCHEMAS: {
                   before: { kinds: ['string'] },
                   text: { kinds: ['string'] },
                 },
+                held: ['after', 'before', 'text'],
               },
               sourceResource: { ref: 'ResourceDescriptor' },
               targetContext: {
@@ -5821,10 +5925,20 @@ export const REQUIRED_SCHEMAS: {
                   content: { kinds: ['string'] },
                   summary: { kinds: ['string'] },
                 },
+                held: ['content', 'summary'],
               },
               targetResource: { ref: 'ResourceDescriptor' },
               userHint: { kinds: ['string'] },
             },
+            held: [
+              'annotation',
+              'kind',
+              'selected',
+              'sourceResource',
+              'targetContext',
+              'targetResource',
+              'userHint',
+            ],
           },
           {
             kinds: ['object'],
@@ -5836,6 +5950,7 @@ export const REQUIRED_SCHEMAS: {
                   main: { kinds: ['string'] },
                   related: { kinds: ['object'], values: { kinds: ['string'] } },
                 },
+                held: ['main', 'related'],
               },
               kind: { kinds: ['string'], enum: ['resource'] },
               resource: { ref: 'ResourceDescriptor' },
@@ -5845,6 +5960,13 @@ export const REQUIRED_SCHEMAS: {
               },
               summary: { kinds: ['string'] },
             },
+            held: [
+              'content',
+              'kind',
+              'resource',
+              'suggestedReferences',
+              'summary',
+            ],
           },
         ],
       },
@@ -5865,6 +5987,12 @@ export const REQUIRED_SCHEMAS: {
           language: { kinds: ['string'] },
           resourceType: { kinds: ['string'] },
         },
+        held: [
+          'entityTypeFrequencies',
+          'entityTypes',
+          'language',
+          'resourceType',
+        ],
       },
       semanticContext: {
         kinds: ['object'],
@@ -5876,8 +6004,16 @@ export const REQUIRED_SCHEMAS: {
           },
           similar: { kinds: ['array'], items: { ref: 'SemanticMatch' } },
         },
+        held: ['excludedEntityTypes', 'similar'],
       },
     },
+    held: [
+      'focus',
+      'graph',
+      'inferredRelationshipSummary',
+      'metadata',
+      'semanticContext',
+    ],
   },
   GenerationJobParams: {
     kinds: ['object'],
@@ -5887,6 +6023,7 @@ export const REQUIRED_SCHEMAS: {
         kinds: ['object'],
         required: ['context'],
         members: { context: { ref: 'GatheredContext' } },
+        held: ['context'],
       },
     ],
   },
@@ -5907,6 +6044,20 @@ export const REQUIRED_SCHEMAS: {
       temperature: { kinds: ['number'] },
       title: { kinds: ['string'], minLength: 1 },
     },
+    held: [
+      'cite',
+      'entityTypes',
+      'language',
+      'maxTokens',
+      'outputMediaType',
+      'prompt',
+      'sourceLanguage',
+      'storageUri',
+      'structure',
+      'task',
+      'temperature',
+      'title',
+    ],
   },
   GetAnnotationHistoryResponse: {
     kinds: ['object'],
@@ -5917,6 +6068,7 @@ export const REQUIRED_SCHEMAS: {
       resourceId: { ref: 'ResourceId' },
       total: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
     },
+    held: ['annotationId', 'events', 'resourceId', 'total'],
   },
   GetAnnotationResponse: {
     kinds: ['object'],
@@ -5932,6 +6084,7 @@ export const REQUIRED_SCHEMAS: {
         oneOf: [{ kinds: ['null'] }, { ref: 'ResourceDescriptor' }],
       },
     },
+    held: ['annotation', 'resolvedResource', 'resource'],
   },
   GetAnnotationsResponse: {
     kinds: ['object'],
@@ -5941,6 +6094,7 @@ export const REQUIRED_SCHEMAS: {
       motivation: { ref: 'Motivation' },
       total: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
     },
+    held: ['annotations', 'motivation', 'total'],
   },
   GetEntityTypesResponse: {
     kinds: ['object'],
@@ -5948,6 +6102,7 @@ export const REQUIRED_SCHEMAS: {
     members: {
       entityTypes: { kinds: ['array'], items: { kinds: ['string'] } },
     },
+    held: ['entityTypes'],
   },
   GetEventsResponse: {
     kinds: ['object'],
@@ -5957,6 +6112,7 @@ export const REQUIRED_SCHEMAS: {
       resourceId: { ref: 'ResourceId' },
       total: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
     },
+    held: ['events', 'resourceId', 'total'],
   },
   GetReferencedByResponse: {
     kinds: ['object'],
@@ -5967,6 +6123,7 @@ export const REQUIRED_SCHEMAS: {
         items: { ref: 'GetReferencedByResponseReferencedByItem' },
       },
     },
+    held: ['referencedBy'],
   },
   GetReferencedByResponseReferencedByItem: {
     kinds: ['object'],
@@ -5982,11 +6139,14 @@ export const REQUIRED_SCHEMAS: {
             kinds: ['object'],
             required: ['exact'],
             members: { exact: { kinds: ['string'] } },
+            held: ['exact'],
           },
           source: { ref: 'ResourceId' },
         },
+        held: ['selector', 'source'],
       },
     },
+    held: ['id', 'resourceName', 'target'],
   },
   GetResourceByTokenResponse: {
     kinds: ['object'],
@@ -5995,6 +6155,7 @@ export const REQUIRED_SCHEMAS: {
       expiresAt: { kinds: ['string'] },
       sourceResource: { ref: 'ResourceDescriptor' },
     },
+    held: ['expiresAt', 'sourceResource'],
   },
   GetResourceResponse: {
     kinds: ['object'],
@@ -6003,11 +6164,13 @@ export const REQUIRED_SCHEMAS: {
       annotations: { kinds: ['array'], items: { ref: 'Annotation' } },
       resource: { ref: 'ResourceDescriptor' },
     },
+    held: ['annotations', 'resource'],
   },
   GetTagSchemasResponse: {
     kinds: ['object'],
     required: ['tagSchemas'],
     members: { tagSchemas: { kinds: ['array'], items: { ref: 'TagSchema' } } },
+    held: ['tagSchemas'],
   },
   GraphAnnotationNode: {
     kinds: ['object'],
@@ -6020,6 +6183,7 @@ export const REQUIRED_SCHEMAS: {
       metadata: { kinds: ['object'] },
       type: { kinds: ['string'], enum: ['annotation'] },
     },
+    held: ['annotation', 'entityTypes', 'id', 'label', 'metadata', 'type'],
   },
   GraphConfig: {
     kinds: ['object'],
@@ -6044,6 +6208,7 @@ export const REQUIRED_SCHEMAS: {
       metadata: { kinds: ['object'] },
       type: { kinds: ['string'], enum: ['resource'] },
     },
+    held: ['entityTypes', 'id', 'label', 'metadata', 'type'],
   },
   HealthResponse: {
     kinds: ['object'],
@@ -6054,6 +6219,7 @@ export const REQUIRED_SCHEMAS: {
       timestamp: { kinds: ['string'] },
       version: { kinds: ['string'] },
     },
+    held: ['message', 'status', 'timestamp', 'version'],
   },
   HeldJobRecord: {
     kinds: ['object'],
@@ -6152,6 +6318,7 @@ export const REQUIRED_SCHEMAS: {
       port: { kinds: ['integer'], minimum: 1, maximum: 65535 },
       protocol: { kinds: ['string'], enum: ['http', 'https'] },
     },
+    held: ['host', 'kind', 'port', 'protocol'],
   },
   HttpStatus: { kinds: ['integer'], minimum: 100, maximum: 599 },
   IdentifiersKinds: {
@@ -6376,10 +6543,12 @@ export const REQUIRED_SCHEMAS: {
         kinds: ['object'],
         required: ['password'],
         members: { generatePassword: { kinds: ['boolean'], enum: [false] } },
+        held: ['generatePassword'],
       },
       {
         kinds: ['object'],
         members: { generatePassword: { kinds: ['boolean'], enum: [true] } },
+        held: ['generatePassword'],
         notAll: [['password']],
       },
     ],
@@ -6451,6 +6620,7 @@ export const REQUIRED_SCHEMAS: {
         maximum: 9007199254740991,
       },
     },
+    held: ['acceptsTemperature', 'contextTokens', 'maxOutputTokens'],
   },
   InferenceLimitsRequest: { kinds: ['object'] },
   InferenceLimitsResult: {
@@ -6463,8 +6633,10 @@ export const REQUIRED_SCHEMAS: {
         members: {
           limits: { kinds: ['array'], items: { ref: 'EngineLimits' } },
         },
+        held: ['limits'],
       },
     },
+    held: ['response'],
   },
   InferenceProvider: {
     kinds: ['string'],
@@ -6610,6 +6782,7 @@ export const REQUIRED_SCHEMAS: {
       requester: { ref: 'UserId' },
       resourceId: { ref: 'ResourceId' },
     },
+    held: ['_userId', 'holder', 'jobId', 'jobType', 'requester', 'resourceId'],
   },
   JobAssignedPayload: {
     kinds: ['object'],
@@ -6621,6 +6794,7 @@ export const REQUIRED_SCHEMAS: {
       requester: { ref: 'UserId' },
       resourceId: { ref: 'ResourceId' },
     },
+    held: ['holder', 'jobId', 'jobType', 'requester', 'resourceId'],
   },
   JobCancelCommand: {
     kinds: ['object'],
@@ -6634,16 +6808,27 @@ export const REQUIRED_SCHEMAS: {
       resourceId: { ref: 'ResourceId' },
       unitCursors: { kinds: ['object'], values: { ref: 'UnitCursor' } },
     },
+    held: [
+      '_userId',
+      'annotationId',
+      'completedUnits',
+      'jobId',
+      'jobType',
+      'resourceId',
+      'unitCursors',
+    ],
   },
   JobCancelRequest: {
     kinds: ['object'],
     required: ['jobId'],
     members: { jobId: { ref: 'JobId' } },
+    held: ['jobId'],
   },
   JobCancelResult: {
     kinds: ['object'],
     required: ['cancelled'],
     members: { cancelled: { kinds: ['boolean'] } },
+    held: ['cancelled'],
   },
   JobCancelled: {
     kinds: ['object'],
@@ -6675,6 +6860,7 @@ export const REQUIRED_SCHEMAS: {
       jobId: { ref: 'JobId' },
       unitCursors: { kinds: ['object'], values: { ref: 'UnitCursor' } },
     },
+    held: ['_userId', 'completedUnits', 'jobId', 'unitCursors'],
   },
   JobClaimCommand: {
     kinds: ['object'],
@@ -6684,6 +6870,7 @@ export const REQUIRED_SCHEMAS: {
       _userId: { ref: 'UserId' },
       accepts: { kinds: ['array'], minItems: 1, items: { ref: 'JobFilter' } },
     },
+    held: ['_roles', '_userId', 'accepts'],
   },
   JobClaimedResult: {
     kinds: ['object'],
@@ -6741,6 +6928,18 @@ export const REQUIRED_SCHEMAS: {
       resultResourceId: { ref: 'ResourceId' },
       totalSteps: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
     },
+    held: [
+      'annotationId',
+      'annotationUri',
+      'attempt',
+      'durability',
+      'foundCount',
+      'jobId',
+      'jobType',
+      'result',
+      'resultResourceId',
+      'totalSteps',
+    ],
   },
   JobCreateCommand: {
     kinds: ['object'],
@@ -6751,11 +6950,13 @@ export const REQUIRED_SCHEMAS: {
     kinds: ['object'],
     required: ['response'],
     members: { response: { ref: 'JobCreatedResultResponse' } },
+    held: ['response'],
   },
   JobCreatedResultResponse: {
     kinds: ['object'],
     required: ['jobId'],
     members: { jobId: { ref: 'JobId' } },
+    held: ['jobId'],
   },
   JobDeclined: {
     kinds: ['object'],
@@ -6887,6 +7088,20 @@ export const REQUIRED_SCHEMAS: {
       unitCursors: { kinds: ['object'], values: { ref: 'UnitCursor' } },
       willRetry: { kinds: ['boolean'] },
     },
+    held: [
+      '_userId',
+      'annotationId',
+      'attempt',
+      'completedUnits',
+      'durability',
+      'error',
+      'failureClass',
+      'jobId',
+      'jobType',
+      'resourceId',
+      'unitCursors',
+      'willRetry',
+    ],
   },
   JobFailed: {
     kinds: ['object'],
@@ -6923,6 +7138,16 @@ export const REQUIRED_SCHEMAS: {
       jobType: { ref: 'JobType' },
       willRetry: { kinds: ['boolean'] },
     },
+    held: [
+      'annotationId',
+      'attempt',
+      'durability',
+      'error',
+      'failureClass',
+      'jobId',
+      'jobType',
+      'willRetry',
+    ],
   },
   JobFailure: {
     kinds: ['object'],
@@ -7045,9 +7270,11 @@ export const REQUIRED_SCHEMAS: {
                   maximum: 9007199254740991,
                 },
               },
+              held: ['counted', 'found', 'pieces'],
             },
             value: { kinds: ['string'] },
           },
+          held: ['foundCount', 'persistedCount', 'underReported', 'value'],
         },
       },
       current: {
@@ -7057,6 +7284,7 @@ export const REQUIRED_SCHEMAS: {
           kind: { kinds: ['string'], enum: ['entity-type', 'category'] },
           value: { kinds: ['string'] },
         },
+        held: ['kind', 'value'],
       },
       entitiesEmitted: {
         kinds: ['integer'],
@@ -7088,20 +7316,36 @@ export const REQUIRED_SCHEMAS: {
             },
             value: { kinds: ['string'] },
           },
+          held: ['label', 'value'],
         },
       },
       total: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
     },
+    held: [
+      'annotationId',
+      'completedItems',
+      'current',
+      'entitiesEmitted',
+      'entitiesExpected',
+      'entitiesFound',
+      'message',
+      'percentage',
+      'processed',
+      'requestParams',
+      'total',
+    ],
   },
   JobProgressAnalyzing: {
     kinds: ['object'],
     required: ['code'],
     members: { code: { kinds: ['string'], enum: ['analyzing'] } },
+    held: ['code'],
   },
   JobProgressAnalyzingTags: {
     kinds: ['object'],
     required: ['code'],
     members: { code: { kinds: ['string'], enum: ['analyzing-tags'] } },
+    held: ['code'],
   },
   JobProgressCompleteCreated: {
     kinds: ['object'],
@@ -7111,6 +7355,7 @@ export const REQUIRED_SCHEMAS: {
       count: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
       motivation: { ref: 'Motivation' },
     },
+    held: ['code', 'count', 'motivation'],
   },
   JobProgressCompleteGenerated: {
     kinds: ['object'],
@@ -7119,6 +7364,7 @@ export const REQUIRED_SCHEMAS: {
       code: { kinds: ['string'], enum: ['complete-generated'] },
       truncated: { kinds: ['boolean'] },
     },
+    held: ['code', 'truncated'],
   },
   JobProgressCreatingAnnotations: {
     kinds: ['object'],
@@ -7127,11 +7373,13 @@ export const REQUIRED_SCHEMAS: {
       code: { kinds: ['string'], enum: ['creating-annotations'] },
       count: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
     },
+    held: ['code', 'count'],
   },
   JobProgressCreatingResource: {
     kinds: ['object'],
     required: ['code'],
     members: { code: { kinds: ['string'], enum: ['creating-resource'] } },
+    held: ['code'],
   },
   JobProgressCreatingTagAnnotations: {
     kinds: ['object'],
@@ -7140,6 +7388,7 @@ export const REQUIRED_SCHEMAS: {
       code: { kinds: ['string'], enum: ['creating-tag-annotations'] },
       count: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
     },
+    held: ['code', 'count'],
   },
   JobProgressDetectingEntities: {
     kinds: ['object'],
@@ -7148,16 +7397,19 @@ export const REQUIRED_SCHEMAS: {
       code: { kinds: ['string'], enum: ['detecting-entities'] },
       entityType: { kinds: ['string'] },
     },
+    held: ['code', 'entityType'],
   },
   JobProgressGeneratingResource: {
     kinds: ['object'],
     required: ['code'],
     members: { code: { kinds: ['string'], enum: ['generating-resource'] } },
+    held: ['code'],
   },
   JobProgressLoading: {
     kinds: ['object'],
     required: ['code'],
     members: { code: { kinds: ['string'], enum: ['loading'] } },
+    held: ['code'],
   },
   JobProgressMessage: {
     kinds: ['object'],
@@ -7221,6 +7473,16 @@ export const REQUIRED_SCHEMAS: {
       progress: { ref: 'JobProgress' },
       resourceId: { ref: 'ResourceId' },
     },
+    held: [
+      '_userId',
+      'annotationId',
+      'attempt',
+      'jobId',
+      'jobType',
+      'percentage',
+      'progress',
+      'resourceId',
+    ],
   },
   JobResult: {
     kinds: ['object'],
@@ -7253,6 +7515,14 @@ export const REQUIRED_SCHEMAS: {
       jobType: { ref: 'JobType' },
       resourceId: { ref: 'ResourceId' },
     },
+    held: [
+      '_userId',
+      'annotationId',
+      'attempt',
+      'jobId',
+      'jobType',
+      'resourceId',
+    ],
   },
   JobStartedPayload: {
     kinds: ['object'],
@@ -7263,11 +7533,13 @@ export const REQUIRED_SCHEMAS: {
       jobType: { ref: 'JobType' },
       totalSteps: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
     },
+    held: ['annotationId', 'jobId', 'jobType', 'totalSteps'],
   },
   JobStatusRequest: {
     kinds: ['object'],
     required: ['jobId'],
     members: { jobId: { ref: 'JobId' } },
+    held: ['jobId'],
   },
   JobStatusResponse: {
     kinds: ['object'],
@@ -7288,11 +7560,25 @@ export const REQUIRED_SCHEMAS: {
       type: { ref: 'JobType' },
       userId: { ref: 'UserId' },
     },
+    held: [
+      'completedAt',
+      'created',
+      'error',
+      'failureClass',
+      'jobId',
+      'progress',
+      'result',
+      'startedAt',
+      'status',
+      'type',
+      'userId',
+    ],
   },
   JobStatusResult: {
     kinds: ['object'],
     required: ['response'],
     members: { response: { ref: 'JobStatusResponse' } },
+    held: ['response'],
   },
   JobStoredProgress: {
     kinds: ['object'],
@@ -7311,6 +7597,7 @@ export const REQUIRED_SCHEMAS: {
       gitBranch: { kinds: ['string'] },
       name: { kinds: ['string'] },
     },
+    held: ['domain', 'gitBranch', 'name'],
   },
   KbDid: {
     kinds: ['string'],
@@ -7390,6 +7677,7 @@ export const REQUIRED_SCHEMAS: {
     kinds: ['object'],
     required: ['at'],
     members: { at: { kinds: ['string'] }, gitBranch: { kinds: ['string'] } },
+    held: ['at', 'gitBranch'],
   },
   KbReadKind: {
     kinds: ['string'],
@@ -7454,6 +7742,7 @@ export const REQUIRED_SCHEMAS: {
       id: { kinds: ['string'] },
       label: { kinds: ['string'] },
     },
+    held: ['endpoint', 'id', 'label'],
   },
   KnowledgeBase: {
     kinds: ['object'],
@@ -7529,6 +7818,7 @@ export const REQUIRED_SCHEMAS: {
             target: { kinds: ['string'] },
             type: { kinds: ['string'] },
           },
+          held: ['bidirectional', 'metadata', 'source', 'target', 'type'],
         },
       },
       nodes: {
@@ -7544,6 +7834,7 @@ export const REQUIRED_SCHEMAS: {
       },
       truncated: { kinds: ['boolean'] },
     },
+    held: ['edges', 'nodes', 'truncated'],
   },
   KnowledgeIndex: {
     kinds: ['object'],
@@ -7890,6 +8181,7 @@ export const REQUIRED_SCHEMAS: {
             ],
           },
         },
+        held: ['code'],
       },
     ],
   },
@@ -7924,6 +8216,7 @@ export const REQUIRED_SCHEMAS: {
       resources: { kinds: ['array'], items: { ref: 'ResourceDescriptor' } },
       total: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
     },
+    held: ['limit', 'offset', 'resources', 'total'],
   },
   LocalEndpoint: {
     kinds: ['object'],
@@ -7932,6 +8225,7 @@ export const REQUIRED_SCHEMAS: {
       kbId: { kinds: ['string'] },
       kind: { kinds: ['string'], enum: ['local'] },
     },
+    held: ['kbId', 'kind'],
   },
   LocalRoot: {
     kinds: ['object'],
@@ -8017,6 +8311,7 @@ export const REQUIRED_SCHEMAS: {
       resourceId: { ref: 'ResourceId' },
       storageUri: { kinds: ['string'] },
     },
+    held: ['_userId', 'keepFile', 'resourceId', 'storageUri'],
   },
   MarkCommitCommand: {
     kinds: ['object'],
@@ -8028,6 +8323,7 @@ export const REQUIRED_SCHEMAS: {
       jobId: { ref: 'JobId' },
       resourceId: { ref: 'ResourceId' },
     },
+    held: ['_roles', '_userId', 'annotations', 'jobId', 'resourceId'],
   },
   MarkCommitOk: {
     kinds: ['object'],
@@ -8044,18 +8340,22 @@ export const REQUIRED_SCHEMAS: {
             maximum: 9007199254740991,
           },
         },
+        held: ['annotationIds', 'persisted'],
       },
     },
+    held: ['response'],
   },
   MarkCreateOk: {
     kinds: ['object'],
     required: ['response'],
     members: { response: { ref: 'MarkCreateOkResponse' } },
+    held: ['response'],
   },
   MarkCreateOkResponse: {
     kinds: ['object'],
     required: ['annotationId'],
     members: { annotationId: { ref: 'AnnotationId' } },
+    held: ['annotationId'],
   },
   MarkCreateRequest: {
     kinds: ['object'],
@@ -8064,6 +8364,7 @@ export const REQUIRED_SCHEMAS: {
       request: { ref: 'CreateAnnotationRequest' },
       resourceId: { ref: 'ResourceId' },
     },
+    held: ['request', 'resourceId'],
   },
   MarkDelegateTimeoutEvent: {
     kinds: ['object'],
@@ -8072,6 +8373,7 @@ export const REQUIRED_SCHEMAS: {
       motivation: { ref: 'Motivation' },
       resourceId: { ref: 'ResourceId' },
     },
+    held: ['motivation', 'resourceId'],
   },
   MarkDeleteCommand: {
     kinds: ['object'],
@@ -8081,6 +8383,7 @@ export const REQUIRED_SCHEMAS: {
       annotationId: { ref: 'AnnotationId' },
       resourceId: { ref: 'ResourceId' },
     },
+    held: ['_userId', 'annotationId', 'resourceId'],
   },
   MarkDeleteOk: {
     kinds: ['object'],
@@ -8090,8 +8393,10 @@ export const REQUIRED_SCHEMAS: {
         kinds: ['object'],
         required: ['annotationId'],
         members: { annotationId: { ref: 'AnnotationId' } },
+        held: ['annotationId'],
       },
     },
+    held: ['response'],
   },
   MarkJobCompleteCommand: {
     kinds: ['object'],
@@ -8105,6 +8410,15 @@ export const REQUIRED_SCHEMAS: {
       resourceId: { ref: 'ResourceId' },
       result: { ref: 'MarkJobResult' },
     },
+    held: [
+      '_userId',
+      'attempt',
+      'durability',
+      'jobId',
+      'jobType',
+      'resourceId',
+      'result',
+    ],
   },
   MarkJobCreateCommand: {
     kinds: ['object'],
@@ -8193,6 +8507,7 @@ export const REQUIRED_SCHEMAS: {
       resourceId: { ref: 'ResourceId' },
       userId: { ref: 'UserId' },
     },
+    held: ['jobId', 'jobType', 'params', 'resourceId', 'userId'],
   },
   MarkJobResult: {
     kinds: ['object'],
@@ -8206,6 +8521,7 @@ export const REQUIRED_SCHEMAS: {
       selector: { ref: 'AnnotationSelector' },
       source: { ref: 'ResourceId' },
     },
+    held: ['motivation', 'selector', 'source'],
   },
   MarkSubmitEvent: {
     kinds: ['object'],
@@ -8216,6 +8532,7 @@ export const REQUIRED_SCHEMAS: {
       selector: { ref: 'AnnotationSelector' },
       source: { ref: 'ResourceId' },
     },
+    held: ['body', 'motivation', 'selector', 'source'],
   },
   MarkUnarchiveCommand: {
     kinds: ['object'],
@@ -8225,6 +8542,7 @@ export const REQUIRED_SCHEMAS: {
       resourceId: { ref: 'ResourceId' },
       storageUri: { kinds: ['string'] },
     },
+    held: ['_userId', 'resourceId', 'storageUri'],
   },
   MarkUpdateBodyCommand: {
     kinds: ['object'],
@@ -8235,6 +8553,7 @@ export const REQUIRED_SCHEMAS: {
       operations: { kinds: ['array'], items: { ref: 'BodyOperation' } },
       resourceId: { ref: 'ResourceId' },
     },
+    held: ['_userId', 'annotationId', 'operations', 'resourceId'],
   },
   MarkUpdateEntityTypesCommand: {
     kinds: ['object'],
@@ -8245,6 +8564,7 @@ export const REQUIRED_SCHEMAS: {
       resourceId: { ref: 'ResourceId' },
       updatedEntityTypes: { kinds: ['array'], items: { kinds: ['string'] } },
     },
+    held: ['_userId', 'currentEntityTypes', 'resourceId', 'updatedEntityTypes'],
   },
   MatchQuality: {
     kinds: ['string'],
@@ -8260,6 +8580,7 @@ export const REQUIRED_SCHEMAS: {
       offset: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
       search: { kinds: ['string'] },
     },
+    held: ['archived', 'entityType', 'limit', 'offset', 'search'],
   },
   MatchResourcesResponse: {
     kinds: ['object'],
@@ -8271,11 +8592,13 @@ export const REQUIRED_SCHEMAS: {
       resources: { kinds: ['array'], items: { ref: 'ResourceDescriptor' } },
       total: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
     },
+    held: ['limit', 'matchKind', 'offset', 'resources', 'total'],
   },
   MatchResourcesResult: {
     kinds: ['object'],
     required: ['response'],
     members: { response: { ref: 'MatchResourcesResponse' } },
+    held: ['response'],
   },
   MatchSearchFailed: {
     kinds: ['object'],
@@ -8285,6 +8608,7 @@ export const REQUIRED_SCHEMAS: {
         kinds: ['object'],
         required: ['referenceId'],
         members: { referenceId: { ref: 'AnnotationId' } },
+        held: ['referenceId'],
       },
     ],
   },
@@ -8306,6 +8630,13 @@ export const REQUIRED_SCHEMAS: {
       resourceId: { ref: 'ResourceId' },
       useSemanticScoring: { kinds: ['boolean'] },
     },
+    held: [
+      'context',
+      'limit',
+      'referenceId',
+      'resourceId',
+      'useSemanticScoring',
+    ],
   },
   MatchSearchResult: {
     kinds: ['object'],
@@ -8314,16 +8645,19 @@ export const REQUIRED_SCHEMAS: {
       referenceId: { ref: 'AnnotationId' },
       response: { kinds: ['array'], items: { ref: 'ScoredResource' } },
     },
+    held: ['referenceId', 'response'],
   },
   MediaTokenRequest: {
     kinds: ['object'],
     required: ['resourceId'],
     members: { resourceId: { ref: 'ResourceId' } },
+    held: ['resourceId'],
   },
   MediaTokenResponse: {
     kinds: ['object'],
     required: ['token'],
     members: { token: { kinds: ['string'] } },
+    held: ['token'],
   },
   MediaTypesRegistry: {
     kinds: ['object'],
@@ -8713,6 +9047,7 @@ export const REQUIRED_SCHEMAS: {
       label: { kinds: ['string'] },
       lastRead: { ref: 'KbRead' },
     },
+    held: ['did', 'endpoint', 'label', 'lastRead'],
   },
   OcrConfidence: {
     kinds: ['object'],
@@ -8726,6 +9061,7 @@ export const REQUIRED_SCHEMAS: {
       mean: { kinds: ['number'] },
       totalWords: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
     },
+    held: ['lowConfidenceWords', 'mean', 'totalWords'],
   },
   OllamaEmbeddingConfig: {
     kinds: ['object'],
@@ -8769,6 +9105,7 @@ export const REQUIRED_SCHEMAS: {
       order: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
       storageUri: { kinds: ['string'] },
     },
+    held: ['id', 'mediaType', 'name', 'openedAt', 'order', 'storageUri'],
   },
   OperationName: {
     kinds: ['string'],
@@ -8842,6 +9179,7 @@ export const REQUIRED_SCHEMAS: {
       x: { kinds: ['number'] },
       y: { kinds: ['number'] },
     },
+    held: ['end', 'height', 'page', 'start', 'width', 'x', 'y'],
   },
   PendingAnnotation: {
     kinds: ['object'],
@@ -8868,6 +9206,7 @@ export const REQUIRED_SCHEMAS: {
           revocation: { kinds: ['string'] },
           token: { kinds: ['string'] },
         },
+        held: ['authorization', 'device', 'issuer', 'revocation', 'token'],
       },
       kbId: { kinds: ['string'] },
       redirectUri: { kinds: ['string'] },
@@ -8875,6 +9214,16 @@ export const REQUIRED_SCHEMAS: {
       target: { ref: 'HttpEndpoint' },
       verifier: { kinds: ['string'] },
     },
+    held: [
+      'expectedDid',
+      'expectedName',
+      'issuer',
+      'kbId',
+      'redirectUri',
+      'state',
+      'target',
+      'verifier',
+    ],
   },
   PermissionDenied: {
     kinds: ['object'],
@@ -8904,11 +9253,13 @@ export const REQUIRED_SCHEMAS: {
     kinds: ['object'],
     required: ['name'],
     members: { _userId: { ref: 'UserId' }, name: { kinds: ['string'] } },
+    held: ['_userId', 'name'],
   },
   PrincipalProfiledPayload: {
     kinds: ['object'],
     required: ['name'],
     members: { name: { kinds: ['string'] } },
+    held: ['name'],
   },
   PrincipalsRoles: {
     kinds: ['object'],
@@ -9251,6 +9602,7 @@ export const REQUIRED_SCHEMAS: {
     kinds: ['object'],
     required: ['representation'],
     members: { representation: { ref: 'Representation' } },
+    held: ['representation'],
   },
   RepresentationNotFound: {
     kinds: ['object'],
@@ -9262,6 +9614,7 @@ export const REQUIRED_SCHEMAS: {
         members: {
           code: { kinds: ['string'], enum: ['resource', 'representation'] },
         },
+        held: ['code'],
       },
     ],
   },
@@ -9269,6 +9622,7 @@ export const REQUIRED_SCHEMAS: {
     kinds: ['object'],
     required: ['checksum'],
     members: { checksum: { kinds: ['string'] } },
+    held: ['checksum'],
   },
   RequestFailureCode: {
     kinds: ['string'],
@@ -9311,6 +9665,7 @@ export const REQUIRED_SCHEMAS: {
   ResourceArchivedPayload: {
     kinds: ['object'],
     members: { reason: { kinds: ['string'] } },
+    held: ['reason'],
   },
   ResourceClonedPayload: {
     kinds: ['object'],
@@ -9331,6 +9686,18 @@ export const REQUIRED_SCHEMAS: {
       storageUri: { kinds: ['string'] },
       wasAttributedTo: { ref: 'OneOrMoreAgents' },
     },
+    held: [
+      'contentByteSize',
+      'contentChecksum',
+      'creator',
+      'entityTypes',
+      'format',
+      'language',
+      'name',
+      'parentResourceId',
+      'storageUri',
+      'wasAttributedTo',
+    ],
   },
   ResourceCreatedPayload: {
     kinds: ['object'],
@@ -9352,6 +9719,7 @@ export const REQUIRED_SCHEMAS: {
           annotationId: { ref: 'AnnotationId' },
           resourceId: { ref: 'ResourceId' },
         },
+        held: ['annotationId', 'resourceId'],
       },
       generationPrompt: { kinds: ['string'] },
       generator: { ref: 'OneOrMoreAgents' },
@@ -9362,6 +9730,22 @@ export const REQUIRED_SCHEMAS: {
       storageUri: { kinds: ['string'] },
       wasAttributedTo: { ref: 'OneOrMoreAgents' },
     },
+    held: [
+      'contentByteSize',
+      'contentChecksum',
+      'creator',
+      'entityTypes',
+      'format',
+      'generatedFrom',
+      'generationPrompt',
+      'generator',
+      'isDraft',
+      'jobId',
+      'language',
+      'name',
+      'storageUri',
+      'wasAttributedTo',
+    ],
   },
   ResourceDescriptor: {
     kinds: ['object'],
@@ -9441,6 +9825,7 @@ export const REQUIRED_SCHEMAS: {
       message: { kinds: ['string'] },
       resourceId: { ref: 'ResourceId' },
     },
+    held: ['message', 'resourceId'],
   },
   ResourceId: {
     kinds: ['string'],
@@ -9462,6 +9847,7 @@ export const REQUIRED_SCHEMAS: {
     kinds: ['object'],
     required: ['fromUri', 'toUri'],
     members: { fromUri: { kinds: ['string'] }, toUri: { kinds: ['string'] } },
+    held: ['fromUri', 'toUri'],
   },
   ResourceRepresentation: {
     kinds: ['object'],
@@ -9494,6 +9880,7 @@ export const REQUIRED_SCHEMAS: {
       },
       contentChecksum: { kinds: ['string'] },
     },
+    held: ['contentByteSize', 'contentChecksum'],
   },
   ResourceUpload: {
     kinds: ['object'],
@@ -9514,6 +9901,22 @@ export const REQUIRED_SCHEMAS: {
       sourceResourceId: { ref: 'ResourceId' },
       storageUri: { kinds: ['string'] },
     },
+    held: [
+      'archiveOriginal',
+      'cloneToken',
+      'entityTypes',
+      'file',
+      'format',
+      'generationPrompt',
+      'generator',
+      'isDraft',
+      'jobId',
+      'language',
+      'name',
+      'sourceAnnotationId',
+      'sourceResourceId',
+      'storageUri',
+    ],
   },
   ResourceView: {
     kinds: ['object'],
@@ -9990,6 +10393,15 @@ export const REQUIRED_SCHEMAS: {
       score: { kinds: ['number'] },
       text: { kinds: ['string'] },
     },
+    held: [
+      'annotationId',
+      'entityTypes',
+      'machineRead',
+      'resourceId',
+      'resourceName',
+      'score',
+      'text',
+    ],
   },
   ServiceAddress: {
     kinds: ['object'],
@@ -10240,6 +10652,7 @@ export const REQUIRED_SCHEMAS: {
       connectionId: { kinds: ['string'] },
       participant: { ref: 'UserId' },
     },
+    held: ['connectionId', 'participant'],
   },
   SessionLeftEvent: {
     kinds: ['object'],
@@ -10248,6 +10661,7 @@ export const REQUIRED_SCHEMAS: {
       connectionId: { kinds: ['string'] },
       participant: { ref: 'UserId' },
     },
+    held: ['connectionId', 'participant'],
   },
   SessionOauth: {
     kinds: ['object'],
@@ -10389,6 +10803,7 @@ export const REQUIRED_SCHEMAS: {
         maximum: 9007199254740991,
       },
     },
+    held: ['hoverDelayMs'],
   },
   SettingsListParams: {
     kinds: ['object'],
@@ -10413,6 +10828,7 @@ export const REQUIRED_SCHEMAS: {
     kinds: ['object'],
     required: ['locale'],
     members: { locale: { kinds: ['string'] } },
+    held: ['locale'],
   },
   SettingsPathParams: {
     kinds: ['object'],
@@ -10450,6 +10866,7 @@ export const REQUIRED_SCHEMAS: {
     members: {
       theme: { kinds: ['string'], enum: ['light', 'dark', 'system'] },
     },
+    held: ['theme'],
   },
   SettingsUnsetParams: {
     kinds: ['object'],
@@ -10475,6 +10892,16 @@ export const REQUIRED_SCHEMAS: {
       token: { ref: 'AccessToken' },
       tokenEndpoint: { kinds: ['string'] },
     },
+    held: [
+      'email',
+      'expiresAt',
+      'issuer',
+      'obtainedAt',
+      'refreshToken',
+      'revocationEndpoint',
+      'token',
+      'tokenEndpoint',
+    ],
   },
   SignInOutcome: {
     kinds: ['object'],
@@ -10732,6 +11159,7 @@ export const REQUIRED_SCHEMAS: {
   SmeltRebuildAnchorsCommand: {
     kinds: ['object'],
     members: { _userId: { ref: 'UserId' }, resourceId: { ref: 'ResourceId' } },
+    held: ['_userId', 'resourceId'],
   },
   SmeltSettled: {
     kinds: ['object'],
@@ -10752,6 +11180,7 @@ export const REQUIRED_SCHEMAS: {
       },
       resourceId: { ref: 'ResourceId' },
     },
+    held: ['contentChecksum', 'outcome', 'reason', 'resourceId'],
   },
   SmelterChunking: {
     kinds: ['object'],
@@ -10977,6 +11406,7 @@ export const REQUIRED_SCHEMAS: {
       source: { ref: 'ResourceId' },
       type: { kinds: ['string'], enum: ['SpecificResource'] },
     },
+    held: ['purpose', 'source', 'type'],
   },
   StackApiVersion: { kinds: ['string'], enum: ['xynolog.org/v1alpha1'] },
   StackKnowledgeBase: {
@@ -11199,11 +11629,13 @@ export const REQUIRED_SCHEMAS: {
           collaboration: { kinds: ['string'] },
           semanticContent: { kinds: ['string'] },
         },
+        held: ['collaboration', 'semanticContent'],
       },
       message: { kinds: ['string'] },
       status: { kinds: ['string'] },
       version: { kinds: ['string'] },
     },
+    held: ['authenticatedAs', 'features', 'message', 'status', 'version'],
   },
   StatusSnapshotParams: {
     kinds: ['object'],
@@ -11254,6 +11686,16 @@ export const REQUIRED_SCHEMAS: {
       userId: { ref: 'UserId' },
       version: { kinds: ['integer'], minimum: 1, maximum: 9007199254740991 },
     },
+    held: [
+      'id',
+      'metadata',
+      'payload',
+      'resourceId',
+      'timestamp',
+      'type',
+      'userId',
+      'version',
+    ],
   },
   StoredSession: {
     kinds: ['object'],
@@ -11266,6 +11708,14 @@ export const REQUIRED_SCHEMAS: {
       revocationEndpoint: { kinds: ['string'] },
       tokenEndpoint: { kinds: ['string'] },
     },
+    held: [
+      'access',
+      'clientId',
+      'personKey',
+      'refresh',
+      'revocationEndpoint',
+      'tokenEndpoint',
+    ],
   },
   SupportedMediaType: {
     kinds: ['string'],
@@ -11342,6 +11792,7 @@ export const REQUIRED_SCHEMAS: {
       type: { kinds: ['string'], enum: ['SvgSelector'] },
       value: { kinds: ['string'] },
     },
+    held: ['type', 'value'],
   },
   System: { kinds: ['string'], enum: ['macos', 'windows', 'other'] },
   TabCheck: {
@@ -11400,6 +11851,7 @@ export const REQUIRED_SCHEMAS: {
       examples: { kinds: ['array'], items: { kinds: ['string'] } },
       name: { kinds: ['string'] },
     },
+    held: ['description', 'examples', 'name'],
   },
   TagSchema: {
     kinds: ['object'],
@@ -11411,11 +11863,13 @@ export const REQUIRED_SCHEMAS: {
       name: { kinds: ['string'] },
       tags: { kinds: ['array'], items: { ref: 'TagCategory' } },
     },
+    held: ['description', 'domain', 'id', 'name', 'tags'],
   },
   TagSchemaAddedPayload: {
     kinds: ['object'],
     required: ['schema'],
     members: { schema: { ref: 'TagSchema' } },
+    held: ['schema'],
   },
   TagSchemasProjection: {
     kinds: ['object'],
@@ -11497,12 +11951,14 @@ export const REQUIRED_SCHEMAS: {
       {
         kinds: ['object'],
         members: { kind: { kinds: ['string'], enum: ['local'] } },
+        held: ['kind'],
         notAll: [['repo']],
       },
       {
         kinds: ['object'],
         required: ['repo'],
         members: { kind: { kinds: ['string'], enum: ['codespace'] } },
+        held: ['kind'],
         notAll: [['root']],
       },
     ],
@@ -11515,6 +11971,7 @@ export const REQUIRED_SCHEMAS: {
       start: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
       type: { kinds: ['string'], enum: ['TextPositionSelector'] },
     },
+    held: ['end', 'start', 'type'],
   },
   TextQuoteSelector: {
     kinds: ['object'],
@@ -11525,6 +11982,7 @@ export const REQUIRED_SCHEMAS: {
       suffix: { kinds: ['string'] },
       type: { kinds: ['string'], enum: ['TextQuoteSelector'] },
     },
+    held: ['exact', 'prefix', 'suffix', 'type'],
   },
   TextSpan: {
     kinds: ['object'],
@@ -11548,6 +12006,7 @@ export const REQUIRED_SCHEMAS: {
       type: { kinds: ['string'], enum: ['TextualBody'] },
       value: { kinds: ['string'] },
     },
+    held: ['format', 'language', 'purpose', 'type', 'value'],
   },
   TraceCarrier: {
     kinds: ['object'],
@@ -11568,6 +12027,7 @@ export const REQUIRED_SCHEMAS: {
       next: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
       size: { kinds: ['integer'], minimum: 1, maximum: 9007199254740991 },
     },
+    held: ['emitted', 'errors', 'found', 'next', 'size'],
   },
   UnscopedChannelName: {
     kinds: ['string'],
@@ -11759,6 +12219,7 @@ export const REQUIRED_SCHEMAS: {
       },
       resourceId: { ref: 'ResourceId' },
     },
+    held: ['operations', 'resourceId'],
   },
   UploadProgress: {
     kinds: ['object'],
@@ -11866,6 +12327,7 @@ export const REQUIRED_SCHEMAS: {
       image: { kinds: ['string', 'null'] },
       name: { kinds: ['string', 'null'] },
     },
+    held: ['did', 'domain', 'email', 'image', 'name'],
   },
   VectorStore: {
     kinds: ['object'],
@@ -11915,10 +12377,12 @@ export const REQUIRED_SCHEMAS: {
         maximum: 9007199254740991,
       },
     },
+    held: ['resourceId', 'sequenceNumber'],
   },
   WeaveRebuildCommand: {
     kinds: ['object'],
     members: { _userId: { ref: 'UserId' }, resourceId: { ref: 'ResourceId' } },
+    held: ['_userId', 'resourceId'],
   },
   WeaverConfig: {
     kinds: ['object'],
@@ -12285,11 +12749,22 @@ export const REQUIRED_SCHEMAS: {
       storageUri: { kinds: ['string'] },
       token: { kinds: ['string'] },
     },
+    held: [
+      '_userId',
+      'archiveOriginal',
+      'byteSize',
+      'contentChecksum',
+      'format',
+      'name',
+      'storageUri',
+      'token',
+    ],
   },
   YieldCloneCreated: {
     kinds: ['object'],
     required: ['response'],
     members: { response: { ref: 'YieldedResource' } },
+    held: ['response'],
   },
   YieldClonePersistCommand: {
     kinds: ['object'],
@@ -12312,21 +12787,35 @@ export const REQUIRED_SCHEMAS: {
       parentResourceId: { ref: 'ResourceId' },
       storageUri: { kinds: ['string'] },
     },
+    held: [
+      '_userId',
+      'byteSize',
+      'contentChecksum',
+      'entityTypes',
+      'format',
+      'language',
+      'name',
+      'parentResourceId',
+      'storageUri',
+    ],
   },
   YieldClonePersistOk: {
     kinds: ['object'],
     required: ['response'],
     members: { response: { ref: 'YieldedResource' } },
+    held: ['response'],
   },
   YieldCloneResourceRequest: {
     kinds: ['object'],
     required: ['token'],
     members: { token: { kinds: ['string'] } },
+    held: ['token'],
   },
   YieldCloneTokenRequest: {
     kinds: ['object'],
     required: ['resourceId'],
     members: { resourceId: { ref: 'ResourceId' } },
+    held: ['resourceId'],
   },
   YieldCreateCommand: {
     kinds: ['object'],
@@ -12344,6 +12833,7 @@ export const REQUIRED_SCHEMAS: {
           annotationId: { ref: 'AnnotationId' },
           resourceId: { ref: 'ResourceId' },
         },
+        held: ['annotationId', 'resourceId'],
       },
       generationPrompt: { kinds: ['string'] },
       generator: { ref: 'OneOrMoreAgents' },
@@ -12353,11 +12843,28 @@ export const REQUIRED_SCHEMAS: {
       name: { kinds: ['string'] },
       storageUri: { kinds: ['string'] },
     },
+    held: [
+      '_roles',
+      '_userId',
+      'byteSize',
+      'contentChecksum',
+      'entityTypes',
+      'format',
+      'generatedFrom',
+      'generationPrompt',
+      'generator',
+      'isDraft',
+      'jobId',
+      'language',
+      'name',
+      'storageUri',
+    ],
   },
   YieldCreateOk: {
     kinds: ['object'],
     required: ['response'],
     members: { response: { ref: 'YieldedResource' } },
+    held: ['response'],
   },
   YieldJobCompleteCommand: {
     kinds: ['object'],
@@ -12372,6 +12879,16 @@ export const REQUIRED_SCHEMAS: {
       resourceId: { ref: 'ResourceId' },
       result: { ref: 'YieldJobResult' },
     },
+    held: [
+      '_userId',
+      'annotationId',
+      'attempt',
+      'durability',
+      'jobId',
+      'jobType',
+      'resourceId',
+      'result',
+    ],
   },
   YieldJobCreateCommand: {
     kinds: ['object'],
@@ -12410,6 +12927,7 @@ export const REQUIRED_SCHEMAS: {
       resourceId: { ref: 'ResourceId' },
       userId: { ref: 'UserId' },
     },
+    held: ['jobId', 'jobType', 'params', 'resourceId', 'userId'],
   },
   YieldJobResult: {
     kinds: ['object'],
@@ -12425,15 +12943,24 @@ export const REQUIRED_SCHEMAS: {
       resourceId: { ref: 'ResourceId' },
       storageUri: { kinds: ['string'] },
     },
+    held: [
+      '_userId',
+      'byteSize',
+      'contentChecksum',
+      'resourceId',
+      'storageUri',
+    ],
   },
   YieldUpdateOk: {
     kinds: ['object'],
     required: ['response'],
     members: { response: { ref: 'YieldedResource' } },
+    held: ['response'],
   },
   YieldedResource: {
     kinds: ['object'],
     required: ['resourceId'],
     members: { resourceId: { ref: 'ResourceId' } },
+    held: ['resourceId'],
   },
 };

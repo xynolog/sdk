@@ -20,10 +20,10 @@ let state_of_read = function
   | Unchanged -> None
 
 let parse_discovery_document source =
-  match Strict_json.parse source with
+  match Strict_json.read source with
   | Error _ -> absent Not_json
-  | Ok _ -> (
-      match Yojson.Safe.from_string source with
+  | Ok json -> (
+      match json with
       | `Assoc fields -> (
           match List.assoc_opt "version" fields with
           | Some (`Int version)
