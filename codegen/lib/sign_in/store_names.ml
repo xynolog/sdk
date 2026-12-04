@@ -1,8 +1,10 @@
 (* The names the sign-in store's contract (sign-in-store/README.md) gives its
-   files, and the byte a Windows writer locks, as each SDK that writes the
-   store reads them: only what that SDK names, so a writer that takes the
-   store's path from its caller, or locks the whole file, states nothing it
-   does not read. *)
+   files, and the byte a Windows writer locks: the store's file, which each
+   SDK gives its callers, since a caller that opens the launcher's store finds
+   it by that name in the state home; and of the lock and its byte only what
+   the SDK's own writer reads, so a writer that locks the whole file states
+   neither. TypeScript's and Haskell's names are sign_in.ml's, and C#'s lock
+   and byte its ProtocolTables' (csharp_sdk.ml). *)
 
 let from_ = "protocol/specs/src/" ^ Contract.file
 let offset (names : Contract.t) = int_of_string ("0x" ^ names.offset_high)
@@ -122,10 +124,21 @@ let rust (names : Contract.t) =
         ];
   }
 
-(* The Swift SDK's writer takes the store's path from its caller and keeps no
-   Windows lock, so it names only the lock. *)
+(* The Swift SDK's store is made at a path its caller gives, which a caller
+   that opens the launcher's store makes of stateDir and the store's file;
+   its writer keeps no Windows lock, so it names the two files. *)
 let swift (names : Contract.t) =
   let module S = Swift_syntax in
+  let constant about name value =
+    ( S.Blank,
+      {
+        S.doc = Text.wrapped ~lead:"/// " ~width:100 about;
+        modifiers = [ "public" ];
+        body =
+          S.Property
+            { var = false; name; type_ = None; value = Some (S.String value) };
+      } )
+  in
   {
     Output.path = "swift/sdk/Sources/Xynolog/Generated/SignInStoreNames.swift";
     text =
@@ -135,25 +148,57 @@ let swift (names : Contract.t) =
           imports = [ { S.module_ = "Foundation"; testable = false } ];
           decls =
             [
-              ( S.Blank,
-                {
-                  S.doc = Text.wrapped ~lead:"/// " ~width:100 lock_about;
-                  modifiers = [ "public" ];
-                  body =
-                    S.Property
-                      {
-                        var = false;
-                        name = "signInLockName";
-                        type_ = None;
-                        value = Some (S.String names.lock);
-                      };
-                } );
+              constant document_about "signInFileName" names.document;
+              constant lock_about "signInLockName" names.lock;
             ];
         };
   }
 
-(* The OCaml SDK's writer locks with flock alone, so it names the two
-   files. *)
+(* The C# SDK's store names its file in the directory its caller gives, and
+   gives its callers that name on SignInStore. *)
+let csharp (names : Contract.t) =
+  let module C = Csharp_syntax in
+  {
+    Output.path = "csharp/sdk/src/Xynolog/Generated/SignInStoreNames.g.cs";
+    text =
+      C.text
+        {
+          header = Banner.lines ~from_ __FILE__;
+          nullable = false;
+          usings = [];
+          namespace = "Xynolog.SignIn";
+          decls =
+            [
+              C.Type
+                {
+                  attributes = [];
+                  modifiers = [ Public; Sealed; Partial ];
+                  kind = Class;
+                  name = "SignInStore";
+                  generics = [];
+                  params = None;
+                  base = None;
+                  body =
+                    Some
+                      ( Spaced,
+                        [
+                          C.Documented
+                            ( document_about,
+                              C.Field
+                                {
+                                  modifiers = [ Public; Const ];
+                                  type_ = T "string";
+                                  name = "FileName";
+                                  value = Some (Str names.document);
+                                } );
+                        ] );
+                };
+            ];
+        };
+  }
+
+(* The OCaml SDK's writer locks with flock alone, so it names the two files;
+   Sign_in_store gives its callers the store's. *)
 let ocaml (names : Contract.t) =
   let module O = Ocaml_syntax in
   O.implementation ~path:"ocaml/sdk/lib/sign_in_store_names.ml"
@@ -164,4 +209,12 @@ let ocaml (names : Contract.t) =
     ]
 
 let files names =
-  [ go names; python names; kotlin names; rust names; swift names; ocaml names ]
+  [
+    go names;
+    python names;
+    kotlin names;
+    rust names;
+    swift names;
+    csharp names;
+    ocaml names;
+  ]

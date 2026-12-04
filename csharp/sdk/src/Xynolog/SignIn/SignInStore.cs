@@ -24,7 +24,7 @@ public sealed partial class SignInStore
         this.directory = Path.GetFullPath(directory);
         clock = timeProvider ?? TimeProvider.System;
         this.random = random ?? Random.Shared;
-        FilePath = Path.Combine(this.directory, ProtocolTables.StoreFileName);
+        FilePath = Path.Combine(this.directory, FileName);
     }
 
     /// <summary>The full path of the store's file.</summary>

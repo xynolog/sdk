@@ -12,6 +12,10 @@ val state_directory :
   local_app_data:string option ->
   string option
 
+val file_name : string
+(** The store's file in the launcher's state home, beside its lock: the file a
+    store reads and writes in the directory it is made with. *)
+
 val make :
   clock:Clock.t -> timing:Client_timing.transport -> directory:string -> t
 (** [timing] bounds each request to the issuer, and steps a session's renewal

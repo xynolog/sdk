@@ -31,6 +31,7 @@ let state_directory ~system ~home ~xdg_state_home ~local_app_data =
     (nonempty home)
 
 let make ~clock ~timing ~directory = { directory; clock; timing }
+let file_name = Sign_in_store_names.document
 let file t name = Filename.concat t.directory name
 let access_token entry = entry.Sign_in.token
 let issuer entry = entry.Sign_in.issuer
@@ -77,7 +78,7 @@ let every_number_a_double document =
 
 let document t =
   try
-    let path = file t Sign_in_store_names.document in
+    let path = file t file_name in
     let stat = Unix.lstat path in
     if
       stat.st_kind <> Unix.S_REG
@@ -242,7 +243,7 @@ let write t entries =
       flush stream;
       Unix.fsync (Unix.descr_of_out_channel stream);
       close_out stream;
-      Unix.rename path (file t Sign_in_store_names.document);
+      Unix.rename path (file t file_name);
       renamed := true)
 
 let replace entries key entry =

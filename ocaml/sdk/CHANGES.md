@@ -6,6 +6,11 @@ the coming release's, and gathers its changes as they land.
 
 ## 0.8.4
 
+### Added
+
+- `Sign_in_store.file_name`: the name of the sign-in store's file in the
+  directory it is made with, as Protocol's sign-in-store contract states it.
+
 ## 0.8.3
 
 ### Added

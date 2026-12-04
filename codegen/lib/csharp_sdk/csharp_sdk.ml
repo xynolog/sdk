@@ -211,7 +211,6 @@ let protocol_tables ~root (spec : Spec.t) =
            @ [
                constant "uint" "WindowsOffsetHigh"
                  (Uint_hex contract.offset_high);
-               constant "string" "StoreFileName" (Str contract.document);
                constant "string" "StoreLockName" (Str contract.lock);
              ]);
        ])

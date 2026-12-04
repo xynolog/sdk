@@ -6,6 +6,11 @@ the coming release's, and gathers its changes as they land.
 
 ## 0.8.4
 
+### Added
+
+- `SignInStore.FileName`: the name of the sign-in store's file in the
+  directory it is opened in, as Protocol's sign-in-store contract states it.
+
 ## 0.8.3
 
 ### Added

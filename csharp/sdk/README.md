@@ -62,7 +62,8 @@ or an [agent account](#signing-in-as-an-agent) for a worker.
 
 `Xynolog.SignIn.SignInStore` reads and updates the launcher's sign-ins. Give it an
 explicit state directory; `StateDirectory` computes that path from values supplied by
-the application and reads no environment variables. `Entry(stackKey)` returns the kept
+the application and reads no environment variables. `SignInStore.FileName` is the
+store's file name in that directory. `Entry(stackKey)` returns the kept
 sign-in for that stack; `MemorySignIn` keeps one in memory instead. Changes use the
 launcher's native lock and atomic rename, preserve unknown entries and fields, and
 keep the directory and credential files private to their owner.

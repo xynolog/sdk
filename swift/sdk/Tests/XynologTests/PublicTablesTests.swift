@@ -59,6 +59,7 @@ import Xynolog
   #expect(locales.allSatisfy { !$0.code.isEmpty && !$0.englishName.isEmpty })
   #expect(traceField.hasPrefix("_"))
   #expect(userField.hasPrefix("_"))
+  #expect(!signInFileName.isEmpty)
   #expect(!signInLockName.isEmpty)
   #expect(!attributeBusChannel.isEmpty)
   _ = (signInScope, ownerOnlyDirectory, ownerOnlyFile)

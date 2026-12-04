@@ -6,6 +6,13 @@ the coming release's, and gathers its changes as they land.
 
 ## 0.8.4
 
+### Added
+
+- `signInFileName`: the name of the sign-in store's file in the launcher's
+  state home, as Protocol's sign-in-store contract states it. A program opens
+  the launcher's store with `SignInStore(path:)` at that name in the directory
+  `stateDir` gives.
+
 ## 0.8.3
 
 ### Added

@@ -113,6 +113,7 @@ Writes hold `flock` on the sibling `tokens.lock`, use owner-only modes generated
 from the contract, and rename a sibling temporary file. Unknown document members
 survive. `MemorySignIn` follows the same renewal rules. `stateDir` computes the
 launcher’s directory from values the application supplies; it reads no environment.
+`signInFileName` is the store’s file name in that directory.
 
 `sessionFromKept` returns an `OpenedSession`, which owns the session and its HTTP
 transport. Dispose that owner before shutting down the HTTP client. The session asks the

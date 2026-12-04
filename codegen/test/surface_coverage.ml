@@ -342,15 +342,11 @@ let lacking : (item * (Coverage_sdk.t * lack) list) list =
           Absent
             "TypeScript's is SIGN_IN_STORE_FILE, generated into @xynolog/core, \
              which the store hands to its caller's files." );
-        ( Csharp,
+        ( Swift,
           Absent
-            "C#'s store is made in a directory its caller gives, and names the \
-             file there itself." );
-        ( Ocaml,
-          Absent
-            "The OCaml store names tokens.json inside the directory supplied \
-             by its caller." );
-        (Swift, Absent "Swift's store is made at a path its caller gives.");
+            "Swift's is signInFileName, beside signInLockName: a name of the \
+             whole module, which fileName alone would not say is the sign-in \
+             store's." );
       ] );
     ( Module_member ("signInStore", "SignInFiles"),
       [

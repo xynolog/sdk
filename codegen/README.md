@@ -227,9 +227,11 @@ writes:
 - `sign-in`: the sign-in store's entry, from `sign-in-store/SignIn.json`, and
   how its directory and files are kept to their owner, from
   `sign-in-store/owner-only.json`, for the Go, Python, TypeScript, OCaml and
-  Haskell SDKs; TypeScript's and Haskell's with the names
-  `sign-in-store/README.md` gives the store's files, and Haskell's native
-  binding with the one byte of the lock file a Windows writer locks. `Sign_in.Flat` holds the entry to a flat schema (every property a
+  Haskell SDKs; and for every SDK, the names `sign-in-store/README.md` gives
+  the store's files: the store's own, which each SDK gives its callers, and of
+  the lock's name and the one byte of the lock file a Windows writer locks,
+  what its writer reads (C#'s are in its `ProtocolTables`), with Haskell's
+  native binding with that byte. `Sign_in.Flat` holds the entry to a flat schema (every property a
   described string, some of them a date-time), `Sign_in.Owner_only` each
   mode to four octal digits and each access list to one place for the owner,
   and `Sign_in.Contract` the README to one name for each.

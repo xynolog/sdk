@@ -270,8 +270,8 @@
     "lib/session_state.mli": "2d80dfb662af09086f4a238c824d85b6b61abb4072d52c84e2f62f8dee63e822",
     "lib/sign_in.ml": "769b778577405de291817cbf0c1feaa98151ce197df505b22de564e0fbeb0216",
     "lib/sign_in.mli": "a7976d8741e40a8ba7fd383e65fb69356a5eb4b91b0cb3cfa5f1dc613a52ebea",
-    "lib/sign_in_store.ml": "fad630368efddb50b3599c2299aa51259a402280c5422d474606c3d8421379e2",
-    "lib/sign_in_store.mli": "a9abf44adfb8a248e426795bd1f4a2ed09b36886760ea39e9178be077f6b174b",
+    "lib/sign_in_store.ml": "9bf226350683df3da445a91d3cf0be9a5becbd0134caca690d5bbfc9817e4877",
+    "lib/sign_in_store.mli": "53739f7d15baf7f633652a62de7940f333b22b9678c9d6ed74a1dd7a68c5f08a",
     "lib/sign_in_store_names.ml": "fc84208374738915df5f4a4948f7d35afb2d1d9c5773ca89f5a4f931cd7789a4",
     "lib/smelter_applied.ml": "8003cfddd019ebe2fc9ce77bb68dfa4800df30e19be7827902ed2b757b140e8a",
     "lib/smelter_messages.ml": "820bf9736c73a905116993ef376afed8e23c9e79d7814e4c0768690d0a2b2043",
@@ -39201,6 +39201,11 @@
       "kind": "value",
       "path": "Xynolog.Sign_in_store.state_directory",
       "declaration": "val state_directory :\n  system:Xynolog__.Enums.System.t ->\n  home:string option ->\n  xdg_state_home:string option ->\n  local_app_data:string option -> string option"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Sign_in_store.file_name",
+      "declaration": "val file_name : string"
     },
     {
       "kind": "value",
