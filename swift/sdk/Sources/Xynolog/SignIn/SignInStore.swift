@@ -12,7 +12,7 @@ public final class SignInStore: Sendable {
   public func entry(_ key: String) -> any SignInKept { StoreEntry(store: self, key: key) }
   public func read() throws -> [String: JSONValue] {
     do {
-      return try JSONDecoder().decode([String: JSONValue].self, from: Data(contentsOf: path))
+      return try readJSON([String: JSONValue].self, from: Data(contentsOf: path))
     } catch let error as CocoaError where error.code == .fileReadNoSuchFile { return [:] }
   }
   func change<Value>(_ action: (inout [String: JSONValue]) throws -> (Value, Bool)) throws -> Value

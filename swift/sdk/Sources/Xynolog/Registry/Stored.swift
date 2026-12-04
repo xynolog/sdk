@@ -38,7 +38,7 @@ func storedText<Value: Encodable>(_ value: Value) throws -> String {
 
 func decodedStorage<Value: Decodable>(_ type: Value.Type, _ text: String?) -> Value? {
   guard let text else { return nil }
-  return try? JSONDecoder().decode(type, from: Data(text.utf8))
+  return try? readJSON(type, from: Data(text.utf8))
 }
 
 public func storedSession(_ storage: any SessionStorage, kbId: String) throws -> StoredSession? {

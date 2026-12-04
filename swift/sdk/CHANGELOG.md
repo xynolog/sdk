@@ -161,7 +161,14 @@ the coming release's, and gathers its changes as they land.
   `-1e-400`, `2e-324`) is delivered with that zero, `-0` for a negative one.
   JSONDecoder refused the whole line, and the failure report was told it was
   no frame.
-- **Breaking:** the SDK takes protocol#163 and protocol#165. Every integer
+- The SDK takes Protocol 9848eb0 (protocol#170). Every JSON text it reads is
+  read as the stream reads a line: a gateway's or an issuer's response body,
+  a stored session, knowledge base, cache or sign-in store, a discovery
+  document and a token's claims. A number there that rounds to zero
+  (`1e-400`, `-1e-400`, `1e-9223372036854775809`, `0e9223372036854775808`)
+  is read as that zero, where JSONDecoder on Linux refused the whole text;
+  one that rounds past the greatest finite double (`1e400`) is still read as
+  no number, and the text that holds it as no JSON. Every integer
   Protocol states has a least value, so a typed read and the Required table
   refuse one below it: a count, size, index or delay below 0; an `attempt`,
   a page, a format version, a sequence number or a `limit` below 1; a

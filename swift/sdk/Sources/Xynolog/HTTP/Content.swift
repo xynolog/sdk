@@ -453,7 +453,7 @@ extension HttpTransport: ContentTransport {
           for try await chunk in response.body { data.append(contentsOf: chunk.readableBytesView) }
           return data
         }
-        let created = try JSONDecoder().decode(CreateResourceResponse.self, from: data)
+        let created = try readJSON(CreateResourceResponse.self, from: data)
         progress.yield(.finished(UploadProgressFinished(resourceId: created.resourceId)))
         return created
       } catch {

@@ -6,7 +6,7 @@ struct IssuerAnswer: Sendable {
   let body: [String: JSONValue]?
   init(_ response: HTTPClientResponse, _ data: Data) {
     status = Int(response.status.code)
-    body = try? JSONDecoder().decode([String: JSONValue].self, from: data)
+    body = try? readJSON([String: JSONValue].self, from: data)
   }
   func text(_ key: String) -> String? {
     guard case .string(let value) = body?[key] else { return nil }
@@ -159,7 +159,7 @@ func discoverIssuer(
       throw SignInError(
         .discovery, "The gateway refused metadata discovery", status: Int(response.status.code))
     }
-    metadata = try JSONDecoder().decode(ProtectedResourceMetadata.self, from: data)
+    metadata = try readJSON(ProtectedResourceMetadata.self, from: data)
   } catch let failure as SignInError { throw failure } catch {
     if Task.isCancelled { throw CancellationError() }
     throw SignInError(
@@ -313,7 +313,7 @@ func askWhoIs(
     let status = Int(response.status.code)
     guard (200..<300).contains(status) else {
       let body = (try? read.get()).flatMap {
-        try? JSONDecoder().decode(ErrorResponse.self, from: $0)
+        try? readJSON(ErrorResponse.self, from: $0)
       }
       throw TransportError(
         transportErrorCode(for: status, limit: body?.code), "The gateway refused the credential",
@@ -324,7 +324,7 @@ func askWhoIs(
       throw TransportError(
         .error, "The gateway's answer of who the token is broke off: \(error)", status: status)
     }
-    do { return try JSONDecoder().decode(UserResponse.self, from: data) } catch {
+    do { return try readJSON(UserResponse.self, from: data) } catch {
       throw TransportError(.error, "The gateway answered an invalid user", status: status)
     }
   }
