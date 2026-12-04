@@ -257,8 +257,10 @@ let table : t =
         base64url without padding, and its payload is UTF-8, so a reader that \
         assumes plain base64 or ASCII fails for the accounts whose names \
         produce `-`, `_` or a multi-byte character. A payload that holds a \
-        bare `NaN` or `Infinity` is no JSON, and has no `exp`. What a session \
-        says, it says once on its errors stream \
+        bare `NaN` or `Infinity` is no JSON, and has no `exp`. Nor has one \
+        whose `exp` is past the greatest double, as `1e400` is: it is no \
+        number a reader holds (contract/TRANSPORT-CONTRACT.md \194\167 The \
+        transport). What a session says, it says once on its errors stream \
         (specs/src/client/surface.json, the session unit's `errors`); it takes \
         no callback for it. `startup`: what a session does with the credential \
         it finds stored, when it starts. It asks the gateway who the token is. \
@@ -561,6 +563,15 @@ let table : t =
                either";
             token =
               "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhbGljZSIsImV4cCI6SW5maW5pdHl9.c2lnbmF0dXJl";
+            exp = None;
+          }
+           : token_expiry_item);
+         ({
+            why =
+              "a payload whose exp is past the greatest double holds no number \
+               a reader holds: it has no exp, not one that never comes";
+            token =
+              "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhbGljZSIsImV4cCI6MWU0MDB9.c2lnbmF0dXJl";
             exp = None;
           }
            : token_expiry_item);
