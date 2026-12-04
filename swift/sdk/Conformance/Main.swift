@@ -421,7 +421,7 @@ struct WireDriver {
     await output.say(.ready(ConformanceDriverLineReady()))
     while let line = readLine() {
       do {
-        let args = try JSONDecoder().decode([String: JSONValue].self, from: Data(line.utf8))
+        let args = try readJSON([String: JSONValue].self, from: Data(line.utf8))
         await driver.accept(args)
       } catch { FileHandle.standardError.write(Data("Invalid driver input: \(error)\n".utf8)) }
     }

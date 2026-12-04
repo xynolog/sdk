@@ -1,10 +1,11 @@
 import Foundation
 
-/// `data`, JSON text the SDK received or stored, read as `type`, its numbers read as `JSONNumbers`
-/// reads them, and a text that holds a number no double holds refused. Every JSON text the SDK
-/// reads, from the gateway, an issuer, storage or a token's claims, is read so, but a stream's
-/// line, whose number no double holds is the frame's fault.
-func readJSON<Value: Decodable>(_ type: Value.Type, from data: Data) throws -> Value {
+/// `data`, a JSON text, read as `type`: a number whose text rounds to zero is that zero, whatever
+/// its exponent, and a text that holds a number no double holds, past the greatest double, is
+/// refused. Every JSON text the SDK reads, from the gateway, an issuer, storage, a token's claims
+/// or its own tables, is read so, but a stream's line, whose number no double holds is the frame's
+/// fault.
+public func readJSON<Value: Decodable>(_ type: Value.Type, from data: Data) throws -> Value {
   let numbers = JSONNumbers(data)
   if let way = numbers.pastDouble.first {
     throw DecodingError.dataCorrupted(

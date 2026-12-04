@@ -136,6 +136,10 @@ the coming release's, and gathers its changes as they land.
   trace context whatever propagator the process installed, or none. With no
   trace, or one W3C trace context does not read, the body runs in the context
   it was called in.
+- `readJSON(_:from:)`, the SDK's one reader of a JSON text, as Python's
+  `xynolog.model.json_value` is: a number whose text rounds to zero is that
+  zero, whatever its exponent, and a text that holds a number past the
+  greatest finite double is refused, as no JSON.
 
 ### Changed
 
@@ -179,6 +183,10 @@ the coming release's, and gathers its changes as they land.
   a page, a format version, a sequence number or a `limit` below 1; a
   `RequestId` below -(2^53 - 1). `ConformanceFailure.status` and
   `ConformanceStepWire.status` are `HttpStatus?`, where they were `Int?`.
+- The conformance driver reads each harness line with `readJSON(_:from:)`,
+  as the SDK reads a JSON text, and the SDK reads its Protocol tables so: a
+  line holding `1e-400` is read with that zero, where JSONDecoder on Linux
+  refused the line as invalid driver input.
 - The Required table states a `Binary` text (`format: binary`) as the
   base64 of its bytes (RFC 4648 §4): padded to a whole four, and the bits a
   padded last four leaves unused zero. A value whose `Binary` member is any
