@@ -91,7 +91,6 @@ import Xynolog.Identity qualified as Identity
 import Xynolog.Internal.Broadcast qualified as Broadcast
 import Xynolog.Internal.Kept (personKey)
 import Xynolog.Internal.Lifetime qualified as Lifetime
-import Xynolog.Internal.ReadJson (readJson)
 import Xynolog.Internal.StateValue qualified as State
 import Xynolog.Internal.Stored qualified as Kept
 import Xynolog.Issuer qualified as Issuer
@@ -107,7 +106,7 @@ import Xynolog.Timing (checksAtOnceCount)
 import Xynolog.Timing.Settings qualified as Timing
 import Xynolog.Tokens qualified as Tokens
 import Xynolog.Types
-import Xynolog.WireJson (wireJson)
+import Xynolog.WireJson (readJson, wireJson)
 
 -- The factory owns the transport choice; this pool/clock are for a redirect
 -- sign-in and its isolated identity proof, and never navigate the host.

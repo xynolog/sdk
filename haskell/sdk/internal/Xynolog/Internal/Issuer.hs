@@ -58,7 +58,6 @@ import Xynolog.Internal.Digest (sha256Base64Url)
 import Xynolog.Internal.Generated.OAuth
 import Xynolog.Internal.Generated.Stored (pendingAuthorizationKey)
 import Xynolog.Internal.Http (HttpClient (..))
-import Xynolog.Internal.ReadJson (readJson)
 import Xynolog.Retry qualified as Retry
 import Xynolog.SessionStorage qualified as Storage
 import Xynolog.SignIn qualified as SignIn
@@ -66,7 +65,7 @@ import Xynolog.Timing qualified as Timing
 import Xynolog.Timing.Settings qualified as Settings
 import Xynolog.Tokens qualified as Tokens
 import Xynolog.Types
-import Xynolog.WireJson (wireJson)
+import Xynolog.WireJson (readJson, wireJson)
 
 data IssuerOptions = IssuerOptions
   { issuerHttpClient :: HttpClient,

@@ -52,7 +52,7 @@ import Xynolog.Telemetry qualified as Telemetry
 import Xynolog.Timing.Settings qualified as Timing
 import Xynolog.Transport qualified as Transport
 import Xynolog.Types
-import Xynolog.WireJson (wireJson)
+import Xynolog.WireJson (readJson, wireJson)
 import Xynolog.Worker qualified as Worker
 
 data ActiveJob = ActiveJob Worker.SomeHeldJob Context.Context
@@ -459,7 +459,7 @@ serve driver = do
         ended <- hIsEOF stdin
         unless ended $ do
           line <- Char8.hGetLine stdin
-          fields <- either (throwIO . Misuse) decode (eitherDecodeStrict' line)
+          fields <- either (throwIO . Misuse) decode (readJson line)
           dispatch driver fields
           loop
   loop

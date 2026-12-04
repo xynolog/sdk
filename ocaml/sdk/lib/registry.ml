@@ -162,7 +162,8 @@ let load_knowledge_bases storage =
       List.filter_map
         (fun value ->
           Result.to_option
-            (Models.decode Models.knowledge_base (Yojson.Safe.to_string value)))
+            (Models.read Models.knowledge_base
+               (Yojson.Raw.from_string (Yojson.Safe.to_string value))))
         values
   | _ -> []
 
@@ -589,7 +590,8 @@ let open_resources browser ~kb_id =
       List.filter_map
         (fun tab ->
           Result.to_option
-            (Models.decode Models.open_resource (Yojson.Safe.to_string tab))
+            (Models.read Models.open_resource
+               (Yojson.Raw.from_string (Yojson.Safe.to_string tab)))
           |> Option.map Records.Open_resource.of_model)
         tabs
       |> sort_open_resources
@@ -981,7 +983,7 @@ let complete_sign_in browser ~callback ~describe =
     | None -> Error (Sign_in Error_codes.Sign_in.No_pending)
   in
   let* endpoint =
-    Models.decode Models.kb_endpoint (Models.encode pending.target)
+    Models.read Models.kb_endpoint (Models.json pending.target)
     |> Result.map_error (fun _ -> Sign_in Error_codes.Sign_in.No_pending)
   in
   let* tokens =

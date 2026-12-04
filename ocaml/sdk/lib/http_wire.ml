@@ -48,12 +48,19 @@ let source_failure how cause =
     cause;
   }
 
+(* A body the gateway answered, read as the schema [descriptor] names, as
+   Client_core.gateway reads a reply. *)
+let read_body descriptor body =
+  Option.bind
+    (Result.to_option (Strict_json.parse body))
+    (fun json -> Result.to_option (Models.read descriptor json))
+
 (* A refusal in the gateway's own words when its body states them, as an
    ErrorResponse's error, and by its status when it does not. *)
 let refusal status body =
-  match Models.decode Models.error_response body with
-  | Ok response -> (Records.Error_response.of_model response).error
-  | Error _ -> "HTTP " ^ string_of_int status
+  match read_body Models.error_response body with
+  | Some response -> (Records.Error_response.of_model response).error
+  | None -> "HTTP " ^ string_of_int status
 
 let unanswered = "The request got no answer before its deadline"
 let unreachable = "The gateway could not be reached"
@@ -75,12 +82,12 @@ let credential_refused status body =
          transport = Error_codes.Transport.Unauthorized
          && limited = status
          &&
-         match Models.decode Models.limit_refusal body with
-         | Ok refusal ->
+         match read_body Models.limit_refusal body with
+         | Some refusal ->
              Records.Limit_refusal.Code.to_string
                (Records.Limit_refusal.of_model refusal).code
              = code
-         | Error _ -> false)
+         | None -> false)
        Error_codes.limit_refusal_transport_codes
 
 let bearer token headers =
@@ -746,15 +753,15 @@ let put t (request : Records.Put_binary_request.t) ~on_progress =
           Gateway_http.upload_resource read_text
       in
       match
-        Result.map
+        Option.map
           (fun response ->
             Identifiers.Resource_id.of_string
               (Records.Create_resource_response.of_model response).resource_id)
-          (Models.decode Models.create_resource_response answer)
+          (read_body Models.create_resource_response answer)
       with
-      | Ok (Ok resource_id) ->
+      | Some (Ok resource_id) ->
           on_progress (Records.Upload_progress.Finished { resource_id });
           answer
-      | Ok (Error _) | Error _ ->
+      | Some (Error _) | None ->
           fail t ~message:"The gateway's answer to the upload names no resource"
             Error_codes.Transport.Error)

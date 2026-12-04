@@ -33,9 +33,9 @@ internal val BY_CODE_POINT: Comparator<String> = Comparator { one, other ->
 /**
  * `value` as canonical JSON: no white space, and an object's members in the
  * order of their names by code point, at every depth. A string is written with
- * the escapes JSON requires and no other; a number is written as the whole
- * number it is, and one that is not whole is refused, since the rule states
- * how no other is written.
+ * the escapes JSON requires and no other; a number is written as the digits
+ * of the whole number it exactly is, and one that is not whole is refused,
+ * since the rule states how no other is written.
  */
 private fun canonical(value: JsonElement): String = when (value) {
     is JsonNull -> "null"
@@ -44,14 +44,26 @@ private fun canonical(value: JsonElement): String = when (value) {
     is JsonPrimitive -> when {
         value.isString -> value.toString()
         value.content == "true" || value.content == "false" -> value.content
-        else -> {
-            val number = BigDecimal(value.content)
-            require(number.stripTrailingZeros().scale() <= 0) {
-                "${value.content} is not a whole number, and the rule of an annotation's id states how no other is written"
-            }
-            number.toBigIntegerExact().toString()
+        else -> requireNotNull(wholeDigits(value.content)) {
+            "${value.content} is not a whole number, and the rule of an annotation's id states how no other is written"
         }
     }
+}
+
+/**
+ * The digits of the whole number the JSON number `text` exactly is: a
+ * mantissa of zeros is 0 whatever its exponent. None for one that is not
+ * whole, nor for one whose exponent no `BigDecimal` holds, which is no whole
+ * number a canonical text writes.
+ */
+private fun wholeDigits(text: String): String? {
+    if (text.substringBefore('e').substringBefore('E').all { it in "-0." }) return "0"
+    val exact = try {
+        BigDecimal(text)
+    } catch (_: NumberFormatException) {
+        return null
+    }
+    return exact.takeIf { it.stripTrailingZeros().scale() <= 0 }?.toBigIntegerExact()?.toString()
 }
 
 /**

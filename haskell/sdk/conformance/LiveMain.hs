@@ -57,6 +57,7 @@ import Xynolog.Types
     JobEvent,
     connectionStateText,
   )
+import Xynolog.WireJson (readJson)
 import Xynolog.Yield qualified as Yield
 
 data Driver = Driver
@@ -254,7 +255,7 @@ serve driver = do
         ended <- hIsEOF stdin
         unless ended $ do
           line <- Char8.hGetLine stdin
-          args <- either (throwIO . Misuse) decode (eitherDecodeStrict' line)
+          args <- either (throwIO . Misuse) decode (readJson line)
           identifier <- need args "id"
           operation <- need args "op"
           case perform driver operation args of

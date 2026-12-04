@@ -141,6 +141,13 @@ tasks.jacocoTestReport {
  * caller passed, so what a caller states is never lost to one the library
  * made. Its testing module takes them from its caller too, as the client it
  * builds on does.
+ *
+ * Every JSON text the SDK reads, received or stored, is read by `jsonOf`
+ * (xynolog/types/Wire.kt). A kotlinx reader of JSON text called anywhere else
+ * under src/, the conformance drivers and the tests too, is one `jsonReaders`
+ * states, with why, unless it is handed a string literal, which is text the
+ * source itself holds: a table the generator wrote, or a test's own. A source
+ * that no longer reads what it states fails as one that newly reads does.
  */
 abstract class Census : DefaultTask() {
     @get:InputFiles
@@ -192,9 +199,63 @@ abstract class Census : DefaultTask() {
                 failures += "$path is in the Java tests and is not Java"
             }
         }
+        val cases = "Protocol's case tables and conformance cases, the test's fixtures"
+        val stored = "what the SDK stored, which the test holds to what it wrote"
+        val sent = "what the SDK sent the test's peer, which the test holds to what it wrote"
+        val own = "the test's own JSON text, with what it states written in"
+        // Each source that reads JSON text other than through jsonOf, how many times, and why. Nothing else may.
+        val jsonReaders = mapOf(
+            "main/kotlin/xynolog/types/Wire.kt" to (1 to "jsonOf, the reader"),
+            "main/kotlin/xynolog/bus/Required.kt" to (1 to "the required-shape table the generator wrote into the SDK"),
+            "fromJava/java/xynolog/NamespacesTest.java" to (1 to own),
+            "fromJava/java/xynolog/StateUnitsTest.java" to (1 to own),
+            "fromJava/java/xynolog/readme/ReadmeTest.java" to (1 to own),
+            "test/kotlin/xynolog/Spec.kt" to (1 to cases),
+            "test/kotlin/xynolog/annotations/AnnotationIdsTest.kt" to (2 to own),
+            "test/kotlin/xynolog/bus/BusTest.kt" to (5 to "$cases, and the shapes and texts its rows state"),
+            "test/kotlin/xynolog/conformance/WorkerTimingTest.kt" to (1 to cases),
+            "test/kotlin/xynolog/http/AuthorizationTest.kt" to (1 to stored),
+            "test/kotlin/xynolog/http/BusLogTransportTest.kt" to (1 to "a bus-log line the SDK wrote"),
+            "test/kotlin/xynolog/http/KeyCredentialTest.kt" to (1 to "the header and claims of an assertion the SDK signed"),
+            "test/kotlin/xynolog/http/RegistryHttpTest.kt" to (2 to stored),
+            "test/kotlin/xynolog/http/SessionFromKeptTest.kt" to (1 to own),
+            "test/kotlin/xynolog/http/SignInTest.kt" to (2 to sent),
+            "test/kotlin/xynolog/http/StreamGateway.kt" to (1 to sent),
+            "test/kotlin/xynolog/identifiers/KindsTest.kt" to (1 to own),
+            "test/kotlin/xynolog/jobs/ClaimsTest.kt" to (1 to cases),
+            "test/kotlin/xynolog/jobs/JobTablesTest.kt" to (4 to "$cases, the values its rows state written into the test's own text"),
+            "test/kotlin/xynolog/live/Knowing.kt" to (1 to own),
+            "test/kotlin/xynolog/live/LiveQueriesTest.kt" to (1 to stored),
+            "test/kotlin/xynolog/namespaces/FollowTest.kt" to (1 to own),
+            "test/kotlin/xynolog/readme/ReadmeTest.kt" to (1 to own),
+            "test/kotlin/xynolog/registry/PersistedCasesTest.kt" to (1 to stored),
+            "test/kotlin/xynolog/registry/Sessions.kt" to (1 to stored),
+            "test/kotlin/xynolog/registry/StoredTest.kt" to (5 to stored),
+            "test/kotlin/xynolog/session/SessionCasesTest.kt" to (1 to cases),
+            "test/kotlin/xynolog/storage/CacheCasesTest.kt" to (2 to stored),
+            "test/kotlin/xynolog/storage/StorageTest.kt" to (2 to stored),
+            "test/kotlin/xynolog/types/BinaryCasesTest.kt" to (1 to "a payload the SDK wrote"),
+            "test/kotlin/xynolog/types/ClientTypesRoundTripTest.kt" to (1 to cases),
+            "test/kotlin/xynolog/types/ConstantsTest.kt" to (3 to "a constant's wire value the SDK wrote, and one it is not"),
+            "test/kotlin/xynolog/types/OptionalMemberTest.kt" to (2 to own),
+            "test/kotlin/xynolog/types/RoundTripTest.kt" to (1 to cases),
+            "test/kotlin/xynolog/types/TypesTest.kt" to (1 to own),
+            "test/kotlin/xynolog/types/UnionsTest.kt" to (2 to own),
+            "test/kotlin/xynolog/types/WireNumberTest.kt" to (1 to cases),
+        ).mapValues { (_, stated) -> stated.first }
+        val decoder = Regex("""\b(?:parseToJsonElement|decodeFromString|decodeFromStream|decodeFromSource|decodeFromBufferedSource|decodeToSequence)\b""")
+        val literal = Regex("""\b(?:parseToJsonElement\(|decodeFromString\((?:[^,()"]++|\((?:[^()]++|\([^()]*+\))*+\))*+, ?)(?:"{3}[^$"]*+(?:"{1,2}[^$"]++)*+"{3}|"(?:[^"\\$]++|\\.)*+") ?,? ?\)""")
+        val unsaid = Regex("""\s*(?://|\*|/\*|import )""")
+        val jsonReads = read.associate { file ->
+            val said = file.readLines().filterNot { unsaid.matchesAt(it, 0) }.joinToString(" ").replace(Regex("""\s+"""), " ")
+            file.relativeTo(sources.dir).invariantSeparatorsPath to decoder.findAll(literal.replace(said, "")).count()
+        }.filterValues { it > 0 }
+        if ("main/kotlin/xynolog/types/Wire.kt" !in jsonReads) failures += "the JSON census found no reader: it reads nothing"
+        for ((path, count) in jsonReads.entries - jsonReaders.entries) failures += "$path reads JSON text past jsonOf $count time(s), which the census does not state"
+        for ((path, count) in jsonReaders.entries - jsonReads.entries) failures += "$path is stated to read JSON text past jsonOf $count time(s), and does not"
         if (failures.isNotEmpty()) throw GradleException("census — ${failures.size} problem(s):\n  " + failures.joinToString("\n  "))
         report.get().asFile.writeText("${read.size} files read\n")
-        logger.lifecycle("census: ${read.size} files under src/, none suppressing a warning, and the SDK reading no environment variable but XYNOLOG_BUS_LOG, keeping no time but its caller's, and making no timing record of its own")
+        logger.lifecycle("census: ${read.size} files under src/, none suppressing a warning, and the SDK reading no environment variable but XYNOLOG_BUS_LOG, keeping no time but its caller's, making no timing record of its own, and reading JSON text through jsonOf alone")
     }
 }
 

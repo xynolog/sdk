@@ -20,11 +20,10 @@ import Data.Text.Encoding (decodeUtf8, encodeUtf8)
 import Xynolog.Internal.Cache qualified as Cache
 import Xynolog.Internal.CacheDocument (CacheDocument (..))
 import Xynolog.Internal.Held (Held (..))
-import Xynolog.Internal.ReadJson (readJson)
 import Xynolog.Internal.Required qualified as Required
 import Xynolog.SessionStorage qualified as Storage
 import Xynolog.Timing qualified as Timing
-import Xynolog.WireJson (wireJson)
+import Xynolog.WireJson (readJson, wireJson)
 
 data StoragePersister = StoragePersister
   { persisterStorage :: Storage.SessionStorage,

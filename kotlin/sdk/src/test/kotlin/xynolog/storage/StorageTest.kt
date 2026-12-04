@@ -189,6 +189,19 @@ class StorageTest {
     }
 
     @Test
+    fun aVersionAndAStampAreTheDoubleNearestTheirTextWhateverTheirExponent() {
+        val storage = MemoryStorage()
+        // Each is 0, as a number whose exponent no 64-bit integer holds is (json/number-cases.json).
+        storage.set(KEY, """{"version": 0e9223372036854775808, "entries": [["res-1", ${descriptor(RESOURCE)}, 1e-9223372036854775809]]}""")
+        val keeping = persister(storage, version = 0)
+        assertEquals(mapOf(RESOURCE to described(RESOURCE)), keeping.load())
+        assertNull(persister(storage, version = 1).load())
+        // The value unchanged keeps its stamp, written by the number rule.
+        keeping.keep(mapOf(RESOURCE to described(RESOURCE)))
+        assertEquals("0", storage.document().entries().single()[2].toString())
+    }
+
+    @Test
     fun anEntryWhoseKeyOrValueIsNotThisCachesIsSkippedAndTheRestAreKept() {
         val storage = MemoryStorage()
         val entries = listOf(

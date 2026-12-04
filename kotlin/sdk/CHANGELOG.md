@@ -134,6 +134,11 @@ the coming release's, and gathers its changes as they land.
   `errors/codes.json`.
 - `xynolog.discovery.DISCOVERY_URL_PATH`, where a launcher's discovery
   document is, generated from `client/surface.json`.
+- `xynolog.types.jsonOf(text)`, the SDK's one reader of a JSON text, now
+  public: a text that is no JSON, or holds a bare word such as `NaN`, is
+  refused with a `SerializationException`. The conformance driver reads each
+  line the harness sends with it, where it read the line with kotlinx's own
+  reader.
 
 ### Changed
 
@@ -155,6 +160,25 @@ the coming release's, and gathers its changes as they land.
   fractional part, and a value is one of a schema's `enum` when its double
   is. So `1e-400` in an `integer` member is 0, where it was refused as not
   whole.
+- **Breaking:** every other reading of a number is the Required table's: the
+  double nearest its text, whatever its exponent, and an integer one whose
+  double has no fractional part, where each read one as the exact decimal
+  its text spells or as a `Long`. So a stored cache's `version` or stamp written
+  `0e9223372036854775808` is 0, where the document read as another
+  version's; `jobMatchesFilter` takes `0e9223372036854775808` and
+  `1e-9223372036854775809` for `0`, and `9007199254740993` for
+  `9007199254740992`, where it compared the exact decimals, and a bare word
+  a caller's own filter holds (`NaN`) matches nothing, itself included,
+  where it matched itself; an annotation's id writes
+  `0e9223372036854775808`, exactly 0, as `0`, where it threw
+  `NumberFormatException`; a
+  constant member (an anchored-text entry's `v`, a discovery document's
+  `version`) and a union's integer literal read `3.0` and `3e0` as 3, where
+  they refused them; a union with an integer member (`RequestId`) reads
+  `1e0` and `0e9223372036854775808` as it, where it was none of its members;
+  and a discovery document whose `version` is `2.0` is of an unsupported
+  version, where it was invalid. A stored stamp is written by the number
+  rule.
 - **Breaking:** Protocol 5c4b99d: a `Root` is one of two, told apart by its
   `placement`: a `LocalRoot`, a clone on this machine, which always states its
   path and whether it is present; or a `CodespaceRoot`, a codespace stack,

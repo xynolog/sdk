@@ -10,10 +10,10 @@ import Data.Text (Text)
 import Data.Text qualified as Text
 import Data.Text.Encoding (encodeUtf8)
 import OpenTelemetry.Context.ThreadLocal.Propagation (tracedAsync)
-import Xynolog.Internal.ReadJson (readJson)
 import Xynolog.Internal.Stored qualified as Stored
 import Xynolog.SessionStorage qualified as Storage
 import Xynolog.Types (AccessToken (..), IssuedTokens (..), StoredSession (..))
+import Xynolog.WireJson (readJson)
 
 data KeptSignIn = KeptSignIn
   { held :: IO (Maybe StoredSession),

@@ -23,11 +23,18 @@ Nothing in `src`, the testing kit included, builds a `ClientTiming` or a
 `TransportTiming`: every request waits the record its caller resolved, and a
 record the package built for itself would be the table's, whatever the caller
 set.
+
+Every JSON text the package reads, received or stored, is read by
+`xynolog.model.json_value`. A decoder of JSON text called anywhere else, in
+`src`, the conformance drivers or the tests, is one `JSON_READERS` states,
+with why; one a source no longer calls fails as one it newly calls does.
 """
 
 import ast
 import re
 import tomllib
+from collections import Counter
+from typing import Final
 
 from spec import PACKAGE
 
@@ -413,3 +420,127 @@ def test_nothing_in_the_package_builds_a_timing_record() -> None:
     )
     found = [f"{path.relative_to(PACKAGE)}:{built}" for path in library for built in timing_records_built(path.read_text(encoding="utf-8"))]
     assert found == [], f"a timing record the library built for itself, where its caller's is to be waited: {found}"
+
+
+JSON_DECODERS = frozenset({"json.load", "json.loads", "json.JSONDecoder", "pydantic_core.from_json"})
+# A model's and an adapter's readers of JSON text, whatever the model or adapter is.
+JSON_DECODING_METHODS = frozenset({"validate_json", "model_validate_json"})
+# What writes JSON text: a decoder handed what one of these just wrote reads back text the package wrote.
+JSON_ENCODERS = frozenset({"dump_json", "model_dump_json", "json_text", "dumps"})
+
+
+def json_reads(source: str) -> list[str]:
+    """Each line of `source` that reads JSON text other than through `xynolog.model.json_value`.
+
+    That is a decoder of `JSON_DECODERS`, however it was imported, or a
+    method of `JSON_DECODING_METHODS`, handed anything but a literal or what an
+    encoder of `JSON_ENCODERS` just wrote: text the source itself holds.
+    """
+    tree = ast.parse(source)
+    bound = {alias.asname or alias.name: alias.name for node in ast.walk(tree) if isinstance(node, ast.Import) for alias in node.names}
+    bound |= {
+        alias.asname or alias.name: f"{node.module}.{alias.name}"
+        for node in ast.walk(tree)
+        if isinstance(node, ast.ImportFrom) and node.module is not None
+        for alias in node.names
+    }
+
+    def decoder(call: ast.Call) -> str | None:
+        """What `call` reads JSON text with, if it reads any."""
+        match call.func:
+            case ast.Name(id=name) if bound.get(name) in JSON_DECODERS:
+                return bound[name]
+            case ast.Attribute(value=ast.Name(id=owner), attr=attribute) if f"{bound.get(owner)}.{attribute}" in JSON_DECODERS:
+                return f"{bound[owner]}.{attribute}"
+            case ast.Attribute(attr=attribute) if attribute in JSON_DECODING_METHODS:
+                return attribute
+            case _:
+                return None
+
+    def own(text: ast.expr) -> bool:
+        """Whether `text` is text the source holds: a literal, or what an encoder just wrote."""
+        match text:
+            case ast.Constant(value=str() | bytes()):
+                return True
+            case ast.Call(func=ast.Name(id=name) | ast.Attribute(attr=name)):
+                return name in JSON_ENCODERS
+            case _:
+                return False
+
+    found = [
+        (node.lineno, name)
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call) and (name := decoder(node)) is not None and not (node.args and own(node.args[0]))
+    ]
+    return [f"{line}: {name}" for line, name in sorted(found)]
+
+
+def test_the_json_gate_reads_what_it_is_shown() -> None:
+    sample = (
+        "import json\nimport json as text\nfrom pydantic_core import from_json as parse\nfrom json import loads\n"
+        "json.loads(body)\ntext.load(file)\nparse(line)\nloads(stored)\nModel.model_validate_json(body)\n"
+        "TypeAdapter(int).validate_json(body)\nADAPTER.validate_json(body)\njson.JSONDecoder().raw_decode(body)\n"
+        "Model.model_validate_json('{}')\nADAPTER.validate_json(OTHER.dump_json(value))\njson.loads(json.dumps(value))\n"
+        "parse(json_text(value))\njson.dumps(value)\ntomllib.loads(body)\nother.loads(body)\njson_value(body)\n"
+    )
+    assert json_reads(sample) == [
+        "5: json.loads",
+        "6: json.load",
+        "7: pydantic_core.from_json",
+        "8: json.loads",
+        "9: model_validate_json",
+        "10: validate_json",
+        "11: validate_json",
+        "12: json.JSONDecoder",
+    ]
+
+
+# Why a test reads JSON text itself: it is no text the package receives, and the package's reading of it is not what the test holds.
+_CASES = "Protocol's case tables, the test's fixtures"
+_STORED = "what the package stored, which the test holds to what it wrote"
+_SENT = "what the package sent the test's peer, which the test holds to what it wrote"
+_LITERAL = "the test's own JSON text, read by the model it tests"
+
+# Each source that reads JSON text other than through `json_value`, how many times, and why. Nothing else may.
+JSON_READERS: Final[dict[str, tuple[int, str]]] = {
+    "src/xynolog/model.py": (1, "json_value, the reader"),
+    "src/xynolog/required.py": (1, "the required-shape table the generator wrote into the package"),
+    "tests/gateway_server.py": (1, _SENT),
+    "tests/spec.py": (1, _CASES),
+    "tests/test_annotation_builders.py": (1, _CASES),
+    "tests/test_annotation_ids.py": (1, _CASES),
+    "tests/test_annotations.py": (1, _CASES),
+    "tests/test_answer_cases.py": (1, _CASES),
+    "tests/test_binary_cases.py": (1, _CASES),
+    "tests/test_bus_log.py": (1, "a bus-log line the package wrote"),
+    "tests/test_cache_cases.py": (2, f"{_CASES}; {_STORED}"),
+    "tests/test_decode_cases.py": (2, _CASES),
+    "tests/test_drivers.py": (1, "the lines a conformance driver wrote"),
+    "tests/test_frame_cases.py": (2, f"{_CASES}, and the lines its rows hold, for the channels they name"),
+    "tests/test_gateway_url.py": (1, _CASES),
+    "tests/test_http_content.py": (1, _SENT),
+    "tests/test_key_credential.py": (2, "the header and claims of an assertion the package signed"),
+    "tests/test_live_queries.py": (3, _STORED),
+    "tests/test_number_cases.py": (1, _CASES),
+    "tests/test_offsets.py": (1, _CASES),
+    "tests/test_pdf_locate.py": (1, _CASES),
+    "tests/test_persisted_cases.py": (2, _STORED),
+    "tests/test_reconcile.py": (1, _CASES),
+    "tests/test_registry.py": (2, _STORED),
+    "tests/test_registry_cases.py": (1, _CASES),
+    "tests/test_registry_http.py": (3, _STORED),
+    "tests/test_required.py": (1, "a test's own text, which the table passes and the generated decoder refuses"),
+    "tests/test_resource_readers.py": (1, _CASES),
+    "tests/test_shape_cases.py": (1, _CASES),
+    "tests/test_sign_in.py": (2, _STORED),
+    "tests/test_storage.py": (4, _STORED),
+    "tests/test_types.py": (3, _LITERAL),
+    "tests/test_withheld.py": (1, "the required-shape table the generator wrote into the package"),
+}
+
+
+def test_every_json_text_is_read_by_the_one_reader_or_is_stated() -> None:
+    assert any(path == PACKAGE / "src/xynolog/model.py" for path in SOURCES), "the walk found no reader: this gate reads nothing"
+    found = Counter(str(path.relative_to(PACKAGE)) for path in SOURCES for _ in json_reads(path.read_text(encoding="utf-8")))
+    stated = {path: count for path, (count, _) in JSON_READERS.items()}
+    assert dict(found) == stated, f"JSON text read past json_value, against what JSON_READERS states: {dict(found)}"

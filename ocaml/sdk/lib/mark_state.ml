@@ -77,7 +77,7 @@ let make client ~resource =
         let submitted =
           Records.Mark_submit_event.of_model
             (Result.get_ok
-               (Models.decode Models.mark_submit_event (B.encode value)))
+               (Models.read Models.mark_submit_event (B.json value)))
         in
         let pending = State_value.get (fst t.pending) in
         State_task.replace t.submission ~sw:(Client.switch client)

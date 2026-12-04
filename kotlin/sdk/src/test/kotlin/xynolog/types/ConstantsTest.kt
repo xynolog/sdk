@@ -35,6 +35,18 @@ class ConstantsTest {
     }
 
     @Test
+    fun aConstantNumberIsReadFromItsValueHoweverItIsWritten() {
+        val numbers = constants.filter { (_, serializer) -> serializer.wire.booleanOrNull == null }
+        assertTrue(numbers.isNotEmpty(), "no constant is a number")
+        numbers.forEach { (constant, serializer) ->
+            for (spelled in listOf("${serializer.wire}.0", "${serializer.wire}e0")) {
+                assertSame(constant, wireJson.decodeFromString(serializer, spelled), "${serializer.descriptor.serialName} as $spelled")
+            }
+            assertThrows(SerializationException::class.java) { wireJson.decodeFromString(serializer, "abc") }
+        }
+    }
+
+    @Test
     fun aModelWritesItsConstantsAndReadsNoOtherValue() {
         assertEquals("""{"ready":true}""", wireJson.encodeToString(ConformanceDriverLineReady.serializer(), ConformanceDriverLineReady()))
         assertSame(ConformanceDriverLineReadyReady, wireJson.decodeFromString(ConformanceDriverLineReady.serializer(), """{"ready":true}""").ready)

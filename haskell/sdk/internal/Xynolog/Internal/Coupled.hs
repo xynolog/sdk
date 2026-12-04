@@ -17,10 +17,9 @@ import Data.Text (Text)
 import Data.Text qualified as Text
 import Data.Text.Encoding (decodeUtf8, encodeUtf8)
 import Xynolog.Internal.CacheDocument (lastEventIds)
-import Xynolog.Internal.ReadJson (readJson)
 import Xynolog.SessionStorage qualified as Storage
 import Xynolog.Types (PersistedEventId (..), ResourceId, resourceIdValue)
-import Xynolog.WireJson (wireJson)
+import Xynolog.WireJson (readJson, wireJson)
 
 data Coupled = Coupled
   { storage :: Storage.SessionStorage,

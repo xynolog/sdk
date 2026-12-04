@@ -431,21 +431,16 @@ private enum Line: Sendable {
 /// for the first such number the line holds, `malformed`; and a refusal of a frame whose payload
 /// holds one carries no payload, since none can be given as it came.
 private func lineOf(_ data: String) -> Line {
-  let numbers = JSONNumbers(Data(data.utf8))
-  guard let value = try? JSONDecoder().decode(JSONValue.self, from: numbers.readable) else {
-    return .unaddressed(.undecoded)
-  }
+  guard let line = readStreamLine(Data(data.utf8)) else { return .unaddressed(.undecoded) }
   let fault: Fault
-  if let found = faultOf("BusFrame", value) {
+  if let found = faultOf("BusFrame", line.value) {
     fault = found
-  } else if let way = numbers.pastDouble.first {
+  } else if let way = line.pastDouble.first {
     fault = Fault(member: way, reason: .malformed)
   } else {
-    do { return .allowed(try JSONDecoder().decode(BusFrame.self, from: numbers.readable)) } catch {
-      fault = .undecoded
-    }
+    do { return .allowed(try line.read(BusFrame.self)) } catch { fault = .undecoded }
   }
-  guard case .object(let stated) = value, case .string(let channel)? = stated["channel"],
+  guard case .object(let stated) = line.value, case .string(let channel)? = stated["channel"],
     !channel.isEmpty
   else { return .unaddressed(fault) }
   let scope: ResourceId?
@@ -459,7 +454,7 @@ private func lineOf(_ data: String) -> Line {
   return .refused(
     FrameRefusal(
       channel: channel, member: fault.member, reason: fault.reason,
-      payload: numbers.pastDouble(within: "payload") ? nil : stated["payload"], scope: scope,
+      payload: line.pastDouble(within: "payload") ? nil : stated["payload"], scope: scope,
       correlationId: correlationIdOf(channel, stated["correlationId"])))
 }
 

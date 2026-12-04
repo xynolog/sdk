@@ -58,7 +58,7 @@ class NumberCasesTest {
     @TestFactory
     fun eachNumberIsWrittenAsTheTableSays(): List<DynamicTest> = CASES.map { case ->
         DynamicTest.dynamicTest(case.getValue("why").jsonPrimitive.content) {
-            val read = wireJson.decodeFromString(JobProgress.serializer(), """{"percentage":${case.getValue("read").jsonPrimitive.content}}""")
+            val read = wireJson.decodeFromJsonElement(JobProgress.serializer(), jsonOf("""{"percentage":${case.getValue("read").jsonPrimitive.content}}"""))
             val written = """{"percentage":${case.getValue("written").jsonPrimitive.content}}"""
             assertEquals(written, wireText(JobProgress.serializer(), read))
             assertEquals(written, wireJson.encodeToJsonElement(JobProgress.serializer(), read).toString())
@@ -76,7 +76,7 @@ class NumberCasesTest {
                 """{"channel":"browse:click","payload":{"carried":$written,"within":[$written]}}""",
                 wireText(BusEmitRequest.serializer(), BusEmitRequest(channel = frame.channel, payload = frame.payload)),
             )
-            val agent = wireJson.decodeFromString(AgentSoftware.serializer(), """{"@type":"Software","carried":$read}""")
+            val agent = wireJson.decodeFromJsonElement(AgentSoftware.serializer(), jsonOf("""{"@type":"Software","carried":$read}"""))
             assertEquals("""{"@type":"Software","carried":$written}""", wireText(AgentSoftware.serializer(), agent))
         }
     }

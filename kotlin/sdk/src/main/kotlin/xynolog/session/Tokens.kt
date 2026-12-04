@@ -6,9 +6,9 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.doubleOrNull
 import xynolog.Timings
 import xynolog.types.jsonOf
+import xynolog.types.numberOf
 import java.util.Base64
 
 /** The claims of a JWT: its second segment of three, base64url without padding, UTF-8 JSON. */
@@ -28,11 +28,7 @@ private fun claims(token: String): JsonObject? {
 }
 
 /** A numeric claim, in seconds. Absent, or zero, is none. */
-private fun seconds(claims: JsonObject, name: String): Double? {
-    val value = claims[name] as? JsonPrimitive ?: return null
-    if (value.isString) return null
-    return value.doubleOrNull?.takeIf { it != 0.0 && it.isFinite() }
-}
+private fun seconds(claims: JsonObject, name: String): Double? = claims[name]?.let(::numberOf)?.takeIf { it != 0.0 && it.isFinite() }
 
 /** A claim of a token that is text, when the token carries one. */
 public fun textClaim(token: String, name: String): String? = (claims(token)?.get(name) as? JsonPrimitive)?.takeIf { it.isString }?.content

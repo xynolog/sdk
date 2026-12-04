@@ -808,6 +808,51 @@ let agent_named_once () =
   assert (unreachable.code = Error_codes.Transport.Unavailable);
   assert (unreachable.status = None)
 
+(* The agent's identity is read as every received body is: a member holding
+   a text none its schema recognizes is absent, and a member its schema does
+   not name is read past. UserResponse recognizes no texts; CommandError's
+   code does. *)
+let agent_reads_past () =
+  let (command_error : Records.Command_error.t) =
+    Result.get_ok
+      (Client.gateway Models.command_error Records.Command_error.of_model
+         (fun () -> {|{"message":"refused","code":"a-code-no-schema-states"}|}))
+  in
+  assert (command_error.code = None);
+  assert (command_error.message = "refused");
+  Eio_mock.Backend.run_full @@ fun env ->
+  Eio.Switch.run @@ fun sw ->
+  let clock =
+    Clock.make ~wall:(Eio.Stdenv.clock env)
+      ~monotonic:(Eio.Stdenv.mono_clock env)
+      ~jitter:(Random.State.make [| 3 |])
+  in
+  let did = "did:web:kb.example:agents:worker" in
+  let http (_ : O.request) = (200, {|{"access_token":"initial"}|}) in
+  let call ~sw:_ ~meth:_ ~path:_ ~headers:_ ~body:_ =
+    let identity =
+      json
+        [
+          ("did", str did);
+          ("domain", str "kb.example");
+          ("email", `Null);
+          ("name", `Null);
+          ("image", `Null);
+          ("kind", str "a-member-no-schema-names");
+        ]
+    in
+    (200, [], Eio.Flow.string_source identity)
+  in
+  let agent =
+    get
+      (Agent.sign_in ~timing ~sw ~clock ~issuer:(issuer ~clock ()) ~http
+         ~client_id:"worker" ~proof:(Agent.Secret "secret")
+         ~key:(fun () -> "unique")
+         ~call ())
+  in
+  assert (Identifiers.User_id.to_string (Agent.did agent) = did);
+  Agent.close agent
+
 let () =
   Alcotest.run "OCaml sign-in"
     [
@@ -821,6 +866,8 @@ let () =
             `Quick unanswered;
           Alcotest.test_case "agent identity and renewal" `Quick agent;
           Alcotest.test_case "agent named once" `Quick agent_named_once;
+          Alcotest.test_case "agent identity read past what it does not name"
+            `Quick agent_reads_past;
         ] );
       ( "shared store",
         [

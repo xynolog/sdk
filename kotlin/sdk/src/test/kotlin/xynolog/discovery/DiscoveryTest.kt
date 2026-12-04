@@ -166,6 +166,8 @@ class DiscoveryTest {
         """{"version":true,"kbs":[]}""" to DiscoveryAbsentReason.Invalid,
         """{"version":1.5,"kbs":[]}""" to DiscoveryAbsentReason.Invalid,
         """{"version":2,"kbs":[]}""" to DiscoveryAbsentReason.UnsupportedVersion,
+        """{"version":2.0,"kbs":[]}""" to DiscoveryAbsentReason.UnsupportedVersion,
+        """{"version":0e9223372036854775808,"kbs":[]}""" to DiscoveryAbsentReason.UnsupportedVersion,
         """{"version":1}""" to DiscoveryAbsentReason.Invalid,
         """{"version":1,"kbs":["localhost"]}""" to DiscoveryAbsentReason.Invalid,
         document(with(entry("localhost", 4000, A), "placement", JsonPrimitive("elsewhere"))) to DiscoveryAbsentReason.Invalid,
@@ -179,6 +181,12 @@ class DiscoveryTest {
             assertEquals(expected, state.reason)
             assertTrue(!state.diagnostic.isNullOrEmpty(), "no diagnostic")
         }
+    }
+
+    @Test
+    fun aVersionIsTheNumberItIsHoweverItIsWritten() {
+        assertEquals(DiscoveryManaged(kbs = emptyList()), parseDiscoveryDocument("""{"version":1.0,"kbs":[]}"""))
+        assertEquals(DiscoveryManaged(kbs = emptyList()), parseDiscoveryDocument("""{"version":1e0,"kbs":[]}"""))
     }
 
     @Test

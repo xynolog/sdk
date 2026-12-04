@@ -88,9 +88,7 @@ let recover source =
 let take_trace fields =
   let trace =
     Option.bind (List.assoc_opt Bus_registry.trace_field fields) (fun carrier ->
-        match
-          Models.decode Models.trace_carrier (Yojson.Raw.to_string carrier)
-        with
+        match Models.read Models.trace_carrier carrier with
         | Error _ -> None
         | Ok model ->
             Result.to_option
@@ -100,8 +98,16 @@ let take_trace fields =
   ( `Assoc (List.filter (fun (key, _) -> key <> Bus_registry.trace_field) fields),
     trace )
 
+let read_frame source =
+  match Strict_json.parse source with
+  | Error message -> Error (Models.Invalid_json message)
+  | Ok json ->
+      Result.map_error
+        (fun fault -> Models.Invalid_payload fault)
+        (Models.read Models.bus_frame json)
+
 let decode id source =
-  match Models.decode Models.bus_frame source with
+  match read_frame source with
   | Error fault ->
       let route, payload = recover source in
       Error (Invalid_frame { route; payload; fault })

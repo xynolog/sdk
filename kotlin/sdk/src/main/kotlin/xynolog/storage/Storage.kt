@@ -3,17 +3,18 @@ package xynolog.storage
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import xynolog.Timings
 import xynolog.bus.readAt
 import xynolog.bus.shapeOf
 import xynolog.cache.CachePersister
+import xynolog.types.integerOf
+import xynolog.types.isValue
 import xynolog.types.jsonOf
+import xynolog.types.numberText
 import xynolog.types.wireJson
 import xynolog.types.wireText
-import java.math.BigDecimal
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -105,7 +106,7 @@ public class StoragePersister<K : Any, V : Any>(
     private val version: Long,
 ) : CachePersister<K, V> {
     /** Each key's value as last written, and when it was received: a value received again unchanged keeps its time. */
-    private var written = mapOf<String, Pair<String, BigDecimal>>()
+    private var written = mapOf<String, Pair<String, Double>>()
 
     /** What a value must be, which each stored one is held to before it is decoded. */
     private val valueShape = shapeOf(value.descriptor)
@@ -113,7 +114,7 @@ public class StoragePersister<K : Any, V : Any>(
     override fun load(): Map<K, V>? {
         val entries = entriesOf(storage.get(storageKey) ?: return null) ?: return null
         val kept = LinkedHashMap<K, V>()
-        val received = LinkedHashMap<String, Pair<String, BigDecimal>>()
+        val received = LinkedHashMap<String, Pair<String, Double>>()
         for ((stated, at) in entries) {
             val read = readAt(valueShape, stated[1], "")
             if (read.fault != null) continue
@@ -133,20 +134,20 @@ public class StoragePersister<K : Any, V : Any>(
      * version; null when it is not one. A number is its value, however it is
      * written: a whole number is one with no fractional part.
      */
-    private fun entriesOf(text: String): List<Pair<JsonArray, BigDecimal>>? {
+    private fun entriesOf(text: String): List<Pair<JsonArray, Double>>? {
         val document = try {
             jsonOf(text)
         } catch (_: SerializationException) {
             return null
         }
         if (document !is JsonObject) return null
-        val stated = document["version"]?.let(::numberOf)
+        val stated = document["version"]
         val entries = document["entries"] as? JsonArray
-        if (stated == null || stated.compareTo(BigDecimal.valueOf(version)) != 0 || entries == null) return null
+        if (stated == null || !isValue(JsonPrimitive(version), stated) || entries == null) return null
         return entries.map { entry ->
             if (entry !is JsonArray || entry.size != 3) return null
-            val at = numberOf(entry[2])?.stripTrailingZeros()
-            if (at == null || at.scale() > 0 || at.signum() < 0) return null
+            val at = integerOf(entry[2])
+            if (at == null || at < 0) return null
             entry to at
         }
     }
@@ -155,13 +156,13 @@ public class StoragePersister<K : Any, V : Any>(
     override fun written(key: K, value: V): String = wireText(this.value, value)
 
     override fun save(entries: Map<K, String>) {
-        val now = BigDecimal.valueOf(System.currentTimeMillis())
+        val now = System.currentTimeMillis().toDouble()
         val stored = entries.map { (k, valueText) ->
             val keyText = wireText(key, k)
             val before = written[keyText]
             Triple(keyText, valueText, if (before != null && before.first == valueText) before.second else now)
         }.toMutableList()
-        fun document() = "{\"version\":$version,\"entries\":[${stored.joinToString(",") { (k, v, at) -> "[$k,$v,${at.toPlainString()}]" }}]}"
+        fun document() = "{\"version\":$version,\"entries\":[${stored.joinToString(",") { (k, v, at) -> "[$k,$v,${numberText(at)}]" }}]}"
         var text = document()
         if (text.toByteArray().size > Timings.MAX_STORED_BYTES_COUNT) {
             // The entries received longest ago are the first to go.
@@ -175,6 +176,3 @@ public class StoragePersister<K : Any, V : Any>(
         storage.set(storageKey, text)
     }
 }
-
-/** The number `element` is, by its value; none for a text, a boolean or null. */
-private fun numberOf(element: JsonElement): BigDecimal? = (element as? JsonPrimitive)?.takeIf { !it.isString }?.content?.toBigDecimalOrNull()

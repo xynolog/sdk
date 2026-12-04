@@ -185,6 +185,20 @@ the coming release's, and gathers its changes as they land.
   schema or a part of it allows other members (`additionalProperties` true, or
   a schema) keeps them, as `ScoredResource` keeps every member
   `ResourceDescriptor` allows. The table states the names as `held`.
+- Every text the SDK receives or keeps is read as `Models.read` reads it,
+  where some were held to their schema as a written value is
+  (`Models.decode`): an agent's identity from `Agent.sign_in` and a
+  session's, the gateway's refusal (`ErrorResponse`, `LimitRefusal`) and its
+  answer to an upload, a discovery document, a frame and its trace, a claimed
+  job's params, a delegated job's reports and status, a failure's
+  CommandError, a mark's submission, the knowledge bases, open resources and
+  pending sign-in kept, the sign-in store's entries, and each member a table
+  record reads as a schema. A member its schema does not name is read past:
+  `Registry.load_knowledge_bases` gives a knowledge base kept with one
+  without it, where it held it, and the registry keeps it again without it. A
+  member holding a text none of those its schema recognizes would be absent
+  where the read was refused; at this Protocol only CommandError's `code`
+  recognizes texts, and each CommandError these read was read so already.
 - **Breaking:** Protocol 716b8d1 (protocol#170): every JSON text the SDK
   receives, stores or finds in a token's claims is read by one reader,
   `Json.read`, which refuses a bare `NaN`, `Infinity` or `-Infinity`

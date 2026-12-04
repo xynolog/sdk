@@ -12,8 +12,8 @@ import Data.Text (Text)
 import Data.Text qualified as Text
 import Data.Text.Encoding (encodeUtf8)
 import Xynolog.Internal.Codec (pastDoubles)
-import Xynolog.Internal.ReadJson (readJson)
 import Xynolog.Timing qualified as Timing
+import Xynolog.WireJson (readJson)
 
 claims :: Text -> Maybe Object
 claims token = case Text.splitOn "." token of

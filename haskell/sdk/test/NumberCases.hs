@@ -27,11 +27,10 @@ import System.FilePath ((</>))
 import Xynolog.Channels (channelNames)
 import Xynolog.ErrorCodes qualified as Code
 import Xynolog.Errors (TransportError (..))
-import Xynolog.Internal.ReadJson (readJson)
 import Xynolog.Internal.StreamFrame (ReadFrame (..), readFrame)
 import Xynolog.Transport qualified as Transport
 import Xynolog.Types (BusFrame (..), BusFramePayload (..), FrameRefusal (..), FrameRefusalReason (..), JobProgress (..))
-import Xynolog.WireJson (wireJson)
+import Xynolog.WireJson (readJson, wireJson)
 
 readTable :: FilePath -> FilePath -> IO Value
 readTable root name = Bytes.readFile (root </> "protocol/specs/src" </> name) >>= either (ioError . userError) pure . eitherDecodeStrict'

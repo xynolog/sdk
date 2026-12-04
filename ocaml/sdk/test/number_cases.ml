@@ -57,9 +57,11 @@ let carried (row : T.cases_item) () =
            (carrying row.written))
         body);
   let held = Printf.sprintf {|{"carried":%s}|} in
-  Alcotest.(check string)
-    "the open payload" (held row.written)
-    (Xynolog.Json.write (Yojson.Safe.from_string (held row.read)))
+  match Xynolog.Json.read (held row.read) with
+  | Error _ -> Alcotest.failf "%s was refused" row.read
+  | Ok value ->
+      Alcotest.(check string)
+        "the open payload" (held row.written) (Xynolog.Json.write value)
 
 let non_finite =
   [
