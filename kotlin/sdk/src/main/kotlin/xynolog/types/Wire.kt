@@ -36,13 +36,14 @@ internal val wireJson: Json = Json { encodeDefaults = false }
 internal val JSON_NUMBER = Regex("-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?")
 
 /**
- * `text` read as JSON (RFC 8259): every line, response body, stored value
- * and token's claims the SDK reads is read by it. Text that is no JSON is
- * refused with a [SerializationException], and so is text holding a bare word
- * anywhere (`NaN`, `Infinity`, `undefined`), which [wireJson]'s reader takes
- * for a literal.
+ * `text` read as JSON (RFC 8259): the SDK's one reader of a JSON text. Every
+ * line, response body, stored value and token's claims the SDK reads is read
+ * by it, and so is each line a conformance driver is sent. Text that is no
+ * JSON is refused with a [SerializationException], and so is text holding a
+ * bare word anywhere (`NaN`, `Infinity`, `undefined`), which kotlinx's reader
+ * takes for a literal.
  */
-internal fun jsonOf(text: String): JsonElement {
+public fun jsonOf(text: String): JsonElement {
     val value = wireJson.parseToJsonElement(text)
     bareWordIn(value)?.let { throw SerializationException("$it is no JSON") }
     return value

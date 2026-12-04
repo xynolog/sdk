@@ -54,7 +54,7 @@ private struct Named: Decodable {
 }
 
 private func namedBy(_ data: String) -> Named? {
-  try? JSONDecoder().decode(Named.self, from: JSONNumbers(Data(data.utf8)).readable)
+  readStreamLine(Data(data.utf8)).flatMap { try? $0.read(Named.self) }
 }
 
 /// A typed reader of one channel over a transport, made before the case's line is carried.

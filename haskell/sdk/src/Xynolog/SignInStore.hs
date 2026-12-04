@@ -51,12 +51,11 @@ import Xynolog.Internal.Generated.OAuth qualified as OAuth
 import Xynolog.Internal.Generated.SignInStore (signInFileName)
 import Xynolog.Internal.Generated.SignInStore qualified as Policy
 import Xynolog.Internal.NativeStore qualified as Native
-import Xynolog.Internal.ReadJson (readJson)
 import Xynolog.Internal.SignIn qualified as SignIn
 import Xynolog.Retry qualified as Retry
 import Xynolog.Tokens qualified as Tokens
 import Xynolog.Types (AccessToken (..), SignIn (..), StoredSession (..), System (..))
-import Xynolog.WireJson (wireJson)
+import Xynolog.WireJson (readJson, wireJson)
 
 data SignInStoreOptions = SignInStoreOptions
   { signInStoreTime :: Retry.RetryOptions,

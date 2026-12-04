@@ -33,10 +33,9 @@ import Data.Text.Encoding (decodeUtf8, encodeUtf8)
 import Xynolog.Internal.Generated.Stored (activeKey, knowledgeBasesKey, lastViewedResourceByKbKey, openResourcesByKbKey)
 import Xynolog.Internal.Generated.Stored qualified as Stored
 import Xynolog.Internal.Kept (forgetKept)
-import Xynolog.Internal.ReadJson (readJson)
 import Xynolog.SessionStorage (SessionStorage (..))
 import Xynolog.Types (AccessToken (..), KnowledgeBase (..), StoredSession (..))
-import Xynolog.WireJson (wireJson)
+import Xynolog.WireJson (readJson, wireJson)
 
 sessionKey :: Text -> Text
 sessionKey = (Stored.sessionKeyPrefix <>)

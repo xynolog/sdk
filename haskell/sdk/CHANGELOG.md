@@ -156,6 +156,11 @@ the coming release's, and gathers its changes as they land.
   beside its `response`, each a member of its request that the gateway
   states again, generated from the bus registry, from which the other eight
   SDKs derive it too. `Testing.Transport` answers a scripted operation with it.
+- `Xynolog.WireJson.readJson`, the SDK's one reader of JSON text, beside
+  `wireJson`, its one writer: a number that rounds below the least positive
+  double is 0, whatever its exponent, and a bare word, as `NaN`, is no JSON.
+  The conformance drivers read each line the harness sends with it, where
+  they read it with aeson's own reader.
 
 ### Changed
 

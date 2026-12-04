@@ -1,6 +1,7 @@
--- | The SDK's one writer of JSON text: what it sends on the wire, keeps in
--- storage, logs, and what a conformance driver answers with.
-module Xynolog.WireJson (wireJson) where
+-- | The SDK's one writer of JSON text, of what it sends on the wire, keeps in
+-- storage, logs, and what a conformance driver answers with; and its one
+-- reader of JSON text, of what it receives and what it keeps.
+module Xynolog.WireJson (wireJson, readJson) where
 
 import Data.Aeson (ToJSON (..), Value (..))
 import Data.Aeson.Encoding qualified as Encoding
@@ -11,6 +12,7 @@ import Data.Foldable (toList)
 import Data.Text (Text)
 import Data.Text qualified as Text
 import Xynolog.Internal.Codec (numberText, pastDoubles)
+import Xynolog.Internal.ReadJson (readJson)
 
 -- | The JSON text a value is written as: each number as ECMA-262's
 -- Number::toString writes the double nearest it (RFC 8785, section

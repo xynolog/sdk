@@ -3,8 +3,8 @@ import Foundation
 /// `data`, a JSON text, read as `type`: a number whose text rounds to zero is that zero, whatever
 /// its exponent, and a text that holds a number no double holds, past the greatest double, is
 /// refused. Every JSON text the SDK reads, from the gateway, an issuer, storage, a token's claims
-/// or its own tables, is read so, but a stream's line, whose number no double holds is the frame's
-/// fault.
+/// or its own tables, is read so, but a stream's line, which readStreamLine reads, since a number
+/// no double holds there is the frame's fault.
 public func readJSON<Value: Decodable>(_ type: Value.Type, from data: Data) throws -> Value {
   let numbers = JSONNumbers(data)
   if let way = numbers.pastDouble.first {
@@ -15,11 +15,43 @@ public func readJSON<Value: Decodable>(_ type: Value.Type, from data: Data) thro
   return try JSONDecoder().decode(type, from: numbers.readable)
 }
 
+/// `data`, a stream's `data` line, read as a value: a number whose text rounds to zero is that
+/// zero, whatever its exponent, and a number no double holds, past the greatest double, is the
+/// frame's fault rather than the line's, so the line is read with it as `0` and the way to it kept.
+/// nil for a line that is no JSON.
+func readStreamLine(_ data: Data) -> StreamLine? {
+  let numbers = JSONNumbers(data)
+  guard let value = try? JSONDecoder().decode(JSONValue.self, from: numbers.readable) else {
+    return nil
+  }
+  return StreamLine(value: value, pastDouble: numbers.pastDouble, readable: numbers.readable)
+}
+
+/// A stream's `data` line, as readStreamLine reads it.
+struct StreamLine {
+  /// The line as a value, each number in it past the greatest double as `0`.
+  let value: JSONValue
+  /// The way to each number past the greatest double, in the order the line holds them: the names
+  /// of the members it is within, and its own, joined by dots, an array adding no step.
+  let pastDouble: [String]
+  fileprivate let readable: Data
+
+  /// Whether a number past the greatest double is within the line's `member`.
+  func pastDouble(within member: String) -> Bool {
+    pastDouble.contains { $0 == member || $0.hasPrefix(member + ".") }
+  }
+
+  /// The line read as `type`, each number in it past the greatest double as `0`.
+  func read<Value: Decodable>(_ type: Value.Type) throws -> Value {
+    try JSONDecoder().decode(type, from: readable)
+  }
+}
+
 /// The numbers of a JSON text, read from the text in the order it holds them, since what
 /// JSONDecoder reads keeps neither: it refuses the whole text for a number whose text IEEE 754's
 /// rounding takes past the greatest finite double, to an infinity, which no double holds (I-JSON,
 /// RFC 7493 § 2.2), and for a number whose text rounds to zero, which a double holds as zero.
-struct JSONNumbers {
+private struct JSONNumbers {
   /// The text as JSONDecoder reads it: each number that rounds to zero written as that zero, and
   /// each that rounds to an infinity written as `0`, a number still, so the text's own faults are
   /// those it states.
@@ -82,11 +114,6 @@ struct JSONNumbers {
     }
     self.readable = readable
     self.pastDouble = pastDouble
-  }
-
-  /// Whether a number that rounds to an infinity is within the text's `member`.
-  func pastDouble(within member: String) -> Bool {
-    pastDouble.contains { $0 == member || $0.hasPrefix(member + ".") }
   }
 }
 

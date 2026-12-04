@@ -8,7 +8,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.future.await
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -34,6 +33,7 @@ import xynolog.types.ConformanceDriverLineReady
 import xynolog.types.ConformanceDriverLineUnsupported
 import xynolog.types.ConformanceFailure
 import xynolog.types.HttpStatus
+import xynolog.types.jsonOf
 import java.io.FileDescriptor
 import java.io.FileOutputStream
 import java.io.PrintStream
@@ -127,7 +127,7 @@ internal fun serve(make: (abandon: (Long) -> Boolean) -> Driver) {
         val line = input.readLine() ?: break
         if (line.isBlank()) continue
         val request = try {
-            Json.parseToJsonElement(line) as JsonObject
+            jsonOf(line) as JsonObject
         } catch (_: Exception) {
             System.err.println("not an operation: $line")
             continue

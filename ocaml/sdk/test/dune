@@ -32,6 +32,18 @@
   (glob_files ../lib/*.mli)))
 
 (test
+ (name json_census)
+ (modules json_census)
+ (libraries alcotest str)
+ (deps
+  (sandbox always)
+  (source_tree ../lib)
+  (source_tree ../conformance)
+  (source_tree ../probes)
+  (source_tree ../examples)
+  (source_tree .)))
+
+(test
  (name enums_cases)
  (modules enums_cases)
  (libraries xynolog alcotest))

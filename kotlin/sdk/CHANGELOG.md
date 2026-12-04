@@ -134,6 +134,11 @@ the coming release's, and gathers its changes as they land.
   `errors/codes.json`.
 - `xynolog.discovery.DISCOVERY_URL_PATH`, where a launcher's discovery
   document is, generated from `client/surface.json`.
+- `xynolog.types.jsonOf(text)`, the SDK's one reader of a JSON text, now
+  public: a text that is no JSON, or holds a bare word such as `NaN`, is
+  refused with a `SerializationException`. The conformance driver reads each
+  line the harness sends with it, where it read the line with kotlinx's own
+  reader.
 
 ### Changed
 

@@ -32,7 +32,6 @@ import Streaming (Of, Stream)
 import Streaming.Prelude qualified as Stream
 import System.IO.Error (isDoesNotExistError)
 import Xynolog.Internal.Generated.DiscoveryUrlPath (discoveryUrlPath)
-import Xynolog.Internal.ReadJson (readJson)
 import Xynolog.Internal.Required (faultOf, faultSaid)
 import Xynolog.Types
   ( DiscoveredKB (..),
@@ -47,6 +46,7 @@ import Xynolog.Types
     DiscoveryRead (..),
     DiscoveryState (..),
   )
+import Xynolog.WireJson (readJson)
 
 newtype DiscoveryTransport = DiscoveryTransport {readDiscovery :: IO DiscoveryRead}
 
