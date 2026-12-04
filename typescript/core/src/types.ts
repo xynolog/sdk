@@ -15836,7 +15836,7 @@ export type McpToolsToolsItem = {
 };
 
 export type McpToolsToolsItemArgumentsItem =
-  | McpToolsToolsItemArgumentsItemMember
+  | McpToolsToolsItemArgumentsItemArgumentMember
   | McpToolsToolsItemArgumentsItemComponent
   | McpToolsToolsItemArgumentsItemComponentList
   | McpToolsToolsItemArgumentsItemOwn;
@@ -15845,7 +15845,7 @@ export type McpToolsToolsItemArgumentsItem =
  * A member of a component, required when the component requires it, unless
  * optional says why the tool leaves it out.
  */
-export type McpToolsToolsItemArgumentsItemMember = {
+export type McpToolsToolsItemArgumentsItemArgumentMember = {
   /** The component. */
   from: string;
   /** A property of the component, by its name. */

@@ -224,8 +224,8 @@
     "lib/pattern.ml": "12ed6cf3cfc66a5fcf191d72d25367f6b3279244fc45f647c98d5a4fe8d2f58f",
     "lib/record_reader.ml": "c45f9ecb06c383dce9efea2d053a9480d89c83f9ac94e6dbe91c0e15f1c3b690",
     "lib/record_reader.mli": "5936924018e16cc013b571caa5c218c05d5e8540ae37e841a5e0d08c9b5b0950",
-    "lib/records.ml": "2a2fd03ef315187597adca71c36f6cdef691c96b1f10be521c8722f914215355",
-    "lib/records.mli": "dc46cdf9fbfae25d3b689a9743c669929bd93ba010349bd07aadf03e63b9336f",
+    "lib/records.ml": "c96705b2efbe1d98a21441de8a72b31e31450a6692ce4e92074c57b7365bdb13",
+    "lib/records.mli": "140b6518b45188a0f27494bab3b009d7a12b86614c66e578d628bbee45f04523",
     "lib/redirect_sign_in.ml": "4ab5cf116afe5133f56fc0f6647eb2e2872c21025a8424df5b941350f0d32998",
     "lib/refusals.ml": "559461e9d4961e6bd28a96b4d4317a7ac8f1c6e29a85df13da180ddcd4898807",
     "lib/registry.ml": "3b64af295d130f24741dc2dce01f40a1ddf8e46f421c90f8f1dad5cae4c8ccbf",
@@ -22964,12 +22964,12 @@
     },
     {
       "kind": "module",
-      "path": "Xynolog.Records.Mcp_tools_tools_item_arguments_item_member",
-      "declaration": "module Mcp_tools_tools_item_arguments_item_member :\n  sig\n    type t = { from : string; member : string; optional : string option; }\n    val to_json : t -> Yojson.Raw.t\n  end"
+      "path": "Xynolog.Records.Mcp_tools_tools_item_arguments_item_argument_member",
+      "declaration": "module Mcp_tools_tools_item_arguments_item_argument_member :\n  sig\n    type t = { from : string; member : string; optional : string option; }\n    val to_json : t -> Yojson.Raw.t\n  end"
     },
     {
       "kind": "type",
-      "path": "Xynolog.Records.Mcp_tools_tools_item_arguments_item_member.t",
+      "path": "Xynolog.Records.Mcp_tools_tools_item_arguments_item_argument_member.t",
       "declaration": "type t = { from : string; member : string; optional : string option; }",
       "representation": "record",
       "fields": [
@@ -22980,7 +22980,7 @@
     },
     {
       "kind": "value",
-      "path": "Xynolog.Records.Mcp_tools_tools_item_arguments_item_member.to_json",
+      "path": "Xynolog.Records.Mcp_tools_tools_item_arguments_item_argument_member.to_json",
       "declaration": "val to_json : t -> Yojson.Raw.t"
     },
     {
@@ -33133,22 +33133,22 @@
     {
       "kind": "module",
       "path": "Xynolog.Records.Mcp_tools_tools_item_arguments_item",
-      "declaration": "module Mcp_tools_tools_item_arguments_item :\n  sig\n    type t =\n        Member of Mcp_tools_tools_item_arguments_item_member.t\n      | Component of Mcp_tools_tools_item_arguments_item_component.t\n      | ComponentList of Mcp_tools_tools_item_arguments_item_component_list.t\n      | Own of Mcp_tools_tools_item_arguments_item_own.t\n    val to_json : t -> Yojson.Raw.t\n  end"
+      "declaration": "module Mcp_tools_tools_item_arguments_item :\n  sig\n    type t =\n        ArgumentMember of\n          Mcp_tools_tools_item_arguments_item_argument_member.t\n      | Component of Mcp_tools_tools_item_arguments_item_component.t\n      | ComponentList of Mcp_tools_tools_item_arguments_item_component_list.t\n      | Own of Mcp_tools_tools_item_arguments_item_own.t\n    val to_json : t -> Yojson.Raw.t\n  end"
     },
     {
       "kind": "type",
       "path": "Xynolog.Records.Mcp_tools_tools_item_arguments_item.t",
-      "declaration": "type t =\n    Member of Mcp_tools_tools_item_arguments_item_member.t\n  | Component of Mcp_tools_tools_item_arguments_item_component.t\n  | ComponentList of Mcp_tools_tools_item_arguments_item_component_list.t\n  | Own of Mcp_tools_tools_item_arguments_item_own.t",
+      "declaration": "type t =\n    ArgumentMember of Mcp_tools_tools_item_arguments_item_argument_member.t\n  | Component of Mcp_tools_tools_item_arguments_item_component.t\n  | ComponentList of Mcp_tools_tools_item_arguments_item_component_list.t\n  | Own of Mcp_tools_tools_item_arguments_item_own.t",
       "representation": "variant",
       "constructors": [
-        "Member",
+        "ArgumentMember",
         "Component",
         "ComponentList",
         "Own"
       ],
       "variants": [
         {
-          "name": "Member",
+          "name": "ArgumentMember",
           "fields": [],
           "unit": false
         },

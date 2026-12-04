@@ -2,7 +2,7 @@
 -- Regenerate: make generate (codegen/lib/haskell_sdk/haskell_sdk.ml)
 {-# LANGUAGE OverloadedStrings #-}
 
-module Xynolog.Internal.Generated.Models.McpTools (McpTools (..), McpToolsToolsItem (..), McpToolsToolsItemArgumentsItem (..), McpToolsToolsItemArgumentsItemComponent (..), McpToolsToolsItemArgumentsItemComponentList (..), McpToolsToolsItemArgumentsItemComponentListListOf (..), McpToolsToolsItemArgumentsItemComponentListListOfListOfMember (..), McpToolsToolsItemArgumentsItemMember (..), McpToolsToolsItemArgumentsItemOwn (..), McpToolsToolsItemDestructive (..), McpToolsToolsItemReadOnly (..), McpToolsToolsItemResult (..), McpToolsToolsItemResultMembers (..), McpToolsToolsItemResultMembersMembersValue (..), McpToolsToolsItemResultMembersMembersValueResultComponent (..), McpToolsToolsItemResultMembersMembersValueResultComponentList (..), McpToolsToolsItemResultMembersMembersValueResultComponentListListOf (..), McpToolsToolsItemResultMembersMembersValueResultComponentListListOfListOfMember (..), McpToolsToolsItemResultMembersMembersValueResultMember (..), McpToolsToolsItemResultMembersMembersValueResultOwn (..), McpToolsToolsItemResultWhole (..)) where
+module Xynolog.Internal.Generated.Models.McpTools (McpTools (..), McpToolsToolsItem (..), McpToolsToolsItemArgumentsItem (..), McpToolsToolsItemArgumentsItemArgumentMember (..), McpToolsToolsItemArgumentsItemComponent (..), McpToolsToolsItemArgumentsItemComponentList (..), McpToolsToolsItemArgumentsItemComponentListListOf (..), McpToolsToolsItemArgumentsItemComponentListListOfListOfMember (..), McpToolsToolsItemArgumentsItemOwn (..), McpToolsToolsItemDestructive (..), McpToolsToolsItemReadOnly (..), McpToolsToolsItemResult (..), McpToolsToolsItemResultMembers (..), McpToolsToolsItemResultMembersMembersValue (..), McpToolsToolsItemResultMembersMembersValueResultComponent (..), McpToolsToolsItemResultMembersMembersValueResultComponentList (..), McpToolsToolsItemResultMembersMembersValueResultComponentListListOf (..), McpToolsToolsItemResultMembersMembersValueResultComponentListListOfListOfMember (..), McpToolsToolsItemResultMembersMembersValueResultMember (..), McpToolsToolsItemResultMembersMembersValueResultOwn (..), McpToolsToolsItemResultWhole (..)) where
 
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
@@ -40,15 +40,26 @@ instance FromJSON McpToolsToolsItem where parseJSON = withObject "McpToolsToolsI
 
 instance ToJSON McpToolsToolsItem where toJSON value = Object (KM.fromList (concat [[("name", toJSON (mcpToolsToolsItemName value))], [("title", toJSON (mcpToolsToolsItemTitle value))], [("description", toJSON (mcpToolsToolsItemDescription value))], [("calls", toJSON (mcpToolsToolsItemCalls value))], optionalPair "readOnly" (mcpToolsToolsItemReadOnly value), optionalPair "destructive" (mcpToolsToolsItemDestructive value), [("arguments", toJSON (mcpToolsToolsItemArguments value))], optionalPair "result" (mcpToolsToolsItemResult value)]))
 
-data McpToolsToolsItemArgumentsItem = McpToolsToolsItemArgumentsItemMember McpToolsToolsItemArgumentsItemMember | McpToolsToolsItemArgumentsItemComponent McpToolsToolsItemArgumentsItemComponent | McpToolsToolsItemArgumentsItemComponentList McpToolsToolsItemArgumentsItemComponentList | McpToolsToolsItemArgumentsItemOwn McpToolsToolsItemArgumentsItemOwn deriving (Eq, Show)
+data McpToolsToolsItemArgumentsItem = McpToolsToolsItemArgumentsItemArgumentMember McpToolsToolsItemArgumentsItemArgumentMember | McpToolsToolsItemArgumentsItemComponent McpToolsToolsItemArgumentsItemComponent | McpToolsToolsItemArgumentsItemComponentList McpToolsToolsItemArgumentsItemComponentList | McpToolsToolsItemArgumentsItemOwn McpToolsToolsItemArgumentsItemOwn deriving (Eq, Show)
 
-instance FromJSON McpToolsToolsItemArgumentsItem where parseJSON = \value -> readMember "McpToolsToolsItemArgumentsItem" [([Signature {signatureKind = ObjectKind, signatureRequired = ["from", "member"], signatureAllowed = Just ["from", "member", "optional"], signatureFixed = [], signatureShape = Nothing, signatureValues = Nothing}], McpToolsToolsItemArgumentsItemMember <$> parseJSON value), ([Signature {signatureKind = ObjectKind, signatureRequired = ["name", "required", "schema"], signatureAllowed = Just ["name", "required", "schema"], signatureFixed = [], signatureShape = Nothing, signatureValues = Nothing}], McpToolsToolsItemArgumentsItemComponent <$> parseJSON value), ([Signature {signatureKind = ObjectKind, signatureRequired = ["name", "required", "listOf"], signatureAllowed = Just ["name", "required", "listOf"], signatureFixed = [], signatureShape = Nothing, signatureValues = Nothing}], McpToolsToolsItemArgumentsItemComponentList <$> parseJSON value), ([Signature {signatureKind = ObjectKind, signatureRequired = ["name", "required", "own"], signatureAllowed = Just ["name", "required", "own"], signatureFixed = [], signatureShape = Nothing, signatureValues = Nothing}], McpToolsToolsItemArgumentsItemOwn <$> parseJSON value)] value
+instance FromJSON McpToolsToolsItemArgumentsItem where parseJSON = \value -> readMember "McpToolsToolsItemArgumentsItem" [([Signature {signatureKind = ObjectKind, signatureRequired = ["from", "member"], signatureAllowed = Just ["from", "member", "optional"], signatureFixed = [], signatureShape = Nothing, signatureValues = Nothing}], McpToolsToolsItemArgumentsItemArgumentMember <$> parseJSON value), ([Signature {signatureKind = ObjectKind, signatureRequired = ["name", "required", "schema"], signatureAllowed = Just ["name", "required", "schema"], signatureFixed = [], signatureShape = Nothing, signatureValues = Nothing}], McpToolsToolsItemArgumentsItemComponent <$> parseJSON value), ([Signature {signatureKind = ObjectKind, signatureRequired = ["name", "required", "listOf"], signatureAllowed = Just ["name", "required", "listOf"], signatureFixed = [], signatureShape = Nothing, signatureValues = Nothing}], McpToolsToolsItemArgumentsItemComponentList <$> parseJSON value), ([Signature {signatureKind = ObjectKind, signatureRequired = ["name", "required", "own"], signatureAllowed = Just ["name", "required", "own"], signatureFixed = [], signatureShape = Nothing, signatureValues = Nothing}], McpToolsToolsItemArgumentsItemOwn <$> parseJSON value)] value
 
 instance ToJSON McpToolsToolsItemArgumentsItem where
-  toJSON (McpToolsToolsItemArgumentsItemMember value) = toJSON value
+  toJSON (McpToolsToolsItemArgumentsItemArgumentMember value) = toJSON value
   toJSON (McpToolsToolsItemArgumentsItemComponent value) = toJSON value
   toJSON (McpToolsToolsItemArgumentsItemComponentList value) = toJSON value
   toJSON (McpToolsToolsItemArgumentsItemOwn value) = toJSON value
+
+data McpToolsToolsItemArgumentsItemArgumentMember = MkMcpToolsToolsItemArgumentsItemArgumentMember
+  { mcpToolsToolsItemArgumentsItemArgumentMemberFrom :: Text,
+    mcpToolsToolsItemArgumentsItemArgumentMemberMember :: Text,
+    mcpToolsToolsItemArgumentsItemArgumentMemberOptional :: Maybe Text
+  }
+  deriving (Eq, Show)
+
+instance FromJSON McpToolsToolsItemArgumentsItemArgumentMember where parseJSON = withObject "McpToolsToolsItemArgumentsItemArgumentMember" (\fields -> MkMcpToolsToolsItemArgumentsItemArgumentMember <$> (fields .: "from") <*> (fields .: "member") <*> optional fields "optional")
+
+instance ToJSON McpToolsToolsItemArgumentsItemArgumentMember where toJSON value = Object (KM.fromList (concat [[("from", toJSON (mcpToolsToolsItemArgumentsItemArgumentMemberFrom value))], [("member", toJSON (mcpToolsToolsItemArgumentsItemArgumentMemberMember value))], optionalPair "optional" (mcpToolsToolsItemArgumentsItemArgumentMemberOptional value)]))
 
 data McpToolsToolsItemArgumentsItemComponent = MkMcpToolsToolsItemArgumentsItemComponent
   { mcpToolsToolsItemArgumentsItemComponentName :: Text,
@@ -89,17 +100,6 @@ data McpToolsToolsItemArgumentsItemComponentListListOfListOfMember = MkMcpToolsT
 instance FromJSON McpToolsToolsItemArgumentsItemComponentListListOfListOfMember where parseJSON = withObject "McpToolsToolsItemArgumentsItemComponentListListOfListOfMember" (\fields -> MkMcpToolsToolsItemArgumentsItemComponentListListOfListOfMember <$> (fields .: "from") <*> (fields .: "member"))
 
 instance ToJSON McpToolsToolsItemArgumentsItemComponentListListOfListOfMember where toJSON value = Object (KM.fromList (concat [[("from", toJSON (mcpToolsToolsItemArgumentsItemComponentListListOfListOfMemberFrom value))], [("member", toJSON (mcpToolsToolsItemArgumentsItemComponentListListOfListOfMemberMember value))]]))
-
-data McpToolsToolsItemArgumentsItemMember = MkMcpToolsToolsItemArgumentsItemMember
-  { mcpToolsToolsItemArgumentsItemMemberFrom :: Text,
-    mcpToolsToolsItemArgumentsItemMemberMember :: Text,
-    mcpToolsToolsItemArgumentsItemMemberOptional :: Maybe Text
-  }
-  deriving (Eq, Show)
-
-instance FromJSON McpToolsToolsItemArgumentsItemMember where parseJSON = withObject "McpToolsToolsItemArgumentsItemMember" (\fields -> MkMcpToolsToolsItemArgumentsItemMember <$> (fields .: "from") <*> (fields .: "member") <*> optional fields "optional")
-
-instance ToJSON McpToolsToolsItemArgumentsItemMember where toJSON value = Object (KM.fromList (concat [[("from", toJSON (mcpToolsToolsItemArgumentsItemMemberFrom value))], [("member", toJSON (mcpToolsToolsItemArgumentsItemMemberMember value))], optionalPair "optional" (mcpToolsToolsItemArgumentsItemMemberOptional value)]))
 
 data McpToolsToolsItemArgumentsItemOwn = MkMcpToolsToolsItemArgumentsItemOwn
   { mcpToolsToolsItemArgumentsItemOwnName :: Text,

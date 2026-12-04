@@ -11887,7 +11887,8 @@ type McpToolsToolsItemArgumentsItem struct {
 }
 
 // McpToolsToolsItemArgumentsItemMember is a member of
-// McpToolsToolsItemArgumentsItem: McpToolsToolsItemArgumentsItemMember,
+// McpToolsToolsItemArgumentsItem:
+// McpToolsToolsItemArgumentsItemArgumentMember,
 // McpToolsToolsItemArgumentsItemComponent,
 // McpToolsToolsItemArgumentsItemComponentList,
 // McpToolsToolsItemArgumentsItemOwn.
@@ -11903,11 +11904,25 @@ func (u McpToolsToolsItemArgumentsItem) Member() (any, error) {
 // mcpToolsToolsItemArgumentsItemMembers is what each member of
 // McpToolsToolsItemArgumentsItem admits, and how a value of it is read.
 var mcpToolsToolsItemArgumentsItemMembers = []unionMember{
-	{"McpToolsToolsItemArgumentsItemMember", readAs[McpToolsToolsItemArgumentsItemMember], []signature{{kind: objectKind, required: []string{"from", "member"}, allowed: []string{"from", "member", "optional"}}}},
+	{"McpToolsToolsItemArgumentsItemArgumentMember", readAs[McpToolsToolsItemArgumentsItemArgumentMember], []signature{{kind: objectKind, required: []string{"from", "member"}, allowed: []string{"from", "member", "optional"}}}},
 	{"McpToolsToolsItemArgumentsItemComponent", readAs[McpToolsToolsItemArgumentsItemComponent], []signature{{kind: objectKind, required: []string{"name", "required", "schema"}, allowed: []string{"name", "required", "schema"}}}},
 	{"McpToolsToolsItemArgumentsItemComponentList", readAs[McpToolsToolsItemArgumentsItemComponentList], []signature{{kind: objectKind, required: []string{"name", "required", "listOf"}, allowed: []string{"name", "required", "listOf"}}}},
 	{"McpToolsToolsItemArgumentsItemOwn", readAs[McpToolsToolsItemArgumentsItemOwn], []signature{{kind: objectKind, required: []string{"name", "required", "own"}, allowed: []string{"name", "required", "own"}}}},
 }
+
+// McpToolsToolsItemArgumentsItemArgumentMember A member of a component,
+// required when the component requires it, unless optional says why the tool
+// leaves it out.
+type McpToolsToolsItemArgumentsItemArgumentMember struct {
+	// From The component.
+	From string `json:"from"`
+	// Member A property of the component, by its name.
+	Member string `json:"member"`
+	// Optional Why the tool leaves out a member the component requires.
+	Optional *string `json:"optional,omitempty"`
+}
+
+func (McpToolsToolsItemArgumentsItemArgumentMember) memberOfMcpToolsToolsItemArgumentsItem() {}
 
 // McpToolsToolsItemArgumentsItemComponent A whole component, by the
 // argument's own name.
@@ -11980,19 +11995,6 @@ type McpToolsToolsItemArgumentsItemComponentListListOfText string
 
 func (McpToolsToolsItemArgumentsItemComponentListListOfText) memberOfMcpToolsToolsItemArgumentsItemComponentListListOf() {
 }
-
-// McpToolsToolsItemArgumentsItemMember A member of a component, required when
-// the component requires it, unless optional says why the tool leaves it out.
-type McpToolsToolsItemArgumentsItemMember struct {
-	// From The component.
-	From string `json:"from"`
-	// Member A property of the component, by its name.
-	Member string `json:"member"`
-	// Optional Why the tool leaves out a member the component requires.
-	Optional *string `json:"optional,omitempty"`
-}
-
-func (McpToolsToolsItemArgumentsItemMember) memberOfMcpToolsToolsItemArgumentsItem() {}
 
 // McpToolsToolsItemArgumentsItemOwn An argument of the tool's own, by its
 // name.

@@ -18011,7 +18011,7 @@ public struct McpToolsToolsItem: Codable, Sendable, Hashable {
 }
 
 public indirect enum McpToolsToolsItemArgumentsItem: Codable, Sendable, Hashable {
-  case member(McpToolsToolsItemArgumentsItemMember)
+  case argumentMember(McpToolsToolsItemArgumentsItemArgumentMember)
   case component(McpToolsToolsItemArgumentsItemComponent)
   case componentList(McpToolsToolsItemArgumentsItemComponentList)
   case own(McpToolsToolsItemArgumentsItemOwn)
@@ -18042,8 +18042,10 @@ public indirect enum McpToolsToolsItemArgumentsItem: Codable, Sendable, Hashable
       from: decoder, union: "McpToolsToolsItemArgumentsItem", members: Self.members,
       variants: [
         (
-          "member",
-          { decoder in try Self.member(McpToolsToolsItemArgumentsItemMember(from: decoder)) }
+          "argumentMember",
+          { decoder in
+            try Self.argumentMember(McpToolsToolsItemArgumentsItemArgumentMember(from: decoder))
+          }
         ),
         (
           "component",
@@ -18060,11 +18062,36 @@ public indirect enum McpToolsToolsItemArgumentsItem: Codable, Sendable, Hashable
   }
   public func encode(to encoder: any Encoder) throws {
     switch self {
-    case .member(let value): try value.encode(to: encoder)
+    case .argumentMember(let value): try value.encode(to: encoder)
     case .component(let value): try value.encode(to: encoder)
     case .componentList(let value): try value.encode(to: encoder)
     case .own(let value): try value.encode(to: encoder)
     }
+  }
+}
+
+public struct McpToolsToolsItemArgumentsItemArgumentMember: Codable, Sendable, Hashable {
+  public var from: String
+  public var member: String
+  public var optional: String?
+  public init(from: String, member: String, optional: String? = nil) {
+    self.from = from
+    self.member = member
+    self.optional = optional
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(
+      ["from", "member", "optional"], in: "McpToolsToolsItemArgumentsItemArgumentMember")
+    self.from = try c.value("from")
+    self.member = try c.value("member")
+    self.optional = try c.ifPresent("optional")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.from, as: "from")
+    try c.encode(self.member, as: "member")
+    try c.encodeIfPresent(self.optional, as: "optional")
   }
 }
 
@@ -18177,30 +18204,6 @@ public struct McpToolsToolsItemArgumentsItemComponentListListOfListOfMember: Cod
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.from, as: "from")
     try c.encode(self.member, as: "member")
-  }
-}
-
-public struct McpToolsToolsItemArgumentsItemMember: Codable, Sendable, Hashable {
-  public var from: String
-  public var member: String
-  public var optional: String?
-  public init(from: String, member: String, optional: String? = nil) {
-    self.from = from
-    self.member = member
-    self.optional = optional
-  }
-  public init(from decoder: any Decoder) throws {
-    let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["from", "member", "optional"], in: "McpToolsToolsItemArgumentsItemMember")
-    self.from = try c.value("from")
-    self.member = try c.value("member")
-    self.optional = try c.ifPresent("optional")
-  }
-  public func encode(to encoder: any Encoder) throws {
-    var c = encoder.container(keyedBy: WireKey.self)
-    try c.encode(self.from, as: "from")
-    try c.encode(self.member, as: "member")
-    try c.encodeIfPresent(self.optional, as: "optional")
   }
 }
 

@@ -50,7 +50,7 @@ internal object McpToolsToolsItemArgumentsItemSerializer : SignatureUnionSeriali
     ),
     variants = {
         listOf(
-            McpToolsToolsItemArgumentsItemMember.serializer(),
+            McpToolsToolsItemArgumentsItemArgumentMember.serializer(),
             McpToolsToolsItemArgumentsItemComponent.serializer(),
             McpToolsToolsItemArgumentsItemComponentList.serializer(),
             McpToolsToolsItemArgumentsItemOwn.serializer(),

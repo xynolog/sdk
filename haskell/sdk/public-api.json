@@ -387,7 +387,7 @@
     "generated/Xynolog/Internal/Generated/Models/MatchSearchOptions.hs": "9a30edfe46861c67ae921620b827fef6943df9d8088c910a4dbd23eff04d5397",
     "generated/Xynolog/Internal/Generated/Models/MatchSearchRequest.hs": "1262578d12117dd62688c935f8161a96faaca0aebae1e39a13556a0eae4564ac",
     "generated/Xynolog/Internal/Generated/Models/MatchSearchResult.hs": "87aba5326316576256058a216d3dba55e77cd464dcd01db6248abeabd4c72d17",
-    "generated/Xynolog/Internal/Generated/Models/McpTools.hs": "aab47238093168ca1177580606cf7c518e0a1c8c1802cbf7d2c1bf5851fcc451",
+    "generated/Xynolog/Internal/Generated/Models/McpTools.hs": "58439fb771558e9cd99ea5ff3e4f8c9cb9c7c1e67c90b8e4a9bfceb915c84602",
     "generated/Xynolog/Internal/Generated/Models/MediaTokenRequest.hs": "8d6ae60dd3a031061c6fbab9872aa7e16843ea54eda65f3e2c2b1e9ed82c2f19",
     "generated/Xynolog/Internal/Generated/Models/MediaTokenResponse.hs": "cb9f211a2737723f0218765c961860707a84496d3a36061510622427406dccff",
     "generated/Xynolog/Internal/Generated/Models/MediaTypesRegistry.hs": "9b7240dfb09c9d640e243e975d73e60b2da8509c25a51ca86fca464d7d33b154",
@@ -6433,6 +6433,10 @@
           "definition": "data Xynolog.Internal.Generated.Models.McpTools.McpToolsToolsItemArgumentsItem = ...",
           "kind": "*"
         },
+        "McpToolsToolsItemArgumentsItemArgumentMember": {
+          "definition": "data Xynolog.Internal.Generated.Models.McpTools.McpToolsToolsItemArgumentsItemArgumentMember = ...",
+          "kind": "*"
+        },
         "McpToolsToolsItemArgumentsItemComponent": {
           "definition": "data Xynolog.Internal.Generated.Models.McpTools.McpToolsToolsItemArgumentsItemComponent = ...",
           "kind": "*"
@@ -6447,10 +6451,6 @@
         },
         "McpToolsToolsItemArgumentsItemComponentListListOfListOfMember": {
           "definition": "data Xynolog.Internal.Generated.Models.McpTools.McpToolsToolsItemArgumentsItemComponentListListOfListOfMember = ...",
-          "kind": "*"
-        },
-        "McpToolsToolsItemArgumentsItemMember": {
-          "definition": "data Xynolog.Internal.Generated.Models.McpTools.McpToolsToolsItemArgumentsItemMember = ...",
           "kind": "*"
         },
         "McpToolsToolsItemArgumentsItemOwn": {
@@ -8998,11 +8998,11 @@
         "MatchSearchResult": "Xynolog.Internal.Generated.Models.AnnotationId.AnnotationId -> [Xynolog.Internal.Generated.Models.ScoredResource.ScoredResource] -> Xynolog.Internal.Generated.Models.MatchSearchResult.MatchSearchResult",
         "McpTools": "Data.Text.Internal.Text -> Data.Aeson.Types.Internal.Value -> [Xynolog.Internal.Generated.Models.McpTools.McpToolsToolsItem] -> Data.Aeson.KeyMap.KeyMap Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.McpTools.McpTools",
         "McpToolsToolsItem": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Data.Text.Internal.Text -> [Data.Text.Internal.Text] -> Maybe Xynolog.Internal.Generated.Models.McpTools.McpToolsToolsItemReadOnly -> Maybe Xynolog.Internal.Generated.Models.McpTools.McpToolsToolsItemDestructive -> [Xynolog.Internal.Generated.Models.McpTools.McpToolsToolsItemArgumentsItem] -> Maybe Xynolog.Internal.Generated.Models.McpTools.McpToolsToolsItemResult -> Xynolog.Internal.Generated.Models.McpTools.McpToolsToolsItem",
+        "McpToolsToolsItemArgumentsItemArgumentMember": "Xynolog.Internal.Generated.Models.McpTools.McpToolsToolsItemArgumentsItemArgumentMember -> Xynolog.Internal.Generated.Models.McpTools.McpToolsToolsItemArgumentsItem",
         "McpToolsToolsItemArgumentsItemComponent": "Xynolog.Internal.Generated.Models.McpTools.McpToolsToolsItemArgumentsItemComponent -> Xynolog.Internal.Generated.Models.McpTools.McpToolsToolsItemArgumentsItem",
         "McpToolsToolsItemArgumentsItemComponentList": "Xynolog.Internal.Generated.Models.McpTools.McpToolsToolsItemArgumentsItemComponentList -> Xynolog.Internal.Generated.Models.McpTools.McpToolsToolsItemArgumentsItem",
         "McpToolsToolsItemArgumentsItemComponentListListOfListOfMember": "Xynolog.Internal.Generated.Models.McpTools.McpToolsToolsItemArgumentsItemComponentListListOfListOfMember -> Xynolog.Internal.Generated.Models.McpTools.McpToolsToolsItemArgumentsItemComponentListListOf",
         "McpToolsToolsItemArgumentsItemComponentListListOfText": "Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.McpTools.McpToolsToolsItemArgumentsItemComponentListListOf",
-        "McpToolsToolsItemArgumentsItemMember": "Xynolog.Internal.Generated.Models.McpTools.McpToolsToolsItemArgumentsItemMember -> Xynolog.Internal.Generated.Models.McpTools.McpToolsToolsItemArgumentsItem",
         "McpToolsToolsItemArgumentsItemOwn": "Xynolog.Internal.Generated.Models.McpTools.McpToolsToolsItemArgumentsItemOwn -> Xynolog.Internal.Generated.Models.McpTools.McpToolsToolsItemArgumentsItem",
         "McpToolsToolsItemDestructiveTrue": "Xynolog.Internal.Generated.Models.McpTools.McpToolsToolsItemDestructive",
         "McpToolsToolsItemReadOnlyTrue": "Xynolog.Internal.Generated.Models.McpTools.McpToolsToolsItemReadOnly",
@@ -9100,10 +9100,10 @@
         "MkKbReadVerdictConflict": "Xynolog.Internal.Generated.Models.KbReadKind.KbReadKind -> Data.Text.Internal.Text -> Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.KbReadVerdict.KbReadVerdictConflict",
         "MkKbReadVerdictNoVerdict": "Xynolog.Internal.Generated.Models.KbReadKind.KbReadKind -> Xynolog.Internal.Generated.Models.KbReadVerdict.KbReadVerdictNoVerdict",
         "MkKbReadVerdictRecorded": "Xynolog.Internal.Generated.Models.KbReadKind.KbReadKind -> Xynolog.Internal.Generated.Models.KbReadVerdict.KbReadVerdictRecorded",
+        "MkMcpToolsToolsItemArgumentsItemArgumentMember": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Maybe Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.McpTools.McpToolsToolsItemArgumentsItemArgumentMember",
         "MkMcpToolsToolsItemArgumentsItemComponent": "Data.Text.Internal.Text -> Bool -> Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.McpTools.McpToolsToolsItemArgumentsItemComponent",
         "MkMcpToolsToolsItemArgumentsItemComponentList": "Data.Text.Internal.Text -> Bool -> Xynolog.Internal.Generated.Models.McpTools.McpToolsToolsItemArgumentsItemComponentListListOf -> Xynolog.Internal.Generated.Models.McpTools.McpToolsToolsItemArgumentsItemComponentList",
         "MkMcpToolsToolsItemArgumentsItemComponentListListOfListOfMember": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.McpTools.McpToolsToolsItemArgumentsItemComponentListListOfListOfMember",
-        "MkMcpToolsToolsItemArgumentsItemMember": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Maybe Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.McpTools.McpToolsToolsItemArgumentsItemMember",
         "MkMcpToolsToolsItemArgumentsItemOwn": "Data.Text.Internal.Text -> Bool -> Data.Aeson.Types.Internal.Value -> Xynolog.Internal.Generated.Models.McpTools.McpToolsToolsItemArgumentsItemOwn",
         "MkMcpToolsToolsItemResultMembers": "Data.Aeson.KeyMap.KeyMap Xynolog.Internal.Generated.Models.McpTools.McpToolsToolsItemResultMembersMembersValue -> Xynolog.Internal.Generated.Models.McpTools.McpToolsToolsItemResultMembers",
         "MkMcpToolsToolsItemResultMembersMembersValueResultComponent": "Bool -> Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.McpTools.McpToolsToolsItemResultMembersMembersValueResultComponent",
@@ -11602,6 +11602,9 @@
         "mcpToolsLeftOut": "Xynolog.Internal.Generated.Models.McpTools.McpTools -> Data.Aeson.KeyMap.KeyMap Data.Text.Internal.Text",
         "mcpToolsTools": "Xynolog.Internal.Generated.Models.McpTools.McpTools -> [Xynolog.Internal.Generated.Models.McpTools.McpToolsToolsItem]",
         "mcpToolsToolsItemArguments": "Xynolog.Internal.Generated.Models.McpTools.McpToolsToolsItem -> [Xynolog.Internal.Generated.Models.McpTools.McpToolsToolsItemArgumentsItem]",
+        "mcpToolsToolsItemArgumentsItemArgumentMemberFrom": "Xynolog.Internal.Generated.Models.McpTools.McpToolsToolsItemArgumentsItemArgumentMember -> Data.Text.Internal.Text",
+        "mcpToolsToolsItemArgumentsItemArgumentMemberMember": "Xynolog.Internal.Generated.Models.McpTools.McpToolsToolsItemArgumentsItemArgumentMember -> Data.Text.Internal.Text",
+        "mcpToolsToolsItemArgumentsItemArgumentMemberOptional": "Xynolog.Internal.Generated.Models.McpTools.McpToolsToolsItemArgumentsItemArgumentMember -> Maybe Data.Text.Internal.Text",
         "mcpToolsToolsItemArgumentsItemComponentListListOf": "Xynolog.Internal.Generated.Models.McpTools.McpToolsToolsItemArgumentsItemComponentList -> Xynolog.Internal.Generated.Models.McpTools.McpToolsToolsItemArgumentsItemComponentListListOf",
         "mcpToolsToolsItemArgumentsItemComponentListListOfListOfMemberFrom": "Xynolog.Internal.Generated.Models.McpTools.McpToolsToolsItemArgumentsItemComponentListListOfListOfMember -> Data.Text.Internal.Text",
         "mcpToolsToolsItemArgumentsItemComponentListListOfListOfMemberMember": "Xynolog.Internal.Generated.Models.McpTools.McpToolsToolsItemArgumentsItemComponentListListOfListOfMember -> Data.Text.Internal.Text",
@@ -11610,9 +11613,6 @@
         "mcpToolsToolsItemArgumentsItemComponentName": "Xynolog.Internal.Generated.Models.McpTools.McpToolsToolsItemArgumentsItemComponent -> Data.Text.Internal.Text",
         "mcpToolsToolsItemArgumentsItemComponentRequired": "Xynolog.Internal.Generated.Models.McpTools.McpToolsToolsItemArgumentsItemComponent -> Bool",
         "mcpToolsToolsItemArgumentsItemComponentSchema": "Xynolog.Internal.Generated.Models.McpTools.McpToolsToolsItemArgumentsItemComponent -> Data.Text.Internal.Text",
-        "mcpToolsToolsItemArgumentsItemMemberFrom": "Xynolog.Internal.Generated.Models.McpTools.McpToolsToolsItemArgumentsItemMember -> Data.Text.Internal.Text",
-        "mcpToolsToolsItemArgumentsItemMemberMember": "Xynolog.Internal.Generated.Models.McpTools.McpToolsToolsItemArgumentsItemMember -> Data.Text.Internal.Text",
-        "mcpToolsToolsItemArgumentsItemMemberOptional": "Xynolog.Internal.Generated.Models.McpTools.McpToolsToolsItemArgumentsItemMember -> Maybe Data.Text.Internal.Text",
         "mcpToolsToolsItemArgumentsItemOwnName": "Xynolog.Internal.Generated.Models.McpTools.McpToolsToolsItemArgumentsItemOwn -> Data.Text.Internal.Text",
         "mcpToolsToolsItemArgumentsItemOwnOwn": "Xynolog.Internal.Generated.Models.McpTools.McpToolsToolsItemArgumentsItemOwn -> Data.Aeson.Types.Internal.Value",
         "mcpToolsToolsItemArgumentsItemOwnRequired": "Xynolog.Internal.Generated.Models.McpTools.McpToolsToolsItemArgumentsItemOwn -> Bool",

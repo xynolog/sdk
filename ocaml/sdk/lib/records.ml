@@ -10589,7 +10589,7 @@ module Librarian_config_search = struct
     write [ ("semanticFloor", Some (json_float value.semantic_floor)) ]
 end
 
-module Mcp_tools_tools_item_arguments_item_member = struct
+module Mcp_tools_tools_item_arguments_item_argument_member = struct
   type t = { from : string; member : string; optional : string option }
 
   let project fields =
@@ -21575,7 +21575,7 @@ end
 
 module Mcp_tools_tools_item_arguments_item = struct
   type t =
-    | Member of Mcp_tools_tools_item_arguments_item_member.t
+    | ArgumentMember of Mcp_tools_tools_item_arguments_item_argument_member.t
     | Component of Mcp_tools_tools_item_arguments_item_component.t
     | ComponentList of Mcp_tools_tools_item_arguments_item_component_list.t
     | Own of Mcp_tools_tools_item_arguments_item_own.t
@@ -21623,8 +21623,9 @@ module Mcp_tools_tools_item_arguments_item = struct
   let read value =
     match member members value with
     | 0 ->
-        Member
-          ((record Mcp_tools_tools_item_arguments_item_member.project) value)
+        ArgumentMember
+          ((record Mcp_tools_tools_item_arguments_item_argument_member.project)
+             value)
     | 1 ->
         Component
           ((record Mcp_tools_tools_item_arguments_item_component.project) value)
@@ -21636,7 +21637,8 @@ module Mcp_tools_tools_item_arguments_item = struct
     | _ -> assert false
 
   let to_json = function
-    | Member value -> Mcp_tools_tools_item_arguments_item_member.to_json value
+    | ArgumentMember value ->
+        Mcp_tools_tools_item_arguments_item_argument_member.to_json value
     | Component value ->
         Mcp_tools_tools_item_arguments_item_component.to_json value
     | ComponentList value ->

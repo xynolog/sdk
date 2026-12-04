@@ -215,7 +215,7 @@ let input st ~kb ~at:pointer (tool : T.tools_item) =
       (fun i (argument : T.arguments_item) ->
         let pointer = pointer / "arguments" / string_of_int i in
         match argument with
-        | Member { from; member = name; optional } ->
+        | Argument_member { from; member = name; optional } ->
             let file, sub, requires = member st ~where ~from ~name in
             ( name,
               rewrite st.spec.ids ~where file refs sub,

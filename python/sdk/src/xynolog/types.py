@@ -663,10 +663,10 @@ __all__ = [
     "McpTools",
     "McpToolsToolsItem",
     "McpToolsToolsItemArgumentsItem",
+    "McpToolsToolsItemArgumentsItemArgumentMember",
     "McpToolsToolsItemArgumentsItemComponent",
     "McpToolsToolsItemArgumentsItemComponentList",
     "McpToolsToolsItemArgumentsItemComponentListListOfListOfMember",
-    "McpToolsToolsItemArgumentsItemMember",
     "McpToolsToolsItemArgumentsItemOwn",
     "McpToolsToolsItemResultMembers",
     "McpToolsToolsItemResultMembersMembersValueResultComponent",
@@ -9472,7 +9472,7 @@ class MatchSearchResult(WireModel, frozen=True):
     response: Annotated[list[ScoredResource], Field(description="The scored candidates, best first.")]
 
 
-class McpToolsToolsItemArgumentsItemMember(WireModel, frozen=True, extra="forbid"):
+class McpToolsToolsItemArgumentsItemArgumentMember(WireModel, frozen=True, extra="forbid"):
     """
     A member of a component, required when the component requires it, unless optional says why the tool leaves it out.
     """
@@ -9525,7 +9525,7 @@ class McpToolsToolsItemArgumentsItemOwn(WireModel, frozen=True, extra="forbid"):
 
 
 type McpToolsToolsItemArgumentsItem = (
-    McpToolsToolsItemArgumentsItemMember
+    McpToolsToolsItemArgumentsItemArgumentMember
     | McpToolsToolsItemArgumentsItemComponent
     | McpToolsToolsItemArgumentsItemComponentList
     | McpToolsToolsItemArgumentsItemOwn

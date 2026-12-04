@@ -4387,7 +4387,7 @@ module Librarian_config_search : sig
   val to_json : t -> Yojson.Raw.t
 end
 
-module Mcp_tools_tools_item_arguments_item_member : sig
+module Mcp_tools_tools_item_arguments_item_argument_member : sig
   type t = { from : string; member : string; optional : string option }
 
   val to_json : t -> Yojson.Raw.t
@@ -7949,7 +7949,7 @@ end
 
 module Mcp_tools_tools_item_arguments_item : sig
   type t =
-    | Member of Mcp_tools_tools_item_arguments_item_member.t
+    | ArgumentMember of Mcp_tools_tools_item_arguments_item_argument_member.t
     | Component of Mcp_tools_tools_item_arguments_item_component.t
     | ComponentList of Mcp_tools_tools_item_arguments_item_component_list.t
     | Own of Mcp_tools_tools_item_arguments_item_own.t

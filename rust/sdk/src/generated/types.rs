@@ -16707,7 +16707,7 @@ impl McpToolsToolsItem {
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize)]
 #[serde(untagged)]
 pub enum McpToolsToolsItemArgumentsItem {
-    Member(McpToolsToolsItemArgumentsItemMember),
+    ArgumentMember(McpToolsToolsItemArgumentsItemArgumentMember),
     Component(McpToolsToolsItemArgumentsItemComponent),
     ComponentList(McpToolsToolsItemArgumentsItemComponentList),
     Own(McpToolsToolsItemArgumentsItemOwn),
@@ -16749,11 +16749,35 @@ impl McpToolsToolsItemArgumentsItem {
 
 union!(
     McpToolsToolsItemArgumentsItem,
-    Member,
+    ArgumentMember,
     Component,
     ComponentList,
     Own,
 );
+
+/// A member of a component, required when the component requires it, unless optional says why the tool leaves it out.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct McpToolsToolsItemArgumentsItemArgumentMember {
+    /// The component.
+    pub from: String,
+    /// A property of the component, by its name.
+    pub member: String,
+    /// Why the tool leaves out a member the component requires.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub optional: Option<String>,
+}
+
+impl McpToolsToolsItemArgumentsItemArgumentMember {
+    /// The `McpToolsToolsItemArgumentsItemArgumentMember` that states these and nothing else.
+    pub fn new(from: impl Into<String>, member: impl Into<String>) -> Self {
+        Self {
+            from: from.into(),
+            member: member.into(),
+            optional: None,
+        }
+    }
+}
 
 /// A whole component, by the argument's own name.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -16822,30 +16846,6 @@ pub struct McpToolsToolsItemArgumentsItemComponentListListOfListOfMember {
     pub from: String,
     /// A property of the component, by its name.
     pub member: String,
-}
-
-/// A member of a component, required when the component requires it, unless optional says why the tool leaves it out.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct McpToolsToolsItemArgumentsItemMember {
-    /// The component.
-    pub from: String,
-    /// A property of the component, by its name.
-    pub member: String,
-    /// Why the tool leaves out a member the component requires.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub optional: Option<String>,
-}
-
-impl McpToolsToolsItemArgumentsItemMember {
-    /// The `McpToolsToolsItemArgumentsItemMember` that states these and nothing else.
-    pub fn new(from: impl Into<String>, member: impl Into<String>) -> Self {
-        Self {
-            from: from.into(),
-            member: member.into(),
-            optional: None,
-        }
-    }
 }
 
 /// An argument of the tool's own, by its name.

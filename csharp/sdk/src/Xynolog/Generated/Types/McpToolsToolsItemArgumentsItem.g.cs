@@ -4,11 +4,11 @@
 #nullable enable
 namespace Xynolog.Types;
 
-[global::Xynolog.Serialization.WireUnion(typeof(McpToolsToolsItemArgumentsItem.Member), typeof(McpToolsToolsItemArgumentsItem.Component), typeof(McpToolsToolsItemArgumentsItem.ComponentList), typeof(McpToolsToolsItemArgumentsItem.Own))]
+[global::Xynolog.Serialization.WireUnion(typeof(McpToolsToolsItemArgumentsItem.ArgumentMember), typeof(McpToolsToolsItemArgumentsItem.Component), typeof(McpToolsToolsItemArgumentsItem.ComponentList), typeof(McpToolsToolsItemArgumentsItem.Own))]
 public closed record McpToolsToolsItemArgumentsItem
 {
     internal static readonly global::Xynolog.Serialization.Signature[][] Signatures = [[new(global::Xynolog.Serialization.Kind.Object, ["from", "member"], ["from", "member", "optional"], [], null)], [new(global::Xynolog.Serialization.Kind.Object, ["name", "required", "schema"], ["name", "required", "schema"], [], null)], [new(global::Xynolog.Serialization.Kind.Object, ["name", "required", "listOf"], ["name", "required", "listOf"], [], null)], [new(global::Xynolog.Serialization.Kind.Object, ["name", "required", "own"], ["name", "required", "own"], [], null)]];
-    public sealed record Member(global::Xynolog.Types.McpToolsToolsItemArgumentsItemMember Value) : McpToolsToolsItemArgumentsItem;
+    public sealed record ArgumentMember(global::Xynolog.Types.McpToolsToolsItemArgumentsItemArgumentMember Value) : McpToolsToolsItemArgumentsItem;
     public sealed record Component(global::Xynolog.Types.McpToolsToolsItemArgumentsItemComponent Value) : McpToolsToolsItemArgumentsItem;
     public sealed record ComponentList(global::Xynolog.Types.McpToolsToolsItemArgumentsItemComponentList Value) : McpToolsToolsItemArgumentsItem;
     public sealed record Own(global::Xynolog.Types.McpToolsToolsItemArgumentsItemOwn Value) : McpToolsToolsItemArgumentsItem;

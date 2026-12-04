@@ -5,7 +5,7 @@
 namespace Xynolog.Types;
 
 [global::Xynolog.Serialization.WireObject]
-public sealed record McpToolsToolsItemArgumentsItemMember
+public sealed record McpToolsToolsItemArgumentsItemArgumentMember
 {
     [global::Xynolog.Serialization.Wire("from")] public required string From { get; init; }
     [global::Xynolog.Serialization.Wire("member")] public required string Member { get; init; }
