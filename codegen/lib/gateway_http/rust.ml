@@ -9,8 +9,9 @@
    account's, in the schema's order. Sending a form is the SDK's own. And
    the Archivist's (rust/sdk/src/generated/archivist_http.rs, which
    rust/sdk/src/archivist_http.rs includes): the methods its operations use,
-   and each operation as an ArchivistRoute constant named for its
-   operationId, with its method and path. *)
+   each operation as an ArchivistRoute constant named for its operationId,
+   with its method and path, and how long a caller waits for the Archivist
+   ([Archivist_routes.waits]), a constant of whole seconds each. *)
 
 module R = Rust_syntax
 
@@ -292,5 +293,20 @@ let archivist (spec : Spec.t) =
                    ];
              };
          ]
-        @ List.concat_map route operations);
+        @ List.concat_map route operations
+        @ List.concat_map
+            (fun (w : Archivist_routes.wait) ->
+              [
+                R.Blank;
+                R.Const
+                  {
+                    doc = [ "`" ^ w.limit ^ "`: " ^ w.about ];
+                    attrs = [];
+                    vis = Pub;
+                    name = Text.upper_snake w.limit;
+                    ty = R.named "u64";
+                    value = R.Int w.seconds;
+                  };
+              ])
+            (Archivist_routes.waits spec));
   }

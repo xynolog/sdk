@@ -87,3 +87,9 @@ pub const PUT_ANCHORED_TEXT_STAMP: ArchivistRoute = ArchivistRoute {
     method: ArchivistMethod::Put,
     path: "/anchored-text/stamp",
 };
+
+/// `connectSeconds`: How long the Archivist is given to take a connection.
+pub const CONNECT_SECONDS: u64 = 5;
+
+/// `readSeconds`: How long the Archivist is given for each part of an answer: for the answer to begin once its request is sent whole, and for each next part. No bound is put on a whole answer.
+pub const READ_SECONDS: u64 = 20;

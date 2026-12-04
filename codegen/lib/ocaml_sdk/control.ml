@@ -5,7 +5,9 @@
    [identity_users_list], [notifications/userAction] is
    [notifications_user_action]), a [Method.t] or a [Notification.t] that
    holds the descriptors in [Models] of what it carries, so a method's params
-   and result, and a notification's params, are typed by their schemas. *)
+   and result, and a notification's params, are typed by their schemas, and
+   the [$id] of each schema it is read against; and [error_data_schema], the
+   [$id] of the schema a failed request's error data is read against. *)
 
 module C = Tables.Control_methods
 module O = Ocaml_syntax
@@ -29,25 +31,53 @@ let sender_enum = "Enums." ^ Enums.module_name "ControlSender"
 let sender from =
   sender_enum ^ "." ^ Enums.constructor (C.control_sender_value from)
 
+(* A field of a row, with [about] as its doc attribute. *)
+let field ?about name type_ =
+  Ast_helper.Type.field
+    ~attrs:(Option.to_list (Option.map O.doc about))
+    (O.named name) type_
+
 let record name params fields =
   O.module_ name
-    [ O.type_item (O.type_declaration "t" ~params (Record fields)) ]
+    [
+      O.type_item
+        (Ast_helper.Type.mk (O.named "t")
+           ~params:
+             (List.map
+                (fun p ->
+                  (O.type_var p, (Asttypes.NoVariance, Asttypes.NoInjectivity)))
+                params)
+           ~kind:(Parsetree.Ptype_record fields));
+    ]
+
+let params_schema =
+  field "params_schema" (O.type_ "string")
+    ~about:
+      "The $id of the schema its params are read against: a key of \
+       Schema_texts.control_schemas."
 
 let types =
   [
     record "Method" [ "params"; "result" ]
       [
-        ("name", O.type_ "string");
-        ("exclusive", O.type_ "bool");
-        ("sends", O.type_ "list" ~args:[ O.type_ "string" ]);
-        ("params", O.type_ "Models.descriptor" ~args:[ O.type_var "params" ]);
-        ("result", O.type_ "Models.descriptor" ~args:[ O.type_var "result" ]);
+        field "name" (O.type_ "string");
+        field "exclusive" (O.type_ "bool");
+        field "sends" (O.type_ "list" ~args:[ O.type_ "string" ]);
+        field "params"
+          (O.type_ "Models.descriptor" ~args:[ O.type_var "params" ]);
+        field "result"
+          (O.type_ "Models.descriptor" ~args:[ O.type_var "result" ]);
+        params_schema;
+        field "result_schema" (O.type_ "string")
+          ~about:"The $id of the schema its result is read against.";
       ];
     record "Notification" [ "params" ]
       [
-        ("name", O.type_ "string");
-        ("from", O.type_ (sender_enum ^ ".t"));
-        ("params", O.type_ "Models.descriptor" ~args:[ O.type_var "params" ]);
+        field "name" (O.type_ "string");
+        field "from" (O.type_ (sender_enum ^ ".t"));
+        field "params"
+          (O.type_ "Models.descriptor" ~args:[ O.type_var "params" ]);
+        params_schema;
       ];
   ]
 
@@ -61,6 +91,8 @@ let method_ (m : C.methods_item) =
          ("sends", O.list (List.map O.string m.sends));
          ("params", descriptor m.params);
          ("result", descriptor m.result);
+         ("params_schema", O.string m.params);
+         ("result_schema", O.string m.result);
        ])
 
 let notification (n : C.notifications_item) =
@@ -71,12 +103,16 @@ let notification (n : C.notifications_item) =
          ("Notification.name", O.string n.name);
          ("from", O.construct (sender n.from));
          ("params", descriptor n.params);
+         ("params_schema", O.string n.params);
        ])
+
+let error_data_schema = "error_data_schema"
 
 let file (spec : Spec.t) =
   let t : C.t = spec.tables.control_methods in
   let names =
-    List.map (fun (m : C.methods_item) -> value_name m.name) t.methods
+    error_data_schema
+    :: List.map (fun (m : C.methods_item) -> value_name m.name) t.methods
     @ List.map
         (fun (n : C.notifications_item) -> value_name n.name)
         t.notifications
@@ -93,4 +129,10 @@ let file (spec : Spec.t) =
            ~banner:
              (Banner.ocaml ~from_:("protocol/specs/src/" ^ table) __FILE__)
            (types @ List.map method_ t.methods
-           @ List.map notification t.notifications))
+           @ List.map notification t.notifications
+           @ [
+               O.let_ error_data_schema (O.string t.error_data)
+                 ~about:
+                   "The $id of the schema a failed request's error data is \
+                    read against.";
+             ]))

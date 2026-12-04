@@ -97,13 +97,7 @@ let text (t : Model.t) =
              params)
           body
   in
-  Ast_helper.Str.value Asttypes.Nonrecursive
-    [
-      Ast_helper.Vb.mk
-        ~attrs:[ O.doc (Docs.prose t) ]
-        (Ast_helper.Pat.var (O.named (snake t.words)))
-        value;
-    ]
+  O.let_ ~about:(Docs.prose t) (snake t.words) value
 
 let file texts =
   O.implementation ~path

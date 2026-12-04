@@ -247,7 +247,8 @@ let files ~root (spec : Spec.t) =
           (Http.archivist_file
              ~banner:
                (banner "protocol/specs/src/archivist/openapi.json and its paths")
-             archivist);
+             archivist
+             ~waits:(Archivist_routes.waits spec));
         H.file ~under:"src"
           (Transport.file
              ~banner:

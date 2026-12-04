@@ -610,6 +610,7 @@
     "generated/Xynolog/Internal/Generated/UnicodeCase.hs": "591ccb07b6a197882dbe614812ca1b7daece498898ce9af63254c70ea6c77b88",
     "generated/Xynolog/Internal/Generated/WorkerChannels.hs": "3616fa7cf2a1900c242ee740bce64be2c53a5dc8d7d0508ad61baf86f53e44d2",
     "generated/Xynolog/Internal/Generated/xynolog_store_policy.h": "1f5f2245c151f2352dd0358b3e75655155008bf6887af071665ee11c3c1de2af",
+    "generated/Xynolog/SchemaTexts.hs": "05a05794459699ec55ef3d7de95bbc5378d0c613306254c562d103a2360ba6b1",
     "generated/Xynolog/ServiceTexts.hs": "075a948df35212cc2bbae70a47509a3e67a1d4f524aa1a8e0eb880f0305a13e5",
     "internal/Xynolog/Internal/Annotations/Id.hs": "657d5080241e31a0ea7c2f04a1be46d4841137967bf51e7f0b1a17924eb9ea91",
     "internal/Xynolog/Internal/Annotations/Pdf.hs": "5072e39c92ed275d86fb6fe41ec610006b65a8f21364aa50bd42ef09b73fb8b6",
@@ -663,7 +664,7 @@
     "internal/Xynolog/Internal/Yield.hs": "96dfd114e5344717b42ae70eb89f5622f4640056dbfd8c06c09bdaef618f1c03",
     "public-api.inputs.json": "e88f293799bdd5010b5faeda50a0c66fd97922d3c88c20af310d5e58cfb1fd83",
     "src/Xynolog/Annotations.hs": "6b50360e2bc32db8935897b219a56ead1ab62078c70f59ab41105b48bacef421",
-    "src/Xynolog/Archivist/Routes.hs": "fc54196221488f9c33b1c9daa170ee818b7a8d2a84e03fa2905e4d64597185df",
+    "src/Xynolog/Archivist/Routes.hs": "4c1ea9ec1ac2733860caab2f8c9aabd082c1cf2116e0d0eb9906e786e77f3135",
     "src/Xynolog/Auth.hs": "96236346f28c5e4d1bc238173584474af7a93370e3b09275ea9ae7a7908299c9",
     "src/Xynolog/Beckon.hs": "a85d03afe665040ec581921450c8d8f6edad9f5c04c4eba5a9937e1b76c1aaca",
     "src/Xynolog/Bind.hs": "660af71a3e3a51d59fde829d41d0d0f14dd5a4b1bd88ce504ab8f512690703f8",
@@ -675,7 +676,7 @@
     "src/Xynolog/Client.hs": "3304ad38bcdd908a6209b98ea3b59caa22340180f2b6bd9c2e0f6c90c669e9e1",
     "src/Xynolog/ClientAssertion.hs": "005c48b41c7a88d97d4ca368e705575c165bc184f10e75e2a180d42f608865dc",
     "src/Xynolog/Content.hs": "067e96e8448b4a9687adbad19bb4fb927f4e39c026e7102df9c13b3be6064559",
-    "src/Xynolog/Control.hs": "a680ac5131d705babb5e52ec41d26285755f881fb4598043c3141cf5f59cb875",
+    "src/Xynolog/Control.hs": "882164847d573d1b4d601d31fd37009133e0f2b4eb2e6c556b2fd09809da5654",
     "src/Xynolog/Delegation.hs": "d08fea0af534892d4747fba614f1fb6164d0f79bc455b5bd450a5d761e7b75f7",
     "src/Xynolog/Discovery.hs": "fb7443ba463e41aeeafd930f7a1aa2afcbba318becbaed9008a285fe3ecbc064",
     "src/Xynolog/ErrorCodes.hs": "ea5c1156d31072f413da2629d2dd271e662dc34bc777477284f6da5d5d4783aa",
@@ -738,7 +739,7 @@
     "src/Xynolog/WireJson.hs": "db8154214a452d02374f46640579f63de0ebf8de76f8353f6b02c54f33ab142e",
     "src/Xynolog/Worker.hs": "f1f1d23c8f585eec1db17aa0d9fa3ef550b4fe6af3067c42723a3a89f0dc3cdc",
     "src/Xynolog/Yield.hs": "c6b735ced9d17e2e896b6e2656d80bfccdb1e7f924089dbd1a4db1ccb4b0551c",
-    "xynolog.cabal.in": "f40d2d6516124c2a845de7846b3349cf50973d92a9881faf540419665c8f15cd"
+    "xynolog.cabal.in": "064d44c9888c1f3757013ca0ff5d2c7b585a79c09b697cee79c50f85217110d7"
   },
   "modules": {
     "Xynolog.Annotations": {
@@ -858,6 +859,8 @@
         "ArchivistPutAnchoredTextStamp": "Xynolog.Archivist.Routes.ArchivistRoute Xynolog.Internal.Generated.Models.AnchoredTextStamp.AnchoredTextStamp ()",
         "ArchivistPutResourceAnchoredText": "Xynolog.Archivist.Routes.ArchivistRoute Xynolog.Internal.Generated.Models.AnchoredTextWrite.AnchoredTextWrite ()",
         "ArchivistStoreResource": "Xynolog.Archivist.Routes.ArchivistRoute Xynolog.Internal.Generated.Models.ResourceUpload.ResourceUpload Xynolog.Internal.Generated.Models.CreateResourceResponse.CreateResourceResponse",
+        "archivistConnectSeconds": "Integer",
+        "archivistReadSeconds": "Integer",
         "archivistRouteAuthenticated": "Xynolog.Archivist.Routes.ArchivistRoute request answer -> Bool",
         "archivistRouteMediaType": "Xynolog.Archivist.Routes.ArchivistRoute request answer -> Maybe Data.ByteString.Internal.Type.ByteString",
         "archivistRouteMethod": "Xynolog.Archivist.Routes.ArchivistRoute request answer -> Data.ByteString.Internal.Type.ByteString",
@@ -1565,15 +1568,19 @@
         }
       },
       "values": {
-        "ControlMethod": "forall {k} {k1} (params :: k) (result :: k1). Data.Text.Internal.Text -> Bool -> [Data.Text.Internal.Text] -> Xynolog.Control.ControlMethod params result",
-        "ControlNotification": "forall {k} (params :: k). Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.ControlSender.ControlSender -> Xynolog.Control.ControlNotification params",
+        "ControlMethod": "forall {k} {k1} (params :: k) (result :: k1). Data.Text.Internal.Text -> Bool -> [Data.Text.Internal.Text] -> Data.Text.Internal.Text -> Data.Text.Internal.Text -> Xynolog.Control.ControlMethod params result",
+        "ControlNotification": "forall {k} (params :: k). Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.ControlSender.ControlSender -> Data.Text.Internal.Text -> Xynolog.Control.ControlNotification params",
         "authLogin": "Xynolog.Control.ControlMethod Xynolog.Internal.Generated.Models.AuthLoginParams.AuthLoginParams Xynolog.Internal.Generated.Models.AuthLoginResult.AuthLoginResult",
         "authLogout": "Xynolog.Control.ControlMethod Xynolog.Internal.Generated.Models.AuthLogoutParams.AuthLogoutParams Xynolog.Internal.Generated.Models.AuthLogoutResult.AuthLogoutResult",
+        "controlErrorDataSchema": "Data.Text.Internal.Text",
         "controlMethodExclusive": "forall {k1} {k2} (params :: k1) (result :: k2). Xynolog.Control.ControlMethod params result -> Bool",
         "controlMethodName": "forall {k1} {k2} (params :: k1) (result :: k2). Xynolog.Control.ControlMethod params result -> Data.Text.Internal.Text",
+        "controlMethodParamsSchema": "forall {k1} {k2} (params :: k1) (result :: k2). Xynolog.Control.ControlMethod params result -> Data.Text.Internal.Text",
+        "controlMethodResultSchema": "forall {k1} {k2} (params :: k1) (result :: k2). Xynolog.Control.ControlMethod params result -> Data.Text.Internal.Text",
         "controlMethodSends": "forall {k1} {k2} (params :: k1) (result :: k2). Xynolog.Control.ControlMethod params result -> [Data.Text.Internal.Text]",
         "controlNotificationFrom": "forall {k} (params :: k). Xynolog.Control.ControlNotification params -> Xynolog.Internal.Generated.Models.ControlSender.ControlSender",
         "controlNotificationName": "forall {k} (params :: k). Xynolog.Control.ControlNotification params -> Data.Text.Internal.Text",
+        "controlNotificationParamsSchema": "forall {k} (params :: k). Xynolog.Control.ControlNotification params -> Data.Text.Internal.Text",
         "identityUseradd": "Xynolog.Control.ControlMethod Xynolog.Internal.Generated.Models.IdentityUseraddParams.IdentityUseraddParams Xynolog.Internal.Generated.Models.IdentityUseraddResult.IdentityUseraddResult",
         "identityUsersList": "Xynolog.Control.ControlMethod Xynolog.Internal.Generated.Models.IdentityUsersListParams.IdentityUsersListParams Xynolog.Internal.Generated.Models.IdentityUsersListResult.IdentityUsersListResult",
         "launcherAbout": "Xynolog.Control.ControlMethod Xynolog.Internal.Generated.Models.AboutParams.AboutParams Xynolog.Internal.Generated.Models.AboutResult.AboutResult",
@@ -2539,6 +2546,17 @@
         "ObservationEnded": "Xynolog.Internal.Running.ConsumptionError",
         "await": "Xynolog.Internal.Running.Running report result -> IO result",
         "withReports": "Xynolog.Internal.Running.Running report result -> (Streaming.Internal.Stream (Data.Functor.Of.Of report) IO result -> IO value) -> IO value"
+      }
+    },
+    "Xynolog.SchemaTexts": {
+      "types": {},
+      "values": {
+        "archivistOpenApi": "Data.Text.Internal.Text",
+        "controlSchemas": "[(Data.Text.Internal.Text, Data.Text.Internal.Text)]",
+        "gatewayOpenApi": "Data.Text.Internal.Text",
+        "serviceSchemas": "Data.Text.Internal.Text",
+        "stackKindSchemas": "[(Data.Text.Internal.Text, Data.Text.Internal.Text)]",
+        "stackSchemas": "[(Data.Text.Internal.Text, Data.Text.Internal.Text)]"
       }
     },
     "Xynolog.ServiceEnvironment": {

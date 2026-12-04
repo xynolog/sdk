@@ -1,8 +1,8 @@
-(* What cli's groups read of Protocol's schemas: a schema by its file, a
-   [$ref] resolved to the schema it names, the files a set of schemas reaches,
-   and a file's text as the launcher embeds it. The launcher validates a
+(* Protocol's schemas as files: a schema by its file, a [$ref] resolved to
+   the schema it names, the files a set of schemas reaches, and a file's text
+   as a validator registers it under its [$id]. The launcher validates a
    document or a message against the schema's own text and only then reads
-   it, so its types state a schema's shape and none of its rules. *)
+   it, so cli's types state a schema's shape and none of its rules. *)
 
 exception Refused of Decode.error
 

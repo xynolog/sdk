@@ -6,7 +6,7 @@
    its own: the retry rules (typescript/core/src/retry-sets.ts), whose sets
    RETRY_RULES asks, and each service role's group
    (typescript/core/src/service-groups.ts). With them, the Archivist's routes
-   (typescript/core/src/archivist-http.ts). *)
+   and how long a caller waits for it (typescript/core/src/archivist-http.ts). *)
 
 module T = Typescript_syntax
 
@@ -173,16 +173,19 @@ let client_file typing specs table =
         (value typing made specs table)
 
 (* Each operation of the Archivist's document, by its operationId: its
-   method and its path, a [{name}] for each parameter. *)
+   method and its path, a [{name}] for each parameter; and how long a caller
+   waits for the Archivist ([Archivist_routes.waits]), a constant of whole
+   seconds each, named for its limit after ARCHIVIST_, as the package's root
+   holds it. *)
 let archivist_file (spec : Spec.t) =
   let operations =
-    match Archivist_routes.all spec with
+    match (Archivist_routes.all spec, Archivist_routes.waits spec) with
     | found -> Ok found
     | exception Definitions.Refused message ->
         Error [ refusal "archivist/openapi.json" message ]
   in
   Result.map
-    (fun found ->
+    (fun (found, waits) ->
       {
         Output.path = archivist_path;
         text =
@@ -215,7 +218,14 @@ let archivist_file (spec : Spec.t) =
                                      ];
                                  }))
                           found));
-                ];
+                ]
+                @ List.map
+                    (fun (w : Archivist_routes.wait) ->
+                      T.const
+                        ~about:[ Doc ("`" ^ w.limit ^ "`: " ^ w.about) ]
+                        ("ARCHIVIST_" ^ Text.upper_snake w.limit)
+                        (T.Int w.seconds))
+                    waits;
             };
       })
     operations

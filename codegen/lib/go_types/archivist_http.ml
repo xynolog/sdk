@@ -2,7 +2,9 @@
    (go/archivisthttp_gen.go, from protocol/specs/src/archivist/openapi.json and
    its paths): each operation as an ArchivistRoute named for its operationId,
    with its method and its path, a {name} for each parameter, which the caller
-   fills. *)
+   fills; and how long a caller waits for the Archivist, each of its
+   document's x-xynolog-limits ([Archivist_routes.waits]) a constant of whole
+   seconds. *)
 
 module G = Go_syntax
 
@@ -61,6 +63,20 @@ let text (spec : Spec.t) =
               doc = [];
               spacing = Spaced;
               specs = List.map route (Archivist_routes.all spec);
+            };
+          G.Consts
+            {
+              doc = [];
+              spacing = Spaced;
+              specs =
+                List.map
+                  (fun (w : Archivist_routes.wait) ->
+                    let name = "Archivist" ^ Text.pascal w.limit in
+                    G.spec
+                      ~doc:
+                        (G.prose (name ^ " is `" ^ w.limit ^ "`: " ^ w.about))
+                      name (G.Int w.seconds))
+                  (Archivist_routes.waits spec);
             };
         ];
     }

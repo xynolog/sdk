@@ -14,8 +14,9 @@
 //! its bytes as text (`resources`); the knowledge bases a launcher
 //! manages (`discovery`), and its control API (`control`); the tables the
 //! services keep to (`service_tables`), each of their texts filled
-//! (`service_texts`), and the Archivist's routes
-//! (`archivist_http`); when a failure is worth another attempt; whether a
+//! (`service_texts`), the Archivist's routes and waits
+//! (`archivist_http`), and the texts a service or the launcher validates
+//! against (`schema_texts`); when a failure is worth another attempt; whether a
 //! job is one a claim takes (`job_filter`); where the job queue keeps its
 //! jobs (`job_storage`); a worker's side of the job queue:
 //! its claims, the jobs it holds and whether a failed one is retried
@@ -70,6 +71,7 @@ pub mod retry;
 mod rfc3339;
 pub mod roles;
 pub mod running;
+pub mod schema_texts;
 pub mod service_environment;
 pub mod service_groups;
 pub mod service_tables;

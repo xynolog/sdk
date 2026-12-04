@@ -8,6 +8,12 @@ module Method = struct
     sends : string list;
     params : 'params Models.descriptor;
     result : 'result Models.descriptor;
+    params_schema : string;
+        [@ocaml.doc
+          "The $id of the schema its params are read against: a key of \
+           Schema_texts.control_schemas."]
+    result_schema : string;
+        [@ocaml.doc "The $id of the schema its result is read against."]
   }
 end
 
@@ -16,6 +22,10 @@ module Notification = struct
     name : string;
     from : Enums.Control_sender.t;
     params : 'params Models.descriptor;
+    params_schema : string;
+        [@ocaml.doc
+          "The $id of the schema its params are read against: a key of \
+           Schema_texts.control_schemas."]
   }
 end
 
@@ -26,6 +36,8 @@ let launcher_about : ([ `AboutParams ], [ `AboutResult ]) Method.t =
     sends = [];
     params = Models.about_params;
     result = Models.about_result;
+    params_schema = "https://xynolog.org/protocol/AboutParams.json";
+    result_schema = "https://xynolog.org/protocol/AboutResult.json";
   }
 
 let roots_list : ([ `RootsListParams ], [ `RootsListResult ]) Method.t =
@@ -35,6 +47,8 @@ let roots_list : ([ `RootsListParams ], [ `RootsListResult ]) Method.t =
     sends = [];
     params = Models.roots_list_params;
     result = Models.roots_list_result;
+    params_schema = "https://xynolog.org/protocol/RootsListParams.json";
+    result_schema = "https://xynolog.org/protocol/RootsListResult.json";
   }
 
 let roots_init : ([ `RootsInitParams ], [ `RootsInitResult ]) Method.t =
@@ -44,6 +58,8 @@ let roots_init : ([ `RootsInitParams ], [ `RootsInitResult ]) Method.t =
     sends = [ "notifications/progress" ];
     params = Models.roots_init_params;
     result = Models.roots_init_result;
+    params_schema = "https://xynolog.org/protocol/RootsInitParams.json";
+    result_schema = "https://xynolog.org/protocol/RootsInitResult.json";
   }
 
 let roots_forget : ([ `RootsForgetParams ], [ `RootsForgetResult ]) Method.t =
@@ -53,6 +69,8 @@ let roots_forget : ([ `RootsForgetParams ], [ `RootsForgetResult ]) Method.t =
     sends = [];
     params = Models.roots_forget_params;
     result = Models.roots_forget_result;
+    params_schema = "https://xynolog.org/protocol/RootsForgetParams.json";
+    result_schema = "https://xynolog.org/protocol/RootsForgetResult.json";
   }
 
 let status_snapshot :
@@ -63,6 +81,8 @@ let status_snapshot :
     sends = [];
     params = Models.status_snapshot_params;
     result = Models.status_snapshot_result;
+    params_schema = "https://xynolog.org/protocol/StatusSnapshotParams.json";
+    result_schema = "https://xynolog.org/protocol/StatusSnapshotResult.json";
   }
 
 let stack_start : ([ `StackStartParams ], [ `StackStartResult ]) Method.t =
@@ -72,6 +92,8 @@ let stack_start : ([ `StackStartParams ], [ `StackStartResult ]) Method.t =
     sends = [];
     params = Models.stack_start_params;
     result = Models.stack_start_result;
+    params_schema = "https://xynolog.org/protocol/StackStartParams.json";
+    result_schema = "https://xynolog.org/protocol/StackStartResult.json";
   }
 
 let stack_stop : ([ `StackStopParams ], [ `StackStopResult ]) Method.t =
@@ -81,6 +103,8 @@ let stack_stop : ([ `StackStopParams ], [ `StackStopResult ]) Method.t =
     sends = [];
     params = Models.stack_stop_params;
     result = Models.stack_stop_result;
+    params_schema = "https://xynolog.org/protocol/StackStopParams.json";
+    result_schema = "https://xynolog.org/protocol/StackStopResult.json";
   }
 
 let auth_login : ([ `AuthLoginParams ], [ `AuthLoginResult ]) Method.t =
@@ -90,6 +114,8 @@ let auth_login : ([ `AuthLoginParams ], [ `AuthLoginResult ]) Method.t =
     sends = [ "notifications/userAction" ];
     params = Models.auth_login_params;
     result = Models.auth_login_result;
+    params_schema = "https://xynolog.org/protocol/AuthLoginParams.json";
+    result_schema = "https://xynolog.org/protocol/AuthLoginResult.json";
   }
 
 let auth_logout : ([ `AuthLogoutParams ], [ `AuthLogoutResult ]) Method.t =
@@ -99,6 +125,8 @@ let auth_logout : ([ `AuthLogoutParams ], [ `AuthLogoutResult ]) Method.t =
     sends = [];
     params = Models.auth_logout_params;
     result = Models.auth_logout_result;
+    params_schema = "https://xynolog.org/protocol/AuthLogoutParams.json";
+    result_schema = "https://xynolog.org/protocol/AuthLogoutResult.json";
   }
 
 let identity_useradd :
@@ -109,6 +137,8 @@ let identity_useradd :
     sends = [];
     params = Models.identity_useradd_params;
     result = Models.identity_useradd_result;
+    params_schema = "https://xynolog.org/protocol/IdentityUseraddParams.json";
+    result_schema = "https://xynolog.org/protocol/IdentityUseraddResult.json";
   }
 
 let identity_users_list :
@@ -119,6 +149,8 @@ let identity_users_list :
     sends = [];
     params = Models.identity_users_list_params;
     result = Models.identity_users_list_result;
+    params_schema = "https://xynolog.org/protocol/IdentityUsersListParams.json";
+    result_schema = "https://xynolog.org/protocol/IdentityUsersListResult.json";
   }
 
 let logs_follow : ([ `LogsFollowParams ], [ `LogsFollowResult ]) Method.t =
@@ -128,6 +160,8 @@ let logs_follow : ([ `LogsFollowParams ], [ `LogsFollowResult ]) Method.t =
     sends = [ "notifications/log" ];
     params = Models.logs_follow_params;
     result = Models.logs_follow_result;
+    params_schema = "https://xynolog.org/protocol/LogsFollowParams.json";
+    result_schema = "https://xynolog.org/protocol/LogsFollowResult.json";
   }
 
 let settings_list : ([ `SettingsListParams ], [ `SettingsListResult ]) Method.t
@@ -138,6 +172,8 @@ let settings_list : ([ `SettingsListParams ], [ `SettingsListResult ]) Method.t
     sends = [];
     params = Models.settings_list_params;
     result = Models.settings_list_result;
+    params_schema = "https://xynolog.org/protocol/SettingsListParams.json";
+    result_schema = "https://xynolog.org/protocol/SettingsListResult.json";
   }
 
 let settings_get : ([ `SettingsGetParams ], [ `Setting ]) Method.t =
@@ -147,6 +183,8 @@ let settings_get : ([ `SettingsGetParams ], [ `Setting ]) Method.t =
     sends = [];
     params = Models.settings_get_params;
     result = Models.setting;
+    params_schema = "https://xynolog.org/protocol/SettingsGetParams.json";
+    result_schema = "https://xynolog.org/protocol/Setting.json";
   }
 
 let settings_set : ([ `SettingsSetParams ], [ `Setting ]) Method.t =
@@ -156,6 +194,8 @@ let settings_set : ([ `SettingsSetParams ], [ `Setting ]) Method.t =
     sends = [];
     params = Models.settings_set_params;
     result = Models.setting;
+    params_schema = "https://xynolog.org/protocol/SettingsSetParams.json";
+    result_schema = "https://xynolog.org/protocol/Setting.json";
   }
 
 let settings_unset : ([ `SettingsUnsetParams ], [ `Setting ]) Method.t =
@@ -165,6 +205,8 @@ let settings_unset : ([ `SettingsUnsetParams ], [ `Setting ]) Method.t =
     sends = [];
     params = Models.settings_unset_params;
     result = Models.setting;
+    params_schema = "https://xynolog.org/protocol/SettingsUnsetParams.json";
+    result_schema = "https://xynolog.org/protocol/Setting.json";
   }
 
 let settings_path : ([ `SettingsPathParams ], [ `SettingsPathResult ]) Method.t
@@ -175,6 +217,8 @@ let settings_path : ([ `SettingsPathParams ], [ `SettingsPathResult ]) Method.t
     sends = [];
     params = Models.settings_path_params;
     result = Models.settings_path_result;
+    params_schema = "https://xynolog.org/protocol/SettingsPathParams.json";
+    result_schema = "https://xynolog.org/protocol/SettingsPathResult.json";
   }
 
 let service_host : ([ `ServiceHostParams ], [ `ServiceHostResult ]) Method.t =
@@ -184,6 +228,8 @@ let service_host : ([ `ServiceHostParams ], [ `ServiceHostResult ]) Method.t =
     sends = [];
     params = Models.service_host_params;
     result = Models.service_host_result;
+    params_schema = "https://xynolog.org/protocol/ServiceHostParams.json";
+    result_schema = "https://xynolog.org/protocol/ServiceHostResult.json";
   }
 
 let service_run : ([ `ServiceRunParams ], [ `ServiceRunResult ]) Method.t =
@@ -193,6 +239,8 @@ let service_run : ([ `ServiceRunParams ], [ `ServiceRunResult ]) Method.t =
     sends = [ "notifications/serviceStarted"; "notifications/serviceOutput" ];
     params = Models.service_run_params;
     result = Models.service_run_result;
+    params_schema = "https://xynolog.org/protocol/ServiceRunParams.json";
+    result_schema = "https://xynolog.org/protocol/ServiceRunResult.json";
   }
 
 let service_signal :
@@ -203,6 +251,8 @@ let service_signal :
     sends = [];
     params = Models.service_signal_params;
     result = Models.service_signal_result;
+    params_schema = "https://xynolog.org/protocol/ServiceSignalParams.json";
+    result_schema = "https://xynolog.org/protocol/ServiceSignalResult.json";
   }
 
 let notifications_progress : [ `Progress ] Notification.t =
@@ -210,6 +260,7 @@ let notifications_progress : [ `Progress ] Notification.t =
     Notification.name = "notifications/progress";
     from = Enums.Control_sender.Launcher;
     params = Models.progress;
+    params_schema = "https://xynolog.org/protocol/Progress.json";
   }
 
 let notifications_user_action : [ `UserAction ] Notification.t =
@@ -217,6 +268,7 @@ let notifications_user_action : [ `UserAction ] Notification.t =
     Notification.name = "notifications/userAction";
     from = Enums.Control_sender.Launcher;
     params = Models.user_action;
+    params_schema = "https://xynolog.org/protocol/UserAction.json";
   }
 
 let notifications_log : [ `LogRecord ] Notification.t =
@@ -224,6 +276,7 @@ let notifications_log : [ `LogRecord ] Notification.t =
     Notification.name = "notifications/log";
     from = Enums.Control_sender.Launcher;
     params = Models.log_record;
+    params_schema = "https://xynolog.org/protocol/LogRecord.json";
   }
 
 let notifications_service_started : [ `ServiceStarted ] Notification.t =
@@ -231,6 +284,7 @@ let notifications_service_started : [ `ServiceStarted ] Notification.t =
     Notification.name = "notifications/serviceStarted";
     from = Enums.Control_sender.Launcher;
     params = Models.service_started;
+    params_schema = "https://xynolog.org/protocol/ServiceStarted.json";
   }
 
 let notifications_service_output : [ `ServiceOutput ] Notification.t =
@@ -238,6 +292,7 @@ let notifications_service_output : [ `ServiceOutput ] Notification.t =
     Notification.name = "notifications/serviceOutput";
     from = Enums.Control_sender.Launcher;
     params = Models.service_output;
+    params_schema = "https://xynolog.org/protocol/ServiceOutput.json";
   }
 
 let notifications_cancelled : [ `Cancelled ] Notification.t =
@@ -245,4 +300,9 @@ let notifications_cancelled : [ `Cancelled ] Notification.t =
     Notification.name = "notifications/cancelled";
     from = Enums.Control_sender.Client;
     params = Models.cancelled;
+    params_schema = "https://xynolog.org/protocol/Cancelled.json";
   }
+
+let error_data_schema = "https://xynolog.org/protocol/ErrorData.json"
+[@@ocaml.doc
+  "The $id of the schema a failed request's error data is read against."]

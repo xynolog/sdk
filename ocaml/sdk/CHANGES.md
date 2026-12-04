@@ -6,6 +6,28 @@ the coming release's, and gathers its changes as they land.
 
 ## 0.8.3
 
+### Added
+
+- `Schema_texts`: the texts a service or the launcher validates against, each
+  JSON as Protocol states it. `gateway_openapi` and `archivist_openapi` are the
+  two OpenAPI documents, bundled whole, as the gateway serves its own.
+  `service_schemas` is the component schemas and the services' own, as JSON
+  Schema draft 7. `control_schemas` is every schema a control message is read
+  against, and every schema those refer to, by its `$id`. `stack_schemas` is
+  the same for a stack document, and `stack_kind_schemas` gives the `$id` of
+  each kind's schema, with the project file's by its title.
+- `Control.error_data_schema`: the `$id` of the schema a failed request's
+  error data is read against.
+- `Archivist_http.connect_seconds` and `Archivist_http.read_seconds`: how long
+  a caller waits for the Archivist, its document's `x-xynolog-limits`.
+
+### Changed
+
+- **Breaking:** `Control.Method.t` has the fields `params_schema` and
+  `result_schema`, and `Control.Notification.t` the field `params_schema`: the
+  `$id` of each schema it is read against. Reading the other fields is
+  unchanged; a record of either built by hand states them.
+
 ## 0.8.2
 
 ### Added

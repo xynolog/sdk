@@ -4,8 +4,10 @@
    notification ([ControlSender]), and [ControlMethods], each notification
    with who sends it and its params' serializer, and each method with its
    params' and its result's serializers, whether it runs alone and the
-   notifications it sends, and every one by its name. Each serializer is a
-   type of xynolog.types; the rows are xynolog.control's classes. *)
+   notifications it sends, each with the [$id] of every schema it is read
+   against; every one by its name; and the [$id] of the schema a failed
+   request's error data is read against. Each serializer is a type of
+   xynolog.types; the rows are xynolog.control's classes. *)
 
 module C = Tables.Control_methods
 module K = Kotlin_syntax
@@ -71,6 +73,7 @@ let declarations ~types (t : C.t) =
            K.Member
              (K.Name sender, Names.variant_of (C.control_sender_value n.from));
            serializer params;
+           K.Str n.params;
          ])
   in
   let method_ (m : C.methods_item) =
@@ -83,6 +86,8 @@ let declarations ~types (t : C.t) =
            ("name", K.Str m.name);
            ("params", serializer params);
            ("result", serializer result);
+           ("paramsSchema", K.Str m.params);
+           ("resultSchema", K.Str m.result);
            ("exclusive", K.Bool m.exclusive);
            ( "sends",
              match m.sends with
@@ -131,6 +136,13 @@ let declarations ~types (t : C.t) =
                    and not a constant."
                 ~type_:(K.Generic ("ControlMethod", [ K.Star; K.Star ]))
                 methods "METHODS";
+              K.property
+                ~about:
+                  (K.Doc
+                     "The `$id` of the schema a failed request's error data is \
+                      read against.")
+                ~visibility:K.Public ~const:true ~type_:(K.Type "String")
+                ~value:(K.Same_line (K.Str t.error_data)) "ERROR_DATA_SCHEMA";
             ])
         K.Object "ControlMethods";
     ] )

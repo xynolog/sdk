@@ -16,3 +16,13 @@ let get_stored_resource_anchored_text =
   ("GET", "/resources/{id}/anchored-text/stored")
 
 let put_anchored_text_stamp = ("PUT", "/anchored-text/stamp")
+
+let connect_seconds = 5
+[@@ocaml.doc
+  "`connectSeconds`: How long the Archivist is given to take a connection."]
+
+let read_seconds = 20
+[@@ocaml.doc
+  "`readSeconds`: How long the Archivist is given for each part of an answer: \
+   for the answer to begin once its request is sent whole, and for each next \
+   part. No bound is put on a whole answer."]

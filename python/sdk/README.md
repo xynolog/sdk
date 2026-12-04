@@ -1221,13 +1221,14 @@ resource is cloned by, `password`, `apiKey` and the rest of the
 | `xynolog.identity` | How a knowledge base is named, and the principals who act in it |
 | `xynolog.service_tables` | The tables the services keep to, each read as its schema's model of `xynolog.types`: the variables a service reads and why it refuses to start, what it tells OpenTelemetry and logs, each service's messages, the jobs' budgets and storage, the bounds of the bus's replies, the embedding requests, the gateway's media token and response headers, and the Archivist's layout and default entity types. `SERVICE_TABLES` holds each by its file |
 | `xynolog.service_texts` | Each text of those tables that is filled, a function whose keyword-only parameters are the text's placeholders: `archivist_messages_refusals_unassigned_job(channel=..., job_id=..., resource_id=...)`. An event file's number is written in the table's `digits` |
+| `xynolog.schema_texts` | The texts a service or the launcher validates against, each JSON as Protocol states it: the gateway's and the Archivist's OpenAPI documents (`GATEWAY_OPENAPI`, `ARCHIVIST_OPENAPI`), the component schemas as JSON Schema draft 7 (`SERVICE_SCHEMAS`), and the schemas of the control API's messages and of the stack's documents by their `$id` (`CONTROL_SCHEMAS`, `STACK_SCHEMAS`, `STACK_KIND_SCHEMAS`) |
 | `xynolog.locales` | The languages Xynolog supports, in the registry's order: `LOCALES`, each one's code, what it calls itself and its name in English; `LOCALE_CODES` and `LocaleCode` |
 | `xynolog.white_space` | White space as the protocol's tables count it, Unicode's White_Space and not `str.isspace`'s: `WHITE_SPACE`, `trimmed` and `collapsed` |
 | `xynolog.telemetry` | What the transports tell OpenTelemetry, and `continuing`, which holds the trace a frame or a held job brought |
 | `xynolog.testing` | The doubles: `FaultyTransport`, `InMemoryContent`, `StubGateway`, `create_test_client`, `create_test_session`; a registry's, `ScriptedSessions` and `SharedStorage`; and, in `axioms` and `liveness`, the harnesses that hold a state unit and a composition to their axioms |
 
 Nothing here restates the protocol by hand. `identifiers`, `types`,
-`channels`, `operations`, `control_methods`, `locales`, `service_tables`, `service_texts`, `error_codes`, `timing`, `refresh`,
+`channels`, `operations`, `control_methods`, `locales`, `service_tables`, `service_texts`, `schema_texts`, `error_codes`, `timing`, `refresh`,
 `telemetry_table`, `oauth_clients`, `sign_in`, `stored`, `media_types_table` and
 `_encodings` (the Encoding Standard's labels and single-byte encodings, by
 which a resource's text is read) are generated from the

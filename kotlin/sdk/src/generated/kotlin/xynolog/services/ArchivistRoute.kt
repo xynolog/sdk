@@ -47,3 +47,13 @@ public enum class ArchivistRoute(
     /** State the anchored-text store's stamp */
     PutAnchoredTextStamp("PUT", "/anchored-text/stamp"),
 }
+
+/** How long a caller waits for the Archivist. */
+@Generated
+public object ArchivistWaits {
+    /** `connectSeconds`: How long the Archivist is given to take a connection. */
+    public const val CONNECT_SECONDS: Long = 5
+
+    /** `readSeconds`: How long the Archivist is given for each part of an answer: for the answer to begin once its request is sent whole, and for each next part. No bound is put on a whole answer. */
+    public const val READ_SECONDS: Long = 20
+}

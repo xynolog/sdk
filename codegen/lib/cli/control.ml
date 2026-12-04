@@ -9,7 +9,7 @@
 
 module G = Go_syntax
 module T = Tables.Control_methods
-open Schemas
+open Schema_files
 
 let table = "control/methods.json"
 let directory = "internal/launcher/"
@@ -62,11 +62,8 @@ let derive ~root (spec : Spec.t) =
     | { const = Some (String_literal v); _ } -> v
     | _ -> refuse api_version_file "states no version as its const"
   in
-  let reached =
-    reach spec
-      (api_version_file :: error_data
-       :: List.concat_map (fun (_, p, r) -> [ p; r ]) methods
-      @ List.map snd notifications)
+  let texts =
+    Schema_texts.Model.(texts ~root (reach spec (control_files spec)))
   in
   let q s = G.Quoted s in
   let strings items =
@@ -111,11 +108,8 @@ let derive ~root (spec : Spec.t) =
                         ~of_:(G.Map (G.Named "string", G.Named "string"))
                         ~spacing:Spaced
                         (List.map
-                           (fun file ->
-                             G.element
-                               ~key:(q (id ~root file))
-                               (q (text ~root file)))
-                           reached)));
+                           (fun (id, text) -> G.element ~key:(q id) (q text))
+                           texts)));
                 G.Var
                   (G.spec
                      ~doc:
@@ -163,4 +157,4 @@ let derive ~root (spec : Spec.t) =
   in
   [ schemas_file ]
 
-let files ~root spec = Schemas.files (fun () -> derive ~root spec)
+let files ~root spec = Schema_files.files (fun () -> derive ~root spec)

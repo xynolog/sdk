@@ -17,7 +17,7 @@
    guess. *)
 
 module G = Go_syntax
-open Schemas
+open Schema_files
 
 let stack = "stack/"
 let project = "kb-identity/ProjectConfig.json"
@@ -53,7 +53,7 @@ let rules =
 
 type state = {
   spec : Spec.t;
-  api : Schemas.api;
+  api : Schema_files.api;
   documents : string list;
   mutable order : string list;  (** Each type's name, reversed. *)
   types : (string, G.decl option) Hashtbl.t;
@@ -200,16 +200,6 @@ and object_type st ~from_ ?(prefix : string option) ~document name
             })));
   G.Named name
 
-(* A document's kind: the const of its [kind], when it states one. *)
-let kind spec file =
-  match layer file (schema spec file) with
-  | { properties = Some properties; _ } -> (
-      match List.assoc_opt "kind" properties with
-      | Some (Schema.Schema { const = Some (String_literal kind); _ }) ->
-          Some kind
-      | _ -> None)
-  | _ -> None
-
 (* The apiVersion every kind of document states: the const of the one schema
    each kind's [apiVersion] refers to. *)
 let api_version spec kinds =
@@ -242,43 +232,25 @@ let header =
     )
 
 let derive ~root (spec : Spec.t) =
-  let kinds =
-    List.filter_map
-      (fun (file, _) ->
-        if
-          String.starts_with ~prefix:stack file
-          && (not
-                (String.contains
-                   (String.sub file 6 (String.length file - 6))
-                   '/'))
-          && Filename.check_suffix file ".json"
-        then Option.map (fun kind -> (file, kind)) (kind spec file)
-        else None)
-      spec.schemas
-    |> List.sort compare
-  in
-  let documents = List.map fst kinds @ [ project ] in
+  let module M = Schema_texts.Model in
+  let kinds = M.stack_kinds spec in
+  let documents = M.stack_documents spec in
   let st =
     {
       spec;
-      api = Schemas.api spec;
+      api = Schema_files.api spec;
       documents;
       order = [];
       types = Hashtbl.create 64;
       uses_api = false;
     }
   in
-  let titled file =
-    match layer file (schema spec file) with
-    | { type_ = Some [ Object ]; title = Some title; _ } as l -> (title, l)
-    | _ -> refuse file "a document is not an object with a title"
-  in
+  let titled = M.titled spec in
   List.iter
     (fun file ->
       let title, l = titled file in
       ignore (object_type st ~from_:file ~document:true title l))
     documents;
-  let reached = reach spec documents in
   let types =
     List.rev_map (fun name -> Option.get (Hashtbl.find st.types name)) st.order
   in
@@ -330,11 +302,8 @@ let derive ~root (spec : Spec.t) =
                      "schemaFiles"
                      (map
                         (List.map
-                           (fun file ->
-                             G.element
-                               ~key:(q (id ~root file))
-                               (q (text ~root file)))
-                           reached)));
+                           (fun (id, text) -> G.element ~key:(q id) (q text))
+                           (M.texts ~root (reach spec documents)))));
                 G.Var
                   (G.spec
                      ~doc:
@@ -344,13 +313,11 @@ let derive ~root (spec : Spec.t) =
                      "schemaOf"
                      (map
                         (List.map
-                           (fun (key, file) ->
-                             G.element ~key:(q key) (q (id ~root file)))
-                           (List.map (fun (file, kind) -> (kind, file)) kinds
-                           @ [ (fst (titled project), project) ]))));
+                           (fun (key, id) -> G.element ~key:(q key) (q id))
+                           (M.stack_kind_schemas ~root spec))));
               ];
           };
     };
   ]
 
-let files ~root spec = Schemas.files (fun () -> derive ~root spec)
+let files ~root spec = Schema_files.files (fun () -> derive ~root spec)

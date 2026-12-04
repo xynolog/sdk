@@ -204,8 +204,9 @@ let type_declaration ?(params = []) ?manifest name kind =
 
 (** {1 Items} *)
 
-(* [let name = value], or [let name : type_ = value]. *)
-let let_ ?type_ name value =
+(* [let name = value], or [let name : type_ = value], with [about] as its doc
+   attribute. *)
+let let_ ?about ?type_ name value =
   let value_constraint =
     Option.map
       (fun typ ->
@@ -213,7 +214,13 @@ let let_ ?type_ name value =
       type_
   in
   Str.value Asttypes.Nonrecursive
-    [ Vb.mk ?value_constraint (Pat.var (named name)) value ]
+    [
+      Vb.mk
+        ~attrs:(Option.to_list (Option.map doc about))
+        ?value_constraint
+        (Pat.var (named name))
+        value;
+    ]
 
 (* [let () = value]: a module's effect when it loads. *)
 let let_unit value =

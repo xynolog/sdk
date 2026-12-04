@@ -28,3 +28,9 @@ export const archivistRoutes = {
   },
   putAnchoredTextStamp: { method: 'PUT', path: '/anchored-text/stamp' },
 } as const;
+
+/** `connectSeconds`: How long the Archivist is given to take a connection. */
+export const ARCHIVIST_CONNECT_SECONDS = 5;
+
+/** `readSeconds`: How long the Archivist is given for each part of an answer: for the answer to begin once its request is sent whole, and for each next part. No bound is put on a whole answer. */
+export const ARCHIVIST_READ_SECONDS = 20;
