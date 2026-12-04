@@ -5,7 +5,7 @@
 -- first fault is the one the case states, or none.
 module ShapeCases (shapeCases) where
 
-import Control.Monad (forM_, unless, when)
+import Control.Monad (forM, forM_, unless, when)
 import Data.Aeson (Result (..), Value (..), eitherDecodeStrict', fromJSON)
 import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KM
@@ -13,7 +13,9 @@ import Data.ByteString qualified as Bytes
 import Data.Foldable (toList)
 import Data.Text (Text)
 import Data.Text qualified as Text
+import System.Directory (doesDirectoryExist, listDirectory)
 import System.FilePath ((</>))
+import Xynolog.ErrorCodes (codeVocabularies)
 import Xynolog.Internal.Required qualified as Required
 import Xynolog.Types (Fault (..), FrameRefusalReason)
 
@@ -52,3 +54,54 @@ shapeCases root = do
       (Text.unpack (text (member "why" row)) ++ ": " ++ show value ++ " as " ++ Text.unpack name ++ " has the fault " ++ show actual ++ ", not " ++ show expected)
       (actual == expected)
   putStrLn "PASS every shape case, each value's first fault as its case states"
+  held <- fmap sum . forM rows $ \row -> do
+    let value = member "value" row
+        refusedAt = case row of
+          Object fields | KM.lookup "refused" fields == Just (Bool True) -> Just (text (member "member" row))
+          _ -> Nothing
+    coded <- codedMembers root (text (member "schema" row))
+    fmap sum . forM coded $ \(name, vocabularies) ->
+      case if Text.null name then Just value else memberOf name value of
+        Just (String code) -> do
+          isCode <- or <$> mapM (named code) vocabularies
+          require
+            (Text.unpack (text (member "why" row)) ++ ": " ++ show code ++ " is a code of " ++ show vocabularies ++ ": " ++ show isCode)
+            (isCode /= (refusedAt == Just name))
+          pure (1 :: Int)
+        _ -> pure 0
+  when (held == 0) (ioError (userError "no case's schema states x-xynolog-codes"))
+  putStrLn "PASS every shape case's code, one of the codes codeVocabularies gives the vocabularies its schema names"
+  where
+    named code vocabulary =
+      maybe
+        (ioError (userError ("codeVocabularies has no vocabulary " ++ Text.unpack vocabulary)))
+        (pure . elem code)
+        (lookup vocabulary codeVocabularies)
+
+memberOf :: Text -> Value -> Maybe Value
+memberOf name (Object fields) = KM.lookup (Key.fromText name) fields
+memberOf _ _ = Nothing
+
+-- | The files named @name@ under @directory@, and under each directory in it.
+filesNamed :: FilePath -> FilePath -> IO [FilePath]
+filesNamed name directory = do
+  entries <- listDirectory directory
+  fmap concat . forM entries $ \entry -> do
+    let path = directory </> entry
+    isDirectory <- doesDirectoryExist path
+    if isDirectory then filesNamed name path else pure [path | entry == name]
+
+-- | What the schema @schema@, its file under specs\/src, states is a code
+-- (@x-xynolog-codes@): each vocabulary it names, by its member, which is
+-- empty for the value itself.
+codedMembers :: FilePath -> Text -> IO [(Text, [Text])]
+codedMembers root schema = do
+  files <- filesNamed (Text.unpack schema ++ ".json") (root </> "protocol/specs/src")
+  file <- case files of
+    [one] -> pure one
+    _ -> ioError (userError ("the schema " ++ Text.unpack schema ++ " is the file of " ++ show (length files) ++ " files of specs/src, not one"))
+  stated <- Bytes.readFile file >>= either (ioError . userError) pure . eitherDecodeStrict'
+  let properties = case memberOf "properties" stated of
+        Just (Object fields) -> [(Key.toText key, held) | (key, held) <- KM.toList fields]
+        _ -> []
+  pure [(name, map text (toList vocabularies)) | (name, held) <- ("", stated) : properties, Just (Array vocabularies) <- [memberOf "x-xynolog-codes" held]]

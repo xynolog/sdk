@@ -34,6 +34,88 @@ let case (row : T.cases_item) () =
 let why : T.cases_item -> string = function
   | Shape_accepted { why; _ } | Shape_refused { why; _ } -> why
 
+(* Each schema of these cases that states a text is a code
+   (x-xynolog-codes), by its name, as Protocol states it. *)
+let coded =
+  [
+    ( "RequestFailureCode",
+      Protocol_cases.Client_types_request_failure_code_schema.schema );
+    ("ErrorData", Protocol_cases.Control_error_data_schema.schema);
+  ]
+
+(* What [schema] states is a code: each vocabulary it names, by its member,
+   empty for the value itself. *)
+let coded_members schema =
+  let names = function
+    | `Assoc fields -> (
+        match List.assoc_opt "x-xynolog-codes" fields with
+        | Some (`List names) -> Some (List.map Yojson.Safe.Util.to_string names)
+        | _ -> None)
+    | _ -> None
+  in
+  let properties =
+    match schema with
+    | `Assoc fields -> (
+        match List.assoc_opt "properties" fields with
+        | Some (`Assoc properties) -> properties
+        | _ -> [])
+    | _ -> []
+  in
+  List.filter_map
+    (fun (member, held) -> Option.map (fun n -> (member, n)) (names held))
+    (("", schema) :: properties)
+
+(* Each case's text that its schema states is a code is one of the codes
+   Error_codes.code_vocabularies gives the vocabularies the keyword names,
+   unless the case refuses it there. *)
+let codes () =
+  let held =
+    List.fold_left
+      (fun held row ->
+        let schema, value, refused_at =
+          match row with
+          | T.Shape_accepted { schema; value; _ } -> (schema, value, None)
+          | Shape_refused { schema; value; member; _ } ->
+              (schema, value, Some member)
+        in
+        match List.assoc_opt schema coded with
+        | None -> held
+        | Some stated ->
+            List.fold_left
+              (fun held (member, names) ->
+                let at =
+                  if member = "" then Some value
+                  else
+                    match value with
+                    | `Assoc fields -> List.assoc_opt member fields
+                    | _ -> None
+                in
+                match at with
+                | Some (`String code) ->
+                    let is_code =
+                      List.exists
+                        (fun name ->
+                          match
+                            List.assoc_opt name
+                              Xynolog.Error_codes.code_vocabularies
+                          with
+                          | Some codes -> List.mem code codes
+                          | None ->
+                              Alcotest.fail
+                                ("code_vocabularies has no vocabulary " ^ name))
+                        names
+                    in
+                    Alcotest.(check bool)
+                      (why row ^ ": " ^ code)
+                      (refused_at <> Some member)
+                      is_code;
+                    held + 1
+                | _ -> held)
+              held (coded_members stated))
+      0 T.table.cases
+  in
+  if held = 0 then Alcotest.fail "no case's schema states x-xynolog-codes"
+
 let () =
   if T.table.cases = [] then failwith "shape-cases.json states no case";
   Alcotest.run "shape cases"
@@ -42,4 +124,5 @@ let () =
         List.map
           (fun row -> Alcotest.test_case (why row) `Quick (case row))
           T.table.cases );
+      ("codes", [ Alcotest.test_case "x-xynolog-codes" `Quick codes ]);
     ]

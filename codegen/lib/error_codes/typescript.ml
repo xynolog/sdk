@@ -1,6 +1,8 @@
 (* The vocabularies as the TypeScript SDK reads them (typescript/core/src): a
    union type per vocabulary, the control plane's among them, the bus code
-   each wire code becomes, and the transport code an HTTP status becomes. *)
+   each wire code becomes, the transport code an HTTP status becomes, and each
+   vocabulary's codes by the name a schema's x-xynolog-codes names it by
+   ([Table.codes_by_member]). *)
 
 module T = Typescript_syntax
 
@@ -80,6 +82,24 @@ let control_answers (t : Table.t) =
             t.answered));
   ]
 
+(* Each vocabulary's codes, by the name x-xynolog-codes names it by. *)
+let codes_by_member (t : Table.t) =
+  T.const "codeVocabularies"
+    ~about:[ Doc (String.capitalize_ascii Table.codes_by_member_docs) ]
+    ~annotation:
+      (T_generic
+         ( "ReadonlyMap",
+           [ T_name "string"; T_readonly (T_array (T_name "string")) ] ))
+    (T.New
+       ( "Map",
+         [
+           T.array
+             (List.map
+                (fun (member, codes) ->
+                  T.array [ T.Str member; T.strings codes ])
+                (Table.codes_by_member t));
+         ] ))
+
 let text (t : Table.t) =
   T.text
     {
@@ -153,7 +173,8 @@ let text (t : Table.t) =
                   t.limit_refusals));
         ]
         @ List.map union t.others
-        @ (union t.control :: control_answers t);
+        @ (union t.control :: control_answers t)
+        @ [ codes_by_member t ];
     }
 
 let file t = { Output.path; text = text t }

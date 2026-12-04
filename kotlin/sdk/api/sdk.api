@@ -386,6 +386,7 @@ public final class xynolog/errors/DelegationFailureCode$Companion {
 public final class xynolog/errors/ErrorCodesKt {
 	public static final fun controlCodeRetryable (Lxynolog/errors/ControlErrorCode;)Z
 	public static final fun controlRpcCodeOf (Lxynolog/errors/ControlErrorCode;)I
+	public static final fun getCODE_VOCABULARIES ()Ljava/util/Map;
 	public static final fun getCONTROL_RPC_INTERNAL_ERROR ()I
 	public static final fun getCONTROL_RPC_INVALID_PARAMS ()I
 	public static final fun getCONTROL_RPC_INVALID_REQUEST ()I

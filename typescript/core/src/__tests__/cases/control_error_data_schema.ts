@@ -1,0 +1,54 @@
+// Generated from protocol/specs/src/control/ErrorData.json; do not edit.
+// Regenerate: make generate (codegen/lib/case_data/typescript.ml)
+
+export const schema = {
+  $schema: 'https://json-schema.org/draft/2020-12/schema',
+  $id: 'https://xynolog.org/protocol/ErrorData.json',
+  title: 'ErrorData',
+  type: 'object',
+  description:
+    "The data of a control error: the launcher's code for the failure, one of specs/src/errors/codes.json's control group, and what a client can act on. A request's failure is never only a message.",
+  properties: {
+    code: {
+      type: 'string',
+      'x-xynolog-codes': ['control'],
+      description:
+        'Why the request failed: a code of the control group of specs/src/errors/codes.json.',
+    },
+    retryable: {
+      type: 'boolean',
+      description:
+        'Whether the same request can succeed sent again unchanged, once something outside it changes: a start finishes, a runtime is installed, a stack comes up.',
+    },
+    fields: {
+      type: 'array',
+      items: {
+        $ref: 'https://xynolog.org/protocol/FieldFault.json',
+      },
+      description: 'For params the contract refuses: each fault, where it is.',
+    },
+    choices: {
+      type: 'array',
+      items: {
+        $ref: 'https://xynolog.org/protocol/Target.json',
+      },
+      description:
+        'For control.target-required and control.target-ambiguous: each target the request could have meant, to send again with one.',
+    },
+    supported: {
+      type: 'array',
+      items: {
+        type: 'string',
+      },
+      description:
+        'For control.unsupported-api-version: each version this launcher speaks.',
+    },
+    mayStillRun: {
+      type: 'boolean',
+      description:
+        'For a cancelled stack.start: whether services the start launched may still be running. The launcher stops waiting, and stops nothing.',
+    },
+  },
+  required: ['code', 'retryable'],
+  additionalProperties: false,
+} as const;

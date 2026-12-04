@@ -457,10 +457,47 @@ let several_code (t : Error_codes.Table.t) (name, vocabularies) =
       Identifiers.Csharp.converter name;
     ]
 
+(* Each vocabulary's codes, by the name x-xynolog-codes names it by. *)
+let code_vocabularies (t : Error_codes.Table.t) =
+  let texts = Models.generic "IReadOnlyList" [ C.T "string" ] in
+  static_class ~modifiers:[ C.Public; C.Static ] "CodeVocabularies"
+    [
+      C.Documented
+        ( String.capitalize_ascii Error_codes.Table.codes_by_member_docs,
+          C.Property
+            {
+              attributes = [];
+              modifiers = [ Public; Static ];
+              type_ =
+                Models.generic "IReadOnlyDictionary" [ C.T "string"; texts ];
+              name = "ByName";
+              accessors = [ Get ];
+              value =
+                Some
+                  (New
+                     {
+                       type_ =
+                         Some
+                           (Models.generic "Dictionary" [ C.T "string"; texts ]);
+                       args = None;
+                       init =
+                         Some
+                           (Keyed
+                              (List.map
+                                 (fun (member, codes) ->
+                                   ( C.Str member,
+                                     C.Collection
+                                       (List.map (fun c -> C.Str c) codes) ))
+                                 (Error_codes.Table.codes_by_member t)));
+                     });
+            } );
+    ]
+
 (* Each failure vocabulary of errors/codes.json, a class of its codes as
    constants, named as Go names its type; the transport's also says which
-   code an HTTP status becomes; and each code of several of them
-   ([several_code]). *)
+   code an HTTP status becomes; each vocabulary's codes by the name a
+   schema's x-xynolog-codes names it by ([code_vocabularies]); and each code
+   of several of them ([several_code]). *)
 let error_codes (t : Error_codes.Table.t) (models : Models.t) =
   let* several = Spec.all (List.map (several_code t) models.several_codes) in
   let codes (v : Error_codes.Table.vocabulary) =
@@ -563,6 +600,7 @@ let error_codes (t : Error_codes.Table.t) (models : Models.t) =
                           value = Some (Int r.number);
                         } ))
                 t.rpc_codes);
+           code_vocabularies t;
          ]
        @ List.concat several)
 

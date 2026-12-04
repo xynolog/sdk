@@ -241,6 +241,7 @@ export {
   controlRpcCodes,
   type ControlRpcCode,
   controlErrorCodeAnswers,
+  codeVocabularies,
 } from './error-codes';
 
 // The launcher's control API, generated from protocol/specs/src/control/methods.json:

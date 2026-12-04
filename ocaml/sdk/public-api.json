@@ -162,7 +162,7 @@
     "lib/embedding_requests.ml": "8635aaaf85f16dedf5a12aecd0dc06f10bb3f12f02f29e65490899ea93013129",
     "lib/encoding_facts.ml": "bcbbed0696c462e8607f6964296ff4b3182e885d1442e2cdaffed810b8653ca9",
     "lib/enums.ml": "945bf3b3fc04bf03de569fc451995724a37dd5295e3a32b0537147ab981a3516",
-    "lib/error_codes.ml": "dc141368889fafde1043fac78a206a031c4bad0487ca4f9a1c91ef62ff6f74cc",
+    "lib/error_codes.ml": "5ac7d02ec78d236bd8160ccbfb67c5e60c8a4d5da40628ef9e62568ea8661863",
     "lib/fault.ml": "23697dad959defac3ee20341196025fa27ef1b34deca9bd889e1c0267d8f594d",
     "lib/frame.ml": "81a91e238234330e44067c5ad291672ee0db0c7f08ed47ae27ef5b91c8010280",
     "lib/gateway_http.ml": "6450f31ec1dddebbc313cd30b13d06e5eef57c3f34ac2d430e45f20f07f1a313",
@@ -37259,6 +37259,11 @@
       "kind": "value",
       "path": "Xynolog.Error_codes.control_retryable",
       "declaration": "val control_retryable : Control.t -> bool"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Error_codes.code_vocabularies",
+      "declaration": "val code_vocabularies : (string * string list) list"
     },
     {
       "kind": "module",

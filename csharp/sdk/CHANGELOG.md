@@ -8,6 +8,11 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `CodeVocabularies.ByName` (`Xynolog.Errors`), each vocabulary of Protocol's
+  `errors/codes.json` by the name a schema's `x-xynolog-codes` names it by, with
+  its codes in its order: a text such a schema states is a code of the
+  vocabularies it names when it is one of their codes. The shape cases'
+  `x-xynolog-codes` rows hold each code to it.
 - `ClientTables.ControlServiceGroups`, Protocol's
   `control/service-groups.json`: the group each service role is in, as `xynolog
   status` shows them together and `--group` starts and stops them, each group's

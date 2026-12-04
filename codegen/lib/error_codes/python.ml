@@ -1,6 +1,8 @@
 (* The vocabularies as the Python SDK reads them (python/sdk/src/xynolog):
    each a [Literal] union, so a [match] over one that ends in [assert_never]
-   is checked to name every code, and a tuple of the same codes to iterate. *)
+   is checked to name every code, and a tuple of the same codes to iterate;
+   and each tuple by the name a schema's x-xynolog-codes names its vocabulary
+   by ([Table.codes_by_member]). *)
 
 module P = Python_syntax
 
@@ -85,6 +87,30 @@ let control_answers (t : Table.t) =
           P.Name (if a.retryable then "True" else "False"));
     ]
 
+(* Each vocabulary's tuple of codes, by the name x-xynolog-codes names it
+   by. *)
+let codes_by_member (t : Table.t) =
+  P.assign "CODE_VOCABULARIES"
+    ~annotation:
+      (P.sub "Final"
+         [
+           P.item
+             (P.sub "Mapping"
+                [
+                  P.item (P.Name "str");
+                  P.item
+                    (P.sub "tuple" [ P.item (P.Name "str"); P.item P.Ellipsis ]);
+                ]);
+         ])
+    ~value:
+      (P.Dict
+         (P.items ~magic:true
+            (List.map
+               (fun (v : Table.vocabulary) ->
+                 P.entry (P.Str v.member) (P.Name (codes_constant v)))
+               (Table.vocabularies t))))
+    ~doc:(Wrapped (String.capitalize_ascii Table.codes_by_member_docs))
+
 let text (t : Table.t) =
   let vocabularies = Table.vocabularies t in
   let exported =
@@ -94,6 +120,7 @@ let text (t : Table.t) =
          vocabularies
       @ [
           "LIMIT_REFUSAL_TRANSPORT_CODES";
+          "CODE_VOCABULARIES";
           "bus_request_code_for_wire_code";
           "transport_error_code_for_status";
           "control_rpc_code";
@@ -116,7 +143,12 @@ let text (t : Table.t) =
            of the same\n\
            codes to iterate.\n";
       imports =
-        [ [ P.From ("typing", [ "Final"; "Literal"; "assert_never" ]) ] ];
+        [
+          [
+            P.From ("collections.abc", [ "Mapping" ]);
+            P.From ("typing", [ "Final"; "Literal"; "assert_never" ]);
+          ];
+        ];
       body =
         [
           P.assign "__all__"
@@ -249,7 +281,8 @@ let text (t : Table.t) =
                     transport code it is.");
           ]
         @ List.concat_map union (t.others @ [ t.control ])
-        @ control_answers t;
+        @ control_answers t
+        @ [ codes_by_member t ];
     }
 
 let file t = { Output.path; text = text t }

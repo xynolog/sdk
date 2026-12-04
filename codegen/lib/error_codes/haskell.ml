@@ -6,7 +6,9 @@
    reads as; and, for a vocabulary read from HTTP statuses, the code each
    status reads as. The round trip of each, by the vocabulary's name, is a
    test's (test/Xynolog/Internal/Generated/ErrorRoundTrip.hs). Discovery's
-   absent reasons are a vocabulary as well, and written the same way. *)
+   absent reasons are a vocabulary as well, and written the same way. Beside
+   them, each vocabulary's codes by the name a schema's x-xynolog-codes names
+   it by ([Table.codes_by_member]). *)
 
 module H = Haskell_syntax
 
@@ -334,7 +336,19 @@ let files (t : Table.t) =
                    H.Tuple [ Int status; Str limit; transport c ])
                  t.limit_refusals));
        ]
-      @ control_answers t)
+      @ control_answers t
+      @ [
+          H.value
+            ~about:[ String.capitalize_ascii Table.codes_by_member_docs ]
+            "codeVocabularies"
+            (T_list (T_tuple [ T_name "Text"; T_list (T_name "Text") ]))
+            (List
+               (List.map
+                  (fun (member, codes) ->
+                    H.Tuple
+                      [ Str member; List (List.map (fun c -> H.Str c) codes) ])
+                  (Table.codes_by_member t)));
+        ])
     ~from_:("protocol/specs/src/" ^ Table.file)
     ~module_name:"Xynolog.ErrorCodes" ~test_name:"ErrorRoundTrip"
     ((plain t.bus :: plain t.control :: List.map plain t.others)
