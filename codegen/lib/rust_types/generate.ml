@@ -1430,6 +1430,9 @@ and union_declaration st name (u : T.union) doc =
          Rust SDK does not read"
         name a b
   | None -> ());
+  let members = "MEMBERS" in
+  if List.mem_assoc members variants then
+    refuse "%s: its member %s takes the name of its signatures" name members;
   let signatures =
     let all_static t = R.Ref (Some "'static", R.Slice t) in
     impl (ty name)
@@ -1441,7 +1444,7 @@ and union_declaration st name (u : T.union) doc =
                 "What each of its members admits, in the order of its variants.";
               ];
             vis = Pub;
-            name = "MEMBERS";
+            name = members;
             ty = all_static (all_static (ty "Signature"));
             value =
               Some
