@@ -33,7 +33,6 @@ from typing import Final, Protocol, final
 
 import httpx
 from pydantic import JsonValue, ValidationError
-from pydantic_core import from_json
 
 from xynolog import telemetry
 from xynolog._bus_log import bus_lingered, bus_log
@@ -54,7 +53,7 @@ from xynolog.http.gateway_http import (
 )
 from xynolog.http.sse import SseParser
 from xynolog.identifiers import ResourceId
-from xynolog.model import json_text
+from xynolog.model import json_text, json_value
 from xynolog.required import UNDECODED, as_read, decoded_as, read_as, said
 from xynolog.resume import is_place
 from xynolog.retry import equal_jitter, retry_after_ms
@@ -144,8 +143,7 @@ def carried(data: str) -> BusFrame | FrameRefusal | Unaddressed:
     `malformed`. A refusal whose payload holds one carries no payload.
     """
     try:
-        # A line is held to JSON itself: `NaN` and `Infinity` are no JSON.
-        value: JsonValue = from_json(data, allow_inf_nan=False)
+        value = json_value(data)
     except ValueError:
         return Unaddressed(UNDECODED)
     read = decoded_as(BusFrame, value, BusFrame.model_validate)

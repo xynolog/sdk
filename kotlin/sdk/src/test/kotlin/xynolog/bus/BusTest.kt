@@ -50,6 +50,7 @@ import xynolog.transport.Transport
 import xynolog.transport.Watched
 import xynolog.types.AnchoredTextAnswer
 import xynolog.types.BrowseProfilesRequest
+import xynolog.types.BusEmitAccepted
 import xynolog.types.BusPingMessage
 import xynolog.types.CommandError
 import xynolog.types.CommandErrorCode
@@ -67,7 +68,9 @@ import xynolog.types.FrameRefusal
 import xynolog.types.FrameRefusalReason
 import xynolog.types.GatherAnnotationOptions
 import xynolog.types.JobCompleteCommand
+import xynolog.types.JobReportProgressCommand
 import xynolog.types.TraceCarrier
+import xynolog.types.jsonOf
 import xynolog.types.wireJson
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
@@ -275,6 +278,28 @@ class BusTest {
         )) {
             assertEquals(fault, faultOf(descriptor, Json.parseToJsonElement(text)), text)
         }
+    }
+
+    @Test
+    fun anIntegerIsTheDoubleNearestItsTextWhateverItsExponent() = runBlocking {
+        fun progress(attempt: String) = json("""{"resourceId":"res-1","jobId":"job-1","jobType":"mark","percentage":0.5,"attempt":$attempt}""")
+        val descriptor = JobReportProgressCommand.serializer().descriptor
+        // Each is 0, below an attempt's least, 1: whatever its exponent, as 1e-400 is.
+        val zeros = listOf("1e-9223372036854775809", "1e-2147483649", "0e9223372036854775808", "1e-400", "0e400")
+        for (zero in zeros) assertEquals(Fault("attempt", FrameRefusalReason.Malformed), faultOf(descriptor, progress(zero)), zero)
+        assertNull(faultOf(descriptor, progress("1e0")))
+        val wire = Wire(emptySet())
+        val frames = Bus(wire, ClientTiming()).frames(Channels.JOB_REPORT_PROGRESS)
+        for (zero in zeros) wire.deliver(Frame("job:report-progress", progress(zero)))
+        wire.deliver(Frame("job:report-progress", progress("2")))
+        val heard = withTimeout(5_000) { frames.take(zeros.size + 1).toList() }
+        val refusals = zeros.map { Refused(FrameRefusal(channel = "job:report-progress", member = "payload.attempt", reason = FrameRefusalReason.Malformed, payload = progress(it))) }
+        assertEquals(refusals, heard.dropLast(1))
+        assertEquals(2L, heard.last().delivered().payload.attempt)
+        // A count's least is 0, which a zero of any exponent is.
+        val accepted = """{"subscribers":0e9223372036854775808}"""
+        assertNull(faultIn(BusEmitAccepted.serializer().descriptor, accepted))
+        assertEquals(0L, wireJson.decodeFromJsonElement(BusEmitAccepted.serializer(), jsonOf(accepted)).subscribers)
     }
 
     @Test

@@ -85,10 +85,7 @@ let optional name fields =
   | Some (`String value) -> Some value
   | _ -> None
 
-let parse text =
-  match Strict_json.parse text with
-  | Ok _ -> Some (Yojson.Safe.from_string text)
-  | Error _ -> None
+let parse text = Result.to_option (Strict_json.read text)
 
 let decode_session source =
   Option.bind (parse source) (fun body ->

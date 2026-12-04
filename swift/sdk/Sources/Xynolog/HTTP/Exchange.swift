@@ -63,7 +63,7 @@ extension HttpTransport {
         return data
       }
     }
-    let body = data.flatMap { try? JSONDecoder().decode(ErrorResponse.self, from: $0) }
+    let body = data.flatMap { try? readJSON(ErrorResponse.self, from: $0) }
     let status = Int(response.status.code)
     let code = transportErrorCode(for: status, limit: body?.code)
     let message = path + " \(status)" + (body.map { ": " + $0.error } ?? "")
@@ -160,7 +160,7 @@ extension HttpTransport {
         }
       }
       let data = try await within(exchange.remaining(), on: clock, operation: read)
-      return try JSONDecoder().decode(type, from: data)
+      return try readJSON(type, from: data)
     } catch {
       if Task.isCancelled || lifetime.ended { throw CancellationError() }
       let failure =
@@ -288,7 +288,7 @@ extension HttpTransport {
             }
             return data
           }
-          return try JSONDecoder().decode(BusEmitAccepted.self, from: data)
+          return try readJSON(BusEmitAccepted.self, from: data)
         }
         return accepted.subscribers
       } catch let error as TransportError { failure = error } catch {

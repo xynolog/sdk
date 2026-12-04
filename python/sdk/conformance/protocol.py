@@ -28,7 +28,7 @@ from xynolog.errors import (
     UnknownKbError,
     XynologError,
 )
-from xynolog.model import json_text, stated
+from xynolog.model import json_text, json_value, stated
 from xynolog.required import fault_of
 from xynolog.timing import ClientTiming, TransportTiming
 from xynolog.types import (
@@ -283,9 +283,12 @@ class _Serving:
     async def line(self, running: asyncio.TaskGroup, line: bytes) -> None:
         """Act on one line of the suite's."""
         try:
-            said = _LINE.validate_json(line)
-        except ValidationError as error:
+            said = json_value(line)
+        except ValueError as error:
             print(f"a line that is not an operation: {error}", file=sys.stderr)
+            return
+        if not isinstance(said, dict):
+            print(f"a line that is not an operation: {line!r}", file=sys.stderr)
             return
         asked, op = said.get("id"), said.get("op")
         if isinstance(asked, bool) or not isinstance(asked, int) or not isinstance(op, str):

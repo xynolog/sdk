@@ -44,7 +44,7 @@ import Control.Concurrent.MVar
 import Control.Concurrent.STM
 import Control.Exception (Exception, Handler (..), SomeException, bracket, catch, catches, mask, onException, throwIO, try)
 import Control.Monad (unless, void, when)
-import Data.Aeson (FromJSON, Result (..), ToJSON, Value, eitherDecodeStrict', fromJSON, toJSON)
+import Data.Aeson (FromJSON, Result (..), ToJSON, Value, fromJSON, toJSON)
 import Data.ByteString qualified as Bytes
 import Data.ByteString.Char8 qualified as Char8
 import Data.CaseInsensitive qualified as CI
@@ -66,6 +66,7 @@ import Xynolog.Errors
 import Xynolog.Http.Routes
 import Xynolog.Internal.BusLog qualified as BusLog
 import Xynolog.Internal.Lifetime qualified as Lifetime
+import Xynolog.Internal.ReadJson qualified as Json
 import Xynolog.Internal.Required qualified as Required
 import Xynolog.Internal.RetryPolicy (repeatableMethod)
 import Xynolog.Internal.Telemetry qualified as Telemetry
@@ -256,8 +257,8 @@ refusal http response = do
       `catch` (\(_ :: HttpFailure) -> pure Bytes.empty)
       `catch` (\(_ :: HttpException) -> pure Bytes.empty)
   let status = statusCode (responseStatus response)
-      parsed = eitherDecodeStrict' bodyBytes :: Either String ErrorResponse
-      credential = wireRefusesCredential status (either (const Nothing) Just (eitherDecodeStrict' bodyBytes))
+      parsed = Json.readJson bodyBytes :: Either String ErrorResponse
+      credential = wireRefusesCredential status (either (const Nothing) Just (Json.readJson bodyBytes))
       message =
         "HTTP "
           <> Text.pack (show status)
@@ -458,7 +459,7 @@ readAnswer route bytes = do
               )
               False
           )
-  case eitherDecodeStrict' bytes of
+  case Json.readJson bytes of
     Left _ -> reject Required.undecoded
     Right value -> case Required.faultHttp (routeName route) value of
       Just issue -> reject issue
@@ -477,7 +478,7 @@ emit http frame = Telemetry.sending frame $ do
       sending = exchange http EmitOnBus Nothing (jsonBody EmitOnBus body) (Just key) Nothing AsTheRuleSays trace [] $ \response -> do
         let count = do
               bytes <- deadline http Timing.emitTimeoutMs (Bytes.concat <$> brConsume (responseBody response))
-              pure $ either (const Nothing) busEmitAcceptedSubscribers (eitherDecodeStrict' bytes)
+              pure $ either (const Nothing) busEmitAcceptedSubscribers (Json.readJson bytes)
         count `catch` (\(_ :: HttpFailure) -> pure Nothing) `catch` (\(_ :: HttpException) -> pure Nothing)
   Lifetime.run (lifetime http) (Transport.ownAction (transport http) sending)
     `catch` (\problem -> throwIO (failure problem))

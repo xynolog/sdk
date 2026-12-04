@@ -120,6 +120,13 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- Protocol 716b8d1 (protocol#170): the SDK runs its new rows. The frame-cases
+  runner holds each refusal to the payload its row states, the frame's
+  payload as it came or none, and a reply that is no JSON reaches no
+  request; the number-cases and session rows read a number below the least
+  positive double as 0, refuse an exponent no 64-bit integer holds, and give
+  a token whose `exp` is NaN, Infinity or `1e400` no expiry. The SDK already
+  did each: nothing it does changes.
 - **Breaking:** Protocol 5c4b99d: a `api.Root` is one of two, told apart by its
   `placement`: a `api.LocalRoot`, a clone on this machine, which always states
   its path and whether it is present; or a `api.CodespaceRoot`, a codespace

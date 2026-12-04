@@ -7,7 +7,7 @@
 module Xynolog.StoragePersister (StoragePersister (..), Held, newStoragePersister) where
 
 import Control.Concurrent.MVar (modifyMVar, newMVar)
-import Data.Aeson (FromJSON, Result (..), ToJSON, Value, eitherDecodeStrict', fromJSON, toJSON)
+import Data.Aeson (FromJSON, Result (..), ToJSON, Value, fromJSON, toJSON)
 import Data.Aeson.Types (Parser, parseEither)
 import Data.ByteString.Lazy qualified as Lazy
 import Data.List (sortOn)
@@ -20,6 +20,7 @@ import Data.Text.Encoding (decodeUtf8, encodeUtf8)
 import Xynolog.Internal.Cache qualified as Cache
 import Xynolog.Internal.CacheDocument (CacheDocument (..))
 import Xynolog.Internal.Held (Held (..))
+import Xynolog.Internal.ReadJson (readJson)
 import Xynolog.Internal.Required qualified as Required
 import Xynolog.SessionStorage qualified as Storage
 import Xynolog.Timing qualified as Timing
@@ -50,7 +51,7 @@ newStoragePersister options decodeKey = do
   let shape = Required.heldShape (heldAs (Proxy :: Proxy value))
   stamps <- newMVar Map.empty
   let keyId = decodeUtf8 . Lazy.toStrict . Cache.canonical
-      entriesOf raw = case eitherDecodeStrict' (encodeUtf8 raw) of
+      entriesOf raw = case readJson (encodeUtf8 raw) of
         Left _ -> []
         Right (CacheDocument entries) ->
           [ (identity, parsed, key, value, at)

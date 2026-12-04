@@ -221,12 +221,12 @@ let files ~root (spec : Spec.t) =
       Ok
         ([
            Table.file shapes;
-           Typescript.file shapes;
+           Typescript.file derivation.holding;
            Python.file shapes;
            Haskell.file ~shapes ~channels ~http;
            Rust.file shapes;
            kotlin;
            csharp;
          ]
-        @ Ocaml.files shapes)
+        @ Ocaml.files derivation.holding)
   | refusals -> Error refusals

@@ -175,6 +175,29 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** Protocol 716b8d1 (protocol#170): a typed read reads past a
+  member an object's schema does not name, where the schema names members and
+  says nothing of others (states no `additionalProperties`), at any depth, in
+  each part of an `allOf` and in the branch of a union the value is: the
+  payload `Bus.frames`, `Bus.heard`, a request's reply and `Models.read` give
+  holds it not, where it held every member the frame carried. An object whose
+  schema names no member holds whatever members it is given, and one whose
+  schema or a part of it allows other members (`additionalProperties` true, or
+  a schema) keeps them, as `ScoredResource` keeps every member
+  `ResourceDescriptor` allows. The table states the names as `held`.
+- **Breaking:** Protocol 716b8d1 (protocol#170): every JSON text the SDK
+  receives, stores or finds in a token's claims is read by one reader,
+  `Json.read`, which refuses a bare `NaN`, `Infinity` or `-Infinity`
+  as it refuses any other text that is no JSON. Yojson's reader took each for
+  a float. So a gateway's reply holding one does not read, as
+  `Request_outcome.unreadable` says, where its number was NaN or infinite; a
+  live query's annotations do not read either, where `Yojson.Json_error`
+  escaped for any other text that is no JSON; a reply to a drive reaches no
+  subscriber count; an issuer's answer is none; and the sign-in store reads
+  no claims from a token whose claims hold one. The conformance driver reads
+  the suite's lines and the gateway's bodies by it too. `Client.unreadable`
+  is `Request_outcome.unreadable`, beside the other failures a request comes
+  to.
 - **Breaking:** Protocol 5c4b99d: a `Root` is one of two, told apart by its
   `placement`: a `LocalRoot`, a clone on this machine, which always states its
   path and whether it is present; or a `CodespaceRoot`, a codespace stack,

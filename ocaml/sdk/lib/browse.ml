@@ -20,9 +20,9 @@ let resource_content client id =
       match Text_encoding.decode ~content_type data with
       | Ok text -> Ok text
       | Error (Unsupported_media_type media_type) ->
-          Client_core.unreadable ("text: its media type " ^ media_type)
+          Request_outcome.unreadable ("text: its media type " ^ media_type)
       | Error (Unsupported_charset charset) ->
-          Client_core.unreadable ("text: its charset " ^ charset))
+          Request_outcome.unreadable ("text: its charset " ^ charset))
 
 let resource_representation_stream client id read =
   Client_core.content (fun () ->

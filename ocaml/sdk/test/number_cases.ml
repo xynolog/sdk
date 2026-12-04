@@ -219,6 +219,20 @@ let past_every_float () =
   | _ -> Alcotest.fail "Json.write of 10^400 was not refused"
   | exception Invalid_argument _ -> ()
 
+(* A bare NaN, Infinity or -Infinity is no JSON, wherever a received, stored
+   or claims text holds it: Json.read, the one reader of such text, refuses
+   it. *)
+let bare_words () =
+  List.iter
+    (fun word ->
+      List.iter
+        (fun text ->
+          Alcotest.(check bool)
+            ("refuse " ^ text) true
+            (Result.is_error (Xynolog.Json.read text)))
+        [ word; "{\"exp\":" ^ word ^ "}"; "[1," ^ word ^ "]" ])
+    [ "NaN"; "Infinity"; "-Infinity" ]
+
 let () =
   if T.table.cases = [] then failwith "number-cases.json states no case";
   Alcotest.run "number cases"
@@ -241,4 +255,5 @@ let () =
         ] );
       ( "past every finite float",
         [ Alcotest.test_case "written" `Quick past_every_float ] );
+      ("no JSON", [ Alcotest.test_case "a bare word, read" `Quick bare_words ]);
     ]

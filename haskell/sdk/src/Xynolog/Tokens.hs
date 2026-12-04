@@ -3,7 +3,7 @@
 -- | Unverified JWT claim hints. Times and delays are exact epoch seconds.
 module Xynolog.Tokens (textClaim, tokenExpiry, isTokenExpired, renewalDelay, refreshDelay) where
 
-import Data.Aeson (Object, Value (..), eitherDecodeStrict')
+import Data.Aeson (Object, Value (..))
 import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KM
 import Data.ByteString.Base64.URL qualified as Base64
@@ -11,13 +11,15 @@ import Data.Scientific (Scientific)
 import Data.Text (Text)
 import Data.Text qualified as Text
 import Data.Text.Encoding (encodeUtf8)
+import Xynolog.Internal.Codec (pastDoubles)
+import Xynolog.Internal.ReadJson (readJson)
 import Xynolog.Timing qualified as Timing
 
 claims :: Text -> Maybe Object
 claims token = case Text.splitOn "." token of
   [_, payload, _] | Text.all urlCharacter payload -> do
     bytes <- either (const Nothing) Just (Base64.decodeUnpadded (encodeUtf8 payload))
-    either (const Nothing) Just (eitherDecodeStrict' bytes)
+    either (const Nothing) Just (readJson bytes)
   _ -> Nothing
   where
     urlCharacter character =
@@ -28,7 +30,7 @@ claims token = case Text.splitOn "." token of
         || character == '_'
 
 seconds :: Object -> Key.Key -> Maybe Scientific
-seconds values key = case KM.lookup key values of Just (Number value) | value /= 0 -> Just value; _ -> Nothing
+seconds values key = case KM.lookup key values of Just (Number value) | value /= 0, not (pastDoubles value) -> Just value; _ -> Nothing
 
 textClaim :: Text -> Text -> Maybe Text
 textClaim token name = do

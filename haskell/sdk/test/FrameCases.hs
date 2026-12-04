@@ -25,6 +25,7 @@ import Xynolog.Channels hiding (BrowseResourceResult)
 import Xynolog.Channels qualified as Channel
 import Xynolog.ErrorCodes qualified as Code
 import Xynolog.Errors (BusRequestError (..), TransportError (..))
+import Xynolog.Internal.ReadJson (readStreamLine)
 import Xynolog.Internal.Required qualified as Required
 import Xynolog.Internal.StreamFrame qualified as Frame
 import Xynolog.Timing.Settings qualified as Settings
@@ -42,7 +43,7 @@ frameCases root = do
 
 -- | What a case may state.
 caseKeys :: [Text]
-caseKeys = ["why", "frame", "data", "read", "refused", "member", "reason", "told", "correlationId", "request"]
+caseKeys = ["why", "frame", "data", "read", "refused", "member", "reason", "told", "payload", "correlationId", "request"]
 
 -- | A transport over no wire that receives every channel and puts asked when it sends, and a bus over it whose clock
 -- moves only when the runner moves it.
@@ -104,48 +105,10 @@ runCases root = do
         publish input = case parsed of
           Frame.Accepted frame -> Transport.receive input frame
           Frame.Refused refusal -> Transport.receiveRefusal input refusal
-          Frame.Rejected _ -> ioError (userError "unnamed frame routed to readers")
-    case parsed of
-      Frame.Rejected issue -> verify "failure-report" issue
-      Frame.Accepted frame | not expectedRefusal -> do
-        require "a stream frame changed on reading" (toJSON frame == member "frame" row)
-        let channel = busFrameChannel frame
-            stated = KM.lookup "read" fields <|> (case member "frame" row of Object raw -> KM.lookup "payload" raw; _ -> Nothing)
-        reading <-
-          if channel == channelName Channel.BrowseResourceFailed
-            then Just <$> typedRead Channel.BrowseResourceFailed frame
-            else
-              if channel == channelName Channel.GatherFailed
-                then Just <$> typedRead Channel.GatherFailed frame
-                else pure Nothing
-        case reading of
-          Just found -> require ("a typed reader read otherwise than the case states: " ++ show (row, found)) (found == stated)
-          Nothing -> require "a frame case states a typed read on a channel its runner reads by no type" (not (KM.member "read" fields))
-      _ -> withBus $ \asked clock transport input bus -> do
-        -- A line stated as `data` that names its readers holds a number no
-        -- double holds, which aeson holds as read, and its refusal carries
-        -- no payload.
-        (raw, payload) <- case KM.lookup "data" fields of
-          Nothing -> pure (member "frame" row, case member "frame" row of Object value -> KM.lookup "payload" value; _ -> Nothing)
-          Just _ -> either (ioError . userError) (\value -> pure (value, Nothing)) (eitherDecodeStrict' (encodeUtf8 text))
-        let channel = member "channel" raw
-            inspect values = do
-              publish input
-              heard <- Stream.head_ values
-              refusal <- case heard of Just (Bus.Refused value) -> pure value; _ -> ioError (userError "typed reader lost a refused frame")
-              verify "readers" (Bus.Fault (Bus.frameRefusalMember refusal) (Bus.frameRefusalReason refusal))
-              require "refusal gave other than the payload it is to give" (Transport.frameRefusalPayload refusal == payload)
-              require "refusal carried the wrong correlation id" (fmap String (Transport.frameRefusalCorrelationId refusal) == KM.lookup "correlationId" fields)
-        if channel == String (channelName BeckonFocus)
-          then Bus.frames bus BeckonFocus NoScope inspect
-          else
-            if channel == String (channelName Channel.BrowseResourceResult)
-              then Bus.frames bus Channel.BrowseResourceResult NoScope inspect
-              else
-                if channel == String (channelName Channel.BrowseResourceFailed)
-                  then Bus.frames bus Channel.BrowseResourceFailed NoScope inspect
-                  else ioError (userError "unread typed channel in frame cases")
-        forM_ (KM.lookup "request" fields) $ \expected -> Transport.errors transport $ \observations -> do
+          Frame.Rejected issue -> Transport.reportError input (Frame.notAFrame issue)
+        -- What becomes of a request awaiting the reply `c-1` on the frame's channel when the line is carried.
+        requested :: TMVar () -> TVar Integer -> Transport.Transport -> Transport.TransportInput -> Bus.Bus -> IO ()
+        requested asked clock transport input bus = forM_ (KM.lookup "request" fields) $ \expected -> Transport.errors transport $ \observations -> do
           resource <- either (ioError . userError) pure (mkResourceId "res-1")
           let action =
                 try (Bus.request bus BrowseResourceRequestedOperation (BrowseResourceRequest resource) (Just 100)) ::
@@ -175,8 +138,57 @@ runCases root = do
                     require "a reply without a readable correlation id reached the request" (busRequestErrorCode failure == Code.BusRequestTimeout)
               _ -> ioError (userError "unread request outcome in frame cases")
           -- A refusal told to its readers is told to no failure report: the report's first
-          -- observation is a marker reported after the request settled.
+          -- observation is a marker reported after the request settled. A line that is no
+          -- frame is told to the failure report alone.
           let marker = TransportError Code.TransportError "reported after the request settled" Nothing Nothing
           Transport.reportError input marker
           noticed <- Stream.toList_ (Stream.take 1 observations)
-          require "a refused reply reached the transport's failure report" (noticed == [marker])
+          case parsed of
+            Frame.Rejected issue -> require "a line that is no frame was not told to the failure report" (noticed == [Frame.notAFrame issue])
+            _ -> require "a refused reply reached the transport's failure report" (noticed == [marker])
+    case parsed of
+      Frame.Rejected issue -> do
+        verify "failure-report" issue
+        require "a line that is no frame states a payload its failure report is given" (member "payload" row == String "none")
+        withBus $ \asked clock transport input bus -> requested asked clock transport input bus
+      Frame.Accepted frame | not expectedRefusal -> do
+        require "a delivered frame states a refusal's payload" (not (KM.member "payload" fields))
+        require "a stream frame changed on reading" (toJSON frame == member "frame" row)
+        let channel = busFrameChannel frame
+            stated = KM.lookup "read" fields <|> (case member "frame" row of Object raw -> KM.lookup "payload" raw; _ -> Nothing)
+        reading <-
+          if channel == channelName Channel.BrowseResourceFailed
+            then Just <$> typedRead Channel.BrowseResourceFailed frame
+            else
+              if channel == channelName Channel.GatherFailed
+                then Just <$> typedRead Channel.GatherFailed frame
+                else pure Nothing
+        case reading of
+          Just found -> require ("a typed reader read otherwise than the case states: " ++ show (row, found)) (found == stated)
+          Nothing -> require "a frame case states a typed read on a channel its runner reads by no type" (not (KM.member "read" fields))
+      _ -> withBus $ \asked clock transport input bus -> do
+        raw <- case KM.lookup "data" fields of
+          Nothing -> pure (member "frame" row)
+          Just _ -> either (ioError . userError) (pure . fst) (readStreamLine (encodeUtf8 text))
+        payload <- case (member "payload" row, KM.lookup "frame" fields) of
+          (String "as it came", Just (Object stated)) | Just given <- KM.lookup "payload" stated -> pure (Just given)
+          (String "none", _) -> pure Nothing
+          (stated, _) -> ioError (userError ("a refusal's payload is stated as no runner reads it: " ++ show stated))
+        let channel = member "channel" raw
+            inspect values = do
+              publish input
+              heard <- Stream.head_ values
+              refusal <- case heard of Just (Bus.Refused value) -> pure value; _ -> ioError (userError "typed reader lost a refused frame")
+              verify "readers" (Bus.Fault (Bus.frameRefusalMember refusal) (Bus.frameRefusalReason refusal))
+              require "refusal gave other than the payload it is to give" (Transport.frameRefusalPayload refusal == payload)
+              require "refusal carried the wrong correlation id" (fmap String (Transport.frameRefusalCorrelationId refusal) == KM.lookup "correlationId" fields)
+        if channel == String (channelName BeckonFocus)
+          then Bus.frames bus BeckonFocus NoScope inspect
+          else
+            if channel == String (channelName Channel.BrowseResourceResult)
+              then Bus.frames bus Channel.BrowseResourceResult NoScope inspect
+              else
+                if channel == String (channelName Channel.BrowseResourceFailed)
+                  then Bus.frames bus Channel.BrowseResourceFailed NoScope inspect
+                  else ioError (userError "unread typed channel in frame cases")
+        requested asked clock transport input bus

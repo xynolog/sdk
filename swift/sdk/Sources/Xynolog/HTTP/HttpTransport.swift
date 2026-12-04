@@ -431,7 +431,7 @@ private enum Line: Sendable {
 /// for the first such number the line holds, `malformed`; and a refusal of a frame whose payload
 /// holds one carries no payload, since none can be given as it came.
 private func lineOf(_ data: String) -> Line {
-  let numbers = LineNumbers(data)
+  let numbers = JSONNumbers(Data(data.utf8))
   guard let value = try? JSONDecoder().decode(JSONValue.self, from: numbers.readable) else {
     return .unaddressed(.undecoded)
   }

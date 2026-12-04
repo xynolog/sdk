@@ -8,7 +8,8 @@
  * rules of codegen/lib/required/shape.ml, which every SDK's table is written
  * by). This SDK does not decode a reply: it refuses one with a fault,
  * as every other SDK refuses it, and reads the rest as its schema's type,
- * without each member the table reads as absent (`recognized`).
+ * without each member the table reads as absent (`recognized`) and each it
+ * reads past (`held`).
  */
 
 import { byCodePoint } from './by-code-point';
@@ -58,6 +59,8 @@ export interface Shape {
   readonly members?: { readonly [name: string]: Shape };
   /** The only members an object may carry; none, where it may carry any. */
   readonly closed?: readonly string[];
+  /** The members an object names where it says nothing of others: a reader reads past each member none of the shapes that hold the object names. */
+  readonly held?: readonly string[];
   readonly items?: Shape;
   readonly values?: Shape;
   readonly oneOf?: readonly Shape[];
@@ -74,15 +77,49 @@ export interface Shape {
 }
 
 /**
- * The members a reader leaves out of what it reads, by the object that holds
- * them: each holding a text none of its shape's `recognized` texts.
+ * What a reader keeps of an object: not a member it leaves out (`leftOut`),
+ * one holding a text none of its shape's `recognized` texts; and, where a
+ * shape that holds the object states `held`, only a member one of the shapes
+ * that hold it names (`named`).
  */
-type LeftOut = Map<object, Set<string>>;
+interface Keeping {
+  readonly leftOut: Set<string>;
+  readonly named: Set<string>;
+  held: boolean;
+}
 
-function leaveOut(leftOut: LeftOut, object: object, name: string): void {
-  const names = leftOut.get(object);
-  if (names === undefined) leftOut.set(object, new Set([name]));
-  else names.add(name);
+/** What a reader keeps of each object within a value, by the object. */
+type Kept = Map<object, Keeping>;
+
+function keepingOf(kept: Kept, object: object): Keeping {
+  const keeping = kept.get(object);
+  if (keeping !== undefined) return keeping;
+  const fresh: Keeping = { leftOut: new Set(), named: new Set(), held: false };
+  kept.set(object, fresh);
+  return fresh;
+}
+
+function leaveOut(kept: Kept, object: object, name: string): void {
+  keepingOf(kept, object).leftOut.add(name);
+}
+
+/** `shape` holds `object`: the members it names are kept, and each other is read past where it states `held`. */
+function heldBy(kept: Kept, object: object, shape: Shape): void {
+  if (shape.held === undefined && shape.closed === undefined) return;
+  const keeping = keepingOf(kept, object);
+  for (const name of [...(shape.held ?? []), ...(shape.closed ?? [])])
+    keeping.named.add(name);
+  if (shape.held !== undefined) keeping.held = true;
+}
+
+/** What `into` keeps, together with what `from` keeps. */
+function keepAlso(into: Kept, from: Kept): void {
+  for (const [object, keeping] of from) {
+    const together = keepingOf(into, object);
+    for (const name of keeping.leftOut) together.leftOut.add(name);
+    for (const name of keeping.named) together.named.add(name);
+    if (keeping.held) together.held = true;
+  }
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -220,39 +257,34 @@ function isAsStated(shape: Shape, value: unknown): boolean {
   return true;
 }
 
-/** The first fault `value` has as a value of `shape`, from `way`; each member to leave out of what is read is added to `leftOut`. */
+/** The first fault `value` has as a value of `shape`, from `way`; what to keep of each object within it is added to `kept`. */
 function faultAt(
   shape: Shape,
   value: unknown,
   way: string,
-  leftOut: LeftOut,
+  kept: Kept,
 ): Fault | undefined {
   const own = resolved(shape);
   if (!allows(own.kinds, value) || !isAsStated(own, value))
     return { member: way, reason: 'malformed' };
   if (isObject(value)) {
-    const fault = faultOfMembers(own, value, way, leftOut);
+    const fault = faultOfMembers(own, value, way, kept);
     if (fault !== undefined) return fault;
+    heldBy(kept, value, own);
   }
   if (Array.isArray(value) && own.items !== undefined) {
     for (const item of value) {
-      const fault = faultAt(own.items, item, way, leftOut);
+      const fault = faultAt(own.items, item, way, kept);
       if (fault !== undefined) return fault;
     }
   }
   if (own.oneOf !== undefined) {
-    const fault = faultOfOneOf(
-      own.oneOf,
-      own.discriminator,
-      value,
-      way,
-      leftOut,
-    );
+    const fault = faultOfOneOf(own.oneOf, own.discriminator, value, way, kept);
     if (fault !== undefined) return fault;
   }
   if (own.allOf !== undefined) {
     for (const part of own.allOf) {
-      const fault = faultAt(part, value, way, leftOut);
+      const fault = faultAt(part, value, way, kept);
       if (fault !== undefined) return fault;
     }
   }
@@ -264,7 +296,7 @@ function faultOfMembers(
   shape: Shape,
   object: Record<string, unknown>,
   way: string,
-  leftOut: LeftOut,
+  kept: Kept,
 ): Fault | undefined {
   for (const name of shape.required ?? []) {
     const held = object[name];
@@ -288,10 +320,10 @@ function faultOfMembers(
       typeof held === 'string' &&
       !recognized.includes(held)
     ) {
-      leaveOut(leftOut, object, name);
+      leaveOut(kept, object, name);
       continue;
     }
-    const fault = faultAt(member, held, within(way, name), leftOut);
+    const fault = faultAt(member, held, within(way, name), kept);
     if (fault !== undefined) return fault;
   }
   const { closed } = shape;
@@ -314,7 +346,7 @@ function faultOfMembers(
   }
   if (shape.values !== undefined) {
     for (const key of Object.keys(object).sort(byCodePoint)) {
-      const fault = faultAt(shape.values, object[key], way, leftOut);
+      const fault = faultAt(shape.values, object[key], way, kept);
       if (fault !== undefined) return fault;
     }
   }
@@ -324,7 +356,7 @@ function faultOfMembers(
 /**
  * The fault `value` has as one of a union's `variants`: the variant its
  * discriminator names, or else each variant whose kinds allow it. None when
- * one of them has none, whose members to leave out are added to `leftOut`;
+ * one of them has none, what to keep of whose objects is added to `kept`;
  * the first one's when each has one; and a value no variant allows is
  * malformed.
  */
@@ -333,7 +365,7 @@ function faultOfOneOf(
   discriminator: Shape['discriminator'],
   value: unknown,
   way: string,
-  leftOut: LeftOut,
+  kept: Kept,
 ): Fault | undefined {
   let candidates = variants.filter((variant) =>
     allows(resolved(variant).kinds, value),
@@ -350,11 +382,10 @@ function faultOfOneOf(
   if (candidates.length === 0) return { member: way, reason: 'malformed' };
   let first: Fault | undefined;
   for (const candidate of candidates) {
-    const tried: LeftOut = new Map();
+    const tried: Kept = new Map();
     const fault = faultAt(candidate, value, way, tried);
     if (fault === undefined) {
-      for (const [object, names] of tried)
-        for (const name of names) leaveOut(leftOut, object, name);
+      keepAlso(kept, tried);
       return undefined;
     }
     if (first === undefined) first = fault;
@@ -362,16 +393,27 @@ function faultOfOneOf(
   return first;
 }
 
-/** `value` as its reader reads it: each object within it without the members `leftOut` names of it. */
-function without(value: unknown, leftOut: LeftOut): unknown {
-  if (Array.isArray(value)) return value.map((item) => without(item, leftOut));
+/** Whether a reader keeps `name` of an object, as `keeping` says. */
+const keeps = (keeping: Keeping | undefined, name: string): boolean =>
+  keeping === undefined ||
+  (!keeping.leftOut.has(name) && (!keeping.held || keeping.named.has(name)));
+
+/** `value` as its reader reads it: each object within it with only the members `kept` keeps of it, and `value` itself where that is all of it. */
+function keptOf(value: unknown, kept: Kept): unknown {
+  if (Array.isArray(value)) {
+    const items = value.map((item) => keptOf(item, kept));
+    return items.every((item, at) => item === value[at]) ? value : items;
+  }
   if (!isObject(value)) return value;
-  const names = leftOut.get(value);
-  return Object.fromEntries(
-    Object.entries(value)
-      .filter(([name]) => names === undefined || !names.has(name))
-      .map(([name, held]) => [name, without(held, leftOut)]),
-  );
+  const keeping = kept.get(value);
+  const entries = Object.entries(value);
+  const read = entries
+    .filter(([name]) => keeps(keeping, name))
+    .map(([name, held]) => [name, keptOf(held, kept)] as const);
+  return read.length === entries.length &&
+    read.every(([name, held]) => held === value[name])
+    ? value
+    : Object.fromEntries(read);
 }
 
 /** A value as its reader reads it (`read`), or its first fault. */
@@ -409,13 +451,14 @@ export function isPlace(scope: string, id: unknown): id is string {
  * `value` as a value of `shape`, read by the rules every SDK reads the table
  * by: its first fault, as `faultOf` finds it, or what is read of it, which
  * carries no member the table reads as absent (a failure's code that is none
- * of CommandError's recognized codes).
+ * of CommandError's recognized codes) and none it reads past (one an object's
+ * shapes do not name, where one of them states `held`).
  */
 export function readOfShape(shape: Shape, value: unknown): Reading {
-  const leftOut: LeftOut = new Map();
-  const fault = faultAt(shape, value, '', leftOut);
+  const kept: Kept = new Map();
+  const fault = faultAt(shape, value, '', kept);
   if (fault !== undefined) return { fault };
-  return { read: leftOut.size === 0 ? value : without(value, leftOut) };
+  return { read: keptOf(value, kept) };
 }
 
 /** What every SDK says of `fault`, as it refuses what has it: `it has no \`member\``, `its \`member\` is malformed`, or `it is malformed`. */

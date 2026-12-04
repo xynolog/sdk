@@ -6,11 +6,11 @@ import Control.Concurrent.Async (wait, waitCatch)
 import Control.Concurrent.STM
 import Control.Exception (mask, onException)
 import Control.Monad (when)
-import Data.Aeson (eitherDecodeStrict')
 import Data.Text (Text)
 import Data.Text qualified as Text
 import Data.Text.Encoding (encodeUtf8)
 import OpenTelemetry.Context.ThreadLocal.Propagation (tracedAsync)
+import Xynolog.Internal.ReadJson (readJson)
 import Xynolog.Internal.Stored qualified as Stored
 import Xynolog.SessionStorage qualified as Storage
 import Xynolog.Types (AccessToken (..), IssuedTokens (..), StoredSession (..))
@@ -66,7 +66,7 @@ keptIn storage identity =
     (Stored.storeSession storage identity)
     ( \before issued -> do
         result <- Storage.update storage (Stored.sessionKey identity) $ \raw ->
-          let current = raw >>= either (const Nothing) Just . eitherDecodeStrict' . encodeUtf8
+          let current = raw >>= either (const Nothing) Just . readJson . encodeUtf8
            in case rotation current before issued of
                 Gone -> (raw, Right Nothing)
                 AlreadyRenewed access -> (raw, Right (Just access))
@@ -78,7 +78,7 @@ keptIn storage identity =
     (Stored.clearStoredSession storage identity)
     ( \observe -> Storage.subscribe storage $ \key raw -> when (key == Stored.sessionKey identity) $ case raw of
         Nothing -> observe Nothing
-        Just text -> case eitherDecodeStrict' (encodeUtf8 text) of Left _ -> pure (); Right value -> observe (Just value)
+        Just text -> case readJson (encodeUtf8 text) of Left _ -> pure (); Right value -> observe (Just value)
     )
     (Stored.recordPersonKey storage identity)
 

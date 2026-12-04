@@ -137,6 +137,24 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** the SDK takes Protocol 716b8d1 (protocol#170). Every line,
+  response body, stored value and token's claims it reads is read by one
+  JSON reader, which refuses text holding a bare word anywhere (`NaN`,
+  `Infinity`, `-Infinity`, `undefined`, any other) as no JSON, where
+  kotlinx's reader took each for a literal. So `HttpTransport`'s stream
+  refuses such a line as one that is no JSON, `malformed` with no member,
+  told to the failure report, where it delivered the frame (and its typed
+  reader refused it at `payload`); a token whose claims hold `"exp":NaN` or
+  `"exp":Infinity` has no expiry, where `tokenExpiry` gave `NaN` or
+  `Infinity`, and so has one whose `exp` is past the greatest double
+  (`1e400`), where it gave `Infinity`; and a discovery document, a stored cache, bookmarks, session,
+  registry entry or sign-in store, or a gateway's or issuer's body holding
+  one reads as no JSON.
+- The Required table reads a number as the double nearest its text, as it
+  holds one to its bounds: an `integer` member is one whose double has no
+  fractional part, and a value is one of a schema's `enum` when its double
+  is. So `1e-400` in an `integer` member is 0, where it was refused as not
+  whole.
 - **Breaking:** Protocol 5c4b99d: a `Root` is one of two, told apart by its
   `placement`: a `LocalRoot`, a clone on this machine, which always states its
   path and whether it is present; or a `CodespaceRoot`, a codespace stack,
@@ -785,6 +803,14 @@ the coming release's, and gathers its changes as they land.
 
 ### Fixed
 
+- A typed read of an `integer` member holding a number whose exponent no
+  32-bit integer holds (`1e-9223372036854775809`, `1e-2147483649`,
+  `0e9223372036854775808`) reads it as the double nearest it, 0, and refuses
+  it for its least (an `attempt` below 1 is `malformed`). The Required table
+  threw `NumberFormatException` out of the read to its collector.
+- `HttpTransport`'s stream goes on past a line holding a bare word with the
+  bus log on. The bus log threw `NumberFormatException` for it, which closed
+  the transport; such a line is now no frame, and never reaches the log.
 - `xynolog.testing.FaultyTransport` marks each frame's arrival as the HTTP
   transport does (`bus.recv:{channel}`, a span in the trace the frame was sent
   under), and delivers it in the trace that returns. A reply, sent under none,

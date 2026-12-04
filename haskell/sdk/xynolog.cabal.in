@@ -80,6 +80,7 @@ library internal
     Xynolog.EventBus
     Xynolog.Bus
     Xynolog.Internal.Codec
+    Xynolog.Internal.ReadJson
     Xynolog.Internal.Held
     Xynolog.Internal.Required
     Xynolog.Internal.Cache

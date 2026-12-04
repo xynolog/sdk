@@ -27,7 +27,7 @@ from pydantic import BaseModel, Field, JsonValue, TypeAdapter, ValidationError
 
 from xynolog._identifier import Identifier
 from xynolog._required_table import SCHEMAS
-from xynolog.model import Empty, Response, WireModel
+from xynolog.model import Empty, Response, WireModel, json_value
 from xynolog.types import Fault
 
 __all__ = ["UNDECODED", "Bounds", "as_read", "bounds_of", "decoded_as", "fault_of", "read_as", "reader_of", "said", "within"]
@@ -97,7 +97,6 @@ class _Shape(BaseModel, frozen=True, extra="forbid"):
 
 
 _SCHEMAS: Final = TypeAdapter(dict[str, _Shape]).validate_json(SCHEMAS)
-_JSON: Final = TypeAdapter[JsonValue](JsonValue)
 
 
 def within(fault: Fault, name: str) -> Fault:
@@ -404,8 +403,8 @@ def read_as[T](declared: object, text: str | bytes, decode: Callable[[JsonValue]
     malformed.
     """
     try:
-        value = _JSON.validate_json(text)
-    except ValidationError:
+        value = json_value(text)
+    except ValueError:
         return UNDECODED
     return decoded_as(declared, value, decode)
 

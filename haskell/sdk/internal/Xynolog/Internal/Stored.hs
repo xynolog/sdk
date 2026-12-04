@@ -23,7 +23,7 @@ module Xynolog.Internal.Stored
   )
 where
 
-import Data.Aeson (Result (..), Value (..), eitherDecodeStrict', fromJSON)
+import Data.Aeson (Result (..), Value (..), fromJSON)
 import Data.ByteString.Lazy qualified as Lazy
 import Data.Foldable (toList)
 import Data.Maybe (mapMaybe)
@@ -33,6 +33,7 @@ import Data.Text.Encoding (decodeUtf8, encodeUtf8)
 import Xynolog.Internal.Generated.Stored (activeKey, knowledgeBasesKey, lastViewedResourceByKbKey, openResourcesByKbKey)
 import Xynolog.Internal.Generated.Stored qualified as Stored
 import Xynolog.Internal.Kept (forgetKept)
+import Xynolog.Internal.ReadJson (readJson)
 import Xynolog.SessionStorage (SessionStorage (..))
 import Xynolog.Types (AccessToken (..), KnowledgeBase (..), StoredSession (..))
 import Xynolog.WireJson (wireJson)
@@ -41,7 +42,7 @@ sessionKey :: Text -> Text
 sessionKey = (Stored.sessionKeyPrefix <>)
 
 decoded :: Text -> Maybe StoredSession
-decoded = either (const Nothing) Just . eitherDecodeStrict' . encodeUtf8
+decoded = either (const Nothing) Just . readJson . encodeUtf8
 
 -- | A sign-in's stored text, or the refusal of one with no JSON text.
 encoded :: StoredSession -> Either Text Text
@@ -103,7 +104,7 @@ kbOfSessionKey key = Text.stripPrefix Stored.sessionKeyPrefix key >>= \identity 
 loadKnowledgeBases :: SessionStorage -> IO [KnowledgeBase]
 loadKnowledgeBases storage = do
   raw <- get storage knowledgeBasesKey
-  pure $ case raw >>= either (const Nothing) Just . eitherDecodeStrict' . encodeUtf8 of
+  pure $ case raw >>= either (const Nothing) Just . readJson . encodeUtf8 of
     Just (Array entries) -> mapMaybe (\value -> case fromJSON value of Success parsed -> Just parsed; Error _ -> Nothing) (toList entries)
     _ -> []
 

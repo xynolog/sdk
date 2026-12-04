@@ -139,6 +139,30 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** Protocol 716b8d1 (protocol#170): every text the SDK reads as
+  JSON is read by one reader, `xynolog.model.json_value`, which refuses a
+  bare `NaN`, `Infinity` or `-Infinity` as it refuses any other text that is
+  no JSON. The stream's lines were read so already; every other text was
+  read with pydantic's reader, which took each word for a float. So a
+  response body holding one is malformed, where a `number` member held
+  `nan`; a JWT whose claims hold `"exp":NaN` or `"exp":Infinity` has no
+  expiry, and reads as expired, where it never expired, and so has one whose
+  `exp` is past the greatest double (`1e400`, an integer no double holds),
+  where `token_expiry` gave `inf` or raised `OverflowError`; the discovery
+  document is `not-json`, its diagnostic the reader's own words (`expected
+  value at line 1 column 1`) without pydantic's `Invalid JSON: `; a cache's
+  stored document reads as nothing kept, where `StoragePersister.load`
+  raised `ValueError`; the stored places a stream resumes from and the
+  stored knowledge bases read as none, where those beside the word were
+  kept, and so do open resources, where a word in a member no open resource
+  names was read past; the sign-in store's file is refused with a
+  `ValueError` where it was pydantic's `ValidationError`, as is one that is
+  no JSON object; and an issuer's answer is none, so a device grant's
+  `interval` is never NaN. The conformance driver reads the suite's lines
+  by the same reader. `xynolog.http.oauth.seconds_in`
+  gives a span only for a number from 0 to the greatest double: NaN, which
+  passed it, and an integer no double holds, which raised `OverflowError`,
+  give none.
 - **Breaking:** Protocol 5c4b99d: a `Root` is one of two, told apart by its
   `placement`: a `LocalRoot`, a clone on this machine, which always states its
   path and whether it is present; or a `CodespaceRoot`, a codespace stack,

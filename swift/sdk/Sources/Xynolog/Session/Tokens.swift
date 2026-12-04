@@ -19,7 +19,7 @@ func base64URLData(_ text: String) -> Data? {
 private func claims(_ token: String) -> [String: JSONValue]? {
   let parts = token.split(separator: ".", omittingEmptySubsequences: false)
   guard parts.count == 3, let data = base64URLData(String(parts[1])) else { return nil }
-  return try? JSONDecoder().decode([String: JSONValue].self, from: data)
+  return try? readJSON([String: JSONValue].self, from: data)
 }
 public func textClaim(_ token: String, name: String) -> String? {
   guard case .string(let value) = claims(token)?[name] else { return nil }

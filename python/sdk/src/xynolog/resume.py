@@ -31,17 +31,16 @@ from collections.abc import Callable
 from typing import Final, Protocol, final, override
 from weakref import WeakKeyDictionary
 
-from pydantic import JsonValue, TypeAdapter, ValidationError
+from pydantic import JsonValue, TypeAdapter
 
 from xynolog.identifiers import ResourceId
-from xynolog.model import json_text
+from xynolog.model import json_text, json_value
 from xynolog.required import fault_of
 from xynolog.storage import SessionStorage
 from xynolog.types import LastEventIds, PersistedEventId
 
 __all__ = ["CoupledBookmarks", "is_place"]
 
-_JSON: Final = TypeAdapter[JsonValue](JsonValue)
 _PLACES: Final = TypeAdapter[LastEventIds](LastEventIds)
 
 
@@ -126,8 +125,8 @@ class CoupledBookmarks:
         if stored is None:
             return LastEventIds({})
         try:
-            places = _JSON.validate_json(stored)
-        except ValidationError:
+            places = json_value(stored)
+        except ValueError:
             return LastEventIds({})
         kept: dict[ResourceId, PersistedEventId] = {}
         if isinstance(places, dict):

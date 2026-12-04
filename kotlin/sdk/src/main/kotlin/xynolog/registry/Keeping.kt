@@ -9,6 +9,7 @@ import xynolog.storage.SessionStorage
 import xynolog.types.AccessToken
 import xynolog.types.KnowledgeBase
 import xynolog.types.StoredSession
+import xynolog.types.jsonOf
 import xynolog.types.wireJson
 import xynolog.types.wireText
 
@@ -16,7 +17,7 @@ import xynolog.types.wireText
 private fun sessionIn(stored: String): StoredSession? {
     if (faultIn(StoredSession.serializer().descriptor, stored) != null) return null
     return try {
-        wireJson.decodeFromString(StoredSession.serializer(), stored)
+        wireJson.decodeFromJsonElement(StoredSession.serializer(), jsonOf(stored))
     } catch (_: IllegalArgumentException) {
         null
     }
@@ -76,7 +77,7 @@ internal fun swapSignIn(storage: SessionStorage, kbId: String, signIn: StoredSes
 public fun loadKnowledgeBases(storage: SessionStorage): List<KnowledgeBase> {
     val stored = storage.get(KNOWLEDGE_BASES_KEY) ?: return emptyList()
     val entries = try {
-        wireJson.parseToJsonElement(stored) as? JsonArray
+        jsonOf(stored) as? JsonArray
     } catch (_: IllegalArgumentException) {
         null
     } ?: return emptyList()

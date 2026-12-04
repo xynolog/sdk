@@ -10,8 +10,9 @@ import Testing
 // member and written as the SDK writes to the gateway, read as a member an open extension carries
 // without naming it, a software generator's, and written as the SDK writes to the gateway, and
 // read as a `JSONValue` and written as the SDK writes a stored value and a bus log line, and is
-// written as the case's `written`, byte for byte. A NaN or an infinity, which JSON holds no text
-// for (RFC 8785 § 3.2.2.3), is refused.
+// written as the case's `written`, byte for byte, each read as the SDK reads every JSON text it
+// receives or stores. A NaN or an infinity, which JSON holds no text for (RFC 8785 § 3.2.2.3), is
+// refused.
 
 @Test func everyNumberIsWrittenAsItsCaseStates() throws {
   let cases = try required(Spec.read("json/number-cases.json").object, "cases").array
@@ -21,7 +22,7 @@ import Testing
     let why = try required(row, "why").text
     let read = try required(row, "read").text
     let written = try required(row, "written").text
-    let model = try JSONDecoder().decode(
+    let model = try readJSON(
       KnowledgeIndexSpecLibrarianSearch.self, from: Data("{\"semanticFloor\":\(read)}".utf8))
     #expect(
       String(decoding: try wireJSON(model), as: UTF8.self) == "{\"semanticFloor\":\(written)}",
@@ -36,7 +37,7 @@ import Testing
     let why = try required(row, "why").text
     let read = try required(row, "read").text
     let written = try required(row, "written").text
-    let generator = try JSONDecoder().decode(
+    let generator = try readJSON(
       AgentSoftware.self, from: Data("{\"@type\":\"Software\",\"carried\":\(read)}".utf8))
     let text = String(decoding: try wireJSON(generator), as: UTF8.self)
     #expect(memberText("carried", in: text) == written, "\(why)")
@@ -57,13 +58,23 @@ private func memberText(_ name: String, in text: String) -> String? {
     let why = try required(row, "why").text
     let read = try required(row, "read").text
     let written = try required(row, "written").text
-    let held = try JSONDecoder().decode(JSONValue.self, from: Data("[\(read)]".utf8))
+    let held = try readJSON(JSONValue.self, from: Data("[\(read)]".utf8))
     #expect(try storedText(held) == "[\(written)]", "\(why)")
     #expect(
       BusLog.text(
         .emit, channel: "mark:create-request", payload: ["held": held], scope: nil,
         correlationID: nil, traceparent: nil)?.hasSuffix(" {\"held\":[\(written)]}") == true,
       "\(why)")
+  }
+}
+
+// A text that rounds past the greatest finite double is read as no number wherever the SDK reads
+// JSON text, and the text that holds it as no JSON, though JSONDecoder is given a `0` in its place.
+@Test func aNumberPastTheGreatestDoubleIsRefusedWhereverTheSDKReadsJSON() {
+  for past in ["1e400", "-1e400", "1e9223372036854775808", String(repeating: "9", count: 400)] {
+    #expect(throws: DecodingError.self, "\(past)") {
+      try readJSON(JSONValue.self, from: Data("{\"held\":[\(past)]}".utf8))
+    }
   }
 }
 

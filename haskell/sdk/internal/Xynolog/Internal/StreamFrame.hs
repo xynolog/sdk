@@ -1,18 +1,16 @@
 {-# LANGUAGE OverloadedStrings #-}
 
-module Xynolog.Internal.StreamFrame (ReadFrame (..), readFrame) where
+module Xynolog.Internal.StreamFrame (ReadFrame (..), readFrame, notAFrame) where
 
-import Data.Aeson (Result (..), Value (..), eitherDecodeStrict', fromJSON)
-import Data.Aeson.Decoding.Text (textToTokens)
-import Data.Aeson.Decoding.Tokens (Number (..), TkArray (..), TkRecord (..), Tokens (..))
-import Data.Aeson.Key qualified as Key
+import Data.Aeson (Result (..), Value (..), fromJSON)
 import Data.Aeson.KeyMap qualified as KM
-import Data.Scientific (Scientific)
 import Data.Text (Text)
 import Data.Text qualified as Text
 import Data.Text.Encoding (encodeUtf8)
-import Xynolog.Internal.Codec (pastDoubles)
-import Xynolog.Internal.Required (faultOf, undecoded)
+import Xynolog.ErrorCodes qualified as Code
+import Xynolog.Errors (TransportError (..))
+import Xynolog.Internal.ReadJson (readStreamLine)
+import Xynolog.Internal.Required (faultOf, faultSaid, undecoded)
 import Xynolog.Types (BusFrame, Fault (..), FrameRefusal (..), FrameRefusalReason (..))
 
 data ReadFrame = Accepted BusFrame | Refused FrameRefusal | Rejected Fault deriving (Eq, Show)
@@ -22,18 +20,20 @@ data ReadFrame = Accepted BusFrame | Refused FrameRefusal | Rejected Fault deriv
 -- whose payload holds one carries no payload, since none can be given as it
 -- came.
 readFrame :: Text -> ReadFrame
-readFrame text = case eitherDecodeStrict' (encodeUtf8 text) of
+readFrame text = case readStreamLine (encodeUtf8 text) of
   Left _ -> Rejected undecoded
-  Right value -> case faultOf "BusFrame" value of
-    Just issue -> refuse value issue
-    Nothing -> case fromJSON value of
-      Error _ -> refuse value undecoded
-      Success frame -> case past of
-        way : _ -> refuse value (Fault (Text.intercalate "." way) FrameRefusalReasonMalformed)
-        [] -> Accepted frame
+  Right (value, past) -> framed value past
+
+framed :: Value -> [[Text]] -> ReadFrame
+framed value past = case faultOf "BusFrame" value of
+  Just issue -> refuse value issue
+  Nothing -> case fromJSON value of
+    Error _ -> refuse value undecoded
+    Success frame -> case past of
+      way : _ -> refuse value (Fault (Text.intercalate "." way) FrameRefusalReasonMalformed)
+      [] -> Accepted frame
   where
-    past = waysPastDoubles text
-    nonempty (Just (String value)) | not (Text.null value) = Just value
+    nonempty (Just (String member)) | not (Text.null member) = Just member
     nonempty _ = Nothing
     refuse (Object fields) issue
       | Just channel <- nonempty (KM.lookup "channel" fields),
@@ -50,35 +50,8 @@ readFrame text = case eitherDecodeStrict' (encodeUtf8 text) of
             )
     refuse _ issue = Rejected issue
     readScope Nothing = Just Nothing
-    readScope (Just value) = case fromJSON value of Error _ -> Nothing; Success scope -> Just (Just scope)
+    readScope (Just scope) = case fromJSON scope of Error _ -> Nothing; Success held -> Just (Just held)
 
--- | The way to each number of a line aeson decoded whose double is infinite,
--- in the order the line holds them: the names of the members it is within,
--- an array adding no step. aeson's objects keep no order, so the line's
--- tokens are read.
-waysPastDoubles :: Text -> [[Text]]
-waysPastDoubles = within (const []) [] . textToTokens
-  where
-    within :: (rest -> [[Text]]) -> [Text] -> Tokens rest failure -> [[Text]]
-    within next way tokens = case tokens of
-      TkLit _ rest -> next rest
-      TkText _ rest -> next rest
-      TkNumber number rest -> [reverse way | pastDoubles (held number)] ++ next rest
-      TkArrayOpen items -> item next way items
-      TkRecordOpen members -> member next way members
-      -- The line decoded: its tokens hold no error.
-      TkErr _ -> []
-    item :: (rest -> [[Text]]) -> [Text] -> TkArray rest failure -> [[Text]]
-    item next way items = case items of
-      TkItem tokens -> within (item next way) way tokens
-      TkArrayEnd rest -> next rest
-      TkArrayErr _ -> []
-    member :: (rest -> [[Text]]) -> [Text] -> TkRecord rest failure -> [[Text]]
-    member next way members = case members of
-      TkPair name tokens -> within (member next way) (Key.toText name : way) tokens
-      TkRecordEnd rest -> next rest
-      TkRecordErr _ -> []
-    held :: Number -> Scientific
-    held (NumInteger integer) = fromInteger integer
-    held (NumDecimal decimal) = decimal
-    held (NumScientific scientific) = scientific
+-- | What the transport's failure report is told of a line that is no frame.
+notAFrame :: Fault -> TransportError
+notAFrame issue = TransportError Code.TransportError ("the stream carried what is not a frame: " <> faultSaid issue) Nothing Nothing

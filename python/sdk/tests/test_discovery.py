@@ -80,6 +80,10 @@ def test_a_document_of_knowledge_bases_is_managed_and_one_of_none_is_managed_too
     ("text", "expected"),
     [
         ("<!doctype html><html></html>", "not-json"),
+        # A bare NaN or infinity is no JSON (RFC 8259 § 6), in a member the document does not name too.
+        ('{"version":1,"kbs":[],"later":NaN}', "not-json"),
+        ('{"version":1,"kbs":[],"later":Infinity}', "not-json"),
+        ('{"version":1,"kbs":[],"later":-Infinity}', "not-json"),
         ("[]", "invalid"),
         (written({"kbs": []}), "invalid"),
         (written({"version": "1", "kbs": []}), "invalid"),

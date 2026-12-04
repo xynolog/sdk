@@ -276,11 +276,9 @@ let jwt_claims token =
         Base64.decode ~pad:false ~alphabet:Base64.uri_safe_alphabet payload
       with
       | Ok text -> (
-          try
-            match Yojson.Safe.from_string text with
-            | `Assoc fields -> fields
-            | _ -> []
-          with Yojson.Json_error _ -> [])
+          match Strict_json.read text with
+          | Ok (`Assoc fields) -> fields
+          | Ok _ | Error _ -> [])
       | Error _ -> [])
   | _ -> []
 

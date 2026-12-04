@@ -6,7 +6,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.doubleOrNull
@@ -37,6 +36,7 @@ import xynolog.types.LocalEndpoint
 import xynolog.types.PendingAuthorizationIssuer
 import xynolog.types.ProtectedResourceMetadata
 import xynolog.types.StoredSession
+import xynolog.types.jsonOf
 import java.io.IOException
 import java.util.concurrent.CompletableFuture
 import java.util.function.Consumer
@@ -69,7 +69,7 @@ internal class Answer(val status: Int, private val body: JsonObject?) {
 
 /** A body, when it is a JSON object. */
 internal fun objectIn(body: String): JsonObject? = try {
-    Json.parseToJsonElement(body) as? JsonObject
+    jsonOf(body) as? JsonObject
 } catch (_: SerializationException) {
     null
 }

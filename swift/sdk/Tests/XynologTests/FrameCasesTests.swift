@@ -265,6 +265,7 @@ private func awaitingReply(_ transport: HttpTransport) async throws -> (
   #expect(try stated("reason") == ["lacks", "malformed"])
   #expect(try stated("told") == ["readers", "failure-report"])
   #expect(try stated("request") == ["fails", "waits"])
+  #expect(try stated("payload") == ["as it came", "none"])
 }
 
 @Test func aFrameBusFrameAllowsIsDeliveredAsItStatesIt() async throws {
@@ -344,11 +345,13 @@ private func awaitingReply(_ transport: HttpTransport) async throws -> (
     let stated = try value["frame"]?.object
     let given = Set(value.keys).subtracting(["correlationId", "request"])
     #expect(
-      given == ["why", data == nil ? "frame" : "data", "refused", "member", "reason", "told"],
-      "\(why)")
+      given == [
+        "why", data == nil ? "frame" : "data", "refused", "member", "reason", "told", "payload",
+      ], "\(why)")
     let reason = try #require(FrameRefusalReason(rawValue: required(value, "reason").text))
     let fault = Fault(member: try required(value, "member").text, reason: reason)
     let told = try required(value, "told").text
+    let payload = try required(value, "payload").text
     let request = try value["request"]?.text
     let named = data.flatMap(namedBy)
     let namedChannel = stated?["channel"] ?? named?.channel
@@ -369,8 +372,10 @@ private func awaitingReply(_ transport: HttpTransport) async throws -> (
       let failures = failuresTold(by: transport)
       let text: String
       if let data {
+        // A line that is no JSON names no correlation id the runner can read, and is carried with
+        // the request's in place of the table's all the same.
         text =
-          if let awaiting, named?.correlationId == .string(awaited) {
+          if let awaiting {
             data.replacingOccurrences(
               of: #""correlationId":"\#(awaited)""#, with: #""correlationId":"\#(awaiting.1)""#)
           } else {
@@ -396,9 +401,16 @@ private func awaitingReply(_ transport: HttpTransport) async throws -> (
         #expect(refusal.channel == channel, "\(why)")
         #expect(refusal.member == fault.member, "\(why)")
         #expect(refusal.reason == fault.reason, "\(why)")
-        // A line stated as `data` that names its readers holds a number no double holds, and its
-        // refusal carries no payload.
-        #expect(refusal.payload == frame?["payload"], "\(why)")
+        switch payload {
+        case "as it came":
+          guard let came = frame?["payload"] else {
+            Issue.record("its refusal carries the payload as it came, and it states none: \(why)")
+            return
+          }
+          #expect(refusal.payload == came, "\(why)")
+        case "none": #expect(refusal.payload == nil, "\(why)")
+        default: Issue.record("a payload the table does not give: \(payload)")
+        }
         #expect(
           refusal.scope.map { JSONValue.string($0.value) } == (frame?["scope"] ?? named?.scope),
           "\(why)")
@@ -422,6 +434,7 @@ private func awaitingReply(_ transport: HttpTransport) async throws -> (
         }
         #expect(try await first(1, of: failures).map(Told.init) == [Told(.undecoded)], "\(why)")
       case "failure-report":
+        #expect(payload == "none", "the failure report is given no payload: \(why)")
         #expect(carried.isEmpty, "the transport delivers \(carried): \(why)")
         #expect(heard.isEmpty, "its typed reader is given \(heard): \(why)")
         #expect(

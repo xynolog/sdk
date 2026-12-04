@@ -361,7 +361,12 @@ export * from './type-guards';
 export * from './errors';
 export * from './did-utils';
 export * from './service-account';
-export { jwtPayload, refreshDelayMs, renewalDelayMs } from './token-renewal';
+export {
+  jwtPayload,
+  refreshDelayMs,
+  renewalDelayMs,
+  secondsClaim,
+} from './token-renewal';
 export { base64url } from './base64url';
 export { binaryOf, binaryText } from './binary-text';
 export { refuseNonFinite } from './refuse-non-finite';
@@ -370,7 +375,14 @@ export { privateKeyFromPem } from './client-assertion';
 export { SignInError } from './sign-in-error';
 export { UnansweredError, jsonOf, whyUnanswered } from './unanswered';
 export { withinDeadline } from './deadline';
-export { faultOf, isPlace, isSchemaName, membersOf, said } from './required';
+export {
+  faultOf,
+  isPlace,
+  isSchemaName,
+  membersOf,
+  readOfShape,
+  said,
+} from './required';
 
 // Knowledge-graph view derivation — pure fn over the KnowledgeGraph type,
 // run by @xynolog/react-ui.

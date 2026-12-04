@@ -51,6 +51,14 @@ let told_value = function
 
 let told_json v = `String (told_value v)
 
+type payload = As_it_came | None
+
+let payload_value = function
+  | (As_it_came : payload) -> "as it came"
+  | (None : payload) -> "none"
+
+let payload_json v = `String (payload_value v)
+
 type request = Fails | Waits
 
 let request_value = function
@@ -66,6 +74,7 @@ type frame_refused = {
   member : string;
   reason : frame_refusal_reason;
   told : told;
+  payload : payload;
   correlation_id : string option;
   request : request option;
 }
@@ -80,6 +89,7 @@ let frame_refused_json (r : frame_refused) =
          Option.Some ("member", (fun s -> `String s) r.member);
          Option.Some ("reason", frame_refusal_reason_json r.reason);
          Option.Some ("told", told_json r.told);
+         Option.Some ("payload", payload_json r.payload);
          Option.map
            (fun v -> ("correlationId", (fun s -> `String s) v))
            r.correlation_id;
@@ -93,6 +103,7 @@ type line_refused = {
   member : string;
   reason : frame_refusal_reason;
   told : told;
+  payload : string;
   correlation_id : string option;
   request : request option;
 }
@@ -107,6 +118,7 @@ let line_refused_json (r : line_refused) =
          Option.Some ("member", (fun s -> `String s) r.member);
          Option.Some ("reason", frame_refusal_reason_json r.reason);
          Option.Some ("told", told_json r.told);
+         Option.Some ("payload", (fun s -> `String s) r.payload);
          Option.map
            (fun v -> ("correlationId", (fun s -> `String s) v))
            r.correlation_id;
@@ -151,49 +163,65 @@ let table : t =
         consumer-owned generator): a member it lacks (`lacks`), or a member \
         that is not what BusFrame allows (`malformed`), a member BusFrame does \
         not name among them; a `data` line that is no JSON object is itself \
-        `malformed`. A NUMBER NO DOUBLE HOLDS. A number whose text IEEE 754's \
+        `malformed`, and so is one that holds a bare `NaN`, `Infinity` or \
+        `-Infinity`, or any other bare word, wherever it holds it: it is no \
+        JSON. A NUMBER NO DOUBLE HOLDS. A number whose text IEEE 754's \
         rounding takes past the greatest finite double, to an infinity \
-        (`1e400`, `-1e400`, an integer of 400 digits), is no value any SDK can \
-        hold (I-JSON, RFC 7493, its section 2.2), wherever the frame holds it \
-        and whether or not its channel's schema names its member: it is a \
-        fault of the member that holds it, `malformed`, so BusFrame does not \
-        allow the frame, and the stream refuses it before its channel's typed \
-        reader is reached. It is found after any fault of the frame's own \
-        members, as a fault within its payload is; of two such numbers, the \
-        first the line holds is the fault. Its way is named as any fault's is: \
-        an array adds no step to it, so a number in `percentages: [1, 1e400]` \
-        is `payload.percentages`, and one in `items: [{\"share\": 1e400}]` is \
-        `payload.items.share`. Its refusal carries no payload, since no SDK \
-        can give the payload as it came. The greatest finite double \
-        (`1.7976931348623157e308`) is a number, and a frame holding it is \
-        delivered. BusFrame takes any object for a payload, so a frame whose \
-        payload is not its channel's is delivered by the stream and refused by \
-        its channel's typed reader, for the payload's first fault. A FAULT is \
-        named by its way from the frame (`member`: the names of the members it \
-        is within, and its own, joined by dots; empty for the frame itself), \
-        so a fault of the frame and a fault of its payload are told apart: one \
-        of the payload's is within `payload` (`payload.resourceId`), and the \
-        payload itself is `payload`. WHO IS TOLD (`told`). A refused frame \
-        that names its readers is told to them (`readers`): one whose \
-        `channel` is a text of at least one character, and that carries no \
-        `scope` or one that is a resource's id. Its channel's typed reader \
-        gives a frame refusal in its place, as it gives one for a frame whose \
-        payload is not its channel's: naming the channel, the member and the \
-        reason, and, where the refusal is said in words, saying `a frame on ` \
-        and the channel, ` is not that channel's: ` and then the fault in the \
-        words every SDK says one in. Every other refused frame names no \
-        reader, whatever its first fault: one that is no JSON object, that \
-        carries no `channel` or one that is not a text of at least one \
-        character, or that carries a `scope` that is not a resource's id. It \
-        is told to the transport's failure report (`failure-report`): as \
-        `error`, with no status, saying `the stream carried what is not a \
-        frame: ` and then its first fault. Every case told to its readers is \
-        on `beckon:focus`, which every runner reads by type, but a request's \
-        (below) and a number's no double holds, which are on \
-        `browse:resource-failed` and `browse:resource-result`, read by type as \
-        `beckon:focus` is. A FAILURE'S CODE. A failure's `code` that is none \
-        of the codes CommandError names (its `recognized` codes in the table) \
-        is read as absent, as specs/src/errors/codes.json reads it \
+        (`1e400`, `-1e400`, an integer of 400 digits, `1e9223372036854775808`, \
+        whose exponent no 64-bit integer holds), is no value any SDK can hold \
+        (I-JSON, RFC 7493, its section 2.2), wherever the frame holds it and \
+        whether or not its channel's schema names its member: it is a fault of \
+        the member that holds it, `malformed`, so BusFrame does not allow the \
+        frame, and the stream refuses it before its channel's typed reader is \
+        reached. It is found after any fault of the frame's own members, as a \
+        fault within its payload is; of two such numbers, the first the line \
+        holds is the fault. Its way is named as any fault's is: an array adds \
+        no step to it, so a number in `percentages: [1, 1e400]` is \
+        `payload.percentages`, and one in `items: [{\"share\": 1e400}]` is \
+        `payload.items.share`. The refusal of a frame that holds one carries \
+        no payload, whatever its first fault, since no SDK can give the \
+        payload as it came. A number whose text rounds below the least \
+        positive double is 0, whatever its exponent \
+        (`1e-9223372036854775809`), as specs/src/json/number-cases.json \
+        states. The greatest finite double (`1.7976931348623157e308`) is a \
+        number, and a frame holding it is delivered. BusFrame takes any object \
+        for a payload, so a frame whose payload is not its channel's is \
+        delivered by the stream and refused by its channel's typed reader, for \
+        the payload's first fault. A MEMBER ITS SCHEMA DOES NOT NAME. A member \
+        of a payload whose schema names members and says nothing of members it \
+        does not name (states no `additionalProperties`) is no fault: the \
+        stream delivers the frame with it, and its channel's typed reader \
+        reads past it, so what it reads holds it not, and is written back \
+        without it (`read`), at any depth. An object whose schema names no \
+        member and says nothing of others, as BusFrame's `payload`, holds \
+        whatever members it is given. A schema that allows such members \
+        (`additionalProperties` true, or a schema) is read with them, and one \
+        that refuses them (`additionalProperties` false) refuses the payload \
+        for the first. A FAULT is named by its way from the frame (`member`: \
+        the names of the members it is within, and its own, joined by dots; \
+        empty for the frame itself), so a fault of the frame and a fault of \
+        its payload are told apart: one of the payload's is within `payload` \
+        (`payload.resourceId`), and the payload itself is `payload`. WHO IS \
+        TOLD (`told`). A refused frame that names its readers is told to them \
+        (`readers`): one whose `channel` is a text of at least one character, \
+        and that carries no `scope` or one that is a resource's id. Its \
+        channel's typed reader gives a frame refusal in its place, as it gives \
+        one for a frame whose payload is not its channel's: naming the \
+        channel, the member and the reason, and, where the refusal is said in \
+        words, saying `a frame on ` and the channel, ` is not that channel's: \
+        ` and then the fault in the words every SDK says one in. Every other \
+        refused frame names no reader, whatever its first fault: one that is \
+        no JSON object, that carries no `channel` or one that is not a text of \
+        at least one character, or that carries a `scope` that is not a \
+        resource's id. It is told to the transport's failure report \
+        (`failure-report`): as `error`, with no status, saying `the stream \
+        carried what is not a frame: ` and then its first fault. Every case \
+        told to its readers is on `beckon:focus`, which every runner reads by \
+        type, but a request's (below) and a number's no double holds, which \
+        are on `browse:resource-failed` and `browse:resource-result`, read by \
+        type as `beckon:focus` is. A FAILURE'S CODE. A failure's `code` that \
+        is none of the codes CommandError names (its `recognized` codes in the \
+        table) is read as absent, as specs/src/errors/codes.json reads it \
         (`busRequest.unrecognizedFailure`, the same as a failure that states \
         none): the stream delivers the frame as it states it, and its \
         channel's typed reader reads its payload with no code and every other \
@@ -219,16 +247,19 @@ let table : t =
         frame states it; or a `frame`, or for a line that is no JSON, or that \
         holds a number no double holds, its `data` (a case table read as JSON \
         cannot hold that number either), `refused`: true, its first fault's \
-        `member` and `reason`, who is `told`, and the `correlationId` its \
-        refusal carries, when it carries one. A case may state a `request`: \
-        what becomes of a request awaiting the reply `c-1` on the frame's \
-        channel when the line is carried, `fails`, told of the refusal at \
-        once, or `waits`, told nothing. A runner whose requests choose their \
-        own correlation ids makes its request and carries the frame with that \
-        request's id in place of `c-1`. A request's case is on \
-        `browse:resource-result`, the result channel of \
-        `browse:resource-requested`, which its runner reads by type as it \
-        reads `beckon:focus`.";
+        `member` and `reason`, who is `told`, the `payload` its refusal \
+        carries (`as it came`: the frame's payload as the frame states it; or \
+        `none`: when the frame carried none, when it holds a number no double \
+        holds, and when the failure report is told, which is given no \
+        payload), and the `correlationId` its refusal carries, when it carries \
+        one. A case may state a `request`: what becomes of a request awaiting \
+        the reply `c-1` on the frame's channel when the line is carried, \
+        `fails`, told of the refusal at once, or `waits`, told nothing. A \
+        runner whose requests choose their own correlation ids makes its \
+        request and carries the frame with that request's id in place of \
+        `c-1`. A request's case is on `browse:resource-result`, the result \
+        channel of `browse:resource-requested`, which its runner reads by type \
+        as it reads `beckon:focus`.";
      cases =
        [
          (Delivered
@@ -281,6 +312,7 @@ let table : t =
                member = "channel";
                reason = (Lacks : frame_refusal_reason);
                told = (Failure_report : told);
+               payload = (None : payload);
                correlation_id = None;
                request = None;
              }
@@ -301,6 +333,7 @@ let table : t =
                member = "channel";
                reason = (Malformed : frame_refusal_reason);
                told = (Failure_report : told);
+               payload = (None : payload);
                correlation_id = None;
                request = None;
              }
@@ -316,6 +349,7 @@ let table : t =
                member = "";
                reason = (Malformed : frame_refusal_reason);
                told = (Failure_report : told);
+               payload = "none";
                correlation_id = None;
                request = None;
              }
@@ -338,6 +372,7 @@ let table : t =
                member = "addedByALaterGateway";
                reason = (Malformed : frame_refusal_reason);
                told = (Readers : told);
+               payload = (As_it_came : payload);
                correlation_id = None;
                request = None;
              }
@@ -359,6 +394,7 @@ let table : t =
                member = "scope";
                reason = (Malformed : frame_refusal_reason);
                told = (Failure_report : told);
+               payload = (None : payload);
                correlation_id = None;
                request = None;
              }
@@ -385,6 +421,7 @@ let table : t =
                member = "scope";
                reason = (Malformed : frame_refusal_reason);
                told = (Failure_report : told);
+               payload = (None : payload);
                correlation_id = None;
                request = None;
              }
@@ -411,6 +448,7 @@ let table : t =
                member = "scope";
                reason = (Malformed : frame_refusal_reason);
                told = (Failure_report : told);
+               payload = (None : payload);
                correlation_id = None;
                request = None;
              }
@@ -438,6 +476,7 @@ let table : t =
                member = "scope";
                reason = (Malformed : frame_refusal_reason);
                told = (Failure_report : told);
+               payload = (None : payload);
                correlation_id = None;
                request = None;
              }
@@ -465,6 +504,7 @@ let table : t =
                member = "correlationId";
                reason = (Malformed : frame_refusal_reason);
                told = (Failure_report : told);
+               payload = (None : payload);
                correlation_id = None;
                request = None;
              }
@@ -491,6 +531,7 @@ let table : t =
                member = "correlationId";
                reason = (Malformed : frame_refusal_reason);
                told = (Readers : told);
+               payload = (As_it_came : payload);
                correlation_id = None;
                request = None;
              }
@@ -517,6 +558,7 @@ let table : t =
                member = "correlationId";
                reason = (Malformed : frame_refusal_reason);
                told = (Readers : told);
+               payload = (As_it_came : payload);
                correlation_id = None;
                request = None;
              }
@@ -532,6 +574,7 @@ let table : t =
                member = "payload";
                reason = (Lacks : frame_refusal_reason);
                told = (Readers : told);
+               payload = (None : payload);
                correlation_id = None;
                request = None;
              }
@@ -552,6 +595,7 @@ let table : t =
                member = "payload";
                reason = (Malformed : frame_refusal_reason);
                told = (Readers : told);
+               payload = (As_it_came : payload);
                correlation_id = None;
                request = None;
              }
@@ -573,6 +617,7 @@ let table : t =
                member = "payload.resourceId";
                reason = (Lacks : frame_refusal_reason);
                told = (Readers : told);
+               payload = (As_it_came : payload);
                correlation_id = None;
                request = None;
              }
@@ -599,6 +644,7 @@ let table : t =
                member = "payload.resourceId";
                reason = (Malformed : frame_refusal_reason);
                told = (Readers : told);
+               payload = (As_it_came : payload);
                correlation_id = None;
                request = None;
              }
@@ -620,6 +666,7 @@ let table : t =
                member = "addedByALaterGateway";
                reason = (Malformed : frame_refusal_reason);
                told = (Readers : told);
+               payload = (As_it_came : payload);
                correlation_id = None;
                request = None;
              }
@@ -641,6 +688,7 @@ let table : t =
                member = "payload";
                reason = (Malformed : frame_refusal_reason);
                told = (Readers : told);
+               payload = (As_it_came : payload);
                correlation_id = Some "c-1";
                request = None;
              }
@@ -662,6 +710,7 @@ let table : t =
                member = "payload.resourceId";
                reason = (Lacks : frame_refusal_reason);
                told = (Readers : told);
+               payload = (As_it_came : payload);
                correlation_id = Some "c-1";
                request = None;
              }
@@ -685,6 +734,7 @@ let table : t =
                member = "addedByALaterGateway";
                reason = (Malformed : frame_refusal_reason);
                told = (Readers : told);
+               payload = (As_it_came : payload);
                correlation_id = Some "c-1";
                request = Some (Fails : request);
              }
@@ -707,6 +757,7 @@ let table : t =
                member = "correlationId";
                reason = (Malformed : frame_refusal_reason);
                told = (Readers : told);
+               payload = (As_it_came : payload);
                correlation_id = None;
                request = Some (Waits : request);
              }
@@ -795,6 +846,60 @@ let table : t =
              }
               : delivered)
            : cases_item);
+         (Delivered
+            ({
+               why =
+                 "a member its channel's schema does not name, where that \
+                  schema says nothing of such members, is delivered by the \
+                  stream, and its channel's typed reader reads past it";
+               frame =
+                 ({
+                    channel = "browse:resource-failed";
+                    correlation_id = None;
+                    payload =
+                      `Assoc
+                        [
+                          ("message", `String "the resource is gone");
+                          ("percentage", `Float 0.5);
+                        ];
+                    scope = None;
+                  }
+                   : bus_frame);
+               read =
+                 Some (`Assoc [ ("message", `String "the resource is gone") ]);
+             }
+              : delivered)
+           : cases_item);
+         (Delivered
+            ({
+               why =
+                 "a failure that is a CommandError and more reads past a \
+                  member neither names, whatever it holds";
+               frame =
+                 ({
+                    channel = "gather:failed";
+                    correlation_id = None;
+                    payload =
+                      `Assoc
+                        [
+                          ("message", `String "no context");
+                          ("annotationId", `String "a-1");
+                          ( "addedByALaterService",
+                            `Assoc [ ("kept", `Bool true) ] );
+                        ];
+                    scope = None;
+                  }
+                   : bus_frame);
+               read =
+                 Some
+                   (`Assoc
+                      [
+                        ("message", `String "no context");
+                        ("annotationId", `String "a-1");
+                      ]);
+             }
+              : delivered)
+           : cases_item);
          (Line_refused
             ({
                why =
@@ -809,6 +914,7 @@ let table : t =
                member = "payload.response.lastSequence";
                reason = (Malformed : frame_refusal_reason);
                told = (Readers : told);
+               payload = "none";
                correlation_id = Some "c-1";
                request = Some (Fails : request);
              }
@@ -827,6 +933,7 @@ let table : t =
                member = "payload.percentage";
                reason = (Malformed : frame_refusal_reason);
                told = (Readers : told);
+               payload = "none";
                correlation_id = None;
                request = None;
              }
@@ -842,6 +949,7 @@ let table : t =
                member = "payload.percentage";
                reason = (Malformed : frame_refusal_reason);
                told = (Readers : told);
+               payload = "none";
                correlation_id = None;
                request = None;
              }
@@ -859,6 +967,7 @@ let table : t =
                member = "payload.percentages";
                reason = (Malformed : frame_refusal_reason);
                told = (Readers : told);
+               payload = "none";
                correlation_id = None;
                request = None;
              }
@@ -878,6 +987,7 @@ let table : t =
                member = "payload.items.share";
                reason = (Malformed : frame_refusal_reason);
                told = (Readers : told);
+               payload = "none";
                correlation_id = None;
                request = None;
              }
@@ -896,6 +1006,7 @@ let table : t =
                member = "addedByALaterGateway";
                reason = (Malformed : frame_refusal_reason);
                told = (Readers : told);
+               payload = "none";
                correlation_id = None;
                request = None;
              }
@@ -913,6 +1024,7 @@ let table : t =
                member = "payload.percentage";
                reason = (Malformed : frame_refusal_reason);
                told = (Readers : told);
+               payload = "none";
                correlation_id = None;
                request = None;
              }
@@ -931,8 +1043,134 @@ let table : t =
                member = "payload.count";
                reason = (Malformed : frame_refusal_reason);
                told = (Readers : told);
+               payload = "none";
                correlation_id = None;
                request = None;
+             }
+              : line_refused)
+           : cases_item);
+         (Line_refused
+            ({
+               why =
+                 "a number whose exponent no 64-bit integer holds is past the \
+                  greatest double, and is refused so";
+               data =
+                 "{\"channel\":\"browse:resource-failed\",\"payload\":{\"message\":\"the \
+                  resource is gone\",\"percentage\":1e9223372036854775808}}";
+               refused = true;
+               member = "payload.percentage";
+               reason = (Malformed : frame_refusal_reason);
+               told = (Readers : told);
+               payload = "none";
+               correlation_id = None;
+               request = None;
+             }
+              : line_refused)
+           : cases_item);
+         (Line_refused
+            ({
+               why =
+                 "a number whose exponent wraps to 1 in a 64-bit integer is \
+                  past the greatest double too, not 10";
+               data =
+                 "{\"channel\":\"browse:resource-failed\",\"payload\":{\"message\":\"the \
+                  resource is gone\",\"percentage\":1e18446744073709551617}}";
+               refused = true;
+               member = "payload.percentage";
+               reason = (Malformed : frame_refusal_reason);
+               told = (Readers : told);
+               payload = "none";
+               correlation_id = None;
+               request = None;
+             }
+              : line_refused)
+           : cases_item);
+         (Line_refused
+            ({
+               why =
+                 "a line that holds a bare NaN is no JSON, and names no reader";
+               data =
+                 "{\"channel\":\"browse:resource-failed\",\"payload\":{\"message\":\"the \
+                  resource is gone\",\"percentage\":NaN}}";
+               refused = true;
+               member = "";
+               reason = (Malformed : frame_refusal_reason);
+               told = (Failure_report : told);
+               payload = "none";
+               correlation_id = None;
+               request = None;
+             }
+              : line_refused)
+           : cases_item);
+         (Line_refused
+            ({
+               why =
+                 "a line that holds a bare Infinity is no JSON, and names no \
+                  reader";
+               data =
+                 "{\"channel\":\"browse:resource-failed\",\"payload\":{\"message\":\"the \
+                  resource is gone\",\"percentage\":Infinity}}";
+               refused = true;
+               member = "";
+               reason = (Malformed : frame_refusal_reason);
+               told = (Failure_report : told);
+               payload = "none";
+               correlation_id = None;
+               request = None;
+             }
+              : line_refused)
+           : cases_item);
+         (Line_refused
+            ({
+               why =
+                 "a line that holds a bare -Infinity is no JSON, and names no \
+                  reader";
+               data =
+                 "{\"channel\":\"browse:resource-failed\",\"payload\":{\"message\":\"the \
+                  resource is gone\",\"percentage\":-Infinity}}";
+               refused = true;
+               member = "";
+               reason = (Malformed : frame_refusal_reason);
+               told = (Failure_report : told);
+               payload = "none";
+               correlation_id = None;
+               request = None;
+             }
+              : line_refused)
+           : cases_item);
+         (Line_refused
+            ({
+               why =
+                 "a line that holds any other bare word is no JSON, and names \
+                  no reader";
+               data =
+                 "{\"channel\":\"browse:resource-failed\",\"payload\":{\"message\":\"the \
+                  resource is gone\",\"percentage\":undefined}}";
+               refused = true;
+               member = "";
+               reason = (Malformed : frame_refusal_reason);
+               told = (Failure_report : told);
+               payload = "none";
+               correlation_id = None;
+               request = None;
+             }
+              : line_refused)
+           : cases_item);
+         (Line_refused
+            ({
+               why =
+                 "a reply that holds a bare NaN is no JSON, so its \
+                  correlationId cannot be read: it reaches no request, which \
+                  goes on awaiting its reply";
+               data =
+                 "{\"channel\":\"browse:resource-result\",\"correlationId\":\"c-1\",\"payload\":{\"response\":{\"lastSequence\":NaN}}}";
+               refused = true;
+               member = "";
+               reason = (Malformed : frame_refusal_reason);
+               told = (Failure_report : told);
+               payload = "none";
+               correlation_id = None;
+               request = Some (Waits : request);
              }
               : line_refused)
            : cases_item);

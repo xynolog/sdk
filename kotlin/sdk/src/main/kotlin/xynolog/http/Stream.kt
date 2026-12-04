@@ -12,7 +12,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.selects.onTimeout
 import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -56,9 +55,11 @@ import xynolog.types.ConnectionState
 import xynolog.types.Fault
 import xynolog.types.FrameRefusal
 import xynolog.types.FrameRefusalReason
+import xynolog.types.JSON_NUMBER
 import xynolog.types.PersistedEventId
 import xynolog.types.ServiceTelemetryLogLinesBusOpsItem
 import xynolog.types.TraceCarrier
+import xynolog.types.jsonOf
 import xynolog.types.wireJson
 import xynolog.types.wireText
 import java.io.IOException
@@ -422,12 +423,8 @@ internal class Stream(
             payload = JsonObject(payload - TRACE_FIELD)
         }
         val frame = Frame(channel, payload, correlationId, scope, Telemetry.received(channel, scope, sentUnder))
-        // Written in the trace the frame is delivered in. A payload the line refuses, one holding what JSON has no text for, is still delivered.
-        try {
-            BusLog.line(ServiceTelemetryLogLinesBusOpsItem.RECV, channel, payload, scope, correlationId, frame.trace)
-        } catch (refused: SerializationException) {
-            failures.deliver(TransportError(TransportErrorCode.Error, "the stream carried a payload on $channel the bus log refuses: ${refused.message}"))
-        }
+        // Written in the trace the frame is delivered in.
+        BusLog.line(ServiceTelemetryLogLinesBusOpsItem.RECV, channel, payload, scope, correlationId, frame.trace)
         // What closing a retired connection at once would have lost.
         if (conn in superseded) BusLog.linger(channel)
         router.route(frame)
@@ -611,11 +608,12 @@ internal sealed interface Line {
  * least one character and it carries no `scope` or one that is a resource's
  * id, whatever its first fault. A refusal carries the payload as it came, or
  * none of a payload holding a number no double holds, which nobody can be
- * given as it came.
+ * given as it came. A line that is no JSON, one holding a bare word anywhere
+ * among them, names no reader, and is itself `malformed`.
  */
 internal fun lineOf(data: String): Line {
     val element = try {
-        wireJson.parseToJsonElement(data)
+        jsonOf(data)
     } catch (_: IllegalArgumentException) {
         return Line.Unaddressed(UNDECODED)
     }
@@ -637,12 +635,6 @@ internal fun lineOf(data: String): Line {
     }
     return Line.Refused(FrameRefusal(channel = channel, member = fault.member, reason = fault.reason, payload = payload.takeIf { pastDouble == null }, scope = scope, correlationId = correlationIdOf(channel, stated[BUS_FRAME_CORRELATION_ID])))
 }
-
-/**
- * JSON's number (RFC 8259 § 6). The parser admits any bare token as a literal,
- * and `toDouble` reads some that are no number, `Infinity` among them.
- */
-private val JSON_NUMBER = Regex("-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?")
 
 /**
  * The way from the frame to the first number `value` holds, in the order the

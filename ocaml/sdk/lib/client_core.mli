@@ -142,10 +142,6 @@ val read :
 (** A value read as the record of its schema. A value that does not read is a
     failure of the transport, as each reader below says. *)
 
-val unreadable : string -> ('v, Request_failure.t) result
-(** The failure of a reply that does not read as what is named: a failure of the
-    transport. *)
-
 val read_json :
   string ->
   (Yojson.Safe.t -> ('v, Fault.t) result) ->

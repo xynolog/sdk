@@ -44,6 +44,7 @@ public sealed partial class TransportTests
         Assert.NotEqual(cases.Length, refused.Length);
         Assert.Equal(["lacks", "malformed"], refused.Select(row => Text(row, "reason")).Distinct().Order(StringComparer.Ordinal));
         Assert.Equal(["failure-report", "readers"], refused.Select(row => Text(row, "told")).Distinct().Order(StringComparer.Ordinal));
+        Assert.Equal(["as it came", "none"], refused.Select(row => Text(row, "payload")).Distinct().Order(StringComparer.Ordinal));
         Assert.Equal(["fails", "waits"], refused.Where(row => row.TryGetProperty("request", out _))
             .Select(row => Text(row, "request")).Distinct().Order(StringComparer.Ordinal));
     }
@@ -96,7 +97,7 @@ public sealed partial class TransportTests
         var line = stated.TryGetProperty("data", out var data) ? data.GetString() : null;
         // A line stated as `data` names its channel and correlation id as a frame does, unless it is no JSON object.
         var framed = line is null ? JsonNode.Parse(stated.GetProperty("frame").GetRawText()) : MembersOf(line);
-        Assert.Equal(new[] { "member", "reason", "refused", "told", "why", line is null ? "frame" : "data" }.Order(StringComparer.Ordinal),
+        Assert.Equal(new[] { "member", "payload", "reason", "refused", "told", "why", line is null ? "frame" : "data" }.Order(StringComparer.Ordinal),
             stated.EnumerateObject().Select(member => member.Name).Where(name => name is not ("correlationId" or "request")).Order(StringComparer.Ordinal));
         var fault = Xynolog.Serialization.Required.At(Text(stated, "member"), stated.GetProperty("reason").Deserialize<FrameRefusalReason>());
         var named = framed?["channel"] is JsonValue channelHeld && channelHeld.TryGetValue<string>(out var channelNamed) ? channelNamed : null;
@@ -104,6 +105,15 @@ public sealed partial class TransportTests
         var channel = named == replies.Result.Name || named == replies.Failure.Name ? named : BusChannels.BeckonFocus.Name;
         var replied = channel != BusChannels.BeckonFocus.Name;
         var correlation = stated.TryGetProperty("correlationId", out var carriedId) ? carriedId.GetString() : null;
+        // The payload the case's refusal carries, as its `payload` states it.
+        var payload = Text(stated, "payload") switch
+        {
+            "as it came" => line is null && stated.GetProperty("frame").TryGetProperty("payload", out var framePayload)
+                ? JsonNode.Parse(framePayload.GetRawText())
+                : throw new InvalidOperationException("Its refusal carries its frame's payload as it came, and the case states no frame's payload."),
+            "none" => null,
+            var other => throw new InvalidOperationException("a payload the table does not give: " + other),
+        };
 
         // A request's case awaits the reply its runner's request names: this one's requests choose their own ids, so its
         // line carries the request's id in place of the table's.
@@ -115,10 +125,9 @@ public sealed partial class TransportTests
             var (sent, _) = await server.Emits.Reader.ReadAsync(deadline.Token);
             var asked = Text(sent, "correlationId");
             if (framed?["correlationId"] is JsonValue held && held.TryGetValue<string>(out var id) && id == AwaitedReply)
-            {
                 framed["correlationId"] = asked;
-                line = line?.Replace("\"correlationId\":\"" + AwaitedReply + "\"", "\"correlationId\":\"" + asked + "\"", StringComparison.Ordinal);
-            }
+            // A line stated as `data` may be no JSON object, and its request's id is carried all the same.
+            line = line?.Replace("\"correlationId\":\"" + AwaitedReply + "\"", "\"correlationId\":\"" + asked + "\"", StringComparison.Ordinal);
             if (correlation == AwaitedReply) correlation = asked;
         }
 
@@ -144,9 +153,7 @@ public sealed partial class TransportTests
                     ? Assert.IsType<Heard<BeckonFocusEvent>.Refused>(Assert.Single(read)).Refusal
                     : await typedReply.NextAsync();
                 Assert.Equal((channel, fault.Member, fault.Reason), (refusal.Channel, refusal.Member, refusal.Reason));
-                // A line stated as `data` that names its readers holds a number no double holds, and its refusal carries
-                // no payload.
-                Assert.True(JsonNode.DeepEquals(line is null ? frame["payload"] : null, refusal.Payload is { } given ? JsonNode.Parse(given.GetRawText()) : null),
+                Assert.True(JsonNode.DeepEquals(payload, refusal.Payload is { } given ? JsonNode.Parse(given.GetRawText()) : null),
                     "it is refused with the payload " + refusal.Payload?.GetRawText());
                 Assert.Equal(frame["scope"]?.GetValue<string>(), refusal.Scope?.Value);
                 Assert.Equal(correlation, refusal.CorrelationId);
@@ -164,6 +171,7 @@ public sealed partial class TransportTests
                 AssertToldNoFrame(Xynolog.Serialization.Required.Undecoded, await told.NextAsync());
                 break;
             case "failure-report":
+                Assert.Null(payload);
                 Assert.Empty(came);
                 Assert.Empty(read);
                 AssertToldNoFrame(fault, await told.NextAsync());

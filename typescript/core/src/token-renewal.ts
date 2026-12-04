@@ -46,7 +46,7 @@ export function jwtPayload(token: string): unknown {
 }
 
 /** A claim of `token`'s that is a count of seconds; undefined when it states none. */
-function secondsClaim(token: string, name: string): number | undefined {
+export function secondsClaim(token: string, name: string): number | undefined {
   const payload = jwtPayload(token);
   if (!isObject(payload)) return undefined;
   const claim = payload[name];

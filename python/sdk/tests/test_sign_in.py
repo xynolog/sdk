@@ -7,6 +7,7 @@ is spent once.
 """
 
 import asyncio
+import math
 from collections.abc import Callable, Coroutine, Sequence
 from dataclasses import replace
 from pathlib import Path
@@ -53,6 +54,7 @@ from xynolog.http.oauth import (
     refresh_at_issuer,
     renew_kept,
     revoke_at_issuer,
+    seconds_in,
     sign_in_with_device_grant,
     stored_session_of,
 )
@@ -577,6 +579,33 @@ def test_a_device_grant_that_does_not_sign_in_says_why(answers: Sequence[Answer]
             assert len(gateway.of("POST", TOKEN)) == len(answers)
 
     run(scenario())
+
+
+@pytest.mark.parametrize("word", ["NaN", "Infinity", "-Infinity"])
+def test_a_device_authorization_answer_that_holds_a_bare_nan_or_infinity_is_no_json_and_shows_nobody_a_code(word: str) -> None:
+    async def scenario() -> None:
+        async with GatewayServer() as gateway:
+            trusting(gateway)
+            # As its `interval`, the word would have left no wait between asks.
+            gateway.scripted[("POST", DEVICE)] = [Answer(body=minted().body.removesuffix(b"}") + f',"interval":{word}}}'.encode())]
+            shown: list[DeviceCode] = []
+
+            with pytest.raises(SignInError) as refused:
+                await soon(sign_in_with_device_grant(gateway.origin, shown.append, timing=TransportTiming()))
+            assert (refused.value.code, refused.value.status) == ("exchange", 200)
+            assert shown == []
+            assert gateway.of("POST", TOKEN) == []
+
+    run(scenario())
+
+
+@pytest.mark.parametrize("stated", [math.nan, math.inf, -math.inf, -1, 10**400, True, "5"])
+def test_a_span_that_cannot_be_waited_is_none_whatever_holds_it(stated: JsonValue) -> None:
+    assert seconds_in({"interval": stated}, "interval") is None
+
+
+def test_a_span_that_can_be_waited_is_its_seconds() -> None:
+    assert [seconds_in({"interval": stated}, "interval") for stated in (0, 5, 2.5)] == [0.0, 5.0, 2.5]
 
 
 def test_a_device_grant_the_issuer_does_not_offer_or_will_not_begin_shows_nobody_a_code() -> None:

@@ -7,7 +7,7 @@ module Xynolog.Internal.Coupled (Coupled, newCoupled, savePosition, loadPosition
 import Control.Concurrent.MVar (MVar, newMVar, withMVar)
 import Control.Concurrent.STM
 import Control.Monad (unless, when)
-import Data.Aeson (Result (..), Value (..), eitherDecodeStrict', fromJSON)
+import Data.Aeson (Result (..), Value (..), fromJSON)
 import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KM
 import Data.ByteString.Lazy qualified as Lazy
@@ -17,6 +17,7 @@ import Data.Text (Text)
 import Data.Text qualified as Text
 import Data.Text.Encoding (decodeUtf8, encodeUtf8)
 import Xynolog.Internal.CacheDocument (lastEventIds)
+import Xynolog.Internal.ReadJson (readJson)
 import Xynolog.SessionStorage qualified as Storage
 import Xynolog.Types (PersistedEventId (..), ResourceId, resourceIdValue)
 import Xynolog.WireJson (wireJson)
@@ -41,7 +42,7 @@ newCoupled underlying key =
     <*> newMVar ()
 
 positionsOf :: Maybe Text -> Map.Map ResourceId Text
-positionsOf raw = case raw >>= either (const Nothing) Just . eitherDecodeStrict' . encodeUtf8 of
+positionsOf raw = case raw >>= either (const Nothing) Just . readJson . encodeUtf8 of
   Just document -> persistedEventIdValue <$> lastEventIds document
   Nothing -> Map.empty
 

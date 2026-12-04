@@ -1,27 +1,40 @@
 import Foundation
 
-/// The numbers of a `data` line, read from its text in the order the line holds them, since what
-/// JSONDecoder reads keeps neither: it refuses the whole line for a number whose text IEEE 754's
+/// `data`, JSON text the SDK received or stored, read as `type`, its numbers read as `JSONNumbers`
+/// reads them, and a text that holds a number no double holds refused. Every JSON text the SDK
+/// reads, from the gateway, an issuer, storage or a token's claims, is read so, but a stream's
+/// line, whose number no double holds is the frame's fault.
+func readJSON<Value: Decodable>(_ type: Value.Type, from data: Data) throws -> Value {
+  let numbers = JSONNumbers(data)
+  if let way = numbers.pastDouble.first {
+    throw DecodingError.dataCorrupted(
+      DecodingError.Context(
+        codingPath: [], debugDescription: "The number at \"\(way)\" is past the greatest double"))
+  }
+  return try JSONDecoder().decode(type, from: numbers.readable)
+}
+
+/// The numbers of a JSON text, read from the text in the order it holds them, since what
+/// JSONDecoder reads keeps neither: it refuses the whole text for a number whose text IEEE 754's
 /// rounding takes past the greatest finite double, to an infinity, which no double holds (I-JSON,
 /// RFC 7493 § 2.2), and for a number whose text rounds to zero, which a double holds as zero.
-struct LineNumbers {
-  /// The line as JSONDecoder reads it: each number that rounds to zero written as that zero, and
-  /// each that rounds to an infinity written as `0`, a number still, so the frame's own faults are
-  /// those the line states.
+struct JSONNumbers {
+  /// The text as JSONDecoder reads it: each number that rounds to zero written as that zero, and
+  /// each that rounds to an infinity written as `0`, a number still, so the text's own faults are
+  /// those it states.
   let readable: Data
-  /// The way from the frame to each number that rounds to an infinity, in the order the line holds
-  /// them: the names of the members it is within, and its own, joined by dots, an array adding no
-  /// step.
+  /// The way to each number that rounds to an infinity, in the order the text holds them: the
+  /// names of the members it is within, and its own, joined by dots, an array adding no step.
   let pastDouble: [String]
 
-  init(_ data: String) {
-    let bytes = Array(data.utf8)
+  init(_ data: Data) {
+    let bytes = Array(data)
     var readable = Data(capacity: bytes.count)
     var pastDouble: [String] = []
     // What the scan is within, outermost first: an object, with the name of the member whose value
     // is read once its name is, or an array, which names none.
     var within: [String?] = []
-    var name: String?
+    var lastText: Range<Int>?
     var at = 0
     while at < bytes.count {
       let start = at
@@ -32,7 +45,7 @@ struct LineNumbers {
           at += bytes[at] == UInt8(ascii: "\\") ? 2 : 1
         }
         at = min(at + 1, bytes.count)
-        name = try? JSONDecoder().decode(String.self, from: Data(bytes[start..<at]))
+        lastText = start..<at
         readable.append(contentsOf: bytes[start..<at])
       case UInt8(ascii: "-"), UInt8(ascii: "0")...UInt8(ascii: "9"):
         while at < bytes.count, numberBytes.contains(bytes[at]) { at += 1 }
@@ -53,7 +66,12 @@ struct LineNumbers {
         switch bytes[at] {
         case UInt8(ascii: "{"), UInt8(ascii: "["): within.append(nil)
         case UInt8(ascii: "}"), UInt8(ascii: "]"): _ = within.popLast()
-        case UInt8(ascii: ":"): if !within.isEmpty { within[within.count - 1] = name }
+        case UInt8(ascii: ":"):
+          if !within.isEmpty {
+            within[within.count - 1] = lastText.flatMap {
+              try? JSONDecoder().decode(String.self, from: Data(bytes[$0]))
+            }
+          }
         case UInt8(ascii: ","): if !within.isEmpty { within[within.count - 1] = nil }
         default: break
         }
@@ -65,7 +83,7 @@ struct LineNumbers {
     self.pastDouble = pastDouble
   }
 
-  /// Whether a number that rounds to an infinity is within the frame's `member`.
+  /// Whether a number that rounds to an infinity is within the text's `member`.
   func pastDouble(within member: String) -> Bool {
     pastDouble.contains { $0 == member || $0.hasPrefix(member + ".") }
   }

@@ -35,7 +35,7 @@ import Control.Concurrent.Async (race)
 import Control.Exception (catch, throwIO, try)
 import Control.Monad (unless, when)
 import Crypto.Random (getRandomBytes)
-import Data.Aeson (FromJSON, Result (..), Value (..), eitherDecodeStrict', fromJSON)
+import Data.Aeson (FromJSON, Result (..), Value (..), fromJSON)
 import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KM
 import Data.ByteArray qualified as Memory
@@ -58,6 +58,7 @@ import Xynolog.Internal.Digest (sha256Base64Url)
 import Xynolog.Internal.Generated.OAuth
 import Xynolog.Internal.Generated.Stored (pendingAuthorizationKey)
 import Xynolog.Internal.Http (HttpClient (..))
+import Xynolog.Internal.ReadJson (readJson)
 import Xynolog.Retry qualified as Retry
 import Xynolog.SessionStorage qualified as Storage
 import Xynolog.SignIn qualified as SignIn
@@ -131,7 +132,7 @@ requestJson options code endpoint form = do
         bytes <- Bytes.concat <$> brConsume (responseBody response)
         -- Refusal status is still meaningful when a server returns no JSON.
         -- Successful OAuth answers always require an actual JSON object.
-        pure (Answer (statusCode (responseStatus response)) (either (const Null) Prelude.id (eitherDecodeStrict' bytes)))
+        pure (Answer (statusCode (responseStatus response)) (either (const Null) Prelude.id (readJson bytes)))
   now <- Retry.retryNow (issuerTime options)
   let due = now + Settings.httpRequestTimeoutMs (issuerTiming options) * 1000000
   answer <- try (race work (Retry.retryWaitUntil (issuerTime options) due))
@@ -199,7 +200,7 @@ beginAuthorization options begin storage = do
 completeAuthorization :: IssuerOptions -> Text -> Storage.SessionStorage -> IO (PendingAuthorization, IssuedTokens)
 completeAuthorization options callback storage = do
   raw <- Storage.update storage pendingAuthorizationKey (\previous -> (Nothing, previous))
-  pending <- case raw >>= either (const Nothing) Just . eitherDecodeStrict' . encodeUtf8 of
+  pending <- case raw >>= either (const Nothing) Just . readJson . encodeUtf8 of
     Nothing -> failWith Code.SignInNoPending "No sign-in is pending in this storage" Nothing
     Just value -> pure value
   address <- maybe (failWith Code.SignInExchange "The sign-in callback is not an absolute URL" Nothing) pure (parseURI (Text.unpack callback))

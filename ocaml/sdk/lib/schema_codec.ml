@@ -171,11 +171,30 @@ let reread fields reads =
 let by_name fields =
   List.sort (fun (left, _) (right, _) -> String.compare left right) fields
 
-let rec validate direction path shape value = hold direction path [] shape value
+(* [fields] as read beside [applied], the shapes that held them: a member none
+   of them names is read past where one of them states [held] of the object,
+   and kept where none does. *)
+let read_past applied fields =
+  if List.exists (fun shape -> shape.held <> None) applied then
+    let names =
+      List.concat_map
+        (fun shape ->
+          List.concat (List.filter_map Fun.id [ shape.held; shape.closed ]))
+        applied
+    in
+    List.filter (fun (key, _) -> List.mem key names) fields
+  else fields
+
+let rec validate direction path shape value =
+  let* value, applied = hold direction path [] shape value in
+  match (direction, value) with
+  | Reading, `Assoc fields -> Ok (`Assoc (read_past applied fields))
+  | _ -> Ok value
 
 (* [value] held to [shape] beside [around], the shapes that hold the same value
    around it: the one [shape] is a part of, and the one it is a branch of
-   without its other branches. *)
+   without its other branches. The value is read with the shapes that held it:
+   [shape], the branch of it that did, and its parts. *)
 and hold direction path around shape value =
   let shape = resolve shape in
   let holders = shape :: around in
@@ -194,15 +213,19 @@ and hold direction path around shape value =
   in
   let* value = validate_kind direction path holders shape value in
   let around_branch = { shape with variants = [] } :: around in
-  let* value = validate_variants direction path around_branch shape value in
-  validate_all direction path holders shape.all_of value
+  let* value, branch =
+    validate_variants direction path around_branch shape value
+  in
+  let* value, parts = validate_all direction path holders shape.all_of value in
+  Ok (value, (shape :: branch) @ parts)
 
 and validate_all direction path around parts value =
   match parts with
-  | [] -> Ok value
+  | [] -> Ok (value, [])
   | part :: rest ->
-      let* value = hold direction path around part value in
-      validate_all direction path around rest value
+      let* value, applied = hold direction path around part value in
+      let* value, others = validate_all direction path around rest value in
+      Ok (value, applied @ others)
 
 and validate_kind direction path holders shape = function
   | `Assoc fields ->
@@ -342,7 +365,7 @@ and validate_object direction path holders shape received =
 
 and validate_variants direction path around shape value =
   match shape.variants with
-  | [] -> Ok value
+  | [] -> Ok (value, [])
   | variants -> (
       let selected =
         match (shape.discriminator, value) with

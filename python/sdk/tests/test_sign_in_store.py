@@ -304,8 +304,8 @@ def test_what_the_file_holds_that_is_not_this_sign_in_is_written_back_as_it_was(
 # ── The text the store is written as ────────────────────────────────────
 
 LAYOUT_MEMBERS = {"why", "read", "written"}
-REFUSED = "validation error for dict|is no number JSON writes"
-"""What the store refuses a file with: one that is not the document, and one holding a number JSON has no text for."""
+REFUSED = r"at line \d+ column \d+|holds no JSON object|is no number JSON writes"
+"""What the store refuses a file with: one that is no JSON, one that is no object, and one holding a number JSON has no text for."""
 
 
 @pytest.mark.parametrize("row", LAYOUT, ids=[text(row["why"], "why") for row in LAYOUT])
@@ -332,6 +332,18 @@ def test_every_layout_is_the_tables(row: JsonObject, tmp_path: Path) -> None:
 
 
 REFUSING = [row for row in LAYOUT if row["written"] is None]
+
+
+@pytest.mark.parametrize("word", ["NaN", "Infinity", "-Infinity"])
+def test_a_file_that_holds_a_bare_nan_or_infinity_is_no_json_and_is_never_written_over(word: str, tmp_path: Path) -> None:
+    path = tmp_path / FILE_NAME
+    held_text = f'{{"local:gone":{{"token":"g","expiresAt":{word}}}}}'.encode()
+    path.write_bytes(held_text)
+    path.chmod(0o600)
+
+    with pytest.raises(ValueError, match="at line 1 column"):
+        run(SignInStore(path).entry("local").keep(held(signed_in(1))))
+    assert path.read_bytes() == held_text
 
 
 @pytest.mark.parametrize("row", REFUSING, ids=[text(row["why"], "why") for row in REFUSING])

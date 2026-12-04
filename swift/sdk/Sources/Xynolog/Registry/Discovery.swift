@@ -24,10 +24,9 @@ private func foundState(in read: DiscoveryRead) -> DiscoveryState? {
 
 public func parseDiscoveryDocument(_ text: String) -> DiscoveryState {
   let data = Data(text.utf8)
-  let decoder = JSONDecoder()
   let parsed: JSONValue
   do {
-    parsed = try decoder.decode(JSONValue.self, from: data)
+    parsed = try readJSON(JSONValue.self, from: data)
   } catch {
     return .discoveryAbsent(
       DiscoveryAbsent(reason: .notJson, diagnostic: String(describing: error)))
@@ -39,7 +38,7 @@ public func parseDiscoveryDocument(_ text: String) -> DiscoveryState {
       DiscoveryAbsent(reason: .invalid, diagnostic: "Missing a numeric discovery version"))
   }
   guard let encodedVersion = try? JSONEncoder().encode(version),
-    (try? decoder.decode(DiscoveryDocumentVersion.self, from: encodedVersion)) != nil
+    (try? JSONDecoder().decode(DiscoveryDocumentVersion.self, from: encodedVersion)) != nil
   else {
     return .discoveryAbsent(
       DiscoveryAbsent(
@@ -50,7 +49,7 @@ public func parseDiscoveryDocument(_ text: String) -> DiscoveryState {
       DiscoveryAbsent(reason: .invalid, diagnostic: String(describing: fault)))
   }
   do {
-    let document = try decoder.decode(DiscoveryDocument.self, from: data)
+    let document = try readJSON(DiscoveryDocument.self, from: data)
     return .discoveryManaged(DiscoveryManaged(kbs: document.kbs))
   } catch {
     return .discoveryAbsent(

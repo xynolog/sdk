@@ -158,6 +158,8 @@ let shape_8 () =
         ("x", { any with kinds = Some [ Number ] });
         ("y", { any with kinds = Some [ Number ] });
       ];
+    held =
+      Some [ "bottom"; "height"; "left"; "right"; "top"; "width"; "x"; "y" ];
   }
 
 let shape_9 () =
@@ -175,6 +177,7 @@ let shape_9 () =
           } );
         ("text", { any with kinds = Some [ String ] });
       ];
+    held = Some [ "items"; "text" ];
   }
 
 let shape_10 () =
@@ -197,6 +200,7 @@ let shape_10 () =
                 ];
           } );
       ];
+    held = Some [ "kind" ];
   }
 
 let shape_11 () =
@@ -457,6 +461,21 @@ let shape_18 () =
           } );
         ("wasAttributedTo", { any with reference = Some "OneOrMoreAgents" });
       ];
+    held =
+      Some
+        [
+          "@context";
+          "body";
+          "created";
+          "creator";
+          "generator";
+          "id";
+          "modified";
+          "motivation";
+          "target";
+          "type";
+          "wasAttributedTo";
+        ];
   }
 
 let shape_19 () =
@@ -469,6 +488,7 @@ let shape_19 () =
         ("annotation", { any with reference = Some "Annotation" });
         ("contentChecksum", { any with kinds = Some [ String ] });
       ];
+    held = Some [ "annotation"; "contentChecksum" ];
   }
 
 let shape_20 () =
@@ -515,6 +535,7 @@ let shape_22 () =
             items = Some { any with reference = Some "BodyOperation" };
           } );
       ];
+    held = Some [ "annotationId"; "operations" ];
   }
 
 let shape_23 () =
@@ -535,6 +556,7 @@ let shape_24 () =
     kinds = Some [ Object ];
     required = [ "annotationId" ];
     members = [ ("annotationId", { any with reference = Some "AnnotationId" }) ];
+    held = Some [ "annotationId" ];
   }
 
 let shape_25 () =
@@ -568,6 +590,7 @@ let shape_26 () =
             enum = Some [ `Stringlit "\"SpecificResource\"" ];
           } );
       ];
+    held = Some [ "selector"; "source"; "type" ];
   }
 
 let shape_27 () =
@@ -731,6 +754,7 @@ let shape_30 () =
             maximum = Some "9007199254740991";
           } );
       ];
+    held = Some [ "events"; "lastSequence" ];
   }
 
 let shape_31 () =
@@ -767,6 +791,7 @@ let shape_31 () =
             enum = Some [ `Stringlit "\"ok\"" ];
           } );
       ];
+    held = Some [ "actors"; "status" ];
   }
 
 let shape_32 () =
@@ -860,6 +885,7 @@ let shape_35 () =
           kinds = Some [ Object ];
           required = [ "agent" ];
           members = [ ("agent", { any with reference = Some "Agent" }) ];
+          held = Some [ "agent" ];
         };
       ];
   }
@@ -930,6 +956,7 @@ let shape_40 () =
         ("annotationId", { any with reference = Some "AnnotationId" });
         ("resourceId", { any with reference = Some "ResourceId" });
       ];
+    held = Some [ "annotationId"; "resourceId" ];
   }
 
 let shape_41 () =
@@ -950,6 +977,7 @@ let shape_41 () =
               ];
           } );
       ];
+    held = Some [ "annotationId" ];
   }
 
 let shape_42 () =
@@ -958,6 +986,7 @@ let shape_42 () =
     kinds = Some [ Object ];
     required = [ "annotationId" ];
     members = [ ("annotationId", { any with reference = Some "AnnotationId" }) ];
+    held = Some [ "annotationId" ];
   }
 
 let shape_43 () =
@@ -1053,6 +1082,7 @@ let shape_45 () =
                 ];
           } );
       ];
+    held = Some [ "item"; "newItem"; "oldItem"; "op" ];
   }
 
 let shape_46 () = { any with kinds = Some [ Object ] }
@@ -1074,6 +1104,7 @@ let shape_47 () =
           } );
         ("resourceId", { any with reference = Some "ResourceId" });
       ];
+    held = Some [ "annotationId"; "defaultTitle"; "entityTypes"; "resourceId" ];
   }
 
 let shape_48 () =
@@ -1093,6 +1124,7 @@ let shape_48 () =
           } );
         ("resourceId", { any with reference = Some "ResourceId" });
       ];
+    held = Some [ "_userId"; "annotationId"; "operations"; "resourceId" ];
   }
 
 let shape_49 () =
@@ -1122,6 +1154,7 @@ let shape_50 () =
             enum = Some [ `Stringlit "\"add\"" ];
           } );
       ];
+    held = Some [ "item"; "op" ];
   }
 
 let shape_51 () =
@@ -1139,6 +1172,7 @@ let shape_51 () =
             enum = Some [ `Stringlit "\"remove\"" ];
           } );
       ];
+    held = Some [ "item"; "op" ];
   }
 
 let shape_52 () =
@@ -1157,6 +1191,7 @@ let shape_52 () =
             enum = Some [ `Stringlit "\"replace\"" ];
           } );
       ];
+    held = Some [ "newItem"; "oldItem"; "op" ];
   }
 
 let shape_53 () =
@@ -1192,6 +1227,7 @@ let shape_54 () =
         ("annotationId", { any with reference = Some "AnnotationId" });
         ("resourceId", { any with reference = Some "ResourceId" });
       ];
+    held = Some [ "annotationId"; "resourceId" ];
   }
 
 let shape_55 () =
@@ -1204,6 +1240,7 @@ let shape_55 () =
         ( "response",
           { any with reference = Some "GetAnnotationHistoryResponse" } );
       ];
+    held = Some [ "response" ];
   }
 
 let shape_56 () =
@@ -1216,6 +1253,7 @@ let shape_56 () =
         ("annotationId", { any with reference = Some "AnnotationId" });
         ("resourceId", { any with reference = Some "ResourceId" });
       ];
+    held = Some [ "annotationId"; "resourceId" ];
   }
 
 let shape_57 () =
@@ -1225,6 +1263,7 @@ let shape_57 () =
     required = [ "response" ];
     members =
       [ ("response", { any with reference = Some "GetAnnotationResponse" }) ];
+    held = Some [ "response" ];
   }
 
 let shape_58 () =
@@ -1237,6 +1276,7 @@ let shape_58 () =
         ("anchorRect", { any with reference = Some "AnchorRect" });
         ("annotationId", { any with reference = Some "AnnotationId" });
       ];
+    held = Some [ "anchorRect"; "annotationId" ];
   }
 
 let shape_59 () =
@@ -1251,6 +1291,7 @@ let shape_59 () =
           kinds = Some [ Object ];
           required = [ "path" ];
           members = [ ("path", { any with kinds = Some [ String ] }) ];
+          held = Some [ "path" ];
         };
       ];
   }
@@ -1276,6 +1317,7 @@ let shape_60 () =
                 ];
           } );
       ];
+    held = Some [ "path"; "sort" ];
   }
 
 let shape_61 () =
@@ -1288,6 +1330,7 @@ let shape_61 () =
         ( "response",
           { any with reference = Some "BrowseDirectoryResultResponse" } );
       ];
+    held = Some [ "response" ];
   }
 
 let shape_62 () =
@@ -1331,8 +1374,10 @@ let shape_64 () =
                     items = Some { any with reference = Some "EngineEntry" };
                   } );
               ];
+            held = Some [ "engines" ];
           } );
       ];
+    held = Some [ "response" ];
   }
 
 let shape_65 () =
@@ -1341,6 +1386,7 @@ let shape_65 () =
     kinds = Some [ Object ];
     required = [ "entityType" ];
     members = [ ("entityType", { any with kinds = Some [ String ] }) ];
+    held = Some [ "entityType" ];
   }
 
 let shape_66 () = { any with kinds = Some [ Object ] }
@@ -1352,6 +1398,7 @@ let shape_67 () =
     required = [ "response" ];
     members =
       [ ("response", { any with reference = Some "GetEntityTypesResponse" }) ];
+    held = Some [ "response" ];
   }
 
 let shape_68 () =
@@ -1372,6 +1419,7 @@ let shape_68 () =
         ("type", { any with kinds = Some [ String ] });
         ("userId", { any with reference = Some "UserId" });
       ];
+    held = Some [ "limit"; "resourceId"; "type"; "userId" ];
   }
 
 let shape_69 () =
@@ -1381,6 +1429,7 @@ let shape_69 () =
     required = [ "response" ];
     members =
       [ ("response", { any with reference = Some "GetEventsResponse" }) ];
+    held = Some [ "response" ];
   }
 
 let shape_70 () =
@@ -1393,6 +1442,7 @@ let shape_70 () =
         ("resourceId", { any with reference = Some "ResourceId" });
         ("url", { any with kinds = Some [ String ] });
       ];
+    held = Some [ "resourceId"; "url" ];
   }
 
 let shape_71 () = { any with kinds = Some [ Object ] }
@@ -1403,6 +1453,7 @@ let shape_72 () =
     kinds = Some [ Object ];
     required = [ "response" ];
     members = [ ("response", { any with reference = Some "KbDescription" }) ];
+    held = Some [ "response" ];
   }
 
 let shape_73 () =
@@ -1415,6 +1466,7 @@ let shape_73 () =
         ("href", { any with kinds = Some [ String ] });
         ("label", { any with kinds = Some [ String ] });
       ];
+    held = Some [ "href"; "label" ];
   }
 
 let shape_74 () =
@@ -1429,6 +1481,7 @@ let shape_74 () =
         ("panel", { any with kinds = Some [ String ] });
         ("scrollToAnnotationId", { any with reference = Some "AnnotationId" });
       ];
+    held = Some [ "anchorRect"; "motivation"; "panel"; "scrollToAnnotationId" ];
   }
 
 let shape_75 () =
@@ -1437,6 +1490,7 @@ let shape_75 () =
     kinds = Some [ Object ];
     required = [ "panel" ];
     members = [ ("panel", { any with kinds = Some [ String ] }) ];
+    held = Some [ "panel" ];
   }
 
 let shape_76 () =
@@ -1482,6 +1536,7 @@ let shape_77 () =
             closed = Some [ "profiles" ];
           } );
       ];
+    held = Some [ "response" ];
   }
 
 let shape_78 () =
@@ -1490,6 +1545,7 @@ let shape_78 () =
     kinds = Some [ Object ];
     required = [ "resourceId" ];
     members = [ ("resourceId", { any with reference = Some "ResourceId" }) ];
+    held = Some [ "resourceId" ];
   }
 
 let shape_79 () =
@@ -1498,6 +1554,7 @@ let shape_79 () =
     kinds = Some [ Object ];
     required = [ "resourceId" ];
     members = [ ("resourceId", { any with reference = Some "ResourceId" }) ];
+    held = Some [ "resourceId" ];
   }
 
 let shape_80 () =
@@ -1522,6 +1579,7 @@ let shape_80 () =
             maximum = Some "9007199254740991";
           } );
       ];
+    held = Some [ "newIndex"; "oldIndex" ];
   }
 
 let shape_81 () =
@@ -1530,6 +1588,7 @@ let shape_81 () =
     kinds = Some [ Object ];
     required = [ "resourceId" ];
     members = [ ("resourceId", { any with reference = Some "ResourceId" }) ];
+    held = Some [ "resourceId" ];
   }
 
 let shape_82 () =
@@ -1558,6 +1617,7 @@ let shape_82 () =
             closed = Some [ "lastSequence"; "resource" ];
           } );
       ];
+    held = Some [ "response" ];
   }
 
 let shape_83 () =
@@ -1566,6 +1626,7 @@ let shape_83 () =
     kinds = Some [ Object ];
     required = [ "resourceId" ];
     members = [ ("resourceId", { any with reference = Some "ResourceId" }) ];
+    held = Some [ "resourceId" ];
   }
 
 let shape_84 () =
@@ -1591,6 +1652,7 @@ let shape_84 () =
             maximum = Some "9007199254740991";
           } );
       ];
+    held = Some [ "archived"; "entityType"; "limit"; "offset" ];
   }
 
 let shape_85 () =
@@ -1600,6 +1662,7 @@ let shape_85 () =
     required = [ "response" ];
     members =
       [ ("response", { any with reference = Some "ListResourcesResponse" }) ];
+    held = Some [ "response" ];
   }
 
 let shape_86 () =
@@ -1612,6 +1675,7 @@ let shape_86 () =
         ("path", { any with kinds = Some [ String ] });
         ("reason", { any with kinds = Some [ String ] });
       ];
+    held = Some [ "path"; "reason" ];
   }
 
 let shape_87 () = { any with kinds = Some [ Object ] }
@@ -1623,6 +1687,7 @@ let shape_88 () =
     required = [ "response" ];
     members =
       [ ("response", { any with reference = Some "GetTagSchemasResponse" }) ];
+    held = Some [ "response" ];
   }
 
 let shape_89 () =
@@ -1677,6 +1742,7 @@ let shape_90 () =
             maximum = Some "9007199254740991";
           } );
       ];
+    held = Some [ "subscribers" ];
   }
 
 let shape_91 () =
@@ -1693,6 +1759,7 @@ let shape_91 () =
         ("payload", { any with kinds = Some [ Object ] });
         ("scope", { any with reference = Some "ResourceId" });
       ];
+    held = Some [ "channel"; "clientId"; "correlationId"; "payload"; "scope" ];
   }
 
 let shape_92 () =
@@ -3723,6 +3790,7 @@ let shape_107 () =
             enum = Some [ `Stringlit "\"client_credentials\"" ];
           } );
       ];
+    held = Some [ "client_id"; "client_secret"; "grant_type" ];
   }
 
 let shape_108 () =
@@ -4011,6 +4079,7 @@ let shape_109 () =
         ("resource", { any with reference = Some "ResourceDescriptor" });
         ("token", { any with kinds = Some [ String ] });
       ];
+    held = Some [ "expiresAt"; "resource"; "token" ];
   }
 
 let shape_110 () =
@@ -4083,6 +4152,7 @@ let shape_111 () =
         ("details", { any with kinds = Some [ String ] });
         ("message", { any with kinds = Some [ String ] });
       ];
+    held = Some [ "code"; "details"; "message" ];
   }
 
 let shape_112 () =
@@ -5355,6 +5425,7 @@ let shape_123 () =
                 ("before", { any with kinds = Some [ String ] });
                 ("selected", { any with kinds = Some [ String ] });
               ];
+            held = Some [ "after"; "before"; "selected" ];
           } );
         ( "relevantFields",
           {
@@ -5376,6 +5447,7 @@ let shape_123 () =
           } );
         ("summary", { any with kinds = Some [ String ] });
       ];
+    held = Some [ "context"; "relevantFields"; "summary" ];
   }
 
 let shape_124 () =
@@ -5834,6 +5906,7 @@ let shape_127 () =
         ("motivation", { any with reference = Some "Motivation" });
         ("target", { any with reference = Some "AnnotationTarget" });
       ];
+    held = Some [ "body"; "motivation"; "target" ];
   }
 
 let shape_128 () =
@@ -5857,6 +5930,7 @@ let shape_129 () =
     kinds = Some [ Object ];
     required = [ "resourceId" ];
     members = [ ("resourceId", { any with reference = Some "ResourceId" }) ];
+    held = Some [ "resourceId" ];
   }
 
 let shape_130 () = { any with kinds = Some [ String ]; min_length = Some 1 }
@@ -5985,6 +6059,9 @@ let shape_136 () =
         ("repo", { any with kinds = Some [ String ] });
         ("siteName", { any with kinds = Some [ String ] });
       ];
+    held =
+      Some
+        [ "did"; "host"; "managedBy"; "placement"; "port"; "repo"; "siteName" ];
   }
 
 let shape_137 () =
@@ -6080,6 +6157,7 @@ let shape_140 () =
             maximum = Some "9007199254740991";
           } );
       ];
+    held = Some [ "kbs"; "version" ];
   }
 
 let shape_141 () =
@@ -6417,6 +6495,7 @@ let shape_154 () =
           kinds = Some [ Object ];
           members =
             [ ("annotation", { any with reference = Some "Annotation" }) ];
+          held = Some [ "annotation" ];
         };
       ];
   }
@@ -6427,6 +6506,7 @@ let shape_155 () =
     kinds = Some [ Object ];
     required = [ "entityType" ];
     members = [ ("entityType", { any with kinds = Some [ String ] }) ];
+    held = Some [ "entityType" ];
   }
 
 let shape_156 () =
@@ -6435,6 +6515,7 @@ let shape_156 () =
     kinds = Some [ Object ];
     required = [ "entityType" ];
     members = [ ("entityType", { any with kinds = Some [ String ] }) ];
+    held = Some [ "entityType" ];
   }
 
 let shape_157 () =
@@ -6557,6 +6638,7 @@ let shape_161 () =
         ("error", { any with kinds = Some [ String ] });
         ("hint", { any with kinds = Some [ String ] });
       ];
+    held = Some [ "code"; "details"; "error"; "hint" ];
   }
 
 let shape_162 () =
@@ -7670,6 +7752,7 @@ let shape_163 () =
             maximum = Some "9007199254740991";
           } );
       ];
+    held = Some [ "sequenceNumber" ];
   }
 
 let shape_164 () =
@@ -7721,6 +7804,9 @@ let shape_165 () =
                       };
                 } );
             ];
+          held =
+            Some
+              [ "kind"; "method"; "ocrConfidence"; "pdfClass"; "unreadPages" ];
         };
       ];
   }
@@ -7740,6 +7826,7 @@ let shape_166 () =
             enum = Some [ `Stringlit "\"declined\"" ];
           } );
       ];
+    held = Some [ "declined"; "kind" ];
   }
 
 let shape_167 () =
@@ -7964,6 +8051,7 @@ let shape_175 () =
           } );
         ("value", { any with kinds = Some [ String ] });
       ];
+    held = Some [ "conformsTo"; "type"; "value" ];
   }
 
 let shape_176 () =
@@ -7976,6 +8064,7 @@ let shape_176 () =
         ("_userId", { any with reference = Some "UserId" });
         ("tag", { any with kinds = Some [ String ] });
       ];
+    held = Some [ "_userId"; "tag" ];
   }
 
 let shape_177 () =
@@ -7988,6 +8077,7 @@ let shape_177 () =
         ("_userId", { any with reference = Some "UserId" });
         ("schema", { any with reference = Some "TagSchema" });
       ];
+    held = Some [ "_userId"; "schema" ];
   }
 
 let shape_178 () =
@@ -8159,6 +8249,7 @@ let shape_181 () =
         ("annotationId", { any with reference = Some "AnnotationId" });
         ("response", { any with reference = Some "GatheredContext" });
       ];
+    held = Some [ "annotationId"; "response" ];
   }
 
 let shape_182 () =
@@ -8177,6 +8268,8 @@ let shape_182 () =
         ("includeSourceContext", { any with kinds = Some [ Boolean ] });
         ("includeTargetContext", { any with kinds = Some [ Boolean ] });
       ];
+    held =
+      Some [ "contextWindow"; "includeSourceContext"; "includeTargetContext" ];
   }
 
 let shape_183 () =
@@ -8190,6 +8283,7 @@ let shape_183 () =
         ("options", { any with reference = Some "GatherAnnotationOptions" });
         ("resourceId", { any with reference = Some "ResourceId" });
       ];
+    held = Some [ "annotationId"; "options"; "resourceId" ];
   }
 
 let shape_184 () =
@@ -8205,6 +8299,7 @@ let shape_184 () =
           required = [ "annotationId" ];
           members =
             [ ("annotationId", { any with reference = Some "AnnotationId" }) ];
+          held = Some [ "annotationId" ];
         };
       ];
   }
@@ -8219,6 +8314,7 @@ let shape_185 () =
         ("motivation", { any with reference = Some "Motivation" });
         ("resourceId", { any with reference = Some "ResourceId" });
       ];
+    held = Some [ "motivation"; "resourceId" ];
   }
 
 let shape_186 () =
@@ -8228,6 +8324,7 @@ let shape_186 () =
     required = [ "response" ];
     members =
       [ ("response", { any with reference = Some "GetReferencedByResponse" }) ];
+    held = Some [ "response" ];
   }
 
 let shape_187 () =
@@ -8240,6 +8337,7 @@ let shape_187 () =
         ("resourceId", { any with reference = Some "ResourceId" });
         ("response", { any with reference = Some "GatheredContext" });
       ];
+    held = Some [ "resourceId"; "response" ];
   }
 
 let shape_188 () =
@@ -8255,6 +8353,7 @@ let shape_188 () =
           required = [ "resourceId" ];
           members =
             [ ("resourceId", { any with reference = Some "ResourceId" }) ];
+          held = Some [ "resourceId" ];
         };
       ];
   }
@@ -8309,6 +8408,7 @@ let shape_190 () =
         ("options", { any with reference = Some "GatherResourceRequestOptions" });
         ("resourceId", { any with reference = Some "ResourceId" });
       ];
+    held = Some [ "options"; "resourceId" ];
   }
 
 let shape_191 () =
@@ -8341,6 +8441,15 @@ let shape_191 () =
             maximum = Some "200";
           } );
       ];
+    held =
+      Some
+        [
+          "depth";
+          "excludeEntityTypes";
+          "includeContent";
+          "includeSummary";
+          "maxResources";
+        ];
   }
 
 let shape_192 () =
@@ -8353,6 +8462,7 @@ let shape_192 () =
         ("annotationId", { any with reference = Some "AnnotationId" });
         ("resourceId", { any with reference = Some "ResourceId" });
       ];
+    held = Some [ "annotationId"; "resourceId" ];
   }
 
 let shape_193 () =
@@ -8392,6 +8502,7 @@ let shape_193 () =
                               ("before", { any with kinds = Some [ String ] });
                               ("text", { any with kinds = Some [ String ] });
                             ];
+                          held = Some [ "after"; "before"; "text" ];
                         } );
                       ( "sourceResource",
                         { any with reference = Some "ResourceDescriptor" } );
@@ -8405,11 +8516,23 @@ let shape_193 () =
                               ("content", { any with kinds = Some [ String ] });
                               ("summary", { any with kinds = Some [ String ] });
                             ];
+                          held = Some [ "content"; "summary" ];
                         } );
                       ( "targetResource",
                         { any with reference = Some "ResourceDescriptor" } );
                       ("userHint", { any with kinds = Some [ String ] });
                     ];
+                  held =
+                    Some
+                      [
+                        "annotation";
+                        "kind";
+                        "selected";
+                        "sourceResource";
+                        "targetContext";
+                        "targetResource";
+                        "userHint";
+                      ];
                 };
                 {
                   any with
@@ -8432,6 +8555,7 @@ let shape_193 () =
                                     Some { any with kinds = Some [ String ] };
                                 } );
                             ];
+                          held = Some [ "main"; "related" ];
                         } );
                       ( "kind",
                         {
@@ -8449,6 +8573,15 @@ let shape_193 () =
                         } );
                       ("summary", { any with kinds = Some [ String ] });
                     ];
+                  held =
+                    Some
+                      [
+                        "content";
+                        "kind";
+                        "resource";
+                        "suggestedReferences";
+                        "summary";
+                      ];
                 };
               ];
           } );
@@ -8482,6 +8615,14 @@ let shape_193 () =
                 ("language", { any with kinds = Some [ String ] });
                 ("resourceType", { any with kinds = Some [ String ] });
               ];
+            held =
+              Some
+                [
+                  "entityTypeFrequencies";
+                  "entityTypes";
+                  "language";
+                  "resourceType";
+                ];
           } );
         ( "semanticContext",
           {
@@ -8503,8 +8644,18 @@ let shape_193 () =
                     items = Some { any with reference = Some "SemanticMatch" };
                   } );
               ];
+            held = Some [ "excludedEntityTypes"; "similar" ];
           } );
       ];
+    held =
+      Some
+        [
+          "focus";
+          "graph";
+          "inferredRelationshipSummary";
+          "metadata";
+          "semanticContext";
+        ];
   }
 
 let shape_194 () =
@@ -8520,6 +8671,7 @@ let shape_194 () =
           required = [ "context" ];
           members =
             [ ("context", { any with reference = Some "GatheredContext" }) ];
+          held = Some [ "context" ];
         };
       ];
   }
@@ -8555,6 +8707,22 @@ let shape_195 () =
         ("temperature", { any with kinds = Some [ Number ] });
         ("title", { any with kinds = Some [ String ]; min_length = Some 1 });
       ];
+    held =
+      Some
+        [
+          "cite";
+          "entityTypes";
+          "language";
+          "maxTokens";
+          "outputMediaType";
+          "prompt";
+          "sourceLanguage";
+          "storageUri";
+          "structure";
+          "task";
+          "temperature";
+          "title";
+        ];
   }
 
 let shape_196 () =
@@ -8580,6 +8748,7 @@ let shape_196 () =
             maximum = Some "9007199254740991";
           } );
       ];
+    held = Some [ "annotationId"; "events"; "resourceId"; "total" ];
   }
 
 let shape_197 () =
@@ -8611,6 +8780,7 @@ let shape_197 () =
               ];
           } );
       ];
+    held = Some [ "annotation"; "resolvedResource"; "resource" ];
   }
 
 let shape_198 () =
@@ -8635,6 +8805,7 @@ let shape_198 () =
             maximum = Some "9007199254740991";
           } );
       ];
+    held = Some [ "annotations"; "motivation"; "total" ];
   }
 
 let shape_199 () =
@@ -8651,6 +8822,7 @@ let shape_199 () =
             items = Some { any with kinds = Some [ String ] };
           } );
       ];
+    held = Some [ "entityTypes" ];
   }
 
 let shape_200 () =
@@ -8675,6 +8847,7 @@ let shape_200 () =
             maximum = Some "9007199254740991";
           } );
       ];
+    held = Some [ "events"; "resourceId"; "total" ];
   }
 
 let shape_201 () =
@@ -8696,6 +8869,7 @@ let shape_201 () =
                 };
           } );
       ];
+    held = Some [ "referencedBy" ];
   }
 
 let shape_202 () =
@@ -8722,11 +8896,14 @@ let shape_202 () =
                     required = [ "exact" ];
                     members =
                       [ ("exact", { any with kinds = Some [ String ] }) ];
+                    held = Some [ "exact" ];
                   } );
                 ("source", { any with reference = Some "ResourceId" });
               ];
+            held = Some [ "selector"; "source" ];
           } );
       ];
+    held = Some [ "id"; "resourceName"; "target" ];
   }
 
 let shape_203 () =
@@ -8739,6 +8916,7 @@ let shape_203 () =
         ("expiresAt", { any with kinds = Some [ String ] });
         ("sourceResource", { any with reference = Some "ResourceDescriptor" });
       ];
+    held = Some [ "expiresAt"; "sourceResource" ];
   }
 
 let shape_204 () =
@@ -8756,6 +8934,7 @@ let shape_204 () =
           } );
         ("resource", { any with reference = Some "ResourceDescriptor" });
       ];
+    held = Some [ "annotations"; "resource" ];
   }
 
 let shape_205 () =
@@ -8772,6 +8951,7 @@ let shape_205 () =
             items = Some { any with reference = Some "TagSchema" };
           } );
       ];
+    held = Some [ "tagSchemas" ];
   }
 
 let shape_206 () =
@@ -8798,6 +8978,8 @@ let shape_206 () =
             enum = Some [ `Stringlit "\"annotation\"" ];
           } );
       ];
+    held =
+      Some [ "annotation"; "entityTypes"; "id"; "label"; "metadata"; "type" ];
   }
 
 let shape_207 () =
@@ -8840,6 +9022,7 @@ let shape_208 () =
             enum = Some [ `Stringlit "\"resource\"" ];
           } );
       ];
+    held = Some [ "entityTypes"; "id"; "label"; "metadata"; "type" ];
   }
 
 let shape_209 () =
@@ -8854,6 +9037,7 @@ let shape_209 () =
         ("timestamp", { any with kinds = Some [ String ] });
         ("version", { any with kinds = Some [ String ] });
       ];
+    held = Some [ "message"; "status"; "timestamp"; "version" ];
   }
 
 let shape_210 () =
@@ -9031,6 +9215,7 @@ let shape_214 () =
             enum = Some [ `Stringlit "\"http\""; `Stringlit "\"https\"" ];
           } );
       ];
+    held = Some [ "host"; "kind"; "port"; "protocol" ];
   }
 
 let shape_215 () =
@@ -9318,6 +9503,7 @@ let shape_218 () =
                   enum = Some [ `Bool false ];
                 } );
             ];
+          held = Some [ "generatePassword" ];
         };
         {
           any with
@@ -9331,6 +9517,7 @@ let shape_218 () =
                   enum = Some [ `Bool true ];
                 } );
             ];
+          held = Some [ "generatePassword" ];
           not_all = [ [ "password" ] ];
         };
       ];
@@ -9445,6 +9632,7 @@ let shape_224 () =
             maximum = Some "9007199254740991";
           } );
       ];
+    held = Some [ "acceptsTemperature"; "contextTokens"; "maxOutputTokens" ];
   }
 
 let shape_225 () = { any with kinds = Some [ Object ] }
@@ -9470,8 +9658,10 @@ let shape_226 () =
                     items = Some { any with reference = Some "EngineLimits" };
                   } );
               ];
+            held = Some [ "limits" ];
           } );
       ];
+    held = Some [ "response" ];
   }
 
 let shape_227 () =
@@ -9710,6 +9900,9 @@ let shape_232 () =
         ("requester", { any with reference = Some "UserId" });
         ("resourceId", { any with reference = Some "ResourceId" });
       ];
+    held =
+      Some
+        [ "_userId"; "holder"; "jobId"; "jobType"; "requester"; "resourceId" ];
   }
 
 let shape_233 () =
@@ -9725,6 +9918,7 @@ let shape_233 () =
         ("requester", { any with reference = Some "UserId" });
         ("resourceId", { any with reference = Some "ResourceId" });
       ];
+    held = Some [ "holder"; "jobId"; "jobType"; "requester"; "resourceId" ];
   }
 
 let shape_234 () =
@@ -9752,6 +9946,17 @@ let shape_234 () =
             values = Some { any with reference = Some "UnitCursor" };
           } );
       ];
+    held =
+      Some
+        [
+          "_userId";
+          "annotationId";
+          "completedUnits";
+          "jobId";
+          "jobType";
+          "resourceId";
+          "unitCursors";
+        ];
   }
 
 let shape_235 () =
@@ -9760,6 +9965,7 @@ let shape_235 () =
     kinds = Some [ Object ];
     required = [ "jobId" ];
     members = [ ("jobId", { any with reference = Some "JobId" }) ];
+    held = Some [ "jobId" ];
   }
 
 let shape_236 () =
@@ -9768,6 +9974,7 @@ let shape_236 () =
     kinds = Some [ Object ];
     required = [ "cancelled" ];
     members = [ ("cancelled", { any with kinds = Some [ Boolean ] }) ];
+    held = Some [ "cancelled" ];
   }
 
 let shape_237 () =
@@ -9836,6 +10043,7 @@ let shape_239 () =
             values = Some { any with reference = Some "UnitCursor" };
           } );
       ];
+    held = Some [ "_userId"; "completedUnits"; "jobId"; "unitCursors" ];
   }
 
 let shape_240 () =
@@ -9860,6 +10068,7 @@ let shape_240 () =
             items = Some { any with reference = Some "JobFilter" };
           } );
       ];
+    held = Some [ "_roles"; "_userId"; "accepts" ];
   }
 
 let shape_241 () =
@@ -9944,6 +10153,20 @@ let shape_244 () =
             maximum = Some "9007199254740991";
           } );
       ];
+    held =
+      Some
+        [
+          "annotationId";
+          "annotationUri";
+          "attempt";
+          "durability";
+          "foundCount";
+          "jobId";
+          "jobType";
+          "result";
+          "resultResourceId";
+          "totalSteps";
+        ];
   }
 
 let shape_245 () =
@@ -9965,6 +10188,7 @@ let shape_246 () =
     required = [ "response" ];
     members =
       [ ("response", { any with reference = Some "JobCreatedResultResponse" }) ];
+    held = Some [ "response" ];
   }
 
 let shape_247 () =
@@ -9973,6 +10197,7 @@ let shape_247 () =
     kinds = Some [ Object ];
     required = [ "jobId" ];
     members = [ ("jobId", { any with reference = Some "JobId" }) ];
+    held = Some [ "jobId" ];
   }
 
 let shape_248 () =
@@ -10198,6 +10423,22 @@ let shape_251 () =
           } );
         ("willRetry", { any with kinds = Some [ Boolean ] });
       ];
+    held =
+      Some
+        [
+          "_userId";
+          "annotationId";
+          "attempt";
+          "completedUnits";
+          "durability";
+          "error";
+          "failureClass";
+          "jobId";
+          "jobType";
+          "resourceId";
+          "unitCursors";
+          "willRetry";
+        ];
   }
 
 let shape_252 () =
@@ -10255,6 +10496,18 @@ let shape_253 () =
         ("jobType", { any with reference = Some "JobType" });
         ("willRetry", { any with kinds = Some [ Boolean ] });
       ];
+    held =
+      Some
+        [
+          "annotationId";
+          "attempt";
+          "durability";
+          "error";
+          "failureClass";
+          "jobId";
+          "jobType";
+          "willRetry";
+        ];
   }
 
 let shape_254 () =
@@ -10474,9 +10727,15 @@ let shape_261 () =
                                   maximum = Some "9007199254740991";
                                 } );
                             ];
+                          held = Some [ "counted"; "found"; "pieces" ];
                         } );
                       ("value", { any with kinds = Some [ String ] });
                     ];
+                  held =
+                    Some
+                      [
+                        "foundCount"; "persistedCount"; "underReported"; "value";
+                      ];
                 };
           } );
         ( "current",
@@ -10499,6 +10758,7 @@ let shape_261 () =
                   } );
                 ("value", { any with kinds = Some [ String ] });
               ];
+            held = Some [ "kind"; "value" ];
           } );
         ( "entitiesEmitted",
           {
@@ -10557,6 +10817,7 @@ let shape_261 () =
                         } );
                       ("value", { any with kinds = Some [ String ] });
                     ];
+                  held = Some [ "label"; "value" ];
                 };
           } );
         ( "total",
@@ -10567,6 +10828,21 @@ let shape_261 () =
             maximum = Some "9007199254740991";
           } );
       ];
+    held =
+      Some
+        [
+          "annotationId";
+          "completedItems";
+          "current";
+          "entitiesEmitted";
+          "entitiesExpected";
+          "entitiesFound";
+          "message";
+          "percentage";
+          "processed";
+          "requestParams";
+          "total";
+        ];
   }
 
 let shape_262 () =
@@ -10583,6 +10859,7 @@ let shape_262 () =
             enum = Some [ `Stringlit "\"analyzing\"" ];
           } );
       ];
+    held = Some [ "code" ];
   }
 
 let shape_263 () =
@@ -10599,6 +10876,7 @@ let shape_263 () =
             enum = Some [ `Stringlit "\"analyzing-tags\"" ];
           } );
       ];
+    held = Some [ "code" ];
   }
 
 let shape_264 () =
@@ -10623,6 +10901,7 @@ let shape_264 () =
           } );
         ("motivation", { any with reference = Some "Motivation" });
       ];
+    held = Some [ "code"; "count"; "motivation" ];
   }
 
 let shape_265 () =
@@ -10640,6 +10919,7 @@ let shape_265 () =
           } );
         ("truncated", { any with kinds = Some [ Boolean ] });
       ];
+    held = Some [ "code"; "truncated" ];
   }
 
 let shape_266 () =
@@ -10663,6 +10943,7 @@ let shape_266 () =
             maximum = Some "9007199254740991";
           } );
       ];
+    held = Some [ "code"; "count" ];
   }
 
 let shape_267 () =
@@ -10679,6 +10960,7 @@ let shape_267 () =
             enum = Some [ `Stringlit "\"creating-resource\"" ];
           } );
       ];
+    held = Some [ "code" ];
   }
 
 let shape_268 () =
@@ -10702,6 +10984,7 @@ let shape_268 () =
             maximum = Some "9007199254740991";
           } );
       ];
+    held = Some [ "code"; "count" ];
   }
 
 let shape_269 () =
@@ -10719,6 +11002,7 @@ let shape_269 () =
           } );
         ("entityType", { any with kinds = Some [ String ] });
       ];
+    held = Some [ "code"; "entityType" ];
   }
 
 let shape_270 () =
@@ -10735,6 +11019,7 @@ let shape_270 () =
             enum = Some [ `Stringlit "\"generating-resource\"" ];
           } );
       ];
+    held = Some [ "code" ];
   }
 
 let shape_271 () =
@@ -10751,6 +11036,7 @@ let shape_271 () =
             enum = Some [ `Stringlit "\"loading\"" ];
           } );
       ];
+    held = Some [ "code" ];
   }
 
 let shape_272 () =
@@ -10856,6 +11142,18 @@ let shape_276 () =
         ("progress", { any with reference = Some "JobProgress" });
         ("resourceId", { any with reference = Some "ResourceId" });
       ];
+    held =
+      Some
+        [
+          "_userId";
+          "annotationId";
+          "attempt";
+          "jobId";
+          "jobType";
+          "percentage";
+          "progress";
+          "resourceId";
+        ];
   }
 
 let shape_277 () =
@@ -10911,6 +11209,11 @@ let shape_279 () =
         ("jobType", { any with reference = Some "JobType" });
         ("resourceId", { any with reference = Some "ResourceId" });
       ];
+    held =
+      Some
+        [
+          "_userId"; "annotationId"; "attempt"; "jobId"; "jobType"; "resourceId";
+        ];
   }
 
 let shape_280 () =
@@ -10931,6 +11234,7 @@ let shape_280 () =
             maximum = Some "9007199254740991";
           } );
       ];
+    held = Some [ "annotationId"; "jobId"; "jobType"; "totalSteps" ];
   }
 
 let shape_281 () =
@@ -10939,6 +11243,7 @@ let shape_281 () =
     kinds = Some [ Object ];
     required = [ "jobId" ];
     members = [ ("jobId", { any with reference = Some "JobId" }) ];
+    held = Some [ "jobId" ];
   }
 
 let shape_282 () =
@@ -10973,6 +11278,21 @@ let shape_282 () =
         ("type", { any with reference = Some "JobType" });
         ("userId", { any with reference = Some "UserId" });
       ];
+    held =
+      Some
+        [
+          "completedAt";
+          "created";
+          "error";
+          "failureClass";
+          "jobId";
+          "progress";
+          "result";
+          "startedAt";
+          "status";
+          "type";
+          "userId";
+        ];
   }
 
 let shape_283 () =
@@ -10982,6 +11302,7 @@ let shape_283 () =
     required = [ "response" ];
     members =
       [ ("response", { any with reference = Some "JobStatusResponse" }) ];
+    held = Some [ "response" ];
   }
 
 let shape_284 () =
@@ -11024,6 +11345,7 @@ let shape_287 () =
         ("gitBranch", { any with kinds = Some [ String ] });
         ("name", { any with kinds = Some [ String ] });
       ];
+    held = Some [ "domain"; "gitBranch"; "name" ];
   }
 
 let shape_288 () =
@@ -11140,6 +11462,7 @@ let shape_293 () =
         ("at", { any with kinds = Some [ String ] });
         ("gitBranch", { any with kinds = Some [ String ] });
       ];
+    held = Some [ "at"; "gitBranch" ];
   }
 
 let shape_294 () =
@@ -11240,6 +11563,7 @@ let shape_297 () =
         ("id", { any with kinds = Some [ String ] });
         ("label", { any with kinds = Some [ String ] });
       ];
+    held = Some [ "endpoint"; "id"; "label" ];
   }
 
 let shape_298 () =
@@ -11344,6 +11668,11 @@ let shape_300 () =
                       ("target", { any with kinds = Some [ String ] });
                       ("type", { any with kinds = Some [ String ] });
                     ];
+                  held =
+                    Some
+                      [
+                        "bidirectional"; "metadata"; "source"; "target"; "type";
+                      ];
                 };
           } );
         ( "nodes",
@@ -11366,6 +11695,7 @@ let shape_300 () =
           } );
         ("truncated", { any with kinds = Some [ Boolean ] });
       ];
+    held = Some [ "edges"; "nodes"; "truncated" ];
   }
 
 let shape_301 () =
@@ -11902,6 +12232,7 @@ let shape_308 () =
                       ];
                 } );
             ];
+          held = Some [ "code" ];
         };
       ];
   }
@@ -11976,6 +12307,7 @@ let shape_310 () =
             maximum = Some "9007199254740991";
           } );
       ];
+    held = Some [ "limit"; "offset"; "resources"; "total" ];
   }
 
 let shape_311 () =
@@ -11993,6 +12325,7 @@ let shape_311 () =
             enum = Some [ `Stringlit "\"local\"" ];
           } );
       ];
+    held = Some [ "kbId"; "kind" ];
   }
 
 let shape_312 () =
@@ -12148,6 +12481,7 @@ let shape_319 () =
         ("resourceId", { any with reference = Some "ResourceId" });
         ("storageUri", { any with kinds = Some [ String ] });
       ];
+    held = Some [ "_userId"; "keepFile"; "resourceId"; "storageUri" ];
   }
 
 let shape_320 () =
@@ -12173,6 +12507,7 @@ let shape_320 () =
         ("jobId", { any with reference = Some "JobId" });
         ("resourceId", { any with reference = Some "ResourceId" });
       ];
+    held = Some [ "_roles"; "_userId"; "annotations"; "jobId"; "resourceId" ];
   }
 
 let shape_321 () =
@@ -12203,8 +12538,10 @@ let shape_321 () =
                     maximum = Some "9007199254740991";
                   } );
               ];
+            held = Some [ "annotationIds"; "persisted" ];
           } );
       ];
+    held = Some [ "response" ];
   }
 
 let shape_322 () =
@@ -12214,6 +12551,7 @@ let shape_322 () =
     required = [ "response" ];
     members =
       [ ("response", { any with reference = Some "MarkCreateOkResponse" }) ];
+    held = Some [ "response" ];
   }
 
 let shape_323 () =
@@ -12222,6 +12560,7 @@ let shape_323 () =
     kinds = Some [ Object ];
     required = [ "annotationId" ];
     members = [ ("annotationId", { any with reference = Some "AnnotationId" }) ];
+    held = Some [ "annotationId" ];
   }
 
 let shape_324 () =
@@ -12234,6 +12573,7 @@ let shape_324 () =
         ("request", { any with reference = Some "CreateAnnotationRequest" });
         ("resourceId", { any with reference = Some "ResourceId" });
       ];
+    held = Some [ "request"; "resourceId" ];
   }
 
 let shape_325 () =
@@ -12246,6 +12586,7 @@ let shape_325 () =
         ("motivation", { any with reference = Some "Motivation" });
         ("resourceId", { any with reference = Some "ResourceId" });
       ];
+    held = Some [ "motivation"; "resourceId" ];
   }
 
 let shape_326 () =
@@ -12259,6 +12600,7 @@ let shape_326 () =
         ("annotationId", { any with reference = Some "AnnotationId" });
         ("resourceId", { any with reference = Some "ResourceId" });
       ];
+    held = Some [ "_userId"; "annotationId"; "resourceId" ];
   }
 
 let shape_327 () =
@@ -12275,8 +12617,10 @@ let shape_327 () =
             required = [ "annotationId" ];
             members =
               [ ("annotationId", { any with reference = Some "AnnotationId" }) ];
+            held = Some [ "annotationId" ];
           } );
       ];
+    held = Some [ "response" ];
   }
 
 let shape_328 () =
@@ -12305,6 +12649,17 @@ let shape_328 () =
         ("resourceId", { any with reference = Some "ResourceId" });
         ("result", { any with reference = Some "MarkJobResult" });
       ];
+    held =
+      Some
+        [
+          "_userId";
+          "attempt";
+          "durability";
+          "jobId";
+          "jobType";
+          "resourceId";
+          "result";
+        ];
   }
 
 let shape_329 () =
@@ -12469,6 +12824,7 @@ let shape_333 () =
         ("resourceId", { any with reference = Some "ResourceId" });
         ("userId", { any with reference = Some "UserId" });
       ];
+    held = Some [ "jobId"; "jobType"; "params"; "resourceId"; "userId" ];
   }
 
 let shape_334 () =
@@ -12493,6 +12849,7 @@ let shape_335 () =
         ("selector", { any with reference = Some "AnnotationSelector" });
         ("source", { any with reference = Some "ResourceId" });
       ];
+    held = Some [ "motivation"; "selector"; "source" ];
   }
 
 let shape_336 () =
@@ -12507,6 +12864,7 @@ let shape_336 () =
         ("selector", { any with reference = Some "AnnotationSelector" });
         ("source", { any with reference = Some "ResourceId" });
       ];
+    held = Some [ "body"; "motivation"; "selector"; "source" ];
   }
 
 let shape_337 () =
@@ -12520,6 +12878,7 @@ let shape_337 () =
         ("resourceId", { any with reference = Some "ResourceId" });
         ("storageUri", { any with kinds = Some [ String ] });
       ];
+    held = Some [ "_userId"; "resourceId"; "storageUri" ];
   }
 
 let shape_338 () =
@@ -12539,6 +12898,7 @@ let shape_338 () =
           } );
         ("resourceId", { any with reference = Some "ResourceId" });
       ];
+    held = Some [ "_userId"; "annotationId"; "operations"; "resourceId" ];
   }
 
 let shape_339 () =
@@ -12563,6 +12923,9 @@ let shape_339 () =
             items = Some { any with kinds = Some [ String ] };
           } );
       ];
+    held =
+      Some
+        [ "_userId"; "currentEntityTypes"; "resourceId"; "updatedEntityTypes" ];
   }
 
 let shape_340 () =
@@ -12603,6 +12966,7 @@ let shape_341 () =
           } );
         ("search", { any with kinds = Some [ String ] });
       ];
+    held = Some [ "archived"; "entityType"; "limit"; "offset"; "search" ];
   }
 
 let shape_342 () =
@@ -12646,6 +13010,7 @@ let shape_342 () =
             maximum = Some "9007199254740991";
           } );
       ];
+    held = Some [ "limit"; "matchKind"; "offset"; "resources"; "total" ];
   }
 
 let shape_343 () =
@@ -12655,6 +13020,7 @@ let shape_343 () =
     required = [ "response" ];
     members =
       [ ("response", { any with reference = Some "MatchResourcesResponse" }) ];
+    held = Some [ "response" ];
   }
 
 let shape_344 () =
@@ -12670,6 +13036,7 @@ let shape_344 () =
           required = [ "referenceId" ];
           members =
             [ ("referenceId", { any with reference = Some "AnnotationId" }) ];
+          held = Some [ "referenceId" ];
         };
       ];
   }
@@ -12711,6 +13078,11 @@ let shape_346 () =
         ("resourceId", { any with reference = Some "ResourceId" });
         ("useSemanticScoring", { any with kinds = Some [ Boolean ] });
       ];
+    held =
+      Some
+        [
+          "context"; "limit"; "referenceId"; "resourceId"; "useSemanticScoring";
+        ];
   }
 
 let shape_347 () =
@@ -12728,6 +13100,7 @@ let shape_347 () =
             items = Some { any with reference = Some "ScoredResource" };
           } );
       ];
+    held = Some [ "referenceId"; "response" ];
   }
 
 let shape_348 () =
@@ -12736,6 +13109,7 @@ let shape_348 () =
     kinds = Some [ Object ];
     required = [ "resourceId" ];
     members = [ ("resourceId", { any with reference = Some "ResourceId" }) ];
+    held = Some [ "resourceId" ];
   }
 
 let shape_349 () =
@@ -12744,6 +13118,7 @@ let shape_349 () =
     kinds = Some [ Object ];
     required = [ "token" ];
     members = [ ("token", { any with kinds = Some [ String ] }) ];
+    held = Some [ "token" ];
   }
 
 let shape_350 () =
@@ -13207,6 +13582,7 @@ let shape_357 () =
         ("label", { any with kinds = Some [ String ] });
         ("lastRead", { any with reference = Some "KbRead" });
       ];
+    held = Some [ "did"; "endpoint"; "label"; "lastRead" ];
   }
 
 let shape_358 () =
@@ -13232,6 +13608,7 @@ let shape_358 () =
             maximum = Some "9007199254740991";
           } );
       ];
+    held = Some [ "lowConfidenceWords"; "mean"; "totalWords" ];
   }
 
 let shape_359 () =
@@ -13327,6 +13704,7 @@ let shape_363 () =
           } );
         ("storageUri", { any with kinds = Some [ String ] });
       ];
+    held = Some [ "id"; "mediaType"; "name"; "openedAt"; "order"; "storageUri" ];
   }
 
 let shape_364 () =
@@ -13459,6 +13837,7 @@ let shape_368 () =
         ("x", { any with kinds = Some [ Number ] });
         ("y", { any with kinds = Some [ Number ] });
       ];
+    held = Some [ "end"; "height"; "page"; "start"; "width"; "x"; "y" ];
   }
 
 let shape_369 () =
@@ -13496,6 +13875,9 @@ let shape_370 () =
                 ("revocation", { any with kinds = Some [ String ] });
                 ("token", { any with kinds = Some [ String ] });
               ];
+            held =
+              Some
+                [ "authorization"; "device"; "issuer"; "revocation"; "token" ];
           } );
         ("kbId", { any with kinds = Some [ String ] });
         ("redirectUri", { any with kinds = Some [ String ] });
@@ -13503,6 +13885,18 @@ let shape_370 () =
         ("target", { any with reference = Some "HttpEndpoint" });
         ("verifier", { any with kinds = Some [ String ] });
       ];
+    held =
+      Some
+        [
+          "expectedDid";
+          "expectedName";
+          "issuer";
+          "kbId";
+          "redirectUri";
+          "state";
+          "target";
+          "verifier";
+        ];
   }
 
 let shape_371 () =
@@ -13539,6 +13933,7 @@ let shape_373 () =
         ("_userId", { any with reference = Some "UserId" });
         ("name", { any with kinds = Some [ String ] });
       ];
+    held = Some [ "_userId"; "name" ];
   }
 
 let shape_374 () =
@@ -13547,6 +13942,7 @@ let shape_374 () =
     kinds = Some [ Object ];
     required = [ "name" ];
     members = [ ("name", { any with kinds = Some [ String ] }) ];
+    held = Some [ "name" ];
   }
 
 let shape_375 () =
@@ -14105,6 +14501,7 @@ let shape_387 () =
     required = [ "representation" ];
     members =
       [ ("representation", { any with reference = Some "Representation" }) ];
+    held = Some [ "representation" ];
   }
 
 let shape_388 () =
@@ -14132,6 +14529,7 @@ let shape_388 () =
                       ];
                 } );
             ];
+          held = Some [ "code" ];
         };
       ];
   }
@@ -14142,6 +14540,7 @@ let shape_389 () =
     kinds = Some [ Object ];
     required = [ "checksum" ];
     members = [ ("checksum", { any with kinds = Some [ String ] }) ];
+    held = Some [ "checksum" ];
   }
 
 let shape_390 () =
@@ -14210,6 +14609,7 @@ let shape_393 () =
     any with
     kinds = Some [ Object ];
     members = [ ("reason", { any with kinds = Some [ String ] }) ];
+    held = Some [ "reason" ];
   }
 
 let shape_394 () =
@@ -14241,6 +14641,20 @@ let shape_394 () =
         ("storageUri", { any with kinds = Some [ String ] });
         ("wasAttributedTo", { any with reference = Some "OneOrMoreAgents" });
       ];
+    held =
+      Some
+        [
+          "contentByteSize";
+          "contentChecksum";
+          "creator";
+          "entityTypes";
+          "format";
+          "language";
+          "name";
+          "parentResourceId";
+          "storageUri";
+          "wasAttributedTo";
+        ];
   }
 
 let shape_395 () =
@@ -14276,6 +14690,7 @@ let shape_395 () =
                 ("annotationId", { any with reference = Some "AnnotationId" });
                 ("resourceId", { any with reference = Some "ResourceId" });
               ];
+            held = Some [ "annotationId"; "resourceId" ];
           } );
         ("generationPrompt", { any with kinds = Some [ String ] });
         ("generator", { any with reference = Some "OneOrMoreAgents" });
@@ -14286,6 +14701,24 @@ let shape_395 () =
         ("storageUri", { any with kinds = Some [ String ] });
         ("wasAttributedTo", { any with reference = Some "OneOrMoreAgents" });
       ];
+    held =
+      Some
+        [
+          "contentByteSize";
+          "contentChecksum";
+          "creator";
+          "entityTypes";
+          "format";
+          "generatedFrom";
+          "generationPrompt";
+          "generator";
+          "isDraft";
+          "jobId";
+          "language";
+          "name";
+          "storageUri";
+          "wasAttributedTo";
+        ];
   }
 
 let shape_396 () =
@@ -14433,6 +14866,7 @@ let shape_397 () =
         ("message", { any with kinds = Some [ String ] });
         ("resourceId", { any with reference = Some "ResourceId" });
       ];
+    held = Some [ "message"; "resourceId" ];
   }
 
 let shape_398 () =
@@ -14457,6 +14891,7 @@ let shape_399 () =
         ("fromUri", { any with kinds = Some [ String ] });
         ("toUri", { any with kinds = Some [ String ] });
       ];
+    held = Some [ "fromUri"; "toUri" ];
   }
 
 let shape_400 () =
@@ -14517,6 +14952,7 @@ let shape_403 () =
           } );
         ("contentChecksum", { any with kinds = Some [ String ] });
       ];
+    held = Some [ "contentByteSize"; "contentChecksum" ];
   }
 
 let shape_404 () =
@@ -14541,6 +14977,24 @@ let shape_404 () =
         ("sourceResourceId", { any with reference = Some "ResourceId" });
         ("storageUri", { any with kinds = Some [ String ] });
       ];
+    held =
+      Some
+        [
+          "archiveOriginal";
+          "cloneToken";
+          "entityTypes";
+          "file";
+          "format";
+          "generationPrompt";
+          "generator";
+          "isDraft";
+          "jobId";
+          "language";
+          "name";
+          "sourceAnnotationId";
+          "sourceResourceId";
+          "storageUri";
+        ];
   }
 
 let shape_405 () =
@@ -15266,6 +15720,17 @@ let shape_426 () =
         ("score", { any with kinds = Some [ Number ] });
         ("text", { any with kinds = Some [ String ] });
       ];
+    held =
+      Some
+        [
+          "annotationId";
+          "entityTypes";
+          "machineRead";
+          "resourceId";
+          "resourceName";
+          "score";
+          "text";
+        ];
   }
 
 let shape_427 () =
@@ -15673,6 +16138,7 @@ let shape_443 () =
         ("connectionId", { any with kinds = Some [ String ] });
         ("participant", { any with reference = Some "UserId" });
       ];
+    held = Some [ "connectionId"; "participant" ];
   }
 
 let shape_444 () =
@@ -15685,6 +16151,7 @@ let shape_444 () =
         ("connectionId", { any with kinds = Some [ String ] });
         ("participant", { any with reference = Some "UserId" });
       ];
+    held = Some [ "connectionId"; "participant" ];
   }
 
 let shape_445 () =
@@ -15892,6 +16359,7 @@ let shape_449 () =
             maximum = Some "9007199254740991";
           } );
       ];
+    held = Some [ "hoverDelayMs" ];
   }
 
 let shape_450 () =
@@ -15932,6 +16400,7 @@ let shape_452 () =
     kinds = Some [ Object ];
     required = [ "locale" ];
     members = [ ("locale", { any with kinds = Some [ String ] }) ];
+    held = Some [ "locale" ];
   }
 
 let shape_453 () =
@@ -16004,6 +16473,7 @@ let shape_456 () =
                 ];
           } );
       ];
+    held = Some [ "theme" ];
   }
 
 let shape_457 () =
@@ -16037,6 +16507,18 @@ let shape_458 () =
         ("token", { any with reference = Some "AccessToken" });
         ("tokenEndpoint", { any with kinds = Some [ String ] });
       ];
+    held =
+      Some
+        [
+          "email";
+          "expiresAt";
+          "issuer";
+          "obtainedAt";
+          "refreshToken";
+          "revocationEndpoint";
+          "token";
+          "tokenEndpoint";
+        ];
   }
 
 let shape_459 () =
@@ -16364,6 +16846,7 @@ let shape_462 () =
         ("_userId", { any with reference = Some "UserId" });
         ("resourceId", { any with reference = Some "ResourceId" });
       ];
+    held = Some [ "_userId"; "resourceId" ];
   }
 
 let shape_463 () =
@@ -16397,6 +16880,7 @@ let shape_463 () =
           } );
         ("resourceId", { any with reference = Some "ResourceId" });
       ];
+    held = Some [ "contentChecksum"; "outcome"; "reason"; "resourceId" ];
   }
 
 let shape_464 () =
@@ -16751,6 +17235,7 @@ let shape_468 () =
             enum = Some [ `Stringlit "\"SpecificResource\"" ];
           } );
       ];
+    held = Some [ "purpose"; "source"; "type" ];
   }
 
 let shape_469 () =
@@ -17131,11 +17616,14 @@ let shape_475 () =
                 ("collaboration", { any with kinds = Some [ String ] });
                 ("semanticContent", { any with kinds = Some [ String ] });
               ];
+            held = Some [ "collaboration"; "semanticContent" ];
           } );
         ("message", { any with kinds = Some [ String ] });
         ("status", { any with kinds = Some [ String ] });
         ("version", { any with kinds = Some [ String ] });
       ];
+    held =
+      Some [ "authenticatedAs"; "features"; "message"; "status"; "version" ];
   }
 
 let shape_476 () =
@@ -17211,6 +17699,18 @@ let shape_479 () =
             maximum = Some "9007199254740991";
           } );
       ];
+    held =
+      Some
+        [
+          "id";
+          "metadata";
+          "payload";
+          "resourceId";
+          "timestamp";
+          "type";
+          "userId";
+          "version";
+        ];
   }
 
 let shape_480 () =
@@ -17227,6 +17727,16 @@ let shape_480 () =
         ("revocationEndpoint", { any with kinds = Some [ String ] });
         ("tokenEndpoint", { any with kinds = Some [ String ] });
       ];
+    held =
+      Some
+        [
+          "access";
+          "clientId";
+          "personKey";
+          "refresh";
+          "revocationEndpoint";
+          "tokenEndpoint";
+        ];
   }
 
 let shape_481 () =
@@ -17320,6 +17830,7 @@ let shape_482 () =
           } );
         ("value", { any with kinds = Some [ String ] });
       ];
+    held = Some [ "type"; "value" ];
   }
 
 let shape_483 () =
@@ -17425,6 +17936,7 @@ let shape_486 () =
           } );
         ("name", { any with kinds = Some [ String ] });
       ];
+    held = Some [ "description"; "examples"; "name" ];
   }
 
 let shape_487 () =
@@ -17445,6 +17957,7 @@ let shape_487 () =
             items = Some { any with reference = Some "TagCategory" };
           } );
       ];
+    held = Some [ "description"; "domain"; "id"; "name"; "tags" ];
   }
 
 let shape_488 () =
@@ -17453,6 +17966,7 @@ let shape_488 () =
     kinds = Some [ Object ];
     required = [ "schema" ];
     members = [ ("schema", { any with reference = Some "TagSchema" }) ];
+    held = Some [ "schema" ];
   }
 
 let shape_489 () =
@@ -17570,6 +18084,7 @@ let shape_491 () =
                   enum = Some [ `Stringlit "\"local\"" ];
                 } );
             ];
+          held = Some [ "kind" ];
           not_all = [ [ "repo" ] ];
         };
         {
@@ -17585,6 +18100,7 @@ let shape_491 () =
                   enum = Some [ `Stringlit "\"codespace\"" ];
                 } );
             ];
+          held = Some [ "kind" ];
           not_all = [ [ "root" ] ];
         };
       ];
@@ -17618,6 +18134,7 @@ let shape_492 () =
             enum = Some [ `Stringlit "\"TextPositionSelector\"" ];
           } );
       ];
+    held = Some [ "end"; "start"; "type" ];
   }
 
 let shape_493 () =
@@ -17637,6 +18154,7 @@ let shape_493 () =
             enum = Some [ `Stringlit "\"TextQuoteSelector\"" ];
           } );
       ];
+    held = Some [ "exact"; "prefix"; "suffix"; "type" ];
   }
 
 let shape_494 () =
@@ -17685,6 +18203,7 @@ let shape_495 () =
           } );
         ("value", { any with kinds = Some [ String ] });
       ];
+    held = Some [ "format"; "language"; "purpose"; "type"; "value" ];
   }
 
 let shape_496 () =
@@ -17744,6 +18263,7 @@ let shape_497 () =
             maximum = Some "9007199254740991";
           } );
       ];
+    held = Some [ "emitted"; "errors"; "found"; "next"; "size" ];
   }
 
 let shape_498 () =
@@ -17946,6 +18466,7 @@ let shape_499 () =
           } );
         ("resourceId", { any with reference = Some "ResourceId" });
       ];
+    held = Some [ "operations"; "resourceId" ];
   }
 
 let shape_500 () =
@@ -18100,6 +18621,7 @@ let shape_503 () =
         ("image", { any with kinds = Some [ String; Null ] });
         ("name", { any with kinds = Some [ String; Null ] });
       ];
+    held = Some [ "did"; "domain"; "email"; "image"; "name" ];
   }
 
 let shape_504 () =
@@ -18190,6 +18712,7 @@ let shape_507 () =
             maximum = Some "9007199254740991";
           } );
       ];
+    held = Some [ "resourceId"; "sequenceNumber" ];
   }
 
 let shape_508 () =
@@ -18201,6 +18724,7 @@ let shape_508 () =
         ("_userId", { any with reference = Some "UserId" });
         ("resourceId", { any with reference = Some "ResourceId" });
       ];
+    held = Some [ "_userId"; "resourceId" ];
   }
 
 let shape_509 () =
@@ -18761,6 +19285,18 @@ let shape_521 () =
         ("storageUri", { any with kinds = Some [ String ] });
         ("token", { any with kinds = Some [ String ] });
       ];
+    held =
+      Some
+        [
+          "_userId";
+          "archiveOriginal";
+          "byteSize";
+          "contentChecksum";
+          "format";
+          "name";
+          "storageUri";
+          "token";
+        ];
   }
 
 let shape_522 () =
@@ -18769,6 +19305,7 @@ let shape_522 () =
     kinds = Some [ Object ];
     required = [ "response" ];
     members = [ ("response", { any with reference = Some "YieldedResource" }) ];
+    held = Some [ "response" ];
   }
 
 let shape_523 () =
@@ -18807,6 +19344,19 @@ let shape_523 () =
         ("parentResourceId", { any with reference = Some "ResourceId" });
         ("storageUri", { any with kinds = Some [ String ] });
       ];
+    held =
+      Some
+        [
+          "_userId";
+          "byteSize";
+          "contentChecksum";
+          "entityTypes";
+          "format";
+          "language";
+          "name";
+          "parentResourceId";
+          "storageUri";
+        ];
   }
 
 let shape_524 () =
@@ -18815,6 +19365,7 @@ let shape_524 () =
     kinds = Some [ Object ];
     required = [ "response" ];
     members = [ ("response", { any with reference = Some "YieldedResource" }) ];
+    held = Some [ "response" ];
   }
 
 let shape_525 () =
@@ -18823,6 +19374,7 @@ let shape_525 () =
     kinds = Some [ Object ];
     required = [ "token" ];
     members = [ ("token", { any with kinds = Some [ String ] }) ];
+    held = Some [ "token" ];
   }
 
 let shape_526 () =
@@ -18831,6 +19383,7 @@ let shape_526 () =
     kinds = Some [ Object ];
     required = [ "resourceId" ];
     members = [ ("resourceId", { any with reference = Some "ResourceId" }) ];
+    held = Some [ "resourceId" ];
   }
 
 let shape_527 () =
@@ -18871,6 +19424,7 @@ let shape_527 () =
                 ("annotationId", { any with reference = Some "AnnotationId" });
                 ("resourceId", { any with reference = Some "ResourceId" });
               ];
+            held = Some [ "annotationId"; "resourceId" ];
           } );
         ("generationPrompt", { any with kinds = Some [ String ] });
         ("generator", { any with reference = Some "OneOrMoreAgents" });
@@ -18880,6 +19434,24 @@ let shape_527 () =
         ("name", { any with kinds = Some [ String ] });
         ("storageUri", { any with kinds = Some [ String ] });
       ];
+    held =
+      Some
+        [
+          "_roles";
+          "_userId";
+          "byteSize";
+          "contentChecksum";
+          "entityTypes";
+          "format";
+          "generatedFrom";
+          "generationPrompt";
+          "generator";
+          "isDraft";
+          "jobId";
+          "language";
+          "name";
+          "storageUri";
+        ];
   }
 
 let shape_528 () =
@@ -18888,6 +19460,7 @@ let shape_528 () =
     kinds = Some [ Object ];
     required = [ "response" ];
     members = [ ("response", { any with reference = Some "YieldedResource" }) ];
+    held = Some [ "response" ];
   }
 
 let shape_529 () =
@@ -18917,6 +19490,18 @@ let shape_529 () =
         ("resourceId", { any with reference = Some "ResourceId" });
         ("result", { any with reference = Some "YieldJobResult" });
       ];
+    held =
+      Some
+        [
+          "_userId";
+          "annotationId";
+          "attempt";
+          "durability";
+          "jobId";
+          "jobType";
+          "resourceId";
+          "result";
+        ];
   }
 
 let shape_530 () =
@@ -18993,6 +19578,7 @@ let shape_533 () =
         ("resourceId", { any with reference = Some "ResourceId" });
         ("userId", { any with reference = Some "UserId" });
       ];
+    held = Some [ "jobId"; "jobType"; "params"; "resourceId"; "userId" ];
   }
 
 let shape_534 () =
@@ -19025,6 +19611,9 @@ let shape_535 () =
         ("resourceId", { any with reference = Some "ResourceId" });
         ("storageUri", { any with kinds = Some [ String ] });
       ];
+    held =
+      Some
+        [ "_userId"; "byteSize"; "contentChecksum"; "resourceId"; "storageUri" ];
   }
 
 let shape_536 () =
@@ -19033,6 +19622,7 @@ let shape_536 () =
     kinds = Some [ Object ];
     required = [ "response" ];
     members = [ ("response", { any with reference = Some "YieldedResource" }) ];
+    held = Some [ "response" ];
   }
 
 let shape_537 () =
@@ -19041,6 +19631,7 @@ let shape_537 () =
     kinds = Some [ Object ];
     required = [ "resourceId" ];
     members = [ ("resourceId", { any with reference = Some "ResourceId" }) ];
+    held = Some [ "resourceId" ];
   }
 
 let all =

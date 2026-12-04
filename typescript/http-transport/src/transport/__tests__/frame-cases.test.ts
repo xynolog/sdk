@@ -50,6 +50,7 @@ const REFUSED_KEYS = new Set([
   'member',
   'reason',
   'told',
+  'payload',
   'correlationId',
   'request',
 ]);
@@ -285,14 +286,16 @@ describe('frame-cases.json', () => {
             channel,
             member: stated.member,
             reason: stated.reason,
-            // A line stated as `data` that names its readers holds a number
-            // no double holds, and its refusal carries no payload.
-            ...('data' in stated ? {} : { payload: members?.['payload'] }),
+            ...(stated.payload === 'as it came'
+              ? { payload: members?.['payload'] }
+              : {}),
             ...(carried === undefined ? {} : { correlationId: carried }),
           }),
         );
         expect(told).toEqual([]);
       } else {
+        // The failure report is given no payload.
+        expect(stated.payload).toBe('none');
         expect(before).toEqual([]);
         expect(told).toEqual([
           {

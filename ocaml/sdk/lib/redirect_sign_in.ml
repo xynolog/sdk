@@ -19,6 +19,5 @@ let take storage =
       None);
   Option.bind !held (fun source ->
       let open Option.Syntax in
-      let* _ = Strict_json.parse source |> Result.to_option in
-      Records.Pending_authorization.of_json (Yojson.Safe.from_string source)
-      |> Result.to_option)
+      let* json = Strict_json.read source |> Result.to_option in
+      Records.Pending_authorization.of_json json |> Result.to_option)

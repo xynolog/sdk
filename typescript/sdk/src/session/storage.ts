@@ -27,6 +27,7 @@ import {
   isString,
   jwtPayload,
   refuseNonFinite,
+  secondsClaim,
   sha256,
   uuidV4,
 } from '@xynolog/core';
@@ -40,11 +41,6 @@ import type {
 } from '@xynolog/core';
 import type { SessionStorage } from './session-storage';
 import type { SignInKept } from './sign-in-kept';
-
-/** The two claims scheduling depends on. Absent or unreadable reads as null. */
-function parseJwtClaims(token: string): { exp?: number; iat?: number } | null {
-  return jwtPayload(token) as { exp?: number; iat?: number } | null;
-}
 
 /** A claim the token names as text; null when it names none, or is no JWT. */
 export function textClaim(token: string, name: string): string | null {
@@ -252,7 +248,7 @@ export function keptIn(storage: SessionStorage, kbId: string): SignInKept {
 // ---------- JWT helpers ----------
 
 export function parseJwtExpiry(token: string): Date | null {
-  const exp = parseJwtClaims(token)?.exp;
+  const exp = secondsClaim(token, 'exp');
   return exp ? new Date(exp * 1000) : null;
 }
 

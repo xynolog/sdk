@@ -61,20 +61,21 @@ sign-in can tell a renewal made some other way meanwhile from one it must make.
 
 import asyncio
 import base64
-import binascii
+import sys
 import time
 import uuid
 from collections.abc import Awaitable, Callable, Mapping
 from types import TracebackType
 from typing import Final, Protocol, Self, final, override
 
-from pydantic import JsonValue, TypeAdapter, ValidationError
+from pydantic import JsonValue
 
 from xynolog._kept_for_first_reader import KeptForFirstReader
 from xynolog._reading import Reading
 from xynolog.client import XynologClient
 from xynolog.errors import SessionError, SignInError, TransportError, XynologError
 from xynolog.events import Events
+from xynolog.model import json_value
 from xynolog.retry import REFRESH, RetryFacts, equal_jitter
 from xynolog.state_unit import StateUnit
 from xynolog.timing import MAX_RECONNECT_MS, MIN_REFRESH_DELAY_MS, REFRESH_BEFORE_EXP_MS, TransportTiming
@@ -106,8 +107,6 @@ sign-in that could not be read among it, is a renewal that got no answer.
 type Validate = Callable[[str], Awaitable[UserResponse]]
 """Ask the gateway who a token is. Raises `TransportError` when it refuses, or cannot be asked."""
 
-_CLAIMS: Final = TypeAdapter[dict[str, JsonValue]](dict[str, JsonValue])
-
 
 # ── How a token is held ─────────────────────────────────────────────────
 
@@ -119,15 +118,16 @@ def _claims(token: str) -> Mapping[str, JsonValue] | None:
         return None
     payload = segments[1]
     try:
-        return _CLAIMS.validate_json(base64.b64decode(payload + "=" * (-len(payload) % 4), altchars=b"-_", validate=True))
-    except (binascii.Error, ValidationError):
+        claims = json_value(base64.b64decode(payload + "=" * (-len(payload) % 4), altchars=b"-_", validate=True))
+    except ValueError:
         return None
+    return claims if isinstance(claims, dict) else None
 
 
 def _seconds(claims: Mapping[str, JsonValue], name: str) -> float | None:
-    """A numeric claim, in seconds. Absent, or zero, is none."""
+    """A numeric claim, in seconds. Absent, zero, or past the greatest double, is none."""
     value = claims.get(name)
-    if isinstance(value, bool) or not isinstance(value, int | float) or value == 0:
+    if isinstance(value, bool) or not isinstance(value, int | float) or value == 0 or abs(value) > sys.float_info.max:
         return None
     return value
 

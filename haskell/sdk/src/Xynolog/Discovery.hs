@@ -17,7 +17,7 @@ where
 import Control.Exception (Exception, IOException, catch, displayException, throwIO)
 import Control.Monad (when)
 import Control.Monad.IO.Class (liftIO)
-import Data.Aeson (Value (..), eitherDecodeStrict', parseJSON)
+import Data.Aeson (Value (..), parseJSON)
 import Data.Aeson.KeyMap qualified as KM
 import Data.Aeson.Types (parseEither)
 import Data.List (delete)
@@ -32,6 +32,7 @@ import Streaming (Of, Stream)
 import Streaming.Prelude qualified as Stream
 import System.IO.Error (isDoesNotExistError)
 import Xynolog.Internal.Generated.DiscoveryUrlPath (discoveryUrlPath)
+import Xynolog.Internal.ReadJson (readJson)
 import Xynolog.Internal.Required (faultOf, faultSaid)
 import Xynolog.Types
   ( DiscoveredKB (..),
@@ -62,7 +63,7 @@ data InvalidDiscoveryInterval = InvalidDiscoveryInterval deriving (Eq, Show)
 instance Exception InvalidDiscoveryInterval
 
 parseDiscoveryDocument :: Text -> DiscoveryState
-parseDiscoveryDocument raw = case eitherDecodeStrict' (encodeUtf8 raw) of
+parseDiscoveryDocument raw = case readJson (encodeUtf8 raw) of
   Left diagnostic -> absent DiscoveryAbsentReasonNotJson (Just (T.pack diagnostic))
   Right value@(Object fields) -> case KM.lookup "version" fields of
     Just version@(Number number) -> case floatingOrInteger number :: Either Double Integer of

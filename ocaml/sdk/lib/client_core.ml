@@ -235,17 +235,15 @@ let drive t ?scope channel payload =
   try
     let body = emit t ?scope channel payload in
     let value =
-      match Yojson.Safe.from_string body with
-      | `Assoc fields -> (
+      match Strict_json.read body with
+      | Ok (`Assoc fields) -> (
           match List.assoc_opt "subscribers" fields with
           | Some (`Int count) -> Some count
           | _ -> None)
-      | _ -> None
+      | Ok _ | Error _ -> None
     in
     Ok value
-  with
-  | Http_wire.Failed failure -> Error (Request_outcome.of_http failure)
-  | Yojson.Json_error _ -> Ok None
+  with Http_wire.Failed failure -> Error (Request_outcome.of_http failure)
 
 type 'v query = {
   cache : (Live_query.key, Yojson.Safe.t) Live_query.t;
@@ -282,17 +280,9 @@ let fresh query =
 
 let invalidate query = Live_query.invalidate query.cache query.query_key
 
-let unreadable what =
-  Error
-    {
-      Request_failure.code = `Transport Error_codes.Transport.Error;
-      message = "The reply does not read as " ^ what ^ ".";
-      status = None;
-      cause = None;
-    }
-
 let refused schema (fault : Fault.t) =
-  unreadable (schema ^ ": its member " ^ fault.member ^ " is refused")
+  Request_outcome.unreadable
+    (schema ^ ": its member " ^ fault.member ^ " is refused")
 
 let read descriptor of_model value =
   match
@@ -307,7 +297,10 @@ let read_json schema of_json value =
   | Ok read -> Ok read
   | Error fault -> refused schema fault
 
-let read_text = function `String text -> Ok text | _ -> unreadable "text"
+let read_text = function
+  | `String text -> Ok text
+  | _ -> Request_outcome.unreadable "text"
+
 let read_nothing (_ : Yojson.Safe.t) = Ok ()
 
 let read_list item = function
@@ -317,7 +310,7 @@ let read_list item = function
           Result.bind (item value) (fun read ->
               Result.map (fun rest -> read :: rest) rest))
         values (Ok [])
-  | _ -> unreadable "a list"
+  | _ -> Request_outcome.unreadable "a list"
 
 let read_member name item value = item (Yojson.Safe.Util.member name value)
 
@@ -362,6 +355,6 @@ let content run =
 
 let gateway descriptor of_model reply =
   Result.bind (content reply) (fun body ->
-      match Yojson.Safe.from_string body with
-      | value -> read descriptor of_model value
-      | exception Yojson.Json_error _ -> unreadable (Models.name descriptor))
+      match Strict_json.read body with
+      | Ok value -> read descriptor of_model value
+      | Error _ -> Request_outcome.unreadable (Models.name descriptor))

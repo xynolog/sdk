@@ -23,6 +23,7 @@ import xynolog.types.DiscoveryManaged
 import xynolog.types.DiscoveryRead
 import xynolog.types.DiscoveryState
 import xynolog.types.DiscoveryUnchanged
+import xynolog.types.jsonOf
 import xynolog.types.wireJson
 import java.io.FileNotFoundException
 import java.io.IOException
@@ -71,7 +72,7 @@ public interface DiscoveryTransport {
  */
 public fun parseDiscoveryDocument(text: String): DiscoveryState {
     val parsed = try {
-        wireJson.parseToJsonElement(text)
+        jsonOf(text)
     } catch (notJson: IllegalArgumentException) {
         return DiscoveryAbsent(reason = DiscoveryAbsentReason.NotJson, diagnostic = notJson.message ?: "the document is not JSON")
     }

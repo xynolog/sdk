@@ -48,6 +48,7 @@ import xynolog.types.ProtectedResourceMetadata
 import xynolog.types.ServiceTelemetryLogLinesBusOpsItem
 import xynolog.types.StatusResponse
 import xynolog.types.UserResponse
+import xynolog.types.jsonOf
 import xynolog.types.wireJson
 import xynolog.types.wireText
 import java.io.IOException
@@ -181,7 +182,7 @@ public class HttpTransport @JvmOverloads constructor(
         val text = body.toString(Charsets.UTF_8)
         if (faultIn(BusEmitAccepted.serializer().descriptor, text) != null) return null
         return try {
-            wireJson.decodeFromString(BusEmitAccepted.serializer(), text).subscribers
+            wireJson.decodeFromJsonElement(BusEmitAccepted.serializer(), jsonOf(text)).subscribers
         } catch (_: IllegalArgumentException) {
             null
         }

@@ -39,6 +39,7 @@ let files (spec : Spec.t) (shapes : (string * Required.Shape.shape) list) =
                    required = None;
                    members = [];
                    closed = None;
+                   held = None;
                    items = None;
                    values = None;
                    one_of = [];

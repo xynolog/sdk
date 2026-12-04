@@ -109,6 +109,10 @@ def test_an_entry_keeps_the_time_its_value_was_received(monkeypatch: pytest.Monk
         # Python finds the integer 1 equal to `True`, and holds a bool to be an int: a bool is no number here.
         '{"version": true, "entries": []}',
         '{"version": 1, "entries": [["res-1", {}, true]]}',
+        # A bare NaN or infinity is no JSON (RFC 8259 § 6), wherever the document holds it.
+        '{"version": 1, "entries": [["res-1", {"percentage": NaN}, 1]]}',
+        '{"version": 1, "entries": [["res-1", {"percentage": Infinity}, 1]]}',
+        '{"version": 1, "entries": [["res-1", {"percentage": -Infinity}, 1]]}',
     ],
 )
 def test_a_document_whose_structure_is_not_a_cache_documents_reads_as_nothing_kept(stored: str) -> None:

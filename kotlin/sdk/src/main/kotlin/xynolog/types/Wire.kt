@@ -32,6 +32,29 @@ import kotlin.math.abs
  */
 internal val wireJson: Json = Json { encodeDefaults = false }
 
+/** JSON's number (RFC 8259 § 6). */
+internal val JSON_NUMBER = Regex("-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?")
+
+/**
+ * `text` read as JSON (RFC 8259): every line, response body, stored value
+ * and token's claims the SDK reads is read by it. Text that is no JSON is
+ * refused with a [SerializationException], and so is text holding a bare word
+ * anywhere (`NaN`, `Infinity`, `undefined`), which [wireJson]'s reader takes
+ * for a literal.
+ */
+internal fun jsonOf(text: String): JsonElement {
+    val value = wireJson.parseToJsonElement(text)
+    bareWordIn(value)?.let { throw SerializationException("$it is no JSON") }
+    return value
+}
+
+/** The first literal `value` holds that JSON has none of: one neither `true`, `false`, `null` nor a number. */
+private fun bareWordIn(value: JsonElement): String? = when (value) {
+    is JsonObject -> value.values.firstNotNullOfOrNull(::bareWordIn)
+    is JsonArray -> value.firstNotNullOfOrNull(::bareWordIn)
+    is JsonPrimitive -> value.content.takeUnless { value.isString || value is JsonNull || it == "true" || it == "false" || JSON_NUMBER.matches(it) }
+}
+
 /**
  * The text the SDK writes `value` as, on the wire and off it: [wireJson]'s,
  * with each number in it by [numbered]. A number a payload carries without
