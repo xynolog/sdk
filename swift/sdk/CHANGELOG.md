@@ -28,6 +28,9 @@ the coming release's, and gathers its changes as they land.
   alone), each JSON text whose references name its own `$defs`. The list is
   a static of `McpTool`, as `McpTools` is Protocol's table type.
 - `McpTools` and its parts, the type of Protocol's `mcp/tools.json`.
+- `channelSchemas`: each channel, by its name, and the component schema the
+  gateway validates a payload emitted on it against, `nil` where it validates
+  none, for every channel of Protocol's `bus/registry.json`.
 
 ## 0.8.2
 

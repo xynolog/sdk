@@ -28,6 +28,9 @@ the coming release's, and gathers its changes as they land.
   answers in text alone), each JSON whose references name its own `$defs`.
   The type of Protocol's `mcp/tools.json`, the table they are derived from, is
   `Xynolog.Types.McpTools`.
+- `Xynolog.BusChannels.ChannelSchemas`: each channel, by its name, and the
+  component schema the gateway validates a payload emitted on it against, `null`
+  where it validates none, for every channel of Protocol's `bus/registry.json`.
 
 ### Changed
 

@@ -580,3 +580,8 @@ module Operations : sig
       [ `CommandError ] component )
     operation
 end
+
+val channel_schemas : (string * string option) list
+[@@ocaml.doc
+  "Each channel, by its name, and the component schema the gateway validates a \
+   payload emitted on it against: None where it validates none."]

@@ -108,6 +108,15 @@ let validate_of : R.channels_item -> string option = function
   | Schema { validate; _ } -> validate
   | _ -> None
 
+(* Each channel, by its name, and the component schema the gateway validates a
+   payload emitted on it against: none where it validates none. In the order
+   channelOrder.schemas gives them. *)
+let channel_schemas (reg : R.t) =
+  let validates = List.map (fun c -> (name c, validate_of c)) reg.channels in
+  List.map
+    (fun channel -> (channel, List.assoc channel validates))
+    reg.channel_order.schemas
+
 let indexed list = List.mapi (fun i x -> (i, x)) list
 let components = "components/schemas/"
 

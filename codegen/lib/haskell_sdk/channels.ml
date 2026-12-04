@@ -256,6 +256,28 @@ let channels_file ~banner t ~limits ~reply_names ~failure_names =
            (List.map
               (fun (event, payload) -> H.Tuple [ H.Str event; H.Str payload ])
               (Bus.Registry.persisted_payloads registry)));
+      H.value
+        ~about:
+          [
+            "Each channel, by its name, and the component schema the gateway \
+             validates a payload emitted on it against: Nothing where it \
+             validates none. Not channelSchema, which names the component a \
+             channel's payload is read as.";
+          ]
+        "channelSchemas"
+        (T_list
+           (T_tuple [ t_name "Text"; T_apply ("Maybe", [ t_name "Text" ]) ]))
+        (H.List
+           (List.map
+              (fun (channel, schema) ->
+                H.Tuple
+                  [
+                    H.Str channel;
+                    (match schema with
+                    | Some schema -> H.Apply (H.Name "Just", [ H.Str schema ])
+                    | None -> H.Name "Nothing");
+                  ])
+              (Bus.Registry.channel_schemas registry)));
       dispatch "channelIsScoped"
         (T_fun (any_channel, t_name "Bool"))
         t.channels

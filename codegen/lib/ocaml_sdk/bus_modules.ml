@@ -434,6 +434,18 @@ let files (spec : Spec.t) (bus : Bus.Registry.t) ~shapes =
         O.let_ "bridged_channels"
           (packed "Channel"
              (List.map (fun c -> "Channels." ^ name_of c) bridged));
+        O.let_ "channel_schemas"
+          (O.list
+             (List.map
+                (fun (channel, schema) ->
+                  O.tuple
+                    [
+                      O.string channel;
+                      (match schema with
+                      | Some schema -> O.some (O.string schema)
+                      | None -> O.none);
+                    ])
+                (Bus.Registry.channel_schemas bus.registry)));
       ]
   in
   let registry_mli =
@@ -447,6 +459,15 @@ let files (spec : Spec.t) (bus : Bus.Registry.t) ~shapes =
           (List.map
              (fun ((o : R.operations_item), t) -> O.val_ (name_of o.request) t)
              operations);
+        O.val_
+          ~about:
+            "Each channel, by its name, and the component schema the gateway \
+             validates a payload emitted on it against: None where it \
+             validates none."
+          "channel_schemas"
+          (O.type_ "list"
+             ~args:
+               [ O.type_tuple [ string; O.type_ "option" ~args:[ string ] ] ]);
       ]
   in
   match List.rev !refusals with

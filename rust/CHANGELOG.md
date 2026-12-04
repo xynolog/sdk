@@ -29,6 +29,10 @@ the coming release's, and gathers its changes as they land.
   calls, its read-only and destructive hints, and its input and output schema
   as JSON text.
 - `types::McpTools` and its parts, the type of Protocol's `mcp/tools.json`.
+- `xynolog::channels::CHANNEL_SCHEMAS`: each channel, by its name, and the
+  component schema the gateway validates a payload emitted on it against,
+  `None` where it validates none, for every channel of Protocol's
+  `bus/registry.json`.
 
 ### Changed
 

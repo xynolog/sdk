@@ -349,6 +349,25 @@ let attributes (bus : Registry.t) =
                          None );
                    ])
                bus.attrs)));
+    R.Blank;
+    constant
+      ~doc:
+        [
+          "Each channel, by its name, and the component schema the gateway \
+           validates a payload emitted on it against: none where it validates \
+           none.";
+        ]
+      "CHANNEL_SCHEMAS"
+      (R.Ref
+         ( None,
+           R.Slice
+             (R.Tuple_of [ R.str_ty; R.named ~args:[ R.str_ty ] "Option" ]) ))
+      (R.Ref_of
+         (R.Array
+            (List.map
+               (fun (channel, schema) ->
+                 R.Tuple [ R.Str channel; option (fun s -> R.Str s) schema ])
+               (Registry.channel_schemas bus.registry))));
   ]
 
 let channels (bus : Registry.t) component =

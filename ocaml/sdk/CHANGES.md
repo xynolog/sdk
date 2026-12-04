@@ -27,6 +27,9 @@ the coming release's, and gathers its changes as they land.
   `None` where the tool answers in text alone.
 - `Records.Mcp_tools` and its parts, with `Models.mcp_tools`, the type of
   Protocol's `mcp/tools.json`.
+- `Bus_registry.channel_schemas`: each channel, by its name, and the component
+  schema the gateway validates a payload emitted on it against, `None` where it
+  validates none, for every channel of Protocol's `bus/registry.json`.
 
 ### Changed
 

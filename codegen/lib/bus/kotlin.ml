@@ -191,6 +191,28 @@ let channels_file ~component ~types (bus : Registry.t) =
                      K.Binary (K.Str event, K.To, K.Str payload))
                    (Registry.persisted_payloads reg))))
         "PERSISTED_EVENT_PAYLOADS";
+      K.property
+        ~about:
+          (K.Doc
+             "Each channel, by its name, and the component schema the gateway \
+              validates a payload emitted on it against: null where it \
+              validates none.")
+        ~annotations:[ generated ] ~visibility:K.Public
+        ~type_:
+          (K.Generic ("Map", [ K.Type "String"; K.Nullable (K.Type "String") ]))
+        ~value:
+          (K.Same_line
+             (K.call ~layout:K.Lines (K.Name "mapOf")
+                (List.map
+                   (fun (channel, schema) ->
+                     K.Binary
+                       ( K.Str channel,
+                         K.To,
+                         match schema with
+                         | Some schema -> K.Str schema
+                         | None -> K.Null ))
+                   (Registry.channel_schemas reg))))
+        "CHANNEL_SCHEMAS";
     ]
 
 let operations_file ~types (bus : Registry.t) =

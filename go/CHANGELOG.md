@@ -28,6 +28,9 @@ the coming release's, and gathers its changes as they land.
   client methods it calls, its read-only and destructive hints, and its input
   and output schema as JSON text.
 - `api.McpTools` and its parts, the type of Protocol's `mcp/tools.json`.
+- `bus.ChannelSchemas`: each channel, by its name, and the component schema the
+  gateway validates a payload emitted on it against, `nil` where it validates
+  none, for every channel of Protocol's `bus/registry.json`.
 
 ### Changed
 

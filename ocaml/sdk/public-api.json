@@ -131,8 +131,8 @@
     "lib/bus_log.ml": "09a3e86a52b34d4f8fa44cdc071f11b92e76b505ae9232721ede9fb5b9c3d684",
     "lib/bus_log.mli": "8527628f428f11c13f7b2934b50ff7016328da11bb287544fcb5f7e5967afd8b",
     "lib/bus_log_line.ml": "078da5a8c5db80215221bc6f8c534d91769a07ed745075ab12cad8ad7742ce40",
-    "lib/bus_registry.ml": "896f8c39f619d61aa482c3c048e18f67d2d5124f957873186b312aab6c97040e",
-    "lib/bus_registry.mli": "fa6f32941ffed38f6e99304e28f9ba7497f7506cd207081dd115448178f70b55",
+    "lib/bus_registry.ml": "5864f1d71ea56e20c25e1e2f3f3dacf8f9bdbdf118fba13b807a40d9ca891af8",
+    "lib/bus_registry.mli": "f220df82022102abe8bfbcb624c7479c25df9f3329e6b863439affa953b0793e",
     "lib/bus_reply_bounds.ml": "44055493abf42a27b8303ec8b36335f51107233649caba11f2d4c2bcb3ac8dc9",
     "lib/byte_source.ml": "1a792f21eac43c9c05c48eaf95fdbf5dd06ea3721e92b397ac9bb74a9b868b37",
     "lib/byte_source.mli": "171b890130b6002954d8a743c2d8bf288b4c06fe8d4d3a932e58dff8413fdd48",
@@ -6598,6 +6598,11 @@
       "kind": "value",
       "path": "Xynolog.Bus_registry.Operations.yield_clone_token_requested",
       "declaration": "val yield_clone_token_requested :\n  ([ `YieldCloneTokenRequest ] component,\n   [ `CloneResourceWithTokenResponse ] envelope, [ `CommandError ] component)\n  operation"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Bus_registry.channel_schemas",
+      "declaration": "val channel_schemas : (string * string option) list"
     },
     {
       "kind": "module",
