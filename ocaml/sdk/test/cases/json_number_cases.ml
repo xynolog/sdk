@@ -44,17 +44,19 @@ let table : t =
         number is read as is a JSON number of any spelling. A text that IEEE \
         754's rounding takes past the greatest finite double, to an infinity \
         (`1e400`), is read as no number: the frame that holds it is refused, \
-        as specs/src/bus/frame-cases.json states. A number no double holds \
-        exactly is written as the double nearest it: `9007199254740993` is \
-        written `9007199254740992`. An integer past 2^53 in magnitude is so \
-        written too: no reader holds one exactly that holds a JSON number as a \
-        double, so I-JSON (RFC 7493, its section 2.2) does not count it \
-        interoperable, and an implementation that holds a carried integer \
-        exactly writes the double nearest it. A CASE is the text a member is \
-        `read` as and the text it is `written` as. Each `written` is what \
-        ECMA-262's Number::toString writes for the double `read` is (Node's \
-        JSON.stringify of JSON.parse of `read`), and the cases include RFC \
-        8785's own samples (its Appendix B). NOT HELD. A member of type \
+        as specs/src/bus/frame-cases.json states. A text that rounds below the \
+        least positive double is read as zero, whatever its exponent \
+        (`1e-400`, `1e-9223372036854775809`), and is written `0`. A number no \
+        double holds exactly is written as the double nearest it: \
+        `9007199254740993` is written `9007199254740992`. An integer past 2^53 \
+        in magnitude is so written too: no reader holds one exactly that holds \
+        a JSON number as a double, so I-JSON (RFC 7493, its section 2.2) does \
+        not count it interoperable, and an implementation that holds a carried \
+        integer exactly writes the double nearest it. A CASE is the text a \
+        member is `read` as and the text it is `written` as. Each `written` is \
+        what ECMA-262's Number::toString writes for the double `read` is \
+        (Node's JSON.stringify of JSON.parse of `read`), and the cases include \
+        RFC 8785's own samples (its Appendix B). NOT HELD. A member of type \
         `integer` is held by its schema's bounds, and its value is written as \
         its digits. The local rules of dispatcher/messages.json (minutes) and \
         annotations/pdf-locate-cases.json (a fragment's coordinates) state the \
@@ -403,6 +405,38 @@ let table : t =
                its sign";
             read = "-5e-324";
             written = "-5e-324";
+          }
+           : cases_item);
+         ({
+            why =
+              "a number that rounds below the least positive double is read as \
+               zero, and written as 0";
+            read = "1e-400";
+            written = "0";
+          }
+           : cases_item);
+         ({
+            why =
+              "a negative number that rounds below the least positive double \
+               is read as negative zero, and written as 0";
+            read = "-1e-400";
+            written = "0";
+          }
+           : cases_item);
+         ({
+            why =
+              "a number whose exponent no 64-bit integer holds rounds to zero, \
+               and is written as 0";
+            read = "1e-9223372036854775809";
+            written = "0";
+          }
+           : cases_item);
+         ({
+            why =
+              "zero with an exponent no 64-bit integer holds is zero, and is \
+               written as 0";
+            read = "0e9223372036854775808";
+            written = "0";
           }
            : cases_item);
          ({
