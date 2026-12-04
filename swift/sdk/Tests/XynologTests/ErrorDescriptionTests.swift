@@ -1,0 +1,51 @@
+import Foundation
+import Testing
+
+@testable import Xynolog
+
+/// What Foundation says of each error the SDK throws: its own sentence, never "The operation
+/// couldn't be completed", which it says of an error that is no LocalizedError.
+@Test func eachErrorSaysItsOwnSentenceAsItsLocalizedDescription() {
+  let said: [(any Error, String)] = [
+    (TransportError(.error, "The gateway closed the stream"), "The gateway closed the stream"),
+    (BusRequestError(.busTimeout, "No answer in 30000 ms"), "No answer in 30000 ms"),
+    (
+      SignInError(.exchange, "The issuer refused the refresh grant (HTTP 400)", status: 400),
+      "The issuer refused the refresh grant (HTTP 400)"
+    ),
+    (
+      SessionError(
+        .sessionAuthFailed, "The gateway did not confirm the credential", kbId: "local:example.org"),
+      "The gateway did not confirm the credential"
+    ),
+    (
+      JobError(
+        reason: .jobFailed, description: "The worker gave up", jobId: nil, failureClass: nil),
+      "The worker gave up"
+    ),
+    (
+      IdentityUnverifiableError(reason: .unreachable, description: "The gateway did not answer"),
+      "The gateway did not answer"
+    ),
+    (
+      UnknownKbError(kbId: "local:example.org"),
+      "The registry holds no knowledge base local:example.org"
+    ),
+    (
+      SpanRefusedError(reason: .exactMismatch, message: "The span is not the text it quotes"),
+      "The span is not the text it quotes"
+    ),
+    (MultipleConsumers(), "An event sequence has one listener: a second iterator is refused."),
+  ]
+  for (error, sentence) in said { #expect(error.localizedDescription == sentence) }
+}
+
+/// An identifier's refusal, worded as the TypeScript and Python SDKs word it.
+@Test func anInvalidIdentifierSaysTheValueKindAndPattern() {
+  #expect {
+    _ = try ResourceId("not an id")
+  } throws: { error in
+    error.localizedDescription
+      == #""not an id" is not a ResourceId: it does not match ^[A-Za-z0-9_-]{1,128}$"#
+  }
+}
