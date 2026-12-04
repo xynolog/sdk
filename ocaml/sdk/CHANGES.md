@@ -175,7 +175,7 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
-- **Breaking:** Protocol 9848eb0 (protocol#170): a typed read reads past a
+- **Breaking:** Protocol 716b8d1 (protocol#170): a typed read reads past a
   member an object's schema does not name, where the schema names members and
   says nothing of others (states no `additionalProperties`), at any depth, in
   each part of an `allOf` and in the branch of a union the value is: the
@@ -185,7 +185,7 @@ the coming release's, and gathers its changes as they land.
   schema or a part of it allows other members (`additionalProperties` true, or
   a schema) keeps them, as `ScoredResource` keeps every member
   `ResourceDescriptor` allows. The table states the names as `held`.
-- **Breaking:** Protocol 9848eb0 (protocol#170): every JSON text the SDK
+- **Breaking:** Protocol 716b8d1 (protocol#170): every JSON text the SDK
   receives, stores or finds in a token's claims is read by one reader,
   `Json.read`, which refuses a bare `NaN`, `Infinity` or `-Infinity`
   as it refuses any other text that is no JSON. Yojson's reader took each for

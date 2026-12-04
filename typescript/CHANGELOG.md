@@ -185,7 +185,7 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
-- **Breaking:** Protocol 9848eb0 (protocol#170): a typed read reads past a
+- **Breaking:** Protocol 716b8d1 (protocol#170): a typed read reads past a
   member an object's schema does not name, where the schema names members and
   says nothing of others (states no `additionalProperties`), at any depth, in
   each part of an `allOf` and in the branch of a union the value is: what
@@ -928,7 +928,7 @@ W3CTraceContextPropagator())`.
 
 ### Fixed
 
-- Protocol 50a5fab (protocol#170): `parseJwtExpiry` gives null for a token
+- Protocol 716b8d1 (protocol#170): `parseJwtExpiry` gives null for a token
   whose `exp` is past the greatest double (`1e400`), where it gave an invalid
   `Date`, and reads `exp` as `refreshDelayMs` does, by `secondsClaim`, which
   `@xynolog/core` now exports.

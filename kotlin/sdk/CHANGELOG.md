@@ -137,7 +137,7 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
-- **Breaking:** the SDK takes Protocol 9848eb0 (protocol#170). Every line,
+- **Breaking:** the SDK takes Protocol 716b8d1 (protocol#170). Every line,
   response body, stored value and token's claims it reads is read by one
   JSON reader, which refuses text holding a bare word anywhere (`NaN`,
   `Infinity`, `-Infinity`, `undefined`, any other) as no JSON, where

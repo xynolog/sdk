@@ -909,7 +909,7 @@ the coming release's, and gathers its changes as they land.
 
 ### Fixed
 
-- Protocol 9848eb0 (protocol#170): every read of JSON text the SDK receives
+- Protocol 716b8d1 (protocol#170): every read of JSON text the SDK receives
   or keeps (a stream's line, an HTTP answer, a token's claims, a stored
   value, the kept cache's document, the resumption places, the registry's
   documents, a pending sign-in and the sign-in store's `tokens.json`)
@@ -925,7 +925,7 @@ the coming release's, and gathers its changes as they land.
   `1e-9223372036854775809` as 0, where it refused it. The SDK takes aeson
   2.3.3.0, which refuses an exponent no `Int` holds where 2.3.2.0 wrapped
   it.
-- Protocol 50a5fab (protocol#170): `Xynolog.Tokens.tokenExpiry` gives no
+- Protocol 716b8d1 (protocol#170): `Xynolog.Tokens.tokenExpiry` gives no
   expiry for a token whose `exp` is past the greatest double (`1e400`),
   where it gave that number and the token never expired; `refreshDelay`
   schedules nothing for it, and the sign-in store writes no `expiresAt`.

@@ -166,7 +166,7 @@ the coming release's, and gathers its changes as they land.
   `-1e-400`, `2e-324`) is delivered with that zero, `-0` for a negative one.
   JSONDecoder refused the whole line, and the failure report was told it was
   no frame.
-- The SDK takes Protocol 9848eb0 (protocol#170). Every JSON text it reads is
+- The SDK takes Protocol 716b8d1 (protocol#170). Every JSON text it reads is
   read as the stream reads a line: a gateway's or an issuer's response body,
   a stored session, knowledge base, cache or sign-in store, a discovery
   document and a token's claims. A number there that rounds to zero

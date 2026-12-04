@@ -139,7 +139,7 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
-- **Breaking:** Protocol 9848eb0 (protocol#170): every text the SDK reads as
+- **Breaking:** Protocol 716b8d1 (protocol#170): every text the SDK reads as
   JSON is read by one reader, `xynolog.model.json_value`, which refuses a
   bare `NaN`, `Infinity` or `-Infinity` as it refuses any other text that is
   no JSON. The stream's lines were read so already; every other text was
