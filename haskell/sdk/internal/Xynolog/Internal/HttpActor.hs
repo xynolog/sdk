@@ -29,7 +29,6 @@ import Xynolog.Errors
 import Xynolog.Http.Routes
 import Xynolog.Internal.BusLog qualified as BusLog
 import Xynolog.Internal.Http
-import Xynolog.Internal.Required qualified as Required
 import Xynolog.Internal.Sse qualified as SSE
 import Xynolog.Internal.StateValue qualified as State
 import Xynolog.Internal.StreamFrame qualified as StreamFrame
@@ -220,10 +219,7 @@ runActor http = do
         let (next, messages) = SSE.feed parser bytes
         forM_ messages $ \message -> case message of
           SSE.Message event | SSE.eventType event == busEventName -> case StreamFrame.readFrame (SSE.eventData event) of
-            StreamFrame.Rejected issue ->
-              Transport.reportError
-                (input http)
-                (TransportError Code.TransportError ("the stream carried what is not a frame: " <> Required.faultSaid issue) Nothing Nothing)
+            StreamFrame.Rejected issue -> Transport.reportError (input http) (StreamFrame.notAFrame issue)
             StreamFrame.Refused refused -> Transport.receiveRefusal (input http) refused
             StreamFrame.Accepted frame -> do
               let identity = SSE.assignedId event >>= \value -> if Text.null value then Nothing else Just value

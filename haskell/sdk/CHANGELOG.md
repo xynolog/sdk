@@ -851,7 +851,9 @@ the coming release's, and gathers its changes as they land.
   with; a kept cache's save so refused is owed, as any refused save is. A
   number read past the greatest double is read as before, held as read: a
   stored document holding one still loads, and a cache key holding one is
-  still a key.
+  still a key. A text holding one whose exponent no `Int` holds, as
+  `1e9223372036854775808`, is no JSON off the stream, as aeson 2.3.3.0 reads
+  it.
 
 ### Removed
 
@@ -902,6 +904,22 @@ the coming release's, and gathers its changes as they land.
 
 ### Fixed
 
+- Protocol 9848eb0 (protocol#170): every read of JSON text the SDK receives
+  or keeps (a stream's line, an HTTP answer, a token's claims, a stored
+  value, the kept cache's document, the resumption places, the registry's
+  documents, a pending sign-in and the sign-in store's `tokens.json`)
+  decides each number by its whole text before aeson reads it, its exponent
+  never narrowed. A number that rounds below
+  the least positive double is 0, whatever its exponent
+  (`1e-9223372036854775809`, `0e9223372036854775808`). The stream refuses a
+  frame holding a number past the greatest double whose exponent no 64-bit
+  integer holds (`1e9223372036854775808`, `1e18446744073709551617`),
+  `FrameRefusalReasonMalformed` at the member that holds it and with no
+  payload, where aeson 2.3.2.0 wrapped the exponent and the frame was
+  delivered holding 0, 1 or 10; and it delivers a frame holding
+  `1e-9223372036854775809` as 0, where it refused it. The SDK takes aeson
+  2.3.3.0, which refuses an exponent no `Int` holds where 2.3.2.0 wrapped
+  it.
 - `Xynolog.Testing.Transport`'s `FaultyTransport` marks each frame's arrival
   as the HTTP transport does (`bus.recv:{channel}`, in the trace it was sent
   under), and delivers it in that trace or, sent under none, in the one its

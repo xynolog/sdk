@@ -27,6 +27,7 @@ import System.FilePath ((</>))
 import Xynolog.Channels (channelNames)
 import Xynolog.ErrorCodes qualified as Code
 import Xynolog.Errors (TransportError (..))
+import Xynolog.Internal.ReadJson (readJson)
 import Xynolog.Internal.StreamFrame (ReadFrame (..), readFrame)
 import Xynolog.Transport qualified as Transport
 import Xynolog.Types (BusFrame (..), BusFramePayload (..), FrameRefusal (..), FrameRefusalReason (..), JobProgress (..))
@@ -67,8 +68,9 @@ refused what (Right written) = ioError (userError (what ++ " holding 1e400 was w
 -- | @1e400@, a `number` member a caller builds, is refused by the writer;
 -- a frame whose payload carries it is refused by the stream, as one whose
 -- exponent is past any the greatest double reaches is, which is refused
--- without being expanded. A number below the least positive double is a
--- number, and its frame is delivered.
+-- without being expanded, and as the least text past the greatest double
+-- is. A number below the least positive double is a number, and its frame
+-- is delivered.
 pastTheGreatestDouble :: IO ()
 pastTheGreatestDouble = do
   refused
@@ -88,7 +90,7 @@ pastTheGreatestDouble = do
             jobProgressRequestParams = Nothing
           }
     )
-  forM_ ["1e400", "-1e400", "1e1000000000"] $ \number ->
+  forM_ ["1e400", "-1e400", "1e1000000000", "1.7976931348623159e308"] $ \number ->
     case readFrame ("{\"channel\":\"job:report-progress\",\"payload\":" <> carriedOf number <> "}") of
       Refused refusal
         | refusal == FrameRefusal "job:report-progress" "payload.carried" FrameRefusalReasonMalformed Nothing Nothing Nothing -> pure ()
@@ -124,7 +126,7 @@ numberCases root = do
     why <- stated "why" row
     asRead <- stated "read" row
     written <- stated "written" row
-    progress <- either (\problem -> ioError (userError (Text.unpack why ++ ": " ++ problem))) pure (eitherDecodeStrict' (progressOf asRead) :: Either String JobProgress)
+    progress <- either (\problem -> ioError (userError (Text.unpack why ++ ": " ++ problem))) pure (readJson (progressOf asRead) :: Either String JobProgress)
     holds why asRead (wireJson progress) (progressOf written)
     frame <- case readFrame ("{\"channel\":\"job:report-progress\",\"payload\":" <> carriedOf asRead <> "}") of
       Accepted frame -> pure frame

@@ -63,7 +63,7 @@ import Control.Concurrent.STM
 import Control.Exception (SomeAsyncException, SomeException, bracket, bracket_, finally, fromException, mask, onException, throwIO, try)
 import Control.Monad (forM_, unless, void, when)
 import Control.Monad.IO.Class (liftIO)
-import Data.Aeson (FromJSON, Result (..), ToJSON, Value (..), eitherDecodeStrict', fromJSON, toJSON)
+import Data.Aeson (FromJSON, Result (..), ToJSON, Value (..), fromJSON, toJSON)
 import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KM
 import Data.ByteString.Lazy qualified as Lazy
@@ -91,6 +91,7 @@ import Xynolog.Identity qualified as Identity
 import Xynolog.Internal.Broadcast qualified as Broadcast
 import Xynolog.Internal.Kept (personKey)
 import Xynolog.Internal.Lifetime qualified as Lifetime
+import Xynolog.Internal.ReadJson (readJson)
 import Xynolog.Internal.StateValue qualified as State
 import Xynolog.Internal.Stored qualified as Kept
 import Xynolog.Issuer qualified as Issuer
@@ -195,7 +196,7 @@ jsonText :: (ToJSON value) => value -> Either Text Text
 jsonText = fmap (decodeUtf8 . Lazy.toStrict) . wireJson
 
 readJSON :: (FromJSON value) => Maybe Text -> Maybe value
-readJSON = (>>= either (const Nothing) Just . eitherDecodeStrict' . encodeUtf8)
+readJSON = (>>= either (const Nothing) Just . readJson . encodeUtf8)
 
 document :: Maybe Text -> Maybe (KM.KeyMap Value)
 document Nothing = Just KM.empty

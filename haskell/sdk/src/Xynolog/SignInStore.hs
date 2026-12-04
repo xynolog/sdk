@@ -20,7 +20,7 @@ import Control.Concurrent.MVar
 import Control.Exception (IOException, bracketOnError, catch, finally, throwIO)
 import Control.Monad (unless, when)
 import Crypto.Random (getRandomBytes)
-import Data.Aeson (Object, Result (..), Value (..), eitherDecodeStrict', fromJSON, toJSON)
+import Data.Aeson (Object, Result (..), Value (..), fromJSON, toJSON)
 import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KM
 import Data.ByteString qualified as Bytes
@@ -51,6 +51,7 @@ import Xynolog.Internal.Generated.OAuth qualified as OAuth
 import Xynolog.Internal.Generated.SignInStore (signInFileName)
 import Xynolog.Internal.Generated.SignInStore qualified as Policy
 import Xynolog.Internal.NativeStore qualified as Native
+import Xynolog.Internal.ReadJson (readJson)
 import Xynolog.Internal.SignIn qualified as SignIn
 import Xynolog.Retry qualified as Retry
 import Xynolog.Tokens qualified as Tokens
@@ -99,7 +100,7 @@ readDocument store = do
       if isDoesNotExistError failure then pure Nothing else throwIO (failure :: IOException)
   case content of
     Nothing -> pure KM.empty
-    Just bytes -> case eitherDecodeStrict' bytes of
+    Just bytes -> case readJson bytes of
       Right (Object document) -> case storeText (Object document) of
         Right _ -> pure document
         Left refused -> ioError (userError ("The sign-in store is not a JSON document: " <> Text.unpack refused <> "; it was not changed"))
