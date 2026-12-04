@@ -4,7 +4,7 @@ import pytest
 from pydantic import JsonValue, TypeAdapter
 
 from xynolog.identifiers import ResourceId
-from xynolog.model import WireModel
+from xynolog.model import WireModel, json_value
 from xynolog.required import UNDECODED, Bounds, bounds_of, fault_of, read_as, reader_of, said
 from xynolog.types import (
     BrowseProfilesRequest,
@@ -15,6 +15,7 @@ from xynolog.types import (
     GenerationJobParams,
     GenerationJobRequest,
     Inference,
+    JobProgress,
     Metadata,
     RunInstance,
     Target,
@@ -43,6 +44,15 @@ def test_a_text_that_is_no_json_and_a_value_its_decoder_refuses_are_malformed_an
     # The table's fault, where it states one, is the one said, whatever the decoder would have made of it.
     assert read_as(BusPingMessage, b'{"event":"pong","data":""}', _NOTHING_DECODES.validate_python) == malformed("event")
     assert read_as(BusPingMessage, b'{"event":"ping","data":""}', ping) == BusPingMessage(event="ping", data="")
+
+
+@pytest.mark.parametrize("word", ["NaN", "Infinity", "-Infinity"])
+def test_a_text_that_holds_a_bare_nan_or_infinity_is_no_json(word: str) -> None:
+    text = f'{{"percentage":{word}}}'
+    with pytest.raises(ValueError, match="at line 1 column"):
+        json_value(text)
+    assert read_as(JobProgress, text, JobProgress.model_validate) == UNDECODED
+    assert read_as(JobProgress, '{"percentage":0.5}', JobProgress.model_validate) == JobProgress(percentage=0.5)
 
 
 @pytest.mark.parametrize(

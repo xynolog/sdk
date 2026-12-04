@@ -36,12 +36,12 @@ from contextlib import contextmanager, suppress
 from types import MappingProxyType
 from typing import Final, final, override
 
-from pydantic import JsonValue, TypeAdapter, ValidationError
+from pydantic import JsonValue, ValidationError
 
 from xynolog import _owner_only_table
 from xynolog._sign_in_store_names import FILE_NAME, LOCK_NAME, LOCK_OFFSET_HIGH
 from xynolog.errors import SignInError
-from xynolog.model import json_text
+from xynolog.model import json_text, json_value
 from xynolog.oauth_clients import SCRIPT_CLIENT_ID
 from xynolog.required import as_read
 from xynolog.session import SignInKept, text_claim, token_expiry
@@ -49,8 +49,6 @@ from xynolog.sign_in import SignIn
 from xynolog.types import AccessToken, Fault, StoredSession, System
 
 __all__ = ["FILE_NAME", "SignInStore", "state_dir", "this_system"]
-
-_DOCUMENT: Final = TypeAdapter[dict[str, JsonValue]](dict[str, JsonValue])
 
 
 _SYSTEMS: Final[Mapping[str, System]] = MappingProxyType({"darwin": "macos", "win32": "windows"})
@@ -331,9 +329,11 @@ class SignInStore:
         """
         try:
             with open(self._path, "rb") as file:
-                document = _DOCUMENT.validate_json(file.read())
+                document = json_value(file.read())
         except FileNotFoundError:
             return {}
+        if not isinstance(document, dict):
+            raise ValueError(f"{self._path} holds no JSON object")
         json_text(document)
         return document
 

@@ -6,7 +6,8 @@ What the transport delivers, what a typed read of the case's channel is given,
 what the failure report is told, and what becomes of a reply awaited by the
 correlation id a request's case names are each held to the case. A frame
 delivered on a failure's channel is read by type too, and what is read is
-held to the case's `read`. A refused case on a reply's or a failure's
+held to the case's `read`. A refusal holds the payload as the case's frame
+or line states it, or none, as the case's `payload` says. A refused case on a reply's or a failure's
 channel is read by type on it, the channel taken from its frame or its line.
 """
 
@@ -34,6 +35,7 @@ from xynolog.watched import Variable, reached
 type Told = Literal["readers", "failure-report"]
 type Reason = Literal["lacks", "malformed"]
 type Request = Literal["fails", "waits"]
+type Payload = Literal["as it came", "none"]
 
 
 class DeliveredFrame(BaseModel, frozen=True, extra="forbid"):
@@ -55,6 +57,8 @@ class RefusedFrame(BaseModel, frozen=True, extra="forbid"):
     """The way to the member its first fault is at, from the frame: the names of the members it is within, and its own, joined by dots."""
     reason: Reason
     told: Told
+    payload: Payload
+    """Whether its refusal holds the frame's payload as the frame states it, or none."""
     correlation_id: str | None = Field(default=None, alias="correlationId")
     """The correlation id its refusal carries, when it carries one."""
     request: Request | None = None
@@ -70,6 +74,8 @@ class RefusedLine(BaseModel, frozen=True, extra="forbid"):
     member: str
     reason: Reason
     told: Told
+    payload: Payload
+    """Whether its refusal holds the line's payload as the line states it, or none."""
     correlation_id: str | None = Field(default=None, alias="correlationId")
     """The correlation id its refusal carries, when it carries one."""
     request: Request | None = None
@@ -153,9 +159,7 @@ def refusal_of(case: RefusedFrame | RefusedLine) -> FrameRefusal:
         channel=read_on(case),
         member=case.member,
         reason=case.reason,
-        # A frame that carries no payload is refused with none, as is one whose payload is null. A line told to its
-        # readers holds a number no double holds, and its refusal carries no payload.
-        payload=None if isinstance(case, RefusedLine) else members.get("payload"),
+        payload=members.get("payload") if case.payload == "as it came" else None,
         scope=None if scope is None else ResourceId(str(scope)),
         correlation_id=case.correlation_id,
     )
@@ -182,6 +186,12 @@ def test_the_table_has_a_frame_of_each_kind() -> None:
     assert {case.reason for case in REFUSED} == {"lacks", "malformed"}
     assert {case.told for case in REFUSED} == {"readers", "failure-report"}
     assert {case.request for case in REFUSED if case.request is not None} == {"fails", "waits"}
+    assert {case.payload for case in REFUSED} == {"as it came", "none"}
+
+
+def test_a_case_told_to_the_failure_report_has_no_payload() -> None:
+    """The failure report carries no payload, so such a case states none."""
+    assert [case.why for case in REFUSED if case.told == "failure-report" and case.payload != "none"] == []
 
 
 def failure_by_type(bus: Bus, channel: str) -> Typed[CommandError] | Typed[GatherFailed]:

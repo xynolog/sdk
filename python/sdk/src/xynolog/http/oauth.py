@@ -31,6 +31,7 @@ it, for as long as the process lives.
 import asyncio
 import base64
 import secrets
+import sys
 import time
 from collections.abc import Callable, Mapping, Sequence
 from contextlib import AbstractAsyncContextManager, nullcontext
@@ -38,7 +39,7 @@ from typing import Final
 from urllib.parse import parse_qs, urlsplit
 
 import httpx
-from pydantic import JsonValue, TypeAdapter, ValidationError
+from pydantic import JsonValue
 
 from xynolog._digest import base64url_sha256
 from xynolog.error_codes import SignInErrorCode
@@ -47,7 +48,7 @@ from xynolog.http._withheld import why_unanswered
 from xynolog.http.endpoint import gateway_url
 from xynolog.http.transport import HttpTransport
 from xynolog.identity import encode_uri_component
-from xynolog.model import json_text
+from xynolog.model import json_text, json_value
 from xynolog.oauth_clients import BROWSER_CLIENT_ID, SCRIPT_CLIENT_ID, SIGN_IN_SCOPE
 from xynolog.required import read_as
 from xynolog.retry import REFRESH, RetryFacts, retry_with_backoff
@@ -90,8 +91,6 @@ __all__ = [
 
 _DEVICE_GRANT: Final = "urn:ietf:params:oauth:grant-type:device_code"
 
-_OBJECT: Final = TypeAdapter[dict[str, JsonValue]](dict[str, JsonValue])
-
 type Answer = Mapping[str, JsonValue] | None
 """What an issuer answered, when that was a JSON object."""
 
@@ -129,9 +128,10 @@ def _within(timing: TransportTiming) -> asyncio.Timeout:
 def object_in(body: bytes) -> Answer:
     """A body, when it is a JSON object."""
     try:
-        return _OBJECT.validate_json(body)
-    except ValidationError:
+        value = json_value(body)
+    except ValueError:
         return None
+    return value if isinstance(value, dict) else None
 
 
 def text_in(answer: Answer, name: str) -> str | None:
@@ -141,9 +141,10 @@ def text_in(answer: Answer, name: str) -> str | None:
 
 
 def seconds_in(answer: Answer, name: str) -> float | None:
-    """A span of time an answer states in seconds, when it states one that can be waited."""
+    """A span of time an answer states in seconds, when it states one that can be waited: a number from 0 to the greatest double."""
     value = None if answer is None else answer.get(name)
-    if isinstance(value, bool) or not isinstance(value, int | float) or value < 0 or value == float("inf"):
+    # Written so that NaN, which no comparison holds for, is none.
+    if isinstance(value, bool) or not isinstance(value, int | float) or not 0 <= value <= sys.float_info.max:
         return None
     return float(value)
 

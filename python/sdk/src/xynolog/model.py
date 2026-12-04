@@ -1,12 +1,13 @@
-"""The base of every shape the protocol states, and how one is written to the wire."""
+"""The base of every shape the protocol states, how JSON is read, and how a shape is written to the wire."""
 
 import json
 import math
 from typing import final
 
 from pydantic import BaseModel, JsonValue
+from pydantic_core import from_json
 
-__all__ = ["Empty", "Response", "WireModel", "json_text", "number_text", "stated", "written"]
+__all__ = ["Empty", "Response", "WireModel", "json_text", "json_value", "number_text", "stated", "written"]
 
 
 class WireModel(
@@ -80,6 +81,19 @@ def _nearest(value: int) -> float:
         return float(value)
     except OverflowError:
         return math.inf if value > 0 else -math.inf
+
+
+def json_value(text: str | bytes) -> JsonValue:
+    """The value the JSON `text` holds. Raises `ValueError` for text that is no JSON.
+
+    Every text the package reads as JSON is read here: a line of the stream,
+    a body, a stored value, a token's claims. A bare `NaN`, `Infinity` or
+    `-Infinity` is no JSON (RFC 8259 § 6), and is refused as any other text
+    that is no JSON is. A number past the greatest double is read as an
+    infinity.
+    """
+    value: JsonValue = from_json(text, allow_inf_nan=False)
+    return value
 
 
 def json_text(value: JsonValue) -> str:

@@ -91,7 +91,7 @@ from xynolog.event_bus import EventBus
 from xynolog.events import Events
 from xynolog.identifiers import ResourceId
 from xynolog.identity import kb_did
-from xynolog.model import json_text, written
+from xynolog.model import json_text, json_value, written
 from xynolog.required import as_read, fault_of, read_as
 from xynolog.resources import primary_media_type
 from xynolog.session import SignInKept, XynologSession, is_token_expired
@@ -145,8 +145,6 @@ __all__ = [
     "store_session",
     "stored_session",
 ]
-
-_LIST: Final = TypeAdapter[list[JsonValue]](list[JsonValue])
 
 
 # ── What it keeps ───────────────────────────────────────────────────────
@@ -220,8 +218,10 @@ def load_knowledge_bases(storage: SessionStorage) -> list[KnowledgeBase]:
     if stored is None:
         return []
     try:
-        entries = _LIST.validate_json(stored)
-    except ValidationError:
+        entries = json_value(stored)
+    except ValueError:
+        return []
+    if not isinstance(entries, list):
         return []
     kbs: list[KnowledgeBase] = []
     for entry in entries:
@@ -353,8 +353,8 @@ _VIEWED_BY_KB: Final = TypeAdapter[dict[str, ResourceId]](dict[str, ResourceId])
 def _open_by_kb_in(stored: str) -> dict[str, list[OpenResource]] | None:
     """What is stored of each knowledge base's open resources; nothing for what does not read as that."""
     try:
-        kept = _KEPT_BY_KB.validate_json(stored)
-    except ValidationError:
+        kept = _KEPT_BY_KB.validate_python(json_value(stored))
+    except ValueError:
         return None
     if any(fault_of(OpenResource, entry) is not None for entries in kept.values() for entry in entries):
         return None
@@ -367,14 +367,18 @@ def _open_by_kb_of(stored: str | None) -> dict[str, list[OpenResource]]:
     return {} if read is None else read
 
 
+def _viewed_by_kb_in(stored: str) -> dict[str, ResourceId] | None:
+    """What is stored of where the person was in each knowledge base; nothing for what does not read as that."""
+    try:
+        return _VIEWED_BY_KB.validate_python(json_value(stored))
+    except ValueError:
+        return None
+
+
 def _viewed_by_kb_of(stored: str | None) -> dict[str, ResourceId]:
     """What is stored of where the person was in each knowledge base; none for what does not read as that."""
-    if stored is None:
-        return {}
-    try:
-        return _VIEWED_BY_KB.validate_json(stored)
-    except ValidationError:
-        return {}
+    read = None if stored is None else _viewed_by_kb_in(stored)
+    return {} if read is None else read
 
 
 # ── What builds a session ───────────────────────────────────────────────
@@ -1124,7 +1128,10 @@ class XynologBrowser:
                         return
                     self._open_by_kb = open_by_kb
                 else:
-                    self._viewed_by_kb = _VIEWED_BY_KB.validate_json(value)
+                    viewed_by_kb = _viewed_by_kb_in(value)
+                    if viewed_by_kb is None:
+                        return
+                    self._viewed_by_kb = viewed_by_kb
             except ValidationError:
                 return
             self._project()

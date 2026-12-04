@@ -1307,6 +1307,64 @@ def test_what_another_context_opens_or_views_is_shown_and_neither_loses_the_othe
     run(scenario())
 
 
+NO_JSON: Final = ("NaN", "Infinity", "-Infinity")
+"""Bare words JSON has no number for (RFC 8259 § 6): what holds one is no JSON."""
+STORED_KB_A: Final = (
+    '{"id":"kb-a","label":"KB A","did":"did:web:example.org:kb-a",'
+    '"endpoint":{"kind":"http","host":"localhost","port":4000,"protocol":"http"}}'
+)
+OPEN_R1: Final = '{"id":"r1","name":"One","openedAt":1,"order":0}'
+
+
+@pytest.mark.parametrize("word", NO_JSON)
+def test_knowledge_bases_stored_with_a_bare_nan_or_infinity_are_no_json_and_none_is_registered(word: str) -> None:
+    storage = MemoryStorage()
+    storage.set(KNOWLEDGE_BASES_KEY, f"[{STORED_KB_A}]")
+    assert [kb.id for kb in load_knowledge_bases(storage)] == [KB_A]
+    storage.set(KNOWLEDGE_BASES_KEY, f"[{STORED_KB_A},{word}]")
+    assert load_knowledge_bases(storage) == []
+
+
+@pytest.mark.parametrize("word", NO_JSON)
+def test_open_and_viewed_resources_stored_with_a_bare_nan_or_infinity_are_no_json_and_nothing_is_open_or_viewed(word: str) -> None:
+    async def scenario() -> None:
+        world = World().with_(kb_of_a())
+        # A member no open resource names is read past, so it is the word alone that makes this none.
+        world.storage.set(OPEN_RESOURCES_BY_KB_KEY, f'{{"kb-a":[{OPEN_R1.removesuffix("}")},"later":{word}}}]}}')
+        world.storage.set(LAST_VIEWED_RESOURCE_BY_KB_KEY, f'{{"kb-a":"r1","kb-b":{word}}}')
+        async with world.browser() as browser:
+            await live(browser)
+            assert shown(browser) == []
+            assert viewed(browser) is None
+
+    run(scenario())
+
+
+@pytest.mark.parametrize("word", NO_JSON)
+def test_open_and_viewed_resources_written_elsewhere_with_a_bare_nan_or_infinity_leave_what_is_held(word: str) -> None:
+    async def scenario() -> None:
+        world = World().with_(kb_of_a())
+        world.storage.set(OPEN_RESOURCES_BY_KB_KEY, f'{{"kb-a":[{OPEN_R1}]}}')
+        world.storage.set(LAST_VIEWED_RESOURCE_BY_KB_KEY, '{"kb-a":"r1"}')
+        async with world.browser() as browser:
+            await live(browser)
+            elsewhere = world.storage.context()
+            # What another context writes is held.
+            elsewhere.set(OPEN_RESOURCES_BY_KB_KEY, '{"kb-a":[{"id":"r2","name":"Two","openedAt":2,"order":0}]}')
+            elsewhere.set(LAST_VIEWED_RESOURCE_BY_KB_KEY, '{"kb-a":"r2"}')
+            await turns()
+            assert shown(browser) == ["r2"]
+            assert viewed(browser) == "r2"
+
+            elsewhere.set(OPEN_RESOURCES_BY_KB_KEY, f'{{"kb-a":[{{"id":"r3","name":"Three","openedAt":3,"order":0,"later":{word}}}]}}')
+            elsewhere.set(LAST_VIEWED_RESOURCE_BY_KB_KEY, f'{{"kb-a":"r3","kb-b":{word}}}')
+            await turns()
+            assert shown(browser) == ["r2"]
+            assert viewed(browser) == "r2"
+
+    run(scenario())
+
+
 def test_a_change_to_what_is_open_is_made_against_what_the_storage_holds() -> None:
     async def scenario() -> None:
         world = World().with_(kb_of_a())

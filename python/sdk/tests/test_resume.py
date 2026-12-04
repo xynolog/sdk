@@ -102,7 +102,9 @@ def test_a_place_waits_for_the_client_it_is_coupled_to_to_be_at_rest() -> None:
 
 def test_what_is_kept_under_the_key_and_is_not_places_is_nothing_kept() -> None:
     storage = MemoryStorage()
-    for kept in ("not json", "[1, 2]", '{"res-1": 7}', '{"not an id": "p-x-1"}', '{"res-1": "p-1"}'):
+    # A bare NaN or infinity is no JSON (RFC 8259 § 6): the places beside one are not kept either.
+    no_json = tuple(f'{{"res-1": "p-res-1-7", "res-2": {word}}}' for word in ("NaN", "Infinity", "-Infinity"))
+    for kept in ("not json", "[1, 2]", '{"res-1": 7}', '{"not an id": "p-x-1"}', '{"res-1": "p-1"}', *no_json):
         storage.set(KEY, kept)
         assert CoupledBookmarks(storage, KEY).load() == {}, kept
     # A pair that is no place is skipped, and the rest are kept.

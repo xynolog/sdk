@@ -28,9 +28,8 @@ import asyncio
 from collections.abc import AsyncGenerator, Awaitable, Callable, Sequence
 from typing import Final, Protocol, final, get_args, override
 
-from pydantic import JsonValue, TypeAdapter, ValidationError
-
 from xynolog._discovery_url_path import DISCOVERY_URL_PATH
+from xynolog.model import json_value
 from xynolog.required import read_as, said
 from xynolog.timing import DISCOVERY_INTERVAL_MS
 from xynolog.types import (
@@ -68,8 +67,6 @@ def _version() -> int:
 
 _VERSION: Final = _version()
 
-_JSON: Final = TypeAdapter[JsonValue](JsonValue)
-
 
 class DiscoveryTransport(Protocol):
     """Where the document is read from."""
@@ -82,9 +79,9 @@ class DiscoveryTransport(Protocol):
 def parse_discovery_document(text: str) -> DiscoveryState:
     """The document's text as a state. Every reader goes through this."""
     try:
-        parsed = _JSON.validate_json(text)
-    except ValidationError as error:
-        return DiscoveryAbsent(kind="absent", reason="not-json", diagnostic=error.errors()[0]["msg"])
+        parsed = json_value(text)
+    except ValueError as error:
+        return DiscoveryAbsent(kind="absent", reason="not-json", diagnostic=str(error))
     if not isinstance(parsed, dict):
         return DiscoveryAbsent(kind="absent", reason="invalid", diagnostic="document is not an object")
     version = parsed.get("version")

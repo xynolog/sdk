@@ -25,7 +25,7 @@ from typing import TYPE_CHECKING, Final, Protocol, final, override
 from pydantic import JsonValue, TypeAdapter, ValidationError
 
 from xynolog.cache import CachePersister
-from xynolog.model import json_text
+from xynolog.model import json_text, json_value
 from xynolog.required import reader_of
 from xynolog.stored import CACHE_DOCUMENT_VERSION
 from xynolog.timing import MAX_STORED_BYTES_COUNT
@@ -104,9 +104,6 @@ class MemoryStorage(SessionStorage):
         return None
 
 
-_JSON: Final = TypeAdapter[JsonValue](JsonValue)
-
-
 def _whole(number: JsonValue) -> int | None:
     """`number` as the whole number it is, however it is written (`1000`, `1000.0`, `1e3`).
 
@@ -129,8 +126,8 @@ def _entries(raw: str) -> list[tuple[JsonValue, JsonValue, int]] | None:
     Nothing when the document's structure is not `cacheDocument`'s.
     """
     try:
-        document = _JSON.validate_json(raw)
-    except ValidationError:
+        document = json_value(raw)
+    except ValueError:
         return None
     if not isinstance(document, dict):
         return None
