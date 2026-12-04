@@ -50,7 +50,7 @@ public sealed partial class TransportTests
                 if (at.ValueKind != JsonValueKind.String)
                     continue;
                 held++;
-                var text = at.GetString()!;
+                var text = at.GetString() ?? throw new InvalidOperationException(why + ": the code is no text");
                 var isCode = names.Any(name => CodeVocabularies.ByName[name].Contains(text));
                 Assert.True(isCode != (refusedAt == member), why + ": " + text + " is a code of " + string.Join(", ", names) + ": " + isCode);
             }
@@ -69,7 +69,7 @@ public sealed partial class TransportTests
             members.AddRange(properties.EnumerateObject().Select(property => (property.Name, property.Value)));
         return members
             .Where(m => m.Schema.ValueKind == JsonValueKind.Object && m.Schema.TryGetProperty("x-xynolog-codes", out _))
-            .Select(m => (m.Member, m.Schema.GetProperty("x-xynolog-codes").EnumerateArray().Select(name => name.GetString()!).ToArray()))
+            .Select(m => (m.Member, m.Schema.GetProperty("x-xynolog-codes").EnumerateArray().Select(name => name.GetString() ?? throw new InvalidOperationException(schema + " names a vocabulary by no text")).ToArray()))
             .ToList();
     }
 }

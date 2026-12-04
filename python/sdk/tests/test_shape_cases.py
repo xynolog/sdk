@@ -54,7 +54,10 @@ def test_a_value_s_first_fault_is_what_the_table_says(case: Accepted | Refused) 
 
 
 def coded_members(schema_name: str) -> dict[str, list[str]]:
-    """What the schema `schema_name` states is a code (`x-xynolog-codes`): each vocabulary it names, by its member, empty for the value itself."""
+    """What the schema `schema_name` states is a code (`x-xynolog-codes`).
+
+    Each vocabulary it names, by its member, empty for the value itself.
+    """
     (file,) = SPEC.rglob(f"{schema_name}.json")
     schema = read(file)
     properties = schema.get("properties", {})

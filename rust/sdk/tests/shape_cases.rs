@@ -64,13 +64,18 @@ fn coded_members(schema: &str) -> Vec<(String, Vec<String>)> {
     let [file] = found.as_slice() else {
         panic!("the schema {schema} is the file of {} files of specs/src, not one", found.len());
     };
-    let stated: Value = serde_json::from_str(&std::fs::read_to_string(file).expect("the schema is readable"))
-        .expect("the schema is JSON");
+    let stated: Value =
+        serde_json::from_str(&std::fs::read_to_string(file).expect("the schema is readable"))
+            .expect("the schema is JSON");
     let names = |held: &Value| {
         held["x-xynolog-codes"].as_array().map(|names| {
             names
                 .iter()
-                .map(|name| name.as_str().expect("a vocabulary's name is text").to_owned())
+                .map(|name| {
+                    name.as_str()
+                        .expect("a vocabulary's name is text")
+                        .to_owned()
+                })
                 .collect()
         })
     };
@@ -78,7 +83,10 @@ fn coded_members(schema: &str) -> Vec<(String, Vec<String>)> {
     names(&stated)
         .map(|names| (String::new(), names))
         .into_iter()
-        .chain(properties.filter_map(|(member, held)| names(held).map(|names| (member.clone(), names))))
+        .chain(
+            properties
+                .filter_map(|(member, held)| names(held).map(|names| (member.clone(), names))),
+        )
         .collect()
 }
 
@@ -93,18 +101,29 @@ fn shape_cases_of_codes() {
     for case in table["cases"].as_array().expect("the table has cases") {
         let schema = case["schema"].as_str().expect("a case names a schema");
         for (member, names) in coded_members(schema) {
-            let at = if member.is_empty() { &case["value"] } else { &case["value"][&member] };
+            let at = if member.is_empty() {
+                &case["value"]
+            } else {
+                &case["value"][&member]
+            };
             let Some(text) = at.as_str() else { continue };
             held += 1;
             let is_code = names.iter().any(|name| {
                 let (_, codes) = CODE_VOCABULARIES
                     .iter()
                     .find(|(named, _)| *named == name.as_str())
-                    .unwrap_or_else(|| panic!("{schema} names {name}, which CODE_VOCABULARIES lacks"));
+                    .unwrap_or_else(|| {
+                        panic!("{schema} names {name}, which CODE_VOCABULARIES lacks")
+                    });
                 codes.contains(&text)
             });
-            let refused = case["refused"].as_bool() == Some(true) && case["member"] == member.as_str();
-            assert_ne!(is_code, refused, "{}: {text:?} is a code of {names:?}", case["why"]);
+            let refused =
+                case["refused"].as_bool() == Some(true) && case["member"] == member.as_str();
+            assert_ne!(
+                is_code, refused,
+                "{}: {text:?} is a code of {names:?}",
+                case["why"]
+            );
         }
     }
     assert!(held > 0, "no case's schema states x-xynolog-codes");
