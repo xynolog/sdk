@@ -1,7 +1,8 @@
 (* The tables Protocol states for its services ([Roots.service_tables]), as
    the C# SDK carries them (Generated/ServiceTables.g.cs): each table read
    once as the type its own schema is, and each route of the archivist's HTTP
-   surface. The images
+   surface, with how long a caller waits for the Archivist
+   ([Archivist_routes.waits]), a constant of whole seconds each. The images
    restate them by hand; a service written in C# reads them here. *)
 
 module C = Csharp_syntax
@@ -82,6 +83,18 @@ let route { Archivist_routes.method_; path; operation = o } =
                  });
         } )
 
+(* How long a caller waits for the Archivist, beside its routes. *)
+let wait (w : Archivist_routes.wait) =
+  C.Documented
+    ( "`" ^ w.limit ^ "`: " ^ w.about,
+      C.Field
+        {
+          modifiers = [ Public; Const ];
+          type_ = C.T "int";
+          name = Text.pascal w.limit;
+          value = Some (C.Int w.seconds);
+        } )
+
 let static_class name members =
   C.Type
     {
@@ -98,8 +111,8 @@ let static_class name members =
 let file ~root (spec : Spec.t) =
   let tables = Roots.service_tables spec in
   let* routes =
-    match Archivist_routes.all spec with
-    | found -> Ok (List.map route found)
+    match (Archivist_routes.all spec, Archivist_routes.waits spec) with
+    | found, waits -> Ok (List.map route found @ List.map wait waits)
     | exception Definitions.Refused message ->
         Error (refusal "archivist/openapi.json" message)
   in

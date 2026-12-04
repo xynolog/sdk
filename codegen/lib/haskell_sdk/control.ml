@@ -3,7 +3,9 @@
    notification, named for its name in camel case ([identity.users.list] is
    [identityUsersList]). A method is a [ControlMethod params result] and a
    notification a [ControlNotification params], whose type arguments are the
-   types of Xynolog.Types its schemas are. *)
+   types of Xynolog.Types its schemas are, and which states the [$id] of each
+   schema it is read against; and the [$id] of the schema a failed request's
+   error data is read against. *)
 
 module H = Haskell_syntax
 module C = Tables.Control_methods
@@ -16,10 +18,12 @@ let value_name name = String.uncapitalize_ascii (Text.pascal name)
    ControlSender. *)
 let sender from = "ControlSender" ^ Naming.variant (C.control_sender_value from)
 let text = H.T_name "Text"
+let error_data_schema = "controlErrorDataSchema"
 
 let module_ ~banner (t : C.t) =
   let names =
-    List.map (fun (m : C.methods_item) -> value_name m.name) t.methods
+    error_data_schema
+    :: List.map (fun (m : C.methods_item) -> value_name m.name) t.methods
     @ List.map
         (fun (n : C.notifications_item) -> value_name n.name)
         t.notifications
@@ -55,6 +59,8 @@ let module_ ~banner (t : C.t) =
                    H.Name (if m.exclusive then "True" else "False") );
                  ( "controlMethodSends",
                    H.List (List.map (fun s -> H.Str s) m.sends) );
+                 ("controlMethodParamsSchema", H.Str m.params);
+                 ("controlMethodResultSchema", H.Str m.result);
                ] ))
       and notification (n : C.notifications_item) =
         H.value ~about:[ n.docs ] (value_name n.name)
@@ -64,6 +70,7 @@ let module_ ~banner (t : C.t) =
                [
                  ("controlNotificationName", H.Str n.name);
                  ("controlNotificationFrom", H.Name (sender n.from));
+                 ("controlNotificationParamsSchema", H.Str n.params);
                ] ))
       in
       Ok
@@ -86,7 +93,10 @@ let module_ ~banner (t : C.t) =
                   [
                     "A method of the control API: a request whose params are \
                      its type variable params, answered with its type variable \
-                     result.";
+                     result. Its params schema is the $id of the schema a \
+                     request's params are read against, a key of \
+                     Xynolog.SchemaTexts.controlSchemas, and its result schema \
+                     the $id of the schema its result is read against.";
                   ]
                 ~params:[ "params"; "result" ] ~deriving:[ "Eq"; "Show" ]
                 ~constructor:"ControlMethod" "ControlMethod"
@@ -94,19 +104,31 @@ let module_ ~banner (t : C.t) =
                   ("controlMethodName", text);
                   ("controlMethodExclusive", H.T_name "Bool");
                   ("controlMethodSends", H.T_list text);
+                  ("controlMethodParamsSchema", text);
+                  ("controlMethodResultSchema", text);
                 ];
               H.record
                 ~about:
                   [
                     "A notification of the control API, whose params are its \
-                     type variable params.";
+                     type variable params. Its params schema is the $id of the \
+                     schema its params are read against, a key of \
+                     Xynolog.SchemaTexts.controlSchemas.";
                   ]
                 ~params:[ "params" ] ~deriving:[ "Eq"; "Show" ]
                 ~constructor:"ControlNotification" "ControlNotification"
                 [
                   ("controlNotificationName", text);
                   ("controlNotificationFrom", H.T_name "ControlSender");
+                  ("controlNotificationParamsSchema", text);
                 ];
+              H.value
+                ~about:
+                  [
+                    "The $id of the schema a failed request's error data is \
+                     read against.";
+                  ]
+                error_data_schema text (H.Str t.error_data);
             ]
             @ List.map method_ t.methods
             @ List.map notification t.notifications;

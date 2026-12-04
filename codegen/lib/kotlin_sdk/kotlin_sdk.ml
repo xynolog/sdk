@@ -110,7 +110,7 @@ let table ~from_ writer =
 let written ~from_ write =
   match write () with
   | written -> Ok written
-  | exception Names.Refused message ->
+  | exception (Names.Refused message | Definitions.Refused message) ->
       Error [ { Decode.file = from_; pointer = ""; message } ]
 
 let generate (spec : Spec.t) =
@@ -175,8 +175,8 @@ let carried_tables ~root spec =
     (Service_tables.carried spec)
     (Ok [])
 
-(* The Archivist's routes ([Service_tables.archivist_routes]), a file of the
-   services' package. *)
+(* The Archivist's routes and waits ([Service_tables.archivist_routes]), a
+   file of the services' package. *)
 let archivist_routes spec =
   let from_ = "archivist/openapi.json" in
   let* name, decls =

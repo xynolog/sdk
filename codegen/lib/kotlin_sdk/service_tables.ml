@@ -113,7 +113,9 @@ let declarations ~(read : string -> Yojson.Safe.t) c =
 
 (* The Archivist's HTTP operations (protocol/specs/src/archivist/openapi.json),
    which the gateway, the librarian, the smelter and the weaver call: each
-   one's method and path, a [{name}] for each of its parameters. *)
+   one's method and path, a [{name}] for each of its parameters; and beside
+   them, in ArchivistWaits, how long a caller waits for the Archivist
+   ([Archivist_routes.waits]), a constant of whole seconds each. *)
 let archivist_routes (spec : Spec.t) =
   let name = "ArchivistRoute" in
   let operations = Archivist_routes.all spec in
@@ -143,4 +145,16 @@ let archivist_routes (spec : Spec.t) =
                  (Names.variant_of o.operation_id))
              operations)
         K.Enum_class name;
+      K.class_ ~about:(K.Doc "How long a caller waits for the Archivist.")
+        ~annotations:[ generated ] ~visibility:K.Public
+        ~members:
+          (List.map
+             (fun (w : Archivist_routes.wait) ->
+               K.property
+                 ~about:(K.Doc ("`" ^ w.limit ^ "`: " ^ w.about))
+                 ~visibility:K.Public ~const:true ~type_:(K.Type "Long")
+                 ~value:(K.Same_line (K.Int w.seconds))
+                 (Text.upper_snake w.limit))
+             (Archivist_routes.waits spec))
+        K.Object "ArchivistWaits";
     ] )

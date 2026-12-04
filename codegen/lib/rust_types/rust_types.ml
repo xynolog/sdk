@@ -262,8 +262,10 @@ let roles (spec : Spec.t) =
 
 (* The launcher's control API (rust/sdk/src/control.rs), from
    control/methods.json: a marker for each method and each notification,
-   whose associated types are the generated types of what it carries, and the
-   table of each by name. *)
+   whose associated types are the generated types of what it carries, with
+   the [$id] of each schema it is read against, the table of each by name,
+   and the [$id] of the schema a failed request's error data is read
+   against. *)
 module C = Tables.Control_methods
 
 let control_table = "control/methods.json"
@@ -311,6 +313,8 @@ let method_items spec (m : C.methods_item) =
             const "NAME" R.static_str (R.Str m.name);
             const "EXCLUSIVE" (R.named "bool") (R.Bool m.exclusive);
             const "SENDS" static_strs (strings m.sends);
+            const "PARAMS_SCHEMA" R.static_str (R.Str m.params);
+            const "RESULT_SCHEMA" R.static_str (R.Str m.result);
             R.I_type ("Params", carried spec m.params);
             R.I_type ("Result", carried spec m.result);
           ];
@@ -337,6 +341,7 @@ let notification_items spec (n : C.notifications_item) =
           [
             const "NAME" R.static_str (R.Str n.name);
             const "FROM" (R.named "ControlSender") (sender_variant n.from);
+            const "PARAMS_SCHEMA" R.static_str (R.Str n.params);
             R.I_type ("Params", carried spec n.params);
           ];
       };
@@ -372,11 +377,31 @@ let control (spec : Spec.t) =
                   ("name", R.Str m.name);
                   ("exclusive", R.Bool m.exclusive);
                   ("sends", strings m.sends);
+                  ("params_schema", R.Str m.params);
+                  ("result_schema", R.Str m.result);
                 ]);
             R.Blank;
             table "CONTROL_NOTIFICATIONS" t.notifications
               "ControlNotificationRow" (fun (n : C.notifications_item) ->
-                [ ("name", R.Str n.name); ("from", sender_variant n.from) ]);
+                [
+                  ("name", R.Str n.name);
+                  ("from", sender_variant n.from);
+                  ("params_schema", R.Str n.params);
+                ]);
+            R.Blank;
+            R.Const
+              {
+                doc =
+                  [
+                    "The `$id` of the schema a failed request's error data is \
+                     read against.";
+                  ];
+                attrs = [];
+                vis = Pub;
+                name = "CONTROL_ERROR_DATA_SCHEMA";
+                ty = R.str_ty;
+                value = R.Str t.error_data;
+              };
           ]);
   }
 

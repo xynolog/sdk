@@ -108,7 +108,9 @@ let file (m : Model.t) =
 
 (* The Archivist's HTTP operations as the OCaml SDK states them
    (ocaml/sdk/lib/archivist_http.ml): each as its method and its path, whose
-   [{name}]s the caller fills, named for its operationId in snake case. *)
+   [{name}]s the caller fills, named for its operationId in snake case; and
+   how long a caller waits for the Archivist ([Archivist_routes.waits]), a
+   value of whole seconds each, named for its limit in snake case. *)
 let archivist (spec : Spec.t) =
   O.implementation ~path:"ocaml/sdk/lib/archivist_http.ml"
     ~banner:
@@ -120,4 +122,9 @@ let archivist (spec : Spec.t) =
          O.let_
            (operation_name operation.operation_id)
            (O.tuple [ O.string method_; O.string path ]))
-       (Archivist_routes.all spec))
+       (Archivist_routes.all spec)
+    @ List.map
+        (fun (w : Archivist_routes.wait) ->
+          O.let_ (Text.snake w.limit) (O.int w.seconds)
+            ~about:("`" ^ w.limit ^ "`: " ^ w.about))
+        (Archivist_routes.waits spec))

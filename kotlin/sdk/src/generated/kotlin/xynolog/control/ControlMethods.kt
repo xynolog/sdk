@@ -63,6 +63,7 @@ public object ControlMethods {
             "notifications/progress",
             ControlSender.Launcher,
             Progress.serializer(),
+            "https://xynolog.org/protocol/Progress.json",
         )
 
     /**
@@ -75,6 +76,7 @@ public object ControlMethods {
             "notifications/userAction",
             ControlSender.Launcher,
             UserAction.serializer(),
+            "https://xynolog.org/protocol/UserAction.json",
         )
 
     /**
@@ -87,6 +89,7 @@ public object ControlMethods {
             "notifications/log",
             ControlSender.Launcher,
             LogRecord.serializer(),
+            "https://xynolog.org/protocol/LogRecord.json",
         )
 
     /**
@@ -99,6 +102,7 @@ public object ControlMethods {
             "notifications/serviceStarted",
             ControlSender.Launcher,
             ServiceStarted.serializer(),
+            "https://xynolog.org/protocol/ServiceStarted.json",
         )
 
     /**
@@ -111,6 +115,7 @@ public object ControlMethods {
             "notifications/serviceOutput",
             ControlSender.Launcher,
             ServiceOutput.serializer(),
+            "https://xynolog.org/protocol/ServiceOutput.json",
         )
 
     /**
@@ -123,6 +128,7 @@ public object ControlMethods {
             "notifications/cancelled",
             ControlSender.Client,
             Cancelled.serializer(),
+            "https://xynolog.org/protocol/Cancelled.json",
         )
 
     /**
@@ -135,6 +141,8 @@ public object ControlMethods {
             name = "launcher.about",
             params = AboutParams.serializer(),
             result = AboutResult.serializer(),
+            paramsSchema = "https://xynolog.org/protocol/AboutParams.json",
+            resultSchema = "https://xynolog.org/protocol/AboutResult.json",
             exclusive = false,
             sends = emptyList(),
         )
@@ -149,6 +157,8 @@ public object ControlMethods {
             name = "roots.list",
             params = RootsListParams.serializer(),
             result = RootsListResult.serializer(),
+            paramsSchema = "https://xynolog.org/protocol/RootsListParams.json",
+            resultSchema = "https://xynolog.org/protocol/RootsListResult.json",
             exclusive = true,
             sends = emptyList(),
         )
@@ -163,6 +173,8 @@ public object ControlMethods {
             name = "roots.init",
             params = RootsInitParams.serializer(),
             result = RootsInitResult.serializer(),
+            paramsSchema = "https://xynolog.org/protocol/RootsInitParams.json",
+            resultSchema = "https://xynolog.org/protocol/RootsInitResult.json",
             exclusive = true,
             sends = listOf(NOTIFICATIONS_PROGRESS),
         )
@@ -177,6 +189,8 @@ public object ControlMethods {
             name = "roots.forget",
             params = RootsForgetParams.serializer(),
             result = RootsForgetResult.serializer(),
+            paramsSchema = "https://xynolog.org/protocol/RootsForgetParams.json",
+            resultSchema = "https://xynolog.org/protocol/RootsForgetResult.json",
             exclusive = true,
             sends = emptyList(),
         )
@@ -191,6 +205,8 @@ public object ControlMethods {
             name = "status.snapshot",
             params = StatusSnapshotParams.serializer(),
             result = StatusSnapshotResult.serializer(),
+            paramsSchema = "https://xynolog.org/protocol/StatusSnapshotParams.json",
+            resultSchema = "https://xynolog.org/protocol/StatusSnapshotResult.json",
             exclusive = true,
             sends = emptyList(),
         )
@@ -205,6 +221,8 @@ public object ControlMethods {
             name = "stack.start",
             params = StackStartParams.serializer(),
             result = StackStartResult.serializer(),
+            paramsSchema = "https://xynolog.org/protocol/StackStartParams.json",
+            resultSchema = "https://xynolog.org/protocol/StackStartResult.json",
             exclusive = true,
             sends = emptyList(),
         )
@@ -219,6 +237,8 @@ public object ControlMethods {
             name = "stack.stop",
             params = StackStopParams.serializer(),
             result = StackStopResult.serializer(),
+            paramsSchema = "https://xynolog.org/protocol/StackStopParams.json",
+            resultSchema = "https://xynolog.org/protocol/StackStopResult.json",
             exclusive = true,
             sends = emptyList(),
         )
@@ -233,6 +253,8 @@ public object ControlMethods {
             name = "auth.login",
             params = AuthLoginParams.serializer(),
             result = AuthLoginResult.serializer(),
+            paramsSchema = "https://xynolog.org/protocol/AuthLoginParams.json",
+            resultSchema = "https://xynolog.org/protocol/AuthLoginResult.json",
             exclusive = true,
             sends = listOf(NOTIFICATIONS_USERACTION),
         )
@@ -247,6 +269,8 @@ public object ControlMethods {
             name = "auth.logout",
             params = AuthLogoutParams.serializer(),
             result = AuthLogoutResult.serializer(),
+            paramsSchema = "https://xynolog.org/protocol/AuthLogoutParams.json",
+            resultSchema = "https://xynolog.org/protocol/AuthLogoutResult.json",
             exclusive = true,
             sends = emptyList(),
         )
@@ -261,6 +285,8 @@ public object ControlMethods {
             name = "identity.useradd",
             params = IdentityUseraddParams.serializer(),
             result = IdentityUseraddResult.serializer(),
+            paramsSchema = "https://xynolog.org/protocol/IdentityUseraddParams.json",
+            resultSchema = "https://xynolog.org/protocol/IdentityUseraddResult.json",
             exclusive = true,
             sends = emptyList(),
         )
@@ -275,6 +301,8 @@ public object ControlMethods {
             name = "identity.users.list",
             params = IdentityUsersListParams.serializer(),
             result = IdentityUsersListResult.serializer(),
+            paramsSchema = "https://xynolog.org/protocol/IdentityUsersListParams.json",
+            resultSchema = "https://xynolog.org/protocol/IdentityUsersListResult.json",
             exclusive = true,
             sends = emptyList(),
         )
@@ -289,6 +317,8 @@ public object ControlMethods {
             name = "logs.follow",
             params = LogsFollowParams.serializer(),
             result = LogsFollowResult.serializer(),
+            paramsSchema = "https://xynolog.org/protocol/LogsFollowParams.json",
+            resultSchema = "https://xynolog.org/protocol/LogsFollowResult.json",
             exclusive = true,
             sends = listOf(NOTIFICATIONS_LOG),
         )
@@ -303,6 +333,8 @@ public object ControlMethods {
             name = "settings.list",
             params = SettingsListParams.serializer(),
             result = SettingsListResult.serializer(),
+            paramsSchema = "https://xynolog.org/protocol/SettingsListParams.json",
+            resultSchema = "https://xynolog.org/protocol/SettingsListResult.json",
             exclusive = true,
             sends = emptyList(),
         )
@@ -317,6 +349,8 @@ public object ControlMethods {
             name = "settings.get",
             params = SettingsGetParams.serializer(),
             result = Setting.serializer(),
+            paramsSchema = "https://xynolog.org/protocol/SettingsGetParams.json",
+            resultSchema = "https://xynolog.org/protocol/Setting.json",
             exclusive = true,
             sends = emptyList(),
         )
@@ -331,6 +365,8 @@ public object ControlMethods {
             name = "settings.set",
             params = SettingsSetParams.serializer(),
             result = Setting.serializer(),
+            paramsSchema = "https://xynolog.org/protocol/SettingsSetParams.json",
+            resultSchema = "https://xynolog.org/protocol/Setting.json",
             exclusive = true,
             sends = emptyList(),
         )
@@ -345,6 +381,8 @@ public object ControlMethods {
             name = "settings.unset",
             params = SettingsUnsetParams.serializer(),
             result = Setting.serializer(),
+            paramsSchema = "https://xynolog.org/protocol/SettingsUnsetParams.json",
+            resultSchema = "https://xynolog.org/protocol/Setting.json",
             exclusive = true,
             sends = emptyList(),
         )
@@ -359,6 +397,8 @@ public object ControlMethods {
             name = "settings.path",
             params = SettingsPathParams.serializer(),
             result = SettingsPathResult.serializer(),
+            paramsSchema = "https://xynolog.org/protocol/SettingsPathParams.json",
+            resultSchema = "https://xynolog.org/protocol/SettingsPathResult.json",
             exclusive = true,
             sends = emptyList(),
         )
@@ -373,6 +413,8 @@ public object ControlMethods {
             name = "service.host",
             params = ServiceHostParams.serializer(),
             result = ServiceHostResult.serializer(),
+            paramsSchema = "https://xynolog.org/protocol/ServiceHostParams.json",
+            resultSchema = "https://xynolog.org/protocol/ServiceHostResult.json",
             exclusive = false,
             sends = emptyList(),
         )
@@ -387,6 +429,8 @@ public object ControlMethods {
             name = "service.run",
             params = ServiceRunParams.serializer(),
             result = ServiceRunResult.serializer(),
+            paramsSchema = "https://xynolog.org/protocol/ServiceRunParams.json",
+            resultSchema = "https://xynolog.org/protocol/ServiceRunResult.json",
             exclusive = true,
             sends = listOf(NOTIFICATIONS_SERVICESTARTED, NOTIFICATIONS_SERVICEOUTPUT),
         )
@@ -401,6 +445,8 @@ public object ControlMethods {
             name = "service.signal",
             params = ServiceSignalParams.serializer(),
             result = ServiceSignalResult.serializer(),
+            paramsSchema = "https://xynolog.org/protocol/ServiceSignalParams.json",
+            resultSchema = "https://xynolog.org/protocol/ServiceSignalResult.json",
             exclusive = false,
             sends = emptyList(),
         )
@@ -448,4 +494,7 @@ public object ControlMethods {
             "service.run" to SERVICE_RUN,
             "service.signal" to SERVICE_SIGNAL,
         )
+
+    /** The `$id` of the schema a failed request's error data is read against. */
+    public const val ERROR_DATA_SCHEMA: String = "https://xynolog.org/protocol/ErrorData.json"
 }

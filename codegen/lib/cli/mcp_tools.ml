@@ -11,7 +11,7 @@
 
 module G = Go_syntax
 module T = Mcp_tools_table
-open Schemas
+open Schema_files
 
 let components = "components/schemas/"
 let path = "internal/launcher/verbs/mcp_tools_gen.go"
@@ -326,4 +326,4 @@ let derive ~root (spec : Spec.t) =
     };
   ]
 
-let files ~root spec = Schemas.files (fun () -> derive ~root spec)
+let files ~root spec = Schema_files.files (fun () -> derive ~root spec)

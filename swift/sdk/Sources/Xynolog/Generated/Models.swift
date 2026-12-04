@@ -36969,102 +36969,159 @@ public struct ControlMethod<Params: Codable & Sendable, Result: Codable & Sendab
   public let name: String
   public let exclusive: Bool
   public let sends: [String]
+  /// The `$id` of the schema a request's params are read against: a key of
+  /// `SchemaTexts.controlSchemas`.
+  public let paramsSchema: String
+  /// The `$id` of the schema its result is read against.
+  public let resultSchema: String
 }
 public struct ControlNotification<Params: Codable & Sendable>: Sendable {
   public let name: String
   public let from: ControlSender
+  /// The `$id` of the schema its params are read against: a key of `SchemaTexts.controlSchemas`.
+  public let paramsSchema: String
 }
 public enum Control {
   /// What the launcher is: its version, the API versions it speaks, the runtimes it detects. It
   /// reads none of the machine's state.
   public static let launcherAbout: ControlMethod<AboutParams, AboutResult> = .init(
-    name: "launcher.about", exclusive: false, sends: [])
+    name: "launcher.about", exclusive: false, sends: [],
+    paramsSchema: "https://xynolog.org/protocol/AboutParams.json",
+    resultSchema: "https://xynolog.org/protocol/AboutResult.json")
   /// Every knowledge base this machine knows: xynolog roots.
   public static let rootsList: ControlMethod<RootsListParams, RootsListResult> = .init(
-    name: "roots.list", exclusive: true, sends: [])
+    name: "roots.list", exclusive: true, sends: [],
+    paramsSchema: "https://xynolog.org/protocol/RootsListParams.json",
+    resultSchema: "https://xynolog.org/protocol/RootsListResult.json")
   /// Create and register a new local knowledge base: xynolog init.
   public static let rootsInit: ControlMethod<RootsInitParams, RootsInitResult> = .init(
-    name: "roots.init", exclusive: true, sends: ["notifications/progress"])
+    name: "roots.init", exclusive: true, sends: ["notifications/progress"],
+    paramsSchema: "https://xynolog.org/protocol/RootsInitParams.json",
+    resultSchema: "https://xynolog.org/protocol/RootsInitResult.json")
   /// Remove one registry row, and no file: xynolog forget.
   public static let rootsForget: ControlMethod<RootsForgetParams, RootsForgetResult> = .init(
-    name: "roots.forget", exclusive: true, sends: [])
+    name: "roots.forget", exclusive: true, sends: [],
+    paramsSchema: "https://xynolog.org/protocol/RootsForgetParams.json",
+    resultSchema: "https://xynolog.org/protocol/RootsForgetResult.json")
   /// Each knowledge base's stack, and the services they share: xynolog status.
   public static let statusSnapshot: ControlMethod<StatusSnapshotParams, StatusSnapshotResult> =
-    .init(name: "status.snapshot", exclusive: true, sends: [])
+    .init(
+      name: "status.snapshot", exclusive: true, sends: [],
+      paramsSchema: "https://xynolog.org/protocol/StatusSnapshotParams.json",
+      resultSchema: "https://xynolog.org/protocol/StatusSnapshotResult.json")
   /// Start a stack, or some of its services: xynolog start.
   public static let stackStart: ControlMethod<StackStartParams, StackStartResult> = .init(
-    name: "stack.start", exclusive: true, sends: [])
+    name: "stack.start", exclusive: true, sends: [],
+    paramsSchema: "https://xynolog.org/protocol/StackStartParams.json",
+    resultSchema: "https://xynolog.org/protocol/StackStartResult.json")
   /// Stop a stack, or some of its services: xynolog stop.
   public static let stackStop: ControlMethod<StackStopParams, StackStopResult> = .init(
-    name: "stack.stop", exclusive: true, sends: [])
+    name: "stack.stop", exclusive: true, sends: [],
+    paramsSchema: "https://xynolog.org/protocol/StackStopParams.json",
+    resultSchema: "https://xynolog.org/protocol/StackStopResult.json")
   /// Sign in at the issuer a stack's knowledge base trusts, by the device grant, and keep the
   /// session in the launcher's store: xynolog login. Exclusive while it finds the stack; the wait
   /// for the person is not.
   public static let authLogin: ControlMethod<AuthLoginParams, AuthLoginResult> = .init(
-    name: "auth.login", exclusive: true, sends: ["notifications/userAction"])
+    name: "auth.login", exclusive: true, sends: ["notifications/userAction"],
+    paramsSchema: "https://xynolog.org/protocol/AuthLoginParams.json",
+    resultSchema: "https://xynolog.org/protocol/AuthLoginResult.json")
   /// End the launcher's session for a stack: xynolog logout.
   public static let authLogout: ControlMethod<AuthLogoutParams, AuthLogoutResult> = .init(
-    name: "auth.logout", exclusive: true, sends: [])
+    name: "auth.logout", exclusive: true, sends: [],
+    paramsSchema: "https://xynolog.org/protocol/AuthLogoutParams.json",
+    resultSchema: "https://xynolog.org/protocol/AuthLogoutResult.json")
   /// Create an account in a local knowledge base's launcher-managed Keycloak realm: xynolog
   /// useradd. A supplied password is secret request data and is never narrated or persisted; a
   /// generated password is returned once in the result.
   public static let identityUseradd: ControlMethod<IdentityUseraddParams, IdentityUseraddResult> =
-    .init(name: "identity.useradd", exclusive: true, sends: [])
+    .init(
+      name: "identity.useradd", exclusive: true, sends: [],
+      paramsSchema: "https://xynolog.org/protocol/IdentityUseraddParams.json",
+      resultSchema: "https://xynolog.org/protocol/IdentityUseraddResult.json")
   /// List accounts in one local knowledge base's launcher-managed Keycloak realm. Passwords and
   /// tokens are never returned.
   public static let identityUsersList:
     ControlMethod<IdentityUsersListParams, IdentityUsersListResult> = .init(
-      name: "identity.users.list", exclusive: true, sends: [])
+      name: "identity.users.list", exclusive: true, sends: [],
+      paramsSchema: "https://xynolog.org/protocol/IdentityUsersListParams.json",
+      resultSchema: "https://xynolog.org/protocol/IdentityUsersListResult.json")
   /// Follow a stack's service logs until the client cancels or every source ends: xynolog logs.
   /// Exclusive while it finds the containers; the follow is not.
   public static let logsFollow: ControlMethod<LogsFollowParams, LogsFollowResult> = .init(
-    name: "logs.follow", exclusive: true, sends: ["notifications/log"])
+    name: "logs.follow", exclusive: true, sends: ["notifications/log"],
+    paramsSchema: "https://xynolog.org/protocol/LogsFollowParams.json",
+    resultSchema: "https://xynolog.org/protocol/LogsFollowResult.json")
   /// Every setting the launcher keeps: xynolog settings.
   public static let settingsList: ControlMethod<SettingsListParams, SettingsListResult> = .init(
-    name: "settings.list", exclusive: true, sends: [])
+    name: "settings.list", exclusive: true, sends: [],
+    paramsSchema: "https://xynolog.org/protocol/SettingsListParams.json",
+    resultSchema: "https://xynolog.org/protocol/SettingsListResult.json")
   /// One setting: xynolog settings <name>.
   public static let settingsGet: ControlMethod<SettingsGetParams, Setting> = .init(
-    name: "settings.get", exclusive: true, sends: [])
+    name: "settings.get", exclusive: true, sends: [],
+    paramsSchema: "https://xynolog.org/protocol/SettingsGetParams.json",
+    resultSchema: "https://xynolog.org/protocol/Setting.json")
   /// Set a setting, checked as a start would check it: xynolog settings <name> <value>.
   public static let settingsSet: ControlMethod<SettingsSetParams, Setting> = .init(
-    name: "settings.set", exclusive: true, sends: [])
+    name: "settings.set", exclusive: true, sends: [],
+    paramsSchema: "https://xynolog.org/protocol/SettingsSetParams.json",
+    resultSchema: "https://xynolog.org/protocol/Setting.json")
   /// Return a setting to its default: xynolog settings <name> --unset.
   public static let settingsUnset: ControlMethod<SettingsUnsetParams, Setting> = .init(
-    name: "settings.unset", exclusive: true, sends: [])
+    name: "settings.unset", exclusive: true, sends: [],
+    paramsSchema: "https://xynolog.org/protocol/SettingsUnsetParams.json",
+    resultSchema: "https://xynolog.org/protocol/Setting.json")
   /// Where a machine document is: xynolog settings <document> --path.
   public static let settingsPath: ControlMethod<SettingsPathParams, SettingsPathResult> = .init(
-    name: "settings.path", exclusive: true, sends: [])
+    name: "settings.path", exclusive: true, sends: [],
+    paramsSchema: "https://xynolog.org/protocol/SettingsPathParams.json",
+    resultSchema: "https://xynolog.org/protocol/SettingsPathResult.json")
   /// Where this machine and a run's instance meet under a runtime: the host address an instance's
   /// ports are published on and its dials of this machine go to. A caller asks it before it writes
   /// an instance's document.
   public static let serviceHost: ControlMethod<ServiceHostParams, ServiceHostResult> = .init(
-    name: "service.host", exclusive: false, sends: [])
+    name: "service.host", exclusive: false, sends: [],
+    paramsSchema: "https://xynolog.org/protocol/ServiceHostParams.json",
+    resultSchema: "https://xynolog.org/protocol/ServiceHostResult.json")
   /// Run one instance of a knowledge base's own service once, from the image its stack documents
   /// name, unsupervised, on the caller's document, arguments, environment and mounts, and answer
   /// when it exits: xynolog run. Exclusive until its container runs; the wait for its exit is not.
   public static let serviceRun: ControlMethod<ServiceRunParams, ServiceRunResult> = .init(
     name: "service.run", exclusive: true,
-    sends: ["notifications/serviceStarted", "notifications/serviceOutput"])
+    sends: ["notifications/serviceStarted", "notifications/serviceOutput"],
+    paramsSchema: "https://xynolog.org/protocol/ServiceRunParams.json",
+    resultSchema: "https://xynolog.org/protocol/ServiceRunResult.json")
   /// Send a run's instance SIGTERM, then SIGKILL if it outlives 15 seconds, or SIGKILL at once:
   /// xynolog signal.
   public static let serviceSignal: ControlMethod<ServiceSignalParams, ServiceSignalResult> = .init(
-    name: "service.signal", exclusive: false, sends: [])
+    name: "service.signal", exclusive: false, sends: [],
+    paramsSchema: "https://xynolog.org/protocol/ServiceSignalParams.json",
+    resultSchema: "https://xynolog.org/protocol/ServiceSignalResult.json")
   /// A line of what a request is doing.
   public static let notificationsProgress: ControlNotification<Progress> = .init(
-    name: "notifications/progress", from: .launcher)
+    name: "notifications/progress", from: .launcher,
+    paramsSchema: "https://xynolog.org/protocol/Progress.json")
   /// A sign-in waits for a person to enter a code.
   public static let notificationsUserAction: ControlNotification<UserAction> = .init(
-    name: "notifications/userAction", from: .launcher)
+    name: "notifications/userAction", from: .launcher,
+    paramsSchema: "https://xynolog.org/protocol/UserAction.json")
   /// A line a followed service wrote.
   public static let notificationsLog: ControlNotification<LogRecord> = .init(
-    name: "notifications/log", from: .launcher)
+    name: "notifications/log", from: .launcher,
+    paramsSchema: "https://xynolog.org/protocol/LogRecord.json")
   /// A run's instance is running.
   public static let notificationsServiceStarted: ControlNotification<ServiceStarted> = .init(
-    name: "notifications/serviceStarted", from: .launcher)
+    name: "notifications/serviceStarted", from: .launcher,
+    paramsSchema: "https://xynolog.org/protocol/ServiceStarted.json")
   /// A line a run's instance wrote.
   public static let notificationsServiceOutput: ControlNotification<ServiceOutput> = .init(
-    name: "notifications/serviceOutput", from: .launcher)
+    name: "notifications/serviceOutput", from: .launcher,
+    paramsSchema: "https://xynolog.org/protocol/ServiceOutput.json")
   /// The client gives up on a request.
   public static let notificationsCancelled: ControlNotification<Cancelled> = .init(
-    name: "notifications/cancelled", from: .client)
+    name: "notifications/cancelled", from: .client,
+    paramsSchema: "https://xynolog.org/protocol/Cancelled.json")
+  /// The `$id` of the schema a failed request's error data is read against.
+  public static let errorDataSchema = "https://xynolog.org/protocol/ErrorData.json"
 }

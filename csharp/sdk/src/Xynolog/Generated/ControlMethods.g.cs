@@ -6,80 +6,83 @@ namespace Xynolog.Control;
 public static class ControlMethods
 {
     /// <summary>What the launcher is: its version, the API versions it speaks, the runtimes it detects. It reads none of the machine's state.</summary>
-    public static ControlMethod<global::Xynolog.Types.AboutParams, global::Xynolog.Types.AboutResult> LauncherAbout { get; } = new("launcher.about", false, []);
+    public static ControlMethod<global::Xynolog.Types.AboutParams, global::Xynolog.Types.AboutResult> LauncherAbout { get; } = new("launcher.about", false, [], "https://xynolog.org/protocol/AboutParams.json", "https://xynolog.org/protocol/AboutResult.json");
 
     /// <summary>Every knowledge base this machine knows: xynolog roots.</summary>
-    public static ControlMethod<global::Xynolog.Types.RootsListParams, global::Xynolog.Types.RootsListResult> RootsList { get; } = new("roots.list", true, []);
+    public static ControlMethod<global::Xynolog.Types.RootsListParams, global::Xynolog.Types.RootsListResult> RootsList { get; } = new("roots.list", true, [], "https://xynolog.org/protocol/RootsListParams.json", "https://xynolog.org/protocol/RootsListResult.json");
 
     /// <summary>Create and register a new local knowledge base: xynolog init.</summary>
-    public static ControlMethod<global::Xynolog.Types.RootsInitParams, global::Xynolog.Types.RootsInitResult> RootsInit { get; } = new("roots.init", true, ["notifications/progress"]);
+    public static ControlMethod<global::Xynolog.Types.RootsInitParams, global::Xynolog.Types.RootsInitResult> RootsInit { get; } = new("roots.init", true, ["notifications/progress"], "https://xynolog.org/protocol/RootsInitParams.json", "https://xynolog.org/protocol/RootsInitResult.json");
 
     /// <summary>Remove one registry row, and no file: xynolog forget.</summary>
-    public static ControlMethod<global::Xynolog.Types.RootsForgetParams, global::Xynolog.Types.RootsForgetResult> RootsForget { get; } = new("roots.forget", true, []);
+    public static ControlMethod<global::Xynolog.Types.RootsForgetParams, global::Xynolog.Types.RootsForgetResult> RootsForget { get; } = new("roots.forget", true, [], "https://xynolog.org/protocol/RootsForgetParams.json", "https://xynolog.org/protocol/RootsForgetResult.json");
 
     /// <summary>Each knowledge base's stack, and the services they share: xynolog status.</summary>
-    public static ControlMethod<global::Xynolog.Types.StatusSnapshotParams, global::Xynolog.Types.StatusSnapshotResult> StatusSnapshot { get; } = new("status.snapshot", true, []);
+    public static ControlMethod<global::Xynolog.Types.StatusSnapshotParams, global::Xynolog.Types.StatusSnapshotResult> StatusSnapshot { get; } = new("status.snapshot", true, [], "https://xynolog.org/protocol/StatusSnapshotParams.json", "https://xynolog.org/protocol/StatusSnapshotResult.json");
 
     /// <summary>Start a stack, or some of its services: xynolog start.</summary>
-    public static ControlMethod<global::Xynolog.Types.StackStartParams, global::Xynolog.Types.StackStartResult> StackStart { get; } = new("stack.start", true, []);
+    public static ControlMethod<global::Xynolog.Types.StackStartParams, global::Xynolog.Types.StackStartResult> StackStart { get; } = new("stack.start", true, [], "https://xynolog.org/protocol/StackStartParams.json", "https://xynolog.org/protocol/StackStartResult.json");
 
     /// <summary>Stop a stack, or some of its services: xynolog stop.</summary>
-    public static ControlMethod<global::Xynolog.Types.StackStopParams, global::Xynolog.Types.StackStopResult> StackStop { get; } = new("stack.stop", true, []);
+    public static ControlMethod<global::Xynolog.Types.StackStopParams, global::Xynolog.Types.StackStopResult> StackStop { get; } = new("stack.stop", true, [], "https://xynolog.org/protocol/StackStopParams.json", "https://xynolog.org/protocol/StackStopResult.json");
 
     /// <summary>Sign in at the issuer a stack's knowledge base trusts, by the device grant, and keep the session in the launcher's store: xynolog login. Exclusive while it finds the stack; the wait for the person is not.</summary>
-    public static ControlMethod<global::Xynolog.Types.AuthLoginParams, global::Xynolog.Types.AuthLoginResult> AuthLogin { get; } = new("auth.login", true, ["notifications/userAction"]);
+    public static ControlMethod<global::Xynolog.Types.AuthLoginParams, global::Xynolog.Types.AuthLoginResult> AuthLogin { get; } = new("auth.login", true, ["notifications/userAction"], "https://xynolog.org/protocol/AuthLoginParams.json", "https://xynolog.org/protocol/AuthLoginResult.json");
 
     /// <summary>End the launcher's session for a stack: xynolog logout.</summary>
-    public static ControlMethod<global::Xynolog.Types.AuthLogoutParams, global::Xynolog.Types.AuthLogoutResult> AuthLogout { get; } = new("auth.logout", true, []);
+    public static ControlMethod<global::Xynolog.Types.AuthLogoutParams, global::Xynolog.Types.AuthLogoutResult> AuthLogout { get; } = new("auth.logout", true, [], "https://xynolog.org/protocol/AuthLogoutParams.json", "https://xynolog.org/protocol/AuthLogoutResult.json");
 
     /// <summary>Create an account in a local knowledge base's launcher-managed Keycloak realm: xynolog useradd. A supplied password is secret request data and is never narrated or persisted; a generated password is returned once in the result.</summary>
-    public static ControlMethod<global::Xynolog.Types.IdentityUseraddParams, global::Xynolog.Types.IdentityUseraddResult> IdentityUseradd { get; } = new("identity.useradd", true, []);
+    public static ControlMethod<global::Xynolog.Types.IdentityUseraddParams, global::Xynolog.Types.IdentityUseraddResult> IdentityUseradd { get; } = new("identity.useradd", true, [], "https://xynolog.org/protocol/IdentityUseraddParams.json", "https://xynolog.org/protocol/IdentityUseraddResult.json");
 
     /// <summary>List accounts in one local knowledge base's launcher-managed Keycloak realm. Passwords and tokens are never returned.</summary>
-    public static ControlMethod<global::Xynolog.Types.IdentityUsersListParams, global::Xynolog.Types.IdentityUsersListResult> IdentityUsersList { get; } = new("identity.users.list", true, []);
+    public static ControlMethod<global::Xynolog.Types.IdentityUsersListParams, global::Xynolog.Types.IdentityUsersListResult> IdentityUsersList { get; } = new("identity.users.list", true, [], "https://xynolog.org/protocol/IdentityUsersListParams.json", "https://xynolog.org/protocol/IdentityUsersListResult.json");
 
     /// <summary>Follow a stack's service logs until the client cancels or every source ends: xynolog logs. Exclusive while it finds the containers; the follow is not.</summary>
-    public static ControlMethod<global::Xynolog.Types.LogsFollowParams, global::Xynolog.Types.LogsFollowResult> LogsFollow { get; } = new("logs.follow", true, ["notifications/log"]);
+    public static ControlMethod<global::Xynolog.Types.LogsFollowParams, global::Xynolog.Types.LogsFollowResult> LogsFollow { get; } = new("logs.follow", true, ["notifications/log"], "https://xynolog.org/protocol/LogsFollowParams.json", "https://xynolog.org/protocol/LogsFollowResult.json");
 
     /// <summary>Every setting the launcher keeps: xynolog settings.</summary>
-    public static ControlMethod<global::Xynolog.Types.SettingsListParams, global::Xynolog.Types.SettingsListResult> SettingsList { get; } = new("settings.list", true, []);
+    public static ControlMethod<global::Xynolog.Types.SettingsListParams, global::Xynolog.Types.SettingsListResult> SettingsList { get; } = new("settings.list", true, [], "https://xynolog.org/protocol/SettingsListParams.json", "https://xynolog.org/protocol/SettingsListResult.json");
 
     /// <summary>One setting: xynolog settings &lt;name&gt;.</summary>
-    public static ControlMethod<global::Xynolog.Types.SettingsGetParams, global::Xynolog.Types.Setting> SettingsGet { get; } = new("settings.get", true, []);
+    public static ControlMethod<global::Xynolog.Types.SettingsGetParams, global::Xynolog.Types.Setting> SettingsGet { get; } = new("settings.get", true, [], "https://xynolog.org/protocol/SettingsGetParams.json", "https://xynolog.org/protocol/Setting.json");
 
     /// <summary>Set a setting, checked as a start would check it: xynolog settings &lt;name&gt; &lt;value&gt;.</summary>
-    public static ControlMethod<global::Xynolog.Types.SettingsSetParams, global::Xynolog.Types.Setting> SettingsSet { get; } = new("settings.set", true, []);
+    public static ControlMethod<global::Xynolog.Types.SettingsSetParams, global::Xynolog.Types.Setting> SettingsSet { get; } = new("settings.set", true, [], "https://xynolog.org/protocol/SettingsSetParams.json", "https://xynolog.org/protocol/Setting.json");
 
     /// <summary>Return a setting to its default: xynolog settings &lt;name&gt; --unset.</summary>
-    public static ControlMethod<global::Xynolog.Types.SettingsUnsetParams, global::Xynolog.Types.Setting> SettingsUnset { get; } = new("settings.unset", true, []);
+    public static ControlMethod<global::Xynolog.Types.SettingsUnsetParams, global::Xynolog.Types.Setting> SettingsUnset { get; } = new("settings.unset", true, [], "https://xynolog.org/protocol/SettingsUnsetParams.json", "https://xynolog.org/protocol/Setting.json");
 
     /// <summary>Where a machine document is: xynolog settings &lt;document&gt; --path.</summary>
-    public static ControlMethod<global::Xynolog.Types.SettingsPathParams, global::Xynolog.Types.SettingsPathResult> SettingsPath { get; } = new("settings.path", true, []);
+    public static ControlMethod<global::Xynolog.Types.SettingsPathParams, global::Xynolog.Types.SettingsPathResult> SettingsPath { get; } = new("settings.path", true, [], "https://xynolog.org/protocol/SettingsPathParams.json", "https://xynolog.org/protocol/SettingsPathResult.json");
 
     /// <summary>Where this machine and a run's instance meet under a runtime: the host address an instance's ports are published on and its dials of this machine go to. A caller asks it before it writes an instance's document.</summary>
-    public static ControlMethod<global::Xynolog.Types.ServiceHostParams, global::Xynolog.Types.ServiceHostResult> ServiceHost { get; } = new("service.host", false, []);
+    public static ControlMethod<global::Xynolog.Types.ServiceHostParams, global::Xynolog.Types.ServiceHostResult> ServiceHost { get; } = new("service.host", false, [], "https://xynolog.org/protocol/ServiceHostParams.json", "https://xynolog.org/protocol/ServiceHostResult.json");
 
     /// <summary>Run one instance of a knowledge base's own service once, from the image its stack documents name, unsupervised, on the caller's document, arguments, environment and mounts, and answer when it exits: xynolog run. Exclusive until its container runs; the wait for its exit is not.</summary>
-    public static ControlMethod<global::Xynolog.Types.ServiceRunParams, global::Xynolog.Types.ServiceRunResult> ServiceRun { get; } = new("service.run", true, ["notifications/serviceStarted", "notifications/serviceOutput"]);
+    public static ControlMethod<global::Xynolog.Types.ServiceRunParams, global::Xynolog.Types.ServiceRunResult> ServiceRun { get; } = new("service.run", true, ["notifications/serviceStarted", "notifications/serviceOutput"], "https://xynolog.org/protocol/ServiceRunParams.json", "https://xynolog.org/protocol/ServiceRunResult.json");
 
     /// <summary>Send a run's instance SIGTERM, then SIGKILL if it outlives 15 seconds, or SIGKILL at once: xynolog signal.</summary>
-    public static ControlMethod<global::Xynolog.Types.ServiceSignalParams, global::Xynolog.Types.ServiceSignalResult> ServiceSignal { get; } = new("service.signal", false, []);
+    public static ControlMethod<global::Xynolog.Types.ServiceSignalParams, global::Xynolog.Types.ServiceSignalResult> ServiceSignal { get; } = new("service.signal", false, [], "https://xynolog.org/protocol/ServiceSignalParams.json", "https://xynolog.org/protocol/ServiceSignalResult.json");
 
     /// <summary>A line of what a request is doing.</summary>
-    public static ControlNotification<global::Xynolog.Types.Progress> NotificationsProgress { get; } = new("notifications/progress", global::Xynolog.Types.ControlSender.Launcher);
+    public static ControlNotification<global::Xynolog.Types.Progress> NotificationsProgress { get; } = new("notifications/progress", global::Xynolog.Types.ControlSender.Launcher, "https://xynolog.org/protocol/Progress.json");
 
     /// <summary>A sign-in waits for a person to enter a code.</summary>
-    public static ControlNotification<global::Xynolog.Types.UserAction> NotificationsUserAction { get; } = new("notifications/userAction", global::Xynolog.Types.ControlSender.Launcher);
+    public static ControlNotification<global::Xynolog.Types.UserAction> NotificationsUserAction { get; } = new("notifications/userAction", global::Xynolog.Types.ControlSender.Launcher, "https://xynolog.org/protocol/UserAction.json");
 
     /// <summary>A line a followed service wrote.</summary>
-    public static ControlNotification<global::Xynolog.Types.LogRecord> NotificationsLog { get; } = new("notifications/log", global::Xynolog.Types.ControlSender.Launcher);
+    public static ControlNotification<global::Xynolog.Types.LogRecord> NotificationsLog { get; } = new("notifications/log", global::Xynolog.Types.ControlSender.Launcher, "https://xynolog.org/protocol/LogRecord.json");
 
     /// <summary>A run's instance is running.</summary>
-    public static ControlNotification<global::Xynolog.Types.ServiceStarted> NotificationsServiceStarted { get; } = new("notifications/serviceStarted", global::Xynolog.Types.ControlSender.Launcher);
+    public static ControlNotification<global::Xynolog.Types.ServiceStarted> NotificationsServiceStarted { get; } = new("notifications/serviceStarted", global::Xynolog.Types.ControlSender.Launcher, "https://xynolog.org/protocol/ServiceStarted.json");
 
     /// <summary>A line a run's instance wrote.</summary>
-    public static ControlNotification<global::Xynolog.Types.ServiceOutput> NotificationsServiceOutput { get; } = new("notifications/serviceOutput", global::Xynolog.Types.ControlSender.Launcher);
+    public static ControlNotification<global::Xynolog.Types.ServiceOutput> NotificationsServiceOutput { get; } = new("notifications/serviceOutput", global::Xynolog.Types.ControlSender.Launcher, "https://xynolog.org/protocol/ServiceOutput.json");
 
     /// <summary>The client gives up on a request.</summary>
-    public static ControlNotification<global::Xynolog.Types.Cancelled> NotificationsCancelled { get; } = new("notifications/cancelled", global::Xynolog.Types.ControlSender.Client);
+    public static ControlNotification<global::Xynolog.Types.Cancelled> NotificationsCancelled { get; } = new("notifications/cancelled", global::Xynolog.Types.ControlSender.Client, "https://xynolog.org/protocol/Cancelled.json");
+
+    /// <summary>The $id of the schema a failed request's error data is read against.</summary>
+    public const string ErrorDataSchema = "https://xynolog.org/protocol/ErrorData.json";
 }

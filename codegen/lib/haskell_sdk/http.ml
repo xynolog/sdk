@@ -4,7 +4,9 @@
    headers it requires; the schemas of what an operation states in place,
    which the models name after it; and the bus's event name. The Archivist's operations are ArchivistRoute's constructors, each
    named Archivist and its operation, of the same facts, and an operation
-   that answers with no content answers (). *)
+   that answers with no content answers (); beside them, how long a caller
+   waits for the Archivist ([Archivist_routes.waits]), a value of whole
+   seconds each, named archivist and the limit. *)
 
 module H = Haskell_syntax
 
@@ -279,7 +281,7 @@ let file ~banner t ~bus_event =
     @ [ H.value "busEventName" (text "Text") (Str bus_event) ])
     routes
 
-let archivist_file ~banner t =
+let archivist_file ~banner t ~waits =
   let routes = t.routes in
   routes_module ~banner ~name:"Xynolog.Archivist.Routes"
     (declarations archivist routes
@@ -289,5 +291,12 @@ let archivist_file ~banner t =
           routes
           (fun r -> maybe_bytes r.output_media);
       ]
-    @ headed archivist routes)
+    @ headed archivist routes
+    @ List.map
+        (fun (w : Archivist_routes.wait) ->
+          H.value
+            ~about:[ "`" ^ w.limit ^ "`: " ^ w.about ]
+            ("archivist" ^ Text.pascal w.limit)
+            (text "Integer") (Int w.seconds))
+        waits)
     routes

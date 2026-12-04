@@ -742,8 +742,9 @@ let text (spec : Spec.t) =
    protocol/specs/src/control/methods.json): its version, each notification
    with who sends it and its params' model, and each method with its params'
    and its result's models, whether it runs alone and the notifications it
-   sends. Each model is one of types.py; the rows are xynolog.control's
-   classes. *)
+   sends, each with the [$id] of every schema it is read against; and the
+   [$id] of the schema a failed request's error data is read against. Each
+   model is one of types.py; the rows are xynolog.control's classes. *)
 module C = Tables.Control_methods
 
 let control_path = "python/sdk/src/xynolog/control_methods.py"
@@ -774,6 +775,7 @@ let control_text (spec : Spec.t) =
                  P.keyword "name" (P.Str n.name);
                  P.keyword "sent_by" (P.Str (C.control_sender_value n.from));
                  P.keyword "params" (P.Name params);
+                 P.keyword "params_schema" (P.Str n.params);
                ] ))
       ~doc:(Wrapped n.docs)
   in
@@ -789,6 +791,8 @@ let control_text (spec : Spec.t) =
                  P.keyword "name" (P.Str m.name);
                  P.keyword "params" (P.Name params);
                  P.keyword "result" (P.Name result);
+                 P.keyword "params_schema" (P.Str m.params);
+                 P.keyword "result_schema" (P.Str m.result);
                  P.keyword "exclusive"
                    (P.Name (if m.exclusive then "True" else "False"));
                  P.keyword "sends"
@@ -876,6 +880,7 @@ let control_text (spec : Spec.t) =
                        (List.sort compare
                           ([
                              "CONTROL_API_VERSION";
+                             "CONTROL_ERROR_DATA_SCHEMA";
                              "CONTROL_METHODS";
                              "CONTROL_NOTIFICATIONS";
                            ]
@@ -888,6 +893,12 @@ let control_text (spec : Spec.t) =
               (Wrapped
                  "The version of the control API these tables state, which \
                   every request's params state.");
+          P.assign "CONTROL_ERROR_DATA_SCHEMA" ~annotation:(P.Name "Final")
+            ~value:(P.Str t.error_data)
+            ~doc:
+              (Wrapped
+                 "The `$id` of the schema a failed request's error data is \
+                  read against.");
         ]
         @ List.map notification t.notifications
         @ List.map method_ t.methods
@@ -1106,12 +1117,16 @@ let tables_text ~root (spec : Spec.t) =
    (python/sdk/src/xynolog/http/archivist_http.py, from
    protocol/specs/src/archivist/openapi.json and its paths): each operation as
    an ArchivistRoute named for its operationId, with its method and its path,
-   a [{name}] for each parameter, which the caller fills. *)
+   a [{name}] for each parameter, which the caller fills; and how long a
+   caller waits for the Archivist ([Archivist_routes.waits]), a constant of
+   whole seconds each. *)
 let archivist_path = "python/sdk/src/xynolog/http/archivist_http.py"
 let archivist_route_name operation_id = Text.upper_snake operation_id
 
 let archivist_text (spec : Spec.t) =
   let operations = Archivist_routes.all spec in
+  let waits = Archivist_routes.waits spec in
+  let wait_name (w : Archivist_routes.wait) = Text.upper_snake w.limit in
   P.text
     {
       header =
@@ -1139,10 +1154,11 @@ let archivist_text (spec : Spec.t) =
                        (fun n -> P.item (P.Str n))
                        (List.sort compare
                           ("ArchivistRoute"
-                          :: List.map
-                               (fun (r : Archivist_routes.route) ->
-                                 archivist_route_name r.operation.operation_id)
-                               operations)))));
+                           :: List.map
+                                (fun (r : Archivist_routes.route) ->
+                                  archivist_route_name r.operation.operation_id)
+                                operations
+                          @ List.map wait_name waits)))));
           P.frozen_dataclass "ArchivistRoute"
             ~doc:
               (P.As_is
@@ -1163,7 +1179,14 @@ let archivist_text (spec : Spec.t) =
                        P.keyword "path" (P.Str path);
                      ])
                 (archivist_route_name operation_id))
-            operations;
+            operations
+        @ List.map
+            (fun (w : Archivist_routes.wait) ->
+              P.assign
+                ~about:[ Prose ("`" ^ w.limit ^ "`: " ^ w.about) ]
+                ~annotation:(P.Name "Final") ~value:(P.Int w.seconds)
+                (wait_name w))
+            waits;
     }
 
 let files ~root (spec : Spec.t) =

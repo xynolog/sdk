@@ -81,4 +81,8 @@ public static class ArchivistRoutes
     public static global::Xynolog.Services.ServiceRoute GetStoredResourceAnchoredText { get; } = new(global::System.Net.Http.HttpMethod.Get, "/resources/{id}/anchored-text/stored");
     /// <summary>PUT /anchored-text/stamp, the archivist's putAnchoredTextStamp.</summary>
     public static global::Xynolog.Services.ServiceRoute PutAnchoredTextStamp { get; } = new(global::System.Net.Http.HttpMethod.Put, "/anchored-text/stamp");
+    /// <summary>`connectSeconds`: How long the Archivist is given to take a connection.</summary>
+    public const int ConnectSeconds = 5;
+    /// <summary>`readSeconds`: How long the Archivist is given for each part of an answer: for the answer to begin once its request is sent whole, and for each next part. No bound is put on a whole answer.</summary>
+    public const int ReadSeconds = 20;
 }

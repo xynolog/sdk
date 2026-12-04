@@ -4,7 +4,10 @@
    media types each sends and answers with, stated only where it has a body;
    each header it is asked with and each it answers with; an upload's members,
    by the name each is sent under; and the client secret form, its fixed
-   members as they are and the others the account's. *)
+   members as they are and the others the account's. And the Archivist's
+   operations as ArchivistRoutes, beside which is how long a caller waits for
+   the Archivist ([Archivist_routes.waits]), a constant of whole seconds
+   each. *)
 
 module S = Swift_syntax
 
@@ -35,7 +38,7 @@ let route ~type_ ~operation_id ~method_ ~path =
            { label = Some "path"; value = S.String path };
          ] ))
 
-let route_table ~name ~of_ routes =
+let route_table ?(beside = []) ~name ~of_ routes =
   decl
     ~doc:
       (docs
@@ -71,7 +74,8 @@ let route_table ~name ~of_ routes =
            @ List.map
                (fun (operation_id, method_, path) ->
                  route ~type_:name ~operation_id ~method_ ~path)
-               routes;
+               routes
+           @ beside;
        })
 
 let routes (m : Model.t) =
@@ -81,9 +85,18 @@ let routes (m : Model.t) =
        m.routes)
 
 (* The archivist's operations (archivist/openapi.json), by their
-   operationIds, each path's parameters left for the caller to fill. *)
+   operationIds, each path's parameters left for the caller to fill, and its
+   waits. *)
 let archivist_routes (spec : Spec.t) =
   route_table ~name:"ArchivistRoute" ~of_:"the archivist"
+    ~beside:
+      (List.map
+         (fun (w : Archivist_routes.wait) ->
+           constant
+             ~doc:(member_docs ("`" ^ w.limit ^ "`: " ^ w.about))
+             (uncapitalized (Text.pascal w.limit))
+             (S.Int w.seconds))
+         (Archivist_routes.waits spec))
     (List.map
        (fun { Archivist_routes.method_; path; operation } ->
          (operation.operation_id, method_, path))

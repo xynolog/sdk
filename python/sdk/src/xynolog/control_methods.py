@@ -64,6 +64,7 @@ __all__ = [
     "AUTH_LOGIN",
     "AUTH_LOGOUT",
     "CONTROL_API_VERSION",
+    "CONTROL_ERROR_DATA_SCHEMA",
     "CONTROL_METHODS",
     "CONTROL_NOTIFICATIONS",
     "IDENTITY_USERADD",
@@ -95,10 +96,14 @@ __all__ = [
 CONTROL_API_VERSION: Final[ApiVersion] = "control.xynolog.org/v1alpha1"
 """The version of the control API these tables state, which every request's params state."""
 
+CONTROL_ERROR_DATA_SCHEMA: Final = "https://xynolog.org/protocol/ErrorData.json"
+"""The `$id` of the schema a failed request's error data is read against."""
+
 NOTIFICATIONS_PROGRESS: Final = ControlNotification[Progress](
     name="notifications/progress",
     sent_by="launcher",
     params=Progress,
+    params_schema="https://xynolog.org/protocol/Progress.json",
 )
 """A line of what a request is doing."""
 
@@ -106,6 +111,7 @@ NOTIFICATIONS_USER_ACTION: Final = ControlNotification[UserAction](
     name="notifications/userAction",
     sent_by="launcher",
     params=UserAction,
+    params_schema="https://xynolog.org/protocol/UserAction.json",
 )
 """A sign-in waits for a person to enter a code."""
 
@@ -113,6 +119,7 @@ NOTIFICATIONS_LOG: Final = ControlNotification[LogRecord](
     name="notifications/log",
     sent_by="launcher",
     params=LogRecord,
+    params_schema="https://xynolog.org/protocol/LogRecord.json",
 )
 """A line a followed service wrote."""
 
@@ -120,6 +127,7 @@ NOTIFICATIONS_SERVICE_STARTED: Final = ControlNotification[ServiceStarted](
     name="notifications/serviceStarted",
     sent_by="launcher",
     params=ServiceStarted,
+    params_schema="https://xynolog.org/protocol/ServiceStarted.json",
 )
 """A run's instance is running."""
 
@@ -127,6 +135,7 @@ NOTIFICATIONS_SERVICE_OUTPUT: Final = ControlNotification[ServiceOutput](
     name="notifications/serviceOutput",
     sent_by="launcher",
     params=ServiceOutput,
+    params_schema="https://xynolog.org/protocol/ServiceOutput.json",
 )
 """A line a run's instance wrote."""
 
@@ -134,6 +143,7 @@ NOTIFICATIONS_CANCELLED: Final = ControlNotification[Cancelled](
     name="notifications/cancelled",
     sent_by="client",
     params=Cancelled,
+    params_schema="https://xynolog.org/protocol/Cancelled.json",
 )
 """The client gives up on a request."""
 
@@ -141,6 +151,8 @@ LAUNCHER_ABOUT: Final = ControlMethod[AboutParams, AboutResult](
     name="launcher.about",
     params=AboutParams,
     result=AboutResult,
+    params_schema="https://xynolog.org/protocol/AboutParams.json",
+    result_schema="https://xynolog.org/protocol/AboutResult.json",
     exclusive=False,
     sends=(),
 )
@@ -152,6 +164,8 @@ ROOTS_LIST: Final = ControlMethod[RootsListParams, RootsListResult](
     name="roots.list",
     params=RootsListParams,
     result=RootsListResult,
+    params_schema="https://xynolog.org/protocol/RootsListParams.json",
+    result_schema="https://xynolog.org/protocol/RootsListResult.json",
     exclusive=True,
     sends=(),
 )
@@ -161,6 +175,8 @@ ROOTS_INIT: Final = ControlMethod[RootsInitParams, RootsInitResult](
     name="roots.init",
     params=RootsInitParams,
     result=RootsInitResult,
+    params_schema="https://xynolog.org/protocol/RootsInitParams.json",
+    result_schema="https://xynolog.org/protocol/RootsInitResult.json",
     exclusive=True,
     sends=(NOTIFICATIONS_PROGRESS,),
 )
@@ -170,6 +186,8 @@ ROOTS_FORGET: Final = ControlMethod[RootsForgetParams, RootsForgetResult](
     name="roots.forget",
     params=RootsForgetParams,
     result=RootsForgetResult,
+    params_schema="https://xynolog.org/protocol/RootsForgetParams.json",
+    result_schema="https://xynolog.org/protocol/RootsForgetResult.json",
     exclusive=True,
     sends=(),
 )
@@ -179,6 +197,8 @@ STATUS_SNAPSHOT: Final = ControlMethod[StatusSnapshotParams, StatusSnapshotResul
     name="status.snapshot",
     params=StatusSnapshotParams,
     result=StatusSnapshotResult,
+    params_schema="https://xynolog.org/protocol/StatusSnapshotParams.json",
+    result_schema="https://xynolog.org/protocol/StatusSnapshotResult.json",
     exclusive=True,
     sends=(),
 )
@@ -188,6 +208,8 @@ STACK_START: Final = ControlMethod[StackStartParams, StackStartResult](
     name="stack.start",
     params=StackStartParams,
     result=StackStartResult,
+    params_schema="https://xynolog.org/protocol/StackStartParams.json",
+    result_schema="https://xynolog.org/protocol/StackStartResult.json",
     exclusive=True,
     sends=(),
 )
@@ -197,6 +219,8 @@ STACK_STOP: Final = ControlMethod[StackStopParams, StackStopResult](
     name="stack.stop",
     params=StackStopParams,
     result=StackStopResult,
+    params_schema="https://xynolog.org/protocol/StackStopParams.json",
+    result_schema="https://xynolog.org/protocol/StackStopResult.json",
     exclusive=True,
     sends=(),
 )
@@ -206,6 +230,8 @@ AUTH_LOGIN: Final = ControlMethod[AuthLoginParams, AuthLoginResult](
     name="auth.login",
     params=AuthLoginParams,
     result=AuthLoginResult,
+    params_schema="https://xynolog.org/protocol/AuthLoginParams.json",
+    result_schema="https://xynolog.org/protocol/AuthLoginResult.json",
     exclusive=True,
     sends=(NOTIFICATIONS_USER_ACTION,),
 )
@@ -218,6 +244,8 @@ AUTH_LOGOUT: Final = ControlMethod[AuthLogoutParams, AuthLogoutResult](
     name="auth.logout",
     params=AuthLogoutParams,
     result=AuthLogoutResult,
+    params_schema="https://xynolog.org/protocol/AuthLogoutParams.json",
+    result_schema="https://xynolog.org/protocol/AuthLogoutResult.json",
     exclusive=True,
     sends=(),
 )
@@ -227,6 +255,8 @@ IDENTITY_USERADD: Final = ControlMethod[IdentityUseraddParams, IdentityUseraddRe
     name="identity.useradd",
     params=IdentityUseraddParams,
     result=IdentityUseraddResult,
+    params_schema="https://xynolog.org/protocol/IdentityUseraddParams.json",
+    result_schema="https://xynolog.org/protocol/IdentityUseraddResult.json",
     exclusive=True,
     sends=(),
 )
@@ -239,6 +269,8 @@ IDENTITY_USERS_LIST: Final = ControlMethod[IdentityUsersListParams, IdentityUser
     name="identity.users.list",
     params=IdentityUsersListParams,
     result=IdentityUsersListResult,
+    params_schema="https://xynolog.org/protocol/IdentityUsersListParams.json",
+    result_schema="https://xynolog.org/protocol/IdentityUsersListResult.json",
     exclusive=True,
     sends=(),
 )
@@ -250,6 +282,8 @@ LOGS_FOLLOW: Final = ControlMethod[LogsFollowParams, LogsFollowResult](
     name="logs.follow",
     params=LogsFollowParams,
     result=LogsFollowResult,
+    params_schema="https://xynolog.org/protocol/LogsFollowParams.json",
+    result_schema="https://xynolog.org/protocol/LogsFollowResult.json",
     exclusive=True,
     sends=(NOTIFICATIONS_LOG,),
 )
@@ -261,6 +295,8 @@ SETTINGS_LIST: Final = ControlMethod[SettingsListParams, SettingsListResult](
     name="settings.list",
     params=SettingsListParams,
     result=SettingsListResult,
+    params_schema="https://xynolog.org/protocol/SettingsListParams.json",
+    result_schema="https://xynolog.org/protocol/SettingsListResult.json",
     exclusive=True,
     sends=(),
 )
@@ -270,6 +306,8 @@ SETTINGS_GET: Final = ControlMethod[SettingsGetParams, Setting](
     name="settings.get",
     params=SettingsGetParams,
     result=Setting,
+    params_schema="https://xynolog.org/protocol/SettingsGetParams.json",
+    result_schema="https://xynolog.org/protocol/Setting.json",
     exclusive=True,
     sends=(),
 )
@@ -279,6 +317,8 @@ SETTINGS_SET: Final = ControlMethod[SettingsSetParams, Setting](
     name="settings.set",
     params=SettingsSetParams,
     result=Setting,
+    params_schema="https://xynolog.org/protocol/SettingsSetParams.json",
+    result_schema="https://xynolog.org/protocol/Setting.json",
     exclusive=True,
     sends=(),
 )
@@ -288,6 +328,8 @@ SETTINGS_UNSET: Final = ControlMethod[SettingsUnsetParams, Setting](
     name="settings.unset",
     params=SettingsUnsetParams,
     result=Setting,
+    params_schema="https://xynolog.org/protocol/SettingsUnsetParams.json",
+    result_schema="https://xynolog.org/protocol/Setting.json",
     exclusive=True,
     sends=(),
 )
@@ -297,6 +339,8 @@ SETTINGS_PATH: Final = ControlMethod[SettingsPathParams, SettingsPathResult](
     name="settings.path",
     params=SettingsPathParams,
     result=SettingsPathResult,
+    params_schema="https://xynolog.org/protocol/SettingsPathParams.json",
+    result_schema="https://xynolog.org/protocol/SettingsPathResult.json",
     exclusive=True,
     sends=(),
 )
@@ -306,6 +350,8 @@ SERVICE_HOST: Final = ControlMethod[ServiceHostParams, ServiceHostResult](
     name="service.host",
     params=ServiceHostParams,
     result=ServiceHostResult,
+    params_schema="https://xynolog.org/protocol/ServiceHostParams.json",
+    result_schema="https://xynolog.org/protocol/ServiceHostResult.json",
     exclusive=False,
     sends=(),
 )
@@ -318,6 +364,8 @@ SERVICE_RUN: Final = ControlMethod[ServiceRunParams, ServiceRunResult](
     name="service.run",
     params=ServiceRunParams,
     result=ServiceRunResult,
+    params_schema="https://xynolog.org/protocol/ServiceRunParams.json",
+    result_schema="https://xynolog.org/protocol/ServiceRunResult.json",
     exclusive=True,
     sends=(NOTIFICATIONS_SERVICE_STARTED, NOTIFICATIONS_SERVICE_OUTPUT),
 )
@@ -330,6 +378,8 @@ SERVICE_SIGNAL: Final = ControlMethod[ServiceSignalParams, ServiceSignalResult](
     name="service.signal",
     params=ServiceSignalParams,
     result=ServiceSignalResult,
+    params_schema="https://xynolog.org/protocol/ServiceSignalParams.json",
+    result_schema="https://xynolog.org/protocol/ServiceSignalResult.json",
     exclusive=False,
     sends=(),
 )

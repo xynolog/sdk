@@ -6,34 +6,57 @@ import type { components } from './types';
 /** The version of the control API these tables state. */
 export const CONTROL_API_VERSION = 'control.xynolog.org/v1alpha1' as const;
 
-/** Each notification of the control API: who sends it, and the schema of its params. */
+/** Each notification of the control API: who sends it, and the schema of its params and the `$id` it is read against. */
 export const CONTROL_NOTIFICATIONS = {
   /** A line of what a request is doing. */
-  'notifications/progress': { from: 'launcher', params: 'Progress' },
+  'notifications/progress': {
+    from: 'launcher',
+    params: 'Progress',
+    paramsSchema: 'https://xynolog.org/protocol/Progress.json',
+  },
   /** A sign-in waits for a person to enter a code. */
-  'notifications/userAction': { from: 'launcher', params: 'UserAction' },
+  'notifications/userAction': {
+    from: 'launcher',
+    params: 'UserAction',
+    paramsSchema: 'https://xynolog.org/protocol/UserAction.json',
+  },
   /** A line a followed service wrote. */
-  'notifications/log': { from: 'launcher', params: 'LogRecord' },
+  'notifications/log': {
+    from: 'launcher',
+    params: 'LogRecord',
+    paramsSchema: 'https://xynolog.org/protocol/LogRecord.json',
+  },
   /** A run's instance is running. */
   'notifications/serviceStarted': {
     from: 'launcher',
     params: 'ServiceStarted',
+    paramsSchema: 'https://xynolog.org/protocol/ServiceStarted.json',
   },
   /** A line a run's instance wrote. */
-  'notifications/serviceOutput': { from: 'launcher', params: 'ServiceOutput' },
+  'notifications/serviceOutput': {
+    from: 'launcher',
+    params: 'ServiceOutput',
+    paramsSchema: 'https://xynolog.org/protocol/ServiceOutput.json',
+  },
   /** The client gives up on a request. */
-  'notifications/cancelled': { from: 'client', params: 'Cancelled' },
+  'notifications/cancelled': {
+    from: 'client',
+    params: 'Cancelled',
+    paramsSchema: 'https://xynolog.org/protocol/Cancelled.json',
+  },
 } as const satisfies {
   [key: string]: {
     readonly from: components['schemas']['ControlSender'];
     readonly params: keyof components['schemas'];
+    /** The `$id` of the schema its params are read against: a key of `CONTROL_SCHEMAS`. */
+    readonly paramsSchema: string;
   };
 };
 
 /** A notification of the control API, by its name. */
 export type ControlNotification = keyof typeof CONTROL_NOTIFICATIONS;
 
-/** Each method of the control API: the schemas of its params and its result, whether it runs alone, and the notifications it sends while it runs. */
+/** Each method of the control API: the schemas of its params and its result and the `$id` each is read against, whether it runs alone, and the notifications it sends while it runs. */
 export const CONTROL_METHODS = {
   /**
    * What the launcher is: its version, the API versions it speaks, the runtimes
@@ -42,6 +65,8 @@ export const CONTROL_METHODS = {
   'launcher.about': {
     params: 'AboutParams',
     result: 'AboutResult',
+    paramsSchema: 'https://xynolog.org/protocol/AboutParams.json',
+    resultSchema: 'https://xynolog.org/protocol/AboutResult.json',
     exclusive: false,
     sends: [],
   },
@@ -49,6 +74,8 @@ export const CONTROL_METHODS = {
   'roots.list': {
     params: 'RootsListParams',
     result: 'RootsListResult',
+    paramsSchema: 'https://xynolog.org/protocol/RootsListParams.json',
+    resultSchema: 'https://xynolog.org/protocol/RootsListResult.json',
     exclusive: true,
     sends: [],
   },
@@ -56,6 +83,8 @@ export const CONTROL_METHODS = {
   'roots.init': {
     params: 'RootsInitParams',
     result: 'RootsInitResult',
+    paramsSchema: 'https://xynolog.org/protocol/RootsInitParams.json',
+    resultSchema: 'https://xynolog.org/protocol/RootsInitResult.json',
     exclusive: true,
     sends: ['notifications/progress'],
   },
@@ -63,6 +92,8 @@ export const CONTROL_METHODS = {
   'roots.forget': {
     params: 'RootsForgetParams',
     result: 'RootsForgetResult',
+    paramsSchema: 'https://xynolog.org/protocol/RootsForgetParams.json',
+    resultSchema: 'https://xynolog.org/protocol/RootsForgetResult.json',
     exclusive: true,
     sends: [],
   },
@@ -72,6 +103,8 @@ export const CONTROL_METHODS = {
   'status.snapshot': {
     params: 'StatusSnapshotParams',
     result: 'StatusSnapshotResult',
+    paramsSchema: 'https://xynolog.org/protocol/StatusSnapshotParams.json',
+    resultSchema: 'https://xynolog.org/protocol/StatusSnapshotResult.json',
     exclusive: true,
     sends: [],
   },
@@ -79,6 +112,8 @@ export const CONTROL_METHODS = {
   'stack.start': {
     params: 'StackStartParams',
     result: 'StackStartResult',
+    paramsSchema: 'https://xynolog.org/protocol/StackStartParams.json',
+    resultSchema: 'https://xynolog.org/protocol/StackStartResult.json',
     exclusive: true,
     sends: [],
   },
@@ -86,6 +121,8 @@ export const CONTROL_METHODS = {
   'stack.stop': {
     params: 'StackStopParams',
     result: 'StackStopResult',
+    paramsSchema: 'https://xynolog.org/protocol/StackStopParams.json',
+    resultSchema: 'https://xynolog.org/protocol/StackStopResult.json',
     exclusive: true,
     sends: [],
   },
@@ -97,6 +134,8 @@ export const CONTROL_METHODS = {
   'auth.login': {
     params: 'AuthLoginParams',
     result: 'AuthLoginResult',
+    paramsSchema: 'https://xynolog.org/protocol/AuthLoginParams.json',
+    resultSchema: 'https://xynolog.org/protocol/AuthLoginResult.json',
     exclusive: true,
     sends: ['notifications/userAction'],
   },
@@ -104,6 +143,8 @@ export const CONTROL_METHODS = {
   'auth.logout': {
     params: 'AuthLogoutParams',
     result: 'AuthLogoutResult',
+    paramsSchema: 'https://xynolog.org/protocol/AuthLogoutParams.json',
+    resultSchema: 'https://xynolog.org/protocol/AuthLogoutResult.json',
     exclusive: true,
     sends: [],
   },
@@ -116,6 +157,8 @@ export const CONTROL_METHODS = {
   'identity.useradd': {
     params: 'IdentityUseraddParams',
     result: 'IdentityUseraddResult',
+    paramsSchema: 'https://xynolog.org/protocol/IdentityUseraddParams.json',
+    resultSchema: 'https://xynolog.org/protocol/IdentityUseraddResult.json',
     exclusive: true,
     sends: [],
   },
@@ -126,6 +169,8 @@ export const CONTROL_METHODS = {
   'identity.users.list': {
     params: 'IdentityUsersListParams',
     result: 'IdentityUsersListResult',
+    paramsSchema: 'https://xynolog.org/protocol/IdentityUsersListParams.json',
+    resultSchema: 'https://xynolog.org/protocol/IdentityUsersListResult.json',
     exclusive: true,
     sends: [],
   },
@@ -137,6 +182,8 @@ export const CONTROL_METHODS = {
   'logs.follow': {
     params: 'LogsFollowParams',
     result: 'LogsFollowResult',
+    paramsSchema: 'https://xynolog.org/protocol/LogsFollowParams.json',
+    resultSchema: 'https://xynolog.org/protocol/LogsFollowResult.json',
     exclusive: true,
     sends: ['notifications/log'],
   },
@@ -144,6 +191,8 @@ export const CONTROL_METHODS = {
   'settings.list': {
     params: 'SettingsListParams',
     result: 'SettingsListResult',
+    paramsSchema: 'https://xynolog.org/protocol/SettingsListParams.json',
+    resultSchema: 'https://xynolog.org/protocol/SettingsListResult.json',
     exclusive: true,
     sends: [],
   },
@@ -151,6 +200,8 @@ export const CONTROL_METHODS = {
   'settings.get': {
     params: 'SettingsGetParams',
     result: 'Setting',
+    paramsSchema: 'https://xynolog.org/protocol/SettingsGetParams.json',
+    resultSchema: 'https://xynolog.org/protocol/Setting.json',
     exclusive: true,
     sends: [],
   },
@@ -161,6 +212,8 @@ export const CONTROL_METHODS = {
   'settings.set': {
     params: 'SettingsSetParams',
     result: 'Setting',
+    paramsSchema: 'https://xynolog.org/protocol/SettingsSetParams.json',
+    resultSchema: 'https://xynolog.org/protocol/Setting.json',
     exclusive: true,
     sends: [],
   },
@@ -168,6 +221,8 @@ export const CONTROL_METHODS = {
   'settings.unset': {
     params: 'SettingsUnsetParams',
     result: 'Setting',
+    paramsSchema: 'https://xynolog.org/protocol/SettingsUnsetParams.json',
+    resultSchema: 'https://xynolog.org/protocol/Setting.json',
     exclusive: true,
     sends: [],
   },
@@ -175,6 +230,8 @@ export const CONTROL_METHODS = {
   'settings.path': {
     params: 'SettingsPathParams',
     result: 'SettingsPathResult',
+    paramsSchema: 'https://xynolog.org/protocol/SettingsPathParams.json',
+    resultSchema: 'https://xynolog.org/protocol/SettingsPathResult.json',
     exclusive: true,
     sends: [],
   },
@@ -186,6 +243,8 @@ export const CONTROL_METHODS = {
   'service.host': {
     params: 'ServiceHostParams',
     result: 'ServiceHostResult',
+    paramsSchema: 'https://xynolog.org/protocol/ServiceHostParams.json',
+    resultSchema: 'https://xynolog.org/protocol/ServiceHostResult.json',
     exclusive: false,
     sends: [],
   },
@@ -198,6 +257,8 @@ export const CONTROL_METHODS = {
   'service.run': {
     params: 'ServiceRunParams',
     result: 'ServiceRunResult',
+    paramsSchema: 'https://xynolog.org/protocol/ServiceRunParams.json',
+    resultSchema: 'https://xynolog.org/protocol/ServiceRunResult.json',
     exclusive: true,
     sends: ['notifications/serviceStarted', 'notifications/serviceOutput'],
   },
@@ -208,6 +269,8 @@ export const CONTROL_METHODS = {
   'service.signal': {
     params: 'ServiceSignalParams',
     result: 'ServiceSignalResult',
+    paramsSchema: 'https://xynolog.org/protocol/ServiceSignalParams.json',
+    resultSchema: 'https://xynolog.org/protocol/ServiceSignalResult.json',
     exclusive: false,
     sends: [],
   },
@@ -215,6 +278,10 @@ export const CONTROL_METHODS = {
   [key: string]: {
     readonly params: keyof components['schemas'];
     readonly result: keyof components['schemas'];
+    /** The `$id` of the schema its params are read against: a key of `CONTROL_SCHEMAS`. */
+    readonly paramsSchema: string;
+    /** The `$id` of the schema its result is read against. */
+    readonly resultSchema: string;
     readonly exclusive: boolean;
     readonly sends: readonly ControlNotification[];
   };
@@ -235,3 +302,7 @@ export type ControlResult<M extends keyof typeof CONTROL_METHODS> =
 export type ControlNotificationParams<
   N extends keyof typeof CONTROL_NOTIFICATIONS,
 > = components['schemas'][(typeof CONTROL_NOTIFICATIONS)[N]['params']];
+
+/** The `$id` of the schema a failed request's error data is read against. */
+export const CONTROL_ERROR_DATA_SCHEMA =
+  'https://xynolog.org/protocol/ErrorData.json' as const;

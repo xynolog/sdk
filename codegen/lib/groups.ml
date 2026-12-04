@@ -51,6 +51,7 @@ let writers =
     { name = "csharp-sdk"; files = Csharp_sdk.files };
     { name = "case-data"; files = Case_data.files };
     { name = "service-texts"; files = Service_texts.files };
+    { name = "schema-texts"; files = Schema_texts.files };
   ]
 
 let sdk =

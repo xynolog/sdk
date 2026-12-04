@@ -7,39 +7,23 @@
    here. *)
 
 let directory = "packages/rust/core/src/generated/"
-let gateway = "openapi.json"
-let archivist = "archivist/openapi.json"
-
-let bundled = function
-  | Ok json -> json
-  | Error error -> raise (Documents.Refused error)
-
-let derive ~root ~ids =
-  let specs = Documents.specs ~root in
-  let document file = bundled (Bundle.document ~specs ~ids file) in
-  let gateway_document = document gateway in
-  [
-    {
-      Output.path = directory ^ "openapi.json";
-      text = Documents.text gateway_document;
-    };
-    {
-      Output.path = directory ^ "archivist.openapi.json";
-      text = Documents.text (document archivist);
-    };
-    {
-      Output.path = directory ^ "schemas.json";
-      text =
-        Documents.text
-          (Documents.definitions
-             [
-               (gateway, gateway_document);
-               ("services.json", bundled (Bundle.services ~specs ~ids));
-             ]);
-    };
-  ]
 
 let files ~root (spec : Spec.t) =
-  match derive ~root ~ids:spec.ids with
-  | files -> Ok files
-  | exception Documents.Refused error -> Error [ error ]
+  match Schema_texts.Model.documents ~root ~ids:spec.ids with
+  | gateway, archivist, schemas ->
+      Ok
+        [
+          {
+            Output.path = directory ^ "openapi.json";
+            text = Documents.text gateway;
+          };
+          {
+            Output.path = directory ^ "archivist.openapi.json";
+            text = Documents.text archivist;
+          };
+          {
+            Output.path = directory ^ "schemas.json";
+            text = Documents.text schemas;
+          };
+        ]
+  | exception Schema_files.Refused error -> Error [ error ]

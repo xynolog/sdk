@@ -6,6 +6,30 @@ the coming release's, and gathers its changes as they land.
 
 ## 0.8.3
 
+### Added
+
+- `xynolog::schema_texts`: the texts a service or the launcher validates
+  against, each JSON as Protocol states it. `GATEWAY_OPENAPI` and
+  `ARCHIVIST_OPENAPI` are the two OpenAPI documents, bundled whole, as the
+  gateway serves its own. `SERVICE_SCHEMAS` is the component schemas and the
+  services' own, as JSON Schema draft 7. `CONTROL_SCHEMAS` is every schema a
+  control message is read against, and every schema those refer to, by its
+  `$id`. `STACK_SCHEMAS` is the same for a stack document, and
+  `STACK_KIND_SCHEMAS` gives the `$id` of each kind's schema, with the project
+  file's by its title.
+- `xynolog::control`: `ControlMethod::PARAMS_SCHEMA` and `RESULT_SCHEMA`,
+  `ControlNotification::PARAMS_SCHEMA`, and the rows' `params_schema` and
+  `result_schema`: the `$id` of each schema a message is read against.
+  `CONTROL_ERROR_DATA_SCHEMA` is the error data's.
+- `xynolog::archivist_http::CONNECT_SECONDS` and `READ_SECONDS`: how long a
+  caller waits for the Archivist, its document's `x-xynolog-limits`.
+
+### Changed
+
+- **Breaking:** `ControlMethod` requires `PARAMS_SCHEMA` and `RESULT_SCHEMA`,
+  `ControlNotification` requires `PARAMS_SCHEMA`, and `ControlMethodRow` and
+  `ControlNotificationRow` have the fields that state them.
+
 ## 0.8.2
 
 ### Added

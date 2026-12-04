@@ -9,6 +9,7 @@ from typing import Final, final
 
 __all__ = [
     "ArchivistRoute",
+    "CONNECT_SECONDS",
     "GET_HEALTH",
     "GET_RESOURCE_ANCHORED_TEXT",
     "GET_RESOURCE_ANNOTATIONS",
@@ -20,6 +21,7 @@ __all__ = [
     "LIST_STREAMS",
     "PUT_ANCHORED_TEXT_STAMP",
     "PUT_RESOURCE_ANCHORED_TEXT",
+    "READ_SECONDS",
     "STORE_RESOURCE",
 ]
 
@@ -68,3 +70,11 @@ GET_STORED_RESOURCE_ANCHORED_TEXT: Final = ArchivistRoute(method="GET", path="/r
 
 # `putAnchoredTextStamp`.
 PUT_ANCHORED_TEXT_STAMP: Final = ArchivistRoute(method="PUT", path="/anchored-text/stamp")
+
+# `connectSeconds`: How long the Archivist is given to take a connection.
+CONNECT_SECONDS: Final = 5
+
+# `readSeconds`: How long the Archivist is given for each part of an answer: for the answer to
+# begin once its request is sent whole, and for each next part. No bound is put on a whole
+# answer.
+READ_SECONDS: Final = 20

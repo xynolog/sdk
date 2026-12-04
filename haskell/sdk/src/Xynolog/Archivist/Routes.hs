@@ -3,7 +3,7 @@
 {-# LANGUAGE GADTs #-}
 {-# LANGUAGE OverloadedStrings #-}
 
-module Xynolog.Archivist.Routes (ArchivistRoute (..), archivistRouteName, archivistRouteMethod, archivistRoutePath, archivistRouteStatus, archivistRouteMediaType, archivistRouteRequestMediaType, archivistRouteAuthenticated, archivistRouteRequiredHeaders) where
+module Xynolog.Archivist.Routes (ArchivistRoute (..), archivistRouteName, archivistRouteMethod, archivistRoutePath, archivistRouteStatus, archivistRouteMediaType, archivistRouteRequestMediaType, archivistRouteAuthenticated, archivistRouteRequiredHeaders, archivistConnectSeconds, archivistReadSeconds) where
 
 import Data.ByteString (ByteString)
 import Data.Text (Text)
@@ -134,3 +134,11 @@ archivistRouteRequiredHeaders ArchivistGetStoredResourceAnchoredText = []
 archivistRouteRequiredHeaders ArchivistGetResourceAnnotations = []
 archivistRouteRequiredHeaders ArchivistGetResourceContent = []
 archivistRouteRequiredHeaders ArchivistGetResourceJsonLd = []
+
+-- | \`connectSeconds\`: How long the Archivist is given to take a connection.
+archivistConnectSeconds :: Integer
+archivistConnectSeconds = 5
+
+-- | \`readSeconds\`: How long the Archivist is given for each part of an answer: for the answer to begin once its request is sent whole, and for each next part. No bound is put on a whole answer.
+archivistReadSeconds :: Integer
+archivistReadSeconds = 20

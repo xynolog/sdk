@@ -116,7 +116,7 @@
     "lib/annotations.ml": "567407ec5cab10d3306de1f6845d0d2d50bdf16bd9bb2e63de904c8672d20c48",
     "lib/annotations.mli": "acb22f1dc80068dea42d95541b1be3298d49e695ff52bb7f664bdc957c339041",
     "lib/archivist_default_entity_types.ml": "476a9d24f49aae472098584bc25f8fedb5a625aca273b163d6402fff59cad8b6",
-    "lib/archivist_http.ml": "2c94ce1a486a18fdde2ed28a61328ee436c317625bac4418249811d944a1b724",
+    "lib/archivist_http.ml": "5c1ba581ed49d108602780f82a0a70574f8f1683cc10c081e8985f17681baed5",
     "lib/archivist_layout.ml": "d750f60fa9d9690cdf98014977eba39ba4f73523b30aaf04676ecc8282f4e515",
     "lib/archivist_messages.ml": "d6b2900d6ff855d58fcc8d83a3cd69a6f5ef4c2ba5b659fc2bc75a9c635d5c87",
     "lib/assertion_facts.ml": "7fbd2cb2bfbbbb16f081a84157bdbea0c5d952759196c605197edf02b0c0e9d3",
@@ -150,7 +150,7 @@
     "lib/client_timing.mli": "f8887bf01fcad757fbe115c34d4ca10530835f08bbba25e7139b0b6d98f0daab",
     "lib/clock.ml": "71063b036aa3069ad2ed649ba8a73505b4eb4a00631c48af43a01f732c6623ab",
     "lib/clock.mli": "5333b1d2447f81415c54bfc99d87ae98362a4ce249695d7783c35df41cdab364",
-    "lib/control.ml": "bb56cefadd039c469c3608aecac6e520d6201a39228ff88d79277bf241e011b8",
+    "lib/control.ml": "6453e901533cb95e5b4413da7d1be475707908d15cfc222d524381fb4cccbd6a",
     "lib/control_service_groups.ml": "322a315cd49a8db7b3f28d25138312d547578eb1a5257ed8417bf095dcedbd1a",
     "lib/delegation.ml": "10050dea60c027a603bc013c4d21a8cb5d77b8b4ed0029819195e57ef40666e7",
     "lib/delegation.mli": "aced9ae86a946ff43b68b0900239a24d8036eac139c2ddaf688765aba390e080",
@@ -244,6 +244,7 @@
     "lib/schema_codec.ml": "f3c44966811a0d0ec8456e4039675d90205ec636f53d2cf969161afd0e68e944",
     "lib/schema_shape.ml": "80a04bf709c1bf7fb089d2ef66a0a6ae83ae278de6fe1735c57ad38bb9550272",
     "lib/schema_shapes.ml": "8ae6f274c7830535be27feea76cf15f95a3b9ba98a87acc76afe867560e261d5",
+    "lib/schema_texts.ml": "430dda6ef3db3cd71fc2fa68f3601e2ff49078e1b989269d19352eb9fb515ab2",
     "lib/search_pipeline.ml": "d3b30139c78f3be181f6dfbf89dfd6c8c5ceb6c0386f5d0863eee81dd7c49be5",
     "lib/search_pipeline.mli": "d1253e2058ae7ec06184cfc11913546822ba7aaf845a353c6896badc05ebc75a",
     "lib/selector.ml": "e80a53b374633e40f2f01148b68a914abb53fc7535cd8ce6f2fcd76d385a2e4c",
@@ -314,8 +315,8 @@
     "lib/worker_answer_formats.ml": "38b07d616cf370d02e63558e1eb0629bac8b8a73ef6dd7f2b72828aea17a2523",
     "lib/worker_facts.ml": "2b73621a602e894b4953fbfd5513a325eb6729454dc741316b66ee68c80490c7",
     "lib/worker_messages.ml": "4ed2c00d63ca2c8cbd2cf6fd00457b390cde2bb2dd04f09a201906f1232c4b09",
-    "lib/xynolog.ml": "7654e7700f12975b2cc466e6ea04f1096d4e0226ccc64726ec3c25971a5d8c9e",
-    "lib/xynolog.mli": "c178c5de479f39b03864e4a2f613743474ebf48f1503fc796cf7387802c05644",
+    "lib/xynolog.ml": "c12fd2fb8abd0463d1337d9a79412cc17c39dc0f6732696c97e1f650e51d6e8e",
+    "lib/xynolog.mli": "4fcc6a6a09824f44975b9876976ba446da7b708b8770d0e37c958113312bda9f",
     "lib/yield.ml": "7f35fb716dca2b2c8b99a59a97b7ef5836c03fb4e148c7bd8e18ff8103e66141",
     "lib/yield.mli": "b5975c6ad32d98d2ef4164a90fa690f17894ce3ec922c1600976cd4d2634bf0f",
     "lib/yield_state.ml": "522167aacfe71d082def2868fba07d08acaa61dd66f8ff9e55e61f799974156b",
@@ -45266,6 +45267,42 @@
     },
     {
       "kind": "module",
+      "path": "Xynolog.Schema_texts",
+      "declaration": "module Schema_texts = Xynolog__.Schema_texts",
+      "alias": "Xynolog__.Schema_texts"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Schema_texts.gateway_openapi",
+      "declaration": "val gateway_openapi : string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Schema_texts.archivist_openapi",
+      "declaration": "val archivist_openapi : string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Schema_texts.service_schemas",
+      "declaration": "val service_schemas : string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Schema_texts.control_schemas",
+      "declaration": "val control_schemas : (string * string) list"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Schema_texts.stack_schemas",
+      "declaration": "val stack_schemas : (string * string) list"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Schema_texts.stack_kind_schemas",
+      "declaration": "val stack_kind_schemas : (string * string) list"
+    },
+    {
+      "kind": "module",
       "path": "Xynolog.Service_environment",
       "declaration": "module Service_environment = Xynolog__.Service_environment",
       "alias": "Xynolog__.Service_environment"
@@ -45407,6 +45444,16 @@
       "declaration": "val put_anchored_text_stamp : string * string"
     },
     {
+      "kind": "value",
+      "path": "Xynolog.Archivist_http.connect_seconds",
+      "declaration": "val connect_seconds : int"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Archivist_http.read_seconds",
+      "declaration": "val read_seconds : int"
+    },
+    {
       "kind": "module",
       "path": "Xynolog.Control",
       "declaration": "module Control = Xynolog__.Control",
@@ -45415,35 +45462,38 @@
     {
       "kind": "module",
       "path": "Xynolog.Control.Method",
-      "declaration": "module Method :\n  sig\n    type ('params, 'result) t = {\n      name : string;\n      exclusive : bool;\n      sends : string list;\n      params : 'params Xynolog__.Models.descriptor;\n      result : 'result Xynolog__.Models.descriptor;\n    }\n  end"
+      "declaration": "module Method :\n  sig\n    type ('params, 'result) t = {\n      name : string;\n      exclusive : bool;\n      sends : string list;\n      params : 'params Xynolog__.Models.descriptor;\n      result : 'result Xynolog__.Models.descriptor;\n      params_schema : string;\n      result_schema : string;\n    }\n  end"
     },
     {
       "kind": "type",
       "path": "Xynolog.Control.Method.t",
-      "declaration": "type ('params, 'result) t = {\n  name : string;\n  exclusive : bool;\n  sends : string list;\n  params : 'params Xynolog__.Models.descriptor;\n  result : 'result Xynolog__.Models.descriptor;\n}",
+      "declaration": "type ('params, 'result) t = {\n  name : string;\n  exclusive : bool;\n  sends : string list;\n  params : 'params Xynolog__.Models.descriptor;\n  result : 'result Xynolog__.Models.descriptor;\n  params_schema : string;\n  result_schema : string;\n}",
       "representation": "record",
       "fields": [
         "name",
         "exclusive",
         "sends",
         "params",
-        "result"
+        "result",
+        "params_schema",
+        "result_schema"
       ]
     },
     {
       "kind": "module",
       "path": "Xynolog.Control.Notification",
-      "declaration": "module Notification :\n  sig\n    type 'params t = {\n      name : string;\n      from : Xynolog__.Enums.Control_sender.t;\n      params : 'params Xynolog__.Models.descriptor;\n    }\n  end"
+      "declaration": "module Notification :\n  sig\n    type 'params t = {\n      name : string;\n      from : Xynolog__.Enums.Control_sender.t;\n      params : 'params Xynolog__.Models.descriptor;\n      params_schema : string;\n    }\n  end"
     },
     {
       "kind": "type",
       "path": "Xynolog.Control.Notification.t",
-      "declaration": "type 'params t = {\n  name : string;\n  from : Xynolog__.Enums.Control_sender.t;\n  params : 'params Xynolog__.Models.descriptor;\n}",
+      "declaration": "type 'params t = {\n  name : string;\n  from : Xynolog__.Enums.Control_sender.t;\n  params : 'params Xynolog__.Models.descriptor;\n  params_schema : string;\n}",
       "representation": "record",
       "fields": [
         "name",
         "from",
-        "params"
+        "params",
+        "params_schema"
       ]
     },
     {
@@ -45575,6 +45625,11 @@
       "kind": "value",
       "path": "Xynolog.Control.notifications_cancelled",
       "declaration": "val notifications_cancelled : [ `Cancelled ] Notification.t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Control.error_data_schema",
+      "declaration": "val error_data_schema : string"
     },
     {
       "kind": "module",

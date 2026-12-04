@@ -551,7 +551,9 @@ let held_kinds spec =
    protocol/specs/src/control/methods.json): its version, each method with the
    names of its params' and its result's schemas, whether it runs alone and
    the notifications it sends, and each notification with who sends it and
-   its params' schema. Each schema a component of types.ts. *)
+   its params' schema, each with the [$id] of every schema it is read against;
+   and the [$id] of the schema a failed request's error data is read against.
+   Each schema a component of types.ts. *)
 module C = Tables.Control_methods
 
 let control_path = "typescript/core/src/control-methods.ts"
@@ -587,6 +589,16 @@ let control_text (spec : Spec.t) =
   let over table key =
     [ { T.param = key; bound = Some (T.T_keyof (T_typeof table)) } ]
   in
+  let params_schema =
+    T.member
+      ~about:
+        [
+          Doc
+            "The `$id` of the schema its params are read against: a key of \
+             `CONTROL_SCHEMAS`.";
+        ]
+      ~readonly:true (Ident "paramsSchema") (T_name "string")
+  in
   T.text
     {
       banner =
@@ -602,16 +614,17 @@ let control_text (spec : Spec.t) =
               [
                 Doc
                   "Each notification of the control API: who sends it, and the \
-                   schema of its params.";
+                   schema of its params and the `$id` it is read against.";
               ]
             ~satisfies:
               (T_index_signature
                  (T_object
-                    ( Inline,
+                    ( Rows,
                       [
                         T.member ~readonly:true (Ident "from")
                           (T.schema "ControlSender");
                         T.member ~readonly:true (Ident "params") schema_name;
+                        params_schema;
                       ] )))
             (T.rows
                (List.map
@@ -624,6 +637,7 @@ let control_text (spec : Spec.t) =
                            T.entry (Ident "from")
                              (T.Str (C.control_sender_value n.from));
                            T.entry (Ident "params") (named n.params);
+                           T.entry (Ident "paramsSchema") (T.Str n.params);
                          ]))
                   t.notifications));
           T.type_alias "ControlNotification"
@@ -634,16 +648,27 @@ let control_text (spec : Spec.t) =
               [
                 Doc
                   "Each method of the control API: the schemas of its params \
-                   and its result, whether it runs alone, and the \
-                   notifications it sends while it runs.";
+                   and its result and the `$id` each is read against, whether \
+                   it runs alone, and the notifications it sends while it \
+                   runs.";
               ]
             ~satisfies:
               (T_index_signature
                  (T_object
-                    ( Inline,
+                    ( Rows,
                       [
                         T.member ~readonly:true (Ident "params") schema_name;
                         T.member ~readonly:true (Ident "result") schema_name;
+                        params_schema;
+                        T.member
+                          ~about:
+                            [
+                              Doc
+                                "The `$id` of the schema its result is read \
+                                 against.";
+                            ]
+                          ~readonly:true (Ident "resultSchema")
+                          (T_name "string");
                         T.member ~readonly:true (Ident "exclusive")
                           (T_name "boolean");
                         T.member ~readonly:true (Ident "sends")
@@ -659,6 +684,8 @@ let control_text (spec : Spec.t) =
                          [
                            T.entry (Ident "params") (named m.params);
                            T.entry (Ident "result") (named m.result);
+                           T.entry (Ident "paramsSchema") (T.Str m.params);
+                           T.entry (Ident "resultSchema") (T.Str m.result);
                            T.entry (Ident "exclusive") (T.Bool m.exclusive);
                            T.entry (Ident "sends") (T.strings m.sends);
                          ]))
@@ -678,6 +705,14 @@ let control_text (spec : Spec.t) =
             ~params:(over "CONTROL_NOTIFICATIONS" "N")
             ~about:[ Doc "What a notification of the control API carries." ]
             (indexed "CONTROL_NOTIFICATIONS" "N" "params");
+          T.const "CONTROL_ERROR_DATA_SCHEMA" ~as_const:true
+            ~about:
+              [
+                Doc
+                  "The `$id` of the schema a failed request's error data is \
+                   read against.";
+              ]
+            (T.Str t.error_data);
         ];
     }
 

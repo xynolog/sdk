@@ -245,9 +245,11 @@ export {
 } from './error-codes';
 
 // The launcher's control API, generated from protocol/specs/src/control/methods.json:
-// each method's params and result, each notification's params, by their schemas.
+// each method's params and result, each notification's params, by their schemas,
+// and the $id of each schema it is read against.
 export {
   CONTROL_API_VERSION,
+  CONTROL_ERROR_DATA_SCHEMA,
   CONTROL_METHODS,
   CONTROL_NOTIFICATIONS,
   type ControlMethod,
@@ -261,9 +263,13 @@ export * from './oauth-clients';
 // from protocol/specs/src/session/stored.json — the table every SDK generates from.
 export * from './stored';
 // The gateway's routes, headers and client secret form, generated from
-// protocol/specs/src/openapi.json and its paths.
+// protocol/specs/src/openapi.json and its paths, and the Archivist's routes and
+// waits.
 export * from './gateway-http';
 export * from './archivist-http';
+// The texts a service or the launcher validates against, each JSON as Protocol
+// states it.
+export * from './schema-texts';
 // The tables the services keep to, each typed as its schema, and each of
 // their texts filled by a function.
 export * from './service-groups';

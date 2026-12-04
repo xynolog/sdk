@@ -80,6 +80,12 @@ public struct ArchivistRoute: Sendable {
   /// `putAnchoredTextStamp`.
   public static let putAnchoredTextStamp = ArchivistRoute(
     method: "PUT", path: "/anchored-text/stamp")
+  /// `connectSeconds`: How long the Archivist is given to take a connection.
+  public static let connectSeconds = 5
+  /// `readSeconds`: How long the Archivist is given for each part of an answer: for the answer to
+  /// begin once its request is sent whole, and for each next part. No bound is put on a whole
+  /// answer.
+  public static let readSeconds = 20
 }
 
 /// The media type each operation sends and answers with, where it has a body.

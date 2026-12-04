@@ -1,8 +1,9 @@
 //! The launcher's control API (`xynolog control`, contract/LAUNCHER-CONTROL.md):
 //! each method and each notification as a marker whose associated types are
-//! what it carries, and the tables a side that serves them reads by name. A
-//! failed request's error data is `crate::types::ErrorData`, and its code a
-//! `crate::errors::ControlErrorCode`.
+//! what it carries and the `$id` of each schema it is read against, and the
+//! tables a side that serves them reads by name. A failed request's error data
+//! is `crate::types::ErrorData`, read against `CONTROL_ERROR_DATA_SCHEMA`, and
+//! its code a `crate::errors::ControlErrorCode`.
 
 use serde::Serialize;
 use serde::de::DeserializeOwned;
@@ -19,6 +20,11 @@ pub trait ControlMethod: 'static {
     /// The notifications a request may send besides `notifications/progress`,
     /// which any may.
     const SENDS: &'static [&'static str];
+    /// The `$id` of the schema a request's params are read against: a key of
+    /// `crate::schema_texts::CONTROL_SCHEMAS`.
+    const PARAMS_SCHEMA: &'static str;
+    /// The `$id` of the schema its result is read against.
+    const RESULT_SCHEMA: &'static str;
     type Params: Serialize + DeserializeOwned;
     type Result: Serialize + DeserializeOwned;
 }
@@ -29,6 +35,9 @@ pub trait ControlNotification: 'static {
     const NAME: &'static str;
     /// Which side sends it.
     const FROM: ControlSender;
+    /// The `$id` of the schema its params are read against: a key of
+    /// `crate::schema_texts::CONTROL_SCHEMAS`.
+    const PARAMS_SCHEMA: &'static str;
     type Params: Serialize + DeserializeOwned;
 }
 
@@ -38,6 +47,8 @@ pub struct ControlMethodRow {
     pub name: &'static str,
     pub exclusive: bool,
     pub sends: &'static [&'static str],
+    pub params_schema: &'static str,
+    pub result_schema: &'static str,
 }
 
 /// A notification, by name.
@@ -45,6 +56,7 @@ pub struct ControlMethodRow {
 pub struct ControlNotificationRow {
     pub name: &'static str,
     pub from: ControlSender,
+    pub params_schema: &'static str,
 }
 
 /// The method named `name`, when the control API has one.

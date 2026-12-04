@@ -1493,8 +1493,9 @@ let kept models ~shapes (refresh : Tables.Client_refresh.t)
 (* Control *)
 
 (* The control API's methods and notifications (control/methods.json), each
-   by the types of what it carries, and who sends a notification: the type of
-   ControlSender. *)
+   by the types of what it carries, with the [$id] of each schema it is read
+   against, and who sends a notification: the type of ControlSender; and the
+   [$id] of the schema a failed request's error data is read against. *)
 let control models (spec : Spec.t) =
   let module T = Tables.Control_methods in
   let t = spec.tables.control_methods in
@@ -1518,10 +1519,11 @@ let control models (spec : Spec.t) =
       conforms = S.Composition [ S.Named "Codable"; S.Named "Sendable" ];
     }
   in
-  let field n type_ =
-    decl [ "public" ]
+  let field ?(doc = []) n type_ =
+    decl ~doc [ "public" ]
       (S.Property { var = false; name = n; type_ = Some type_; value = None })
   in
+  let member_doc text = Text.wrapped ~lead:"  /// " ~width:100 text in
   let structure n generics members =
     decl [ "public" ]
       (S.Struct
@@ -1534,9 +1536,7 @@ let control models (spec : Spec.t) =
          })
   in
   let entry docs n type_ args =
-    decl
-      ~doc:(Text.wrapped ~lead:"  /// " ~width:100 docs)
-      [ "public"; "static" ]
+    decl ~doc:(member_doc docs) [ "public"; "static" ]
       (S.Property
          {
            var = false;
@@ -1554,6 +1554,8 @@ let control models (spec : Spec.t) =
             arg "name" (S.String m.name);
             arg "exclusive" (S.Bool m.exclusive);
             arg "sends" (strings m.sends);
+            arg "paramsSchema" (S.String m.params);
+            arg "resultSchema" (S.String m.result);
           ])
       t.methods
   in
@@ -1565,6 +1567,7 @@ let control models (spec : Spec.t) =
           [
             arg "name" (S.String n.name);
             arg "from" (case (T.control_sender_value n.from));
+            arg "paramsSchema" (S.String n.params);
           ])
       t.notifications
   in
@@ -1574,10 +1577,27 @@ let control models (spec : Spec.t) =
         field "name" string_type;
         field "exclusive" (S.Named "Bool");
         field "sends" (S.Array_of string_type);
+        field
+          ~doc:
+            (member_doc
+               "The `$id` of the schema a request's params are read against: a \
+                key of `SchemaTexts.controlSchemas`.")
+          "paramsSchema" string_type;
+        field
+          ~doc:
+            (member_doc "The `$id` of the schema its result is read against.")
+          "resultSchema" string_type;
       ];
     structure "ControlNotification" [ "Params" ]
       [
-        field "name" string_type; field "from" (M.named models "ControlSender");
+        field "name" string_type;
+        field "from" (M.named models "ControlSender");
+        field
+          ~doc:
+            (member_doc
+               "The `$id` of the schema its params are read against: a key of \
+                `SchemaTexts.controlSchemas`.")
+          "paramsSchema" string_type;
       ];
     decl [ "public" ]
       (S.Enum
@@ -1586,7 +1606,23 @@ let control models (spec : Spec.t) =
            generics = [];
            inherits = [];
            layout = S.Lines;
-           members = methods @ notifications;
+           members =
+             methods @ notifications
+             @ [
+                 decl
+                   ~doc:
+                     (member_doc
+                        "The `$id` of the schema a failed request's error data \
+                         is read against.")
+                   [ "public"; "static" ]
+                   (S.Property
+                      {
+                        var = false;
+                        name = "errorDataSchema";
+                        type_ = None;
+                        value = Some (S.String t.error_data);
+                      });
+               ];
          });
   ]
 

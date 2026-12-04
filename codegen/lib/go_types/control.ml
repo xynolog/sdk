@@ -1,7 +1,9 @@
 (* The launcher's control API as the Go SDK carries it (go/control): every
    method and notification of protocol/specs/src/control/methods.json, each a
-   value typed by package api's types of the schemas it names, and who sends
-   each notification. *)
+   value typed by package api's types of the schemas it names, with the [$id]
+   of each schema it is read against, and who sends each notification; every
+   method's row and every notification's, in the table's order; and the
+   [$id] of the schema a failed request's error data is read against. *)
 
 module G = Go_syntax
 module T = Tables.Control_methods
@@ -83,10 +85,16 @@ let text (spec : Spec.t) ~declared =
                            (G.Generic
                               ("Method", [ typed m.params; typed m.result ]))
                          [
-                           G.keyed "Name" (G.Quoted m.name);
-                           G.keyed "Exclusive"
-                             (G.Name (string_of_bool m.exclusive));
-                           G.keyed "Sends" (strings m.sends);
+                           G.keyed "MethodRow"
+                             (G.inline ~of_:(G.Named "MethodRow")
+                                [
+                                  G.keyed "Name" (G.Quoted m.name);
+                                  G.keyed "Exclusive"
+                                    (G.Name (string_of_bool m.exclusive));
+                                  G.keyed "Sends" (strings m.sends);
+                                  G.keyed "ParamsSchema" (G.Quoted m.params);
+                                  G.keyed "ResultSchema" (G.Quoted m.result);
+                                ]);
                          ]))
                   t.methods;
             };
@@ -103,11 +111,46 @@ let text (spec : Spec.t) ~declared =
                       (G.inline
                          ~of_:(G.Generic ("Notification", [ typed n.params ]))
                          [
-                           G.keyed "Name" (G.Quoted n.name);
-                           G.keyed "From" (G.Name (sender_constant n.from));
+                           G.keyed "NotificationRow"
+                             (G.inline ~of_:(G.Named "NotificationRow")
+                                [
+                                  G.keyed "Name" (G.Quoted n.name);
+                                  G.keyed "From"
+                                    (G.Name (sender_constant n.from));
+                                  G.keyed "ParamsSchema" (G.Quoted n.params);
+                                ]);
                          ]))
                   t.notifications;
             };
+          G.Const
+            (G.spec
+               ~doc:
+                 (G.prose
+                    "ErrorDataSchema: the $id of the schema a failed request's \
+                     error data is read against.")
+               "ErrorDataSchema" (G.Quoted t.error_data));
+          G.Var
+            (G.spec
+               ~doc:
+                 (G.prose "Methods: every method's row, in the table's order.")
+               "Methods"
+               (G.lines ~of_:(G.Slice (G.Named "MethodRow"))
+                  (List.map
+                     (fun (m : T.methods_item) ->
+                       G.item (G.Name (go_name m.name ^ ".MethodRow")))
+                     t.methods)));
+          G.Var
+            (G.spec
+               ~doc:
+                 (G.prose
+                    "Notifications: every notification's row, in the table's \
+                     order.")
+               "Notifications"
+               (G.lines ~of_:(G.Slice (G.Named "NotificationRow"))
+                  (List.map
+                     (fun (n : T.notifications_item) ->
+                       G.item (G.Name (go_name n.name ^ ".NotificationRow")))
+                     t.notifications)));
         ];
     }
 

@@ -48,3 +48,14 @@ var (
 	// ArchivistRoutePutAnchoredTextStamp is putAnchoredTextStamp.
 	ArchivistRoutePutAnchoredTextStamp = ArchivistRoute{Method: "PUT", Path: "/anchored-text/stamp"}
 )
+
+const (
+	// ArchivistConnectSeconds is `connectSeconds`: How long the Archivist is
+	// given to take a connection.
+	ArchivistConnectSeconds = 5
+
+	// ArchivistReadSeconds is `readSeconds`: How long the Archivist is given for
+	// each part of an answer: for the answer to begin once its request is sent
+	// whole, and for each next part. No bound is put on a whole answer.
+	ArchivistReadSeconds = 20
+)

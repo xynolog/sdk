@@ -322,7 +322,9 @@ public final class xynolog/control/ControlMethod {
 	public final fun getExclusive ()Z
 	public final fun getName ()Ljava/lang/String;
 	public final fun getParams ()Lkotlinx/serialization/KSerializer;
+	public final fun getParamsSchema ()Ljava/lang/String;
 	public final fun getResult ()Lkotlinx/serialization/KSerializer;
+	public final fun getResultSchema ()Ljava/lang/String;
 	public final fun getSends ()Ljava/util/List;
 	public fun toString ()Ljava/lang/String;
 }
@@ -330,6 +332,7 @@ public final class xynolog/control/ControlMethod {
 public final class xynolog/control/ControlNotification {
 	public final fun getName ()Ljava/lang/String;
 	public final fun getParams ()Lkotlinx/serialization/KSerializer;
+	public final fun getParamsSchema ()Ljava/lang/String;
 	public final fun getSentBy ()Lxynolog/types/ControlSender;
 	public fun toString ()Ljava/lang/String;
 }
