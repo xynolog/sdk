@@ -9,11 +9,13 @@ ends in `assert_never` is checked to name every code, and a tuple of the same
 codes to iterate.
 """
 
+from collections.abc import Mapping
 from typing import Final, Literal, assert_never
 
 __all__ = [
     "BUS_REQUEST_ERROR_CODES",
     "BusRequestErrorCode",
+    "CODE_VOCABULARIES",
     "CONTROL_ERROR_CODES",
     "CONTROL_RPC_INTERNAL_ERROR",
     "CONTROL_RPC_INVALID_PARAMS",
@@ -543,3 +545,19 @@ def control_code_retryable(code: ControlErrorCode) -> bool:
             return True
         case _:
             assert_never(code)
+
+
+CODE_VOCABULARIES: Final[Mapping[str, tuple[str, ...]]] = {
+    "busRequest": BUS_REQUEST_ERROR_CODES,
+    "transport": TRANSPORT_ERROR_CODES,
+    "job": JOB_ERROR_CODES,
+    "session": XYNOLOG_SESSION_ERROR_CODES,
+    "signIn": SIGN_IN_ERROR_CODES,
+    "kbIdentity": IDENTITY_UNVERIFIABLE_REASONS,
+    "spanRefusal": SPAN_REFUSALS,
+    "control": CONTROL_ERROR_CODES,
+}
+"""Each vocabulary of protocol/specs/src/errors/codes.json, by the name a schema's x-xynolog-codes
+names it by, with its codes in its order: a text a schema states is a code of the vocabularies
+it names is one of their codes.
+"""

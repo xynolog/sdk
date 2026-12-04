@@ -3,7 +3,8 @@
    the transport code an HTTP status becomes. They are in package api, beside
    the types that name them ([Typing.Code]). A wire code's constant is the one
    the Go types group writes for CommandErrorCode's value, named by the same
-   rule ([Naming.variant]). *)
+   rule ([Naming.variant]). Beside them, each vocabulary's codes by the name a
+   schema's x-xynolog-codes names it by ([Table.codes_by_member]). *)
 
 module G = Go_syntax
 
@@ -113,6 +114,45 @@ let control_answers (t : Table.t) =
       (fun (a : Table.answered) -> a.retryable)
       (fun r -> G.Name (string_of_bool r));
   ]
+
+(* Each vocabulary's codes, by the name x-xynolog-codes names it by. *)
+let codes_by_member (t : Table.t) =
+  let texts = G.Slice (G.Named "string") in
+  G.Var
+    {
+      doc = G.prose ("CodeVocabularies is " ^ Table.codes_by_member_docs);
+      name = "CodeVocabularies";
+      type_ = None;
+      value =
+        G.Literal
+          {
+            of_ = Some (G.Map (G.Named "string", texts));
+            layout = G.Lines G.Packed;
+            elements =
+              List.map
+                (fun (member, codes) ->
+                  {
+                    G.about = [];
+                    key = Some (G.Quoted member);
+                    value =
+                      G.Literal
+                        {
+                          of_ = None;
+                          layout = G.Lines G.Packed;
+                          elements =
+                            List.map
+                              (fun code ->
+                                {
+                                  G.about = [];
+                                  key = None;
+                                  value = G.Quoted code;
+                                })
+                              codes;
+                        };
+                  })
+                (Table.codes_by_member t);
+          };
+    }
 
 let text (t : Table.t) =
   let bus = G.Named t.bus.go_name and transport = G.Named t.transport.go_name in
@@ -314,7 +354,8 @@ let text (t : Table.t) =
               };
           ]
         @ List.concat_map vocabulary t.others
-        @ vocabulary t.control @ control_answers t;
+        @ vocabulary t.control @ control_answers t
+        @ [ codes_by_member t ];
     }
 
 let file t = { Output.path; text = text t }

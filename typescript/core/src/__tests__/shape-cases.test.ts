@@ -6,8 +6,34 @@
  */
 
 import { describe, it, expect } from 'vitest';
+import { codeVocabularies } from '../error-codes';
 import { faultOf, isSchemaName } from '../required';
+import { schema as requestFailureCode } from './cases/client_types_request_failure_code_schema';
 import { table } from './cases/client_shape_cases';
+import { schema as errorData } from './cases/control_error_data_schema';
+
+/** Each schema of these cases that states a text is a code (`x-xynolog-codes`), by its name, as Protocol states it. */
+const coded = new Map<string, unknown>([
+  ['RequestFailureCode', requestFailureCode],
+  ['ErrorData', errorData],
+]);
+
+const record = (
+  value: unknown,
+): Readonly<Record<string, unknown>> | undefined =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : undefined;
+
+/** What `schema` states is a code: each vocabulary it names, by its member, empty for the value itself. */
+const codedMembers = (schema: unknown): [string, unknown[]][] =>
+  [
+    ['', schema] as [string, unknown],
+    ...Object.entries(record(record(schema)?.['properties']) ?? {}),
+  ].flatMap(([member, held]): [string, unknown[]][] => {
+    const names = record(held)?.['x-xynolog-codes'];
+    return Array.isArray(names) ? [[member, names]] : [];
+  });
 
 describe('the first fault of a value as a schema (protocol/specs/src/client/shape-cases.json)', () => {
   it('has cases', () => {
@@ -26,4 +52,29 @@ describe('the first fault of a value as a schema (protocol/specs/src/client/shap
       );
     });
   }
+
+  it("holds each code to the codes codeVocabularies gives the vocabularies its schema's x-xynolog-codes names", () => {
+    let held = 0;
+    for (const stated of table.cases) {
+      for (const [member, names] of codedMembers(coded.get(stated.schema))) {
+        const at =
+          member === '' ? stated.value : record(stated.value)?.[member];
+        if (typeof at !== 'string') continue;
+        held += 1;
+        const isCode = names.some((name) => {
+          const codes =
+            typeof name === 'string' ? codeVocabularies.get(name) : undefined;
+          if (codes === undefined)
+            throw new Error(
+              `codeVocabularies has no vocabulary ${String(name)}`,
+            );
+          return codes.includes(at);
+        });
+        expect(isCode, stated.why).toBe(
+          !('refused' in stated && stated.member === member),
+        );
+      }
+    }
+    expect(held).toBeGreaterThan(0);
+  });
 });

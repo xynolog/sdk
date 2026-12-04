@@ -345,6 +345,22 @@ let derive ~(rpc_codes : Tables.Control_rpc_codes.t)
 (* Every vocabulary, in the table's order. *)
 let vocabularies t = (t.bus :: t.transport :: t.others) @ [ t.control ]
 
+(* Every vocabulary, in the table's order, by its member of the table, which
+   a schema's [x-xynolog-codes] names it by, with the texts of its codes in
+   its order: the table each SDK carries for a caller to hold a text to the
+   vocabularies a keyword names. *)
+let codes_by_member t =
+  List.map
+    (fun v -> (v.member, List.map (fun c -> c.code) v.codes))
+    (vocabularies t)
+
+(* What each SDK's table of [codes_by_member] is, as its comment says it,
+   after its name and "is", or capitalized. *)
+let codes_by_member_docs =
+  "each vocabulary of protocol/specs/src/errors/codes.json, by the name a \
+   schema's x-xynolog-codes names it by, with its codes in its order: a text a \
+   schema states is a code of the vocabularies it names is one of their codes."
+
 (* The codes of the vocabularies [members] name among [vocabularies], in that
    order, as the texts a schema's [enum] states ([x-xynolog-codes]), or the
    first member that names none. *)

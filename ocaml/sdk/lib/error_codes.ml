@@ -371,3 +371,89 @@ let control_retryable = function
   | Control.Sign_in_failed -> true
   | Control.Cancelled -> false
   | Control.Failed -> true
+
+let code_vocabularies : (string * string list) list =
+  [
+    ( "busRequest",
+      [
+        "bus.timeout";
+        "bus.rejected";
+        "bus.closed";
+        "bus.not-found";
+        "bus.unsubscribed";
+        "bus.peer-unavailable";
+        "bus.unauthorized";
+        "bus.none-pending";
+      ] );
+    ( "transport",
+      [
+        "unauthorized";
+        "forbidden";
+        "not-found";
+        "conflict";
+        "bad-request";
+        "unprocessable";
+        "rate-limited";
+        "unavailable";
+        "error";
+      ] );
+    ("job", [ "job.failed"; "job.cancelled"; "job.stalled" ]);
+    ( "session",
+      [
+        "session.construct-failed";
+        "session.auth-failed";
+        "session.refresh-exhausted";
+        "session.credential-refused";
+        "session.keep-failed";
+        "session.save-refused";
+      ] );
+    ( "signIn",
+      [
+        "no-issuer";
+        "discovery";
+        "no-pending";
+        "state";
+        "denied";
+        "expired";
+        "aborted";
+        "exchange";
+      ] );
+    ("kbIdentity", [ "unreachable"; "not-reported" ]);
+    ( "spanRefusal",
+      [
+        "span-out-of-range";
+        "exact-mismatch";
+        "prefix-mismatch";
+        "suffix-mismatch";
+        "nothing-located";
+        "exact-not-covered";
+        "item-out-of-range";
+      ] );
+    ( "control",
+      [
+        "control.invalid-params";
+        "control.unsupported-api-version";
+        "control.invalid-request";
+        "control.invalid-service";
+        "control.invalid-value";
+        "control.unknown-setting";
+        "control.target-required";
+        "control.target-ambiguous";
+        "control.root-not-found";
+        "control.root-not-registered";
+        "control.stack-not-running";
+        "control.stack-running";
+        "control.start-in-progress";
+        "control.runtime-unavailable";
+        "control.dependency-unavailable";
+        "control.unreachable";
+        "control.instance-in-use";
+        "control.instance-not-found";
+        "control.confirmation-required";
+        "control.unreadable-state";
+        "control.already-signed-in";
+        "control.sign-in-failed";
+        "control.cancelled";
+        "control.failed";
+      ] );
+  ]

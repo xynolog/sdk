@@ -2,7 +2,9 @@
    (rust/sdk/src/errors.rs): an enum per vocabulary whose [as_str] is the
    code, the bus code each of the wire's own codes becomes, in the wire's
    order, and the transport code each HTTP status becomes. A code's variant
-   is its part after its last dot, in PascalCase. *)
+   is its part after its last dot, in PascalCase. Beside them, each
+   vocabulary's codes by the name a schema's x-xynolog-codes names it by
+   ([Table.codes_by_member]). *)
 
 module R = Rust_syntax
 
@@ -150,6 +152,33 @@ let control_answers (t : Table.t) =
       R.Blank;
     ]
 
+(* Each vocabulary's codes, by the name x-xynolog-codes names it by. *)
+let codes_by_member (t : Table.t) =
+  let text = R.Ref (None, R.named "str") in
+  let texts = R.Ref (None, R.Slice text) in
+  let rows = Table.codes_by_member t in
+  [
+    R.Const
+      {
+        doc = [ String.capitalize_ascii Table.codes_by_member_docs ];
+        attrs = [];
+        vis = Pub;
+        name = "CODE_VOCABULARIES";
+        ty = R.Array_of (R.Tuple_of [ text; texts ], List.length rows);
+        value =
+          R.Array
+            (List.map
+               (fun (member, codes) ->
+                 R.Tuple
+                   [
+                     R.Str member;
+                     R.Ref_of (R.Array (List.map (fun c -> R.Str c) codes));
+                   ])
+               rows);
+      };
+    R.Blank;
+  ]
+
 let file (t : Table.t) =
   let names : Table.vocabulary -> string = fun v -> v.go_name in
   let bus c = R.Path [ names t.bus; variant c ] in
@@ -259,5 +288,5 @@ let file (t : Table.t) =
           ]
         @ List.concat_map (fun v -> vocabulary ~name:(names v) v) t.others
         @ vocabulary ~name:(names t.control) t.control
-        @ control_answers t);
+        @ control_answers t @ codes_by_member t);
   }

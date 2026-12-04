@@ -31,6 +31,9 @@ let reads : Coverage_sdk.t -> (read * string list) list = function
         ( Schema "session/OpenResource.json",
           [ "ocaml/sdk/test/registry_behavior.ml" ] );
         (Schema "sign-in-store/SignIn.json", [ "ocaml/sdk/test/sign_in.ml" ]);
+        ( Schema "client/types/RequestFailureCode.json",
+          [ "ocaml/sdk/test/shape_cases.ml" ] );
+        (Schema "control/ErrorData.json", [ "ocaml/sdk/test/shape_cases.ml" ]);
         (Corpus, [ "ocaml/sdk/test/corpus_payloads.ml" ]);
       ]
   | Typescript ->
@@ -63,6 +66,10 @@ let reads : Coverage_sdk.t -> (read * string list) list = function
           ] );
         ( Table "sign-in-store/owner-only.json",
           [ "typescript/sdk/src/session/__tests__/sign-in-store.test.ts" ] );
+        ( Schema "client/types/RequestFailureCode.json",
+          [ "typescript/core/src/__tests__/shape-cases.test.ts" ] );
+        ( Schema "control/ErrorData.json",
+          [ "typescript/core/src/__tests__/shape-cases.test.ts" ] );
         ( Schema "components/schemas/BrowseResourcesRequest.json",
           [ "typescript/core/src/__tests__/bus-invariants.test.ts" ] );
         ( Schema "components/schemas/BusEmitRequest.json",
