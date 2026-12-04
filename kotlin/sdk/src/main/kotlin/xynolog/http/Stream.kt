@@ -55,11 +55,11 @@ import xynolog.types.ConnectionState
 import xynolog.types.Fault
 import xynolog.types.FrameRefusal
 import xynolog.types.FrameRefusalReason
-import xynolog.types.JSON_NUMBER
 import xynolog.types.PersistedEventId
 import xynolog.types.ServiceTelemetryLogLinesBusOpsItem
 import xynolog.types.TraceCarrier
 import xynolog.types.jsonOf
+import xynolog.types.numberOf
 import xynolog.types.wireJson
 import xynolog.types.wireText
 import java.io.IOException
@@ -646,7 +646,7 @@ internal fun lineOf(data: String): Line {
 private fun pastDouble(value: JsonElement, way: String): String? = when (value) {
     is JsonObject -> value.entries.firstNotNullOfOrNull { (name, member) -> pastDouble(member, "$way.$name") }
     is JsonArray -> value.firstNotNullOfOrNull { pastDouble(it, way) }
-    is JsonPrimitive -> way.takeIf { !value.isString && JSON_NUMBER.matches(value.content) && value.content.toDouble().isInfinite() }
+    is JsonPrimitive -> way.takeIf { numberOf(value)?.isInfinite() == true }
 }
 
 /** The correlation id a frame on `channel` carries as `held`, when BusFrame allows it, whatever the frame's other faults. */

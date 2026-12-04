@@ -21,7 +21,10 @@ import xynolog.channels.Response
 import xynolog.types.EmptyObject
 import xynolog.types.Fault
 import xynolog.types.FrameRefusalReason
+import xynolog.types.integerOf
+import xynolog.types.isValue
 import xynolog.types.jsonOf
+import xynolog.types.numberOf
 import xynolog.types.wireJson
 import java.util.concurrent.ConcurrentHashMap
 
@@ -162,7 +165,7 @@ private fun allows(kinds: List<String>?, value: JsonElement): Boolean = kinds ==
     is JsonPrimitive -> when {
         value.isString -> "string" in kinds
         value.booleanOrNull != null -> "boolean" in kinds
-        else -> "number" in kinds || ("integer" in kinds && value.content.toDouble() % 1.0 == 0.0)
+        else -> ("number" in kinds && numberOf(value) != null) || ("integer" in kinds && integerOf(value) != null)
     }
 }
 
@@ -170,15 +173,6 @@ private fun within(way: String, name: String): String = if (way.isEmpty()) name 
 
 /** Whether `count` is at least `least` and at most `most`, where each is stated. */
 private fun counted(least: Int?, count: Int, most: Int?): Boolean = (least == null || count >= least) && (most == null || count <= most)
-
-/** Whether `value` is `one`: a number is one whose double is its, and a text, a boolean and null are each only themselves. */
-private fun isValue(one: JsonPrimitive, value: JsonElement): Boolean = when {
-    value !is JsonPrimitive -> false
-    one is JsonNull || value is JsonNull -> one == value
-    one.isString || value.isString -> one.isString && value.isString && one.content == value.content
-    one.booleanOrNull != null || value.booleanOrNull != null -> one.booleanOrNull == value.booleanOrNull
-    else -> one.content.toDouble() == value.content.toDouble()
-}
 
 /**
  * Whether the code points from `at` are of `terms`, with `rest` taking what is
@@ -234,7 +228,7 @@ private fun isAsStated(shape: Shape, value: JsonElement): Boolean {
             counted(shape.minLength, points.size, shape.maxLength) && (shape.pattern == null || series(shape.pattern, points, 0) { it == points.size })
         }
         value.booleanOrNull != null -> true
-        else -> value.content.toDouble().let { (shape.minimum == null || it >= shape.minimum) && (shape.maximum == null || it <= shape.maximum) }
+        else -> numberOf(value).let { it != null && (shape.minimum == null || it >= shape.minimum) && (shape.maximum == null || it <= shape.maximum) }
     }
 }
 

@@ -8,7 +8,6 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.doubleOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -36,7 +35,9 @@ import xynolog.types.LocalEndpoint
 import xynolog.types.PendingAuthorizationIssuer
 import xynolog.types.ProtectedResourceMetadata
 import xynolog.types.StoredSession
+import xynolog.types.integerOf
 import xynolog.types.jsonOf
+import xynolog.types.numberOf
 import java.io.IOException
 import java.util.concurrent.CompletableFuture
 import java.util.function.Consumer
@@ -51,14 +52,10 @@ internal class Answer(val status: Int, private val body: JsonObject?) {
     fun text(name: String): String? = (body?.get(name) as? JsonPrimitive)?.takeIf { it.isString }?.content
 
     /** A span of time the answer states in seconds, when it states one that can be waited. */
-    fun seconds(name: String): Double? {
-        val value = body?.get(name) as? JsonPrimitive ?: return null
-        if (value.isString) return null
-        return value.doubleOrNull?.takeIf { it >= 0 && it.isFinite() }
-    }
+    fun seconds(name: String): Double? = body?.get(name)?.let(::numberOf)?.takeIf { it >= 0 && it.isFinite() }
 
     /** A span of time the answer states as a whole number of seconds, when it states one that can be waited. */
-    fun wholeSeconds(name: String): Long? = seconds(name)?.takeIf { it % 1.0 == 0.0 }?.toLong()
+    fun wholeSeconds(name: String): Long? = body?.get(name)?.let(::integerOf)?.takeIf { it >= 0 }?.toLong()
 
     /** What the issuer said of a refusal: its error and description, or the status. */
     fun refusal(): String {

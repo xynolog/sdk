@@ -87,6 +87,23 @@ class UnionsTest {
         assertEquals("`3`, `false`, `x`", listOf(Literal.Integer(3), Literal.Boolean(false), Literal.Text("x")).joinToString(", "))
     }
 
+    @Test
+    fun anIntegerIsANumberWhoseDoubleHasNoFractionalPartHoweverItIsWritten() {
+        fun read(text: String) = wireJson.parseToJsonElement(text)
+        for (whole in listOf("3.0", "3e0", "0.3e1")) {
+            assertTrue(Kind.INTEGER.of(read(whole)), whole)
+            assertTrue(Literal.Integer(3).isOf(read(whole)), whole)
+        }
+        for (zero in listOf("0e9223372036854775808", "1e-9223372036854775809", "-0.0")) {
+            assertTrue(Kind.INTEGER.of(read(zero)), zero)
+            assertTrue(Literal.Integer(0).isOf(read(zero)), zero)
+        }
+        assertTrue(!Kind.INTEGER.of(read("3.5")))
+        assertTrue(!Kind.INTEGER.of(read("abc")) && !Kind.NUMBER.of(read("abc")) && !Literal.Integer(3).isOf(read("abc")), "a bare word is no number")
+        assertThrows(SerializationException::class.java) { wireJson.decodeFromString(RequestId.serializer(), "abc") }
+        assertTrue(!Literal.Integer(3).isOf(read("3.0000000000000004")))
+    }
+
     /** A union told apart by `kind`, whose second member admits only the members it names. */
     @Serializable(with = Closed.Serializer::class)
     private sealed interface Closed {

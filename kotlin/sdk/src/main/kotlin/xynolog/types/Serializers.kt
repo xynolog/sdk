@@ -42,8 +42,8 @@ internal enum class Kind {
     fun of(value: JsonElement): Boolean =
         when (this) {
             TEXT -> value is JsonPrimitive && value.isString
-            INTEGER -> value is JsonPrimitive && !value.isString && value.content.toLongOrNull() != null
-            NUMBER -> value is JsonPrimitive && !value.isString && value !is JsonNull && value.content.toDoubleOrNull() != null
+            INTEGER -> integerOf(value) != null
+            NUMBER -> numberOf(value) != null
             BOOLEAN -> value is JsonPrimitive && !value.isString && value.content.toBooleanStrictOrNull() != null
             LIST -> value is JsonArray
             OBJECT -> value is JsonObject
@@ -63,7 +63,7 @@ internal sealed interface Literal {
     }
 
     data class Integer(val number: Long) : Literal {
-        override fun isOf(value: JsonElement) = Kind.INTEGER.of(value) && (value as JsonPrimitive).content.toLong() == number
+        override fun isOf(value: JsonElement) = isValue(JsonPrimitive(number), value)
 
         override fun toString() = "`$number`"
     }
@@ -291,7 +291,7 @@ internal open class ConstantSerializer<T : Any>(
 
     override fun deserialize(decoder: Decoder): T {
         val json = decoder as? JsonDecoder ?: throw SerializationException("a $type is read from JSON alone")
-        if (json.decodeJsonElement() != wire) throw SerializationException("a ${type.substringAfterLast('.')} is $wire")
+        if (!isValue(wire, json.decodeJsonElement())) throw SerializationException("a ${type.substringAfterLast('.')} is $wire")
         return constant
     }
 

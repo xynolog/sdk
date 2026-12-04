@@ -7,7 +7,6 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.longOrNull
 import xynolog.Timings
 import xynolog.bus.faultOf
 import xynolog.bus.said
@@ -23,6 +22,8 @@ import xynolog.types.DiscoveryManaged
 import xynolog.types.DiscoveryRead
 import xynolog.types.DiscoveryState
 import xynolog.types.DiscoveryUnchanged
+import xynolog.types.integerOf
+import xynolog.types.isValue
 import xynolog.types.jsonOf
 import xynolog.types.wireJson
 import java.io.FileNotFoundException
@@ -77,8 +78,8 @@ public fun parseDiscoveryDocument(text: String): DiscoveryState {
         return DiscoveryAbsent(reason = DiscoveryAbsentReason.NotJson, diagnostic = notJson.message ?: "the document is not JSON")
     }
     val document = parsed as? JsonObject ?: return DiscoveryAbsent(reason = DiscoveryAbsentReason.Invalid, diagnostic = "document is not an object")
-    val version = (document["version"] as? JsonPrimitive)?.takeIf { !it.isString }?.longOrNull
-    if (version != null && VERSIONS.none { it.longOrNull == version }) {
+    val version = document["version"]?.takeIf { integerOf(it) != null }
+    if (version != null && VERSIONS.none { isValue(it, version) }) {
         return DiscoveryAbsent(
             reason = DiscoveryAbsentReason.UnsupportedVersion,
             diagnostic = "discovery document version $version is not one this client speaks (${VERSIONS.joinToString()}); it is not read in part",

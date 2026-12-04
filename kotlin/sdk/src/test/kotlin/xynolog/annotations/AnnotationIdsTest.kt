@@ -5,6 +5,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DynamicTest
@@ -42,6 +43,18 @@ class AnnotationIdsTest {
         // JSON has one kind of number: seven is 7 whether it is written 7 or 7.0.
         fun said(seven: String) = wireJson.parseToJsonElement("""{"type":"TextualBody","value":"seven","Value":$seven}""")
         assertEquals(annotationIdFor(ResourceId("res-1"), Motivation.Commenting, "0:1:a", said("7")), annotationIdFor(ResourceId("res-1"), Motivation.Commenting, "0:1:a", said("7.0")))
+    }
+
+    @Test
+    fun aWholeNumberIsTheDigitsOfTheNumberItExactlyIs() {
+        fun id(number: String) = annotationIdFor(ResourceId("res-1"), Motivation.Commenting, "0:1:a", wireJson.parseToJsonElement("""{"type":"TextualBody","value":"n","Value":$number}"""))
+        for (zero in listOf("0e9223372036854775808", "-0.0", "0.0")) assertEquals(id("0"), id(zero), "$zero is exactly 0, whatever its exponent")
+        assertEquals(id("9007199254740993"), id("9007199254740993.0"), "an integer keeps its digits, however it is written")
+        assertNotEquals(id("9007199254740992"), id("9007199254740993"), "and is not the double nearest it")
+        assertEquals(id("1000000000000000000000"), id("1e21"), "written as its digits, never with an exponent")
+        for (unwritable in listOf("1e-9223372036854775809", "1e9223372036854775808")) {
+            assertThrows(IllegalArgumentException::class.java, { id(unwritable) }, "$unwritable is no whole number a canonical text writes")
+        }
     }
 
     @Test

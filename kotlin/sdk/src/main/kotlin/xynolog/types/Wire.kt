@@ -56,6 +56,29 @@ private fun bareWordIn(value: JsonElement): String? = when (value) {
 }
 
 /**
+ * The number `value` is, when it is one: the double nearest its text, however
+ * it is written (protocol/specs/src/json/number-cases.json). So `1`, `1.0` and
+ * `1e0` are one number, and `0e9223372036854775808` and
+ * `1e-9223372036854775809` are each 0. A literal that is no number, a bare
+ * word [jsonOf] refuses, is none. Every reading of a number the SDK makes is
+ * this one.
+ */
+internal fun numberOf(value: JsonElement): Double? =
+    (value as? JsonPrimitive)?.takeUnless { it.isString || it is JsonNull || it.booleanOrNull != null }?.content?.toDoubleOrNull()
+
+/** The number `value` is, when it is an integer: a number whose double has no fractional part, whatever its exponent. */
+internal fun integerOf(value: JsonElement): Double? = numberOf(value)?.takeIf { it % 1.0 == 0.0 }
+
+/** Whether `value` is `one`: a number is one whose double is its, and a text, a boolean and null are each only themselves. */
+internal fun isValue(one: JsonPrimitive, value: JsonElement): Boolean = when {
+    value !is JsonPrimitive -> false
+    one is JsonNull || value is JsonNull -> one == value
+    one.isString || value.isString -> one.isString && value.isString && one.content == value.content
+    one.booleanOrNull != null || value.booleanOrNull != null -> one.booleanOrNull == value.booleanOrNull
+    else -> numberOf(one).let { it != null && it == numberOf(value) }
+}
+
+/**
  * The text the SDK writes `value` as, on the wire and off it: [wireJson]'s,
  * with each number in it by [numbered]. A number a payload carries without
  * reading it, as an open payload's member, is written by the rule as a
@@ -73,8 +96,7 @@ internal fun <T> wireText(serializer: SerializationStrategy<T>, value: T): Strin
 internal fun numbered(value: JsonElement): JsonElement = when (value) {
     is JsonObject -> JsonObject(value.mapValues { (_, member) -> numbered(member) })
     is JsonArray -> JsonArray(value.map { numbered(it) })
-    is JsonPrimitive ->
-        if (value.isString || value is JsonNull || value.booleanOrNull != null) value else JsonUnquotedLiteral(numberText(finite(value.content.toDouble())))
+    is JsonPrimitive -> numberOf(value)?.let { JsonUnquotedLiteral(numberText(finite(it))) } ?: value
 }
 
 /**

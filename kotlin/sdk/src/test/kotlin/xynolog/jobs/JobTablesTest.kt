@@ -40,6 +40,18 @@ class JobTablesTest {
     }
 
     @Test
+    fun aNumberIsTheDoubleNearestItsText() {
+        fun matches(stated: String, held: String) = jobMatchesFilter(wireJson.parseToJsonElement("""{"x": $stated}""").jsonObject, wireJson.parseToJsonElement("""{"x": $held}""").jsonObject)
+        assertTrue(matches("0", "0e9223372036854775808"), "zero with an exponent no 64-bit integer holds is zero")
+        assertTrue(matches("0", "1e-9223372036854775809"), "a number that rounds below the least double is zero")
+        assertTrue(matches("0", "-0"), "negative zero is zero")
+        assertTrue(matches("9007199254740992", "9007199254740993"), "an integer no double holds is the double nearest it")
+        assertFalse(matches("1", "1.0000000000000002"), "a double apart is another number")
+        assertFalse(matches("abc", "abc"), "a bare word is no value, not even itself")
+        assertFalse(matches("NaN", "NaN"), "nor is NaN, which no JSON number is")
+    }
+
+    @Test
     fun whetherAFailedJobIsRetriedIsTheTablesAnswer() {
         val cases = cases("jobs/retry-cases.json")
         assertTrue(cases.isNotEmpty())

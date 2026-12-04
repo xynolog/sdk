@@ -2,9 +2,9 @@ package xynolog.jobs
 
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import xynolog.types.isValue
 
 /** Whether `actual` states everything `stated` does, at the same paths: an object by the members `stated` has, anything else as the value it is. */
 private fun states(stated: JsonElement, actual: JsonElement): Boolean = when (stated) {
@@ -12,21 +12,11 @@ private fun states(stated: JsonElement, actual: JsonElement): Boolean = when (st
     else -> same(stated, actual)
 }
 
-/** Whether two values are one value. A number is the number it is, however it was written: 1 and 1.0 are one, and neither is `true` or "1". */
-private fun same(one: JsonElement, other: JsonElement): Boolean = when {
-    one is JsonObject || other is JsonObject -> one is JsonObject && other is JsonObject && one.keys == other.keys && one.all { (name, value) -> same(value, other.getValue(name)) }
-    one is JsonArray || other is JsonArray -> one is JsonArray && other is JsonArray && one.size == other.size && one.indices.all { same(one[it], other[it]) }
-    one is JsonNull || other is JsonNull -> one is JsonNull && other is JsonNull
-    one is JsonPrimitive && other is JsonPrimitive -> when {
-        one.isString || other.isString -> one.isString && other.isString && one.content == other.content
-        else -> {
-            val first = one.content.toBigDecimalOrNull()
-            val second = other.content.toBigDecimalOrNull()
-            // Neither a number: both are `true` or `false`.
-            if (first == null || second == null) first == null && second == null && one.content == other.content else first.compareTo(second) == 0
-        }
-    }
-    else -> false
+/** Whether two values are one value. A number is the double nearest its text, however it was written: 1 and 1.0 are one, and neither is `true` or "1". */
+private fun same(one: JsonElement, other: JsonElement): Boolean = when (one) {
+    is JsonObject -> other is JsonObject && one.keys == other.keys && one.all { (name, value) -> same(value, other.getValue(name)) }
+    is JsonArray -> other is JsonArray && one.size == other.size && one.indices.all { same(one[it], other[it]) }
+    is JsonPrimitive -> isValue(one, other)
 }
 
 /**
