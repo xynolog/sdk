@@ -1,4 +1,5 @@
-"""The Archivist's routes as generated: each operation of archivist/openapi.json, by its operationId."""
+"""The Archivist's routes and waits as generated: each operation of archivist/openapi.json, by its operationId, and each of its
+`x-xynolog-limits`, by its name."""
 
 import re
 
@@ -27,4 +28,8 @@ def test_each_operation_is_a_route_of_its_method_and_path() -> None:
                 stated[constant(text(operation["operationId"], "an operationId"))] = ArchivistRoute(method=method.upper(), path=path)
     held = {name: value for name, value in vars(archivist_http).items() if isinstance(value, ArchivistRoute)}
     assert held == stated
-    assert set(archivist_http.__all__) == {*stated, "ArchivistRoute"}
+    limits = document["x-xynolog-limits"]
+    assert isinstance(limits, dict)
+    waits = {constant(name): seconds for name, seconds in limits.items()}
+    assert {name: getattr(archivist_http, name) for name in waits} == waits
+    assert set(archivist_http.__all__) == {*stated, *waits, "ArchivistRoute"}
