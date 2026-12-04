@@ -88,13 +88,15 @@ let codes_by_member (t : Table.t) =
     ~about:[ Doc (String.capitalize_ascii Table.codes_by_member_docs) ]
     ~annotation:
       (T_generic
-         ("ReadonlyMap", [ T_name "string"; T_readonly (T_array (T_name "string")) ]))
+         ( "ReadonlyMap",
+           [ T_name "string"; T_readonly (T_array (T_name "string")) ] ))
     (T.New
        ( "Map",
          [
            T.array
              (List.map
-                (fun (member, codes) -> T.array [ T.Str member; T.strings codes ])
+                (fun (member, codes) ->
+                  T.array [ T.Str member; T.strings codes ])
                 (Table.codes_by_member t));
          ] ))
 

@@ -358,9 +358,8 @@ let codes_by_member t =
    after its name and "is", or capitalized. *)
 let codes_by_member_docs =
   "each vocabulary of protocol/specs/src/errors/codes.json, by the name a \
-   schema's x-xynolog-codes names it by, with its codes in its order: a text \
-   a schema states is a code of the vocabularies it names is one of their \
-   codes."
+   schema's x-xynolog-codes names it by, with its codes in its order: a text a \
+   schema states is a code of the vocabularies it names is one of their codes."
 
 (* The codes of the vocabularies [members] name among [vocabularies], in that
    order, as the texts a schema's [enum] states ([x-xynolog-codes]), or the

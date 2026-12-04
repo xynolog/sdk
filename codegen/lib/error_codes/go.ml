@@ -142,7 +142,11 @@ let codes_by_member (t : Table.t) =
                           elements =
                             List.map
                               (fun code ->
-                                { G.about = []; key = None; value = G.Quoted code })
+                                {
+                                  G.about = [];
+                                  key = None;
+                                  value = G.Quoted code;
+                                })
                               codes;
                         };
                   })
@@ -350,7 +354,8 @@ let text (t : Table.t) =
               };
           ]
         @ List.concat_map vocabulary t.others
-        @ vocabulary t.control @ control_answers t @ [ codes_by_member t ];
+        @ vocabulary t.control @ control_answers t
+        @ [ codes_by_member t ];
     }
 
 let file t = { Output.path; text = text t }

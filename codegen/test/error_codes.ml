@@ -532,6 +532,45 @@ func (c ControlErrorCode) Retryable() bool {
 ~~panic("a control code \"" + string(c) + "\" is none of ControlErrorCode's")
 ~}
 }
+
+// CodeVocabularies is each vocabulary of
+// protocol/specs/src/errors/codes.json, by the name a schema's
+// x-xynolog-codes names it by, with its codes in its order: a text a schema
+// states is a code of the vocabularies it names is one of their codes.
+var CodeVocabularies = map[string][]string{
+~"busRequest": {
+~~"bus.timeout",
+~~"bus.rejected",
+~~"bus.not-found",
+~~"bus.peer-unavailable",
+~~"bus.unauthorized",
+~~"bus.none-pending",
+~},
+~"transport": {
+~~"unauthorized",
+~~"not-found",
+~~"unavailable",
+~~"error",
+~},
+~"job": {
+~~"job.failed",
+~},
+~"session": {
+~~"session.auth-failed",
+~},
+~"signIn": {
+~~"no-issuer",
+~},
+~"kbIdentity": {
+~~"unreachable",
+~},
+~"spanRefusal": {
+~~"span-out-of-range",
+~},
+~"control": {
+~~"control.failed",
+~},
+}
 |}
 
 let python =
@@ -546,11 +585,13 @@ ends in `assert_never` is checked to name every code, and a tuple of the same
 codes to iterate.
 """
 
+from collections.abc import Mapping
 from typing import Final, Literal, assert_never
 
 __all__ = [
     "BUS_REQUEST_ERROR_CODES",
     "BusRequestErrorCode",
+    "CODE_VOCABULARIES",
     "CONTROL_ERROR_CODES",
     "CONTROL_RPC_INTERNAL_ERROR",
     "CONTROL_RPC_OPERATION_FAILED",
@@ -734,6 +775,22 @@ def control_code_retryable(code: ControlErrorCode) -> bool:
             return False
         case _:
             assert_never(code)
+
+
+CODE_VOCABULARIES: Final[Mapping[str, tuple[str, ...]]] = {
+    "busRequest": BUS_REQUEST_ERROR_CODES,
+    "transport": TRANSPORT_ERROR_CODES,
+    "job": JOB_ERROR_CODES,
+    "session": XYNOLOG_SESSION_ERROR_CODES,
+    "signIn": SIGN_IN_ERROR_CODES,
+    "kbIdentity": IDENTITY_UNVERIFIABLE_REASONS,
+    "spanRefusal": SPAN_REFUSALS,
+    "control": CONTROL_ERROR_CODES,
+}
+"""Each vocabulary of protocol/specs/src/errors/codes.json, by the name a schema's x-xynolog-codes
+names it by, with its codes in its order: a text a schema states is a code of the vocabularies
+it names is one of their codes.
+"""
 |}
 
 let typescript =
@@ -835,6 +892,66 @@ export type ControlRpcCode = (typeof controlRpcCodes)[keyof typeof controlRpcCod
 export const controlErrorCodeAnswers = {
   'control.failed': { rpc: controlRpcCodes.internalError, retryable: false },
 } as const satisfies { readonly [code in ControlErrorCode]: { readonly rpc: ControlRpcCode; readonly retryable: boolean } };
+
+/** Each vocabulary of protocol/specs/src/errors/codes.json, by the name a schema's x-xynolog-codes names it by, with its codes in its order: a text a schema states is a code of the vocabularies it names is one of their codes. */
+export const codeVocabularies: ReadonlyMap<string, readonly string[]> = new Map([
+  [
+    'busRequest',
+    [
+      'bus.timeout',
+      'bus.rejected',
+      'bus.not-found',
+      'bus.peer-unavailable',
+      'bus.unauthorized',
+      'bus.none-pending',
+    ],
+  ],
+  [
+    'transport',
+    [
+      'unauthorized',
+      'not-found',
+      'unavailable',
+      'error',
+    ],
+  ],
+  [
+    'job',
+    [
+      'job.failed',
+    ],
+  ],
+  [
+    'session',
+    [
+      'session.auth-failed',
+    ],
+  ],
+  [
+    'signIn',
+    [
+      'no-issuer',
+    ],
+  ],
+  [
+    'kbIdentity',
+    [
+      'unreachable',
+    ],
+  ],
+  [
+    'spanRefusal',
+    [
+      'span-out-of-range',
+    ],
+  ],
+  [
+    'control',
+    [
+      'control.failed',
+    ],
+  ],
+]);
 |}
 
 (* A code of the bus's and the transport's vocabularies, as the OCaml SDK

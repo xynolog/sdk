@@ -477,7 +477,8 @@ let code_vocabularies (t : Error_codes.Table.t) =
                   (New
                      {
                        type_ =
-                         Some (Models.generic "Dictionary" [ C.T "string"; texts ]);
+                         Some
+                           (Models.generic "Dictionary" [ C.T "string"; texts ]);
                        args = None;
                        init =
                          Some
