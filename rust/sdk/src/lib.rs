@@ -16,7 +16,8 @@
 //! services keep to (`service_tables`), each of their texts filled
 //! (`service_texts`), the Archivist's routes and waits
 //! (`archivist_http`), and the texts a service or the launcher validates
-//! against (`schema_texts`); when a failure is worth another attempt; whether a
+//! against (`schema_texts`); the tools `xynolog mcp` serves (`mcp_tools`);
+//! when a failure is worth another attempt; whether a
 //! job is one a claim takes (`job_filter`); where the job queue keeps its
 //! jobs (`job_storage`); a worker's side of the job queue:
 //! its claims, the jobs it holds and whether a failed one is retried
@@ -59,6 +60,7 @@ pub mod job_filter;
 pub mod job_storage;
 pub mod json_number;
 mod kept_for_first_reader;
+pub mod mcp_tools;
 pub mod media_types;
 pub mod namespaces;
 pub mod option_defaults;

@@ -1139,6 +1139,8 @@ and union_declaration st name (u : T.union) about : written =
     u.branches;
   let read = !read and variants = !variants in
   let serializer = name ^ "Serializer" in
+  if List.mem serializer read then
+    refuse "%s: its member %s takes the name of its serializer" name serializer;
   let chooser =
     K.super ~layout:K.Lines
       ~args:

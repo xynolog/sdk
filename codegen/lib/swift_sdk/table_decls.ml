@@ -1165,6 +1165,24 @@ let channels models ~shapes ~failure_names (registry : Tables.Bus_registry.t) =
                List.map
                  (fun (event, payload) -> (S.String event, S.String payload))
                  (Bus.Registry.persisted_payloads registry) ));
+        constant
+          ~doc:
+            [
+              "Each channel, by its name, and the component schema the gateway \
+               validates a payload emitted on it against: nil where it \
+               validates none.";
+            ]
+          [ "public" ] "channelSchemas"
+          (Some (M.dictionary_of (S.Optional M.string_type)))
+          (S.Dictionary
+             ( S.Lines,
+               List.map
+                 (fun (channel, schema) ->
+                   ( S.String channel,
+                     match schema with
+                     | Some schema -> S.String schema
+                     | None -> S.Nil ))
+                 (Bus.Registry.channel_schemas registry) ));
         shape_table "requiredSchemas"
           (List.map (fun (n, s) -> (n, shape_literal s)) shapes);
         shape_table "requiredPayloadShapes" !payload_shapes;

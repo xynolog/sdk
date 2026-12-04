@@ -17927,6 +17927,628 @@ extension MatchSearchResult: Held {
   public static var heldShape: Shape { Shape(ref: "MatchSearchResult") }
 }
 
+public struct McpTools: Codable, Sendable, Hashable {
+  public var comment: String
+  public var kb: JSONValue
+  public var tools: [McpToolsToolsItem]
+  public var leftOut: [String: String]
+  public init(comment: String, kb: JSONValue, tools: [McpToolsToolsItem], leftOut: [String: String])
+  {
+    self.comment = comment
+    self.kb = kb
+    self.tools = tools
+    self.leftOut = leftOut
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["$comment", "kb", "tools", "leftOut"], in: "McpTools")
+    self.comment = try c.value("$comment")
+    self.kb = try c.value("kb")
+    self.tools = try c.value("tools")
+    self.leftOut = try c.value("leftOut")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.comment, as: "$comment")
+    try c.encode(self.kb, as: "kb")
+    try c.encode(self.tools, as: "tools")
+    try c.encode(self.leftOut, as: "leftOut")
+  }
+}
+
+extension McpTools: Held {
+  public static var heldShape: Shape { Shape(ref: "McpTools") }
+}
+
+public struct McpToolsToolsItem: Codable, Sendable, Hashable {
+  public var name: String
+  public var title: String
+  public var description: String
+  public var calls: [String]
+  public var readOnly: McpToolsToolsItemReadOnly?
+  public var destructive: McpToolsToolsItemDestructive?
+  public var arguments: [McpToolsToolsItemArgumentsItem]
+  public var result: McpToolsToolsItemResult?
+  public init(
+    name: String, title: String, description: String, calls: [String],
+    readOnly: McpToolsToolsItemReadOnly? = nil, destructive: McpToolsToolsItemDestructive? = nil,
+    arguments: [McpToolsToolsItemArgumentsItem], result: McpToolsToolsItemResult? = nil
+  ) {
+    self.name = name
+    self.title = title
+    self.description = description
+    self.calls = calls
+    self.readOnly = readOnly
+    self.destructive = destructive
+    self.arguments = arguments
+    self.result = result
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(
+      ["name", "title", "description", "calls", "readOnly", "destructive", "arguments", "result"],
+      in: "McpToolsToolsItem")
+    self.name = try c.value("name")
+    self.title = try c.value("title")
+    self.description = try c.value("description")
+    self.calls = try c.value("calls")
+    self.readOnly = try c.ifPresent("readOnly")
+    self.destructive = try c.ifPresent("destructive")
+    self.arguments = try c.value("arguments")
+    self.result = try c.ifPresent("result")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.name, as: "name")
+    try c.encode(self.title, as: "title")
+    try c.encode(self.description, as: "description")
+    try c.encode(self.calls, as: "calls")
+    try c.encodeIfPresent(self.readOnly, as: "readOnly")
+    try c.encodeIfPresent(self.destructive, as: "destructive")
+    try c.encode(self.arguments, as: "arguments")
+    try c.encodeIfPresent(self.result, as: "result")
+  }
+}
+
+public indirect enum McpToolsToolsItemArgumentsItem: Codable, Sendable, Hashable {
+  case argumentMember(McpToolsToolsItemArgumentsItemArgumentMember)
+  case component(McpToolsToolsItemArgumentsItemComponent)
+  case componentList(McpToolsToolsItemArgumentsItemComponentList)
+  case own(McpToolsToolsItemArgumentsItemOwn)
+  static let members: [[UnionSignature]] = [
+    [
+      UnionSignature(
+        kind: .object, required: ["from", "member"], allowed: ["from", "member", "optional"],
+        fixed: [], values: nil)
+    ],
+    [
+      UnionSignature(
+        kind: .object, required: ["name", "required", "schema"],
+        allowed: ["name", "required", "schema"], fixed: [], values: nil)
+    ],
+    [
+      UnionSignature(
+        kind: .object, required: ["name", "required", "listOf"],
+        allowed: ["name", "required", "listOf"], fixed: [], values: nil)
+    ],
+    [
+      UnionSignature(
+        kind: .object, required: ["name", "required", "own"], allowed: ["name", "required", "own"],
+        fixed: [], values: nil)
+    ],
+  ]
+  public init(from decoder: any Decoder) throws {
+    self = try UnionSignature.decode(
+      from: decoder, union: "McpToolsToolsItemArgumentsItem", members: Self.members,
+      variants: [
+        (
+          "argumentMember",
+          { decoder in
+            try Self.argumentMember(McpToolsToolsItemArgumentsItemArgumentMember(from: decoder))
+          }
+        ),
+        (
+          "component",
+          { decoder in try Self.component(McpToolsToolsItemArgumentsItemComponent(from: decoder)) }
+        ),
+        (
+          "componentList",
+          { decoder in
+            try Self.componentList(McpToolsToolsItemArgumentsItemComponentList(from: decoder))
+          }
+        ),
+        ("own", { decoder in try Self.own(McpToolsToolsItemArgumentsItemOwn(from: decoder)) }),
+      ])
+  }
+  public func encode(to encoder: any Encoder) throws {
+    switch self {
+    case .argumentMember(let value): try value.encode(to: encoder)
+    case .component(let value): try value.encode(to: encoder)
+    case .componentList(let value): try value.encode(to: encoder)
+    case .own(let value): try value.encode(to: encoder)
+    }
+  }
+}
+
+public struct McpToolsToolsItemArgumentsItemArgumentMember: Codable, Sendable, Hashable {
+  public var from: String
+  public var member: String
+  public var optional: String?
+  public init(from: String, member: String, optional: String? = nil) {
+    self.from = from
+    self.member = member
+    self.optional = optional
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(
+      ["from", "member", "optional"], in: "McpToolsToolsItemArgumentsItemArgumentMember")
+    self.from = try c.value("from")
+    self.member = try c.value("member")
+    self.optional = try c.ifPresent("optional")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.from, as: "from")
+    try c.encode(self.member, as: "member")
+    try c.encodeIfPresent(self.optional, as: "optional")
+  }
+}
+
+public struct McpToolsToolsItemArgumentsItemComponent: Codable, Sendable, Hashable {
+  public var name: String
+  public var required: Bool
+  public var schema: String
+  public init(name: String, required: Bool, schema: String) {
+    self.name = name
+    self.required = required
+    self.schema = schema
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(
+      ["name", "required", "schema"], in: "McpToolsToolsItemArgumentsItemComponent")
+    self.name = try c.value("name")
+    self.required = try c.value("required")
+    self.schema = try c.value("schema")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.name, as: "name")
+    try c.encode(self.required, as: "required")
+    try c.encode(self.schema, as: "schema")
+  }
+}
+
+public struct McpToolsToolsItemArgumentsItemComponentList: Codable, Sendable, Hashable {
+  public var name: String
+  public var required: Bool
+  public var listOf: McpToolsToolsItemArgumentsItemComponentListListOf
+  public init(
+    name: String, required: Bool, listOf: McpToolsToolsItemArgumentsItemComponentListListOf
+  ) {
+    self.name = name
+    self.required = required
+    self.listOf = listOf
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(
+      ["name", "required", "listOf"], in: "McpToolsToolsItemArgumentsItemComponentList")
+    self.name = try c.value("name")
+    self.required = try c.value("required")
+    self.listOf = try c.value("listOf")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.name, as: "name")
+    try c.encode(self.required, as: "required")
+    try c.encode(self.listOf, as: "listOf")
+  }
+}
+
+public indirect enum McpToolsToolsItemArgumentsItemComponentListListOf: Codable, Sendable, Hashable
+{
+  case text(String)
+  case listOfMember(McpToolsToolsItemArgumentsItemComponentListListOfListOfMember)
+  static let members: [[UnionSignature]] = [
+    [
+      UnionSignature(kind: .text, required: [], allowed: nil, fixed: [], values: nil)
+    ],
+    [
+      UnionSignature(
+        kind: .object, required: ["from", "member"], allowed: ["from", "member"], fixed: [],
+        values: nil)
+    ],
+  ]
+  public init(from decoder: any Decoder) throws {
+    self = try UnionSignature.decode(
+      from: decoder, union: "McpToolsToolsItemArgumentsItemComponentListListOf",
+      members: Self.members,
+      variants: [
+        ("text", { decoder in try Self.text(String(from: decoder)) }),
+        (
+          "listOfMember",
+          { decoder in
+            try Self.listOfMember(
+              McpToolsToolsItemArgumentsItemComponentListListOfListOfMember(from: decoder))
+          }
+        ),
+      ])
+  }
+  public func encode(to encoder: any Encoder) throws {
+    switch self {
+    case .text(let value): try value.encode(to: encoder)
+    case .listOfMember(let value): try value.encode(to: encoder)
+    }
+  }
+}
+
+public struct McpToolsToolsItemArgumentsItemComponentListListOfListOfMember: Codable, Sendable,
+  Hashable
+{
+  public var from: String
+  public var member: String
+  public init(from: String, member: String) {
+    self.from = from
+    self.member = member
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(
+      ["from", "member"], in: "McpToolsToolsItemArgumentsItemComponentListListOfListOfMember")
+    self.from = try c.value("from")
+    self.member = try c.value("member")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.from, as: "from")
+    try c.encode(self.member, as: "member")
+  }
+}
+
+public struct McpToolsToolsItemArgumentsItemOwn: Codable, Sendable, Hashable {
+  public var name: String
+  public var required: Bool
+  public var own: JSONValue
+  public init(name: String, required: Bool, own: JSONValue) {
+    self.name = name
+    self.required = required
+    self.own = own
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["name", "required", "own"], in: "McpToolsToolsItemArgumentsItemOwn")
+    self.name = try c.value("name")
+    self.required = try c.value("required")
+    self.own = try c.value("own")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.name, as: "name")
+    try c.encode(self.required, as: "required")
+    try c.encode(self.own, as: "own")
+  }
+}
+
+public enum McpToolsToolsItemDestructive: Codable, Sendable, Hashable {
+  case value
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.singleValueContainer()
+    guard try c.decode(Bool.self) == true else {
+      throw DecodingError.dataCorruptedError(
+        in: c, debugDescription: "McpToolsToolsItemDestructive")
+    }
+    self = .value
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.singleValueContainer()
+    try c.encode(true)
+  }
+}
+
+public enum McpToolsToolsItemReadOnly: Codable, Sendable, Hashable {
+  case value
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.singleValueContainer()
+    guard try c.decode(Bool.self) == true else {
+      throw DecodingError.dataCorruptedError(in: c, debugDescription: "McpToolsToolsItemReadOnly")
+    }
+    self = .value
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.singleValueContainer()
+    try c.encode(true)
+  }
+}
+
+public indirect enum McpToolsToolsItemResult: Codable, Sendable, Hashable {
+  case whole(McpToolsToolsItemResultWhole)
+  case members(McpToolsToolsItemResultMembers)
+  static let members: [[UnionSignature]] = [
+    [
+      UnionSignature(
+        kind: .object, required: ["component"], allowed: ["component"], fixed: [], values: nil)
+    ],
+    [
+      UnionSignature(
+        kind: .object, required: ["members"], allowed: ["members"], fixed: [], values: nil)
+    ],
+  ]
+  public init(from decoder: any Decoder) throws {
+    self = try UnionSignature.decode(
+      from: decoder, union: "McpToolsToolsItemResult", members: Self.members,
+      variants: [
+        ("whole", { decoder in try Self.whole(McpToolsToolsItemResultWhole(from: decoder)) }),
+        ("members", { decoder in try Self.members(McpToolsToolsItemResultMembers(from: decoder)) }),
+      ])
+  }
+  public func encode(to encoder: any Encoder) throws {
+    switch self {
+    case .whole(let value): try value.encode(to: encoder)
+    case .members(let value): try value.encode(to: encoder)
+    }
+  }
+}
+
+public struct McpToolsToolsItemResultMembers: Codable, Sendable, Hashable {
+  public var members: [String: McpToolsToolsItemResultMembersMembersValue]
+  public init(members: [String: McpToolsToolsItemResultMembersMembersValue]) {
+    self.members = members
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["members"], in: "McpToolsToolsItemResultMembers")
+    self.members = try c.value("members")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.members, as: "members")
+  }
+}
+
+public indirect enum McpToolsToolsItemResultMembersMembersValue: Codable, Sendable, Hashable {
+  case resultMember(McpToolsToolsItemResultMembersMembersValueResultMember)
+  case resultComponent(McpToolsToolsItemResultMembersMembersValueResultComponent)
+  case resultComponentList(McpToolsToolsItemResultMembersMembersValueResultComponentList)
+  case resultOwn(McpToolsToolsItemResultMembersMembersValueResultOwn)
+  static let members: [[UnionSignature]] = [
+    [
+      UnionSignature(
+        kind: .object, required: ["from", "member", "required"],
+        allowed: ["from", "member", "required"], fixed: [], values: nil)
+    ],
+    [
+      UnionSignature(
+        kind: .object, required: ["required", "schema"], allowed: ["required", "schema"], fixed: [],
+        values: nil)
+    ],
+    [
+      UnionSignature(
+        kind: .object, required: ["required", "listOf"], allowed: ["required", "listOf"], fixed: [],
+        values: nil)
+    ],
+    [
+      UnionSignature(
+        kind: .object, required: ["required", "own"], allowed: ["required", "own"], fixed: [],
+        values: nil)
+    ],
+  ]
+  public init(from decoder: any Decoder) throws {
+    self = try UnionSignature.decode(
+      from: decoder, union: "McpToolsToolsItemResultMembersMembersValue", members: Self.members,
+      variants: [
+        (
+          "resultMember",
+          { decoder in
+            try Self.resultMember(
+              McpToolsToolsItemResultMembersMembersValueResultMember(from: decoder))
+          }
+        ),
+        (
+          "resultComponent",
+          { decoder in
+            try Self.resultComponent(
+              McpToolsToolsItemResultMembersMembersValueResultComponent(from: decoder))
+          }
+        ),
+        (
+          "resultComponentList",
+          { decoder in
+            try Self.resultComponentList(
+              McpToolsToolsItemResultMembersMembersValueResultComponentList(from: decoder))
+          }
+        ),
+        (
+          "resultOwn",
+          { decoder in
+            try Self.resultOwn(McpToolsToolsItemResultMembersMembersValueResultOwn(from: decoder))
+          }
+        ),
+      ])
+  }
+  public func encode(to encoder: any Encoder) throws {
+    switch self {
+    case .resultMember(let value): try value.encode(to: encoder)
+    case .resultComponent(let value): try value.encode(to: encoder)
+    case .resultComponentList(let value): try value.encode(to: encoder)
+    case .resultOwn(let value): try value.encode(to: encoder)
+    }
+  }
+}
+
+public struct McpToolsToolsItemResultMembersMembersValueResultComponent: Codable, Sendable, Hashable
+{
+  public var required: Bool
+  public var schema: String
+  public init(required: Bool, schema: String) {
+    self.required = required
+    self.schema = schema
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(
+      ["required", "schema"], in: "McpToolsToolsItemResultMembersMembersValueResultComponent")
+    self.required = try c.value("required")
+    self.schema = try c.value("schema")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.required, as: "required")
+    try c.encode(self.schema, as: "schema")
+  }
+}
+
+public struct McpToolsToolsItemResultMembersMembersValueResultComponentList: Codable, Sendable,
+  Hashable
+{
+  public var required: Bool
+  public var listOf: McpToolsToolsItemResultMembersMembersValueResultComponentListListOf
+  public init(
+    required: Bool, listOf: McpToolsToolsItemResultMembersMembersValueResultComponentListListOf
+  ) {
+    self.required = required
+    self.listOf = listOf
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(
+      ["required", "listOf"], in: "McpToolsToolsItemResultMembersMembersValueResultComponentList")
+    self.required = try c.value("required")
+    self.listOf = try c.value("listOf")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.required, as: "required")
+    try c.encode(self.listOf, as: "listOf")
+  }
+}
+
+public indirect enum McpToolsToolsItemResultMembersMembersValueResultComponentListListOf: Codable,
+  Sendable, Hashable
+{
+  case text(String)
+  case listOfMember(McpToolsToolsItemResultMembersMembersValueResultComponentListListOfListOfMember)
+  static let members: [[UnionSignature]] = [
+    [
+      UnionSignature(kind: .text, required: [], allowed: nil, fixed: [], values: nil)
+    ],
+    [
+      UnionSignature(
+        kind: .object, required: ["from", "member"], allowed: ["from", "member"], fixed: [],
+        values: nil)
+    ],
+  ]
+  public init(from decoder: any Decoder) throws {
+    self = try UnionSignature.decode(
+      from: decoder, union: "McpToolsToolsItemResultMembersMembersValueResultComponentListListOf",
+      members: Self.members,
+      variants: [
+        ("text", { decoder in try Self.text(String(from: decoder)) }),
+        (
+          "listOfMember",
+          { decoder in
+            try Self.listOfMember(
+              McpToolsToolsItemResultMembersMembersValueResultComponentListListOfListOfMember(
+                from: decoder))
+          }
+        ),
+      ])
+  }
+  public func encode(to encoder: any Encoder) throws {
+    switch self {
+    case .text(let value): try value.encode(to: encoder)
+    case .listOfMember(let value): try value.encode(to: encoder)
+    }
+  }
+}
+
+public struct McpToolsToolsItemResultMembersMembersValueResultComponentListListOfListOfMember:
+  Codable, Sendable, Hashable
+{
+  public var from: String
+  public var member: String
+  public init(from: String, member: String) {
+    self.from = from
+    self.member = member
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(
+      ["from", "member"],
+      in: "McpToolsToolsItemResultMembersMembersValueResultComponentListListOfListOfMember")
+    self.from = try c.value("from")
+    self.member = try c.value("member")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.from, as: "from")
+    try c.encode(self.member, as: "member")
+  }
+}
+
+public struct McpToolsToolsItemResultMembersMembersValueResultMember: Codable, Sendable, Hashable {
+  public var from: String
+  public var member: String
+  public var required: Bool
+  public init(from: String, member: String, required: Bool) {
+    self.from = from
+    self.member = member
+    self.required = required
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(
+      ["from", "member", "required"], in: "McpToolsToolsItemResultMembersMembersValueResultMember")
+    self.from = try c.value("from")
+    self.member = try c.value("member")
+    self.required = try c.value("required")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.from, as: "from")
+    try c.encode(self.member, as: "member")
+    try c.encode(self.required, as: "required")
+  }
+}
+
+public struct McpToolsToolsItemResultMembersMembersValueResultOwn: Codable, Sendable, Hashable {
+  public var required: Bool
+  public var own: JSONValue
+  public init(required: Bool, own: JSONValue) {
+    self.required = required
+    self.own = own
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(
+      ["required", "own"], in: "McpToolsToolsItemResultMembersMembersValueResultOwn")
+    self.required = try c.value("required")
+    self.own = try c.value("own")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.required, as: "required")
+    try c.encode(self.own, as: "own")
+  }
+}
+
+public struct McpToolsToolsItemResultWhole: Codable, Sendable, Hashable {
+  public var component: String
+  public init(component: String) {
+    self.component = component
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["component"], in: "McpToolsToolsItemResultWhole")
+    self.component = try c.value("component")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.component, as: "component")
+  }
+}
+
 public struct MediaTokenRequest: Codable, Sendable, Hashable {
   public var resourceId: ResourceId
   public init(resourceId: ResourceId) {
@@ -29890,6 +30512,196 @@ public let persistedEventPayloads: [String: String] = [
   "job:completed": "JobCompletedPayload",
   "job:failed": "JobFailedPayload",
 ]
+/// Each channel, by its name, and the component schema the gateway validates a payload emitted on it against: nil where it validates none.
+public let channelSchemas: [String: String?] = [
+  "yield:created": nil,
+  "yield:cloned": nil,
+  "yield:updated": nil,
+  "yield:moved": nil,
+  "yield:representation-added": nil,
+  "yield:representation-removed": nil,
+  "yield:create": "YieldCreateCommand",
+  "yield:clone-persist": "YieldClonePersistCommand",
+  "yield:update": "YieldUpdateCommand",
+  "yield:clone": nil,
+  "yield:clone-token-requested": "YieldCloneTokenRequest",
+  "yield:clone-resource-requested": "YieldCloneResourceRequest",
+  "yield:clone-create": "YieldCloneCreateCommand",
+  "yield:create-ok": "YieldCreateOk",
+  "yield:create-failed": "CommandError",
+  "yield:clone-persist-ok": "YieldClonePersistOk",
+  "yield:clone-persist-failed": nil,
+  "yield:update-ok": "YieldUpdateOk",
+  "yield:update-failed": nil,
+  "yield:clone-token-generated": nil,
+  "yield:clone-token-failed": nil,
+  "yield:clone-resource-result": nil,
+  "yield:clone-resource-failed": nil,
+  "yield:clone-created": "YieldCloneCreated",
+  "yield:clone-create-failed": nil,
+  "mark:added": nil,
+  "mark:removed": nil,
+  "mark:body-updated": nil,
+  "mark:entity-tag-added": nil,
+  "mark:entity-tag-removed": nil,
+  "frame:entity-type-added": nil,
+  "frame:tag-schema-added": nil,
+  "mark:archived": nil,
+  "mark:unarchived": nil,
+  "mark:create-request": "MarkCreateRequest",
+  "mark:delete": "MarkDeleteCommand",
+  "mark:update-body": "MarkUpdateBodyCommand",
+  "mark:archive": "MarkArchiveCommand",
+  "mark:unarchive": "MarkUnarchiveCommand",
+  "mark:update-entity-types": "MarkUpdateEntityTypesCommand",
+  "frame:add-entity-type": "FrameAddEntityTypeCommand",
+  "frame:add-tag-schema": "FrameAddTagSchemaCommand",
+  "mark:create-ok": "MarkCreateOk",
+  "mark:create-failed": "CommandError",
+  "mark:commit": "MarkCommitCommand",
+  "mark:commit-ok": "MarkCommitOk",
+  "mark:commit-failed": "CommandError",
+  "mark:delete-ok": "MarkDeleteOk",
+  "mark:delete-failed": "CommandError",
+  "mark:archive-ok": nil,
+  "mark:archive-failed": "CommandError",
+  "mark:unarchive-ok": nil,
+  "mark:unarchive-failed": "CommandError",
+  "mark:update-entity-types-ok": nil,
+  "mark:update-entity-types-failed": "CommandError",
+  "mark:body-update-failed": "CommandError",
+  "frame:entity-type-add-ok": nil,
+  "frame:entity-type-add-failed": "CommandError",
+  "frame:tag-schema-add-ok": nil,
+  "frame:tag-schema-add-failed": "CommandError",
+  "principal:profiled": nil,
+  "principal:profile": "PrincipalProfileCommand",
+  "mark:requested": "MarkRequestedEvent",
+  "mark:submit": "MarkSubmitEvent",
+  "mark:delegate-timeout": nil,
+  "mark:create-error": nil,
+  "mark:delete-error": nil,
+  "bind:body-error": nil,
+  "bind:initiate": "BindInitiateCommand",
+  "bind:update-body": "BindUpdateBodyCommand",
+  "bind:body-updated": "BindBodyUpdated",
+  "bind:body-update-failed": "CommandError",
+  "match:search-requested": "MatchSearchRequest",
+  "match:search-results": "MatchSearchResult",
+  "match:search-failed": "MatchSearchFailed",
+  "match:resources-requested": "MatchResourcesRequest",
+  "match:resources-result": "MatchResourcesResult",
+  "match:resources-failed": nil,
+  "match:limits-requested": "InferenceLimitsRequest",
+  "match:limits-result": "InferenceLimitsResult",
+  "match:limits-failed": nil,
+  "gather:requested": "GatherAnnotationRequest",
+  "gather:complete": "GatherAnnotationComplete",
+  "gather:failed": nil,
+  "gather:resource-requested": "GatherResourceRequest",
+  "gather:resource-complete": "GatherResourceComplete",
+  "gather:resource-failed": nil,
+  "gather:summary-requested": "GatherSummaryRequest",
+  "gather:summary-result": nil,
+  "gather:summary-failed": nil,
+  "gather:referenced-by-requested": "GatherReferencedByRequest",
+  "gather:referenced-by-result": "GatherReferencedByResult",
+  "gather:referenced-by-failed": nil,
+  "gather:limits-requested": "InferenceLimitsRequest",
+  "gather:limits-result": "InferenceLimitsResult",
+  "gather:limits-failed": nil,
+  "browse:resource-requested": "BrowseResourceRequest",
+  "browse:resource-result": "BrowseResourceResult",
+  "browse:resource-failed": nil,
+  "browse:resources-requested": "BrowseResourcesRequest",
+  "browse:resources-result": "BrowseResourcesResult",
+  "browse:resources-failed": nil,
+  "browse:annotation-requested": "BrowseAnnotationRequest",
+  "browse:annotation-result": "BrowseAnnotationResult",
+  "browse:annotation-failed": nil,
+  "browse:events-requested": "BrowseEventsRequest",
+  "browse:events-result": "BrowseEventsResult",
+  "browse:events-failed": nil,
+  "browse:annotation-history-requested": "BrowseAnnotationHistoryRequest",
+  "browse:annotation-history-result": "BrowseAnnotationHistoryResult",
+  "browse:annotation-history-failed": nil,
+  "browse:entity-types-requested": "BrowseEntityTypesRequest",
+  "browse:entity-types-result": "BrowseEntityTypesResult",
+  "browse:entity-types-failed": nil,
+  "browse:tag-schemas-requested": "BrowseTagSchemasRequest",
+  "browse:tag-schemas-result": "BrowseTagSchemasResult",
+  "browse:tag-schemas-failed": nil,
+  "browse:engines-requested": "BrowseEnginesRequest",
+  "browse:engines-result": "BrowseEnginesResult",
+  "browse:engines-failed": nil,
+  "browse:profiles-requested": "BrowseProfilesRequest",
+  "browse:profiles-result": "BrowseProfilesResult",
+  "browse:profiles-failed": nil,
+  "browse:kb-requested": "BrowseKbRequest",
+  "browse:kb-result": "BrowseKbResult",
+  "browse:kb-failed": nil,
+  "browse:directory-requested": "BrowseDirectoryRequest",
+  "browse:directory-result": "BrowseDirectoryResult",
+  "browse:directory-failed": nil,
+  "browse:click": "BrowseClickEvent",
+  "browse:resource-open": "BrowseResourceOpenEvent",
+  "browse:resource-viewed": "BrowseResourceViewedEvent",
+  "browse:entity-type-clicked": "BrowseEntityTypeClickedEvent",
+  "panel:toggle": "BrowsePanelToggleEvent",
+  "panel:open": nil,
+  "panel:close": nil,
+  "shell:sidebar-toggle": nil,
+  "tabs:close": "BrowseResourceCloseEvent",
+  "tabs:reorder": "BrowseResourceReorderEvent",
+  "nav:link-clicked": "BrowseLinkClickedEvent",
+  "nav:push": "BrowseRouterPushEvent",
+  "nav:external": nil,
+  "beckon:hover": "BeckonHoverEvent",
+  "beckon:focus": "BeckonFocusEvent",
+  "beckon:sparkle": "BeckonSparkleEvent",
+  "job:started": nil,
+  "job:assigned": nil,
+  "job:completed": nil,
+  "job:failed": nil,
+  "job:start": "JobStartCommand",
+  "job:assign": "JobAssignCommand",
+  "job:report-progress": "JobReportProgressCommand",
+  "job:complete": "JobCompleteCommand",
+  "job:fail": "JobFailCommand",
+  "job:checkpoint": "JobCheckpointCommand",
+  "job:queued": "JobQueuedEvent",
+  "job:cancel-requested": "JobCancelRequest",
+  "job:cancel": "JobCancelCommand",
+  "job:limits-requested": "InferenceLimitsRequest",
+  "job:limits-result": "InferenceLimitsResult",
+  "job:limits-failed": nil,
+  "job:status-requested": "JobStatusRequest",
+  "job:create": "JobCreateCommand",
+  "job:claim": "JobClaimCommand",
+  "job:status-result": "JobStatusResult",
+  "job:status-failed": nil,
+  "job:created": "JobCreatedResult",
+  "job:create-failed": nil,
+  "job:claimed": nil,
+  "job:claim-failed": nil,
+  "job:cancel-ok": nil,
+  "job:cancel-failed": "CommandError",
+  "settings:theme-changed": "SettingsThemeChangedEvent",
+  "settings:line-numbers-toggled": nil,
+  "settings:locale-changed": "SettingsLocaleChangedEvent",
+  "settings:hover-delay-changed": "SettingsHoverDelayChangedEvent",
+  "weave:applied": nil,
+  "smelt:settled": nil,
+  "weave:rebuild": "WeaveRebuildCommand",
+  "weave:rebuild-ok": nil,
+  "weave:rebuild-failed": nil,
+  "smelt:rebuild-anchors": "SmeltRebuildAnchorsCommand",
+  "smelt:rebuild-anchors-ok": nil,
+  "smelt:rebuild-anchors-failed": nil,
+  "bus:resume-gap": nil,
+  "session:joined": "SessionJoinedEvent",
+  "session:left": "SessionLeftEvent",
+]
 internal let requiredSchemas: [String: Shape] = {
   var shapes: [String: Shape] = [:]
   shapes["AboutParams"] = Shape(
@@ -34457,6 +35269,275 @@ internal let requiredSchemas: [String: Shape] = {
       "referenceId": Shape(ref: "AnnotationId"),
       "response": Shape(kinds: [.array], items: Shape(ref: "ScoredResource")),
     ])
+  shapes["McpTools"] = Shape(
+    kinds: [.object], required: ["$comment", "kb", "tools", "leftOut"],
+    members: [
+      "$comment": Shape(
+        kinds: [.string],
+        pattern: [
+          .step(Step(of: [0...1_114_111], min: 0, max: nil)),
+          .step(
+            Step(
+              of: [
+                0...8, 14...31, 33...159, 161...5759, 5761...8191, 8203...8231, 8234...8238,
+                8240...8286, 8288...12287, 12289...65278, 65280...1_114_111,
+              ], min: 1, max: 1)), .step(Step(of: [0...1_114_111], min: 0, max: nil)),
+        ]),
+      "leftOut": Shape(
+        kinds: [.object],
+        values: Shape(
+          kinds: [.string],
+          pattern: [
+            .step(Step(of: [0...1_114_111], min: 0, max: nil)),
+            .step(
+              Step(
+                of: [
+                  0...8, 14...31, 33...159, 161...5759, 5761...8191, 8203...8231, 8234...8238,
+                  8240...8286, 8288...12287, 12289...65278, 65280...1_114_111,
+                ], min: 1, max: 1)), .step(Step(of: [0...1_114_111], min: 0, max: nil)),
+          ]),
+        names: Shape(
+          kinds: [.string],
+          pattern: [
+            .step(Step(of: [97...122], min: 1, max: 1)),
+            .step(Step(of: [65...90, 97...122], min: 0, max: nil)),
+            .step(Step(of: [46...46], min: 1, max: 1)), .step(Step(of: [97...122], min: 1, max: 1)),
+            .step(Step(of: [65...90, 97...122], min: 0, max: nil)),
+          ])),
+      "tools": Shape(
+        kinds: [.array], minItems: 1,
+        items: Shape(
+          kinds: [.object], required: ["name", "title", "description", "calls", "arguments"],
+          members: [
+            "arguments": Shape(
+              kinds: [.array],
+              items: Shape(
+                kinds: [.object],
+                oneOf: [
+                  Shape(
+                    kinds: [.object], required: ["from", "member"],
+                    members: [
+                      "from": Shape(
+                        kinds: [.string],
+                        pattern: [
+                          .step(Step(of: [65...90], min: 1, max: 1)),
+                          .step(Step(of: [48...57, 65...90, 97...122], min: 0, max: nil)),
+                        ]),
+                      "member": Shape(
+                        kinds: [.string],
+                        pattern: [
+                          .step(Step(of: [36...36, 64...90, 97...122], min: 1, max: 1)),
+                          .step(Step(of: [48...57, 65...90, 97...122], min: 0, max: nil)),
+                        ]),
+                      "optional": Shape(
+                        kinds: [.string],
+                        pattern: [
+                          .step(Step(of: [0...1_114_111], min: 0, max: nil)),
+                          .step(
+                            Step(
+                              of: [
+                                0...8, 14...31, 33...159, 161...5759, 5761...8191, 8203...8231,
+                                8234...8238, 8240...8286, 8288...12287, 12289...65278,
+                                65280...1_114_111,
+                              ], min: 1, max: 1)),
+                          .step(Step(of: [0...1_114_111], min: 0, max: nil)),
+                        ]),
+                    ], closed: ["from", "member", "optional"]),
+                  Shape(
+                    kinds: [.object], required: ["name", "required", "schema"],
+                    members: [
+                      "name": Shape(
+                        kinds: [.string],
+                        pattern: [
+                          .step(Step(of: [97...122], min: 1, max: 1)),
+                          .step(Step(of: [65...90, 97...122], min: 0, max: nil)),
+                        ]), "required": Shape(kinds: [.boolean]),
+                      "schema": Shape(
+                        kinds: [.string],
+                        pattern: [
+                          .step(Step(of: [65...90], min: 1, max: 1)),
+                          .step(Step(of: [48...57, 65...90, 97...122], min: 0, max: nil)),
+                        ]),
+                    ], closed: ["name", "required", "schema"]),
+                  Shape(
+                    kinds: [.object], required: ["name", "required", "listOf"],
+                    members: [
+                      "listOf": Shape(
+                        kinds: [.object, .string],
+                        oneOf: [
+                          Shape(kinds: [.string]),
+                          Shape(
+                            kinds: [.object], required: ["from", "member"],
+                            members: [
+                              "from": Shape(
+                                kinds: [.string],
+                                pattern: [
+                                  .step(Step(of: [65...90], min: 1, max: 1)),
+                                  .step(Step(of: [48...57, 65...90, 97...122], min: 0, max: nil)),
+                                ]),
+                              "member": Shape(
+                                kinds: [.string],
+                                pattern: [
+                                  .step(Step(of: [36...36, 64...90, 97...122], min: 1, max: 1)),
+                                  .step(Step(of: [48...57, 65...90, 97...122], min: 0, max: nil)),
+                                ]),
+                            ], closed: ["from", "member"]),
+                        ]),
+                      "name": Shape(
+                        kinds: [.string],
+                        pattern: [
+                          .step(Step(of: [97...122], min: 1, max: 1)),
+                          .step(Step(of: [65...90, 97...122], min: 0, max: nil)),
+                        ]), "required": Shape(kinds: [.boolean]),
+                    ], closed: ["listOf", "name", "required"]),
+                  Shape(
+                    kinds: [.object], required: ["name", "required", "own"],
+                    members: [
+                      "name": Shape(
+                        kinds: [.string],
+                        pattern: [
+                          .step(Step(of: [97...122], min: 1, max: 1)),
+                          .step(Step(of: [65...90, 97...122], min: 0, max: nil)),
+                        ]), "required": Shape(kinds: [.boolean]),
+                    ], closed: ["name", "own", "required"]),
+                ])),
+            "calls": Shape(
+              kinds: [.array],
+              items: Shape(
+                kinds: [.string],
+                pattern: [
+                  .step(Step(of: [97...122], min: 1, max: 1)),
+                  .step(Step(of: [65...90, 97...122], min: 0, max: nil)),
+                  .step(Step(of: [46...46], min: 1, max: 1)),
+                  .step(Step(of: [97...122], min: 1, max: 1)),
+                  .step(Step(of: [65...90, 97...122], min: 0, max: nil)),
+                ])),
+            "description": Shape(
+              kinds: [.string],
+              pattern: [
+                .step(Step(of: [0...1_114_111], min: 0, max: nil)),
+                .step(
+                  Step(
+                    of: [
+                      0...8, 14...31, 33...159, 161...5759, 5761...8191, 8203...8231, 8234...8238,
+                      8240...8286, 8288...12287, 12289...65278, 65280...1_114_111,
+                    ], min: 1, max: 1)), .step(Step(of: [0...1_114_111], min: 0, max: nil)),
+              ]), "destructive": Shape(kinds: [.boolean], enumeration: [.bool(true)]),
+            "name": Shape(
+              kinds: [.string],
+              pattern: [
+                .step(Step(of: [97...122], min: 1, max: 1)),
+                .step(Step(of: [95...95, 97...122], min: 0, max: nil)),
+                .step(Step(of: [97...122], min: 1, max: 1)),
+              ]), "readOnly": Shape(kinds: [.boolean], enumeration: [.bool(true)]),
+            "result": Shape(
+              kinds: [.object],
+              oneOf: [
+                Shape(
+                  kinds: [.object], required: ["component"],
+                  members: [
+                    "component": Shape(
+                      kinds: [.string],
+                      pattern: [
+                        .step(Step(of: [65...90], min: 1, max: 1)),
+                        .step(Step(of: [48...57, 65...90, 97...122], min: 0, max: nil)),
+                      ])
+                  ], closed: ["component"]),
+                Shape(
+                  kinds: [.object], required: ["members"],
+                  members: [
+                    "members": Shape(
+                      kinds: [.object],
+                      values: Shape(
+                        kinds: [.object],
+                        oneOf: [
+                          Shape(
+                            kinds: [.object], required: ["from", "member", "required"],
+                            members: [
+                              "from": Shape(
+                                kinds: [.string],
+                                pattern: [
+                                  .step(Step(of: [65...90], min: 1, max: 1)),
+                                  .step(Step(of: [48...57, 65...90, 97...122], min: 0, max: nil)),
+                                ]),
+                              "member": Shape(
+                                kinds: [.string],
+                                pattern: [
+                                  .step(Step(of: [36...36, 64...90, 97...122], min: 1, max: 1)),
+                                  .step(Step(of: [48...57, 65...90, 97...122], min: 0, max: nil)),
+                                ]), "required": Shape(kinds: [.boolean]),
+                            ], closed: ["from", "member", "required"]),
+                          Shape(
+                            kinds: [.object], required: ["required", "schema"],
+                            members: [
+                              "required": Shape(kinds: [.boolean]),
+                              "schema": Shape(
+                                kinds: [.string],
+                                pattern: [
+                                  .step(Step(of: [65...90], min: 1, max: 1)),
+                                  .step(Step(of: [48...57, 65...90, 97...122], min: 0, max: nil)),
+                                ]),
+                            ], closed: ["required", "schema"]),
+                          Shape(
+                            kinds: [.object], required: ["required", "listOf"],
+                            members: [
+                              "listOf": Shape(
+                                kinds: [.object, .string],
+                                oneOf: [
+                                  Shape(kinds: [.string]),
+                                  Shape(
+                                    kinds: [.object], required: ["from", "member"],
+                                    members: [
+                                      "from": Shape(
+                                        kinds: [.string],
+                                        pattern: [
+                                          .step(Step(of: [65...90], min: 1, max: 1)),
+                                          .step(
+                                            Step(
+                                              of: [48...57, 65...90, 97...122], min: 0, max: nil)),
+                                        ]),
+                                      "member": Shape(
+                                        kinds: [.string],
+                                        pattern: [
+                                          .step(
+                                            Step(of: [36...36, 64...90, 97...122], min: 1, max: 1)),
+                                          .step(
+                                            Step(
+                                              of: [48...57, 65...90, 97...122], min: 0, max: nil)),
+                                        ]),
+                                    ], closed: ["from", "member"]),
+                                ]), "required": Shape(kinds: [.boolean]),
+                            ], closed: ["listOf", "required"]),
+                          Shape(
+                            kinds: [.object], required: ["required", "own"],
+                            members: ["required": Shape(kinds: [.boolean])],
+                            closed: ["own", "required"]),
+                        ]),
+                      names: Shape(
+                        kinds: [.string],
+                        pattern: [
+                          .step(Step(of: [97...122], min: 1, max: 1)),
+                          .step(Step(of: [65...90, 97...122], min: 0, max: nil)),
+                        ]))
+                  ], closed: ["members"]),
+              ]),
+            "title": Shape(
+              kinds: [.string],
+              pattern: [
+                .step(Step(of: [0...1_114_111], min: 0, max: nil)),
+                .step(
+                  Step(
+                    of: [
+                      0...8, 14...31, 33...159, 161...5759, 5761...8191, 8203...8231, 8234...8238,
+                      8240...8286, 8288...12287, 12289...65278, 65280...1_114_111,
+                    ], min: 1, max: 1)), .step(Step(of: [0...1_114_111], min: 0, max: nil)),
+              ]),
+          ],
+          closed: [
+            "arguments", "calls", "description", "destructive", "name", "readOnly", "result",
+            "title",
+          ])),
+    ], closed: ["$comment", "kb", "leftOut", "tools"])
   shapes["MediaTokenRequest"] = Shape(
     kinds: [.object], required: ["resourceId"], members: ["resourceId": Shape(ref: "ResourceId")])
   shapes["MediaTokenResponse"] = Shape(

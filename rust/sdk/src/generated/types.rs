@@ -16638,6 +16638,424 @@ pub struct MatchSearchResult {
 schema!(MatchSearchResult);
 held!(MatchSearchResult);
 
+/// mcp/tools.json: the tools `xynolog mcp` serves, each with the client methods it calls and its arguments and result by where the spec states them, and every client method no tool calls.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct McpTools {
+    /// The rule the table states, in prose.
+    #[serde(rename = "$comment")]
+    pub _comment: String,
+    /// The argument added to every tool that calls a client method: which knowledge base the call is for.
+    pub kb: serde_json::Value,
+    /// Each tool, in the order tools/list gives them.
+    pub tools: Vec<McpToolsToolsItem>,
+    /// Every client method no tool calls, by \<namespace>.\<method>, with why.
+    #[serde(rename = "leftOut")]
+    pub left_out: std::collections::BTreeMap<String, String>,
+}
+
+schema!(McpTools);
+held!(McpTools);
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct McpToolsToolsItem {
+    /// The tool's name, as tools/list gives it.
+    pub name: String,
+    /// The tool's title, and its annotations' title.
+    pub title: String,
+    /// What the tool does, for a model.
+    pub description: String,
+    /// The client methods the tool calls. A tool that calls none takes no kb.
+    pub calls: Vec<String>,
+    /// The tool changes nothing: its readOnlyHint. Absent, it may.
+    #[serde(rename = "readOnly")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub read_only: Option<McpToolsToolsItemReadOnly>,
+    /// The tool may destroy what it changes: its destructiveHint. Absent, it does not.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub destructive: Option<McpToolsToolsItemDestructive>,
+    /// The tool's arguments, besides kb.
+    pub arguments: Vec<McpToolsToolsItemArgumentsItem>,
+    /// The tool's structured result. A tool with none answers in text alone.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub result: Option<McpToolsToolsItemResult>,
+}
+
+impl McpToolsToolsItem {
+    /// The `McpToolsToolsItem` that states these and nothing else.
+    pub fn new(
+        name: impl Into<String>,
+        title: impl Into<String>,
+        description: impl Into<String>,
+        calls: Vec<String>,
+        arguments: Vec<McpToolsToolsItemArgumentsItem>,
+    ) -> Self {
+        Self {
+            name: name.into(),
+            title: title.into(),
+            description: description.into(),
+            calls,
+            read_only: None,
+            destructive: None,
+            arguments,
+            result: None,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize)]
+#[serde(untagged)]
+pub enum McpToolsToolsItemArgumentsItem {
+    ArgumentMember(McpToolsToolsItemArgumentsItemArgumentMember),
+    Component(McpToolsToolsItemArgumentsItemComponent),
+    ComponentList(McpToolsToolsItemArgumentsItemComponentList),
+    Own(McpToolsToolsItemArgumentsItemOwn),
+}
+
+impl McpToolsToolsItemArgumentsItem {
+    /// What each of its members admits, in the order of its variants.
+    pub const MEMBERS: &'static [&'static [Signature]] = &[
+        &[Signature {
+            kind: Kind::Object,
+            required: &["from", "member"],
+            allowed: Some(&["from", "member", "optional"]),
+            fixed: &[],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["name", "required", "schema"],
+            allowed: Some(&["name", "required", "schema"]),
+            fixed: &[],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["name", "required", "listOf"],
+            allowed: Some(&["name", "required", "listOf"]),
+            fixed: &[],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["name", "required", "own"],
+            allowed: Some(&["name", "required", "own"]),
+            fixed: &[],
+            values: None,
+        }],
+    ];
+}
+
+union!(
+    McpToolsToolsItemArgumentsItem,
+    ArgumentMember,
+    Component,
+    ComponentList,
+    Own,
+);
+
+/// A member of a component, required when the component requires it, unless optional says why the tool leaves it out.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct McpToolsToolsItemArgumentsItemArgumentMember {
+    /// The component.
+    pub from: String,
+    /// A property of the component, by its name.
+    pub member: String,
+    /// Why the tool leaves out a member the component requires.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub optional: Option<String>,
+}
+
+impl McpToolsToolsItemArgumentsItemArgumentMember {
+    /// The `McpToolsToolsItemArgumentsItemArgumentMember` that states these and nothing else.
+    pub fn new(from: impl Into<String>, member: impl Into<String>) -> Self {
+        Self {
+            from: from.into(),
+            member: member.into(),
+            optional: None,
+        }
+    }
+}
+
+/// A whole component, by the argument's own name.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct McpToolsToolsItemArgumentsItemComponent {
+    /// The argument's name.
+    pub name: String,
+    /// Whether the tool requires it.
+    pub required: bool,
+    /// The component.
+    pub schema: String,
+}
+
+/// A list of a component, or of a member of one, by the argument's own name.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct McpToolsToolsItemArgumentsItemComponentList {
+    /// The argument's name.
+    pub name: String,
+    /// Whether the tool requires it.
+    pub required: bool,
+    /// A list of a component, or of a member of one.
+    #[serde(rename = "listOf")]
+    pub list_of: McpToolsToolsItemArgumentsItemComponentListListOf,
+}
+
+/// A list of a component, or of a member of one.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize)]
+#[serde(untagged)]
+pub enum McpToolsToolsItemArgumentsItemComponentListListOf {
+    Text(String),
+    ListOfMember(McpToolsToolsItemArgumentsItemComponentListListOfListOfMember),
+}
+
+impl McpToolsToolsItemArgumentsItemComponentListListOf {
+    /// What each of its members admits, in the order of its variants.
+    pub const MEMBERS: &'static [&'static [Signature]] = &[
+        &[Signature {
+            kind: Kind::Text,
+            required: &[],
+            allowed: None,
+            fixed: &[],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["from", "member"],
+            allowed: Some(&["from", "member"]),
+            fixed: &[],
+            values: None,
+        }],
+    ];
+}
+
+union!(
+    McpToolsToolsItemArgumentsItemComponentListListOf,
+    Text,
+    ListOfMember,
+);
+
+/// A member of a component.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct McpToolsToolsItemArgumentsItemComponentListListOfListOfMember {
+    /// The component.
+    pub from: String,
+    /// A property of the component, by its name.
+    pub member: String,
+}
+
+/// An argument of the tool's own, by its name.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct McpToolsToolsItemArgumentsItemOwn {
+    /// The argument's name.
+    pub name: String,
+    /// Whether the tool requires it.
+    pub required: bool,
+    /// The MCP layer's own schema, not the spec's.
+    pub own: serde_json::Value,
+}
+
+/// The tool may destroy what it changes: its destructiveHint. Absent, it does not.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct McpToolsToolsItemDestructive;
+
+constant!(McpToolsToolsItemDestructive, bool, true);
+
+/// The tool changes nothing: its readOnlyHint. Absent, it may.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct McpToolsToolsItemReadOnly;
+
+constant!(McpToolsToolsItemReadOnly, bool, true);
+
+/// The tool's structured result. A tool with none answers in text alone.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize)]
+#[serde(untagged)]
+pub enum McpToolsToolsItemResult {
+    Whole(McpToolsToolsItemResultWhole),
+    Members(McpToolsToolsItemResultMembers),
+}
+
+impl McpToolsToolsItemResult {
+    /// What each of its members admits, in the order of its variants.
+    pub const MEMBERS: &'static [&'static [Signature]] = &[
+        &[Signature {
+            kind: Kind::Object,
+            required: &["component"],
+            allowed: Some(&["component"]),
+            fixed: &[],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["members"],
+            allowed: Some(&["members"]),
+            fixed: &[],
+            values: None,
+        }],
+    ];
+}
+
+union!(McpToolsToolsItemResult, Whole, Members);
+
+/// An object of members, by name.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct McpToolsToolsItemResultMembers {
+    /// Each member, by its name.
+    pub members: std::collections::BTreeMap<String, McpToolsToolsItemResultMembersMembersValue>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize)]
+#[serde(untagged)]
+pub enum McpToolsToolsItemResultMembersMembersValue {
+    ResultMember(McpToolsToolsItemResultMembersMembersValueResultMember),
+    ResultComponent(McpToolsToolsItemResultMembersMembersValueResultComponent),
+    ResultComponentList(McpToolsToolsItemResultMembersMembersValueResultComponentList),
+    ResultOwn(McpToolsToolsItemResultMembersMembersValueResultOwn),
+}
+
+impl McpToolsToolsItemResultMembersMembersValue {
+    /// What each of its members admits, in the order of its variants.
+    pub const MEMBERS: &'static [&'static [Signature]] = &[
+        &[Signature {
+            kind: Kind::Object,
+            required: &["from", "member", "required"],
+            allowed: Some(&["from", "member", "required"]),
+            fixed: &[],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["required", "schema"],
+            allowed: Some(&["required", "schema"]),
+            fixed: &[],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["required", "listOf"],
+            allowed: Some(&["required", "listOf"]),
+            fixed: &[],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["required", "own"],
+            allowed: Some(&["required", "own"]),
+            fixed: &[],
+            values: None,
+        }],
+    ];
+}
+
+union!(
+    McpToolsToolsItemResultMembersMembersValue,
+    ResultMember,
+    ResultComponent,
+    ResultComponentList,
+    ResultOwn,
+);
+
+/// A whole component.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct McpToolsToolsItemResultMembersMembersValueResultComponent {
+    /// Whether the tool requires it.
+    pub required: bool,
+    /// The component.
+    pub schema: String,
+}
+
+/// A list of a component, or of a member of one.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct McpToolsToolsItemResultMembersMembersValueResultComponentList {
+    /// Whether the tool requires it.
+    pub required: bool,
+    /// A list of a component, or of a member of one.
+    #[serde(rename = "listOf")]
+    pub list_of: McpToolsToolsItemResultMembersMembersValueResultComponentListListOf,
+}
+
+/// A list of a component, or of a member of one.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize)]
+#[serde(untagged)]
+pub enum McpToolsToolsItemResultMembersMembersValueResultComponentListListOf {
+    Text(String),
+    ListOfMember(McpToolsToolsItemResultMembersMembersValueResultComponentListListOfListOfMember),
+}
+
+impl McpToolsToolsItemResultMembersMembersValueResultComponentListListOf {
+    /// What each of its members admits, in the order of its variants.
+    pub const MEMBERS: &'static [&'static [Signature]] = &[
+        &[Signature {
+            kind: Kind::Text,
+            required: &[],
+            allowed: None,
+            fixed: &[],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["from", "member"],
+            allowed: Some(&["from", "member"]),
+            fixed: &[],
+            values: None,
+        }],
+    ];
+}
+
+union!(
+    McpToolsToolsItemResultMembersMembersValueResultComponentListListOf,
+    Text,
+    ListOfMember,
+);
+
+/// A member of a component.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct McpToolsToolsItemResultMembersMembersValueResultComponentListListOfListOfMember {
+    /// The component.
+    pub from: String,
+    /// A property of the component, by its name.
+    pub member: String,
+}
+
+/// A member of a component.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct McpToolsToolsItemResultMembersMembersValueResultMember {
+    /// The component.
+    pub from: String,
+    /// A property of the component, by its name.
+    pub member: String,
+    /// Whether the tool requires it.
+    pub required: bool,
+}
+
+/// A member of the tool's own.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct McpToolsToolsItemResultMembersMembersValueResultOwn {
+    /// Whether the tool requires it.
+    pub required: bool,
+    /// The MCP layer's own schema, not the spec's.
+    pub own: serde_json::Value,
+}
+
+/// A whole component.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct McpToolsToolsItemResultWhole {
+    /// The component.
+    pub component: String,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct MediaTokenRequest {
     /// The resource ID to generate a media token for

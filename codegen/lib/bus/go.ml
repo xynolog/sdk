@@ -92,6 +92,26 @@ let channels (bus : Registry.t) =
                               (quoted [ Registry.name c ]))))
                   reg.channels;
             };
+          G.Var
+            (G.spec
+               ~doc:
+                 (G.verbatim
+                    "ChannelSchemas is each channel, by its name, and the \
+                     component schema the\n\
+                     gateway validates a payload emitted on it against: nil \
+                     where it validates\n\
+                     none.")
+               "ChannelSchemas"
+               (G.lines
+                  ~of_:(G.Map (G.Named "Channel", G.Pointer (G.Named "string")))
+                  (List.map
+                     (fun (channel, schema) ->
+                       G.element ~key:(G.Quoted channel)
+                         (match schema with
+                         | Some schema ->
+                             G.Call (G.Name "new", [ G.Quoted schema ])
+                         | None -> G.Name "nil"))
+                     (Registry.channel_schemas reg))));
           G.Const
             (G.spec
                ~doc:(G.prose reg.trace.meaning)

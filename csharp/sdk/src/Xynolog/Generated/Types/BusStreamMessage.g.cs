@@ -7,7 +7,7 @@ namespace Xynolog.Types;
 [global::Xynolog.Serialization.WireUnion(typeof(BusStreamMessage.BusEventMessage), typeof(BusStreamMessage.BusPingMessage))]
 public closed record BusStreamMessage
 {
-    internal static readonly global::Xynolog.Serialization.Signature[][] Members = [[new(global::Xynolog.Serialization.Kind.Object, ["event", "id", "data"], ["event", "id", "data"], [new("event", [new global::Xynolog.Serialization.Literal.Text("bus-event")])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["event", "data"], ["event", "data"], [new("event", [new global::Xynolog.Serialization.Literal.Text("ping")])], null)]];
+    internal static readonly global::Xynolog.Serialization.Signature[][] Signatures = [[new(global::Xynolog.Serialization.Kind.Object, ["event", "id", "data"], ["event", "id", "data"], [new("event", [new global::Xynolog.Serialization.Literal.Text("bus-event")])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["event", "data"], ["event", "data"], [new("event", [new global::Xynolog.Serialization.Literal.Text("ping")])], null)]];
     public sealed record BusEventMessage(global::Xynolog.Types.BusEventMessage Value) : BusStreamMessage;
     public sealed record BusPingMessage(global::Xynolog.Types.BusPingMessage Value) : BusStreamMessage;
 }

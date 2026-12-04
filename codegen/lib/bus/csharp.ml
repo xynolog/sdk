@@ -148,6 +148,36 @@ let persisted_payloads (reg : R.t) =
                    (Registry.persisted_payloads reg)));
        })
 
+(* Each channel, by its name, and the component schema the gateway validates a
+   payload emitted on it against: null where it validates none. *)
+let channel_schemas (reg : R.t) =
+  let text = C.T "string" in
+  let schema = C.Nullable text in
+  property ~modifiers:[ Public; Static ]
+    (C.Generic
+       ( "global::System.Collections.Generic.IReadOnlyDictionary",
+         [ text; schema ] ))
+    "ChannelSchemas"
+    (C.New
+       {
+         type_ =
+           Some
+             (C.Generic
+                ( "global::System.Collections.Generic.Dictionary",
+                  [ text; schema ] ));
+         args = Some [ Arg (Name "global::System.StringComparer.Ordinal") ];
+         init =
+           Some
+             (Keyed
+                (List.map
+                   (fun (channel, schema) ->
+                     ( C.Str channel,
+                       match schema with
+                       | Some schema -> C.Str schema
+                       | None -> C.Null ))
+                   (Registry.channel_schemas reg)));
+       })
+
 let channels (reg : R.t) =
   List.map
     (fun (c : R.channels_item) ->
@@ -302,7 +332,7 @@ let file (bus : Registry.t) =
         {
           header =
             Banner.lines ~from_:"protocol/specs/src/bus/registry.json" __FILE__;
-          nullable = false;
+          nullable = true;
           usings = [ "Xynolog.Types" ];
           namespace = "Xynolog";
           decls =
@@ -325,6 +355,7 @@ let file (bus : Registry.t) =
                           | _ -> None)
                         bus.registry.channels)
                 :: persisted_payloads bus.registry
+                :: channel_schemas bus.registry
                 :: channels bus.registry);
               static_class "BusOperations" (operations bus);
             ];

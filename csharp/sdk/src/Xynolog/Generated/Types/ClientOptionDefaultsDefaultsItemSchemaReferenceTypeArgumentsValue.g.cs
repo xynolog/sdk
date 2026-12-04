@@ -7,7 +7,7 @@ namespace Xynolog.Types;
 [global::Xynolog.Serialization.WireUnion(typeof(ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValue.TypeParameter), typeof(ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValue.Decided))]
 public closed record ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValue
 {
-    internal static readonly global::Xynolog.Serialization.Signature[][] Members = [[new(global::Xynolog.Serialization.Kind.Object, ["typeParameter"], ["typeParameter"], [], null)], [new(global::Xynolog.Serialization.Kind.Object, ["decided"], ["decided"], [], null)]];
+    internal static readonly global::Xynolog.Serialization.Signature[][] Signatures = [[new(global::Xynolog.Serialization.Kind.Object, ["typeParameter"], ["typeParameter"], [], null)], [new(global::Xynolog.Serialization.Kind.Object, ["decided"], ["decided"], [], null)]];
     public sealed record TypeParameter(global::Xynolog.Types.ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueTypeParameter Value) : ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValue;
     public sealed record Decided(global::Xynolog.Types.ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecided Value) : ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValue;
 }

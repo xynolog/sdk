@@ -7,7 +7,7 @@ namespace Xynolog.Types;
 [global::Xynolog.Serialization.WireUnion(typeof(ResourceDescriptorContextItem.Text), typeof(ResourceDescriptorContextItem.Object))]
 public closed record ResourceDescriptorContextItem
 {
-    internal static readonly global::Xynolog.Serialization.Signature[][] Members = [[new(global::Xynolog.Serialization.Kind.Text, [], null, [], null)], [new(global::Xynolog.Serialization.Kind.Object, [], null, [], null)]];
+    internal static readonly global::Xynolog.Serialization.Signature[][] Signatures = [[new(global::Xynolog.Serialization.Kind.Text, [], null, [], null)], [new(global::Xynolog.Serialization.Kind.Object, [], null, [], null)]];
     public sealed record Text(string Value) : ResourceDescriptorContextItem;
     public sealed record Object(global::System.Text.Json.JsonElement Value) : ResourceDescriptorContextItem;
 }

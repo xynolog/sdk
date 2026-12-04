@@ -7,7 +7,7 @@ namespace Xynolog.Types;
 [global::Xynolog.Serialization.WireUnion(typeof(ResourceDescriptorWasDerivedFrom.ResourceId), typeof(ResourceDescriptorWasDerivedFrom.List))]
 public closed record ResourceDescriptorWasDerivedFrom
 {
-    internal static readonly global::Xynolog.Serialization.Signature[][] Members = [[new(global::Xynolog.Serialization.Kind.Text, [], null, [], null)], [new(global::Xynolog.Serialization.Kind.List, [], null, [], null)]];
+    internal static readonly global::Xynolog.Serialization.Signature[][] Signatures = [[new(global::Xynolog.Serialization.Kind.Text, [], null, [], null)], [new(global::Xynolog.Serialization.Kind.List, [], null, [], null)]];
     public sealed record ResourceId(global::Xynolog.Identifiers.ResourceId Value) : ResourceDescriptorWasDerivedFrom;
     public sealed record List(global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Identifiers.ResourceId> Value) : ResourceDescriptorWasDerivedFrom;
 }

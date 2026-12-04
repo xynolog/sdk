@@ -162,6 +162,22 @@ let cases =
         says ~what:"refusal" "ThingId"
           (refused ~identifiers:[ "ThingId" ]
              [ ("ThingId", {|{"type":"string","pattern":"^(a|b)+$"}|}) ]));
+    case "a union member that takes the name of its serializer is refused"
+      (fun () ->
+        says ~what:"refusal"
+          "Shape: its member ShapeSerializer takes the name of its serializer"
+          (refused
+             [
+               ( "Shape",
+                 {|{"oneOf":[{"$ref":"ShapeSerializer.json"},{"$ref":"Square.json"}]}|}
+               );
+               ( "ShapeSerializer",
+                 {|{"type":"object","required":["r"],"properties":{"r":{"type":"number"}},"additionalProperties":false}|}
+               );
+               ( "Square",
+                 {|{"type":"object","required":["side"],"properties":{"side":{"type":"number"}},"additionalProperties":false}|}
+               );
+             ]));
     case "two properties of one Kotlin name are refused" (fun () ->
         says ~what:"refusal" "userId"
           (refused

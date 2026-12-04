@@ -7,7 +7,7 @@ namespace Xynolog.Types;
 [global::Xynolog.Serialization.WireUnion(typeof(ControlCliCommandsValuePositionalsItem.Fields), typeof(ControlCliCommandsValuePositionalsItem.CliOnly))]
 public closed record ControlCliCommandsValuePositionalsItem
 {
-    internal static readonly global::Xynolog.Serialization.Signature[][] Members = [[new(global::Xynolog.Serialization.Kind.Object, ["name", "fields"], ["name", "fields"], [], null)], [new(global::Xynolog.Serialization.Kind.Object, ["name", "cliOnly"], ["name", "cliOnly"], [], null)]];
+    internal static readonly global::Xynolog.Serialization.Signature[][] Signatures = [[new(global::Xynolog.Serialization.Kind.Object, ["name", "fields"], ["name", "fields"], [], null)], [new(global::Xynolog.Serialization.Kind.Object, ["name", "cliOnly"], ["name", "cliOnly"], [], null)]];
     public sealed record Fields(global::Xynolog.Types.ControlCliCommandsValuePositionalsItemFields Value) : ControlCliCommandsValuePositionalsItem;
     public sealed record CliOnly(global::Xynolog.Types.ControlCliCommandsValuePositionalsItemCliOnly Value) : ControlCliCommandsValuePositionalsItem;
 }

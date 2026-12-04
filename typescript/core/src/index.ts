@@ -270,6 +270,9 @@ export * from './archivist-http';
 // The texts a service or the launcher validates against, each JSON as Protocol
 // states it.
 export * from './schema-texts';
+// The tools xynolog mcp serves, as tools/list gives them, generated from
+// protocol/specs/src/mcp/tools.json.
+export * from './mcp-tools';
 // The tables the services keep to, each typed as its schema, and each of
 // their texts filled by a function.
 export * from './service-groups';

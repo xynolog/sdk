@@ -60,7 +60,7 @@
 (executable
  (name cli_groups)
  (modules cli_groups)
- (libraries xynolog_codegen yojson unix))
+ (libraries xynolog_codegen))
 
 ; Run with the checkout's root, which is outside this project:
 ; dune exec test/images_groups.exe -- ..

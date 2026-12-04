@@ -211,7 +211,7 @@ internal sealed class WireObjectConverter<T> : JsonConverter<T>
 /// A union held to the Required table as its schema (<see cref="Required.Held"/>), read as the one member whose
 /// signature admits the value (<see cref="Signature.Member"/>), and written as the member it holds. A value one member names but does not admit is refused as
 /// that member says, and one none names is refused. Its cases are the records nested in it, one per member, each
-/// holding its member as <c>Value</c>, given in the members' order, and its <c>Members</c> each one's signatures. A
+/// holding its member as <c>Value</c>, given in the members' order, and its <c>Signatures</c> each one's signatures. A
 /// generic union names its cases unbound, each read as the case of the union's own type arguments, and each case is its
 /// member, a model read and written as itself.
 /// </summary>
@@ -219,9 +219,9 @@ internal sealed class WireUnionConverter<T> : JsonConverter<T>
     where T : class
 {
     private static readonly string Schema = WireJson.SchemaOf(typeof(T));
-    private static readonly Signature[][] Members =
-        typeof(T).GetField("Members", BindingFlags.NonPublic | BindingFlags.Static)?.GetValue(null) as Signature[][]
-        ?? throw new InvalidOperationException(Schema + " states no Members.");
+    private static readonly Signature[][] Signatures =
+        typeof(T).GetField("Signatures", BindingFlags.NonPublic | BindingFlags.Static)?.GetValue(null) as Signature[][]
+        ?? throw new InvalidOperationException(Schema + " states no Signatures.");
     private readonly Type[] cases;
 
     public WireUnionConverter(Type[] cases)
@@ -232,9 +232,9 @@ internal sealed class WireUnionConverter<T> : JsonConverter<T>
         {
             throw new InvalidOperationException("The cases of " + Schema + " are not the records nested in it.");
         }
-        if (Members.Length != cases.Length)
+        if (Signatures.Length != cases.Length)
         {
-            throw new InvalidOperationException(Schema + " states a signature of " + Members.Length + " members, and has " + cases.Length + " cases.");
+            throw new InvalidOperationException(Schema + " states a signature of " + Signatures.Length + " members, and has " + cases.Length + " cases.");
         }
         this.cases = cases;
     }
@@ -243,7 +243,7 @@ internal sealed class WireUnionConverter<T> : JsonConverter<T>
     {
         using var document = JsonDocument.ParseValue(ref reader);
         var root = Required.Held(Schema, document.RootElement);
-        var (at, admitted) = Signature.Member(root, Members) ?? throw new JsonException(Signature.NoneOf(Schema, Members));
+        var (at, admitted) = Signature.Member(root, Signatures) ?? throw new JsonException(Signature.NoneOf(Schema, Signatures));
         var held = cases[at];
         var value = WireJson.Read(root, Holds ? ValueOf(held).PropertyType : held, options);
         if (!admitted)

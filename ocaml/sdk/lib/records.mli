@@ -4387,6 +4387,61 @@ module Librarian_config_search : sig
   val to_json : t -> Yojson.Raw.t
 end
 
+module Mcp_tools_tools_item_arguments_item_argument_member : sig
+  type t = { from : string; member : string; optional : string option }
+
+  val to_json : t -> Yojson.Raw.t
+end
+
+module Mcp_tools_tools_item_arguments_item_component : sig
+  type t = { name : string; required : bool; schema : string }
+
+  val to_json : t -> Yojson.Raw.t
+end
+
+module Mcp_tools_tools_item_arguments_item_component_list_list_of_list_of_member : sig
+  type t = { from : string; member : string }
+
+  val to_json : t -> Yojson.Raw.t
+end
+
+module Mcp_tools_tools_item_arguments_item_own : sig
+  type t = { name : string; required : bool; own : Yojson.Raw.t }
+
+  val to_json : t -> Yojson.Raw.t
+end
+
+module Mcp_tools_tools_item_result_whole : sig
+  type t = { component : string }
+
+  val to_json : t -> Yojson.Raw.t
+end
+
+module Mcp_tools_tools_item_result_members_members_value_result_member : sig
+  type t = { from : string; member : string; required : bool }
+
+  val to_json : t -> Yojson.Raw.t
+end
+
+module Mcp_tools_tools_item_result_members_members_value_result_component : sig
+  type t = { required : bool; schema : string }
+
+  val to_json : t -> Yojson.Raw.t
+end
+
+module
+  Mcp_tools_tools_item_result_members_members_value_result_component_list_list_of_list_of_member : sig
+  type t = { from : string; member : string }
+
+  val to_json : t -> Yojson.Raw.t
+end
+
+module Mcp_tools_tools_item_result_members_members_value_result_own : sig
+  type t = { required : bool; own : Yojson.Raw.t }
+
+  val to_json : t -> Yojson.Raw.t
+end
+
 module Media_types_registry_media_types_item : sig
   type t = {
     media_type : Enums.Supported_media_type.t;
@@ -6020,6 +6075,27 @@ module Embedding_config : sig
     t -> ([ `EmbeddingConfig ] Models.t, Models.decode_error) result
 end
 
+module Mcp_tools_tools_item_arguments_item_component_list_list_of : sig
+  type t =
+    | Text of string
+    | ListOfMember of
+        Mcp_tools_tools_item_arguments_item_component_list_list_of_list_of_member
+        .t
+
+  val to_json : t -> Yojson.Raw.t
+end
+
+module
+  Mcp_tools_tools_item_result_members_members_value_result_component_list_list_of : sig
+  type t =
+    | Text of string
+    | ListOfMember of
+        Mcp_tools_tools_item_result_members_members_value_result_component_list_list_of_list_of_member
+        .t
+
+  val to_json : t -> Yojson.Raw.t
+end
+
 module Sdk_telemetry_telemetry_spans_item_attributes_item : sig
   type t = {
     key : string;
@@ -6915,6 +6991,27 @@ module Errors_codes_transport_codes_item : sig
     | Status of Errors_codes_transport_codes_item_status.t
     | StatusFrom of Errors_codes_transport_codes_item_status_from.t
     | NoStatus of Errors_codes_transport_codes_item_no_status.t
+
+  val to_json : t -> Yojson.Raw.t
+end
+
+module Mcp_tools_tools_item_arguments_item_component_list : sig
+  type t = {
+    name : string;
+    required : bool;
+    list_of : Mcp_tools_tools_item_arguments_item_component_list_list_of.t;
+  }
+
+  val to_json : t -> Yojson.Raw.t
+end
+
+module Mcp_tools_tools_item_result_members_members_value_result_component_list : sig
+  type t = {
+    required : bool;
+    list_of :
+      Mcp_tools_tools_item_result_members_members_value_result_component_list_list_of
+      .t;
+  }
 
   val to_json : t -> Yojson.Raw.t
 end
@@ -7850,6 +7947,31 @@ module Errors_codes_transport : sig
   val to_json : t -> Yojson.Raw.t
 end
 
+module Mcp_tools_tools_item_arguments_item : sig
+  type t =
+    | ArgumentMember of Mcp_tools_tools_item_arguments_item_argument_member.t
+    | Component of Mcp_tools_tools_item_arguments_item_component.t
+    | ComponentList of Mcp_tools_tools_item_arguments_item_component_list.t
+    | Own of Mcp_tools_tools_item_arguments_item_own.t
+
+  val to_json : t -> Yojson.Raw.t
+end
+
+module Mcp_tools_tools_item_result_members_members_value : sig
+  type t =
+    | ResultMember of
+        Mcp_tools_tools_item_result_members_members_value_result_member.t
+    | ResultComponent of
+        Mcp_tools_tools_item_result_members_members_value_result_component.t
+    | ResultComponentList of
+        Mcp_tools_tools_item_result_members_members_value_result_component_list
+        .t
+    | ResultOwn of
+        Mcp_tools_tools_item_result_members_members_value_result_own.t
+
+  val to_json : t -> Yojson.Raw.t
+end
+
 module Issuer_spec : sig
   type t = {
     type_ : string;
@@ -8378,6 +8500,15 @@ module
   val to_json : t -> Yojson.Raw.t
 end
 
+module Mcp_tools_tools_item_result_members : sig
+  type t = {
+    members :
+      (string * Mcp_tools_tools_item_result_members_members_value.t) list;
+  }
+
+  val to_json : t -> Yojson.Raw.t
+end
+
 module Inference_spec : sig
   type t = {
     providers : (Enums.Inference_provider.t * Provider.t) list;
@@ -8576,6 +8707,14 @@ module Client_option_defaults_defaults_item_schema_reference : sig
   val to_json : t -> Yojson.Raw.t
 end
 
+module Mcp_tools_tools_item_result : sig
+  type t =
+    | Whole of Mcp_tools_tools_item_result_whole.t
+    | Members of Mcp_tools_tools_item_result_members.t
+
+  val to_json : t -> Yojson.Raw.t
+end
+
 module Conformance_driver_line : sig
   type t =
     | Ready of Conformance_driver_line_ready.t
@@ -8765,6 +8904,21 @@ module Client_option_defaults_defaults_item_schema : sig
   val to_json : t -> Yojson.Raw.t
 end
 
+module Mcp_tools_tools_item : sig
+  type t = {
+    name : string;
+    title : string;
+    description : string;
+    calls : string list;
+    read_only : bool option;
+    destructive : bool option;
+    arguments : Mcp_tools_tools_item_arguments_item.t list;
+    result : Mcp_tools_tools_item_result.t option;
+  }
+
+  val to_json : t -> Yojson.Raw.t
+end
+
 module Browse_annotation_result : sig
   type t = { response : Get_annotation_response.t }
 
@@ -8785,6 +8939,19 @@ module Resource_view : sig
   val of_model : [ `ResourceView ] Models.t -> t
   val to_json : t -> Yojson.Raw.t
   val to_model : t -> ([ `ResourceView ] Models.t, Models.decode_error) result
+end
+
+module Mcp_tools : sig
+  type t = {
+    field_comment : string;
+    kb : Yojson.Raw.t;
+    tools : Mcp_tools_tools_item.t list;
+    left_out : (string * string) list;
+  }
+
+  val of_model : [ `McpTools ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+  val to_model : t -> ([ `McpTools ] Models.t, Models.decode_error) result
 end
 
 module Gathered_context_focus : sig

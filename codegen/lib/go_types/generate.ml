@@ -781,6 +781,9 @@ and union_declaration st name (u : T.union) doc =
           | _ -> ())
         member_types values);
   let interface = member_interface name in
+  if List.mem interface member_types then
+    refuse "%s: its member %s takes the name of its members' interface" name
+      interface;
   let discriminated =
     match told_apart with
     | None -> []

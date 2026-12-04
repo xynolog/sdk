@@ -215,6 +215,13 @@ let cases =
     case "two members that state the same value are refused"
       (refused "Shape: two members state the `kind` circle" (fun () ->
            generated (shapes [ "Circle"; "Disc" ]) "Shape"));
+    case "a member that takes the name of its members' interface is refused"
+      (refused
+         "Shape: its member ShapeMember takes the name of its members' \
+          interface" (fun () ->
+           generated
+             (("ShapeMember", circle) :: shapes [ "ShapeMember"; "Square" ])
+             "Shape"));
     case "an open object keeps the members its schema does not name" (fun () ->
         let code =
           generated

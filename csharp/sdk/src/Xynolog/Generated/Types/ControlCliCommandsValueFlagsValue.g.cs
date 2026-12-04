@@ -7,7 +7,7 @@ namespace Xynolog.Types;
 [global::Xynolog.Serialization.WireUnion(typeof(ControlCliCommandsValueFlagsValue.Fields), typeof(ControlCliCommandsValueFlagsValue.Method), typeof(ControlCliCommandsValueFlagsValue.CliOnly))]
 public closed record ControlCliCommandsValueFlagsValue
 {
-    internal static readonly global::Xynolog.Serialization.Signature[][] Members = [[new(global::Xynolog.Serialization.Kind.Object, ["fields"], ["fields", "notes"], [], null)], [new(global::Xynolog.Serialization.Kind.Object, ["method"], ["method"], [], null)], [new(global::Xynolog.Serialization.Kind.Object, ["cliOnly"], ["cliOnly"], [], null)]];
+    internal static readonly global::Xynolog.Serialization.Signature[][] Signatures = [[new(global::Xynolog.Serialization.Kind.Object, ["fields"], ["fields", "notes"], [], null)], [new(global::Xynolog.Serialization.Kind.Object, ["method"], ["method"], [], null)], [new(global::Xynolog.Serialization.Kind.Object, ["cliOnly"], ["cliOnly"], [], null)]];
     public sealed record Fields(global::Xynolog.Types.ControlCliCommandsValueFlagsValueFields Value) : ControlCliCommandsValueFlagsValue;
     public sealed record Method(global::Xynolog.Types.ControlCliCommandsValueFlagsValueMethod Value) : ControlCliCommandsValueFlagsValue;
     public sealed record CliOnly(global::Xynolog.Types.ControlCliCommandsValueFlagsValueCliOnly Value) : ControlCliCommandsValueFlagsValue;

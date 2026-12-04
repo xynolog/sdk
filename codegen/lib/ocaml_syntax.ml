@@ -231,7 +231,11 @@ let let_unit value =
 let define name params body =
   let_ name (fun_ (List.map Pattern.var params) body)
 
-let val_ name type_ = Sig.value (Val.mk (named name) type_)
+(* [val name : type_], with [about] as its doc attribute. *)
+let val_ ?about name type_ =
+  Sig.value
+    (Val.mk ~attrs:(Option.to_list (Option.map doc about)) (named name) type_)
+
 let open_ path = Str.open_ (Opn.mk (Mod.ident (lid path)))
 let type_item declaration = Str.type_ Asttypes.Recursive [ declaration ]
 let type_spec declaration = Sig.type_ Asttypes.Recursive [ declaration ]

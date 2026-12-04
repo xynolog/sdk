@@ -24,6 +24,19 @@ the coming release's, and gathers its changes as they land.
 - `Xynolog.Archivist.Routes.archivistConnectSeconds` and
   `archivistReadSeconds`: how long a caller waits for the Archivist, its
   document's `x-xynolog-limits`.
+- `Xynolog.McpTools`: `mcpTools`, every tool `xynolog mcp` serves, in the
+  order `tools/list` gives them. Each `McpTool` states its name, title and
+  description, the client surface methods it calls, its `readOnlyHint` and
+  `destructiveHint`, and its input schema and output schema (`Nothing` where
+  it answers in text alone), each JSON text whose references name its own
+  `$defs`.
+- `Xynolog.Types`: `McpTools` and its parts, the type of Protocol's
+  `mcp/tools.json`.
+- `Xynolog.Channels.channelSchemas`: each channel, by its name, and the
+  component schema the gateway validates a payload emitted on it against,
+  `Nothing` where it validates none, for every channel of Protocol's
+  `bus/registry.json`. Not `channelSchema`, which names the component a
+  channel's payload is read as.
 
 ### Changed
 

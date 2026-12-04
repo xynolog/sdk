@@ -131,8 +131,8 @@
     "lib/bus_log.ml": "09a3e86a52b34d4f8fa44cdc071f11b92e76b505ae9232721ede9fb5b9c3d684",
     "lib/bus_log.mli": "8527628f428f11c13f7b2934b50ff7016328da11bb287544fcb5f7e5967afd8b",
     "lib/bus_log_line.ml": "078da5a8c5db80215221bc6f8c534d91769a07ed745075ab12cad8ad7742ce40",
-    "lib/bus_registry.ml": "896f8c39f619d61aa482c3c048e18f67d2d5124f957873186b312aab6c97040e",
-    "lib/bus_registry.mli": "fa6f32941ffed38f6e99304e28f9ba7497f7506cd207081dd115448178f70b55",
+    "lib/bus_registry.ml": "5864f1d71ea56e20c25e1e2f3f3dacf8f9bdbdf118fba13b807a40d9ca891af8",
+    "lib/bus_registry.mli": "f220df82022102abe8bfbcb624c7479c25df9f3329e6b863439affa953b0793e",
     "lib/bus_reply_bounds.ml": "44055493abf42a27b8303ec8b36335f51107233649caba11f2d4c2bcb3ac8dc9",
     "lib/byte_source.ml": "1a792f21eac43c9c05c48eaf95fdbf5dd06ea3721e92b397ac9bb74a9b868b37",
     "lib/byte_source.mli": "171b890130b6002954d8a743c2d8bf288b4c06fe8d4d3a932e58dff8413fdd48",
@@ -209,11 +209,12 @@
     "lib/match.mli": "966221b0d4eafc83b604682e9ba3bd1c10d3e1fd9f4fa88a8721bfa72b9391cc",
     "lib/match_state.ml": "c9d33012341d46daf80946054968a9b9bd4f848609c0e340f1ed4adcb5b71db4",
     "lib/match_state.mli": "8d03f88a685f32af82e994b883611746f9775689e61a7a455009be21e03d6f54",
+    "lib/mcp_tools.ml": "dbada20722e3e5e38f1f5161092cffff49e36f7bd006d6eecbe991927e924ef5",
     "lib/media_facts.ml": "63b2ede1a80c311217d549f5fe28fb847b8b443a6ff0378bf6504ead0e52db84",
     "lib/media_types.ml": "627feecc23b4f887709476ee12e6fe99099303c19e06be88240ac8bf1905413d",
     "lib/media_types.mli": "2d65a7872184f4fedba7fb88e5ab2069b0031e9ac924fb0a093978e31ad0c7cc",
-    "lib/models.ml": "6ec904fc52a4b504d547e460ff61f9525e0b12859ce966ddc7b2474a0adf9a4b",
-    "lib/models.mli": "a32cbcbf821f11f6f254b513f5d0a90199bbbc22e84926634bbe527452cc4014",
+    "lib/models.ml": "917faa1671731599cebfe6b2c4184ccb323302723f42e73ce9fa2b3ea453a2b1",
+    "lib/models.mli": "c854b42a306e941388e9dd67d6b3419bc07046ad6bc3e77242a251bde1de77db",
     "lib/namespace_types.ml": "824e2607bae59b38195e83d01c6bfb2d20f531630fa5fa8899f9811e88c58105",
     "lib/oauth.ml": "caf0ec9f6d486a494ab00c145c3da3e5a49cea46055f6bce4eaf643bb1be4aea",
     "lib/oauth.mli": "f187bfe76a0515700a2053593323358b34311f3a282b384982676979afffebcc",
@@ -223,8 +224,8 @@
     "lib/pattern.ml": "12ed6cf3cfc66a5fcf191d72d25367f6b3279244fc45f647c98d5a4fe8d2f58f",
     "lib/record_reader.ml": "c45f9ecb06c383dce9efea2d053a9480d89c83f9ac94e6dbe91c0e15f1c3b690",
     "lib/record_reader.mli": "5936924018e16cc013b571caa5c218c05d5e8540ae37e841a5e0d08c9b5b0950",
-    "lib/records.ml": "76c9bf54e914cc6a73ff79d9472b8cc2867806b6348c50c1463fa490b5fb4344",
-    "lib/records.mli": "978ae58cabdc994d39aee6302fc7f6eb17359fafcb63beca3a6d625e2836906e",
+    "lib/records.ml": "c96705b2efbe1d98a21441de8a72b31e31450a6692ce4e92074c57b7365bdb13",
+    "lib/records.mli": "140b6518b45188a0f27494bab3b009d7a12b86614c66e578d628bbee45f04523",
     "lib/redirect_sign_in.ml": "4ab5cf116afe5133f56fc0f6647eb2e2872c21025a8424df5b941350f0d32998",
     "lib/refusals.ml": "559461e9d4961e6bd28a96b4d4317a7ac8f1c6e29a85df13da180ddcd4898807",
     "lib/registry.ml": "3b64af295d130f24741dc2dce01f40a1ddf8e46f421c90f8f1dad5cae4c8ccbf",
@@ -243,7 +244,7 @@
     "lib/running.mli": "74bef29c19b9b132888e875f77ea4fec64855a7bb7c6e119e0fb8346a47176f9",
     "lib/schema_codec.ml": "f3c44966811a0d0ec8456e4039675d90205ec636f53d2cf969161afd0e68e944",
     "lib/schema_shape.ml": "80a04bf709c1bf7fb089d2ef66a0a6ae83ae278de6fe1735c57ad38bb9550272",
-    "lib/schema_shapes.ml": "8ae6f274c7830535be27feea76cf15f95a3b9ba98a87acc76afe867560e261d5",
+    "lib/schema_shapes.ml": "f21a3a616cb89f418798a3fa31d69065b99f24b4d1381694b71ea4fb0c610e8b",
     "lib/schema_texts.ml": "430dda6ef3db3cd71fc2fa68f3601e2ff49078e1b989269d19352eb9fb515ab2",
     "lib/search_pipeline.ml": "d3b30139c78f3be181f6dfbf89dfd6c8c5ceb6c0386f5d0863eee81dd7c49be5",
     "lib/search_pipeline.mli": "d1253e2058ae7ec06184cfc11913546822ba7aaf845a353c6896badc05ebc75a",
@@ -315,8 +316,8 @@
     "lib/worker_answer_formats.ml": "38b07d616cf370d02e63558e1eb0629bac8b8a73ef6dd7f2b72828aea17a2523",
     "lib/worker_facts.ml": "2b73621a602e894b4953fbfd5513a325eb6729454dc741316b66ee68c80490c7",
     "lib/worker_messages.ml": "4ed2c00d63ca2c8cbd2cf6fd00457b390cde2bb2dd04f09a201906f1232c4b09",
-    "lib/xynolog.ml": "c12fd2fb8abd0463d1337d9a79412cc17c39dc0f6732696c97e1f650e51d6e8e",
-    "lib/xynolog.mli": "4fcc6a6a09824f44975b9876976ba446da7b708b8770d0e37c958113312bda9f",
+    "lib/xynolog.ml": "1a8b33dcabe1c3b0c44c36c3920c7c94f75b42e0b7b9cf89b16074898384e037",
+    "lib/xynolog.mli": "32e1b738a002875725fb92fc51765e838d2d6342f8869d91906e9cc1ecd108e9",
     "lib/yield.ml": "7f35fb716dca2b2c8b99a59a97b7ef5836c03fb4e148c7bd8e18ff8103e66141",
     "lib/yield.mli": "b5975c6ad32d98d2ef4164a90fa690f17894ce3ec922c1600976cd4d2634bf0f",
     "lib/yield_state.ml": "522167aacfe71d082def2868fba07d08acaa61dd66f8ff9e55e61f799974156b",
@@ -6599,6 +6600,11 @@
       "declaration": "val yield_clone_token_requested :\n  ([ `YieldCloneTokenRequest ] component,\n   [ `CloneResourceWithTokenResponse ] envelope, [ `CommandError ] component)\n  operation"
     },
     {
+      "kind": "value",
+      "path": "Xynolog.Bus_registry.channel_schemas",
+      "declaration": "val channel_schemas : (string * string option) list"
+    },
+    {
       "kind": "module",
       "path": "Xynolog.Selector",
       "declaration": "module Selector = Xynolog__.Selector",
@@ -8534,6 +8540,11 @@
       "kind": "value",
       "path": "Xynolog.Models.match_search_result",
       "declaration": "val match_search_result : [ `MatchSearchResult ] descriptor"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Models.mcp_tools",
+      "declaration": "val mcp_tools : [ `McpTools ] descriptor"
     },
     {
       "kind": "value",
@@ -22958,6 +22969,189 @@
     },
     {
       "kind": "module",
+      "path": "Xynolog.Records.Mcp_tools_tools_item_arguments_item_argument_member",
+      "declaration": "module Mcp_tools_tools_item_arguments_item_argument_member :\n  sig\n    type t = { from : string; member : string; optional : string option; }\n    val to_json : t -> Yojson.Raw.t\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Mcp_tools_tools_item_arguments_item_argument_member.t",
+      "declaration": "type t = { from : string; member : string; optional : string option; }",
+      "representation": "record",
+      "fields": [
+        "from",
+        "member",
+        "optional"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Mcp_tools_tools_item_arguments_item_argument_member.to_json",
+      "declaration": "val to_json : t -> Yojson.Raw.t"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Records.Mcp_tools_tools_item_arguments_item_component",
+      "declaration": "module Mcp_tools_tools_item_arguments_item_component :\n  sig\n    type t = { name : string; required : bool; schema : string; }\n    val to_json : t -> Yojson.Raw.t\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Mcp_tools_tools_item_arguments_item_component.t",
+      "declaration": "type t = { name : string; required : bool; schema : string; }",
+      "representation": "record",
+      "fields": [
+        "name",
+        "required",
+        "schema"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Mcp_tools_tools_item_arguments_item_component.to_json",
+      "declaration": "val to_json : t -> Yojson.Raw.t"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Records.Mcp_tools_tools_item_arguments_item_component_list_list_of_list_of_member",
+      "declaration": "module Mcp_tools_tools_item_arguments_item_component_list_list_of_list_of_member :\n  sig\n    type t = { from : string; member : string; }\n    val to_json : t -> Yojson.Raw.t\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Mcp_tools_tools_item_arguments_item_component_list_list_of_list_of_member.t",
+      "declaration": "type t = { from : string; member : string; }",
+      "representation": "record",
+      "fields": [
+        "from",
+        "member"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Mcp_tools_tools_item_arguments_item_component_list_list_of_list_of_member.to_json",
+      "declaration": "val to_json : t -> Yojson.Raw.t"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Records.Mcp_tools_tools_item_arguments_item_own",
+      "declaration": "module Mcp_tools_tools_item_arguments_item_own :\n  sig\n    type t = { name : string; required : bool; own : Yojson.Raw.t; }\n    val to_json : t -> Yojson.Raw.t\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Mcp_tools_tools_item_arguments_item_own.t",
+      "declaration": "type t = { name : string; required : bool; own : Yojson.Raw.t; }",
+      "representation": "record",
+      "fields": [
+        "name",
+        "required",
+        "own"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Mcp_tools_tools_item_arguments_item_own.to_json",
+      "declaration": "val to_json : t -> Yojson.Raw.t"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Records.Mcp_tools_tools_item_result_whole",
+      "declaration": "module Mcp_tools_tools_item_result_whole :\n  sig type t = { component : string; } val to_json : t -> Yojson.Raw.t end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Mcp_tools_tools_item_result_whole.t",
+      "declaration": "type t = { component : string; }",
+      "representation": "record",
+      "fields": [
+        "component"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Mcp_tools_tools_item_result_whole.to_json",
+      "declaration": "val to_json : t -> Yojson.Raw.t"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Records.Mcp_tools_tools_item_result_members_members_value_result_member",
+      "declaration": "module Mcp_tools_tools_item_result_members_members_value_result_member :\n  sig\n    type t = { from : string; member : string; required : bool; }\n    val to_json : t -> Yojson.Raw.t\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Mcp_tools_tools_item_result_members_members_value_result_member.t",
+      "declaration": "type t = { from : string; member : string; required : bool; }",
+      "representation": "record",
+      "fields": [
+        "from",
+        "member",
+        "required"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Mcp_tools_tools_item_result_members_members_value_result_member.to_json",
+      "declaration": "val to_json : t -> Yojson.Raw.t"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Records.Mcp_tools_tools_item_result_members_members_value_result_component",
+      "declaration": "module Mcp_tools_tools_item_result_members_members_value_result_component :\n  sig\n    type t = { required : bool; schema : string; }\n    val to_json : t -> Yojson.Raw.t\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Mcp_tools_tools_item_result_members_members_value_result_component.t",
+      "declaration": "type t = { required : bool; schema : string; }",
+      "representation": "record",
+      "fields": [
+        "required",
+        "schema"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Mcp_tools_tools_item_result_members_members_value_result_component.to_json",
+      "declaration": "val to_json : t -> Yojson.Raw.t"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Records.Mcp_tools_tools_item_result_members_members_value_result_component_list_list_of_list_of_member",
+      "declaration": "module Mcp_tools_tools_item_result_members_members_value_result_component_list_list_of_list_of_member :\n  sig\n    type t = { from : string; member : string; }\n    val to_json : t -> Yojson.Raw.t\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Mcp_tools_tools_item_result_members_members_value_result_component_list_list_of_list_of_member.t",
+      "declaration": "type t = { from : string; member : string; }",
+      "representation": "record",
+      "fields": [
+        "from",
+        "member"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Mcp_tools_tools_item_result_members_members_value_result_component_list_list_of_list_of_member.to_json",
+      "declaration": "val to_json : t -> Yojson.Raw.t"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Records.Mcp_tools_tools_item_result_members_members_value_result_own",
+      "declaration": "module Mcp_tools_tools_item_result_members_members_value_result_own :\n  sig\n    type t = { required : bool; own : Yojson.Raw.t; }\n    val to_json : t -> Yojson.Raw.t\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Mcp_tools_tools_item_result_members_members_value_result_own.t",
+      "declaration": "type t = { required : bool; own : Yojson.Raw.t; }",
+      "representation": "record",
+      "fields": [
+        "required",
+        "own"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Mcp_tools_tools_item_result_members_members_value_result_own.to_json",
+      "declaration": "val to_json : t -> Yojson.Raw.t"
+    },
+    {
+      "kind": "module",
       "path": "Xynolog.Records.Media_types_registry_media_types_item",
       "declaration": "module Media_types_registry_media_types_item :\n  sig\n    type t = {\n      media_type : Xynolog__.Enums.Supported_media_type.t;\n      extension : string;\n      label : string;\n      render : string;\n      anchoring : string;\n      text_source : string;\n      authorable : bool;\n      uploadable : bool;\n      generatable : bool;\n    }\n    val to_json : t -> Yojson.Raw.t\n  end"
     },
@@ -27779,6 +27973,70 @@
     },
     {
       "kind": "module",
+      "path": "Xynolog.Records.Mcp_tools_tools_item_arguments_item_component_list_list_of",
+      "declaration": "module Mcp_tools_tools_item_arguments_item_component_list_list_of :\n  sig\n    type t =\n        Text of string\n      | ListOfMember of\n          Mcp_tools_tools_item_arguments_item_component_list_list_of_list_of_member.t\n    val to_json : t -> Yojson.Raw.t\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Mcp_tools_tools_item_arguments_item_component_list_list_of.t",
+      "declaration": "type t =\n    Text of string\n  | ListOfMember of\n      Mcp_tools_tools_item_arguments_item_component_list_list_of_list_of_member.t",
+      "representation": "variant",
+      "constructors": [
+        "Text",
+        "ListOfMember"
+      ],
+      "variants": [
+        {
+          "name": "Text",
+          "fields": [],
+          "unit": false
+        },
+        {
+          "name": "ListOfMember",
+          "fields": [],
+          "unit": false
+        }
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Mcp_tools_tools_item_arguments_item_component_list_list_of.to_json",
+      "declaration": "val to_json : t -> Yojson.Raw.t"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Records.Mcp_tools_tools_item_result_members_members_value_result_component_list_list_of",
+      "declaration": "module Mcp_tools_tools_item_result_members_members_value_result_component_list_list_of :\n  sig\n    type t =\n        Text of string\n      | ListOfMember of\n          Mcp_tools_tools_item_result_members_members_value_result_component_list_list_of_list_of_member.t\n    val to_json : t -> Yojson.Raw.t\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Mcp_tools_tools_item_result_members_members_value_result_component_list_list_of.t",
+      "declaration": "type t =\n    Text of string\n  | ListOfMember of\n      Mcp_tools_tools_item_result_members_members_value_result_component_list_list_of_list_of_member.t",
+      "representation": "variant",
+      "constructors": [
+        "Text",
+        "ListOfMember"
+      ],
+      "variants": [
+        {
+          "name": "Text",
+          "fields": [],
+          "unit": false
+        },
+        {
+          "name": "ListOfMember",
+          "fields": [],
+          "unit": false
+        }
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Mcp_tools_tools_item_result_members_members_value_result_component_list_list_of.to_json",
+      "declaration": "val to_json : t -> Yojson.Raw.t"
+    },
+    {
+      "kind": "module",
       "path": "Xynolog.Records.Sdk_telemetry_telemetry_spans_item_attributes_item",
       "declaration": "module Sdk_telemetry_telemetry_spans_item_attributes_item :\n  sig\n    type t = {\n      key : string;\n      only : string option;\n      values :\n        Sdk_telemetry_telemetry_spans_item_attributes_item_values_item.t list\n        option;\n    }\n    val to_json : t -> Yojson.Raw.t\n  end"
     },
@@ -30385,6 +30643,47 @@
     },
     {
       "kind": "module",
+      "path": "Xynolog.Records.Mcp_tools_tools_item_arguments_item_component_list",
+      "declaration": "module Mcp_tools_tools_item_arguments_item_component_list :\n  sig\n    type t = {\n      name : string;\n      required : bool;\n      list_of : Mcp_tools_tools_item_arguments_item_component_list_list_of.t;\n    }\n    val to_json : t -> Yojson.Raw.t\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Mcp_tools_tools_item_arguments_item_component_list.t",
+      "declaration": "type t = {\n  name : string;\n  required : bool;\n  list_of : Mcp_tools_tools_item_arguments_item_component_list_list_of.t;\n}",
+      "representation": "record",
+      "fields": [
+        "name",
+        "required",
+        "list_of"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Mcp_tools_tools_item_arguments_item_component_list.to_json",
+      "declaration": "val to_json : t -> Yojson.Raw.t"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Records.Mcp_tools_tools_item_result_members_members_value_result_component_list",
+      "declaration": "module Mcp_tools_tools_item_result_members_members_value_result_component_list :\n  sig\n    type t = {\n      required : bool;\n      list_of :\n        Mcp_tools_tools_item_result_members_members_value_result_component_list_list_of.t;\n    }\n    val to_json : t -> Yojson.Raw.t\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Mcp_tools_tools_item_result_members_members_value_result_component_list.t",
+      "declaration": "type t = {\n  required : bool;\n  list_of :\n    Mcp_tools_tools_item_result_members_members_value_result_component_list_list_of.t;\n}",
+      "representation": "record",
+      "fields": [
+        "required",
+        "list_of"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Mcp_tools_tools_item_result_members_members_value_result_component_list.to_json",
+      "declaration": "val to_json : t -> Yojson.Raw.t"
+    },
+    {
+      "kind": "module",
       "path": "Xynolog.Records.Sdk_telemetry_telemetry_spans_item",
       "declaration": "module Sdk_telemetry_telemetry_spans_item :\n  sig\n    module Transport :\n      sig\n        type t = Bus | Content\n        val to_string : t -> string\n        val of_string : string -> t option\n      end\n    module Kind :\n      sig\n        type t = Client | Consumer | Internal | Producer | Server\n        val to_string : t -> string\n        val of_string : string -> t option\n      end\n    type t = {\n      name : string;\n      transport : Transport.t;\n      kind : Kind.t;\n      meaning : string;\n      attributes : Sdk_telemetry_telemetry_spans_item_attributes_item.t list;\n    }\n    val to_json : t -> Yojson.Raw.t\n  end"
     },
@@ -32838,6 +33137,94 @@
     },
     {
       "kind": "module",
+      "path": "Xynolog.Records.Mcp_tools_tools_item_arguments_item",
+      "declaration": "module Mcp_tools_tools_item_arguments_item :\n  sig\n    type t =\n        ArgumentMember of\n          Mcp_tools_tools_item_arguments_item_argument_member.t\n      | Component of Mcp_tools_tools_item_arguments_item_component.t\n      | ComponentList of Mcp_tools_tools_item_arguments_item_component_list.t\n      | Own of Mcp_tools_tools_item_arguments_item_own.t\n    val to_json : t -> Yojson.Raw.t\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Mcp_tools_tools_item_arguments_item.t",
+      "declaration": "type t =\n    ArgumentMember of Mcp_tools_tools_item_arguments_item_argument_member.t\n  | Component of Mcp_tools_tools_item_arguments_item_component.t\n  | ComponentList of Mcp_tools_tools_item_arguments_item_component_list.t\n  | Own of Mcp_tools_tools_item_arguments_item_own.t",
+      "representation": "variant",
+      "constructors": [
+        "ArgumentMember",
+        "Component",
+        "ComponentList",
+        "Own"
+      ],
+      "variants": [
+        {
+          "name": "ArgumentMember",
+          "fields": [],
+          "unit": false
+        },
+        {
+          "name": "Component",
+          "fields": [],
+          "unit": false
+        },
+        {
+          "name": "ComponentList",
+          "fields": [],
+          "unit": false
+        },
+        {
+          "name": "Own",
+          "fields": [],
+          "unit": false
+        }
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Mcp_tools_tools_item_arguments_item.to_json",
+      "declaration": "val to_json : t -> Yojson.Raw.t"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Records.Mcp_tools_tools_item_result_members_members_value",
+      "declaration": "module Mcp_tools_tools_item_result_members_members_value :\n  sig\n    type t =\n        ResultMember of\n          Mcp_tools_tools_item_result_members_members_value_result_member.t\n      | ResultComponent of\n          Mcp_tools_tools_item_result_members_members_value_result_component.t\n      | ResultComponentList of\n          Mcp_tools_tools_item_result_members_members_value_result_component_list.t\n      | ResultOwn of\n          Mcp_tools_tools_item_result_members_members_value_result_own.t\n    val to_json : t -> Yojson.Raw.t\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Mcp_tools_tools_item_result_members_members_value.t",
+      "declaration": "type t =\n    ResultMember of\n      Mcp_tools_tools_item_result_members_members_value_result_member.t\n  | ResultComponent of\n      Mcp_tools_tools_item_result_members_members_value_result_component.t\n  | ResultComponentList of\n      Mcp_tools_tools_item_result_members_members_value_result_component_list.t\n  | ResultOwn of\n      Mcp_tools_tools_item_result_members_members_value_result_own.t",
+      "representation": "variant",
+      "constructors": [
+        "ResultMember",
+        "ResultComponent",
+        "ResultComponentList",
+        "ResultOwn"
+      ],
+      "variants": [
+        {
+          "name": "ResultMember",
+          "fields": [],
+          "unit": false
+        },
+        {
+          "name": "ResultComponent",
+          "fields": [],
+          "unit": false
+        },
+        {
+          "name": "ResultComponentList",
+          "fields": [],
+          "unit": false
+        },
+        {
+          "name": "ResultOwn",
+          "fields": [],
+          "unit": false
+        }
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Mcp_tools_tools_item_result_members_members_value.to_json",
+      "declaration": "val to_json : t -> Yojson.Raw.t"
+    },
+    {
+      "kind": "module",
       "path": "Xynolog.Records.Issuer_spec",
       "declaration": "module Issuer_spec :\n  sig\n    type t = {\n      type_ : string;\n      image : Image.t;\n      resources : Resources.t;\n      port : int;\n      database : Issuer_spec_database.t;\n    }\n    val to_json : t -> Yojson.Raw.t\n  end"
     },
@@ -34333,6 +34720,25 @@
     },
     {
       "kind": "module",
+      "path": "Xynolog.Records.Mcp_tools_tools_item_result_members",
+      "declaration": "module Mcp_tools_tools_item_result_members :\n  sig\n    type t = {\n      members :\n        (string * Mcp_tools_tools_item_result_members_members_value.t) list;\n    }\n    val to_json : t -> Yojson.Raw.t\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Mcp_tools_tools_item_result_members.t",
+      "declaration": "type t = {\n  members :\n    (string * Mcp_tools_tools_item_result_members_members_value.t) list;\n}",
+      "representation": "record",
+      "fields": [
+        "members"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Mcp_tools_tools_item_result_members.to_json",
+      "declaration": "val to_json : t -> Yojson.Raw.t"
+    },
+    {
+      "kind": "module",
       "path": "Xynolog.Records.Inference_spec",
       "declaration": "module Inference_spec :\n  sig\n    type t = {\n      providers : (Xynolog__.Enums.Inference_provider.t * Provider.t) list;\n      engines : Archivist_engines.t;\n    }\n    val to_json : t -> Yojson.Raw.t\n  end"
     },
@@ -34914,6 +35320,38 @@
     },
     {
       "kind": "module",
+      "path": "Xynolog.Records.Mcp_tools_tools_item_result",
+      "declaration": "module Mcp_tools_tools_item_result :\n  sig\n    type t =\n        Whole of Mcp_tools_tools_item_result_whole.t\n      | Members of Mcp_tools_tools_item_result_members.t\n    val to_json : t -> Yojson.Raw.t\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Mcp_tools_tools_item_result.t",
+      "declaration": "type t =\n    Whole of Mcp_tools_tools_item_result_whole.t\n  | Members of Mcp_tools_tools_item_result_members.t",
+      "representation": "variant",
+      "constructors": [
+        "Whole",
+        "Members"
+      ],
+      "variants": [
+        {
+          "name": "Whole",
+          "fields": [],
+          "unit": false
+        },
+        {
+          "name": "Members",
+          "fields": [],
+          "unit": false
+        }
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Mcp_tools_tools_item_result.to_json",
+      "declaration": "val to_json : t -> Yojson.Raw.t"
+    },
+    {
+      "kind": "module",
       "path": "Xynolog.Records.Conformance_driver_line",
       "declaration": "module Conformance_driver_line :\n  sig\n    type t =\n        Ready of Conformance_driver_line_ready.t\n      | Ok of Conformance_driver_line_ok.t\n      | Failed of Conformance_driver_line_failed.t\n      | Abandoned of Conformance_driver_line_abandoned.t\n      | Unsupported of Conformance_driver_line_unsupported.t\n      | Misuse of Conformance_driver_line_misuse.t\n      | State of Conformance_driver_line_state.t\n      | Frame of Conformance_driver_line_frame.t\n      | ErrorStream of Conformance_driver_line_error_stream.t\n      | Progress of Conformance_driver_line_progress.t\n      | Emission of Conformance_driver_line_emission.t\n      | Completed of Conformance_driver_line_completed.t\n      | Claimed of Conformance_driver_line_claimed.t\n      | Refused of Conformance_driver_line_refused.t\n      | Signalled of Conformance_driver_line_signalled.t\n      | Stalled of Conformance_driver_line_stalled.t\n    val of_model : [ `ConformanceDriverLine ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `ConformanceDriverLine ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
     },
@@ -35459,6 +35897,32 @@
     },
     {
       "kind": "module",
+      "path": "Xynolog.Records.Mcp_tools_tools_item",
+      "declaration": "module Mcp_tools_tools_item :\n  sig\n    type t = {\n      name : string;\n      title : string;\n      description : string;\n      calls : string list;\n      read_only : bool option;\n      destructive : bool option;\n      arguments : Mcp_tools_tools_item_arguments_item.t list;\n      result : Mcp_tools_tools_item_result.t option;\n    }\n    val to_json : t -> Yojson.Raw.t\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Mcp_tools_tools_item.t",
+      "declaration": "type t = {\n  name : string;\n  title : string;\n  description : string;\n  calls : string list;\n  read_only : bool option;\n  destructive : bool option;\n  arguments : Mcp_tools_tools_item_arguments_item.t list;\n  result : Mcp_tools_tools_item_result.t option;\n}",
+      "representation": "record",
+      "fields": [
+        "name",
+        "title",
+        "description",
+        "calls",
+        "read_only",
+        "destructive",
+        "arguments",
+        "result"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Mcp_tools_tools_item.to_json",
+      "declaration": "val to_json : t -> Yojson.Raw.t"
+    },
+    {
+      "kind": "module",
       "path": "Xynolog.Records.Browse_annotation_result",
       "declaration": "module Browse_annotation_result :\n  sig\n    type t = { response : Get_annotation_response.t; }\n    val of_model : [ `BrowseAnnotationResult ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `BrowseAnnotationResult ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
     },
@@ -35516,6 +35980,38 @@
       "kind": "value",
       "path": "Xynolog.Records.Resource_view.to_model",
       "declaration": "val to_model :\n  t ->\n  ([ `ResourceView ] Xynolog__.Models.t, Xynolog__.Models.decode_error)\n  result"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Records.Mcp_tools",
+      "declaration": "module Mcp_tools :\n  sig\n    type t = {\n      field_comment : string;\n      kb : Yojson.Raw.t;\n      tools : Mcp_tools_tools_item.t list;\n      left_out : (string * string) list;\n    }\n    val of_model : [ `McpTools ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `McpTools ] Xynolog__.Models.t, Xynolog__.Models.decode_error)\n      result\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Mcp_tools.t",
+      "declaration": "type t = {\n  field_comment : string;\n  kb : Yojson.Raw.t;\n  tools : Mcp_tools_tools_item.t list;\n  left_out : (string * string) list;\n}",
+      "representation": "record",
+      "fields": [
+        "field_comment",
+        "kb",
+        "tools",
+        "left_out"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Mcp_tools.of_model",
+      "declaration": "val of_model : [ `McpTools ] Xynolog__.Models.t -> t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Mcp_tools.to_json",
+      "declaration": "val to_json : t -> Yojson.Raw.t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Mcp_tools.to_model",
+      "declaration": "val to_model :\n  t ->\n  ([ `McpTools ] Xynolog__.Models.t, Xynolog__.Models.decode_error) result"
     },
     {
       "kind": "module",
@@ -45300,6 +45796,33 @@
       "kind": "value",
       "path": "Xynolog.Schema_texts.stack_kind_schemas",
       "declaration": "val stack_kind_schemas : (string * string) list"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Mcp_tools",
+      "declaration": "module Mcp_tools = Xynolog__.Mcp_tools",
+      "alias": "Xynolog__.Mcp_tools"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Mcp_tools.tool",
+      "declaration": "type tool = {\n  name : string;\n  title : string;\n  description : string;\n  calls : string list;\n  read_only : bool;\n  destructive : bool;\n  input : string;\n  output : string option;\n}",
+      "representation": "record",
+      "fields": [
+        "name",
+        "title",
+        "description",
+        "calls",
+        "read_only",
+        "destructive",
+        "input",
+        "output"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Mcp_tools.tools",
+      "declaration": "val tools : tool list"
     },
     {
       "kind": "module",

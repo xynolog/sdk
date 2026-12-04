@@ -221,6 +221,18 @@ let cases =
           \    Annotation(FocusAnnotation),\n\
           \    Resource(FocusResource),\n\
            }");
+    case "a member that takes the name of its signatures is refused"
+      (refused "Focus: its member MEMBERS takes the name of its signatures"
+         (fun () ->
+           generated
+             [
+               ( "Focus",
+                 {|{"oneOf": [
+                     {"type": "object", "required": ["kind"], "properties": {"kind": {"type": "string", "enum": ["MEMBERS"]}}},
+                     {"type": "object", "required": ["kind"], "properties": {"kind": {"type": "string", "enum": ["resource"]}}}]}|}
+               );
+             ]
+             "Focus"));
     case
       "an enum spells a + in its variant, and says each value as the wire \
        spells it" (fun () ->

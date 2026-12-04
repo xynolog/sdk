@@ -7,7 +7,7 @@ namespace Xynolog.Types;
 [global::Xynolog.Serialization.WireUnion(typeof(Agent.AgentPerson), typeof(Agent.AgentOrganization), typeof(Agent.AgentSoftware))]
 public closed record Agent
 {
-    internal static readonly global::Xynolog.Serialization.Signature[][] Members = [[new(global::Xynolog.Serialization.Kind.Object, ["@type"], null, [new("@type", [new global::Xynolog.Serialization.Literal.Text("Person")])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["@type", "name"], null, [new("@type", [new global::Xynolog.Serialization.Literal.Text("Organization")])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["@type"], null, [new("@type", [new global::Xynolog.Serialization.Literal.Text("Software")])], null)]];
+    internal static readonly global::Xynolog.Serialization.Signature[][] Signatures = [[new(global::Xynolog.Serialization.Kind.Object, ["@type"], null, [new("@type", [new global::Xynolog.Serialization.Literal.Text("Person")])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["@type", "name"], null, [new("@type", [new global::Xynolog.Serialization.Literal.Text("Organization")])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["@type"], null, [new("@type", [new global::Xynolog.Serialization.Literal.Text("Software")])], null)]];
     public sealed record AgentPerson(global::Xynolog.Types.AgentPerson Value) : Agent;
     public sealed record AgentOrganization(global::Xynolog.Types.AgentOrganization Value) : Agent;
     public sealed record AgentSoftware(global::Xynolog.Types.AgentSoftware Value) : Agent;

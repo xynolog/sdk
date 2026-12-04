@@ -167,6 +167,7 @@ let channels (bus : Registry.t) =
                "BRIDGED_CHANNELS";
                "CHANNELS";
                "CHANNEL_NAMES";
+               "CHANNEL_SCHEMAS";
                "PERSISTED_EVENT_TYPES";
                "RESOURCE_SCOPED_CHANNELS";
                "TRACE_FIELD";
@@ -185,6 +186,39 @@ let channels (bus : Registry.t) =
                    and not a constant.";
               ]
             ~value_type:"AnyChannel" all_names "CHANNELS";
+          P.assign
+            ~about:
+              [
+                Line
+                  "Each channel, by its name, and the component schema the \
+                   gateway validates a payload emitted on it against: None \
+                   where it validates none.";
+              ]
+            ~annotation:
+              (P.sub "Final"
+                 [
+                   P.item
+                     (P.sub "Mapping"
+                        [
+                          P.item (P.Name "ChannelName");
+                          P.item (P.Binary (P.Name "str", P.Or, P.Name "None"));
+                        ]);
+                 ])
+            ~value:
+              (P.call "MappingProxyType"
+                 [
+                   P.item
+                     (P.Dict
+                        (P.items ~magic:true
+                           (List.map
+                              (fun (channel, schema) ->
+                                P.entry (P.Str channel)
+                                  (match schema with
+                                  | Some schema -> P.Str schema
+                                  | None -> P.Name "None"))
+                              (Registry.channel_schemas reg))));
+                 ])
+            "CHANNEL_SCHEMAS";
           listed
             ~about:
               (P.verbatim

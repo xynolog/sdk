@@ -76,6 +76,7 @@ module Media_types = Media_types
 module Service_tables = Service_tables
 module Service_texts = Service_texts
 module Schema_texts = Schema_texts
+module Mcp_tools = Mcp_tools
 module Service_environment = Service_environment
 module Archivist_http = Archivist_http
 module Control = Control

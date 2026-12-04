@@ -22,6 +22,16 @@ the coming release's, and gathers its changes as they land.
   `ControlMethods.ERROR_DATA_SCHEMA` is the error data's.
 - `xynolog.services.ArchivistWaits.CONNECT_SECONDS` and `READ_SECONDS`: how
   long a caller waits for the Archivist, its document's `x-xynolog-limits`.
+- `xynolog.McpTools.TOOLS`: every tool `xynolog mcp` serves, in the order
+  `tools/list` gives them, each a `xynolog.McpTool` with its name, title and
+  description, the client methods it calls, its `readOnlyHint` and
+  `destructiveHint`, and its input schema and output schema (null where it
+  answers in text alone), each JSON whose references name its own `$defs`.
+  The type of Protocol's `mcp/tools.json`, the table they are derived from, is
+  `xynolog.types.McpTools`.
+- `xynolog.channels.CHANNEL_SCHEMAS`: each channel, by its name, and the
+  component schema the gateway validates a payload emitted on it against, `null`
+  where it validates none, for every channel of Protocol's `bus/registry.json`.
 
 ## 0.8.2
 
