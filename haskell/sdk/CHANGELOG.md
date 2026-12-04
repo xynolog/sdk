@@ -920,6 +920,10 @@ the coming release's, and gathers its changes as they land.
   `1e-9223372036854775809` as 0, where it refused it. The SDK takes aeson
   2.3.3.0, which refuses an exponent no `Int` holds where 2.3.2.0 wrapped
   it.
+- Protocol 50a5fab (protocol#170): `Xynolog.Tokens.tokenExpiry` gives no
+  expiry for a token whose `exp` is past the greatest double (`1e400`),
+  where it gave that number and the token never expired; `refreshDelay`
+  schedules nothing for it, and the sign-in store writes no `expiresAt`.
 - `Xynolog.Testing.Transport`'s `FaultyTransport` marks each frame's arrival
   as the HTTP transport does (`bus.recv:{channel}`, in the trace it was sent
   under), and delivers it in that trace or, sent under none, in the one its

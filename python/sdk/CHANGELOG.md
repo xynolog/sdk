@@ -141,7 +141,9 @@ the coming release's, and gathers its changes as they land.
   read with pydantic's reader, which took each word for a float. So a
   response body holding one is malformed, where a `number` member held
   `nan`; a JWT whose claims hold `"exp":NaN` or `"exp":Infinity` has no
-  expiry, and reads as expired, where it never expired; the discovery
+  expiry, and reads as expired, where it never expired, and so has one whose
+  `exp` is past the greatest double (`1e400`, an integer no double holds),
+  where `token_expiry` gave `inf` or raised `OverflowError`; the discovery
   document is `not-json`, its diagnostic the reader's own words (`expected
   value at line 1 column 1`) without pydantic's `Invalid JSON: `; a cache's
   stored document reads as nothing kept, where `StoragePersister.load`

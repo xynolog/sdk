@@ -360,7 +360,12 @@ export * from './type-guards';
 export * from './errors';
 export * from './did-utils';
 export * from './service-account';
-export { jwtPayload, refreshDelayMs, renewalDelayMs } from './token-renewal';
+export {
+  jwtPayload,
+  refreshDelayMs,
+  renewalDelayMs,
+  secondsClaim,
+} from './token-renewal';
 export { base64url } from './base64url';
 export { binaryOf, binaryText } from './binary-text';
 export { refuseNonFinite } from './refuse-non-finite';

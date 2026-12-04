@@ -31,7 +31,7 @@ private fun claims(token: String): JsonObject? {
 private fun seconds(claims: JsonObject, name: String): Double? {
     val value = claims[name] as? JsonPrimitive ?: return null
     if (value.isString) return null
-    return value.doubleOrNull?.takeIf { it != 0.0 }
+    return value.doubleOrNull?.takeIf { it != 0.0 && it.isFinite() }
 }
 
 /** A claim of a token that is text, when the token carries one. */

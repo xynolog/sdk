@@ -923,6 +923,10 @@ W3CTraceContextPropagator())`.
 
 ### Fixed
 
+- Protocol 50a5fab (protocol#170): `parseJwtExpiry` gives null for a token
+  whose `exp` is past the greatest double (`1e400`), where it gave an invalid
+  `Date`, and reads `exp` as `refreshDelayMs` does, by `secondsClaim`, which
+  `@xynolog/core` now exports.
 - `FaultyTransport` (`@xynolog/core/testing`) marks each frame its stream
   carries as `HttpTransport` marks a frame it reads: in its
   `bus.recv:{channel}` span, in the trace it was sent under, and delivers it

@@ -61,6 +61,7 @@ sign-in can tell a renewal made some other way meanwhile from one it must make.
 
 import asyncio
 import base64
+import sys
 import time
 import uuid
 from collections.abc import Awaitable, Callable, Mapping
@@ -124,9 +125,9 @@ def _claims(token: str) -> Mapping[str, JsonValue] | None:
 
 
 def _seconds(claims: Mapping[str, JsonValue], name: str) -> float | None:
-    """A numeric claim, in seconds. Absent, or zero, is none."""
+    """A numeric claim, in seconds. Absent, zero, or past the greatest double, is none."""
     value = claims.get(name)
-    if isinstance(value, bool) or not isinstance(value, int | float) or value == 0:
+    if isinstance(value, bool) or not isinstance(value, int | float) or value == 0 or abs(value) > sys.float_info.max:
         return None
     return value
 

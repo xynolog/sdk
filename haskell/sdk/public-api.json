@@ -731,7 +731,7 @@
     "src/Xynolog/Testing/Transport.hs": "010211c418251a447d1f33e4de6fbc63f0a6f34646edce7b5b3e333231a198cb",
     "src/Xynolog/Timing.hs": "ee4b7a9a688bc9509b9ee96ebd209330257749b4f057a9adfbfae71989fdc5b8",
     "src/Xynolog/Timing/Settings.hs": "c60f0f35188f4d022a0b9fe9bcce1c786cb2bdf8825488600efb3c617716b907",
-    "src/Xynolog/Tokens.hs": "d209c6a5c98afd28bfa3e2283cdfd32af3f377ea8a91a6ad3eb0034d4603da16",
+    "src/Xynolog/Tokens.hs": "53e7ec15765f6de23774d57368c455ccce443194ed82172ccf14e179494b58b8",
     "src/Xynolog/Transport.hs": "88464eeea5bd8da13fc8f5ada7c2e45964467c615d0a8d178b3e7ffda538a823",
     "src/Xynolog/Transport/Facts.hs": "548bdcf8961b6738c423cefca152c8914589825ce4cbe43e15f0478d191fc94c",
     "src/Xynolog/Types.hs": "27cee06175b715c12121de2f00c89f3f3ac4858a55b78c77078c8df094ecc92e",

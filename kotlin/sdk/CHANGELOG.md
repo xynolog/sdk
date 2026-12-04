@@ -141,7 +141,8 @@ the coming release's, and gathers its changes as they land.
   told to the failure report, where it delivered the frame (and its typed
   reader refused it at `payload`); a token whose claims hold `"exp":NaN` or
   `"exp":Infinity` has no expiry, where `tokenExpiry` gave `NaN` or
-  `Infinity`; and a discovery document, a stored cache, bookmarks, session,
+  `Infinity`, and so has one whose `exp` is past the greatest double
+  (`1e400`), where it gave `Infinity`; and a discovery document, a stored cache, bookmarks, session,
   registry entry or sign-in store, or a gateway's or issuer's body holding
   one reads as no JSON.
 - The Required table reads a number as the double nearest its text, as it
