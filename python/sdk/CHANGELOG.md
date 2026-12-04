@@ -139,6 +139,10 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- The census counts each call of pydantic's or the `json` module's reader
+  outside `xynolog.model.json_value` against a stated table, so a new read of
+  received or stored text that bypasses it fails the tests. Nothing the SDK
+  does changes.
 - **Breaking:** Protocol 716b8d1 (protocol#170): every text the SDK reads as
   JSON is read by one reader, `xynolog.model.json_value`, which refuses a
   bare `NaN`, `Infinity` or `-Infinity` as it refuses any other text that is
