@@ -20,6 +20,13 @@ the coming release's, and gathers its changes as they land.
   error data is read against.
 - `Archivist_http.connect_seconds` and `Archivist_http.read_seconds`: how long
   a caller waits for the Archivist, its document's `x-xynolog-limits`.
+- `Mcp_tools.tools`: every tool `xynolog mcp` serves, in the order
+  `tools/list` gives them, each a `Mcp_tools.tool` with its name, title,
+  description, the client methods it calls, its `readOnlyHint` and
+  `destructiveHint`, and its input and output schema as JSON text. `output` is
+  `None` where the tool answers in text alone.
+- `Records.Mcp_tools` and its parts, with `Models.mcp_tools`, the type of
+  Protocol's `mcp/tools.json`.
 
 ### Changed
 

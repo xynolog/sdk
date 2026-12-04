@@ -22,6 +22,12 @@ the coming release's, and gathers its changes as they land.
   is the `$id` of the schema a failed request's error data is read against.
 - `xynolog.ArchivistConnectSeconds` and `xynolog.ArchivistReadSeconds`: how
   long a caller waits for the Archivist, its document's `x-xynolog-limits`.
+- Package `mcptools`: the tools `xynolog mcp` serves, from Protocol's
+  `mcp/tools.json`. `mcptools.Tools` is every `mcptools.Tool` in the order
+  `tools/list` gives them, each with its name, title and description, the
+  client methods it calls, its read-only and destructive hints, and its input
+  and output schema as JSON text.
+- `api.McpTools` and its parts, the type of Protocol's `mcp/tools.json`.
 
 ### Changed
 

@@ -7,7 +7,7 @@ namespace Xynolog.Types;
 [global::Xynolog.Serialization.WireUnion(typeof(SdkTelemetryTelemetrySpansItemAttributesItemValuesItem.Text), typeof(SdkTelemetryTelemetrySpansItemAttributesItemValuesItem.Boolean))]
 public closed record SdkTelemetryTelemetrySpansItemAttributesItemValuesItem
 {
-    internal static readonly global::Xynolog.Serialization.Signature[][] Members = [[new(global::Xynolog.Serialization.Kind.Text, [], null, [], null)], [new(global::Xynolog.Serialization.Kind.Boolean, [], null, [], null)]];
+    internal static readonly global::Xynolog.Serialization.Signature[][] Signatures = [[new(global::Xynolog.Serialization.Kind.Text, [], null, [], null)], [new(global::Xynolog.Serialization.Kind.Boolean, [], null, [], null)]];
     public sealed record Text(string Value) : SdkTelemetryTelemetrySpansItemAttributesItemValuesItem;
     public sealed record Boolean(bool Value) : SdkTelemetryTelemetrySpansItemAttributesItemValuesItem;
 }

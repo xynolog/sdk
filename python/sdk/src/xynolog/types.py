@@ -660,6 +660,21 @@ __all__ = [
     "MatchSearchOptions",
     "MatchSearchRequest",
     "MatchSearchResult",
+    "McpTools",
+    "McpToolsToolsItem",
+    "McpToolsToolsItemArgumentsItem",
+    "McpToolsToolsItemArgumentsItemComponent",
+    "McpToolsToolsItemArgumentsItemComponentList",
+    "McpToolsToolsItemArgumentsItemComponentListListOfListOfMember",
+    "McpToolsToolsItemArgumentsItemMember",
+    "McpToolsToolsItemArgumentsItemOwn",
+    "McpToolsToolsItemResultMembers",
+    "McpToolsToolsItemResultMembersMembersValueResultComponent",
+    "McpToolsToolsItemResultMembersMembersValueResultComponentList",
+    "McpToolsToolsItemResultMembersMembersValueResultComponentListListOfListOfMember",
+    "McpToolsToolsItemResultMembersMembersValueResultMember",
+    "McpToolsToolsItemResultMembersMembersValueResultOwn",
+    "McpToolsToolsItemResultWhole",
     "MediaTokenRequest",
     "MediaTokenResponse",
     "MediaTypesRegistry",
@@ -9455,6 +9470,173 @@ class MatchSearchResult(WireModel, frozen=True):
 
     reference_id: Annotated[AnnotationId, Field(alias="referenceId")]
     response: Annotated[list[ScoredResource], Field(description="The scored candidates, best first.")]
+
+
+class McpToolsToolsItemArgumentsItemMember(WireModel, frozen=True, extra="forbid"):
+    """
+    A member of a component, required when the component requires it, unless optional says why the tool leaves it out.
+    """
+
+    from_: Annotated[str, Field(alias="from", description="The component.")]
+    member: Annotated[str, Field(description="A property of the component, by its name.")]
+    optional: Annotated[str | None, Field(description="Why the tool leaves out a member the component requires.")] = None
+
+
+class McpToolsToolsItemArgumentsItemComponent(WireModel, frozen=True, extra="forbid"):
+    """
+    A whole component, by the argument's own name.
+    """
+
+    name: Annotated[str, Field(description="The argument's name.")]
+    required: Annotated[bool, Field(description="Whether the tool requires it.")]
+    schema_: Annotated[str, Field(alias="schema", description="The component.")]
+
+
+class McpToolsToolsItemArgumentsItemComponentListListOfListOfMember(WireModel, frozen=True, extra="forbid"):
+    """
+    A member of a component.
+    """
+
+    from_: Annotated[str, Field(alias="from", description="The component.")]
+    member: Annotated[str, Field(description="A property of the component, by its name.")]
+
+
+class McpToolsToolsItemArgumentsItemComponentList(WireModel, frozen=True, extra="forbid"):
+    """
+    A list of a component, or of a member of one, by the argument's own name.
+    """
+
+    name: Annotated[str, Field(description="The argument's name.")]
+    required: Annotated[bool, Field(description="Whether the tool requires it.")]
+    list_of: Annotated[
+        str | McpToolsToolsItemArgumentsItemComponentListListOfListOfMember,
+        Field(alias="listOf", description="A list of a component, or of a member of one."),
+    ]
+
+
+class McpToolsToolsItemArgumentsItemOwn(WireModel, frozen=True, extra="forbid"):
+    """
+    An argument of the tool's own, by its name.
+    """
+
+    name: Annotated[str, Field(description="The argument's name.")]
+    required: Annotated[bool, Field(description="Whether the tool requires it.")]
+    own: Annotated[JsonValue, Field(description="The MCP layer's own schema, not the spec's.")]
+
+
+type McpToolsToolsItemArgumentsItem = (
+    McpToolsToolsItemArgumentsItemMember
+    | McpToolsToolsItemArgumentsItemComponent
+    | McpToolsToolsItemArgumentsItemComponentList
+    | McpToolsToolsItemArgumentsItemOwn
+)
+
+
+class McpToolsToolsItemResultWhole(WireModel, frozen=True, extra="forbid"):
+    """
+    A whole component.
+    """
+
+    component: Annotated[str, Field(description="The component.")]
+
+
+class McpToolsToolsItemResultMembersMembersValueResultMember(WireModel, frozen=True, extra="forbid"):
+    """
+    A member of a component.
+    """
+
+    from_: Annotated[str, Field(alias="from", description="The component.")]
+    member: Annotated[str, Field(description="A property of the component, by its name.")]
+    required: Annotated[bool, Field(description="Whether the tool requires it.")]
+
+
+class McpToolsToolsItemResultMembersMembersValueResultComponent(WireModel, frozen=True, extra="forbid"):
+    """
+    A whole component.
+    """
+
+    required: Annotated[bool, Field(description="Whether the tool requires it.")]
+    schema_: Annotated[str, Field(alias="schema", description="The component.")]
+
+
+class McpToolsToolsItemResultMembersMembersValueResultComponentListListOfListOfMember(WireModel, frozen=True, extra="forbid"):
+    """
+    A member of a component.
+    """
+
+    from_: Annotated[str, Field(alias="from", description="The component.")]
+    member: Annotated[str, Field(description="A property of the component, by its name.")]
+
+
+class McpToolsToolsItemResultMembersMembersValueResultComponentList(WireModel, frozen=True, extra="forbid"):
+    """
+    A list of a component, or of a member of one.
+    """
+
+    required: Annotated[bool, Field(description="Whether the tool requires it.")]
+    list_of: Annotated[
+        str | McpToolsToolsItemResultMembersMembersValueResultComponentListListOfListOfMember,
+        Field(alias="listOf", description="A list of a component, or of a member of one."),
+    ]
+
+
+class McpToolsToolsItemResultMembersMembersValueResultOwn(WireModel, frozen=True, extra="forbid"):
+    """
+    A member of the tool's own.
+    """
+
+    required: Annotated[bool, Field(description="Whether the tool requires it.")]
+    own: Annotated[JsonValue, Field(description="The MCP layer's own schema, not the spec's.")]
+
+
+class McpToolsToolsItemResultMembers(WireModel, frozen=True, extra="forbid"):
+    """
+    An object of members, by name.
+    """
+
+    members: Annotated[
+        dict[
+            str,
+            McpToolsToolsItemResultMembersMembersValueResultMember
+            | McpToolsToolsItemResultMembersMembersValueResultComponent
+            | McpToolsToolsItemResultMembersMembersValueResultComponentList
+            | McpToolsToolsItemResultMembersMembersValueResultOwn,
+        ],
+        Field(description="Each member, by its name."),
+    ]
+
+
+class McpToolsToolsItem(WireModel, frozen=True, extra="forbid"):
+    name: Annotated[str, Field(description="The tool's name, as tools/list gives it.")]
+    title: Annotated[str, Field(description="The tool's title, and its annotations' title.")]
+    description: Annotated[str, Field(description="What the tool does, for a model.")]
+    calls: Annotated[list[str], Field(description="The client methods the tool calls. A tool that calls none takes no kb.")]
+    read_only: Annotated[
+        Literal[True] | None, Field(alias="readOnly", description="The tool changes nothing: its readOnlyHint. Absent, it may.")
+    ] = None
+    destructive: Annotated[
+        Literal[True] | None, Field(description="The tool may destroy what it changes: its destructiveHint. Absent, it does not.")
+    ] = None
+    arguments: Annotated[list[McpToolsToolsItemArgumentsItem], Field(description="The tool's arguments, besides kb.")]
+    result: Annotated[
+        McpToolsToolsItemResultWhole | McpToolsToolsItemResultMembers | None,
+        Field(description="The tool's structured result. A tool with none answers in text alone."),
+    ] = None
+
+
+class McpTools(WireModel, frozen=True, extra="forbid"):
+    """
+    mcp/tools.json: the tools `xynolog mcp` serves, each with the client methods it calls and its arguments and result by where the spec states them, and every client method no tool calls.
+    """
+
+    comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
+    kb: Annotated[
+        JsonValue, Field(description="The argument added to every tool that calls a client method: which knowledge base the call is for.")
+    ]
+    tools: Annotated[list[McpToolsToolsItem], Field(description="Each tool, in the order tools/list gives them.")]
+    left_out: Annotated[
+        dict[str, str], Field(alias="leftOut", description="Every client method no tool calls, by <namespace>.<method>, with why.")
+    ]
 
 
 class MediaTokenRequest(WireModel, frozen=True):

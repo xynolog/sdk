@@ -7,7 +7,7 @@ namespace Xynolog.Types;
 [global::Xynolog.Serialization.WireUnion(typeof(AnnotationTargetValue.ResourceId), typeof(AnnotationTargetValue.AnnotationTarget))]
 public closed record AnnotationTargetValue
 {
-    internal static readonly global::Xynolog.Serialization.Signature[][] Members = [[new(global::Xynolog.Serialization.Kind.Text, [], null, [], null)], [new(global::Xynolog.Serialization.Kind.Object, ["source"], null, [new("type", [new global::Xynolog.Serialization.Literal.Text("SpecificResource")])], null)]];
+    internal static readonly global::Xynolog.Serialization.Signature[][] Signatures = [[new(global::Xynolog.Serialization.Kind.Text, [], null, [], null)], [new(global::Xynolog.Serialization.Kind.Object, ["source"], null, [new("type", [new global::Xynolog.Serialization.Literal.Text("SpecificResource")])], null)]];
     public sealed record ResourceId(global::Xynolog.Identifiers.ResourceId Value) : AnnotationTargetValue;
     public sealed record AnnotationTarget(global::Xynolog.Types.AnnotationTarget Value) : AnnotationTargetValue;
 }

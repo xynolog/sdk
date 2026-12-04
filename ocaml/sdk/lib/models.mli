@@ -401,6 +401,7 @@ val match_search_failed : [ `MatchSearchFailed ] descriptor
 val match_search_options : [ `MatchSearchOptions ] descriptor
 val match_search_request : [ `MatchSearchRequest ] descriptor
 val match_search_result : [ `MatchSearchResult ] descriptor
+val mcp_tools : [ `McpTools ] descriptor
 val media_token_request : [ `MediaTokenRequest ] descriptor
 val media_token_response : [ `MediaTokenResponse ] descriptor
 val media_types_registry : [ `MediaTypesRegistry ] descriptor

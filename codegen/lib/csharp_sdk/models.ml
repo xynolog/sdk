@@ -24,7 +24,7 @@
    admits one string is that string, and is no property to set; and one
    that is optional is nullable. An object that admits properties it
    does not name keeps them (AdditionalProperties). A union's value is read
-   as the one member whose signature ([Typing]) admits it ([Members]). Where C# reads otherwise
+   as the one member whose signature ([Typing]) admits it ([Signatures]). Where C# reads otherwise
    than [Typing], [Deviations] names it. *)
 
 module C = Csharp_syntax
@@ -706,6 +706,9 @@ and union state name ~wired ~parameters (u : T.union) modelled =
       u.branches
   in
   let names = List.map fst cases in
+  let signatures = "Signatures" in
+  if wired && List.mem signatures names then
+    refuse "%s: its member %s takes the name of its signatures" name signatures;
   let case_type case =
     match parameters with
     | [] -> C.T (name ^ "." ^ case)
@@ -757,12 +760,12 @@ and union state name ~wired ~parameters (u : T.union) modelled =
         stated literals s.values;
       ]
   in
-  let members =
+  let signatures_field =
     C.Field
       {
         modifiers = [ Internal; Static; Readonly ];
         type_ = C.Array (C.Array (C.T (serialization ^ "Signature")));
-        name = "Members";
+        name = signatures;
         value =
           Some
             (C.Collection
@@ -785,7 +788,7 @@ and union state name ~wired ~parameters (u : T.union) modelled =
         body =
           Some
             ( Packed,
-              (if wired then [ members ] else [])
+              (if wired then [ signatures_field ] else [])
               @ List.map
                   (function
                     | case, Held t ->

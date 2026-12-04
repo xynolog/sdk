@@ -1002,6 +1002,48 @@ let unions =
           };
         ];
       ] );
+    ( "Mcp_tools_tools_item_arguments_item_component_list_list_of",
+      [
+        [
+          {
+            kind = Text_kind;
+            required = [];
+            allowed = None;
+            fixed = [];
+            values = None;
+          };
+        ];
+        [
+          {
+            kind = Object_kind;
+            required = [ "from"; "member" ];
+            allowed = Some [ "from"; "member" ];
+            fixed = [];
+            values = None;
+          };
+        ];
+      ] );
+    ( "Mcp_tools_tools_item_result_members_members_value_result_component_list_list_of",
+      [
+        [
+          {
+            kind = Text_kind;
+            required = [];
+            allowed = None;
+            fixed = [];
+            values = None;
+          };
+        ];
+        [
+          {
+            kind = Object_kind;
+            required = [ "from"; "member" ];
+            allowed = Some [ "from"; "member" ];
+            fixed = [];
+            values = None;
+          };
+        ];
+      ] );
     ( "Annotation_selector",
       [
         [
@@ -1974,6 +2016,84 @@ let unions =
           };
         ];
       ] );
+    ( "Mcp_tools_tools_item_arguments_item",
+      [
+        [
+          {
+            kind = Object_kind;
+            required = [ "from"; "member" ];
+            allowed = Some [ "from"; "member"; "optional" ];
+            fixed = [];
+            values = None;
+          };
+        ];
+        [
+          {
+            kind = Object_kind;
+            required = [ "name"; "required"; "schema" ];
+            allowed = Some [ "name"; "required"; "schema" ];
+            fixed = [];
+            values = None;
+          };
+        ];
+        [
+          {
+            kind = Object_kind;
+            required = [ "name"; "required"; "listOf" ];
+            allowed = Some [ "name"; "required"; "listOf" ];
+            fixed = [];
+            values = None;
+          };
+        ];
+        [
+          {
+            kind = Object_kind;
+            required = [ "name"; "required"; "own" ];
+            allowed = Some [ "name"; "required"; "own" ];
+            fixed = [];
+            values = None;
+          };
+        ];
+      ] );
+    ( "Mcp_tools_tools_item_result_members_members_value",
+      [
+        [
+          {
+            kind = Object_kind;
+            required = [ "from"; "member"; "required" ];
+            allowed = Some [ "from"; "member"; "required" ];
+            fixed = [];
+            values = None;
+          };
+        ];
+        [
+          {
+            kind = Object_kind;
+            required = [ "required"; "schema" ];
+            allowed = Some [ "required"; "schema" ];
+            fixed = [];
+            values = None;
+          };
+        ];
+        [
+          {
+            kind = Object_kind;
+            required = [ "required"; "listOf" ];
+            allowed = Some [ "required"; "listOf" ];
+            fixed = [];
+            values = None;
+          };
+        ];
+        [
+          {
+            kind = Object_kind;
+            required = [ "required"; "own" ];
+            allowed = Some [ "required"; "own" ];
+            fixed = [];
+            values = None;
+          };
+        ];
+      ] );
     ( "Job_complete_command",
       [
         [
@@ -2163,6 +2283,27 @@ let unions =
               Some
                 [ "status"; "metadata"; "params"; "startedAt"; "completedAt" ];
             fixed = [ ("status", [ Text_value "cancelled" ]) ];
+            values = None;
+          };
+        ];
+      ] );
+    ( "Mcp_tools_tools_item_result",
+      [
+        [
+          {
+            kind = Object_kind;
+            required = [ "component" ];
+            allowed = Some [ "component" ];
+            fixed = [];
+            values = None;
+          };
+        ];
+        [
+          {
+            kind = Object_kind;
+            required = [ "members" ];
+            allowed = Some [ "members" ];
+            fixed = [];
             values = None;
           };
         ];

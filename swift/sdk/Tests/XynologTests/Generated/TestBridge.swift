@@ -390,6 +390,7 @@ func roundTripModel(_ name: String, _ value: JSONValue) throws -> Data {
   case "MatchSearchOptions": return try roundTrip(MatchSearchOptions.self, value)
   case "MatchSearchRequest": return try roundTrip(MatchSearchRequest.self, value)
   case "MatchSearchResult": return try roundTrip(MatchSearchResult.self, value)
+  case "McpTools": return try roundTrip(McpTools.self, value)
   case "MediaTokenRequest": return try roundTrip(MediaTokenRequest.self, value)
   case "MediaTokenResponse": return try roundTrip(MediaTokenResponse.self, value)
   case "MediaTypesRegistry": return try roundTrip(MediaTypesRegistry.self, value)

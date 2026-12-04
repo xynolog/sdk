@@ -14305,6 +14305,125 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         },
     ),
     (
+        "McpTools",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &["$comment", "kb", "tools", "leftOut"],
+            members: &[
+                (
+                    "$comment",
+                    Shape {
+                        kinds: Some(&[Kind::String]),
+                        pattern: Some(&[
+                            Term::Step(Step {
+                                of: &[(0, 1114111)],
+                                min: 0,
+                                max: None,
+                            }),
+                            Term::Step(Step {
+                                of: &[
+                                    (0, 8),
+                                    (14, 31),
+                                    (33, 159),
+                                    (161, 5759),
+                                    (5761, 8191),
+                                    (8203, 8231),
+                                    (8234, 8238),
+                                    (8240, 8286),
+                                    (8288, 12287),
+                                    (12289, 65278),
+                                    (65280, 1114111),
+                                ],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(0, 1114111)],
+                                min: 0,
+                                max: None,
+                            }),
+                        ]),
+                        ..NONE
+                    },
+                ),
+                (
+                    "leftOut",
+                    Shape {
+                        kinds: Some(&[Kind::Object]),
+                        values: Some(&Shape {
+                            kinds: Some(&[Kind::String]),
+                            pattern: Some(&[
+                                Term::Step(Step {
+                                    of: &[(0, 1114111)],
+                                    min: 0,
+                                    max: None,
+                                }),
+                                Term::Step(Step {
+                                    of: &[
+                                        (0, 8),
+                                        (14, 31),
+                                        (33, 159),
+                                        (161, 5759),
+                                        (5761, 8191),
+                                        (8203, 8231),
+                                        (8234, 8238),
+                                        (8240, 8286),
+                                        (8288, 12287),
+                                        (12289, 65278),
+                                        (65280, 1114111),
+                                    ],
+                                    min: 1,
+                                    max: Some(1),
+                                }),
+                                Term::Step(Step {
+                                    of: &[(0, 1114111)],
+                                    min: 0,
+                                    max: None,
+                                }),
+                            ]),
+                            ..NONE
+                        }),
+                        names: Some(&Shape {
+                            kinds: Some(&[Kind::String]),
+                            pattern: Some(&[
+                                Term::Step(Step {
+                                    of: &[(97, 122)],
+                                    min: 1,
+                                    max: Some(1),
+                                }),
+                                Term::Step(Step {
+                                    of: &[(65, 90), (97, 122)],
+                                    min: 0,
+                                    max: None,
+                                }),
+                                Term::Step(Step {
+                                    of: &[(46, 46)],
+                                    min: 1,
+                                    max: Some(1),
+                                }),
+                                Term::Step(Step {
+                                    of: &[(97, 122)],
+                                    min: 1,
+                                    max: Some(1),
+                                }),
+                                Term::Step(Step {
+                                    of: &[(65, 90), (97, 122)],
+                                    min: 0,
+                                    max: None,
+                                }),
+                            ]),
+                            ..NONE
+                        }),
+                        ..NONE
+                    },
+                ),
+                ("tools", MCP_TOOLS_TOOLS),
+            ],
+            closed: Some(&["$comment", "kb", "leftOut", "tools"]),
+            ..NONE
+        },
+    ),
+    (
         "MediaTokenRequest",
         Shape {
             kinds: Some(&[Kind::Object]),
@@ -22521,5 +22640,694 @@ const CLIENT_OPTION_DEFAULTS_DEFAULTS: Shape = Shape {
     kinds: Some(&[Kind::Array]),
     min_items: Some(1),
     items: Some(&CLIENT_OPTION_DEFAULTS_DEFAULTS_ITEMS),
+    ..NONE
+};
+
+const MCP_TOOLS_TOOLS_ITEMS: Shape = Shape {
+    kinds: Some(&[Kind::Object]),
+    required: &["name", "title", "description", "calls", "arguments"],
+    members: &[
+        (
+            "arguments",
+            Shape {
+                kinds: Some(&[Kind::Array]),
+                items: Some(&Shape {
+                    kinds: Some(&[Kind::Object]),
+                    one_of: &[
+                        Shape {
+                            kinds: Some(&[Kind::Object]),
+                            required: &["from", "member"],
+                            members: &[
+                                (
+                                    "from",
+                                    Shape {
+                                        kinds: Some(&[Kind::String]),
+                                        pattern: Some(&[
+                                            Term::Step(Step {
+                                                of: &[(65, 90)],
+                                                min: 1,
+                                                max: Some(1),
+                                            }),
+                                            Term::Step(Step {
+                                                of: &[(48, 57), (65, 90), (97, 122)],
+                                                min: 0,
+                                                max: None,
+                                            }),
+                                        ]),
+                                        ..NONE
+                                    },
+                                ),
+                                (
+                                    "member",
+                                    Shape {
+                                        kinds: Some(&[Kind::String]),
+                                        pattern: Some(&[
+                                            Term::Step(Step {
+                                                of: &[(36, 36), (64, 90), (97, 122)],
+                                                min: 1,
+                                                max: Some(1),
+                                            }),
+                                            Term::Step(Step {
+                                                of: &[(48, 57), (65, 90), (97, 122)],
+                                                min: 0,
+                                                max: None,
+                                            }),
+                                        ]),
+                                        ..NONE
+                                    },
+                                ),
+                                (
+                                    "optional",
+                                    Shape {
+                                        kinds: Some(&[Kind::String]),
+                                        pattern: Some(&[
+                                            Term::Step(Step {
+                                                of: &[(0, 1114111)],
+                                                min: 0,
+                                                max: None,
+                                            }),
+                                            Term::Step(Step {
+                                                of: &[
+                                                    (0, 8),
+                                                    (14, 31),
+                                                    (33, 159),
+                                                    (161, 5759),
+                                                    (5761, 8191),
+                                                    (8203, 8231),
+                                                    (8234, 8238),
+                                                    (8240, 8286),
+                                                    (8288, 12287),
+                                                    (12289, 65278),
+                                                    (65280, 1114111),
+                                                ],
+                                                min: 1,
+                                                max: Some(1),
+                                            }),
+                                            Term::Step(Step {
+                                                of: &[(0, 1114111)],
+                                                min: 0,
+                                                max: None,
+                                            }),
+                                        ]),
+                                        ..NONE
+                                    },
+                                ),
+                            ],
+                            closed: Some(&["from", "member", "optional"]),
+                            ..NONE
+                        },
+                        Shape {
+                            kinds: Some(&[Kind::Object]),
+                            required: &["name", "required", "schema"],
+                            members: &[
+                                (
+                                    "name",
+                                    Shape {
+                                        kinds: Some(&[Kind::String]),
+                                        pattern: Some(&[
+                                            Term::Step(Step {
+                                                of: &[(97, 122)],
+                                                min: 1,
+                                                max: Some(1),
+                                            }),
+                                            Term::Step(Step {
+                                                of: &[(65, 90), (97, 122)],
+                                                min: 0,
+                                                max: None,
+                                            }),
+                                        ]),
+                                        ..NONE
+                                    },
+                                ),
+                                ("required", of(&[Kind::Boolean])),
+                                (
+                                    "schema",
+                                    Shape {
+                                        kinds: Some(&[Kind::String]),
+                                        pattern: Some(&[
+                                            Term::Step(Step {
+                                                of: &[(65, 90)],
+                                                min: 1,
+                                                max: Some(1),
+                                            }),
+                                            Term::Step(Step {
+                                                of: &[(48, 57), (65, 90), (97, 122)],
+                                                min: 0,
+                                                max: None,
+                                            }),
+                                        ]),
+                                        ..NONE
+                                    },
+                                ),
+                            ],
+                            closed: Some(&["name", "required", "schema"]),
+                            ..NONE
+                        },
+                        Shape {
+                            kinds: Some(&[Kind::Object]),
+                            required: &["name", "required", "listOf"],
+                            members: &[
+                                (
+                                    "listOf",
+                                    Shape {
+                                        kinds: Some(&[Kind::Object, Kind::String]),
+                                        one_of: &[
+                                            of(&[Kind::String]),
+                                            Shape {
+                                                kinds: Some(&[Kind::Object]),
+                                                required: &["from", "member"],
+                                                members: &[
+                                                    (
+                                                        "from",
+                                                        Shape {
+                                                            kinds: Some(&[Kind::String]),
+                                                            pattern: Some(&[
+                                                                Term::Step(Step {
+                                                                    of: &[(65, 90)],
+                                                                    min: 1,
+                                                                    max: Some(1),
+                                                                }),
+                                                                Term::Step(Step {
+                                                                    of: &[
+                                                                        (48, 57),
+                                                                        (65, 90),
+                                                                        (97, 122),
+                                                                    ],
+                                                                    min: 0,
+                                                                    max: None,
+                                                                }),
+                                                            ]),
+                                                            ..NONE
+                                                        },
+                                                    ),
+                                                    (
+                                                        "member",
+                                                        Shape {
+                                                            kinds: Some(&[Kind::String]),
+                                                            pattern: Some(&[
+                                                                Term::Step(Step {
+                                                                    of: &[
+                                                                        (36, 36),
+                                                                        (64, 90),
+                                                                        (97, 122),
+                                                                    ],
+                                                                    min: 1,
+                                                                    max: Some(1),
+                                                                }),
+                                                                Term::Step(Step {
+                                                                    of: &[
+                                                                        (48, 57),
+                                                                        (65, 90),
+                                                                        (97, 122),
+                                                                    ],
+                                                                    min: 0,
+                                                                    max: None,
+                                                                }),
+                                                            ]),
+                                                            ..NONE
+                                                        },
+                                                    ),
+                                                ],
+                                                closed: Some(&["from", "member"]),
+                                                ..NONE
+                                            },
+                                        ],
+                                        ..NONE
+                                    },
+                                ),
+                                (
+                                    "name",
+                                    Shape {
+                                        kinds: Some(&[Kind::String]),
+                                        pattern: Some(&[
+                                            Term::Step(Step {
+                                                of: &[(97, 122)],
+                                                min: 1,
+                                                max: Some(1),
+                                            }),
+                                            Term::Step(Step {
+                                                of: &[(65, 90), (97, 122)],
+                                                min: 0,
+                                                max: None,
+                                            }),
+                                        ]),
+                                        ..NONE
+                                    },
+                                ),
+                                ("required", of(&[Kind::Boolean])),
+                            ],
+                            closed: Some(&["listOf", "name", "required"]),
+                            ..NONE
+                        },
+                        Shape {
+                            kinds: Some(&[Kind::Object]),
+                            required: &["name", "required", "own"],
+                            members: &[
+                                (
+                                    "name",
+                                    Shape {
+                                        kinds: Some(&[Kind::String]),
+                                        pattern: Some(&[
+                                            Term::Step(Step {
+                                                of: &[(97, 122)],
+                                                min: 1,
+                                                max: Some(1),
+                                            }),
+                                            Term::Step(Step {
+                                                of: &[(65, 90), (97, 122)],
+                                                min: 0,
+                                                max: None,
+                                            }),
+                                        ]),
+                                        ..NONE
+                                    },
+                                ),
+                                ("required", of(&[Kind::Boolean])),
+                            ],
+                            closed: Some(&["name", "own", "required"]),
+                            ..NONE
+                        },
+                    ],
+                    ..NONE
+                }),
+                ..NONE
+            },
+        ),
+        (
+            "calls",
+            Shape {
+                kinds: Some(&[Kind::Array]),
+                items: Some(&Shape {
+                    kinds: Some(&[Kind::String]),
+                    pattern: Some(&[
+                        Term::Step(Step {
+                            of: &[(97, 122)],
+                            min: 1,
+                            max: Some(1),
+                        }),
+                        Term::Step(Step {
+                            of: &[(65, 90), (97, 122)],
+                            min: 0,
+                            max: None,
+                        }),
+                        Term::Step(Step {
+                            of: &[(46, 46)],
+                            min: 1,
+                            max: Some(1),
+                        }),
+                        Term::Step(Step {
+                            of: &[(97, 122)],
+                            min: 1,
+                            max: Some(1),
+                        }),
+                        Term::Step(Step {
+                            of: &[(65, 90), (97, 122)],
+                            min: 0,
+                            max: None,
+                        }),
+                    ]),
+                    ..NONE
+                }),
+                ..NONE
+            },
+        ),
+        (
+            "description",
+            Shape {
+                kinds: Some(&[Kind::String]),
+                pattern: Some(&[
+                    Term::Step(Step {
+                        of: &[(0, 1114111)],
+                        min: 0,
+                        max: None,
+                    }),
+                    Term::Step(Step {
+                        of: &[
+                            (0, 8),
+                            (14, 31),
+                            (33, 159),
+                            (161, 5759),
+                            (5761, 8191),
+                            (8203, 8231),
+                            (8234, 8238),
+                            (8240, 8286),
+                            (8288, 12287),
+                            (12289, 65278),
+                            (65280, 1114111),
+                        ],
+                        min: 1,
+                        max: Some(1),
+                    }),
+                    Term::Step(Step {
+                        of: &[(0, 1114111)],
+                        min: 0,
+                        max: None,
+                    }),
+                ]),
+                ..NONE
+            },
+        ),
+        (
+            "destructive",
+            Shape {
+                kinds: Some(&[Kind::Boolean]),
+                enumeration: Some(&[Listed::Boolean(true)]),
+                ..NONE
+            },
+        ),
+        (
+            "name",
+            Shape {
+                kinds: Some(&[Kind::String]),
+                pattern: Some(&[
+                    Term::Step(Step {
+                        of: &[(97, 122)],
+                        min: 1,
+                        max: Some(1),
+                    }),
+                    Term::Step(Step {
+                        of: &[(95, 95), (97, 122)],
+                        min: 0,
+                        max: None,
+                    }),
+                    Term::Step(Step {
+                        of: &[(97, 122)],
+                        min: 1,
+                        max: Some(1),
+                    }),
+                ]),
+                ..NONE
+            },
+        ),
+        (
+            "readOnly",
+            Shape {
+                kinds: Some(&[Kind::Boolean]),
+                enumeration: Some(&[Listed::Boolean(true)]),
+                ..NONE
+            },
+        ),
+        (
+            "result",
+            Shape {
+                kinds: Some(&[Kind::Object]),
+                one_of: &[
+                    Shape {
+                        kinds: Some(&[Kind::Object]),
+                        required: &["component"],
+                        members: &[(
+                            "component",
+                            Shape {
+                                kinds: Some(&[Kind::String]),
+                                pattern: Some(&[
+                                    Term::Step(Step {
+                                        of: &[(65, 90)],
+                                        min: 1,
+                                        max: Some(1),
+                                    }),
+                                    Term::Step(Step {
+                                        of: &[(48, 57), (65, 90), (97, 122)],
+                                        min: 0,
+                                        max: None,
+                                    }),
+                                ]),
+                                ..NONE
+                            },
+                        )],
+                        closed: Some(&["component"]),
+                        ..NONE
+                    },
+                    Shape {
+                        kinds: Some(&[Kind::Object]),
+                        required: &["members"],
+                        members: &[(
+                            "members",
+                            Shape {
+                                kinds: Some(&[Kind::Object]),
+                                values: Some(&Shape {
+                                    kinds: Some(&[Kind::Object]),
+                                    one_of: &[
+                                        Shape {
+                                            kinds: Some(&[Kind::Object]),
+                                            required: &["from", "member", "required"],
+                                            members: &[
+                                                (
+                                                    "from",
+                                                    Shape {
+                                                        kinds: Some(&[Kind::String]),
+                                                        pattern: Some(&[
+                                                            Term::Step(Step {
+                                                                of: &[(65, 90)],
+                                                                min: 1,
+                                                                max: Some(1),
+                                                            }),
+                                                            Term::Step(Step {
+                                                                of: &[
+                                                                    (48, 57),
+                                                                    (65, 90),
+                                                                    (97, 122),
+                                                                ],
+                                                                min: 0,
+                                                                max: None,
+                                                            }),
+                                                        ]),
+                                                        ..NONE
+                                                    },
+                                                ),
+                                                (
+                                                    "member",
+                                                    Shape {
+                                                        kinds: Some(&[Kind::String]),
+                                                        pattern: Some(&[
+                                                            Term::Step(Step {
+                                                                of: &[
+                                                                    (36, 36),
+                                                                    (64, 90),
+                                                                    (97, 122),
+                                                                ],
+                                                                min: 1,
+                                                                max: Some(1),
+                                                            }),
+                                                            Term::Step(Step {
+                                                                of: &[
+                                                                    (48, 57),
+                                                                    (65, 90),
+                                                                    (97, 122),
+                                                                ],
+                                                                min: 0,
+                                                                max: None,
+                                                            }),
+                                                        ]),
+                                                        ..NONE
+                                                    },
+                                                ),
+                                                ("required", of(&[Kind::Boolean])),
+                                            ],
+                                            closed: Some(&["from", "member", "required"]),
+                                            ..NONE
+                                        },
+                                        Shape {
+                                            kinds: Some(&[Kind::Object]),
+                                            required: &["required", "schema"],
+                                            members: &[
+                                                ("required", of(&[Kind::Boolean])),
+                                                (
+                                                    "schema",
+                                                    Shape {
+                                                        kinds: Some(&[Kind::String]),
+                                                        pattern: Some(&[
+                                                            Term::Step(Step {
+                                                                of: &[(65, 90)],
+                                                                min: 1,
+                                                                max: Some(1),
+                                                            }),
+                                                            Term::Step(Step {
+                                                                of: &[
+                                                                    (48, 57),
+                                                                    (65, 90),
+                                                                    (97, 122),
+                                                                ],
+                                                                min: 0,
+                                                                max: None,
+                                                            }),
+                                                        ]),
+                                                        ..NONE
+                                                    },
+                                                ),
+                                            ],
+                                            closed: Some(&["required", "schema"]),
+                                            ..NONE
+                                        },
+                                        Shape {
+                                            kinds: Some(&[Kind::Object]),
+                                            required: &["required", "listOf"],
+                                            members: &[
+                                                (
+                                                    "listOf",
+                                                    Shape {
+                                                        kinds: Some(&[Kind::Object, Kind::String]),
+                                                        one_of: &[
+                                                            of(&[Kind::String]),
+                                                            Shape {
+                                                                kinds: Some(&[Kind::Object]),
+                                                                required: &["from", "member"],
+                                                                members: &[
+                                                                    (
+                                                                        "from",
+                                                                        Shape {
+                                                                            kinds: Some(&[
+                                                                                Kind::String,
+                                                                            ]),
+                                                                            pattern: Some(&[
+                                                                                Term::Step(Step {
+                                                                                    of: &[(65, 90)],
+                                                                                    min: 1,
+                                                                                    max: Some(1),
+                                                                                }),
+                                                                                Term::Step(Step {
+                                                                                    of: &[
+                                                                                        (48, 57),
+                                                                                        (65, 90),
+                                                                                        (97, 122),
+                                                                                    ],
+                                                                                    min: 0,
+                                                                                    max: None,
+                                                                                }),
+                                                                            ]),
+                                                                            ..NONE
+                                                                        },
+                                                                    ),
+                                                                    (
+                                                                        "member",
+                                                                        Shape {
+                                                                            kinds: Some(&[
+                                                                                Kind::String,
+                                                                            ]),
+                                                                            pattern: Some(&[
+                                                                                Term::Step(Step {
+                                                                                    of: &[
+                                                                                        (36, 36),
+                                                                                        (64, 90),
+                                                                                        (97, 122),
+                                                                                    ],
+                                                                                    min: 1,
+                                                                                    max: Some(1),
+                                                                                }),
+                                                                                Term::Step(Step {
+                                                                                    of: &[
+                                                                                        (48, 57),
+                                                                                        (65, 90),
+                                                                                        (97, 122),
+                                                                                    ],
+                                                                                    min: 0,
+                                                                                    max: None,
+                                                                                }),
+                                                                            ]),
+                                                                            ..NONE
+                                                                        },
+                                                                    ),
+                                                                ],
+                                                                closed: Some(&["from", "member"]),
+                                                                ..NONE
+                                                            },
+                                                        ],
+                                                        ..NONE
+                                                    },
+                                                ),
+                                                ("required", of(&[Kind::Boolean])),
+                                            ],
+                                            closed: Some(&["listOf", "required"]),
+                                            ..NONE
+                                        },
+                                        Shape {
+                                            kinds: Some(&[Kind::Object]),
+                                            required: &["required", "own"],
+                                            members: &[("required", of(&[Kind::Boolean]))],
+                                            closed: Some(&["own", "required"]),
+                                            ..NONE
+                                        },
+                                    ],
+                                    ..NONE
+                                }),
+                                names: Some(&Shape {
+                                    kinds: Some(&[Kind::String]),
+                                    pattern: Some(&[
+                                        Term::Step(Step {
+                                            of: &[(97, 122)],
+                                            min: 1,
+                                            max: Some(1),
+                                        }),
+                                        Term::Step(Step {
+                                            of: &[(65, 90), (97, 122)],
+                                            min: 0,
+                                            max: None,
+                                        }),
+                                    ]),
+                                    ..NONE
+                                }),
+                                ..NONE
+                            },
+                        )],
+                        closed: Some(&["members"]),
+                        ..NONE
+                    },
+                ],
+                ..NONE
+            },
+        ),
+        (
+            "title",
+            Shape {
+                kinds: Some(&[Kind::String]),
+                pattern: Some(&[
+                    Term::Step(Step {
+                        of: &[(0, 1114111)],
+                        min: 0,
+                        max: None,
+                    }),
+                    Term::Step(Step {
+                        of: &[
+                            (0, 8),
+                            (14, 31),
+                            (33, 159),
+                            (161, 5759),
+                            (5761, 8191),
+                            (8203, 8231),
+                            (8234, 8238),
+                            (8240, 8286),
+                            (8288, 12287),
+                            (12289, 65278),
+                            (65280, 1114111),
+                        ],
+                        min: 1,
+                        max: Some(1),
+                    }),
+                    Term::Step(Step {
+                        of: &[(0, 1114111)],
+                        min: 0,
+                        max: None,
+                    }),
+                ]),
+                ..NONE
+            },
+        ),
+    ],
+    closed: Some(&[
+        "arguments",
+        "calls",
+        "description",
+        "destructive",
+        "name",
+        "readOnly",
+        "result",
+        "title",
+    ]),
+    ..NONE
+};
+
+const MCP_TOOLS_TOOLS: Shape = Shape {
+    kinds: Some(&[Kind::Array]),
+    min_items: Some(1),
+    items: Some(&MCP_TOOLS_TOOLS_ITEMS),
     ..NONE
 };

@@ -8647,6 +8647,579 @@ export const REQUIRED_SCHEMAS: {
     },
     held: ['referenceId', 'response'],
   },
+  McpTools: {
+    kinds: ['object'],
+    required: ['$comment', 'kb', 'tools', 'leftOut'],
+    members: {
+      $comment: {
+        kinds: ['string'],
+        pattern: [
+          { of: [[0, 1114111]], min: 0 },
+          {
+            of: [
+              [0, 8],
+              [14, 31],
+              [33, 159],
+              [161, 5759],
+              [5761, 8191],
+              [8203, 8231],
+              [8234, 8238],
+              [8240, 8286],
+              [8288, 12287],
+              [12289, 65278],
+              [65280, 1114111],
+            ],
+            min: 1,
+            max: 1,
+          },
+          { of: [[0, 1114111]], min: 0 },
+        ],
+      },
+      leftOut: {
+        kinds: ['object'],
+        values: {
+          kinds: ['string'],
+          pattern: [
+            { of: [[0, 1114111]], min: 0 },
+            {
+              of: [
+                [0, 8],
+                [14, 31],
+                [33, 159],
+                [161, 5759],
+                [5761, 8191],
+                [8203, 8231],
+                [8234, 8238],
+                [8240, 8286],
+                [8288, 12287],
+                [12289, 65278],
+                [65280, 1114111],
+              ],
+              min: 1,
+              max: 1,
+            },
+            { of: [[0, 1114111]], min: 0 },
+          ],
+        },
+        names: {
+          kinds: ['string'],
+          pattern: [
+            { of: [[97, 122]], min: 1, max: 1 },
+            {
+              of: [
+                [65, 90],
+                [97, 122],
+              ],
+              min: 0,
+            },
+            { of: [[46, 46]], min: 1, max: 1 },
+            { of: [[97, 122]], min: 1, max: 1 },
+            {
+              of: [
+                [65, 90],
+                [97, 122],
+              ],
+              min: 0,
+            },
+          ],
+        },
+      },
+      tools: {
+        kinds: ['array'],
+        minItems: 1,
+        items: {
+          kinds: ['object'],
+          required: ['name', 'title', 'description', 'calls', 'arguments'],
+          members: {
+            arguments: {
+              kinds: ['array'],
+              items: {
+                kinds: ['object'],
+                oneOf: [
+                  {
+                    kinds: ['object'],
+                    required: ['from', 'member'],
+                    members: {
+                      from: {
+                        kinds: ['string'],
+                        pattern: [
+                          { of: [[65, 90]], min: 1, max: 1 },
+                          {
+                            of: [
+                              [48, 57],
+                              [65, 90],
+                              [97, 122],
+                            ],
+                            min: 0,
+                          },
+                        ],
+                      },
+                      member: {
+                        kinds: ['string'],
+                        pattern: [
+                          {
+                            of: [
+                              [36, 36],
+                              [64, 90],
+                              [97, 122],
+                            ],
+                            min: 1,
+                            max: 1,
+                          },
+                          {
+                            of: [
+                              [48, 57],
+                              [65, 90],
+                              [97, 122],
+                            ],
+                            min: 0,
+                          },
+                        ],
+                      },
+                      optional: {
+                        kinds: ['string'],
+                        pattern: [
+                          { of: [[0, 1114111]], min: 0 },
+                          {
+                            of: [
+                              [0, 8],
+                              [14, 31],
+                              [33, 159],
+                              [161, 5759],
+                              [5761, 8191],
+                              [8203, 8231],
+                              [8234, 8238],
+                              [8240, 8286],
+                              [8288, 12287],
+                              [12289, 65278],
+                              [65280, 1114111],
+                            ],
+                            min: 1,
+                            max: 1,
+                          },
+                          { of: [[0, 1114111]], min: 0 },
+                        ],
+                      },
+                    },
+                    closed: ['from', 'member', 'optional'],
+                  },
+                  {
+                    kinds: ['object'],
+                    required: ['name', 'required', 'schema'],
+                    members: {
+                      name: {
+                        kinds: ['string'],
+                        pattern: [
+                          { of: [[97, 122]], min: 1, max: 1 },
+                          {
+                            of: [
+                              [65, 90],
+                              [97, 122],
+                            ],
+                            min: 0,
+                          },
+                        ],
+                      },
+                      required: { kinds: ['boolean'] },
+                      schema: {
+                        kinds: ['string'],
+                        pattern: [
+                          { of: [[65, 90]], min: 1, max: 1 },
+                          {
+                            of: [
+                              [48, 57],
+                              [65, 90],
+                              [97, 122],
+                            ],
+                            min: 0,
+                          },
+                        ],
+                      },
+                    },
+                    closed: ['name', 'required', 'schema'],
+                  },
+                  {
+                    kinds: ['object'],
+                    required: ['name', 'required', 'listOf'],
+                    members: {
+                      listOf: {
+                        kinds: ['object', 'string'],
+                        oneOf: [
+                          { kinds: ['string'] },
+                          {
+                            kinds: ['object'],
+                            required: ['from', 'member'],
+                            members: {
+                              from: {
+                                kinds: ['string'],
+                                pattern: [
+                                  { of: [[65, 90]], min: 1, max: 1 },
+                                  {
+                                    of: [
+                                      [48, 57],
+                                      [65, 90],
+                                      [97, 122],
+                                    ],
+                                    min: 0,
+                                  },
+                                ],
+                              },
+                              member: {
+                                kinds: ['string'],
+                                pattern: [
+                                  {
+                                    of: [
+                                      [36, 36],
+                                      [64, 90],
+                                      [97, 122],
+                                    ],
+                                    min: 1,
+                                    max: 1,
+                                  },
+                                  {
+                                    of: [
+                                      [48, 57],
+                                      [65, 90],
+                                      [97, 122],
+                                    ],
+                                    min: 0,
+                                  },
+                                ],
+                              },
+                            },
+                            closed: ['from', 'member'],
+                          },
+                        ],
+                      },
+                      name: {
+                        kinds: ['string'],
+                        pattern: [
+                          { of: [[97, 122]], min: 1, max: 1 },
+                          {
+                            of: [
+                              [65, 90],
+                              [97, 122],
+                            ],
+                            min: 0,
+                          },
+                        ],
+                      },
+                      required: { kinds: ['boolean'] },
+                    },
+                    closed: ['listOf', 'name', 'required'],
+                  },
+                  {
+                    kinds: ['object'],
+                    required: ['name', 'required', 'own'],
+                    members: {
+                      name: {
+                        kinds: ['string'],
+                        pattern: [
+                          { of: [[97, 122]], min: 1, max: 1 },
+                          {
+                            of: [
+                              [65, 90],
+                              [97, 122],
+                            ],
+                            min: 0,
+                          },
+                        ],
+                      },
+                      required: { kinds: ['boolean'] },
+                    },
+                    closed: ['name', 'own', 'required'],
+                  },
+                ],
+              },
+            },
+            calls: {
+              kinds: ['array'],
+              items: {
+                kinds: ['string'],
+                pattern: [
+                  { of: [[97, 122]], min: 1, max: 1 },
+                  {
+                    of: [
+                      [65, 90],
+                      [97, 122],
+                    ],
+                    min: 0,
+                  },
+                  { of: [[46, 46]], min: 1, max: 1 },
+                  { of: [[97, 122]], min: 1, max: 1 },
+                  {
+                    of: [
+                      [65, 90],
+                      [97, 122],
+                    ],
+                    min: 0,
+                  },
+                ],
+              },
+            },
+            description: {
+              kinds: ['string'],
+              pattern: [
+                { of: [[0, 1114111]], min: 0 },
+                {
+                  of: [
+                    [0, 8],
+                    [14, 31],
+                    [33, 159],
+                    [161, 5759],
+                    [5761, 8191],
+                    [8203, 8231],
+                    [8234, 8238],
+                    [8240, 8286],
+                    [8288, 12287],
+                    [12289, 65278],
+                    [65280, 1114111],
+                  ],
+                  min: 1,
+                  max: 1,
+                },
+                { of: [[0, 1114111]], min: 0 },
+              ],
+            },
+            destructive: { kinds: ['boolean'], enum: [true] },
+            name: {
+              kinds: ['string'],
+              pattern: [
+                { of: [[97, 122]], min: 1, max: 1 },
+                {
+                  of: [
+                    [95, 95],
+                    [97, 122],
+                  ],
+                  min: 0,
+                },
+                { of: [[97, 122]], min: 1, max: 1 },
+              ],
+            },
+            readOnly: { kinds: ['boolean'], enum: [true] },
+            result: {
+              kinds: ['object'],
+              oneOf: [
+                {
+                  kinds: ['object'],
+                  required: ['component'],
+                  members: {
+                    component: {
+                      kinds: ['string'],
+                      pattern: [
+                        { of: [[65, 90]], min: 1, max: 1 },
+                        {
+                          of: [
+                            [48, 57],
+                            [65, 90],
+                            [97, 122],
+                          ],
+                          min: 0,
+                        },
+                      ],
+                    },
+                  },
+                  closed: ['component'],
+                },
+                {
+                  kinds: ['object'],
+                  required: ['members'],
+                  members: {
+                    members: {
+                      kinds: ['object'],
+                      values: {
+                        kinds: ['object'],
+                        oneOf: [
+                          {
+                            kinds: ['object'],
+                            required: ['from', 'member', 'required'],
+                            members: {
+                              from: {
+                                kinds: ['string'],
+                                pattern: [
+                                  { of: [[65, 90]], min: 1, max: 1 },
+                                  {
+                                    of: [
+                                      [48, 57],
+                                      [65, 90],
+                                      [97, 122],
+                                    ],
+                                    min: 0,
+                                  },
+                                ],
+                              },
+                              member: {
+                                kinds: ['string'],
+                                pattern: [
+                                  {
+                                    of: [
+                                      [36, 36],
+                                      [64, 90],
+                                      [97, 122],
+                                    ],
+                                    min: 1,
+                                    max: 1,
+                                  },
+                                  {
+                                    of: [
+                                      [48, 57],
+                                      [65, 90],
+                                      [97, 122],
+                                    ],
+                                    min: 0,
+                                  },
+                                ],
+                              },
+                              required: { kinds: ['boolean'] },
+                            },
+                            closed: ['from', 'member', 'required'],
+                          },
+                          {
+                            kinds: ['object'],
+                            required: ['required', 'schema'],
+                            members: {
+                              required: { kinds: ['boolean'] },
+                              schema: {
+                                kinds: ['string'],
+                                pattern: [
+                                  { of: [[65, 90]], min: 1, max: 1 },
+                                  {
+                                    of: [
+                                      [48, 57],
+                                      [65, 90],
+                                      [97, 122],
+                                    ],
+                                    min: 0,
+                                  },
+                                ],
+                              },
+                            },
+                            closed: ['required', 'schema'],
+                          },
+                          {
+                            kinds: ['object'],
+                            required: ['required', 'listOf'],
+                            members: {
+                              listOf: {
+                                kinds: ['object', 'string'],
+                                oneOf: [
+                                  { kinds: ['string'] },
+                                  {
+                                    kinds: ['object'],
+                                    required: ['from', 'member'],
+                                    members: {
+                                      from: {
+                                        kinds: ['string'],
+                                        pattern: [
+                                          { of: [[65, 90]], min: 1, max: 1 },
+                                          {
+                                            of: [
+                                              [48, 57],
+                                              [65, 90],
+                                              [97, 122],
+                                            ],
+                                            min: 0,
+                                          },
+                                        ],
+                                      },
+                                      member: {
+                                        kinds: ['string'],
+                                        pattern: [
+                                          {
+                                            of: [
+                                              [36, 36],
+                                              [64, 90],
+                                              [97, 122],
+                                            ],
+                                            min: 1,
+                                            max: 1,
+                                          },
+                                          {
+                                            of: [
+                                              [48, 57],
+                                              [65, 90],
+                                              [97, 122],
+                                            ],
+                                            min: 0,
+                                          },
+                                        ],
+                                      },
+                                    },
+                                    closed: ['from', 'member'],
+                                  },
+                                ],
+                              },
+                              required: { kinds: ['boolean'] },
+                            },
+                            closed: ['listOf', 'required'],
+                          },
+                          {
+                            kinds: ['object'],
+                            required: ['required', 'own'],
+                            members: { required: { kinds: ['boolean'] } },
+                            closed: ['own', 'required'],
+                          },
+                        ],
+                      },
+                      names: {
+                        kinds: ['string'],
+                        pattern: [
+                          { of: [[97, 122]], min: 1, max: 1 },
+                          {
+                            of: [
+                              [65, 90],
+                              [97, 122],
+                            ],
+                            min: 0,
+                          },
+                        ],
+                      },
+                    },
+                  },
+                  closed: ['members'],
+                },
+              ],
+            },
+            title: {
+              kinds: ['string'],
+              pattern: [
+                { of: [[0, 1114111]], min: 0 },
+                {
+                  of: [
+                    [0, 8],
+                    [14, 31],
+                    [33, 159],
+                    [161, 5759],
+                    [5761, 8191],
+                    [8203, 8231],
+                    [8234, 8238],
+                    [8240, 8286],
+                    [8288, 12287],
+                    [12289, 65278],
+                    [65280, 1114111],
+                  ],
+                  min: 1,
+                  max: 1,
+                },
+                { of: [[0, 1114111]], min: 0 },
+              ],
+            },
+          },
+          closed: [
+            'arguments',
+            'calls',
+            'description',
+            'destructive',
+            'name',
+            'readOnly',
+            'result',
+            'title',
+          ],
+        },
+      },
+    },
+    closed: ['$comment', 'kb', 'leftOut', 'tools'],
+  },
   MediaTokenRequest: {
     kinds: ['object'],
     required: ['resourceId'],

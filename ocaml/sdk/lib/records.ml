@@ -10589,6 +10589,173 @@ module Librarian_config_search = struct
     write [ ("semanticFloor", Some (json_float value.semantic_floor)) ]
 end
 
+module Mcp_tools_tools_item_arguments_item_member = struct
+  type t = { from : string; member : string; optional : string option }
+
+  let project fields =
+    let reader = start fields in
+    {
+      from = required reader string "from";
+      member = required reader string "member";
+      optional = maybe reader string "optional";
+    }
+
+  let to_json (value : t) =
+    write
+      [
+        ("from", Some (json_string value.from));
+        ("member", Some (json_string value.member));
+        ("optional", Option.map json_string value.optional);
+      ]
+end
+
+module Mcp_tools_tools_item_arguments_item_component = struct
+  type t = { name : string; required : bool; schema : string }
+
+  let project fields =
+    let reader = start fields in
+    {
+      name = required reader string "name";
+      required = required reader bool "required";
+      schema = required reader string "schema";
+    }
+
+  let to_json (value : t) =
+    write
+      [
+        ("name", Some (json_string value.name));
+        ("required", Some (json_bool value.required));
+        ("schema", Some (json_string value.schema));
+      ]
+end
+
+module Mcp_tools_tools_item_arguments_item_component_list_list_of_list_of_member =
+struct
+  type t = { from : string; member : string }
+
+  let project fields =
+    let reader = start fields in
+    {
+      from = required reader string "from";
+      member = required reader string "member";
+    }
+
+  let to_json (value : t) =
+    write
+      [
+        ("from", Some (json_string value.from));
+        ("member", Some (json_string value.member));
+      ]
+end
+
+module Mcp_tools_tools_item_arguments_item_own = struct
+  type t = { name : string; required : bool; own : Yojson.Raw.t }
+
+  let project fields =
+    let reader = start fields in
+    {
+      name = required reader string "name";
+      required = required reader bool "required";
+      own = required reader raw "own";
+    }
+
+  let to_json (value : t) =
+    write
+      [
+        ("name", Some (json_string value.name));
+        ("required", Some (json_bool value.required));
+        ("own", Some (json_raw value.own));
+      ]
+end
+
+module Mcp_tools_tools_item_result_whole = struct
+  type t = { component : string }
+
+  let project fields =
+    let reader = start fields in
+    { component = required reader string "component" }
+
+  let to_json (value : t) =
+    write [ ("component", Some (json_string value.component)) ]
+end
+
+module Mcp_tools_tools_item_result_members_members_value_result_member = struct
+  type t = { from : string; member : string; required : bool }
+
+  let project fields =
+    let reader = start fields in
+    {
+      from = required reader string "from";
+      member = required reader string "member";
+      required = required reader bool "required";
+    }
+
+  let to_json (value : t) =
+    write
+      [
+        ("from", Some (json_string value.from));
+        ("member", Some (json_string value.member));
+        ("required", Some (json_bool value.required));
+      ]
+end
+
+module Mcp_tools_tools_item_result_members_members_value_result_component =
+struct
+  type t = { required : bool; schema : string }
+
+  let project fields =
+    let reader = start fields in
+    {
+      required = required reader bool "required";
+      schema = required reader string "schema";
+    }
+
+  let to_json (value : t) =
+    write
+      [
+        ("required", Some (json_bool value.required));
+        ("schema", Some (json_string value.schema));
+      ]
+end
+
+module
+  Mcp_tools_tools_item_result_members_members_value_result_component_list_list_of_list_of_member =
+struct
+  type t = { from : string; member : string }
+
+  let project fields =
+    let reader = start fields in
+    {
+      from = required reader string "from";
+      member = required reader string "member";
+    }
+
+  let to_json (value : t) =
+    write
+      [
+        ("from", Some (json_string value.from));
+        ("member", Some (json_string value.member));
+      ]
+end
+
+module Mcp_tools_tools_item_result_members_members_value_result_own = struct
+  type t = { required : bool; own : Yojson.Raw.t }
+
+  let project fields =
+    let reader = start fields in
+    {
+      required = required reader bool "required";
+      own = required reader raw "own";
+    }
+
+  let to_json (value : t) =
+    write
+      [
+        ("required", Some (json_bool value.required));
+        ("own", Some (json_raw value.own));
+      ]
+end
+
 module Media_types_registry_media_types_item = struct
   type t = {
     media_type : Enums.Supported_media_type.t;
@@ -15651,6 +15818,102 @@ module Embedding_config = struct
     Models.decode Models.embedding_config (Yojson.Raw.to_string (to_json value))
 end
 
+module Mcp_tools_tools_item_arguments_item_component_list_list_of = struct
+  type t =
+    | Text of string
+    | ListOfMember of
+        Mcp_tools_tools_item_arguments_item_component_list_list_of_list_of_member
+        .t
+
+  let members =
+    [
+      [
+        {
+          kind = Text_kind;
+          required = [];
+          allowed = None;
+          fixed = [];
+          values = None;
+        };
+      ];
+      [
+        {
+          kind = Object_kind;
+          required = [ "from"; "member" ];
+          allowed = Some [ "from"; "member" ];
+          fixed = [];
+          values = None;
+        };
+      ];
+    ]
+
+  let read value =
+    match member members value with
+    | 0 -> Text (string value)
+    | 1 ->
+        ListOfMember
+          ((record
+              Mcp_tools_tools_item_arguments_item_component_list_list_of_list_of_member
+              .project)
+             value)
+    | _ -> assert false
+
+  let to_json = function
+    | Text value -> json_string value
+    | ListOfMember value ->
+        Mcp_tools_tools_item_arguments_item_component_list_list_of_list_of_member
+        .to_json value
+end
+
+module
+  Mcp_tools_tools_item_result_members_members_value_result_component_list_list_of =
+struct
+  type t =
+    | Text of string
+    | ListOfMember of
+        Mcp_tools_tools_item_result_members_members_value_result_component_list_list_of_list_of_member
+        .t
+
+  let members =
+    [
+      [
+        {
+          kind = Text_kind;
+          required = [];
+          allowed = None;
+          fixed = [];
+          values = None;
+        };
+      ];
+      [
+        {
+          kind = Object_kind;
+          required = [ "from"; "member" ];
+          allowed = Some [ "from"; "member" ];
+          fixed = [];
+          values = None;
+        };
+      ];
+    ]
+
+  let read value =
+    match member members value with
+    | 0 -> Text (string value)
+    | 1 ->
+        ListOfMember
+          ((record
+              Mcp_tools_tools_item_result_members_members_value_result_component_list_list_of_list_of_member
+              .project)
+             value)
+    | _ -> assert false
+
+  let to_json = function
+    | Text value -> json_string value
+    | ListOfMember value ->
+        Mcp_tools_tools_item_result_members_members_value_result_component_list_list_of_list_of_member
+        .to_json value
+end
+
 module Sdk_telemetry_telemetry_spans_item_attributes_item = struct
   type t = {
     key : string;
@@ -18301,6 +18564,66 @@ module Errors_codes_transport_codes_item = struct
         Errors_codes_transport_codes_item_status_from.to_json value
     | NoStatus value ->
         Errors_codes_transport_codes_item_no_status.to_json value
+end
+
+module Mcp_tools_tools_item_arguments_item_component_list = struct
+  type t = {
+    name : string;
+    required : bool;
+    list_of : Mcp_tools_tools_item_arguments_item_component_list_list_of.t;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      name = required reader string "name";
+      required = required reader bool "required";
+      list_of =
+        required reader
+          Mcp_tools_tools_item_arguments_item_component_list_list_of.read
+          "listOf";
+    }
+
+  let to_json (value : t) =
+    write
+      [
+        ("name", Some (json_string value.name));
+        ("required", Some (json_bool value.required));
+        ( "listOf",
+          Some
+            (Mcp_tools_tools_item_arguments_item_component_list_list_of.to_json
+               value.list_of) );
+      ]
+end
+
+module Mcp_tools_tools_item_result_members_members_value_result_component_list =
+struct
+  type t = {
+    required : bool;
+    list_of :
+      Mcp_tools_tools_item_result_members_members_value_result_component_list_list_of
+      .t;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      required = required reader bool "required";
+      list_of =
+        required reader
+          Mcp_tools_tools_item_result_members_members_value_result_component_list_list_of
+          .read "listOf";
+    }
+
+  let to_json (value : t) =
+    write
+      [
+        ("required", Some (json_bool value.required));
+        ( "listOf",
+          Some
+            (Mcp_tools_tools_item_result_members_members_value_result_component_list_list_of
+             .to_json value.list_of) );
+      ]
 end
 
 module Sdk_telemetry_telemetry_spans_item = struct
@@ -21250,6 +21573,172 @@ module Errors_codes_transport = struct
       ]
 end
 
+module Mcp_tools_tools_item_arguments_item = struct
+  type t =
+    | Member of Mcp_tools_tools_item_arguments_item_member.t
+    | Component of Mcp_tools_tools_item_arguments_item_component.t
+    | ComponentList of Mcp_tools_tools_item_arguments_item_component_list.t
+    | Own of Mcp_tools_tools_item_arguments_item_own.t
+
+  let members =
+    [
+      [
+        {
+          kind = Object_kind;
+          required = [ "from"; "member" ];
+          allowed = Some [ "from"; "member"; "optional" ];
+          fixed = [];
+          values = None;
+        };
+      ];
+      [
+        {
+          kind = Object_kind;
+          required = [ "name"; "required"; "schema" ];
+          allowed = Some [ "name"; "required"; "schema" ];
+          fixed = [];
+          values = None;
+        };
+      ];
+      [
+        {
+          kind = Object_kind;
+          required = [ "name"; "required"; "listOf" ];
+          allowed = Some [ "name"; "required"; "listOf" ];
+          fixed = [];
+          values = None;
+        };
+      ];
+      [
+        {
+          kind = Object_kind;
+          required = [ "name"; "required"; "own" ];
+          allowed = Some [ "name"; "required"; "own" ];
+          fixed = [];
+          values = None;
+        };
+      ];
+    ]
+
+  let read value =
+    match member members value with
+    | 0 ->
+        Member
+          ((record Mcp_tools_tools_item_arguments_item_member.project) value)
+    | 1 ->
+        Component
+          ((record Mcp_tools_tools_item_arguments_item_component.project) value)
+    | 2 ->
+        ComponentList
+          ((record Mcp_tools_tools_item_arguments_item_component_list.project)
+             value)
+    | 3 -> Own ((record Mcp_tools_tools_item_arguments_item_own.project) value)
+    | _ -> assert false
+
+  let to_json = function
+    | Member value -> Mcp_tools_tools_item_arguments_item_member.to_json value
+    | Component value ->
+        Mcp_tools_tools_item_arguments_item_component.to_json value
+    | ComponentList value ->
+        Mcp_tools_tools_item_arguments_item_component_list.to_json value
+    | Own value -> Mcp_tools_tools_item_arguments_item_own.to_json value
+end
+
+module Mcp_tools_tools_item_result_members_members_value = struct
+  type t =
+    | ResultMember of
+        Mcp_tools_tools_item_result_members_members_value_result_member.t
+    | ResultComponent of
+        Mcp_tools_tools_item_result_members_members_value_result_component.t
+    | ResultComponentList of
+        Mcp_tools_tools_item_result_members_members_value_result_component_list
+        .t
+    | ResultOwn of
+        Mcp_tools_tools_item_result_members_members_value_result_own.t
+
+  let members =
+    [
+      [
+        {
+          kind = Object_kind;
+          required = [ "from"; "member"; "required" ];
+          allowed = Some [ "from"; "member"; "required" ];
+          fixed = [];
+          values = None;
+        };
+      ];
+      [
+        {
+          kind = Object_kind;
+          required = [ "required"; "schema" ];
+          allowed = Some [ "required"; "schema" ];
+          fixed = [];
+          values = None;
+        };
+      ];
+      [
+        {
+          kind = Object_kind;
+          required = [ "required"; "listOf" ];
+          allowed = Some [ "required"; "listOf" ];
+          fixed = [];
+          values = None;
+        };
+      ];
+      [
+        {
+          kind = Object_kind;
+          required = [ "required"; "own" ];
+          allowed = Some [ "required"; "own" ];
+          fixed = [];
+          values = None;
+        };
+      ];
+    ]
+
+  let read value =
+    match member members value with
+    | 0 ->
+        ResultMember
+          ((record
+              Mcp_tools_tools_item_result_members_members_value_result_member
+              .project)
+             value)
+    | 1 ->
+        ResultComponent
+          ((record
+              Mcp_tools_tools_item_result_members_members_value_result_component
+              .project)
+             value)
+    | 2 ->
+        ResultComponentList
+          ((record
+              Mcp_tools_tools_item_result_members_members_value_result_component_list
+              .project)
+             value)
+    | 3 ->
+        ResultOwn
+          ((record
+              Mcp_tools_tools_item_result_members_members_value_result_own
+              .project)
+             value)
+    | _ -> assert false
+
+  let to_json = function
+    | ResultMember value ->
+        Mcp_tools_tools_item_result_members_members_value_result_member.to_json
+          value
+    | ResultComponent value ->
+        Mcp_tools_tools_item_result_members_members_value_result_component
+        .to_json value
+    | ResultComponentList value ->
+        Mcp_tools_tools_item_result_members_members_value_result_component_list
+        .to_json value
+    | ResultOwn value ->
+        Mcp_tools_tools_item_result_members_members_value_result_own.to_json
+          value
+end
+
 module Issuer_spec = struct
   type t = {
     type_ : string;
@@ -22639,6 +23128,31 @@ struct
         .to_json value
 end
 
+module Mcp_tools_tools_item_result_members = struct
+  type t = {
+    members :
+      (string * Mcp_tools_tools_item_result_members_members_value.t) list;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      members =
+        required reader
+          (map Mcp_tools_tools_item_result_members_members_value.read)
+          "members";
+    }
+
+  let to_json (value : t) =
+    write
+      [
+        ( "members",
+          Some
+            ((json_map Mcp_tools_tools_item_result_members_members_value.to_json)
+               value.members) );
+      ]
+end
+
 module Inference_spec = struct
   type t = {
     providers : (Enums.Inference_provider.t * Provider.t) list;
@@ -23205,6 +23719,44 @@ module Client_option_defaults_defaults_item_schema_reference = struct
                .to_json)
             value.type_arguments );
       ]
+end
+
+module Mcp_tools_tools_item_result = struct
+  type t =
+    | Whole of Mcp_tools_tools_item_result_whole.t
+    | Members of Mcp_tools_tools_item_result_members.t
+
+  let members =
+    [
+      [
+        {
+          kind = Object_kind;
+          required = [ "component" ];
+          allowed = Some [ "component" ];
+          fixed = [];
+          values = None;
+        };
+      ];
+      [
+        {
+          kind = Object_kind;
+          required = [ "members" ];
+          allowed = Some [ "members" ];
+          fixed = [];
+          values = None;
+        };
+      ];
+    ]
+
+  let read value =
+    match member members value with
+    | 0 -> Whole ((record Mcp_tools_tools_item_result_whole.project) value)
+    | 1 -> Members ((record Mcp_tools_tools_item_result_members.project) value)
+    | _ -> assert false
+
+  let to_json = function
+    | Whole value -> Mcp_tools_tools_item_result_whole.to_json value
+    | Members value -> Mcp_tools_tools_item_result_members.to_json value
 end
 
 module Conformance_driver_line = struct
@@ -23888,6 +24440,51 @@ module Client_option_defaults_defaults_item_schema = struct
         Client_option_defaults_defaults_item_schema_decided.to_json value
 end
 
+module Mcp_tools_tools_item = struct
+  type t = {
+    name : string;
+    title : string;
+    description : string;
+    calls : string list;
+    read_only : bool option;
+    destructive : bool option;
+    arguments : Mcp_tools_tools_item_arguments_item.t list;
+    result : Mcp_tools_tools_item_result.t option;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      name = required reader string "name";
+      title = required reader string "title";
+      description = required reader string "description";
+      calls = required reader (list string) "calls";
+      read_only = maybe reader bool "readOnly";
+      destructive = maybe reader bool "destructive";
+      arguments =
+        required reader
+          (list Mcp_tools_tools_item_arguments_item.read)
+          "arguments";
+      result = maybe reader Mcp_tools_tools_item_result.read "result";
+    }
+
+  let to_json (value : t) =
+    write
+      [
+        ("name", Some (json_string value.name));
+        ("title", Some (json_string value.title));
+        ("description", Some (json_string value.description));
+        ("calls", Some ((json_list json_string) value.calls));
+        ("readOnly", Option.map json_bool value.read_only);
+        ("destructive", Option.map json_bool value.destructive);
+        ( "arguments",
+          Some
+            ((json_list Mcp_tools_tools_item_arguments_item.to_json)
+               value.arguments) );
+        ("result", Option.map Mcp_tools_tools_item_result.to_json value.result);
+      ]
+end
+
 module Browse_annotation_result = struct
   type t = { response : Get_annotation_response.t }
 
@@ -23939,6 +24536,40 @@ module Resource_view = struct
 
   let to_model value =
     Models.decode Models.resource_view (Yojson.Raw.to_string (to_json value))
+end
+
+module Mcp_tools = struct
+  type t = {
+    field_comment : string;
+    kb : Yojson.Raw.t;
+    tools : Mcp_tools_tools_item.t list;
+    left_out : (string * string) list;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      field_comment = required reader string "$comment";
+      kb = required reader raw "kb";
+      tools =
+        required reader (list (record Mcp_tools_tools_item.project)) "tools";
+      left_out = required reader (map string) "leftOut";
+    }
+
+  let of_model (model : [ `McpTools ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("$comment", Some (json_string value.field_comment));
+        ("kb", Some (json_raw value.kb));
+        ("tools", Some ((json_list Mcp_tools_tools_item.to_json) value.tools));
+        ("leftOut", Some ((json_map json_string) value.left_out));
+      ]
+
+  let to_model value =
+    Models.decode Models.mcp_tools (Yojson.Raw.to_string (to_json value))
 end
 
 module Gathered_context_focus = struct

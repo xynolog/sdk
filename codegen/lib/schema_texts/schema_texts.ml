@@ -2,6 +2,7 @@
    against ([Model]), in every SDK. *)
 
 module Model = Model
+module Kotlin = Kotlin
 
 let files ~root (spec : Spec.t) =
   match Model.derive ~root spec with

@@ -21,6 +21,13 @@ the coming release's, and gathers its changes as they land.
   read against. `Control.errorDataSchema` is the error data's.
 - `ArchivistRoute.connectSeconds` and `readSeconds`: how long a caller waits
   for the Archivist, its document's `x-xynolog-limits`.
+- `McpTool.tools`: every tool `xynolog mcp` serves, in the order `tools/list`
+  gives them. Each `McpTool` states its name, title and description, the
+  client surface methods it calls, its `readOnlyHint` and `destructiveHint`,
+  and its input schema and output schema (`nil` where it answers in text
+  alone), each JSON text whose references name its own `$defs`. The list is
+  a static of `McpTool`, as `McpTools` is Protocol's table type.
+- `McpTools` and its parts, the type of Protocol's `mcp/tools.json`.
 
 ## 0.8.2
 

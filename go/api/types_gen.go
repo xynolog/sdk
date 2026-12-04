@@ -11827,6 +11827,390 @@ func (v MatchSearchResult) MarshalJSON() ([]byte, error) {
 	return json.Marshal(written(v))
 }
 
+// McpTools mcp/tools.json: the tools `xynolog mcp` serves, each with the
+// client methods it calls and its arguments and result by where the spec
+// states them, and every client method no tool calls.
+type McpTools struct {
+	// Comment The rule the table states, in prose.
+	Comment string `json:"$comment"`
+	// Kb The argument added to every tool that calls a client method: which
+	// knowledge base the call is for.
+	Kb any `json:"kb"`
+	// Tools Each tool, in the order tools/list gives them.
+	Tools []McpToolsToolsItem `json:"tools"`
+	// LeftOut Every client method no tool calls, by <namespace>.<method>, with
+	// why.
+	LeftOut map[string]string `json:"leftOut"`
+}
+
+// MarshalJSON writes v, each list its schema requires that Go holds as nil
+// written as the empty list.
+func (v McpTools) MarshalJSON() ([]byte, error) {
+	type written McpTools
+	v.Tools = listOf(v.Tools)
+	return json.Marshal(written(v))
+}
+
+type McpToolsToolsItem struct {
+	// Name The tool's name, as tools/list gives it.
+	Name string `json:"name"`
+	// Title The tool's title, and its annotations' title.
+	Title string `json:"title"`
+	// Description What the tool does, for a model.
+	Description string `json:"description"`
+	// Calls The client methods the tool calls. A tool that calls none takes no
+	// kb.
+	Calls []string `json:"calls"`
+	// ReadOnly The tool changes nothing: its readOnlyHint. Absent, it may.
+	ReadOnly *McpToolsToolsItemReadOnly `json:"readOnly,omitempty"`
+	// Destructive The tool may destroy what it changes: its destructiveHint.
+	// Absent, it does not.
+	Destructive *McpToolsToolsItemDestructive `json:"destructive,omitempty"`
+	// Arguments The tool's arguments, besides kb.
+	Arguments []McpToolsToolsItemArgumentsItem `json:"arguments"`
+	// Result The tool's structured result. A tool with none answers in text
+	// alone.
+	Result *McpToolsToolsItemResult `json:"result,omitempty"`
+}
+
+// MarshalJSON writes v, each list its schema requires that Go holds as nil
+// written as the empty list.
+func (v McpToolsToolsItem) MarshalJSON() ([]byte, error) {
+	type written McpToolsToolsItem
+	v.Calls = listOf(v.Calls)
+	v.Arguments = listOf(v.Arguments)
+	return json.Marshal(written(v))
+}
+
+type McpToolsToolsItemArgumentsItem struct {
+	union[McpToolsToolsItemArgumentsItemMember]
+}
+
+// McpToolsToolsItemArgumentsItemMember is a member of
+// McpToolsToolsItemArgumentsItem: McpToolsToolsItemArgumentsItemMember,
+// McpToolsToolsItemArgumentsItemComponent,
+// McpToolsToolsItemArgumentsItemComponentList,
+// McpToolsToolsItemArgumentsItemOwn.
+type McpToolsToolsItemArgumentsItemMember interface {
+	memberOfMcpToolsToolsItemArgumentsItem()
+}
+
+// Member is the member this value is: the one whose schema admits it.
+func (u McpToolsToolsItemArgumentsItem) Member() (any, error) {
+	return u.member("McpToolsToolsItemArgumentsItem", mcpToolsToolsItemArgumentsItemMembers)
+}
+
+// mcpToolsToolsItemArgumentsItemMembers is what each member of
+// McpToolsToolsItemArgumentsItem admits, and how a value of it is read.
+var mcpToolsToolsItemArgumentsItemMembers = []unionMember{
+	{"McpToolsToolsItemArgumentsItemMember", readAs[McpToolsToolsItemArgumentsItemMember], []signature{{kind: objectKind, required: []string{"from", "member"}, allowed: []string{"from", "member", "optional"}}}},
+	{"McpToolsToolsItemArgumentsItemComponent", readAs[McpToolsToolsItemArgumentsItemComponent], []signature{{kind: objectKind, required: []string{"name", "required", "schema"}, allowed: []string{"name", "required", "schema"}}}},
+	{"McpToolsToolsItemArgumentsItemComponentList", readAs[McpToolsToolsItemArgumentsItemComponentList], []signature{{kind: objectKind, required: []string{"name", "required", "listOf"}, allowed: []string{"name", "required", "listOf"}}}},
+	{"McpToolsToolsItemArgumentsItemOwn", readAs[McpToolsToolsItemArgumentsItemOwn], []signature{{kind: objectKind, required: []string{"name", "required", "own"}, allowed: []string{"name", "required", "own"}}}},
+}
+
+// McpToolsToolsItemArgumentsItemComponent A whole component, by the
+// argument's own name.
+type McpToolsToolsItemArgumentsItemComponent struct {
+	// Name The argument's name.
+	Name string `json:"name"`
+	// Required Whether the tool requires it.
+	Required bool `json:"required"`
+	// Schema The component.
+	Schema string `json:"schema"`
+}
+
+func (McpToolsToolsItemArgumentsItemComponent) memberOfMcpToolsToolsItemArgumentsItem() {}
+
+// McpToolsToolsItemArgumentsItemComponentList A list of a component, or of a
+// member of one, by the argument's own name.
+type McpToolsToolsItemArgumentsItemComponentList struct {
+	// Name The argument's name.
+	Name string `json:"name"`
+	// Required Whether the tool requires it.
+	Required bool `json:"required"`
+	// ListOf A list of a component, or of a member of one.
+	ListOf McpToolsToolsItemArgumentsItemComponentListListOf `json:"listOf"`
+}
+
+func (McpToolsToolsItemArgumentsItemComponentList) memberOfMcpToolsToolsItemArgumentsItem() {}
+
+// McpToolsToolsItemArgumentsItemComponentListListOf A list of a component, or
+// of a member of one.
+type McpToolsToolsItemArgumentsItemComponentListListOf struct {
+	union[McpToolsToolsItemArgumentsItemComponentListListOfMember]
+}
+
+// McpToolsToolsItemArgumentsItemComponentListListOfMember is a member of
+// McpToolsToolsItemArgumentsItemComponentListListOf:
+// McpToolsToolsItemArgumentsItemComponentListListOfText,
+// McpToolsToolsItemArgumentsItemComponentListListOfListOfMember.
+type McpToolsToolsItemArgumentsItemComponentListListOfMember interface {
+	memberOfMcpToolsToolsItemArgumentsItemComponentListListOf()
+}
+
+// Member is the member this value is: the one whose schema admits it.
+func (u McpToolsToolsItemArgumentsItemComponentListListOf) Member() (any, error) {
+	return u.member("McpToolsToolsItemArgumentsItemComponentListListOf", mcpToolsToolsItemArgumentsItemComponentListListOfMembers)
+}
+
+// mcpToolsToolsItemArgumentsItemComponentListListOfMembers is what each
+// member of McpToolsToolsItemArgumentsItemComponentListListOf admits, and how
+// a value of it is read.
+var mcpToolsToolsItemArgumentsItemComponentListListOfMembers = []unionMember{
+	{"McpToolsToolsItemArgumentsItemComponentListListOfText", readAs[McpToolsToolsItemArgumentsItemComponentListListOfText], []signature{{kind: textKind}}},
+	{"McpToolsToolsItemArgumentsItemComponentListListOfListOfMember", readAs[McpToolsToolsItemArgumentsItemComponentListListOfListOfMember], []signature{{kind: objectKind, required: []string{"from", "member"}, allowed: []string{"from", "member"}}}},
+}
+
+// McpToolsToolsItemArgumentsItemComponentListListOfListOfMember A member of a
+// component.
+type McpToolsToolsItemArgumentsItemComponentListListOfListOfMember struct {
+	// From The component.
+	From string `json:"from"`
+	// Member A property of the component, by its name.
+	Member string `json:"member"`
+}
+
+func (McpToolsToolsItemArgumentsItemComponentListListOfListOfMember) memberOfMcpToolsToolsItemArgumentsItemComponentListListOf() {
+}
+
+// McpToolsToolsItemArgumentsItemComponentListListOfText is a
+// McpToolsToolsItemArgumentsItemComponentListListOf that is text.
+type McpToolsToolsItemArgumentsItemComponentListListOfText string
+
+func (McpToolsToolsItemArgumentsItemComponentListListOfText) memberOfMcpToolsToolsItemArgumentsItemComponentListListOf() {
+}
+
+// McpToolsToolsItemArgumentsItemMember A member of a component, required when
+// the component requires it, unless optional says why the tool leaves it out.
+type McpToolsToolsItemArgumentsItemMember struct {
+	// From The component.
+	From string `json:"from"`
+	// Member A property of the component, by its name.
+	Member string `json:"member"`
+	// Optional Why the tool leaves out a member the component requires.
+	Optional *string `json:"optional,omitempty"`
+}
+
+func (McpToolsToolsItemArgumentsItemMember) memberOfMcpToolsToolsItemArgumentsItem() {}
+
+// McpToolsToolsItemArgumentsItemOwn An argument of the tool's own, by its
+// name.
+type McpToolsToolsItemArgumentsItemOwn struct {
+	// Name The argument's name.
+	Name string `json:"name"`
+	// Required Whether the tool requires it.
+	Required bool `json:"required"`
+	// Own The MCP layer's own schema, not the spec's.
+	Own any `json:"own"`
+}
+
+func (McpToolsToolsItemArgumentsItemOwn) memberOfMcpToolsToolsItemArgumentsItem() {}
+
+// McpToolsToolsItemDestructive The tool may destroy what it changes: its
+// destructiveHint. Absent, it does not.
+type McpToolsToolsItemDestructive bool
+
+// The values of McpToolsToolsItemDestructive.
+const (
+	McpToolsToolsItemDestructiveTrue McpToolsToolsItemDestructive = true
+)
+
+// Valid is whether e is one of McpToolsToolsItemDestructive's values.
+func (e McpToolsToolsItemDestructive) Valid() bool {
+	switch e {
+	case McpToolsToolsItemDestructiveTrue:
+		return true
+	}
+	return false
+}
+
+// McpToolsToolsItemReadOnly The tool changes nothing: its readOnlyHint.
+// Absent, it may.
+type McpToolsToolsItemReadOnly bool
+
+// The values of McpToolsToolsItemReadOnly.
+const (
+	McpToolsToolsItemReadOnlyTrue McpToolsToolsItemReadOnly = true
+)
+
+// Valid is whether e is one of McpToolsToolsItemReadOnly's values.
+func (e McpToolsToolsItemReadOnly) Valid() bool {
+	switch e {
+	case McpToolsToolsItemReadOnlyTrue:
+		return true
+	}
+	return false
+}
+
+// McpToolsToolsItemResult The tool's structured result. A tool with none
+// answers in text alone.
+type McpToolsToolsItemResult struct {
+	union[McpToolsToolsItemResultMember]
+}
+
+// McpToolsToolsItemResultMember is a member of McpToolsToolsItemResult:
+// McpToolsToolsItemResultWhole, McpToolsToolsItemResultMembers.
+type McpToolsToolsItemResultMember interface {
+	memberOfMcpToolsToolsItemResult()
+}
+
+// Member is the member this value is: the one whose schema admits it.
+func (u McpToolsToolsItemResult) Member() (any, error) {
+	return u.member("McpToolsToolsItemResult", mcpToolsToolsItemResultMembers)
+}
+
+// mcpToolsToolsItemResultMembers is what each member of
+// McpToolsToolsItemResult admits, and how a value of it is read.
+var mcpToolsToolsItemResultMembers = []unionMember{
+	{"McpToolsToolsItemResultWhole", readAs[McpToolsToolsItemResultWhole], []signature{{kind: objectKind, required: []string{"component"}, allowed: []string{"component"}}}},
+	{"McpToolsToolsItemResultMembers", readAs[McpToolsToolsItemResultMembers], []signature{{kind: objectKind, required: []string{"members"}, allowed: []string{"members"}}}},
+}
+
+// McpToolsToolsItemResultMembers An object of members, by name.
+type McpToolsToolsItemResultMembers struct {
+	// Members Each member, by its name.
+	Members map[string]McpToolsToolsItemResultMembersMembersValue `json:"members"`
+}
+
+func (McpToolsToolsItemResultMembers) memberOfMcpToolsToolsItemResult() {}
+
+type McpToolsToolsItemResultMembersMembersValue struct {
+	union[McpToolsToolsItemResultMembersMembersValueMember]
+}
+
+// McpToolsToolsItemResultMembersMembersValueMember is a member of
+// McpToolsToolsItemResultMembersMembersValue:
+// McpToolsToolsItemResultMembersMembersValueResultMember,
+// McpToolsToolsItemResultMembersMembersValueResultComponent,
+// McpToolsToolsItemResultMembersMembersValueResultComponentList,
+// McpToolsToolsItemResultMembersMembersValueResultOwn.
+type McpToolsToolsItemResultMembersMembersValueMember interface {
+	memberOfMcpToolsToolsItemResultMembersMembersValue()
+}
+
+// Member is the member this value is: the one whose schema admits it.
+func (u McpToolsToolsItemResultMembersMembersValue) Member() (any, error) {
+	return u.member("McpToolsToolsItemResultMembersMembersValue", mcpToolsToolsItemResultMembersMembersValueMembers)
+}
+
+// mcpToolsToolsItemResultMembersMembersValueMembers is what each member of
+// McpToolsToolsItemResultMembersMembersValue admits, and how a value of it is
+// read.
+var mcpToolsToolsItemResultMembersMembersValueMembers = []unionMember{
+	{"McpToolsToolsItemResultMembersMembersValueResultMember", readAs[McpToolsToolsItemResultMembersMembersValueResultMember], []signature{{kind: objectKind, required: []string{"from", "member", "required"}, allowed: []string{"from", "member", "required"}}}},
+	{"McpToolsToolsItemResultMembersMembersValueResultComponent", readAs[McpToolsToolsItemResultMembersMembersValueResultComponent], []signature{{kind: objectKind, required: []string{"required", "schema"}, allowed: []string{"required", "schema"}}}},
+	{"McpToolsToolsItemResultMembersMembersValueResultComponentList", readAs[McpToolsToolsItemResultMembersMembersValueResultComponentList], []signature{{kind: objectKind, required: []string{"required", "listOf"}, allowed: []string{"required", "listOf"}}}},
+	{"McpToolsToolsItemResultMembersMembersValueResultOwn", readAs[McpToolsToolsItemResultMembersMembersValueResultOwn], []signature{{kind: objectKind, required: []string{"required", "own"}, allowed: []string{"required", "own"}}}},
+}
+
+// McpToolsToolsItemResultMembersMembersValueResultComponent A whole
+// component.
+type McpToolsToolsItemResultMembersMembersValueResultComponent struct {
+	// Required Whether the tool requires it.
+	Required bool `json:"required"`
+	// Schema The component.
+	Schema string `json:"schema"`
+}
+
+func (McpToolsToolsItemResultMembersMembersValueResultComponent) memberOfMcpToolsToolsItemResultMembersMembersValue() {
+}
+
+// McpToolsToolsItemResultMembersMembersValueResultComponentList A list of a
+// component, or of a member of one.
+type McpToolsToolsItemResultMembersMembersValueResultComponentList struct {
+	// Required Whether the tool requires it.
+	Required bool `json:"required"`
+	// ListOf A list of a component, or of a member of one.
+	ListOf McpToolsToolsItemResultMembersMembersValueResultComponentListListOf `json:"listOf"`
+}
+
+func (McpToolsToolsItemResultMembersMembersValueResultComponentList) memberOfMcpToolsToolsItemResultMembersMembersValue() {
+}
+
+// McpToolsToolsItemResultMembersMembersValueResultComponentListListOf A list
+// of a component, or of a member of one.
+type McpToolsToolsItemResultMembersMembersValueResultComponentListListOf struct {
+	union[McpToolsToolsItemResultMembersMembersValueResultComponentListListOfMember]
+}
+
+// McpToolsToolsItemResultMembersMembersValueResultComponentListListOfMember
+// is a member of
+// McpToolsToolsItemResultMembersMembersValueResultComponentListListOf:
+// McpToolsToolsItemResultMembersMembersValueResultComponentListListOfText,
+// McpToolsToolsItemResultMembersMembersValueResultComponentListListOfListOfMember.
+type McpToolsToolsItemResultMembersMembersValueResultComponentListListOfMember interface {
+	memberOfMcpToolsToolsItemResultMembersMembersValueResultComponentListListOf()
+}
+
+// Member is the member this value is: the one whose schema admits it.
+func (u McpToolsToolsItemResultMembersMembersValueResultComponentListListOf) Member() (any, error) {
+	return u.member("McpToolsToolsItemResultMembersMembersValueResultComponentListListOf", mcpToolsToolsItemResultMembersMembersValueResultComponentListListOfMembers)
+}
+
+// mcpToolsToolsItemResultMembersMembersValueResultComponentListListOfMembers
+// is what each member of
+// McpToolsToolsItemResultMembersMembersValueResultComponentListListOf admits,
+// and how a value of it is read.
+var mcpToolsToolsItemResultMembersMembersValueResultComponentListListOfMembers = []unionMember{
+	{"McpToolsToolsItemResultMembersMembersValueResultComponentListListOfText", readAs[McpToolsToolsItemResultMembersMembersValueResultComponentListListOfText], []signature{{kind: textKind}}},
+	{"McpToolsToolsItemResultMembersMembersValueResultComponentListListOfListOfMember", readAs[McpToolsToolsItemResultMembersMembersValueResultComponentListListOfListOfMember], []signature{{kind: objectKind, required: []string{"from", "member"}, allowed: []string{"from", "member"}}}},
+}
+
+// McpToolsToolsItemResultMembersMembersValueResultComponentListListOfListOfMember
+// A member of a component.
+type McpToolsToolsItemResultMembersMembersValueResultComponentListListOfListOfMember struct {
+	// From The component.
+	From string `json:"from"`
+	// Member A property of the component, by its name.
+	Member string `json:"member"`
+}
+
+func (McpToolsToolsItemResultMembersMembersValueResultComponentListListOfListOfMember) memberOfMcpToolsToolsItemResultMembersMembersValueResultComponentListListOf() {
+}
+
+// McpToolsToolsItemResultMembersMembersValueResultComponentListListOfText is
+// a McpToolsToolsItemResultMembersMembersValueResultComponentListListOf that
+// is text.
+type McpToolsToolsItemResultMembersMembersValueResultComponentListListOfText string
+
+func (McpToolsToolsItemResultMembersMembersValueResultComponentListListOfText) memberOfMcpToolsToolsItemResultMembersMembersValueResultComponentListListOf() {
+}
+
+// McpToolsToolsItemResultMembersMembersValueResultMember A member of a
+// component.
+type McpToolsToolsItemResultMembersMembersValueResultMember struct {
+	// From The component.
+	From string `json:"from"`
+	// Member A property of the component, by its name.
+	Member string `json:"member"`
+	// Required Whether the tool requires it.
+	Required bool `json:"required"`
+}
+
+func (McpToolsToolsItemResultMembersMembersValueResultMember) memberOfMcpToolsToolsItemResultMembersMembersValue() {
+}
+
+// McpToolsToolsItemResultMembersMembersValueResultOwn A member of the tool's
+// own.
+type McpToolsToolsItemResultMembersMembersValueResultOwn struct {
+	// Required Whether the tool requires it.
+	Required bool `json:"required"`
+	// Own The MCP layer's own schema, not the spec's.
+	Own any `json:"own"`
+}
+
+func (McpToolsToolsItemResultMembersMembersValueResultOwn) memberOfMcpToolsToolsItemResultMembersMembersValue() {
+}
+
+// McpToolsToolsItemResultWhole A whole component.
+type McpToolsToolsItemResultWhole struct {
+	// Component The component.
+	Component string `json:"component"`
+}
+
+func (McpToolsToolsItemResultWhole) memberOfMcpToolsToolsItemResult() {}
+
 type MediaTokenRequest struct {
 	// ResourceId The resource ID to generate a media token for
 	ResourceId ResourceId `json:"resourceId"`

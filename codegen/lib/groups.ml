@@ -52,6 +52,7 @@ let writers =
     { name = "case-data"; files = Case_data.files };
     { name = "service-texts"; files = Service_texts.files };
     { name = "schema-texts"; files = Schema_texts.files };
+    { name = "mcp-tools"; files = Mcp.files };
   ]
 
 let sdk =

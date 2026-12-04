@@ -4398,6 +4398,26 @@ export interface components {
       /** The scored candidates, best first. */
       response: components['schemas']['ScoredResource'][];
     };
+    /**
+     * mcp/tools.json: the tools `xynolog mcp` serves, each with the client
+     * methods it calls and its arguments and result by where the spec states
+     * them, and every client method no tool calls.
+     */
+    McpTools: {
+      /** The rule the table states, in prose. */
+      $comment: string;
+      /**
+       * The argument added to every tool that calls a client method: which
+       * knowledge base the call is for.
+       */
+      kb: unknown;
+      /** Each tool, in the order tools/list gives them. */
+      tools: McpToolsToolsItem[];
+      /**
+       * Every client method no tool calls, by <namespace>.<method>, with why.
+       */
+      leftOut: { [key: string]: string };
+    };
     MediaTokenRequest: {
       /** The resource ID to generate a media token for */
       resourceId: components['schemas']['ResourceId'];
@@ -10747,6 +10767,13 @@ export type MatchSearchRequest = components['schemas']['MatchSearchRequest'];
 /** Search results payload emitted on match:search-results SSE channel. */
 export type MatchSearchResult = components['schemas']['MatchSearchResult'];
 
+/**
+ * mcp/tools.json: the tools `xynolog mcp` serves, each with the client methods
+ * it calls and its arguments and result by where the spec states them, and
+ * every client method no tool calls.
+ */
+export type McpTools = components['schemas']['McpTools'];
+
 export type MediaTokenRequest = components['schemas']['MediaTokenRequest'];
 
 export type MediaTokenResponse = components['schemas']['MediaTokenResponse'];
@@ -15784,6 +15811,159 @@ export type MatchResourcesResponseMatchKind = 'lexical' | 'semantic';
 export type MatchSearchFailedValue = {
   /** The reference the search was asked for. */
   referenceId: components['schemas']['AnnotationId'];
+};
+
+export type McpToolsToolsItem = {
+  /** The tool's name, as tools/list gives it. */
+  name: string;
+  /** The tool's title, and its annotations' title. */
+  title: string;
+  /** What the tool does, for a model. */
+  description: string;
+  /** The client methods the tool calls. A tool that calls none takes no kb. */
+  calls: string[];
+  /** The tool changes nothing: its readOnlyHint. Absent, it may. */
+  readOnly?: true;
+  /**
+   * The tool may destroy what it changes: its destructiveHint. Absent, it does
+   * not.
+   */
+  destructive?: true;
+  /** The tool's arguments, besides kb. */
+  arguments: McpToolsToolsItemArgumentsItem[];
+  /** The tool's structured result. A tool with none answers in text alone. */
+  result?: McpToolsToolsItemResult;
+};
+
+export type McpToolsToolsItemArgumentsItem =
+  | McpToolsToolsItemArgumentsItemMember
+  | McpToolsToolsItemArgumentsItemComponent
+  | McpToolsToolsItemArgumentsItemComponentList
+  | McpToolsToolsItemArgumentsItemOwn;
+
+/**
+ * A member of a component, required when the component requires it, unless
+ * optional says why the tool leaves it out.
+ */
+export type McpToolsToolsItemArgumentsItemMember = {
+  /** The component. */
+  from: string;
+  /** A property of the component, by its name. */
+  member: string;
+  /** Why the tool leaves out a member the component requires. */
+  optional?: string;
+};
+
+/** A whole component, by the argument's own name. */
+export type McpToolsToolsItemArgumentsItemComponent = {
+  /** The argument's name. */
+  name: string;
+  /** Whether the tool requires it. */
+  required: boolean;
+  /** The component. */
+  schema: string;
+};
+
+/** A list of a component, or of a member of one, by the argument's own name. */
+export type McpToolsToolsItemArgumentsItemComponentList = {
+  /** The argument's name. */
+  name: string;
+  /** Whether the tool requires it. */
+  required: boolean;
+  /** A list of a component, or of a member of one. */
+  listOf: McpToolsToolsItemArgumentsItemComponentListListOf;
+};
+
+/** A list of a component, or of a member of one. */
+export type McpToolsToolsItemArgumentsItemComponentListListOf =
+  string | McpToolsToolsItemArgumentsItemComponentListListOfListOfMember;
+
+/** A member of a component. */
+export type McpToolsToolsItemArgumentsItemComponentListListOfListOfMember = {
+  /** The component. */
+  from: string;
+  /** A property of the component, by its name. */
+  member: string;
+};
+
+/** An argument of the tool's own, by its name. */
+export type McpToolsToolsItemArgumentsItemOwn = {
+  /** The argument's name. */
+  name: string;
+  /** Whether the tool requires it. */
+  required: boolean;
+  /** The MCP layer's own schema, not the spec's. */
+  own: unknown;
+};
+
+/** The tool's structured result. A tool with none answers in text alone. */
+export type McpToolsToolsItemResult =
+  McpToolsToolsItemResultWhole | McpToolsToolsItemResultMembers;
+
+/** A whole component. */
+export type McpToolsToolsItemResultWhole = {
+  /** The component. */
+  component: string;
+};
+
+/** An object of members, by name. */
+export type McpToolsToolsItemResultMembers = {
+  /** Each member, by its name. */
+  members: { [key: string]: McpToolsToolsItemResultMembersMembersValue };
+};
+
+export type McpToolsToolsItemResultMembersMembersValue =
+  | McpToolsToolsItemResultMembersMembersValueResultMember
+  | McpToolsToolsItemResultMembersMembersValueResultComponent
+  | McpToolsToolsItemResultMembersMembersValueResultComponentList
+  | McpToolsToolsItemResultMembersMembersValueResultOwn;
+
+/** A member of a component. */
+export type McpToolsToolsItemResultMembersMembersValueResultMember = {
+  /** The component. */
+  from: string;
+  /** A property of the component, by its name. */
+  member: string;
+  /** Whether the tool requires it. */
+  required: boolean;
+};
+
+/** A whole component. */
+export type McpToolsToolsItemResultMembersMembersValueResultComponent = {
+  /** Whether the tool requires it. */
+  required: boolean;
+  /** The component. */
+  schema: string;
+};
+
+/** A list of a component, or of a member of one. */
+export type McpToolsToolsItemResultMembersMembersValueResultComponentList = {
+  /** Whether the tool requires it. */
+  required: boolean;
+  /** A list of a component, or of a member of one. */
+  listOf: McpToolsToolsItemResultMembersMembersValueResultComponentListListOf;
+};
+
+/** A list of a component, or of a member of one. */
+export type McpToolsToolsItemResultMembersMembersValueResultComponentListListOf =
+  | string
+  | McpToolsToolsItemResultMembersMembersValueResultComponentListListOfListOfMember;
+
+/** A member of a component. */
+export type McpToolsToolsItemResultMembersMembersValueResultComponentListListOfListOfMember =
+  {
+    /** The component. */
+    from: string;
+    /** A property of the component, by its name. */
+    member: string;
+  };
+
+/** A member of the tool's own. */
+export type McpToolsToolsItemResultMembersMembersValueResultOwn = {
+  /** Whether the tool requires it. */
+  required: boolean;
+  /** The MCP layer's own schema, not the spec's. */
+  own: unknown;
 };
 
 export type MediaTypesRegistryMediaTypesItem = {

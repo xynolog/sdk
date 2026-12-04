@@ -23,7 +23,7 @@ public sealed class UnionTests
         Assert.True(unions.Length > 10, unions.Length + " unions");
         foreach (var union in unions)
         {
-            var members = AtItsBounds(union).GetField("Members", BindingFlags.NonPublic | BindingFlags.Static)?.GetValue(null) as Signature[][];
+            var members = AtItsBounds(union).GetField("Signatures", BindingFlags.NonPublic | BindingFlags.Static)?.GetValue(null) as Signature[][];
             Assert.NotNull(members);
             Assert.Equal(union.GetNestedTypes().Count(type => Definition(type.BaseType) == union), members.Length);
             Assert.All(members, signatures => Assert.NotEmpty(signatures));
@@ -68,7 +68,7 @@ public sealed class UnionTests
     [Fact]
     public void AValueNoMemberNamesIsNoneOfThem()
     {
-        Assert.Null(Signature.Member(Json("\"text\""), AnchoredTextAnswer.Members));
+        Assert.Null(Signature.Member(Json("\"text\""), AnchoredTextAnswer.Signatures));
         Assert.Equal(
             "a JobStoredProgress where it is malformed",
             Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<JobStoredProgress>("\"text\"")).Message);

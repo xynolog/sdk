@@ -50,7 +50,7 @@ internal sealed record Fixed(string Property, Literal[] Values);
 
 /// <summary>
 /// What a member of a union admits, as its schema states it: what tells it from the union's other members.
-/// Each generated union states its members' (<c>Members</c>), and is read as the one member that admits a value.
+/// Each generated union states its members' (<c>Signatures</c>), and is read as the one member that admits a value.
 /// </summary>
 /// <param name="Kind">The kind of JSON value it admits.</param>
 /// <param name="Required">The members an object must carry.</param>

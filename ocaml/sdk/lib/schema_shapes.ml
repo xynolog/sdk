@@ -13107,12 +13107,865 @@ let shape_348 () =
   {
     any with
     kinds = Some [ Object ];
+    required = [ "$comment"; "kb"; "tools"; "leftOut" ];
+    members =
+      [
+        ( "$comment",
+          {
+            any with
+            kinds = Some [ String ];
+            pattern =
+              Some
+                [
+                  Step ([ (0, 1114111) ], 0, None);
+                  Step
+                    ( [
+                        (0, 8);
+                        (14, 31);
+                        (33, 159);
+                        (161, 5759);
+                        (5761, 8191);
+                        (8203, 8231);
+                        (8234, 8238);
+                        (8240, 8286);
+                        (8288, 12287);
+                        (12289, 65278);
+                        (65280, 1114111);
+                      ],
+                      1,
+                      Some 1 );
+                  Step ([ (0, 1114111) ], 0, None);
+                ];
+          } );
+        ( "leftOut",
+          {
+            any with
+            kinds = Some [ Object ];
+            values =
+              Some
+                {
+                  any with
+                  kinds = Some [ String ];
+                  pattern =
+                    Some
+                      [
+                        Step ([ (0, 1114111) ], 0, None);
+                        Step
+                          ( [
+                              (0, 8);
+                              (14, 31);
+                              (33, 159);
+                              (161, 5759);
+                              (5761, 8191);
+                              (8203, 8231);
+                              (8234, 8238);
+                              (8240, 8286);
+                              (8288, 12287);
+                              (12289, 65278);
+                              (65280, 1114111);
+                            ],
+                            1,
+                            Some 1 );
+                        Step ([ (0, 1114111) ], 0, None);
+                      ];
+                };
+            names =
+              Some
+                {
+                  any with
+                  kinds = Some [ String ];
+                  pattern =
+                    Some
+                      [
+                        Step ([ (97, 122) ], 1, Some 1);
+                        Step ([ (65, 90); (97, 122) ], 0, None);
+                        Step ([ (46, 46) ], 1, Some 1);
+                        Step ([ (97, 122) ], 1, Some 1);
+                        Step ([ (65, 90); (97, 122) ], 0, None);
+                      ];
+                };
+          } );
+        ( "tools",
+          {
+            any with
+            kinds = Some [ Array ];
+            min_items = Some 1;
+            items =
+              Some
+                {
+                  any with
+                  kinds = Some [ Object ];
+                  required =
+                    [ "name"; "title"; "description"; "calls"; "arguments" ];
+                  members =
+                    [
+                      ( "arguments",
+                        {
+                          any with
+                          kinds = Some [ Array ];
+                          items =
+                            Some
+                              {
+                                any with
+                                kinds = Some [ Object ];
+                                variants =
+                                  [
+                                    {
+                                      any with
+                                      kinds = Some [ Object ];
+                                      required = [ "from"; "member" ];
+                                      members =
+                                        [
+                                          ( "from",
+                                            {
+                                              any with
+                                              kinds = Some [ String ];
+                                              pattern =
+                                                Some
+                                                  [
+                                                    Step
+                                                      ([ (65, 90) ], 1, Some 1);
+                                                    Step
+                                                      ( [
+                                                          (48, 57);
+                                                          (65, 90);
+                                                          (97, 122);
+                                                        ],
+                                                        0,
+                                                        None );
+                                                  ];
+                                            } );
+                                          ( "member",
+                                            {
+                                              any with
+                                              kinds = Some [ String ];
+                                              pattern =
+                                                Some
+                                                  [
+                                                    Step
+                                                      ( [
+                                                          (36, 36);
+                                                          (64, 90);
+                                                          (97, 122);
+                                                        ],
+                                                        1,
+                                                        Some 1 );
+                                                    Step
+                                                      ( [
+                                                          (48, 57);
+                                                          (65, 90);
+                                                          (97, 122);
+                                                        ],
+                                                        0,
+                                                        None );
+                                                  ];
+                                            } );
+                                          ( "optional",
+                                            {
+                                              any with
+                                              kinds = Some [ String ];
+                                              pattern =
+                                                Some
+                                                  [
+                                                    Step
+                                                      ([ (0, 1114111) ], 0, None);
+                                                    Step
+                                                      ( [
+                                                          (0, 8);
+                                                          (14, 31);
+                                                          (33, 159);
+                                                          (161, 5759);
+                                                          (5761, 8191);
+                                                          (8203, 8231);
+                                                          (8234, 8238);
+                                                          (8240, 8286);
+                                                          (8288, 12287);
+                                                          (12289, 65278);
+                                                          (65280, 1114111);
+                                                        ],
+                                                        1,
+                                                        Some 1 );
+                                                    Step
+                                                      ([ (0, 1114111) ], 0, None);
+                                                  ];
+                                            } );
+                                        ];
+                                      closed =
+                                        Some [ "from"; "member"; "optional" ];
+                                    };
+                                    {
+                                      any with
+                                      kinds = Some [ Object ];
+                                      required =
+                                        [ "name"; "required"; "schema" ];
+                                      members =
+                                        [
+                                          ( "name",
+                                            {
+                                              any with
+                                              kinds = Some [ String ];
+                                              pattern =
+                                                Some
+                                                  [
+                                                    Step
+                                                      ([ (97, 122) ], 1, Some 1);
+                                                    Step
+                                                      ( [ (65, 90); (97, 122) ],
+                                                        0,
+                                                        None );
+                                                  ];
+                                            } );
+                                          ( "required",
+                                            {
+                                              any with
+                                              kinds = Some [ Boolean ];
+                                            } );
+                                          ( "schema",
+                                            {
+                                              any with
+                                              kinds = Some [ String ];
+                                              pattern =
+                                                Some
+                                                  [
+                                                    Step
+                                                      ([ (65, 90) ], 1, Some 1);
+                                                    Step
+                                                      ( [
+                                                          (48, 57);
+                                                          (65, 90);
+                                                          (97, 122);
+                                                        ],
+                                                        0,
+                                                        None );
+                                                  ];
+                                            } );
+                                        ];
+                                      closed =
+                                        Some [ "name"; "required"; "schema" ];
+                                    };
+                                    {
+                                      any with
+                                      kinds = Some [ Object ];
+                                      required =
+                                        [ "name"; "required"; "listOf" ];
+                                      members =
+                                        [
+                                          ( "listOf",
+                                            {
+                                              any with
+                                              kinds = Some [ Object; String ];
+                                              variants =
+                                                [
+                                                  {
+                                                    any with
+                                                    kinds = Some [ String ];
+                                                  };
+                                                  {
+                                                    any with
+                                                    kinds = Some [ Object ];
+                                                    required =
+                                                      [ "from"; "member" ];
+                                                    members =
+                                                      [
+                                                        ( "from",
+                                                          {
+                                                            any with
+                                                            kinds =
+                                                              Some [ String ];
+                                                            pattern =
+                                                              Some
+                                                                [
+                                                                  Step
+                                                                    ( [
+                                                                        (65, 90);
+                                                                      ],
+                                                                      1,
+                                                                      Some 1 );
+                                                                  Step
+                                                                    ( [
+                                                                        (48, 57);
+                                                                        (65, 90);
+                                                                        (97, 122);
+                                                                      ],
+                                                                      0,
+                                                                      None );
+                                                                ];
+                                                          } );
+                                                        ( "member",
+                                                          {
+                                                            any with
+                                                            kinds =
+                                                              Some [ String ];
+                                                            pattern =
+                                                              Some
+                                                                [
+                                                                  Step
+                                                                    ( [
+                                                                        (36, 36);
+                                                                        (64, 90);
+                                                                        (97, 122);
+                                                                      ],
+                                                                      1,
+                                                                      Some 1 );
+                                                                  Step
+                                                                    ( [
+                                                                        (48, 57);
+                                                                        (65, 90);
+                                                                        (97, 122);
+                                                                      ],
+                                                                      0,
+                                                                      None );
+                                                                ];
+                                                          } );
+                                                      ];
+                                                    closed =
+                                                      Some [ "from"; "member" ];
+                                                  };
+                                                ];
+                                            } );
+                                          ( "name",
+                                            {
+                                              any with
+                                              kinds = Some [ String ];
+                                              pattern =
+                                                Some
+                                                  [
+                                                    Step
+                                                      ([ (97, 122) ], 1, Some 1);
+                                                    Step
+                                                      ( [ (65, 90); (97, 122) ],
+                                                        0,
+                                                        None );
+                                                  ];
+                                            } );
+                                          ( "required",
+                                            {
+                                              any with
+                                              kinds = Some [ Boolean ];
+                                            } );
+                                        ];
+                                      closed =
+                                        Some [ "listOf"; "name"; "required" ];
+                                    };
+                                    {
+                                      any with
+                                      kinds = Some [ Object ];
+                                      required = [ "name"; "required"; "own" ];
+                                      members =
+                                        [
+                                          ( "name",
+                                            {
+                                              any with
+                                              kinds = Some [ String ];
+                                              pattern =
+                                                Some
+                                                  [
+                                                    Step
+                                                      ([ (97, 122) ], 1, Some 1);
+                                                    Step
+                                                      ( [ (65, 90); (97, 122) ],
+                                                        0,
+                                                        None );
+                                                  ];
+                                            } );
+                                          ( "required",
+                                            {
+                                              any with
+                                              kinds = Some [ Boolean ];
+                                            } );
+                                        ];
+                                      closed =
+                                        Some [ "name"; "own"; "required" ];
+                                    };
+                                  ];
+                              };
+                        } );
+                      ( "calls",
+                        {
+                          any with
+                          kinds = Some [ Array ];
+                          items =
+                            Some
+                              {
+                                any with
+                                kinds = Some [ String ];
+                                pattern =
+                                  Some
+                                    [
+                                      Step ([ (97, 122) ], 1, Some 1);
+                                      Step ([ (65, 90); (97, 122) ], 0, None);
+                                      Step ([ (46, 46) ], 1, Some 1);
+                                      Step ([ (97, 122) ], 1, Some 1);
+                                      Step ([ (65, 90); (97, 122) ], 0, None);
+                                    ];
+                              };
+                        } );
+                      ( "description",
+                        {
+                          any with
+                          kinds = Some [ String ];
+                          pattern =
+                            Some
+                              [
+                                Step ([ (0, 1114111) ], 0, None);
+                                Step
+                                  ( [
+                                      (0, 8);
+                                      (14, 31);
+                                      (33, 159);
+                                      (161, 5759);
+                                      (5761, 8191);
+                                      (8203, 8231);
+                                      (8234, 8238);
+                                      (8240, 8286);
+                                      (8288, 12287);
+                                      (12289, 65278);
+                                      (65280, 1114111);
+                                    ],
+                                    1,
+                                    Some 1 );
+                                Step ([ (0, 1114111) ], 0, None);
+                              ];
+                        } );
+                      ( "destructive",
+                        {
+                          any with
+                          kinds = Some [ Boolean ];
+                          enum = Some [ `Bool true ];
+                        } );
+                      ( "name",
+                        {
+                          any with
+                          kinds = Some [ String ];
+                          pattern =
+                            Some
+                              [
+                                Step ([ (97, 122) ], 1, Some 1);
+                                Step ([ (95, 95); (97, 122) ], 0, None);
+                                Step ([ (97, 122) ], 1, Some 1);
+                              ];
+                        } );
+                      ( "readOnly",
+                        {
+                          any with
+                          kinds = Some [ Boolean ];
+                          enum = Some [ `Bool true ];
+                        } );
+                      ( "result",
+                        {
+                          any with
+                          kinds = Some [ Object ];
+                          variants =
+                            [
+                              {
+                                any with
+                                kinds = Some [ Object ];
+                                required = [ "component" ];
+                                members =
+                                  [
+                                    ( "component",
+                                      {
+                                        any with
+                                        kinds = Some [ String ];
+                                        pattern =
+                                          Some
+                                            [
+                                              Step ([ (65, 90) ], 1, Some 1);
+                                              Step
+                                                ( [
+                                                    (48, 57); (65, 90); (97, 122);
+                                                  ],
+                                                  0,
+                                                  None );
+                                            ];
+                                      } );
+                                  ];
+                                closed = Some [ "component" ];
+                              };
+                              {
+                                any with
+                                kinds = Some [ Object ];
+                                required = [ "members" ];
+                                members =
+                                  [
+                                    ( "members",
+                                      {
+                                        any with
+                                        kinds = Some [ Object ];
+                                        values =
+                                          Some
+                                            {
+                                              any with
+                                              kinds = Some [ Object ];
+                                              variants =
+                                                [
+                                                  {
+                                                    any with
+                                                    kinds = Some [ Object ];
+                                                    required =
+                                                      [
+                                                        "from";
+                                                        "member";
+                                                        "required";
+                                                      ];
+                                                    members =
+                                                      [
+                                                        ( "from",
+                                                          {
+                                                            any with
+                                                            kinds =
+                                                              Some [ String ];
+                                                            pattern =
+                                                              Some
+                                                                [
+                                                                  Step
+                                                                    ( [
+                                                                        (65, 90);
+                                                                      ],
+                                                                      1,
+                                                                      Some 1 );
+                                                                  Step
+                                                                    ( [
+                                                                        (48, 57);
+                                                                        (65, 90);
+                                                                        (97, 122);
+                                                                      ],
+                                                                      0,
+                                                                      None );
+                                                                ];
+                                                          } );
+                                                        ( "member",
+                                                          {
+                                                            any with
+                                                            kinds =
+                                                              Some [ String ];
+                                                            pattern =
+                                                              Some
+                                                                [
+                                                                  Step
+                                                                    ( [
+                                                                        (36, 36);
+                                                                        (64, 90);
+                                                                        (97, 122);
+                                                                      ],
+                                                                      1,
+                                                                      Some 1 );
+                                                                  Step
+                                                                    ( [
+                                                                        (48, 57);
+                                                                        (65, 90);
+                                                                        (97, 122);
+                                                                      ],
+                                                                      0,
+                                                                      None );
+                                                                ];
+                                                          } );
+                                                        ( "required",
+                                                          {
+                                                            any with
+                                                            kinds =
+                                                              Some [ Boolean ];
+                                                          } );
+                                                      ];
+                                                    closed =
+                                                      Some
+                                                        [
+                                                          "from";
+                                                          "member";
+                                                          "required";
+                                                        ];
+                                                  };
+                                                  {
+                                                    any with
+                                                    kinds = Some [ Object ];
+                                                    required =
+                                                      [ "required"; "schema" ];
+                                                    members =
+                                                      [
+                                                        ( "required",
+                                                          {
+                                                            any with
+                                                            kinds =
+                                                              Some [ Boolean ];
+                                                          } );
+                                                        ( "schema",
+                                                          {
+                                                            any with
+                                                            kinds =
+                                                              Some [ String ];
+                                                            pattern =
+                                                              Some
+                                                                [
+                                                                  Step
+                                                                    ( [
+                                                                        (65, 90);
+                                                                      ],
+                                                                      1,
+                                                                      Some 1 );
+                                                                  Step
+                                                                    ( [
+                                                                        (48, 57);
+                                                                        (65, 90);
+                                                                        (97, 122);
+                                                                      ],
+                                                                      0,
+                                                                      None );
+                                                                ];
+                                                          } );
+                                                      ];
+                                                    closed =
+                                                      Some
+                                                        [ "required"; "schema" ];
+                                                  };
+                                                  {
+                                                    any with
+                                                    kinds = Some [ Object ];
+                                                    required =
+                                                      [ "required"; "listOf" ];
+                                                    members =
+                                                      [
+                                                        ( "listOf",
+                                                          {
+                                                            any with
+                                                            kinds =
+                                                              Some
+                                                                [
+                                                                  Object; String;
+                                                                ];
+                                                            variants =
+                                                              [
+                                                                {
+                                                                  any with
+                                                                  kinds =
+                                                                    Some
+                                                                      [ String ];
+                                                                };
+                                                                {
+                                                                  any with
+                                                                  kinds =
+                                                                    Some
+                                                                      [ Object ];
+                                                                  required =
+                                                                    [
+                                                                      "from";
+                                                                      "member";
+                                                                    ];
+                                                                  members =
+                                                                    [
+                                                                      ( "from",
+                                                                        {
+                                                                          any with
+                                                                          kinds =
+                                                                            Some
+                                                                              [
+                                                                                String;
+                                                                              ];
+                                                                          pattern =
+                                                                            Some
+                                                                              [
+                                                                                Step
+                                                                                ( 
+                                                                                [
+                                                                                ( 
+                                                                                65,
+                                                                                90
+                                                                                );
+                                                                                ],
+                                                                                1,
+                                                                                Some
+                                                                                1
+                                                                                );
+                                                                                Step
+                                                                                ( 
+                                                                                [
+                                                                                ( 
+                                                                                48,
+                                                                                57
+                                                                                );
+                                                                                ( 
+                                                                                65,
+                                                                                90
+                                                                                );
+                                                                                ( 
+                                                                                97,
+                                                                                122
+                                                                                );
+                                                                                ],
+                                                                                0,
+                                                                                None
+                                                                                );
+                                                                              ];
+                                                                        } );
+                                                                      ( "member",
+                                                                        {
+                                                                          any with
+                                                                          kinds =
+                                                                            Some
+                                                                              [
+                                                                                String;
+                                                                              ];
+                                                                          pattern =
+                                                                            Some
+                                                                              [
+                                                                                Step
+                                                                                ( 
+                                                                                [
+                                                                                ( 
+                                                                                36,
+                                                                                36
+                                                                                );
+                                                                                ( 
+                                                                                64,
+                                                                                90
+                                                                                );
+                                                                                ( 
+                                                                                97,
+                                                                                122
+                                                                                );
+                                                                                ],
+                                                                                1,
+                                                                                Some
+                                                                                1
+                                                                                );
+                                                                                Step
+                                                                                ( 
+                                                                                [
+                                                                                ( 
+                                                                                48,
+                                                                                57
+                                                                                );
+                                                                                ( 
+                                                                                65,
+                                                                                90
+                                                                                );
+                                                                                ( 
+                                                                                97,
+                                                                                122
+                                                                                );
+                                                                                ],
+                                                                                0,
+                                                                                None
+                                                                                );
+                                                                              ];
+                                                                        } );
+                                                                    ];
+                                                                  closed =
+                                                                    Some
+                                                                      [
+                                                                        "from";
+                                                                        "member";
+                                                                      ];
+                                                                };
+                                                              ];
+                                                          } );
+                                                        ( "required",
+                                                          {
+                                                            any with
+                                                            kinds =
+                                                              Some [ Boolean ];
+                                                          } );
+                                                      ];
+                                                    closed =
+                                                      Some
+                                                        [ "listOf"; "required" ];
+                                                  };
+                                                  {
+                                                    any with
+                                                    kinds = Some [ Object ];
+                                                    required =
+                                                      [ "required"; "own" ];
+                                                    members =
+                                                      [
+                                                        ( "required",
+                                                          {
+                                                            any with
+                                                            kinds =
+                                                              Some [ Boolean ];
+                                                          } );
+                                                      ];
+                                                    closed =
+                                                      Some [ "own"; "required" ];
+                                                  };
+                                                ];
+                                            };
+                                        names =
+                                          Some
+                                            {
+                                              any with
+                                              kinds = Some [ String ];
+                                              pattern =
+                                                Some
+                                                  [
+                                                    Step
+                                                      ([ (97, 122) ], 1, Some 1);
+                                                    Step
+                                                      ( [ (65, 90); (97, 122) ],
+                                                        0,
+                                                        None );
+                                                  ];
+                                            };
+                                      } );
+                                  ];
+                                closed = Some [ "members" ];
+                              };
+                            ];
+                        } );
+                      ( "title",
+                        {
+                          any with
+                          kinds = Some [ String ];
+                          pattern =
+                            Some
+                              [
+                                Step ([ (0, 1114111) ], 0, None);
+                                Step
+                                  ( [
+                                      (0, 8);
+                                      (14, 31);
+                                      (33, 159);
+                                      (161, 5759);
+                                      (5761, 8191);
+                                      (8203, 8231);
+                                      (8234, 8238);
+                                      (8240, 8286);
+                                      (8288, 12287);
+                                      (12289, 65278);
+                                      (65280, 1114111);
+                                    ],
+                                    1,
+                                    Some 1 );
+                                Step ([ (0, 1114111) ], 0, None);
+                              ];
+                        } );
+                    ];
+                  closed =
+                    Some
+                      [
+                        "arguments";
+                        "calls";
+                        "description";
+                        "destructive";
+                        "name";
+                        "readOnly";
+                        "result";
+                        "title";
+                      ];
+                };
+          } );
+      ];
+    closed = Some [ "$comment"; "kb"; "leftOut"; "tools" ];
+  }
+
+let shape_349 () =
+  {
+    any with
+    kinds = Some [ Object ];
     required = [ "resourceId" ];
     members = [ ("resourceId", { any with reference = Some "ResourceId" }) ];
     held = Some [ "resourceId" ];
   }
 
-let shape_349 () =
+let shape_350 () =
   {
     any with
     kinds = Some [ Object ];
@@ -13121,7 +13974,7 @@ let shape_349 () =
     held = Some [ "token" ];
   }
 
-let shape_350 () =
+let shape_351 () =
   {
     any with
     kinds = Some [ Object ];
@@ -13411,23 +14264,6 @@ let shape_350 () =
         ];
   }
 
-let shape_351 () =
-  {
-    any with
-    kinds = Some [ Object ];
-    required = [ "type" ];
-    members =
-      [
-        ( "type",
-          {
-            any with
-            kinds = Some [ String ];
-            enum = Some [ `Stringlit "\"memory\"" ];
-          } );
-      ];
-    closed = Some [ "type" ];
-  }
-
 let shape_352 () =
   {
     any with
@@ -13446,6 +14282,23 @@ let shape_352 () =
   }
 
 let shape_353 () =
+  {
+    any with
+    kinds = Some [ Object ];
+    required = [ "type" ];
+    members =
+      [
+        ( "type",
+          {
+            any with
+            kinds = Some [ String ];
+            enum = Some [ `Stringlit "\"memory\"" ];
+          } );
+      ];
+    closed = Some [ "type" ];
+  }
+
+let shape_354 () =
   {
     any with
     kinds = Some [ Object ];
@@ -13508,7 +14361,7 @@ let shape_353 () =
     closed = Some [ "annotations"; "labels"; "name"; "namespace" ];
   }
 
-let shape_354 () =
+let shape_355 () =
   {
     any with
     kinds = Some [ String ];
@@ -13523,7 +14376,7 @@ let shape_354 () =
         ];
   }
 
-let shape_355 () =
+let shape_356 () =
   {
     any with
     kinds = Some [ Object ];
@@ -13545,7 +14398,7 @@ let shape_355 () =
     closed = Some [ "database"; "passwordEnv"; "type"; "uri"; "username" ];
   }
 
-let shape_356 () =
+let shape_357 () =
   {
     any with
     kinds = Some [ Object ];
@@ -13570,7 +14423,7 @@ let shape_356 () =
     closed = Some [ "endpoint"; "port"; "type" ];
   }
 
-let shape_357 () =
+let shape_358 () =
   {
     any with
     kinds = Some [ Object ];
@@ -13585,7 +14438,7 @@ let shape_357 () =
     held = Some [ "did"; "endpoint"; "label"; "lastRead" ];
   }
 
-let shape_358 () =
+let shape_359 () =
   {
     any with
     kinds = Some [ Object ];
@@ -13611,7 +14464,7 @@ let shape_358 () =
     held = Some [ "lowConfidenceWords"; "mean"; "totalWords" ];
   }
 
-let shape_359 () =
+let shape_360 () =
   {
     any with
     kinds = Some [ Object ];
@@ -13630,7 +14483,7 @@ let shape_359 () =
     closed = Some [ "baseUrl"; "model"; "type" ];
   }
 
-let shape_360 () =
+let shape_361 () =
   {
     any with
     kinds = Some [ Object; Array ];
@@ -13642,22 +14495,6 @@ let shape_360 () =
           kinds = Some [ Array ];
           min_items = Some 1;
           items = Some { any with reference = Some "Agent" };
-        };
-      ];
-  }
-
-let shape_361 () =
-  {
-    any with
-    kinds = Some [ Array; String ];
-    variants =
-      [
-        { any with kinds = Some [ String ] };
-        {
-          any with
-          kinds = Some [ Array ];
-          min_items = Some 1;
-          items = Some { any with kinds = Some [ String ] };
         };
       ];
   }
@@ -13679,6 +14516,22 @@ let shape_362 () =
   }
 
 let shape_363 () =
+  {
+    any with
+    kinds = Some [ Array; String ];
+    variants =
+      [
+        { any with kinds = Some [ String ] };
+        {
+          any with
+          kinds = Some [ Array ];
+          min_items = Some 1;
+          items = Some { any with kinds = Some [ String ] };
+        };
+      ];
+  }
+
+let shape_364 () =
   {
     any with
     kinds = Some [ Object ];
@@ -13707,7 +14560,7 @@ let shape_363 () =
     held = Some [ "id"; "mediaType"; "name"; "openedAt"; "order"; "storageUri" ];
   }
 
-let shape_364 () =
+let shape_365 () =
   {
     any with
     kinds = Some [ String ];
@@ -13758,14 +14611,14 @@ let shape_364 () =
         ];
   }
 
-let shape_365 () =
+let shape_366 () =
   {
     any with
     kinds = Some [ String ];
     enum = Some [ `Stringlit "\"stdout\""; `Stringlit "\"stderr\"" ];
   }
 
-let shape_366 () =
+let shape_367 () =
   {
     any with
     kinds = Some [ String ];
@@ -13782,7 +14635,7 @@ let shape_366 () =
         ];
   }
 
-let shape_367 () =
+let shape_368 () =
   {
     any with
     kinds = Some [ Object ];
@@ -13804,7 +14657,7 @@ let shape_367 () =
     closed = Some [ "height"; "page"; "width"; "x"; "y" ];
   }
 
-let shape_368 () =
+let shape_369 () =
   {
     any with
     kinds = Some [ Object ];
@@ -13840,7 +14693,7 @@ let shape_368 () =
     held = Some [ "end"; "height"; "page"; "start"; "width"; "x"; "y" ];
   }
 
-let shape_369 () =
+let shape_370 () =
   {
     any with
     kinds = Some [ Object ];
@@ -13853,7 +14706,7 @@ let shape_369 () =
     closed = Some [ "motivation"; "selector" ];
   }
 
-let shape_370 () =
+let shape_371 () =
   {
     any with
     kinds = Some [ Object ];
@@ -13899,7 +14752,7 @@ let shape_370 () =
         ];
   }
 
-let shape_371 () =
+let shape_372 () =
   {
     any with
     kinds = Some [ Object ];
@@ -13908,7 +14761,7 @@ let shape_371 () =
     closed = Some [ "detail" ];
   }
 
-let shape_372 () =
+let shape_373 () =
   {
     any with
     kinds = Some [ String ];
@@ -13923,7 +14776,7 @@ let shape_372 () =
         ];
   }
 
-let shape_373 () =
+let shape_374 () =
   {
     any with
     kinds = Some [ Object ];
@@ -13936,7 +14789,7 @@ let shape_373 () =
     held = Some [ "_userId"; "name" ];
   }
 
-let shape_374 () =
+let shape_375 () =
   {
     any with
     kinds = Some [ Object ];
@@ -13945,7 +14798,7 @@ let shape_374 () =
     held = Some [ "name" ];
   }
 
-let shape_375 () =
+let shape_376 () =
   {
     any with
     kinds = Some [ Object ];
@@ -14029,7 +14882,7 @@ let shape_375 () =
       Some [ "$comment"; "agentKind"; "kindClaim"; "roles"; "rolesClaim" ];
   }
 
-let shape_376 () =
+let shape_377 () =
   {
     any with
     kinds = Some [ Object ];
@@ -14042,7 +14895,7 @@ let shape_376 () =
     closed = Some [ "name"; "since" ];
   }
 
-let shape_377 () =
+let shape_378 () =
   {
     any with
     kinds = Some [ Object ];
@@ -14059,7 +14912,7 @@ let shape_377 () =
     closed = Some [ "profiles" ];
   }
 
-let shape_378 () =
+let shape_379 () =
   {
     any with
     kinds = Some [ Object ];
@@ -14091,7 +14944,7 @@ let shape_378 () =
     closed = Some [ "kind"; "requestId"; "text" ];
   }
 
-let shape_379 () =
+let shape_380 () =
   {
     any with
     kinds = Some [ Object ];
@@ -14162,7 +15015,7 @@ let shape_379 () =
     closed = Some [ "git"; "project"; "site" ];
   }
 
-let shape_380 () =
+let shape_381 () =
   {
     any with
     kinds = Some [ Object ];
@@ -14201,7 +15054,7 @@ let shape_380 () =
         ];
   }
 
-let shape_381 () =
+let shape_382 () =
   {
     any with
     kinds = Some [ Object ];
@@ -14213,7 +15066,7 @@ let shape_381 () =
     closed = Some [ "apiKey"; "baseURL" ];
   }
 
-let shape_382 () =
+let shape_383 () =
   {
     any with
     kinds = Some [ Object ];
@@ -14239,7 +15092,7 @@ let shape_382 () =
     closed = Some [ "host"; "port"; "tokenEnv"; "type" ];
   }
 
-let shape_383 () =
+let shape_384 () =
   {
     any with
     kinds = Some [ Object ];
@@ -14253,7 +15106,7 @@ let shape_383 () =
     closed = Some [ "exact"; "prefix"; "suffix" ];
   }
 
-let shape_384 () =
+let shape_385 () =
   {
     any with
     kinds = Some [ Object ];
@@ -14413,7 +15266,7 @@ let shape_384 () =
           ] );
   }
 
-let shape_385 () =
+let shape_386 () =
   {
     any with
     kinds = Some [ String ];
@@ -14430,7 +15283,7 @@ let shape_385 () =
         ];
   }
 
-let shape_386 () =
+let shape_387 () =
   {
     any with
     kinds = Some [ Object ];
@@ -14494,7 +15347,7 @@ let shape_386 () =
       ];
   }
 
-let shape_387 () =
+let shape_388 () =
   {
     any with
     kinds = Some [ Object ];
@@ -14504,7 +15357,7 @@ let shape_387 () =
     held = Some [ "representation" ];
   }
 
-let shape_388 () =
+let shape_389 () =
   {
     any with
     kinds = Some [ Object ];
@@ -14534,7 +15387,7 @@ let shape_388 () =
       ];
   }
 
-let shape_389 () =
+let shape_390 () =
   {
     any with
     kinds = Some [ Object ];
@@ -14543,7 +15396,7 @@ let shape_389 () =
     held = Some [ "checksum" ];
   }
 
-let shape_390 () =
+let shape_391 () =
   {
     any with
     kinds = Some [ String ];
@@ -14570,7 +15423,7 @@ let shape_390 () =
         ];
   }
 
-let shape_391 () =
+let shape_392 () =
   {
     any with
     kinds = Some [ String; Integer ];
@@ -14578,7 +15431,7 @@ let shape_391 () =
     maximum = Some "9007199254740991";
   }
 
-let shape_392 () =
+let shape_393 () =
   {
     any with
     kinds = Some [ Object ];
@@ -14604,7 +15457,7 @@ let shape_392 () =
     closed = Some [ "annotations"; "resourceId"; "updatedAt"; "version" ];
   }
 
-let shape_393 () =
+let shape_394 () =
   {
     any with
     kinds = Some [ Object ];
@@ -14612,7 +15465,7 @@ let shape_393 () =
     held = Some [ "reason" ];
   }
 
-let shape_394 () =
+let shape_395 () =
   {
     any with
     kinds = Some [ Object ];
@@ -14657,7 +15510,7 @@ let shape_394 () =
         ];
   }
 
-let shape_395 () =
+let shape_396 () =
   {
     any with
     kinds = Some [ Object ];
@@ -14721,7 +15574,7 @@ let shape_395 () =
         ];
   }
 
-let shape_396 () =
+let shape_397 () =
   {
     any with
     kinds = Some [ Object ];
@@ -14856,7 +15709,7 @@ let shape_396 () =
       ];
   }
 
-let shape_397 () =
+let shape_398 () =
   {
     any with
     kinds = Some [ Object ];
@@ -14869,7 +15722,7 @@ let shape_397 () =
     held = Some [ "message"; "resourceId" ];
   }
 
-let shape_398 () =
+let shape_399 () =
   {
     any with
     kinds = Some [ String ];
@@ -14881,7 +15734,7 @@ let shape_398 () =
         ];
   }
 
-let shape_399 () =
+let shape_400 () =
   {
     any with
     kinds = Some [ Object ];
@@ -14894,7 +15747,7 @@ let shape_399 () =
     held = Some [ "fromUri"; "toUri" ];
   }
 
-let shape_400 () =
+let shape_401 () =
   {
     any with
     kinds = Some [ Object ];
@@ -14908,7 +15761,7 @@ let shape_400 () =
     closed = Some [ "contentType"; "data" ];
   }
 
-let shape_401 () =
+let shape_402 () =
   {
     any with
     kinds = Some [ Object ];
@@ -14934,9 +15787,9 @@ let shape_401 () =
     closed = Some [ "archived"; "entityType"; "limit"; "offset" ];
   }
 
-let shape_402 () = { any with kinds = Some [ Object ] }
+let shape_403 () = { any with kinds = Some [ Object ] }
 
-let shape_403 () =
+let shape_404 () =
   {
     any with
     kinds = Some [ Object ];
@@ -14955,7 +15808,7 @@ let shape_403 () =
     held = Some [ "contentByteSize"; "contentChecksum" ];
   }
 
-let shape_404 () =
+let shape_405 () =
   {
     any with
     kinds = Some [ Object ];
@@ -14997,7 +15850,7 @@ let shape_404 () =
         ];
   }
 
-let shape_405 () =
+let shape_406 () =
   {
     any with
     kinds = Some [ Object ];
@@ -15017,7 +15870,7 @@ let shape_405 () =
     closed = Some [ "annotations"; "lastSequence"; "resource" ];
   }
 
-let shape_406 () =
+let shape_407 () =
   {
     any with
     kinds = Some [ Object ];
@@ -15050,7 +15903,7 @@ let shape_406 () =
     closed = Some [ "limits" ];
   }
 
-let shape_407 () =
+let shape_408 () =
   {
     any with
     kinds = Some [ Object ];
@@ -15082,7 +15935,7 @@ let shape_407 () =
     closed = Some [ "attempts"; "initialDelayMs"; "maxDelayMs" ];
   }
 
-let shape_408 () =
+let shape_409 () =
   {
     any with
     kinds = Some [ Object ];
@@ -15094,7 +15947,7 @@ let shape_408 () =
     discriminator = Some ("placement", [ ("local", 0); ("codespace", 1) ]);
   }
 
-let shape_409 () =
+let shape_410 () =
   {
     any with
     kinds = Some [ Object ];
@@ -15107,7 +15960,7 @@ let shape_409 () =
     closed = Some [ "apiVersion"; "root" ];
   }
 
-let shape_410 () =
+let shape_411 () =
   {
     any with
     kinds = Some [ Object ];
@@ -15121,7 +15974,7 @@ let shape_410 () =
     closed = Some [ "directoryMissing"; "path"; "persistentState" ];
   }
 
-let shape_411 () =
+let shape_412 () =
   {
     any with
     kinds = Some [ Object ];
@@ -15168,7 +16021,7 @@ let shape_411 () =
         ];
   }
 
-let shape_412 () =
+let shape_413 () =
   {
     any with
     kinds = Some [ Object ];
@@ -15178,7 +16031,7 @@ let shape_412 () =
     closed = Some [ "path" ];
   }
 
-let shape_413 () =
+let shape_414 () =
   {
     any with
     kinds = Some [ Object ];
@@ -15187,7 +16040,7 @@ let shape_413 () =
     closed = Some [ "apiVersion" ];
   }
 
-let shape_414 () =
+let shape_415 () =
   {
     any with
     kinds = Some [ Object ];
@@ -15210,7 +16063,7 @@ let shape_414 () =
     closed = Some [ "roots"; "warnings" ];
   }
 
-let shape_415 () =
+let shape_416 () =
   {
     any with
     kinds = Some [ String ];
@@ -15230,7 +16083,7 @@ let shape_415 () =
         ];
   }
 
-let shape_416 () =
+let shape_417 () =
   {
     any with
     kinds = Some [ String ];
@@ -15247,7 +16100,7 @@ let shape_416 () =
         ];
   }
 
-let shape_417 () =
+let shape_418 () =
   {
     any with
     kinds = Some [ Object ];
@@ -15268,7 +16121,7 @@ let shape_417 () =
       ];
   }
 
-let shape_418 () =
+let shape_419 () =
   {
     any with
     kinds = Some [ String ];
@@ -15281,7 +16134,7 @@ let shape_418 () =
         ];
   }
 
-let shape_419 () =
+let shape_420 () =
   {
     any with
     kinds = Some [ Object ];
@@ -15294,7 +16147,7 @@ let shape_419 () =
     closed = Some [ "found"; "name" ];
   }
 
-let shape_420 () =
+let shape_421 () =
   {
     any with
     kinds = Some [ String ];
@@ -15317,7 +16170,7 @@ let shape_420 () =
         ];
   }
 
-let shape_421 () =
+let shape_422 () =
   {
     any with
     kinds = Some [ Object ];
@@ -15336,7 +16189,7 @@ let shape_421 () =
       ];
   }
 
-let shape_422 () =
+let shape_423 () =
   {
     any with
     kinds = Some [ Object ];
@@ -15643,7 +16496,7 @@ let shape_422 () =
     closed = Some [ "$comment"; "metrics"; "spans" ];
   }
 
-let shape_423 () =
+let shape_424 () =
   {
     any with
     kinds = Some [ Object ];
@@ -15656,7 +16509,7 @@ let shape_423 () =
     closed = Some [ "isSearching"; "results" ];
   }
 
-let shape_424 () =
+let shape_425 () =
   {
     any with
     kinds = Some [ Object ];
@@ -15678,7 +16531,7 @@ let shape_424 () =
     closed = Some [ "fromEnv" ];
   }
 
-let shape_425 () =
+let shape_426 () =
   {
     any with
     kinds = Some [ Object ];
@@ -15700,7 +16553,7 @@ let shape_425 () =
           ] );
   }
 
-let shape_426 () =
+let shape_427 () =
   {
     any with
     kinds = Some [ Object ];
@@ -15733,7 +16586,7 @@ let shape_426 () =
         ];
   }
 
-let shape_427 () =
+let shape_428 () =
   {
     any with
     kinds = Some [ Object ];
@@ -15752,7 +16605,7 @@ let shape_427 () =
     closed = Some [ "host"; "port" ];
   }
 
-let shape_428 () =
+let shape_429 () =
   {
     any with
     kinds = Some [ String ];
@@ -15768,7 +16621,7 @@ let shape_428 () =
         ];
   }
 
-let shape_429 () =
+let shape_430 () =
   {
     any with
     kinds = Some [ Object ];
@@ -15781,7 +16634,7 @@ let shape_429 () =
     closed = Some [ "apiVersion"; "runtime" ];
   }
 
-let shape_430 () =
+let shape_431 () =
   {
     any with
     kinds = Some [ Object ];
@@ -15794,7 +16647,7 @@ let shape_430 () =
     closed = Some [ "address"; "runtime" ];
   }
 
-let shape_431 () =
+let shape_432 () =
   {
     any with
     kinds = Some [ Object ];
@@ -15804,7 +16657,7 @@ let shape_431 () =
     closed = Some [ "issuer" ];
   }
 
-let shape_432 () =
+let shape_433 () =
   {
     any with
     kinds = Some [ Object ];
@@ -15819,7 +16672,7 @@ let shape_432 () =
     closed = Some [ "instance"; "line"; "requestId"; "stream" ];
   }
 
-let shape_433 () =
+let shape_434 () =
   {
     any with
     kinds = Some [ String ];
@@ -15847,7 +16700,7 @@ let shape_433 () =
         ];
   }
 
-let shape_434 () =
+let shape_435 () =
   {
     any with
     kinds = Some [ Object ];
@@ -15947,7 +16800,7 @@ let shape_434 () =
         ];
   }
 
-let shape_435 () =
+let shape_436 () =
   {
     any with
     kinds = Some [ Object ];
@@ -15973,7 +16826,7 @@ let shape_435 () =
     closed = Some [ "exitCode"; "instance"; "ranMs" ];
   }
 
-let shape_436 () =
+let shape_437 () =
   {
     any with
     kinds = Some [ Object ];
@@ -15994,7 +16847,7 @@ let shape_436 () =
     closed = Some [ "apiVersion"; "instance"; "runtime"; "signal"; "target" ];
   }
 
-let shape_437 () =
+let shape_438 () =
   {
     any with
     kinds = Some [ Object ];
@@ -16003,7 +16856,7 @@ let shape_437 () =
     closed = Some [ "delivered" ];
   }
 
-let shape_438 () =
+let shape_439 () =
   {
     any with
     kinds = Some [ Object ];
@@ -16030,7 +16883,7 @@ let shape_438 () =
       Some [ "address"; "container"; "documentPath"; "instance"; "requestId" ];
   }
 
-let shape_439 () =
+let shape_440 () =
   {
     any with
     kinds = Some [ Object ];
@@ -16087,7 +16940,7 @@ let shape_439 () =
         ];
   }
 
-let shape_440 () =
+let shape_441 () =
   {
     any with
     kinds = Some [ Object ];
@@ -16112,33 +16965,20 @@ let shape_440 () =
     closed = Some [ "email"; "state" ];
   }
 
-let shape_441 () =
+let shape_442 () =
   {
     any with
     kinds = Some [ String ];
     enum = Some [ `Stringlit "\"expired\""; `Stringlit "\"refused\"" ];
   }
 
-let shape_442 () =
+let shape_443 () =
   {
     any with
     kinds = Some [ Object ];
     required = [ "reason" ];
     members = [ ("reason", { any with reference = Some "SessionEndReason" }) ];
     closed = Some [ "reason" ];
-  }
-
-let shape_443 () =
-  {
-    any with
-    kinds = Some [ Object ];
-    required = [ "participant"; "connectionId" ];
-    members =
-      [
-        ("connectionId", { any with kinds = Some [ String ] });
-        ("participant", { any with reference = Some "UserId" });
-      ];
-    held = Some [ "connectionId"; "participant" ];
   }
 
 let shape_444 () =
@@ -16155,6 +16995,19 @@ let shape_444 () =
   }
 
 let shape_445 () =
+  {
+    any with
+    kinds = Some [ Object ];
+    required = [ "participant"; "connectionId" ];
+    members =
+      [
+        ("connectionId", { any with kinds = Some [ String ] });
+        ("participant", { any with reference = Some "UserId" });
+      ];
+    held = Some [ "connectionId"; "participant" ];
+  }
+
+let shape_446 () =
   {
     any with
     kinds = Some [ Object ];
@@ -16287,7 +17140,7 @@ let shape_445 () =
     closed = Some [ "$comment"; "clients"; "scopes" ];
   }
 
-let shape_446 () =
+let shape_447 () =
   {
     any with
     kinds = Some [ Object ];
@@ -16316,7 +17169,7 @@ let shape_446 () =
       Some [ "appliesTo"; "changedBy"; "default"; "name"; "settable"; "values" ];
   }
 
-let shape_447 () =
+let shape_448 () =
   {
     any with
     kinds = Some [ Object ];
@@ -16329,7 +17182,7 @@ let shape_447 () =
     closed = Some [ "source"; "value" ];
   }
 
-let shape_448 () =
+let shape_449 () =
   {
     any with
     kinds = Some [ Object ];
@@ -16344,7 +17197,7 @@ let shape_448 () =
     closed = Some [ "apiVersion"; "default"; "name"; "root" ];
   }
 
-let shape_449 () =
+let shape_450 () =
   {
     any with
     kinds = Some [ Object ];
@@ -16362,7 +17215,7 @@ let shape_449 () =
     held = Some [ "hoverDelayMs" ];
   }
 
-let shape_450 () =
+let shape_451 () =
   {
     any with
     kinds = Some [ Object ];
@@ -16375,7 +17228,7 @@ let shape_450 () =
     closed = Some [ "apiVersion"; "root" ];
   }
 
-let shape_451 () =
+let shape_452 () =
   {
     any with
     kinds = Some [ Object ];
@@ -16394,7 +17247,7 @@ let shape_451 () =
     closed = Some [ "root"; "settings"; "unresolved" ];
   }
 
-let shape_452 () =
+let shape_453 () =
   {
     any with
     kinds = Some [ Object ];
@@ -16403,7 +17256,7 @@ let shape_452 () =
     held = Some [ "locale" ];
   }
 
-let shape_453 () =
+let shape_454 () =
   {
     any with
     kinds = Some [ Object ];
@@ -16428,7 +17281,7 @@ let shape_453 () =
     closed = Some [ "apiVersion"; "document" ];
   }
 
-let shape_454 () =
+let shape_455 () =
   {
     any with
     kinds = Some [ Object ];
@@ -16437,7 +17290,7 @@ let shape_454 () =
     closed = Some [ "path" ];
   }
 
-let shape_455 () =
+let shape_456 () =
   {
     any with
     kinds = Some [ Object ];
@@ -16453,7 +17306,7 @@ let shape_455 () =
     closed = Some [ "apiVersion"; "default"; "name"; "root"; "value" ];
   }
 
-let shape_456 () =
+let shape_457 () =
   {
     any with
     kinds = Some [ Object ];
@@ -16476,7 +17329,7 @@ let shape_456 () =
     held = Some [ "theme" ];
   }
 
-let shape_457 () =
+let shape_458 () =
   {
     any with
     kinds = Some [ Object ];
@@ -16491,7 +17344,7 @@ let shape_457 () =
     closed = Some [ "apiVersion"; "default"; "name"; "root" ];
   }
 
-let shape_458 () =
+let shape_459 () =
   {
     any with
     kinds = Some [ Object ];
@@ -16521,7 +17374,7 @@ let shape_458 () =
         ];
   }
 
-let shape_459 () =
+let shape_460 () =
   {
     any with
     kinds = Some [ Object ];
@@ -16534,7 +17387,7 @@ let shape_459 () =
     closed = Some [ "expected"; "kb" ];
   }
 
-let shape_460 () =
+let shape_461 () =
   {
     any with
     kinds = Some [ Object ];
@@ -16811,7 +17664,7 @@ let shape_460 () =
         ];
   }
 
-let shape_461 () =
+let shape_462 () =
   {
     any with
     kinds = Some [ Object ];
@@ -16837,7 +17690,7 @@ let shape_461 () =
         ];
   }
 
-let shape_462 () =
+let shape_463 () =
   {
     any with
     kinds = Some [ Object ];
@@ -16849,7 +17702,7 @@ let shape_462 () =
     held = Some [ "_userId"; "resourceId" ];
   }
 
-let shape_463 () =
+let shape_464 () =
   {
     any with
     kinds = Some [ Object ];
@@ -16883,7 +17736,7 @@ let shape_463 () =
     held = Some [ "contentChecksum"; "outcome"; "reason"; "resourceId" ];
   }
 
-let shape_464 () =
+let shape_465 () =
   {
     any with
     kinds = Some [ Object ];
@@ -16908,7 +17761,7 @@ let shape_464 () =
     closed = Some [ "chunkSize"; "overlap" ];
   }
 
-let shape_465 () =
+let shape_466 () =
   {
     any with
     kinds = Some [ Object ];
@@ -16972,7 +17825,7 @@ let shape_465 () =
         ];
   }
 
-let shape_466 () =
+let shape_467 () =
   {
     any with
     kinds = Some [ Object ];
@@ -17089,7 +17942,7 @@ let shape_466 () =
         ];
   }
 
-let shape_467 () =
+let shape_468 () =
   {
     any with
     kinds = Some [ Object ];
@@ -17219,7 +18072,7 @@ let shape_467 () =
         ];
   }
 
-let shape_468 () =
+let shape_469 () =
   {
     any with
     kinds = Some [ Object ];
@@ -17238,14 +18091,14 @@ let shape_468 () =
     held = Some [ "purpose"; "source"; "type" ];
   }
 
-let shape_469 () =
+let shape_470 () =
   {
     any with
     kinds = Some [ String ];
     enum = Some [ `Stringlit "\"xynolog.org/v1alpha1\"" ];
   }
 
-let shape_470 () =
+let shape_471 () =
   {
     any with
     kinds = Some [ Object ];
@@ -17477,7 +18330,7 @@ let shape_470 () =
     closed = Some [ "apiVersion"; "kind"; "metadata"; "spec" ];
   }
 
-let shape_471 () =
+let shape_472 () =
   {
     any with
     kinds = Some [ Object ];
@@ -17525,7 +18378,7 @@ let shape_471 () =
         ];
   }
 
-let shape_472 () =
+let shape_473 () =
   {
     any with
     kinds = Some [ Object ];
@@ -17544,7 +18397,7 @@ let shape_472 () =
     closed = Some [ "dryRun"; "knowledgeBase"; "shared" ];
   }
 
-let shape_473 () =
+let shape_474 () =
   {
     any with
     kinds = Some [ Object ];
@@ -17574,7 +18427,7 @@ let shape_473 () =
         ];
   }
 
-let shape_474 () =
+let shape_475 () =
   {
     any with
     kinds = Some [ Object ];
@@ -17598,7 +18451,7 @@ let shape_474 () =
     closed = Some [ "dryRun"; "knowledgeBases"; "shared" ];
   }
 
-let shape_475 () =
+let shape_476 () =
   {
     any with
     kinds = Some [ Object ];
@@ -17626,7 +18479,7 @@ let shape_475 () =
       Some [ "authenticatedAs"; "features"; "message"; "status"; "version" ];
   }
 
-let shape_476 () =
+let shape_477 () =
   {
     any with
     kinds = Some [ Object ];
@@ -17640,7 +18493,7 @@ let shape_476 () =
     closed = Some [ "apiVersion"; "runtime"; "target" ];
   }
 
-let shape_477 () =
+let shape_478 () =
   {
     any with
     kinds = Some [ Object ];
@@ -17663,7 +18516,7 @@ let shape_477 () =
     closed = Some [ "knowledgeBases"; "shared" ];
   }
 
-let shape_478 () =
+let shape_479 () =
   {
     any with
     kinds = Some [ Object ];
@@ -17676,7 +18529,7 @@ let shape_478 () =
     closed = Some [ "resourceId"; "uri" ];
   }
 
-let shape_479 () =
+let shape_480 () =
   {
     any with
     kinds = Some [ Object ];
@@ -17713,7 +18566,7 @@ let shape_479 () =
         ];
   }
 
-let shape_480 () =
+let shape_481 () =
   {
     any with
     kinds = Some [ Object ];
@@ -17739,7 +18592,7 @@ let shape_480 () =
         ];
   }
 
-let shape_481 () =
+let shape_482 () =
   {
     any with
     kinds = Some [ String ];
@@ -17815,7 +18668,7 @@ let shape_481 () =
         ];
   }
 
-let shape_482 () =
+let shape_483 () =
   {
     any with
     kinds = Some [ Object ];
@@ -17833,7 +18686,7 @@ let shape_482 () =
     held = Some [ "type"; "value" ];
   }
 
-let shape_483 () =
+let shape_484 () =
   {
     any with
     kinds = Some [ String ];
@@ -17846,7 +18699,7 @@ let shape_483 () =
         ];
   }
 
-let shape_484 () =
+let shape_485 () =
   {
     any with
     kinds = Some [ Object ];
@@ -17907,7 +18760,7 @@ let shape_484 () =
       Some ("verdict", [ ("gone", 0); ("ready", 1); ("unknown", 2) ]);
   }
 
-let shape_485 () =
+let shape_486 () =
   {
     any with
     kinds = Some [ String ];
@@ -17920,7 +18773,7 @@ let shape_485 () =
         ];
   }
 
-let shape_486 () =
+let shape_487 () =
   {
     any with
     kinds = Some [ Object ];
@@ -17939,7 +18792,7 @@ let shape_486 () =
     held = Some [ "description"; "examples"; "name" ];
   }
 
-let shape_487 () =
+let shape_488 () =
   {
     any with
     kinds = Some [ Object ];
@@ -17960,7 +18813,7 @@ let shape_487 () =
     held = Some [ "description"; "domain"; "id"; "name"; "tags" ];
   }
 
-let shape_488 () =
+let shape_489 () =
   {
     any with
     kinds = Some [ Object ];
@@ -17969,7 +18822,7 @@ let shape_488 () =
     held = Some [ "schema" ];
   }
 
-let shape_489 () =
+let shape_490 () =
   {
     any with
     kinds = Some [ Object ];
@@ -17986,7 +18839,7 @@ let shape_489 () =
     closed = Some [ "tagSchemas" ];
   }
 
-let shape_490 () =
+let shape_491 () =
   {
     any with
     kinds = Some [ Object ];
@@ -18015,7 +18868,7 @@ let shape_490 () =
         [ "categories"; "language"; "motivation"; "schemaId"; "sourceLanguage" ];
   }
 
-let shape_491 () =
+let shape_492 () =
   {
     any with
     kinds = Some [ Object ];
@@ -18106,7 +18959,7 @@ let shape_491 () =
       ];
   }
 
-let shape_492 () =
+let shape_493 () =
   {
     any with
     kinds = Some [ Object ];
@@ -18137,7 +18990,7 @@ let shape_492 () =
     held = Some [ "end"; "start"; "type" ];
   }
 
-let shape_493 () =
+let shape_494 () =
   {
     any with
     kinds = Some [ Object ];
@@ -18157,7 +19010,7 @@ let shape_493 () =
     held = Some [ "exact"; "prefix"; "suffix"; "type" ];
   }
 
-let shape_494 () =
+let shape_495 () =
   {
     any with
     kinds = Some [ Object ];
@@ -18185,7 +19038,7 @@ let shape_494 () =
     closed = Some [ "end"; "exact"; "prefix"; "start"; "suffix" ];
   }
 
-let shape_495 () =
+let shape_496 () =
   {
     any with
     kinds = Some [ Object ];
@@ -18206,7 +19059,7 @@ let shape_495 () =
     held = Some [ "format"; "language"; "purpose"; "type"; "value" ];
   }
 
-let shape_496 () =
+let shape_497 () =
   {
     any with
     kinds = Some [ Object ];
@@ -18220,7 +19073,7 @@ let shape_496 () =
     closed = Some [ "traceparent"; "tracestate" ];
   }
 
-let shape_497 () =
+let shape_498 () =
   {
     any with
     kinds = Some [ Object ];
@@ -18266,7 +19119,7 @@ let shape_497 () =
     held = Some [ "emitted"; "errors"; "found"; "next"; "size" ];
   }
 
-let shape_498 () =
+let shape_499 () =
   {
     any with
     kinds = Some [ String ];
@@ -18450,7 +19303,7 @@ let shape_498 () =
         ];
   }
 
-let shape_499 () =
+let shape_500 () =
   {
     any with
     kinds = Some [ Object ];
@@ -18469,7 +19322,7 @@ let shape_499 () =
     held = Some [ "operations"; "resourceId" ];
   }
 
-let shape_500 () =
+let shape_501 () =
   {
     any with
     kinds = Some [ Object ];
@@ -18547,7 +19400,7 @@ let shape_500 () =
       Some ("phase", [ ("started", 0); ("progress", 1); ("finished", 2) ]);
   }
 
-let shape_501 () =
+let shape_502 () =
   {
     any with
     kinds = Some [ Object ];
@@ -18578,7 +19431,7 @@ let shape_501 () =
         ];
   }
 
-let shape_502 () =
+let shape_503 () =
   {
     any with
     kinds = Some [ String ];
@@ -18608,7 +19461,7 @@ let shape_502 () =
         ];
   }
 
-let shape_503 () =
+let shape_504 () =
   {
     any with
     kinds = Some [ Object ];
@@ -18624,7 +19477,7 @@ let shape_503 () =
     held = Some [ "did"; "domain"; "email"; "image"; "name" ];
   }
 
-let shape_504 () =
+let shape_505 () =
   {
     any with
     kinds = Some [ Object ];
@@ -18664,7 +19517,7 @@ let shape_504 () =
     closed = Some [ "apiVersion"; "kind"; "metadata"; "spec" ];
   }
 
-let shape_505 () =
+let shape_506 () =
   {
     any with
     kinds = Some [ Object ];
@@ -18676,7 +19529,7 @@ let shape_505 () =
     discriminator = Some ("type", [ ("qdrant", 0); ("memory", 1) ]);
   }
 
-let shape_506 () =
+let shape_507 () =
   {
     any with
     kinds = Some [ Object ];
@@ -18696,7 +19549,7 @@ let shape_506 () =
     closed = Some [ "apiKeyEnv"; "endpoint"; "model"; "type" ];
   }
 
-let shape_507 () =
+let shape_508 () =
   {
     any with
     kinds = Some [ Object ];
@@ -18715,7 +19568,7 @@ let shape_507 () =
     held = Some [ "resourceId"; "sequenceNumber" ];
   }
 
-let shape_508 () =
+let shape_509 () =
   {
     any with
     kinds = Some [ Object ];
@@ -18727,7 +19580,7 @@ let shape_508 () =
     held = Some [ "_userId"; "resourceId" ];
   }
 
-let shape_509 () =
+let shape_510 () =
   {
     any with
     kinds = Some [ Object ];
@@ -18776,7 +19629,7 @@ let shape_509 () =
         ];
   }
 
-let shape_510 () =
+let shape_511 () =
   {
     any with
     kinds = Some [ Object ];
@@ -18879,7 +19732,7 @@ let shape_510 () =
     closed = Some [ "following"; "kb"; "reconcile"; "status" ];
   }
 
-let shape_511 () =
+let shape_512 () =
   {
     any with
     kinds = Some [ Object ];
@@ -18893,7 +19746,7 @@ let shape_511 () =
     closed = Some [ "jobId"; "since"; "type" ];
   }
 
-let shape_512 () =
+let shape_513 () =
   {
     any with
     kinds = Some [ Object ];
@@ -18926,7 +19779,7 @@ let shape_512 () =
         [ "knowledgeBases"; "logFormat"; "logLevel"; "modelCatalogue"; "port" ];
   }
 
-let shape_513 () =
+let shape_514 () =
   {
     any with
     kinds = Some [ Object ];
@@ -18947,7 +19800,7 @@ let shape_513 () =
     closed = Some [ "apiKeyEnv"; "baseUrl"; "engine"; "jobs" ];
   }
 
-let shape_514 () =
+let shape_515 () =
   {
     any with
     kinds = Some [ Object ];
@@ -19008,7 +19861,7 @@ let shape_514 () =
         ];
   }
 
-let shape_515 () =
+let shape_516 () =
   {
     any with
     kinds = Some [ Object ];
@@ -19033,7 +19886,7 @@ let shape_515 () =
     closed = Some [ "knowledgeBases"; "status" ];
   }
 
-let shape_516 () =
+let shape_517 () =
   {
     any with
     kinds = Some [ Object ];
@@ -19067,7 +19920,7 @@ let shape_516 () =
     closed = Some [ "domain"; "engines"; "gatewayUrl"; "identity" ];
   }
 
-let shape_517 () =
+let shape_518 () =
   {
     any with
     kinds = Some [ Object ];
@@ -19099,7 +19952,7 @@ let shape_517 () =
     closed = Some [ "did"; "domain"; "engines"; "state" ];
   }
 
-let shape_518 () =
+let shape_519 () =
   {
     any with
     kinds = Some [ Object ];
@@ -19141,7 +19994,7 @@ let shape_518 () =
     closed = Some [ "apiVersion"; "kind"; "metadata"; "spec" ];
   }
 
-let shape_519 () =
+let shape_520 () =
   {
     any with
     kinds = Some [ Object ];
@@ -19190,7 +20043,7 @@ let shape_519 () =
         ];
   }
 
-let shape_520 () =
+let shape_521 () =
   {
     any with
     kinds = Some [ Object ];
@@ -19262,7 +20115,7 @@ let shape_520 () =
     closed = Some [ "ledger"; "queue" ];
   }
 
-let shape_521 () =
+let shape_522 () =
   {
     any with
     kinds = Some [ Object ];
@@ -19299,7 +20152,7 @@ let shape_521 () =
         ];
   }
 
-let shape_522 () =
+let shape_523 () =
   {
     any with
     kinds = Some [ Object ];
@@ -19308,7 +20161,7 @@ let shape_522 () =
     held = Some [ "response" ];
   }
 
-let shape_523 () =
+let shape_524 () =
   {
     any with
     kinds = Some [ Object ];
@@ -19359,7 +20212,7 @@ let shape_523 () =
         ];
   }
 
-let shape_524 () =
+let shape_525 () =
   {
     any with
     kinds = Some [ Object ];
@@ -19368,7 +20221,7 @@ let shape_524 () =
     held = Some [ "response" ];
   }
 
-let shape_525 () =
+let shape_526 () =
   {
     any with
     kinds = Some [ Object ];
@@ -19377,7 +20230,7 @@ let shape_525 () =
     held = Some [ "token" ];
   }
 
-let shape_526 () =
+let shape_527 () =
   {
     any with
     kinds = Some [ Object ];
@@ -19386,7 +20239,7 @@ let shape_526 () =
     held = Some [ "resourceId" ];
   }
 
-let shape_527 () =
+let shape_528 () =
   {
     any with
     kinds = Some [ Object ];
@@ -19454,7 +20307,7 @@ let shape_527 () =
         ];
   }
 
-let shape_528 () =
+let shape_529 () =
   {
     any with
     kinds = Some [ Object ];
@@ -19463,7 +20316,7 @@ let shape_528 () =
     held = Some [ "response" ];
   }
 
-let shape_529 () =
+let shape_530 () =
   {
     any with
     kinds = Some [ Object ];
@@ -19504,7 +20357,7 @@ let shape_529 () =
         ];
   }
 
-let shape_530 () =
+let shape_531 () =
   {
     any with
     kinds = Some [ Object ];
@@ -19529,7 +20382,7 @@ let shape_530 () =
     closed = Some [ "_roles"; "_userId"; "jobType"; "params" ];
   }
 
-let shape_531 () =
+let shape_532 () =
   {
     any with
     kinds = Some [ Object ];
@@ -19543,7 +20396,7 @@ let shape_531 () =
     closed = Some [ "resourceId"; "resourceName"; "truncated" ];
   }
 
-let shape_532 () =
+let shape_533 () =
   {
     any with
     kinds = Some [ Object ];
@@ -19560,7 +20413,7 @@ let shape_532 () =
     closed = Some [ "jobType" ];
   }
 
-let shape_533 () =
+let shape_534 () =
   {
     any with
     kinds = Some [ Object ];
@@ -19581,7 +20434,7 @@ let shape_533 () =
     held = Some [ "jobId"; "jobType"; "params"; "resourceId"; "userId" ];
   }
 
-let shape_534 () =
+let shape_535 () =
   {
     any with
     kinds = Some [ Object ];
@@ -19592,7 +20445,7 @@ let shape_534 () =
       ];
   }
 
-let shape_535 () =
+let shape_536 () =
   {
     any with
     kinds = Some [ Object ];
@@ -19616,7 +20469,7 @@ let shape_535 () =
         [ "_userId"; "byteSize"; "contentChecksum"; "resourceId"; "storageUri" ];
   }
 
-let shape_536 () =
+let shape_537 () =
   {
     any with
     kinds = Some [ Object ];
@@ -19625,7 +20478,7 @@ let shape_536 () =
     held = Some [ "response" ];
   }
 
-let shape_537 () =
+let shape_538 () =
   {
     any with
     kinds = Some [ Object ];
@@ -19984,194 +20837,195 @@ let all =
     ("MatchSearchOptions", shape_345);
     ("MatchSearchRequest", shape_346);
     ("MatchSearchResult", shape_347);
-    ("MediaTokenRequest", shape_348);
-    ("MediaTokenResponse", shape_349);
-    ("MediaTypesRegistry", shape_350);
-    ("MemoryGraphConfig", shape_351);
-    ("MemoryVectorsConfig", shape_352);
-    ("Metadata", shape_353);
-    ("Motivation", shape_354);
-    ("Neo4jGraphConfig", shape_355);
-    ("NeptuneGraphConfig", shape_356);
-    ("NewKnowledgeBase", shape_357);
-    ("OcrConfidence", shape_358);
-    ("OllamaEmbeddingConfig", shape_359);
-    ("OneOrMoreAgents", shape_360);
-    ("OneOrMoreStrings", shape_361);
-    ("OneOrMoreUris", shape_362);
-    ("OpenResource", shape_363);
-    ("OperationName", shape_364);
-    ("OutputStream", shape_365);
-    ("PdfClass", shape_366);
-    ("PdfCoordinate", shape_367);
-    ("PdfTextItem", shape_368);
-    ("PendingAnnotation", shape_369);
-    ("PendingAuthorization", shape_370);
-    ("PermissionDenied", shape_371);
-    ("PersistedEventId", shape_372);
-    ("PrincipalProfileCommand", shape_373);
-    ("PrincipalProfiledPayload", shape_374);
-    ("PrincipalsRoles", shape_375);
-    ("Profile", shape_376);
-    ("ProfilesProjection", shape_377);
-    ("Progress", shape_378);
-    ("ProjectConfig", shape_379);
-    ("ProtectedResourceMetadata", shape_380);
-    ("Provider", shape_381);
-    ("QdrantVectorsConfig", shape_382);
-    ("QuotedText", shape_383);
-    ("ReconciledSpan", shape_384);
-    ("ReplyEventId", shape_385);
-    ("Representation", shape_386);
-    ("RepresentationAddedPayload", shape_387);
-    ("RepresentationNotFound", shape_388);
-    ("RepresentationRemovedPayload", shape_389);
-    ("RequestFailureCode", shape_390);
-    ("RequestId", shape_391);
-    ("ResourceAnnotations", shape_392);
-    ("ResourceArchivedPayload", shape_393);
-    ("ResourceClonedPayload", shape_394);
-    ("ResourceCreatedPayload", shape_395);
-    ("ResourceDescriptor", shape_396);
-    ("ResourceErrorEvent", shape_397);
-    ("ResourceId", shape_398);
-    ("ResourceMovedPayload", shape_399);
-    ("ResourceRepresentation", shape_400);
-    ("ResourceSearchFilters", shape_401);
-    ("ResourceUnarchivedPayload", shape_402);
-    ("ResourceUpdatedPayload", shape_403);
-    ("ResourceUpload", shape_404);
-    ("ResourceView", shape_405);
-    ("Resources", shape_406);
-    ("RetryBudget", shape_407);
-    ("Root", shape_408);
-    ("RootsForgetParams", shape_409);
-    ("RootsForgetResult", shape_410);
-    ("RootsInitParams", shape_411);
-    ("RootsInitResult", shape_412);
-    ("RootsListParams", shape_413);
-    ("RootsListResult", shape_414);
-    ("RunInstance", shape_415);
-    ("RunService", shape_416);
-    ("Runner", shape_417);
-    ("Runtime", shape_418);
-    ("RuntimeState", shape_419);
-    ("ScopedChannelName", shape_420);
-    ("ScoredResource", shape_421);
-    ("SdkTelemetryTelemetry", shape_422);
-    ("SearchState", shape_423);
-    ("SecretRef", shape_424);
-    ("Selector", shape_425);
-    ("SemanticMatch", shape_426);
-    ("ServiceAddress", shape_427);
-    ("ServiceGroup", shape_428);
-    ("ServiceHostParams", shape_429);
-    ("ServiceHostResult", shape_430);
-    ("ServiceIdentity", shape_431);
-    ("ServiceOutput", shape_432);
-    ("ServiceRole", shape_433);
-    ("ServiceRunParams", shape_434);
-    ("ServiceRunResult", shape_435);
-    ("ServiceSignalParams", shape_436);
-    ("ServiceSignalResult", shape_437);
-    ("ServiceStarted", shape_438);
-    ("ServiceStatus", shape_439);
-    ("Session", shape_440);
-    ("SessionEndReason", shape_441);
-    ("SessionEnded", shape_442);
-    ("SessionJoinedEvent", shape_443);
-    ("SessionLeftEvent", shape_444);
-    ("SessionOauth", shape_445);
-    ("Setting", shape_446);
-    ("SettingLine", shape_447);
-    ("SettingsGetParams", shape_448);
-    ("SettingsHoverDelayChangedEvent", shape_449);
-    ("SettingsListParams", shape_450);
-    ("SettingsListResult", shape_451);
-    ("SettingsLocaleChangedEvent", shape_452);
-    ("SettingsPathParams", shape_453);
-    ("SettingsPathResult", shape_454);
-    ("SettingsSetParams", shape_455);
-    ("SettingsThemeChangedEvent", shape_456);
-    ("SettingsUnsetParams", shape_457);
-    ("SignIn", shape_458);
-    ("SignInOutcome", shape_459);
-    ("SignInStoreOwnerOnly", shape_460);
-    ("SignedIn", shape_461);
-    ("SmeltRebuildAnchorsCommand", shape_462);
-    ("SmeltSettled", shape_463);
-    ("SmelterChunking", shape_464);
-    ("SmelterConfig", shape_465);
-    ("SmelterHealth", shape_466);
-    ("SmelterReconcileSummary", shape_467);
-    ("SpecificResource", shape_468);
-    ("StackApiVersion", shape_469);
-    ("StackKnowledgeBase", shape_470);
-    ("StackStartParams", shape_471);
-    ("StackStartResult", shape_472);
-    ("StackStopParams", shape_473);
-    ("StackStopResult", shape_474);
-    ("StatusResponse", shape_475);
-    ("StatusSnapshotParams", shape_476);
-    ("StatusSnapshotResult", shape_477);
-    ("StorageUriEntry", shape_478);
-    ("StoredEventResponse", shape_479);
-    ("StoredSession", shape_480);
-    ("SupportedMediaType", shape_481);
-    ("SvgSelector", shape_482);
-    ("System", shape_483);
-    ("TabCheck", shape_484);
-    ("TabVerdict", shape_485);
-    ("TagCategory", shape_486);
-    ("TagSchema", shape_487);
-    ("TagSchemaAddedPayload", shape_488);
-    ("TagSchemasProjection", shape_489);
-    ("TaggingJobParams", shape_490);
-    ("Target", shape_491);
-    ("TextPositionSelector", shape_492);
-    ("TextQuoteSelector", shape_493);
-    ("TextSpan", shape_494);
-    ("TextualBody", shape_495);
-    ("TraceCarrier", shape_496);
-    ("UnitCursor", shape_497);
-    ("UnscopedChannelName", shape_498);
-    ("UpdateAnnotationBodyRequest", shape_499);
-    ("UploadProgress", shape_500);
-    ("UserAction", shape_501);
-    ("UserId", shape_502);
-    ("UserResponse", shape_503);
-    ("VectorStore", shape_504);
-    ("VectorsConfig", shape_505);
-    ("VoyageEmbeddingConfig", shape_506);
-    ("WeaveApplied", shape_507);
-    ("WeaveRebuildCommand", shape_508);
-    ("WeaverConfig", shape_509);
-    ("WeaverHealth", shape_510);
-    ("WorkerActiveJob", shape_511);
-    ("WorkerConfig", shape_512);
-    ("WorkerEngineConfig", shape_513);
-    ("WorkerEngineHealth", shape_514);
-    ("WorkerHealth", shape_515);
-    ("WorkerKnowledgeBaseConfig", shape_516);
-    ("WorkerKnowledgeBaseHealth", shape_517);
-    ("WorkerPool", shape_518);
-    ("WorkerVitals", shape_519);
-    ("WorkloadStatus", shape_520);
-    ("YieldCloneCreateCommand", shape_521);
-    ("YieldCloneCreated", shape_522);
-    ("YieldClonePersistCommand", shape_523);
-    ("YieldClonePersistOk", shape_524);
-    ("YieldCloneResourceRequest", shape_525);
-    ("YieldCloneTokenRequest", shape_526);
-    ("YieldCreateCommand", shape_527);
-    ("YieldCreateOk", shape_528);
-    ("YieldJobCompleteCommand", shape_529);
-    ("YieldJobCreateCommand", shape_530);
-    ("YieldJobDone", shape_531);
-    ("YieldJobFilter", shape_532);
-    ("YieldJobQueuedEvent", shape_533);
-    ("YieldJobResult", shape_534);
-    ("YieldUpdateCommand", shape_535);
-    ("YieldUpdateOk", shape_536);
-    ("YieldedResource", shape_537);
+    ("McpTools", shape_348);
+    ("MediaTokenRequest", shape_349);
+    ("MediaTokenResponse", shape_350);
+    ("MediaTypesRegistry", shape_351);
+    ("MemoryGraphConfig", shape_352);
+    ("MemoryVectorsConfig", shape_353);
+    ("Metadata", shape_354);
+    ("Motivation", shape_355);
+    ("Neo4jGraphConfig", shape_356);
+    ("NeptuneGraphConfig", shape_357);
+    ("NewKnowledgeBase", shape_358);
+    ("OcrConfidence", shape_359);
+    ("OllamaEmbeddingConfig", shape_360);
+    ("OneOrMoreAgents", shape_361);
+    ("OneOrMoreStrings", shape_362);
+    ("OneOrMoreUris", shape_363);
+    ("OpenResource", shape_364);
+    ("OperationName", shape_365);
+    ("OutputStream", shape_366);
+    ("PdfClass", shape_367);
+    ("PdfCoordinate", shape_368);
+    ("PdfTextItem", shape_369);
+    ("PendingAnnotation", shape_370);
+    ("PendingAuthorization", shape_371);
+    ("PermissionDenied", shape_372);
+    ("PersistedEventId", shape_373);
+    ("PrincipalProfileCommand", shape_374);
+    ("PrincipalProfiledPayload", shape_375);
+    ("PrincipalsRoles", shape_376);
+    ("Profile", shape_377);
+    ("ProfilesProjection", shape_378);
+    ("Progress", shape_379);
+    ("ProjectConfig", shape_380);
+    ("ProtectedResourceMetadata", shape_381);
+    ("Provider", shape_382);
+    ("QdrantVectorsConfig", shape_383);
+    ("QuotedText", shape_384);
+    ("ReconciledSpan", shape_385);
+    ("ReplyEventId", shape_386);
+    ("Representation", shape_387);
+    ("RepresentationAddedPayload", shape_388);
+    ("RepresentationNotFound", shape_389);
+    ("RepresentationRemovedPayload", shape_390);
+    ("RequestFailureCode", shape_391);
+    ("RequestId", shape_392);
+    ("ResourceAnnotations", shape_393);
+    ("ResourceArchivedPayload", shape_394);
+    ("ResourceClonedPayload", shape_395);
+    ("ResourceCreatedPayload", shape_396);
+    ("ResourceDescriptor", shape_397);
+    ("ResourceErrorEvent", shape_398);
+    ("ResourceId", shape_399);
+    ("ResourceMovedPayload", shape_400);
+    ("ResourceRepresentation", shape_401);
+    ("ResourceSearchFilters", shape_402);
+    ("ResourceUnarchivedPayload", shape_403);
+    ("ResourceUpdatedPayload", shape_404);
+    ("ResourceUpload", shape_405);
+    ("ResourceView", shape_406);
+    ("Resources", shape_407);
+    ("RetryBudget", shape_408);
+    ("Root", shape_409);
+    ("RootsForgetParams", shape_410);
+    ("RootsForgetResult", shape_411);
+    ("RootsInitParams", shape_412);
+    ("RootsInitResult", shape_413);
+    ("RootsListParams", shape_414);
+    ("RootsListResult", shape_415);
+    ("RunInstance", shape_416);
+    ("RunService", shape_417);
+    ("Runner", shape_418);
+    ("Runtime", shape_419);
+    ("RuntimeState", shape_420);
+    ("ScopedChannelName", shape_421);
+    ("ScoredResource", shape_422);
+    ("SdkTelemetryTelemetry", shape_423);
+    ("SearchState", shape_424);
+    ("SecretRef", shape_425);
+    ("Selector", shape_426);
+    ("SemanticMatch", shape_427);
+    ("ServiceAddress", shape_428);
+    ("ServiceGroup", shape_429);
+    ("ServiceHostParams", shape_430);
+    ("ServiceHostResult", shape_431);
+    ("ServiceIdentity", shape_432);
+    ("ServiceOutput", shape_433);
+    ("ServiceRole", shape_434);
+    ("ServiceRunParams", shape_435);
+    ("ServiceRunResult", shape_436);
+    ("ServiceSignalParams", shape_437);
+    ("ServiceSignalResult", shape_438);
+    ("ServiceStarted", shape_439);
+    ("ServiceStatus", shape_440);
+    ("Session", shape_441);
+    ("SessionEndReason", shape_442);
+    ("SessionEnded", shape_443);
+    ("SessionJoinedEvent", shape_444);
+    ("SessionLeftEvent", shape_445);
+    ("SessionOauth", shape_446);
+    ("Setting", shape_447);
+    ("SettingLine", shape_448);
+    ("SettingsGetParams", shape_449);
+    ("SettingsHoverDelayChangedEvent", shape_450);
+    ("SettingsListParams", shape_451);
+    ("SettingsListResult", shape_452);
+    ("SettingsLocaleChangedEvent", shape_453);
+    ("SettingsPathParams", shape_454);
+    ("SettingsPathResult", shape_455);
+    ("SettingsSetParams", shape_456);
+    ("SettingsThemeChangedEvent", shape_457);
+    ("SettingsUnsetParams", shape_458);
+    ("SignIn", shape_459);
+    ("SignInOutcome", shape_460);
+    ("SignInStoreOwnerOnly", shape_461);
+    ("SignedIn", shape_462);
+    ("SmeltRebuildAnchorsCommand", shape_463);
+    ("SmeltSettled", shape_464);
+    ("SmelterChunking", shape_465);
+    ("SmelterConfig", shape_466);
+    ("SmelterHealth", shape_467);
+    ("SmelterReconcileSummary", shape_468);
+    ("SpecificResource", shape_469);
+    ("StackApiVersion", shape_470);
+    ("StackKnowledgeBase", shape_471);
+    ("StackStartParams", shape_472);
+    ("StackStartResult", shape_473);
+    ("StackStopParams", shape_474);
+    ("StackStopResult", shape_475);
+    ("StatusResponse", shape_476);
+    ("StatusSnapshotParams", shape_477);
+    ("StatusSnapshotResult", shape_478);
+    ("StorageUriEntry", shape_479);
+    ("StoredEventResponse", shape_480);
+    ("StoredSession", shape_481);
+    ("SupportedMediaType", shape_482);
+    ("SvgSelector", shape_483);
+    ("System", shape_484);
+    ("TabCheck", shape_485);
+    ("TabVerdict", shape_486);
+    ("TagCategory", shape_487);
+    ("TagSchema", shape_488);
+    ("TagSchemaAddedPayload", shape_489);
+    ("TagSchemasProjection", shape_490);
+    ("TaggingJobParams", shape_491);
+    ("Target", shape_492);
+    ("TextPositionSelector", shape_493);
+    ("TextQuoteSelector", shape_494);
+    ("TextSpan", shape_495);
+    ("TextualBody", shape_496);
+    ("TraceCarrier", shape_497);
+    ("UnitCursor", shape_498);
+    ("UnscopedChannelName", shape_499);
+    ("UpdateAnnotationBodyRequest", shape_500);
+    ("UploadProgress", shape_501);
+    ("UserAction", shape_502);
+    ("UserId", shape_503);
+    ("UserResponse", shape_504);
+    ("VectorStore", shape_505);
+    ("VectorsConfig", shape_506);
+    ("VoyageEmbeddingConfig", shape_507);
+    ("WeaveApplied", shape_508);
+    ("WeaveRebuildCommand", shape_509);
+    ("WeaverConfig", shape_510);
+    ("WeaverHealth", shape_511);
+    ("WorkerActiveJob", shape_512);
+    ("WorkerConfig", shape_513);
+    ("WorkerEngineConfig", shape_514);
+    ("WorkerEngineHealth", shape_515);
+    ("WorkerHealth", shape_516);
+    ("WorkerKnowledgeBaseConfig", shape_517);
+    ("WorkerKnowledgeBaseHealth", shape_518);
+    ("WorkerPool", shape_519);
+    ("WorkerVitals", shape_520);
+    ("WorkloadStatus", shape_521);
+    ("YieldCloneCreateCommand", shape_522);
+    ("YieldCloneCreated", shape_523);
+    ("YieldClonePersistCommand", shape_524);
+    ("YieldClonePersistOk", shape_525);
+    ("YieldCloneResourceRequest", shape_526);
+    ("YieldCloneTokenRequest", shape_527);
+    ("YieldCreateCommand", shape_528);
+    ("YieldCreateOk", shape_529);
+    ("YieldJobCompleteCommand", shape_530);
+    ("YieldJobCreateCommand", shape_531);
+    ("YieldJobDone", shape_532);
+    ("YieldJobFilter", shape_533);
+    ("YieldJobQueuedEvent", shape_534);
+    ("YieldJobResult", shape_535);
+    ("YieldUpdateCommand", shape_536);
+    ("YieldUpdateOk", shape_537);
+    ("YieldedResource", shape_538);
   ]
