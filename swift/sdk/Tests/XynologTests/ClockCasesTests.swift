@@ -134,7 +134,7 @@ private final class Ledger: Sendable {
     /// Requests never answered, and how many of those their senders have closed.
     var silent = 0
     var silentClosed = 0
-    /// Connections failed as they were made.
+    /// Connections failed, each closed unanswered as its request arrived.
     var failed = 0
     var unrouted: [String] = []
   }
@@ -165,7 +165,8 @@ private final class Ledger: Sendable {
   }
   func closedStream() { heard.withLock { $0.heldClosed += 1 } }
   func closedUnanswered() { heard.withLock { $0.silentClosed += 1 } }
-  /// A connection the network failed as it was made, counted as a request of `connectionPath`.
+  /// A connection the network failed as its request arrived, counted as a request of
+  /// `connectionPath`.
   func failedConnection() {
     heard.withLock { heard in
       heard.failed += 1
@@ -615,21 +616,26 @@ private func deviceGrant(_ given: [String: JSONValue], _ clock: TestClock, _: Ca
 // ── An agent's sign-in ──────────────────────────────────────────────────
 
 private let namingPath = GatewayRoute.getCurrentUser.path
-/// Not a path: what the ledger counts a connection to an unreachable gateway as.
+/// Not a path: what the ledger counts a request to an unreachable gateway as, whose connection
+/// fails as the request arrives.
 private let connectionPath = "connection"
 
+/// Fails each connection as its request arrives: counts it, then closes it unanswered. Closing it
+/// as it is accepted instead lets the close reach AsyncHTTPClient before its pool has set the
+/// connection up, which the pool takes for a connection never made and makes again for the same
+/// request (retryConnectionEstablishment), so one request would be counted as two tries.
 private final class Unreachable: ChannelInboundHandler {
   typealias InboundIn = ByteBuffer
   private let ledger: Ledger
   init(_ ledger: Ledger) { self.ledger = ledger }
-  func channelActive(context: ChannelHandlerContext) {
+  func channelRead(context: ChannelHandlerContext, data: NIOAny) {
     ledger.failedConnection()
     context.close(promise: nil)
   }
 }
 
-/// A gateway every connection to which fails as it is made, each closed as it is accepted: its
-/// server, and the base a client names it by.
+/// A gateway every connection to which fails, each closed as its request arrives: its server, and
+/// the base a client names it by.
 private func unreachableGateway(_ ledger: Ledger) async throws -> (
   server: any NIOCore.Channel, base: String
 ) {
