@@ -54,7 +54,10 @@ let ( let* ) = Option.bind
    table holds a sign-in to (an empty token, a member it lacks), or obtained
    at no time. *)
 let decode json =
-  match Models.decode Models.sign_in (Yojson.Safe.to_string json) with
+  match
+    Models.read Models.sign_in
+      (Yojson.Raw.from_string (Yojson.Safe.to_string json))
+  with
   | Error _ -> None
   | Ok _ -> (
       match Sign_in.of_json json with

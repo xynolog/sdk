@@ -69,17 +69,13 @@ let accepts ~filters ~announcement =
    dispatcher adds left out (WORKER-CONTRACT R3), or what its job:fail says
    of the first fault. *)
 let described (record : Records.Held_job_record.t) =
-  let sent =
-    Yojson.Raw.to_string
-      (`Assoc (Records.Job_params.of_model record.params).extra)
-  in
+  let sent = `Assoc (Records.Job_params.of_model record.params).extra in
   let read schema =
-    Models.decode schema sent
-    |> Result.map_error (fun error ->
+    Models.read schema sent
+    |> Result.map_error (fun fault ->
         "the params of a `"
         ^ Enums.Job_type.to_string record.job_type
-        ^ "` job are not `" ^ Models.name schema ^ "`'s: "
-        ^ Refusals.said (Refusals.fault_of error))
+        ^ "` job are not `" ^ Models.name schema ^ "`'s: " ^ Refusals.said fault)
   in
   match record.job_type with
   | Enums.Job_type.Mark ->

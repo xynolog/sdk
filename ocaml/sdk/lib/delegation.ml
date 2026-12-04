@@ -202,7 +202,10 @@ let start_open t ~command ~resource ?stall_ms ~completion ~on_report ~on_failure
   (* A value of the job's as [descriptor] reads it, handed to [read]; one that
      does not read so is refused, saying [unread]. *)
   let decoded descriptor ~unread value read =
-    match Models.decode descriptor (Yojson.Safe.to_string value) with
+    match
+      Models.read descriptor
+        (Yojson.Raw.from_string (Yojson.Safe.to_string value))
+    with
     | Ok model -> read model
     | Error _ -> refuse unread
   in
@@ -309,8 +312,9 @@ let start_open t ~command ~resource ?stall_ms ~completion ~on_report ~on_failure
                         (match
                            Result.map
                              (fun value ->
-                               Models.decode Models.job_status_response
-                                 (Yojson.Safe.to_string value))
+                               Models.read Models.job_status_response
+                                 (Yojson.Raw.from_string
+                                    (Yojson.Safe.to_string value)))
                              status
                          with
                         | Ok (Ok response)

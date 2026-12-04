@@ -79,7 +79,7 @@ let make ?(on_auth_failed = ignore) ?(named = fun ~token:_ _ -> ())
       [ `Confirmed of [ `UserResponse ] Models.t | `Refused | `Unavailable ] =
     match Http_wire.check_user (Client.http client) token with
     | Ok body -> (
-        match Models.decode Models.user_response body with
+        match Client.gateway Models.user_response Fun.id (fun () -> body) with
         | Ok user -> `Confirmed user
         | Error _ -> `Unavailable)
     | Error { code; _ } when code = Error_codes.Transport.Unauthorized ->

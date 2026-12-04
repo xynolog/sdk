@@ -36,13 +36,13 @@ let sign_in ~sw ~clock ~timing ~issuer ~http ~client_id ~proof ~key ~call () =
         match Http_wire.check_user_once http initial.access_token with
         | Error failure -> Error (Gateway failure)
         | Ok body -> (
-            match Models.decode Models.user_response body with
+            match
+              Client_core.gateway Models.user_response
+                Records.User_response.of_model (fun () -> body)
+            with
             | Error _ -> Error Invalid_identity
-            | Ok user -> (
-                match
-                  Identifiers.User_id.of_string
-                    (Records.User_response.of_model user).did
-                with
+            | Ok (user : Records.User_response.t) -> (
+                match Identifiers.User_id.of_string user.did with
                 | Ok did -> Ok { did; session }
                 | Error _ -> Error Invalid_identity))
       in

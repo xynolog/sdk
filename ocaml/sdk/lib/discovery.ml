@@ -30,19 +30,19 @@ let parse_discovery_document source =
             when not (List.mem version Registry_facts.discovery_versions) ->
               absent Unsupported_version
           | _ -> (
-              match Models.decode Models.discovery_document source with
+              match
+                Client_core.read Models.discovery_document
+                  Records.Discovery_document.of_model json
+              with
               | Error _ -> absent Invalid
-              | Ok model ->
-                  let entries =
-                    (Records.Discovery_document.of_model model).kbs
-                  in
+              | Ok (document : Records.Discovery_document.t) ->
                   Records.Discovery_state.Managed
                     {
                       kbs =
                         List.map
                           (fun entry ->
                             Result.get_ok (Records.Discovered_kb.to_model entry))
-                          entries;
+                          document.kbs;
                     }))
       | _ -> absent Invalid)
 

@@ -1,5 +1,5 @@
 let read_failure payload =
-  match Models.decode Models.command_error (Bus_registry.encode payload) with
+  match Models.read Models.command_error (Bus_registry.json payload) with
   | Ok model ->
       let failure = Records.Command_error.of_model model in
       ( Http_facts.bus_failure

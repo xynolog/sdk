@@ -42,10 +42,9 @@ let fixed value member json =
 let record of_json member json = Result.map_error (within member) (of_json json)
 
 let model descriptor member json =
-  match Models.decode descriptor (Yojson.Safe.to_string json) with
-  | Ok value -> Ok value
-  | Error (Models.Invalid_json _) -> malformed member
-  | Error (Invalid_payload fault) -> Error (within member fault)
+  Result.map_error (within member)
+    (Models.read descriptor
+       (Yojson.Raw.from_string (Yojson.Safe.to_string json)))
 
 let list read member = function
   | `List values ->

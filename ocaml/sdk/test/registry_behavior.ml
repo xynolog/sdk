@@ -986,6 +986,38 @@ let census ~what schema written reads =
 
 let hashtable_storage () = Table_storage.make (Hashtbl.create 4)
 
+(* A knowledge base kept with a member its schema does not name is read past
+   it, as every kept text is read. *)
+let kept_knowledge_base_read_past () =
+  let storage = hashtable_storage () in
+  let kept =
+    `Assoc
+      [
+        ("id", text "kb-1");
+        ("label", text "One");
+        ("did", text "did:web:one.example");
+        ( "endpoint",
+          `Assoc
+            [
+              ("kind", text "http");
+              ("host", text "localhost");
+              ("port", `Int 4010);
+              ("protocol", text "http");
+            ] );
+        ("unnamed", text "a member no schema names");
+      ]
+  in
+  Storage.set storage R.knowledge_bases_key
+    (Yojson.Safe.to_string (`List [ kept ]));
+  match R.load_knowledge_bases storage with
+  | [ kb ] ->
+      let read = Yojson.Safe.from_string (Models.encode kb) in
+      Alcotest.(check string) "its id" "kb-1" (string "id" read);
+      Alcotest.(check bool)
+        "the member no schema names is read past" true
+        (field "unnamed" read = `Null)
+  | _ -> Alcotest.fail "the kept knowledge base does not read"
+
 let stored_session_census () =
   let storage = hashtable_storage () in
   R.store_session storage "kb-1"
@@ -3743,6 +3775,9 @@ let () =
           Alcotest.test_case "durable redirect and replay" `Quick redirect;
           Alcotest.test_case "a stored session is the table's" `Quick
             stored_session_census;
+          Alcotest.test_case
+            "a kept knowledge base read past what it does not name" `Quick
+            kept_knowledge_base_read_past;
           Alcotest.test_case "an open resource is the table's" `Quick
             open_resource_census;
           Alcotest.test_case "a refused write leaves the registry usable" `Quick
