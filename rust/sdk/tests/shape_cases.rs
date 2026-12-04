@@ -62,7 +62,10 @@ fn coded_members(schema: &str) -> Vec<(String, Vec<String>)> {
         &mut found,
     );
     let [file] = found.as_slice() else {
-        panic!("the schema {schema} is the file of {} files of specs/src, not one", found.len());
+        panic!(
+            "the schema {schema} is the file of {} files of specs/src, not one",
+            found.len()
+        );
     };
     let stated: Value =
         serde_json::from_str(&std::fs::read_to_string(file).expect("the schema is readable"))
