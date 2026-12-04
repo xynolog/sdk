@@ -94,7 +94,7 @@ The client's eight verb namespaces are `Client.Yield`, `Client.Mark`, `Client.Bi
 
 ## Live queries
 
-Get a query from `Client.Browse`, `Client.Match`, or `Client.Gather`, typed by the value it holds. Use `Client.fresh` for a fresh answer, or `Client.observe` for state updates until you release the observation. The [checked example](https://github.com/xynolog/sdk/blob/v0.8.3/ocaml/sdk/examples/builder.ml) reads and watches a resource.
+Get a query from `Client.Browse`, `Client.Match`, or `Client.Gather`, typed by the value it holds. Use `Client.fresh` for a fresh answer, or `Client.observe` for state updates until you release the observation. The [checked example](https://github.com/xynolog/sdk/blob/v0.8.4/ocaml/sdk/examples/builder.ml) reads and watches a resource.
 
 For a durable cache, pass a `Storage_persister.persistence` to `Client.connect`: the storage, the knowledge base's id, and the key of the person signed in (`Storage_persister.person_key` of the did the gateway answers for their token). The client keeps each query `Kept_queries` names as a document of its own, under the keys every SDK uses, so a client of another SDK over the same storage reads what it wrote. Each stored value is held to its schema before it is read, and an entry that does not hold is skipped. The client debounces its writes, and writes where its stream was only after the queries' documents, while no kept query is fetching. A write the storage refuses stays owed, and the client says it on `Client.errors` as `session.save-refused`.
 
