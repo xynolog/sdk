@@ -491,7 +491,8 @@ let control_answers (codes : Error_codes.Table.t) =
   ]
 
 (* Each failure vocabulary's enum, named as the error codes' table names it
-   for every SDK. *)
+   for every SDK, and each vocabulary's codes by the name a schema's
+   x-xynolog-codes names it by (Error_codes.Table.codes_by_member). *)
 let error_codes models ~shapes (codes : Error_codes.Table.t) =
   let wire_codes = Error_codes.Table.wire_codes in
   let enums =
@@ -635,6 +636,18 @@ let error_codes models ~shapes (codes : Error_codes.Table.t) =
                (fun (status, limit, (c : Error_codes.Table.code)) ->
                  S.Tuple [ S.Int status; S.String limit; case c.code ])
                codes.limit_refusals ));
+      constant
+        ~doc:[ String.capitalize_ascii Error_codes.Table.codes_by_member_docs ]
+        [ "public" ] "codeVocabularies"
+        (Some
+           (S.Dictionary_of (S.Named "String", S.Array_of (S.Named "String"))))
+        (S.Dictionary
+           ( S.Lines,
+             List.map
+               (fun (member, codes) ->
+                 ( S.String member,
+                   S.Array (S.Lines, List.map (fun c -> S.String c) codes) ))
+               (Error_codes.Table.codes_by_member codes) ));
     ]
 
 (* What each schema requires, as Sources/Xynolog/Bus/Required.swift reads it *)

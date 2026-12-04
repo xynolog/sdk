@@ -6,7 +6,8 @@
    transport code each HTTP status becomes; and the bus code
    each of the wire's own codes (CommandError.code, in its enum's order,
    [Table.wire_codes]) becomes, as an exhaustive [when] over the type the Kotlin
-   types give CommandError's code. *)
+   types give CommandError's code; and each vocabulary's codes by the name a
+   schema's x-xynolog-codes names it by ([Table.codes_by_member]). *)
 
 module K = Kotlin_syntax
 module Names = Kotlin_sdk.Names
@@ -318,4 +319,25 @@ let file ~(types : Typing.t) (t : Table.t) =
                      t.limit_refusals)))
           "LIMIT_REFUSAL_TRANSPORT_CODES";
       ]
-    @ control_answers t)
+    @ control_answers t
+    @ [
+        K.property
+          ~about:(K.Doc (String.capitalize_ascii Table.codes_by_member_docs))
+          ~visibility:K.Public
+          ~type_:
+            (K.Generic
+               ( "Map",
+                 [ K.Type "String"; K.Generic ("List", [ K.Type "String" ]) ] ))
+          ~value:
+            (K.Below
+               (K.call (K.Name "mapOf")
+                  (List.map
+                     (fun (member, codes) ->
+                       K.Binary
+                         ( K.Str member,
+                           K.To,
+                           K.call (K.Name "listOf")
+                             (List.map (fun c -> K.Str c) codes) ))
+                     (Table.codes_by_member t))))
+          "CODE_VOCABULARIES";
+      ])

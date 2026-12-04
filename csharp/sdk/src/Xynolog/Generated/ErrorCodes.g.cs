@@ -289,6 +289,22 @@ public static class ControlRpcCode
     public const int OperationFailed = -32000;
 }
 
+public static class CodeVocabularies
+{
+    /// <summary>Each vocabulary of protocol/specs/src/errors/codes.json, by the name a schema's x-xynolog-codes names it by, with its codes in its order: a text a schema states is a code of the vocabularies it names is one of their codes.</summary>
+    public static global::System.Collections.Generic.IReadOnlyDictionary<string, global::System.Collections.Generic.IReadOnlyList<string>> ByName { get; } = new global::System.Collections.Generic.Dictionary<string, global::System.Collections.Generic.IReadOnlyList<string>>
+    {
+        ["busRequest"] = ["bus.timeout", "bus.rejected", "bus.closed", "bus.not-found", "bus.unsubscribed", "bus.peer-unavailable", "bus.unauthorized", "bus.none-pending"],
+        ["transport"] = ["unauthorized", "forbidden", "not-found", "conflict", "bad-request", "unprocessable", "rate-limited", "unavailable", "error"],
+        ["job"] = ["job.failed", "job.cancelled", "job.stalled"],
+        ["session"] = ["session.construct-failed", "session.auth-failed", "session.refresh-exhausted", "session.credential-refused", "session.keep-failed", "session.save-refused"],
+        ["signIn"] = ["no-issuer", "discovery", "no-pending", "state", "denied", "expired", "aborted", "exchange"],
+        ["kbIdentity"] = ["unreachable", "not-reported"],
+        ["spanRefusal"] = ["span-out-of-range", "exact-mismatch", "prefix-mismatch", "suffix-mismatch", "nothing-located", "exact-not-covered", "item-out-of-range"],
+        ["control"] = ["control.invalid-params", "control.unsupported-api-version", "control.invalid-request", "control.invalid-service", "control.invalid-value", "control.unknown-setting", "control.target-required", "control.target-ambiguous", "control.root-not-found", "control.root-not-registered", "control.stack-not-running", "control.stack-running", "control.start-in-progress", "control.runtime-unavailable", "control.dependency-unavailable", "control.unreachable", "control.instance-in-use", "control.instance-not-found", "control.confirmation-required", "control.unreadable-state", "control.already-signed-in", "control.sign-in-failed", "control.cancelled", "control.failed"],
+    };
+}
+
 [global::System.Text.Json.Serialization.JsonConverter(typeof(DelegationFailureCodeJsonConverter))]
 public readonly record struct DelegationFailureCode
 {

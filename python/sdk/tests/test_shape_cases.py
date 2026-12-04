@@ -8,9 +8,10 @@ from typing import Final, Literal
 
 import pytest
 from pydantic import BaseModel, Field, JsonValue
-from spec import SPEC
+from spec import SPEC, read, strings
 
 from xynolog import types
+from xynolog.error_codes import CODE_VOCABULARIES
 from xynolog.required import fault_of
 from xynolog.types import Fault, FrameRefusalReason
 
@@ -50,3 +51,31 @@ def test_a_value_s_first_fault_is_what_the_table_says(case: Accepted | Refused) 
     declared: object = getattr(types, case.schema_name)
     fault = Fault(member=case.member, reason=case.reason) if isinstance(case, Refused) else None
     assert fault_of(declared, case.value) == fault, case.why
+
+
+def coded_members(schema_name: str) -> dict[str, list[str]]:
+    """What the schema `schema_name` states is a code (`x-xynolog-codes`): each vocabulary it names, by its member, empty for the value itself."""
+    (file,) = SPEC.rglob(f"{schema_name}.json")
+    schema = read(file)
+    properties = schema.get("properties", {})
+    assert isinstance(properties, dict), f"{schema_name}'s properties are not an object"
+    stated: dict[str, JsonValue] = {"": schema, **properties}
+    return {
+        member: strings(held["x-xynolog-codes"], f"{schema_name}'s x-xynolog-codes")
+        for member, held in stated.items()
+        if isinstance(held, dict) and "x-xynolog-codes" in held
+    }
+
+
+def test_a_text_a_schema_states_is_a_code_is_one_of_its_vocabularies_codes() -> None:
+    held = 0
+    for case in TABLE.cases:
+        for member, names in coded_members(case.schema_name).items():
+            at = case.value.get(member) if member and isinstance(case.value, dict) else case.value
+            if not isinstance(at, str):
+                continue
+            held += 1
+            is_code = any(at in CODE_VOCABULARIES[name] for name in names)
+            refused = isinstance(case, Refused) and case.member == member
+            assert is_code != refused, f"{case.why}: {at!r} is a code of {names}: {is_code}"
+    assert held, "no case's schema states x-xynolog-codes"

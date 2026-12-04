@@ -8,7 +8,9 @@
    ([RequestFailureCode] is [Request_failure_code]): its [t] a closed
    polymorphic variant with a tag per vocabulary, named as its module and
    carrying that vocabulary's [t], so one of fewer vocabularies is one of it
-   by coercion; and [code] and [of_code], as a vocabulary's. Its test
+   by coercion; and [code] and [of_code], as a vocabulary's. Beside them,
+   each vocabulary's codes by the name a schema's x-xynolog-codes names it by
+   ([Table.codes_by_member]). Its test
    (ocaml/sdk/test/error_codes_cases.ml) holds each value to the code
    Protocol states for it. *)
 
@@ -272,7 +274,33 @@ let written ~several (t : Table.t) =
                             ])
                         t.limit_refusals));
               ]
-            @ control_answers t);
+            @ control_answers t
+            @ [
+                (* Each vocabulary's codes, by the name x-xynolog-codes names
+                   it by (Table.codes_by_member). *)
+                Ocaml_syntax.let_ "code_vocabularies"
+                  ~type_:
+                    (Ocaml_syntax.type_ "list"
+                       ~args:
+                         [
+                           Ocaml_syntax.type_tuple
+                             [
+                               Ocaml_syntax.type_ "string";
+                               Ocaml_syntax.type_ "list"
+                                 ~args:[ Ocaml_syntax.type_ "string" ];
+                             ];
+                         ])
+                  (Ocaml_syntax.list
+                     (List.map
+                        (fun (member, codes) ->
+                          Ocaml_syntax.tuple
+                            [
+                              Ocaml_syntax.string member;
+                              Ocaml_syntax.list
+                                (List.map Ocaml_syntax.string codes);
+                            ])
+                        (Table.codes_by_member t)));
+              ]);
           Ocaml_syntax.implementation
             ~path:"ocaml/sdk/test/error_codes_cases.ml" ~banner
             [
