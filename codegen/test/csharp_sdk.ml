@@ -86,6 +86,14 @@ let refusals =
       (refuses
          [ ("X", object_ {|"a":{"type":"null"}|}) ]
          "X.A has an unsupported type shape.");
+    case "a union member that takes the name of its signatures is refused"
+      (refuses
+         [
+           ( "X",
+             {|{"oneOf":[{"title":"Signatures","type":"object","required":["a"],"properties":{"a":{"type":"string"}},"additionalProperties":false},{"title":"Other","type":"object","required":["b"],"properties":{"b":{"type":"string"}},"additionalProperties":false}]}|}
+           );
+         ]
+         "X: its member Signatures takes the name of its signatures");
     case "an enumeration of other than strings is refused"
       (refuses
          [ ("X", {|{"type":"integer","enum":[1,2]}|}) ]
