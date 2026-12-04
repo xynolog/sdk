@@ -15,6 +15,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
@@ -30,6 +32,8 @@ import org.junit.jupiter.api.Test
 import xynolog.Spec
 import xynolog.TransportTiming
 import xynolog.bus.BusPart
+import xynolog.bus.UNDECODED
+import xynolog.bus.said
 import xynolog.channels.Channels
 import xynolog.identifiers.ResourceId
 import xynolog.services.ServiceEnvironmentVariable
@@ -151,29 +155,37 @@ internal object RetiredDelivery {
     }
 }
 
-/** What [NotFiniteDelivery] says on its standard output before the payload of the frame it was delivered. */
-private const val DELIVERED = "delivered "
+/** The bare words [BareWordDelivery]'s gateway sends a frame's payload holding, each a line that is no JSON. */
+private val BARE_WORDS = listOf("NaN", "Infinity", "-Infinity", "foo")
 
-/** What [NotFiniteDelivery] says on its standard output before the failure it heard. */
+/** What [BareWordDelivery] says on its standard output before each failure it heard. */
 private const val FAILED = "failed "
 
+/** What [BareWordDelivery] says on its standard output before the payload of the first frame it was delivered. */
+private const val DELIVERED = "delivered "
+
+/** What [BareWordDelivery] says on its standard output before its transport's state once it was delivered it. */
+private const val STATE = "state "
+
 /**
- * Opens a transport's stream to a gateway in this process, which sends a frame whose payload holds a bare `NaN`, a
- * token the stream's reader admits and JSON has no text for. Says on its standard output the frame's payload, once
- * delivered, and the failure the transport reported.
+ * Opens a transport's stream to a gateway in this process, which sends, for each of [BARE_WORDS], a frame whose
+ * payload holds it, and then a frame that is JSON. Says on its standard output each failure the transport reported of
+ * the first, the payload of the first frame it delivered, and its state then.
  */
-internal object NotFiniteDelivery {
+internal object BareWordDelivery {
     @JvmStatic
     fun main(args: Array<String>): Unit = runBlocking {
         HoldingGateway().use { gateway ->
             HttpTransport(gateway.origin, MutableStateFlow<String?>("a-token"), listOf(CHANNEL), TransportTiming()).use { transport ->
                 withTimeout(20_000) {
                     val delivered = async(start = CoroutineStart.UNDISPATCHED) { transport.frames(CHANNEL).filterIsInstance<Frame>().first() }
-                    val failed = async(start = CoroutineStart.UNDISPATCHED) { transport.failures().first() }
+                    val failed = async(start = CoroutineStart.UNDISPATCHED) { transport.failures().take(BARE_WORDS.size).toList() }
                     while (gateway.streams.isEmpty()) delay(5)
-                    gateway.send(gateway.streams[0], "e-1", """{"annotationId":"a-1","at":NaN}""")
+                    BARE_WORDS.forEachIndexed { at, word -> gateway.send(gateway.streams[0], "e-$at", """{"annotationId":"a-1","at":$word}""") }
+                    gateway.send(gateway.streams[0], "e-after", """{"annotationId":"after"}""")
+                    failed.await().forEach { println("$FAILED${it.message}") }
                     println("$DELIVERED${delivered.await().payload.getValue("annotationId")}")
-                    println("$FAILED${failed.await().message}")
+                    println("$STATE${transport.state.value}")
                 }
             }
         }
@@ -272,14 +284,16 @@ class BusLogTransportTest {
     }
 
     @Test
-    fun aFrameWhosePayloadTheLineRefusesIsDeliveredAndTheRefusalIsAFailure() {
-        val (said, lines) = logged(NotFiniteDelivery)
+    fun aLineHoldingABareWordIsNoFrameAndTheStreamGoesOnWithNothingWrittenOfIt() {
+        val (said, lines) = logged(BareWordDelivery)
         assertEquals(
-            listOf("$DELIVERED\"a-1\"", "${FAILED}the stream carried a payload on $CHANNEL the bus log refuses: NaN is no JSON number"),
+            BARE_WORDS.map { "${FAILED}the stream carried what is not a frame: ${UNDECODED.said()}" } + "$DELIVERED\"after\"" + "$STATE${ConnectionState.Open}",
             said,
             "$lines",
         )
-        assertTrue(lines.none { it.startsWith("${head(ServiceTelemetryLogLinesBusOpsItem.RECV, CHANNEL)} ") }, "a line was written of what JSON has no text for: $lines")
+        val received = lines.filter { it.startsWith("${head(ServiceTelemetryLogLinesBusOpsItem.RECV, CHANNEL)} ") }
+        assertEquals(1, received.size, "$lines")
+        assertTrue(received.single().endsWith("""{"annotationId":"after"}"""), "$received")
     }
 
     @Test

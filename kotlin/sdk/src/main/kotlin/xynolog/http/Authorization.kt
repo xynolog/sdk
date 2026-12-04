@@ -16,6 +16,7 @@ import xynolog.telemetry.futureOf
 import xynolog.types.BeginAuthorizationOptions
 import xynolog.types.IssuedTokens
 import xynolog.types.PendingAuthorization
+import xynolog.types.jsonOf
 import xynolog.types.wireJson
 import xynolog.types.wireText
 import java.net.URI
@@ -101,7 +102,7 @@ private fun taken(pending: SessionStorage): PendingAuthorization? {
     val stored = took ?: return null
     if (faultIn(PendingAuthorization.serializer().descriptor, stored) != null) return null
     return try {
-        wireJson.decodeFromString(PendingAuthorization.serializer(), stored)
+        wireJson.decodeFromJsonElement(PendingAuthorization.serializer(), jsonOf(stored))
     } catch (_: IllegalArgumentException) {
         null
     }

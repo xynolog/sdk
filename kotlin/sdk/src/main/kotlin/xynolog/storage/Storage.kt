@@ -10,6 +10,7 @@ import xynolog.Timings
 import xynolog.bus.readAt
 import xynolog.bus.shapeOf
 import xynolog.cache.CachePersister
+import xynolog.types.jsonOf
 import xynolog.types.wireJson
 import xynolog.types.wireText
 import java.math.BigDecimal
@@ -134,7 +135,7 @@ public class StoragePersister<K : Any, V : Any>(
      */
     private fun entriesOf(text: String): List<Pair<JsonArray, BigDecimal>>? {
         val document = try {
-            wireJson.parseToJsonElement(text)
+            jsonOf(text)
         } catch (_: SerializationException) {
             return null
         }

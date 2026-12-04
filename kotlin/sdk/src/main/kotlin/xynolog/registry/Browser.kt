@@ -73,6 +73,7 @@ import xynolog.types.TabCheck
 import xynolog.types.TabCheckGone
 import xynolog.types.TabCheckReady
 import xynolog.types.TabCheckUnknown
+import xynolog.types.jsonOf
 import xynolog.types.wireJson
 import xynolog.types.wireText
 import java.time.Instant
@@ -91,7 +92,7 @@ private val NO_VERDICT = KbReadVerdictNoVerdict()
 /** What is stored under one of the registry's keys, read; null for nothing stored, or what does not read as that. */
 private fun <T> storedAs(serializer: KSerializer<Map<String, T>>, stored: String?): Map<String, T>? = stored?.let {
     try {
-        wireJson.decodeFromString(serializer, it)
+        wireJson.decodeFromJsonElement(serializer, jsonOf(it))
     } catch (_: IllegalArgumentException) {
         null
     }
@@ -100,7 +101,7 @@ private fun <T> storedAs(serializer: KSerializer<Map<String, T>>, stored: String
 /** What is stored of each knowledge base's open resources, each entry held to `OpenResource` by the table; null for nothing stored, or what does not read as that. */
 private fun openByKbOf(stored: String?): Map<String, List<OpenResource>>? {
     val kept = try {
-        stored?.let(wireJson::parseToJsonElement)
+        stored?.let(::jsonOf)
     } catch (_: IllegalArgumentException) {
         null
     } as? JsonObject ?: return null

@@ -39,6 +39,7 @@ import xynolog.session.renewalDelay
 import xynolog.telemetry.futureOf
 import xynolog.types.ClientSecretFormGrantType
 import xynolog.types.UserResponse
+import xynolog.types.jsonOf
 import xynolog.types.wireJson
 import java.io.IOException
 import java.security.KeyFactory
@@ -344,7 +345,7 @@ public class AgentToken @JvmOverloads constructor(
         }
         val text = response.body.toString(Charsets.UTF_8)
         val fault = faultIn(UserResponse.serializer().descriptor, text) ?: try {
-            return wireJson.decodeFromString(UserResponse.serializer(), text).did
+            return wireJson.decodeFromJsonElement(UserResponse.serializer(), jsonOf(text)).did
         } catch (_: IllegalArgumentException) {
             UNDECODED
         }

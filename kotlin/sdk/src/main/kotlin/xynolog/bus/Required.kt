@@ -21,6 +21,7 @@ import xynolog.channels.Response
 import xynolog.types.EmptyObject
 import xynolog.types.Fault
 import xynolog.types.FrameRefusalReason
+import xynolog.types.jsonOf
 import xynolog.types.wireJson
 import java.util.concurrent.ConcurrentHashMap
 
@@ -149,7 +150,11 @@ private val PRIMITIVE_KINDS: Map<SerialKind, String> = mapOf(
 
 private tailrec fun resolved(shape: Shape): Shape = if (shape.ref == null) shape else resolved(schema(shape.ref))
 
-/** Whether `kinds` allow `value`: none allow any, and an integer is a number with no fractional part. */
+/**
+ * Whether `kinds` allow `value`: none allow any, and an integer is a number
+ * whose double, the one nearest its text, has no fractional part, whatever its
+ * exponent (`1e-9223372036854775809` is 0).
+ */
 private fun allows(kinds: List<String>?, value: JsonElement): Boolean = kinds == null || when (value) {
     JsonNull -> "null" in kinds
     is JsonObject -> "object" in kinds
@@ -157,7 +162,7 @@ private fun allows(kinds: List<String>?, value: JsonElement): Boolean = kinds ==
     is JsonPrimitive -> when {
         value.isString -> "string" in kinds
         value.booleanOrNull != null -> "boolean" in kinds
-        else -> "number" in kinds || ("integer" in kinds && value.content.toBigDecimal().stripTrailingZeros().scale() <= 0)
+        else -> "number" in kinds || ("integer" in kinds && value.content.toDouble() % 1.0 == 0.0)
     }
 }
 
@@ -166,13 +171,13 @@ private fun within(way: String, name: String): String = if (way.isEmpty()) name 
 /** Whether `count` is at least `least` and at most `most`, where each is stated. */
 private fun counted(least: Int?, count: Int, most: Int?): Boolean = (least == null || count >= least) && (most == null || count <= most)
 
-/** Whether `value` is `one`: a number is one equal to it in value, and a text, a boolean and null are each only themselves. */
+/** Whether `value` is `one`: a number is one whose double is its, and a text, a boolean and null are each only themselves. */
 private fun isValue(one: JsonPrimitive, value: JsonElement): Boolean = when {
     value !is JsonPrimitive -> false
     one is JsonNull || value is JsonNull -> one == value
     one.isString || value.isString -> one.isString && value.isString && one.content == value.content
     one.booleanOrNull != null || value.booleanOrNull != null -> one.booleanOrNull == value.booleanOrNull
-    else -> one.content.toBigDecimal().compareTo(value.content.toBigDecimal()) == 0
+    else -> one.content.toDouble() == value.content.toDouble()
 }
 
 /**
@@ -353,7 +358,7 @@ internal fun valuesOf(name: String, member: String): List<JsonPrimitive> =
 /** The first fault of the JSON `text` as a value of `descriptor`'s type: a text that is no JSON is malformed. */
 internal fun faultIn(descriptor: SerialDescriptor, text: String): Fault? {
     val value = try {
-        wireJson.parseToJsonElement(text)
+        jsonOf(text)
     } catch (_: SerializationException) {
         return UNDECODED
     }

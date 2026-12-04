@@ -23,6 +23,7 @@ import xynolog.telemetry.Telemetry
 import xynolog.transport.Broadcast
 import xynolog.types.ErrorResponse
 import xynolog.types.LimitRefusal
+import xynolog.types.jsonOf
 import xynolog.types.wireJson
 import java.io.IOException
 
@@ -56,7 +57,7 @@ private fun limitRefusalTransportCode(status: Int, body: ByteArray?): TransportE
     if (faultIn(LimitRefusal.serializer().descriptor, text) != null) return null
     val limit =
         try {
-            wireJson.decodeFromString(LimitRefusal.serializer(), text)
+            wireJson.decodeFromJsonElement(LimitRefusal.serializer(), jsonOf(text))
         } catch (_: IllegalArgumentException) {
             return null
         }
@@ -68,7 +69,7 @@ internal fun said(body: ByteArray?): String? {
     val text = body?.toString(Charsets.UTF_8) ?: return null
     if (faultIn(ErrorResponse.serializer().descriptor, text) != null) return null
     return try {
-        wireJson.decodeFromString(ErrorResponse.serializer(), text).error
+        wireJson.decodeFromJsonElement(ErrorResponse.serializer(), jsonOf(text)).error
     } catch (_: IllegalArgumentException) {
         null
     }
@@ -209,7 +210,7 @@ internal class Exchange(
         }
         val text = read.toString(Charsets.UTF_8)
         val fault = faultIn(declared.descriptor, text) ?: try {
-            return wireJson.decodeFromString(declared, text)
+            return wireJson.decodeFromJsonElement(declared, jsonOf(text))
         } catch (_: IllegalArgumentException) {
             UNDECODED
         }

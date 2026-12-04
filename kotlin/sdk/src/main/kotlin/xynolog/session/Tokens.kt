@@ -4,11 +4,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.doubleOrNull
 import xynolog.Timings
+import xynolog.types.jsonOf
 import java.util.Base64
 
 /** The claims of a JWT: its second segment of three, base64url without padding, UTF-8 JSON. */
@@ -21,7 +21,7 @@ private fun claims(token: String): JsonObject? {
         return null
     }
     return try {
-        Json.parseToJsonElement(payload.toString(Charsets.UTF_8)) as? JsonObject
+        jsonOf(payload.toString(Charsets.UTF_8)) as? JsonObject
     } catch (_: SerializationException) {
         null
     }

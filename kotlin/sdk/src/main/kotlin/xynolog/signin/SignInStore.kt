@@ -5,7 +5,6 @@ package xynolog.signin
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -18,6 +17,7 @@ import xynolog.session.tokenExpiry
 import xynolog.types.AccessToken
 import xynolog.types.SignIn
 import xynolog.types.StoredSession
+import xynolog.types.jsonOf
 import xynolog.types.numbered
 import xynolog.types.wireJson
 import java.nio.file.FileSystems
@@ -94,7 +94,7 @@ public class SignInStore(path: Path) {
         } catch (_: NoSuchFileException) {
             return JsonObject(emptyMap())
         }
-        val document = Json.parseToJsonElement(text) as? JsonObject ?: throw SerializationException("$path holds no JSON object")
+        val document = jsonOf(text) as? JsonObject ?: throw SerializationException("$path holds no JSON object")
         // The number writer refuses a number no double holds.
         try {
             numbered(document)

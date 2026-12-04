@@ -11,6 +11,7 @@ import xynolog.registry.holdsPlaces
 import xynolog.registry.isPlace
 import xynolog.types.LastEventIds
 import xynolog.types.PersistedEventId
+import xynolog.types.jsonOf
 import xynolog.types.wireJson
 import xynolog.types.wireText
 
@@ -81,7 +82,7 @@ public class CoupledBookmarks(private val beneath: SessionStorage, private val k
     @JvmExposeBoxed
     override fun load(): LastEventIds {
         val kept = try {
-            wireJson.parseToJsonElement(beneath.get(key) ?: return LastEventIds(emptyMap()))
+            jsonOf(beneath.get(key) ?: return LastEventIds(emptyMap()))
         } catch (_: SerializationException) {
             return LastEventIds(emptyMap())
         }

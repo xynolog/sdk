@@ -43,6 +43,7 @@ import xynolog.transport.Refused
 import xynolog.types.BeckonFocusEvent
 import xynolog.types.Fault
 import xynolog.types.FrameRefusalReason
+import xynolog.types.jsonOf
 import xynolog.types.wireJson
 
 /** The channel every case told to its readers is on but a request's and a number's no double holds, read here by type. */
@@ -57,6 +58,12 @@ private val READ_BY_TYPE: List<Channel<*>> = listOf(READ, Channels.BROWSE_RESOUR
 /** The correlation id a request's case names the request awaiting its reply by. */
 private const val AWAITED = "c-1"
 
+/** What a refused case says its refusal carries: the frame's payload as the frame states it. */
+private const val AS_IT_CAME = "as it came"
+
+/** What a refused case says its refusal carries: no payload. */
+private const val NONE = "none"
+
 /** A line that names no channel: what the failure report is told after each case's line. */
 private const val NAMES_NO_CHANNEL = "{"
 
@@ -70,7 +77,7 @@ private fun isTheFrameAfter(carried: Carried): Boolean = carried is Frame && car
 /** The members of a line a case states as `data`: none for a line that is no JSON object. */
 private fun membersOf(data: String): JsonObject? =
     try {
-        wireJson.parseToJsonElement(data) as? JsonObject
+        jsonOf(data) as? JsonObject
     } catch (_: IllegalArgumentException) {
         null
     }
@@ -154,6 +161,7 @@ class FrameCasesTest {
         assertTrue(refused.any { it.getValue("reason").jsonPrimitive.content == "malformed" })
         assertEquals(setOf("readers", "failure-report"), refused.map { it.getValue("told").jsonPrimitive.content }.toSet())
         assertEquals(setOf("fails", "waits"), refused.mapNotNull { it["request"]?.jsonPrimitive?.content }.toSet())
+        assertEquals(setOf(AS_IT_CAME, NONE), refused.map { it.getValue("payload").jsonPrimitive.content }.toSet())
     }
 
     @TestFactory
@@ -187,7 +195,8 @@ class FrameCasesTest {
         DynamicTest.dynamicTest(case.why()) {
             val line = case["data"]?.jsonPrimitive?.content
             val frame = case["frame"]?.jsonObject
-            assertEquals(setOf("why", if (line == null) "frame" else "data", "refused", "member", "reason", "told"), case.keys - setOf("correlationId", "request"))
+            assertEquals(setOf("why", if (line == null) "frame" else "data", "refused", "member", "reason", "told", "payload"), case.keys - setOf("correlationId", "request"))
+            val payload = case.getValue("payload").jsonPrimitive.content
             val reason = FrameRefusalReason.entries.single { it.value == case.getValue("reason").jsonPrimitive.content }
             val fault = Fault(case.getValue("member").jsonPrimitive.content, reason)
             val members = frame ?: membersOf(checkNotNull(line))
@@ -213,8 +222,11 @@ class FrameCasesTest {
                         val refused = assertInstanceOf(Refused::class.java, heard.single())
                         val refusal = refused.refusal
                         assertEquals(Triple(channel, fault.member, fault.reason), Triple(refusal.channel, refusal.member, refusal.reason))
-                        // A line stated as `data` holds a number no double holds, so its refusal carries no payload.
-                        assertEquals(if (line == null) stated["payload"] else null, refusal.payload)
+                        when (payload) {
+                            AS_IT_CAME -> assertEquals(checkNotNull(stated["payload"]) { "a case whose frame carries no payload says its refusal carries it" }, refusal.payload)
+                            NONE -> assertNull(refusal.payload)
+                            else -> error("a refusal's payload the table does not give: $payload")
+                        }
                         assertEquals(stated["scope"]?.jsonPrimitive?.contentOrNull, refusal.scope?.value)
                         assertEquals(case["correlationId"]?.jsonPrimitive?.content, refusal.correlationId)
                         // A frame's payload that is not its channel's is its typed reader's to refuse: the transport
@@ -227,6 +239,7 @@ class FrameCasesTest {
                         assertEquals(listOf(told(UNDECODED)), withTimeout(5_000) { failures.firstOf(1) }.map(::said))
                     }
                     "failure-report" -> {
+                        assertEquals(NONE, payload, "the failure report is given no payload")
                         assertEquals(emptyList<Carried>(), carried)
                         assertEquals(emptyList<Heard<BeckonFocusEvent>>(), heard)
                         assertEquals(listOf(told(fault), told(UNDECODED)), withTimeout(5_000) { failures.firstOf(2) }.map(::said))
