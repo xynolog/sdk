@@ -403,6 +403,9 @@ public sealed partial class TransportTests
             using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
             await browser.SetActiveKbAsync("kb-a", deadline.Token);
             Assert.True(browser.State.LastViewedResource?.Value == Text(row, "viewed"), why + ": " + browser.State.LastViewedResource + " is held before");
+            // The check of the knowledge base has ended once its read is recorded: it writes the knowledge bases no more,
+            // so their settling is the other context's, after what it wrote last viewed.
+            await ReachedAsync(browser, state => state.Kbs.Any(kb => kb.Id == "kb-a" && kb.LastRead is not null), why, deadline.Token);
 
             WriteElsewhere(there, RegistryStorage.LastViewedResourceByKbKey, row.GetProperty("written").GetString());
 
