@@ -52,6 +52,9 @@ type frameCase struct {
 	Member  string                 `json:"member"`
 	Reason  api.FrameRefusalReason `json:"reason"`
 	Told    string                 `json:"told"`
+	// Payload is the payload the case's refusal carries: `as it came`, its
+	// frame's payload as the frame states it, or `none`.
+	Payload string `json:"payload"`
 	// CorrelationID is the correlation id the case's refusal carries; nil
 	// when it carries none.
 	CorrelationID *string `json:"correlationId"`
@@ -97,13 +100,26 @@ func (c frameCase) stated(t *testing.T) statedFrame {
 	return stated
 }
 
-// refusedPayload is the payload the case's refusal carries: none for a line
-// stated as data, which holds a number no double holds.
+// refusedPayload is the payload the case's refusal carries, as its `payload`
+// states it.
 func (c frameCase) refusedPayload(t *testing.T) json.RawMessage {
-	if c.Frame == nil {
+	t.Helper()
+	switch c.Payload {
+	case "none":
+		return nil
+	case "as it came":
+		var payload json.RawMessage
+		if c.Frame != nil {
+			payload = c.stated(t).Payload
+		}
+		if payload == nil {
+			t.Fatalf("%s: its refusal carries its frame's payload as it came, and the case states no frame's payload", c.Why)
+		}
+		return payload
+	default:
+		t.Fatalf("%s: a payload the table does not give: %q", c.Why, c.Payload)
 		return nil
 	}
-	return c.stated(t).Payload
 }
 
 func readFrameCases(t *testing.T) []frameCase {
@@ -283,6 +299,9 @@ func TestEachFrameOfTheTableIsDeliveredAsItStatesOrRefusedAndToldToWhomItStates(
 		if c.Refused && c.Read != nil {
 			t.Fatalf("%s: the table states what a refused frame is read as", c.Why)
 		}
+		if !c.Refused && c.Payload != "" {
+			t.Fatalf("%s: the table states what the refusal of a frame delivered carries", c.Why)
+		}
 		var pending *PendingReply
 		if c.Request != "" {
 			pending = transport.TrackReply(awaitedID, bus.BrowseResourceRequested.Result().Channel(), bus.BrowseResourceRequested.Failure().Channel())
@@ -354,9 +373,9 @@ func TestEachFrameOfTheTableIsDeliveredAsItStatesOrRefusedAndToldToWhomItStates(
 		}
 
 		if pending != nil {
-			stated := c.stated(t)
 			switch c.Request {
 			case "fails":
+				stated := c.stated(t)
 				select {
 				case refusal := <-pending.Refused():
 					if !refusedAsStated(t, c, stated.Channel, c.refusedPayload(t), refusal) {
@@ -452,6 +471,9 @@ func TestEachFrameOfTheTableIsDeliveredAsItStatesOrRefusedAndToldToWhomItStates(
 				t.Errorf("%s: refused as %+v, and the table states %s refused at %q, %s, carrying %s", c.Why, refused[0], c.line(t), c.Member, c.Reason, quotedID(c.CorrelationID))
 			}
 		case "failure-report":
+			if c.refusedPayload(t) != nil {
+				t.Fatalf("%s: the table says the failure report is told, which is given no payload, and its refusal carries one", c.Why)
+			}
 			want := fmt.Sprintf("%s false the stream carried what is not a frame: %s", api.TransportErrorCodeError, fault)
 			if len(reported) != 1 || reported[0] != want {
 				t.Errorf("%s: the failure report is told %v, and the table says it is told %q", c.Why, reported, want)

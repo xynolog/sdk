@@ -1097,7 +1097,7 @@ mod tests {
     }
 
     /// Every key a case of the table may state.
-    const CASE_KEYS: [&str; 10] = [
+    const CASE_KEYS: [&str; 11] = [
         "why",
         "frame",
         "data",
@@ -1105,6 +1105,7 @@ mod tests {
         "member",
         "reason",
         "told",
+        "payload",
         "correlationId",
         "request",
         "read",
@@ -1222,6 +1223,10 @@ mod tests {
             };
 
             if case["refused"] != true {
+                assert!(
+                    case.get("payload").is_none(),
+                    "{why}: the table states what the refusal of a frame delivered carries"
+                );
                 let on = frame["channel"]
                     .as_str()
                     .expect("a frame delivered names its channel");
@@ -1333,14 +1338,20 @@ mod tests {
                     })
                     .collect(),
             };
-            // As the client's own bus is given it, which knows no scope. A
-            // line stated as `data` that names its readers holds a number no
-            // double holds in its payload, and its refusal carries none.
+            // The payload the case's refusal carries, as its `payload` states it.
+            let payload = match case["payload"].as_str() {
+                Some("as it came") => Some(frame.get("payload").cloned().unwrap_or_else(|| {
+                    panic!("{why}: its refusal carries its frame's payload as it came, and the case states no frame's payload")
+                })),
+                Some("none") => None,
+                stated => panic!("{why}: a payload the table does not give: {stated:?}"),
+            };
+            // As the client's own bus is given it, which knows no scope.
             let refusal = FrameRefusal {
                 channel: on.to_owned(),
                 member: member.to_owned(),
                 reason,
-                payload: frame.get("payload").cloned(),
+                payload,
                 scope: None,
                 correlation_id: case["correlationId"].as_str().map(str::to_owned),
             };
@@ -1383,6 +1394,10 @@ mod tests {
                     );
                 }
                 Some("failure-report") => {
+                    assert!(
+                        refusal.payload.is_none(),
+                        "{why}: the table says the failure report is told, which is given no payload, and its refusal carries one"
+                    );
                     assert!(carried.is_empty(), "{why}: delivered {carried:?}");
                     assert!(heard.is_empty(), "{why}: a typed read heard {heard:?}");
                     let Some(Some(Ok(report))) = failures.next().now_or_never() else {
