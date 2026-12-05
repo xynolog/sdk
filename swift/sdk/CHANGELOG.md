@@ -6,6 +6,17 @@ the coming release's, and gathers its changes as they land.
 
 ## 0.8.4
 
+### Added
+
+- Each error the SDK throws is a `LocalizedError`, so Foundation's
+  `localizedDescription` says the error's own sentence rather than "The
+  operation couldn't be completed": `TransportError`, `BusRequestError`,
+  `SignInError`, `SessionError`, `JobError`, `IdentityUnverifiableError` and
+  `UnknownKbError` say their `description`, `SpanRefusedError` its `message`,
+  `InvalidIdentifier` the value, the kind and the pattern it does not match,
+  as the TypeScript and Python SDKs do, and `MultipleConsumers` that an event
+  sequence has one listener.
+
 ## 0.8.3
 
 ### Added
