@@ -1,6 +1,6 @@
 (* Each handed of client/surface.json's worker that names a record: a value
    of that client type, whose properties are the handed's first members, in
-   order, each taking nothing (Protocol's reader holds them to that). An
+   order, each taking nothing (Protocol's compiler holds them to that). An
    SDK's handed has the record whole beside them, and each of those members
    is the record's property of its name. *)
 

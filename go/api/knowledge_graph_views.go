@@ -13,21 +13,6 @@ type GraphViews struct {
 	SiblingEntityTypes []string          `json:"siblingEntityTypes"`
 }
 
-// GraphConnection is an edge out of the main resource that is no citation,
-// as its target is named in the graph.
-type GraphConnection struct {
-	ResourceId    string   `json:"resourceId"`
-	ResourceName  string   `json:"resourceName"`
-	EntityTypes   []string `json:"entityTypes"`
-	Bidirectional bool     `json:"bidirectional"`
-}
-
-// GraphCiter is a resource an annotation on which cites the main resource.
-type GraphCiter struct {
-	ResourceId   string `json:"resourceId"`
-	ResourceName string `json:"resourceName"`
-}
-
 // graphNode is what DeriveViews reads of a node.
 type graphNode struct {
 	id          string
@@ -39,7 +24,8 @@ type graphNode struct {
 // DeriveViews is the views of graph's main resource, resource: its
 // connections, what cites it, and the entity types of the annotations on it
 // but annotation, the focal one, where it is given. It fails on a node it
-// cannot read as a resource's or an annotation's. Protocol's
+// cannot read as a resource's or an annotation's, and on a citer or a
+// connection's target that is no ResourceId. Protocol's
 // librarian/derive-views-cases.json holds it.
 func DeriveViews(graph KnowledgeGraph, resource ResourceId, annotation *AnnotationId) (GraphViews, error) {
 	mainResource := resource.String()
@@ -90,9 +76,17 @@ func DeriveViews(graph KnowledgeGraph, resource ResourceId, annotation *Annotati
 			if node, ok := nodeByID[citer]; ok {
 				name = node.label
 			}
-			views.CitedBy = append(views.CitedBy, GraphCiter{ResourceId: citer, ResourceName: name})
+			id, err := ParseResourceId(citer)
+			if err != nil {
+				return GraphViews{}, err
+			}
+			views.CitedBy = append(views.CitedBy, GraphCiter{ResourceId: id, ResourceName: name})
 		} else if edge.Source == mainResource {
-			connection := GraphConnection{ResourceId: edge.Target, ResourceName: edge.Target, EntityTypes: []string{}}
+			id, err := ParseResourceId(edge.Target)
+			if err != nil {
+				return GraphViews{}, err
+			}
+			connection := GraphConnection{ResourceId: id, ResourceName: edge.Target, EntityTypes: []string{}}
 			if node, ok := nodeByID[edge.Target]; ok {
 				connection.ResourceName = node.label
 				if node.entityTypes != nil {

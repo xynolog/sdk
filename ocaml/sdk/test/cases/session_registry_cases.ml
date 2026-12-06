@@ -273,20 +273,20 @@ let t_json (r : t) =
 let table : t =
   ({
      comment =
-       "AUTHORITY for when a registry of knowledge bases takes two endpoints \
-        for one place: the rule its sign-in looks up the entries at an address \
-        by, before the did the knowledge base reports decides which of them is \
-        signed in; for the order a registry shows the resources open in a \
-        knowledge base in; for what activating a knowledge base does; for what \
-        signing out of one and removing one do; and for what a registry does \
-        when another context writes what it keeps. Every SDK runs every case \
-        of the seven tables against its registry's own rule, and fails on a \
-        difference. A gateway is one place with another when the two have one \
-        origin, as specs/src/session/gateway-url-cases.json makes it: the same \
-        protocol, the same host once each is put in lowercase, and the same \
-        port. An entry at another origin is another place, though only the \
-        protocol differs: the session would talk to the entry's address, which \
-        the sign-in's read never proved. A knowledge base the host process has \
+       "When a registry of knowledge bases takes two endpoints for one place: \
+        the rule its sign-in looks up the entries at an address by, before the \
+        did the knowledge base reports decides which of them is signed in; for \
+        the order a registry shows the resources open in a knowledge base in; \
+        for what activating a knowledge base does; for what signing out of one \
+        and removing one do; and for what a registry does when another context \
+        writes what it keeps. Every SDK runs every case of the seven tables \
+        against its registry's own rule, and fails on a difference. A gateway \
+        is one place with another when the two have one origin, as \
+        specs/src/session/gateway-url-cases.json makes it: the same protocol, \
+        the same host once each is put in lowercase, and the same port. An \
+        entry at another origin is another place, though only the protocol \
+        differs: the session would talk to the entry's address, which the \
+        sign-in's read never proved. A knowledge base the host process has \
         loaded is the place its id names. A gateway and a loaded knowledge \
         base are never one place. READING A CASE. In `cases`, `one` and \
         `other` are each a KbEndpoint (components/schemas/KbEndpoint.json), \

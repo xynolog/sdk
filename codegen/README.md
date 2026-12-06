@@ -11,8 +11,8 @@ the OCaml SDK.
 
 The generator reads the pinned Protocol as the model its `definitions/`
 writes (`Definitions.spec` and `Definitions.cases`), in the types of
-Protocol's own reader,
-[`protocol/reader`](https://github.com/xynolog/protocol/tree/main/reader),
+Protocol's own compiler,
+[`protocol/compiler`](https://github.com/xynolog/protocol/tree/main/compiler),
 which `protocol` here links to and dune vendors. Its executables hand every
 group that model (`Pinned.protocol`, `Protocol.of_model`). No group reads a
 file of Protocol's checkout: a file of `specs/src` is the printer's text of
@@ -305,7 +305,7 @@ writes:
   `cache-refresh`, `encodings`, `oauth-clients`, `telemetry`, `sign-in` and
   `media-types` groups each write the OCaml SDK's module of their own table.
 - `case-data`: each table an SDK's tests run or read, as typed values of the
-  model Protocol's reader derives from its schema
+  model Protocol's compiler derives from its schema
   (`Xynolog_protocol_model`), each schema they read, as its JSON, and the
   conformance corpus, for tests that walk it with no gateway, as each case's
   file and JSON (the module `conformance_corpus`), in the SDK's test tree: the OCaml

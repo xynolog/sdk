@@ -84,7 +84,7 @@ let reads_by sdk table =
         List.find_opt (fun (m : M.model) -> m.path = table) derived.tables
       with
       | Some model -> Ok (language.reference model.model_name)
-      | None -> Error "Protocol's reader derives no model of it")
+      | None -> Error "Protocol's compiler derives no model of it")
 
 let case_tables =
   List.filter

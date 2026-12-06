@@ -128,19 +128,19 @@ let t_json (r : t) =
 let table : t =
   ({
      comment =
-       "AUTHORITY for what a registry of knowledge bases keeps in a \
-        SessionStorage, and what the sessions it makes keep there: the key \
-        each thing is kept under, the shape of a knowledge base's stored \
-        session, the shape of a resource open in one, the shape of a sign-in \
-        by a page redirect that is under way, and what a client keeps of its \
-        queries and of its stream. A registry in any SDK finds what one in \
-        another wrote, over one storage, only if every SDK says these alike. \
-        READING IT. `keys` are the fixed keys, each named as \
-        specs/src/client/surface.json names its constant. A knowledge base's \
-        session is kept under `sessionKeyPrefix` followed by the knowledge \
-        base's id, and `storedSession` names the schema of what is kept there, \
-        as JSON (session/StoredSession.json): a flat object whose every member \
-        is text. `lastEventIdKeyPrefix` and `cacheKeyPrefix` begin the keys of \
+       "What a registry of knowledge bases keeps in a SessionStorage, and what \
+        the sessions it makes keep there: the key each thing is kept under, \
+        the shape of a knowledge base's stored session, the shape of a \
+        resource open in one, the shape of a sign-in by a page redirect that \
+        is under way, and what a client keeps of its queries and of its \
+        stream. A registry in any SDK finds what one in another wrote, over \
+        one storage, only if every SDK says these alike. READING IT. `keys` \
+        are the fixed keys, each named as specs/src/client/surface.json names \
+        its constant. A knowledge base's session is kept under \
+        `sessionKeyPrefix` followed by the knowledge base's id, and \
+        `storedSession` names the schema of what is kept there, as JSON \
+        (session/StoredSession.json): a flat object whose every member is \
+        text. `lastEventIdKeyPrefix` and `cacheKeyPrefix` begin the keys of \
         what a session keeps of its stream and its queries for one person, as \
         each one's `docs` says, and each one's `example` is one key worked out \
         from a knowledge base's id, a person's did and, for a query, its name. \

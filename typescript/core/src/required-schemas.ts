@@ -6185,6 +6185,15 @@ export const REQUIRED_SCHEMAS: {
     },
     held: ['annotation', 'entityTypes', 'id', 'label', 'metadata', 'type'],
   },
+  GraphCiter: {
+    kinds: ['object'],
+    required: ['resourceId', 'resourceName'],
+    members: {
+      resourceId: { ref: 'ResourceId' },
+      resourceName: { kinds: ['string'] },
+    },
+    closed: ['resourceId', 'resourceName'],
+  },
   GraphConfig: {
     kinds: ['object'],
     oneOf: [
@@ -6197,6 +6206,17 @@ export const REQUIRED_SCHEMAS: {
       property: 'type',
       mapping: { neo4j: 0, janusgraph: 1, neptune: 2, memory: 3 },
     },
+  },
+  GraphConnection: {
+    kinds: ['object'],
+    required: ['resourceId', 'resourceName', 'entityTypes', 'bidirectional'],
+    members: {
+      bidirectional: { kinds: ['boolean'] },
+      entityTypes: { kinds: ['array'], items: { kinds: ['string'] } },
+      resourceId: { ref: 'ResourceId' },
+      resourceName: { kinds: ['string'] },
+    },
+    closed: ['bidirectional', 'entityTypes', 'resourceId', 'resourceName'],
   },
   GraphResourceNode: {
     kinds: ['object'],
@@ -7835,6 +7855,21 @@ export const REQUIRED_SCHEMAS: {
       truncated: { kinds: ['boolean'] },
     },
     held: ['edges', 'nodes', 'truncated'],
+  },
+  KnowledgeGraphViews: {
+    kinds: ['object'],
+    required: ['connections', 'citedBy', 'citedByCount', 'siblingEntityTypes'],
+    members: {
+      citedBy: { kinds: ['array'], items: { ref: 'GraphCiter' } },
+      citedByCount: {
+        kinds: ['integer'],
+        minimum: 0,
+        maximum: 9007199254740991,
+      },
+      connections: { kinds: ['array'], items: { ref: 'GraphConnection' } },
+      siblingEntityTypes: { kinds: ['array'], items: { kinds: ['string'] } },
+    },
+    closed: ['citedBy', 'citedByCount', 'connections', 'siblingEntityTypes'],
   },
   KnowledgeIndex: {
     kinds: ['object'],

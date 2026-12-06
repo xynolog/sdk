@@ -18,7 +18,7 @@ import Testing
 // has made ready; what a network still owes it, NetworkWaits and the network's ledger say. What
 // the table may say is held by its schema,
 // protocol/specs/src/client/ClientClockCases.json, which
-// Protocol's reader, protocol/reader, holds it to.
+// Protocol's compiler, protocol/compiler, holds it to.
 
 private func clockCases() throws -> [[String: JSONValue]] {
   try required(Spec.read("client/clock-cases.json").object, "cases").array.map { try $0.object }

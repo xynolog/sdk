@@ -447,7 +447,9 @@ __all__ = [
     "GetResourceResponse",
     "GetTagSchemasResponse",
     "GraphAnnotationNode",
+    "GraphCiter",
     "GraphConfig",
+    "GraphConnection",
     "GraphResourceNode",
     "GraphSchema",
     "GraphSchemaNodes",
@@ -584,6 +586,7 @@ __all__ = [
     "KnowledgeGraph",
     "KnowledgeGraphEdgesItem",
     "KnowledgeGraphNodesItem",
+    "KnowledgeGraphViews",
     "KnowledgeIndex",
     "KnowledgeIndexKind",
     "KnowledgeIndexSpec",
@@ -4446,7 +4449,7 @@ type ConformanceStep = Annotated[
 
 class ConformanceCase(WireModel, frozen=True, extra="forbid"):
     """
-    One case of the conformance corpus: a scenario every SDK's driver is put through, a JSON file of conformance/sdk/wire, conformance/sdk/live or conformance/worker/cases named by the case. What the client is asked to do, what the backend does around it, and the transcript a conforming client produces. conformance/sdk/README.md explains each step; the reader reads every file of the corpus through this schema.
+    One case of the conformance corpus: a scenario every SDK's driver is put through, a JSON file of conformance/sdk/wire, conformance/sdk/live or conformance/worker/cases named by the case. What the client is asked to do, what the backend does around it, and the transcript a conforming client produces. conformance/sdk/README.md explains each step; the compiler holds every case of the corpus to this schema.
     """
 
     about: Annotated[str, Field(description="What the case holds a client to, in a sentence.")]
@@ -4868,7 +4871,7 @@ class ConformanceImplementationsSdksValue(WireModel, frozen=True, extra="forbid"
 
 class ConformanceImplementations(WireModel, frozen=True, extra="forbid"):
     """
-    The implementations manifest: the file a run of the conformance harness is given with --implementations, naming what the run holds to Protocol. Every service is run by the xynolog launcher, from the image the knowledge base's stack documents name (contract/LAUNCHER-CONTROL.md, service.run): an implementation is a knowledge base whose documents name its images, and another implementation is another manifest. Each SDK's drivers are programs the harness starts itself, since none is a service. There is no default manifest. The reader reads this schema in the table dialect and derives its model (Tables.Conformance_implementations), for the harness to decode a manifest by.
+    The implementations manifest: the file a run of the conformance harness is given with --implementations, naming what the run holds to Protocol. Every service is run by the xynolog launcher, from the image the knowledge base's stack documents name (contract/LAUNCHER-CONTROL.md, service.run): an implementation is a knowledge base whose documents name its images, and another implementation is another manifest. Each SDK's drivers are programs the harness starts itself, since none is a service. There is no default manifest. The compiler reads this schema in the table dialect and derives its model (Tables.Conformance_implementations), for the harness to decode a manifest by.
     """
 
     launcher: Annotated[
@@ -5105,7 +5108,7 @@ type ServiceRole = Annotated[
         "metrics",
     ],
     Field(
-        description="One service of a stack, as xynolog status names it: its role, whatever product fills it. Each is in one ServiceGroup, as control/service-groups.json states, and these are in that table's order. The reader holds the two to each other, and RunService's to these."
+        description="One service of a stack, as xynolog status names it: its role, whatever product fills it. Each is in one ServiceGroup, as control/service-groups.json states, and these are in that table's order. The compiler holds the two to each other, and RunService's to these."
     ),
 ]
 
@@ -6284,7 +6287,7 @@ class KnowledgeGraphEdgesItem(WireModel, frozen=True):
 
 class KnowledgeGraph(WireModel, frozen=True):
     """
-    Knowledge graph gathered for an LLM context — a shared backbone in which resources AND annotations are typed nodes, connected by typed (optionally bidirectional) edges. Flattened views the matcher/generation read (connections, citedBy, siblings) are derived from these nodes/edges.
+    Knowledge graph gathered for an LLM context — a shared backbone in which resources AND annotations are typed nodes, connected by typed (optionally bidirectional) edges. The flat views the matcher and generation read, KnowledgeGraphViews, are derived from these nodes and edges.
     """
 
     nodes: list[KnowledgeGraphNodesItem]
@@ -6747,6 +6750,17 @@ class GetResourceResponse(WireModel, frozen=True):
     ]
 
 
+class GraphCiter(WireModel, frozen=True, extra="forbid"):
+    """
+    A resource an annotation on which cites a knowledge graph's main resource.
+    """
+
+    resource_id: Annotated[ResourceId, Field(alias="resourceId")]
+    resource_name: Annotated[
+        str, Field(alias="resourceName", description="Its node's label, or its id where the graph has no node for it.")
+    ]
+
+
 class Neo4jGraphConfig(WireModel, frozen=True, extra="forbid"):
     """
     A graph kept in a Neo4j database.
@@ -6799,6 +6813,26 @@ type GraphConfig = Annotated[
         discriminator="type",
     ),
 ]
+
+
+class GraphConnection(WireModel, frozen=True, extra="forbid"):
+    """
+    An edge out of a knowledge graph's main resource that is no citation, and the node at its other end.
+    """
+
+    resource_id: Annotated[ResourceId, Field(alias="resourceId")]
+    resource_name: Annotated[
+        str,
+        Field(
+            alias="resourceName",
+            description="The name of the edge's target: its node's label, or its id where the graph has no node for it.",
+        ),
+    ]
+    entity_types: Annotated[
+        list[str],
+        Field(alias="entityTypes", description="The entity types of the target's node, none where it has no node or its node states none."),
+    ]
+    bidirectional: Annotated[bool, Field(description="The edge's flag, false where it states none.")]
 
 
 class GraphSchemaNodesResource(WireModel, frozen=True, extra="forbid"):
@@ -8719,6 +8753,28 @@ class KnowledgeBaseStatus(WireModel, frozen=True, extra="forbid"):
     ] = None
 
 
+class KnowledgeGraphViews(WireModel, frozen=True, extra="forbid"):
+    """
+    The flat views of a knowledge graph's main resource: what it is connected to, which resources cite it, and the entity types of the other annotations on it. No message carries them: each reader derives them from the graph, as librarian/derive-views-cases.json states.
+    """
+
+    connections: Annotated[
+        list[GraphConnection], Field(description="One for each edge from the main resource that is no citation, in the order of the edges.")
+    ]
+    cited_by: Annotated[
+        list[GraphCiter],
+        Field(alias="citedBy", description="One for each resource that cites the main resource, in the order of its first citation."),
+    ]
+    cited_by_count: Annotated[int, Field(alias="citedByCount", description="How many resources cite the main resource.")]
+    sibling_entity_types: Annotated[
+        list[str],
+        Field(
+            alias="siblingEntityTypes",
+            description="The entity types of the annotations on the main resource but the focal one, each once, in the order they are first stated.",
+        ),
+    ]
+
+
 type KnowledgeIndexKind = Literal["KnowledgeIndex"]
 
 
@@ -10572,7 +10628,7 @@ A run's instance, by the name its caller gave it: unique among the target's inst
 type RunService = Annotated[
     Literal["archivist", "dispatcher", "gateway", "librarian", "smelter", "weaver", "worker"],
     Field(
-        description="One of a knowledge base's own services, which service.run runs: the seven Xynolog services, as service-telemetry/telemetry.json names them. The reader holds the two lists to each other."
+        description="One of a knowledge base's own services, which service.run runs: the seven Xynolog services, as service-telemetry/telemetry.json names them. The compiler holds the two lists to each other."
     ),
 ]
 

@@ -136,11 +136,11 @@ let table : t =
      comment =
        "Whether a failed request is worth another attempt, as every \
         implementation must answer it. retry/rules.json states what each rule \
-        retries, as sets; each row here is an example of them, and the reader \
-        holds every row to them. `rules`: the five named rules, each for one \
-        context, asked about a response's `status`, the request's `method`, \
-        and whether it carries an `Idempotency-Key` (`keyed`), or, by \
-        `follow`, the code a request failed with (`code`); a row that omits \
+        retries, as sets; each row here is an example of them, and the \
+        compiler holds every row to them. `rules`: the five named rules, each \
+        for one context, asked about a response's `status`, the request's \
+        `method`, and whether it carries an `Idempotency-Key` (`keyed`), or, \
+        by `follow`, the code a request failed with (`code`); a row that omits \
         `status` or `method` leaves it unstated, and one that omits `keyed` \
         states a request with no key. `boot`: a boot pass or a bus request, \
         where the peer is usually seconds from ready. `job`: a job's retry \

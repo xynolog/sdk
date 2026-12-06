@@ -18,17 +18,24 @@ the coming release's, and gathers its changes as they land.
   `librarian/derive-views-cases.json` holds it.
 - `SignInStoreNames`: the type of Protocol's `sign-in-store/names.json`
   table, by the table's own schema, with a type for each of its entries.
+- `api.KnowledgeGraphViews`, `api.GraphConnection` and `api.GraphCiter`: the
+  types of Protocol's component schemas of a knowledge graph's views
+  (protocol#176), generated as every component's is. `api.GraphViews`'
+  connections and citers are these: the `ResourceId` of each is an
+  `api.ResourceId`, and `api.DeriveViews` fails on a citer or a connection's
+  target that is no resource's id.
 
 ### Changed
 
-- Protocol 2ef2b00 (protocol#177): Protocol is written as OCaml values in
-  `definitions/`, and the generator reads that model, not Protocol's files.
-  The schema texts, the MCP tools' schemas and the carried tables are the
-  JSON Protocol's printer writes: the same values, with each object's members
-  in the printer's order. The names of the sign-in store's files and the
-  byte a Windows writer locks come from Protocol's `sign-in-store/names.json`
-  table, with its docs, and no longer from the store's README. Nothing the SDK
-  does changes.
+- Protocol 4943128 (protocol#176 to protocol#179): Protocol is written as
+  OCaml values in `definitions/`, and the generator reads that model, not
+  Protocol's files. The schema texts, the MCP tools' schemas and the carried
+  tables are the JSON Protocol's printer writes: the same values, with each
+  object's members in the printer's order, and the descriptions as Protocol
+  now words them. The names of the sign-in store's files and the byte a
+  Windows writer locks come from Protocol's `sign-in-store/names.json` table,
+  with its docs, and no longer from the store's README. Nothing the SDK does
+  changes.
 
 ## 0.8.3
 

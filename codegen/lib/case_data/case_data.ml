@@ -1,5 +1,5 @@
 (* The case-data group: each case table's rows, as typed values of the model
-   Protocol's reader derives from its schema (Model), for each SDK whose
+   Protocol's compiler derives from its schema (Model), for each SDK whose
    tests run the table (Case_coverage), and each other table or schema an
    SDK's tests read (Test_reads). A test keeps its own loop, which says
    how a row becomes a call on the SDK, and reads the rows from here, not

@@ -82,8 +82,8 @@ type TransportTiming struct {
 	// content, and the gateway waits for the Archivist as the Archivist's
 	// document states (specs/src/archivist/openapi.json): this deadline is
 	// longer than its `connectSeconds` and `readSeconds` together, and the hold
-	// is shorter than `readSeconds`, which the reader's protocol rules
-	// (`reader/lib/protocol_rules.ml`) hold.
+	// is shorter than `readSeconds`, which the compiler's protocol rules
+	// (`compiler/lib/protocol_rules.ml`) hold.
 	HttpRequestTimeout time.Duration
 	// StreamOpenTimeout is streamOpenTimeoutMs: How long a client waits for the
 	// gateway to answer the request that opens its stream (POST /bus/subscribe):

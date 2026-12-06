@@ -1341,7 +1341,21 @@ let gateway_openapi =
    annotation's motivation, as a display \
    label\",\"type\":\"string\"},\"entityTypes\":{\"description\":\"Entity \
    types carried by the \
-   annotation\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"annotation\":{\"$ref\":\"#/components/schemas/Annotation\"},\"metadata\":{\"type\":\"object\",\"additionalProperties\":{}}},\"required\":[\"id\",\"type\",\"label\",\"annotation\"]},\"GraphResourceNode\":{\"description\":\"A \
+   annotation\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"annotation\":{\"$ref\":\"#/components/schemas/Annotation\"},\"metadata\":{\"type\":\"object\",\"additionalProperties\":{}}},\"required\":[\"id\",\"type\",\"label\",\"annotation\"]},\"GraphCiter\":{\"description\":\"A \
+   resource an annotation on which cites a knowledge graph's main \
+   resource.\",\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"},\"resourceName\":{\"description\":\"Its \
+   node's label, or its id where the graph has no node for \
+   it.\",\"type\":\"string\"}},\"required\":[\"resourceId\",\"resourceName\"],\"additionalProperties\":false},\"GraphConnection\":{\"description\":\"An \
+   edge out of a knowledge graph's main resource that is no citation, and the \
+   node at its other \
+   end.\",\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"},\"resourceName\":{\"description\":\"The \
+   name of the edge's target: its node's label, or its id where the graph has \
+   no node for \
+   it.\",\"type\":\"string\"},\"entityTypes\":{\"description\":\"The entity \
+   types of the target's node, none where it has no node or its node states \
+   none.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"bidirectional\":{\"description\":\"The \
+   edge's flag, false where it states \
+   none.\",\"type\":\"boolean\"}},\"required\":[\"resourceId\",\"resourceName\",\"entityTypes\",\"bidirectional\"],\"additionalProperties\":false},\"GraphResourceNode\":{\"description\":\"A \
    resource's presence in the gathered knowledge \
    graph.\",\"type\":\"object\",\"properties\":{\"id\":{\"$ref\":\"#/components/schemas/ResourceId\",\"description\":\"The \
    resource's \
@@ -1956,9 +1970,9 @@ let gateway_openapi =
    did.\",\"allOf\":[{\"$ref\":\"#/components/schemas/KbTarget\"},{\"$ref\":\"#/components/schemas/NewKnowledgeBase\"}]},\"KnowledgeGraph\":{\"description\":\"Knowledge \
    graph gathered for an LLM context \226\128\148 a shared backbone in which \
    resources AND annotations are typed nodes, connected by typed (optionally \
-   bidirectional) edges. Flattened views the matcher/generation read \
-   (connections, citedBy, siblings) are derived from these \
-   nodes/edges.\",\"type\":\"object\",\"properties\":{\"nodes\":{\"type\":\"array\",\"items\":{\"oneOf\":[{\"$ref\":\"#/components/schemas/GraphResourceNode\"},{\"$ref\":\"#/components/schemas/GraphAnnotationNode\"}],\"discriminator\":{\"propertyName\":\"type\",\"mapping\":{\"resource\":\"#/components/schemas/GraphResourceNode\",\"annotation\":\"#/components/schemas/GraphAnnotationNode\"}}}},\"edges\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"source\":{\"type\":\"string\"},\"target\":{\"type\":\"string\"},\"type\":{\"description\":\"Edge \
+   bidirectional) edges. The flat views the matcher and generation read, \
+   KnowledgeGraphViews, are derived from these nodes and \
+   edges.\",\"type\":\"object\",\"properties\":{\"nodes\":{\"type\":\"array\",\"items\":{\"oneOf\":[{\"$ref\":\"#/components/schemas/GraphResourceNode\"},{\"$ref\":\"#/components/schemas/GraphAnnotationNode\"}],\"discriminator\":{\"propertyName\":\"type\",\"mapping\":{\"resource\":\"#/components/schemas/GraphResourceNode\",\"annotation\":\"#/components/schemas/GraphAnnotationNode\"}}}},\"edges\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"source\":{\"type\":\"string\"},\"target\":{\"type\":\"string\"},\"type\":{\"description\":\"Edge \
    kind: `annotation-of` (an annotation \226\134\146 the resource it lives \
    on), `cites` (a citing linking annotation \226\134\146 the focal resource), \
    or `link` (a resource \226\134\146 a resource it links \
@@ -1969,7 +1983,22 @@ let gateway_openapi =
    the graph stopped taking resources at its ceiling of 200 resource nodes, so \
    that a resource within the depth asked for is not in it. Present, and true, \
    only \
-   then\",\"type\":\"boolean\"}},\"required\":[\"nodes\",\"edges\"]},\"LimitRefusal\":{\"description\":\"An \
+   then\",\"type\":\"boolean\"}},\"required\":[\"nodes\",\"edges\"]},\"KnowledgeGraphViews\":{\"description\":\"The \
+   flat views of a knowledge graph's main resource: what it is connected to, \
+   which resources cite it, and the entity types of the other annotations on \
+   it. No message carries them: each reader derives them from the graph, as \
+   librarian/derive-views-cases.json \
+   states.\",\"type\":\"object\",\"properties\":{\"connections\":{\"description\":\"One \
+   for each edge from the main resource that is no citation, in the order of \
+   the \
+   edges.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/GraphConnection\"}},\"citedBy\":{\"description\":\"One \
+   for each resource that cites the main resource, in the order of its first \
+   citation.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/GraphCiter\"}},\"citedByCount\":{\"description\":\"How \
+   many resources cite the main \
+   resource.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"siblingEntityTypes\":{\"description\":\"The \
+   entity types of the annotations on the main resource but the focal one, \
+   each once, in the order they are first \
+   stated.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"connections\",\"citedBy\",\"citedByCount\",\"siblingEntityTypes\"],\"additionalProperties\":false},\"LimitRefusal\":{\"description\":\"An \
    ErrorResponse that names, in `code`, the limit the request \
    met.\",\"allOf\":[{\"$ref\":\"#/components/schemas/ErrorResponse\"},{\"type\":\"object\",\"properties\":{\"code\":{\"description\":\"`streams`: \
    the principal already holds as many streams as its coefficient of \
@@ -3028,7 +3057,7 @@ let archivist_openapi =
    deadline on a request to the gateway (`httpRequestTimeoutMs`, \
    specs/src/client/timing.json), so a read the gateway makes for a client has \
    failed, and the gateway has answered, before the client stops waiting. The \
-   reader's protocol rules (`reader/lib/protocol_rules.ml`) hold the \
+   compiler's protocol rules (`compiler/lib/protocol_rules.ml`) hold the \
    order.\",\"license\":{\"name\":\"Apache-2.0\",\"url\":\"https://www.apache.org/licenses/LICENSE-2.0\"}},\"servers\":[{\"url\":\"http://{host}:{port}\",\"description\":\"The \
    address the gateway's configuration names (`archivist.host`, \
    `archivist.port`).\",\"variables\":{\"host\":{\"default\":\"archivist\"},\"port\":{\"default\":\"24103\"}}}],\"x-xynolog-limits\":{\"connectSeconds\":5,\"readSeconds\":20},\"paths\":{\"/health\":{\"get\":{\"operationId\":\"getHealth\",\"summary\":\"Liveness\",\"description\":\"Answers \
@@ -4996,12 +5025,26 @@ let service_schemas =
    annotation's motivation, as a display \
    label\",\"type\":\"string\"},\"entityTypes\":{\"description\":\"Entity \
    types carried by the \
-   annotation\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"annotation\":{\"$ref\":\"#/definitions/Annotation\"},\"metadata\":{\"type\":\"object\",\"additionalProperties\":{}}},\"required\":[\"id\",\"type\",\"label\",\"annotation\"]},\"GraphConfig\":{\"description\":\"The \
+   annotation\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"annotation\":{\"$ref\":\"#/definitions/Annotation\"},\"metadata\":{\"type\":\"object\",\"additionalProperties\":{}}},\"required\":[\"id\",\"type\",\"label\",\"annotation\"]},\"GraphCiter\":{\"description\":\"A \
+   resource an annotation on which cites a knowledge graph's main \
+   resource.\",\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\"},\"resourceName\":{\"description\":\"Its \
+   node's label, or its id where the graph has no node for \
+   it.\",\"type\":\"string\"}},\"required\":[\"resourceId\",\"resourceName\"],\"additionalProperties\":false},\"GraphConfig\":{\"description\":\"The \
    graph database a service writes or reads, and what that kind of database \
    needs to be reached: one of the kinds `xynolog-graph` has a store for, told \
    apart by `type`. A secret is never a value here: a database's password is \
    named by the environment variable that holds \
-   it.\",\"oneOf\":[{\"$ref\":\"#/definitions/Neo4jGraphConfig\"},{\"$ref\":\"#/definitions/JanusGraphConfig\"},{\"$ref\":\"#/definitions/NeptuneGraphConfig\"},{\"$ref\":\"#/definitions/MemoryGraphConfig\"}],\"discriminator\":{\"propertyName\":\"type\",\"mapping\":{\"neo4j\":\"#/definitions/Neo4jGraphConfig\",\"janusgraph\":\"#/definitions/JanusGraphConfig\",\"neptune\":\"#/definitions/NeptuneGraphConfig\",\"memory\":\"#/definitions/MemoryGraphConfig\"}}},\"GraphResourceNode\":{\"description\":\"A \
+   it.\",\"oneOf\":[{\"$ref\":\"#/definitions/Neo4jGraphConfig\"},{\"$ref\":\"#/definitions/JanusGraphConfig\"},{\"$ref\":\"#/definitions/NeptuneGraphConfig\"},{\"$ref\":\"#/definitions/MemoryGraphConfig\"}],\"discriminator\":{\"propertyName\":\"type\",\"mapping\":{\"neo4j\":\"#/definitions/Neo4jGraphConfig\",\"janusgraph\":\"#/definitions/JanusGraphConfig\",\"neptune\":\"#/definitions/NeptuneGraphConfig\",\"memory\":\"#/definitions/MemoryGraphConfig\"}}},\"GraphConnection\":{\"description\":\"An \
+   edge out of a knowledge graph's main resource that is no citation, and the \
+   node at its other \
+   end.\",\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\"},\"resourceName\":{\"description\":\"The \
+   name of the edge's target: its node's label, or its id where the graph has \
+   no node for \
+   it.\",\"type\":\"string\"},\"entityTypes\":{\"description\":\"The entity \
+   types of the target's node, none where it has no node or its node states \
+   none.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"bidirectional\":{\"description\":\"The \
+   edge's flag, false where it states \
+   none.\",\"type\":\"boolean\"}},\"required\":[\"resourceId\",\"resourceName\",\"entityTypes\",\"bidirectional\"],\"additionalProperties\":false},\"GraphResourceNode\":{\"description\":\"A \
    resource's presence in the gathered knowledge \
    graph.\",\"type\":\"object\",\"properties\":{\"id\":{\"$ref\":\"#/definitions/ResourceId\",\"description\":\"The \
    resource's \
@@ -5626,9 +5669,9 @@ let service_schemas =
    did.\",\"allOf\":[{\"$ref\":\"#/definitions/KbTarget\"},{\"$ref\":\"#/definitions/NewKnowledgeBase\"}]},\"KnowledgeGraph\":{\"description\":\"Knowledge \
    graph gathered for an LLM context \226\128\148 a shared backbone in which \
    resources AND annotations are typed nodes, connected by typed (optionally \
-   bidirectional) edges. Flattened views the matcher/generation read \
-   (connections, citedBy, siblings) are derived from these \
-   nodes/edges.\",\"type\":\"object\",\"properties\":{\"nodes\":{\"type\":\"array\",\"items\":{\"oneOf\":[{\"$ref\":\"#/definitions/GraphResourceNode\"},{\"$ref\":\"#/definitions/GraphAnnotationNode\"}],\"discriminator\":{\"propertyName\":\"type\",\"mapping\":{\"resource\":\"#/definitions/GraphResourceNode\",\"annotation\":\"#/definitions/GraphAnnotationNode\"}}}},\"edges\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"source\":{\"type\":\"string\"},\"target\":{\"type\":\"string\"},\"type\":{\"description\":\"Edge \
+   bidirectional) edges. The flat views the matcher and generation read, \
+   KnowledgeGraphViews, are derived from these nodes and \
+   edges.\",\"type\":\"object\",\"properties\":{\"nodes\":{\"type\":\"array\",\"items\":{\"oneOf\":[{\"$ref\":\"#/definitions/GraphResourceNode\"},{\"$ref\":\"#/definitions/GraphAnnotationNode\"}],\"discriminator\":{\"propertyName\":\"type\",\"mapping\":{\"resource\":\"#/definitions/GraphResourceNode\",\"annotation\":\"#/definitions/GraphAnnotationNode\"}}}},\"edges\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"source\":{\"type\":\"string\"},\"target\":{\"type\":\"string\"},\"type\":{\"description\":\"Edge \
    kind: `annotation-of` (an annotation \226\134\146 the resource it lives \
    on), `cites` (a citing linking annotation \226\134\146 the focal resource), \
    or `link` (a resource \226\134\146 a resource it links \
@@ -5639,7 +5682,22 @@ let service_schemas =
    the graph stopped taking resources at its ceiling of 200 resource nodes, so \
    that a resource within the depth asked for is not in it. Present, and true, \
    only \
-   then\",\"type\":\"boolean\"}},\"required\":[\"nodes\",\"edges\"]},\"LibrarianConfig\":{\"description\":\"Everything \
+   then\",\"type\":\"boolean\"}},\"required\":[\"nodes\",\"edges\"]},\"KnowledgeGraphViews\":{\"description\":\"The \
+   flat views of a knowledge graph's main resource: what it is connected to, \
+   which resources cite it, and the entity types of the other annotations on \
+   it. No message carries them: each reader derives them from the graph, as \
+   librarian/derive-views-cases.json \
+   states.\",\"type\":\"object\",\"properties\":{\"connections\":{\"description\":\"One \
+   for each edge from the main resource that is no citation, in the order of \
+   the \
+   edges.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/GraphConnection\"}},\"citedBy\":{\"description\":\"One \
+   for each resource that cites the main resource, in the order of its first \
+   citation.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/GraphCiter\"}},\"citedByCount\":{\"description\":\"How \
+   many resources cite the main \
+   resource.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"siblingEntityTypes\":{\"description\":\"The \
+   entity types of the annotations on the main resource but the focal one, \
+   each once, in the order they are first \
+   stated.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"connections\",\"citedBy\",\"citedByCount\",\"siblingEntityTypes\"],\"additionalProperties\":false},\"LibrarianConfig\":{\"description\":\"Everything \
    a Librarian reads at boot: nothing in it is defaulted by the Librarian. \
    Whoever starts a Librarian writes it, from the knowledge base's stack \
    documents, and the Librarian reads it from the path its `--config` flag \
@@ -7404,7 +7462,7 @@ let control_schemas : (string * string) list =
       "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/RunService.json\",\"title\":\"RunService\",\"description\":\"One \
        of a knowledge base's own services, which service.run runs: the seven \
        Xynolog services, as service-telemetry/telemetry.json names them. The \
-       reader holds the two lists to each \
+       compiler holds the two lists to each \
        other.\",\"type\":\"string\",\"enum\":[\"archivist\",\"dispatcher\",\"gateway\",\"librarian\",\"smelter\",\"weaver\",\"worker\"]}"
     );
     ( "https://xynolog.org/protocol/Runtime.json",
@@ -7462,7 +7520,7 @@ let control_schemas : (string * string) list =
        service of a stack, as xynolog status names it: its role, whatever \
        product fills it. Each is in one ServiceGroup, as \
        control/service-groups.json states, and these are in that table's \
-       order. The reader holds the two to each other, and RunService's to \
+       order. The compiler holds the two to each other, and RunService's to \
        these.\",\"type\":\"string\",\"enum\":[\"gateway\",\"archivist\",\"dispatcher\",\"messaging\",\"librarian\",\"smelter\",\"weaver\",\"graph\",\"vectors\",\"identity\",\"identity-store\",\"browser\",\"worker\",\"inference\",\"embedding\",\"collector\",\"traces\",\"metrics\"]}"
     );
     ( "https://xynolog.org/protocol/ServiceRunParams.json",

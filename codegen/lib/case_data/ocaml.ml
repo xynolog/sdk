@@ -1,5 +1,5 @@
 (* A table's model and rows as an OCaml module of the SDK's tests: the types
-   Protocol's reader derives (Model), named as its own [Tables] names them,
+   Protocol's compiler derives (Model), named as its own [Tables] names them,
    and [table], every row as a value of them. A JSON value is Yojson's. Every
    named value is written with its type, so no label or constructor two
    types share is ambiguous. *)

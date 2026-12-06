@@ -1,5 +1,5 @@
 (* A table's model and rows as a TypeScript module of a package's tests: the
-   types Protocol's reader derives (Model), each named in PascalCase, the
+   types Protocol's compiler derives (Model), each named in PascalCase, the
    table's own [Table], and [table], its rows as the JSON they are, which
    those types type. A record is an object type, so that a row is a [Json]
    where a test hands it on as one, and its members are its JSON's, an enum is the union

@@ -1041,10 +1041,10 @@ let tools : tool list =
            resource\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"metadata\":{\"type\":\"object\",\"additionalProperties\":{}}},\"required\":[\"id\",\"type\",\"label\"]},\"KnowledgeGraph\":{\"description\":\"Knowledge \
            graph gathered for an LLM context \226\128\148 a shared backbone in \
            which resources AND annotations are typed nodes, connected by typed \
-           (optionally bidirectional) edges. Flattened views the \
-           matcher/generation read (connections, citedBy, siblings) are \
-           derived from these \
-           nodes/edges.\",\"type\":\"object\",\"properties\":{\"nodes\":{\"type\":\"array\",\"items\":{\"oneOf\":[{\"$ref\":\"#/$defs/GraphResourceNode\"},{\"$ref\":\"#/$defs/GraphAnnotationNode\"}],\"discriminator\":{\"propertyName\":\"type\",\"mapping\":{\"resource\":\"#/$defs/GraphResourceNode\",\"annotation\":\"#/$defs/GraphAnnotationNode\"}}}},\"edges\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"source\":{\"type\":\"string\"},\"target\":{\"type\":\"string\"},\"type\":{\"description\":\"Edge \
+           (optionally bidirectional) edges. The flat views the matcher and \
+           generation read, KnowledgeGraphViews, are derived from these nodes \
+           and \
+           edges.\",\"type\":\"object\",\"properties\":{\"nodes\":{\"type\":\"array\",\"items\":{\"oneOf\":[{\"$ref\":\"#/$defs/GraphResourceNode\"},{\"$ref\":\"#/$defs/GraphAnnotationNode\"}],\"discriminator\":{\"propertyName\":\"type\",\"mapping\":{\"resource\":\"#/$defs/GraphResourceNode\",\"annotation\":\"#/$defs/GraphAnnotationNode\"}}}},\"edges\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"source\":{\"type\":\"string\"},\"target\":{\"type\":\"string\"},\"type\":{\"description\":\"Edge \
            kind: `annotation-of` (an annotation \226\134\146 the resource it \
            lives on), `cites` (a citing linking annotation \226\134\146 the \
            focal resource), or `link` (a resource \226\134\146 a resource it \
@@ -1451,10 +1451,10 @@ let tools : tool list =
            resource\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"metadata\":{\"type\":\"object\",\"additionalProperties\":{}}},\"required\":[\"id\",\"type\",\"label\"]},\"KnowledgeGraph\":{\"description\":\"Knowledge \
            graph gathered for an LLM context \226\128\148 a shared backbone in \
            which resources AND annotations are typed nodes, connected by typed \
-           (optionally bidirectional) edges. Flattened views the \
-           matcher/generation read (connections, citedBy, siblings) are \
-           derived from these \
-           nodes/edges.\",\"type\":\"object\",\"properties\":{\"nodes\":{\"type\":\"array\",\"items\":{\"oneOf\":[{\"$ref\":\"#/$defs/GraphResourceNode\"},{\"$ref\":\"#/$defs/GraphAnnotationNode\"}],\"discriminator\":{\"propertyName\":\"type\",\"mapping\":{\"resource\":\"#/$defs/GraphResourceNode\",\"annotation\":\"#/$defs/GraphAnnotationNode\"}}}},\"edges\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"source\":{\"type\":\"string\"},\"target\":{\"type\":\"string\"},\"type\":{\"description\":\"Edge \
+           (optionally bidirectional) edges. The flat views the matcher and \
+           generation read, KnowledgeGraphViews, are derived from these nodes \
+           and \
+           edges.\",\"type\":\"object\",\"properties\":{\"nodes\":{\"type\":\"array\",\"items\":{\"oneOf\":[{\"$ref\":\"#/$defs/GraphResourceNode\"},{\"$ref\":\"#/$defs/GraphAnnotationNode\"}],\"discriminator\":{\"propertyName\":\"type\",\"mapping\":{\"resource\":\"#/$defs/GraphResourceNode\",\"annotation\":\"#/$defs/GraphAnnotationNode\"}}}},\"edges\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"source\":{\"type\":\"string\"},\"target\":{\"type\":\"string\"},\"type\":{\"description\":\"Edge \
            kind: `annotation-of` (an annotation \226\134\146 the resource it \
            lives on), `cites` (a citing linking annotation \226\134\146 the \
            focal resource), or `link` (a resource \226\134\146 a resource it \

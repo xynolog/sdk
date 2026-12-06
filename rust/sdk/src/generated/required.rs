@@ -9867,6 +9867,19 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         },
     ),
     (
+        "GraphCiter",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &["resourceId", "resourceName"],
+            members: &[
+                ("resourceId", reference("ResourceId")),
+                ("resourceName", of(&[Kind::String])),
+            ],
+            closed: Some(&["resourceId", "resourceName"]),
+            ..NONE
+        },
+    ),
+    (
         "GraphConfig",
         Shape {
             kinds: Some(&[Kind::Object]),
@@ -9885,6 +9898,28 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     ("memory", 3),
                 ],
             }),
+            ..NONE
+        },
+    ),
+    (
+        "GraphConnection",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &["resourceId", "resourceName", "entityTypes", "bidirectional"],
+            members: &[
+                ("bidirectional", of(&[Kind::Boolean])),
+                (
+                    "entityTypes",
+                    Shape {
+                        kinds: Some(&[Kind::Array]),
+                        items: Some(&of(&[Kind::String])),
+                        ..NONE
+                    },
+                ),
+                ("resourceId", reference("ResourceId")),
+                ("resourceName", of(&[Kind::String])),
+            ],
+            closed: Some(&["bidirectional", "entityTypes", "resourceId", "resourceName"]),
             ..NONE
         },
     ),
@@ -12770,6 +12805,60 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 ),
                 ("truncated", of(&[Kind::Boolean])),
             ],
+            ..NONE
+        },
+    ),
+    (
+        "KnowledgeGraphViews",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &[
+                "connections",
+                "citedBy",
+                "citedByCount",
+                "siblingEntityTypes",
+            ],
+            members: &[
+                (
+                    "citedBy",
+                    Shape {
+                        kinds: Some(&[Kind::Array]),
+                        items: Some(&reference("GraphCiter")),
+                        ..NONE
+                    },
+                ),
+                (
+                    "citedByCount",
+                    Shape {
+                        kinds: Some(&[Kind::Integer]),
+                        minimum: Some(0.0),
+                        maximum: Some(9007199254740991.0),
+                        ..NONE
+                    },
+                ),
+                (
+                    "connections",
+                    Shape {
+                        kinds: Some(&[Kind::Array]),
+                        items: Some(&reference("GraphConnection")),
+                        ..NONE
+                    },
+                ),
+                (
+                    "siblingEntityTypes",
+                    Shape {
+                        kinds: Some(&[Kind::Array]),
+                        items: Some(&of(&[Kind::String])),
+                        ..NONE
+                    },
+                ),
+            ],
+            closed: Some(&[
+                "citedBy",
+                "citedByCount",
+                "connections",
+                "siblingEntityTypes",
+            ]),
             ..NONE
         },
     ),

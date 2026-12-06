@@ -115,10 +115,10 @@
     "lib/annotation_id.ml": "5b737d261c35db2e649bc00f2ece7cda103e8c08d677be4483171ac9f8453951",
     "lib/annotations.ml": "567407ec5cab10d3306de1f6845d0d2d50bdf16bd9bb2e63de904c8672d20c48",
     "lib/annotations.mli": "acb22f1dc80068dea42d95541b1be3298d49e695ff52bb7f664bdc957c339041",
-    "lib/archivist_default_entity_types.ml": "476a9d24f49aae472098584bc25f8fedb5a625aca273b163d6402fff59cad8b6",
+    "lib/archivist_default_entity_types.ml": "9309d7ca21c31eff4087d8266d41cd7f09bb89f3942ed5e916297412b3986ceb",
     "lib/archivist_http.ml": "5c1ba581ed49d108602780f82a0a70574f8f1683cc10c081e8985f17681baed5",
-    "lib/archivist_layout.ml": "d750f60fa9d9690cdf98014977eba39ba4f73523b30aaf04676ecc8282f4e515",
-    "lib/archivist_messages.ml": "d6b2900d6ff855d58fcc8d83a3cd69a6f5ef4c2ba5b659fc2bc75a9c635d5c87",
+    "lib/archivist_layout.ml": "77e4513aef813d791ee8ca396f4bb0e1bedd7fa3796dea41e5c875fb098be69f",
+    "lib/archivist_messages.ml": "33d589d2f2e89d89d84e645e895e3fc595c22c7e446f7438370b35896a87944c",
     "lib/assertion_facts.ml": "7fbd2cb2bfbbbb16f081a84157bdbea0c5d952759196c605197edf02b0c0e9d3",
     "lib/auth.ml": "69facd2a736834f04e43e6c7d25e1e35a6d89d9086fecf626be6b9523b055e0e",
     "lib/beckon.ml": "533a322934e7a7b8a35eac8d3a78fea3a936dfc35c13faa68061426fe246bd55",
@@ -133,7 +133,7 @@
     "lib/bus_log_line.ml": "078da5a8c5db80215221bc6f8c534d91769a07ed745075ab12cad8ad7742ce40",
     "lib/bus_registry.ml": "5864f1d71ea56e20c25e1e2f3f3dacf8f9bdbdf118fba13b807a40d9ca891af8",
     "lib/bus_registry.mli": "f220df82022102abe8bfbcb624c7479c25df9f3329e6b863439affa953b0793e",
-    "lib/bus_reply_bounds.ml": "44055493abf42a27b8303ec8b36335f51107233649caba11f2d4c2bcb3ac8dc9",
+    "lib/bus_reply_bounds.ml": "bdc0538f6b87890cf8102c4e401ac0a9b8f5fe86ad1611c3df8d21ebed10dc28",
     "lib/byte_source.ml": "1a792f21eac43c9c05c48eaf95fdbf5dd06ea3721e92b397ac9bb74a9b868b37",
     "lib/byte_source.mli": "171b890130b6002954d8a743c2d8bf288b4c06fe8d4d3a932e58dff8413fdd48",
     "lib/cache_state.ml": "cd93ea9237fb50cdfd43809261d8d04e86eec3632c0bd1b12c8636e0f9ffa974",
@@ -151,28 +151,28 @@
     "lib/clock.ml": "71063b036aa3069ad2ed649ba8a73505b4eb4a00631c48af43a01f732c6623ab",
     "lib/clock.mli": "5333b1d2447f81415c54bfc99d87ae98362a4ce249695d7783c35df41cdab364",
     "lib/control.ml": "6453e901533cb95e5b4413da7d1be475707908d15cfc222d524381fb4cccbd6a",
-    "lib/control_service_groups.ml": "322a315cd49a8db7b3f28d25138312d547578eb1a5257ed8417bf095dcedbd1a",
+    "lib/control_service_groups.ml": "e890022cf655120ebe645786bc42110a5a4b30e5857910f539daeb721d47e39f",
     "lib/delegation.ml": "10050dea60c027a603bc013c4d21a8cb5d77b8b4ed0029819195e57ef40666e7",
     "lib/delegation.mli": "aced9ae86a946ff43b68b0900239a24d8036eac139c2ddaf688765aba390e080",
     "lib/discovery.ml": "cfe33655b24bdf7e9cfd00cf2a2c0ba89421b03da95eb442eeb76b233abf6e86",
     "lib/discovery.mli": "e6586a0ebc2fbd8529b253677c619bf90b1f0f1c9ca7adab7f1a70807f58450a",
     "lib/discovery_url_path.ml": "5e9d6493bc867097e70b50638f1215552e30dbf4b3dafa273998cc5433b5dc11",
-    "lib/dispatcher_messages.ml": "c32ea4101e17330726e14882e895498d3619199413ec3fabf8882af328a36503",
+    "lib/dispatcher_messages.ml": "106139b80d0dabc9234282fec49bebd8392db45c583754ff24752033df7235b5",
     "lib/dune": "dfba874a7dd7866d98113c16b2308e3ae1c9498c2de5ad1e9508dca502320dfe",
-    "lib/embedding_requests.ml": "8635aaaf85f16dedf5a12aecd0dc06f10bb3f12f02f29e65490899ea93013129",
+    "lib/embedding_requests.ml": "dacfe843b4566c5c418a8374363dad613413ca7bb34dc6e9fe4367b1a45b2f71",
     "lib/encoding_facts.ml": "bcbbed0696c462e8607f6964296ff4b3182e885d1442e2cdaffed810b8653ca9",
     "lib/enums.ml": "945bf3b3fc04bf03de569fc451995724a37dd5295e3a32b0537147ab981a3516",
     "lib/error_codes.ml": "5ac7d02ec78d236bd8160ccbfb67c5e60c8a4d5da40628ef9e62568ea8661863",
     "lib/fault.ml": "23697dad959defac3ee20341196025fa27ef1b34deca9bd889e1c0267d8f594d",
     "lib/frame.ml": "81a91e238234330e44067c5ad291672ee0db0c7f08ed47ae27ef5b91c8010280",
     "lib/gateway_http.ml": "6450f31ec1dddebbc313cd30b13d06e5eef57c3f34ac2d430e45f20f07f1a313",
-    "lib/gateway_media_token.ml": "a99164254195c2d8aa59b2a14ca90befe8018a1716da655372044f8bca6fc979",
-    "lib/gateway_messages.ml": "81bb57f141b223d370a2c5c7ed76704ab7d232006a2ce627ee759c69b86a7c84",
-    "lib/gateway_response_headers.ml": "5f072bb3c1b3647b138f1072fe8db64aff55c251a93daec58270a0b8a1959b8d",
+    "lib/gateway_media_token.ml": "b9e7a846700f1200c9fe7dec4d357191c681ac2252370b6bafe59240b420fee7",
+    "lib/gateway_messages.ml": "05d177a3a929f9b61bb005cbc39c1a3616c2ba8bb115007c81a6269fe23cb2e7",
+    "lib/gateway_response_headers.ml": "09706286b6e53e1b5f7b534e0048390601a58a0e6c8287403fe2df8add2dbed4",
     "lib/gather.ml": "4175cb229d315ef8450d960159748fccae41611d5c6a59dc3e84f5c84688b7d1",
     "lib/gather_state.ml": "fb240d010377e1e2164a3560ced62a4fce56af2f05769b65a012b25f713a1234",
     "lib/gather_state.mli": "634e37228e277f74788bb0883cb0f81bc473fefa52f8a42d4c739e7e653a1f54",
-    "lib/graph_schema.ml": "2932ca265c6e906c6bb6d5a2257ecf196d0105073c5959e8b1dbeb60cca4c193",
+    "lib/graph_schema.ml": "4ae287b8aeac102b2be237fc836178bdb75069b56b72291e5e0c729f6974fb5b",
     "lib/held_job_members.ml": "f0c2b7cd21fb2ce85d6af9585f5d75785b9fb93ee4deece51e101e2548a59157",
     "lib/host_name.ml": "d4895a9a34e8e1bd70aa25452c24a73efa06e4d648c654d6e52982f8a2bb3635",
     "lib/host_name.mli": "ae48395a873d6cb0d60dc1fce328a283adb07c6e0bb9d7107260a1ae8d57bc69",
@@ -187,15 +187,17 @@
     "lib/job.ml": "d8c2226179d275d78dc4c8ea0efc940ff4143f24e5ca74b9021b7979342ed681",
     "lib/job_filter.ml": "d0b6bff412af0031c187c9f667c7d75cbff5d486f48c24d34d6441e4d13e4c01",
     "lib/job_filter.mli": "b6990830290c4a2b5d24abce0d0da6f5138eb7abd7799cd8674b97e2918d9b42",
-    "lib/jobs_budgets.ml": "d88421baa742395f3496667aa8368ef4e1e124c5ac4fe7d89275b9c6ecbdedd1",
+    "lib/jobs_budgets.ml": "eb944492935be3656494d9694147b9c69a6ec6e88354f295ac51b086c3aa1471",
     "lib/jobs_storage.ml": "2879ca939bd3704eeb4dde39da30b65df7d6bc4642d29a33ab11aa0d65ad002b",
     "lib/kept_cache.ml": "34437a74c4cec533593184c0c534989f8add2e048f125196c189d92f7a2ebdf9",
     "lib/kept_for_first_reader.ml": "6f853f2a44415317489ea3e910cbab9aaf6df0ba1960bed261f3503332f341ae",
     "lib/kept_places.ml": "75c27c9d3e86c6c8adca7b56ffc0b60118db2f9356e5617975470cd6eec1a8e0",
     "lib/kept_queries.ml": "9fbf8b236617c4471cc60c5c4c4677a0edbdf560c8accaf4f82e022911d22958",
     "lib/kept_renewal.ml": "d4c927af21742c74f54c8b0706dc481f9e6089160f07eeec13ecdb18f322f5c4",
-    "lib/librarian_answer_formats.ml": "4aa99fcaba160158ad1df0675c502e81eed90fe8b5b555710b92b48a7da75e92",
-    "lib/librarian_followed.ml": "059f3add258dcb176b59904d62677ed56f50ece1ab66b0747a5697f5f7b97ee4",
+    "lib/knowledge_graph_views.ml": "939d5bd8e2b40ad0c14daccc6e619ecd2594e036c456aec06019d31ae1a1fa65",
+    "lib/knowledge_graph_views.mli": "c4f375849507c1ed5a0947de10b261e945bdb234303686c3e17618eed2c9ccfa",
+    "lib/librarian_answer_formats.ml": "7d1a27ddd4b654ae4e28624a4213abb43b0316d6d135a8d7cf437e76b75066fc",
+    "lib/librarian_followed.ml": "ff9e2421922db42e813afa133158941c0d84ce916c5229b4c3f546217665eec6",
     "lib/live_facts.ml": "fc65ea4a0f69678e3dd9fd36bc72ae457cb535b1770ed017f30ec6b2466638ee",
     "lib/live_query.ml": "a8f262a3b8b26db25c0b2675bba550ed0f7c109cf5ae7b6e2311dde2f3902a97",
     "lib/live_query.mli": "e1c16b290cfa21d2581d0bf1a413aa1aee95610fa5e5b43d386ca5c460a50ef3",
@@ -209,12 +211,12 @@
     "lib/match.mli": "966221b0d4eafc83b604682e9ba3bd1c10d3e1fd9f4fa88a8721bfa72b9391cc",
     "lib/match_state.ml": "c9d33012341d46daf80946054968a9b9bd4f848609c0e340f1ed4adcb5b71db4",
     "lib/match_state.mli": "8d03f88a685f32af82e994b883611746f9775689e61a7a455009be21e03d6f54",
-    "lib/mcp_tools.ml": "12b1ca8ec8a02d693db654ca56d5462399e4d522a84fe1b1cadd6e35a41db8b2",
+    "lib/mcp_tools.ml": "600184d6686fc7084dcdacb5f93d4d50f5493762b728a6f23937a1a704b00a79",
     "lib/media_facts.ml": "63b2ede1a80c311217d549f5fe28fb847b8b443a6ff0378bf6504ead0e52db84",
     "lib/media_types.ml": "627feecc23b4f887709476ee12e6fe99099303c19e06be88240ac8bf1905413d",
     "lib/media_types.mli": "2d65a7872184f4fedba7fb88e5ab2069b0031e9ac924fb0a093978e31ad0c7cc",
-    "lib/models.ml": "d38ef48782c377095ed30899aa6eea4291c2d3d8f3e5199dd4e93d083ed665d0",
-    "lib/models.mli": "4481a256bc8596c0fa43b98f2f72b7dfbeaf18064c748f4d6d9f22eabf2b5b90",
+    "lib/models.ml": "f3227051cd691ab229e7de1b1e440f6862aeb30d4218bac4954f71f9e3f41bed",
+    "lib/models.mli": "a6ad1f851da5b311be0e4939bda184891d66cbaf87e0d98dc7f4d89bec7e2403",
     "lib/namespace_types.ml": "824e2607bae59b38195e83d01c6bfb2d20f531630fa5fa8899f9811e88c58105",
     "lib/oauth.ml": "caf0ec9f6d486a494ab00c145c3da3e5a49cea46055f6bce4eaf643bb1be4aea",
     "lib/oauth.mli": "f187bfe76a0515700a2053593323358b34311f3a282b384982676979afffebcc",
@@ -224,8 +226,8 @@
     "lib/pattern.ml": "12ed6cf3cfc66a5fcf191d72d25367f6b3279244fc45f647c98d5a4fe8d2f58f",
     "lib/record_reader.ml": "c45f9ecb06c383dce9efea2d053a9480d89c83f9ac94e6dbe91c0e15f1c3b690",
     "lib/record_reader.mli": "5936924018e16cc013b571caa5c218c05d5e8540ae37e841a5e0d08c9b5b0950",
-    "lib/records.ml": "93c1af1a7a9fc5c47a10fd3811a97d88f2d98ee8ffdba3cc17eef16b7f318d2e",
-    "lib/records.mli": "e37d35868cc6f5e1890991825d9fe696a2d371132bfdb8f7997d0d72de6e10d5",
+    "lib/records.ml": "dd41246aadce4ac30fa161fade3379d04ed0e1a88c2c9ea52eb6991776ba3f7e",
+    "lib/records.mli": "0496dfd1509985f849bf147e4e479693ef2e2394c5a88d17d030bea7e1fc8a7b",
     "lib/redirect_sign_in.ml": "4ab5cf116afe5133f56fc0f6647eb2e2872c21025a8424df5b941350f0d32998",
     "lib/refusals.ml": "559461e9d4961e6bd28a96b4d4317a7ac8f1c6e29a85df13da180ddcd4898807",
     "lib/registry.ml": "3b64af295d130f24741dc2dce01f40a1ddf8e46f421c90f8f1dad5cae4c8ccbf",
@@ -244,19 +246,19 @@
     "lib/running.mli": "74bef29c19b9b132888e875f77ea4fec64855a7bb7c6e119e0fb8346a47176f9",
     "lib/schema_codec.ml": "f3c44966811a0d0ec8456e4039675d90205ec636f53d2cf969161afd0e68e944",
     "lib/schema_shape.ml": "80a04bf709c1bf7fb089d2ef66a0a6ae83ae278de6fe1735c57ad38bb9550272",
-    "lib/schema_shapes.ml": "eaf843d690109372e0031a5a469977955ab91989160646354627fc702da0f20d",
-    "lib/schema_texts.ml": "dc2cca7e16fb727fc5c08ecdec5a2d49ba58e63cb8f2081f5653880c30a77087",
+    "lib/schema_shapes.ml": "9bda2f0375cfc1d80ac47bf4f7853f5e224a5e30c674d543ac75f559f98d7a2e",
+    "lib/schema_texts.ml": "c4fbfd21c9c523a9f6af38fa61b456471e2ea1958dceff71032ea943e47c9176",
     "lib/search_pipeline.ml": "d3b30139c78f3be181f6dfbf89dfd6c8c5ceb6c0386f5d0863eee81dd7c49be5",
     "lib/search_pipeline.mli": "d1253e2058ae7ec06184cfc11913546822ba7aaf845a353c6896badc05ebc75a",
     "lib/selector.ml": "e80a53b374633e40f2f01148b68a914abb53fc7535cd8ce6f2fcd76d385a2e4c",
     "lib/selector_codec.ml": "52eee990c4afbe10977fab6871ad3917516f1c43e2c0a75f19b460088a1e0300",
     "lib/selector_codec.mli": "877510c3925a038d673f6c617d4d7c057603d4a72c7d8f1e8e996d84c1363068",
     "lib/service_environment.ml": "3e4eacc38c73c3582c7e3028eb93c991fd4be2384dd6f43173db335011440333",
-    "lib/service_environment_boot_refusals.ml": "c2ff8d61529a596885d46d80a3f1c1968d208ee18f3aa17a6aaa8c9094f8b098",
+    "lib/service_environment_boot_refusals.ml": "5a91dbd9bbd5434712560daf9f92a56ce7ac3c8f1667d5a5110f058123b52c96",
     "lib/service_environment_variables.ml": "2328e9acdf0ba5c2e714f7c9b0f1ecd52f56e28e99d0f65c269520143dc310f2",
     "lib/service_tables.ml": "31bf62ebbb43eefadc83e52b37a8229ca1aff1332631bf438992cf3d6d54ee9c",
-    "lib/service_telemetry_log_lines.ml": "6a46170b56deef3db9abd9d4ce6cbe05428b8801993d7d3dfdaa969dc0793710",
-    "lib/service_telemetry_messages.ml": "5b78125b1e46fef663f017e51af4af91ae4079ba07218683217ffa68ba784c49",
+    "lib/service_telemetry_log_lines.ml": "945d08664736895d986b01a6f6b1a85e8a26c3b9cedc4025feee4629bcc3bb83",
+    "lib/service_telemetry_messages.ml": "7f2280b9f5726935434b6f105af805aa19ff6cd8f57178c9487b763242a8e041",
     "lib/service_telemetry_telemetry.ml": "973f88cd64b8fd308da348312d4c75d8f858812815b3d738de4297ff06e95788",
     "lib/service_texts.ml": "5d956cc8155654b55049f4351a5b62e50d9560f556a240318a09b708a93e5cd3",
     "lib/service_token.ml": "320d5ae69fbaae583e5b917b35f9137258c7fde6b3a13d1deea9f4dd1609b09c",
@@ -273,8 +275,8 @@
     "lib/sign_in_store.ml": "fad630368efddb50b3599c2299aa51259a402280c5422d474606c3d8421379e2",
     "lib/sign_in_store.mli": "a9abf44adfb8a248e426795bd1f4a2ed09b36886760ea39e9178be077f6b174b",
     "lib/sign_in_store_names.ml": "9d9787f9a77e6d7a21327aab32e3cbe644fea9e5ebe9fcc6b5d184f7a81cfbb7",
-    "lib/smelter_applied.ml": "8003cfddd019ebe2fc9ce77bb68dfa4800df30e19be7827902ed2b757b140e8a",
-    "lib/smelter_messages.ml": "820bf9736c73a905116993ef376afed8e23c9e79d7814e4c0768690d0a2b2043",
+    "lib/smelter_applied.ml": "f880bec241294adc879b3478aa73622b9d8b9461eda7cccbc9ef8575eb8039f9",
+    "lib/smelter_messages.ml": "1d1388f14719b68759ee3ea0d152eb055b69b7d2b743cad1c94c3110d8b7ab6b",
     "lib/state_task.ml": "2061a7893545d7ecf7f52b0235c21fa2a5346ef3c65334e043e63dd7dfc74c8c",
     "lib/state_units.ml": "e4d23c751c2502f86de7971d3e32759cc8387e40e230f86ad935ef6afb760d94",
     "lib/state_units.mli": "e4d23c751c2502f86de7971d3e32759cc8387e40e230f86ad935ef6afb760d94",
@@ -308,16 +310,16 @@
     "lib/types.mli": "3ec616457afe2af244044e7f01a04bc7fbc3489e0a78517526d34bcdf393fc81",
     "lib/upload.ml": "bdabaf0be8e8b00c5076ae85541a1598bc5c5a17780fca146f18867463db065d",
     "lib/upload.mli": "5e510fb95782d188c6033b01cc5185471fad5925e824c4d944f5bfe0178cf4b3",
-    "lib/weaver_folded.ml": "610a23108c9247a4c0285c209c71ad0a12af1dd54e874892875616499fa1ff62",
+    "lib/weaver_folded.ml": "dcfe7ba9d92d3f63b3399a623c5896365b8fe226218306d1da3e5f2e84ab811f",
     "lib/wire_stream.ml": "36f1e43d18ba2028007007702ba3b27e7de249cbdcf795467eae9ddee8346a19",
     "lib/wire_stream.mli": "428ad9b70b8b68e81fcf05aa2ce6eb7c5cff3d6e1d4c2bb3f89e4f0effcd4105",
     "lib/worker.ml": "662139ca3f3147b1fd43fb0c54293102ba5ea6b437b9d7f6332e5e3d23906177",
     "lib/worker.mli": "7411c582bffb1a98df2cc472c6f00656e252c1f4dd2f15d56058f21f09f9ca08",
-    "lib/worker_answer_formats.ml": "38b07d616cf370d02e63558e1eb0629bac8b8a73ef6dd7f2b72828aea17a2523",
+    "lib/worker_answer_formats.ml": "fdc214f0591d74fc05a4bb481ed1bed77fb0f3e1a7ee8ab227123bd71ffe101e",
     "lib/worker_facts.ml": "2b73621a602e894b4953fbfd5513a325eb6729454dc741316b66ee68c80490c7",
-    "lib/worker_messages.ml": "4ed2c00d63ca2c8cbd2cf6fd00457b390cde2bb2dd04f09a201906f1232c4b09",
-    "lib/xynolog.ml": "1a8b33dcabe1c3b0c44c36c3920c7c94f75b42e0b7b9cf89b16074898384e037",
-    "lib/xynolog.mli": "32e1b738a002875725fb92fc51765e838d2d6342f8869d91906e9cc1ecd108e9",
+    "lib/worker_messages.ml": "608e1a2f28126dc7bb284643f52ee49e2f77fb7dfa9d3d68be22cef6978abfbe",
+    "lib/xynolog.ml": "d0c813cf76ce937a1e0ec9162e40c83504d580a22c5fa41fd2e6e9cbe9cf86d9",
+    "lib/xynolog.mli": "e8ee67b07bb895c3d2d0c9358672e3ab151853fc0a4dd8f0219352f8fe574b1a",
     "lib/yield.ml": "7f35fb716dca2b2c8b99a59a97b7ef5836c03fb4e148c7bd8e18ff8103e66141",
     "lib/yield.mli": "b5975c6ad32d98d2ef4164a90fa690f17894ce3ec922c1600976cd4d2634bf0f",
     "lib/yield_state.ml": "522167aacfe71d082def2868fba07d08acaa61dd66f8ff9e55e61f799974156b",
@@ -7838,8 +7840,18 @@
     },
     {
       "kind": "value",
+      "path": "Xynolog.Models.graph_citer",
+      "declaration": "val graph_citer : [ `GraphCiter ] descriptor"
+    },
+    {
+      "kind": "value",
       "path": "Xynolog.Models.graph_config",
       "declaration": "val graph_config : [ `GraphConfig ] descriptor"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Models.graph_connection",
+      "declaration": "val graph_connection : [ `GraphConnection ] descriptor"
     },
     {
       "kind": "value",
@@ -8305,6 +8317,11 @@
       "kind": "value",
       "path": "Xynolog.Models.knowledge_graph",
       "declaration": "val knowledge_graph : [ `KnowledgeGraph ] descriptor"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Models.knowledge_graph_views",
+      "declaration": "val knowledge_graph_views : [ `KnowledgeGraphViews ] descriptor"
     },
     {
       "kind": "value",
@@ -13429,6 +13446,68 @@
       "kind": "value",
       "path": "Xynolog.Records.Graph_resource_node.to_model",
       "declaration": "val to_model :\n  t ->\n  ([ `GraphResourceNode ] Xynolog__.Models.t, Xynolog__.Models.decode_error)\n  result"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Records.Graph_connection",
+      "declaration": "module Graph_connection :\n  sig\n    type t = {\n      resource_id : string;\n      resource_name : string;\n      entity_types : string list;\n      bidirectional : bool;\n    }\n    val of_model : [ `GraphConnection ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `GraphConnection ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Graph_connection.t",
+      "declaration": "type t = {\n  resource_id : string;\n  resource_name : string;\n  entity_types : string list;\n  bidirectional : bool;\n}",
+      "representation": "record",
+      "fields": [
+        "resource_id",
+        "resource_name",
+        "entity_types",
+        "bidirectional"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Graph_connection.of_model",
+      "declaration": "val of_model : [ `GraphConnection ] Xynolog__.Models.t -> t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Graph_connection.to_json",
+      "declaration": "val to_json : t -> Yojson.Raw.t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Graph_connection.to_model",
+      "declaration": "val to_model :\n  t ->\n  ([ `GraphConnection ] Xynolog__.Models.t, Xynolog__.Models.decode_error)\n  result"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Records.Graph_citer",
+      "declaration": "module Graph_citer :\n  sig\n    type t = { resource_id : string; resource_name : string; }\n    val of_model : [ `GraphCiter ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `GraphCiter ] Xynolog__.Models.t, Xynolog__.Models.decode_error)\n      result\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Graph_citer.t",
+      "declaration": "type t = { resource_id : string; resource_name : string; }",
+      "representation": "record",
+      "fields": [
+        "resource_id",
+        "resource_name"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Graph_citer.of_model",
+      "declaration": "val of_model : [ `GraphCiter ] Xynolog__.Models.t -> t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Graph_citer.to_json",
+      "declaration": "val to_json : t -> Yojson.Raw.t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Graph_citer.to_model",
+      "declaration": "val to_model :\n  t ->\n  ([ `GraphCiter ] Xynolog__.Models.t, Xynolog__.Models.decode_error) result"
     },
     {
       "kind": "module",
@@ -24518,6 +24597,38 @@
       "kind": "value",
       "path": "Xynolog.Records.Job_checkpoint_command.to_model",
       "declaration": "val to_model :\n  t ->\n  ([ `JobCheckpointCommand ] Xynolog__.Models.t,\n   Xynolog__.Models.decode_error)\n  result"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Records.Knowledge_graph_views",
+      "declaration": "module Knowledge_graph_views :\n  sig\n    type t = {\n      connections : Graph_connection.t list;\n      cited_by : Graph_citer.t list;\n      cited_by_count : int;\n      sibling_entity_types : string list;\n    }\n    val of_model : [ `KnowledgeGraphViews ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `KnowledgeGraphViews ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Knowledge_graph_views.t",
+      "declaration": "type t = {\n  connections : Graph_connection.t list;\n  cited_by : Graph_citer.t list;\n  cited_by_count : int;\n  sibling_entity_types : string list;\n}",
+      "representation": "record",
+      "fields": [
+        "connections",
+        "cited_by",
+        "cited_by_count",
+        "sibling_entity_types"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Knowledge_graph_views.of_model",
+      "declaration": "val of_model : [ `KnowledgeGraphViews ] Xynolog__.Models.t -> t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Knowledge_graph_views.to_json",
+      "declaration": "val to_json : t -> Yojson.Raw.t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Knowledge_graph_views.to_model",
+      "declaration": "val to_model :\n  t ->\n  ([ `KnowledgeGraphViews ] Xynolog__.Models.t,\n   Xynolog__.Models.decode_error)\n  result"
     },
     {
       "kind": "module",
@@ -41242,6 +41353,51 @@
       "kind": "value",
       "path": "Xynolog.Resources.entity_types",
       "declaration": "val entity_types : [ `ResourceDescriptor ] Xynolog__.Models.t -> string list"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Knowledge_graph_views",
+      "declaration": "module Knowledge_graph_views = Xynolog__.Knowledge_graph_views",
+      "alias": "Xynolog__.Knowledge_graph_views"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Knowledge_graph_views.graph_connection",
+      "declaration": "type graph_connection = {\n  resource_id : string;\n  resource_name : string;\n  entity_types : string list;\n  bidirectional : bool;\n}",
+      "representation": "record",
+      "fields": [
+        "resource_id",
+        "resource_name",
+        "entity_types",
+        "bidirectional"
+      ]
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Knowledge_graph_views.graph_citer",
+      "declaration": "type graph_citer = { resource_id : string; resource_name : string; }",
+      "representation": "record",
+      "fields": [
+        "resource_id",
+        "resource_name"
+      ]
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Knowledge_graph_views.graph_views",
+      "declaration": "type graph_views = {\n  connections : graph_connection list;\n  cited_by : graph_citer list;\n  cited_by_count : int;\n  sibling_entity_types : string list;\n}",
+      "representation": "record",
+      "fields": [
+        "connections",
+        "cited_by",
+        "cited_by_count",
+        "sibling_entity_types"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Knowledge_graph_views.derive_views",
+      "declaration": "val derive_views :\n  resource:Xynolog__.Identifiers.Resource_id.t ->\n  ?annotation:Xynolog__.Identifiers.Annotation_id.t ->\n  Xynolog__.Records.Knowledge_graph.t -> graph_views"
     },
     {
       "kind": "module",

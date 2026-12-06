@@ -5453,7 +5453,7 @@ impl ConformanceBusFetch {
 schema!(ConformanceBusFetch);
 held!(ConformanceBusFetch);
 
-/// One case of the conformance corpus: a scenario every SDK's driver is put through, a JSON file of conformance/sdk/wire, conformance/sdk/live or conformance/worker/cases named by the case. What the client is asked to do, what the backend does around it, and the transcript a conforming client produces. conformance/sdk/README.md explains each step; the reader reads every file of the corpus through this schema.
+/// One case of the conformance corpus: a scenario every SDK's driver is put through, a JSON file of conformance/sdk/wire, conformance/sdk/live or conformance/worker/cases named by the case. What the client is asked to do, what the backend does around it, and the transcript a conforming client produces. conformance/sdk/README.md explains each step; the compiler holds every case of the corpus to this schema.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ConformanceCase {
@@ -6170,7 +6170,7 @@ impl ConformanceHttpFetch {
 schema!(ConformanceHttpFetch);
 held!(ConformanceHttpFetch);
 
-/// The implementations manifest: the file a run of the conformance harness is given with --implementations, naming what the run holds to Protocol. Every service is run by the xynolog launcher, from the image the knowledge base's stack documents name (contract/LAUNCHER-CONTROL.md, service.run): an implementation is a knowledge base whose documents name its images, and another implementation is another manifest. Each SDK's drivers are programs the harness starts itself, since none is a service. There is no default manifest. The reader reads this schema in the table dialect and derives its model (Tables.Conformance_implementations), for the harness to decode a manifest by.
+/// The implementations manifest: the file a run of the conformance harness is given with --implementations, naming what the run holds to Protocol. Every service is run by the xynolog launcher, from the image the knowledge base's stack documents name (contract/LAUNCHER-CONTROL.md, service.run): an implementation is a knowledge base whose documents name its images, and another implementation is another manifest. Each SDK's drivers are programs the harness starts itself, since none is a service. There is no default manifest. The compiler reads this schema in the table dialect and derives its model (Tables.Conformance_implementations), for the harness to decode a manifest by.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ConformanceImplementations {
@@ -10763,6 +10763,20 @@ impl GraphAnnotationNodeType {
     }
 }
 
+/// A resource an annotation on which cites a knowledge graph's main resource.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct GraphCiter {
+    #[serde(rename = "resourceId")]
+    pub resource_id: ResourceId,
+    /// Its node's label, or its id where the graph has no node for it.
+    #[serde(rename = "resourceName")]
+    pub resource_name: String,
+}
+
+schema!(GraphCiter);
+held!(GraphCiter);
+
 /// The graph database a service writes or reads, and what that kind of database needs to be reached: one of the kinds `xynolog-graph` has a store for, told apart by `type`. A secret is never a value here: a database's password is named by the environment variable that holds it.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize)]
 #[serde(untagged)]
@@ -10820,6 +10834,25 @@ member!(GraphConfig::NeptuneGraphConfig(NeptuneGraphConfig));
 member!(GraphConfig::MemoryGraphConfig(MemoryGraphConfig));
 schema!(GraphConfig);
 held!(GraphConfig);
+
+/// An edge out of a knowledge graph's main resource that is no citation, and the node at its other end.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct GraphConnection {
+    #[serde(rename = "resourceId")]
+    pub resource_id: ResourceId,
+    /// The name of the edge's target: its node's label, or its id where the graph has no node for it.
+    #[serde(rename = "resourceName")]
+    pub resource_name: String,
+    /// The entity types of the target's node, none where it has no node or its node states none.
+    #[serde(rename = "entityTypes")]
+    pub entity_types: Vec<String>,
+    /// The edge's flag, false where it states none.
+    pub bidirectional: bool,
+}
+
+schema!(GraphConnection);
+held!(GraphConnection);
 
 /// A resource's presence in the gathered knowledge graph.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -14670,7 +14703,7 @@ impl KnowledgeBaseStatus {
 schema!(KnowledgeBaseStatus);
 held!(KnowledgeBaseStatus);
 
-/// Knowledge graph gathered for an LLM context — a shared backbone in which resources AND annotations are typed nodes, connected by typed (optionally bidirectional) edges. Flattened views the matcher/generation read (connections, citedBy, siblings) are derived from these nodes/edges.
+/// Knowledge graph gathered for an LLM context — a shared backbone in which resources AND annotations are typed nodes, connected by typed (optionally bidirectional) edges. The flat views the matcher and generation read, KnowledgeGraphViews, are derived from these nodes and edges.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct KnowledgeGraph {
     pub nodes: Vec<KnowledgeGraphNodesItem>,
@@ -14762,6 +14795,26 @@ member!(KnowledgeGraphNodesItem::GraphResourceNode(
 member!(KnowledgeGraphNodesItem::GraphAnnotationNode(
     GraphAnnotationNode,
 ));
+
+/// The flat views of a knowledge graph's main resource: what it is connected to, which resources cite it, and the entity types of the other annotations on it. No message carries them: each reader derives them from the graph, as librarian/derive-views-cases.json states.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct KnowledgeGraphViews {
+    /// One for each edge from the main resource that is no citation, in the order of the edges.
+    pub connections: Vec<GraphConnection>,
+    /// One for each resource that cites the main resource, in the order of its first citation.
+    #[serde(rename = "citedBy")]
+    pub cited_by: Vec<GraphCiter>,
+    /// How many resources cite the main resource.
+    #[serde(rename = "citedByCount")]
+    pub cited_by_count: u64,
+    /// The entity types of the annotations on the main resource but the focal one, each once, in the order they are first stated.
+    #[serde(rename = "siblingEntityTypes")]
+    pub sibling_entity_types: Vec<String>,
+}
+
+schema!(KnowledgeGraphViews);
+held!(KnowledgeGraphViews);
 
 /// What a knowledge base's record is indexed into, and the services that keep and read the indexes: the Weaver's graph, the Smelter's vectors and anchored text, and the Librarian that answers from them. Each can be rebuilt from the record.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
@@ -20092,7 +20145,7 @@ pub struct RunInstance(pub String);
 schema!(RunInstance);
 held!(RunInstance);
 
-/// One of a knowledge base's own services, which service.run runs: the seven Xynolog services, as service-telemetry/telemetry.json names them. The reader holds the two lists to each other.
+/// One of a knowledge base's own services, which service.run runs: the seven Xynolog services, as service-telemetry/telemetry.json names them. The compiler holds the two lists to each other.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
@@ -20932,7 +20985,7 @@ pub struct ServiceOutput {
 schema!(ServiceOutput);
 held!(ServiceOutput);
 
-/// One service of a stack, as xynolog status names it: its role, whatever product fills it. Each is in one ServiceGroup, as control/service-groups.json states, and these are in that table's order. The reader holds the two to each other, and RunService's to these.
+/// One service of a stack, as xynolog status names it: its role, whatever product fills it. Each is in one ServiceGroup, as control/service-groups.json states, and these are in that table's order. The compiler holds the two to each other, and RunService's to these.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
