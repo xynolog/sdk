@@ -38,11 +38,8 @@ scope = Trace.instrumentationLibrary "xynolog" (Text.pack (showVersion version))
 -- The shared wire telemetry corpus holds these calls to every declared span,
 -- kind and attribute in protocol/specs/src/sdk-telemetry/telemetry.json.
 withSpan :: Trace.SpanKind -> Text -> [(Text, Attribute)] -> IO result -> IO result
-withSpan kind name attributes action = do
-  provider <- Trace.getGlobalTracerProvider
-  tracer <- Trace.getTracer provider scope Trace.tracerOptions
-  Trace.inSpan''
-    tracer
+withSpan kind name attributes action =
+  inOwnSpan
     name
     Trace.defaultSpanArguments
       { Trace.kind = kind,
@@ -50,14 +47,27 @@ withSpan kind name attributes action = do
       }
     (const action)
 
+-- | Run an action in a span of its own, begun through the installed tracer;
+-- or, where the active span is one the tracer dropped, in that span, as the
+-- child would be dropped too. hs-opentelemetry begins a dropped span's child
+-- with no span id, which no W3C traceparent carries, so a request sent in it
+-- would carry no trace, where the dropped span's carries its own.
+inOwnSpan :: Text -> Trace.SpanArguments -> (Trace.Span -> IO result) -> IO result
+inOwnSpan name arguments action = do
+  active <- Context.lookupSpan <$> getContext
+  state <- traverse Trace.toImmutableSpan active
+  case (active, state) of
+    (Just dropped, Just (Left Trace.SpanDropped)) -> action dropped
+    _ -> do
+      provider <- Trace.getGlobalTracerProvider
+      tracer <- Trace.getTracer provider scope Trace.tracerOptions
+      Trace.inSpan'' tracer name arguments action
+
 -- | An upload's span states its size only when its source states one. The
 -- size is learnt inside the span, so a source that cannot state it fails in it.
 withUpload :: Text -> IO (Maybe Int64) -> (Maybe Int64 -> IO result) -> IO result
-withUpload format stating action = do
-  provider <- Trace.getGlobalTracerProvider
-  tracer <- Trace.getTracer provider scope Trace.tracerOptions
-  Trace.inSpan''
-    tracer
+withUpload format stating action =
+  inOwnSpan
     spanContentPut
     Trace.defaultSpanArguments
       { Trace.kind = Trace.Client,

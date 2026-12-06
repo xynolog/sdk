@@ -32,6 +32,15 @@ the coming release's, and gathers its changes as they land.
   with its docs, and no longer from the store's README. Nothing the SDK does
   changes.
 
+### Fixed
+
+- An emit or an upload made inside a span the installed tracer dropped is
+  sent in that span's trace, unsampled. hs-opentelemetry begins a dropped
+  span's child with no span id, so the SDK's `bus.emit` and `content.put`
+  spans inside it had no trace for the request to carry. A worker that runs
+  a job in a span of its own, under a sampler that drops every span, sent the
+  job's messages in no trace (WORKER-CONTRACT T1, `job-trace-dropped`).
+
 ## 0.8.3
 
 ### Added

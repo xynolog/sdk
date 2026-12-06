@@ -349,6 +349,39 @@ httpCases root fixtures = do
                   Just trace <- [KM.lookup (Key.fromText traceField) payload]
                 ]
           require "transport changed the domain payload to propagate a trace" (null traces)
+          -- An emit made in a span the installed sampler dropped, inside a
+          -- trace the application continues as a worker runs a job in its
+          -- own (inTrace, WORKER-CONTRACT T1), is sent in that dropped span:
+          -- its request carries the span's traceparent, unsampled, so the
+          -- trace reaches the gateway though nothing records it.
+          let begun = TraceCarrier {traceCarrierTraceparent = "00-5bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-00", traceCarrierTracestate = Nothing}
+          undropping <- Trace.getGlobalTracerProvider
+          dropping <- Trace.createTracerProvider [recordingEmits] Trace.emptyTracerProviderOptions {Trace.tracerProviderOptionsSampler = alwaysOff}
+          droppedSpan <-
+            bracket_ (Trace.setGlobalTracerProvider dropping) (Trace.setGlobalTracerProvider undropping) $
+              Telemetry.inTrace (Just begun) $ do
+                application <- Trace.getTracer dropping (Trace.instrumentationLibrary "http-cases" "0") Trace.tracerOptions
+                Trace.inSpan'' application "the application's" Trace.defaultSpanArguments $ \opened -> do
+                  void (Frame.addEntityType (Client.frame client) "Dropped")
+                  Trace.getSpanContext opened
+          droppedRequests <- values "requests" <$> readState peer
+          let droppedHeaders =
+                [ fields
+                | Object record <- droppedRequests,
+                  Just (Object body) <- [KM.lookup "body" record],
+                  KM.lookup "channel" body == Just (String (channelName FrameAddEntityType)),
+                  Just (Object payload) <- [KM.lookup "payload" body],
+                  KM.lookup "tag" payload == Just (String "Dropped"),
+                  Just (Object fields) <- [KM.lookup "headers" record]
+                ]
+          require
+            ("an emit made in a span the sampler dropped did not carry that span's trace, unsampled: " ++ show (droppedHeaders, droppedSpan))
+            ( Trace.isValid droppedSpan
+                && not (Trace.isSampled (Trace.traceFlags droppedSpan))
+                && case droppedHeaders of
+                  [fields] -> KM.lookup "traceparent" fields == Just (String (traceCarrierTraceparent (w3cTrace droppedSpan)))
+                  _ -> False
+            )
           -- A frame that carries no trace is received in a span of its own
           -- with no parent, begun through the installed tracer: its trace is
           -- the frame's when the tracer records the span, and none otherwise.
