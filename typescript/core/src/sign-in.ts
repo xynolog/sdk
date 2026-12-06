@@ -1,7 +1,7 @@
-// Generated from protocol/specs/src/sign-in-store (SignIn.json, owner-only.json, README.md); do not edit.
+// Generated from protocol/specs/src/sign-in-store (SignIn.json, owner-only.json, names.json); do not edit.
 // Regenerate: make generate (codegen/lib/sign_in/sign_in.ml)
 
-/** One sign-in to a running stack's knowledge base, as the sign-in store keeps it: the tokens an issuer issued to the script client, and what a renewal and a sign-out need of that issuer, learned once at sign-in. TOKENS, never a password. An entry of <stateDir>/tokens.json (see README.md). */
+/** One sign-in to a running stack's knowledge base, as the sign-in store keeps it: the tokens an issuer issued to the script client, and what a renewal and a sign-out need of that issuer, learned once at sign-in. TOKENS, never a password. An entry of <stateDir>/tokens.json (see definitions/schemas/sign_in_store/README.md). */
 export interface SignIn {
   /** The access token: short-lived, sent as a Bearer token. */
   token: string;
@@ -37,11 +37,11 @@ export function ownerOnlyFileAccessList(owner: string): string {
   return 'D:PAI(A;;FA;;;' + owner + ')(A;;FA;;;SY)(A;;FA;;;BA)';
 }
 
-/** The document's name in the state home: one sign-in per stack. */
+/** The store's file in the launcher's state home, beside its lock. */
 export const SIGN_IN_STORE_FILE = 'tokens.json';
 
-/** The name, beside the document, of the file every writer locks from before its read until after its rename. */
+/** The file every writer of the store locks, beside the store, from before its read until after its rename. */
 export const SIGN_IN_STORE_LOCK = 'tokens.lock';
 
-/** On Windows, the high 32 bits of the offset of the one byte of the lock file that is locked: far past anything the file holds. */
+/** The high 32 bits of the offset of the first byte of the lock a Windows writer locks, whose low 32 bits are 0: far past anything a lock file holds, so a writer that locks the whole file holds it too. */
 export const SIGN_IN_STORE_WINDOWS_OFFSET_HIGH = 0x40000000;

@@ -1,5 +1,5 @@
 (* A table's model and rows as an OCaml module of the SDK's tests: the types
-   Protocol's reader derives (Model), named as its own [Tables] names them,
+   Protocol's compiler derives (Model), named as its own [Tables] names them,
    and [table], every row as a value of them. A JSON value is Yojson's. Every
    named value is written with its type, so no label or constructor two
    types share is ambiguous. *)
@@ -257,7 +257,7 @@ let corpus ~path (cases : Corpus.case list) =
          ~from_:
            (String.concat ", "
               (List.map
-                 (fun directory -> "protocol/" ^ directory)
+                 (fun layer -> "protocol/" ^ Places.layer_directory layer)
                  Places.corpus))
          __FILE__)
     [
@@ -269,6 +269,6 @@ let corpus ~path (cases : Corpus.case list) =
         (O.list
            (List.map
               (fun (case : Corpus.case) ->
-                O.tuple [ O.string case.file; json case.json ])
+                O.tuple [ O.string (Corpus.file case); json case.json ])
               cases));
     ]

@@ -1,4 +1,4 @@
--- Generated from sign-in-store/README.md; do not edit.
+-- Generated from sign-in-store/names.json; do not edit.
 -- Regenerate: make generate (codegen/lib/sign_in/sign_in.ml)
 module Xynolog.Internal.Generated.SignInStore (signInFileName, signInLockName) where
 

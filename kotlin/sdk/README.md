@@ -81,7 +81,7 @@ A transport keeps a `TransportTiming` and a client a `ClientTiming`: the waits o
 ## Signing in
 
 - **The sign-in store** (`xynolog.signin`): `SignInStore` is the launcher's `tokens.json`, so a program and `xynolog login` share their sign-ins. `stateDir` says where it is from the directories the application hands in; the SDK reads no environment variable for it. `MemorySignIn` keeps a sign-in for the life of the process. `renewKept` renews a kept sign-in at its issuer against what is kept then, so another program's renewal or sign-out in between stands.
-- **Its lock:** every writer of the store takes `flock` on `tokens.lock`, and on Windows `LockFileEx` on its one byte (protocol/specs/src/sign-in-store/README.md). The JDK's own file lock does not exclude `flock` on Linux, so the store calls `flock` through the foreign-function API. An application that uses the store enables native access for it, or the JVM warns when it is first taken:
+- **Its lock:** every writer of the store takes `flock` on `tokens.lock`, and on Windows `LockFileEx` on its one byte, as protocol/definitions/tables/sign_in_store/names.ml states them. The JDK's own file lock does not exclude `flock` on Linux, so the store calls `flock` through the foreign-function API. An application that uses the store enables native access for it, or the JVM warns when it is first taken:
 
   ```bash
   java --enable-native-access=ALL-UNNAMED -jar app.jar

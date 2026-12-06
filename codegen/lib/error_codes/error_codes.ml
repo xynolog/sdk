@@ -14,7 +14,7 @@ module Rust = Rust
 module Haskell = Haskell
 module Kotlin = Kotlin
 
-let files ~root:_ (spec : Spec.t) =
+let files ~root:_ ({ spec; _ } : Protocol.t) =
   let ( let* ) = Result.bind in
   let* t =
     Table.derive ~rpc_codes:spec.tables.control_rpc_codes

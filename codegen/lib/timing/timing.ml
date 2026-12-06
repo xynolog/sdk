@@ -12,7 +12,7 @@ module Rust = Rust
 module Haskell = Haskell
 module Kotlin = Kotlin
 
-let files ~root:_ (spec : Spec.t) =
+let files ~root:_ ({ spec; _ } : Protocol.t) =
   Result.map
     (fun t ->
       [ Python.file t; Typescript.file t; Rust.file t; Kotlin.file t ]

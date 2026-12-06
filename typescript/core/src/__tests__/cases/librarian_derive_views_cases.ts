@@ -4,21 +4,21 @@
 export type Json =
   null | boolean | number | string | Json[] | { [key: string]: Json };
 
-export type ConnectionsItem = {
+export type GraphConnection = {
   resourceId: string;
   resourceName: string;
   entityTypes: string[];
   bidirectional: boolean;
 };
 
-export type CitedByItem = {
+export type GraphCiter = {
   resourceId: string;
   resourceName: string;
 };
 
-export type Views = {
-  connections: ConnectionsItem[];
-  citedBy: CitedByItem[];
+export type KnowledgeGraphViews = {
+  connections: GraphConnection[];
+  citedBy: GraphCiter[];
   citedByCount: number;
   siblingEntityTypes: string[];
 };
@@ -28,7 +28,7 @@ export type CasesItem = {
   graph: Json;
   resource: string;
   annotation?: string;
-  views: Views;
+  views: KnowledgeGraphViews;
 };
 
 export type Table = {

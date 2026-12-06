@@ -14,6 +14,23 @@ the coming release's, and gathers its changes as they land.
   (`GraphCiter`) and their count, and the entity types of the annotations on
   it but the focal one. Protocol's
   `librarian/derive-views-cases.json` holds it.
+- `SignInStoreNames`: the type of Protocol's `sign-in-store/names.json`
+  table, by the table's own schema, with a type for each of its entries.
+- `KnowledgeGraphViews`, `GraphConnection` and `GraphCiter`: the types of
+  Protocol's component schemas of a knowledge graph's views (protocol#176),
+  generated as every component's is.
+
+### Changed
+
+- Protocol 73edfc4 (protocol#176 to protocol#179, and protocol#181):
+  Protocol is written as OCaml values in `definitions/`, and the generator
+  reads that model, not Protocol's files. The schema texts, the MCP tools' schemas and the carried
+  tables are the JSON Protocol's printer writes: the same values, with each
+  object's members in the printer's order, and the descriptions as Protocol
+  now words them. The names of the sign-in store's files and the byte a
+  Windows writer locks come from Protocol's `sign-in-store/names.json` table,
+  with its docs, and no longer from the store's README. Nothing the SDK does
+  changes.
 
 ## 0.8.3
 

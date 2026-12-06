@@ -87,7 +87,8 @@ let manifest ~root module_names =
       };
     ]
 
-let files ~root (spec : Spec.t) =
+let files ~root (protocol : Protocol.t) =
+  let spec = protocol.spec in
   let refused file message = [ { Decode.file; pointer = ""; message } ] in
   let within file result = Result.map_error (refused file) result in
   let* user_field = User_stamp.field spec.tables.identifiers_kinds in
@@ -173,7 +174,7 @@ let files ~root (spec : Spec.t) =
   let* bus_log_line =
     Bus.Log_lines.vocabulary spec.tables.service_telemetry_log_lines
   in
-  let* texts = Service_texts.Model.all ~root spec in
+  let* texts = Service_texts.Model.all protocol in
   let* held_job =
     within "client/surface.json"
       (Held_job_members.module_
@@ -197,7 +198,7 @@ let files ~root (spec : Spec.t) =
     List.map
       (Companions.tables_module
          ~banner:(banner "the tables of protocol/specs/src")
-         ~root)
+         protocol)
       (Carried_tables.modules spec)
   in
   let* manifest =

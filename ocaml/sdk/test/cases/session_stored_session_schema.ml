@@ -7,7 +7,6 @@ let schema : Yojson.Safe.t =
       ("$schema", `String "https://json-schema.org/draft/2020-12/schema");
       ("$id", `String "https://xynolog.org/protocol/StoredSession.json");
       ("title", `String "StoredSession");
-      ("type", `String "object");
       ( "description",
         `String
           "What is kept of a sign-in: the tokens an issuer issued, the client \
@@ -15,6 +14,7 @@ let schema : Yojson.Safe.t =
            sign-out need, learned once at sign-in so no session asks again. \
            TOKENS, never a password. A stored value that lacks a member it \
            requires is no session." );
+      ("type", `String "object");
       ( "properties",
         `Assoc
           [
@@ -31,44 +31,43 @@ let schema : Yojson.Safe.t =
             ( "refresh",
               `Assoc
                 [
-                  ("type", `String "string");
                   ( "description",
                     `String
                       "The refresh token: what renews the access token at the \
                        issuer without another sign-in." );
+                  ("type", `String "string");
                 ] );
             ( "clientId",
               `Assoc
                 [
-                  ("type", `String "string");
                   ( "description",
                     `String
                       "The client the tokens were issued to, which a renewal \
                        and a revocation name." );
+                  ("type", `String "string");
                 ] );
             ( "tokenEndpoint",
               `Assoc
                 [
-                  ("type", `String "string");
                   ( "description",
                     `String
                       "The issuer's token endpoint, where the refresh grant is \
                        made." );
+                  ("type", `String "string");
                 ] );
             ( "revocationEndpoint",
               `Assoc
                 [
-                  ("type", `String "string");
                   ( "description",
                     `String
                       "The issuer's revocation endpoint (RFC 7009), where a \
                        sign-out tells it to forget the refresh token. Absent \
                        when the issuer has none." );
+                  ("type", `String "string");
                 ] );
             ( "personKey",
               `Assoc
                 [
-                  ("type", `String "string");
                   ( "description",
                     `String
                       "Who the gateway said the sign-in's person is, as the \
@@ -80,6 +79,7 @@ let schema : Yojson.Safe.t =
                        however it is forgotten, reads it first to delete what \
                        is kept under it. Absent for a sign-in whose gateway \
                        has not yet named its person." );
+                  ("type", `String "string");
                 ] );
           ] );
       ( "required",

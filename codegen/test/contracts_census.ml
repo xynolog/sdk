@@ -12,16 +12,16 @@ let refused errors =
   List.iter (fun e -> prerr_endline (Decode.error_to_string e)) errors;
   exit 1
 
-let spec =
-  match Spec_shapes.load (Filename.concat root "protocol/specs/src") with
-  | Ok spec -> spec
+let protocol =
+  match Pinned.protocol with
+  | Ok protocol -> protocol
   | Error errors -> refused errors
 
 let () =
   match
     Contracts.census ~root
       (List.map (fun (g : Groups.group) -> g.files) Groups.writers)
-      spec
+      protocol
   with
   | Error errors -> refused errors
   | Ok counted ->

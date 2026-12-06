@@ -480,7 +480,7 @@ export const ENRICHED_EVENT_TYPES = [
 export type EnrichedEventType = (typeof ENRICHED_EVENT_TYPES)[number];
 
 /**
- * Authoritative map from bus channel to OpenAPI schema name.
+ * The map from each bus channel to its OpenAPI schema name.
  *
  * Every `EventName` must appear. The `satisfies` clause below enforces
  * completeness at compile time — adding a channel to `EventMap` without adding

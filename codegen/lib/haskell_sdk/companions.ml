@@ -41,7 +41,7 @@ let rec value : Yojson.Safe.t -> H.expr = function
 (* A module of carried tables ([Carried_tables.modules]): each table's rows as
    its type's value, and every table's path with its value as JSON, which the
    suite holds to the table. *)
-let tables_module ~banner ~root (carried : Carried_tables.carried) =
+let tables_module ~banner protocol (carried : Carried_tables.carried) =
   let values =
     List.map
       (fun table ->
@@ -50,7 +50,7 @@ let tables_module ~banner ~root (carried : Carried_tables.carried) =
           (T_name (Carried_tables.name table))
           (Apply
              ( Name "carriedTable",
-               [ Str table; value (Carried_tables.rows ~root table) ] )))
+               [ Str table; value (Protocol.json protocol table) ] )))
       carried.tables
   in
   let listed =

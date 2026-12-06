@@ -444,7 +444,9 @@ library internal
     Xynolog.Internal.Generated.Models.GetResourceResponse
     Xynolog.Internal.Generated.Models.GetTagSchemasResponse
     Xynolog.Internal.Generated.Models.GraphAnnotationNode
+    Xynolog.Internal.Generated.Models.GraphCiter
     Xynolog.Internal.Generated.Models.GraphConfig
+    Xynolog.Internal.Generated.Models.GraphConnection
     Xynolog.Internal.Generated.Models.GraphResourceNode
     Xynolog.Internal.Generated.Models.GraphSchema
     Xynolog.Internal.Generated.Models.HealthResponse
@@ -542,6 +544,7 @@ library internal
     Xynolog.Internal.Generated.Models.KnowledgeBase
     Xynolog.Internal.Generated.Models.KnowledgeBaseStatus
     Xynolog.Internal.Generated.Models.KnowledgeGraph
+    Xynolog.Internal.Generated.Models.KnowledgeGraphViews
     Xynolog.Internal.Generated.Models.KnowledgeIndex
     Xynolog.Internal.Generated.Models.LastEventIds
     Xynolog.Internal.Generated.Models.LibrarianAnswerFormats
@@ -714,6 +717,7 @@ library internal
     Xynolog.Internal.Generated.Models.SettingsUnsetParams
     Xynolog.Internal.Generated.Models.SignIn
     Xynolog.Internal.Generated.Models.SignInOutcome
+    Xynolog.Internal.Generated.Models.SignInStoreNames
     Xynolog.Internal.Generated.Models.SignInStoreOwnerOnly
     Xynolog.Internal.Generated.Models.SignedIn
     Xynolog.Internal.Generated.Models.SmeltRebuildAnchorsCommand

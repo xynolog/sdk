@@ -15,18 +15,13 @@ module M = Haskell_sdk.Models
 let case name test = Alcotest.test_case name `Quick test
 let ids = Result.get_ok (Decode.ids [])
 
-let schema json =
-  match
-    Decode.run ~file:"Fixture" (Yojson.Safe.from_string json) Schema.decode
-  with
-  | Ok (schema, _) -> schema
-  | Error e -> Alcotest.fail (Decode.error_to_string e)
-
 let generated definitions =
   M.generate ~banner:[] ~ids ~sources:[]
     ~referred:(fun _ -> false)
     ~identifiers:[] ~value_docs:[] ~held:(List.map fst definitions)
-    (List.map (fun (name, json) -> (name, schema json)) definitions)
+    (List.map
+       (fun (name, schema) -> (name, Fixture.written "Fixture" schema))
+       definitions)
 
 let written definitions =
   match generated definitions with
@@ -58,13 +53,12 @@ let refused what definitions expected =
           if not (contains message expected) then
             Alcotest.failf "refused with %S" message)
 
-let bytes = {|{"type":"string","format":"binary"}|}
-let source = {|{"type":"string","format":"binary","x-xynolog-source":true}|}
+let bytes = Author.schema ~type_:[ String ] ~format:Binary ()
+let source = Author.schema ~type_:[ String ] ~format:Binary ~source:() ()
+let held = Author.schema ~type_:[ String ] ~format:Binary ~source:() ~held:() ()
 
-let held =
-  {|{"type":"string","format":"binary","x-xynolog-source":true,"x-xynolog-held":true}|}
-
-let several = {|{"type":"string","x-xynolog-codes":["busRequest","transport"]}|}
+let several =
+  Author.schema ~type_:[ String ] ~codes:[ "busRequest"; "transport" ] ()
 
 let () =
   Alcotest.run "haskell models"
@@ -83,15 +77,23 @@ let () =
             [
               ("Bytes", bytes);
               ( "Upload",
-                {|{"type":"object","required":["file"],"properties":{"file":{"$ref":"Bytes.json"}}}|}
-              );
+                Author.schema ~type_:[ Object ]
+                  ~properties:
+                    [
+                      ("file", Author.schema ~ref_:(Fixture.r "Bytes.json") ());
+                    ]
+                  ~required:[ "file" ] () );
             ]
             [ "uploadFile :: Bytes" ];
           refused "bytes stated in place"
             [
               ( "Upload",
-                {|{"type":"object","required":["file"],"properties":{"file":{"type":"string","format":"binary"}}}|}
-              );
+                Author.schema ~type_:[ Object ]
+                  ~properties:
+                    [
+                      ("file", Author.schema ~type_:[ String ] ~format:Binary ());
+                    ]
+                  ~required:[ "file" ] () );
             ]
             "bytes stated in place";
         ] );
@@ -132,8 +134,9 @@ let () =
                 generated
                   [
                     ( "Failure",
-                      {|{"type":"object","required":["code"],"properties":{"code":|}
-                      ^ several ^ "}}" );
+                      Author.schema ~type_:[ Object ] ~required:[ "code" ]
+                        ~properties:[ ("code", several) ]
+                        () );
                   ]
               with
               | Ok _ -> Alcotest.fail "was generated"
@@ -176,8 +179,9 @@ let () =
           refused "a source of bytes stated in place"
             [
               ( "Upload",
-                {|{"type":"object","required":["file"],"properties":{"file":|}
-                ^ source ^ "}}" );
+                Author.schema ~type_:[ Object ] ~required:[ "file" ]
+                  ~properties:[ ("file", source) ]
+                  () );
             ]
             "a source of bytes stated in place";
         ] );
@@ -194,10 +198,15 @@ let () =
               match
                 generated
                   [
-                    ("Token", {|{"type":"string","minLength":1}|});
+                    ("Token", Author.schema ~type_:[ String ] ~min_length:1 ());
                     ( "Grant",
-                      {|{"type":"object","required":["token"],"properties":{"token":{"$ref":"Token.json"}}}|}
-                    );
+                      Author.schema ~type_:[ Object ]
+                        ~properties:
+                          [
+                            ( "token",
+                              Author.schema ~ref_:(Fixture.r "Token.json") () );
+                          ]
+                        ~required:[ "token" ] () );
                   ]
               with
               | Ok models ->
@@ -211,8 +220,15 @@ let () =
                 written
                   [
                     ( "Grant",
-                      {|{"type":"object","required":["kind"],"properties":{"kind":{"type":"string","enum":["a","b"]}}}|}
-                    );
+                      Author.schema ~type_:[ Object ]
+                        ~properties:
+                          [
+                            ( "kind",
+                              Author.schema ~type_:[ String ]
+                                ~enum:[ String_literal "a"; String_literal "b" ]
+                                () );
+                          ]
+                        ~required:[ "kind" ] () );
                   ]
               in
               if not (contains haskell "parseJSON = checked \"Grant\" $") then
@@ -227,8 +243,34 @@ let () =
           holds "a type of no wire form whose members can be shown is Show"
             [
               ( "State",
-                {|{"x-xynolog-typeParameters":["V"],"oneOf":[{"type":"object","required":["status","value"],"properties":{"status":{"type":"string","enum":["ready"]},"value":{"x-xynolog-typeParameter":"V"}},"additionalProperties":false},{"type":"object","required":["status","error"],"properties":{"status":{"type":"string","enum":["failed"]},"error":{"x-xynolog-sdkError":true}},"additionalProperties":false}],"discriminator":{"propertyName":"status"}}|}
-              );
+                Author.schema
+                  ~one_of:
+                    [
+                      Author.schema ~type_:[ Object ]
+                        ~properties:
+                          [
+                            ( "status",
+                              Author.schema ~type_:[ String ]
+                                ~enum:[ String_literal "ready" ] () );
+                            ("value", Author.schema ~type_parameter:"V" ());
+                          ]
+                        ~required:[ "status"; "value" ]
+                        ~additional_properties:(Boolean_schema false) ();
+                      Author.schema ~type_:[ Object ]
+                        ~properties:
+                          [
+                            ( "status",
+                              Author.schema ~type_:[ String ]
+                                ~enum:[ String_literal "failed" ]
+                                () );
+                            ("error", Author.schema ~sdk_error:() ());
+                          ]
+                        ~required:[ "status"; "error" ]
+                        ~additional_properties:(Boolean_schema false) ();
+                    ]
+                  ~discriminator:
+                    { Schema.property_name = "status"; mapping = None }
+                  ~type_parameters:[ "V" ] () );
             ]
             [
               "data State v = StateReady v | StateFailed SomeException \
@@ -240,11 +282,16 @@ let () =
                 written
                   [
                     ( "Bytes",
-                      {|{"type":"string","format":"binary","x-xynolog-stream":true}|}
-                    );
+                      Author.schema ~type_:[ String ] ~format:Binary ~stream:()
+                        () );
                     ( "Read",
-                      {|{"type":"object","required":["bytes"],"properties":{"bytes":{"$ref":"Bytes.json"}}}|}
-                    );
+                      Author.schema ~type_:[ Object ]
+                        ~properties:
+                          [
+                            ( "bytes",
+                              Author.schema ~ref_:(Fixture.r "Bytes.json") () );
+                          ]
+                        ~required:[ "bytes" ] () );
                   ]
               in
               if contains haskell "Show" then

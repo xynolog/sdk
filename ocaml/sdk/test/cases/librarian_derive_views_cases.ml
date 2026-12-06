@@ -1,14 +1,14 @@
 (* Generated from protocol/specs/src/librarian/derive-views-cases.json; do not edit.
    Regenerate: make generate (codegen/lib/case_data/ocaml.ml) *)
 
-type connections_item = {
+type graph_connection = {
   resource_id : string;
   resource_name : string;
   entity_types : string list;
   bidirectional : bool;
 }
 
-let connections_item_json (r : connections_item) =
+let graph_connection_json (r : graph_connection) =
   `Assoc
     (List.filter_map Fun.id
        [
@@ -21,9 +21,9 @@ let connections_item_json (r : connections_item) =
          Option.Some ("bidirectional", (fun b -> `Bool b) r.bidirectional);
        ])
 
-type cited_by_item = { resource_id : string; resource_name : string }
+type graph_citer = { resource_id : string; resource_name : string }
 
-let cited_by_item_json (r : cited_by_item) =
+let graph_citer_json (r : graph_citer) =
   `Assoc
     (List.filter_map Fun.id
        [
@@ -31,24 +31,23 @@ let cited_by_item_json (r : cited_by_item) =
          Option.Some ("resourceName", (fun s -> `String s) r.resource_name);
        ])
 
-type views = {
-  connections : connections_item list;
-  cited_by : cited_by_item list;
+type knowledge_graph_views = {
+  connections : graph_connection list;
+  cited_by : graph_citer list;
   cited_by_count : int;
   sibling_entity_types : string list;
 }
 
-let views_json (r : views) =
+let knowledge_graph_views_json (r : knowledge_graph_views) =
   `Assoc
     (List.filter_map Fun.id
        [
          Option.Some
            ( "connections",
-             (fun l -> `List (List.map connections_item_json l)) r.connections
+             (fun l -> `List (List.map graph_connection_json l)) r.connections
            );
          Option.Some
-           ( "citedBy",
-             (fun l -> `List (List.map cited_by_item_json l)) r.cited_by );
+           ("citedBy", (fun l -> `List (List.map graph_citer_json l)) r.cited_by);
          Option.Some ("citedByCount", (fun n -> `Int n) r.cited_by_count);
          Option.Some
            ( "siblingEntityTypes",
@@ -61,7 +60,7 @@ type cases_item = {
   graph : Yojson.Safe.t;
   resource : string;
   annotation : string option;
-  views : views;
+  views : knowledge_graph_views;
 }
 
 let cases_item_json (r : cases_item) =
@@ -74,7 +73,7 @@ let cases_item_json (r : cases_item) =
          Option.map
            (fun v -> ("annotation", (fun s -> `String s) v))
            r.annotation;
-         Option.Some ("views", views_json r.views);
+         Option.Some ("views", knowledge_graph_views_json r.views);
        ])
 
 type t = { comment : string; cases : cases_item list }
@@ -160,7 +159,7 @@ let table : t =
                  cited_by_count = 0;
                  sibling_entity_types = [];
                }
-                : views);
+                : knowledge_graph_views);
           }
            : cases_item);
          ({
@@ -214,13 +213,13 @@ let table : t =
                         entity_types = [ "Author"; "Person" ];
                         bidirectional = true;
                       }
-                       : connections_item);
+                       : graph_connection);
                    ];
                  cited_by = [];
                  cited_by_count = 0;
                  sibling_entity_types = [];
                }
-                : views);
+                : knowledge_graph_views);
           }
            : cases_item);
          ({
@@ -272,13 +271,13 @@ let table : t =
                         entity_types = [ "Author" ];
                         bidirectional = false;
                       }
-                       : connections_item);
+                       : graph_connection);
                    ];
                  cited_by = [];
                  cited_by_count = 0;
                  sibling_entity_types = [];
                }
-                : views);
+                : knowledge_graph_views);
           }
            : cases_item);
          ({
@@ -329,13 +328,13 @@ let table : t =
                         entity_types = [ "Author" ];
                         bidirectional = false;
                       }
-                       : connections_item);
+                       : graph_connection);
                    ];
                  cited_by = [];
                  cited_by_count = 0;
                  sibling_entity_types = [];
                }
-                : views);
+                : knowledge_graph_views);
           }
            : cases_item);
          ({
@@ -384,13 +383,13 @@ let table : t =
                         entity_types = [];
                         bidirectional = true;
                       }
-                       : connections_item);
+                       : graph_connection);
                    ];
                  cited_by = [];
                  cited_by_count = 0;
                  sibling_entity_types = [];
                }
-                : views);
+                : knowledge_graph_views);
           }
            : cases_item);
          ({
@@ -436,13 +435,13 @@ let table : t =
                         entity_types = [];
                         bidirectional = true;
                       }
-                       : connections_item);
+                       : graph_connection);
                    ];
                  cited_by = [];
                  cited_by_count = 0;
                  sibling_entity_types = [];
                }
-                : views);
+                : knowledge_graph_views);
           }
            : cases_item);
          ({
@@ -495,13 +494,13 @@ let table : t =
                         entity_types = [ "Author" ];
                         bidirectional = true;
                       }
-                       : connections_item);
+                       : graph_connection);
                    ];
                  cited_by = [];
                  cited_by_count = 0;
                  sibling_entity_types = [];
                }
-                : views);
+                : knowledge_graph_views);
           }
            : cases_item);
          ({
@@ -551,7 +550,7 @@ let table : t =
                  cited_by_count = 0;
                  sibling_entity_types = [];
                }
-                : views);
+                : knowledge_graph_views);
           }
            : cases_item);
          ({
@@ -596,13 +595,13 @@ let table : t =
                         entity_types = [ "Paper" ];
                         bidirectional = true;
                       }
-                       : connections_item);
+                       : graph_connection);
                    ];
                  cited_by = [];
                  cited_by_count = 0;
                  sibling_entity_types = [];
                }
-                : views);
+                : knowledge_graph_views);
           }
            : cases_item);
          ({
@@ -665,7 +664,7 @@ let table : t =
                  cited_by_count = 0;
                  sibling_entity_types = [];
                }
-                : views);
+                : knowledge_graph_views);
           }
            : cases_item);
          ({
@@ -738,27 +737,27 @@ let table : t =
                         entity_types = [ "Place" ];
                         bidirectional = false;
                       }
-                       : connections_item);
+                       : graph_connection);
                      ({
                         resource_id = "res-peer-a";
                         resource_name = "Peer A";
                         entity_types = [ "Author" ];
                         bidirectional = true;
                       }
-                       : connections_item);
+                       : graph_connection);
                      ({
                         resource_id = "res-peer-b";
                         resource_name = "Peer B";
                         entity_types = [ "Place" ];
                         bidirectional = true;
                       }
-                       : connections_item);
+                       : graph_connection);
                    ];
                  cited_by = [];
                  cited_by_count = 0;
                  sibling_entity_types = [];
                }
-                : views);
+                : knowledge_graph_views);
           }
            : cases_item);
          ({
@@ -853,12 +852,12 @@ let table : t =
                         resource_id = "res-citing";
                         resource_name = "Citing Paper";
                       }
-                       : cited_by_item);
+                       : graph_citer);
                    ];
                  cited_by_count = 1;
                  sibling_entity_types = [];
                }
-                : views);
+                : knowledge_graph_views);
           }
            : cases_item);
          ({
@@ -927,12 +926,12 @@ let table : t =
                         resource_id = "res-citing";
                         resource_name = "res-citing";
                       }
-                       : cited_by_item);
+                       : graph_citer);
                    ];
                  cited_by_count = 1;
                  sibling_entity_types = [];
                }
-                : views);
+                : knowledge_graph_views);
           }
            : cases_item);
          ({
@@ -1042,12 +1041,12 @@ let table : t =
                         resource_id = "res-citing";
                         resource_name = "Citing Paper";
                       }
-                       : cited_by_item);
+                       : graph_citer);
                    ];
                  cited_by_count = 1;
                  sibling_entity_types = [];
                }
-                : views);
+                : knowledge_graph_views);
           }
            : cases_item);
          ({
@@ -1198,17 +1197,17 @@ let table : t =
                         resource_id = "res-citing-b";
                         resource_name = "Citing Paper B";
                       }
-                       : cited_by_item);
+                       : graph_citer);
                      ({
                         resource_id = "res-citing-a";
                         resource_name = "Citing Paper A";
                       }
-                       : cited_by_item);
+                       : graph_citer);
                    ];
                  cited_by_count = 2;
                  sibling_entity_types = [];
                }
-                : views);
+                : knowledge_graph_views);
           }
            : cases_item);
          ({
@@ -1285,12 +1284,12 @@ let table : t =
                         resource_id = "res-citing";
                         resource_name = "Citing Paper";
                       }
-                       : cited_by_item);
+                       : graph_citer);
                    ];
                  cited_by_count = 1;
                  sibling_entity_types = [];
                }
-                : views);
+                : knowledge_graph_views);
           }
            : cases_item);
          ({
@@ -1372,7 +1371,7 @@ let table : t =
                  cited_by_count = 0;
                  sibling_entity_types = [];
                }
-                : views);
+                : knowledge_graph_views);
           }
            : cases_item);
          ({
@@ -1495,7 +1494,7 @@ let table : t =
                  cited_by_count = 0;
                  sibling_entity_types = [ "Person"; "Place"; "Event" ];
                }
-                : views);
+                : knowledge_graph_views);
           }
            : cases_item);
          ({
@@ -1617,7 +1616,7 @@ let table : t =
                  cited_by_count = 0;
                  sibling_entity_types = [ "Place"; "Event" ];
                }
-                : views);
+                : knowledge_graph_views);
           }
            : cases_item);
          ({
@@ -1738,7 +1737,7 @@ let table : t =
                  cited_by_count = 0;
                  sibling_entity_types = [ "Person"; "Place"; "Event" ];
                }
-                : views);
+                : knowledge_graph_views);
           }
            : cases_item);
          ({
@@ -1805,7 +1804,7 @@ let table : t =
                  cited_by_count = 0;
                  sibling_entity_types = [ "Place" ];
                }
-                : views);
+                : knowledge_graph_views);
           }
            : cases_item);
          ({
@@ -1925,7 +1924,7 @@ let table : t =
                  cited_by_count = 0;
                  sibling_entity_types = [ "Place" ];
                }
-                : views);
+                : knowledge_graph_views);
           }
            : cases_item);
          ({
@@ -1978,13 +1977,13 @@ let table : t =
                         entity_types = [ "Author" ];
                         bidirectional = false;
                       }
-                       : connections_item);
+                       : graph_connection);
                    ];
                  cited_by = [];
                  cited_by_count = 0;
                  sibling_entity_types = [];
                }
-                : views);
+                : knowledge_graph_views);
           }
            : cases_item);
          ({
@@ -2185,22 +2184,22 @@ let table : t =
                         entity_types = [ "Author" ];
                         bidirectional = true;
                       }
-                       : connections_item);
+                       : graph_connection);
                    ];
                  cited_by =
                    [
                      ({ resource_id = "res-peer"; resource_name = "Peer" }
-                       : cited_by_item);
+                       : graph_citer);
                      ({
                         resource_id = "res-unseen";
                         resource_name = "res-unseen";
                       }
-                       : cited_by_item);
+                       : graph_citer);
                    ];
                  cited_by_count = 2;
                  sibling_entity_types = [ "Place" ];
                }
-                : views);
+                : knowledge_graph_views);
           }
            : cases_item);
        ];

@@ -15,21 +15,21 @@ let file name = "components/schemas/" ^ name ^ ".json"
 let decoded =
   let t = Hashtbl.create 4 in
   List.iter
-    (fun (name, json) ->
-      match
-        Decode.run ~file:(file name)
-          (Yojson.Safe.from_string json)
-          Schema.decode
-      with
-      | Ok (s, _) -> Hashtbl.replace t (file name) s
-      | Error e -> Alcotest.failf "%s" (Decode.error_to_string e))
+    (fun (name, schema) ->
+      Hashtbl.replace t (file name) (Fixture.written (file name) schema))
     [
       ( "Filters",
-        {|{"type":"object","properties":{"limit":{"type":"integer"},"entityType":{"type":"string"}}}|}
-      );
+        Author.schema ~type_:[ Object ]
+          ~properties:
+            [
+              ("limit", Author.schema ~type_:[ Integer ] ());
+              ("entityType", Author.schema ~type_:[ String ] ());
+            ]
+          () );
       ( "Command",
-        {|{"type":"object","required":["tag"],"properties":{"tag":{"type":"string"}}}|}
-      );
+        Author.schema ~type_:[ Object ]
+          ~properties:[ ("tag", Author.schema ~type_:[ String ] ()) ]
+          ~required:[ "tag" ] () );
     ];
   t
 

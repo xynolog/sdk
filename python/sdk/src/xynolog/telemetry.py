@@ -108,15 +108,22 @@ def trace_headers() -> dict[str, str]:
 def active() -> TraceCarrier | None:
     """The trace this code is running in, as the wire carries one."""
     carrier = trace_headers()
-    traceparent = carrier.get("traceparent")
-    return None if traceparent is None else TraceCarrier(traceparent=traceparent, tracestate=carrier.get("tracestate") or None)
+    return _carried(carrier) if "traceparent" in carrier else None
 
 
 def _written(span: Span) -> TraceCarrier:
     """`span`'s context as W3C Trace Context writes it, whichever propagator the process installed: as the wire carries a trace."""
     carrier: dict[str, str] = {}
     _W3C.inject(carrier, trace.set_span_in_context(span))
-    return TraceCarrier(traceparent=carrier["traceparent"], tracestate=carrier.get("tracestate") or None)
+    return _carried(carrier)
+
+
+def _carried(carrier: Mapping[str, str]) -> TraceCarrier:
+    """The trace the headers `carrier` carry. One with no state leaves it unsaid, so it is written with none, never a null one."""
+    tracestate = carrier.get("tracestate")
+    if tracestate:
+        return TraceCarrier(traceparent=carrier["traceparent"], tracestate=tracestate)
+    return TraceCarrier(traceparent=carrier["traceparent"])
 
 
 def _carrier(trace: TraceCarrier) -> dict[str, str]:

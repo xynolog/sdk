@@ -13,6 +13,34 @@ the coming release's, and gathers its changes as they land.
   that cite it (`cited_by`, `cited_by_count`) and the entity types of the other
   annotations on it (`sibling_entity_types`), as a `GraphViews`. Protocol's
   `librarian/derive-views-cases.json` holds it.
+- `SignInStoreNames`: the type of Protocol's `sign-in-store/names.json`
+  table, by the table's own schema, with a type for each of its entries.
+- `KnowledgeGraphViews`, `GraphConnection` and `GraphCiter`: the types of
+  Protocol's component schemas of a knowledge graph's views (protocol#176),
+  generated as every component's is.
+
+### Changed
+
+- Protocol 73edfc4 (protocol#176 to protocol#179, and protocol#181):
+  Protocol is written as OCaml values in `definitions/`, and the generator
+  reads that model, not Protocol's files. The schema texts, the MCP tools' schemas and the carried
+  tables are the JSON Protocol's printer writes: the same values, with each
+  object's members in the printer's order, and the descriptions as Protocol
+  now words them. The names of the sign-in store's files and the byte a
+  Windows writer locks come from Protocol's `sign-in-store/names.json` table,
+  with its docs, and no longer from the store's README. Nothing the SDK does
+  changes.
+
+### Fixed
+
+- A trace with no `tracestate` leaves it unset. `telemetry.active()`, and the
+  trace a frame whose arrival a tracer recorded is delivered in, set it to
+  `None`, so what wrote the trace as it was given wrote `"tracestate": null`,
+  which `TraceCarrier.json` refuses. Protocol's `telemetry` case found it.
+- A held file is opened, and its size checked, before each sending's request
+  is made. A resend of a file found another size was sent as a second
+  `POST /resources` before it failed, and now fails with nothing sent.
+  Protocol's `upload-held-resized` case found it.
 
 ## 0.8.3
 

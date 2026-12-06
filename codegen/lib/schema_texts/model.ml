@@ -42,17 +42,20 @@ let documented f =
 
 (* The two OpenAPI documents, bundled, and the component schemas as draft
    7, as JSON. *)
-let documents ~root ~ids =
+let documents (protocol : Protocol.t) =
   documented (fun () ->
-      let specs = Documents.specs ~root in
-      let document file = bundled (Bundle.document ~specs ~ids file) in
+      let ids = protocol.spec.ids and files = Protocol.files protocol in
+      let document file = bundled (Bundle.document ~ids ~files file) in
       let gateway_document = document gateway in
       ( gateway_document,
         document archivist,
         Documents.definitions
           [
             (gateway, gateway_document);
-            ("services.json", bundled (Bundle.services ~specs ~ids));
+            ( "services.json",
+              bundled
+                (Bundle.services ~ids ~files ~services:protocol.spec.services)
+            );
           ] ))
 
 (* A file control/methods.json names, by the [$id] it names it by. *)
@@ -115,26 +118,28 @@ let stack_documents spec = List.map fst (stack_kinds spec) @ [ project ]
 
 (* The [$id] of each kind's schema, by its kind, and the project file's by
    its title. *)
-let stack_kind_schemas ~root spec =
-  List.map (fun (file, kind) -> (kind, id ~root file)) (stack_kinds spec)
-  @ [ (fst (titled spec project), id ~root project) ]
+let stack_kind_schemas (protocol : Protocol.t) =
+  let spec = protocol.spec in
+  List.map (fun (file, kind) -> (kind, id protocol file)) (stack_kinds spec)
+  @ [ (fst (titled spec project), id protocol project) ]
 
 (* Each file's text, by its [$id]. *)
-let texts ~root files =
-  List.map (fun file -> (id ~root file, text ~root file)) files
+let texts protocol files =
+  List.map (fun file -> (id protocol file, text protocol file)) files
 
-let derive ~root (spec : Spec.t) =
+let derive (protocol : Protocol.t) =
+  let spec = protocol.spec in
   let gateway_openapi, archivist_openapi, service_schemas =
-    documents ~root ~ids:spec.ids
+    documents protocol
   in
   let compact = Yojson.Safe.to_string in
   {
     gateway_openapi = compact gateway_openapi;
     archivist_openapi = compact archivist_openapi;
     service_schemas = compact service_schemas;
-    control_schemas = texts ~root (reach spec (control_files spec));
-    stack_schemas = texts ~root (reach spec (stack_documents spec));
-    stack_kinds = stack_kind_schemas ~root spec;
+    control_schemas = texts protocol (reach spec (control_files spec));
+    stack_schemas = texts protocol (reach spec (stack_documents spec));
+    stack_kinds = stack_kind_schemas protocol;
   }
 
 (* What every SDK's texts are generated from. *)

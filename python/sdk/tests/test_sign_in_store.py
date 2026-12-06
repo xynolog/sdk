@@ -1,4 +1,4 @@
-"""The sign-ins `xynolog login` keeps (`protocol/specs/src/sign-in-store/README.md`), as this package reads and writes them.
+"""The sign-ins `xynolog login` keeps (`protocol/definitions/schemas/sign_in_store/README.md`), as this package reads and writes them.
 
 Where the file is, is `test_state_dir.py`'s. Here: what an entry holds, what
 a renewal keeps while other programs renew and sign out (every renewal of
@@ -29,6 +29,7 @@ from pydantic import JsonValue
 from spec import SPEC, JsonObject, objects, read, strings, text
 from tokens import jwt, token
 
+from xynolog._sign_in_store_names import LOCK_NAME, LOCK_OFFSET_HIGH
 from xynolog.errors import SignInError
 from xynolog.http.oauth import renew_kept
 from xynolog.session import MemorySignIn, SignInKept
@@ -148,7 +149,7 @@ def test_a_sign_in_is_kept_as_the_launcher_keeps_one(tmp_path: Path) -> None:
     if os.name == "posix":
         assert stat.S_IMODE(path.parent.stat().st_mode) == 0o700
         assert stat.S_IMODE(path.stat().st_mode) == 0o600
-        assert stat.S_IMODE((path.parent / "tokens.lock").stat().st_mode) == 0o600
+        assert stat.S_IMODE((path.parent / LOCK_NAME).stat().st_mode) == 0o600
     else:
         # The launcher's access list: the user, the system and the administrators, handed down, and nothing inherited from above.
         user, listed = access_list_of(path.parent)
@@ -160,13 +161,13 @@ def test_a_sign_in_is_kept_as_the_launcher_keeps_one(tmp_path: Path) -> None:
         said = f"the state home's access list is {listed}, not its owner's ({user}) alone"
         assert flags in {"D:PAI", "D:P"}, said
         assert entries == owner_only("OICI"), said
-        for made in (path, path.parent / "tokens.lock"):
+        for made in (path, path.parent / LOCK_NAME):
             _, listed = access_list_of(made)
             flags, entries = entries_of(listed)
             said = f"{made}'s access list is {listed}, not the one its directory hands down to its owner ({user})"
             assert flags in {"D:AI", "D:"}, said
             assert entries == owner_only("ID"), said
-    assert sorted(found.name for found in path.parent.iterdir()) == ["tokens.json", "tokens.lock"]
+    assert sorted(found.name for found in path.parent.iterdir()) == sorted([FILE_NAME, LOCK_NAME])
     assert path.read_bytes().endswith(b"}\n")
 
 
@@ -323,7 +324,7 @@ def test_every_layout_is_the_tables(row: JsonObject, tmp_path: Path) -> None:
         with pytest.raises(ValueError, match=REFUSED):
             run(gone.forget())
         assert path.read_bytes() == held_text, why
-        assert sorted(found.name for found in tmp_path.iterdir()) == ["tokens.json", "tokens.lock"], why
+        assert sorted(found.name for found in tmp_path.iterdir()) == sorted([FILE_NAME, LOCK_NAME]), why
         with pytest.raises(ValueError, match=REFUSED):
             run(gone.held())
     else:
@@ -358,7 +359,7 @@ def test_a_keep_never_writes_over_a_file_the_table_refuses(row: JsonObject, tmp_
         run(SignInStore(path).entry("local").keep(held(signed_in(1))))
 
     assert path.read_bytes() == held_text, why
-    assert sorted(found.name for found in tmp_path.iterdir()) == ["tokens.json", "tokens.lock"], why
+    assert sorted(found.name for found in tmp_path.iterdir()) == sorted([FILE_NAME, LOCK_NAME]), why
 
 
 # ── What a renewal keeps while other programs renew and sign out ────────
@@ -531,7 +532,8 @@ def put(key: str, value: int) -> Callable[[JsonObject], bool]:
 # A program that takes the lock every writer of the file takes, says so, and holds it until it is told to let go,
 # or for five seconds: a test that cannot tell it to, fails, and does not wait for good.
 # It takes it as the launcher does on each system: `flock`, and on Windows the launcher's own call,
-# `LockFileEx(handle, LOCKFILE_EXCLUSIVE_LOCK | LOCKFILE_FAIL_IMMEDIATELY, 0, 1, 0, &Overlapped{OffsetHigh: 0x40000000})`.
+# `LockFileEx(handle, LOCKFILE_EXCLUSIVE_LOCK | LOCKFILE_FAIL_IMMEDIATELY, 0, 1, 0, &Overlapped{OffsetHigh: LOCK_OFFSET_HIGH})`,
+# the offset handed in after the lock's path.
 HOLDER = """
 import os, sys, threading, time
 descriptor = os.open(sys.argv[1], os.O_RDWR | os.O_CREAT, 0o600)
@@ -541,7 +543,7 @@ if sys.platform == "win32":
     class Overlapped(ctypes.Structure):
         _fields_ = [("Internal", ctypes.c_void_p), ("InternalHigh", ctypes.c_void_p),
                     ("Offset", wintypes.DWORD), ("OffsetHigh", wintypes.DWORD), ("hEvent", wintypes.HANDLE)]
-    where = Overlapped(None, None, 0, 0x40000000, None)
+    where = Overlapped(None, None, 0, int(sys.argv[2]), None)
     handle = wintypes.HANDLE(msvcrt.get_osfhandle(descriptor))
     if not ctypes.windll.kernel32.LockFileEx(handle, 0x2 | 0x1, 0, 1, 0, ctypes.byref(where)):
         raise ctypes.WinError()
@@ -557,7 +559,9 @@ time.sleep(5)
 @contextmanager
 def another_process_holding(lock: Path) -> Generator[Callable[[], None]]:
     """Another process holds `lock` from here on, until what is given is called or the block is left."""
-    holder = subprocess.Popen([sys.executable, "-c", HOLDER, str(lock)], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+    holder = subprocess.Popen(
+        [sys.executable, "-c", HOLDER, str(lock), str(LOCK_OFFSET_HIGH)], stdin=subprocess.PIPE, stdout=subprocess.PIPE
+    )
 
     def let_go() -> None:
         # Its input ends, and so does it: a process that has ended holds no lock.
@@ -582,7 +586,7 @@ def test_a_change_waits_for_the_lock_another_process_holds(tmp_path: Path) -> No
         changed.set()
 
     changing = threading.Thread(target=change)
-    with another_process_holding(tmp_path / "tokens.lock"):
+    with another_process_holding(tmp_path / LOCK_NAME):
         changing.start()
         assert not changed.wait(0.3), "the change was made while another process held the lock"
         assert not path.exists()
@@ -599,7 +603,7 @@ def test_the_event_loop_turns_while_a_change_waits_for_the_lock(tmp_path: Path) 
     run(kept.keep(held(signed_in(1))))
 
     async def scenario() -> None:
-        with another_process_holding(tmp_path / "tokens.lock") as let_go:
+        with another_process_holding(tmp_path / LOCK_NAME) as let_go:
             forgetting = asyncio.create_task(kept.forget())
             for _ in range(20):
                 await asyncio.sleep(0.005)
@@ -650,7 +654,7 @@ def test_a_write_that_fails_leaves_the_document_whole_and_no_credential_in_a_str
             store.change(put("kept", 2))
 
     assert document(path) == {"kept": 1}
-    assert sorted(found.name for found in tmp_path.iterdir()) == ["tokens.json", "tokens.lock"]
+    assert sorted(found.name for found in tmp_path.iterdir()) == sorted([FILE_NAME, LOCK_NAME])
     # And the lock was let go: the next change is made.
     store.change(put("kept", 3))
     assert document(path) == {"kept": 3}

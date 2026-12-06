@@ -1,5 +1,5 @@
 (* A table's model and rows as a TypeScript module of a package's tests: the
-   types Protocol's reader derives (Model), each named in PascalCase, the
+   types Protocol's compiler derives (Model), each named in PascalCase, the
    table's own [Table], and [table], its rows as the JSON they are, which
    those types type. A record is an object type, so that a row is a [Json]
    where a test hands it on as one, and its members are its JSON's, an enum is the union
@@ -187,7 +187,7 @@ let corpus ~path (cases : Corpus.case list) =
               ~from_:
                 (String.concat ", "
                    (List.map
-                      (fun directory -> "protocol/" ^ directory)
+                      (fun layer -> "protocol/" ^ Places.layer_directory layer)
                       Places.corpus))
               __FILE__;
           body =
@@ -207,7 +207,8 @@ let corpus ~path (cases : Corpus.case list) =
                          (fun (case : Corpus.case) ->
                            `Assoc
                              [
-                               ("file", `String case.file); ("json", case.json);
+                               ("file", `String (Corpus.file case));
+                               ("json", case.json);
                              ])
                          cases)));
             ];

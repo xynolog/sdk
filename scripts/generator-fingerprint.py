@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """The fingerprint of the generator's workspace (generator-workspace.sh).
 
-Of all the Protocol bundles and the generator's binary are built from: the
-pinned Protocol's commit, the toolchain image's tag, and the workspace as a
-container is handed it, every entry of it but those named excluded.
+Of all the generator's binary is built from: the pinned Protocol's commit,
+the toolchain image's tag, and the workspace as a container is handed it,
+every entry of it but those named excluded.
 
     generator-fingerprint.py WORKSPACE REVISION TAG [EXCLUDED ...]
 """

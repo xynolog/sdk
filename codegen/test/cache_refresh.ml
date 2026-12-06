@@ -7,28 +7,48 @@ let file = "client/refresh.json"
 
 (* ── The context: components, shapes, channels, operations and GETs ───── *)
 
-let schema name text =
+let schema name schema =
   let file = "components/schemas/" ^ name ^ ".json" in
-  match Decode.run ~file (Yojson.Safe.from_string text) Schema.decode with
-  | Ok (schema, _) -> (name, file, schema)
-  | Error error -> Alcotest.fail (Decode.error_to_string error)
+  (name, file, Fixture.written file schema)
 
 let components =
   [
     schema "Thing"
-      {|{"type":"object","required":["items"],"properties":{
-          "items":{"type":"array","items":{"$ref":"./Item.json"}},
-          "inner":{"$ref":"./Inner.json"},
-          "label":{"type":"string"},
-          "count":{"type":"integer"},
-          "loose":{"type":"object","properties":{"deep":{"type":"string"}}}}}|};
+      (Author.schema ~type_:[ Object ]
+         ~properties:
+           [
+             ( "items",
+               Author.schema ~type_:[ Array ]
+                 ~items:(Author.schema ~ref_:(Fixture.r "./Item.json") ())
+                 () );
+             ("inner", Author.schema ~ref_:(Fixture.r "./Inner.json") ());
+             ("label", Author.schema ~type_:[ String ] ());
+             ("count", Author.schema ~type_:[ Integer ] ());
+             ( "loose",
+               Author.schema ~type_:[ Object ]
+                 ~properties:[ ("deep", Author.schema ~type_:[ String ] ()) ]
+                 () );
+           ]
+         ~required:[ "items" ] ());
     schema "Inner"
-      {|{"type":"object","required":["names"],"properties":{
-          "names":{"type":"array","items":{"type":"string"}}}}|};
-    schema "Item" {|{"type":"object"}|};
+      (Author.schema ~type_:[ Object ]
+         ~properties:
+           [
+             ( "names",
+               Author.schema ~type_:[ Array ]
+                 ~items:(Author.schema ~type_:[ String ] ())
+                 () );
+           ]
+         ~required:[ "names" ] ());
+    schema "Item" (Author.schema ~type_:[ Object ] ());
     schema "Both"
-      {|{"type":"object","required":["a","b"],"properties":{
-          "a":{"type":"string"},"b":{"type":"string"}}}|};
+      (Author.schema ~type_:[ Object ]
+         ~properties:
+           [
+             ("a", Author.schema ~type_:[ String ] ());
+             ("b", Author.schema ~type_:[ String ] ());
+           ]
+         ~required:[ "a"; "b" ] ());
   ]
 
 let object_of members = Shape.Shape { Shape.empty with members }
@@ -89,68 +109,35 @@ let context =
 
 let thing = "../components/schemas/Thing.json"
 
-let query ?per ?asks ?reads ?(persisted = false) ?(docs = "Docs.") ~value name =
-  let member key value =
-    Option.map (fun v -> Printf.sprintf "%S:%s" key (Text.quoted v)) value
-  in
-  "{"
-  ^ String.concat ","
-      (List.filter_map Fun.id
-         [
-           member "name" (Some name);
-           member "per" per;
-           member "asks" asks;
-           member "reads" reads;
-           (if persisted then Some {|"persisted":true|} else None);
-           Some (Printf.sprintf {|"value":{"$ref":%s}|} (Text.quoted value));
-           member "docs" (Some docs);
-         ])
-  ^ "}"
+module R = Tables.Client_refresh
 
-let names pairs =
-  "{"
-  ^ String.concat ","
-      (List.map (fun (k, v) -> Printf.sprintf "%S:%s" k (Text.quoted v)) pairs)
-  ^ "}"
+let query ?per ?asks ?reads ?(persisted = false) ?(docs = "Docs.") ~value name :
+    R.queries_item =
+  let persisted = if persisted then Some () else None
+  and value = Fixture.r value in
+  match (asks, reads) with
+  | Some asks, None ->
+      Asks { R.name; per; asks; persisted; value = { ref = value }; docs }
+  | None, Some reads ->
+      Reads { R.name; per; reads; persisted; value = { ref = value }; docs }
+  | Some _, Some _ | None, None -> invalid_arg "a query asks or reads"
 
-(* A row of the trigger [member] names: a channel's ("on") or the stream's
-   ("stream"). *)
-let trigger member ?when_ ?reach ?names ?carries ?refetches ?writes ?removes
-    ?(docs = "Docs.") name =
-  let string key value =
-    Option.map (fun v -> Printf.sprintf "%S:%s" key (Text.quoted v)) value
-  in
-  let list key value =
-    Option.map
-      (fun vs ->
-        Printf.sprintf "%S:[%s]" key
-          (String.concat "," (List.map Text.quoted vs)))
-      value
-  in
-  "{"
-  ^ String.concat ","
-      (List.filter_map Fun.id
-         [
-           string member (Some name);
-           string "when" when_;
-           string "reach" reach;
-           Option.map (Printf.sprintf {|"names":%s|}) names;
-           string "carries" carries;
-           list "refetches" refetches;
-           list "writes" writes;
-           list "removes" removes;
-           string "docs" (Some docs);
-         ])
-  ^ "}"
+let names ?resource ?annotation () = { R.resource; annotation }
 
-let row = trigger "on"
-let stream = trigger "stream"
+(* A row on the channel [on]. *)
+let row ?when_ ?reach ?names ?carries ?refetches ?writes ?removes
+    ?(docs = "Docs.") on : R.refresh_item =
+  On { R.on; when_; reach; names; carries; refetches; writes; removes; docs }
+
+(* The row of the stream's [stream]. *)
+let stream ?reach ?refetches ?(docs = "Docs.") stream : R.refresh_item =
+  Stream { R.stream; reach; refetches; docs }
 
 let queries =
   [
-    query "thing" ~per:"resource" ~asks:"demo:get-requested" ~persisted:true
+    query "thing" ~per:R.Resource ~asks:"demo:get-requested" ~persisted:true
       ~value:thing ~docs:"A thing.";
-    query "items" ~per:"resource" ~reads:"GET /things"
+    query "items" ~per:R.Resource ~reads:"GET /things"
       ~value:(thing ^ "#/properties/items")
       ~docs:"Its items.";
     query "names" ~asks:"demo:get-requested"
@@ -158,52 +145,38 @@ let queries =
       ~docs:"Names.";
   ]
 
-let reopened = stream "reopened" ~reach:"held" ~refetches:[ "thing"; "names" ]
+let reopened = stream R.Reopened ~reach:R.Held ~refetches:[ "thing"; "names" ]
 
 let unreadable =
-  stream "unreadable" ~reach:"held" ~refetches:[ "thing"; "items"; "names" ]
+  stream R.Unreadable ~reach:R.Held ~refetches:[ "thing"; "items"; "names" ]
 
 let enriched =
-  row "demo:changed" ~when_:"enriched"
-    ~names:
-      (names [ ("resource", "resourceId"); ("annotation", "annotation.id") ])
+  row "demo:changed" ~when_:R.Enriched
+    ~names:(names ~resource:"resourceId" ~annotation:"annotation.id" ())
     ~carries:"annotation" ~writes:[ "items" ] ~refetches:[ "thing" ]
     ~docs:"It changed, and says how."
 
 let unenriched =
-  row "demo:changed" ~when_:"unenriched"
-    ~names:
-      (names
-         [ ("resource", "resourceId"); ("annotation", "payload.annotationId") ])
+  row "demo:changed" ~when_:R.Unenriched
+    ~names:(names ~resource:"resourceId" ~annotation:"payload.annotationId" ())
     ~refetches:[ "items"; "thing" ] ~docs:"It changed."
 
 let said = row "demo:said" ~refetches:[ "names" ] ~docs:"Something was said."
 let rows = [ reopened; unreadable; enriched; unenriched; said ]
+let table ?(queries = queries) refresh = { R.comment = "c"; queries; refresh }
 
-let table ?(queries = queries) rows =
-  Printf.sprintf {|{"$comment":"c","queries":[%s],"refresh":[%s]}|}
-    (String.concat "," queries)
-    (String.concat "," rows)
+(* [t] as client/refresh.json holds it. *)
+let derive t = Table.derive context (R.stamp Fixture.stamping file "" t)
 
-let decode text =
-  Decode.run ~file (Yojson.Safe.from_string text) Tables.Client_refresh.decode
-
-let model text =
-  match decode text with
-  | Ok (t, _) -> t
-  | Error error -> Alcotest.fail (Decode.error_to_string error)
-
-let derive text = Table.derive context (model text)
-
-let derived text =
-  match derive text with
+let derived t =
+  match derive t with
   | Ok t -> t
   | Error errors ->
       Alcotest.fail
         (String.concat "\n" (List.map Decode.error_to_string errors))
 
-let refuses text expected () =
-  match derive text with
+let refuses t expected () =
+  match derive t with
   | Ok _ ->
       Alcotest.failf "expected the refusals\n  %s\nand none came"
         (String.concat "\n  " expected)
@@ -257,11 +230,11 @@ let trigger_summary (t : Table.trigger) =
 (* The rows of a table whose one query is [thing]. *)
 let alone =
   [
-    stream "reopened" ~reach:"held" ~refetches:[ "thing" ];
-    stream "unreadable" ~reach:"held" ~refetches:[ "thing" ];
+    stream R.Reopened ~reach:R.Held ~refetches:[ "thing" ];
+    stream R.Unreadable ~reach:R.Held ~refetches:[ "thing" ];
   ]
 
-let query_value ?per:(p = "resource") ?(persisted = false) member =
+let query_value ?per:(p = R.Resource) ?(persisted = false) member =
   table
     ~queries:
       [
@@ -412,7 +385,7 @@ let values =
          ]);
     case "a persisted query per filters is refused"
       (refuses
-         (query_value ~per:"filters" ~persisted:true "")
+         (query_value ~per:R.Filters ~persisted:true "")
          [
            "/queries/0/persisted: is true of a query per filters, which is not \
             kept";
@@ -426,8 +399,8 @@ let the_queries =
          (table
             ~queries:[ query "Thing" ~asks:"demo:get-requested" ~value:thing ]
             [
-              stream "reopened" ~reach:"held" ~refetches:[ "Thing" ];
-              stream "unreadable" ~reach:"held" ~refetches:[ "Thing" ];
+              stream R.Reopened ~reach:R.Held ~refetches:[ "Thing" ];
+              stream R.Unreadable ~reach:R.Held ~refetches:[ "Thing" ];
             ])
          [
            "/queries/0/name: is \"Thing\", which is not a query's name: a \
@@ -438,8 +411,8 @@ let the_queries =
          (table
             ~queries:[ query "thing2" ~asks:"demo:get-requested" ~value:thing ]
             [
-              stream "reopened" ~reach:"held" ~refetches:[ "thing2" ];
-              stream "unreadable" ~reach:"held" ~refetches:[ "thing2" ];
+              stream R.Reopened ~reach:R.Held ~refetches:[ "thing2" ];
+              stream R.Unreadable ~reach:R.Held ~refetches:[ "thing2" ];
             ])
          [
            "/queries/0/name: is \"thing2\", which is not a query's name: a \
@@ -507,7 +480,7 @@ let the_rows =
     case "a row on reopened, which is the stream's, is refused"
       (refuses
          (table
-            (rows @ [ row "reopened" ~reach:"held" ~refetches:[ "thing" ] ]))
+            (rows @ [ row "reopened" ~reach:R.Held ~refetches:[ "thing" ] ]))
          [
            "/refresh/5/on: is \"reopened\", which is no channel of the registry";
          ]);
@@ -515,7 +488,7 @@ let the_rows =
       (refuses
          (table
             [
-              stream "reopened" ~refetches:[ "thing"; "names" ];
+              stream R.Reopened ~refetches:[ "thing"; "names" ];
               unreadable;
               said;
             ])
@@ -528,8 +501,8 @@ let the_rows =
          (table
             (rows
             @ [
-                row "demo:wrapped" ~reach:"held"
-                  ~names:(names [ ("resource", "resourceId") ])
+                row "demo:wrapped" ~reach:R.Held
+                  ~names:(names ~resource:"resourceId" ())
                   ~refetches:[ "thing" ];
               ]))
          [
@@ -543,7 +516,7 @@ let the_rows =
                 (rows
                 @ [
                     row "demo:wrapped"
-                      ~names:(names [ ("resource", "resourceId") ])
+                      ~names:(names ~resource:"resourceId" ())
                       ~refetches:[ "thing" ];
                   ]))));
     case "a way through a member two parts state differently is refused"
@@ -552,7 +525,7 @@ let the_rows =
             (rows
             @ [
                 row "demo:restated"
-                  ~names:(names [ ("resource", "resourceId") ])
+                  ~names:(names ~resource:"resourceId" ())
                   ~refetches:[ "thing" ];
               ]))
          [
@@ -565,7 +538,7 @@ let the_rows =
             (rows
             @ [
                 row "demo:wrapped"
-                  ~names:(names [ ("resource", "payload..id") ])
+                  ~names:(names ~resource:"payload..id" ())
                   ~refetches:[ "thing" ];
               ]))
          [
@@ -578,8 +551,7 @@ let the_rows =
          (table
             (rows
             @ [
-                row "demo:wrapped"
-                  ~names:(names [ ("resource", "1d") ])
+                row "demo:wrapped" ~names:(names ~resource:"1d" ())
                   ~refetches:[ "thing" ];
               ]))
          [
@@ -592,7 +564,7 @@ let the_rows =
             (rows
             @ [
                 row "demo:wrapped"
-                  ~names:(names [ ("resource", "resource_id") ])
+                  ~names:(names ~resource:"resource_id" ())
                   ~refetches:[ "thing" ];
               ]))
          [
@@ -607,7 +579,7 @@ let the_rows =
             (rows
             @ [
                 row "demo:wrapped"
-                  ~names:(names [ ("annotation", "payload.annotationId") ])
+                  ~names:(names ~annotation:"payload.annotationId" ())
                   ~refetches:[ "thing" ];
               ]))
          [
@@ -620,7 +592,7 @@ let the_rows =
             (rows
             @ [
                 row "demo:wrapped"
-                  ~names:(names [ ("resource", "annotationId") ])
+                  ~names:(names ~resource:"annotationId" ())
                   ~refetches:[ "thing" ];
               ]))
          [
@@ -633,8 +605,7 @@ let the_rows =
             (rows
             @ [
                 row "demo:system"
-                  ~names:
-                    (names [ ("annotation", "plain.payload.annotationId") ])
+                  ~names:(names ~annotation:"plain.payload.annotationId" ())
                   ~refetches:[ "thing" ];
               ]))
          [
@@ -647,7 +618,7 @@ let the_rows =
             (rows
             @ [
                 row "demo:wrapped"
-                  ~names:(names [ ("annotation", "plain") ])
+                  ~names:(names ~annotation:"plain" ())
                   ~refetches:[ "thing" ];
               ]))
          [
@@ -660,7 +631,7 @@ let the_rows =
             (rows
             @ [
                 row "demo:system"
-                  ~names:(names [ ("resource", "resourceId") ])
+                  ~names:(names ~resource:"resourceId" ())
                   ~refetches:[ "thing" ];
               ]))
          [
@@ -700,7 +671,7 @@ let the_rows =
             [
               reopened;
               unreadable;
-              row "demo:changed" ~when_:"enriched" ~refetches:[ "thing" ];
+              row "demo:changed" ~when_:R.Enriched ~refetches:[ "thing" ];
               unenriched;
               said;
             ])
@@ -715,7 +686,7 @@ let the_rows =
               reopened;
               unreadable;
               enriched;
-              row "demo:changed" ~when_:"unenriched" ~carries:"annotation"
+              row "demo:changed" ~when_:R.Unenriched ~carries:"annotation"
                 ~writes:[ "items" ];
               said;
             ])
@@ -725,8 +696,8 @@ let the_rows =
          (table
             (rows
             @ [
-                row "demo:wrapped" ~when_:"unenriched" ~refetches:[ "thing" ];
-                row "demo:wrapped" ~when_:"enriched" ~carries:"annotation"
+                row "demo:wrapped" ~when_:R.Unenriched ~refetches:[ "thing" ];
+                row "demo:wrapped" ~when_:R.Enriched ~carries:"annotation"
                   ~writes:[ "items" ];
               ]))
          [
@@ -828,7 +799,7 @@ let the_rows =
                 (rows
                 @ [
                     row "bus:resume-gap"
-                      ~names:(names [ ("resource", "resourceId") ])
+                      ~names:(names ~resource:"resourceId" ())
                       ~refetches:[ "items" ];
                   ]))));
   ]
@@ -853,19 +824,19 @@ let written =
     (table
        ~queries:
          [
-           query "thing" ~per:"resource" ~asks:"demo:get-requested"
+           query "thing" ~per:R.Resource ~asks:"demo:get-requested"
              ~persisted:true ~value:thing ~docs:go_wrapped;
-           query "items" ~per:"resource" ~reads:"GET /things"
+           query "items" ~per:R.Resource ~reads:"GET /things"
              ~value:(thing ^ "#/properties/items")
              ~docs:python_wrapped;
            query "names" ~asks:"demo:get-requested"
              ~value:(thing ^ "#/properties/inner/properties/names")
              ~docs:"Names.";
-           query "deep" ~per:"annotation" ~asks:"demo:get-requested"
+           query "deep" ~per:R.Annotation ~asks:"demo:get-requested"
              ~persisted:true
              ~value:(thing ^ "#/properties/items")
              ~docs:"Deep.";
-           query "labels" ~per:"filters" ~asks:"demo:get-requested"
+           query "labels" ~per:R.Filters ~asks:"demo:get-requested"
              ~value:(thing ^ "#/properties/loose/properties/deep")
              ~docs:"Labels.";
          ]
@@ -873,13 +844,9 @@ let written =
          reopened;
          unreadable;
          enriched;
-         row "demo:changed" ~when_:"unenriched"
+         row "demo:changed" ~when_:R.Unenriched
            ~names:
-             (names
-                [
-                  ("resource", "resourceId");
-                  ("annotation", "payload.annotationId");
-                ])
+             (names ~resource:"resourceId" ~annotation:"payload.annotationId" ())
            ~refetches:[ "items"; "thing" ] ~removes:[ "names" ]
            ~docs:"It changed.";
          row "demo:said" ~refetches:[ "names" ] ~docs:"Something */ was said.";

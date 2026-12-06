@@ -5,8 +5,7 @@
 open Xynolog_codegen
 open Fixture
 
-let union members =
-  Printf.sprintf {|{"oneOf": [%s]}|} (String.concat ", " members)
+let union members = Author.schema ~one_of:members ()
 
 let typed schemas =
   let typing =
@@ -16,15 +15,16 @@ let typed schemas =
   ignore (typing.find "U");
   ""
 
-let pattern p = Printf.sprintf {|{"type": "string", "pattern": %S}|} p
+let pattern p = Author.schema ~type_:[ String ] ~pattern:p ()
 
-let object_ required properties =
-  Printf.sprintf {|{"type": "object", "required": [%s], "properties": {%s}%s}|}
-    (String.concat ", " (List.map (Printf.sprintf "%S") required))
-    (String.concat ", "
-       (List.map (fun (k, v) -> Printf.sprintf "%S: %s" k v) properties))
+(* An object of [properties] that requires [required], and admits others as
+   [additional_properties] says. *)
+let object_ required properties additional_properties =
+  Author.schema ~type_:[ Object ] ~required ~properties ?additional_properties
+    ()
 
-let closed = {|, "additionalProperties": false|}
+let open_ = None
+let closed = Some (Schema.Boolean_schema false)
 let check what expected actual = Alcotest.(check bool) what expected actual
 
 let apart_by_pattern_only schemas =
@@ -50,25 +50,55 @@ let stated_parameters = Alcotest.(list (pair string (option string)))
 
 (* A record generic over [R], its results each an R. *)
 let search_state =
-  {|{"type": "object", "x-xynolog-typeParameters": ["R"],
-     "properties": {"results": {"type": "array",
-                                "items": {"x-xynolog-typeParameter": "R"}},
-                    "isSearching": {"type": "boolean"}},
-     "required": ["results", "isSearching"], "additionalProperties": false}|}
+  Author.schema ~type_:[ Object ]
+    ~properties:
+      [
+        ( "results",
+          Author.schema ~type_:[ Array ]
+            ~items:(Author.schema ~type_parameter:"R" ())
+            () );
+        ("isSearching", Author.schema ~type_:[ Boolean ] ());
+      ]
+    ~required:[ "results"; "isSearching" ]
+    ~additional_properties:(Boolean_schema false) ~type_parameters:[ "R" ] ()
 
 (* A union generic over [C], a [Bound], whose last branch holds one. *)
 let job_event =
-  {|{"x-xynolog-typeParameters": ["C"], "discriminator": {"propertyName": "kind"},
-     "oneOf": [
-       {"type": "object", "properties": {"kind": {"type": "string", "enum": ["progress"]},
-                                         "data": {"type": "integer"}},
-        "required": ["kind", "data"], "additionalProperties": false},
-       {"type": "object", "properties": {"kind": {"type": "string", "enum": ["complete"]},
-                                         "data": {"$ref": "Bound.json",
-                                                  "x-xynolog-typeParameter": "C"}},
-        "required": ["kind", "data"], "additionalProperties": false}]}|}
+  Author.schema
+    ~one_of:
+      [
+        Author.schema ~type_:[ Object ]
+          ~properties:
+            [
+              ( "kind",
+                Author.schema ~type_:[ String ]
+                  ~enum:[ String_literal "progress" ]
+                  () );
+              ("data", Author.schema ~type_:[ Integer ] ());
+            ]
+          ~required:[ "kind"; "data" ]
+          ~additional_properties:(Boolean_schema false) ();
+        Author.schema ~type_:[ Object ]
+          ~properties:
+            [
+              ( "kind",
+                Author.schema ~type_:[ String ]
+                  ~enum:[ String_literal "complete" ]
+                  () );
+              ( "data",
+                Author.schema ~ref_:(Fixture.r "Bound.json") ~type_parameter:"C"
+                  () );
+            ]
+          ~required:[ "kind"; "data" ]
+          ~additional_properties:(Boolean_schema false) ();
+      ]
+    ~discriminator:{ Schema.property_name = "kind"; mapping = None }
+    ~type_parameters:[ "C" ] ()
 
-let bound = {|{"type": "object", "properties": {"id": {"type": "string"}}}|}
+let bound =
+  Author.schema ~type_:[ Object ]
+    ~properties:[ ("id", Author.schema ~type_:[ String ] ()) ]
+    ()
 
 let generics =
   [
@@ -106,9 +136,10 @@ let generics =
            (declared "F"
               [
                 ( "F",
-                  {|{"type": "object", "properties": {"error": {"x-xynolog-sdkError": true}},
-                     "required": ["error"], "additionalProperties": false}|}
-                );
+                  Author.schema ~type_:[ Object ]
+                    ~properties:[ ("error", Author.schema ~sdk_error:() ()) ]
+                    ~required:[ "error" ]
+                    ~additional_properties:(Boolean_schema false) () );
               ])
              .form
          with
@@ -118,8 +149,7 @@ let generics =
           (declared "B"
              [
                ( "B",
-                 {|{"type": "string", "format": "binary", "x-xynolog-stream": true}|}
-               );
+                 Author.schema ~type_:[ String ] ~format:Binary ~stream:() () );
              ])
             .form
         with
@@ -132,8 +162,10 @@ let generics =
              (declared "S"
                 [
                   ( "S",
-                    {|{"type": "object", "properties": {"r": {"x-xynolog-typeParameter": "R"}}}|}
-                  );
+                    Author.schema ~type_:[ Object ]
+                      ~properties:
+                        [ ("r", Author.schema ~type_parameter:"R" ()) ]
+                      () );
                 ]);
            ""));
     case "a type parameter nothing holds is refused"
@@ -143,9 +175,9 @@ let generics =
              (declared "S"
                 [
                   ( "S",
-                    {|{"type": "object", "x-xynolog-typeParameters": ["T"],
-                       "properties": {"r": {"type": "string"}}}|}
-                  );
+                    Author.schema ~type_:[ Object ]
+                      ~properties:[ ("r", Author.schema ~type_:[ String ] ()) ]
+                      ~type_parameters:[ "T" ] () );
                 ]);
            ""));
   ]
@@ -158,7 +190,12 @@ let cases =
           (Some ("A", "B"))
           (apart_by_pattern_only
              [
-               ("U", union [ {|{"$ref": "A.json"}|}; {|{"$ref": "B.json"}|} ]);
+               ( "U",
+                 union
+                   [
+                     Author.schema ~ref_:(Fixture.r "A.json") ();
+                     Author.schema ~ref_:(Fixture.r "B.json") ();
+                   ] );
                ("A", pattern "^a-[0-9]+$");
                ("B", pattern "^b-[0-9]+$");
              ]));
@@ -167,21 +204,42 @@ let cases =
           "the members" None
           (apart_by_pattern_only
              [
-               ("U", union [ {|{"$ref": "A.json"}|}; {|{"$ref": "B.json"}|} ]);
-               ("A", object_ [ "kind" ] [ ("kind", {|{"enum": ["a"]}|}) ] "");
-               ("B", object_ [ "kind" ] [ ("kind", {|{"enum": ["b"]}|}) ] "");
+               ( "U",
+                 union
+                   [
+                     Author.schema ~ref_:(Fixture.r "A.json") ();
+                     Author.schema ~ref_:(Fixture.r "B.json") ();
+                   ] );
+               ( "A",
+                 object_ [ "kind" ]
+                   [ ("kind", Author.schema ~enum:[ String_literal "a" ] ()) ]
+                   open_ );
+               ( "B",
+                 object_ [ "kind" ]
+                   [ ("kind", Author.schema ~enum:[ String_literal "b" ] ()) ]
+                   open_ );
              ]));
     case "members of no kind in common are a union" (fun () ->
         ignore
           (typed
              [
-               ("U", union [ {|{"type": "integer"}|}; {|{"type": "boolean"}|} ]);
+               ( "U",
+                 union
+                   [
+                     Author.schema ~type_:[ Integer ] ();
+                     Author.schema ~type_:[ Boolean ] ();
+                   ] );
              ]));
     case "texts whose patterns share no text are a union" (fun () ->
         ignore
           (typed
              [
-               ("U", union [ {|{"$ref": "A.json"}|}; {|{"$ref": "B.json"}|} ]);
+               ( "U",
+                 union
+                   [
+                     Author.schema ~ref_:(Fixture.r "A.json") ();
+                     Author.schema ~ref_:(Fixture.r "B.json") ();
+                   ] );
                ("A", pattern "^a-[0-9]+$");
                ("B", pattern "^b-[0-9]+$");
              ]));
@@ -190,48 +248,92 @@ let cases =
         ignore
           (typed
              [
-               ("U", union [ {|{"$ref": "A.json"}|}; {|{"$ref": "B.json"}|} ]);
-               ("A", object_ [ "kind" ] [ ("kind", {|{"enum": ["a"]}|}) ] "");
-               ("B", object_ [ "kind" ] [ ("kind", {|{"enum": ["b"]}|}) ] "");
+               ( "U",
+                 union
+                   [
+                     Author.schema ~ref_:(Fixture.r "A.json") ();
+                     Author.schema ~ref_:(Fixture.r "B.json") ();
+                   ] );
+               ( "A",
+                 object_ [ "kind" ]
+                   [ ("kind", Author.schema ~enum:[ String_literal "a" ] ()) ]
+                   open_ );
+               ( "B",
+                 object_ [ "kind" ]
+                   [ ("kind", Author.schema ~enum:[ String_literal "b" ] ()) ]
+                   open_ );
              ]));
     case "an object that requires what a closed one admits not is apart"
       (fun () ->
         ignore
           (typed
              [
-               ("U", union [ {|{"$ref": "A.json"}|}; {|{"$ref": "B.json"}|} ]);
-               ("A", object_ [ "a" ] [ ("a", {|{"type": "string"}|}) ] closed);
-               ("B", object_ [ "b" ] [ ("b", {|{"type": "string"}|}) ] closed);
+               ( "U",
+                 union
+                   [
+                     Author.schema ~ref_:(Fixture.r "A.json") ();
+                     Author.schema ~ref_:(Fixture.r "B.json") ();
+                   ] );
+               ( "A",
+                 object_ [ "a" ]
+                   [ ("a", Author.schema ~type_:[ String ] ()) ]
+                   closed );
+               ( "B",
+                 object_ [ "b" ]
+                   [ ("b", Author.schema ~type_:[ String ] ()) ]
+                   closed );
              ]));
     case "two members that may be one value are refused"
       (refused "U: its members A and B may be one value" (fun () ->
            typed
              [
-               ("U", union [ {|{"$ref": "A.json"}|}; {|{"$ref": "B.json"}|} ]);
-               ("A", object_ [ "a" ] [ ("a", {|{"type": "string"}|}) ] "");
-               ("B", object_ [ "b" ] [ ("b", {|{"type": "string"}|}) ] "");
+               ( "U",
+                 union
+                   [
+                     Author.schema ~ref_:(Fixture.r "A.json") ();
+                     Author.schema ~ref_:(Fixture.r "B.json") ();
+                   ] );
+               ( "A",
+                 object_ [ "a" ]
+                   [ ("a", Author.schema ~type_:[ String ] ()) ]
+                   open_ );
+               ( "B",
+                 object_ [ "b" ]
+                   [ ("b", Author.schema ~type_:[ String ] ()) ]
+                   open_ );
              ]));
     case "texts whose patterns share a text are refused"
       (refused "U: its members A and B may be one value" (fun () ->
            typed
              [
-               ("U", union [ {|{"$ref": "A.json"}|}; {|{"$ref": "B.json"}|} ]);
+               ( "U",
+                 union
+                   [
+                     Author.schema ~ref_:(Fixture.r "A.json") ();
+                     Author.schema ~ref_:(Fixture.r "B.json") ();
+                   ] );
                ("A", pattern "^a");
                ("B", pattern "b$");
              ]));
     case "a list that states no items is refused"
       (refused "U: a list that states no items" (fun () ->
-           typed [ ("U", {|{"type": "array"}|}) ]));
+           typed [ ("U", Author.schema ~type_:[ Array ] ()) ]));
     case "a list in place that states no items is refused"
       (refused "U.list: a list that states no items" (fun () ->
-           typed [ ("U", object_ [] [ ("list", {|{"type": "array"}|}) ] "") ]));
+           typed
+             [
+               ( "U",
+                 object_ []
+                   [ ("list", Author.schema ~type_:[ Array ] ()) ]
+                   open_ );
+             ]));
     case "typings joined declare each schema as the typing that declares it"
       (fun () ->
         let typing schemas =
           Typing.make (definitions schemas) ~roots:(List.map fst schemas)
             ~identifiers:[] ~value_docs:[]
         in
-        let text = {|{"type": "string"}|} in
+        let text = Author.schema ~type_:[ String ] () in
         let joined =
           Typing.joined
             [
@@ -240,7 +342,9 @@ let cases =
                 [
                   ("Text", text);
                   ( "Texts",
-                    {|{"type": "array", "items": {"$ref": "Text.json"}}|} );
+                    Author.schema ~type_:[ Array ]
+                      ~items:(Author.schema ~ref_:(Fixture.r "Text.json") ())
+                      () );
                 ];
             ]
         in
@@ -258,7 +362,8 @@ let cases =
            ignore
              (Typing.joined
                 [
-                  typing {|{"type": "string"}|}; typing {|{"type": "integer"}|};
+                  typing (Author.schema ~type_:[ String ] ());
+                  typing (Author.schema ~type_:[ Integer ] ());
                 ]);
            ""));
     case "patterns anchored at both ends are read to their end" (fun () ->
@@ -287,11 +392,14 @@ let cases =
                ( "U",
                  union
                    [
-                     {|{"type": "string", "const": "refused"}|};
+                     Author.schema ~type_:[ String ]
+                       ~const:(String_literal "refused") ();
                      object_ [ "readWithout" ]
                        [
                          ( "readWithout",
-                           {|{"type": "array", "items": {"type": "string"}}|} );
+                           Author.schema ~type_:[ Array ]
+                             ~items:(Author.schema ~type_:[ String ] ())
+                             () );
                        ]
                        closed;
                    ] );
@@ -313,8 +421,8 @@ let cases =
           (declared "U"
              [
                ( "U",
-                 {|{"type": ["string", "integer"], "maximum": 9007199254740991}|}
-               );
+                 Author.schema ~type_:[ String; Integer ]
+                   ~maximum:9007199254740991. () );
              ])
             .form
         with
@@ -328,23 +436,34 @@ let cases =
        map, of one vocabulary, and JSON" (fun () ->
         let schemas =
           [
-            ("Text", {|{"type": "string"}|});
-            ("Numbers", {|{"type": "array", "items": {"type": "integer"}}|});
+            ("Text", Author.schema ~type_:[ String ] ());
+            ( "Numbers",
+              Author.schema ~type_:[ Array ]
+                ~items:(Author.schema ~type_:[ Integer ] ())
+                () );
             ( "Names",
-              {|{"type": "object", "additionalProperties": {"type": "string"}}|}
-            );
+              Author.schema ~type_:[ Object ]
+                ~additional_properties:(Author.schema ~type_:[ String ] ())
+                () );
             ( "Bytes",
-              {|{"type": "string", "format": "binary", "x-xynolog-stream": true}|}
-            );
-            ("Reads", {|{"type": "array", "items": {"$ref": "Bytes.json"}}|});
+              Author.schema ~type_:[ String ] ~format:Binary ~stream:() () );
+            ( "Reads",
+              Author.schema ~type_:[ Array ]
+                ~items:(Author.schema ~ref_:(Fixture.r "Bytes.json") ())
+                () );
             ( "Codes",
-              {|{"type": "string", "x-xynolog-codes": ["busRequest", "transport"]}|}
-            );
-            ("Kind", {|{"type": "string", "enum": ["a", "b"]}|});
-            ("Same", {|{"$ref": "Text.json"}|});
+              Author.schema ~type_:[ String ]
+                ~codes:[ "busRequest"; "transport" ]
+                () );
+            ( "Kind",
+              Author.schema ~type_:[ String ]
+                ~enum:[ String_literal "a"; String_literal "b" ]
+                () );
+            ("Same", Author.schema ~ref_:(Fixture.r "Text.json") ());
             ( "Pair",
-              object_ [ "text" ] [ ("text", {|{"$ref": "Text.json"}|}) ] closed
-            );
+              object_ [ "text" ]
+                [ ("text", Author.schema ~ref_:(Fixture.r "Text.json") ()) ]
+                closed );
           ]
         in
         let typing =

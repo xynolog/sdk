@@ -38,7 +38,7 @@ let channels ~known (registry : Tables.Bus_registry.t) =
              let payload, enriched, system =
                match c with
                | Stored_event { payload; enriched; system; _ } ->
-                   (Some payload, enriched = Some true, system = Some true)
+                   (Some payload, Option.is_some enriched, Option.is_some system)
                | Schema _ | Envelope _ | Void _ | Empty _ -> (None, false, false)
              in
              ( Bus.Registry.name c,
@@ -77,7 +77,7 @@ let context (spec : Spec.t) =
       ids = spec.ids;
     }
 
-let files ~root:_ (spec : Spec.t) =
+let files ~root:_ ({ spec; _ } : Protocol.t) =
   let* context = context spec in
   let* t = Table.derive context spec.tables.client_refresh in
   let* rust = Rust.files spec.tables.client_refresh t in

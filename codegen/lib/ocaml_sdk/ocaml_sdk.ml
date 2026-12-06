@@ -21,7 +21,8 @@ module Held_job_members = Held_job_members
 module Namespace_types = Namespace_types
 module Client_timing = Client_timing
 
-let files ~root (spec : Spec.t) =
+let files ~root (protocol : Protocol.t) =
+  let spec = protocol.spec in
   let ( let* ) = Result.bind in
   let* table =
     Result.map_error
@@ -54,7 +55,7 @@ let files ~root (spec : Spec.t) =
   in
   let* shapes = Required.derive spec in
   let* bus_modules = Bus_modules.files spec bus ~shapes:shapes.shapes in
-  let* service_tables = Service_tables.files ~root spec in
+  let* service_tables = Service_tables.files protocol in
   let* control = Control.file spec in
   let* timing = Timing.Table.derive spec.tables.client_timing in
   let license =

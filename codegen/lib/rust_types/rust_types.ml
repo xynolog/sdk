@@ -117,7 +117,7 @@ let error = R.named "Error"
    named as the table's type is that reads the text as that type of
    [types], or serde_json's [Error]: the module that includes it names
    both. *)
-let read ~root ~vis table =
+let read protocol ~vis table =
   let ty = table_type table in
   [
     R.Const
@@ -129,10 +129,7 @@ let read ~root ~vis table =
         ty = R.str_ty;
         value =
           R.Str
-            (ascii_json
-               (Yojson.Safe.to_string
-                  (Yojson.Safe.from_file
-                     (Filename.concat root ("protocol/specs/src/" ^ table)))));
+            (ascii_json (Yojson.Safe.to_string (Protocol.json protocol table)));
       };
     R.Blank;
     R.Fn
@@ -148,9 +145,9 @@ let read ~root ~vis table =
     R.Blank;
   ]
 
-let service_tables ~root (spec : Spec.t) =
-  let tables = Roots.service_tables spec in
-  let read = read ~root ~vis:Pub in
+let service_tables (protocol : Protocol.t) =
+  let tables = Roots.service_tables protocol.spec in
+  let read = read protocol ~vis:Pub in
   {
     Output.path = "rust/sdk/src/generated/service_tables.rs";
     text =
@@ -405,7 +402,8 @@ let control (spec : Spec.t) =
           ]);
   }
 
-let files ~root (spec : Spec.t) =
+let files ~root:_ (protocol : Protocol.t) =
+  let spec = protocol.spec in
   Result.bind (Required.derive spec) @@ fun derivation ->
   let held = List.map fst derivation.shapes in
   match
@@ -414,7 +412,7 @@ let files ~root (spec : Spec.t) =
       sign_in spec ~held;
       roles spec;
       control spec;
-      service_tables ~root spec;
+      service_tables protocol;
     ]
   with
   | files -> Ok files

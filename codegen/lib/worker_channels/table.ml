@@ -1,7 +1,7 @@
 (* The constants of client/surface.json that are the channels a stream names
    (a constant's [names]): the reply channels of each operation it names,
    then each other channel it names, every one of bus/registry.json, which
-   Protocol's reader holds them to. *)
+   Protocol's compiler holds them to. *)
 
 module R = Tables.Bus_registry
 

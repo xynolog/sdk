@@ -8,7 +8,7 @@
  * so a wait ends at the instant it was set to end, or the case fails. What the
  * table may say is held by its schema,
  * protocol/specs/src/client/ClientClockCases.json, which
- * Protocol's reader, protocol/reader, holds it to.
+ * Protocol's compiler, protocol/compiler, holds it to.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';

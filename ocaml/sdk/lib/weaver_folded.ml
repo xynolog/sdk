@@ -16,9 +16,9 @@ let t_json (r : t) =
 let table : t =
   ({
      comment =
-       "AUTHORITY for the events of the record a Weaver's fold applies \
-        (WEAVER.md \194\167 The fold). Applying an event is changing the graph \
-        as WEAVER.md \194\167 The fold says that event changes it, and as \
+       "The events of the record a Weaver's fold applies (WEAVER.md \194\167 \
+        The fold). Applying an event is changing the graph as WEAVER.md \
+        \194\167 The fold says that event changes it, and as \
         weaver/fold-cases.json states it. `events` is each event the fold \
         applies, a recorded event of bus/registry.json (a `storedEvent` \
         channel). Every other event of a resource's log is taken as nothing: \

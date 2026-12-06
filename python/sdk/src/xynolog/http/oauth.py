@@ -284,7 +284,7 @@ async def renew_kept(
     out, how many attempts it took to give up.
 
     What is kept is written against what is kept then
-    (`protocol/specs/src/sign-in-store/README.md`, Renewing it). A renewal another
+    (`protocol/definitions/schemas/sign_in_store/README.md`, Renewing it). A renewal another
     program made while the grant was in flight stands, and its access token is
     the one given. A sign-in that was signed out, or ended, while it was being
     renewed is gone: it is not written back, and its new token is given to

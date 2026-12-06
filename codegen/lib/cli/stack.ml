@@ -231,7 +231,8 @@ let header =
       Regenerate: make generate (xynolog/sdk's " ^ Banner.writer __FILE__ ^ ")"
     )
 
-let derive ~root (spec : Spec.t) =
+let derive (protocol : Protocol.t) =
+  let spec = protocol.spec in
   let module M = Schema_texts.Model in
   let kinds = M.stack_kinds spec in
   let documents = M.stack_documents spec in
@@ -303,7 +304,7 @@ let derive ~root (spec : Spec.t) =
                      (map
                         (List.map
                            (fun (id, text) -> G.element ~key:(q id) (q text))
-                           (M.texts ~root (reach spec documents)))));
+                           (M.texts protocol (reach spec documents)))));
                 G.Var
                   (G.spec
                      ~doc:
@@ -314,10 +315,10 @@ let derive ~root (spec : Spec.t) =
                      (map
                         (List.map
                            (fun (key, id) -> G.element ~key:(q key) (q id))
-                           (M.stack_kind_schemas ~root spec))));
+                           (M.stack_kind_schemas protocol))));
               ];
           };
     };
   ]
 
-let files ~root spec = Schema_files.files (fun () -> derive ~root spec)
+let files ~root:_ protocol = Schema_files.files (fun () -> derive protocol)

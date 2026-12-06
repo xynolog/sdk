@@ -15,13 +15,6 @@ let holds ~sub text = List.length (Text.split ~sub text) > 1
 let contains ~sub text =
   if not (holds ~sub text) then Alcotest.failf "expected\n%s\nin\n%s" sub text
 
-let schema_of text =
-  match
-    Decode.run ~file:"schema.json" (Yojson.Safe.from_string text) Schema.decode
-  with
-  | Ok (schema, _) -> schema
-  | Error error -> Alcotest.fail (Decode.error_to_string error)
-
 (* What [write] refuses, which must say [sub]. *)
 let refuses ~sub write =
   match write () with
@@ -39,40 +32,64 @@ let types schemas =
 
 (* ── The channels ──────────────────────────────────────────────────────── *)
 
-let channel name schema =
-  Printf.sprintf
-    {|{"channel":%S,"shape":"schema","schema":%S,"validate":%S,"docs":{"lead":[],"trailing":""},"schemaDocs":{"lead":[],"trailing":""}}|}
-    name schema schema
+module R = Tables.Bus_registry
+
+let docs : R.docs = { lead = []; trailing = "" }
+let prose : R.event_name_item list = [ String "P." ]
+
+let channel name schema : R.channels_item =
+  Schema
+    { channel = name; schema; validate = Some schema; docs; schema_docs = docs }
 
 (* A registry of one limits operation and the events [events], each a channel
    and its payload's schema, which every client hears. *)
-let registry events =
+let registry events : R.t =
   let names = List.map fst events in
-  let quoted list = String.concat "," (List.map (Printf.sprintf "%S") list) in
   let operation =
     [ "demo:limits-requested"; "demo:limits-result"; "demo:limits-failed" ]
   in
-  Yojson.Safe.from_string
-    (Printf.sprintf
-       {|{"$comment":"c",
-          "channelOrder":{"eventMap":[%s],"schemas":[]},
-          "channels":[%s],
-          "operations":[{"request":"demo:limits-requested","result":"demo:limits-result","failure":"demo:limits-failed","answeredBy":"archivist","docs":{"lead":[],"trailing":""}}],
-          "docs":{"eventName":["P."],"enrichedEvents":["P."],"channelSchemas":["P."],"emittableChannel":["P."]},
-          "inProcess":{"doc":["P."],"channels":[]},
-          "kind":{"doc":["P."],"command":[],"event":[%s]},
-          "audience":{"doc":["P."],"everyone":[%s],"scoped":[],"declared":[]},
-          "effect":{"doc":["P."],"writes":["demo:limits-requested"],"reads":[]},
-          "trace":{"meaning":"Where a relayed frame carries its trace.","field":"_carried"},
-          "stamps":{"meaning":"The members of a payload the gateway writes.","emitter":"_userId","roles":"_roles"}}|}
-       (quoted (operation @ names))
-       (String.concat ","
-          (List.map2 channel operation
-             [ "DemoRequest"; "DemoResult"; "CommandError" ]
-          @ List.map (fun (name, schema) -> channel name schema) events))
-       (quoted names) (quoted names))
+  {
+    comment = "c";
+    channel_order = { event_map = operation @ names; schemas = [] };
+    channels =
+      List.map2 channel operation
+        [ "DemoRequest"; "DemoResult"; "CommandError" ]
+      @ List.map (fun (name, schema) -> channel name schema) events;
+    operations =
+      [
+        {
+          request = "demo:limits-requested";
+          result = "demo:limits-result";
+          failure = "demo:limits-failed";
+          answered_by = Archivist;
+          docs;
+        };
+      ];
+    docs =
+      {
+        event_name = prose;
+        enriched_events = prose;
+        channel_schemas = prose;
+        emittable_channel = prose;
+      };
+    in_process = { doc = prose; channels = [] };
+    kind = { doc = prose; command = []; event = names };
+    audience = { doc = prose; everyone = names; scoped = []; declared = [] };
+    effect_ = { doc = prose; writes = [ "demo:limits-requested" ]; reads = [] };
+    trace =
+      {
+        meaning = "Where a relayed frame carries its trace.";
+        field = "_carried";
+      };
+    stamps =
+      {
+        meaning = "The members of a payload the gateway writes.";
+        emitter = "_userId";
+        roles = "_roles";
+      };
+  }
 
-let object_schema = {|{"type":"object"}|}
+let object_schema = Author.schema ~type_:[ Object ] ()
 
 let schemas =
   [
@@ -80,30 +97,46 @@ let schemas =
     ("DemoResult", object_schema);
     ("CommandError", object_schema);
     ( "A",
-      {|{"type":"object","required":["kind"],"properties":{"_userId":{"type":"string"},"kind":{"type":"string","enum":["a"]}}}|}
-    );
+      Author.schema ~type_:[ Object ]
+        ~properties:
+          [
+            ("_userId", Author.schema ~type_:[ String ] ());
+            ( "kind",
+              Author.schema ~type_:[ String ] ~enum:[ String_literal "a" ] () );
+          ]
+        ~required:[ "kind" ] () );
     ( "B",
-      {|{"type":"object","required":["kind"],"properties":{"kind":{"type":"string","enum":["b"]}}}|}
-    );
-    ("Either", {|{"oneOf":[{"$ref":"./A.json"},{"$ref":"./B.json"}]}|});
+      Author.schema ~type_:[ Object ]
+        ~properties:
+          [
+            ( "kind",
+              Author.schema ~type_:[ String ] ~enum:[ String_literal "b" ] () );
+          ]
+        ~required:[ "kind" ] () );
+    ( "Either",
+      Author.schema
+        ~one_of:
+          [
+            Author.schema ~ref_:(Fixture.r "./A.json") ();
+            Author.schema ~ref_:(Fixture.r "./B.json") ();
+          ]
+        () );
   ]
 
 (* The Channels.kt of a registry of [events], whose payloads are of
    [schemas]: written when it is called. *)
 let channels_file ?(schemas = schemas) events () =
+  let component name =
+    Option.map (Fixture.written "schema.json") (List.assoc_opt name schemas)
+  in
   match
-    Decode.run ~file:Bus.Registry.file (registry events)
-      Tables.Bus_registry.decode
+    Bus.Registry.derive ~ids ~component ~user_field:"_userId" (registry events)
   with
-  | Error error -> Alcotest.fail (Decode.error_to_string error)
-  | Ok (reg, _) -> (
-      let component name = Option.map schema_of (List.assoc_opt name schemas) in
-      match Bus.Registry.derive ~ids ~component ~user_field:"_userId" reg with
-      | Error errors ->
-          Alcotest.fail
-            (String.concat "\n" (List.map Decode.error_to_string errors))
-      | Ok bus ->
-          (Bus.Kotlin.channels_file ~component ~types:(types schemas) bus).text)
+  | Error errors ->
+      Alcotest.fail
+        (String.concat "\n" (List.map Decode.error_to_string errors))
+  | Ok bus ->
+      (Bus.Kotlin.channels_file ~component ~types:(types schemas) bus).text
 
 let channels =
   [
@@ -129,9 +162,23 @@ let channels =
 let refresh_schemas =
   [
     ( "A",
-      {|{"type":"object","properties":{"m":{"type":"array","items":{"type":"string"}},"n":{"type":"object","properties":{"o":{"type":"string"}}}}}|}
-    );
-    ("B", {|{"type":"object","properties":{"n":{"type":"string"}}}|});
+      Author.schema ~type_:[ Object ]
+        ~properties:
+          [
+            ( "m",
+              Author.schema ~type_:[ Array ]
+                ~items:(Author.schema ~type_:[ String ] ())
+                () );
+            ( "n",
+              Author.schema ~type_:[ Object ]
+                ~properties:[ ("o", Author.schema ~type_:[ String ] ()) ]
+                () );
+          ]
+        () );
+    ( "B",
+      Author.schema ~type_:[ Object ]
+        ~properties:[ ("n", Author.schema ~type_:[ String ] ()) ]
+        () );
   ]
 
 let query ?per ?(persisted = true) ?(members = []) ~component name :

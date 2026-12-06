@@ -87,7 +87,7 @@ let carried : R.channels_item -> carried = function
   | Schema { schema; _ } -> Component schema
   | Envelope { schema; _ } -> Response schema
   | Stored_event { enriched; _ } ->
-      Component (stored_event_component ~enriched:(enriched = Some true))
+      Component (stored_event_component ~enriched:(Option.is_some enriched))
   | Void _ | Empty _ -> Nothing
 
 let is_recorded : R.channels_item -> bool = function

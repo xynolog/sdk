@@ -136,7 +136,7 @@ let store () =
                ))
              issuer)
       in
-      let path = Filename.concat directory "tokens.json" in
+      let path = Filename.concat directory Sign_in_store_names.document in
       Out_channel.with_open_gen [ Open_wronly; Open_creat; Open_excl ]
         0o600 path (fun file ->
           output_string file {|{"future":{"newField":true}}|});
@@ -167,7 +167,8 @@ let store () =
         = Error { O.code = Error_codes.Sign_in.Exchange; status = Some 400 });
       assert ((Unix.stat path).st_perm = 0o600);
       assert (
-        (Unix.stat (Filename.concat directory "tokens.lock")).st_perm = 0o600);
+        (Unix.stat (Filename.concat directory Sign_in_store_names.lock)).st_perm
+        = 0o600);
       assert (
         Store.renew store ~key
           ~http:(fun _ -> assert false)
@@ -230,7 +231,7 @@ let empty_token () =
             ("tokenEndpoint", `String "https://issuer.example/token");
           ]
       in
-      let path = Filename.concat directory "tokens.json" in
+      let path = Filename.concat directory Sign_in_store_names.document in
       Out_channel.with_open_gen [ Open_wronly; Open_creat ] 0o600 path
         (fun channel ->
           output_string channel
@@ -288,7 +289,7 @@ let sign_in_census () =
       | Ok (O.Issued tokens) ->
           get (Store.save_device store ~key ~issuer tokens)
       | _ -> failwith "the poll issued no tokens");
-      let path = Filename.concat directory "tokens.json" in
+      let path = Filename.concat directory Sign_in_store_names.document in
       let written =
         Yojson.Safe.Util.to_assoc (field key (Yojson.Safe.from_file path))
       in
@@ -357,7 +358,7 @@ let layout () =
           (Sys.readdir directory);
         Unix.rmdir directory)
       (fun () ->
-        let path = Filename.concat directory "tokens.json" in
+        let path = Filename.concat directory Sign_in_store_names.document in
         Out_channel.with_open_gen [ Open_wronly; Open_creat; Open_excl ]
           0o600 path (fun file -> output_string file row.read);
         let store = Store.make ~timing ~clock ~directory in
@@ -376,7 +377,8 @@ let layout () =
             Alcotest.(check string) row.why row.read text;
             Alcotest.(check (list string))
               row.why
-              [ "tokens.json"; "tokens.lock" ]
+              (List.sort String.compare
+                 [ Sign_in_store_names.document; Sign_in_store_names.lock ])
               (List.sort String.compare (Array.to_list (Sys.readdir directory)));
             Alcotest.(check bool)
               row.why true
@@ -425,7 +427,7 @@ let keep_refused () =
           (Sys.readdir directory);
         Unix.rmdir directory)
       (fun () ->
-        let path = Filename.concat directory "tokens.json" in
+        let path = Filename.concat directory Sign_in_store_names.document in
         Out_channel.with_open_gen [ Open_wronly; Open_creat; Open_excl ]
           0o600 path (fun file -> output_string file row.read);
         let store = Store.make ~timing ~clock ~directory in
@@ -442,7 +444,8 @@ let keep_refused () =
           (In_channel.with_open_bin path In_channel.input_all);
         Alcotest.(check (list string))
           row.why
-          [ "tokens.json"; "tokens.lock" ]
+          (List.sort String.compare
+             [ Sign_in_store_names.document; Sign_in_store_names.lock ])
           (List.sort String.compare (Array.to_list (Sys.readdir directory))))
   in
   List.iter run
@@ -469,7 +472,7 @@ let renewals () =
     let dir = Filename.temp_file "xynolog-renewal" "" in
     Unix.unlink dir;
     Unix.mkdir dir 0o700;
-    let file = Filename.concat dir "tokens.json" in
+    let file = Filename.concat dir Sign_in_store_names.document in
     Fun.protect
       ~finally:(fun () ->
         Array.iter

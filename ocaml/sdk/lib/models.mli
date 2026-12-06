@@ -245,7 +245,9 @@ val get_resource_by_token_response : [ `GetResourceByTokenResponse ] descriptor
 val get_resource_response : [ `GetResourceResponse ] descriptor
 val get_tag_schemas_response : [ `GetTagSchemasResponse ] descriptor
 val graph_annotation_node : [ `GraphAnnotationNode ] descriptor
+val graph_citer : [ `GraphCiter ] descriptor
 val graph_config : [ `GraphConfig ] descriptor
+val graph_connection : [ `GraphConnection ] descriptor
 val graph_resource_node : [ `GraphResourceNode ] descriptor
 val health_response : [ `HealthResponse ] descriptor
 val held_job_record : [ `HeldJobRecord ] descriptor
@@ -351,6 +353,7 @@ val kb_target : [ `KbTarget ] descriptor
 val knowledge_base : [ `KnowledgeBase ] descriptor
 val knowledge_base_status : [ `KnowledgeBaseStatus ] descriptor
 val knowledge_graph : [ `KnowledgeGraph ] descriptor
+val knowledge_graph_views : [ `KnowledgeGraphViews ] descriptor
 val knowledge_index : [ `KnowledgeIndex ] descriptor
 val last_event_ids : [ `LastEventIds ] descriptor
 val librarian_config : [ `LibrarianConfig ] descriptor
@@ -520,6 +523,7 @@ val settings_theme_changed_event : [ `SettingsThemeChangedEvent ] descriptor
 val settings_unset_params : [ `SettingsUnsetParams ] descriptor
 val sign_in : [ `SignIn ] descriptor
 val sign_in_outcome : [ `SignInOutcome ] descriptor
+val sign_in_store_names : [ `SignInStoreNames ] descriptor
 val sign_in_store_owner_only : [ `SignInStoreOwnerOnly ] descriptor
 val signed_in : [ `SignedIn ] descriptor
 val smelt_rebuild_anchors_command : [ `SmeltRebuildAnchorsCommand ] descriptor

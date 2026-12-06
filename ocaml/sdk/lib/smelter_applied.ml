@@ -16,15 +16,14 @@ let t_json (r : t) =
 let table : t =
   ({
      comment =
-       "AUTHORITY for the events of the record a Smelter applies (SMELTER.md \
-        \194\167 What it follows, \194\167 What each event does). Applying an \
-        event is doing to the index, and to the anchored-text store, what \
-        SMELTER.md \194\167 What each event does says that event does, as the \
-        Smelter takes its resource's log in order. `events` is each event it \
-        applies, a recorded event of bus/registry.json (a `storedEvent` \
-        channel). Every other event of the record is taken as nothing: it \
-        changes nothing, is not counted among the events processed, and its \
-        cursor passes it.";
+       "The events of the record a Smelter applies (SMELTER.md \194\167 What \
+        it follows, \194\167 What each event does). Applying an event is doing \
+        to the index, and to the anchored-text store, what SMELTER.md \194\167 \
+        What each event does says that event does, as the Smelter takes its \
+        resource's log in order. `events` is each event it applies, a recorded \
+        event of bus/registry.json (a `storedEvent` channel). Every other \
+        event of the record is taken as nothing: it changes nothing, is not \
+        counted among the events processed, and its cursor passes it.";
      events =
        [
          "yield:created";

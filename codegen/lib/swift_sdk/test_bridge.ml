@@ -19,20 +19,19 @@ let json_value = M.json_value
 let string_type = M.string_type
 
 let fixture =
-  {|{"type":"object","properties":{"requiredValue":{"type":"string"},"requiredNullable":{"type":["string","null"]},"optionalValue":{"type":"string"}},"required":["requiredValue","requiredNullable"],"additionalProperties":true}|}
+  Author.schema ~type_:[ Object ]
+    ~properties:
+      [
+        ("requiredValue", Author.schema ~type_:[ String ] ());
+        ("requiredNullable", Author.schema ~type_:[ String; Null ] ());
+        ("optionalValue", Author.schema ~type_:[ String ] ());
+      ]
+    ~required:[ "requiredValue"; "requiredNullable" ]
+    ~additional_properties:(Boolean_schema true) ()
 
 let fixture_declaration () =
-  let schema =
-    match
-      Decode.run ~file:"FidelityFixture"
-        (Yojson.Safe.from_string fixture)
-        Schema.decode
-    with
-    | Ok (schema, _) -> schema
-    | Error error -> D.refuse "%s" (Decode.error_to_string error)
-  in
   let definitions =
-    D.alone ~ids:(Result.get_ok (Decode.ids [])) ~name:"FidelityFixture" schema
+    D.alone ~ids:(Result.get_ok (Decode.ids [])) ~name:"FidelityFixture" fixture
   in
   let models =
     M.create

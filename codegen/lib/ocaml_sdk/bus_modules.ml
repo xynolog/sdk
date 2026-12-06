@@ -68,7 +68,7 @@ let files (spec : Spec.t) (bus : Bus.Registry.t) ~shapes =
           | Stored_event { enriched; payload; _ } ->
               let envelope =
                 Bus.Registry.stored_event_component
-                  ~enriched:(enriched = Some true)
+                  ~enriched:(Option.is_some enriched)
               in
               named envelope;
               named payload;

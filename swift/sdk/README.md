@@ -108,11 +108,13 @@ the gateway for its DID once and keeps its last token when a renewal fails.
 `signInDevice` shows the issuer’s device code through its callback and keeps the
 result in a `SignInKept`. `whoAmI` asks the gateway once without opening a stream.
 
-`SignInStore(path:)` reads the launcher’s `tokens.json`; `entry` selects a stack.
-Writes hold `flock` on the sibling `tokens.lock`, use owner-only modes generated
-from the contract, and rename a sibling temporary file. Unknown document members
-survive. `MemorySignIn` follows the same renewal rules. `stateDir` computes the
-launcher’s directory from values the application supplies; it reads no environment.
+`SignInStore(path:)` reads the launcher’s store, `signInFileName` in `stateDir`;
+`entry` selects a stack. Writes hold `flock` on the sibling `signInLockName`, use
+owner-only modes generated from the contract, and rename a sibling temporary file.
+Unknown document members survive. `MemorySignIn` follows the same renewal rules.
+`stateDir` computes the launcher’s directory from values the application supplies; it
+reads no environment. Both names are generated from Protocol's
+`sign-in-store/names` table.
 
 `sessionFromKept` returns an `OpenedSession`, which owns the session and its HTTP
 transport. Dispose that owner before shutting down the HTTP client. The session asks the

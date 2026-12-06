@@ -129,31 +129,7 @@ let media_types (t : Tables.Media_types_registry.t) =
        t.media_types)
 
 let encodings (t : Tables.Text_encoding_cases.t) =
-  `List
-    (List.map
-       (fun (c : Tables.Text_encoding_cases.cases_item) ->
-         `Assoc
-           (match c with
-           | Bytes { encoding; labels; bytes; text } ->
-               [
-                 ("encoding", string encoding);
-                 ("labels", strings labels);
-                 ("bytes", string bytes);
-                 ("text", string text);
-               ]
-           | Every_byte { encoding; labels; every_byte } ->
-               [
-                 ("encoding", string encoding);
-                 ("labels", strings labels);
-                 ("everyByte", string every_byte);
-               ]
-           | Refused { encoding; labels; refused } ->
-               [
-                 ("encoding", string encoding);
-                 ("labels", strings labels);
-                 ("refused", `Bool refused);
-               ]))
-       t.cases)
+  `List (List.map Tables.Text_encoding_cases.encode_cases_item t.cases)
 
 let cache_queries (t : Tables.Client_refresh.t) =
   `List

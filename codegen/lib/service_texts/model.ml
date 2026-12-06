@@ -360,18 +360,18 @@ let describe (spec : Spec.t) table steps =
 (* Every text of the services' tables that is filled, table by table, in
    [Roots.service_tables]' order and each table's; refused where a table
    names what it does not state, or two would be named alike. *)
-let all ~root (spec : Spec.t) =
-  let read table =
-    Yojson.Safe.from_file (Filename.concat root ("protocol/specs/src/" ^ table))
-  in
+let all (protocol : Protocol.t) =
+  let spec = protocol.spec in
   let results =
     List.map
-      (fun table -> derive ~describe:(describe spec table) ~table (read table))
+      (fun table ->
+        derive ~describe:(describe spec table) ~table
+          (Protocol.json protocol table))
       (Roots.service_tables spec)
   in
   match
     List.concat_map (function Error e -> e | Ok _ -> []) results
-    @ unowned read
+    @ unowned (Protocol.json protocol)
   with
   | _ :: _ as errors -> Error errors
   | [] ->

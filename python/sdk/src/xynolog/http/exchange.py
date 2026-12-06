@@ -220,7 +220,7 @@ class Exchange:
         *,
         authenticated: bool = True,
         headers: dict[str, str] | None = None,
-        content: bytes | Callable[[], AsyncIterable[bytes]] | None = None,
+        content: bytes | Callable[[], Awaitable[AsyncIterable[bytes]]] | None = None,
         at_length: bool = False,
         resend: Resend,
     ) -> httpx.Response:
@@ -230,8 +230,9 @@ class Exchange:
         close ends a read under way. A refusal is read here and raised. The answer is to begin within the transport's
         deadline, unless the request is made `at_length`: then it may take as
         long as it takes. A body that is sent as it is made is given as what
-        makes it, so a second attempt sends it from its start. `resend` says
-        when it is sent once more.
+        makes it, made before each attempt's request is: a second attempt
+        sends it from its start, and an attempt whose body cannot be made is
+        not sent. `resend` says when it is sent once more.
         """
         keyed = REQUEST_HEADER_IDEMPOTENCY_KEY in httpx.Headers(headers)
         repeatable = TRANSPORT.retryable(RetryFacts(status=503, method=method, keyed=keyed))
@@ -241,11 +242,12 @@ class Exchange:
         while True:
             if self._closing.is_set():
                 raise self.failed(TransportError("error", f"{method} {path} was not sent: the transport is closed"))
+            sent = await content() if callable(content) else content
             request = self._http.build_request(
                 method,
                 f"{self._base_url}{path}",
                 headers={**self._headers(token), **(headers or {})},
-                content=content() if callable(content) else content,
+                content=sent,
             )
             try:
                 async with (
@@ -309,7 +311,7 @@ class Exchange:
         *,
         authenticated: bool = True,
         headers: dict[str, str] | None = None,
-        content: bytes | Callable[[], AsyncIterable[bytes]] | None = None,
+        content: bytes | Callable[[], Awaitable[AsyncIterable[bytes]]] | None = None,
         at_length: bool = False,
         resend: Resend,
     ) -> M:
@@ -352,7 +354,7 @@ class Exchange:
         *,
         authenticated: bool,
         headers: dict[str, str] | None,
-        content: bytes | Callable[[], AsyncIterable[bytes]] | None,
+        content: bytes | Callable[[], Awaitable[AsyncIterable[bytes]]] | None,
         at_length: bool,
         resend: Resend,
     ) -> T:

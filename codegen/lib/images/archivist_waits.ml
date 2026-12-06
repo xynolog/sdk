@@ -45,7 +45,7 @@ let derive (spec : Spec.t) =
         };
   }
 
-let files ~root:_ (spec : Spec.t) =
+let files ~root:_ ({ spec; _ } : Protocol.t) =
   match derive spec with
   | file -> Ok [ file ]
   | exception Definitions.Refused message ->

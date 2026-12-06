@@ -78,65 +78,12 @@ jobs:
           echo "Building: $selected"
           echo "languages=$selected" >> "$GITHUB_OUTPUT"
 
-  # The Protocol bundles, built once for the run. Every job that reads them
-  # fetches them from here, so none builds the reader, nor fetches its locked
-  # packages, itself. A fingerprint main saved restores them; any other
-  # builds them on the OCaml toolchain's image, and a push to main saves
-  # them.
-  bundles:
-    name: The pinned Protocol's bundles, built once for the run's other jobs
-    needs: checks
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    steps:
-      - name: Check out source and pinned Protocol
-        uses: actions/checkout@v7.0.1
-        with:
-          submodules: recursive
-
-      - name: Restore the Protocol bundles
-        id: protocol-bundles
-        uses: ./.github/actions/restore-protocol-bundles
-
-      # The codegen job saves the image.
-      - name: Restore the OCaml toolchain's image
-        if: steps.protocol-bundles.outputs.cache-hit != 'true'
-        uses: ./.github/actions/restore-ocaml-toolchain-image
-
-      # The reader is built in the generator's workspace. The codegen job
-      # saves its cache.
-      - name: Restore dune's build of the generator's locked packages
-        if: steps.protocol-bundles.outputs.cache-hit != 'true'
-        uses: ./.github/actions/restore-ocaml-dune-cache
-        with:
-          workspace: codegen
-
-      - name: Build the Protocol bundles, or copy them from the restored store
-        id: build
-        run: bash scripts/bundle-protocol.sh
-
-      - name: Save the Protocol bundles
-        if: github.event_name == 'push' && steps.build.outcome == 'success' && steps.protocol-bundles.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v6.1.0
-        with:
-          path: ${{ steps.protocol-bundles.outputs.path }}
-          key: ${{ steps.protocol-bundles.outputs.cache-primary-key }}
-
-      # Named by the fingerprint, which fetch-protocol-bundles names it by.
-      - name: Hand the Protocol bundles to the run's other jobs
-        uses: actions/upload-artifact@v7
-        with:
-          name: protocol-bundles-${{ steps.protocol-bundles.outputs.fingerprint }}
-          path: ${{ steps.protocol-bundles.outputs.path }}
-          if-no-files-found: error
-          retention-days: 1
-
   # The artifacts are built and installed in the merge queue and on main
   # alone: the queue holds every merge to them, and a pull request's run
   # stays short.
   artifacts:
     name: ${{ matrix.language }} SDK artifacts from pinned Protocol
-    needs: [checks, bundles]
+    needs: checks
     if: github.event_name != 'pull_request' && needs.checks.outputs.languages != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -151,16 +98,6 @@ jobs:
         uses: actions/checkout@v7.0.1
         with:
           submodules: recursive
-
-      - name: Whether the language's artifact reads the Protocol bundles
-        id: bundles
-        run: |
-          reads="$(bash scripts/reads-protocol-bundles.sh "$LANGUAGE")"
-          echo "reads=$reads" >> "$GITHUB_OUTPUT"
-
-      - name: Fetch the Protocol bundles
-        if: steps.bundles.outputs.reads == 'true'
-        uses: ./.github/actions/fetch-protocol-bundles
 
       # The Go artifact's container keeps Go's module cache here
       # (scripts/publish-other-local.sh): the modules the SDK and its
@@ -229,7 +166,7 @@ jobs:
 
   tests:
     name: ${{ matrix.language }} SDK tests and checks
-    needs: [checks, bundles]
+    needs: checks
     if: needs.checks.outputs.languages != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -355,9 +292,6 @@ jobs:
           key: ${{ runner.os }}-${{ runner.arch }}-swift-${{ hashFiles('swift/sdk/.swift-version') }}-${{ hashFiles('swift/sdk/**/Generated/**') }}-${{ hashFiles('swift/sdk/**') }}
           restore-keys: |
             ${{ runner.os }}-${{ runner.arch }}-swift-${{ hashFiles('swift/sdk/.swift-version') }}-${{ hashFiles('swift/sdk/**/Generated/**') }}-
-
-      - name: Fetch the Protocol bundles
-        uses: ./.github/actions/fetch-protocol-bundles
 
       # The target says which dune workspace a run of it builds, if any
       # (scripts/make-target.sh): OCaml's tests build the SDK's, and save its
@@ -496,7 +430,7 @@ jobs:
   # OCaml toolchain container.
   generated:
     name: Generated files are what the generator writes, and no build step runs another
-    needs: [checks, bundles, codegen]
+    needs: [checks, codegen]
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -504,9 +438,6 @@ jobs:
         uses: actions/checkout@v7.0.1
         with:
           submodules: recursive
-
-      - name: Fetch the Protocol bundles
-        uses: ./.github/actions/fetch-protocol-bundles
 
       - name: Fetch the generator
         id: generator
@@ -518,7 +449,7 @@ jobs:
         run: bash scripts/make-target.sh check-generated "$GENERATOR"
 
   codegen:
-    name: The generator's model reads every file of the pinned Protocol, and every sdk path it names is here
+    name: The generator reads the pinned Protocol's model and none of its files, and every sdk path it names is here
     needs: checks
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -675,7 +606,7 @@ jobs:
   gate:
     name: CI Gate
     if: always()
-    needs: [dco, labels, checks, bundles, artifacts, tests, generated, codegen, tooling, advisories, crates, shells]
+    needs: [dco, labels, checks, artifacts, tests, generated, codegen, tooling, advisories, crates, shells]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1

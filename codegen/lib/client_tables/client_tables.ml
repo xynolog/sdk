@@ -32,7 +32,7 @@ let carried =
 
 let refusal table message = { Decode.file = table; pointer = ""; message }
 
-let files ~root (_ : Spec.t) =
+let files ~root:_ protocol =
   let stray =
     List.filter_map
       (fun (table, _) ->
@@ -51,15 +51,11 @@ let files ~root (_ : Spec.t) =
               (refusal table
                  "is one of the clients' tables no SDK file is named for")
         | Some { go; rust; python } ->
-            let json =
-              Yojson.Safe.to_string
-                (Yojson.Safe.from_file
-                   (Filename.concat root ("protocol/specs/src/" ^ table)))
-            in
+            let json = Yojson.Safe.to_string (Protocol.json protocol table) in
             Left
               [
                 Go.file ~at:go ~table ~json;
-                Rust.file ~at:rust ~root ~table;
+                Rust.file ~at:rust protocol ~table;
                 Python.file ~at:python ~table ~json;
               ])
       Roots.client_tables

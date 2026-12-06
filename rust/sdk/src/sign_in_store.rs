@@ -17,7 +17,7 @@
 //! keeps both as the sign-in learned them, whatever the renewed token names.
 //!
 //! **Every change is a read, a change and a write under a lock**
-//! (`tokens.lock`, beside the file): another process renewing another stack
+//! (`LOCK_NAME`, beside the file): another process renewing another stack
 //! at the same moment loses nothing. What the file holds that is not a
 //! sign-in as this release knows one is written back as it was. Under the
 //! lock, the file's directory is kept to its owner, as the launcher keeps its
@@ -415,7 +415,7 @@ impl File {
                 _ => Path::new("."),
             };
             fs::create_dir_all(directory)?;
-            let lock = owner_only_file().open(self.path.with_extension("lock"))?;
+            let lock = owner_only_file().open(self.path.with_file_name(LOCK_NAME))?;
             lock.lock()?;
             // Under the lock: setting the list hands it down to the file, and
             // another writer renaming over the file at that moment would be
