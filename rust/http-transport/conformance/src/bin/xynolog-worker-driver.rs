@@ -29,8 +29,8 @@ use xynolog::types::ConnectionState;
 use xynolog::types::{
     Annotation, ClaimOptions, ConformanceDriverLine, ConformanceDriverLineClaimed,
     ConformanceDriverLineErrorStream, ConformanceDriverLineRefused, ConformanceDriverLineSignalled,
-    ConformanceDriverLineStalled, ConformanceDriverLineState, ConformanceFailure, ConformanceHeldJob,
-    ConformanceHeldJobDescription, JobProgress, ResourceId,
+    ConformanceDriverLineStalled, ConformanceDriverLineState, ConformanceFailure,
+    ConformanceHeldJob, ConformanceHeldJobDescription, JobProgress, ResourceId,
 };
 use xynolog::types::{JobCheckpoint, JobFailure, JobReached};
 use xynolog_conformance_drivers::{
@@ -113,7 +113,9 @@ fn optional<T: DeserializeOwned>(args: &Arguments, name: &str) -> Result<Option<
 fn held_job_of(job: &HeldJob) -> ConformanceHeldJob {
     let record = job.record().clone();
     let description = match job {
-        HeldJob::Mark(held) => ConformanceHeldJobDescription::MarkJobParams(held.description().clone()),
+        HeldJob::Mark(held) => {
+            ConformanceHeldJobDescription::MarkJobParams(held.description().clone())
+        }
         HeldJob::Yield(held) => {
             ConformanceHeldJobDescription::GenerationJobParams(held.description().clone())
         }

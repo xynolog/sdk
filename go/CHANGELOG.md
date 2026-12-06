@@ -24,6 +24,9 @@ the coming release's, and gathers its changes as they land.
   connections and citers are these: the `ResourceId` of each is an
   `api.ResourceId`, and `api.DeriveViews` fails on a citer or a connection's
   target that is no resource's id.
+- `api.ConformanceHeldJob`, with its `description` of either verb:
+  the job a worker driver's claimed line reports (protocol#184), every member of
+  `api.HeldJobRecord` and the held job's `description`.
 
 ### Changed
 
@@ -36,6 +39,13 @@ the coming release's, and gathers its changes as they land.
   Windows writer locks come from Protocol's `sign-in-store/names.json` table,
   with its docs, and no longer from the store's README. Nothing the SDK does
   changes.
+- `api.ConformanceDriverLineClaimed`'s `claimed` is now
+  `api.ConformanceHeldJob`, not `api.HeldJobRecord`: a worker driver's claimed
+  line carries the held job's `description` (protocol#184).
+- Protocol 37c902b (protocol#183, protocol#184): a wire case holds the
+  number each row of `json/number-cases.json` is written as, and a
+  worker driver's claimed line carries the held job's description. The
+  schema texts change with them. Nothing the SDK does changes.
 
 ## 0.8.3
 

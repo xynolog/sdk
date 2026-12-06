@@ -19,6 +19,9 @@ the coming release's, and gathers its changes as they land.
 - `KnowledgeGraphViews`, `GraphConnection` and `GraphCiter`: the types of
   Protocol's component schemas of a knowledge graph's views (protocol#176),
   generated as every component's is.
+- `Xynolog.Types.ConformanceHeldJob`, with its `description` of either verb:
+  the job a worker driver's claimed line reports (protocol#184), every member of
+  `HeldJobRecord` and the held job's `description`.
 
 ### Changed
 
@@ -31,6 +34,13 @@ the coming release's, and gathers its changes as they land.
   Windows writer locks come from Protocol's `sign-in-store/names.json` table,
   with its docs, and no longer from the store's README. Nothing the SDK does
   changes.
+- `ConformanceDriverLineClaimed`'s `claimed` is now
+  `Xynolog.Types.ConformanceHeldJob`, not `HeldJobRecord`: a worker driver's claimed
+  line carries the held job's `description` (protocol#184).
+- Protocol 37c902b (protocol#183, protocol#184): a wire case holds the
+  number each row of `json/number-cases.json` is written as, and a
+  worker driver's claimed line carries the held job's description. The
+  schema texts change with them. Nothing the SDK does changes.
 
 ## 0.8.3
 
