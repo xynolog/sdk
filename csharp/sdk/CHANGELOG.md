@@ -8,6 +8,12 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `Xynolog.KnowledgeGraphViews.Derive`: the flat views of a knowledge
+  graph's main resource, read off the graph as a `GraphViews`: its
+  connections (`GraphConnection`), the resources that cite it
+  (`GraphCiter`) and their count, and the entity types of the annotations on
+  it but the focal one. Protocol's
+  `librarian/derive-views-cases.json` holds it.
 - `SignInStoreNames`: the type of Protocol's `sign-in-store/names.json`
   table, by the table's own schema, with a type for each of its entries.
 

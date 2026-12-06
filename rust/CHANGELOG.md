@@ -8,6 +8,12 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `xynolog::knowledge_graph_views::derive_views`: the views of a knowledge
+  graph's main resource, read off the graph: its `connections`, the resources
+  that cite it (`cited_by`, `cited_by_count`) and the entity types of the
+  other annotations on it (`sibling_entity_types`), as `GraphViews`, of
+  `GraphConnection`s and `GraphCiter`s. Protocol's `librarian/derive-views-cases.json`
+  holds it to the views every implementation reads.
 - `SignInStoreNames`: the type of Protocol's `sign-in-store/names.json`
   table, by the table's own schema, with a type for each of its entries.
 - `sign_in_store::LOCK_NAME`: the name of the lock every writer of the store

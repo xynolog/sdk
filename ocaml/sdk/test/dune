@@ -83,6 +83,11 @@
 (copy_files# ../lib/sign_in_store_names.ml)
 
 (test
+ (name derive_views_cases)
+ (modules derive_views_cases)
+ (libraries protocol_cases xynolog yojson alcotest))
+
+(test
  (name sign_in)
  (modules sign_in sign_in_store_names)
  (libraries

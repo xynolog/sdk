@@ -95,6 +95,7 @@ JSON_READERS: dict[str, tuple[int, str]] = {
     "test/CacheDocumentCases.hs": (2, f"{_CASES}; {_STORED}"),
     "test/ClientAssertionCases.hs": (3, f"{_CASES}; the header and claims of an assertion the SDK signed"),
     "test/ClockCases.hs": (1, _CASES),
+    "test/DeriveViewsCases.hs": (1, _CASES),
     "test/FlowCases.hs": (1, _CASES),
     "test/FrameCases.hs": (1, _CASES),
     "test/GatewayCases.hs": (1, _CASES),

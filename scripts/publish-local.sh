@@ -7,7 +7,7 @@ source "$ROOT/scripts/run-container-quietly.sh"
 source "$ROOT/scripts/checkout-archive.sh"
 source "$ROOT/scripts/local-state.sh"
 RUNTIME="$(detect_container_runtime)"
-prune_checkout_dirs
+prune_checkout_dirs "$ROOT"
 
 mkdir -p "$LOCAL_PACKAGES/npm/packages" "$LOCAL_PACKAGES/python/packages" \
   "$LOCAL_PACKAGES/rust/packages" "$LOCAL_CACHES/uv-cache" \

@@ -11,7 +11,8 @@
 //! an application has signed in to (`session`); the sign-ins `xynolog login`
 //! keeps, each as a sign-in kept (`sign_in_store`); the media types a knowledge base
 //! admits (`media_types`); the readers of a resource's description, and of
-//! its bytes as text (`resources`); the knowledge bases a launcher
+//! its bytes as text (`resources`); the views of a knowledge graph's main
+//! resource (`knowledge_graph_views`); the knowledge bases a launcher
 //! manages (`discovery`), and its control API (`control`); the tables the
 //! services keep to (`service_tables`), each of their texts filled
 //! (`service_texts`), the Archivist's routes and waits
@@ -60,6 +61,7 @@ pub mod job_filter;
 pub mod job_storage;
 pub mod json_number;
 mod kept_for_first_reader;
+pub mod knowledge_graph_views;
 pub mod mcp_tools;
 pub mod media_types;
 pub mod namespaces;

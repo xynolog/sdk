@@ -9,7 +9,7 @@ source "$ROOT/scripts/generator-workspace.sh"
 source "$ROOT/scripts/checkout-archive.sh"
 source "$ROOT/scripts/checkout-build-dir.sh"
 
-prune_checkout_dirs
+prune_checkout_dirs "$ROOT"
 
 usage() {
   echo 'Usage: make-target.sh test-<language>|haskell-dependencies|test-tooling' >&2
