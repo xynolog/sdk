@@ -12,6 +12,7 @@ import CacheCases (cacheCases)
 import CacheDocumentCases (cacheDocumentCases)
 import ClientAssertionCases (clientAssertionCases)
 import ClockCases (cacheClockCases, clientClockCases, clockCensus, discoveryClockCases, httpClockCases, jobPollClockCases)
+import ClockEscapes (clockEscapesCensus)
 import Control.Monad (forM, forM_, unless)
 import Data.Aeson (FromJSON, ToJSON, Value (..), eitherDecodeStrict', parseJSON, toJSON)
 import Data.Aeson.Key qualified as Key
@@ -22,7 +23,7 @@ import Data.ByteString.Char8 qualified as Char8
 import Data.Either (isLeft)
 import Data.Foldable (toList)
 import Data.IORef (modifyIORef', newIORef, readIORef)
-import Data.List (isPrefixOf, isSuffixOf, sortOn)
+import Data.List (isPrefixOf, isSuffixOf, sortOn, stripPrefix)
 import Data.Map.Strict qualified as Map
 import Data.Set qualified as Set
 import Data.Text (Text)
@@ -256,6 +257,17 @@ sourcesUnder directory = do
           if nested then sourcesUnder path else pure [path | ".hs" `isSuffixOf` name]
       )
       names
+
+-- Every source of the library, in each directory the internal library's
+-- stanza of the package description names.
+librarySources :: FilePath -> IO [FilePath]
+librarySources root = do
+  let sdk = root </> "haskell/sdk"
+  description <- map Char8.unpack . Char8.lines <$> Bytes.readFile (sdk </> "xynolog.cabal")
+  let stanza = takeWhile (\line -> null line || " " `isPrefixOf` line) (drop 1 (dropWhile (/= "library internal") description))
+  case [T.splitOn "," (T.pack named) | line <- stanza, Just named <- [stripPrefix "hs-source-dirs:" (dropWhile (== ' ') line)]] of
+    [directories] -> concat <$> mapM (sourcesUnder . (sdk </>) . T.unpack . T.strip) directories
+    _ -> ioError (userError "the package description names the internal library's source directories other than once")
 
 -- Only a caller builds a default timing record; the library holds the
 -- records its caller passed. "Xynolog.Timing.Settings" publishes them to
@@ -625,6 +637,7 @@ main = do
 runCases :: FilePath -> IO ()
 runCases root = do
   defaultTimingCensus root
+  clockEscapesCensus =<< librarySources root
   busLogCases root
   identityCases root
   annotationCases root

@@ -31,10 +31,23 @@
   (glob_files ../lib/*.ml)
   (glob_files ../lib/*.mli)))
 
+(library
+ (name source_text)
+ (modules source_text)
+ (libraries str))
+
+(test
+ (name clock_census)
+ (modules clock_census)
+ (libraries alcotest str source_text)
+ (deps
+  (glob_files ../lib/*.ml)
+  (glob_files ../lib/*.mli)))
+
 (test
  (name json_census)
  (modules json_census)
- (libraries alcotest str)
+ (libraries alcotest str source_text)
  (deps
   (sandbox always)
   (source_tree ../lib)
