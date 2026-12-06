@@ -14,6 +14,17 @@ the coming release's, and gathers its changes as they land.
   annotations on it (`sibling_entity_types`), as a `GraphViews`. Protocol's
   `librarian/derive-views-cases.json` holds it.
 
+### Fixed
+
+- A trace with no `tracestate` leaves it unset. `telemetry.active()`, and the
+  trace a frame whose arrival a tracer recorded is delivered in, set it to
+  `None`, so what wrote the trace as it was given wrote `"tracestate": null`,
+  which `TraceCarrier.json` refuses. Protocol's `telemetry` case found it.
+- A held file is opened, and its size checked, before each sending's request
+  is made. A resend of a file found another size was sent as a second
+  `POST /resources` before it failed, and now fails with nothing sent.
+  Protocol's `upload-held-resized` case found it.
+
 ## 0.8.3
 
 ### Added
