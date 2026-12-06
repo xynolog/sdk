@@ -34,7 +34,7 @@ import Testing
       defer { try? FileManager.default.removeItem(at: root) }
       let store: any SignInKept =
         disk
-        ? SignInStore(path: root.appendingPathComponent("tokens.json")).entry("local:test")
+        ? SignInStore(path: root.appendingPathComponent(signInFileName)).entry("local:test")
         : MemorySignIn()
       let expired = try Set(required(row, "expired").array.map { try $0.text })
       let now = Date().timeIntervalSince1970
@@ -105,7 +105,7 @@ import Testing
 @Test func anEntryWhoseAccessTokenIsEmptyIsNoSignIn() async throws {
   let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
   defer { try? FileManager.default.removeItem(at: root) }
-  let store = SignInStore(path: root.appendingPathComponent("tokens.json"))
+  let store = SignInStore(path: root.appendingPathComponent(signInFileName))
   func stored(_ token: String) -> JSONValue {
     .object([
       "token": .string(token), "refreshToken": .string("refresh-1"), "obtainedAt": .string("x"),
@@ -123,7 +123,7 @@ import Testing
 @Test func diskStoreKeepsUnknownMembersAndOwnerOnlyModes() async throws {
   let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
   defer { try? FileManager.default.removeItem(at: root) }
-  let store = SignInStore(path: root.appendingPathComponent("tokens.json"))
+  let store = SignInStore(path: root.appendingPathComponent(signInFileName))
   try store.change { document in
     document["future"] = .array([.null, .bool(true)])
     return ((), true)
@@ -136,7 +136,7 @@ import Testing
       tokenEndpoint: "http://issuer/token"))
   #expect(try store.read()["future"] == .array([.null, .bool(true)]))
   for (path, mode) in [
-    (root, 0o700), (root.appendingPathComponent("tokens.json"), 0o600),
+    (root, 0o700), (root.appendingPathComponent(signInFileName), 0o600),
     (root.appendingPathComponent(signInLockName), 0o600),
   ] {
     let attributes = try FileManager.default.attributesOfItem(atPath: path.path)
@@ -154,7 +154,7 @@ import Testing
     defer { try? FileManager.default.removeItem(at: root) }
     try FileManager.default.createDirectory(
       at: root, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
-    let path = root.appendingPathComponent("tokens.json")
+    let path = root.appendingPathComponent(signInFileName)
     #expect(
       FileManager.default.createFile(
         atPath: path.path, contents: Data(read.utf8), attributes: [.posixPermissions: 0o600]))
@@ -171,7 +171,7 @@ import Testing
     }
     #expect(
       try Set(FileManager.default.contentsOfDirectory(atPath: root.path))
-        == ["tokens.json", signInLockName], "\(why)")
+        == [signInFileName, signInLockName], "\(why)")
   }
 }
 @Test func diskStoreRefusesAKeepOverEveryLayoutRowItCannotWrite() async throws {
@@ -188,7 +188,7 @@ import Testing
     defer { try? FileManager.default.removeItem(at: root) }
     try FileManager.default.createDirectory(
       at: root, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
-    let path = root.appendingPathComponent("tokens.json")
+    let path = root.appendingPathComponent(signInFileName)
     #expect(
       FileManager.default.createFile(
         atPath: path.path, contents: Data(read.utf8), attributes: [.posixPermissions: 0o600]))
@@ -197,7 +197,7 @@ import Testing
     #expect(try Data(contentsOf: path) == Data(read.utf8), "\(why)")
     #expect(
       try Set(FileManager.default.contentsOfDirectory(atPath: root.path))
-        == ["tokens.json", signInLockName], "\(why)")
+        == [signInFileName, signInLockName], "\(why)")
   }
 }
 #if os(Linux)
@@ -223,7 +223,7 @@ import Testing
     let locked = output.fileHandleForReading.readData(ofLength: 6)
     #expect(String(decoding: locked, as: UTF8.self) == "locked")
     let completed = Mutex(false)
-    let store = SignInStore(path: root.appendingPathComponent("tokens.json"))
+    let store = SignInStore(path: root.appendingPathComponent(signInFileName))
     let writing = Task.detached {
       try store.change { document in
         document["test"] = .bool(true)

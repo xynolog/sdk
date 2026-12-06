@@ -5260,6 +5260,7 @@ export const table: Table = {
           named: {
             go: 'SignInFile',
             haskell: 'signInFileName',
+            swift: 'signInFileName',
           },
         },
         {

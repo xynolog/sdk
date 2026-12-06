@@ -24,6 +24,9 @@ the coming release's, and gathers its changes as they land.
   Protocol's `librarian/derive-views-cases.json` runs in the unit suite.
 - `SignInStoreNames`: the type of Protocol's `sign-in-store/names.json`
   table, by the table's own schema, with a type for each of its entries.
+- `signInFileName`: the name of the launcher's store in `stateDir`, generated
+  from that table, as `signInLockName` is, so a caller gives
+  `SignInStore(path:)` the launcher's path without spelling its name.
 - `KnowledgeGraphViews`, `GraphConnection` and `GraphCiter`: the types of
   Protocol's component schemas of a knowledge graph's views (protocol#176),
   generated as every component's is.
@@ -37,9 +40,9 @@ the coming release's, and gathers its changes as they land.
   (`retryConnectionEstablishment`), so the gateway counted an agent's one try
   as two and `unreachableAgentSignIn` never settled: 5 runs in 2,000 under
   load, none in 4,000 now.
-- Protocol 4943128 (protocol#176 to protocol#179): Protocol is written as
-  OCaml values in `definitions/`, and the generator reads that model, not
-  Protocol's files. The schema texts, the MCP tools' schemas and the carried
+- Protocol 73edfc4 (protocol#176 to protocol#179, and protocol#181):
+  Protocol is written as OCaml values in `definitions/`, and the generator
+  reads that model, not Protocol's files. The schema texts, the MCP tools' schemas and the carried
   tables are the JSON Protocol's printer writes: the same values, with each
   object's members in the printer's order, and the descriptions as Protocol
   now words them. The names of the sign-in store's files and the byte a

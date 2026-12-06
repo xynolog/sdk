@@ -28,9 +28,9 @@ the coming release's, and gathers its changes as they land.
   store does, rather than its file's name with `.lock` for its extension. A
   store at a path not named `FILE_NAME` now takes the same lock as another
   SDK's store at that path.
-- Protocol 4943128 (protocol#176 to protocol#179): Protocol is written as
-  OCaml values in `definitions/`, and the generator reads that model, not
-  Protocol's files. The schema texts, the MCP tools' schemas and the carried
+- Protocol 73edfc4 (protocol#176 to protocol#179, and protocol#181):
+  Protocol is written as OCaml values in `definitions/`, and the generator
+  reads that model, not Protocol's files. The schema texts, the MCP tools' schemas and the carried
   tables are the JSON Protocol's printer writes: the same values, with each
   object's members in the printer's order, and the descriptions as Protocol
   now words them. The names of the sign-in store's files and the byte a

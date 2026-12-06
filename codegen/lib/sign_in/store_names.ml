@@ -118,10 +118,20 @@ let rust (names : Names.T.t) =
         ];
   }
 
-(* The Swift SDK's writer takes the store's path from its caller and keeps no
-   Windows lock, so it names only the lock. *)
+(* The Swift SDK's caller gives its store a path, and its writer keeps no
+   Windows lock, so it names the two files and no offset. *)
 let swift (names : Names.T.t) =
   let module S = Swift_syntax in
+  let name docs name value =
+    ( S.Blank,
+      {
+        S.doc = Text.wrapped ~lead:"/// " ~width:100 docs;
+        modifiers = [ "public" ];
+        body =
+          S.Property
+            { var = false; name; type_ = None; value = Some (S.String value) };
+      } )
+  in
   {
     Output.path = "swift/sdk/Sources/Xynolog/Generated/SignInStoreNames.swift";
     text =
@@ -131,19 +141,8 @@ let swift (names : Names.T.t) =
           imports = [ { S.module_ = "Foundation"; testable = false } ];
           decls =
             [
-              ( S.Blank,
-                {
-                  S.doc = Text.wrapped ~lead:"/// " ~width:100 names.lock.docs;
-                  modifiers = [ "public" ];
-                  body =
-                    S.Property
-                      {
-                        var = false;
-                        name = "signInLockName";
-                        type_ = None;
-                        value = Some (S.String names.lock.value);
-                      };
-                } );
+              name names.document.docs "signInFileName" names.document.value;
+              name names.lock.docs "signInLockName" names.lock.value;
             ];
         };
   }
