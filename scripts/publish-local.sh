@@ -53,11 +53,6 @@ tar -C /source -xf -
 mv /source/protocol /protocol
 '
 
-reads_bundles="$(bash "$ROOT/scripts/reads-protocol-bundles.sh" "${LANGUAGES[@]}")"
-if [[ "$reads_bundles" == true ]]; then
-  bash "$ROOT/scripts/bundle-protocol.sh"
-fi
-
 if has_language typescript; then
   echo 'Building TypeScript packages and packing npm artifacts in a Node container…'
   typescript_version="$(python3 "$ROOT/scripts/sdk_version.py" typescript)"
