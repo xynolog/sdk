@@ -17,25 +17,25 @@
  * free-form relationshipType. The graph is a projection of the event log (the system of record),
  * read here because it is the queryable projection at gather time.
  */
-import type { KnowledgeGraphNodesItem, KnowledgeGraph } from './types';
+import { resourceId } from './identifiers';
+import type {
+  GraphCiter,
+  GraphConnection,
+  KnowledgeGraph,
+  KnowledgeGraphNodesItem,
+  KnowledgeGraphViews,
+} from './types';
 
-export interface GraphViews {
-  connections: {
-    resourceId: string;
-    resourceName: string;
-    entityTypes: string[];
-    bidirectional: boolean;
-  }[];
-  citedBy: { resourceId: string; resourceName: string }[];
-  citedByCount: number;
-  siblingEntityTypes: string[];
-}
-
+/**
+ * The views of `mainResourceId`, read for `focalAnnotationId` where there is
+ * one. Throws a `TypeError` on a citer or a connection's target that is no
+ * `ResourceId`.
+ */
 export function deriveViews(
   graph: KnowledgeGraph,
   mainResourceId: string,
   focalAnnotationId?: string,
-): GraphViews {
+): KnowledgeGraphViews {
   // An edge names its ends as text, of either kind of node: the nodes are
   // looked up by that text.
   const nodeById = new Map<string, KnowledgeGraphNodesItem>(
@@ -50,8 +50,8 @@ export function deriveViews(
       annotationOf.set(edge.source, edge.target);
   }
 
-  const connections: GraphViews['connections'] = [];
-  const citedBy: GraphViews['citedBy'] = [];
+  const connections: GraphConnection[] = [];
+  const citedBy: GraphCiter[] = [];
   const citingSeen = new Set<string>();
   for (const edge of graph.edges) {
     const citingResource =
@@ -63,13 +63,13 @@ export function deriveViews(
       citingSeen.add(citingResource);
       const node = nodeById.get(citingResource);
       citedBy.push({
-        resourceId: citingResource,
+        resourceId: resourceId(citingResource),
         resourceName: node?.label ?? citingResource,
       });
     } else if (edge.source === mainResourceId) {
       const node = nodeById.get(edge.target);
       connections.push({
-        resourceId: edge.target,
+        resourceId: resourceId(edge.target),
         resourceName: node?.label ?? edge.target,
         entityTypes: node?.entityTypes ?? [],
         bidirectional: edge.bidirectional ?? false,

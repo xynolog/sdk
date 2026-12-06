@@ -1199,7 +1199,7 @@ resource is cloned by, `password`, `apiKey` and the rest of the
 | `xynolog.namespaces` | The methods of each namespace; and in `xynolog.namespaces.follow`, `Delegation[C]`, what a delegated job returns |
 | `xynolog.running`, `xynolog.cached` | `Running[T]` and `Cached[T]`: what long-running operations and queries return |
 | `xynolog.annotations` | The readers of an annotation: the resource it is on and the one it links to, the text it quotes, its entity types, its tag, and what kind it is, whatever shape its target, its selector and its body take. And the builders of one: `reconcile`, `annotation_of_span` and `annotation_of_resource`, with `QuotedText`, `TextSpan`, `ReconciledSpan` and `SpanRefusedError` |
-| `xynolog.knowledge_graph_views` | The views of a knowledge graph's main resource (`derive_views`): what it is connected to, what cites it and the entity types the other annotations on it carry, as `GraphViews`, with `GraphConnection` and `GraphCiter` |
+| `xynolog.knowledge_graph_views` | The views of a knowledge graph's main resource (`derive_views`): what it is connected to, what cites it and the entity types the other annotations on it carry, as the generated `KnowledgeGraphViews`, with `GraphConnection` and `GraphCiter` |
 | `xynolog.claims`, `xynolog.job_filter` | `Claims`, what `job.claim` returns, with the jobs a worker holds, the channels its stream names and the retry rule; and whether a job matches a filter |
 | `xynolog.cache`, `xynolog.refresh`, `xynolog.resume` | The cache queries answer from, which queries each event asks again, and where a stream resumes after a restart |
 | `xynolog.storage` | Where a client keeps what must outlive it: `SessionStorage`, and `MemoryStorage` |
