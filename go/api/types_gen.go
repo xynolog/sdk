@@ -16835,8 +16835,9 @@ func (e SvgSelectorType) Valid() bool {
 	return false
 }
 
-// System What a state home differs by (sign-in-store/README.md): macOS,
-// Windows, and every other system.
+// System What a state home differs by
+// (definitions/schemas/sign_in_store/README.md): macOS, Windows, and every
+// other system.
 type System string
 
 // The values of System.

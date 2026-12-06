@@ -6,7 +6,7 @@ open Fixture
 
 (* The module for [schemas] beside a kind of id, K. *)
 let written schemas =
-  let schemas = ("K", {|{"type": "string"}|}) :: schemas in
+  let schemas = ("K", Author.schema ~type_:[ String ] ()) :: schemas in
   Python_types.module_
     (Typing.make (definitions schemas) ~roots:(List.map fst schemas)
        ~identifiers:[ "K" ] ~value_docs:[])
@@ -33,8 +33,11 @@ let cases =
           written
             [
               ( "Where",
-                {|{"type": "object", "propertyNames": {"$ref": "./K.json"}, "additionalProperties": {"type": "integer"}}|}
-              );
+                Author.schema ~type_:[ Object ]
+                  ~additional_properties:(Author.schema ~type_:[ Integer ] ())
+                  ~property_names:
+                    (Author.schema ~ref_:(Fixture.r "./K.json") ())
+                  () );
             ]
         in
         has code {|Where = NewType("Where", dict[K, int])|});
@@ -42,7 +45,13 @@ let cases =
       (fun () ->
         let code =
           one
-            {|{"type": "object", "required": ["a"], "properties": {"a": {"type": "string"}, "b": {"type": "integer"}}}|}
+            (Author.schema ~type_:[ Object ]
+               ~properties:
+                 [
+                   ("a", Author.schema ~type_:[ String ] ());
+                   ("b", Author.schema ~type_:[ Integer ] ());
+                 ]
+               ~required:[ "a" ] ())
         in
         has code
           "class S(WireModel, frozen=True):\n\
@@ -53,10 +62,16 @@ let cases =
         let code =
           written
             [
-              ("T", {|{"type": "object", "properties": {}}|});
+              ("T", Author.schema ~type_:[ Object ] ~properties:[] ());
               ( "S",
-                {|{"type": "object", "required": ["t"], "properties": {"t": {"$ref": "./T.json", "description": "The t."}}}|}
-              );
+                Author.schema ~type_:[ Object ]
+                  ~properties:
+                    [
+                      ( "t",
+                        Author.schema ~ref_:(Fixture.r "./T.json")
+                          ~description:"The t." () );
+                    ]
+                  ~required:[ "t" ] () );
             ]
         in
         has code {|t: Annotated[T, Field(description="The t.")]|});
@@ -64,15 +79,29 @@ let cases =
       (refused "has enum beside it" (fun () ->
            written
              [
-               ("T", {|{"type": "string"}|});
+               ("T", Author.schema ~type_:[ String ] ());
                ( "S",
-                 {|{"type": "object", "properties": {"t": {"$ref": "./T.json", "enum": ["x"]}}}|}
-               );
+                 Author.schema ~type_:[ Object ]
+                   ~properties:
+                     [
+                       ( "t",
+                         Author.schema ~ref_:(Fixture.r "./T.json")
+                           ~enum:[ String_literal "x" ] () );
+                     ]
+                   () );
              ]));
     case "a member no Python name spells is held under its alias" (fun () ->
         let code =
           one
-            {|{"type": "object", "required": ["entityTypes", "yield", "schema"], "properties": {"entityTypes": {"type": "string"}, "yield": {"type": "string"}, "schema": {"type": "string"}}}|}
+            (Author.schema ~type_:[ Object ]
+               ~properties:
+                 [
+                   ("entityTypes", Author.schema ~type_:[ String ] ());
+                   ("yield", Author.schema ~type_:[ String ] ());
+                   ("schema", Author.schema ~type_:[ String ] ());
+                 ]
+               ~required:[ "entityTypes"; "yield"; "schema" ]
+               ())
         in
         has code {|entity_types: Annotated[str, Field(alias="entityTypes")]|};
         has code {|yield_: Annotated[str, Field(alias="yield")]|};
@@ -81,43 +110,73 @@ let cases =
       (fun () ->
         has
           (one
-             {|{"type": "object", "properties": {"a": {"type": "string"}}, "additionalProperties": false}|})
+             (Author.schema ~type_:[ Object ]
+                ~properties:[ ("a", Author.schema ~type_:[ String ] ()) ]
+                ~additional_properties:(Boolean_schema false) ()))
           {|class S(WireModel, frozen=True, extra="forbid"):|};
         has
           (one
-             {|{"type": "object", "properties": {"a": {"type": "string"}}, "additionalProperties": true}|})
+             (Author.schema ~type_:[ Object ]
+                ~properties:[ ("a", Author.schema ~type_:[ String ] ()) ]
+                ~additional_properties:(Boolean_schema true) ()))
           {|class S(WireModel, frozen=True, extra="allow"):|});
     case "an object that holds nothing is a model of no members" (fun () ->
         has
-          (one {|{"type": "object", "maxProperties": 0}|})
+          (one (Author.schema ~type_:[ Object ] ~max_properties:0 ()))
           "class S(WireModel, frozen=True, extra=\"forbid\"):\n    pass\n");
     case "an object of a schema's members is a dict of it" (fun () ->
         has
           (one
-             {|{"type": "object", "additionalProperties": {"type": "integer"}}|})
+             (Author.schema ~type_:[ Object ]
+                ~additional_properties:(Author.schema ~type_:[ Integer ] ())
+                ()))
           {|S = NewType("S", dict[str, int])|});
     case "a nullable member admits None, and is not optional for it" (fun () ->
         has
           (one
-             {|{"type": "object", "required": ["a"], "properties": {"a": {"type": ["string", "null"]}}}|})
+             (Author.schema ~type_:[ Object ]
+                ~properties:[ ("a", Author.schema ~type_:[ String; Null ] ()) ]
+                ~required:[ "a" ] ()))
           "    a: str | None\n");
     case "a string enum is the union of its literals" (fun () ->
         has
-          (one {|{"type": "string", "enum": ["x", "y"]}|})
+          (one
+             (Author.schema ~type_:[ String ]
+                ~enum:[ String_literal "x"; String_literal "y" ]
+                ()))
           {|type S = Literal["x", "y"]|});
     case "a discriminated union names its discriminator" (fun () ->
         let code =
           written
             [
               ( "U",
-                {|{"oneOf": [{"$ref": "A.json"}, {"$ref": "B.json"}], "discriminator": {"propertyName": "kind"}}|}
-              );
+                Author.schema
+                  ~one_of:
+                    [
+                      Author.schema ~ref_:(Fixture.r "A.json") ();
+                      Author.schema ~ref_:(Fixture.r "B.json") ();
+                    ]
+                  ~discriminator:
+                    { Schema.property_name = "kind"; mapping = None }
+                  () );
               ( "A",
-                {|{"type": "object", "required": ["kind"], "properties": {"kind": {"type": "string", "enum": ["a"]}}}|}
-              );
+                Author.schema ~type_:[ Object ]
+                  ~properties:
+                    [
+                      ( "kind",
+                        Author.schema ~type_:[ String ]
+                          ~enum:[ String_literal "a" ] () );
+                    ]
+                  ~required:[ "kind" ] () );
               ( "B",
-                {|{"type": "object", "required": ["kind"], "properties": {"kind": {"type": "string", "enum": ["b"]}}}|}
-              );
+                Author.schema ~type_:[ Object ]
+                  ~properties:
+                    [
+                      ( "kind",
+                        Author.schema ~type_:[ String ]
+                          ~enum:[ String_literal "b" ] () );
+                    ]
+                  ~required:[ "kind" ] () );
             ]
         in
         has code {|type U = Annotated[A | B, Field(discriminator="kind")]|};
@@ -128,9 +187,41 @@ let cases =
           written
             [
               ( "U",
-                {|{"oneOf": [{"type": "object", "required": ["kind"], "properties": {"kind": {"allOf": [{"$ref": "K2.json"}], "enum": ["a"]}}}, {"type": "object", "required": ["kind"], "properties": {"kind": {"allOf": [{"$ref": "K2.json"}], "enum": ["b"]}}}], "discriminator": {"propertyName": "kind"}}|}
-              );
-              ("K2", {|{"type": "string", "enum": ["a", "b"]}|});
+                Author.schema
+                  ~one_of:
+                    [
+                      Author.schema ~type_:[ Object ]
+                        ~properties:
+                          [
+                            ( "kind",
+                              Author.schema ~enum:[ String_literal "a" ]
+                                ~all_of:
+                                  [
+                                    Author.schema ~ref_:(Fixture.r "K2.json") ();
+                                  ]
+                                () );
+                          ]
+                        ~required:[ "kind" ] ();
+                      Author.schema ~type_:[ Object ]
+                        ~properties:
+                          [
+                            ( "kind",
+                              Author.schema ~enum:[ String_literal "b" ]
+                                ~all_of:
+                                  [
+                                    Author.schema ~ref_:(Fixture.r "K2.json") ();
+                                  ]
+                                () );
+                          ]
+                        ~required:[ "kind" ] ();
+                    ]
+                  ~discriminator:
+                    { Schema.property_name = "kind"; mapping = None }
+                  () );
+              ( "K2",
+                Author.schema ~type_:[ String ]
+                  ~enum:[ String_literal "a"; String_literal "b" ]
+                  () );
             ]
         in
         has code {|    kind: Literal["a"]|};
@@ -142,11 +233,20 @@ let cases =
           written
             [
               ( "S",
-                {|{"allOf": [{"$ref": "A.json"}, {"type": "object", "properties": {"b": {"type": "string"}}}]}|}
-              );
+                Author.schema
+                  ~all_of:
+                    [
+                      Author.schema ~ref_:(Fixture.r "A.json") ();
+                      Author.schema ~type_:[ Object ]
+                        ~properties:
+                          [ ("b", Author.schema ~type_:[ String ] ()) ]
+                        ();
+                    ]
+                  () );
               ( "A",
-                {|{"type": "object", "properties": {"a": {"type": "string"}}}|}
-              );
+                Author.schema ~type_:[ Object ]
+                  ~properties:[ ("a", Author.schema ~type_:[ String ] ()) ]
+                  () );
             ]
         in
         has code "class S(A, frozen=True):\n    b: str | None = None\n");
@@ -156,11 +256,25 @@ let cases =
           written
             [
               ( "S",
-                {|{"allOf": [{"$ref": "A.json"}, {"type": "object", "required": ["code"], "properties": {"code": {"type": "string", "enum": ["x", "y"]}}}]}|}
-              );
+                Author.schema
+                  ~all_of:
+                    [
+                      Author.schema ~ref_:(Fixture.r "A.json") ();
+                      Author.schema ~type_:[ Object ]
+                        ~properties:
+                          [
+                            ( "code",
+                              Author.schema ~type_:[ String ]
+                                ~enum:[ String_literal "x"; String_literal "y" ]
+                                () );
+                          ]
+                        ~required:[ "code" ] ();
+                    ]
+                  () );
               ( "A",
-                {|{"type": "object", "properties": {"code": {"type": "string"}}}|}
-              );
+                Author.schema ~type_:[ Object ]
+                  ~properties:[ ("code", Author.schema ~type_:[ String ] ()) ]
+                  () );
             ]
         in
         has code {|    code: SCode|};
@@ -172,9 +286,22 @@ let cases =
           written
             [
               ( "S",
-                {|{"type": "object", "required": ["a"], "properties": {"a": {"anyOf": [{"$ref": "A.json"}, {"type": "null"}]}}}|}
+                Author.schema ~type_:[ Object ]
+                  ~properties:
+                    [
+                      ( "a",
+                        Author.schema
+                          ~any_of:
+                            [
+                              Author.schema ~ref_:(Fixture.r "A.json") ();
+                              Author.schema ~type_:[ Null ] ();
+                            ]
+                          () );
+                    ]
+                  ~required:[ "a" ] () );
+              ( "A",
+                Author.schema ~description:"What an A is." ~type_:[ String ] ()
               );
-              ("A", {|{"type": "string", "description": "What an A is."}|});
             ]
         in
         has code "    a: A | None\n";
@@ -190,12 +317,24 @@ What an A is.
           written
             [
               ( "S",
-                {|{"allOf": [{"$ref": "A.json"}, {"type": "object", "properties": {"b": {"$ref": "B.json"}}}]}|}
-              );
+                Author.schema
+                  ~all_of:
+                    [
+                      Author.schema ~ref_:(Fixture.r "A.json") ();
+                      Author.schema ~type_:[ Object ]
+                        ~properties:
+                          [ ("b", Author.schema ~ref_:(Fixture.r "B.json") ()) ]
+                        ();
+                    ]
+                  () );
               ( "A",
-                {|{"type": "object", "properties": {"a": {"type": "string"}}}|}
-              );
-              ("B", {|{"type": "string", "enum": ["x", "y"]}|});
+                Author.schema ~type_:[ Object ]
+                  ~properties:[ ("a", Author.schema ~type_:[ String ] ()) ]
+                  () );
+              ( "B",
+                Author.schema ~type_:[ String ]
+                  ~enum:[ String_literal "x"; String_literal "y" ]
+                  () );
             ]
         in
         before code "class A(" "class S(";
@@ -203,7 +342,10 @@ What an A is.
     case "a kind of id is xynolog.identifiers', not declared here" (fun () ->
         let code =
           one
-            {|{"type": "object", "required": ["k"], "properties": {"k": {"$ref": "K.json"}}}|}
+            (Author.schema ~type_:[ Object ]
+               ~properties:
+                 [ ("k", Author.schema ~ref_:(Fixture.r "K.json") ()) ]
+               ~required:[ "k" ] ())
         in
         has code "from xynolog.identifiers import K\n";
         has code "    k: K\n";
@@ -216,11 +358,12 @@ What an A is.
           written
             [
               ( "Bytes",
-                {|{"type": "string", "format": "binary", "x-xynolog-source": true}|}
-              );
+                Author.schema ~type_:[ String ] ~format:Binary ~source:() () );
               ( "S",
-                {|{"type": "object", "required": ["b"], "properties": {"b": {"$ref": "./Bytes.json"}}}|}
-              );
+                Author.schema ~type_:[ Object ]
+                  ~properties:
+                    [ ("b", Author.schema ~ref_:(Fixture.r "./Bytes.json") ()) ]
+                  ~required:[ "b" ] () );
             ]
         in
         has code "from collections.abc import AsyncGenerator, Callable\n";
@@ -236,11 +379,13 @@ What an A is.
           written
             [
               ( "Bytes",
-                {|{"type": "string", "format": "binary", "x-xynolog-source": true, "x-xynolog-held": true, "description": "Some bytes."}|}
-              );
+                Author.schema ~description:"Some bytes." ~type_:[ String ]
+                  ~format:Binary ~source:() ~held:() () );
               ( "S",
-                {|{"type": "object", "required": ["b"], "properties": {"b": {"$ref": "./Bytes.json"}}}|}
-              );
+                Author.schema ~type_:[ Object ]
+                  ~properties:
+                    [ ("b", Author.schema ~ref_:(Fixture.r "./Bytes.json") ()) ]
+                  ~required:[ "b" ] () );
             ]
         in
         has code "from os import PathLike\n";
@@ -257,21 +402,34 @@ What an A is.
            written
              [
                ( "Bytes",
-                 {|{"type": "string", "format": "binary", "x-xynolog-source": true, "x-xynolog-held": true}|}
-               );
-               ("ProducedBytes", {|{"type": "string"}|});
+                 Author.schema ~type_:[ String ] ~format:Binary ~source:()
+                   ~held:() () );
+               ("ProducedBytes", Author.schema ~type_:[ String ] ());
              ]));
     case "a source of bytes written in place is refused" (fun () ->
         refused "a source of bytes in place"
           (fun () ->
             one
-              {|{"type": "object", "properties": {"b": {"type": "string", "format": "binary", "x-xynolog-source": true}}}|})
+              (Author.schema ~type_:[ Object ]
+                 ~properties:
+                   [
+                     ( "b",
+                       Author.schema ~type_:[ String ] ~format:Binary ~source:()
+                         () );
+                   ]
+                 ()))
           ());
     case "two members of one Python name are refused" (fun () ->
         refused "would both be the Python field a_b"
           (fun () ->
             one
-              {|{"type": "object", "properties": {"aB": {"type": "string"}, "a_b": {"type": "string"}}}|})
+              (Author.schema ~type_:[ Object ]
+                 ~properties:
+                   [
+                     ("aB", Author.schema ~type_:[ String ] ());
+                     ("a_b", Author.schema ~type_:[ String ] ());
+                   ]
+                 ()))
           ());
   ]
 

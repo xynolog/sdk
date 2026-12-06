@@ -160,7 +160,8 @@ let tables =
     ("Discovery", "discovery/DiscoveryDocument.json");
   ]
 
-let protocol_tables ~root (spec : Spec.t) =
+let protocol_tables ~root (protocol : Protocol.t) =
+  let spec = protocol.spec in
   let* contract = Sign_in.Contract.read ~root in
   let rooted path =
     List.mem path spec.table_files
@@ -188,25 +189,21 @@ let protocol_tables ~root (spec : Spec.t) =
             };
           ]
   in
-  let text path =
-    In_channel.with_open_bin
-      (Filename.concat root (specs ^ path))
-      In_channel.input_all
-  in
   Ok
     (file ~namespace:"Xynolog.Protocol"
        ~from_:
          ("protocol/specs/src: "
          ^ String.concat ", " (typed_tables @ List.map snd tables)
-         ^ " and " ^ Sign_in.Contract.file)
+         ^ " and protocol/" ^ Sign_in.Contract.file)
        (generated ^ "ProtocolTables.g.cs")
        [
          static_class "ProtocolTables"
            (List.map
-              (Services.table ~modifiers:[ Internal; Static ] ~root)
+              (Services.table ~modifiers:[ Internal; Static ] protocol)
               typed_tables
            @ List.map
-               (fun (name, path) -> constant "string" name (Str (text path)))
+               (fun (name, path) ->
+                 constant "string" name (Str (Protocol.text protocol path)))
                tables
            @ [
                constant "uint" "WindowsOffsetHigh"
@@ -218,14 +215,14 @@ let protocol_tables ~root (spec : Spec.t) =
 
 (* The clients' tables ([Roots.client_tables]), each read as its schema's
    type and named as that type is, public in [Xynolog.ClientTables]. *)
-let client_tables ~root =
+let client_tables protocol =
   file ~namespace:"Xynolog"
     ~from_:("protocol/specs/src: " ^ String.concat ", " Roots.client_tables)
     (generated ^ "ClientTables.g.cs")
     [
       static_class ~modifiers:[ Public; Static ] "ClientTables"
         (List.map
-           (Services.table ~modifiers:[ Public; Static ] ~root)
+           (Services.table ~modifiers:[ Public; Static ] protocol)
            Roots.client_tables);
     ]
 
@@ -697,18 +694,14 @@ let timing_records (entries : Timing.Table.t) =
 let models (spec : Spec.t) =
   let* kinds = Identifiers.Table.derive spec in
   let* roots = roots spec in
-  let* made =
-    Spec.all
-      (Bus.Csharp.payloads spec.tables.bus_registry
-      |> List.map (Result.map_error (fun e -> [ e ])))
-  in
+  let made = Bus.Csharp.made spec.tables.bus_registry in
   let* models =
     Result.map_error refused
       (let bundle = Definitions.bundle spec in
        let sign_in = Definitions.sign_in spec in
        let made =
          List.map
-           (fun (name, _, schema) ->
+           (fun (name, schema) ->
              (name, Normalize.several_types_throughout schema))
            made
        in
@@ -765,7 +758,8 @@ let properties (spec : Spec.t) name =
       | Some properties -> properties
       | None -> Definitions.refuse "%s: the C# SDK models no record of it" name)
 
-let files ~root (spec : Spec.t) =
+let files ~root (protocol : Protocol.t) =
+  let spec = protocol.spec in
   let* models = models spec in
   let* derivation = Required.derive spec in
   let* () =
@@ -780,8 +774,8 @@ let files ~root (spec : Spec.t) =
   let* failures = failure_codes codes models in
   let* error_codes = error_codes codes models in
   let* timing = Timing.Table.derive spec.tables.client_timing in
-  let* tables = protocol_tables ~root spec in
-  let* services = Services.file ~root spec in
+  let* tables = protocol_tables ~root protocol in
+  let* services = Services.file protocol in
   let* control = Control.file models spec in
   Ok
     (List.map model_file models.models
@@ -791,7 +785,7 @@ let files ~root (spec : Spec.t) =
         timings timing;
         timing_records timing;
         tables;
-        client_tables ~root;
+        client_tables protocol;
         services;
         control;
       ])

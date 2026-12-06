@@ -14,7 +14,7 @@ module Swift = Swift
 module Ocaml = Ocaml
 module Rows = Rows
 
-let files ~root spec =
+let files ~root:_ protocol =
   Result.map
     (fun texts ->
       [
@@ -33,4 +33,4 @@ let files ~root spec =
         Ocaml.file texts;
         Ocaml.rows_file texts;
       ])
-    (Model.all ~root spec)
+    (Model.all protocol)

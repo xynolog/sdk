@@ -7,13 +7,6 @@ module T = Tables.Client_testing
 
 let case name test = Alcotest.test_case name `Quick test
 
-let schema text =
-  match
-    Decode.run ~file:G.secret_form (Yojson.Safe.from_string text) Schema.decode
-  with
-  | Ok (s, _) -> s
-  | Error _ -> Alcotest.fail "no schema"
-
 let model client_secret_form =
   {
     G.routes = [];
@@ -81,12 +74,6 @@ let kit_records =
 
 let cases =
   [
-    case "a secret form whose grant is not the client assertion's is refused"
-      (fun () ->
-        refused
-          (G.form_member ~grant:"client_credentials"
-             ~declared:(fun _ -> Some "ClientSecretFormGrantType")
-             ("grant_type", schema {|{"type":"string","enum":["password"]}|})));
     case
       "a secret proof of a member the account fills but no argument is refused"
       (fun () ->

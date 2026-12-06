@@ -116,9 +116,6 @@ let schemas =
     Coverage_sdk.all
   |> List.sort_uniq compare
 
-let refusal message =
-  { Decode.file = "protocol/specs/src"; pointer = ""; message }
-
 (* Each file of the module [name], of [file], with its SDK's writers. *)
 let homes file name =
   List.concat_map
@@ -152,11 +149,19 @@ let paths ({ tables; harness = _ } : M.t) =
     @ List.concat_map (fun file -> homes file (schema_module file)) schemas)
   @ List.map snd (corpus_homes ())
 
-let files ~root (_ : Spec.t) =
-  let specs = Filename.concat root "protocol/specs/src" in
-  match M.derive specs with
-  | Error refusals -> Error (List.map refusal refusals)
-  | Ok { tables; harness = _ } -> (
+(* The corpus's [cases] in Places.corpus's order of its layers, each
+   layer's by its file. *)
+let in_order (cases : Corpus.case list) =
+  List.concat_map
+    (fun layer ->
+      List.sort
+        (fun a b -> String.compare (Corpus.file a) (Corpus.file b))
+        (List.filter (fun (c : Corpus.case) -> c.layer = layer) cases))
+    Places.corpus
+
+let files ~root:_ (protocol : Protocol.t) =
+  match protocol.models with
+  | { tables; harness = _ } -> (
       let table (model : M.model) =
         match homes model.path model.model_name with
         | [] -> Ok []
@@ -164,44 +169,24 @@ let files ~root (_ : Spec.t) =
             Result.map
               (fun rows ->
                 List.map (fun (l, path) -> l.table ~path model rows) homes)
-              (Result.bind
-                 (Decode.parse_file ~root:specs model.path)
-                 (Walk.table model))
+              (Walk.table model (Protocol.json protocol model.path))
       and schema file =
         match homes file (schema_module file) with
         | [] -> Ok []
         | homes ->
-            Result.map
-              (fun json ->
-                List.map (fun (l, path) -> l.schema ~path file json) homes)
-              (Decode.parse_file ~root:specs file)
+            let json = Protocol.json protocol file in
+            Ok (List.map (fun (l, path) -> l.schema ~path file json) homes)
       in
       let corpus =
-        match corpus_homes () with
-        | [] -> Ok []
-        | homes ->
-            let protocol = Filename.concat root "protocol" in
-            let loaded, refused =
-              List.partition_map
-                (fun directory ->
-                  match Corpus.load ~root:protocol directory with
-                  | Ok cases -> Left cases
-                  | Error e -> Right e)
-                Places.corpus
-            in
-            if refused = [] then
-              Ok
-                (List.map
-                   (fun (write, path) -> write ~path (List.concat loaded))
-                   homes)
-            else Error (List.concat refused)
+        List.map
+          (fun (write, path) -> write ~path (in_order protocol.cases))
+          (corpus_homes ())
       in
       let written, refused =
         List.partition_map
           (function Ok files -> Left files | Error e -> Right e)
           (List.map table tables @ List.map schema schemas)
       in
-      match (corpus, refused) with
-      | Ok corpus, [] -> Ok (List.concat written @ corpus)
-      | Ok _, refused -> Error refused
-      | Error unread, refused -> Error (refused @ unread))
+      match refused with
+      | [] -> Ok (List.concat written @ corpus)
+      | refused -> Error refused)

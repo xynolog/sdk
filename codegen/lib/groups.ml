@@ -1,13 +1,14 @@
 (* Every generation group, by the repository whose files it writes (its
    target) and the name that repository's make generate and make
-   check-generated run it under. A group writes its files from the model,
-   and refuses a spec that breaks a rule its files rely on. [root] is the
-   target's checkout, whose protocol/specs/src the model reads, for a group
-   that reads or holds its files to what is there. *)
+   check-generated run it under. A group writes its files from Protocol's
+   model ([Protocol]), and refuses a spec that breaks a rule its files rely
+   on. [root] is the target's checkout, for a group that reads or holds its
+   files to what is there. *)
 
 type group = {
   name : string;
-  files : root:string -> Spec.t -> (Output.file list, Decode.error list) result;
+  files :
+    root:string -> Protocol.t -> (Output.file list, Decode.error list) result;
 }
 
 (* The groups that write the sdk's code, which the contracts group counts. *)

@@ -8,8 +8,8 @@
 
 let directory = "packages/rust/core/src/generated/"
 
-let files ~root (spec : Spec.t) =
-  match Schema_texts.Model.documents ~root ~ids:spec.ids with
+let files ~root:_ (protocol : Protocol.t) =
+  match Schema_texts.Model.documents protocol with
   | gateway, archivist, schemas ->
       Ok
         [

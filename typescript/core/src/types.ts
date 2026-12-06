@@ -6351,8 +6351,9 @@ export interface components {
       value: string;
     };
     /**
-     * What a state home differs by (sign-in-store/README.md): macOS, Windows,
-     * and every other system.
+     * What a state home differs by
+     * (definitions/schemas/sign_in_store/README.md): macOS, Windows, and every
+     * other system.
      */
     System: 'macos' | 'windows' | 'other';
     /**
@@ -11455,8 +11456,8 @@ export type SupportedMediaType = components['schemas']['SupportedMediaType'];
 export type SvgSelector = components['schemas']['SvgSelector'];
 
 /**
- * What a state home differs by (sign-in-store/README.md): macOS, Windows, and
- * every other system.
+ * What a state home differs by (definitions/schemas/sign_in_store/README.md):
+ * macOS, Windows, and every other system.
  */
 export type System = components['schemas']['System'];
 

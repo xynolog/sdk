@@ -153,7 +153,7 @@ let derive ~root =
       final_lowercase;
     }
 
-let files ~root (_ : Spec.t) =
+let files ~root (_ : Protocol.t) =
   Result.bind (derive ~root) (fun t ->
       Result.map
         (fun kotlin ->

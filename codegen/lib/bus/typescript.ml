@@ -79,7 +79,7 @@ let payload_type (c : R.channels_item) : T.type_ =
       T_object (Inline, [ T.member (Ident "response") (T.schema schema) ])
   | Stored_event { event; enriched; _ } ->
       T_generic
-        ( (if enriched = Some true then "EnrichedEvent" else "StoredEvent"),
+        ( (if Option.is_some enriched then "EnrichedEvent" else "StoredEvent"),
           [ T_generic ("EventOfType", [ str event ]) ] )
   | Void _ -> T_name "void"
   | Empty _ -> T_generic ("Record", [ T_name "string"; T_name "never" ])
@@ -94,7 +94,7 @@ let payload_schema (c : R.channels_item) =
   | Envelope { schema; _ } -> one "response" schema
   | Stored_event { enriched; _ } ->
       one "payload"
-        (Registry.stored_event_component ~enriched:(enriched = Some true))
+        (Registry.stored_event_component ~enriched:(Option.is_some enriched))
   | Void _ | Empty _ -> T.Object { layout = Inline; entries = [] }
 
 let protocol (bus : Registry.t) =
@@ -187,7 +187,7 @@ let protocol (bus : Registry.t) =
             (List.filter_map
                (fun (c : R.channels_item) ->
                  match c with
-                 | Stored_event { enriched = Some true; _ } ->
+                 | Stored_event { enriched = Some (); _ } ->
                      Some (Registry.name c)
                  | _ -> None)
                reg.channels);
@@ -296,7 +296,7 @@ let stored (reg : R.t) =
     (fun (c : R.channels_item) ->
       match c with
       | Stored_event { event; payload; system; _ } ->
-          Some { event; payload; system = system = Some true }
+          Some { event; payload; system = Option.is_some system }
       | _ -> None)
     reg.channels
 

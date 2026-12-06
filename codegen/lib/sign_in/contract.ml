@@ -1,9 +1,11 @@
-(* What the sign-in store's contract (sign-in-store/README.md) names in its
+(* What the sign-in store's contract ([file]) names in its
    prose: the document's name in the state home, its lock's, and the high
    word of the offset of the byte a Windows writer locks. The C# SDK's
    generator reads the same three. Each must be named one way only. *)
 
-let file = "sign-in-store/README.md"
+(* Its path from Protocol's root: Protocol's prose, not a file the printer
+   writes, so the one file of Protocol's a group reads. *)
+let file = "definitions/schemas/sign_in_store/README.md"
 
 (* [offset_high] is in hexadecimal digits. *)
 type t = { document : string; lock : string; offset_high : string }
@@ -33,7 +35,7 @@ let starts_at ~prefix text i =
 let read ~root =
   let text =
     In_channel.with_open_bin
-      (Filename.concat root ("protocol/specs/src/" ^ file))
+      (Filename.concat root ("protocol/" ^ file))
       In_channel.input_all
   in
   let refusals = ref [] in

@@ -505,7 +505,7 @@ let haskell (o : Owner_only.t) (names : Contract.t) =
           };
         ]
 
-let files ~root (spec : Spec.t) =
+let files ~root ({ spec; _ } : Protocol.t) =
   let entry =
     match Definitions.sign_in spec with
     | schema -> Flat.read ~file:Roots.sign_in_entry schema

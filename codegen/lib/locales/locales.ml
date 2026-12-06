@@ -104,5 +104,5 @@ let typescript (t : T.t) =
         };
   }
 
-let files ~root:_ (spec : Spec.t) =
+let files ~root:_ ({ spec; _ } : Protocol.t) =
   Result.map (fun t -> [ typescript t ]) (derive spec.tables.locales_registry)

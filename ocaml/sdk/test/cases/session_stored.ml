@@ -285,7 +285,6 @@ let table : t =
        `Assoc
          [
            ("title", `String "PendingAuthorization");
-           ("type", `String "object");
            ( "description",
              `String
                "What a sign-in by a page redirect remembers across the trip to \
@@ -293,36 +292,37 @@ let table : t =
                 response must match, where the person was connecting, what \
                 they believed they were connecting to, and the issuer's \
                 endpoints, so its completion asks nothing twice." );
+           ("type", `String "object");
            ( "properties",
              `Assoc
                [
                  ( "state",
                    `Assoc
                      [
-                       ("type", `String "string");
                        ( "description",
                          `String
                            "What the issuer's response must carry back to \
                             belong to this sign-in: random, as base64url." );
+                       ("type", `String "string");
                      ] );
                  ( "verifier",
                    `Assoc
                      [
-                       ("type", `String "string");
                        ( "description",
                          `String
                            "The PKCE code verifier (RFC 7636) the \
                             authorization code is exchanged with: random, as \
                             base64url." );
+                       ("type", `String "string");
                      ] );
                  ( "redirectUri",
                    `Assoc
                      [
-                       ("type", `String "string");
                        ( "description",
                          `String
                            "Where the issuer sends the person back to, named \
                             again when the code is exchanged." );
+                       ("type", `String "string");
                      ] );
                  ( "target",
                    `Assoc
@@ -336,58 +336,58 @@ let table : t =
                  ( "issuer",
                    `Assoc
                      [
-                       ("type", `String "object");
                        ( "description",
                          `String
                            "The issuer the knowledge base trusts, and the \
                             endpoints of it a client uses." );
+                       ("type", `String "object");
                        ( "properties",
                          `Assoc
                            [
                              ( "issuer",
                                `Assoc
                                  [
-                                   ("type", `String "string");
                                    ( "description",
                                      `String "The issuer's identifier." );
+                                   ("type", `String "string");
                                  ] );
                              ( "authorization",
                                `Assoc
                                  [
-                                   ("type", `String "string");
                                    ( "description",
                                      `String
                                        "The issuer's authorization endpoint, \
                                         where the person is sent." );
+                                   ("type", `String "string");
                                  ] );
                              ( "token",
                                `Assoc
                                  [
-                                   ("type", `String "string");
                                    ( "description",
                                      `String
                                        "The issuer's token endpoint, where the \
                                         code is exchanged." );
+                                   ("type", `String "string");
                                  ] );
                              ( "device",
                                `Assoc
                                  [
-                                   ("type", `String "string");
                                    ( "description",
                                      `String
                                        "The issuer's device authorization \
                                         endpoint (RFC 8628). Absent when the \
                                         issuer has none." );
+                                   ("type", `String "string");
                                  ] );
                              ( "revocation",
                                `Assoc
                                  [
-                                   ("type", `String "string");
                                    ( "description",
                                      `String
                                        "The issuer's revocation endpoint (RFC \
                                         7009). Absent when the issuer has \
                                         none." );
+                                   ("type", `String "string");
                                  ] );
                            ] );
                        ( "required",
@@ -401,30 +401,30 @@ let table : t =
                  ( "kbId",
                    `Assoc
                      [
-                       ("type", `String "string");
                        ( "description",
                          `String
                            "The registered knowledge base being signed in to \
                             again. Absent when it is none." );
+                       ("type", `String "string");
                      ] );
                  ( "expectedDid",
                    `Assoc
                      [
-                       ("type", `String "string");
                        ( "description",
                          `String
                            "The did of what the person believed they clicked, \
                             checked against the answer and never assumed. \
                             Absent when they named nothing." );
+                       ("type", `String "string");
                      ] );
                  ( "expectedName",
                    `Assoc
                      [
-                       ("type", `String "string");
                        ( "description",
                          `String
                            "The name of what the person believed they clicked. \
                             Absent when they named nothing." );
+                       ("type", `String "string");
                      ] );
                ] );
            ( "required",
@@ -523,23 +523,23 @@ let table : t =
        `Assoc
          [
            ("title", `String "LastEventIds");
-           ("type", `String "object");
            ( "description",
              `String
                "Where a knowledge base's stream was: for each scope, a \
                 resource's id, the id of the last recorded event delivered on \
                 it." );
-           ( "propertyNames",
-             `Assoc
-               [
-                 ("$ref", `String "https://xynolog.org/protocol/ResourceId.json");
-               ] );
+           ("type", `String "object");
            ( "additionalProperties",
              `Assoc
                [
                  ( "$ref",
                    `String "https://xynolog.org/protocol/PersistedEventId.json"
                  );
+               ] );
+           ( "propertyNames",
+             `Assoc
+               [
+                 ("$ref", `String "https://xynolog.org/protocol/ResourceId.json");
                ] );
          ];
    }

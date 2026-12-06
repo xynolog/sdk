@@ -4,8 +4,8 @@
 module Model = Model
 module Kotlin = Kotlin
 
-let files ~root (spec : Spec.t) =
-  match Model.derive ~root spec with
+let files ~root:_ protocol =
+  match Model.derive protocol with
   | t ->
       Ok
         [

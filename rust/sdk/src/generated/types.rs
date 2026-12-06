@@ -23686,7 +23686,7 @@ impl SvgSelectorType {
     }
 }
 
-/// What a state home differs by (sign-in-store/README.md): macOS, Windows, and every other system.
+/// What a state home differs by (definitions/schemas/sign_in_store/README.md): macOS, Windows, and every other system.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]

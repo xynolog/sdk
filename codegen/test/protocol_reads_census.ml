@@ -22,7 +22,8 @@ let rec sources codegen relative =
     Sys.readdir path |> Array.to_list |> List.sort compare
     |> List.concat_map (fun name -> sources codegen (relative ^ "/" ^ name))
   else if
-    Filename.check_suffix relative ".ml" || Filename.check_suffix relative ".mli"
+    Filename.check_suffix relative ".ml"
+    || Filename.check_suffix relative ".mli"
   then [ relative ]
   else []
 
@@ -54,8 +55,7 @@ let () =
         exit 2
   in
   let files =
-    List.filter (( <> ) itself)
-      (List.concat_map (sources codegen) directories)
+    List.filter (( <> ) itself) (List.concat_map (sources codegen) directories)
   in
   match List.concat_map (reads codegen) files with
   | [] ->

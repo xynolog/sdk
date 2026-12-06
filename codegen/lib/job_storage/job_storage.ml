@@ -476,7 +476,7 @@ let rust t =
         ];
   }
 
-let files ~root:_ (spec : Spec.t) =
+let files ~root:_ ({ spec; _ } : Protocol.t) =
   Result.map
     (fun t ->
       [ typescript t; typescript_params t; haskell t; haskell_params t; rust t ])

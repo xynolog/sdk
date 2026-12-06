@@ -12000,7 +12000,9 @@ class StorageUriEntry(WireModel, frozen=True, extra="forbid"):
 
 type System = Annotated[
     Literal["macos", "windows", "other"],
-    Field(description="What a state home differs by (sign-in-store/README.md): macOS, Windows, and every other system."),
+    Field(
+        description="What a state home differs by (definitions/schemas/sign_in_store/README.md): macOS, Windows, and every other system."
+    ),
 ]
 
 

@@ -1632,6 +1632,7 @@ export const SERVICE_TELEMETRY_TELEMETRY: tables['ServiceTelemetryTelemetry'] =
           },
           {
             key: 'job.motivation',
+            only: 'on a mark job',
             values: [
               'highlighting',
               'commenting',
@@ -1639,7 +1640,6 @@ export const SERVICE_TELEMETRY_TELEMETRY: tables['ServiceTelemetryTelemetry'] =
               'linking',
               'tagging',
             ],
-            only: 'on a mark job',
           },
           {
             key: 'job.id',
@@ -1781,6 +1781,7 @@ export const SERVICE_TELEMETRY_TELEMETRY: tables['ServiceTelemetryTelemetry'] =
         services: ['gateway'],
         instrument: 'counter',
         when: 'traffic',
+        planes: ['in-process'],
         meaning:
           'Requests no participant could answer; only a plane that can count subscribers counts them.',
         attributes: [
@@ -1788,7 +1789,6 @@ export const SERVICE_TELEMETRY_TELEMETRY: tables['ServiceTelemetryTelemetry'] =
             key: 'bus.channel',
           },
         ],
-        planes: ['in-process'],
       },
       {
         name: 'xynolog.sse.subscribers',
@@ -2014,6 +2014,7 @@ export const SERVICE_TELEMETRY_TELEMETRY: tables['ServiceTelemetryTelemetry'] =
           },
           {
             key: 'job.motivation',
+            only: 'on a mark job',
             values: [
               'highlighting',
               'commenting',
@@ -2021,7 +2022,6 @@ export const SERVICE_TELEMETRY_TELEMETRY: tables['ServiceTelemetryTelemetry'] =
               'linking',
               'tagging',
             ],
-            only: 'on a mark job',
           },
           {
             key: 'job.outcome',
@@ -2045,6 +2045,7 @@ export const SERVICE_TELEMETRY_TELEMETRY: tables['ServiceTelemetryTelemetry'] =
           },
           {
             key: 'job.motivation',
+            only: 'on a mark job',
             values: [
               'highlighting',
               'commenting',
@@ -2052,7 +2053,6 @@ export const SERVICE_TELEMETRY_TELEMETRY: tables['ServiceTelemetryTelemetry'] =
               'linking',
               'tagging',
             ],
-            only: 'on a mark job',
           },
           {
             key: 'job.outcome',

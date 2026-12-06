@@ -150,6 +150,6 @@ let swift (t : T.t) =
         };
   }
 
-let files ~root:_ (spec : Spec.t) =
+let files ~root:_ ({ spec; _ } : Protocol.t) =
   let t = spec.tables.session_client_assertion_cases in
   Ok [ go t; python t; typescript t; rust t; kotlin t; swift t ]

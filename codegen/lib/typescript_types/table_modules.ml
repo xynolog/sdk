@@ -34,12 +34,6 @@ let table_type table =
   T.T_index (T_name "tables", T_str (Definitions.stem (Places.schema_of table)))
 
 let banner from_ = Banner.lines ~from_ __FILE__
-
-let parsed specs file =
-  match Decode.parse_file ~root:specs file with
-  | Ok json -> Ok json
-  | Error e -> Error [ e ]
-
 let key name = if T.identifier name then T.Ident name else T.Quoted name
 
 (* [json], a value of [ty]: one of a type that holds a value of another
@@ -95,19 +89,17 @@ and typed_form typing made file (form : Typing.form) json =
          not write one"
         file
 
-let value typing made specs table =
-  Result.map
-    (fun json ->
-      let schema = Definitions.stem (Places.schema_of table) in
-      T.const (constant table) ~annotation:(table_type table)
-        ~about:
-          [
-            Doc
-              (Printf.sprintf "protocol/specs/src/%s, as `%s` types it." table
-                 schema);
-          ]
-        (typed typing made table (Typing.Named schema) json))
-    (parsed specs table)
+let value typing made protocol table =
+  let schema = Definitions.stem (Places.schema_of table) in
+  T.const (constant table) ~annotation:(table_type table)
+    ~about:
+      [
+        Doc
+          (Printf.sprintf "protocol/specs/src/%s, as `%s` types it." table
+             schema);
+      ]
+    (typed typing made table (Typing.Named schema)
+       (Protocol.json protocol table))
 
 (* The import of each constructor of [made], if any. *)
 let import_made made =
@@ -123,54 +115,51 @@ let all results =
 
 let import_tables = T.import ~type_only:true [ "tables" ] "./types"
 
-let service_file typing specs spec =
-  let service = Roots.service_tables spec in
+let service_file typing (protocol : Protocol.t) =
+  let service = Roots.service_tables protocol.spec in
   let made = ref [] in
-  Result.map
-    (fun values ->
-      {
-        Output.path = service_path;
-        text =
-          T.text
-            {
-              banner = banner "the services' tables of protocol/specs/src";
-              body =
-                (import_tables :: import_made made)
-                @ values
-                @ [
-                    T.const "SERVICE_TABLES" ~as_const:true
-                      ~about:
-                        [
-                          Doc
-                            "Every table, by its file under protocol/specs/src.";
-                        ]
-                      (T.rows
-                         (List.map
-                            (fun table ->
-                              T.entry (Quoted table) (Name (constant table)))
-                            service));
-                  ];
-            };
-      })
-    (all (List.map (value typing made specs) service))
+  let values = List.map (value typing made protocol) service in
+  Ok
+    {
+      Output.path = service_path;
+      text =
+        T.text
+          {
+            banner = banner "the services' tables of protocol/specs/src";
+            body =
+              (import_tables :: import_made made)
+              @ values
+              @ [
+                  T.const "SERVICE_TABLES" ~as_const:true
+                    ~about:
+                      [
+                        Doc "Every table, by its file under protocol/specs/src.";
+                      ]
+                    (T.rows
+                       (List.map
+                          (fun table ->
+                            T.entry (Quoted table) (Name (constant table)))
+                          service));
+                ];
+          };
+    }
 
-let client_file typing specs table =
+let client_file typing protocol table =
   match List.assoc_opt table client_paths with
   | None -> Error [ refusal table "is a clients' table no file is named for" ]
   | Some path ->
       let made = ref [] in
-      Result.map
-        (fun v ->
-          {
-            Output.path;
-            text =
-              T.text
-                {
-                  banner = banner ("protocol/specs/src/" ^ table);
-                  body = (import_tables :: import_made made) @ [ v ];
-                };
-          })
-        (value typing made specs table)
+      let v = value typing made protocol table in
+      Ok
+        {
+          Output.path;
+          text =
+            T.text
+              {
+                banner = banner ("protocol/specs/src/" ^ table);
+                body = (import_tables :: import_made made) @ [ v ];
+              };
+        }
 
 (* Each operation of the Archivist's document, by its operationId: its
    method and its path, a [{name}] for each parameter; and how long a caller
@@ -230,10 +219,10 @@ let archivist_file (spec : Spec.t) =
       })
     operations
 
-let files ~root (spec : Spec.t) =
-  let specs = Filename.concat root "protocol/specs/src" in
+let files (protocol : Protocol.t) =
+  let spec = protocol.spec in
   let typing = Typing.of_spec spec ~tables:(Roots.carried_tables spec) in
   all
-    (service_file typing specs spec
-     :: List.map (client_file typing specs) Roots.client_tables
+    (service_file typing protocol
+     :: List.map (client_file typing protocol) Roots.client_tables
     @ [ archivist_file spec ])

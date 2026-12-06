@@ -449,7 +449,7 @@ jobs:
         run: bash scripts/make-target.sh check-generated "$GENERATOR"
 
   codegen:
-    name: The generator's model reads every file of the pinned Protocol, and every sdk path it names is here
+    name: The generator reads the pinned Protocol's model and none of its files, and every sdk path it names is here
     needs: checks
     runs-on: ubuntu-latest
     timeout-minutes: 60

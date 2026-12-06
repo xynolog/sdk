@@ -2,7 +2,7 @@
    ([Methods]): its namespaces' types, and its surface test's calls, every
    method called with a case's arguments, as the SDK takes its parameters. *)
 
-let files ~root:_ (spec : Spec.t) =
+let files ~root:_ ({ spec; _ } : Protocol.t) =
   Result.bind (Required.derive spec) @@ fun derivation ->
   match
     let methods = Methods.derive spec in

@@ -354,16 +354,18 @@ case "${1:-}" in
     ;;
   test-codegen|codegen-binary)
     if [[ "$1" == test-codegen ]]; then
-      # The pinned Protocol reads through its reader, and Swift's table values
-      # are its own. Every case table is run by a named test of each SDK, or
-      # absent from it for a reason, and every surface item an SDK lacks is
-      # one Protocol has, with a reason. Every sdk path the pinned Protocol
-      # names is one this checkout has, each base module a generated one
-      # imports stays below it, and every SDK declares every item of every
-      # contract Protocol states, each schema of which Typing gives a form,
-      # reading every keyword Protocol states, and the OCaml SDK holds as raw
-      # JSON only what Typing gives no type. The pinned opam overlay is what
-      # the pinned opam repositories derive.
+      # No source of the generator reads Protocol's files, and every group
+      # writes the same without Protocol's checkout. The pinned Protocol's
+      # model reads, and Swift's table values are its own. Every case table
+      # is run by a named test of each SDK, or absent from it for a reason,
+      # and every surface item an SDK lacks is one Protocol has, with a
+      # reason. Every sdk path the pinned Protocol names is one this checkout
+      # has, each base module a generated one imports stays below it, and
+      # every SDK declares every item of every contract Protocol states, each
+      # schema of which Typing gives a form, reading every keyword Protocol
+      # states, and the OCaml SDK holds as raw JSON only what Typing gives no
+      # type. The pinned opam overlay is what the pinned opam repositories
+      # derive.
       build='
         python3 /tmp/sdk/build-tools/ocaml/opam-overlay.py check
         cd /tmp/sdk/codegen
@@ -371,15 +373,16 @@ case "${1:-}" in
         dune build @fmt
         dune runtest
         dune exec -- ./test/protocol_reads_census.exe .
-        dune exec -- ./test/census.exe ../protocol/specs/src
+        dune exec -- ./test/protocol_free_census.exe ..
+        dune exec -- ./test/census.exe
         dune exec -- ./test/coverage_census.exe ..
         dune exec -- ./test/cli_groups.exe ..
         dune exec -- ./test/images_groups.exe ..
-        dune exec -- xynolog-codegen read ..
+        dune exec -- xynolog-codegen read
         dune exec -- ./test/boundary_census.exe ..
         dune exec -- ./test/contracts_census.exe ..
-        dune exec -- ./test/typing_census.exe ..
-        dune exec -- ./test/ocaml_raw_census.exe ..
+        dune exec -- ./test/typing_census.exe
+        dune exec -- ./test/ocaml_raw_census.exe
         dune exec -- ./test/protocol_paths_census.exe .. ../protocol'
     else
       build='

@@ -4,14 +4,18 @@ let case name test = Alcotest.test_case name `Quick test
 
 let command_error =
   ( "CommandError",
-    {|{"type":"object","properties":{"code":{"type":"string","enum":["a-code"]}}}|}
-  )
+    Author.schema ~type_:[ Object ]
+      ~properties:
+        [
+          ( "code",
+            Author.schema ~type_:[ String ] ~enum:[ String_literal "a-code" ] ()
+          );
+        ]
+      () )
 
-let component (name, text) =
+let component (name, schema) =
   let file = "components/schemas/" ^ name ^ ".json" in
-  match Decode.run ~file (Yojson.Safe.from_string text) Schema.decode with
-  | Ok (schema, _) -> (name, file, schema)
-  | Error error -> failwith (Decode.error_to_string error)
+  (name, file, Fixture.written file schema)
 
 (* The references here name schemas by path, so they need no index of [$id]s. *)
 let ids = Result.get_ok (Decode.ids [])
@@ -46,44 +50,67 @@ let refuses components expected () =
           (String.concat "\n  " found)
 
 let s = "components/schemas/S.json"
-let string_component = ("Str", {|{"type":"string"}|})
+let string_component = ("Str", Author.schema ~type_:[ String ] ())
 
 let kinds =
   [
     case "a type is a kind"
-      (derives [ ("S", {|{"type":"string"}|}) ] "S" {|{"kinds":["string"]}|});
+      (derives
+         [ ("S", Author.schema ~type_:[ String ] ()) ]
+         "S" {|{"kinds":["string"]}|});
     case "a number allows an integer"
       (derives
-         [ ("S", {|{"type":["integer","number"]}|}) ]
+         [ ("S", Author.schema ~type_:[ Integer; Number ] ()) ]
          "S" {|{"kinds":["number"]}|});
     case "kinds in the table's order"
       (derives
-         [ ("S", {|{"type":["boolean","array","string"]}|}) ]
+         [ ("S", Author.schema ~type_:[ Boolean; Array; String ] ()) ]
          "S" {|{"kinds":["array","string","boolean"]}|});
     case "a schema that states nothing allows anything"
-      (derives [ ("S", {|{"description":"anything"}|}) ] "S" {|{}|});
+      (derives [ ("S", Author.schema ~description:"anything" ()) ] "S" {|{}|});
     case "an enum's values are its kinds"
       (derives
-         [ ("S", {|{"enum":["a",1,true]}|}) ]
+         [
+           ( "S",
+             Author.schema
+               ~enum:[ String_literal "a"; Int_literal 1; Bool_literal true ]
+               () );
+         ]
          "S" {|{"kinds":["string","integer","boolean"],"enum":["a",1,true]}|});
     case "properties make an object"
       (derives
-         [ ("S", {|{"required":["a"]}|}) ]
+         [ ("S", Author.schema ~required:[ "a" ] ()) ]
          "S" {|{"kinds":["object"],"required":["a"]}|});
     case "items make an array"
       (derives
-         [ ("S", {|{"items":{"type":"string"}}|}) ]
+         [ ("S", Author.schema ~items:(Author.schema ~type_:[ String ] ()) ()) ]
          "S" {|{"kinds":["array"],"items":{"kinds":["string"]}}|});
     case "allOf allows what each part allows"
       (derives
          [
-           ("S", {|{"allOf":[{"type":["string","integer"]},{"type":"number"}]}|});
+           ( "S",
+             Author.schema
+               ~all_of:
+                 [
+                   Author.schema ~type_:[ String; Integer ] ();
+                   Author.schema ~type_:[ Number ] ();
+                 ]
+               () );
          ]
          "S"
          {|{"kinds":["integer"],"allOf":[{"kinds":["string","integer"]},{"kinds":["number"]}]}|});
     case "oneOf allows what any variant allows"
       (derives
-         [ ("S", {|{"oneOf":[{"type":"string"},{"type":"boolean"}]}|}) ]
+         [
+           ( "S",
+             Author.schema
+               ~one_of:
+                 [
+                   Author.schema ~type_:[ String ] ();
+                   Author.schema ~type_:[ Boolean ] ();
+                 ]
+               () );
+         ]
          "S"
          {|{"kinds":["string","boolean"],"oneOf":[{"kinds":["string"]},{"kinds":["boolean"]}]}|});
   ]
@@ -102,13 +129,20 @@ let nullable =
   [
     case "null beside a type allows null"
       (derives
-         [ ("S", {|{"type":["string","null"]}|}) ]
+         [ ("S", Author.schema ~type_:[ String; Null ] ()) ]
          "S" {|{"kinds":["string","null"]}|});
     case "an anyOf of a reference and null is a union with null"
       (derives
          [
            string_component;
-           ("S", {|{"anyOf":[{"$ref":"./Str.json"},{"type":"null"}]}|});
+           ( "S",
+             Author.schema
+               ~any_of:
+                 [
+                   Author.schema ~ref_:(Fixture.r "./Str.json") ();
+                   Author.schema ~type_:[ Null ] ();
+                 ]
+               () );
          ]
          "S"
          {|{"kinds":["string","null"],"oneOf":[{"kinds":["null"]},{"ref":"Str"}]}|});
@@ -116,29 +150,73 @@ let nullable =
       (derives
          [
            ( "S",
-             {|{"oneOf":[{"type":"string"},{"type":"boolean"},{"type":"null"}]}|}
-           );
+             Author.schema
+               ~one_of:
+                 [
+                   Author.schema ~type_:[ String ] ();
+                   Author.schema ~type_:[ Boolean ] ();
+                   Author.schema ~type_:[ Null ] ();
+                 ]
+               () );
          ]
          "S"
          {|{"kinds":["string","boolean","null"],"oneOf":[{"kinds":["null"]},{"kinds":["string","boolean"],"oneOf":[{"kinds":["string"]},{"kinds":["boolean"]}]}]}|});
     case "an anyOf that holds null beside no reference is refused"
       (refuses
-         [ ("S", {|{"anyOf":[{"type":"string"},{"type":"null"}]}|}) ]
+         [
+           ( "S",
+             Author.schema
+               ~any_of:
+                 [
+                   Author.schema ~type_:[ String ] ();
+                   Author.schema ~type_:[ Null ] ();
+                 ]
+               () );
+         ]
          (s
         ^ ": /: an anyOf that holds null is of one $ref and { \"type\": \
            \"null\" }"));
     case "an enum beside a type that allows null is refused"
       (refuses
-         [ ("S", {|{"type":["string","null"],"enum":["a"]}|}) ]
+         [
+           ( "S",
+             Author.schema ~type_:[ String; Null ] ~enum:[ String_literal "a" ]
+               () );
+         ]
          (s
         ^ ": /: states an enum beside a type that allows null, and an enum \
            states no null"));
     case "a member that is optional and may be null is refused, wherever it is"
       (optional_nullable
-         {|{"type":"object","properties":{
-             "a":{"type":["string","null"]},
-             "b":{"type":"object","properties":{"c":{"oneOf":[{"type":"string"},{"type":"integer"},{"type":"null"}]}}},
-             "d":{"type":"array","items":{"type":"object","properties":{"e":{"type":["integer","null"]}}}}}}|}
+         (Author.schema ~type_:[ Object ]
+            ~properties:
+              [
+                ("a", Author.schema ~type_:[ String; Null ] ());
+                ( "b",
+                  Author.schema ~type_:[ Object ]
+                    ~properties:
+                      [
+                        ( "c",
+                          Author.schema
+                            ~one_of:
+                              [
+                                Author.schema ~type_:[ String ] ();
+                                Author.schema ~type_:[ Integer ] ();
+                                Author.schema ~type_:[ Null ] ();
+                              ]
+                            () );
+                      ]
+                    () );
+                ( "d",
+                  Author.schema ~type_:[ Array ]
+                    ~items:
+                      (Author.schema ~type_:[ Object ]
+                         ~properties:
+                           [ ("e", Author.schema ~type_:[ Integer; Null ] ()) ]
+                         ())
+                    () );
+              ]
+            ())
          [
            "/properties/a";
            "/properties/b/properties/c";
@@ -146,7 +224,13 @@ let nullable =
          ]);
     case "a member that is required, or that may not be null, is read"
       (optional_nullable
-         {|{"type":"object","required":["a"],"properties":{"a":{"type":["string","null"]},"b":{"type":"string"}}}|}
+         (Author.schema ~type_:[ Object ]
+            ~properties:
+              [
+                ("a", Author.schema ~type_:[ String; Null ] ());
+                ("b", Author.schema ~type_:[ String ] ());
+              ]
+            ~required:[ "a" ] ())
          []);
   ]
 
@@ -156,8 +240,8 @@ let values =
       (derives
          [
            ( "S",
-             {|{"type":"string","pattern":"^[c-ea]\\d{2,}[^b]?x*\\.{1,3}y+$"}|}
-           );
+             Author.schema ~type_:[ String ]
+               ~pattern:"^[c-ea]\\d{2,}[^b]?x*\\.{1,3}y+$" () );
          ]
          "S"
          {|{"kinds":["string"],"pattern":[
@@ -169,14 +253,14 @@ let values =
              {"of":[[121,121]],"min":1}]}|});
     case "dot and the white space escape"
       (derives
-         [ ("S", {|{"type":"string","pattern":"^.\\s$"}|}) ]
+         [ ("S", Author.schema ~type_:[ String ] ~pattern:"^.\\s$" ()) ]
          "S"
          {|{"kinds":["string"],"pattern":[
              {"of":[[0,9],[11,12],[14,8231],[8234,1114111]],"min":1,"max":1},
              {"of":[[9,13],[32,32],[160,160],[5760,5760],[8192,8202],[8232,8233],[8239,8239],[8287,8287],[12288,12288],[65279,65279]],"min":1,"max":1}]}|});
     case "a group's alternatives are a group of series"
       (derives
-         [ ("S", {|{"type":"string","pattern":"^(a|bc)+$"}|}) ]
+         [ ("S", Author.schema ~type_:[ String ] ~pattern:"^(a|bc)+$" ()) ]
          "S"
          {|{"kinds":["string"],"pattern":[
              {"either":[
@@ -185,7 +269,7 @@ let values =
               "min":1}]}|});
     case "an end the pattern does not anchor takes any code points"
       (derives
-         [ ("S", {|{"type":"string","pattern":"ab"}|}) ]
+         [ ("S", Author.schema ~type_:[ String ] ~pattern:"ab" ()) ]
          "S"
          {|{"kinds":["string"],"pattern":[
              {"of":[[0,1114111]],"min":0},
@@ -194,7 +278,7 @@ let values =
              {"of":[[0,1114111]],"min":0}]}|});
     case "a backward range is refused"
       (refuses
-         [ ("S", {|{"type":"string","pattern":"^[z-a]$"}|}) ]
+         [ ("S", Author.schema ~type_:[ String ] ~pattern:"^[z-a]$" ()) ]
          (s
         ^ ": /pattern: is ^[z-a]$, which is not a pattern the table can spell \
            out"));
@@ -202,12 +286,21 @@ let values =
       (derives
          [
            ( "S",
-             {|{"type":"object","properties":{
-                 "n":{"type":"integer","minimum":1,"maximum":100},
-                 "f":{"type":"number","minimum":0.5},
-                 "t":{"type":"string","minLength":1,"maxLength":5},
-                 "l":{"type":"array","minItems":1,"maxItems":3}}}|}
-           );
+             Author.schema ~type_:[ Object ]
+               ~properties:
+                 [
+                   ( "n",
+                     Author.schema ~type_:[ Integer ] ~minimum:1. ~maximum:1e+02
+                       () );
+                   ("f", Author.schema ~type_:[ Number ] ~minimum:0.5 ());
+                   ( "t",
+                     Author.schema ~type_:[ String ] ~min_length:1 ~max_length:5
+                       () );
+                   ( "l",
+                     Author.schema ~type_:[ Array ] ~min_items:1 ~max_items:3 ()
+                   );
+                 ]
+               () );
          ]
          "S"
          {|{"kinds":["object"],"members":{
@@ -217,7 +310,7 @@ let values =
              "t":{"kinds":["string"],"minLength":1,"maxLength":5}}}|});
     case "a negative count is refused"
       (refuses
-         [ ("S", {|{"type":"string","minLength":-1}|}) ]
+         [ ("S", Author.schema ~type_:[ String ] ~min_length:(-1) ()) ]
          (s ^ ": /minLength: is -1, which is no count"));
   ]
 
@@ -227,10 +320,15 @@ let objects =
       (derives
          [
            ( "S",
-             {|{"type":"object","required":["b","a"],"properties":{
-                 "é":{"type":"string"},"b":{"type":"string"},
-                 "a":{"description":"anything"},"B":{"type":"boolean"}}}|}
-           );
+             Author.schema ~type_:[ Object ]
+               ~properties:
+                 [
+                   ("é", Author.schema ~type_:[ String ] ());
+                   ("b", Author.schema ~type_:[ String ] ());
+                   ("a", Author.schema ~description:"anything" ());
+                   ("B", Author.schema ~type_:[ Boolean ] ());
+                 ]
+               ~required:[ "b"; "a" ] () );
          ]
          "S"
          {|{"kinds":["object"],"required":["b","a"],"members":{
@@ -240,14 +338,32 @@ let objects =
       (derives
          [
            ( "S",
-             {|{"type":"object","properties":{"a":{},"b":{},"c":{}},
-                "not":{"anyOf":[{"required":["a","b"]},{"required":["c"]}]}}|}
-           );
+             Author.schema ~type_:[ Object ]
+               ~properties:
+                 [
+                   ("a", Author.schema ());
+                   ("b", Author.schema ());
+                   ("c", Author.schema ());
+                 ]
+               ~not_:
+                 (Author.schema
+                    ~any_of:
+                      [
+                        Author.schema ~required:[ "a"; "b" ] ();
+                        Author.schema ~required:[ "c" ] ();
+                      ]
+                    ())
+               () );
          ]
          "S" {|{"kinds":["object"],"notAll":[["a","b"],["c"]]}|});
     case "a not of other than required members is refused"
       (refuses
-         [ ("S", {|{"type":"object","not":{"type":"string"}}|}) ]
+         [
+           ( "S",
+             Author.schema ~type_:[ Object ]
+               ~not_:(Author.schema ~type_:[ String ] ())
+               () );
+         ]
          (s
         ^ ": /not: is a not of what is no list of required members, which the \
            table does not know how to state"));
@@ -255,8 +371,11 @@ let objects =
       (derives
          [
            ( "S",
-             {|{"type":"object","minProperties":1,"propertyNames":{"type":"string","pattern":"^[a-z]+$"},"additionalProperties":{"type":"string"}}|}
-           );
+             Author.schema ~type_:[ Object ]
+               ~additional_properties:(Author.schema ~type_:[ String ] ())
+               ~property_names:
+                 (Author.schema ~type_:[ String ] ~pattern:"^[a-z]+$" ())
+               ~min_properties:1 () );
          ]
          "S"
          {|{"kinds":["object"],"values":{"kinds":["string"]},"minMembers":1,
@@ -265,8 +384,13 @@ let objects =
       (derives ~pairs:true
          [
            ( "S",
-             {|{"type":"object","properties":{"b":{"type":"string"},"a":{"type":"string"}}}|}
-           );
+             Author.schema ~type_:[ Object ]
+               ~properties:
+                 [
+                   ("b", Author.schema ~type_:[ String ] ());
+                   ("a", Author.schema ~type_:[ String ] ());
+                 ]
+               () );
          ]
          "S"
          {|{"kinds":["object"],"members":[["a",{"kinds":["string"]}],["b",{"kinds":["string"]}]]}|});
@@ -274,33 +398,44 @@ let objects =
       (derives
          [
            ( "S",
-             {|{"type":"object","additionalProperties":false,"properties":{"b":{},"a":{}}}|}
-           );
+             Author.schema ~type_:[ Object ]
+               ~properties:[ ("b", Author.schema ()); ("a", Author.schema ()) ]
+               ~additional_properties:(Boolean_schema false) () );
          ]
          "S" {|{"kinds":["object"],"closed":["a","b"]}|});
     case "closed to every member"
       (derives
-         [ ("S", {|{"type":"object","maxProperties":0}|}) ]
+         [ ("S", Author.schema ~type_:[ Object ] ~max_properties:0 ()) ]
          "S" {|{"kinds":["object"],"closed":[]}|});
     case "a maxProperties above zero is refused"
       (refuses
-         [ ("S", {|{"type":"object","maxProperties":1}|}) ]
+         [ ("S", Author.schema ~type_:[ Object ] ~max_properties:1 ()) ]
          (s
         ^ ": /maxProperties: is 1 beside 0 properties, and the table states \
            only an object that carries none"));
     case "a map's values"
       (derives
          [
-           ("S", {|{"type":"object","additionalProperties":{"type":"integer"}}|});
+           ( "S",
+             Author.schema ~type_:[ Object ]
+               ~additional_properties:(Author.schema ~type_:[ Integer ] ())
+               () );
          ]
          "S" {|{"kinds":["object"],"values":{"kinds":["integer"]}}|});
     case "a closed part of an allOf is refused"
       (refuses
          [
-           ("Closed", {|{"type":"object","additionalProperties":false}|});
+           ( "Closed",
+             Author.schema ~type_:[ Object ]
+               ~additional_properties:(Boolean_schema false) () );
            ( "S",
-             {|{"allOf":[{"$ref":"./Closed.json"},{"type":"object","required":["a"]}]}|}
-           );
+             Author.schema
+               ~all_of:
+                 [
+                   Author.schema ~ref_:(Fixture.r "./Closed.json") ();
+                   Author.schema ~type_:[ Object ] ~required:[ "a" ] ();
+                 ]
+               () );
          ]
          (s
         ^ ": /allOf: has a closed part, which would refuse the other parts' \
@@ -308,7 +443,9 @@ let objects =
     case "a description beside a reference is that reference"
       (derives
          [
-           string_component; ("S", {|{"$ref":"./Str.json","description":"d"}|});
+           string_component;
+           ( "S",
+             Author.schema ~ref_:(Fixture.r "./Str.json") ~description:"d" () );
          ]
          "S" {|{"ref":"Str"}|});
   ]
@@ -318,12 +455,21 @@ let unions =
     case "a discriminator's mapping by the variants' places"
       (derives
          [
-           ("A", {|{"type":"object","required":["kind"]}|});
-           ("B", {|{"type":"object","required":["kind"]}|});
+           ("A", Author.schema ~type_:[ Object ] ~required:[ "kind" ] ());
+           ("B", Author.schema ~type_:[ Object ] ~required:[ "kind" ] ());
            ( "S",
-             {|{"oneOf":[{"$ref":"./A.json"},{"$ref":"./B.json"}],
-                "discriminator":{"propertyName":"kind","mapping":{"b":"./B.json","a":"./A.json"}}}|}
-           );
+             Author.schema
+               ~one_of:
+                 [
+                   Author.schema ~ref_:(Fixture.r "./A.json") ();
+                   Author.schema ~ref_:(Fixture.r "./B.json") ();
+                 ]
+               ~discriminator:
+                 {
+                   Schema.property_name = "kind";
+                   mapping = Some [ ("b", "./B.json"); ("a", "./A.json") ];
+                 }
+               () );
          ]
          "S"
          {|{"kinds":["object"],"oneOf":[{"ref":"A"},{"ref":"B"}],
@@ -331,12 +477,17 @@ let unions =
     case "a mapping to no variant is refused"
       (refuses
          [
-           ("A", {|{"type":"object","required":["kind"]}|});
-           ("B", {|{"type":"object","required":["kind"]}|});
+           ("A", Author.schema ~type_:[ Object ] ~required:[ "kind" ] ());
+           ("B", Author.schema ~type_:[ Object ] ~required:[ "kind" ] ());
            ( "S",
-             {|{"oneOf":[{"$ref":"./A.json"}],
-                "discriminator":{"propertyName":"kind","mapping":{"b":"./B.json"}}}|}
-           );
+             Author.schema
+               ~one_of:[ Author.schema ~ref_:(Fixture.r "./A.json") () ]
+               ~discriminator:
+                 {
+                   Schema.property_name = "kind";
+                   mapping = Some [ ("b", "./B.json") ];
+                 }
+               () );
          ]
          (s
         ^ ": /discriminator/mapping/b: maps \"b\" to ./B.json, which is none \
@@ -345,11 +496,24 @@ let unions =
       (derives
          [
            ( "S",
-             {|{"oneOf":[
-                 {"type":"object","properties":{"kind":{"enum":["a"]}},"required":["kind"]},
-                 {"type":"object","properties":{"kind":{"const":"b"}},"required":["kind"]}],
-                "discriminator":{"propertyName":"kind"}}|}
-           );
+             Author.schema
+               ~one_of:
+                 [
+                   Author.schema ~type_:[ Object ]
+                     ~properties:
+                       [
+                         ("kind", Author.schema ~enum:[ String_literal "a" ] ());
+                       ]
+                     ~required:[ "kind" ] ();
+                   Author.schema ~type_:[ Object ]
+                     ~properties:
+                       [
+                         ("kind", Author.schema ~const:(String_literal "b") ());
+                       ]
+                     ~required:[ "kind" ] ();
+                 ]
+               ~discriminator:{ Schema.property_name = "kind"; mapping = None }
+               () );
          ]
          "S"
          {|{"kinds":["object"],"oneOf":[
@@ -361,11 +525,38 @@ let unions =
       (derives
          [
            ( "S",
-             {|{"oneOf":[
-                 {"allOf":[{"type":"object","properties":{"kind":{"enum":["a"]}},"required":["kind"]}]},
-                 {"allOf":[{"type":"object","properties":{"kind":{"enum":["b"]}},"required":["kind"]}]}],
-                "discriminator":{"propertyName":"kind"}}|}
-           );
+             Author.schema
+               ~one_of:
+                 [
+                   Author.schema
+                     ~all_of:
+                       [
+                         Author.schema ~type_:[ Object ]
+                           ~properties:
+                             [
+                               ( "kind",
+                                 Author.schema ~enum:[ String_literal "a" ] ()
+                               );
+                             ]
+                           ~required:[ "kind" ] ();
+                       ]
+                     ();
+                   Author.schema
+                     ~all_of:
+                       [
+                         Author.schema ~type_:[ Object ]
+                           ~properties:
+                             [
+                               ( "kind",
+                                 Author.schema ~enum:[ String_literal "b" ] ()
+                               );
+                             ]
+                           ~required:[ "kind" ] ();
+                       ]
+                     ();
+                 ]
+               ~discriminator:{ Schema.property_name = "kind"; mapping = None }
+               () );
          ]
          "S"
          {|{"kinds":["object"],"oneOf":[
@@ -375,10 +566,12 @@ let unions =
     case "a discriminator with no mapping over a referred variant is refused"
       (refuses
          [
-           ("A", {|{"type":"object","required":["kind"]}|});
+           ("A", Author.schema ~type_:[ Object ] ~required:[ "kind" ] ());
            ( "S",
-             {|{"oneOf":[{"$ref":"./A.json"}],"discriminator":{"propertyName":"kind"}}|}
-           );
+             Author.schema
+               ~one_of:[ Author.schema ~ref_:(Fixture.r "./A.json") () ]
+               ~discriminator:{ Schema.property_name = "kind"; mapping = None }
+               () );
          ]
          (s
         ^ ": /discriminator: states no mapping, and variant 0 is no object \
@@ -389,9 +582,16 @@ let unions =
       (refuses
          [
            ( "S",
-             {|{"oneOf":[{"type":"object","properties":{"kind":{"type":"string"}}}],
-                "discriminator":{"propertyName":"kind"}}|}
-           );
+             Author.schema
+               ~one_of:
+                 [
+                   Author.schema ~type_:[ Object ]
+                     ~properties:
+                       [ ("kind", Author.schema ~type_:[ String ] ()) ]
+                     ();
+                 ]
+               ~discriminator:{ Schema.property_name = "kind"; mapping = None }
+               () );
          ]
          (s
         ^ ": /discriminator: states no mapping, and variant 0 fixes no one kind"
@@ -402,10 +602,29 @@ let unions =
       (refuses
          [
            ( "S",
-             {|{"oneOf":[{"type":"object","properties":{"kind":{"enum":["a"]}},
-                 "allOf":[{"type":"object","properties":{"kind":{"enum":["b"]}}}]}],
-                "discriminator":{"propertyName":"kind"}}|}
-           );
+             Author.schema
+               ~one_of:
+                 [
+                   Author.schema ~type_:[ Object ]
+                     ~properties:
+                       [
+                         ("kind", Author.schema ~enum:[ String_literal "a" ] ());
+                       ]
+                     ~all_of:
+                       [
+                         Author.schema ~type_:[ Object ]
+                           ~properties:
+                             [
+                               ( "kind",
+                                 Author.schema ~enum:[ String_literal "b" ] ()
+                               );
+                             ]
+                           ();
+                       ]
+                     ();
+                 ]
+               ~discriminator:{ Schema.property_name = "kind"; mapping = None }
+               () );
          ]
          (s
         ^ ": /discriminator: states no mapping, and variant 0 fixes no one kind"
@@ -414,17 +633,24 @@ let unions =
       (refuses
          [
            ( "S",
-             {|{"type":"object","discriminator":{"propertyName":"kind","mapping":{}}}|}
-           );
+             Author.schema ~type_:[ Object ]
+               ~discriminator:
+                 { Schema.property_name = "kind"; mapping = Some [] }
+               () );
          ]
          (s ^ ": /discriminator: is beside no oneOf or anyOf"));
     case "unevaluatedProperties unread as one object is refused"
       (refuses
          [
            ( "S",
-             {|{"allOf":[{"type":"object","properties":{"a":{"type":"string"}}}],
-                "unevaluatedProperties":false}|}
-           );
+             Author.schema ~unevaluated_properties:(Boolean_schema false)
+               ~all_of:
+                 [
+                   Author.schema ~type_:[ Object ]
+                     ~properties:[ ("a", Author.schema ~type_:[ String ] ()) ]
+                     ();
+                 ]
+               () );
          ]
          (s
         ^ ": /: states unevaluatedProperties, which the table reads only as \
@@ -432,19 +658,36 @@ let unions =
     case "oneOf beside anyOf is refused"
       (refuses
          [
-           ("S", {|{"oneOf":[{"type":"string"}],"anyOf":[{"type":"string"}]}|});
+           ( "S",
+             Author.schema
+               ~any_of:[ Author.schema ~type_:[ String ] () ]
+               ~one_of:[ Author.schema ~type_:[ String ] () ]
+               () );
          ]
          (s ^ ": /: states both oneOf and anyOf"));
     case "a component's union none of whose variants can be wrong is left out"
       (derives
-         [ ("S", {|{"type":"object","anyOf":[{},{"description":"x"}]}|}) ]
+         [
+           ( "S",
+             Author.schema ~type_:[ Object ]
+               ~any_of:[ Author.schema (); Author.schema ~description:"x" () ]
+               () );
+         ]
          "S" {|{"kinds":["object"]}|});
     case "a member's union none of whose variants can be wrong is left out"
       (derives
          [
            ( "S",
-             {|{"type":"object","properties":{"u":{"anyOf":[{},{"description":"x"}]}}}|}
-           );
+             Author.schema ~type_:[ Object ]
+               ~properties:
+                 [
+                   ( "u",
+                     Author.schema
+                       ~any_of:
+                         [ Author.schema (); Author.schema ~description:"x" () ]
+                       () );
+                 ]
+               () );
          ]
          "S" {|{"kinds":["object"]}|});
   ]
@@ -455,20 +698,42 @@ let references =
       (derives
          [
            string_component;
-           ("S", {|{"type":"object","properties":{"a":{"$ref":"./Str.json"}}}|});
+           ( "S",
+             Author.schema ~type_:[ Object ]
+               ~properties:
+                 [ ("a", Author.schema ~ref_:(Fixture.r "./Str.json") ()) ]
+               () );
          ]
          "S" {|{"kinds":["object"],"members":{"a":{"ref":"Str"}}}|});
     case "components that refer only to each other can be wrong in no way"
       (derives
          [
-           ("A", {|{"allOf":[{"$ref":"./B.json"},{"description":"x"}]}|});
-           ("B", {|{"anyOf":[{"$ref":"./A.json"},{}]}|});
-           ("S", {|{"type":"object","properties":{"a":{"$ref":"./A.json"}}}|});
+           ( "A",
+             Author.schema
+               ~all_of:
+                 [
+                   Author.schema ~ref_:(Fixture.r "./B.json") ();
+                   Author.schema ~description:"x" ();
+                 ]
+               () );
+           ( "B",
+             Author.schema
+               ~any_of:
+                 [
+                   Author.schema ~ref_:(Fixture.r "./A.json") ();
+                   Author.schema ();
+                 ]
+               () );
+           ( "S",
+             Author.schema ~type_:[ Object ]
+               ~properties:
+                 [ ("a", Author.schema ~ref_:(Fixture.r "./A.json") ()) ]
+               () );
          ]
          "S" {|{"kinds":["object"]}|});
     case "a reference to no component is refused"
       (refuses
-         [ ("S", {|{"$ref":"./Missing.json"}|}) ]
+         [ ("S", Author.schema ~ref_:(Fixture.r "./Missing.json") ()) ]
          (s
         ^ ": /$ref: names ./Missing.json, which is no component of openapi.json"
          ));
@@ -476,14 +741,18 @@ let references =
       (derives
          [
            ( "O",
-             {|{"type":"object","properties":{"a":{"type":"string","minLength":1}}}|}
-           );
-           ("S", {|{"$ref":"./O.json#/properties/a"}|});
+             Author.schema ~type_:[ Object ]
+               ~properties:
+                 [ ("a", Author.schema ~type_:[ String ] ~min_length:1 ()) ]
+               () );
+           ("S", Author.schema ~ref_:(Fixture.r "./O.json#/properties/a") ());
          ]
          "S" {|{"kinds":["string"],"minLength":1}|});
     case "a schema that allows nothing is refused"
       (refuses
-         [ ("S", {|{"type":"array","items":false}|}) ]
+         [
+           ("S", Author.schema ~type_:[ Array ] ~items:(Boolean_schema false) ());
+         ]
          (s
         ^ ": /items: allows no value, which the table does not know how to \
            state"));
@@ -501,8 +770,14 @@ let command_errors =
             [
               component
                 ( "CommandError",
-                  {|{"type":"object","required":["code"],"properties":{"code":{"type":"string","enum":["a"]}}}|}
-                );
+                  Author.schema ~type_:[ Object ]
+                    ~properties:
+                      [
+                        ( "code",
+                          Author.schema ~type_:[ String ]
+                            ~enum:[ String_literal "a" ] () );
+                      ]
+                    ~required:[ "code" ] () );
             ]
         with
         | Ok _ -> Alcotest.fail "accepted"
@@ -522,8 +797,9 @@ let command_errors =
             [
               component
                 ( "CommandError",
-                  {|{"type":"object","properties":{"code":{"type":"string"}}}|}
-                );
+                  Author.schema ~type_:[ Object ]
+                    ~properties:[ ("code", Author.schema ~type_:[ String ] ()) ]
+                    () );
             ]
         with
         | Ok _ -> Alcotest.fail "accepted"
@@ -740,24 +1016,15 @@ let writers =
                Tables.Bus_registry.Envelope
                  {
                    channel = "c";
-                   shape = "envelope";
                    schema = "A";
                    validate = None;
                    docs;
                    schema_docs = docs;
                  };
-               Void
-                 {
-                   channel = "c";
-                   shape = "void";
-                   validate = None;
-                   docs;
-                   schema_docs = docs;
-                 };
+               Void { channel = "c"; validate = None; docs; schema_docs = docs };
                Stored_event
                  {
                    channel = "c";
-                   shape = "storedEvent";
                    event = "e";
                    payload = "P";
                    enriched = None;
@@ -769,7 +1036,6 @@ let writers =
                Schema
                  {
                    channel = "c";
-                   shape = "schema";
                    schema = "Missing";
                    validate = None;
                    docs;

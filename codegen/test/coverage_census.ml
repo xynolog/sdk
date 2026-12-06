@@ -60,21 +60,18 @@ let languages =
           |> List.filter (( <> ) ""))
       else None)
 
-let spec =
-  match Spec_shapes.load (Filename.concat root "protocol/specs/src") with
+let protocol =
+  match Pinned.protocol with
   | Error errors ->
       List.iter (fun e -> prerr_endline (Decode.error_to_string e)) errors;
       exit 1
-  | Ok spec -> spec
+  | Ok protocol -> protocol
+
+let spec = protocol.spec
 
 module M = Xynolog_protocol_model.Model
 
-let derived =
-  match M.derive (Filename.concat root "protocol/specs/src") with
-  | Error refusals ->
-      List.iter prerr_endline refusals;
-      exit 1
-  | Ok derived -> derived
+let derived = protocol.models
 
 (* What a test of [sdk] that reads [table] names: the module the case-data
    group writes the table's rows to, else, for an SDK it has no writer for,

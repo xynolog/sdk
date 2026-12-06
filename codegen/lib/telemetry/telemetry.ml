@@ -611,7 +611,7 @@ let rust (t : t) =
             t.keys);
   }
 
-let files ~root:_ (spec : Spec.t) =
+let files ~root:_ ({ spec; _ } : Protocol.t) =
   let table = spec.tables.sdk_telemetry_telemetry in
   Result.bind (derive table) (fun t ->
       Result.map

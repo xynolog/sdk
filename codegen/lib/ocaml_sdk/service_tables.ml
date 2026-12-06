@@ -12,11 +12,10 @@ module M = Xynolog_protocol_model.Model
 
 let refusal file message = { Decode.file; pointer = ""; message }
 
-let files ~root (spec : Spec.t) =
-  let specs = Filename.concat root "protocol/specs/src" in
-  match M.derive specs with
-  | Error refusals -> Error (List.map (refusal "protocol/specs/src") refusals)
-  | Ok { tables = models; harness = _ } ->
+let files (protocol : Protocol.t) =
+  let spec = protocol.spec in
+  match protocol.models with
+  | { tables = models; harness = _ } ->
       let file path =
         match List.find_opt (fun (m : M.model) -> m.path = path) models with
         | None -> Error (refusal path "is no table Protocol's reader models")
@@ -25,9 +24,7 @@ let files ~root (spec : Spec.t) =
               (Case_data.Ocaml.file
                  ~path:("ocaml/sdk/lib/" ^ model.model_name ^ ".ml")
                  model)
-              (Result.bind
-                 (Decode.parse_file ~root:specs path)
-                 (Case_data.Walk.table model))
+              (Case_data.Walk.table model (Protocol.json protocol path))
       in
       let written, refused =
         List.partition_map

@@ -79,14 +79,15 @@ let file spec =
         };
   }
 
-let files ~root (spec : Spec.t) =
+let files ~root:_ (protocol : Protocol.t) =
+  let spec = protocol.spec in
   match
     let declared = List.map fst (declared spec) in
     [
       file spec;
       Control.file spec ~declared;
       Environment.file spec;
-      Service_tables.file ~root spec ~table_model;
+      Service_tables.file protocol ~table_model;
       Archivist_http.file spec;
     ]
   with

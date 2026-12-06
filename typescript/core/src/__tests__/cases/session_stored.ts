@@ -121,75 +121,75 @@ export const table: Table = {
   },
   pendingAuthorization: {
     title: 'PendingAuthorization',
-    type: 'object',
     description:
       "What a sign-in by a page redirect remembers across the trip to the issuer and back: the verifier and the state the issuer's response must match, where the person was connecting, what they believed they were connecting to, and the issuer's endpoints, so its completion asks nothing twice.",
+    type: 'object',
     properties: {
       state: {
-        type: 'string',
         description:
           "What the issuer's response must carry back to belong to this sign-in: random, as base64url.",
+        type: 'string',
       },
       verifier: {
-        type: 'string',
         description:
           'The PKCE code verifier (RFC 7636) the authorization code is exchanged with: random, as base64url.',
+        type: 'string',
       },
       redirectUri: {
-        type: 'string',
         description:
           'Where the issuer sends the person back to, named again when the code is exchanged.',
+        type: 'string',
       },
       target: {
         $ref: 'https://xynolog.org/protocol/HttpEndpoint.json',
         description: 'Where the person was connecting.',
       },
       issuer: {
-        type: 'object',
         description:
           'The issuer the knowledge base trusts, and the endpoints of it a client uses.',
+        type: 'object',
         properties: {
           issuer: {
-            type: 'string',
             description: "The issuer's identifier.",
+            type: 'string',
           },
           authorization: {
-            type: 'string',
             description:
               "The issuer's authorization endpoint, where the person is sent.",
+            type: 'string',
           },
           token: {
-            type: 'string',
             description:
               "The issuer's token endpoint, where the code is exchanged.",
+            type: 'string',
           },
           device: {
-            type: 'string',
             description:
               "The issuer's device authorization endpoint (RFC 8628). Absent when the issuer has none.",
+            type: 'string',
           },
           revocation: {
-            type: 'string',
             description:
               "The issuer's revocation endpoint (RFC 7009). Absent when the issuer has none.",
+            type: 'string',
           },
         },
         required: ['issuer', 'authorization', 'token'],
       },
       kbId: {
-        type: 'string',
         description:
           'The registered knowledge base being signed in to again. Absent when it is none.',
+        type: 'string',
       },
       expectedDid: {
-        type: 'string',
         description:
           'The did of what the person believed they clicked, checked against the answer and never assumed. Absent when they named nothing.',
+        type: 'string',
       },
       expectedName: {
-        type: 'string',
         description:
           'The name of what the person believed they clicked. Absent when they named nothing.',
+        type: 'string',
       },
     },
     required: ['state', 'verifier', 'redirectUri', 'target', 'issuer'],
@@ -240,14 +240,14 @@ export const table: Table = {
   },
   lastEventIds: {
     title: 'LastEventIds',
-    type: 'object',
     description:
       "Where a knowledge base's stream was: for each scope, a resource's id, the id of the last recorded event delivered on it.",
-    propertyNames: {
-      $ref: 'https://xynolog.org/protocol/ResourceId.json',
-    },
+    type: 'object',
     additionalProperties: {
       $ref: 'https://xynolog.org/protocol/PersistedEventId.json',
+    },
+    propertyNames: {
+      $ref: 'https://xynolog.org/protocol/ResourceId.json',
     },
   },
 };

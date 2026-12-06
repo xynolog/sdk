@@ -78,7 +78,7 @@ let query_fields :
   function
   | Asks { name; per; persisted; value = { ref }; docs; _ }
   | Reads { name; per; persisted; value = { ref }; docs; _ } ->
-      (name, per, persisted = Some true, ref, docs)
+      (name, per, Option.is_some persisted, ref, docs)
 
 (* What a row states, whatever it is on: a channel's frames, or the stream. *)
 let trigger_of : T.refresh_item -> [ `On of string | `Stream of T.stream_stream ]

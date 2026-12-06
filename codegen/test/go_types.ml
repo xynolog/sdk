@@ -14,20 +14,37 @@ let generated ?(identifiers = []) schemas root =
   String.concat "\n\n" (List.map Go_syntax.decl decls)
 
 let circle =
-  {|{"type": "object", "required": ["kind", "r"], "properties": {"kind": {"type": "string", "enum": ["circle"]}, "r": {"type": "number"}}}|}
+  Author.schema ~type_:[ Object ]
+    ~properties:
+      [
+        ( "kind",
+          Author.schema ~type_:[ String ] ~enum:[ String_literal "circle" ] ()
+        );
+        ("r", Author.schema ~type_:[ Number ] ());
+      ]
+    ~required:[ "kind"; "r" ] ()
 
 let square =
-  {|{"type": "object", "required": ["kind"], "properties": {"kind": {"type": "string", "enum": ["square", "box"]}}}|}
+  Author.schema ~type_:[ Object ]
+    ~properties:
+      [
+        ( "kind",
+          Author.schema ~type_:[ String ]
+            ~enum:[ String_literal "square"; String_literal "box" ]
+            () );
+      ]
+    ~required:[ "kind" ] ()
 
 let shapes members =
   [
     ( "Shape",
-      Printf.sprintf
-        {|{"oneOf": [%s], "discriminator": {"propertyName": "kind"}}|}
-        (String.concat ", "
-           (List.map
-              (fun m -> Printf.sprintf {|{"$ref": "%s.json"}|} m)
-              members)) );
+      Author.schema
+        ~one_of:
+          (List.map
+             (fun m -> Author.schema ~ref_:(Fixture.r (m ^ ".json")) ())
+             members)
+        ~discriminator:{ Schema.property_name = "kind"; mapping = None }
+        () );
     ("Circle", circle);
     ("Square", square);
     ("Disc", circle);
@@ -36,9 +53,21 @@ let shapes members =
 let holder =
   [
     ( "Holder",
-      {|{"type": "object", "required": ["name", "tags", "id", "when"], "properties": {"name": {"type": "string"}, "note": {"type": "string"}, "tags": {"type": "array", "items": {"type": "string"}}, "id": {"$ref": "ThingId.json"}, "when": {"type": ["string", "null"]}}}|}
-    );
-    ("ThingId", {|{"type": "string", "pattern": "^t-[0-9]+$"}|});
+      Author.schema ~type_:[ Object ]
+        ~properties:
+          [
+            ("name", Author.schema ~type_:[ String ] ());
+            ("note", Author.schema ~type_:[ String ] ());
+            ( "tags",
+              Author.schema ~type_:[ Array ]
+                ~items:(Author.schema ~type_:[ String ] ())
+                () );
+            ("id", Author.schema ~ref_:(Fixture.r "ThingId.json") ());
+            ("when", Author.schema ~type_:[ String; Null ] ());
+          ]
+        ~required:[ "name"; "tags"; "id"; "when" ]
+        () );
+    ("ThingId", Author.schema ~type_:[ String ] ~pattern:"^t-[0-9]+$" ());
   ]
 
 let cases =
@@ -59,11 +88,22 @@ let cases =
           generated
             [
               ( "Holder",
-                {|{"type": "object", "required": ["token", "status", "names"], "properties": {"token": {"$ref": "Token.json"}, "status": {"$ref": "Status.json"}, "names": {"$ref": "Names.json"}}}|}
-              );
-              ("Token", {|{"type": "string", "minLength": 1}|});
-              ("Status", {|{"type": "integer", "minimum": 100}|});
-              ("Names", {|{"type": "array", "items": {"type": "string"}}|});
+                Author.schema ~type_:[ Object ]
+                  ~properties:
+                    [
+                      ("token", Author.schema ~ref_:(Fixture.r "Token.json") ());
+                      ( "status",
+                        Author.schema ~ref_:(Fixture.r "Status.json") () );
+                      ("names", Author.schema ~ref_:(Fixture.r "Names.json") ());
+                    ]
+                  ~required:[ "token"; "status"; "names" ]
+                  () );
+              ("Token", Author.schema ~type_:[ String ] ~min_length:1 ());
+              ("Status", Author.schema ~type_:[ Integer ] ~minimum:1e+02 ());
+              ( "Names",
+                Author.schema ~type_:[ Array ]
+                  ~items:(Author.schema ~type_:[ String ] ())
+                  () );
             ]
             "Holder"
         in
@@ -75,10 +115,13 @@ let cases =
       (refused "Key holds a value of another type, and keys a map" (fun () ->
            generated
              [
-               ("Key", {|{"type": "string", "minLength": 1}|});
+               ("Key", Author.schema ~type_:[ String ] ~min_length:1 ());
                ( "Where",
-                 {|{"type": "object", "propertyNames": {"$ref": "Key.json"}, "additionalProperties": {"type": "integer"}}|}
-               );
+                 Author.schema ~type_:[ Object ]
+                   ~additional_properties:(Author.schema ~type_:[ Integer ] ())
+                   ~property_names:
+                     (Author.schema ~ref_:(Fixture.r "Key.json") ())
+                   () );
              ]
              "Where"));
     case
@@ -90,12 +133,21 @@ let cases =
                (definitions
                   [
                     ( "Holder",
-                      {|{"type": "object", "required": ["token", "ids"], "properties": {"token": {"$ref": "Token.json"}, "ids": {"$ref": "Ids.json"}}}|}
-                    );
-                    ("Token", {|{"type": "string", "minLength": 1}|});
+                      Author.schema ~type_:[ Object ]
+                        ~properties:
+                          [
+                            ( "token",
+                              Author.schema ~ref_:(Fixture.r "Token.json") () );
+                            ( "ids",
+                              Author.schema ~ref_:(Fixture.r "Ids.json") () );
+                          ]
+                        ~required:[ "token"; "ids" ] () );
+                    ("Token", Author.schema ~type_:[ String ] ~min_length:1 ());
                     ( "Ids",
-                      {|{"type": "object", "additionalProperties": {"type": "string"}}|}
-                    );
+                      Author.schema ~type_:[ Object ]
+                        ~additional_properties:
+                          (Author.schema ~type_:[ String ] ())
+                        () );
                   ])
                ~roots:[ "Holder" ] ~identifiers:[] ~value_docs:[])
         in
@@ -115,7 +167,12 @@ let cases =
     case "an enumeration is a named string with a constant per value" (fun () ->
         let code =
           generated
-            [ ("Color", {|{"type": "string", "enum": ["red", "light-blue"]}|}) ]
+            [
+              ( "Color",
+                Author.schema ~type_:[ String ]
+                  ~enum:[ String_literal "red"; String_literal "light-blue" ]
+                  () );
+            ]
             "Color"
         in
         has code "type Color string";
@@ -132,8 +189,9 @@ let cases =
           generated
             [
               ( "Failure",
-                {|{"type": "string", "x-xynolog-codes": ["busRequest", "transport"]}|}
-              );
+                Author.schema ~type_:[ String ]
+                  ~codes:[ "busRequest"; "transport" ]
+                  () );
             ]
             "Failure"
         in
@@ -153,8 +211,7 @@ let cases =
           generated
             [
               ( "Source",
-                {|{"type": "string", "format": "binary", "x-xynolog-source": true}|}
-              );
+                Author.schema ~type_:[ String ] ~format:Binary ~source:() () );
             ]
             "Source"
         in
@@ -170,8 +227,8 @@ let cases =
           generated
             [
               ( "Source",
-                {|{"type": "string", "format": "binary", "x-xynolog-source": true, "x-xynolog-held": true}|}
-              );
+                Author.schema ~type_:[ String ] ~format:Binary ~source:()
+                  ~held:() () );
             ]
             "Source"
         in
@@ -227,8 +284,9 @@ let cases =
           generated
             [
               ( "Bag",
-                {|{"type": "object", "properties": {"a": {"type": "string"}}, "additionalProperties": true}|}
-              );
+                Author.schema ~type_:[ Object ]
+                  ~properties:[ ("a", Author.schema ~type_:[ String ] ()) ]
+                  ~additional_properties:(Boolean_schema true) () );
             ]
             "Bag"
         in

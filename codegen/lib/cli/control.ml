@@ -25,7 +25,8 @@ let header =
       Regenerate: make generate (xynolog/sdk's " ^ Banner.writer __FILE__ ^ ")"
     )
 
-let derive ~root (spec : Spec.t) =
+let derive (protocol : Protocol.t) =
+  let spec = protocol.spec in
   let t : T.t = spec.tables.control_methods in
   List.iter
     (fun (m : T.methods_item) ->
@@ -63,7 +64,7 @@ let derive ~root (spec : Spec.t) =
     | _ -> refuse api_version_file "states no version as its const"
   in
   let texts =
-    Schema_texts.Model.(texts ~root (reach spec (control_files spec)))
+    Schema_texts.Model.(texts protocol (reach spec (control_files spec)))
   in
   let q s = G.Quoted s in
   let strings items =
@@ -95,7 +96,7 @@ let derive ~root (spec : Spec.t) =
                           "controlErrorDataSchema: the schema of a failed \
                            request's error data.")
                      "controlErrorDataSchema"
-                     (q (id ~root error_data)));
+                     (q (id protocol error_data)));
                 G.Var
                   (G.spec
                      ~doc:
@@ -125,8 +126,8 @@ let derive ~root (spec : Spec.t) =
                                (G.inline
                                   [
                                     G.keyed "name" (q m.name);
-                                    G.keyed "params" (q (id ~root params));
-                                    G.keyed "result" (q (id ~root result));
+                                    G.keyed "params" (q (id protocol params));
+                                    G.keyed "result" (q (id protocol result));
                                     G.keyed "exclusive"
                                       (G.Name (string_of_bool m.exclusive));
                                     G.keyed "sends" (strings m.sends);
@@ -148,7 +149,7 @@ let derive ~root (spec : Spec.t) =
                                     G.keyed "name" (q n.name);
                                     G.keyed "from"
                                       (q (T.control_sender_value n.from));
-                                    G.keyed "params" (q (id ~root params));
+                                    G.keyed "params" (q (id protocol params));
                                   ]))
                            notifications)));
               ];
@@ -157,4 +158,4 @@ let derive ~root (spec : Spec.t) =
   in
   [ schemas_file ]
 
-let files ~root spec = Schema_files.files (fun () -> derive ~root spec)
+let files ~root:_ protocol = Schema_files.files (fun () -> derive protocol)

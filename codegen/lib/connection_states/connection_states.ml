@@ -13,7 +13,7 @@ module Typescript = Typescript
 module Kotlin = Kotlin
 module Swift = Swift
 
-let files ~root:_ (spec : Spec.t) =
+let files ~root:_ ({ spec; _ } : Protocol.t) =
   let t = Table.derive spec in
   Ok
     [

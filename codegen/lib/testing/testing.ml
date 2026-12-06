@@ -13,7 +13,7 @@ module Swift = Swift
 module Kotlin = Kotlin
 module Csharp = Csharp
 
-let files ~root:_ (spec : Spec.t) =
+let files ~root:_ ({ spec; _ } : Protocol.t) =
   let ( let* ) = Result.bind in
   let* table = Table.derive spec.tables.client_testing in
   let* haskell = Haskell.file table in

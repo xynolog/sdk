@@ -187,7 +187,7 @@ let corpus ~path (cases : Corpus.case list) =
               ~from_:
                 (String.concat ", "
                    (List.map
-                      (fun directory -> "protocol/" ^ directory)
+                      (fun layer -> "protocol/" ^ Places.layer_directory layer)
                       Places.corpus))
               __FILE__;
           body =
@@ -207,7 +207,8 @@ let corpus ~path (cases : Corpus.case list) =
                          (fun (case : Corpus.case) ->
                            `Assoc
                              [
-                               ("file", `String case.file); ("json", case.json);
+                               ("file", `String (Corpus.file case));
+                               ("json", case.json);
                              ])
                          cases)));
             ];

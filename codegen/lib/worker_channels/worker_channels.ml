@@ -14,7 +14,7 @@ module Swift = Swift
 module Csharp = Csharp
 module Ocaml = Ocaml
 
-let files ~root:_ (spec : Spec.t) =
+let files ~root:_ ({ spec; _ } : Protocol.t) =
   let constants = Table.all spec in
   Ok
     [

@@ -1,10 +1,10 @@
-(* The names the sign-in store's contract (sign-in-store/README.md) gives its
+(* The names the sign-in store's contract ([Contract.file]) gives its
    files, and the byte a Windows writer locks, as each SDK that writes the
    store reads them: only what that SDK names, so a writer that takes the
    store's path from its caller, or locks the whole file, states nothing it
    does not read. *)
 
-let from_ = "protocol/specs/src/" ^ Contract.file
+let from_ = "protocol/" ^ Contract.file
 let offset (names : Contract.t) = int_of_string ("0x" ^ names.offset_high)
 
 let document_about =
@@ -89,8 +89,9 @@ let kotlin (names : Contract.t) =
     K.property ~about:(K.Block about) ~visibility ~const:true
       ~type_:(K.Type type_) ~value:(K.Same_line value) name
   in
-  Kotlin_sdk.table ~from_:Contract.file __FILE__ ~package:"xynolog.signin"
-    ~name:"SignInStoreNames" ~imports:[]
+  Kotlin_sdk.data_file
+    ~banner:(Banner.lines ~from_ __FILE__)
+    ~package:"xynolog.signin" ~name:"SignInStoreNames" ~imports:[]
     [
       constant ~visibility:K.Public document_about "FILE_NAME" "String"
         (K.Str names.document);

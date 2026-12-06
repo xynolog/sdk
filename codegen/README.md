@@ -1,6 +1,6 @@
 # Codegen
 
-The generator that reads the pinned Protocol's specs and writes every SDK's
+The generator that reads the pinned Protocol's model and writes every SDK's
 generated code, and cli's and images'. It is a Dune project on the OCaml
 toolchain that
 [`build-tools/ocaml/toolchain.json`](https://github.com/xynolog/build-tools/blob/main/ocaml/toolchain.json)
@@ -9,20 +9,26 @@ the OCaml SDK.
 
 ## The model
 
-The generator reads the pinned Protocol through Protocol's own reader,
-[`protocol/reader`](https://github.com/xynolog/protocol/tree/main/reader), which `protocol` here links to and
-dune vendors. The reader reads every file of `specs/src` into OCaml types, and
-refuses what it does not know. An unknown member, a duplicate member, a wrong
-type and a missing member are each a refusal that names the file and the JSON
-Pointer of the value refused; nothing is defaulted.
+The generator reads the pinned Protocol as the model its `definitions/`
+writes (`Definitions.spec` and `Definitions.cases`), in the types of
+Protocol's own reader,
+[`protocol/reader`](https://github.com/xynolog/protocol/tree/main/reader),
+which `protocol` here links to and dune vendors. Its executables hand every
+group that model (`Pinned.protocol`, `Protocol.of_model`). No group reads a
+file of Protocol's checkout: a file of `specs/src` is the printer's text of
+the model (`Protocol.text`, `Protocol.json`), and Protocol's check
+(`Spec.refusals`) refused the model before it was pinned. The one file of
+Protocol's a group reads is prose no model holds: the sign-in store's
+contract, `definitions/schemas/sign_in_store/README.md` (`Sign_in.Contract`).
 
-- `Decode`, `Schema` and `Openapi` (`xynolog-protocol.schema`): the strict
-  decoder, a JSON Schema as Protocol writes it, and the two OpenAPI
-  documents.
-- `Tables` and `Spec` (`xynolog-protocol`): one model per table, derived at
-  build time from the schema beside it; and every file accounted for, every
-  `$ref` resolved to a file of the kind its place calls for, and every table
-  what its schema says.
+- `Decode`, `Schema` and `Openapi` (`xynolog-protocol.schema`): a refusal,
+  which names a file and the JSON Pointer of the value refused, and a `$ref`
+  and what it resolves to; a JSON Schema as Protocol writes it; and the two
+  OpenAPI documents.
+- `Tables` and `Spec` (`xynolog-protocol`): one type per table, derived at
+  build time from the schema beside it; and the whole of Protocol, every file
+  accounted for, every `$ref` resolved to a file of the kind its place calls
+  for, and every table what its schema says.
 
 `lib/` opens both libraries, and keeps what is the generator's own:
 
@@ -36,9 +42,8 @@ Pointer of the value refused; nothing is defaulted.
 The generator does not translate one language's syntax tree into another's.
 It has three steps:
 
-1. Protocol's reader turns the JSON into typed OCaml values. The `Tables`
-   module for a table is derived at build time from that table's Protocol
-   schema, so a channel row is a `Tables.Bus_registry.channels_item`, not an
+1. Protocol's model is typed OCaml values. The `Tables` module for a table
+   is derived at build time from that table's Protocol schema, so a channel row is a `Tables.Bus_registry.channels_item`, not an
    unexamined JSON object.
 2. A group validates and derives the shared meaning the SDKs need. This is
    where rules that are not expressible in the JSON schema are checked and
@@ -49,8 +54,8 @@ It has three steps:
    generator emits; they are not full parsers or grammars for those languages.
 
 For example, Protocol's `bus/registry.json` says that `job:claimed` has shape
-`schema`, carries `JobClaimedResult`, and has no `validate` schema. The reader
-represents that row with its `Schema` constructor. `Bus.Registry` then reduces
+`schema`, carries `JobClaimedResult`, and has no `validate` schema. The model
+holds that row as its `Schema` constructor. `Bus.Registry` then reduces
 the payload shape to a language-neutral value:
 
 ```ocaml
@@ -394,7 +399,8 @@ writes:
 
 cli's launcher (`xynolog/cli`) validates what it reads against Protocol's
 schemas and reads it through Go types of their shape. `lib/cli/` writes
-them, into a cli checkout, from the Protocol that checkout pins:
+them into a cli checkout, from the model of the Protocol the generator
+carries, which sdk pinned when the generator was built:
 
 - `control`: the schemas a control message is read against, and the
   method and notification tables, from `control/methods.json`
@@ -428,7 +434,7 @@ images' services (`xynolog/images`) embed and serve Protocol's documents
 whole, and read every schema through the Rust SDK's types
 (`xynolog::types`), which declare one for each schema Protocol states.
 `lib/images/` writes the documents and the archivist's waits, into an
-images checkout, from the Protocol that checkout pins:
+images checkout, from the model of the Protocol the generator carries:
 
 - `bundles`: the gateway's and the archivist's OpenAPI documents, as the
   reader bundles them (`Bundle`), and the gateway's component schemas and
@@ -438,8 +444,8 @@ images checkout, from the Protocol that checkout pins:
   and to answer, from `archivist/openapi.json`
   (`shared/python/service/src/xynolog_service/_archivist_waits.py`).
 
-The reader bundles the files as JSON, not through the model, so a document
-keeps every member Protocol writes; a service serves it as it is. What
+The reader bundles the printer's JSON of the files, not their typed schemas,
+so a document keeps every member Protocol writes; a service serves it as it is. What
 else images' services once took from a table of their own (each channel's
 attributes, the job queue's stream and bucket) is the Rust SDK's
 (`channels`, `job_storage`). `test/images_groups.exe` runs the groups
@@ -510,6 +516,10 @@ make test-codegen
 
 builds the project, checks its formatting, runs its tests, and reads the
 pinned Protocol with `xynolog-codegen read`, in the toolchain's container.
+`protocol_reads_census.exe` refuses a source of the generator that names a
+reader of Protocol's files, and `protocol_free_census.exe` runs every group
+on a copy of the checkout without Protocol's, but for the sign-in store's
+contract, and holds each to the files it writes on the checkout.
 `coverage_census.exe` holds the coverage records to the pinned Protocol
 and to the checkout. `boundary_census.exe` holds the imports between
 generated and hand-written modules in TypeScript's core and Python's SDK to

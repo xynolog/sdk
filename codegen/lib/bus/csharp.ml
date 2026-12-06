@@ -22,7 +22,7 @@ let payload (c : R.channels_item) =
 
 (* The payload types the registry makes, each as a JSON Schema, in the
    registry's order: the empty payload, then each envelope once. An
-   envelope's reference is read as one written beside the components. *)
+   envelope's reference is written as one beside the components. *)
 let made (reg : R.t) =
   let enveloped =
     List.fold_left
@@ -33,33 +33,27 @@ let made (reg : R.t) =
         | _ -> found)
       [] reg.channels
   in
-  (empty, `Assoc [ ("type", `String "object"); ("maxProperties", `Int 0) ])
+  (empty, Author.schema ~type_:[ Object ] ~max_properties:0 ())
   :: List.map
        (fun schema ->
-         ( envelope schema,
-           `Assoc
-             [
-               ("type", `String "object");
-               ( "properties",
-                 `Assoc
-                   [
-                     ( "response",
-                       `Assoc [ ("$ref", `String (schema ^ ".json")) ] );
-                   ] );
-               ("required", `List [ `String "response" ]);
-               ("additionalProperties", `Bool false);
-             ] ))
+         let name = envelope schema in
+         ( name,
+           Author.schema ~type_:[ Object ]
+             ~properties:
+               [
+                 ( "response",
+                   Author.schema
+                     ~ref_:
+                       {
+                         Decode.target = schema ^ ".json";
+                         file = "components/schemas/" ^ name ^ ".json";
+                         pointer = "/properties/response/$ref";
+                       }
+                     () );
+               ]
+             ~required:[ "response" ]
+             ~additional_properties:(Boolean_schema false) () ))
        enveloped
-
-(* Each made payload's schema, decoded as Protocol's are. *)
-let payloads (reg : R.t) =
-  List.map
-    (fun (name, json) ->
-      let file = "components/schemas/" ^ name ^ ".json" in
-      match Decode.run ~file json Schema.decode with
-      | Ok (schema, _) -> Ok (name, json, schema)
-      | Error error -> Error error)
-    (made reg)
 
 (* A channel's name as a member: each part between [:] and [-] capitalised,
    [beckon:focus] as [BeckonFocus]. *)

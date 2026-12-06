@@ -257,7 +257,7 @@ let corpus ~path (cases : Corpus.case list) =
          ~from_:
            (String.concat ", "
               (List.map
-                 (fun directory -> "protocol/" ^ directory)
+                 (fun layer -> "protocol/" ^ Places.layer_directory layer)
                  Places.corpus))
          __FILE__)
     [
@@ -269,6 +269,6 @@ let corpus ~path (cases : Corpus.case list) =
         (O.list
            (List.map
               (fun (case : Corpus.case) ->
-                O.tuple [ O.string case.file; json case.json ])
+                O.tuple [ O.string (Corpus.file case); json case.json ])
               cases));
     ]

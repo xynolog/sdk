@@ -51,8 +51,11 @@ let cases =
            )"
           (generated
              [
-               ("Things", {|{"type":"array","items":{"$ref":"Thing.json"}}|});
-               ("Thing", {|{"type":"string"}|});
+               ( "Things",
+                 Author.schema ~type_:[ Array ]
+                   ~items:(Author.schema ~ref_:(Fixture.r "Thing.json") ())
+                   () );
+               ("Thing", Author.schema ~type_:[ String ] ());
              ]));
     case
       "each type that holds a value of another is named, for the Required \
@@ -63,10 +66,15 @@ let cases =
              (spec
                 [
                   ( "Holder",
-                    {|{"type":"object","required":["token"],"properties":{"token":{"$ref":"Token.json"}}}|}
-                  );
-                  ("Token", {|{"type":"string","minLength":1}|});
-                  ("Blob", {|{"type":"string","format":"binary"}|});
+                    Author.schema ~type_:[ Object ]
+                      ~properties:
+                        [
+                          ( "token",
+                            Author.schema ~ref_:(Fixture.r "Token.json") () );
+                        ]
+                      ~required:[ "token" ] () );
+                  ("Token", Author.schema ~type_:[ String ] ~min_length:1 ());
+                  ("Blob", Author.schema ~type_:[ String ] ~format:Binary ());
                 ]))
             .holders);
     case "a schema that holds a value of another type and keys a map is refused"
@@ -75,24 +83,32 @@ let cases =
           "refusal" "Key holds a value of another type, and keys a map"
           (refused
              [
-               ("Key", {|{"type":"string","minLength":1}|});
+               ("Key", Author.schema ~type_:[ String ] ~min_length:1 ());
                ( "Where",
-                 {|{"type":"object","propertyNames":{"$ref":"Key.json"},"additionalProperties":{"type":"integer"}}|}
-               );
+                 Author.schema ~type_:[ Object ]
+                   ~additional_properties:(Author.schema ~type_:[ Integer ] ())
+                   ~property_names:
+                     (Author.schema ~ref_:(Fixture.r "Key.json") ())
+                   () );
              ]));
     case "a member of a value class Java reads boxed" (fun () ->
         says ~what:"getter" "@get:JvmExposeBoxed\n    public val token: Token,"
           (generated
              [
                ( "Holder",
-                 {|{"type":"object","required":["token"],"properties":{"token":{"$ref":"Token.json"}}}|}
-               );
-               ("Token", {|{"type":"string","minLength":1}|});
+                 Author.schema ~type_:[ Object ]
+                   ~properties:
+                     [
+                       ("token", Author.schema ~ref_:(Fixture.r "Token.json") ());
+                     ]
+                   ~required:[ "token" ] () );
+               ("Token", Author.schema ~type_:[ String ] ~min_length:1 ());
              ]));
     case "named bytes are a class that compares them by what they hold"
       (fun () ->
         let code =
-          generated [ ("Blob", {|{"type":"string","format":"binary"}|}) ]
+          generated
+            [ ("Blob", Author.schema ~type_:[ String ] ~format:Binary ()) ]
         in
         says ~what:"class"
           "@Serializable(with = Blob.Serializer::class)\n\
@@ -110,8 +126,13 @@ let cases =
           generated
             [
               ( "Upload",
-                {|{"type":"object","required":["file","name"],"properties":{"file":{"type":"string","format":"binary"},"name":{"type":"string"}}}|}
-              );
+                Author.schema ~type_:[ Object ]
+                  ~properties:
+                    [
+                      ("file", Author.schema ~type_:[ String ] ~format:Binary ());
+                      ("name", Author.schema ~type_:[ String ] ());
+                    ]
+                  ~required:[ "file"; "name" ] () );
             ]
         in
         says ~what:"member" "public val file: ByteArray," code;
@@ -128,8 +149,9 @@ let cases =
           generated
             [
               ( "Note",
-                {|{"type":"object","required":["text"],"properties":{"text":{"type":"string"}}}|}
-              );
+                Author.schema ~type_:[ Object ]
+                  ~properties:[ ("text", Author.schema ~type_:[ String ] ()) ]
+                  ~required:[ "text" ] () );
             ]
         in
         if contains code "equals" then Alcotest.failf "wrote %s" code);
@@ -138,8 +160,16 @@ let cases =
           (refused
              [
                ( "Uploads",
-                 {|{"type":"object","properties":{"files":{"type":"array","items":{"type":"string","format":"binary"}}}}|}
-               );
+                 Author.schema ~type_:[ Object ]
+                   ~properties:
+                     [
+                       ( "files",
+                         Author.schema ~type_:[ Array ]
+                           ~items:
+                             (Author.schema ~type_:[ String ] ~format:Binary ())
+                           () );
+                     ]
+                   () );
              ]));
     case "a schema of a shape it does not know is refused, naming the property"
       (fun () ->
@@ -147,21 +177,31 @@ let cases =
           (refused
              [
                ( "Thing",
-                 {|{"type":"object","properties":{"either":{"type":"array"}}}|}
-               );
+                 Author.schema ~type_:[ Object ]
+                   ~properties:[ ("either", Author.schema ~type_:[ Array ] ()) ]
+                   () );
              ]));
     case "a const is the enumeration of its one value" (fun () ->
         says ~what:"type" {|"x"|}
           (generated
              [
                ( "Thing",
-                 {|{"type":"object","properties":{"kind":{"type":"string","const":"x"}}}|}
-               );
+                 Author.schema ~type_:[ Object ]
+                   ~properties:
+                     [
+                       ( "kind",
+                         Author.schema ~type_:[ String ]
+                           ~const:(String_literal "x") () );
+                     ]
+                   () );
              ]));
     case "a kind of id with a pattern it cannot check is refused" (fun () ->
         says ~what:"refusal" "ThingId"
           (refused ~identifiers:[ "ThingId" ]
-             [ ("ThingId", {|{"type":"string","pattern":"^(a|b)+$"}|}) ]));
+             [
+               ( "ThingId",
+                 Author.schema ~type_:[ String ] ~pattern:"^(a|b)+$" () );
+             ]));
     case "a union member that takes the name of its serializer is refused"
       (fun () ->
         says ~what:"refusal"
@@ -169,22 +209,36 @@ let cases =
           (refused
              [
                ( "Shape",
-                 {|{"oneOf":[{"$ref":"ShapeSerializer.json"},{"$ref":"Square.json"}]}|}
-               );
+                 Author.schema
+                   ~one_of:
+                     [
+                       Author.schema ~ref_:(Fixture.r "ShapeSerializer.json") ();
+                       Author.schema ~ref_:(Fixture.r "Square.json") ();
+                     ]
+                   () );
                ( "ShapeSerializer",
-                 {|{"type":"object","required":["r"],"properties":{"r":{"type":"number"}},"additionalProperties":false}|}
-               );
+                 Author.schema ~type_:[ Object ]
+                   ~properties:[ ("r", Author.schema ~type_:[ Number ] ()) ]
+                   ~required:[ "r" ]
+                   ~additional_properties:(Boolean_schema false) () );
                ( "Square",
-                 {|{"type":"object","required":["side"],"properties":{"side":{"type":"number"}},"additionalProperties":false}|}
-               );
+                 Author.schema ~type_:[ Object ]
+                   ~properties:[ ("side", Author.schema ~type_:[ Number ] ()) ]
+                   ~required:[ "side" ]
+                   ~additional_properties:(Boolean_schema false) () );
              ]));
     case "two properties of one Kotlin name are refused" (fun () ->
         says ~what:"refusal" "userId"
           (refused
              [
                ( "Thing",
-                 {|{"type":"object","properties":{"_userId":{"type":"string"},"userId":{"type":"string"}}}|}
-               );
+                 Author.schema ~type_:[ Object ]
+                   ~properties:
+                     [
+                       ("_userId", Author.schema ~type_:[ String ] ());
+                       ("userId", Author.schema ~type_:[ String ] ());
+                     ]
+                   () );
              ]));
     case
       "a number is a WireNumber: alone, left out, in a list and as a union's \
@@ -193,9 +247,28 @@ let cases =
           generated
             [
               ( "Measured",
-                {|{"type":"object","required":["mean","words"],"properties":{"mean":{"type":"number"},"low":{"type":"number"},"words":{"type":"array","items":{"type":"array","items":{"type":"number"}}}}}|}
-              );
-              ("Amount", {|{"oneOf":[{"type":"string"},{"type":"number"}]}|});
+                Author.schema ~type_:[ Object ]
+                  ~properties:
+                    [
+                      ("mean", Author.schema ~type_:[ Number ] ());
+                      ("low", Author.schema ~type_:[ Number ] ());
+                      ( "words",
+                        Author.schema ~type_:[ Array ]
+                          ~items:
+                            (Author.schema ~type_:[ Array ]
+                               ~items:(Author.schema ~type_:[ Number ] ())
+                               ())
+                          () );
+                    ]
+                  ~required:[ "mean"; "words" ] () );
+              ( "Amount",
+                Author.schema
+                  ~one_of:
+                    [
+                      Author.schema ~type_:[ String ] ();
+                      Author.schema ~type_:[ Number ] ();
+                    ]
+                  () );
             ]
         in
         says ~what:"member" "public val mean: WireNumber," code;
@@ -215,19 +288,27 @@ let cases =
           (refused
              [
                ( "Amounts",
-                 {|{"oneOf":[{"type":"string"},{"type":"array","items":{"type":"number"}}]}|}
-               );
+                 Author.schema
+                   ~one_of:
+                     [
+                       Author.schema ~type_:[ String ] ();
+                       Author.schema ~type_:[ Array ]
+                         ~items:(Author.schema ~type_:[ Number ] ())
+                         ();
+                     ]
+                   () );
              ]));
     case "a schema named as the SDK's own declaration is refused" (fun () ->
         says ~what:"refusal" "InvalidIdentifier"
-          (refused [ ("InvalidIdentifier", {|{"type":"string"}|}) ]));
+          (refused
+             [ ("InvalidIdentifier", Author.schema ~type_:[ String ] ()) ]));
     case "a kind of id is a value class made only through its check" (fun () ->
         let code =
           generated ~identifiers:[ "ThingId" ]
             [
               ( "ThingId",
-                {|{"type":"string","description":"A thing's id.","pattern":"^[A-Za-z0-9_-]{1,128}$"}|}
-              );
+                Author.schema ~description:"A thing's id." ~type_:[ String ]
+                  ~pattern:"^[A-Za-z0-9_-]{1,128}$" () );
             ]
         in
         says ~what:"code" "public value class ThingId(" code;
@@ -242,9 +323,15 @@ let cases =
           generated
             [
               ( "A",
-                {|{"type":"object","properties":{"b":{"$ref":"./B.json","description":"Said beside."}}}|}
-              );
-              ("B", {|{"type":"string"}|});
+                Author.schema ~type_:[ Object ]
+                  ~properties:
+                    [
+                      ( "b",
+                        Author.schema ~ref_:(Fixture.r "./B.json")
+                          ~description:"Said beside." () );
+                    ]
+                  () );
+              ("B", Author.schema ~type_:[ String ] ());
             ]
         in
         says ~what:"code" "public val b: B? = null" code;
@@ -254,9 +341,15 @@ let cases =
           (refused
              [
                ( "A",
-                 {|{"type":"object","properties":{"b":{"$ref":"./B.json","minLength":1}}}|}
-               );
-               ("B", {|{"type":"string"}|});
+                 Author.schema ~type_:[ Object ]
+                   ~properties:
+                     [
+                       ( "b",
+                         Author.schema ~ref_:(Fixture.r "./B.json")
+                           ~min_length:1 () );
+                     ]
+                   () );
+               ("B", Author.schema ~type_:[ String ] ());
              ]));
     case
       "a code of several vocabularies is the error codes' type, which the \
@@ -264,11 +357,20 @@ let cases =
         let schemas =
           [
             ( "Rule",
-              {|{"type":"object","required":["codes"],"properties":{"codes":{"type":"array","items":{"$ref":"./Several.json"}}}}|}
-            );
+              Author.schema ~type_:[ Object ]
+                ~properties:
+                  [
+                    ( "codes",
+                      Author.schema ~type_:[ Array ]
+                        ~items:
+                          (Author.schema ~ref_:(Fixture.r "./Several.json") ())
+                        () );
+                  ]
+                ~required:[ "codes" ] () );
             ( "Several",
-              {|{"type":"string","x-xynolog-codes":["busRequest","transport"],"description":"Why it failed."}|}
-            );
+              Author.schema ~description:"Why it failed." ~type_:[ String ]
+                ~codes:[ "busRequest"; "transport" ]
+                () );
           ]
         in
         let code = generated schemas in
@@ -296,14 +398,24 @@ let cases =
           \    public val value: xynolog.errors.TransportErrorCode,\n\
            )"
           (generated
-             [ ("Code", {|{"type":"string","x-xynolog-codes":["transport"]}|}) ]));
+             [
+               ( "Code",
+                 Author.schema ~type_:[ String ] ~codes:[ "transport" ] () );
+             ]));
     case "a code of several vocabularies in place is refused" (fun () ->
         says ~what:"refusal" "in place, which no schema names a type of"
           (refused
              [
                ( "Rule",
-                 {|{"type":"object","required":["code"],"properties":{"code":{"type":"string","x-xynolog-codes":["busRequest","transport"]}}}|}
-               );
+                 Author.schema ~type_:[ Object ]
+                   ~properties:
+                     [
+                       ( "code",
+                         Author.schema ~type_:[ String ]
+                           ~codes:[ "busRequest"; "transport" ]
+                           () );
+                     ]
+                   ~required:[ "code" ] () );
              ]));
     case
       "a source of bytes is a class of its open function and its length, with \
@@ -312,11 +424,16 @@ let cases =
           generated
             [
               ( "Holder",
-                {|{"type":"object","required":["file"],"properties":{"file":{"$ref":"./Source.json"}}}|}
-              );
+                Author.schema ~type_:[ Object ]
+                  ~properties:
+                    [
+                      ( "file",
+                        Author.schema ~ref_:(Fixture.r "./Source.json") () );
+                    ]
+                  ~required:[ "file" ] () );
               ( "Source",
-                {|{"type":"string","format":"binary","x-xynolog-source":true,"description":"Bytes opened afresh."}|}
-              );
+                Author.schema ~description:"Bytes opened afresh."
+                  ~type_:[ String ] ~format:Binary ~source:() () );
             ]
         in
         List.iter
@@ -340,11 +457,16 @@ let cases =
           generated
             [
               ( "Holder",
-                {|{"type":"object","required":["file"],"properties":{"file":{"$ref":"./Source.json"}}}|}
-              );
+                Author.schema ~type_:[ Object ]
+                  ~properties:
+                    [
+                      ( "file",
+                        Author.schema ~ref_:(Fixture.r "./Source.json") () );
+                    ]
+                  ~required:[ "file" ] () );
               ( "Source",
-                {|{"type":"string","format":"binary","x-xynolog-source":true,"x-xynolog-held":true,"description":"Bytes sent."}|}
-              );
+                Author.schema ~description:"Bytes sent." ~type_:[ String ]
+                  ~format:Binary ~source:() ~held:() () );
             ]
         in
         List.iter
@@ -367,8 +489,14 @@ let cases =
           (refused
              [
                ( "Holder",
-                 {|{"type":"object","required":["file"],"properties":{"file":{"type":"string","format":"binary","x-xynolog-source":true}}}|}
-               );
+                 Author.schema ~type_:[ Object ]
+                   ~properties:
+                     [
+                       ( "file",
+                         Author.schema ~type_:[ String ] ~format:Binary
+                           ~source:() () );
+                     ]
+                   ~required:[ "file" ] () );
              ]));
   ]
 

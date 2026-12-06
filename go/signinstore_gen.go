@@ -1,4 +1,4 @@
-// Code generated from protocol/specs/src/sign-in-store/README.md — DO NOT EDIT.
+// Code generated from protocol/definitions/schemas/sign_in_store/README.md — DO NOT EDIT.
 //
 // Regenerate: make generate (codegen/lib/sign_in/store_names.ml)
 
