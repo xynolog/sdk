@@ -40,6 +40,14 @@ the coming release's, and gathers its changes as they land.
   spans inside it had no trace for the request to carry. A worker that runs
   a job in a span of its own, under a sampler that drops every span, sent the
   job's messages in no trace (WORKER-CONTRACT T1, `job-trace-dropped`).
+- `crypton-x509` is 1.11.1 or later, past HSEC-2026-0019. Before 1.11.1 it
+  re-encoded a signed object to find the bytes its signature covers, so
+  differently encoded copies of a certificate kept a valid signature, each
+  with its own fingerprint. The SDK depends on `crypton-x509 >=1.11.1 &&
+  <1.12`, and its freeze moves `crypton-x509` to 1.11.1,
+  `crypton-x509-store` and `crypton-x509-system` to 1.10.2,
+  `crypton-x509-validation` to 1.11.0, and `tls` to 2.6.5: 2.5.1 admits no
+  `crypton-x509` past 1.10.
 
 ## 0.8.3
 
