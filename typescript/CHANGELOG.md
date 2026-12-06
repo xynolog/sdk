@@ -16,6 +16,11 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- `deriveViews` returns the generated `KnowledgeGraphViews`, of
+  `GraphConnection`s and `GraphCiter`s, and `GraphViews` is gone. Each
+  connection's and citer's `resourceId` is a `ResourceId`, so `deriveViews`
+  throws a `TypeError` on a citer or a connection's target that is no
+  resource's id.
 - Protocol 73edfc4 (protocol#176 to protocol#179, and protocol#181):
   Protocol is written as OCaml values in `definitions/`, and the generator
   reads that model, not Protocol's files. The schema texts, the MCP tools' schemas and the carried

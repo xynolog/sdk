@@ -788,107 +788,12 @@ public final class xynolog/jobs/WorkerChannelsKt {
 	public static final fun getJOB_COMMIT_CHANNELS ()Ljava/util/List;
 }
 
-public final class xynolog/librarian/GraphViews {
-	public static final field Companion Lxynolog/librarian/GraphViews$Companion;
-	public fun <init> (Ljava/util/List;Ljava/util/List;JLjava/util/List;)V
-	public final fun component1 ()Ljava/util/List;
-	public final fun component2 ()Ljava/util/List;
-	public final fun component3 ()J
-	public final fun component4 ()Ljava/util/List;
-	public final fun copy (Ljava/util/List;Ljava/util/List;JLjava/util/List;)Lxynolog/librarian/GraphViews;
-	public static synthetic fun copy$default (Lxynolog/librarian/GraphViews;Ljava/util/List;Ljava/util/List;JLjava/util/List;ILjava/lang/Object;)Lxynolog/librarian/GraphViews;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getCitedBy ()Ljava/util/List;
-	public final fun getCitedByCount ()J
-	public final fun getConnections ()Ljava/util/List;
-	public final fun getSiblingEntityTypes ()Ljava/util/List;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final synthetic class xynolog/librarian/GraphViews$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
-	public static final field INSTANCE Lxynolog/librarian/GraphViews$$serializer;
-	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
-	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
-	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lxynolog/librarian/GraphViews;
-	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
-	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
-	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lxynolog/librarian/GraphViews;)V
-	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
-}
-
-public final class xynolog/librarian/GraphViews$Citer {
-	public static final field Companion Lxynolog/librarian/GraphViews$Citer$Companion;
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
-	public final fun component1 ()Ljava/lang/String;
-	public final fun component2 ()Ljava/lang/String;
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Lxynolog/librarian/GraphViews$Citer;
-	public static synthetic fun copy$default (Lxynolog/librarian/GraphViews$Citer;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lxynolog/librarian/GraphViews$Citer;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getResourceId ()Ljava/lang/String;
-	public final fun getResourceName ()Ljava/lang/String;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final synthetic class xynolog/librarian/GraphViews$Citer$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
-	public static final field INSTANCE Lxynolog/librarian/GraphViews$Citer$$serializer;
-	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
-	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
-	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lxynolog/librarian/GraphViews$Citer;
-	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
-	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
-	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lxynolog/librarian/GraphViews$Citer;)V
-	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
-}
-
-public final class xynolog/librarian/GraphViews$Citer$Companion {
-	public final fun serializer ()Lkotlinx/serialization/KSerializer;
-}
-
-public final class xynolog/librarian/GraphViews$Companion {
-	public final fun serializer ()Lkotlinx/serialization/KSerializer;
-}
-
-public final class xynolog/librarian/GraphViews$Connection {
-	public static final field Companion Lxynolog/librarian/GraphViews$Connection$Companion;
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Z)V
-	public final fun component1 ()Ljava/lang/String;
-	public final fun component2 ()Ljava/lang/String;
-	public final fun component3 ()Ljava/util/List;
-	public final fun component4 ()Z
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Z)Lxynolog/librarian/GraphViews$Connection;
-	public static synthetic fun copy$default (Lxynolog/librarian/GraphViews$Connection;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ZILjava/lang/Object;)Lxynolog/librarian/GraphViews$Connection;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getBidirectional ()Z
-	public final fun getEntityTypes ()Ljava/util/List;
-	public final fun getResourceId ()Ljava/lang/String;
-	public final fun getResourceName ()Ljava/lang/String;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final synthetic class xynolog/librarian/GraphViews$Connection$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
-	public static final field INSTANCE Lxynolog/librarian/GraphViews$Connection$$serializer;
-	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
-	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
-	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lxynolog/librarian/GraphViews$Connection;
-	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
-	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
-	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lxynolog/librarian/GraphViews$Connection;)V
-	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
-}
-
-public final class xynolog/librarian/GraphViews$Connection$Companion {
-	public final fun serializer ()Lkotlinx/serialization/KSerializer;
-}
-
 public final class xynolog/librarian/KnowledgeGraphViewsKt {
-	public static final fun deriveViews (Lxynolog/types/KnowledgeGraph;Lxynolog/identifiers/ResourceId;)Lxynolog/librarian/GraphViews;
-	public static final fun deriveViews (Lxynolog/types/KnowledgeGraph;Lxynolog/identifiers/ResourceId;Lxynolog/identifiers/AnnotationId;)Lxynolog/librarian/GraphViews;
-	public static final fun deriveViews-X3EL4ds (Lxynolog/types/KnowledgeGraph;Ljava/lang/String;Ljava/lang/String;)Lxynolog/librarian/GraphViews;
-	public static synthetic fun deriveViews-X3EL4ds$default (Lxynolog/types/KnowledgeGraph;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lxynolog/librarian/GraphViews;
-	public static final fun deriveViews-qYb7wTs (Lxynolog/types/KnowledgeGraph;Ljava/lang/String;)Lxynolog/librarian/GraphViews;
+	public static final fun deriveViews (Lxynolog/types/KnowledgeGraph;Lxynolog/identifiers/ResourceId;)Lxynolog/types/KnowledgeGraphViews;
+	public static final fun deriveViews (Lxynolog/types/KnowledgeGraph;Lxynolog/identifiers/ResourceId;Lxynolog/identifiers/AnnotationId;)Lxynolog/types/KnowledgeGraphViews;
+	public static final fun deriveViews-X3EL4ds (Lxynolog/types/KnowledgeGraph;Ljava/lang/String;Ljava/lang/String;)Lxynolog/types/KnowledgeGraphViews;
+	public static synthetic fun deriveViews-X3EL4ds$default (Lxynolog/types/KnowledgeGraph;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lxynolog/types/KnowledgeGraphViews;
+	public static final fun deriveViews-qYb7wTs (Lxynolog/types/KnowledgeGraph;Ljava/lang/String;)Lxynolog/types/KnowledgeGraphViews;
 }
 
 public abstract interface class xynolog/namespaces/AuthNamespace {

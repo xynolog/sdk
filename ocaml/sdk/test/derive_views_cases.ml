@@ -29,11 +29,13 @@ let annotation (row : T.cases_item) =
       | Error problem -> Alcotest.failf "%s: %s" row.why problem)
     row.annotation
 
-let as_stated (views : Views.graph_views) : T.knowledge_graph_views =
+let as_stated (views : Xynolog.Records.Knowledge_graph_views.t) :
+    T.knowledge_graph_views =
   {
     connections =
       List.map
-        (fun (connection : Views.graph_connection) : T.graph_connection ->
+        (fun (connection : Xynolog.Records.Graph_connection.t) :
+             T.graph_connection ->
           {
             resource_id = connection.resource_id;
             resource_name = connection.resource_name;
@@ -43,7 +45,7 @@ let as_stated (views : Views.graph_views) : T.knowledge_graph_views =
         views.connections;
     cited_by =
       List.map
-        (fun (citer : Views.graph_citer) : T.graph_citer ->
+        (fun (citer : Xynolog.Records.Graph_citer.t) : T.graph_citer ->
           {
             resource_id = citer.resource_id;
             resource_name = citer.resource_name;
