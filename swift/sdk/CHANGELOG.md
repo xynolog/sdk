@@ -16,6 +16,12 @@ the coming release's, and gathers its changes as they land.
   `InvalidIdentifier` the value, the kind and the pattern it does not match,
   as the TypeScript and Python SDKs do, and `MultipleConsumers` that an event
   sequence has one listener.
+- `deriveViews(_:resource:annotation:)` reads the flat views of a knowledge
+  graph's main resource as a `GraphViews`: its `connections` (each edge out
+  of it that is no citation), `citedBy` and `citedByCount` (the resources
+  whose annotations cite it, once each), and `siblingEntityTypes` (the entity
+  types of the other annotations on it), each in Protocol's stated order.
+  Protocol's `librarian/derive-views-cases.json` runs in the unit suite.
 
 ### Changed
 

@@ -6,6 +6,13 @@ the coming release's, and gathers its changes as they land.
 
 ## 0.8.4
 
+### Added
+
+- `Knowledge_graph_views.derive_views`: the flat views of a knowledge graph's
+  main resource, its `connections`, `cited_by`, `cited_by_count` and
+  `sibling_entity_types`, read for a focal annotation where one is given, as
+  Protocol's `librarian/derive-views-cases.json` states them.
+
 ## 0.8.3
 
 ### Added

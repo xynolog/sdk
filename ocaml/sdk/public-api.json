@@ -194,6 +194,8 @@
     "lib/kept_places.ml": "75c27c9d3e86c6c8adca7b56ffc0b60118db2f9356e5617975470cd6eec1a8e0",
     "lib/kept_queries.ml": "9fbf8b236617c4471cc60c5c4c4677a0edbdf560c8accaf4f82e022911d22958",
     "lib/kept_renewal.ml": "3c69043d8304fa35dcbe80e5322ea71bb0f39d7ee57e4d772cc789b1de36ddee",
+    "lib/knowledge_graph_views.ml": "939d5bd8e2b40ad0c14daccc6e619ecd2594e036c456aec06019d31ae1a1fa65",
+    "lib/knowledge_graph_views.mli": "c4f375849507c1ed5a0947de10b261e945bdb234303686c3e17618eed2c9ccfa",
     "lib/librarian_answer_formats.ml": "4aa99fcaba160158ad1df0675c502e81eed90fe8b5b555710b92b48a7da75e92",
     "lib/librarian_followed.ml": "059f3add258dcb176b59904d62677ed56f50ece1ab66b0747a5697f5f7b97ee4",
     "lib/live_facts.ml": "fc65ea4a0f69678e3dd9fd36bc72ae457cb535b1770ed017f30ec6b2466638ee",
@@ -316,8 +318,8 @@
     "lib/worker_answer_formats.ml": "38b07d616cf370d02e63558e1eb0629bac8b8a73ef6dd7f2b72828aea17a2523",
     "lib/worker_facts.ml": "2b73621a602e894b4953fbfd5513a325eb6729454dc741316b66ee68c80490c7",
     "lib/worker_messages.ml": "4ed2c00d63ca2c8cbd2cf6fd00457b390cde2bb2dd04f09a201906f1232c4b09",
-    "lib/xynolog.ml": "1a8b33dcabe1c3b0c44c36c3920c7c94f75b42e0b7b9cf89b16074898384e037",
-    "lib/xynolog.mli": "32e1b738a002875725fb92fc51765e838d2d6342f8869d91906e9cc1ecd108e9",
+    "lib/xynolog.ml": "d0c813cf76ce937a1e0ec9162e40c83504d580a22c5fa41fd2e6e9cbe9cf86d9",
+    "lib/xynolog.mli": "e8ee67b07bb895c3d2d0c9358672e3ab151853fc0a4dd8f0219352f8fe574b1a",
     "lib/yield.ml": "7f35fb716dca2b2c8b99a59a97b7ef5836c03fb4e148c7bd8e18ff8103e66141",
     "lib/yield.mli": "b5975c6ad32d98d2ef4164a90fa690f17894ce3ec922c1600976cd4d2634bf0f",
     "lib/yield_state.ml": "522167aacfe71d082def2868fba07d08acaa61dd66f8ff9e55e61f799974156b",
@@ -41124,6 +41126,51 @@
       "kind": "value",
       "path": "Xynolog.Resources.entity_types",
       "declaration": "val entity_types : [ `ResourceDescriptor ] Xynolog__.Models.t -> string list"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Knowledge_graph_views",
+      "declaration": "module Knowledge_graph_views = Xynolog__.Knowledge_graph_views",
+      "alias": "Xynolog__.Knowledge_graph_views"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Knowledge_graph_views.graph_connection",
+      "declaration": "type graph_connection = {\n  resource_id : string;\n  resource_name : string;\n  entity_types : string list;\n  bidirectional : bool;\n}",
+      "representation": "record",
+      "fields": [
+        "resource_id",
+        "resource_name",
+        "entity_types",
+        "bidirectional"
+      ]
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Knowledge_graph_views.graph_citer",
+      "declaration": "type graph_citer = { resource_id : string; resource_name : string; }",
+      "representation": "record",
+      "fields": [
+        "resource_id",
+        "resource_name"
+      ]
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Knowledge_graph_views.graph_views",
+      "declaration": "type graph_views = {\n  connections : graph_connection list;\n  cited_by : graph_citer list;\n  cited_by_count : int;\n  sibling_entity_types : string list;\n}",
+      "representation": "record",
+      "fields": [
+        "connections",
+        "cited_by",
+        "cited_by_count",
+        "sibling_entity_types"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Knowledge_graph_views.derive_views",
+      "declaration": "val derive_views :\n  resource:Xynolog__.Identifiers.Resource_id.t ->\n  ?annotation:Xynolog__.Identifiers.Annotation_id.t ->\n  Xynolog__.Records.Knowledge_graph.t -> graph_views"
     },
     {
       "kind": "module",

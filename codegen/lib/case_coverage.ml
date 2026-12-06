@@ -339,11 +339,20 @@ let tables : (string * (Coverage_sdk.t -> coverage)) list =
       function
       | Typescript ->
           Run_by [ "typescript/core/src/__tests__/derive-views-cases.test.ts" ]
-      | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml | Swift ->
-          Absent
-            "Only the Browser, through the TypeScript SDK, reads views off a \
-             knowledge graph in a client; the Librarian and the worker read \
-             their own." );
+      | Ocaml -> Run_by [ "ocaml/sdk/test/derive_views_cases.ml" ]
+      | Swift ->
+          Run_by [ "swift/sdk/Tests/XynologTests/DeriveViewsCasesTests.swift" ]
+      | Rust -> Run_by [ "rust/sdk/tests/derive_views_cases.rs" ]
+      | Kotlin ->
+          Run_by
+            [
+              "kotlin/sdk/src/test/kotlin/xynolog/librarian/DeriveViewsTest.kt";
+            ]
+      | Haskell -> Run_by [ "haskell/sdk/test/DeriveViewsCases.hs" ]
+      | Csharp ->
+          Run_by [ "csharp/sdk/tests/Xynolog.Tests/DeriveViewsCasesTests.cs" ]
+      | Go -> Run_by [ "go/api/knowledge_graph_views_test.go" ]
+      | Python -> Run_by [ "python/sdk/tests/test_derive_views.py" ] );
     ( "librarian/knowledge-graph-cases.json",
       function
       | Typescript | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml
