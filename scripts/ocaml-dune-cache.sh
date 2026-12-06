@@ -27,19 +27,21 @@ ocaml_dune_cache_dir() {
 # Each build adds what it built to the cache, the workspace's own rules too,
 # so a cache never trimmed grows without bound. A container holds a host file
 # open for each mounted file it reads until it exits, and a trim reads every
-# entry: on a full cache it holds over 100,000, and a few at once fill the
-# host's file table. So the host measures the cache, which holds nothing open,
-# and only past 55 GB is it trimmed, to 40 GB, so that the builds after it add
-# 15 GB before the next trim. Dune trims least recently used first, by an
-# entry's ctime (trimmer.ml), and restoring an entry by copy updates it.
+# entry, so a few trims of a large cache at once fill the host's file table.
+# So the host measures the cache, which holds nothing open, and only past
+# 15 GB is it trimmed, to 10 GB. The 10 GB hold the locked packages and the
+# rules of the branches built lately: a run of test-codegen adds about 1 GB
+# and one of test-ocaml about 0.65 GB, so a trim comes every five runs or
+# more. Dune trims least recently used first, by an entry's ctime
+# (trimmer.ml), and restoring an entry by copy updates it.
 ocaml_dune_options() {
   local cache kib
   cache="$(ocaml_dune_cache_dir "$1")"
   mkdir -p "$cache"
   kib="$(du -sk "$cache" | cut -f1)"
-  if ((kib > 55 * 1000 * 1000 * 1000 / 1024)); then
+  if ((kib > 15 * 1000 * 1000 * 1000 / 1024)); then
     "$RUNTIME" run --rm --volume "$cache:/home/opam/.cache/dune" \
-      xynolog-ocaml-toolchain dune cache trim --size=40GB
+      xynolog-ocaml-toolchain dune cache trim --size=10GB
   fi
   OCAML_DUNE_OPTIONS=(
     --volume "$cache:/home/opam/.cache/dune"
