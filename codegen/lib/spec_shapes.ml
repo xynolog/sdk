@@ -70,13 +70,9 @@ let optional_nullable file schema =
   in
   walk "" schema
 
-let load specs =
-  match Spec.load specs with
-  | Error _ as refused -> refused
-  | Ok spec -> (
-      let schemas = List.map (fun (file, s) -> (file, shape s)) spec.schemas in
-      match
-        List.concat_map (fun (file, s) -> optional_nullable file s) schemas
-      with
-      | [] -> Ok { spec with schemas }
-      | refused -> Error refused)
+(* [spec] with each schema shaped, or each member it refuses. *)
+let shaped (spec : Spec.t) =
+  let schemas = List.map (fun (file, s) -> (file, shape s)) spec.schemas in
+  match List.concat_map (fun (file, s) -> optional_nullable file s) schemas with
+  | [] -> Ok { spec with schemas }
+  | refused -> Error refused

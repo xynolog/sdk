@@ -8,7 +8,6 @@
 module C = Csharp_syntax
 
 let path = "csharp/sdk/src/Xynolog/Generated/ServiceTables.g.cs"
-let specs = "protocol/specs/src/"
 let ( let* ) = Result.bind
 
 (* The type a table is read as: its schema's, named for the schema's file. *)
@@ -26,8 +25,7 @@ let refusal file message = [ { Decode.file; pointer = ""; message } ]
 
 (* [file] read once, when its class is first used, as the type its own
    schema is. *)
-let table ~modifiers ~root file =
-  let source = Filename.concat root (specs ^ file) in
+let table ~modifiers protocol file =
   let name = type_of file in
   let type_ = C.T ("global::Xynolog.Types." ^ name) in
   C.Documented
@@ -44,11 +42,7 @@ let table ~modifiers ~root file =
               (C.Call
                  ( Name "global::Xynolog.Protocol.ProtocolTable.Read",
                    [ type_ ],
-                   [
-                     Arg
-                       (Str
-                          (In_channel.with_open_bin source In_channel.input_all));
-                   ] ));
+                   [ Arg (Str (Protocol.text protocol file)) ] ));
         } )
 
 (* An archivist operation's property on ArchivistRoutes. *)
@@ -108,7 +102,8 @@ let static_class name members =
       body = Some (Packed, members);
     }
 
-let file ~root (spec : Spec.t) =
+let file (protocol : Protocol.t) =
+  let spec = protocol.spec in
   let tables = Roots.service_tables spec in
   let* routes =
     match (Archivist_routes.all spec, Archivist_routes.waits spec) with
@@ -134,7 +129,9 @@ let file ~root (spec : Spec.t) =
             decls =
               [
                 static_class "ServiceTables"
-                  (List.map (table ~modifiers:[ Public; Static ] ~root) tables);
+                  (List.map
+                     (table ~modifiers:[ Public; Static ] protocol)
+                     tables);
                 static_class "ArchivistRoutes" routes;
               ];
           };

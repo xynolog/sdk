@@ -139,7 +139,7 @@ public sealed class SignInStoreTests
                 if (written.ValueKind == JsonValueKind.Null)
                 {
                     if (refused is null) failures.Add(why + ": the forget succeeded");
-                    if (!after.SequenceEqual(read)) failures.Add(why + ": tokens.json is now " + Encoding.UTF8.GetString(after));
+                    if (!after.SequenceEqual(read)) failures.Add(why + ": " + ProtocolTables.StoreFileName + " is now " + Encoding.UTF8.GetString(after));
                     if (File.Exists(store.FilePath + ".tmp")) failures.Add(why + ": a temporary file is left");
                     Exception? unread = null;
                     try { await store.Entry("local:gone").HeldAsync(); }
@@ -148,7 +148,7 @@ public sealed class SignInStoreTests
                 }
                 else if (refused is not null) failures.Add(why + ": the forget failed: " + refused.Message);
                 else if (!after.SequenceEqual(Encoding.UTF8.GetBytes(written.GetString() ?? throw new InvalidOperationException("Missing written"))))
-                    failures.Add(why + ": tokens.json is " + Encoding.UTF8.GetString(after));
+                    failures.Add(why + ": " + ProtocolTables.StoreFileName + " is " + Encoding.UTF8.GetString(after));
             }
             finally { if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true); }
         }
@@ -183,7 +183,7 @@ public sealed class SignInStoreTests
                 catch (Exception exception) { refused = exception; }
                 if (refused is null) failures.Add(why + ": the keep succeeded");
                 var after = await File.ReadAllBytesAsync(store.FilePath);
-                if (!after.SequenceEqual(read)) failures.Add(why + ": tokens.json is now " + Encoding.UTF8.GetString(after));
+                if (!after.SequenceEqual(read)) failures.Add(why + ": " + ProtocolTables.StoreFileName + " is now " + Encoding.UTF8.GetString(after));
                 if (File.Exists(store.FilePath + ".tmp")) failures.Add(why + ": a temporary file is left");
             }
             finally { if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true); }

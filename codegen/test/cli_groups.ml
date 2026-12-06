@@ -19,15 +19,15 @@ let () =
         else root
     | _ -> fail "usage: cli_groups.exe ROOT"
   in
-  let spec =
-    match Spec_shapes.load (Filename.concat root "protocol/specs/src") with
-    | Ok spec -> spec
+  let protocol =
+    match Pinned.protocol with
+    | Ok protocol -> protocol
     | Error errors ->
         fail "%s" (String.concat "\n" (List.map Decode.error_to_string errors))
   in
   List.iter
     (fun (g : Groups.group) ->
-      match g.files ~root spec with
+      match g.files ~root protocol with
       | Ok [] -> fail "cli's %s group writes no file" g.name
       | Ok _ -> ()
       | Error errors ->

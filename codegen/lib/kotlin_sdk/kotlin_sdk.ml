@@ -147,17 +147,14 @@ let holders (spec : Spec.t) =
      | generated -> Ok generated.holders)
 
 (* The tables the SDK carries ([Service_tables.carried]), each object of
-   them a file, each table read from its file under [root]'s
-   protocol/specs/src. *)
-let carried_tables ~root spec =
-  let read table =
-    Yojson.Safe.from_file (Filename.concat root ("protocol/specs/src/" ^ table))
-  in
+   them a file, each table read from the model. *)
+let carried_tables (protocol : Protocol.t) =
   List.fold_right
     (fun (c : Service_tables.carried) files ->
       let* files = files in
       let* named, decls =
-        written ~from_:c.name (fun () -> Service_tables.declarations ~read c)
+        written ~from_:c.name (fun () ->
+            Service_tables.declarations ~read:(Protocol.json protocol) c)
       in
       Ok
         (data_file
@@ -172,7 +169,7 @@ let carried_tables ~root spec =
                 :: List.map (fun n -> Types.types_package ^ "." ^ n) named))
            decls
         :: files))
-    (Service_tables.carried spec)
+    (Service_tables.carried protocol.spec)
     (Ok [])
 
 (* The Archivist's routes and waits ([Service_tables.archivist_routes]), a
@@ -212,7 +209,7 @@ let service_environment (spec : Spec.t) =
 (* The texts of the services' tables that are filled ([Texts]), in the
    package of the services' tables, and the rows the test of every one
    reads. *)
-let service_texts ~root spec =
+let service_texts protocol =
   Result.map
     (fun texts ->
       [
@@ -222,11 +219,12 @@ let service_texts ~root spec =
           ~imports:[ "xynolog.Generated" ] (Texts.declarations texts);
         Texts.rows_file texts;
       ])
-    (Service_texts.Model.all ~root spec)
+    (Service_texts.Model.all protocol)
 
-let files ~root (spec : Spec.t) =
-  let* carried = carried_tables ~root spec in
-  let* texts = service_texts ~root spec in
+let files ~root:_ (protocol : Protocol.t) =
+  let spec = protocol.spec in
+  let* carried = carried_tables protocol in
+  let* texts = service_texts protocol in
   let* routes = archivist_routes spec in
   let* control =
     Result.bind (types_of spec) (fun types_spec -> control types_spec spec)

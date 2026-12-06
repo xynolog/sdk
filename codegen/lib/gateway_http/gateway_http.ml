@@ -15,7 +15,7 @@ module Csharp = Csharp
 module Haskell = Haskell
 module Ocaml = Ocaml
 
-let files ~root:_ (spec : Spec.t) =
+let files ~root:_ ({ spec; _ } : Protocol.t) =
   Result.bind (Model.derive spec) (fun m ->
       Result.map
         (fun haskell ->

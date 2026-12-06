@@ -7,8 +7,6 @@ let schema : Yojson.Safe.t =
       ("$schema", `String "https://json-schema.org/draft/2020-12/schema");
       ("$id", `String "https://xynolog.org/protocol/RequestFailureCode.json");
       ("title", `String "RequestFailureCode");
-      ("type", `String "string");
-      ("x-xynolog-codes", `List [ `String "busRequest"; `String "transport" ]);
       ( "description",
         `String
           "Why a request of a client failed: a live query, a cache's load, or \
@@ -16,4 +14,6 @@ let schema : Yojson.Safe.t =
            `busRequest`; one its transport could not carry, or one over HTTP, \
            with a code of `transport`. Each SDK's errors of those two \
            vocabularies carry it, as each states them." );
+      ("type", `String "string");
+      ("x-xynolog-codes", `List [ `String "busRequest"; `String "transport" ]);
     ]

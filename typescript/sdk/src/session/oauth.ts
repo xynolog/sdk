@@ -439,7 +439,7 @@ export async function refreshAtIssuer(
  * has not expired was renewed elsewhere meanwhile, by another context or
  * another program: it is given as it is, and the refresh token, which the
  * issuer may have replaced, is not spent
- * (protocol/specs/src/sign-in-store/README.md, Renewing it).
+ * (protocol/definitions/schemas/sign_in_store/README.md, Renewing it).
  *
  * The issuer is asked with `timing` and `fetch`, or the runtime's own.
  */

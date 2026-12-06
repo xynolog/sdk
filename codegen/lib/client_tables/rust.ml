@@ -5,11 +5,11 @@
 
 module R = Rust_syntax
 
-let file ~at:(path, vis) ~root ~table =
+let file ~at:(path, vis) protocol ~table =
   {
     Output.path;
     text =
       R.text
         ~header:(Banner.lines ~from_:("protocol/specs/src/" ^ table) __FILE__)
-        (Rust_types.read ~root ~vis table);
+        (Rust_types.read protocol ~vis table);
   }

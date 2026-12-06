@@ -37,8 +37,8 @@ let document (t : M.t) =
       );
     ]
 
-let derive ~root spec =
-  let t = M.derive ~root spec in
+let derive protocol =
+  let t = M.derive protocol in
   [
     {
       Output.path;
@@ -70,4 +70,4 @@ let derive ~root spec =
     };
   ]
 
-let files ~root spec = Schema_files.files (fun () -> derive ~root spec)
+let files ~root:_ protocol = Schema_files.files (fun () -> derive protocol)

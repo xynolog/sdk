@@ -1,12 +1,12 @@
 (test
  (name groups)
  (modules groups)
- (libraries xynolog_codegen xynolog-protocol xynolog-protocol.schema yojson alcotest))
+ (libraries xynolog_codegen xynolog-protocol xynolog-protocol.schema fixture yojson alcotest))
 
 (test
  (name required)
  (modules required)
- (libraries xynolog_codegen xynolog-protocol xynolog-protocol.schema yojson alcotest))
+ (libraries xynolog_codegen xynolog-protocol xynolog-protocol.schema fixture yojson alcotest))
 
 (test
  (name unicode_case)
@@ -36,7 +36,7 @@
 (test
  (name registries)
  (modules registries)
- (libraries xynolog_codegen xynolog-protocol xynolog-protocol.schema yojson alcotest))
+ (libraries xynolog_codegen xynolog-protocol xynolog-protocol.schema fixture yojson alcotest))
 
 (test
  (name python_layout)
@@ -46,28 +46,28 @@
 (test
  (name cache_refresh)
  (modules cache_refresh cache_refresh_texts)
- (libraries xynolog_codegen xynolog-protocol xynolog-protocol.schema yojson alcotest))
+ (libraries xynolog_codegen xynolog-protocol xynolog-protocol.schema fixture yojson alcotest))
 
-; Run with Protocol's specs/src, which is outside this project:
-; dune exec test/census.exe -- ../protocol/specs/src
+; dune exec test/census.exe
 (executable
  (name census)
  (modules census)
- (libraries xynolog_codegen xynolog-protocol xynolog-protocol.schema yojson))
+ (libraries xynolog_codegen xynolog-protocol xynolog-protocol.schema
+  xynolog-protocol.definitions yojson))
 
 ; Run with the checkout's root, which is outside this project:
 ; dune exec test/cli_groups.exe -- ..
 (executable
  (name cli_groups)
  (modules cli_groups)
- (libraries xynolog_codegen))
+ (libraries xynolog_codegen pinned))
 
 ; Run with the checkout's root, which is outside this project:
 ; dune exec test/images_groups.exe -- ..
 (executable
  (name images_groups)
  (modules images_groups)
- (libraries xynolog_codegen))
+ (libraries xynolog_codegen pinned))
 
 ; Run with the checkout's root, which is outside this project:
 ; dune exec test/coverage_census.exe -- ..
@@ -75,7 +75,7 @@
  (name coverage_census)
  (modules surface_coverage module_declarations coverage_census)
  (libraries xynolog_codegen xynolog-protocol xynolog-protocol.schema
-  xynolog-protocol.model))
+  xynolog-protocol.model pinned))
 
 (test
  (name typescript_syntax)
@@ -160,7 +160,7 @@
 (test
  (name swift_sdk)
  (modules swift_sdk)
- (libraries xynolog_codegen xynolog-protocol xynolog-protocol.schema yojson alcotest))
+ (libraries xynolog_codegen xynolog-protocol xynolog-protocol.schema fixture yojson alcotest))
 
 (test
  (name merge_laws)
@@ -187,7 +187,7 @@
 (executable
  (name boundary_census)
  (modules boundary_census)
- (libraries xynolog_codegen))
+ (libraries xynolog_codegen pinned))
 
 ; Run with the checkout's root and Protocol's, which are outside this project:
 ; dune exec test/protocol_paths_census.exe -- .. ../protocol
@@ -195,6 +195,22 @@
  (name protocol_paths_census)
  (modules protocol_paths_census)
  (libraries xynolog_codegen))
+
+; Run with the checkout's root, which is outside this project:
+; dune exec test/protocol_free_census.exe -- ..
+(executable
+ (name protocol_free_census)
+ (modules protocol_free_census)
+ (libraries xynolog_codegen pinned unix))
+
+; Run with the generator's directory: dune exec test/protocol_reads_census.exe
+; -- . It links no generator, so it runs while the generator does not build.
+; The reader's libraries are linked only for the directory's flags, which
+; open them.
+(executable
+ (name protocol_reads_census)
+ (modules protocol_reads_census)
+ (libraries xynolog-protocol xynolog-protocol.schema))
 
 (test
  (name boundary)
@@ -215,41 +231,42 @@
 (test
  (name definitions)
  (modules definitions)
- (libraries xynolog_codegen xynolog-protocol xynolog-protocol.schema yojson alcotest))
+ (libraries xynolog_codegen xynolog-protocol xynolog-protocol.schema fixture alcotest))
 
 (test
  (name surface)
  (modules surface)
- (libraries xynolog_codegen xynolog-protocol xynolog-protocol.schema yojson alcotest))
+ (libraries xynolog_codegen xynolog-protocol xynolog-protocol.schema fixture yojson alcotest))
 
 ; dune exec test/contracts_census.exe -- ..
 (executable
  (name contracts_census)
  (modules contracts_census)
- (libraries xynolog_codegen))
+ (libraries xynolog_codegen pinned))
 
 (test
  (name contracts)
  (modules contracts)
  (libraries xynolog_codegen alcotest))
 
-; dune exec test/typing_census.exe -- ..
+; dune exec test/typing_census.exe
 (executable
  (name typing_census)
  (modules typing_census)
- (libraries xynolog_codegen xynolog-protocol.schema))
+ (libraries xynolog_codegen xynolog-protocol.schema pinned))
 
 (test
  (name typing)
  (modules typing)
  (libraries xynolog_codegen xynolog-protocol xynolog-protocol.schema fixture yojson alcotest))
 
+; dune exec test/ocaml_raw_census.exe
 (executable
  (name ocaml_raw_census)
  (modules ocaml_raw_census)
- (libraries xynolog_codegen))
+ (libraries xynolog_codegen pinned))
 
 (test
  (name haskell_models)
  (modules haskell_models)
- (libraries xynolog_codegen xynolog-protocol xynolog-protocol.schema yojson alcotest))
+ (libraries xynolog_codegen xynolog-protocol xynolog-protocol.schema fixture alcotest))

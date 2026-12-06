@@ -1,13 +1,13 @@
 (* The sign-in group: one entry of the sign-in store (sign-in-store/SignIn.json),
    how a writer keeps the store's directory and files to their owner
-   (sign-in-store/owner-only.json), and the names the contract gives the
-   store's files and the byte a Windows writer locks
-   (sign-in-store/README.md). Programs in several languages read and write
-   <stateDir>/tokens.json, so each of these is the contract's to state. *)
+   (sign-in-store/owner-only.json), and the names of the store's files and
+   the byte a Windows writer locks (sign-in-store/names.json). Programs in
+   several languages read and write the store, so each of these is Protocol's
+   to state. *)
 
 module Flat = Flat
 module Owner_only = Owner_only
-module Contract = Contract
+module Names = Names
 module Kotlin = Kotlin
 module Rust = Rust
 module Store_names = Store_names
@@ -262,7 +262,7 @@ let python_owner_only (o : Owner_only.t) =
         };
   }
 
-let typescript (entry : Flat.t) (o : Owner_only.t) (names : Contract.t) =
+let typescript (entry : Flat.t) (o : Owner_only.t) (names : Names.T.t) =
   let module S = Typescript_syntax in
   let field (f : Flat.field) =
     S.member ~about:[ Doc f.description ] ~optional:(not f.required)
@@ -294,7 +294,7 @@ let typescript (entry : Flat.t) (o : Owner_only.t) (names : Contract.t) =
             Banner.lines
               ~from_:
                 "protocol/specs/src/sign-in-store (SignIn.json, \
-                 owner-only.json, README.md)"
+                 owner-only.json, names.json)"
               __FILE__;
           body =
             [
@@ -310,18 +310,13 @@ let typescript (entry : Flat.t) (o : Owner_only.t) (names : Contract.t) =
               constant "OWNER_ONLY_FILE_MODE" o.file.docs (Octal o.file.octal);
               access_list "ownerOnlyDirectoryAccessList" o.directory_access_list;
               access_list "ownerOnlyFileAccessList" o.file_access_list;
-              constant "SIGN_IN_STORE_FILE"
-                "The document's name in the state home: one sign-in per stack."
-                (Str names.document);
-              constant "SIGN_IN_STORE_LOCK"
-                "The name, beside the document, of the file every writer locks \
-                 from before its read until after its rename."
-                (Str names.lock);
+              constant "SIGN_IN_STORE_FILE" names.document.docs
+                (Str names.document.value);
+              constant "SIGN_IN_STORE_LOCK" names.lock.docs
+                (Str names.lock.value);
               constant "SIGN_IN_STORE_WINDOWS_OFFSET_HIGH"
-                "On Windows, the high 32 bits of the offset of the one byte of \
-                 the lock file that is locked: far past anything the file \
-                 holds."
-                (Hex names.offset_high);
+                names.windows_lock_offset_high.docs
+                (Hex (Names.offset_high_hex names));
             ];
         };
   }
@@ -424,7 +419,7 @@ let ocaml_owner_only (o : Owner_only.t) =
    directory's and a file's access lists, each with the owner's SID in its
    place, and the one byte of the lock file a Windows writer locks; and the
    names of the store's files (generated/.../SignInStore.hs). *)
-let haskell (o : Owner_only.t) (names : Contract.t) =
+let haskell (o : Owner_only.t) (names : Names.T.t) =
   let module H = Haskell_syntax in
   let generated = "haskell/sdk/generated/Xynolog/Internal/Generated/" in
   let written (l : Owner_only.access_list) =
@@ -466,16 +461,17 @@ let haskell (o : Owner_only.t) (names : Contract.t) =
             text =
               String.concat "\n"
                 [
-                  "/* Generated from " ^ Contract.file ^ " and "
-                  ^ Owner_only.file ^ "; do not edit.";
+                  "/* Generated from " ^ Names.file ^ " and " ^ Owner_only.file
+                  ^ "; do not edit.";
                   "   Regenerate: " ^ regenerate ^ " */";
                   "#define XYNOLOG_DIRECTORY_MODE 0" ^ o.directory.octal;
                   "#define XYNOLOG_FILE_MODE 0" ^ o.file.octal;
                   "#define XYNOLOG_DIRECTORY_ACCESS_LIST "
                   ^ c_string directory_access;
                   "#define XYNOLOG_FILE_ACCESS_LIST " ^ c_string file_access;
-                  "#define XYNOLOG_LOCK_HIGH 0x" ^ names.offset_high;
-                  "#define XYNOLOG_LOCK_BYTES 1";
+                  "#define XYNOLOG_LOCK_HIGH 0x" ^ Names.offset_high_hex names;
+                  "#define XYNOLOG_LOCK_BYTES "
+                  ^ string_of_int names.windows_lock_length.value;
                 ]
               ^ "\n";
           };
@@ -484,7 +480,7 @@ let haskell (o : Owner_only.t) (names : Contract.t) =
             text =
               H.text
                 {
-                  banner = Banner.lines ~from_:Contract.file __FILE__;
+                  banner = Banner.lines ~from_:Names.file __FILE__;
                   extensions = [];
                   name = "Xynolog.Internal.Generated.SignInStore";
                   imports = [];
@@ -496,8 +492,8 @@ let haskell (o : Owner_only.t) (names : Contract.t) =
                           type_ = T_name "FilePath";
                           values =
                             [
-                              ("signInFileName", Str names.document);
-                              ("signInLockName", Str names.lock);
+                              ("signInFileName", Str names.document.value);
+                              ("signInLockName", Str names.lock.value);
                             ];
                         };
                     ];
@@ -505,7 +501,7 @@ let haskell (o : Owner_only.t) (names : Contract.t) =
           };
         ]
 
-let files ~root (spec : Spec.t) =
+let files ~root:_ ({ spec; _ } : Protocol.t) =
   let entry =
     match Definitions.sign_in spec with
     | schema -> Flat.read ~file:Roots.sign_in_entry schema
@@ -513,7 +509,7 @@ let files ~root (spec : Spec.t) =
         Error [ { Decode.file = Roots.sign_in_entry; pointer = ""; message } ]
   in
   let owner_only = Owner_only.derive spec.tables.sign_in_store_owner_only in
-  let names = Contract.read ~root in
+  let names = Names.derive spec.tables.sign_in_store_names in
   match (entry, owner_only, names) with
   | Ok entry, Ok o, Ok names ->
       Result.map

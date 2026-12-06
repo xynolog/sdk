@@ -218,7 +218,7 @@ let haskell path =
         ];
     }
 
-let files ~root:_ (spec : Spec.t) =
+let files ~root:_ ({ spec; _ } : Protocol.t) =
   Result.map
     (fun path ->
       [

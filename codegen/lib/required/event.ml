@@ -23,7 +23,7 @@ let channel ~known (c : R.channels_item) =
   | Schema { schema; _ } -> named schema
   | Stored_event { enriched; _ } ->
       named
-        (Bus.Registry.stored_event_component ~enriched:(enriched = Some true))
+        (Bus.Registry.stored_event_component ~enriched:(Option.is_some enriched))
   | Envelope { schema; _ } ->
       Result.map
         (fun response ->

@@ -11,16 +11,16 @@ from xynolog.types import ControlServiceGroups
 __all__ = ["CONTROL_SERVICE_GROUPS"]
 
 CONTROL_SERVICE_GROUPS: Final[ControlServiceGroups] = ControlServiceGroups.model_validate_json(
-    '{"$comment":"AUTHORITY for the group each service role is in (ServiceRole, Servi'
-    "ceGroup): what xynolog status shows together, and what --group starts or stops. "
-    "Each group once, in ServiceGroup's order, and each role in exactly one group, in"
-    " the order status reads them; read in order, the roles are ServiceRole's. A know"
-    "ledge base is its record and its index. The issuer signs every knowledge base's "
-    "accounts in. The knowledge workers are where people and agents work on it. The p"
-    'roviders serve its models, and the telemetry watches them all.","groups":[{"grou'
-    'p":"record","roles":["gateway","archivist","dispatcher","messaging"]},{"group":"'
-    'index","roles":["librarian","smelter","weaver","graph","vectors"]},{"group":"iss'
-    'uer","roles":["identity","identity-store"]},{"group":"knowledge-workers","roles"'
-    ':["browser","worker"]},{"group":"providers","roles":["inference","embedding"]},{'
-    '"group":"telemetry","roles":["collector","traces","metrics"]}]}'
+    '{"$comment":"The group each service role is in (ServiceRole, ServiceGroup): what'
+    " xynolog status shows together, and what --group starts or stops. Each group onc"
+    "e, in ServiceGroup's order, and each role in exactly one group, in the order sta"
+    "tus reads them; read in order, the roles are ServiceRole's. A knowledge base is "
+    "its record and its index. The issuer signs every knowledge base's accounts in. T"
+    "he knowledge workers are where people and agents work on it. The providers serve"
+    ' its models, and the telemetry watches them all.","groups":[{"group":"record","r'
+    'oles":["gateway","archivist","dispatcher","messaging"]},{"group":"index","roles"'
+    ':["librarian","smelter","weaver","graph","vectors"]},{"group":"issuer","roles":['
+    '"identity","identity-store"]},{"group":"knowledge-workers","roles":["browser","w'
+    'orker"]},{"group":"providers","roles":["inference","embedding"]},{"group":"telem'
+    'etry","roles":["collector","traces","metrics"]}]}'
 )

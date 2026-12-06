@@ -12,7 +12,7 @@ module Ocaml = Ocaml
 module Kotlin = Kotlin
 module Rust = Rust
 
-let files ~root:_ (spec : Spec.t) =
+let files ~root:_ ({ spec; _ } : Protocol.t) =
   let ( let* ) = Result.bind in
   let* t = Table.derive spec.tables.text_encoding_cases in
   let* rust = Rust.files spec.tables.text_encoding_cases in

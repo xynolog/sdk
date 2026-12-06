@@ -350,7 +350,6 @@ let lacking : (item * (Coverage_sdk.t * lack) list) list =
           Absent
             "The OCaml store names tokens.json inside the directory supplied \
              by its caller." );
-        (Swift, Absent "Swift's store is made at a path its caller gives.");
       ] );
     ( Module_member ("signInStore", "SignInFiles"),
       [

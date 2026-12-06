@@ -75,7 +75,7 @@ let t_json (r : t) =
 let table : t =
   ({
      comment =
-       "AUTHORITY for the headers the gateway puts on every response it sends \
+       "The headers the gateway puts on every response it sends \
         (TRANSPORT-HTTP.md \194\167 Every response): on every route, whatever \
         its status, a success, an error, bytes and a stream alike. `every` is \
         each header every response carries, with its value, exactly: the \

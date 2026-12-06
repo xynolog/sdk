@@ -29,11 +29,11 @@ let annotation (row : T.cases_item) =
       | Error problem -> Alcotest.failf "%s: %s" row.why problem)
     row.annotation
 
-let as_stated (views : Views.graph_views) : T.views =
+let as_stated (views : Views.graph_views) : T.knowledge_graph_views =
   {
     connections =
       List.map
-        (fun (connection : Views.graph_connection) : T.connections_item ->
+        (fun (connection : Views.graph_connection) : T.graph_connection ->
           {
             resource_id = connection.resource_id;
             resource_name = connection.resource_name;
@@ -43,7 +43,7 @@ let as_stated (views : Views.graph_views) : T.views =
         views.connections;
     cited_by =
       List.map
-        (fun (citer : Views.graph_citer) : T.cited_by_item ->
+        (fun (citer : Views.graph_citer) : T.graph_citer ->
           {
             resource_id = citer.resource_id;
             resource_name = citer.resource_name;
@@ -60,8 +60,9 @@ let views (row : T.cases_item) () =
   in
   Alcotest.(check string)
     row.why
-    (Yojson.Safe.pretty_to_string (T.views_json row.views))
-    (Yojson.Safe.pretty_to_string (T.views_json (as_stated derived)))
+    (Yojson.Safe.pretty_to_string (T.knowledge_graph_views_json row.views))
+    (Yojson.Safe.pretty_to_string
+       (T.knowledge_graph_views_json (as_stated derived)))
 
 let focal (row : T.cases_item) = Option.is_some row.annotation
 

@@ -9867,6 +9867,19 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         },
     ),
     (
+        "GraphCiter",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &["resourceId", "resourceName"],
+            members: &[
+                ("resourceId", reference("ResourceId")),
+                ("resourceName", of(&[Kind::String])),
+            ],
+            closed: Some(&["resourceId", "resourceName"]),
+            ..NONE
+        },
+    ),
+    (
         "GraphConfig",
         Shape {
             kinds: Some(&[Kind::Object]),
@@ -9885,6 +9898,28 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     ("memory", 3),
                 ],
             }),
+            ..NONE
+        },
+    ),
+    (
+        "GraphConnection",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &["resourceId", "resourceName", "entityTypes", "bidirectional"],
+            members: &[
+                ("bidirectional", of(&[Kind::Boolean])),
+                (
+                    "entityTypes",
+                    Shape {
+                        kinds: Some(&[Kind::Array]),
+                        items: Some(&of(&[Kind::String])),
+                        ..NONE
+                    },
+                ),
+                ("resourceId", reference("ResourceId")),
+                ("resourceName", of(&[Kind::String])),
+            ],
+            closed: Some(&["bidirectional", "entityTypes", "resourceId", "resourceName"]),
             ..NONE
         },
     ),
@@ -12770,6 +12805,60 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 ),
                 ("truncated", of(&[Kind::Boolean])),
             ],
+            ..NONE
+        },
+    ),
+    (
+        "KnowledgeGraphViews",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &[
+                "connections",
+                "citedBy",
+                "citedByCount",
+                "siblingEntityTypes",
+            ],
+            members: &[
+                (
+                    "citedBy",
+                    Shape {
+                        kinds: Some(&[Kind::Array]),
+                        items: Some(&reference("GraphCiter")),
+                        ..NONE
+                    },
+                ),
+                (
+                    "citedByCount",
+                    Shape {
+                        kinds: Some(&[Kind::Integer]),
+                        minimum: Some(0.0),
+                        maximum: Some(9007199254740991.0),
+                        ..NONE
+                    },
+                ),
+                (
+                    "connections",
+                    Shape {
+                        kinds: Some(&[Kind::Array]),
+                        items: Some(&reference("GraphConnection")),
+                        ..NONE
+                    },
+                ),
+                (
+                    "siblingEntityTypes",
+                    Shape {
+                        kinds: Some(&[Kind::Array]),
+                        items: Some(&of(&[Kind::String])),
+                        ..NONE
+                    },
+                ),
+            ],
+            closed: Some(&[
+                "citedBy",
+                "citedByCount",
+                "connections",
+                "siblingEntityTypes",
+            ]),
             ..NONE
         },
     ),
@@ -18441,6 +18530,359 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 ("kb", reference("KnowledgeBase")),
             ],
             closed: Some(&["expected", "kb"]),
+            ..NONE
+        },
+    ),
+    (
+        "SignInStoreNames",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &[
+                "$comment",
+                "document",
+                "lock",
+                "windowsLockOffsetHigh",
+                "windowsLockLength",
+            ],
+            members: &[
+                (
+                    "$comment",
+                    Shape {
+                        kinds: Some(&[Kind::String]),
+                        pattern: Some(&[
+                            Term::Step(Step {
+                                of: &[(0, 1114111)],
+                                min: 0,
+                                max: None,
+                            }),
+                            Term::Step(Step {
+                                of: &[
+                                    (0, 8),
+                                    (14, 31),
+                                    (33, 159),
+                                    (161, 5759),
+                                    (5761, 8191),
+                                    (8203, 8231),
+                                    (8234, 8238),
+                                    (8240, 8286),
+                                    (8288, 12287),
+                                    (12289, 65278),
+                                    (65280, 1114111),
+                                ],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(0, 1114111)],
+                                min: 0,
+                                max: None,
+                            }),
+                        ]),
+                        ..NONE
+                    },
+                ),
+                (
+                    "document",
+                    Shape {
+                        kinds: Some(&[Kind::Object]),
+                        required: &["value", "docs"],
+                        members: &[
+                            (
+                                "docs",
+                                Shape {
+                                    kinds: Some(&[Kind::String]),
+                                    pattern: Some(&[
+                                        Term::Step(Step {
+                                            of: &[(0, 1114111)],
+                                            min: 0,
+                                            max: None,
+                                        }),
+                                        Term::Step(Step {
+                                            of: &[
+                                                (0, 8),
+                                                (14, 31),
+                                                (33, 159),
+                                                (161, 5759),
+                                                (5761, 8191),
+                                                (8203, 8231),
+                                                (8234, 8238),
+                                                (8240, 8286),
+                                                (8288, 12287),
+                                                (12289, 65278),
+                                                (65280, 1114111),
+                                            ],
+                                            min: 1,
+                                            max: Some(1),
+                                        }),
+                                        Term::Step(Step {
+                                            of: &[(0, 1114111)],
+                                            min: 0,
+                                            max: None,
+                                        }),
+                                    ]),
+                                    ..NONE
+                                },
+                            ),
+                            (
+                                "value",
+                                Shape {
+                                    kinds: Some(&[Kind::String]),
+                                    pattern: Some(&[
+                                        Term::Step(Step {
+                                            of: &[(97, 122)],
+                                            min: 1,
+                                            max: Some(1),
+                                        }),
+                                        Term::Step(Step {
+                                            of: &[(45, 45), (97, 122)],
+                                            min: 0,
+                                            max: None,
+                                        }),
+                                        Term::Step(Step {
+                                            of: &[(46, 46)],
+                                            min: 1,
+                                            max: Some(1),
+                                        }),
+                                        Term::Step(Step {
+                                            of: &[(106, 106)],
+                                            min: 1,
+                                            max: Some(1),
+                                        }),
+                                        Term::Step(Step {
+                                            of: &[(115, 115)],
+                                            min: 1,
+                                            max: Some(1),
+                                        }),
+                                        Term::Step(Step {
+                                            of: &[(111, 111)],
+                                            min: 1,
+                                            max: Some(1),
+                                        }),
+                                        Term::Step(Step {
+                                            of: &[(110, 110)],
+                                            min: 1,
+                                            max: Some(1),
+                                        }),
+                                    ]),
+                                    ..NONE
+                                },
+                            ),
+                        ],
+                        closed: Some(&["docs", "value"]),
+                        ..NONE
+                    },
+                ),
+                (
+                    "lock",
+                    Shape {
+                        kinds: Some(&[Kind::Object]),
+                        required: &["value", "docs"],
+                        members: &[
+                            (
+                                "docs",
+                                Shape {
+                                    kinds: Some(&[Kind::String]),
+                                    pattern: Some(&[
+                                        Term::Step(Step {
+                                            of: &[(0, 1114111)],
+                                            min: 0,
+                                            max: None,
+                                        }),
+                                        Term::Step(Step {
+                                            of: &[
+                                                (0, 8),
+                                                (14, 31),
+                                                (33, 159),
+                                                (161, 5759),
+                                                (5761, 8191),
+                                                (8203, 8231),
+                                                (8234, 8238),
+                                                (8240, 8286),
+                                                (8288, 12287),
+                                                (12289, 65278),
+                                                (65280, 1114111),
+                                            ],
+                                            min: 1,
+                                            max: Some(1),
+                                        }),
+                                        Term::Step(Step {
+                                            of: &[(0, 1114111)],
+                                            min: 0,
+                                            max: None,
+                                        }),
+                                    ]),
+                                    ..NONE
+                                },
+                            ),
+                            (
+                                "value",
+                                Shape {
+                                    kinds: Some(&[Kind::String]),
+                                    pattern: Some(&[
+                                        Term::Step(Step {
+                                            of: &[(97, 122)],
+                                            min: 1,
+                                            max: Some(1),
+                                        }),
+                                        Term::Step(Step {
+                                            of: &[(45, 45), (97, 122)],
+                                            min: 0,
+                                            max: None,
+                                        }),
+                                        Term::Step(Step {
+                                            of: &[(46, 46)],
+                                            min: 1,
+                                            max: Some(1),
+                                        }),
+                                        Term::Step(Step {
+                                            of: &[(108, 108)],
+                                            min: 1,
+                                            max: Some(1),
+                                        }),
+                                        Term::Step(Step {
+                                            of: &[(111, 111)],
+                                            min: 1,
+                                            max: Some(1),
+                                        }),
+                                        Term::Step(Step {
+                                            of: &[(99, 99)],
+                                            min: 1,
+                                            max: Some(1),
+                                        }),
+                                        Term::Step(Step {
+                                            of: &[(107, 107)],
+                                            min: 1,
+                                            max: Some(1),
+                                        }),
+                                    ]),
+                                    ..NONE
+                                },
+                            ),
+                        ],
+                        closed: Some(&["docs", "value"]),
+                        ..NONE
+                    },
+                ),
+                (
+                    "windowsLockLength",
+                    Shape {
+                        kinds: Some(&[Kind::Object]),
+                        required: &["value", "docs"],
+                        members: &[
+                            (
+                                "docs",
+                                Shape {
+                                    kinds: Some(&[Kind::String]),
+                                    pattern: Some(&[
+                                        Term::Step(Step {
+                                            of: &[(0, 1114111)],
+                                            min: 0,
+                                            max: None,
+                                        }),
+                                        Term::Step(Step {
+                                            of: &[
+                                                (0, 8),
+                                                (14, 31),
+                                                (33, 159),
+                                                (161, 5759),
+                                                (5761, 8191),
+                                                (8203, 8231),
+                                                (8234, 8238),
+                                                (8240, 8286),
+                                                (8288, 12287),
+                                                (12289, 65278),
+                                                (65280, 1114111),
+                                            ],
+                                            min: 1,
+                                            max: Some(1),
+                                        }),
+                                        Term::Step(Step {
+                                            of: &[(0, 1114111)],
+                                            min: 0,
+                                            max: None,
+                                        }),
+                                    ]),
+                                    ..NONE
+                                },
+                            ),
+                            (
+                                "value",
+                                Shape {
+                                    kinds: Some(&[Kind::Integer]),
+                                    minimum: Some(1.0),
+                                    maximum: Some(4294967295.0),
+                                    ..NONE
+                                },
+                            ),
+                        ],
+                        closed: Some(&["docs", "value"]),
+                        ..NONE
+                    },
+                ),
+                (
+                    "windowsLockOffsetHigh",
+                    Shape {
+                        kinds: Some(&[Kind::Object]),
+                        required: &["value", "docs"],
+                        members: &[
+                            (
+                                "docs",
+                                Shape {
+                                    kinds: Some(&[Kind::String]),
+                                    pattern: Some(&[
+                                        Term::Step(Step {
+                                            of: &[(0, 1114111)],
+                                            min: 0,
+                                            max: None,
+                                        }),
+                                        Term::Step(Step {
+                                            of: &[
+                                                (0, 8),
+                                                (14, 31),
+                                                (33, 159),
+                                                (161, 5759),
+                                                (5761, 8191),
+                                                (8203, 8231),
+                                                (8234, 8238),
+                                                (8240, 8286),
+                                                (8288, 12287),
+                                                (12289, 65278),
+                                                (65280, 1114111),
+                                            ],
+                                            min: 1,
+                                            max: Some(1),
+                                        }),
+                                        Term::Step(Step {
+                                            of: &[(0, 1114111)],
+                                            min: 0,
+                                            max: None,
+                                        }),
+                                    ]),
+                                    ..NONE
+                                },
+                            ),
+                            (
+                                "value",
+                                Shape {
+                                    kinds: Some(&[Kind::Integer]),
+                                    minimum: Some(1.0),
+                                    maximum: Some(4294967295.0),
+                                    ..NONE
+                                },
+                            ),
+                        ],
+                        closed: Some(&["docs", "value"]),
+                        ..NONE
+                    },
+                ),
+            ],
+            closed: Some(&[
+                "$comment",
+                "document",
+                "lock",
+                "windowsLockLength",
+                "windowsLockOffsetHigh",
+            ]),
             ..NONE
         },
     ),

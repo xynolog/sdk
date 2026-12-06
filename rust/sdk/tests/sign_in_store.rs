@@ -15,7 +15,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use xynolog::errors::{SignInError, SignInErrorCode};
 use xynolog::session::{SignInKept, person_key};
-use xynolog::sign_in_store::{SignInStore, state_dir};
+use xynolog::sign_in_store::{FILE_NAME, LOCK_NAME, SignInStore, state_dir};
 use xynolog::types::{AccessToken, StoredSession, System};
 
 // ── Where it is ─────────────────────────────────────────────────────────
@@ -63,7 +63,7 @@ impl Home {
     }
 
     fn path(&self) -> PathBuf {
-        self.dir.join("tokens.json")
+        self.dir.join(FILE_NAME)
     }
 
     /// A state home in which the launcher has written this document.
@@ -396,7 +396,7 @@ async fn the_file_is_written_whole_for_its_owner_alone() {
             ["D:PAI", "D:P"].contains(&flags) && entries == owner_only("OICI"),
             "the state home's access list is {list}, not its owner's ({user}) alone"
         );
-        for made in [home.path(), home.dir.join("tokens.lock")] {
+        for made in [home.path(), home.dir.join(LOCK_NAME)] {
             let (_, list) = access_list_of(&made);
             let (flags, entries) = entries_of(&list);
             assert!(
@@ -418,7 +418,9 @@ async fn the_file_is_written_whole_for_its_owner_alone() {
         })
         .collect();
     beside.sort();
-    assert_eq!(beside, ["tokens.json", "tokens.lock"]);
+    let mut expected = [FILE_NAME, LOCK_NAME];
+    expected.sort();
+    assert_eq!(beside, expected);
 }
 
 #[tokio::test]
@@ -611,7 +613,7 @@ async fn the_store_is_written_as_the_shared_layout_says() {
             Value::Null => {
                 assert!(forgotten.is_err(), "{why}");
                 assert_eq!(home.text(), read, "{why}");
-                assert!(!home.dir.join("tokens.json.tmp").exists(), "{why}");
+                assert!(!home.dir.join(format!("{FILE_NAME}.tmp")).exists(), "{why}");
                 assert!(home.entry("local:gone").held().await.is_err(), "{why}");
             }
             other => panic!("{why}: a row's written is text or null, not {other}"),
@@ -736,7 +738,7 @@ async fn a_file_that_cannot_be_read_is_the_error_and_is_never_written_over() {
             "{why}: {kept_over}"
         );
         assert_eq!(home.text(), read, "{why}");
-        assert!(!home.dir.join("tokens.json.tmp").exists(), "{why}");
+        assert!(!home.dir.join(format!("{FILE_NAME}.tmp")).exists(), "{why}");
     }
 }
 

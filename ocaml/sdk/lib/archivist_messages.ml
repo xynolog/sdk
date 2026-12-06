@@ -173,11 +173,11 @@ let t_json (r : t) =
 let table : t =
   ({
      comment =
-       "AUTHORITY for the words of the Archivist's own refusals and of the \
-        messages it logs that a reader of its output relies on (ARCHIVIST.md), \
-        word for word. A text's `{name}` is filled as the row's `situation` \
-        says, and nothing else in it varies. `boot` is each refusal to start \
-        of the Archivist's own, beside the document and account refusals of \
+       "The words of the Archivist's own refusals and of the messages it logs \
+        that a reader of its output relies on (ARCHIVIST.md), word for word. A \
+        text's `{name}` is filled as the row's `situation` says, and nothing \
+        else in it varies. `boot` is each refusal to start of the Archivist's \
+        own, beside the document and account refusals of \
         service-environment/boot-refusals.json: written in that table's \
         `line`, once, to stderr, before it exits with that table's `exitCode`; \
         unlike those, these name what the Archivist was pointed at, the \

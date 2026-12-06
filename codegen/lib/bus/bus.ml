@@ -16,7 +16,7 @@ module Log_lines = Log_lines
 
 let errors = function Ok _ -> [] | Error errors -> errors
 
-let files ~root:_ spec =
+let files ~root:_ ({ spec; _ } : Protocol.t) =
   let component = Registry.component spec in
   match
     Result.bind (User_stamp.field spec.Spec.tables.identifiers_kinds)

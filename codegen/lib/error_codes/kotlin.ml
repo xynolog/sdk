@@ -64,7 +64,7 @@ let vocabulary ~several ~docs (v : Table.vocabulary) =
 (* A code of several vocabularies: a sealed interface its vocabularies' enums
    implement, read and written as the code's text by its serializer, which
    reads a text as the one of the vocabularies' codes it is (they share
-   none: Protocol's reader refuses vocabularies that do). *)
+   none: Protocol's compiler refuses vocabularies that do). *)
 let several_vocabularies (vocabularies : Table.vocabulary list)
     (c : Types.several_vocabularies) =
   let serializer = c.code ^ "Serializer" in

@@ -107,7 +107,7 @@ In the examples:
 
 The [launcher](https://github.com/xynolog/cli/blob/main/README.md)'s `xynolog login` signs a
 person in and keeps the sign-in on disk
-([sign-in store](https://github.com/xynolog/protocol/blob/main/specs/src/sign-in-store/README.md)). A script reuses
+([sign-in store](https://github.com/xynolog/protocol/blob/main/definitions/schemas/sign_in_store/README.md)). A script reuses
 it. `state_home` is the directory that holds it:
 `xynolog::sign_in_store::state_dir` of what the script read of its own
 environment. The crates read none themselves. The session renews the

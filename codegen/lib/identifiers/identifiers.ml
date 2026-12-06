@@ -9,7 +9,7 @@ module Typescript = Typescript
 module Ocaml = Ocaml
 module Csharp = Csharp
 
-let files ~root (spec : Spec.t) =
+let files ~root ({ spec; _ } : Protocol.t) =
   let ( let* ) = Result.bind in
   let* kinds = Table.derive spec in
   let go = Go.file kinds in

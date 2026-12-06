@@ -94,7 +94,7 @@ let several_of (typing : Typing.t) =
 
 (* [several]'s module: [t], a tag per vocabulary carrying its [t]; [code];
    and [of_code], which asks each vocabulary in turn (they share no code:
-   Protocol's reader refuses vocabularies that do). *)
+   Protocol's compiler refuses vocabularies that do). *)
 let several_module { name; vocabularies } =
   let module O = Ocaml_syntax in
   let tags = List.map module_of vocabularies in

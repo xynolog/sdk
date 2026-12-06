@@ -1,22 +1,20 @@
-(* ocaml_raw_census.exe SDK: every value the OCaml SDK's records hold as its
-   raw JSON is one [Typing] gives no type: a schema that constrains nothing,
-   or an object that names no member. A writer that keeps a value raw that
+(* ocaml_raw_census.exe: every value the OCaml SDK's records hold as its raw
+   JSON is one [Typing] gives no type: a schema that constrains nothing, or
+   an object that names no member. A writer that keeps a value raw that
    Typing types fails this. It names each record's member so held, which is
-   what the SDK leaves untyped. SDK is the checkout's root. *)
+   what the SDK leaves untyped. *)
 
 open Xynolog_codegen
 module T = Typing
 module R = Ocaml_sdk.Records
-
-let root = Sys.argv.(1)
 
 let refused errors =
   List.iter (fun e -> prerr_endline (Decode.error_to_string e)) errors;
   exit 1
 
 let spec =
-  match Spec_shapes.load (Filename.concat root "protocol/specs/src") with
-  | Ok spec -> spec
+  match Pinned.protocol with
+  | Ok protocol -> protocol.spec
   | Error errors -> refused errors
 
 let typing = Typing.of_spec spec ~tables:(Roots.service_tables spec)

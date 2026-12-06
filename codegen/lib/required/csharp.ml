@@ -10,9 +10,7 @@ let path = "csharp/sdk/src/Xynolog/Generated/RequiredSchemas.g.cs"
    named as a component is refused. *)
 let made (derivation : Shape.t) (reg : Tables.Bus_registry.t) =
   List.map
-    (fun payload ->
-      let ( let* ) = Result.bind in
-      let* name, _, schema = payload in
+    (fun (name, schema) ->
       let file = "bus/registry.json" in
       if List.mem_assoc name derivation.shapes then
         Error
@@ -30,7 +28,7 @@ let made (derivation : Shape.t) (reg : Tables.Bus_registry.t) =
           (derivation.inline
              ~file:("components/schemas/" ^ name ^ ".json")
              ~pointer:"" schema))
-    (Bus.Csharp.payloads reg)
+    (Bus.Csharp.made reg)
 
 let collect results =
   match

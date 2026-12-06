@@ -716,7 +716,8 @@ let control_text (spec : Spec.t) =
         ];
     }
 
-let files ~root (spec : Spec.t) =
+let files ~root:_ (protocol : Protocol.t) =
+  let spec = protocol.spec in
   match (text spec, held_kinds spec, control_text spec) with
   | text, held_kinds, control ->
       Result.map
@@ -725,6 +726,6 @@ let files ~root (spec : Spec.t) =
           :: { Output.path = held_kinds_path; text = held_kinds }
           :: { Output.path = control_path; text = control }
           :: tables)
-        (Table_modules.files ~root spec)
+        (Table_modules.files protocol)
   | exception Definitions.Refused message ->
       Error [ { Decode.file = "openapi.json"; pointer = ""; message } ]

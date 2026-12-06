@@ -21,7 +21,7 @@ class SignIn(WireModel, frozen=True):
     """One sign-in to a running stack's knowledge base, as the sign-in store keeps it: the tokens
     an issuer issued to the script client, and what a renewal and a sign-out need of that
     issuer, learned once at sign-in. TOKENS, never a password. An entry of
-    <stateDir>/tokens.json (see README.md).
+    <stateDir>/tokens.json (see definitions/schemas/sign_in_store/README.md).
     """
 
     # The access token: short-lived, sent as a Bearer token.

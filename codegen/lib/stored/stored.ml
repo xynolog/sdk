@@ -770,7 +770,7 @@ let of_spec (spec : Spec.t) =
   in
   derive spec ~refresh
 
-let files ~root:_ (spec : Spec.t) =
+let files ~root:_ ({ spec; _ } : Protocol.t) =
   let ( let* ) = Result.bind in
   let* t = of_spec spec in
   Ok

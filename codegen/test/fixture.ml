@@ -1,5 +1,5 @@
-(* What the tests of a writer of types share: component schemas built from
-   JSON, and checks of the code written for them. *)
+(* What the tests of a writer of types share: component schemas written as
+   values, and checks of the code written for them. *)
 
 open Xynolog_codegen
 module D = Definitions
@@ -9,18 +9,30 @@ let case name test = Alcotest.test_case name `Quick test
 (* The references here name schemas by path, so they need no index of [$id]s. *)
 let ids = Result.get_ok (Decode.ids [])
 
-(* Schemas by name, each read from its place, a [$ref] naming another by
-   its place, each as a writer of types reads it ([Normalize.shape_only], as
+(* A [$ref] to [target], as a fixture writes it: [written] says where. *)
+let r target = { Decode.target; file = ""; pointer = "" }
+
+(* The walk that writes each reference a value holds in the file the value
+   is walked as, at its place there, as the reader read it. *)
+let stamping =
+  {
+    Author.reference =
+      (fun file pointer (r : Decode.reference) -> { r with file; pointer });
+    schema = (fun _ _ _ -> ());
+  }
+
+(* [schema] as the file [file] holds it. *)
+let written file schema = Author.stamp_schema stamping file "" schema
+
+(* Schemas by name, each at its place, a [$ref] naming another by its place,
+   each as a writer of types reads it ([Normalize.shape_only], as
    [Definitions.bundle] gives it). *)
 let definitions_at schemas =
   let decoded = Hashtbl.create 8 in
   List.iter
-    (fun (_, place, json) ->
-      match
-        Decode.run ~file:place (Yojson.Safe.from_string json) Schema.decode
-      with
-      | Ok (s, _) -> Hashtbl.replace decoded place (Normalize.shape_only s)
-      | Error e -> Alcotest.failf "%s" (Decode.error_to_string e))
+    (fun (_, place, schema) ->
+      Hashtbl.replace decoded place
+        (Normalize.shape_only (written place schema)))
     schemas;
   let named place =
     List.find_map
@@ -46,8 +58,8 @@ let definitions_at schemas =
 let definitions schemas =
   definitions_at
     (List.map
-       (fun (name, json) ->
-         (name, "components/schemas/" ^ name ^ ".json", json))
+       (fun (name, schema) ->
+         (name, "components/schemas/" ^ name ^ ".json", schema))
        schemas)
 
 let contains ~sub text =

@@ -1029,14 +1029,11 @@ let rec pieces size text =
     String.sub text 0 size
     :: pieces size (String.sub text size (String.length text - size))
 
-let tables_text ~root (spec : Spec.t) =
-  let tables = Roots.service_tables spec in
+let tables_text (protocol : Protocol.t) =
+  let tables = Roots.service_tables protocol.spec in
   let constant table = Bus.Python.constant (Filename.remove_extension table) in
   let read table =
-    ascii_json
-      (Yojson.Safe.to_string
-         (Yojson.Safe.from_file
-            (Filename.concat root ("protocol/specs/src/" ^ table))))
+    ascii_json (Yojson.Safe.to_string (Protocol.json protocol table))
   in
   let table t =
     P.assign (constant t) ~annotation:(P.Name "Final")
@@ -1189,7 +1186,8 @@ let archivist_text (spec : Spec.t) =
             waits;
     }
 
-let files ~root (spec : Spec.t) =
+let files ~root:_ (protocol : Protocol.t) =
+  let spec = protocol.spec in
   match
     (text spec, control_text spec, Locales.derive spec.tables.locales_registry)
   with
@@ -1200,7 +1198,7 @@ let files ~root (spec : Spec.t) =
           { Output.path; text };
           { Output.path = control_path; text = control };
           { Output.path = locales_path; text = locales_text locales };
-          { Output.path = tables_path; text = tables_text ~root spec };
+          { Output.path = tables_path; text = tables_text protocol };
           { Output.path = archivist_path; text = archivist_text spec };
         ]
   | exception Definitions.Refused message ->

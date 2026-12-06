@@ -230,9 +230,9 @@ val renew_kept :
   holding:string option ->
   Session.renewal
 (** Renew a kept sign-in, handed the token the renewal renews
-    (protocol/specs/src/sign-in-store/README.md, Renewing it). [timing] bounds
-    the request to the issuer. A refusal forgets the sign-in while it still
-    holds the token read. *)
+    (protocol/definitions/schemas/sign_in_store/README.md, Renewing it).
+    [timing] bounds the request to the issuer. A refusal forgets the sign-in
+    while it still holds the token read. *)
 
 val start_kept_session :
   kept_sign_in ->

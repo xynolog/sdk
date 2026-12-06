@@ -40,26 +40,26 @@ let tools : tool list =
         "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}";
       output =
         Some
-          "{\"type\":\"object\",\"properties\":{\"knowledgeBases\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"required\":[\"kb\",\"renews\"],\"additionalProperties\":false,\"properties\":{\"kb\":{\"type\":\"string\",\"description\":\"The \
+          "{\"type\":\"object\",\"properties\":{\"knowledgeBases\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"kb\":{\"description\":\"The \
            key a tool's `kb` names it by: `local:<did-key>` (the knowledge \
            base's did:web domain, `local:example.org-my-kb` for \
            `did:web:example.org:my-kb`), or \
-           `codespace:<owner>/<name>`.\"},\"did\":{\"type\":\"string\",\"description\":\"The \
+           `codespace:<owner>/<name>`.\",\"type\":\"string\"},\"did\":{\"description\":\"The \
            knowledge base's did:web, when the launcher recorded \
-           it.\"},\"root\":{\"type\":\"string\",\"description\":\"A local \
+           it.\",\"type\":\"string\"},\"root\":{\"description\":\"A local \
            knowledge base's \
-           directory.\"},\"repo\":{\"type\":\"string\",\"description\":\"A \
+           directory.\",\"type\":\"string\"},\"repo\":{\"description\":\"A \
            codespace knowledge base's \
-           repository.\"},\"signedInAs\":{\"type\":\"string\",\"description\":\"Whom \
+           repository.\",\"type\":\"string\"},\"signedInAs\":{\"description\":\"Whom \
            `xynolog login` signed in: the address their token named. Absent \
            when it named \
-           none.\"},\"renews\":{\"type\":\"boolean\",\"description\":\"Whether \
+           none.\",\"type\":\"string\"},\"renews\":{\"description\":\"Whether \
            the sign-in renews itself. One that does not ends when its access \
            token \
-           does.\"},\"forwardUp\":{\"type\":\"boolean\",\"description\":\"A \
+           does.\",\"type\":\"boolean\"},\"forwardUp\":{\"description\":\"A \
            codespace knowledge base's: whether its forward to this machine is \
            up. When it is down, `xynolog status --repo <repo>` re-establishes \
-           it.\"}}}}},\"required\":[\"knowledgeBases\"],\"additionalProperties\":false}";
+           it.\",\"type\":\"boolean\"}},\"required\":[\"kb\",\"renews\"],\"additionalProperties\":false}}},\"required\":[\"knowledgeBases\"],\"additionalProperties\":false}";
     };
     {
       name = "match_resources";
@@ -72,48 +72,48 @@ let tools : tool list =
       read_only = true;
       destructive = false;
       input =
-        "{\"type\":\"object\",\"properties\":{\"kb\":{\"type\":\"string\",\"description\":\"The \
+        "{\"type\":\"object\",\"properties\":{\"kb\":{\"description\":\"The \
          knowledge base the call is for, by the key knowledge_bases gives it: \
          `local:<did-key>`, or `codespace:<owner>/<name>`. It may be left out \
          when exactly one knowledge base is signed \
-         in.\"},\"search\":{\"type\":\"string\",\"description\":\"The text to \
+         in.\",\"type\":\"string\"},\"search\":{\"description\":\"The text to \
          search \
-         for.\"},\"archived\":{\"type\":\"boolean\"},\"entityType\":{\"type\":\"string\"},\"limit\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":200,\"default\":50,\"description\":\"The \
+         for.\",\"type\":\"string\"},\"archived\":{\"type\":\"boolean\"},\"entityType\":{\"type\":\"string\"},\"limit\":{\"description\":\"The \
          most resources a page \
-         has.\"},\"offset\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991,\"default\":0,\"description\":\"How \
+         has.\",\"type\":\"integer\",\"default\":50,\"minimum\":1,\"maximum\":200},\"offset\":{\"description\":\"How \
          many of the resources the search finds are passed over before the \
          page \
-         begins.\"}},\"required\":[\"search\"],\"additionalProperties\":false}";
+         begins.\",\"type\":\"integer\",\"default\":0,\"minimum\":0,\"maximum\":9007199254740991}},\"required\":[\"search\"],\"additionalProperties\":false}";
       output =
         Some
-          "{\"type\":\"object\",\"description\":\"One page of the resources a \
-           text search found, and which kind of answer it \
-           is.\",\"properties\":{\"resources\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/ResourceDescriptor\"}},\"total\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991,\"description\":\"How \
+          "{\"description\":\"One page of the resources a text search found, \
+           and which kind of answer it \
+           is.\",\"type\":\"object\",\"properties\":{\"resources\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/ResourceDescriptor\"}},\"total\":{\"description\":\"How \
            many resources the search found in all, and not only on this \
-           page.\"},\"offset\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991,\"description\":\"How \
+           page.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"offset\":{\"description\":\"How \
            many of the resources the search found were passed over before this \
            page, as the request \
-           stated.\"},\"limit\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991,\"description\":\"The \
+           stated.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"limit\":{\"description\":\"The \
            limit the search was made \
-           with.\"},\"matchKind\":{\"type\":\"string\",\"enum\":[\"lexical\",\"semantic\"],\"description\":\"What \
+           with.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"matchKind\":{\"description\":\"What \
            kind of answer this is: 'lexical' \226\128\148 the resources \
            matched the query text; 'semantic' \226\128\148 no lexical match \
            existed, and these resources discuss the query per the vector \
            index. Required so every producer labels its answer; a UI can \
            render semantic results as a different kind of page ('no title \
            matches, but these documents discuss \
-           it').\"}},\"required\":[\"resources\",\"total\",\"offset\",\"limit\",\"matchKind\"],\"$defs\":{\"Agent\":{\"description\":\"Web \
+           it').\",\"type\":\"string\",\"enum\":[\"lexical\",\"semantic\"]}},\"required\":[\"resources\",\"total\",\"offset\",\"limit\",\"matchKind\"],\"$defs\":{\"Agent\":{\"description\":\"Web \
            Annotation / W3C PROV Agent. Discriminated by @type \226\128\148 \
            Person, Organization, or Software (named member schemas: \
            AgentPerson, AgentOrganization, AgentSoftware). Software peers are \
            first-class participants, not a sub-class of \
            Person.\",\"oneOf\":[{\"$ref\":\"#/$defs/AgentPerson\"},{\"$ref\":\"#/$defs/AgentOrganization\"},{\"$ref\":\"#/$defs/AgentSoftware\"}],\"discriminator\":{\"propertyName\":\"@type\",\"mapping\":{\"Person\":\"#/$defs/AgentPerson\",\"Organization\":\"#/$defs/AgentOrganization\",\"Software\":\"#/$defs/AgentSoftware\"}}},\"AgentOrganization\":{\"description\":\"An \
            organization \226\128\148 the Organization branch of \
-           Agent.\",\"type\":\"object\",\"additionalProperties\":true,\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Organization\"]},\"@id\":{\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"type\":\"string\"},\"homepage\":{\"type\":\"string\"}},\"required\":[\"@type\",\"name\"]},\"AgentPerson\":{\"description\":\"A \
+           Agent.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Organization\"]},\"@id\":{\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"type\":\"string\"},\"homepage\":{\"type\":\"string\"}},\"required\":[\"@type\",\"name\"],\"additionalProperties\":true},\"AgentPerson\":{\"description\":\"A \
            human participant \226\128\148 the Person branch of \
-           Agent.\",\"type\":\"object\",\"additionalProperties\":true,\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Person\"]},\"@id\":{\"type\":\"string\",\"format\":\"uri\",\"description\":\"DID-shaped \
+           Agent.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Person\"]},\"@id\":{\"description\":\"DID-shaped \
            identifier (e.g. \
-           did:web:host:users:email%40host)\"},\"name\":{\"type\":\"string\",\"description\":\"Display \
+           did:web:host:users:email%40host)\",\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"description\":\"Display \
            name. ABSENT until resolved: a Person is identified by `@id` and \
            nothing else, and what they are called is recorded once per change \
            on the knowledge base's own log and filled in when a record is \
@@ -121,7 +121,7 @@ let tools : tool list =
            lets a correction reach every artifact its subject ever wrote. \
            Absent also means genuinely unknown \226\128\148 a DID this \
            knowledge base has no profile \
-           for.\"},\"nickname\":{\"type\":\"string\"},\"email\":{\"type\":\"string\"},\"email_sha1\":{\"type\":\"string\"},\"homepage\":{\"type\":\"string\"}},\"required\":[\"@type\"]},\"AgentSoftware\":{\"description\":\"A \
+           for.\",\"type\":\"string\"},\"nickname\":{\"type\":\"string\"},\"email\":{\"type\":\"string\"},\"email_sha1\":{\"type\":\"string\"},\"homepage\":{\"type\":\"string\"}},\"required\":[\"@type\"],\"additionalProperties\":true},\"AgentSoftware\":{\"description\":\"A \
            software peer, the Software branch of Agent: an agent, which is an \
            account as a person is. Its `provider` and `model` are what it says \
            of itself, attributed to it and not checked; the knowledge base \
@@ -130,71 +130,72 @@ let tools : tool list =
            fill it in, as they do a person's. A generator the knowledge base \
            supplies, for an agent that supplied none, carries `@type` and \
            `@id` \
-           alone.\",\"type\":\"object\",\"additionalProperties\":true,\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Software\"]},\"@id\":{\"type\":\"string\",\"format\":\"uri\",\"description\":\"The \
+           alone.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Software\"]},\"@id\":{\"description\":\"The \
            agent's DID: did:web:<domain>:agents:<subject>, its account at the \
            knowledge base's \
-           issuer\"},\"name\":{\"type\":\"string\",\"description\":\"What the \
-           agent last said it is called. ABSENT until resolved: filled in from \
-           its profile when a record is read, as a Person's name is. Absent \
-           also where it has said nothing. Not \
-           parsed.\"},\"provider\":{\"type\":\"string\",\"description\":\"Inference \
+           issuer\",\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"description\":\"What \
+           the agent last said it is called. ABSENT until resolved: filled in \
+           from its profile when a record is read, as a Person's name is. \
+           Absent also where it has said nothing. Not \
+           parsed.\",\"type\":\"string\"},\"provider\":{\"description\":\"Inference \
            provider (e.g. ollama, \
-           anthropic)\"},\"model\":{\"type\":\"string\",\"description\":\"Model \
+           anthropic)\",\"type\":\"string\"},\"model\":{\"description\":\"Model \
            identifier (e.g. gemma2:27b, \
-           claude-3-5-sonnet)\"},\"parameters\":{\"type\":\"object\",\"additionalProperties\":true,\"description\":\"Inference \
+           claude-3-5-sonnet)\",\"type\":\"string\"},\"parameters\":{\"description\":\"Inference \
            parameters (temperature, maxTokens, systemPrompt, etc.). Runtime \
            metadata, not part of \
-           identity.\"}},\"required\":[\"@type\"]},\"AnnotationId\":{\"type\":\"string\",\"description\":\"An \
+           identity.\",\"type\":\"object\",\"additionalProperties\":true}},\"required\":[\"@type\"],\"additionalProperties\":true},\"AnnotationId\":{\"description\":\"An \
            annotation's id: a name, never the annotation's URI. 1 to 128 of \
            the letters `A`\226\128\147`Z` and `a`\226\128\147`z`, the digits, \
            `_` and `-`. It is one segment of a URL and one name in a file \
            system, and it is held to that wherever it enters: a gateway \
            refuses a payload that carries anything else. How one is made is no \
            part of the \
-           rule.\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"OneOrMoreAgents\":{\"oneOf\":[{\"$ref\":\"#/$defs/Agent\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Agent\"},\"minItems\":1}],\"description\":\"One \
+           rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"OneOrMoreAgents\":{\"description\":\"One \
            Agent, or a non-empty list of them: the parties PROV-O and the Web \
            Annotation model let a resource or an annotation name in one place, \
            as one agent or \
-           several.\"},\"OneOrMoreStrings\":{\"oneOf\":[{\"type\":\"string\"},{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"minItems\":1}],\"description\":\"One \
+           several.\",\"oneOf\":[{\"$ref\":\"#/$defs/Agent\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Agent\"},\"minItems\":1}]},\"OneOrMoreStrings\":{\"description\":\"One \
            string, or a non-empty list of them: a JSON-LD term that may take \
            one value or \
-           several.\"},\"OneOrMoreUris\":{\"oneOf\":[{\"type\":\"string\",\"format\":\"uri\"},{\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"},\"minItems\":1}],\"description\":\"One \
+           several.\",\"oneOf\":[{\"type\":\"string\"},{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"minItems\":1}]},\"OneOrMoreUris\":{\"description\":\"One \
            URI, or a non-empty list of them: a JSON-LD term that may name one \
            resource or \
-           several.\"},\"Representation\":{\"type\":\"object\",\"description\":\"A \
+           several.\",\"oneOf\":[{\"type\":\"string\",\"format\":\"uri\"},{\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"},\"minItems\":1}]},\"Representation\":{\"description\":\"A \
            specific, byte-addressable rendition of a resource \
-           (file/asset/variant).\",\"required\":[\"mediaType\"],\"additionalProperties\":true,\"properties\":{\"@id\":{\"type\":\"string\",\"format\":\"uri\",\"description\":\"Stable \
+           (file/asset/variant).\",\"type\":\"object\",\"properties\":{\"@id\":{\"description\":\"Stable \
            ID for this \
-           representation.\"},\"@type\":{\"description\":\"Type(s), e.g., \
-           schema:MediaObject.\",\"$ref\":\"#/$defs/OneOrMoreStrings\"},\"mediaType\":{\"type\":\"string\",\"description\":\"MIME/media \
+           representation.\",\"type\":\"string\",\"format\":\"uri\"},\"@type\":{\"$ref\":\"#/$defs/OneOrMoreStrings\",\"description\":\"Type(s), \
+           e.g., \
+           schema:MediaObject.\"},\"mediaType\":{\"description\":\"MIME/media \
            type (e.g., text/markdown, \
-           image/png).\"},\"storageUri\":{\"type\":\"string\",\"description\":\"Working-tree \
+           image/png).\",\"type\":\"string\"},\"storageUri\":{\"description\":\"Working-tree \
            URI identifying where this rendition's bytes live. Only file:// is \
            supported (e.g. file://docs/overview.md). The single home of the \
            storage location: maintained across moves (yield:moved relocates \
            it), absent when the resource has no stored \
-           bytes.\"},\"filename\":{\"type\":\"string\"},\"byteSize\":{\"description\":\"Size \
+           bytes.\",\"type\":\"string\"},\"filename\":{\"type\":\"string\"},\"byteSize\":{\"description\":\"Size \
            of the payload in \
            bytes.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"checksum\":{\"description\":\"The \
            SHA-256 of the bytes, as 64 lower-case hexadecimal digits with \
            nothing before them. Whatever compares the checksums of two \
            representations compares this \
-           text.\",\"type\":\"string\"},\"encoding\":{\"type\":\"string\",\"description\":\"Compression/transfer \
+           text.\",\"type\":\"string\"},\"encoding\":{\"description\":\"Compression/transfer \
            encoding if \
-           applicable.\"},\"language\":{\"type\":\"string\",\"description\":\"IETF \
+           applicable.\",\"type\":\"string\"},\"language\":{\"description\":\"IETF \
            BCP 47 language tag (e.g., en, \
-           es-ES).\"},\"width\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991,\"description\":\"Pixels \
-           (images/video).\"},\"height\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991,\"description\":\"Pixels \
-           (images/video).\"},\"duration\":{\"type\":\"number\",\"minimum\":0,\"description\":\"Seconds \
-           (audio/video).\"},\"created\":{\"type\":\"string\",\"format\":\"date-time\"},\"modified\":{\"type\":\"string\",\"format\":\"date-time\"},\"conformsTo\":{\"description\":\"Profile/shape \
+           es-ES).\",\"type\":\"string\"},\"width\":{\"description\":\"Pixels \
+           (images/video).\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"height\":{\"description\":\"Pixels \
+           (images/video).\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"duration\":{\"description\":\"Seconds \
+           (audio/video).\",\"type\":\"number\",\"minimum\":0},\"created\":{\"type\":\"string\",\"format\":\"date-time\"},\"modified\":{\"type\":\"string\",\"format\":\"date-time\"},\"conformsTo\":{\"$ref\":\"#/$defs/OneOrMoreUris\",\"description\":\"Profile/shape \
            the bytes conform to (e.g., a JSON profile or SVG \
-           profile).\",\"$ref\":\"#/$defs/OneOrMoreUris\"},\"tags\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"rel\":{\"description\":\"Semantics \
+           profile).\"},\"tags\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"rel\":{\"description\":\"Semantics \
            of this rendition relative to the resource (e.g., original, \
            thumbnail, preview, \
-           derived).\",\"type\":\"string\",\"enum\":[\"original\",\"thumbnail\",\"preview\",\"optimized\",\"derived\",\"other\"]}}},\"ResourceDescriptor\":{\"type\":\"object\",\"description\":\"Metadata \
+           derived).\",\"type\":\"string\",\"enum\":[\"original\",\"thumbnail\",\"preview\",\"optimized\",\"derived\",\"other\"]}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"ResourceDescriptor\":{\"description\":\"Metadata \
            about a resource (1:1 with its URI). JSON-LD subject is @id. Link \
            to concrete bytes via \
-           representations.\",\"required\":[\"@context\",\"@id\",\"name\",\"representations\"],\"additionalProperties\":true,\"properties\":{\"@context\":{\"description\":\"JSON-LD \
+           representations.\",\"type\":\"object\",\"properties\":{\"@context\":{\"description\":\"JSON-LD \
            context; URI, object, or array of \
            these.\",\"oneOf\":[{\"type\":\"string\",\"format\":\"uri\"},{\"type\":\"object\",\"additionalProperties\":true},{\"type\":\"array\",\"items\":{\"oneOf\":[{\"type\":\"string\",\"format\":\"uri\"},{\"type\":\"object\",\"additionalProperties\":true}]}}]},\"@id\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"The \
            id of the resource being \
@@ -205,10 +206,10 @@ let tools : tool list =
            URN).\",\"oneOf\":[{\"type\":\"string\"},{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"minItems\":1},{\"type\":\"object\",\"properties\":{\"@id\":{\"type\":\"string\",\"format\":\"uri\"},\"value\":{\"type\":\"string\"},\"scheme\":{\"type\":\"string\"}},\"additionalProperties\":true}]},\"about\":{\"$ref\":\"#/$defs/OneOrMoreStrings\",\"description\":\"Topics \
            (IRIs or \
            strings).\"},\"sameAs\":{\"description\":\"Equivalent/authoritative \
-           references.\",\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"}},\"isPartOf\":{\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"}},\"hasPart\":{\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"}},\"license\":{\"type\":\"string\",\"format\":\"uri\"},\"version\":{\"type\":\"string\"},\"dateCreated\":{\"type\":\"string\",\"format\":\"date-time\"},\"dateModified\":{\"type\":\"string\",\"format\":\"date-time\"},\"wasDerivedFrom\":{\"oneOf\":[{\"$ref\":\"#/$defs/ResourceId\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/ResourceId\"}}],\"description\":\"W3C \
+           references.\",\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"}},\"isPartOf\":{\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"}},\"hasPart\":{\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"}},\"license\":{\"type\":\"string\",\"format\":\"uri\"},\"version\":{\"type\":\"string\"},\"dateCreated\":{\"type\":\"string\",\"format\":\"date-time\"},\"dateModified\":{\"type\":\"string\",\"format\":\"date-time\"},\"wasDerivedFrom\":{\"description\":\"W3C \
            PROV: the resource, or resources, this one was derived from, each \
            by its \
-           id\"},\"wasAttributedTo\":{\"$ref\":\"#/$defs/OneOrMoreAgents\",\"description\":\"W3C \
+           id\",\"oneOf\":[{\"$ref\":\"#/$defs/ResourceId\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/ResourceId\"}}]},\"wasAttributedTo\":{\"$ref\":\"#/$defs/OneOrMoreAgents\",\"description\":\"W3C \
            PROV \226\128\148 every party responsible for this resource, \
            derived by the knowledge base at creation from verified identities: \
            `[requester, generator]` for a resource a job produced, collapsed \
@@ -224,19 +225,19 @@ let tools : tool list =
            summarizing media types across \
            representations.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"representations\":{\"description\":\"Managed \
            or referenced byte-level renditions of this \
-           resource.\",\"oneOf\":[{\"$ref\":\"#/$defs/Representation\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Representation\"}}]},\"archived\":{\"type\":\"boolean\",\"description\":\"Application-specific: \
+           resource.\",\"oneOf\":[{\"$ref\":\"#/$defs/Representation\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Representation\"}}]},\"archived\":{\"description\":\"Application-specific: \
            Whether this resource is \
-           archived\"},\"entityTypes\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"description\":\"Application-specific: \
+           archived\",\"type\":\"boolean\"},\"entityTypes\":{\"description\":\"Application-specific: \
            Entity types for this \
-           resource\"},\"isDraft\":{\"type\":\"boolean\",\"description\":\"Application-specific: \
+           resource\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"isDraft\":{\"description\":\"Application-specific: \
            Whether this resource is a \
-           draft\"},\"sourceAnnotationId\":{\"$ref\":\"#/$defs/AnnotationId\",\"description\":\"Application-specific: \
+           draft\",\"type\":\"boolean\"},\"sourceAnnotationId\":{\"$ref\":\"#/$defs/AnnotationId\",\"description\":\"Application-specific: \
            ID of annotation that triggered \
            generation\"},\"sourceResourceId\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"Application-specific: \
            ID of source resource for \
-           clones/derivatives\"},\"originatedFrom\":{\"type\":\"string\",\"format\":\"uri\",\"description\":\"Original \
+           clones/derivatives\"},\"originatedFrom\":{\"description\":\"Original \
            URI from a source knowledge base when this resource was \
-           imported\"}}},\"ResourceId\":{\"type\":\"string\",\"description\":\"A \
+           imported\",\"type\":\"string\",\"format\":\"uri\"}},\"required\":[\"@context\",\"@id\",\"name\",\"representations\"],\"additionalProperties\":true},\"ResourceId\":{\"description\":\"A \
            resource's id: a name, never the resource's URI or a path. 1 to 128 \
            of the letters `A`\226\128\147`Z` and `a`\226\128\147`z`, the \
            digits, `_` and `-`. It is one segment of a URL and one name in a \
@@ -244,7 +245,7 @@ let tools : tool list =
            refuses a payload that carries anything else. How one is made is no \
            part of the rule. `__system__` is the one that names no resource: \
            the scope events about the knowledge base itself are logged \
-           under.\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"}}}";
+           under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"}}}";
     };
     {
       name = "browse_resources";
@@ -257,15 +258,16 @@ let tools : tool list =
       read_only = true;
       destructive = false;
       input =
-        "{\"type\":\"object\",\"properties\":{\"kb\":{\"type\":\"string\",\"description\":\"The \
+        "{\"type\":\"object\",\"properties\":{\"kb\":{\"description\":\"The \
          knowledge base the call is for, by the key knowledge_bases gives it: \
          `local:<did-key>`, or `codespace:<owner>/<name>`. It may be left out \
          when exactly one knowledge base is signed \
-         in.\"},\"archived\":{\"type\":\"boolean\"},\"entityType\":{\"type\":\"string\"},\"limit\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991,\"default\":50,\"description\":\"The \
+         in.\",\"type\":\"string\"},\"archived\":{\"type\":\"boolean\"},\"entityType\":{\"type\":\"string\"},\"limit\":{\"description\":\"The \
          most resources a page \
-         has.\"},\"offset\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991,\"default\":0,\"description\":\"How \
+         has.\",\"type\":\"integer\",\"default\":50,\"minimum\":1,\"maximum\":9007199254740991},\"offset\":{\"description\":\"How \
          many of the resources the filters admit are passed over before the \
-         page begins.\"}},\"additionalProperties\":false}";
+         page \
+         begins.\",\"type\":\"integer\",\"default\":0,\"minimum\":0,\"maximum\":9007199254740991}},\"additionalProperties\":false}";
       output =
         Some
           "{\"type\":\"object\",\"properties\":{\"resources\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/ResourceDescriptor\"}},\"total\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"offset\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"limit\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991}},\"required\":[\"resources\",\"total\",\"offset\",\"limit\"],\"$defs\":{\"Agent\":{\"description\":\"Web \
@@ -275,11 +277,11 @@ let tools : tool list =
            first-class participants, not a sub-class of \
            Person.\",\"oneOf\":[{\"$ref\":\"#/$defs/AgentPerson\"},{\"$ref\":\"#/$defs/AgentOrganization\"},{\"$ref\":\"#/$defs/AgentSoftware\"}],\"discriminator\":{\"propertyName\":\"@type\",\"mapping\":{\"Person\":\"#/$defs/AgentPerson\",\"Organization\":\"#/$defs/AgentOrganization\",\"Software\":\"#/$defs/AgentSoftware\"}}},\"AgentOrganization\":{\"description\":\"An \
            organization \226\128\148 the Organization branch of \
-           Agent.\",\"type\":\"object\",\"additionalProperties\":true,\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Organization\"]},\"@id\":{\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"type\":\"string\"},\"homepage\":{\"type\":\"string\"}},\"required\":[\"@type\",\"name\"]},\"AgentPerson\":{\"description\":\"A \
+           Agent.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Organization\"]},\"@id\":{\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"type\":\"string\"},\"homepage\":{\"type\":\"string\"}},\"required\":[\"@type\",\"name\"],\"additionalProperties\":true},\"AgentPerson\":{\"description\":\"A \
            human participant \226\128\148 the Person branch of \
-           Agent.\",\"type\":\"object\",\"additionalProperties\":true,\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Person\"]},\"@id\":{\"type\":\"string\",\"format\":\"uri\",\"description\":\"DID-shaped \
+           Agent.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Person\"]},\"@id\":{\"description\":\"DID-shaped \
            identifier (e.g. \
-           did:web:host:users:email%40host)\"},\"name\":{\"type\":\"string\",\"description\":\"Display \
+           did:web:host:users:email%40host)\",\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"description\":\"Display \
            name. ABSENT until resolved: a Person is identified by `@id` and \
            nothing else, and what they are called is recorded once per change \
            on the knowledge base's own log and filled in when a record is \
@@ -287,7 +289,7 @@ let tools : tool list =
            lets a correction reach every artifact its subject ever wrote. \
            Absent also means genuinely unknown \226\128\148 a DID this \
            knowledge base has no profile \
-           for.\"},\"nickname\":{\"type\":\"string\"},\"email\":{\"type\":\"string\"},\"email_sha1\":{\"type\":\"string\"},\"homepage\":{\"type\":\"string\"}},\"required\":[\"@type\"]},\"AgentSoftware\":{\"description\":\"A \
+           for.\",\"type\":\"string\"},\"nickname\":{\"type\":\"string\"},\"email\":{\"type\":\"string\"},\"email_sha1\":{\"type\":\"string\"},\"homepage\":{\"type\":\"string\"}},\"required\":[\"@type\"],\"additionalProperties\":true},\"AgentSoftware\":{\"description\":\"A \
            software peer, the Software branch of Agent: an agent, which is an \
            account as a person is. Its `provider` and `model` are what it says \
            of itself, attributed to it and not checked; the knowledge base \
@@ -296,71 +298,72 @@ let tools : tool list =
            fill it in, as they do a person's. A generator the knowledge base \
            supplies, for an agent that supplied none, carries `@type` and \
            `@id` \
-           alone.\",\"type\":\"object\",\"additionalProperties\":true,\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Software\"]},\"@id\":{\"type\":\"string\",\"format\":\"uri\",\"description\":\"The \
+           alone.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Software\"]},\"@id\":{\"description\":\"The \
            agent's DID: did:web:<domain>:agents:<subject>, its account at the \
            knowledge base's \
-           issuer\"},\"name\":{\"type\":\"string\",\"description\":\"What the \
-           agent last said it is called. ABSENT until resolved: filled in from \
-           its profile when a record is read, as a Person's name is. Absent \
-           also where it has said nothing. Not \
-           parsed.\"},\"provider\":{\"type\":\"string\",\"description\":\"Inference \
+           issuer\",\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"description\":\"What \
+           the agent last said it is called. ABSENT until resolved: filled in \
+           from its profile when a record is read, as a Person's name is. \
+           Absent also where it has said nothing. Not \
+           parsed.\",\"type\":\"string\"},\"provider\":{\"description\":\"Inference \
            provider (e.g. ollama, \
-           anthropic)\"},\"model\":{\"type\":\"string\",\"description\":\"Model \
+           anthropic)\",\"type\":\"string\"},\"model\":{\"description\":\"Model \
            identifier (e.g. gemma2:27b, \
-           claude-3-5-sonnet)\"},\"parameters\":{\"type\":\"object\",\"additionalProperties\":true,\"description\":\"Inference \
+           claude-3-5-sonnet)\",\"type\":\"string\"},\"parameters\":{\"description\":\"Inference \
            parameters (temperature, maxTokens, systemPrompt, etc.). Runtime \
            metadata, not part of \
-           identity.\"}},\"required\":[\"@type\"]},\"AnnotationId\":{\"type\":\"string\",\"description\":\"An \
+           identity.\",\"type\":\"object\",\"additionalProperties\":true}},\"required\":[\"@type\"],\"additionalProperties\":true},\"AnnotationId\":{\"description\":\"An \
            annotation's id: a name, never the annotation's URI. 1 to 128 of \
            the letters `A`\226\128\147`Z` and `a`\226\128\147`z`, the digits, \
            `_` and `-`. It is one segment of a URL and one name in a file \
            system, and it is held to that wherever it enters: a gateway \
            refuses a payload that carries anything else. How one is made is no \
            part of the \
-           rule.\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"OneOrMoreAgents\":{\"oneOf\":[{\"$ref\":\"#/$defs/Agent\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Agent\"},\"minItems\":1}],\"description\":\"One \
+           rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"OneOrMoreAgents\":{\"description\":\"One \
            Agent, or a non-empty list of them: the parties PROV-O and the Web \
            Annotation model let a resource or an annotation name in one place, \
            as one agent or \
-           several.\"},\"OneOrMoreStrings\":{\"oneOf\":[{\"type\":\"string\"},{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"minItems\":1}],\"description\":\"One \
+           several.\",\"oneOf\":[{\"$ref\":\"#/$defs/Agent\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Agent\"},\"minItems\":1}]},\"OneOrMoreStrings\":{\"description\":\"One \
            string, or a non-empty list of them: a JSON-LD term that may take \
            one value or \
-           several.\"},\"OneOrMoreUris\":{\"oneOf\":[{\"type\":\"string\",\"format\":\"uri\"},{\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"},\"minItems\":1}],\"description\":\"One \
+           several.\",\"oneOf\":[{\"type\":\"string\"},{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"minItems\":1}]},\"OneOrMoreUris\":{\"description\":\"One \
            URI, or a non-empty list of them: a JSON-LD term that may name one \
            resource or \
-           several.\"},\"Representation\":{\"type\":\"object\",\"description\":\"A \
+           several.\",\"oneOf\":[{\"type\":\"string\",\"format\":\"uri\"},{\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"},\"minItems\":1}]},\"Representation\":{\"description\":\"A \
            specific, byte-addressable rendition of a resource \
-           (file/asset/variant).\",\"required\":[\"mediaType\"],\"additionalProperties\":true,\"properties\":{\"@id\":{\"type\":\"string\",\"format\":\"uri\",\"description\":\"Stable \
+           (file/asset/variant).\",\"type\":\"object\",\"properties\":{\"@id\":{\"description\":\"Stable \
            ID for this \
-           representation.\"},\"@type\":{\"description\":\"Type(s), e.g., \
-           schema:MediaObject.\",\"$ref\":\"#/$defs/OneOrMoreStrings\"},\"mediaType\":{\"type\":\"string\",\"description\":\"MIME/media \
+           representation.\",\"type\":\"string\",\"format\":\"uri\"},\"@type\":{\"$ref\":\"#/$defs/OneOrMoreStrings\",\"description\":\"Type(s), \
+           e.g., \
+           schema:MediaObject.\"},\"mediaType\":{\"description\":\"MIME/media \
            type (e.g., text/markdown, \
-           image/png).\"},\"storageUri\":{\"type\":\"string\",\"description\":\"Working-tree \
+           image/png).\",\"type\":\"string\"},\"storageUri\":{\"description\":\"Working-tree \
            URI identifying where this rendition's bytes live. Only file:// is \
            supported (e.g. file://docs/overview.md). The single home of the \
            storage location: maintained across moves (yield:moved relocates \
            it), absent when the resource has no stored \
-           bytes.\"},\"filename\":{\"type\":\"string\"},\"byteSize\":{\"description\":\"Size \
+           bytes.\",\"type\":\"string\"},\"filename\":{\"type\":\"string\"},\"byteSize\":{\"description\":\"Size \
            of the payload in \
            bytes.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"checksum\":{\"description\":\"The \
            SHA-256 of the bytes, as 64 lower-case hexadecimal digits with \
            nothing before them. Whatever compares the checksums of two \
            representations compares this \
-           text.\",\"type\":\"string\"},\"encoding\":{\"type\":\"string\",\"description\":\"Compression/transfer \
+           text.\",\"type\":\"string\"},\"encoding\":{\"description\":\"Compression/transfer \
            encoding if \
-           applicable.\"},\"language\":{\"type\":\"string\",\"description\":\"IETF \
+           applicable.\",\"type\":\"string\"},\"language\":{\"description\":\"IETF \
            BCP 47 language tag (e.g., en, \
-           es-ES).\"},\"width\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991,\"description\":\"Pixels \
-           (images/video).\"},\"height\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991,\"description\":\"Pixels \
-           (images/video).\"},\"duration\":{\"type\":\"number\",\"minimum\":0,\"description\":\"Seconds \
-           (audio/video).\"},\"created\":{\"type\":\"string\",\"format\":\"date-time\"},\"modified\":{\"type\":\"string\",\"format\":\"date-time\"},\"conformsTo\":{\"description\":\"Profile/shape \
+           es-ES).\",\"type\":\"string\"},\"width\":{\"description\":\"Pixels \
+           (images/video).\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"height\":{\"description\":\"Pixels \
+           (images/video).\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"duration\":{\"description\":\"Seconds \
+           (audio/video).\",\"type\":\"number\",\"minimum\":0},\"created\":{\"type\":\"string\",\"format\":\"date-time\"},\"modified\":{\"type\":\"string\",\"format\":\"date-time\"},\"conformsTo\":{\"$ref\":\"#/$defs/OneOrMoreUris\",\"description\":\"Profile/shape \
            the bytes conform to (e.g., a JSON profile or SVG \
-           profile).\",\"$ref\":\"#/$defs/OneOrMoreUris\"},\"tags\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"rel\":{\"description\":\"Semantics \
+           profile).\"},\"tags\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"rel\":{\"description\":\"Semantics \
            of this rendition relative to the resource (e.g., original, \
            thumbnail, preview, \
-           derived).\",\"type\":\"string\",\"enum\":[\"original\",\"thumbnail\",\"preview\",\"optimized\",\"derived\",\"other\"]}}},\"ResourceDescriptor\":{\"type\":\"object\",\"description\":\"Metadata \
+           derived).\",\"type\":\"string\",\"enum\":[\"original\",\"thumbnail\",\"preview\",\"optimized\",\"derived\",\"other\"]}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"ResourceDescriptor\":{\"description\":\"Metadata \
            about a resource (1:1 with its URI). JSON-LD subject is @id. Link \
            to concrete bytes via \
-           representations.\",\"required\":[\"@context\",\"@id\",\"name\",\"representations\"],\"additionalProperties\":true,\"properties\":{\"@context\":{\"description\":\"JSON-LD \
+           representations.\",\"type\":\"object\",\"properties\":{\"@context\":{\"description\":\"JSON-LD \
            context; URI, object, or array of \
            these.\",\"oneOf\":[{\"type\":\"string\",\"format\":\"uri\"},{\"type\":\"object\",\"additionalProperties\":true},{\"type\":\"array\",\"items\":{\"oneOf\":[{\"type\":\"string\",\"format\":\"uri\"},{\"type\":\"object\",\"additionalProperties\":true}]}}]},\"@id\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"The \
            id of the resource being \
@@ -371,10 +374,10 @@ let tools : tool list =
            URN).\",\"oneOf\":[{\"type\":\"string\"},{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"minItems\":1},{\"type\":\"object\",\"properties\":{\"@id\":{\"type\":\"string\",\"format\":\"uri\"},\"value\":{\"type\":\"string\"},\"scheme\":{\"type\":\"string\"}},\"additionalProperties\":true}]},\"about\":{\"$ref\":\"#/$defs/OneOrMoreStrings\",\"description\":\"Topics \
            (IRIs or \
            strings).\"},\"sameAs\":{\"description\":\"Equivalent/authoritative \
-           references.\",\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"}},\"isPartOf\":{\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"}},\"hasPart\":{\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"}},\"license\":{\"type\":\"string\",\"format\":\"uri\"},\"version\":{\"type\":\"string\"},\"dateCreated\":{\"type\":\"string\",\"format\":\"date-time\"},\"dateModified\":{\"type\":\"string\",\"format\":\"date-time\"},\"wasDerivedFrom\":{\"oneOf\":[{\"$ref\":\"#/$defs/ResourceId\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/ResourceId\"}}],\"description\":\"W3C \
+           references.\",\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"}},\"isPartOf\":{\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"}},\"hasPart\":{\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"}},\"license\":{\"type\":\"string\",\"format\":\"uri\"},\"version\":{\"type\":\"string\"},\"dateCreated\":{\"type\":\"string\",\"format\":\"date-time\"},\"dateModified\":{\"type\":\"string\",\"format\":\"date-time\"},\"wasDerivedFrom\":{\"description\":\"W3C \
            PROV: the resource, or resources, this one was derived from, each \
            by its \
-           id\"},\"wasAttributedTo\":{\"$ref\":\"#/$defs/OneOrMoreAgents\",\"description\":\"W3C \
+           id\",\"oneOf\":[{\"$ref\":\"#/$defs/ResourceId\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/ResourceId\"}}]},\"wasAttributedTo\":{\"$ref\":\"#/$defs/OneOrMoreAgents\",\"description\":\"W3C \
            PROV \226\128\148 every party responsible for this resource, \
            derived by the knowledge base at creation from verified identities: \
            `[requester, generator]` for a resource a job produced, collapsed \
@@ -390,19 +393,19 @@ let tools : tool list =
            summarizing media types across \
            representations.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"representations\":{\"description\":\"Managed \
            or referenced byte-level renditions of this \
-           resource.\",\"oneOf\":[{\"$ref\":\"#/$defs/Representation\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Representation\"}}]},\"archived\":{\"type\":\"boolean\",\"description\":\"Application-specific: \
+           resource.\",\"oneOf\":[{\"$ref\":\"#/$defs/Representation\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Representation\"}}]},\"archived\":{\"description\":\"Application-specific: \
            Whether this resource is \
-           archived\"},\"entityTypes\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"description\":\"Application-specific: \
+           archived\",\"type\":\"boolean\"},\"entityTypes\":{\"description\":\"Application-specific: \
            Entity types for this \
-           resource\"},\"isDraft\":{\"type\":\"boolean\",\"description\":\"Application-specific: \
+           resource\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"isDraft\":{\"description\":\"Application-specific: \
            Whether this resource is a \
-           draft\"},\"sourceAnnotationId\":{\"$ref\":\"#/$defs/AnnotationId\",\"description\":\"Application-specific: \
+           draft\",\"type\":\"boolean\"},\"sourceAnnotationId\":{\"$ref\":\"#/$defs/AnnotationId\",\"description\":\"Application-specific: \
            ID of annotation that triggered \
            generation\"},\"sourceResourceId\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"Application-specific: \
            ID of source resource for \
-           clones/derivatives\"},\"originatedFrom\":{\"type\":\"string\",\"format\":\"uri\",\"description\":\"Original \
+           clones/derivatives\"},\"originatedFrom\":{\"description\":\"Original \
            URI from a source knowledge base when this resource was \
-           imported\"}}},\"ResourceId\":{\"type\":\"string\",\"description\":\"A \
+           imported\",\"type\":\"string\",\"format\":\"uri\"}},\"required\":[\"@context\",\"@id\",\"name\",\"representations\"],\"additionalProperties\":true},\"ResourceId\":{\"description\":\"A \
            resource's id: a name, never the resource's URI or a path. 1 to 128 \
            of the letters `A`\226\128\147`Z` and `a`\226\128\147`z`, the \
            digits, `_` and `-`. It is one segment of a URL and one name in a \
@@ -410,7 +413,7 @@ let tools : tool list =
            refuses a payload that carries anything else. How one is made is no \
            part of the rule. `__system__` is the one that names no resource: \
            the scope events about the knowledge base itself are logged \
-           under.\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"}}}";
+           under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"}}}";
     };
     {
       name = "browse_resource";
@@ -421,13 +424,13 @@ let tools : tool list =
       read_only = true;
       destructive = false;
       input =
-        "{\"type\":\"object\",\"properties\":{\"kb\":{\"type\":\"string\",\"description\":\"The \
+        "{\"type\":\"object\",\"properties\":{\"kb\":{\"description\":\"The \
          knowledge base the call is for, by the key knowledge_bases gives it: \
          `local:<did-key>`, or `codespace:<owner>/<name>`. It may be left out \
          when exactly one knowledge base is signed \
-         in.\"},\"resourceId\":{\"$ref\":\"#/$defs/ResourceId\"},\"withText\":{\"type\":\"boolean\",\"description\":\"Also \
+         in.\",\"type\":\"string\"},\"resourceId\":{\"$ref\":\"#/$defs/ResourceId\"},\"withText\":{\"description\":\"Also \
          give the resource's \
-         text.\"}},\"required\":[\"resourceId\"],\"additionalProperties\":false,\"$defs\":{\"ResourceId\":{\"type\":\"string\",\"description\":\"A \
+         text.\",\"type\":\"boolean\"}},\"required\":[\"resourceId\"],\"additionalProperties\":false,\"$defs\":{\"ResourceId\":{\"description\":\"A \
          resource's id: a name, never the resource's URI or a path. 1 to 128 \
          of the letters `A`\226\128\147`Z` and `a`\226\128\147`z`, the digits, \
          `_` and `-`. It is one segment of a URL and one name in a file \
@@ -435,23 +438,23 @@ let tools : tool list =
          a payload that carries anything else. How one is made is no part of \
          the rule. `__system__` is the one that names no resource: the scope \
          events about the knowledge base itself are logged \
-         under.\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"}}}";
+         under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"}}}";
       output =
         Some
-          "{\"type\":\"object\",\"properties\":{\"resource\":{\"$ref\":\"#/$defs/ResourceDescriptor\"},\"text\":{\"type\":\"string\",\"description\":\"The \
+          "{\"type\":\"object\",\"properties\":{\"resource\":{\"$ref\":\"#/$defs/ResourceDescriptor\"},\"text\":{\"description\":\"The \
            resource's text, when `withText` asked for \
-           it.\"}},\"required\":[\"resource\"],\"additionalProperties\":false,\"$defs\":{\"Agent\":{\"description\":\"Web \
+           it.\",\"type\":\"string\"}},\"required\":[\"resource\"],\"additionalProperties\":false,\"$defs\":{\"Agent\":{\"description\":\"Web \
            Annotation / W3C PROV Agent. Discriminated by @type \226\128\148 \
            Person, Organization, or Software (named member schemas: \
            AgentPerson, AgentOrganization, AgentSoftware). Software peers are \
            first-class participants, not a sub-class of \
            Person.\",\"oneOf\":[{\"$ref\":\"#/$defs/AgentPerson\"},{\"$ref\":\"#/$defs/AgentOrganization\"},{\"$ref\":\"#/$defs/AgentSoftware\"}],\"discriminator\":{\"propertyName\":\"@type\",\"mapping\":{\"Person\":\"#/$defs/AgentPerson\",\"Organization\":\"#/$defs/AgentOrganization\",\"Software\":\"#/$defs/AgentSoftware\"}}},\"AgentOrganization\":{\"description\":\"An \
            organization \226\128\148 the Organization branch of \
-           Agent.\",\"type\":\"object\",\"additionalProperties\":true,\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Organization\"]},\"@id\":{\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"type\":\"string\"},\"homepage\":{\"type\":\"string\"}},\"required\":[\"@type\",\"name\"]},\"AgentPerson\":{\"description\":\"A \
+           Agent.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Organization\"]},\"@id\":{\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"type\":\"string\"},\"homepage\":{\"type\":\"string\"}},\"required\":[\"@type\",\"name\"],\"additionalProperties\":true},\"AgentPerson\":{\"description\":\"A \
            human participant \226\128\148 the Person branch of \
-           Agent.\",\"type\":\"object\",\"additionalProperties\":true,\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Person\"]},\"@id\":{\"type\":\"string\",\"format\":\"uri\",\"description\":\"DID-shaped \
+           Agent.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Person\"]},\"@id\":{\"description\":\"DID-shaped \
            identifier (e.g. \
-           did:web:host:users:email%40host)\"},\"name\":{\"type\":\"string\",\"description\":\"Display \
+           did:web:host:users:email%40host)\",\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"description\":\"Display \
            name. ABSENT until resolved: a Person is identified by `@id` and \
            nothing else, and what they are called is recorded once per change \
            on the knowledge base's own log and filled in when a record is \
@@ -459,7 +462,7 @@ let tools : tool list =
            lets a correction reach every artifact its subject ever wrote. \
            Absent also means genuinely unknown \226\128\148 a DID this \
            knowledge base has no profile \
-           for.\"},\"nickname\":{\"type\":\"string\"},\"email\":{\"type\":\"string\"},\"email_sha1\":{\"type\":\"string\"},\"homepage\":{\"type\":\"string\"}},\"required\":[\"@type\"]},\"AgentSoftware\":{\"description\":\"A \
+           for.\",\"type\":\"string\"},\"nickname\":{\"type\":\"string\"},\"email\":{\"type\":\"string\"},\"email_sha1\":{\"type\":\"string\"},\"homepage\":{\"type\":\"string\"}},\"required\":[\"@type\"],\"additionalProperties\":true},\"AgentSoftware\":{\"description\":\"A \
            software peer, the Software branch of Agent: an agent, which is an \
            account as a person is. Its `provider` and `model` are what it says \
            of itself, attributed to it and not checked; the knowledge base \
@@ -468,71 +471,72 @@ let tools : tool list =
            fill it in, as they do a person's. A generator the knowledge base \
            supplies, for an agent that supplied none, carries `@type` and \
            `@id` \
-           alone.\",\"type\":\"object\",\"additionalProperties\":true,\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Software\"]},\"@id\":{\"type\":\"string\",\"format\":\"uri\",\"description\":\"The \
+           alone.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Software\"]},\"@id\":{\"description\":\"The \
            agent's DID: did:web:<domain>:agents:<subject>, its account at the \
            knowledge base's \
-           issuer\"},\"name\":{\"type\":\"string\",\"description\":\"What the \
-           agent last said it is called. ABSENT until resolved: filled in from \
-           its profile when a record is read, as a Person's name is. Absent \
-           also where it has said nothing. Not \
-           parsed.\"},\"provider\":{\"type\":\"string\",\"description\":\"Inference \
+           issuer\",\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"description\":\"What \
+           the agent last said it is called. ABSENT until resolved: filled in \
+           from its profile when a record is read, as a Person's name is. \
+           Absent also where it has said nothing. Not \
+           parsed.\",\"type\":\"string\"},\"provider\":{\"description\":\"Inference \
            provider (e.g. ollama, \
-           anthropic)\"},\"model\":{\"type\":\"string\",\"description\":\"Model \
+           anthropic)\",\"type\":\"string\"},\"model\":{\"description\":\"Model \
            identifier (e.g. gemma2:27b, \
-           claude-3-5-sonnet)\"},\"parameters\":{\"type\":\"object\",\"additionalProperties\":true,\"description\":\"Inference \
+           claude-3-5-sonnet)\",\"type\":\"string\"},\"parameters\":{\"description\":\"Inference \
            parameters (temperature, maxTokens, systemPrompt, etc.). Runtime \
            metadata, not part of \
-           identity.\"}},\"required\":[\"@type\"]},\"AnnotationId\":{\"type\":\"string\",\"description\":\"An \
+           identity.\",\"type\":\"object\",\"additionalProperties\":true}},\"required\":[\"@type\"],\"additionalProperties\":true},\"AnnotationId\":{\"description\":\"An \
            annotation's id: a name, never the annotation's URI. 1 to 128 of \
            the letters `A`\226\128\147`Z` and `a`\226\128\147`z`, the digits, \
            `_` and `-`. It is one segment of a URL and one name in a file \
            system, and it is held to that wherever it enters: a gateway \
            refuses a payload that carries anything else. How one is made is no \
            part of the \
-           rule.\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"OneOrMoreAgents\":{\"oneOf\":[{\"$ref\":\"#/$defs/Agent\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Agent\"},\"minItems\":1}],\"description\":\"One \
+           rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"OneOrMoreAgents\":{\"description\":\"One \
            Agent, or a non-empty list of them: the parties PROV-O and the Web \
            Annotation model let a resource or an annotation name in one place, \
            as one agent or \
-           several.\"},\"OneOrMoreStrings\":{\"oneOf\":[{\"type\":\"string\"},{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"minItems\":1}],\"description\":\"One \
+           several.\",\"oneOf\":[{\"$ref\":\"#/$defs/Agent\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Agent\"},\"minItems\":1}]},\"OneOrMoreStrings\":{\"description\":\"One \
            string, or a non-empty list of them: a JSON-LD term that may take \
            one value or \
-           several.\"},\"OneOrMoreUris\":{\"oneOf\":[{\"type\":\"string\",\"format\":\"uri\"},{\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"},\"minItems\":1}],\"description\":\"One \
+           several.\",\"oneOf\":[{\"type\":\"string\"},{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"minItems\":1}]},\"OneOrMoreUris\":{\"description\":\"One \
            URI, or a non-empty list of them: a JSON-LD term that may name one \
            resource or \
-           several.\"},\"Representation\":{\"type\":\"object\",\"description\":\"A \
+           several.\",\"oneOf\":[{\"type\":\"string\",\"format\":\"uri\"},{\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"},\"minItems\":1}]},\"Representation\":{\"description\":\"A \
            specific, byte-addressable rendition of a resource \
-           (file/asset/variant).\",\"required\":[\"mediaType\"],\"additionalProperties\":true,\"properties\":{\"@id\":{\"type\":\"string\",\"format\":\"uri\",\"description\":\"Stable \
+           (file/asset/variant).\",\"type\":\"object\",\"properties\":{\"@id\":{\"description\":\"Stable \
            ID for this \
-           representation.\"},\"@type\":{\"description\":\"Type(s), e.g., \
-           schema:MediaObject.\",\"$ref\":\"#/$defs/OneOrMoreStrings\"},\"mediaType\":{\"type\":\"string\",\"description\":\"MIME/media \
+           representation.\",\"type\":\"string\",\"format\":\"uri\"},\"@type\":{\"$ref\":\"#/$defs/OneOrMoreStrings\",\"description\":\"Type(s), \
+           e.g., \
+           schema:MediaObject.\"},\"mediaType\":{\"description\":\"MIME/media \
            type (e.g., text/markdown, \
-           image/png).\"},\"storageUri\":{\"type\":\"string\",\"description\":\"Working-tree \
+           image/png).\",\"type\":\"string\"},\"storageUri\":{\"description\":\"Working-tree \
            URI identifying where this rendition's bytes live. Only file:// is \
            supported (e.g. file://docs/overview.md). The single home of the \
            storage location: maintained across moves (yield:moved relocates \
            it), absent when the resource has no stored \
-           bytes.\"},\"filename\":{\"type\":\"string\"},\"byteSize\":{\"description\":\"Size \
+           bytes.\",\"type\":\"string\"},\"filename\":{\"type\":\"string\"},\"byteSize\":{\"description\":\"Size \
            of the payload in \
            bytes.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"checksum\":{\"description\":\"The \
            SHA-256 of the bytes, as 64 lower-case hexadecimal digits with \
            nothing before them. Whatever compares the checksums of two \
            representations compares this \
-           text.\",\"type\":\"string\"},\"encoding\":{\"type\":\"string\",\"description\":\"Compression/transfer \
+           text.\",\"type\":\"string\"},\"encoding\":{\"description\":\"Compression/transfer \
            encoding if \
-           applicable.\"},\"language\":{\"type\":\"string\",\"description\":\"IETF \
+           applicable.\",\"type\":\"string\"},\"language\":{\"description\":\"IETF \
            BCP 47 language tag (e.g., en, \
-           es-ES).\"},\"width\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991,\"description\":\"Pixels \
-           (images/video).\"},\"height\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991,\"description\":\"Pixels \
-           (images/video).\"},\"duration\":{\"type\":\"number\",\"minimum\":0,\"description\":\"Seconds \
-           (audio/video).\"},\"created\":{\"type\":\"string\",\"format\":\"date-time\"},\"modified\":{\"type\":\"string\",\"format\":\"date-time\"},\"conformsTo\":{\"description\":\"Profile/shape \
+           es-ES).\",\"type\":\"string\"},\"width\":{\"description\":\"Pixels \
+           (images/video).\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"height\":{\"description\":\"Pixels \
+           (images/video).\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"duration\":{\"description\":\"Seconds \
+           (audio/video).\",\"type\":\"number\",\"minimum\":0},\"created\":{\"type\":\"string\",\"format\":\"date-time\"},\"modified\":{\"type\":\"string\",\"format\":\"date-time\"},\"conformsTo\":{\"$ref\":\"#/$defs/OneOrMoreUris\",\"description\":\"Profile/shape \
            the bytes conform to (e.g., a JSON profile or SVG \
-           profile).\",\"$ref\":\"#/$defs/OneOrMoreUris\"},\"tags\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"rel\":{\"description\":\"Semantics \
+           profile).\"},\"tags\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"rel\":{\"description\":\"Semantics \
            of this rendition relative to the resource (e.g., original, \
            thumbnail, preview, \
-           derived).\",\"type\":\"string\",\"enum\":[\"original\",\"thumbnail\",\"preview\",\"optimized\",\"derived\",\"other\"]}}},\"ResourceDescriptor\":{\"type\":\"object\",\"description\":\"Metadata \
+           derived).\",\"type\":\"string\",\"enum\":[\"original\",\"thumbnail\",\"preview\",\"optimized\",\"derived\",\"other\"]}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"ResourceDescriptor\":{\"description\":\"Metadata \
            about a resource (1:1 with its URI). JSON-LD subject is @id. Link \
            to concrete bytes via \
-           representations.\",\"required\":[\"@context\",\"@id\",\"name\",\"representations\"],\"additionalProperties\":true,\"properties\":{\"@context\":{\"description\":\"JSON-LD \
+           representations.\",\"type\":\"object\",\"properties\":{\"@context\":{\"description\":\"JSON-LD \
            context; URI, object, or array of \
            these.\",\"oneOf\":[{\"type\":\"string\",\"format\":\"uri\"},{\"type\":\"object\",\"additionalProperties\":true},{\"type\":\"array\",\"items\":{\"oneOf\":[{\"type\":\"string\",\"format\":\"uri\"},{\"type\":\"object\",\"additionalProperties\":true}]}}]},\"@id\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"The \
            id of the resource being \
@@ -543,10 +547,10 @@ let tools : tool list =
            URN).\",\"oneOf\":[{\"type\":\"string\"},{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"minItems\":1},{\"type\":\"object\",\"properties\":{\"@id\":{\"type\":\"string\",\"format\":\"uri\"},\"value\":{\"type\":\"string\"},\"scheme\":{\"type\":\"string\"}},\"additionalProperties\":true}]},\"about\":{\"$ref\":\"#/$defs/OneOrMoreStrings\",\"description\":\"Topics \
            (IRIs or \
            strings).\"},\"sameAs\":{\"description\":\"Equivalent/authoritative \
-           references.\",\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"}},\"isPartOf\":{\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"}},\"hasPart\":{\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"}},\"license\":{\"type\":\"string\",\"format\":\"uri\"},\"version\":{\"type\":\"string\"},\"dateCreated\":{\"type\":\"string\",\"format\":\"date-time\"},\"dateModified\":{\"type\":\"string\",\"format\":\"date-time\"},\"wasDerivedFrom\":{\"oneOf\":[{\"$ref\":\"#/$defs/ResourceId\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/ResourceId\"}}],\"description\":\"W3C \
+           references.\",\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"}},\"isPartOf\":{\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"}},\"hasPart\":{\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"}},\"license\":{\"type\":\"string\",\"format\":\"uri\"},\"version\":{\"type\":\"string\"},\"dateCreated\":{\"type\":\"string\",\"format\":\"date-time\"},\"dateModified\":{\"type\":\"string\",\"format\":\"date-time\"},\"wasDerivedFrom\":{\"description\":\"W3C \
            PROV: the resource, or resources, this one was derived from, each \
            by its \
-           id\"},\"wasAttributedTo\":{\"$ref\":\"#/$defs/OneOrMoreAgents\",\"description\":\"W3C \
+           id\",\"oneOf\":[{\"$ref\":\"#/$defs/ResourceId\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/ResourceId\"}}]},\"wasAttributedTo\":{\"$ref\":\"#/$defs/OneOrMoreAgents\",\"description\":\"W3C \
            PROV \226\128\148 every party responsible for this resource, \
            derived by the knowledge base at creation from verified identities: \
            `[requester, generator]` for a resource a job produced, collapsed \
@@ -562,19 +566,19 @@ let tools : tool list =
            summarizing media types across \
            representations.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"representations\":{\"description\":\"Managed \
            or referenced byte-level renditions of this \
-           resource.\",\"oneOf\":[{\"$ref\":\"#/$defs/Representation\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Representation\"}}]},\"archived\":{\"type\":\"boolean\",\"description\":\"Application-specific: \
+           resource.\",\"oneOf\":[{\"$ref\":\"#/$defs/Representation\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Representation\"}}]},\"archived\":{\"description\":\"Application-specific: \
            Whether this resource is \
-           archived\"},\"entityTypes\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"description\":\"Application-specific: \
+           archived\",\"type\":\"boolean\"},\"entityTypes\":{\"description\":\"Application-specific: \
            Entity types for this \
-           resource\"},\"isDraft\":{\"type\":\"boolean\",\"description\":\"Application-specific: \
+           resource\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"isDraft\":{\"description\":\"Application-specific: \
            Whether this resource is a \
-           draft\"},\"sourceAnnotationId\":{\"$ref\":\"#/$defs/AnnotationId\",\"description\":\"Application-specific: \
+           draft\",\"type\":\"boolean\"},\"sourceAnnotationId\":{\"$ref\":\"#/$defs/AnnotationId\",\"description\":\"Application-specific: \
            ID of annotation that triggered \
            generation\"},\"sourceResourceId\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"Application-specific: \
            ID of source resource for \
-           clones/derivatives\"},\"originatedFrom\":{\"type\":\"string\",\"format\":\"uri\",\"description\":\"Original \
+           clones/derivatives\"},\"originatedFrom\":{\"description\":\"Original \
            URI from a source knowledge base when this resource was \
-           imported\"}}},\"ResourceId\":{\"type\":\"string\",\"description\":\"A \
+           imported\",\"type\":\"string\",\"format\":\"uri\"}},\"required\":[\"@context\",\"@id\",\"name\",\"representations\"],\"additionalProperties\":true},\"ResourceId\":{\"description\":\"A \
            resource's id: a name, never the resource's URI or a path. 1 to 128 \
            of the letters `A`\226\128\147`Z` and `a`\226\128\147`z`, the \
            digits, `_` and `-`. It is one segment of a URL and one name in a \
@@ -582,7 +586,7 @@ let tools : tool list =
            refuses a payload that carries anything else. How one is made is no \
            part of the rule. `__system__` is the one that names no resource: \
            the scope events about the knowledge base itself are logged \
-           under.\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"}}}";
+           under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"}}}";
     };
     {
       name = "browse_annotations";
@@ -592,11 +596,11 @@ let tools : tool list =
       read_only = true;
       destructive = false;
       input =
-        "{\"type\":\"object\",\"properties\":{\"kb\":{\"type\":\"string\",\"description\":\"The \
+        "{\"type\":\"object\",\"properties\":{\"kb\":{\"description\":\"The \
          knowledge base the call is for, by the key knowledge_bases gives it: \
          `local:<did-key>`, or `codespace:<owner>/<name>`. It may be left out \
          when exactly one knowledge base is signed \
-         in.\"},\"resourceId\":{\"$ref\":\"#/$defs/ResourceId\"}},\"required\":[\"resourceId\"],\"additionalProperties\":false,\"$defs\":{\"ResourceId\":{\"type\":\"string\",\"description\":\"A \
+         in.\",\"type\":\"string\"},\"resourceId\":{\"$ref\":\"#/$defs/ResourceId\"}},\"required\":[\"resourceId\"],\"additionalProperties\":false,\"$defs\":{\"ResourceId\":{\"description\":\"A \
          resource's id: a name, never the resource's URI or a path. 1 to 128 \
          of the letters `A`\226\128\147`Z` and `a`\226\128\147`z`, the digits, \
          `_` and `-`. It is one segment of a URL and one name in a file \
@@ -604,7 +608,7 @@ let tools : tool list =
          a payload that carries anything else. How one is made is no part of \
          the rule. `__system__` is the one that names no resource: the scope \
          events about the knowledge base itself are logged \
-         under.\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"}}}";
+         under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"}}}";
       output =
         Some
           "{\"type\":\"object\",\"properties\":{\"annotations\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Annotation\"}}},\"required\":[\"annotations\"],\"additionalProperties\":false,\"$defs\":{\"Agent\":{\"description\":\"Web \
@@ -614,11 +618,11 @@ let tools : tool list =
            first-class participants, not a sub-class of \
            Person.\",\"oneOf\":[{\"$ref\":\"#/$defs/AgentPerson\"},{\"$ref\":\"#/$defs/AgentOrganization\"},{\"$ref\":\"#/$defs/AgentSoftware\"}],\"discriminator\":{\"propertyName\":\"@type\",\"mapping\":{\"Person\":\"#/$defs/AgentPerson\",\"Organization\":\"#/$defs/AgentOrganization\",\"Software\":\"#/$defs/AgentSoftware\"}}},\"AgentOrganization\":{\"description\":\"An \
            organization \226\128\148 the Organization branch of \
-           Agent.\",\"type\":\"object\",\"additionalProperties\":true,\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Organization\"]},\"@id\":{\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"type\":\"string\"},\"homepage\":{\"type\":\"string\"}},\"required\":[\"@type\",\"name\"]},\"AgentPerson\":{\"description\":\"A \
+           Agent.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Organization\"]},\"@id\":{\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"type\":\"string\"},\"homepage\":{\"type\":\"string\"}},\"required\":[\"@type\",\"name\"],\"additionalProperties\":true},\"AgentPerson\":{\"description\":\"A \
            human participant \226\128\148 the Person branch of \
-           Agent.\",\"type\":\"object\",\"additionalProperties\":true,\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Person\"]},\"@id\":{\"type\":\"string\",\"format\":\"uri\",\"description\":\"DID-shaped \
+           Agent.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Person\"]},\"@id\":{\"description\":\"DID-shaped \
            identifier (e.g. \
-           did:web:host:users:email%40host)\"},\"name\":{\"type\":\"string\",\"description\":\"Display \
+           did:web:host:users:email%40host)\",\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"description\":\"Display \
            name. ABSENT until resolved: a Person is identified by `@id` and \
            nothing else, and what they are called is recorded once per change \
            on the knowledge base's own log and filled in when a record is \
@@ -626,7 +630,7 @@ let tools : tool list =
            lets a correction reach every artifact its subject ever wrote. \
            Absent also means genuinely unknown \226\128\148 a DID this \
            knowledge base has no profile \
-           for.\"},\"nickname\":{\"type\":\"string\"},\"email\":{\"type\":\"string\"},\"email_sha1\":{\"type\":\"string\"},\"homepage\":{\"type\":\"string\"}},\"required\":[\"@type\"]},\"AgentSoftware\":{\"description\":\"A \
+           for.\",\"type\":\"string\"},\"nickname\":{\"type\":\"string\"},\"email\":{\"type\":\"string\"},\"email_sha1\":{\"type\":\"string\"},\"homepage\":{\"type\":\"string\"}},\"required\":[\"@type\"],\"additionalProperties\":true},\"AgentSoftware\":{\"description\":\"A \
            software peer, the Software branch of Agent: an agent, which is an \
            account as a person is. Its `provider` and `model` are what it says \
            of itself, attributed to it and not checked; the knowledge base \
@@ -635,28 +639,28 @@ let tools : tool list =
            fill it in, as they do a person's. A generator the knowledge base \
            supplies, for an agent that supplied none, carries `@type` and \
            `@id` \
-           alone.\",\"type\":\"object\",\"additionalProperties\":true,\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Software\"]},\"@id\":{\"type\":\"string\",\"format\":\"uri\",\"description\":\"The \
+           alone.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Software\"]},\"@id\":{\"description\":\"The \
            agent's DID: did:web:<domain>:agents:<subject>, its account at the \
            knowledge base's \
-           issuer\"},\"name\":{\"type\":\"string\",\"description\":\"What the \
-           agent last said it is called. ABSENT until resolved: filled in from \
-           its profile when a record is read, as a Person's name is. Absent \
-           also where it has said nothing. Not \
-           parsed.\"},\"provider\":{\"type\":\"string\",\"description\":\"Inference \
+           issuer\",\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"description\":\"What \
+           the agent last said it is called. ABSENT until resolved: filled in \
+           from its profile when a record is read, as a Person's name is. \
+           Absent also where it has said nothing. Not \
+           parsed.\",\"type\":\"string\"},\"provider\":{\"description\":\"Inference \
            provider (e.g. ollama, \
-           anthropic)\"},\"model\":{\"type\":\"string\",\"description\":\"Model \
+           anthropic)\",\"type\":\"string\"},\"model\":{\"description\":\"Model \
            identifier (e.g. gemma2:27b, \
-           claude-3-5-sonnet)\"},\"parameters\":{\"type\":\"object\",\"additionalProperties\":true,\"description\":\"Inference \
+           claude-3-5-sonnet)\",\"type\":\"string\"},\"parameters\":{\"description\":\"Inference \
            parameters (temperature, maxTokens, systemPrompt, etc.). Runtime \
            metadata, not part of \
-           identity.\"}},\"required\":[\"@type\"]},\"Annotation\":{\"type\":\"object\",\"properties\":{\"@context\":{\"type\":\"string\",\"enum\":[\"http://www.w3.org/ns/anno.jsonld\"],\"default\":\"http://www.w3.org/ns/anno.jsonld\",\"description\":\"W3C \
+           identity.\",\"type\":\"object\",\"additionalProperties\":true}},\"required\":[\"@type\"],\"additionalProperties\":true},\"Annotation\":{\"type\":\"object\",\"properties\":{\"@context\":{\"description\":\"W3C \
            Web Annotation JSON-LD \
-           context\"},\"type\":{\"type\":\"string\",\"enum\":[\"Annotation\"],\"default\":\"Annotation\",\"description\":\"W3C \
+           context\",\"type\":\"string\",\"enum\":[\"http://www.w3.org/ns/anno.jsonld\"],\"default\":\"http://www.w3.org/ns/anno.jsonld\"},\"type\":{\"description\":\"W3C \
            Annotation \
-           type\"},\"id\":{\"$ref\":\"#/$defs/AnnotationId\"},\"motivation\":{\"$ref\":\"#/$defs/Motivation\"},\"target\":{\"oneOf\":[{\"$ref\":\"#/$defs/ResourceId\"},{\"$ref\":\"#/$defs/AnnotationTarget\"}],\"description\":\"W3C \
+           type\",\"type\":\"string\",\"enum\":[\"Annotation\"],\"default\":\"Annotation\"},\"id\":{\"$ref\":\"#/$defs/AnnotationId\"},\"motivation\":{\"$ref\":\"#/$defs/Motivation\"},\"target\":{\"description\":\"W3C \
            Web Annotation target: the id of the resource annotated, when the \
            whole of it is, or an object with source and optional selector \
-           (fragment)\"},\"body\":{\"$ref\":\"#/$defs/AnnotationBodies\",\"description\":\"W3C \
+           (fragment)\",\"oneOf\":[{\"$ref\":\"#/$defs/ResourceId\"},{\"$ref\":\"#/$defs/AnnotationTarget\"}]},\"body\":{\"$ref\":\"#/$defs/AnnotationBodies\",\"description\":\"W3C \
            Web Annotation body. Optional per the W3C spec \226\128\148 \
            annotations whose motivation alone is meaningful (highlighting) \
            legitimately omit it. Present values are either a single body or a \
@@ -668,12 +672,11 @@ let tools : tool list =
            the write, or, when the write cites a job, the verified emitter of \
            the job:create that produced it. A Person for human-requested work; \
            a Software peer for autonomous-agent \
-           work.\"},\"created\":{\"type\":\"string\",\"format\":\"date-time\",\"description\":\"When \
-           the annotation was MADE \226\128\148 the authoring moment, carried \
-           from the event that created it. Not when a projection happened to \
-           write it: a store that rebuilds from the log must preserve this \
-           value, never restamp \
-           it.\"},\"modified\":{\"type\":\"string\",\"format\":\"date-time\"},\"generator\":{\"$ref\":\"#/$defs/OneOrMoreAgents\",\"description\":\"Web \
+           work.\"},\"created\":{\"description\":\"When the annotation was \
+           MADE \226\128\148 the authoring moment, carried from the event that \
+           created it. Not when a projection happened to write it: a store \
+           that rebuilds from the log must preserve this value, never restamp \
+           it.\",\"type\":\"string\",\"format\":\"date-time\"},\"modified\":{\"type\":\"string\",\"format\":\"date-time\"},\"generator\":{\"$ref\":\"#/$defs/OneOrMoreAgents\",\"description\":\"Web \
            Annotation generator \226\128\148 the Software peer that produced \
            the annotation, when software did. Absent for a person's own \
            annotation. An emitter may supply it to carry the model's \
@@ -688,54 +691,56 @@ let tools : tool list =
            agent requested the work and software produced it; collapsed to the \
            one agent when requester and producer are the same. Never accepted \
            from an \
-           emitter.\"}},\"required\":[\"@context\",\"type\",\"id\",\"motivation\",\"target\",\"created\"]},\"AnnotationBodies\":{\"oneOf\":[{\"$ref\":\"#/$defs/AnnotationBody\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/AnnotationBody\"},\"minItems\":1,\"description\":\"Non-empty \
+           emitter.\"}},\"required\":[\"@context\",\"type\",\"id\",\"motivation\",\"target\",\"created\"]},\"AnnotationBodies\":{\"description\":\"What \
+           an annotation's `body` holds: one body, or a non-empty list of \
+           them. There is no empty list: an annotation with nothing to say has \
+           no \
+           `body`.\",\"oneOf\":[{\"$ref\":\"#/$defs/AnnotationBody\"},{\"description\":\"Non-empty \
            array of mixed TextualBody (tagging) and SpecificResource (linking) \
-           bodies\"}],\"description\":\"What an annotation's `body` holds: one \
-           body, or a non-empty list of them. There is no empty list: an \
-           annotation with nothing to say has no \
-           `body`.\"},\"AnnotationBody\":{\"oneOf\":[{\"$ref\":\"#/$defs/TextualBody\"},{\"$ref\":\"#/$defs/SpecificResource\"}],\"discriminator\":{\"propertyName\":\"type\",\"mapping\":{\"TextualBody\":\"#/$defs/TextualBody\",\"SpecificResource\":\"#/$defs/SpecificResource\"}},\"description\":\"An \
+           bodies\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/AnnotationBody\"},\"minItems\":1}]},\"AnnotationBody\":{\"description\":\"An \
            annotation's body: a TextualBody carries text the annotation states \
            (entity tags, descriptions, comments), a SpecificResource points at \
            what it links to. Tell them apart by `type`, which is required on \
            both and single-valued \226\128\148 a consumer never has to probe \
            for which fields happen to be \
-           present.\"},\"AnnotationId\":{\"type\":\"string\",\"description\":\"An \
+           present.\",\"oneOf\":[{\"$ref\":\"#/$defs/TextualBody\"},{\"$ref\":\"#/$defs/SpecificResource\"}],\"discriminator\":{\"propertyName\":\"type\",\"mapping\":{\"TextualBody\":\"#/$defs/TextualBody\",\"SpecificResource\":\"#/$defs/SpecificResource\"}}},\"AnnotationId\":{\"description\":\"An \
            annotation's id: a name, never the annotation's URI. 1 to 128 of \
            the letters `A`\226\128\147`Z` and `a`\226\128\147`z`, the digits, \
            `_` and `-`. It is one segment of a URL and one name in a file \
            system, and it is held to that wherever it enters: a gateway \
            refuses a payload that carries anything else. How one is made is no \
            part of the \
-           rule.\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"AnnotationSelector\":{\"oneOf\":[{\"$ref\":\"#/$defs/Selector\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Selector\"},\"description\":\"Several \
+           rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"AnnotationSelector\":{\"description\":\"What \
+           a target's `selector` holds: one W3C selector, or several of the \
+           same \
+           segment.\",\"oneOf\":[{\"$ref\":\"#/$defs/Selector\"},{\"description\":\"Several \
            selectors of the same segment, each a different way of finding \
-           it\"}],\"description\":\"What a target's `selector` holds: one W3C \
-           selector, or several of the same \
-           segment.\"},\"AnnotationTarget\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"SpecificResource\"],\"description\":\"Stated \
+           it\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Selector\"}}]},\"AnnotationTarget\":{\"description\":\"W3C \
+           Web Annotation target object - source is required, selector is \
+           optional\",\"type\":\"object\",\"properties\":{\"type\":{\"description\":\"Stated \
            by the annotation of a span: the target is a part of its source, \
            which the selector picks out. An annotation of a resource as a \
            whole states \
-           none.\"},\"source\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"The \
+           none.\",\"type\":\"string\",\"enum\":[\"SpecificResource\"]},\"source\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"The \
            id of the resource being \
            annotated\"},\"selector\":{\"$ref\":\"#/$defs/AnnotationSelector\",\"description\":\"Optional \
            selector to identify a specific segment of the source \
-           resource\"}},\"required\":[\"source\"],\"description\":\"W3C Web \
-           Annotation target object - source is required, selector is \
-           optional\"},\"BodyPurpose\":{\"type\":\"string\",\"enum\":[\"assessing\",\"bookmarking\",\"classifying\",\"commenting\",\"describing\",\"editing\",\"highlighting\",\"identifying\",\"linking\",\"moderating\",\"questioning\",\"replying\",\"tagging\"],\"description\":\"W3C \
+           resource\"}},\"required\":[\"source\"]},\"BodyPurpose\":{\"description\":\"W3C \
            Web Annotation body purpose vocabulary - \
-           https://www.w3.org/TR/annotation-vocab/#motivation\"},\"FragmentSelector\":{\"type\":\"object\",\"description\":\"W3C \
+           https://www.w3.org/TR/annotation-vocab/#motivation\",\"type\":\"string\",\"enum\":[\"assessing\",\"bookmarking\",\"classifying\",\"commenting\",\"describing\",\"editing\",\"highlighting\",\"identifying\",\"linking\",\"moderating\",\"questioning\",\"replying\",\"tagging\"]},\"FragmentSelector\":{\"description\":\"W3C \
            Web Annotation FragmentSelector for media fragment identifiers (RFC \
            3778 for \
-           PDFs)\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"FragmentSelector\"]},\"value\":{\"type\":\"string\",\"description\":\"Media \
+           PDFs)\",\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"FragmentSelector\"]},\"value\":{\"description\":\"Media \
            fragment identifier (e.g., 'page=1&viewrect=100,200,50,30' for \
-           PDF)\",\"examples\":[\"page=1&viewrect=100,200,50,30\"]},\"conformsTo\":{\"type\":\"string\",\"description\":\"URI \
+           PDF)\",\"type\":\"string\",\"examples\":[\"page=1&viewrect=100,200,50,30\"]},\"conformsTo\":{\"description\":\"URI \
            identifying the fragment syntax \
-           specification\",\"examples\":[\"http://tools.ietf.org/rfc/rfc3778\"]}},\"required\":[\"type\",\"value\"]},\"Motivation\":{\"type\":\"string\",\"enum\":[\"assessing\",\"commenting\",\"highlighting\",\"linking\",\"tagging\"],\"description\":\"Xynolog-supported \
+           specification\",\"type\":\"string\",\"examples\":[\"http://tools.ietf.org/rfc/rfc3778\"]}},\"required\":[\"type\",\"value\"]},\"Motivation\":{\"description\":\"Xynolog-supported \
            W3C Web Annotation motivations - \
-           https://www.w3.org/TR/annotation-vocab/#motivation\"},\"OneOrMoreAgents\":{\"oneOf\":[{\"$ref\":\"#/$defs/Agent\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Agent\"},\"minItems\":1}],\"description\":\"One \
+           https://www.w3.org/TR/annotation-vocab/#motivation\",\"type\":\"string\",\"enum\":[\"assessing\",\"commenting\",\"highlighting\",\"linking\",\"tagging\"]},\"OneOrMoreAgents\":{\"description\":\"One \
            Agent, or a non-empty list of them: the parties PROV-O and the Web \
            Annotation model let a resource or an annotation name in one place, \
            as one agent or \
-           several.\"},\"ResourceId\":{\"type\":\"string\",\"description\":\"A \
+           several.\",\"oneOf\":[{\"$ref\":\"#/$defs/Agent\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Agent\"},\"minItems\":1}]},\"ResourceId\":{\"description\":\"A \
            resource's id: a name, never the resource's URI or a path. 1 to 128 \
            of the letters `A`\226\128\147`Z` and `a`\226\128\147`z`, the \
            digits, `_` and `-`. It is one segment of a URL and one name in a \
@@ -743,29 +748,29 @@ let tools : tool list =
            refuses a payload that carries anything else. How one is made is no \
            part of the rule. `__system__` is the one that names no resource: \
            the scope events about the knowledge base itself are logged \
-           under.\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"Selector\":{\"oneOf\":[{\"$ref\":\"#/$defs/TextPositionSelector\"},{\"$ref\":\"#/$defs/TextQuoteSelector\"},{\"$ref\":\"#/$defs/SvgSelector\"},{\"$ref\":\"#/$defs/FragmentSelector\"}],\"discriminator\":{\"propertyName\":\"type\",\"mapping\":{\"TextPositionSelector\":\"#/$defs/TextPositionSelector\",\"TextQuoteSelector\":\"#/$defs/TextQuoteSelector\",\"SvgSelector\":\"#/$defs/SvgSelector\",\"FragmentSelector\":\"#/$defs/FragmentSelector\"}},\"description\":\"One \
+           under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"Selector\":{\"description\":\"One \
            W3C selector: a way of finding a segment of a resource. Tell them \
            apart by `type`, which is required on each and \
-           single-valued.\"},\"SpecificResource\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"SpecificResource\"]},\"source\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"The \
+           single-valued.\",\"oneOf\":[{\"$ref\":\"#/$defs/TextPositionSelector\"},{\"$ref\":\"#/$defs/TextQuoteSelector\"},{\"$ref\":\"#/$defs/SvgSelector\"},{\"$ref\":\"#/$defs/FragmentSelector\"}],\"discriminator\":{\"propertyName\":\"type\",\"mapping\":{\"TextPositionSelector\":\"#/$defs/TextPositionSelector\",\"TextQuoteSelector\":\"#/$defs/TextQuoteSelector\",\"SvgSelector\":\"#/$defs/SvgSelector\",\"FragmentSelector\":\"#/$defs/FragmentSelector\"}}},\"SpecificResource\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"SpecificResource\"]},\"source\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"The \
            id of the resource this body leads \
            to\"},\"purpose\":{\"$ref\":\"#/$defs/BodyPurpose\",\"description\":\"Why \
            this body is \
-           included\"}},\"required\":[\"type\",\"source\"]},\"SvgSelector\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"SvgSelector\"]},\"value\":{\"type\":\"string\",\"description\":\"SVG \
+           included\"}},\"required\":[\"type\",\"source\"]},\"SvgSelector\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"SvgSelector\"]},\"value\":{\"description\":\"SVG \
            markup defining the region (must include xmlns \
-           attribute)\"}},\"required\":[\"type\",\"value\"]},\"TextPositionSelector\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"TextPositionSelector\"]},\"start\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991,\"description\":\"Offset \
+           attribute)\",\"type\":\"string\"}},\"required\":[\"type\",\"value\"]},\"TextPositionSelector\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"TextPositionSelector\"]},\"start\":{\"description\":\"Offset \
            into the resource's decoded text, exactly as decoded, in Unicode \
            code points from its start: where the selected text \
-           starts.\"},\"end\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991,\"description\":\"Offset \
+           starts.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"end\":{\"description\":\"Offset \
            into the resource's decoded text, exactly as decoded, in Unicode \
            code points from its start: just past where the selected text \
-           ends.\"}},\"required\":[\"type\",\"start\",\"end\"]},\"TextQuoteSelector\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"TextQuoteSelector\"]},\"exact\":{\"type\":\"string\"},\"prefix\":{\"type\":\"string\"},\"suffix\":{\"type\":\"string\"}},\"required\":[\"type\",\"exact\"]},\"TextualBody\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"TextualBody\"]},\"value\":{\"type\":\"string\",\"description\":\"The \
+           ends.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}},\"required\":[\"type\",\"start\",\"end\"]},\"TextQuoteSelector\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"TextQuoteSelector\"]},\"exact\":{\"type\":\"string\"},\"prefix\":{\"type\":\"string\"},\"suffix\":{\"type\":\"string\"}},\"required\":[\"type\",\"exact\"]},\"TextualBody\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"TextualBody\"]},\"value\":{\"description\":\"The \
            text content (e.g., entity type \
-           name)\"},\"purpose\":{\"$ref\":\"#/$defs/BodyPurpose\",\"description\":\"Why \
-           this body is \
-           included\"},\"format\":{\"type\":\"string\",\"description\":\"MIME \
-           type (defaults to \
-           text/plain)\"},\"language\":{\"type\":\"string\",\"description\":\"BCP \
-           47 language tag\"}},\"required\":[\"type\",\"value\"]}}}";
+           name)\",\"type\":\"string\"},\"purpose\":{\"$ref\":\"#/$defs/BodyPurpose\",\"description\":\"Why \
+           this body is included\"},\"format\":{\"description\":\"MIME type \
+           (defaults to \
+           text/plain)\",\"type\":\"string\"},\"language\":{\"description\":\"BCP \
+           47 language \
+           tag\",\"type\":\"string\"}},\"required\":[\"type\",\"value\"]}}}";
     };
     {
       name = "gather_annotation";
@@ -780,33 +785,33 @@ let tools : tool list =
       read_only = true;
       destructive = false;
       input =
-        "{\"type\":\"object\",\"properties\":{\"kb\":{\"type\":\"string\",\"description\":\"The \
+        "{\"type\":\"object\",\"properties\":{\"kb\":{\"description\":\"The \
          knowledge base the call is for, by the key knowledge_bases gives it: \
          `local:<did-key>`, or `codespace:<owner>/<name>`. It may be left out \
          when exactly one knowledge base is signed \
-         in.\"},\"resourceId\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"Branded \
+         in.\",\"type\":\"string\"},\"resourceId\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"Branded \
          ResourceId of the resource the annotation belongs \
          to\"},\"annotationId\":{\"$ref\":\"#/$defs/AnnotationId\",\"description\":\"Branded \
          AnnotationId of the annotation to gather context \
-         for\"},\"options\":{\"$ref\":\"#/$defs/GatherAnnotationOptions\"}},\"required\":[\"resourceId\",\"annotationId\"],\"additionalProperties\":false,\"$defs\":{\"AnnotationId\":{\"type\":\"string\",\"description\":\"An \
+         for\"},\"options\":{\"$ref\":\"#/$defs/GatherAnnotationOptions\"}},\"required\":[\"resourceId\",\"annotationId\"],\"additionalProperties\":false,\"$defs\":{\"AnnotationId\":{\"description\":\"An \
          annotation's id: a name, never the annotation's URI. 1 to 128 of the \
          letters `A`\226\128\147`Z` and `a`\226\128\147`z`, the digits, `_` \
          and `-`. It is one segment of a URL and one name in a file system, \
          and it is held to that wherever it enters: a gateway refuses a \
          payload that carries anything else. How one is made is no part of the \
-         rule.\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"GatherAnnotationOptions\":{\"type\":\"object\",\"description\":\"Optional \
+         rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"GatherAnnotationOptions\":{\"description\":\"Optional \
          configuration for an annotation-focus gather, which windows text \
          around a mark. Distinct from the resource-focus options (depth / \
          maxResources / includeContent / includeSummary), which traverse the \
          resource \
-         graph.\",\"properties\":{\"includeSourceContext\":{\"type\":\"boolean\",\"default\":true,\"description\":\"Whether \
+         graph.\",\"type\":\"object\",\"properties\":{\"includeSourceContext\":{\"description\":\"Whether \
          to include source context in the gathered \
-         result\"},\"includeTargetContext\":{\"type\":\"boolean\",\"default\":true,\"description\":\"Whether \
+         result\",\"type\":\"boolean\",\"default\":true},\"includeTargetContext\":{\"description\":\"Whether \
          to include target context in the gathered \
-         result\"},\"contextWindow\":{\"type\":\"integer\",\"minimum\":100,\"maximum\":5000,\"default\":1000,\"description\":\"How \
+         result\",\"type\":\"boolean\",\"default\":true},\"contextWindow\":{\"description\":\"How \
          much of the text on each side of the annotation to include, counted \
          in Unicode code \
-         points\"}}},\"ResourceId\":{\"type\":\"string\",\"description\":\"A \
+         points\",\"type\":\"integer\",\"default\":1000,\"minimum\":100,\"maximum\":5000}}},\"ResourceId\":{\"description\":\"A \
          resource's id: a name, never the resource's URI or a path. 1 to 128 \
          of the letters `A`\226\128\147`Z` and `a`\226\128\147`z`, the digits, \
          `_` and `-`. It is one segment of a URL and one name in a file \
@@ -814,13 +819,13 @@ let tools : tool list =
          a payload that carries anything else. How one is made is no part of \
          the rule. `__system__` is the one that names no resource: the scope \
          events about the knowledge base itself are logged \
-         under.\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"}}}";
+         under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"}}}";
       output =
         Some
-          "{\"type\":\"object\",\"description\":\"Completion payload emitted \
-           on the gather:annotation-complete bus channel when annotation \
-           context gathering \
-           finishes.\",\"properties\":{\"annotationId\":{\"$ref\":\"#/$defs/AnnotationId\",\"description\":\"Branded \
+          "{\"description\":\"Completion payload emitted on the \
+           gather:annotation-complete bus channel when annotation context \
+           gathering \
+           finishes.\",\"type\":\"object\",\"properties\":{\"annotationId\":{\"$ref\":\"#/$defs/AnnotationId\",\"description\":\"Branded \
            AnnotationId of the annotation whose context was \
            gathered\"},\"response\":{\"$ref\":\"#/$defs/GatheredContext\",\"description\":\"The \
            gathered annotation context (unified GatheredContext, \
@@ -831,11 +836,11 @@ let tools : tool list =
            first-class participants, not a sub-class of \
            Person.\",\"oneOf\":[{\"$ref\":\"#/$defs/AgentPerson\"},{\"$ref\":\"#/$defs/AgentOrganization\"},{\"$ref\":\"#/$defs/AgentSoftware\"}],\"discriminator\":{\"propertyName\":\"@type\",\"mapping\":{\"Person\":\"#/$defs/AgentPerson\",\"Organization\":\"#/$defs/AgentOrganization\",\"Software\":\"#/$defs/AgentSoftware\"}}},\"AgentOrganization\":{\"description\":\"An \
            organization \226\128\148 the Organization branch of \
-           Agent.\",\"type\":\"object\",\"additionalProperties\":true,\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Organization\"]},\"@id\":{\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"type\":\"string\"},\"homepage\":{\"type\":\"string\"}},\"required\":[\"@type\",\"name\"]},\"AgentPerson\":{\"description\":\"A \
+           Agent.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Organization\"]},\"@id\":{\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"type\":\"string\"},\"homepage\":{\"type\":\"string\"}},\"required\":[\"@type\",\"name\"],\"additionalProperties\":true},\"AgentPerson\":{\"description\":\"A \
            human participant \226\128\148 the Person branch of \
-           Agent.\",\"type\":\"object\",\"additionalProperties\":true,\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Person\"]},\"@id\":{\"type\":\"string\",\"format\":\"uri\",\"description\":\"DID-shaped \
+           Agent.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Person\"]},\"@id\":{\"description\":\"DID-shaped \
            identifier (e.g. \
-           did:web:host:users:email%40host)\"},\"name\":{\"type\":\"string\",\"description\":\"Display \
+           did:web:host:users:email%40host)\",\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"description\":\"Display \
            name. ABSENT until resolved: a Person is identified by `@id` and \
            nothing else, and what they are called is recorded once per change \
            on the knowledge base's own log and filled in when a record is \
@@ -843,7 +848,7 @@ let tools : tool list =
            lets a correction reach every artifact its subject ever wrote. \
            Absent also means genuinely unknown \226\128\148 a DID this \
            knowledge base has no profile \
-           for.\"},\"nickname\":{\"type\":\"string\"},\"email\":{\"type\":\"string\"},\"email_sha1\":{\"type\":\"string\"},\"homepage\":{\"type\":\"string\"}},\"required\":[\"@type\"]},\"AgentSoftware\":{\"description\":\"A \
+           for.\",\"type\":\"string\"},\"nickname\":{\"type\":\"string\"},\"email\":{\"type\":\"string\"},\"email_sha1\":{\"type\":\"string\"},\"homepage\":{\"type\":\"string\"}},\"required\":[\"@type\"],\"additionalProperties\":true},\"AgentSoftware\":{\"description\":\"A \
            software peer, the Software branch of Agent: an agent, which is an \
            account as a person is. Its `provider` and `model` are what it says \
            of itself, attributed to it and not checked; the knowledge base \
@@ -852,28 +857,28 @@ let tools : tool list =
            fill it in, as they do a person's. A generator the knowledge base \
            supplies, for an agent that supplied none, carries `@type` and \
            `@id` \
-           alone.\",\"type\":\"object\",\"additionalProperties\":true,\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Software\"]},\"@id\":{\"type\":\"string\",\"format\":\"uri\",\"description\":\"The \
+           alone.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Software\"]},\"@id\":{\"description\":\"The \
            agent's DID: did:web:<domain>:agents:<subject>, its account at the \
            knowledge base's \
-           issuer\"},\"name\":{\"type\":\"string\",\"description\":\"What the \
-           agent last said it is called. ABSENT until resolved: filled in from \
-           its profile when a record is read, as a Person's name is. Absent \
-           also where it has said nothing. Not \
-           parsed.\"},\"provider\":{\"type\":\"string\",\"description\":\"Inference \
+           issuer\",\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"description\":\"What \
+           the agent last said it is called. ABSENT until resolved: filled in \
+           from its profile when a record is read, as a Person's name is. \
+           Absent also where it has said nothing. Not \
+           parsed.\",\"type\":\"string\"},\"provider\":{\"description\":\"Inference \
            provider (e.g. ollama, \
-           anthropic)\"},\"model\":{\"type\":\"string\",\"description\":\"Model \
+           anthropic)\",\"type\":\"string\"},\"model\":{\"description\":\"Model \
            identifier (e.g. gemma2:27b, \
-           claude-3-5-sonnet)\"},\"parameters\":{\"type\":\"object\",\"additionalProperties\":true,\"description\":\"Inference \
+           claude-3-5-sonnet)\",\"type\":\"string\"},\"parameters\":{\"description\":\"Inference \
            parameters (temperature, maxTokens, systemPrompt, etc.). Runtime \
            metadata, not part of \
-           identity.\"}},\"required\":[\"@type\"]},\"Annotation\":{\"type\":\"object\",\"properties\":{\"@context\":{\"type\":\"string\",\"enum\":[\"http://www.w3.org/ns/anno.jsonld\"],\"default\":\"http://www.w3.org/ns/anno.jsonld\",\"description\":\"W3C \
+           identity.\",\"type\":\"object\",\"additionalProperties\":true}},\"required\":[\"@type\"],\"additionalProperties\":true},\"Annotation\":{\"type\":\"object\",\"properties\":{\"@context\":{\"description\":\"W3C \
            Web Annotation JSON-LD \
-           context\"},\"type\":{\"type\":\"string\",\"enum\":[\"Annotation\"],\"default\":\"Annotation\",\"description\":\"W3C \
+           context\",\"type\":\"string\",\"enum\":[\"http://www.w3.org/ns/anno.jsonld\"],\"default\":\"http://www.w3.org/ns/anno.jsonld\"},\"type\":{\"description\":\"W3C \
            Annotation \
-           type\"},\"id\":{\"$ref\":\"#/$defs/AnnotationId\"},\"motivation\":{\"$ref\":\"#/$defs/Motivation\"},\"target\":{\"oneOf\":[{\"$ref\":\"#/$defs/ResourceId\"},{\"$ref\":\"#/$defs/AnnotationTarget\"}],\"description\":\"W3C \
+           type\",\"type\":\"string\",\"enum\":[\"Annotation\"],\"default\":\"Annotation\"},\"id\":{\"$ref\":\"#/$defs/AnnotationId\"},\"motivation\":{\"$ref\":\"#/$defs/Motivation\"},\"target\":{\"description\":\"W3C \
            Web Annotation target: the id of the resource annotated, when the \
            whole of it is, or an object with source and optional selector \
-           (fragment)\"},\"body\":{\"$ref\":\"#/$defs/AnnotationBodies\",\"description\":\"W3C \
+           (fragment)\",\"oneOf\":[{\"$ref\":\"#/$defs/ResourceId\"},{\"$ref\":\"#/$defs/AnnotationTarget\"}]},\"body\":{\"$ref\":\"#/$defs/AnnotationBodies\",\"description\":\"W3C \
            Web Annotation body. Optional per the W3C spec \226\128\148 \
            annotations whose motivation alone is meaningful (highlighting) \
            legitimately omit it. Present values are either a single body or a \
@@ -885,12 +890,11 @@ let tools : tool list =
            the write, or, when the write cites a job, the verified emitter of \
            the job:create that produced it. A Person for human-requested work; \
            a Software peer for autonomous-agent \
-           work.\"},\"created\":{\"type\":\"string\",\"format\":\"date-time\",\"description\":\"When \
-           the annotation was MADE \226\128\148 the authoring moment, carried \
-           from the event that created it. Not when a projection happened to \
-           write it: a store that rebuilds from the log must preserve this \
-           value, never restamp \
-           it.\"},\"modified\":{\"type\":\"string\",\"format\":\"date-time\"},\"generator\":{\"$ref\":\"#/$defs/OneOrMoreAgents\",\"description\":\"Web \
+           work.\"},\"created\":{\"description\":\"When the annotation was \
+           MADE \226\128\148 the authoring moment, carried from the event that \
+           created it. Not when a projection happened to write it: a store \
+           that rebuilds from the log must preserve this value, never restamp \
+           it.\",\"type\":\"string\",\"format\":\"date-time\"},\"modified\":{\"type\":\"string\",\"format\":\"date-time\"},\"generator\":{\"$ref\":\"#/$defs/OneOrMoreAgents\",\"description\":\"Web \
            Annotation generator \226\128\148 the Software peer that produced \
            the annotation, when software did. Absent for a person's own \
            annotation. An emitter may supply it to carry the model's \
@@ -905,196 +909,200 @@ let tools : tool list =
            agent requested the work and software produced it; collapsed to the \
            one agent when requester and producer are the same. Never accepted \
            from an \
-           emitter.\"}},\"required\":[\"@context\",\"type\",\"id\",\"motivation\",\"target\",\"created\"]},\"AnnotationBodies\":{\"oneOf\":[{\"$ref\":\"#/$defs/AnnotationBody\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/AnnotationBody\"},\"minItems\":1,\"description\":\"Non-empty \
+           emitter.\"}},\"required\":[\"@context\",\"type\",\"id\",\"motivation\",\"target\",\"created\"]},\"AnnotationBodies\":{\"description\":\"What \
+           an annotation's `body` holds: one body, or a non-empty list of \
+           them. There is no empty list: an annotation with nothing to say has \
+           no \
+           `body`.\",\"oneOf\":[{\"$ref\":\"#/$defs/AnnotationBody\"},{\"description\":\"Non-empty \
            array of mixed TextualBody (tagging) and SpecificResource (linking) \
-           bodies\"}],\"description\":\"What an annotation's `body` holds: one \
-           body, or a non-empty list of them. There is no empty list: an \
-           annotation with nothing to say has no \
-           `body`.\"},\"AnnotationBody\":{\"oneOf\":[{\"$ref\":\"#/$defs/TextualBody\"},{\"$ref\":\"#/$defs/SpecificResource\"}],\"discriminator\":{\"propertyName\":\"type\",\"mapping\":{\"TextualBody\":\"#/$defs/TextualBody\",\"SpecificResource\":\"#/$defs/SpecificResource\"}},\"description\":\"An \
+           bodies\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/AnnotationBody\"},\"minItems\":1}]},\"AnnotationBody\":{\"description\":\"An \
            annotation's body: a TextualBody carries text the annotation states \
            (entity tags, descriptions, comments), a SpecificResource points at \
            what it links to. Tell them apart by `type`, which is required on \
            both and single-valued \226\128\148 a consumer never has to probe \
            for which fields happen to be \
-           present.\"},\"AnnotationId\":{\"type\":\"string\",\"description\":\"An \
+           present.\",\"oneOf\":[{\"$ref\":\"#/$defs/TextualBody\"},{\"$ref\":\"#/$defs/SpecificResource\"}],\"discriminator\":{\"propertyName\":\"type\",\"mapping\":{\"TextualBody\":\"#/$defs/TextualBody\",\"SpecificResource\":\"#/$defs/SpecificResource\"}}},\"AnnotationId\":{\"description\":\"An \
            annotation's id: a name, never the annotation's URI. 1 to 128 of \
            the letters `A`\226\128\147`Z` and `a`\226\128\147`z`, the digits, \
            `_` and `-`. It is one segment of a URL and one name in a file \
            system, and it is held to that wherever it enters: a gateway \
            refuses a payload that carries anything else. How one is made is no \
            part of the \
-           rule.\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"AnnotationSelector\":{\"oneOf\":[{\"$ref\":\"#/$defs/Selector\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Selector\"},\"description\":\"Several \
+           rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"AnnotationSelector\":{\"description\":\"What \
+           a target's `selector` holds: one W3C selector, or several of the \
+           same \
+           segment.\",\"oneOf\":[{\"$ref\":\"#/$defs/Selector\"},{\"description\":\"Several \
            selectors of the same segment, each a different way of finding \
-           it\"}],\"description\":\"What a target's `selector` holds: one W3C \
-           selector, or several of the same \
-           segment.\"},\"AnnotationTarget\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"SpecificResource\"],\"description\":\"Stated \
+           it\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Selector\"}}]},\"AnnotationTarget\":{\"description\":\"W3C \
+           Web Annotation target object - source is required, selector is \
+           optional\",\"type\":\"object\",\"properties\":{\"type\":{\"description\":\"Stated \
            by the annotation of a span: the target is a part of its source, \
            which the selector picks out. An annotation of a resource as a \
            whole states \
-           none.\"},\"source\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"The \
+           none.\",\"type\":\"string\",\"enum\":[\"SpecificResource\"]},\"source\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"The \
            id of the resource being \
            annotated\"},\"selector\":{\"$ref\":\"#/$defs/AnnotationSelector\",\"description\":\"Optional \
            selector to identify a specific segment of the source \
-           resource\"}},\"required\":[\"source\"],\"description\":\"W3C Web \
-           Annotation target object - source is required, selector is \
-           optional\"},\"BodyPurpose\":{\"type\":\"string\",\"enum\":[\"assessing\",\"bookmarking\",\"classifying\",\"commenting\",\"describing\",\"editing\",\"highlighting\",\"identifying\",\"linking\",\"moderating\",\"questioning\",\"replying\",\"tagging\"],\"description\":\"W3C \
+           resource\"}},\"required\":[\"source\"]},\"BodyPurpose\":{\"description\":\"W3C \
            Web Annotation body purpose vocabulary - \
-           https://www.w3.org/TR/annotation-vocab/#motivation\"},\"FragmentSelector\":{\"type\":\"object\",\"description\":\"W3C \
+           https://www.w3.org/TR/annotation-vocab/#motivation\",\"type\":\"string\",\"enum\":[\"assessing\",\"bookmarking\",\"classifying\",\"commenting\",\"describing\",\"editing\",\"highlighting\",\"identifying\",\"linking\",\"moderating\",\"questioning\",\"replying\",\"tagging\"]},\"FragmentSelector\":{\"description\":\"W3C \
            Web Annotation FragmentSelector for media fragment identifiers (RFC \
            3778 for \
-           PDFs)\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"FragmentSelector\"]},\"value\":{\"type\":\"string\",\"description\":\"Media \
+           PDFs)\",\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"FragmentSelector\"]},\"value\":{\"description\":\"Media \
            fragment identifier (e.g., 'page=1&viewrect=100,200,50,30' for \
-           PDF)\",\"examples\":[\"page=1&viewrect=100,200,50,30\"]},\"conformsTo\":{\"type\":\"string\",\"description\":\"URI \
+           PDF)\",\"type\":\"string\",\"examples\":[\"page=1&viewrect=100,200,50,30\"]},\"conformsTo\":{\"description\":\"URI \
            identifying the fragment syntax \
-           specification\",\"examples\":[\"http://tools.ietf.org/rfc/rfc3778\"]}},\"required\":[\"type\",\"value\"]},\"GatheredContext\":{\"type\":\"object\",\"description\":\"Context \
+           specification\",\"type\":\"string\",\"examples\":[\"http://tools.ietf.org/rfc/rfc3778\"]}},\"required\":[\"type\",\"value\"]},\"GatheredContext\":{\"description\":\"Context \
            gathered for a gather.* call \226\128\148 consumed by yield.* \
            (generation) and the matcher. A shared base (graph, \
            semanticContext, metadata, inferredRelationshipSummary) plus a \
            discriminated `focus` that names the anchor: an annotation or a \
-           whole resource.\",\"properties\":{\"focus\":{\"description\":\"The \
+           whole \
+           resource.\",\"type\":\"object\",\"properties\":{\"focus\":{\"description\":\"The \
            gather anchor. Discriminated on \
-           `kind`.\",\"oneOf\":[{\"type\":\"object\",\"description\":\"Annotation-anchored \
-           focus.\",\"properties\":{\"kind\":{\"type\":\"string\",\"enum\":[\"annotation\"]},\"annotation\":{\"$ref\":\"#/$defs/Annotation\",\"description\":\"The \
+           `kind`.\",\"oneOf\":[{\"description\":\"Annotation-anchored \
+           focus.\",\"type\":\"object\",\"properties\":{\"kind\":{\"type\":\"string\",\"enum\":[\"annotation\"]},\"annotation\":{\"$ref\":\"#/$defs/Annotation\",\"description\":\"The \
            annotation this context was gathered \
            for\"},\"sourceResource\":{\"$ref\":\"#/$defs/ResourceDescriptor\",\"description\":\"The \
            resource containing the \
-           annotation\"},\"selected\":{\"type\":\"object\",\"description\":\"Text \
-           context around the annotation \
-           target\",\"properties\":{\"before\":{\"type\":\"string\",\"description\":\"Text \
+           annotation\"},\"selected\":{\"description\":\"Text context around \
+           the annotation \
+           target\",\"type\":\"object\",\"properties\":{\"before\":{\"description\":\"Text \
            appearing before the selected \
-           passage\"},\"text\":{\"type\":\"string\",\"description\":\"The \
+           passage\",\"type\":\"string\"},\"text\":{\"description\":\"The \
            selected text passage (the annotation \
-           target)\"},\"after\":{\"type\":\"string\",\"description\":\"Text \
+           target)\",\"type\":\"string\"},\"after\":{\"description\":\"Text \
            appearing after the selected \
-           passage\"}},\"required\":[\"text\"]},\"userHint\":{\"type\":\"string\",\"description\":\"User-provided \
+           passage\",\"type\":\"string\"}},\"required\":[\"text\"]},\"userHint\":{\"description\":\"User-provided \
            hint to supplement or replace the selected text for search and \
-           generation\"},\"targetResource\":{\"$ref\":\"#/$defs/ResourceDescriptor\",\"description\":\"The \
+           generation\",\"type\":\"string\"},\"targetResource\":{\"$ref\":\"#/$defs/ResourceDescriptor\",\"description\":\"The \
            resource the annotation links to, if it is a resolved reference. \
            Dormant capability \226\128\148 produced/exposed but not yet \
-           consumed.\"},\"targetContext\":{\"type\":\"object\",\"description\":\"Context \
-           about the annotation's link target. Dormant \226\128\148 \
-           produced/exposed but not yet \
-           consumed.\",\"properties\":{\"content\":{\"type\":\"string\"},\"summary\":{\"type\":\"string\"}},\"required\":[\"content\"]}},\"required\":[\"kind\",\"annotation\",\"sourceResource\"]},{\"type\":\"object\",\"description\":\"Whole-resource \
-           focus.\",\"properties\":{\"kind\":{\"type\":\"string\",\"enum\":[\"resource\"]},\"resource\":{\"$ref\":\"#/$defs/ResourceDescriptor\",\"description\":\"The \
+           consumed.\"},\"targetContext\":{\"description\":\"Context about the \
+           annotation's link target. Dormant \226\128\148 produced/exposed but \
+           not yet \
+           consumed.\",\"type\":\"object\",\"properties\":{\"content\":{\"type\":\"string\"},\"summary\":{\"type\":\"string\"}},\"required\":[\"content\"]}},\"required\":[\"kind\",\"annotation\",\"sourceResource\"]},{\"description\":\"Whole-resource \
+           focus.\",\"type\":\"object\",\"properties\":{\"kind\":{\"type\":\"string\",\"enum\":[\"resource\"]},\"resource\":{\"$ref\":\"#/$defs/ResourceDescriptor\",\"description\":\"The \
            resource this context was gathered \
-           for\"},\"summary\":{\"type\":\"string\"},\"suggestedReferences\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"content\":{\"type\":\"object\",\"description\":\"Resource \
+           for\"},\"summary\":{\"type\":\"string\"},\"suggestedReferences\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"content\":{\"description\":\"Resource \
            content (included when \
-           requested)\",\"properties\":{\"main\":{\"type\":\"string\",\"description\":\"Content \
+           requested)\",\"type\":\"object\",\"properties\":{\"main\":{\"description\":\"Content \
            of the focal \
-           resource\"},\"related\":{\"type\":\"object\",\"additionalProperties\":{\"type\":\"string\"},\"description\":\"Map \
+           resource\",\"type\":\"string\"},\"related\":{\"description\":\"Map \
            of related resource IDs to their \
-           content\"}}}},\"required\":[\"kind\",\"resource\"]}]},\"graph\":{\"$ref\":\"#/$defs/KnowledgeGraph\",\"description\":\"Knowledge \
+           content\",\"type\":\"object\",\"additionalProperties\":{\"type\":\"string\"}}}}},\"required\":[\"kind\",\"resource\"]}]},\"graph\":{\"$ref\":\"#/$defs/KnowledgeGraph\",\"description\":\"Knowledge \
            graph backbone \226\128\148 resources AND annotations as typed \
            nodes. The flattened views (connections, citedBy, siblings) are \
            derived from \
-           this.\"},\"semanticContext\":{\"type\":\"object\",\"description\":\"Semantically \
+           this.\"},\"semanticContext\":{\"description\":\"Semantically \
            similar passages from across the knowledge base, found via vector \
-           search\",\"properties\":{\"similar\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/SemanticMatch\"},\"description\":\"Passages \
+           search\",\"type\":\"object\",\"properties\":{\"similar\":{\"description\":\"Passages \
            ranked by cosine similarity to the focal \
-           text\"},\"excludedEntityTypes\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"description\":\"Entity \
+           text\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/SemanticMatch\"}},\"excludedEntityTypes\":{\"description\":\"Entity \
            types excluded from this recall \226\128\148 a record of how \
            `similar` was filtered (e.g. ['Question'] so answer-generation \
            never surfaces prior questions). Absent when no exclusion was \
-           applied.\"}},\"required\":[\"similar\"]},\"metadata\":{\"type\":\"object\",\"description\":\"Context \
+           applied.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"similar\"]},\"metadata\":{\"description\":\"Context \
            metadata about the focal anchor and its \
-           source\",\"properties\":{\"resourceType\":{\"type\":\"string\",\"description\":\"Type \
+           source\",\"type\":\"object\",\"properties\":{\"resourceType\":{\"description\":\"Type \
            of source resource (e.g., 'document', 'image', \
-           'video')\"},\"language\":{\"type\":\"string\",\"description\":\"BCP \
+           'video')\",\"type\":\"string\"},\"language\":{\"description\":\"BCP \
            47 language tag of source \
-           content\"},\"entityTypes\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"description\":\"Entity \
+           content\",\"type\":\"string\"},\"entityTypes\":{\"description\":\"Entity \
            types associated with the focal \
-           anchor\"},\"entityTypeFrequencies\":{\"type\":\"object\",\"description\":\"Global \
+           anchor\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"entityTypeFrequencies\":{\"description\":\"Global \
            frequency counts for entity types (for IDF-like weighting). A \
            KB-wide statistic, not a neighborhood property \226\128\148 kept \
            here rather than on the \
-           graph.\",\"additionalProperties\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}}}},\"inferredRelationshipSummary\":{\"type\":\"string\",\"description\":\"LLM-generated \
+           graph.\",\"type\":\"object\",\"additionalProperties\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}}}},\"inferredRelationshipSummary\":{\"description\":\"LLM-generated \
            summary of the focal anchor's relationships in the knowledge \
-           graph\"}},\"required\":[\"focus\",\"graph\",\"metadata\"]},\"GraphAnnotationNode\":{\"type\":\"object\",\"description\":\"An \
+           graph\",\"type\":\"string\"}},\"required\":[\"focus\",\"graph\",\"metadata\"]},\"GraphAnnotationNode\":{\"description\":\"An \
            annotation's graph presence. The node IS the annotation, so the \
            full W3C object is required \226\128\148 selectors and body \
            included, which is what lets a client place context annotations \
            without a second fetch. Citations ride here too: an inbound \
            reference is its linking annotation, anchored by an `annotation-of` \
            edge to the resource it lives on and a `cites` edge to the focal \
-           resource.\",\"properties\":{\"id\":{\"$ref\":\"#/$defs/AnnotationId\",\"description\":\"The \
+           resource.\",\"type\":\"object\",\"properties\":{\"id\":{\"$ref\":\"#/$defs/AnnotationId\",\"description\":\"The \
            AnnotationId \226\128\148 the same value as \
-           annotation.id\"},\"type\":{\"type\":\"string\",\"enum\":[\"annotation\"]},\"label\":{\"type\":\"string\",\"description\":\"The \
+           annotation.id\"},\"type\":{\"type\":\"string\",\"enum\":[\"annotation\"]},\"label\":{\"description\":\"The \
            annotation's motivation, as a display \
-           label\"},\"entityTypes\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"description\":\"Entity \
+           label\",\"type\":\"string\"},\"entityTypes\":{\"description\":\"Entity \
            types carried by the \
-           annotation\"},\"annotation\":{\"$ref\":\"#/$defs/Annotation\"},\"metadata\":{\"type\":\"object\",\"additionalProperties\":{}}},\"required\":[\"id\",\"type\",\"label\",\"annotation\"]},\"GraphResourceNode\":{\"type\":\"object\",\"description\":\"A \
+           annotation\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"annotation\":{\"$ref\":\"#/$defs/Annotation\"},\"metadata\":{\"type\":\"object\",\"additionalProperties\":{}}},\"required\":[\"id\",\"type\",\"label\",\"annotation\"]},\"GraphResourceNode\":{\"description\":\"A \
            resource's presence in the gathered knowledge \
-           graph.\",\"properties\":{\"id\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"The \
+           graph.\",\"type\":\"object\",\"properties\":{\"id\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"The \
            resource's \
-           ResourceId\"},\"type\":{\"type\":\"string\",\"enum\":[\"resource\"]},\"label\":{\"type\":\"string\",\"description\":\"The \
+           ResourceId\"},\"type\":{\"type\":\"string\",\"enum\":[\"resource\"]},\"label\":{\"description\":\"The \
            resource's display name \226\128\148 its raw id when the resource's \
            view was missing at build \
-           time\"},\"entityTypes\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"description\":\"Entity \
+           time\",\"type\":\"string\"},\"entityTypes\":{\"description\":\"Entity \
            types on the \
-           resource\"},\"metadata\":{\"type\":\"object\",\"additionalProperties\":{}}},\"required\":[\"id\",\"type\",\"label\"]},\"KnowledgeGraph\":{\"type\":\"object\",\"description\":\"Knowledge \
+           resource\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"metadata\":{\"type\":\"object\",\"additionalProperties\":{}}},\"required\":[\"id\",\"type\",\"label\"]},\"KnowledgeGraph\":{\"description\":\"Knowledge \
            graph gathered for an LLM context \226\128\148 a shared backbone in \
            which resources AND annotations are typed nodes, connected by typed \
-           (optionally bidirectional) edges. Flattened views the \
-           matcher/generation read (connections, citedBy, siblings) are \
-           derived from these \
-           nodes/edges.\",\"properties\":{\"nodes\":{\"type\":\"array\",\"items\":{\"oneOf\":[{\"$ref\":\"#/$defs/GraphResourceNode\"},{\"$ref\":\"#/$defs/GraphAnnotationNode\"}],\"discriminator\":{\"propertyName\":\"type\",\"mapping\":{\"resource\":\"#/$defs/GraphResourceNode\",\"annotation\":\"#/$defs/GraphAnnotationNode\"}}}},\"edges\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"source\":{\"type\":\"string\"},\"target\":{\"type\":\"string\"},\"type\":{\"type\":\"string\",\"description\":\"Edge \
+           (optionally bidirectional) edges. The flat views the matcher and \
+           generation read, KnowledgeGraphViews, are derived from these nodes \
+           and \
+           edges.\",\"type\":\"object\",\"properties\":{\"nodes\":{\"type\":\"array\",\"items\":{\"oneOf\":[{\"$ref\":\"#/$defs/GraphResourceNode\"},{\"$ref\":\"#/$defs/GraphAnnotationNode\"}],\"discriminator\":{\"propertyName\":\"type\",\"mapping\":{\"resource\":\"#/$defs/GraphResourceNode\",\"annotation\":\"#/$defs/GraphAnnotationNode\"}}}},\"edges\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"source\":{\"type\":\"string\"},\"target\":{\"type\":\"string\"},\"type\":{\"description\":\"Edge \
            kind: `annotation-of` (an annotation \226\134\146 the resource it \
            lives on), `cites` (a citing linking annotation \226\134\146 the \
            focal resource), or `link` (a resource \226\134\146 a resource it \
            links \
-           to)\"},\"bidirectional\":{\"type\":\"boolean\",\"description\":\"Whether \
+           to)\",\"type\":\"string\"},\"bidirectional\":{\"description\":\"Whether \
            the connection goes both ways. Absent on a `link` edge found \
            through what cites a resource, which says nothing of the way \
-           back\"},\"metadata\":{\"type\":\"object\",\"additionalProperties\":{}}},\"required\":[\"source\",\"target\",\"type\"]}},\"truncated\":{\"type\":\"boolean\",\"description\":\"Whether \
+           back\",\"type\":\"boolean\"},\"metadata\":{\"type\":\"object\",\"additionalProperties\":{}}},\"required\":[\"source\",\"target\",\"type\"]}},\"truncated\":{\"description\":\"Whether \
            the graph stopped taking resources at its ceiling of 200 resource \
            nodes, so that a resource within the depth asked for is not in it. \
            Present, and true, only \
-           then\"}},\"required\":[\"nodes\",\"edges\"]},\"Motivation\":{\"type\":\"string\",\"enum\":[\"assessing\",\"commenting\",\"highlighting\",\"linking\",\"tagging\"],\"description\":\"Xynolog-supported \
+           then\",\"type\":\"boolean\"}},\"required\":[\"nodes\",\"edges\"]},\"Motivation\":{\"description\":\"Xynolog-supported \
            W3C Web Annotation motivations - \
-           https://www.w3.org/TR/annotation-vocab/#motivation\"},\"OneOrMoreAgents\":{\"oneOf\":[{\"$ref\":\"#/$defs/Agent\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Agent\"},\"minItems\":1}],\"description\":\"One \
+           https://www.w3.org/TR/annotation-vocab/#motivation\",\"type\":\"string\",\"enum\":[\"assessing\",\"commenting\",\"highlighting\",\"linking\",\"tagging\"]},\"OneOrMoreAgents\":{\"description\":\"One \
            Agent, or a non-empty list of them: the parties PROV-O and the Web \
            Annotation model let a resource or an annotation name in one place, \
            as one agent or \
-           several.\"},\"OneOrMoreStrings\":{\"oneOf\":[{\"type\":\"string\"},{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"minItems\":1}],\"description\":\"One \
+           several.\",\"oneOf\":[{\"$ref\":\"#/$defs/Agent\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Agent\"},\"minItems\":1}]},\"OneOrMoreStrings\":{\"description\":\"One \
            string, or a non-empty list of them: a JSON-LD term that may take \
            one value or \
-           several.\"},\"OneOrMoreUris\":{\"oneOf\":[{\"type\":\"string\",\"format\":\"uri\"},{\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"},\"minItems\":1}],\"description\":\"One \
+           several.\",\"oneOf\":[{\"type\":\"string\"},{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"minItems\":1}]},\"OneOrMoreUris\":{\"description\":\"One \
            URI, or a non-empty list of them: a JSON-LD term that may name one \
            resource or \
-           several.\"},\"Representation\":{\"type\":\"object\",\"description\":\"A \
+           several.\",\"oneOf\":[{\"type\":\"string\",\"format\":\"uri\"},{\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"},\"minItems\":1}]},\"Representation\":{\"description\":\"A \
            specific, byte-addressable rendition of a resource \
-           (file/asset/variant).\",\"required\":[\"mediaType\"],\"additionalProperties\":true,\"properties\":{\"@id\":{\"type\":\"string\",\"format\":\"uri\",\"description\":\"Stable \
+           (file/asset/variant).\",\"type\":\"object\",\"properties\":{\"@id\":{\"description\":\"Stable \
            ID for this \
-           representation.\"},\"@type\":{\"description\":\"Type(s), e.g., \
-           schema:MediaObject.\",\"$ref\":\"#/$defs/OneOrMoreStrings\"},\"mediaType\":{\"type\":\"string\",\"description\":\"MIME/media \
+           representation.\",\"type\":\"string\",\"format\":\"uri\"},\"@type\":{\"$ref\":\"#/$defs/OneOrMoreStrings\",\"description\":\"Type(s), \
+           e.g., \
+           schema:MediaObject.\"},\"mediaType\":{\"description\":\"MIME/media \
            type (e.g., text/markdown, \
-           image/png).\"},\"storageUri\":{\"type\":\"string\",\"description\":\"Working-tree \
+           image/png).\",\"type\":\"string\"},\"storageUri\":{\"description\":\"Working-tree \
            URI identifying where this rendition's bytes live. Only file:// is \
            supported (e.g. file://docs/overview.md). The single home of the \
            storage location: maintained across moves (yield:moved relocates \
            it), absent when the resource has no stored \
-           bytes.\"},\"filename\":{\"type\":\"string\"},\"byteSize\":{\"description\":\"Size \
+           bytes.\",\"type\":\"string\"},\"filename\":{\"type\":\"string\"},\"byteSize\":{\"description\":\"Size \
            of the payload in \
            bytes.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"checksum\":{\"description\":\"The \
            SHA-256 of the bytes, as 64 lower-case hexadecimal digits with \
            nothing before them. Whatever compares the checksums of two \
            representations compares this \
-           text.\",\"type\":\"string\"},\"encoding\":{\"type\":\"string\",\"description\":\"Compression/transfer \
+           text.\",\"type\":\"string\"},\"encoding\":{\"description\":\"Compression/transfer \
            encoding if \
-           applicable.\"},\"language\":{\"type\":\"string\",\"description\":\"IETF \
+           applicable.\",\"type\":\"string\"},\"language\":{\"description\":\"IETF \
            BCP 47 language tag (e.g., en, \
-           es-ES).\"},\"width\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991,\"description\":\"Pixels \
-           (images/video).\"},\"height\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991,\"description\":\"Pixels \
-           (images/video).\"},\"duration\":{\"type\":\"number\",\"minimum\":0,\"description\":\"Seconds \
-           (audio/video).\"},\"created\":{\"type\":\"string\",\"format\":\"date-time\"},\"modified\":{\"type\":\"string\",\"format\":\"date-time\"},\"conformsTo\":{\"description\":\"Profile/shape \
+           es-ES).\",\"type\":\"string\"},\"width\":{\"description\":\"Pixels \
+           (images/video).\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"height\":{\"description\":\"Pixels \
+           (images/video).\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"duration\":{\"description\":\"Seconds \
+           (audio/video).\",\"type\":\"number\",\"minimum\":0},\"created\":{\"type\":\"string\",\"format\":\"date-time\"},\"modified\":{\"type\":\"string\",\"format\":\"date-time\"},\"conformsTo\":{\"$ref\":\"#/$defs/OneOrMoreUris\",\"description\":\"Profile/shape \
            the bytes conform to (e.g., a JSON profile or SVG \
-           profile).\",\"$ref\":\"#/$defs/OneOrMoreUris\"},\"tags\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"rel\":{\"description\":\"Semantics \
+           profile).\"},\"tags\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"rel\":{\"description\":\"Semantics \
            of this rendition relative to the resource (e.g., original, \
            thumbnail, preview, \
-           derived).\",\"type\":\"string\",\"enum\":[\"original\",\"thumbnail\",\"preview\",\"optimized\",\"derived\",\"other\"]}}},\"ResourceDescriptor\":{\"type\":\"object\",\"description\":\"Metadata \
+           derived).\",\"type\":\"string\",\"enum\":[\"original\",\"thumbnail\",\"preview\",\"optimized\",\"derived\",\"other\"]}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"ResourceDescriptor\":{\"description\":\"Metadata \
            about a resource (1:1 with its URI). JSON-LD subject is @id. Link \
            to concrete bytes via \
-           representations.\",\"required\":[\"@context\",\"@id\",\"name\",\"representations\"],\"additionalProperties\":true,\"properties\":{\"@context\":{\"description\":\"JSON-LD \
+           representations.\",\"type\":\"object\",\"properties\":{\"@context\":{\"description\":\"JSON-LD \
            context; URI, object, or array of \
            these.\",\"oneOf\":[{\"type\":\"string\",\"format\":\"uri\"},{\"type\":\"object\",\"additionalProperties\":true},{\"type\":\"array\",\"items\":{\"oneOf\":[{\"type\":\"string\",\"format\":\"uri\"},{\"type\":\"object\",\"additionalProperties\":true}]}}]},\"@id\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"The \
            id of the resource being \
@@ -1105,10 +1113,10 @@ let tools : tool list =
            URN).\",\"oneOf\":[{\"type\":\"string\"},{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"minItems\":1},{\"type\":\"object\",\"properties\":{\"@id\":{\"type\":\"string\",\"format\":\"uri\"},\"value\":{\"type\":\"string\"},\"scheme\":{\"type\":\"string\"}},\"additionalProperties\":true}]},\"about\":{\"$ref\":\"#/$defs/OneOrMoreStrings\",\"description\":\"Topics \
            (IRIs or \
            strings).\"},\"sameAs\":{\"description\":\"Equivalent/authoritative \
-           references.\",\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"}},\"isPartOf\":{\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"}},\"hasPart\":{\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"}},\"license\":{\"type\":\"string\",\"format\":\"uri\"},\"version\":{\"type\":\"string\"},\"dateCreated\":{\"type\":\"string\",\"format\":\"date-time\"},\"dateModified\":{\"type\":\"string\",\"format\":\"date-time\"},\"wasDerivedFrom\":{\"oneOf\":[{\"$ref\":\"#/$defs/ResourceId\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/ResourceId\"}}],\"description\":\"W3C \
+           references.\",\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"}},\"isPartOf\":{\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"}},\"hasPart\":{\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"}},\"license\":{\"type\":\"string\",\"format\":\"uri\"},\"version\":{\"type\":\"string\"},\"dateCreated\":{\"type\":\"string\",\"format\":\"date-time\"},\"dateModified\":{\"type\":\"string\",\"format\":\"date-time\"},\"wasDerivedFrom\":{\"description\":\"W3C \
            PROV: the resource, or resources, this one was derived from, each \
            by its \
-           id\"},\"wasAttributedTo\":{\"$ref\":\"#/$defs/OneOrMoreAgents\",\"description\":\"W3C \
+           id\",\"oneOf\":[{\"$ref\":\"#/$defs/ResourceId\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/ResourceId\"}}]},\"wasAttributedTo\":{\"$ref\":\"#/$defs/OneOrMoreAgents\",\"description\":\"W3C \
            PROV \226\128\148 every party responsible for this resource, \
            derived by the knowledge base at creation from verified identities: \
            `[requester, generator]` for a resource a job produced, collapsed \
@@ -1124,19 +1132,19 @@ let tools : tool list =
            summarizing media types across \
            representations.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"representations\":{\"description\":\"Managed \
            or referenced byte-level renditions of this \
-           resource.\",\"oneOf\":[{\"$ref\":\"#/$defs/Representation\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Representation\"}}]},\"archived\":{\"type\":\"boolean\",\"description\":\"Application-specific: \
+           resource.\",\"oneOf\":[{\"$ref\":\"#/$defs/Representation\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Representation\"}}]},\"archived\":{\"description\":\"Application-specific: \
            Whether this resource is \
-           archived\"},\"entityTypes\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"description\":\"Application-specific: \
+           archived\",\"type\":\"boolean\"},\"entityTypes\":{\"description\":\"Application-specific: \
            Entity types for this \
-           resource\"},\"isDraft\":{\"type\":\"boolean\",\"description\":\"Application-specific: \
+           resource\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"isDraft\":{\"description\":\"Application-specific: \
            Whether this resource is a \
-           draft\"},\"sourceAnnotationId\":{\"$ref\":\"#/$defs/AnnotationId\",\"description\":\"Application-specific: \
+           draft\",\"type\":\"boolean\"},\"sourceAnnotationId\":{\"$ref\":\"#/$defs/AnnotationId\",\"description\":\"Application-specific: \
            ID of annotation that triggered \
            generation\"},\"sourceResourceId\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"Application-specific: \
            ID of source resource for \
-           clones/derivatives\"},\"originatedFrom\":{\"type\":\"string\",\"format\":\"uri\",\"description\":\"Original \
+           clones/derivatives\"},\"originatedFrom\":{\"description\":\"Original \
            URI from a source knowledge base when this resource was \
-           imported\"}}},\"ResourceId\":{\"type\":\"string\",\"description\":\"A \
+           imported\",\"type\":\"string\",\"format\":\"uri\"}},\"required\":[\"@context\",\"@id\",\"name\",\"representations\"],\"additionalProperties\":true},\"ResourceId\":{\"description\":\"A \
            resource's id: a name, never the resource's URI or a path. 1 to 128 \
            of the letters `A`\226\128\147`Z` and `a`\226\128\147`z`, the \
            digits, `_` and `-`. It is one segment of a URL and one name in a \
@@ -1144,53 +1152,50 @@ let tools : tool list =
            refuses a payload that carries anything else. How one is made is no \
            part of the rule. `__system__` is the one that names no resource: \
            the scope events about the knowledge base itself are logged \
-           under.\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"Selector\":{\"oneOf\":[{\"$ref\":\"#/$defs/TextPositionSelector\"},{\"$ref\":\"#/$defs/TextQuoteSelector\"},{\"$ref\":\"#/$defs/SvgSelector\"},{\"$ref\":\"#/$defs/FragmentSelector\"}],\"discriminator\":{\"propertyName\":\"type\",\"mapping\":{\"TextPositionSelector\":\"#/$defs/TextPositionSelector\",\"TextQuoteSelector\":\"#/$defs/TextQuoteSelector\",\"SvgSelector\":\"#/$defs/SvgSelector\",\"FragmentSelector\":\"#/$defs/FragmentSelector\"}},\"description\":\"One \
+           under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"Selector\":{\"description\":\"One \
            W3C selector: a way of finding a segment of a resource. Tell them \
            apart by `type`, which is required on each and \
-           single-valued.\"},\"SemanticMatch\":{\"type\":\"object\",\"properties\":{\"text\":{\"type\":\"string\",\"description\":\"The \
+           single-valued.\",\"oneOf\":[{\"$ref\":\"#/$defs/TextPositionSelector\"},{\"$ref\":\"#/$defs/TextQuoteSelector\"},{\"$ref\":\"#/$defs/SvgSelector\"},{\"$ref\":\"#/$defs/FragmentSelector\"}],\"discriminator\":{\"propertyName\":\"type\",\"mapping\":{\"TextPositionSelector\":\"#/$defs/TextPositionSelector\",\"TextQuoteSelector\":\"#/$defs/TextQuoteSelector\",\"SvgSelector\":\"#/$defs/SvgSelector\",\"FragmentSelector\":\"#/$defs/FragmentSelector\"}}},\"SemanticMatch\":{\"type\":\"object\",\"properties\":{\"text\":{\"description\":\"The \
            chunk text that \
-           matched\"},\"resourceId\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"Source \
-           resource \
-           ID\"},\"resourceName\":{\"type\":\"string\",\"description\":\"The \
-           source resource's display name, resolved from its view at gather \
-           time. Required: a match card must name its source, and corpus \
-           matches routinely come from outside the graph neighborhood, so \
-           there is no node to borrow a name from. A match whose source no \
-           longer resolves to a view is dropped by the producer rather than \
-           served \
-           nameless.\"},\"annotationId\":{\"$ref\":\"#/$defs/AnnotationId\",\"description\":\"Source \
+           matched\",\"type\":\"string\"},\"resourceId\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"Source \
+           resource ID\"},\"resourceName\":{\"description\":\"The source \
+           resource's display name, resolved from its view at gather time. \
+           Required: a match card must name its source, and corpus matches \
+           routinely come from outside the graph neighborhood, so there is no \
+           node to borrow a name from. A match whose source no longer resolves \
+           to a view is dropped by the producer rather than served \
+           nameless.\",\"type\":\"string\"},\"annotationId\":{\"$ref\":\"#/$defs/AnnotationId\",\"description\":\"Source \
            annotation ID, if the match is from an \
-           annotation\"},\"score\":{\"type\":\"number\",\"description\":\"Cosine \
-           similarity score \
-           (0-1)\"},\"entityTypes\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"description\":\"Entity \
+           annotation\"},\"score\":{\"description\":\"Cosine similarity score \
+           (0-1)\",\"type\":\"number\"},\"entityTypes\":{\"description\":\"Entity \
            types on the matched \
-           passage\"},\"machineRead\":{\"type\":\"boolean\",\"description\":\"True \
+           passage\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"machineRead\":{\"description\":\"True \
            when this passage's text was recognized from pixels (OCR of a \
            scanned page) rather than read from the document. Absent means read \
            directly \226\128\148 the common case \226\128\148 so the flag is \
            only present where it changes how the text should be trusted. It \
            travels with the passage because a consumer receives the chunk with \
            no document attached and cannot recompute how the text was \
-           obtained.\"}},\"required\":[\"text\",\"resourceId\",\"resourceName\",\"score\"]},\"SpecificResource\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"SpecificResource\"]},\"source\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"The \
+           obtained.\",\"type\":\"boolean\"}},\"required\":[\"text\",\"resourceId\",\"resourceName\",\"score\"]},\"SpecificResource\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"SpecificResource\"]},\"source\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"The \
            id of the resource this body leads \
            to\"},\"purpose\":{\"$ref\":\"#/$defs/BodyPurpose\",\"description\":\"Why \
            this body is \
-           included\"}},\"required\":[\"type\",\"source\"]},\"SvgSelector\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"SvgSelector\"]},\"value\":{\"type\":\"string\",\"description\":\"SVG \
+           included\"}},\"required\":[\"type\",\"source\"]},\"SvgSelector\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"SvgSelector\"]},\"value\":{\"description\":\"SVG \
            markup defining the region (must include xmlns \
-           attribute)\"}},\"required\":[\"type\",\"value\"]},\"TextPositionSelector\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"TextPositionSelector\"]},\"start\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991,\"description\":\"Offset \
+           attribute)\",\"type\":\"string\"}},\"required\":[\"type\",\"value\"]},\"TextPositionSelector\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"TextPositionSelector\"]},\"start\":{\"description\":\"Offset \
            into the resource's decoded text, exactly as decoded, in Unicode \
            code points from its start: where the selected text \
-           starts.\"},\"end\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991,\"description\":\"Offset \
+           starts.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"end\":{\"description\":\"Offset \
            into the resource's decoded text, exactly as decoded, in Unicode \
            code points from its start: just past where the selected text \
-           ends.\"}},\"required\":[\"type\",\"start\",\"end\"]},\"TextQuoteSelector\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"TextQuoteSelector\"]},\"exact\":{\"type\":\"string\"},\"prefix\":{\"type\":\"string\"},\"suffix\":{\"type\":\"string\"}},\"required\":[\"type\",\"exact\"]},\"TextualBody\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"TextualBody\"]},\"value\":{\"type\":\"string\",\"description\":\"The \
+           ends.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}},\"required\":[\"type\",\"start\",\"end\"]},\"TextQuoteSelector\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"TextQuoteSelector\"]},\"exact\":{\"type\":\"string\"},\"prefix\":{\"type\":\"string\"},\"suffix\":{\"type\":\"string\"}},\"required\":[\"type\",\"exact\"]},\"TextualBody\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"TextualBody\"]},\"value\":{\"description\":\"The \
            text content (e.g., entity type \
-           name)\"},\"purpose\":{\"$ref\":\"#/$defs/BodyPurpose\",\"description\":\"Why \
-           this body is \
-           included\"},\"format\":{\"type\":\"string\",\"description\":\"MIME \
-           type (defaults to \
-           text/plain)\"},\"language\":{\"type\":\"string\",\"description\":\"BCP \
-           47 language tag\"}},\"required\":[\"type\",\"value\"]}}}";
+           name)\",\"type\":\"string\"},\"purpose\":{\"$ref\":\"#/$defs/BodyPurpose\",\"description\":\"Why \
+           this body is included\"},\"format\":{\"description\":\"MIME type \
+           (defaults to \
+           text/plain)\",\"type\":\"string\"},\"language\":{\"description\":\"BCP \
+           47 language \
+           tag\",\"type\":\"string\"}},\"required\":[\"type\",\"value\"]}}}";
     };
     {
       name = "gather_resource";
@@ -1202,28 +1207,28 @@ let tools : tool list =
       read_only = true;
       destructive = false;
       input =
-        "{\"type\":\"object\",\"properties\":{\"kb\":{\"type\":\"string\",\"description\":\"The \
+        "{\"type\":\"object\",\"properties\":{\"kb\":{\"description\":\"The \
          knowledge base the call is for, by the key knowledge_bases gives it: \
          `local:<did-key>`, or `codespace:<owner>/<name>`. It may be left out \
          when exactly one knowledge base is signed \
-         in.\"},\"resourceId\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"Branded \
+         in.\",\"type\":\"string\"},\"resourceId\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"Branded \
          ResourceId of the resource to gather context \
-         for\"},\"options\":{\"$ref\":\"#/$defs/GatherResourceRequestOptions\"}},\"required\":[\"resourceId\"],\"additionalProperties\":false,\"$defs\":{\"GatherResourceRequestOptions\":{\"type\":\"object\",\"properties\":{\"depth\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":3,\"description\":\"How \
+         for\"},\"options\":{\"$ref\":\"#/$defs/GatherResourceRequestOptions\"}},\"required\":[\"resourceId\"],\"additionalProperties\":false,\"$defs\":{\"GatherResourceRequestOptions\":{\"description\":\"Gathering \
+         configuration\",\"type\":\"object\",\"properties\":{\"depth\":{\"description\":\"How \
          many links out from the resource the knowledge graph reaches, nearest \
          first: 1 is what the resource links to and what cites it, and each \
          further link out adds what those link to and what cites \
-         them\"},\"maxResources\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":200,\"description\":\"Maximum \
+         them\",\"type\":\"integer\",\"minimum\":1,\"maximum\":3},\"maxResources\":{\"description\":\"Maximum \
          number of related resources to \
-         include\"},\"includeContent\":{\"type\":\"boolean\",\"description\":\"Whether \
+         include\",\"type\":\"integer\",\"minimum\":1,\"maximum\":200},\"includeContent\":{\"description\":\"Whether \
          to include resource content in the gathered \
-         result\"},\"includeSummary\":{\"type\":\"boolean\",\"description\":\"Whether \
+         result\",\"type\":\"boolean\"},\"includeSummary\":{\"description\":\"Whether \
          to include resource summaries in the gathered \
-         result\"},\"excludeEntityTypes\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"description\":\"Entity \
+         result\",\"type\":\"boolean\"},\"excludeEntityTypes\":{\"description\":\"Entity \
          types to exclude from the semantic recall built into this context \
          (caller-supplied; e.g. a chat consumer passes ['Question'] so prior \
          questions never ground answer generation). Optional; default \
-         none.\"}},\"required\":[\"depth\",\"maxResources\",\"includeContent\",\"includeSummary\"],\"description\":\"Gathering \
-         configuration\"},\"ResourceId\":{\"type\":\"string\",\"description\":\"A \
+         none.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"depth\",\"maxResources\",\"includeContent\",\"includeSummary\"]},\"ResourceId\":{\"description\":\"A \
          resource's id: a name, never the resource's URI or a path. 1 to 128 \
          of the letters `A`\226\128\147`Z` and `a`\226\128\147`z`, the digits, \
          `_` and `-`. It is one segment of a URL and one name in a file \
@@ -1231,7 +1236,7 @@ let tools : tool list =
          a payload that carries anything else. How one is made is no part of \
          the rule. `__system__` is the one that names no resource: the scope \
          events about the knowledge base itself are logged \
-         under.\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"}}}";
+         under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"}}}";
       output =
         Some
           "{\"type\":\"object\",\"properties\":{\"context\":{\"$ref\":\"#/$defs/GatheredContext\"}},\"required\":[\"context\"],\"additionalProperties\":false,\"$defs\":{\"Agent\":{\"description\":\"Web \
@@ -1241,11 +1246,11 @@ let tools : tool list =
            first-class participants, not a sub-class of \
            Person.\",\"oneOf\":[{\"$ref\":\"#/$defs/AgentPerson\"},{\"$ref\":\"#/$defs/AgentOrganization\"},{\"$ref\":\"#/$defs/AgentSoftware\"}],\"discriminator\":{\"propertyName\":\"@type\",\"mapping\":{\"Person\":\"#/$defs/AgentPerson\",\"Organization\":\"#/$defs/AgentOrganization\",\"Software\":\"#/$defs/AgentSoftware\"}}},\"AgentOrganization\":{\"description\":\"An \
            organization \226\128\148 the Organization branch of \
-           Agent.\",\"type\":\"object\",\"additionalProperties\":true,\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Organization\"]},\"@id\":{\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"type\":\"string\"},\"homepage\":{\"type\":\"string\"}},\"required\":[\"@type\",\"name\"]},\"AgentPerson\":{\"description\":\"A \
+           Agent.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Organization\"]},\"@id\":{\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"type\":\"string\"},\"homepage\":{\"type\":\"string\"}},\"required\":[\"@type\",\"name\"],\"additionalProperties\":true},\"AgentPerson\":{\"description\":\"A \
            human participant \226\128\148 the Person branch of \
-           Agent.\",\"type\":\"object\",\"additionalProperties\":true,\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Person\"]},\"@id\":{\"type\":\"string\",\"format\":\"uri\",\"description\":\"DID-shaped \
+           Agent.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Person\"]},\"@id\":{\"description\":\"DID-shaped \
            identifier (e.g. \
-           did:web:host:users:email%40host)\"},\"name\":{\"type\":\"string\",\"description\":\"Display \
+           did:web:host:users:email%40host)\",\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"description\":\"Display \
            name. ABSENT until resolved: a Person is identified by `@id` and \
            nothing else, and what they are called is recorded once per change \
            on the knowledge base's own log and filled in when a record is \
@@ -1253,7 +1258,7 @@ let tools : tool list =
            lets a correction reach every artifact its subject ever wrote. \
            Absent also means genuinely unknown \226\128\148 a DID this \
            knowledge base has no profile \
-           for.\"},\"nickname\":{\"type\":\"string\"},\"email\":{\"type\":\"string\"},\"email_sha1\":{\"type\":\"string\"},\"homepage\":{\"type\":\"string\"}},\"required\":[\"@type\"]},\"AgentSoftware\":{\"description\":\"A \
+           for.\",\"type\":\"string\"},\"nickname\":{\"type\":\"string\"},\"email\":{\"type\":\"string\"},\"email_sha1\":{\"type\":\"string\"},\"homepage\":{\"type\":\"string\"}},\"required\":[\"@type\"],\"additionalProperties\":true},\"AgentSoftware\":{\"description\":\"A \
            software peer, the Software branch of Agent: an agent, which is an \
            account as a person is. Its `provider` and `model` are what it says \
            of itself, attributed to it and not checked; the knowledge base \
@@ -1262,28 +1267,28 @@ let tools : tool list =
            fill it in, as they do a person's. A generator the knowledge base \
            supplies, for an agent that supplied none, carries `@type` and \
            `@id` \
-           alone.\",\"type\":\"object\",\"additionalProperties\":true,\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Software\"]},\"@id\":{\"type\":\"string\",\"format\":\"uri\",\"description\":\"The \
+           alone.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Software\"]},\"@id\":{\"description\":\"The \
            agent's DID: did:web:<domain>:agents:<subject>, its account at the \
            knowledge base's \
-           issuer\"},\"name\":{\"type\":\"string\",\"description\":\"What the \
-           agent last said it is called. ABSENT until resolved: filled in from \
-           its profile when a record is read, as a Person's name is. Absent \
-           also where it has said nothing. Not \
-           parsed.\"},\"provider\":{\"type\":\"string\",\"description\":\"Inference \
+           issuer\",\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"description\":\"What \
+           the agent last said it is called. ABSENT until resolved: filled in \
+           from its profile when a record is read, as a Person's name is. \
+           Absent also where it has said nothing. Not \
+           parsed.\",\"type\":\"string\"},\"provider\":{\"description\":\"Inference \
            provider (e.g. ollama, \
-           anthropic)\"},\"model\":{\"type\":\"string\",\"description\":\"Model \
+           anthropic)\",\"type\":\"string\"},\"model\":{\"description\":\"Model \
            identifier (e.g. gemma2:27b, \
-           claude-3-5-sonnet)\"},\"parameters\":{\"type\":\"object\",\"additionalProperties\":true,\"description\":\"Inference \
+           claude-3-5-sonnet)\",\"type\":\"string\"},\"parameters\":{\"description\":\"Inference \
            parameters (temperature, maxTokens, systemPrompt, etc.). Runtime \
            metadata, not part of \
-           identity.\"}},\"required\":[\"@type\"]},\"Annotation\":{\"type\":\"object\",\"properties\":{\"@context\":{\"type\":\"string\",\"enum\":[\"http://www.w3.org/ns/anno.jsonld\"],\"default\":\"http://www.w3.org/ns/anno.jsonld\",\"description\":\"W3C \
+           identity.\",\"type\":\"object\",\"additionalProperties\":true}},\"required\":[\"@type\"],\"additionalProperties\":true},\"Annotation\":{\"type\":\"object\",\"properties\":{\"@context\":{\"description\":\"W3C \
            Web Annotation JSON-LD \
-           context\"},\"type\":{\"type\":\"string\",\"enum\":[\"Annotation\"],\"default\":\"Annotation\",\"description\":\"W3C \
+           context\",\"type\":\"string\",\"enum\":[\"http://www.w3.org/ns/anno.jsonld\"],\"default\":\"http://www.w3.org/ns/anno.jsonld\"},\"type\":{\"description\":\"W3C \
            Annotation \
-           type\"},\"id\":{\"$ref\":\"#/$defs/AnnotationId\"},\"motivation\":{\"$ref\":\"#/$defs/Motivation\"},\"target\":{\"oneOf\":[{\"$ref\":\"#/$defs/ResourceId\"},{\"$ref\":\"#/$defs/AnnotationTarget\"}],\"description\":\"W3C \
+           type\",\"type\":\"string\",\"enum\":[\"Annotation\"],\"default\":\"Annotation\"},\"id\":{\"$ref\":\"#/$defs/AnnotationId\"},\"motivation\":{\"$ref\":\"#/$defs/Motivation\"},\"target\":{\"description\":\"W3C \
            Web Annotation target: the id of the resource annotated, when the \
            whole of it is, or an object with source and optional selector \
-           (fragment)\"},\"body\":{\"$ref\":\"#/$defs/AnnotationBodies\",\"description\":\"W3C \
+           (fragment)\",\"oneOf\":[{\"$ref\":\"#/$defs/ResourceId\"},{\"$ref\":\"#/$defs/AnnotationTarget\"}]},\"body\":{\"$ref\":\"#/$defs/AnnotationBodies\",\"description\":\"W3C \
            Web Annotation body. Optional per the W3C spec \226\128\148 \
            annotations whose motivation alone is meaningful (highlighting) \
            legitimately omit it. Present values are either a single body or a \
@@ -1295,12 +1300,11 @@ let tools : tool list =
            the write, or, when the write cites a job, the verified emitter of \
            the job:create that produced it. A Person for human-requested work; \
            a Software peer for autonomous-agent \
-           work.\"},\"created\":{\"type\":\"string\",\"format\":\"date-time\",\"description\":\"When \
-           the annotation was MADE \226\128\148 the authoring moment, carried \
-           from the event that created it. Not when a projection happened to \
-           write it: a store that rebuilds from the log must preserve this \
-           value, never restamp \
-           it.\"},\"modified\":{\"type\":\"string\",\"format\":\"date-time\"},\"generator\":{\"$ref\":\"#/$defs/OneOrMoreAgents\",\"description\":\"Web \
+           work.\"},\"created\":{\"description\":\"When the annotation was \
+           MADE \226\128\148 the authoring moment, carried from the event that \
+           created it. Not when a projection happened to write it: a store \
+           that rebuilds from the log must preserve this value, never restamp \
+           it.\",\"type\":\"string\",\"format\":\"date-time\"},\"modified\":{\"type\":\"string\",\"format\":\"date-time\"},\"generator\":{\"$ref\":\"#/$defs/OneOrMoreAgents\",\"description\":\"Web \
            Annotation generator \226\128\148 the Software peer that produced \
            the annotation, when software did. Absent for a person's own \
            annotation. An emitter may supply it to carry the model's \
@@ -1315,196 +1319,200 @@ let tools : tool list =
            agent requested the work and software produced it; collapsed to the \
            one agent when requester and producer are the same. Never accepted \
            from an \
-           emitter.\"}},\"required\":[\"@context\",\"type\",\"id\",\"motivation\",\"target\",\"created\"]},\"AnnotationBodies\":{\"oneOf\":[{\"$ref\":\"#/$defs/AnnotationBody\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/AnnotationBody\"},\"minItems\":1,\"description\":\"Non-empty \
+           emitter.\"}},\"required\":[\"@context\",\"type\",\"id\",\"motivation\",\"target\",\"created\"]},\"AnnotationBodies\":{\"description\":\"What \
+           an annotation's `body` holds: one body, or a non-empty list of \
+           them. There is no empty list: an annotation with nothing to say has \
+           no \
+           `body`.\",\"oneOf\":[{\"$ref\":\"#/$defs/AnnotationBody\"},{\"description\":\"Non-empty \
            array of mixed TextualBody (tagging) and SpecificResource (linking) \
-           bodies\"}],\"description\":\"What an annotation's `body` holds: one \
-           body, or a non-empty list of them. There is no empty list: an \
-           annotation with nothing to say has no \
-           `body`.\"},\"AnnotationBody\":{\"oneOf\":[{\"$ref\":\"#/$defs/TextualBody\"},{\"$ref\":\"#/$defs/SpecificResource\"}],\"discriminator\":{\"propertyName\":\"type\",\"mapping\":{\"TextualBody\":\"#/$defs/TextualBody\",\"SpecificResource\":\"#/$defs/SpecificResource\"}},\"description\":\"An \
+           bodies\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/AnnotationBody\"},\"minItems\":1}]},\"AnnotationBody\":{\"description\":\"An \
            annotation's body: a TextualBody carries text the annotation states \
            (entity tags, descriptions, comments), a SpecificResource points at \
            what it links to. Tell them apart by `type`, which is required on \
            both and single-valued \226\128\148 a consumer never has to probe \
            for which fields happen to be \
-           present.\"},\"AnnotationId\":{\"type\":\"string\",\"description\":\"An \
+           present.\",\"oneOf\":[{\"$ref\":\"#/$defs/TextualBody\"},{\"$ref\":\"#/$defs/SpecificResource\"}],\"discriminator\":{\"propertyName\":\"type\",\"mapping\":{\"TextualBody\":\"#/$defs/TextualBody\",\"SpecificResource\":\"#/$defs/SpecificResource\"}}},\"AnnotationId\":{\"description\":\"An \
            annotation's id: a name, never the annotation's URI. 1 to 128 of \
            the letters `A`\226\128\147`Z` and `a`\226\128\147`z`, the digits, \
            `_` and `-`. It is one segment of a URL and one name in a file \
            system, and it is held to that wherever it enters: a gateway \
            refuses a payload that carries anything else. How one is made is no \
            part of the \
-           rule.\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"AnnotationSelector\":{\"oneOf\":[{\"$ref\":\"#/$defs/Selector\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Selector\"},\"description\":\"Several \
+           rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"AnnotationSelector\":{\"description\":\"What \
+           a target's `selector` holds: one W3C selector, or several of the \
+           same \
+           segment.\",\"oneOf\":[{\"$ref\":\"#/$defs/Selector\"},{\"description\":\"Several \
            selectors of the same segment, each a different way of finding \
-           it\"}],\"description\":\"What a target's `selector` holds: one W3C \
-           selector, or several of the same \
-           segment.\"},\"AnnotationTarget\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"SpecificResource\"],\"description\":\"Stated \
+           it\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Selector\"}}]},\"AnnotationTarget\":{\"description\":\"W3C \
+           Web Annotation target object - source is required, selector is \
+           optional\",\"type\":\"object\",\"properties\":{\"type\":{\"description\":\"Stated \
            by the annotation of a span: the target is a part of its source, \
            which the selector picks out. An annotation of a resource as a \
            whole states \
-           none.\"},\"source\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"The \
+           none.\",\"type\":\"string\",\"enum\":[\"SpecificResource\"]},\"source\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"The \
            id of the resource being \
            annotated\"},\"selector\":{\"$ref\":\"#/$defs/AnnotationSelector\",\"description\":\"Optional \
            selector to identify a specific segment of the source \
-           resource\"}},\"required\":[\"source\"],\"description\":\"W3C Web \
-           Annotation target object - source is required, selector is \
-           optional\"},\"BodyPurpose\":{\"type\":\"string\",\"enum\":[\"assessing\",\"bookmarking\",\"classifying\",\"commenting\",\"describing\",\"editing\",\"highlighting\",\"identifying\",\"linking\",\"moderating\",\"questioning\",\"replying\",\"tagging\"],\"description\":\"W3C \
+           resource\"}},\"required\":[\"source\"]},\"BodyPurpose\":{\"description\":\"W3C \
            Web Annotation body purpose vocabulary - \
-           https://www.w3.org/TR/annotation-vocab/#motivation\"},\"FragmentSelector\":{\"type\":\"object\",\"description\":\"W3C \
+           https://www.w3.org/TR/annotation-vocab/#motivation\",\"type\":\"string\",\"enum\":[\"assessing\",\"bookmarking\",\"classifying\",\"commenting\",\"describing\",\"editing\",\"highlighting\",\"identifying\",\"linking\",\"moderating\",\"questioning\",\"replying\",\"tagging\"]},\"FragmentSelector\":{\"description\":\"W3C \
            Web Annotation FragmentSelector for media fragment identifiers (RFC \
            3778 for \
-           PDFs)\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"FragmentSelector\"]},\"value\":{\"type\":\"string\",\"description\":\"Media \
+           PDFs)\",\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"FragmentSelector\"]},\"value\":{\"description\":\"Media \
            fragment identifier (e.g., 'page=1&viewrect=100,200,50,30' for \
-           PDF)\",\"examples\":[\"page=1&viewrect=100,200,50,30\"]},\"conformsTo\":{\"type\":\"string\",\"description\":\"URI \
+           PDF)\",\"type\":\"string\",\"examples\":[\"page=1&viewrect=100,200,50,30\"]},\"conformsTo\":{\"description\":\"URI \
            identifying the fragment syntax \
-           specification\",\"examples\":[\"http://tools.ietf.org/rfc/rfc3778\"]}},\"required\":[\"type\",\"value\"]},\"GatheredContext\":{\"type\":\"object\",\"description\":\"Context \
+           specification\",\"type\":\"string\",\"examples\":[\"http://tools.ietf.org/rfc/rfc3778\"]}},\"required\":[\"type\",\"value\"]},\"GatheredContext\":{\"description\":\"Context \
            gathered for a gather.* call \226\128\148 consumed by yield.* \
            (generation) and the matcher. A shared base (graph, \
            semanticContext, metadata, inferredRelationshipSummary) plus a \
            discriminated `focus` that names the anchor: an annotation or a \
-           whole resource.\",\"properties\":{\"focus\":{\"description\":\"The \
+           whole \
+           resource.\",\"type\":\"object\",\"properties\":{\"focus\":{\"description\":\"The \
            gather anchor. Discriminated on \
-           `kind`.\",\"oneOf\":[{\"type\":\"object\",\"description\":\"Annotation-anchored \
-           focus.\",\"properties\":{\"kind\":{\"type\":\"string\",\"enum\":[\"annotation\"]},\"annotation\":{\"$ref\":\"#/$defs/Annotation\",\"description\":\"The \
+           `kind`.\",\"oneOf\":[{\"description\":\"Annotation-anchored \
+           focus.\",\"type\":\"object\",\"properties\":{\"kind\":{\"type\":\"string\",\"enum\":[\"annotation\"]},\"annotation\":{\"$ref\":\"#/$defs/Annotation\",\"description\":\"The \
            annotation this context was gathered \
            for\"},\"sourceResource\":{\"$ref\":\"#/$defs/ResourceDescriptor\",\"description\":\"The \
            resource containing the \
-           annotation\"},\"selected\":{\"type\":\"object\",\"description\":\"Text \
-           context around the annotation \
-           target\",\"properties\":{\"before\":{\"type\":\"string\",\"description\":\"Text \
+           annotation\"},\"selected\":{\"description\":\"Text context around \
+           the annotation \
+           target\",\"type\":\"object\",\"properties\":{\"before\":{\"description\":\"Text \
            appearing before the selected \
-           passage\"},\"text\":{\"type\":\"string\",\"description\":\"The \
+           passage\",\"type\":\"string\"},\"text\":{\"description\":\"The \
            selected text passage (the annotation \
-           target)\"},\"after\":{\"type\":\"string\",\"description\":\"Text \
+           target)\",\"type\":\"string\"},\"after\":{\"description\":\"Text \
            appearing after the selected \
-           passage\"}},\"required\":[\"text\"]},\"userHint\":{\"type\":\"string\",\"description\":\"User-provided \
+           passage\",\"type\":\"string\"}},\"required\":[\"text\"]},\"userHint\":{\"description\":\"User-provided \
            hint to supplement or replace the selected text for search and \
-           generation\"},\"targetResource\":{\"$ref\":\"#/$defs/ResourceDescriptor\",\"description\":\"The \
+           generation\",\"type\":\"string\"},\"targetResource\":{\"$ref\":\"#/$defs/ResourceDescriptor\",\"description\":\"The \
            resource the annotation links to, if it is a resolved reference. \
            Dormant capability \226\128\148 produced/exposed but not yet \
-           consumed.\"},\"targetContext\":{\"type\":\"object\",\"description\":\"Context \
-           about the annotation's link target. Dormant \226\128\148 \
-           produced/exposed but not yet \
-           consumed.\",\"properties\":{\"content\":{\"type\":\"string\"},\"summary\":{\"type\":\"string\"}},\"required\":[\"content\"]}},\"required\":[\"kind\",\"annotation\",\"sourceResource\"]},{\"type\":\"object\",\"description\":\"Whole-resource \
-           focus.\",\"properties\":{\"kind\":{\"type\":\"string\",\"enum\":[\"resource\"]},\"resource\":{\"$ref\":\"#/$defs/ResourceDescriptor\",\"description\":\"The \
+           consumed.\"},\"targetContext\":{\"description\":\"Context about the \
+           annotation's link target. Dormant \226\128\148 produced/exposed but \
+           not yet \
+           consumed.\",\"type\":\"object\",\"properties\":{\"content\":{\"type\":\"string\"},\"summary\":{\"type\":\"string\"}},\"required\":[\"content\"]}},\"required\":[\"kind\",\"annotation\",\"sourceResource\"]},{\"description\":\"Whole-resource \
+           focus.\",\"type\":\"object\",\"properties\":{\"kind\":{\"type\":\"string\",\"enum\":[\"resource\"]},\"resource\":{\"$ref\":\"#/$defs/ResourceDescriptor\",\"description\":\"The \
            resource this context was gathered \
-           for\"},\"summary\":{\"type\":\"string\"},\"suggestedReferences\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"content\":{\"type\":\"object\",\"description\":\"Resource \
+           for\"},\"summary\":{\"type\":\"string\"},\"suggestedReferences\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"content\":{\"description\":\"Resource \
            content (included when \
-           requested)\",\"properties\":{\"main\":{\"type\":\"string\",\"description\":\"Content \
+           requested)\",\"type\":\"object\",\"properties\":{\"main\":{\"description\":\"Content \
            of the focal \
-           resource\"},\"related\":{\"type\":\"object\",\"additionalProperties\":{\"type\":\"string\"},\"description\":\"Map \
+           resource\",\"type\":\"string\"},\"related\":{\"description\":\"Map \
            of related resource IDs to their \
-           content\"}}}},\"required\":[\"kind\",\"resource\"]}]},\"graph\":{\"$ref\":\"#/$defs/KnowledgeGraph\",\"description\":\"Knowledge \
+           content\",\"type\":\"object\",\"additionalProperties\":{\"type\":\"string\"}}}}},\"required\":[\"kind\",\"resource\"]}]},\"graph\":{\"$ref\":\"#/$defs/KnowledgeGraph\",\"description\":\"Knowledge \
            graph backbone \226\128\148 resources AND annotations as typed \
            nodes. The flattened views (connections, citedBy, siblings) are \
            derived from \
-           this.\"},\"semanticContext\":{\"type\":\"object\",\"description\":\"Semantically \
+           this.\"},\"semanticContext\":{\"description\":\"Semantically \
            similar passages from across the knowledge base, found via vector \
-           search\",\"properties\":{\"similar\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/SemanticMatch\"},\"description\":\"Passages \
+           search\",\"type\":\"object\",\"properties\":{\"similar\":{\"description\":\"Passages \
            ranked by cosine similarity to the focal \
-           text\"},\"excludedEntityTypes\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"description\":\"Entity \
+           text\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/SemanticMatch\"}},\"excludedEntityTypes\":{\"description\":\"Entity \
            types excluded from this recall \226\128\148 a record of how \
            `similar` was filtered (e.g. ['Question'] so answer-generation \
            never surfaces prior questions). Absent when no exclusion was \
-           applied.\"}},\"required\":[\"similar\"]},\"metadata\":{\"type\":\"object\",\"description\":\"Context \
+           applied.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"similar\"]},\"metadata\":{\"description\":\"Context \
            metadata about the focal anchor and its \
-           source\",\"properties\":{\"resourceType\":{\"type\":\"string\",\"description\":\"Type \
+           source\",\"type\":\"object\",\"properties\":{\"resourceType\":{\"description\":\"Type \
            of source resource (e.g., 'document', 'image', \
-           'video')\"},\"language\":{\"type\":\"string\",\"description\":\"BCP \
+           'video')\",\"type\":\"string\"},\"language\":{\"description\":\"BCP \
            47 language tag of source \
-           content\"},\"entityTypes\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"description\":\"Entity \
+           content\",\"type\":\"string\"},\"entityTypes\":{\"description\":\"Entity \
            types associated with the focal \
-           anchor\"},\"entityTypeFrequencies\":{\"type\":\"object\",\"description\":\"Global \
+           anchor\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"entityTypeFrequencies\":{\"description\":\"Global \
            frequency counts for entity types (for IDF-like weighting). A \
            KB-wide statistic, not a neighborhood property \226\128\148 kept \
            here rather than on the \
-           graph.\",\"additionalProperties\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}}}},\"inferredRelationshipSummary\":{\"type\":\"string\",\"description\":\"LLM-generated \
+           graph.\",\"type\":\"object\",\"additionalProperties\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}}}},\"inferredRelationshipSummary\":{\"description\":\"LLM-generated \
            summary of the focal anchor's relationships in the knowledge \
-           graph\"}},\"required\":[\"focus\",\"graph\",\"metadata\"]},\"GraphAnnotationNode\":{\"type\":\"object\",\"description\":\"An \
+           graph\",\"type\":\"string\"}},\"required\":[\"focus\",\"graph\",\"metadata\"]},\"GraphAnnotationNode\":{\"description\":\"An \
            annotation's graph presence. The node IS the annotation, so the \
            full W3C object is required \226\128\148 selectors and body \
            included, which is what lets a client place context annotations \
            without a second fetch. Citations ride here too: an inbound \
            reference is its linking annotation, anchored by an `annotation-of` \
            edge to the resource it lives on and a `cites` edge to the focal \
-           resource.\",\"properties\":{\"id\":{\"$ref\":\"#/$defs/AnnotationId\",\"description\":\"The \
+           resource.\",\"type\":\"object\",\"properties\":{\"id\":{\"$ref\":\"#/$defs/AnnotationId\",\"description\":\"The \
            AnnotationId \226\128\148 the same value as \
-           annotation.id\"},\"type\":{\"type\":\"string\",\"enum\":[\"annotation\"]},\"label\":{\"type\":\"string\",\"description\":\"The \
+           annotation.id\"},\"type\":{\"type\":\"string\",\"enum\":[\"annotation\"]},\"label\":{\"description\":\"The \
            annotation's motivation, as a display \
-           label\"},\"entityTypes\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"description\":\"Entity \
+           label\",\"type\":\"string\"},\"entityTypes\":{\"description\":\"Entity \
            types carried by the \
-           annotation\"},\"annotation\":{\"$ref\":\"#/$defs/Annotation\"},\"metadata\":{\"type\":\"object\",\"additionalProperties\":{}}},\"required\":[\"id\",\"type\",\"label\",\"annotation\"]},\"GraphResourceNode\":{\"type\":\"object\",\"description\":\"A \
+           annotation\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"annotation\":{\"$ref\":\"#/$defs/Annotation\"},\"metadata\":{\"type\":\"object\",\"additionalProperties\":{}}},\"required\":[\"id\",\"type\",\"label\",\"annotation\"]},\"GraphResourceNode\":{\"description\":\"A \
            resource's presence in the gathered knowledge \
-           graph.\",\"properties\":{\"id\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"The \
+           graph.\",\"type\":\"object\",\"properties\":{\"id\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"The \
            resource's \
-           ResourceId\"},\"type\":{\"type\":\"string\",\"enum\":[\"resource\"]},\"label\":{\"type\":\"string\",\"description\":\"The \
+           ResourceId\"},\"type\":{\"type\":\"string\",\"enum\":[\"resource\"]},\"label\":{\"description\":\"The \
            resource's display name \226\128\148 its raw id when the resource's \
            view was missing at build \
-           time\"},\"entityTypes\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"description\":\"Entity \
+           time\",\"type\":\"string\"},\"entityTypes\":{\"description\":\"Entity \
            types on the \
-           resource\"},\"metadata\":{\"type\":\"object\",\"additionalProperties\":{}}},\"required\":[\"id\",\"type\",\"label\"]},\"KnowledgeGraph\":{\"type\":\"object\",\"description\":\"Knowledge \
+           resource\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"metadata\":{\"type\":\"object\",\"additionalProperties\":{}}},\"required\":[\"id\",\"type\",\"label\"]},\"KnowledgeGraph\":{\"description\":\"Knowledge \
            graph gathered for an LLM context \226\128\148 a shared backbone in \
            which resources AND annotations are typed nodes, connected by typed \
-           (optionally bidirectional) edges. Flattened views the \
-           matcher/generation read (connections, citedBy, siblings) are \
-           derived from these \
-           nodes/edges.\",\"properties\":{\"nodes\":{\"type\":\"array\",\"items\":{\"oneOf\":[{\"$ref\":\"#/$defs/GraphResourceNode\"},{\"$ref\":\"#/$defs/GraphAnnotationNode\"}],\"discriminator\":{\"propertyName\":\"type\",\"mapping\":{\"resource\":\"#/$defs/GraphResourceNode\",\"annotation\":\"#/$defs/GraphAnnotationNode\"}}}},\"edges\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"source\":{\"type\":\"string\"},\"target\":{\"type\":\"string\"},\"type\":{\"type\":\"string\",\"description\":\"Edge \
+           (optionally bidirectional) edges. The flat views the matcher and \
+           generation read, KnowledgeGraphViews, are derived from these nodes \
+           and \
+           edges.\",\"type\":\"object\",\"properties\":{\"nodes\":{\"type\":\"array\",\"items\":{\"oneOf\":[{\"$ref\":\"#/$defs/GraphResourceNode\"},{\"$ref\":\"#/$defs/GraphAnnotationNode\"}],\"discriminator\":{\"propertyName\":\"type\",\"mapping\":{\"resource\":\"#/$defs/GraphResourceNode\",\"annotation\":\"#/$defs/GraphAnnotationNode\"}}}},\"edges\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"source\":{\"type\":\"string\"},\"target\":{\"type\":\"string\"},\"type\":{\"description\":\"Edge \
            kind: `annotation-of` (an annotation \226\134\146 the resource it \
            lives on), `cites` (a citing linking annotation \226\134\146 the \
            focal resource), or `link` (a resource \226\134\146 a resource it \
            links \
-           to)\"},\"bidirectional\":{\"type\":\"boolean\",\"description\":\"Whether \
+           to)\",\"type\":\"string\"},\"bidirectional\":{\"description\":\"Whether \
            the connection goes both ways. Absent on a `link` edge found \
            through what cites a resource, which says nothing of the way \
-           back\"},\"metadata\":{\"type\":\"object\",\"additionalProperties\":{}}},\"required\":[\"source\",\"target\",\"type\"]}},\"truncated\":{\"type\":\"boolean\",\"description\":\"Whether \
+           back\",\"type\":\"boolean\"},\"metadata\":{\"type\":\"object\",\"additionalProperties\":{}}},\"required\":[\"source\",\"target\",\"type\"]}},\"truncated\":{\"description\":\"Whether \
            the graph stopped taking resources at its ceiling of 200 resource \
            nodes, so that a resource within the depth asked for is not in it. \
            Present, and true, only \
-           then\"}},\"required\":[\"nodes\",\"edges\"]},\"Motivation\":{\"type\":\"string\",\"enum\":[\"assessing\",\"commenting\",\"highlighting\",\"linking\",\"tagging\"],\"description\":\"Xynolog-supported \
+           then\",\"type\":\"boolean\"}},\"required\":[\"nodes\",\"edges\"]},\"Motivation\":{\"description\":\"Xynolog-supported \
            W3C Web Annotation motivations - \
-           https://www.w3.org/TR/annotation-vocab/#motivation\"},\"OneOrMoreAgents\":{\"oneOf\":[{\"$ref\":\"#/$defs/Agent\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Agent\"},\"minItems\":1}],\"description\":\"One \
+           https://www.w3.org/TR/annotation-vocab/#motivation\",\"type\":\"string\",\"enum\":[\"assessing\",\"commenting\",\"highlighting\",\"linking\",\"tagging\"]},\"OneOrMoreAgents\":{\"description\":\"One \
            Agent, or a non-empty list of them: the parties PROV-O and the Web \
            Annotation model let a resource or an annotation name in one place, \
            as one agent or \
-           several.\"},\"OneOrMoreStrings\":{\"oneOf\":[{\"type\":\"string\"},{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"minItems\":1}],\"description\":\"One \
+           several.\",\"oneOf\":[{\"$ref\":\"#/$defs/Agent\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Agent\"},\"minItems\":1}]},\"OneOrMoreStrings\":{\"description\":\"One \
            string, or a non-empty list of them: a JSON-LD term that may take \
            one value or \
-           several.\"},\"OneOrMoreUris\":{\"oneOf\":[{\"type\":\"string\",\"format\":\"uri\"},{\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"},\"minItems\":1}],\"description\":\"One \
+           several.\",\"oneOf\":[{\"type\":\"string\"},{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"minItems\":1}]},\"OneOrMoreUris\":{\"description\":\"One \
            URI, or a non-empty list of them: a JSON-LD term that may name one \
            resource or \
-           several.\"},\"Representation\":{\"type\":\"object\",\"description\":\"A \
+           several.\",\"oneOf\":[{\"type\":\"string\",\"format\":\"uri\"},{\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"},\"minItems\":1}]},\"Representation\":{\"description\":\"A \
            specific, byte-addressable rendition of a resource \
-           (file/asset/variant).\",\"required\":[\"mediaType\"],\"additionalProperties\":true,\"properties\":{\"@id\":{\"type\":\"string\",\"format\":\"uri\",\"description\":\"Stable \
+           (file/asset/variant).\",\"type\":\"object\",\"properties\":{\"@id\":{\"description\":\"Stable \
            ID for this \
-           representation.\"},\"@type\":{\"description\":\"Type(s), e.g., \
-           schema:MediaObject.\",\"$ref\":\"#/$defs/OneOrMoreStrings\"},\"mediaType\":{\"type\":\"string\",\"description\":\"MIME/media \
+           representation.\",\"type\":\"string\",\"format\":\"uri\"},\"@type\":{\"$ref\":\"#/$defs/OneOrMoreStrings\",\"description\":\"Type(s), \
+           e.g., \
+           schema:MediaObject.\"},\"mediaType\":{\"description\":\"MIME/media \
            type (e.g., text/markdown, \
-           image/png).\"},\"storageUri\":{\"type\":\"string\",\"description\":\"Working-tree \
+           image/png).\",\"type\":\"string\"},\"storageUri\":{\"description\":\"Working-tree \
            URI identifying where this rendition's bytes live. Only file:// is \
            supported (e.g. file://docs/overview.md). The single home of the \
            storage location: maintained across moves (yield:moved relocates \
            it), absent when the resource has no stored \
-           bytes.\"},\"filename\":{\"type\":\"string\"},\"byteSize\":{\"description\":\"Size \
+           bytes.\",\"type\":\"string\"},\"filename\":{\"type\":\"string\"},\"byteSize\":{\"description\":\"Size \
            of the payload in \
            bytes.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"checksum\":{\"description\":\"The \
            SHA-256 of the bytes, as 64 lower-case hexadecimal digits with \
            nothing before them. Whatever compares the checksums of two \
            representations compares this \
-           text.\",\"type\":\"string\"},\"encoding\":{\"type\":\"string\",\"description\":\"Compression/transfer \
+           text.\",\"type\":\"string\"},\"encoding\":{\"description\":\"Compression/transfer \
            encoding if \
-           applicable.\"},\"language\":{\"type\":\"string\",\"description\":\"IETF \
+           applicable.\",\"type\":\"string\"},\"language\":{\"description\":\"IETF \
            BCP 47 language tag (e.g., en, \
-           es-ES).\"},\"width\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991,\"description\":\"Pixels \
-           (images/video).\"},\"height\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991,\"description\":\"Pixels \
-           (images/video).\"},\"duration\":{\"type\":\"number\",\"minimum\":0,\"description\":\"Seconds \
-           (audio/video).\"},\"created\":{\"type\":\"string\",\"format\":\"date-time\"},\"modified\":{\"type\":\"string\",\"format\":\"date-time\"},\"conformsTo\":{\"description\":\"Profile/shape \
+           es-ES).\",\"type\":\"string\"},\"width\":{\"description\":\"Pixels \
+           (images/video).\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"height\":{\"description\":\"Pixels \
+           (images/video).\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"duration\":{\"description\":\"Seconds \
+           (audio/video).\",\"type\":\"number\",\"minimum\":0},\"created\":{\"type\":\"string\",\"format\":\"date-time\"},\"modified\":{\"type\":\"string\",\"format\":\"date-time\"},\"conformsTo\":{\"$ref\":\"#/$defs/OneOrMoreUris\",\"description\":\"Profile/shape \
            the bytes conform to (e.g., a JSON profile or SVG \
-           profile).\",\"$ref\":\"#/$defs/OneOrMoreUris\"},\"tags\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"rel\":{\"description\":\"Semantics \
+           profile).\"},\"tags\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"rel\":{\"description\":\"Semantics \
            of this rendition relative to the resource (e.g., original, \
            thumbnail, preview, \
-           derived).\",\"type\":\"string\",\"enum\":[\"original\",\"thumbnail\",\"preview\",\"optimized\",\"derived\",\"other\"]}}},\"ResourceDescriptor\":{\"type\":\"object\",\"description\":\"Metadata \
+           derived).\",\"type\":\"string\",\"enum\":[\"original\",\"thumbnail\",\"preview\",\"optimized\",\"derived\",\"other\"]}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"ResourceDescriptor\":{\"description\":\"Metadata \
            about a resource (1:1 with its URI). JSON-LD subject is @id. Link \
            to concrete bytes via \
-           representations.\",\"required\":[\"@context\",\"@id\",\"name\",\"representations\"],\"additionalProperties\":true,\"properties\":{\"@context\":{\"description\":\"JSON-LD \
+           representations.\",\"type\":\"object\",\"properties\":{\"@context\":{\"description\":\"JSON-LD \
            context; URI, object, or array of \
            these.\",\"oneOf\":[{\"type\":\"string\",\"format\":\"uri\"},{\"type\":\"object\",\"additionalProperties\":true},{\"type\":\"array\",\"items\":{\"oneOf\":[{\"type\":\"string\",\"format\":\"uri\"},{\"type\":\"object\",\"additionalProperties\":true}]}}]},\"@id\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"The \
            id of the resource being \
@@ -1515,10 +1523,10 @@ let tools : tool list =
            URN).\",\"oneOf\":[{\"type\":\"string\"},{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"minItems\":1},{\"type\":\"object\",\"properties\":{\"@id\":{\"type\":\"string\",\"format\":\"uri\"},\"value\":{\"type\":\"string\"},\"scheme\":{\"type\":\"string\"}},\"additionalProperties\":true}]},\"about\":{\"$ref\":\"#/$defs/OneOrMoreStrings\",\"description\":\"Topics \
            (IRIs or \
            strings).\"},\"sameAs\":{\"description\":\"Equivalent/authoritative \
-           references.\",\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"}},\"isPartOf\":{\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"}},\"hasPart\":{\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"}},\"license\":{\"type\":\"string\",\"format\":\"uri\"},\"version\":{\"type\":\"string\"},\"dateCreated\":{\"type\":\"string\",\"format\":\"date-time\"},\"dateModified\":{\"type\":\"string\",\"format\":\"date-time\"},\"wasDerivedFrom\":{\"oneOf\":[{\"$ref\":\"#/$defs/ResourceId\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/ResourceId\"}}],\"description\":\"W3C \
+           references.\",\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"}},\"isPartOf\":{\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"}},\"hasPart\":{\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"}},\"license\":{\"type\":\"string\",\"format\":\"uri\"},\"version\":{\"type\":\"string\"},\"dateCreated\":{\"type\":\"string\",\"format\":\"date-time\"},\"dateModified\":{\"type\":\"string\",\"format\":\"date-time\"},\"wasDerivedFrom\":{\"description\":\"W3C \
            PROV: the resource, or resources, this one was derived from, each \
            by its \
-           id\"},\"wasAttributedTo\":{\"$ref\":\"#/$defs/OneOrMoreAgents\",\"description\":\"W3C \
+           id\",\"oneOf\":[{\"$ref\":\"#/$defs/ResourceId\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/ResourceId\"}}]},\"wasAttributedTo\":{\"$ref\":\"#/$defs/OneOrMoreAgents\",\"description\":\"W3C \
            PROV \226\128\148 every party responsible for this resource, \
            derived by the knowledge base at creation from verified identities: \
            `[requester, generator]` for a resource a job produced, collapsed \
@@ -1534,19 +1542,19 @@ let tools : tool list =
            summarizing media types across \
            representations.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"representations\":{\"description\":\"Managed \
            or referenced byte-level renditions of this \
-           resource.\",\"oneOf\":[{\"$ref\":\"#/$defs/Representation\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Representation\"}}]},\"archived\":{\"type\":\"boolean\",\"description\":\"Application-specific: \
+           resource.\",\"oneOf\":[{\"$ref\":\"#/$defs/Representation\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Representation\"}}]},\"archived\":{\"description\":\"Application-specific: \
            Whether this resource is \
-           archived\"},\"entityTypes\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"description\":\"Application-specific: \
+           archived\",\"type\":\"boolean\"},\"entityTypes\":{\"description\":\"Application-specific: \
            Entity types for this \
-           resource\"},\"isDraft\":{\"type\":\"boolean\",\"description\":\"Application-specific: \
+           resource\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"isDraft\":{\"description\":\"Application-specific: \
            Whether this resource is a \
-           draft\"},\"sourceAnnotationId\":{\"$ref\":\"#/$defs/AnnotationId\",\"description\":\"Application-specific: \
+           draft\",\"type\":\"boolean\"},\"sourceAnnotationId\":{\"$ref\":\"#/$defs/AnnotationId\",\"description\":\"Application-specific: \
            ID of annotation that triggered \
            generation\"},\"sourceResourceId\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"Application-specific: \
            ID of source resource for \
-           clones/derivatives\"},\"originatedFrom\":{\"type\":\"string\",\"format\":\"uri\",\"description\":\"Original \
+           clones/derivatives\"},\"originatedFrom\":{\"description\":\"Original \
            URI from a source knowledge base when this resource was \
-           imported\"}}},\"ResourceId\":{\"type\":\"string\",\"description\":\"A \
+           imported\",\"type\":\"string\",\"format\":\"uri\"}},\"required\":[\"@context\",\"@id\",\"name\",\"representations\"],\"additionalProperties\":true},\"ResourceId\":{\"description\":\"A \
            resource's id: a name, never the resource's URI or a path. 1 to 128 \
            of the letters `A`\226\128\147`Z` and `a`\226\128\147`z`, the \
            digits, `_` and `-`. It is one segment of a URL and one name in a \
@@ -1554,53 +1562,50 @@ let tools : tool list =
            refuses a payload that carries anything else. How one is made is no \
            part of the rule. `__system__` is the one that names no resource: \
            the scope events about the knowledge base itself are logged \
-           under.\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"Selector\":{\"oneOf\":[{\"$ref\":\"#/$defs/TextPositionSelector\"},{\"$ref\":\"#/$defs/TextQuoteSelector\"},{\"$ref\":\"#/$defs/SvgSelector\"},{\"$ref\":\"#/$defs/FragmentSelector\"}],\"discriminator\":{\"propertyName\":\"type\",\"mapping\":{\"TextPositionSelector\":\"#/$defs/TextPositionSelector\",\"TextQuoteSelector\":\"#/$defs/TextQuoteSelector\",\"SvgSelector\":\"#/$defs/SvgSelector\",\"FragmentSelector\":\"#/$defs/FragmentSelector\"}},\"description\":\"One \
+           under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"Selector\":{\"description\":\"One \
            W3C selector: a way of finding a segment of a resource. Tell them \
            apart by `type`, which is required on each and \
-           single-valued.\"},\"SemanticMatch\":{\"type\":\"object\",\"properties\":{\"text\":{\"type\":\"string\",\"description\":\"The \
+           single-valued.\",\"oneOf\":[{\"$ref\":\"#/$defs/TextPositionSelector\"},{\"$ref\":\"#/$defs/TextQuoteSelector\"},{\"$ref\":\"#/$defs/SvgSelector\"},{\"$ref\":\"#/$defs/FragmentSelector\"}],\"discriminator\":{\"propertyName\":\"type\",\"mapping\":{\"TextPositionSelector\":\"#/$defs/TextPositionSelector\",\"TextQuoteSelector\":\"#/$defs/TextQuoteSelector\",\"SvgSelector\":\"#/$defs/SvgSelector\",\"FragmentSelector\":\"#/$defs/FragmentSelector\"}}},\"SemanticMatch\":{\"type\":\"object\",\"properties\":{\"text\":{\"description\":\"The \
            chunk text that \
-           matched\"},\"resourceId\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"Source \
-           resource \
-           ID\"},\"resourceName\":{\"type\":\"string\",\"description\":\"The \
-           source resource's display name, resolved from its view at gather \
-           time. Required: a match card must name its source, and corpus \
-           matches routinely come from outside the graph neighborhood, so \
-           there is no node to borrow a name from. A match whose source no \
-           longer resolves to a view is dropped by the producer rather than \
-           served \
-           nameless.\"},\"annotationId\":{\"$ref\":\"#/$defs/AnnotationId\",\"description\":\"Source \
+           matched\",\"type\":\"string\"},\"resourceId\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"Source \
+           resource ID\"},\"resourceName\":{\"description\":\"The source \
+           resource's display name, resolved from its view at gather time. \
+           Required: a match card must name its source, and corpus matches \
+           routinely come from outside the graph neighborhood, so there is no \
+           node to borrow a name from. A match whose source no longer resolves \
+           to a view is dropped by the producer rather than served \
+           nameless.\",\"type\":\"string\"},\"annotationId\":{\"$ref\":\"#/$defs/AnnotationId\",\"description\":\"Source \
            annotation ID, if the match is from an \
-           annotation\"},\"score\":{\"type\":\"number\",\"description\":\"Cosine \
-           similarity score \
-           (0-1)\"},\"entityTypes\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"description\":\"Entity \
+           annotation\"},\"score\":{\"description\":\"Cosine similarity score \
+           (0-1)\",\"type\":\"number\"},\"entityTypes\":{\"description\":\"Entity \
            types on the matched \
-           passage\"},\"machineRead\":{\"type\":\"boolean\",\"description\":\"True \
+           passage\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"machineRead\":{\"description\":\"True \
            when this passage's text was recognized from pixels (OCR of a \
            scanned page) rather than read from the document. Absent means read \
            directly \226\128\148 the common case \226\128\148 so the flag is \
            only present where it changes how the text should be trusted. It \
            travels with the passage because a consumer receives the chunk with \
            no document attached and cannot recompute how the text was \
-           obtained.\"}},\"required\":[\"text\",\"resourceId\",\"resourceName\",\"score\"]},\"SpecificResource\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"SpecificResource\"]},\"source\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"The \
+           obtained.\",\"type\":\"boolean\"}},\"required\":[\"text\",\"resourceId\",\"resourceName\",\"score\"]},\"SpecificResource\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"SpecificResource\"]},\"source\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"The \
            id of the resource this body leads \
            to\"},\"purpose\":{\"$ref\":\"#/$defs/BodyPurpose\",\"description\":\"Why \
            this body is \
-           included\"}},\"required\":[\"type\",\"source\"]},\"SvgSelector\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"SvgSelector\"]},\"value\":{\"type\":\"string\",\"description\":\"SVG \
+           included\"}},\"required\":[\"type\",\"source\"]},\"SvgSelector\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"SvgSelector\"]},\"value\":{\"description\":\"SVG \
            markup defining the region (must include xmlns \
-           attribute)\"}},\"required\":[\"type\",\"value\"]},\"TextPositionSelector\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"TextPositionSelector\"]},\"start\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991,\"description\":\"Offset \
+           attribute)\",\"type\":\"string\"}},\"required\":[\"type\",\"value\"]},\"TextPositionSelector\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"TextPositionSelector\"]},\"start\":{\"description\":\"Offset \
            into the resource's decoded text, exactly as decoded, in Unicode \
            code points from its start: where the selected text \
-           starts.\"},\"end\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991,\"description\":\"Offset \
+           starts.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"end\":{\"description\":\"Offset \
            into the resource's decoded text, exactly as decoded, in Unicode \
            code points from its start: just past where the selected text \
-           ends.\"}},\"required\":[\"type\",\"start\",\"end\"]},\"TextQuoteSelector\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"TextQuoteSelector\"]},\"exact\":{\"type\":\"string\"},\"prefix\":{\"type\":\"string\"},\"suffix\":{\"type\":\"string\"}},\"required\":[\"type\",\"exact\"]},\"TextualBody\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"TextualBody\"]},\"value\":{\"type\":\"string\",\"description\":\"The \
+           ends.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}},\"required\":[\"type\",\"start\",\"end\"]},\"TextQuoteSelector\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"TextQuoteSelector\"]},\"exact\":{\"type\":\"string\"},\"prefix\":{\"type\":\"string\"},\"suffix\":{\"type\":\"string\"}},\"required\":[\"type\",\"exact\"]},\"TextualBody\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"TextualBody\"]},\"value\":{\"description\":\"The \
            text content (e.g., entity type \
-           name)\"},\"purpose\":{\"$ref\":\"#/$defs/BodyPurpose\",\"description\":\"Why \
-           this body is \
-           included\"},\"format\":{\"type\":\"string\",\"description\":\"MIME \
-           type (defaults to \
-           text/plain)\"},\"language\":{\"type\":\"string\",\"description\":\"BCP \
-           47 language tag\"}},\"required\":[\"type\",\"value\"]}}}";
+           name)\",\"type\":\"string\"},\"purpose\":{\"$ref\":\"#/$defs/BodyPurpose\",\"description\":\"Why \
+           this body is included\"},\"format\":{\"description\":\"MIME type \
+           (defaults to \
+           text/plain)\",\"type\":\"string\"},\"language\":{\"description\":\"BCP \
+           47 language \
+           tag\",\"type\":\"string\"}},\"required\":[\"type\",\"value\"]}}}";
     };
     {
       name = "browse_related";
@@ -1612,11 +1617,11 @@ let tools : tool list =
       read_only = true;
       destructive = false;
       input =
-        "{\"type\":\"object\",\"properties\":{\"kb\":{\"type\":\"string\",\"description\":\"The \
+        "{\"type\":\"object\",\"properties\":{\"kb\":{\"description\":\"The \
          knowledge base the call is for, by the key knowledge_bases gives it: \
          `local:<did-key>`, or `codespace:<owner>/<name>`. It may be left out \
          when exactly one knowledge base is signed \
-         in.\"},\"resourceId\":{\"$ref\":\"#/$defs/ResourceId\"}},\"required\":[\"resourceId\"],\"additionalProperties\":false,\"$defs\":{\"ResourceId\":{\"type\":\"string\",\"description\":\"A \
+         in.\",\"type\":\"string\"},\"resourceId\":{\"$ref\":\"#/$defs/ResourceId\"}},\"required\":[\"resourceId\"],\"additionalProperties\":false,\"$defs\":{\"ResourceId\":{\"description\":\"A \
          resource's id: a name, never the resource's URI or a path. 1 to 128 \
          of the letters `A`\226\128\147`Z` and `a`\226\128\147`z`, the digits, \
          `_` and `-`. It is one segment of a URL and one name in a file \
@@ -1624,7 +1629,7 @@ let tools : tool list =
          a payload that carries anything else. How one is made is no part of \
          the rule. `__system__` is the one that names no resource: the scope \
          events about the knowledge base itself are logged \
-         under.\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"}}}";
+         under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"}}}";
       output =
         Some
           "{\"type\":\"object\",\"properties\":{\"graph\":{\"$ref\":\"#/$defs/GetResourceResponse\"},\"referencedBy\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/GetReferencedByResponseReferencedByItem\"}}},\"required\":[\"graph\",\"referencedBy\"],\"additionalProperties\":false,\"$defs\":{\"Agent\":{\"description\":\"Web \
@@ -1634,11 +1639,11 @@ let tools : tool list =
            first-class participants, not a sub-class of \
            Person.\",\"oneOf\":[{\"$ref\":\"#/$defs/AgentPerson\"},{\"$ref\":\"#/$defs/AgentOrganization\"},{\"$ref\":\"#/$defs/AgentSoftware\"}],\"discriminator\":{\"propertyName\":\"@type\",\"mapping\":{\"Person\":\"#/$defs/AgentPerson\",\"Organization\":\"#/$defs/AgentOrganization\",\"Software\":\"#/$defs/AgentSoftware\"}}},\"AgentOrganization\":{\"description\":\"An \
            organization \226\128\148 the Organization branch of \
-           Agent.\",\"type\":\"object\",\"additionalProperties\":true,\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Organization\"]},\"@id\":{\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"type\":\"string\"},\"homepage\":{\"type\":\"string\"}},\"required\":[\"@type\",\"name\"]},\"AgentPerson\":{\"description\":\"A \
+           Agent.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Organization\"]},\"@id\":{\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"type\":\"string\"},\"homepage\":{\"type\":\"string\"}},\"required\":[\"@type\",\"name\"],\"additionalProperties\":true},\"AgentPerson\":{\"description\":\"A \
            human participant \226\128\148 the Person branch of \
-           Agent.\",\"type\":\"object\",\"additionalProperties\":true,\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Person\"]},\"@id\":{\"type\":\"string\",\"format\":\"uri\",\"description\":\"DID-shaped \
+           Agent.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Person\"]},\"@id\":{\"description\":\"DID-shaped \
            identifier (e.g. \
-           did:web:host:users:email%40host)\"},\"name\":{\"type\":\"string\",\"description\":\"Display \
+           did:web:host:users:email%40host)\",\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"description\":\"Display \
            name. ABSENT until resolved: a Person is identified by `@id` and \
            nothing else, and what they are called is recorded once per change \
            on the knowledge base's own log and filled in when a record is \
@@ -1646,7 +1651,7 @@ let tools : tool list =
            lets a correction reach every artifact its subject ever wrote. \
            Absent also means genuinely unknown \226\128\148 a DID this \
            knowledge base has no profile \
-           for.\"},\"nickname\":{\"type\":\"string\"},\"email\":{\"type\":\"string\"},\"email_sha1\":{\"type\":\"string\"},\"homepage\":{\"type\":\"string\"}},\"required\":[\"@type\"]},\"AgentSoftware\":{\"description\":\"A \
+           for.\",\"type\":\"string\"},\"nickname\":{\"type\":\"string\"},\"email\":{\"type\":\"string\"},\"email_sha1\":{\"type\":\"string\"},\"homepage\":{\"type\":\"string\"}},\"required\":[\"@type\"],\"additionalProperties\":true},\"AgentSoftware\":{\"description\":\"A \
            software peer, the Software branch of Agent: an agent, which is an \
            account as a person is. Its `provider` and `model` are what it says \
            of itself, attributed to it and not checked; the knowledge base \
@@ -1655,28 +1660,28 @@ let tools : tool list =
            fill it in, as they do a person's. A generator the knowledge base \
            supplies, for an agent that supplied none, carries `@type` and \
            `@id` \
-           alone.\",\"type\":\"object\",\"additionalProperties\":true,\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Software\"]},\"@id\":{\"type\":\"string\",\"format\":\"uri\",\"description\":\"The \
+           alone.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Software\"]},\"@id\":{\"description\":\"The \
            agent's DID: did:web:<domain>:agents:<subject>, its account at the \
            knowledge base's \
-           issuer\"},\"name\":{\"type\":\"string\",\"description\":\"What the \
-           agent last said it is called. ABSENT until resolved: filled in from \
-           its profile when a record is read, as a Person's name is. Absent \
-           also where it has said nothing. Not \
-           parsed.\"},\"provider\":{\"type\":\"string\",\"description\":\"Inference \
+           issuer\",\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"description\":\"What \
+           the agent last said it is called. ABSENT until resolved: filled in \
+           from its profile when a record is read, as a Person's name is. \
+           Absent also where it has said nothing. Not \
+           parsed.\",\"type\":\"string\"},\"provider\":{\"description\":\"Inference \
            provider (e.g. ollama, \
-           anthropic)\"},\"model\":{\"type\":\"string\",\"description\":\"Model \
+           anthropic)\",\"type\":\"string\"},\"model\":{\"description\":\"Model \
            identifier (e.g. gemma2:27b, \
-           claude-3-5-sonnet)\"},\"parameters\":{\"type\":\"object\",\"additionalProperties\":true,\"description\":\"Inference \
+           claude-3-5-sonnet)\",\"type\":\"string\"},\"parameters\":{\"description\":\"Inference \
            parameters (temperature, maxTokens, systemPrompt, etc.). Runtime \
            metadata, not part of \
-           identity.\"}},\"required\":[\"@type\"]},\"Annotation\":{\"type\":\"object\",\"properties\":{\"@context\":{\"type\":\"string\",\"enum\":[\"http://www.w3.org/ns/anno.jsonld\"],\"default\":\"http://www.w3.org/ns/anno.jsonld\",\"description\":\"W3C \
+           identity.\",\"type\":\"object\",\"additionalProperties\":true}},\"required\":[\"@type\"],\"additionalProperties\":true},\"Annotation\":{\"type\":\"object\",\"properties\":{\"@context\":{\"description\":\"W3C \
            Web Annotation JSON-LD \
-           context\"},\"type\":{\"type\":\"string\",\"enum\":[\"Annotation\"],\"default\":\"Annotation\",\"description\":\"W3C \
+           context\",\"type\":\"string\",\"enum\":[\"http://www.w3.org/ns/anno.jsonld\"],\"default\":\"http://www.w3.org/ns/anno.jsonld\"},\"type\":{\"description\":\"W3C \
            Annotation \
-           type\"},\"id\":{\"$ref\":\"#/$defs/AnnotationId\"},\"motivation\":{\"$ref\":\"#/$defs/Motivation\"},\"target\":{\"oneOf\":[{\"$ref\":\"#/$defs/ResourceId\"},{\"$ref\":\"#/$defs/AnnotationTarget\"}],\"description\":\"W3C \
+           type\",\"type\":\"string\",\"enum\":[\"Annotation\"],\"default\":\"Annotation\"},\"id\":{\"$ref\":\"#/$defs/AnnotationId\"},\"motivation\":{\"$ref\":\"#/$defs/Motivation\"},\"target\":{\"description\":\"W3C \
            Web Annotation target: the id of the resource annotated, when the \
            whole of it is, or an object with source and optional selector \
-           (fragment)\"},\"body\":{\"$ref\":\"#/$defs/AnnotationBodies\",\"description\":\"W3C \
+           (fragment)\",\"oneOf\":[{\"$ref\":\"#/$defs/ResourceId\"},{\"$ref\":\"#/$defs/AnnotationTarget\"}]},\"body\":{\"$ref\":\"#/$defs/AnnotationBodies\",\"description\":\"W3C \
            Web Annotation body. Optional per the W3C spec \226\128\148 \
            annotations whose motivation alone is meaningful (highlighting) \
            legitimately omit it. Present values are either a single body or a \
@@ -1688,12 +1693,11 @@ let tools : tool list =
            the write, or, when the write cites a job, the verified emitter of \
            the job:create that produced it. A Person for human-requested work; \
            a Software peer for autonomous-agent \
-           work.\"},\"created\":{\"type\":\"string\",\"format\":\"date-time\",\"description\":\"When \
-           the annotation was MADE \226\128\148 the authoring moment, carried \
-           from the event that created it. Not when a projection happened to \
-           write it: a store that rebuilds from the log must preserve this \
-           value, never restamp \
-           it.\"},\"modified\":{\"type\":\"string\",\"format\":\"date-time\"},\"generator\":{\"$ref\":\"#/$defs/OneOrMoreAgents\",\"description\":\"Web \
+           work.\"},\"created\":{\"description\":\"When the annotation was \
+           MADE \226\128\148 the authoring moment, carried from the event that \
+           created it. Not when a projection happened to write it: a store \
+           that rebuilds from the log must preserve this value, never restamp \
+           it.\",\"type\":\"string\",\"format\":\"date-time\"},\"modified\":{\"type\":\"string\",\"format\":\"date-time\"},\"generator\":{\"$ref\":\"#/$defs/OneOrMoreAgents\",\"description\":\"Web \
            Annotation generator \226\128\148 the Software peer that produced \
            the annotation, when software did. Absent for a person's own \
            annotation. An emitter may supply it to carry the model's \
@@ -1708,104 +1712,106 @@ let tools : tool list =
            agent requested the work and software produced it; collapsed to the \
            one agent when requester and producer are the same. Never accepted \
            from an \
-           emitter.\"}},\"required\":[\"@context\",\"type\",\"id\",\"motivation\",\"target\",\"created\"]},\"AnnotationBodies\":{\"oneOf\":[{\"$ref\":\"#/$defs/AnnotationBody\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/AnnotationBody\"},\"minItems\":1,\"description\":\"Non-empty \
+           emitter.\"}},\"required\":[\"@context\",\"type\",\"id\",\"motivation\",\"target\",\"created\"]},\"AnnotationBodies\":{\"description\":\"What \
+           an annotation's `body` holds: one body, or a non-empty list of \
+           them. There is no empty list: an annotation with nothing to say has \
+           no \
+           `body`.\",\"oneOf\":[{\"$ref\":\"#/$defs/AnnotationBody\"},{\"description\":\"Non-empty \
            array of mixed TextualBody (tagging) and SpecificResource (linking) \
-           bodies\"}],\"description\":\"What an annotation's `body` holds: one \
-           body, or a non-empty list of them. There is no empty list: an \
-           annotation with nothing to say has no \
-           `body`.\"},\"AnnotationBody\":{\"oneOf\":[{\"$ref\":\"#/$defs/TextualBody\"},{\"$ref\":\"#/$defs/SpecificResource\"}],\"discriminator\":{\"propertyName\":\"type\",\"mapping\":{\"TextualBody\":\"#/$defs/TextualBody\",\"SpecificResource\":\"#/$defs/SpecificResource\"}},\"description\":\"An \
+           bodies\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/AnnotationBody\"},\"minItems\":1}]},\"AnnotationBody\":{\"description\":\"An \
            annotation's body: a TextualBody carries text the annotation states \
            (entity tags, descriptions, comments), a SpecificResource points at \
            what it links to. Tell them apart by `type`, which is required on \
            both and single-valued \226\128\148 a consumer never has to probe \
            for which fields happen to be \
-           present.\"},\"AnnotationId\":{\"type\":\"string\",\"description\":\"An \
+           present.\",\"oneOf\":[{\"$ref\":\"#/$defs/TextualBody\"},{\"$ref\":\"#/$defs/SpecificResource\"}],\"discriminator\":{\"propertyName\":\"type\",\"mapping\":{\"TextualBody\":\"#/$defs/TextualBody\",\"SpecificResource\":\"#/$defs/SpecificResource\"}}},\"AnnotationId\":{\"description\":\"An \
            annotation's id: a name, never the annotation's URI. 1 to 128 of \
            the letters `A`\226\128\147`Z` and `a`\226\128\147`z`, the digits, \
            `_` and `-`. It is one segment of a URL and one name in a file \
            system, and it is held to that wherever it enters: a gateway \
            refuses a payload that carries anything else. How one is made is no \
            part of the \
-           rule.\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"AnnotationSelector\":{\"oneOf\":[{\"$ref\":\"#/$defs/Selector\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Selector\"},\"description\":\"Several \
+           rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"AnnotationSelector\":{\"description\":\"What \
+           a target's `selector` holds: one W3C selector, or several of the \
+           same \
+           segment.\",\"oneOf\":[{\"$ref\":\"#/$defs/Selector\"},{\"description\":\"Several \
            selectors of the same segment, each a different way of finding \
-           it\"}],\"description\":\"What a target's `selector` holds: one W3C \
-           selector, or several of the same \
-           segment.\"},\"AnnotationTarget\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"SpecificResource\"],\"description\":\"Stated \
+           it\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Selector\"}}]},\"AnnotationTarget\":{\"description\":\"W3C \
+           Web Annotation target object - source is required, selector is \
+           optional\",\"type\":\"object\",\"properties\":{\"type\":{\"description\":\"Stated \
            by the annotation of a span: the target is a part of its source, \
            which the selector picks out. An annotation of a resource as a \
            whole states \
-           none.\"},\"source\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"The \
+           none.\",\"type\":\"string\",\"enum\":[\"SpecificResource\"]},\"source\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"The \
            id of the resource being \
            annotated\"},\"selector\":{\"$ref\":\"#/$defs/AnnotationSelector\",\"description\":\"Optional \
            selector to identify a specific segment of the source \
-           resource\"}},\"required\":[\"source\"],\"description\":\"W3C Web \
-           Annotation target object - source is required, selector is \
-           optional\"},\"BodyPurpose\":{\"type\":\"string\",\"enum\":[\"assessing\",\"bookmarking\",\"classifying\",\"commenting\",\"describing\",\"editing\",\"highlighting\",\"identifying\",\"linking\",\"moderating\",\"questioning\",\"replying\",\"tagging\"],\"description\":\"W3C \
+           resource\"}},\"required\":[\"source\"]},\"BodyPurpose\":{\"description\":\"W3C \
            Web Annotation body purpose vocabulary - \
-           https://www.w3.org/TR/annotation-vocab/#motivation\"},\"FragmentSelector\":{\"type\":\"object\",\"description\":\"W3C \
+           https://www.w3.org/TR/annotation-vocab/#motivation\",\"type\":\"string\",\"enum\":[\"assessing\",\"bookmarking\",\"classifying\",\"commenting\",\"describing\",\"editing\",\"highlighting\",\"identifying\",\"linking\",\"moderating\",\"questioning\",\"replying\",\"tagging\"]},\"FragmentSelector\":{\"description\":\"W3C \
            Web Annotation FragmentSelector for media fragment identifiers (RFC \
            3778 for \
-           PDFs)\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"FragmentSelector\"]},\"value\":{\"type\":\"string\",\"description\":\"Media \
+           PDFs)\",\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"FragmentSelector\"]},\"value\":{\"description\":\"Media \
            fragment identifier (e.g., 'page=1&viewrect=100,200,50,30' for \
-           PDF)\",\"examples\":[\"page=1&viewrect=100,200,50,30\"]},\"conformsTo\":{\"type\":\"string\",\"description\":\"URI \
+           PDF)\",\"type\":\"string\",\"examples\":[\"page=1&viewrect=100,200,50,30\"]},\"conformsTo\":{\"description\":\"URI \
            identifying the fragment syntax \
-           specification\",\"examples\":[\"http://tools.ietf.org/rfc/rfc3778\"]}},\"required\":[\"type\",\"value\"]},\"GetReferencedByResponseReferencedByItem\":{\"type\":\"object\",\"properties\":{\"id\":{\"$ref\":\"#/$defs/AnnotationId\",\"description\":\"Reference \
-           annotation \
-           ID\"},\"resourceName\":{\"type\":\"string\",\"minLength\":1,\"description\":\"Name \
-           of the resource containing the reference. Absent where no \
-           description of that resource is held, and where its name is \
-           empty.\"},\"target\":{\"type\":\"object\",\"properties\":{\"source\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"ID \
+           specification\",\"type\":\"string\",\"examples\":[\"http://tools.ietf.org/rfc/rfc3778\"]}},\"required\":[\"type\",\"value\"]},\"GetReferencedByResponseReferencedByItem\":{\"type\":\"object\",\"properties\":{\"id\":{\"$ref\":\"#/$defs/AnnotationId\",\"description\":\"Reference \
+           annotation ID\"},\"resourceName\":{\"description\":\"Name of the \
+           resource containing the reference. Absent where no description of \
+           that resource is held, and where its name is \
+           empty.\",\"type\":\"string\",\"minLength\":1},\"target\":{\"type\":\"object\",\"properties\":{\"source\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"ID \
            of resource containing the \
-           reference\"},\"selector\":{\"type\":\"object\",\"properties\":{\"exact\":{\"type\":\"string\",\"description\":\"The \
+           reference\"},\"selector\":{\"type\":\"object\",\"properties\":{\"exact\":{\"description\":\"The \
            selected text that references this \
-           resource\"}},\"required\":[\"exact\"]}},\"required\":[\"source\",\"selector\"]}},\"required\":[\"id\",\"target\"]},\"GetResourceResponse\":{\"type\":\"object\",\"properties\":{\"resource\":{\"$ref\":\"#/$defs/ResourceDescriptor\"},\"annotations\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Annotation\"},\"description\":\"All \
+           resource\",\"type\":\"string\"}},\"required\":[\"exact\"]}},\"required\":[\"source\",\"selector\"]}},\"required\":[\"id\",\"target\"]},\"GetResourceResponse\":{\"type\":\"object\",\"properties\":{\"resource\":{\"$ref\":\"#/$defs/ResourceDescriptor\"},\"annotations\":{\"description\":\"All \
            annotations for the resource (highlights, references, assessments, \
-           etc.)\"}},\"required\":[\"resource\",\"annotations\"]},\"Motivation\":{\"type\":\"string\",\"enum\":[\"assessing\",\"commenting\",\"highlighting\",\"linking\",\"tagging\"],\"description\":\"Xynolog-supported \
+           etc.)\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Annotation\"}}},\"required\":[\"resource\",\"annotations\"]},\"Motivation\":{\"description\":\"Xynolog-supported \
            W3C Web Annotation motivations - \
-           https://www.w3.org/TR/annotation-vocab/#motivation\"},\"OneOrMoreAgents\":{\"oneOf\":[{\"$ref\":\"#/$defs/Agent\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Agent\"},\"minItems\":1}],\"description\":\"One \
+           https://www.w3.org/TR/annotation-vocab/#motivation\",\"type\":\"string\",\"enum\":[\"assessing\",\"commenting\",\"highlighting\",\"linking\",\"tagging\"]},\"OneOrMoreAgents\":{\"description\":\"One \
            Agent, or a non-empty list of them: the parties PROV-O and the Web \
            Annotation model let a resource or an annotation name in one place, \
            as one agent or \
-           several.\"},\"OneOrMoreStrings\":{\"oneOf\":[{\"type\":\"string\"},{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"minItems\":1}],\"description\":\"One \
+           several.\",\"oneOf\":[{\"$ref\":\"#/$defs/Agent\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Agent\"},\"minItems\":1}]},\"OneOrMoreStrings\":{\"description\":\"One \
            string, or a non-empty list of them: a JSON-LD term that may take \
            one value or \
-           several.\"},\"OneOrMoreUris\":{\"oneOf\":[{\"type\":\"string\",\"format\":\"uri\"},{\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"},\"minItems\":1}],\"description\":\"One \
+           several.\",\"oneOf\":[{\"type\":\"string\"},{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"minItems\":1}]},\"OneOrMoreUris\":{\"description\":\"One \
            URI, or a non-empty list of them: a JSON-LD term that may name one \
            resource or \
-           several.\"},\"Representation\":{\"type\":\"object\",\"description\":\"A \
+           several.\",\"oneOf\":[{\"type\":\"string\",\"format\":\"uri\"},{\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"},\"minItems\":1}]},\"Representation\":{\"description\":\"A \
            specific, byte-addressable rendition of a resource \
-           (file/asset/variant).\",\"required\":[\"mediaType\"],\"additionalProperties\":true,\"properties\":{\"@id\":{\"type\":\"string\",\"format\":\"uri\",\"description\":\"Stable \
+           (file/asset/variant).\",\"type\":\"object\",\"properties\":{\"@id\":{\"description\":\"Stable \
            ID for this \
-           representation.\"},\"@type\":{\"description\":\"Type(s), e.g., \
-           schema:MediaObject.\",\"$ref\":\"#/$defs/OneOrMoreStrings\"},\"mediaType\":{\"type\":\"string\",\"description\":\"MIME/media \
+           representation.\",\"type\":\"string\",\"format\":\"uri\"},\"@type\":{\"$ref\":\"#/$defs/OneOrMoreStrings\",\"description\":\"Type(s), \
+           e.g., \
+           schema:MediaObject.\"},\"mediaType\":{\"description\":\"MIME/media \
            type (e.g., text/markdown, \
-           image/png).\"},\"storageUri\":{\"type\":\"string\",\"description\":\"Working-tree \
+           image/png).\",\"type\":\"string\"},\"storageUri\":{\"description\":\"Working-tree \
            URI identifying where this rendition's bytes live. Only file:// is \
            supported (e.g. file://docs/overview.md). The single home of the \
            storage location: maintained across moves (yield:moved relocates \
            it), absent when the resource has no stored \
-           bytes.\"},\"filename\":{\"type\":\"string\"},\"byteSize\":{\"description\":\"Size \
+           bytes.\",\"type\":\"string\"},\"filename\":{\"type\":\"string\"},\"byteSize\":{\"description\":\"Size \
            of the payload in \
            bytes.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"checksum\":{\"description\":\"The \
            SHA-256 of the bytes, as 64 lower-case hexadecimal digits with \
            nothing before them. Whatever compares the checksums of two \
            representations compares this \
-           text.\",\"type\":\"string\"},\"encoding\":{\"type\":\"string\",\"description\":\"Compression/transfer \
+           text.\",\"type\":\"string\"},\"encoding\":{\"description\":\"Compression/transfer \
            encoding if \
-           applicable.\"},\"language\":{\"type\":\"string\",\"description\":\"IETF \
+           applicable.\",\"type\":\"string\"},\"language\":{\"description\":\"IETF \
            BCP 47 language tag (e.g., en, \
-           es-ES).\"},\"width\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991,\"description\":\"Pixels \
-           (images/video).\"},\"height\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991,\"description\":\"Pixels \
-           (images/video).\"},\"duration\":{\"type\":\"number\",\"minimum\":0,\"description\":\"Seconds \
-           (audio/video).\"},\"created\":{\"type\":\"string\",\"format\":\"date-time\"},\"modified\":{\"type\":\"string\",\"format\":\"date-time\"},\"conformsTo\":{\"description\":\"Profile/shape \
+           es-ES).\",\"type\":\"string\"},\"width\":{\"description\":\"Pixels \
+           (images/video).\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"height\":{\"description\":\"Pixels \
+           (images/video).\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"duration\":{\"description\":\"Seconds \
+           (audio/video).\",\"type\":\"number\",\"minimum\":0},\"created\":{\"type\":\"string\",\"format\":\"date-time\"},\"modified\":{\"type\":\"string\",\"format\":\"date-time\"},\"conformsTo\":{\"$ref\":\"#/$defs/OneOrMoreUris\",\"description\":\"Profile/shape \
            the bytes conform to (e.g., a JSON profile or SVG \
-           profile).\",\"$ref\":\"#/$defs/OneOrMoreUris\"},\"tags\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"rel\":{\"description\":\"Semantics \
+           profile).\"},\"tags\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"rel\":{\"description\":\"Semantics \
            of this rendition relative to the resource (e.g., original, \
            thumbnail, preview, \
-           derived).\",\"type\":\"string\",\"enum\":[\"original\",\"thumbnail\",\"preview\",\"optimized\",\"derived\",\"other\"]}}},\"ResourceDescriptor\":{\"type\":\"object\",\"description\":\"Metadata \
+           derived).\",\"type\":\"string\",\"enum\":[\"original\",\"thumbnail\",\"preview\",\"optimized\",\"derived\",\"other\"]}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"ResourceDescriptor\":{\"description\":\"Metadata \
            about a resource (1:1 with its URI). JSON-LD subject is @id. Link \
            to concrete bytes via \
-           representations.\",\"required\":[\"@context\",\"@id\",\"name\",\"representations\"],\"additionalProperties\":true,\"properties\":{\"@context\":{\"description\":\"JSON-LD \
+           representations.\",\"type\":\"object\",\"properties\":{\"@context\":{\"description\":\"JSON-LD \
            context; URI, object, or array of \
            these.\",\"oneOf\":[{\"type\":\"string\",\"format\":\"uri\"},{\"type\":\"object\",\"additionalProperties\":true},{\"type\":\"array\",\"items\":{\"oneOf\":[{\"type\":\"string\",\"format\":\"uri\"},{\"type\":\"object\",\"additionalProperties\":true}]}}]},\"@id\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"The \
            id of the resource being \
@@ -1816,10 +1822,10 @@ let tools : tool list =
            URN).\",\"oneOf\":[{\"type\":\"string\"},{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"minItems\":1},{\"type\":\"object\",\"properties\":{\"@id\":{\"type\":\"string\",\"format\":\"uri\"},\"value\":{\"type\":\"string\"},\"scheme\":{\"type\":\"string\"}},\"additionalProperties\":true}]},\"about\":{\"$ref\":\"#/$defs/OneOrMoreStrings\",\"description\":\"Topics \
            (IRIs or \
            strings).\"},\"sameAs\":{\"description\":\"Equivalent/authoritative \
-           references.\",\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"}},\"isPartOf\":{\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"}},\"hasPart\":{\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"}},\"license\":{\"type\":\"string\",\"format\":\"uri\"},\"version\":{\"type\":\"string\"},\"dateCreated\":{\"type\":\"string\",\"format\":\"date-time\"},\"dateModified\":{\"type\":\"string\",\"format\":\"date-time\"},\"wasDerivedFrom\":{\"oneOf\":[{\"$ref\":\"#/$defs/ResourceId\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/ResourceId\"}}],\"description\":\"W3C \
+           references.\",\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"}},\"isPartOf\":{\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"}},\"hasPart\":{\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"}},\"license\":{\"type\":\"string\",\"format\":\"uri\"},\"version\":{\"type\":\"string\"},\"dateCreated\":{\"type\":\"string\",\"format\":\"date-time\"},\"dateModified\":{\"type\":\"string\",\"format\":\"date-time\"},\"wasDerivedFrom\":{\"description\":\"W3C \
            PROV: the resource, or resources, this one was derived from, each \
            by its \
-           id\"},\"wasAttributedTo\":{\"$ref\":\"#/$defs/OneOrMoreAgents\",\"description\":\"W3C \
+           id\",\"oneOf\":[{\"$ref\":\"#/$defs/ResourceId\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/ResourceId\"}}]},\"wasAttributedTo\":{\"$ref\":\"#/$defs/OneOrMoreAgents\",\"description\":\"W3C \
            PROV \226\128\148 every party responsible for this resource, \
            derived by the knowledge base at creation from verified identities: \
            `[requester, generator]` for a resource a job produced, collapsed \
@@ -1835,19 +1841,19 @@ let tools : tool list =
            summarizing media types across \
            representations.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"representations\":{\"description\":\"Managed \
            or referenced byte-level renditions of this \
-           resource.\",\"oneOf\":[{\"$ref\":\"#/$defs/Representation\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Representation\"}}]},\"archived\":{\"type\":\"boolean\",\"description\":\"Application-specific: \
+           resource.\",\"oneOf\":[{\"$ref\":\"#/$defs/Representation\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Representation\"}}]},\"archived\":{\"description\":\"Application-specific: \
            Whether this resource is \
-           archived\"},\"entityTypes\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"description\":\"Application-specific: \
+           archived\",\"type\":\"boolean\"},\"entityTypes\":{\"description\":\"Application-specific: \
            Entity types for this \
-           resource\"},\"isDraft\":{\"type\":\"boolean\",\"description\":\"Application-specific: \
+           resource\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"isDraft\":{\"description\":\"Application-specific: \
            Whether this resource is a \
-           draft\"},\"sourceAnnotationId\":{\"$ref\":\"#/$defs/AnnotationId\",\"description\":\"Application-specific: \
+           draft\",\"type\":\"boolean\"},\"sourceAnnotationId\":{\"$ref\":\"#/$defs/AnnotationId\",\"description\":\"Application-specific: \
            ID of annotation that triggered \
            generation\"},\"sourceResourceId\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"Application-specific: \
            ID of source resource for \
-           clones/derivatives\"},\"originatedFrom\":{\"type\":\"string\",\"format\":\"uri\",\"description\":\"Original \
+           clones/derivatives\"},\"originatedFrom\":{\"description\":\"Original \
            URI from a source knowledge base when this resource was \
-           imported\"}}},\"ResourceId\":{\"type\":\"string\",\"description\":\"A \
+           imported\",\"type\":\"string\",\"format\":\"uri\"}},\"required\":[\"@context\",\"@id\",\"name\",\"representations\"],\"additionalProperties\":true},\"ResourceId\":{\"description\":\"A \
            resource's id: a name, never the resource's URI or a path. 1 to 128 \
            of the letters `A`\226\128\147`Z` and `a`\226\128\147`z`, the \
            digits, `_` and `-`. It is one segment of a URL and one name in a \
@@ -1855,29 +1861,29 @@ let tools : tool list =
            refuses a payload that carries anything else. How one is made is no \
            part of the rule. `__system__` is the one that names no resource: \
            the scope events about the knowledge base itself are logged \
-           under.\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"Selector\":{\"oneOf\":[{\"$ref\":\"#/$defs/TextPositionSelector\"},{\"$ref\":\"#/$defs/TextQuoteSelector\"},{\"$ref\":\"#/$defs/SvgSelector\"},{\"$ref\":\"#/$defs/FragmentSelector\"}],\"discriminator\":{\"propertyName\":\"type\",\"mapping\":{\"TextPositionSelector\":\"#/$defs/TextPositionSelector\",\"TextQuoteSelector\":\"#/$defs/TextQuoteSelector\",\"SvgSelector\":\"#/$defs/SvgSelector\",\"FragmentSelector\":\"#/$defs/FragmentSelector\"}},\"description\":\"One \
+           under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"Selector\":{\"description\":\"One \
            W3C selector: a way of finding a segment of a resource. Tell them \
            apart by `type`, which is required on each and \
-           single-valued.\"},\"SpecificResource\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"SpecificResource\"]},\"source\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"The \
+           single-valued.\",\"oneOf\":[{\"$ref\":\"#/$defs/TextPositionSelector\"},{\"$ref\":\"#/$defs/TextQuoteSelector\"},{\"$ref\":\"#/$defs/SvgSelector\"},{\"$ref\":\"#/$defs/FragmentSelector\"}],\"discriminator\":{\"propertyName\":\"type\",\"mapping\":{\"TextPositionSelector\":\"#/$defs/TextPositionSelector\",\"TextQuoteSelector\":\"#/$defs/TextQuoteSelector\",\"SvgSelector\":\"#/$defs/SvgSelector\",\"FragmentSelector\":\"#/$defs/FragmentSelector\"}}},\"SpecificResource\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"SpecificResource\"]},\"source\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"The \
            id of the resource this body leads \
            to\"},\"purpose\":{\"$ref\":\"#/$defs/BodyPurpose\",\"description\":\"Why \
            this body is \
-           included\"}},\"required\":[\"type\",\"source\"]},\"SvgSelector\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"SvgSelector\"]},\"value\":{\"type\":\"string\",\"description\":\"SVG \
+           included\"}},\"required\":[\"type\",\"source\"]},\"SvgSelector\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"SvgSelector\"]},\"value\":{\"description\":\"SVG \
            markup defining the region (must include xmlns \
-           attribute)\"}},\"required\":[\"type\",\"value\"]},\"TextPositionSelector\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"TextPositionSelector\"]},\"start\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991,\"description\":\"Offset \
+           attribute)\",\"type\":\"string\"}},\"required\":[\"type\",\"value\"]},\"TextPositionSelector\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"TextPositionSelector\"]},\"start\":{\"description\":\"Offset \
            into the resource's decoded text, exactly as decoded, in Unicode \
            code points from its start: where the selected text \
-           starts.\"},\"end\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991,\"description\":\"Offset \
+           starts.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"end\":{\"description\":\"Offset \
            into the resource's decoded text, exactly as decoded, in Unicode \
            code points from its start: just past where the selected text \
-           ends.\"}},\"required\":[\"type\",\"start\",\"end\"]},\"TextQuoteSelector\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"TextQuoteSelector\"]},\"exact\":{\"type\":\"string\"},\"prefix\":{\"type\":\"string\"},\"suffix\":{\"type\":\"string\"}},\"required\":[\"type\",\"exact\"]},\"TextualBody\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"TextualBody\"]},\"value\":{\"type\":\"string\",\"description\":\"The \
+           ends.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}},\"required\":[\"type\",\"start\",\"end\"]},\"TextQuoteSelector\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"TextQuoteSelector\"]},\"exact\":{\"type\":\"string\"},\"prefix\":{\"type\":\"string\"},\"suffix\":{\"type\":\"string\"}},\"required\":[\"type\",\"exact\"]},\"TextualBody\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"TextualBody\"]},\"value\":{\"description\":\"The \
            text content (e.g., entity type \
-           name)\"},\"purpose\":{\"$ref\":\"#/$defs/BodyPurpose\",\"description\":\"Why \
-           this body is \
-           included\"},\"format\":{\"type\":\"string\",\"description\":\"MIME \
-           type (defaults to \
-           text/plain)\"},\"language\":{\"type\":\"string\",\"description\":\"BCP \
-           47 language tag\"}},\"required\":[\"type\",\"value\"]}}}";
+           name)\",\"type\":\"string\"},\"purpose\":{\"$ref\":\"#/$defs/BodyPurpose\",\"description\":\"Why \
+           this body is included\"},\"format\":{\"description\":\"MIME type \
+           (defaults to \
+           text/plain)\",\"type\":\"string\"},\"language\":{\"description\":\"BCP \
+           47 language \
+           tag\",\"type\":\"string\"}},\"required\":[\"type\",\"value\"]}}}";
     };
     {
       name = "mark_annotation";
@@ -1889,50 +1895,50 @@ let tools : tool list =
       read_only = false;
       destructive = false;
       input =
-        "{\"type\":\"object\",\"properties\":{\"kb\":{\"type\":\"string\",\"description\":\"The \
+        "{\"type\":\"object\",\"properties\":{\"kb\":{\"description\":\"The \
          knowledge base the call is for, by the key knowledge_bases gives it: \
          `local:<did-key>`, or `codespace:<owner>/<name>`. It may be left out \
          when exactly one knowledge base is signed \
-         in.\"},\"motivation\":{\"$ref\":\"#/$defs/Motivation\"},\"target\":{\"$ref\":\"#/$defs/AnnotationTarget\"},\"body\":{\"$ref\":\"#/$defs/AnnotationBodies\",\"description\":\"Optional \
+         in.\",\"type\":\"string\"},\"motivation\":{\"$ref\":\"#/$defs/Motivation\"},\"target\":{\"$ref\":\"#/$defs/AnnotationTarget\"},\"body\":{\"$ref\":\"#/$defs/AnnotationBodies\",\"description\":\"Optional \
          body. Omit for annotations whose motivation alone is meaningful \
          (highlighting) or whose user-supplied content is empty. Shape matches \
-         Annotation.body.\"}},\"required\":[\"motivation\",\"target\"],\"additionalProperties\":false,\"$defs\":{\"AnnotationBodies\":{\"oneOf\":[{\"$ref\":\"#/$defs/AnnotationBody\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/AnnotationBody\"},\"minItems\":1,\"description\":\"Non-empty \
+         Annotation.body.\"}},\"required\":[\"motivation\",\"target\"],\"additionalProperties\":false,\"$defs\":{\"AnnotationBodies\":{\"description\":\"What \
+         an annotation's `body` holds: one body, or a non-empty list of them. \
+         There is no empty list: an annotation with nothing to say has no \
+         `body`.\",\"oneOf\":[{\"$ref\":\"#/$defs/AnnotationBody\"},{\"description\":\"Non-empty \
          array of mixed TextualBody (tagging) and SpecificResource (linking) \
-         bodies\"}],\"description\":\"What an annotation's `body` holds: one \
-         body, or a non-empty list of them. There is no empty list: an \
-         annotation with nothing to say has no \
-         `body`.\"},\"AnnotationBody\":{\"oneOf\":[{\"$ref\":\"#/$defs/TextualBody\"},{\"$ref\":\"#/$defs/SpecificResource\"}],\"discriminator\":{\"propertyName\":\"type\",\"mapping\":{\"TextualBody\":\"#/$defs/TextualBody\",\"SpecificResource\":\"#/$defs/SpecificResource\"}},\"description\":\"An \
+         bodies\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/AnnotationBody\"},\"minItems\":1}]},\"AnnotationBody\":{\"description\":\"An \
          annotation's body: a TextualBody carries text the annotation states \
          (entity tags, descriptions, comments), a SpecificResource points at \
          what it links to. Tell them apart by `type`, which is required on \
          both and single-valued \226\128\148 a consumer never has to probe for \
          which fields happen to be \
-         present.\"},\"AnnotationSelector\":{\"oneOf\":[{\"$ref\":\"#/$defs/Selector\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Selector\"},\"description\":\"Several \
+         present.\",\"oneOf\":[{\"$ref\":\"#/$defs/TextualBody\"},{\"$ref\":\"#/$defs/SpecificResource\"}],\"discriminator\":{\"propertyName\":\"type\",\"mapping\":{\"TextualBody\":\"#/$defs/TextualBody\",\"SpecificResource\":\"#/$defs/SpecificResource\"}}},\"AnnotationSelector\":{\"description\":\"What \
+         a target's `selector` holds: one W3C selector, or several of the same \
+         segment.\",\"oneOf\":[{\"$ref\":\"#/$defs/Selector\"},{\"description\":\"Several \
          selectors of the same segment, each a different way of finding \
-         it\"}],\"description\":\"What a target's `selector` holds: one W3C \
-         selector, or several of the same \
-         segment.\"},\"AnnotationTarget\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"SpecificResource\"],\"description\":\"Stated \
+         it\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Selector\"}}]},\"AnnotationTarget\":{\"description\":\"W3C \
+         Web Annotation target object - source is required, selector is \
+         optional\",\"type\":\"object\",\"properties\":{\"type\":{\"description\":\"Stated \
          by the annotation of a span: the target is a part of its source, \
          which the selector picks out. An annotation of a resource as a whole \
          states \
-         none.\"},\"source\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"The \
+         none.\",\"type\":\"string\",\"enum\":[\"SpecificResource\"]},\"source\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"The \
          id of the resource being \
          annotated\"},\"selector\":{\"$ref\":\"#/$defs/AnnotationSelector\",\"description\":\"Optional \
          selector to identify a specific segment of the source \
-         resource\"}},\"required\":[\"source\"],\"description\":\"W3C Web \
-         Annotation target object - source is required, selector is \
-         optional\"},\"BodyPurpose\":{\"type\":\"string\",\"enum\":[\"assessing\",\"bookmarking\",\"classifying\",\"commenting\",\"describing\",\"editing\",\"highlighting\",\"identifying\",\"linking\",\"moderating\",\"questioning\",\"replying\",\"tagging\"],\"description\":\"W3C \
+         resource\"}},\"required\":[\"source\"]},\"BodyPurpose\":{\"description\":\"W3C \
          Web Annotation body purpose vocabulary - \
-         https://www.w3.org/TR/annotation-vocab/#motivation\"},\"FragmentSelector\":{\"type\":\"object\",\"description\":\"W3C \
+         https://www.w3.org/TR/annotation-vocab/#motivation\",\"type\":\"string\",\"enum\":[\"assessing\",\"bookmarking\",\"classifying\",\"commenting\",\"describing\",\"editing\",\"highlighting\",\"identifying\",\"linking\",\"moderating\",\"questioning\",\"replying\",\"tagging\"]},\"FragmentSelector\":{\"description\":\"W3C \
          Web Annotation FragmentSelector for media fragment identifiers (RFC \
          3778 for \
-         PDFs)\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"FragmentSelector\"]},\"value\":{\"type\":\"string\",\"description\":\"Media \
+         PDFs)\",\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"FragmentSelector\"]},\"value\":{\"description\":\"Media \
          fragment identifier (e.g., 'page=1&viewrect=100,200,50,30' for \
-         PDF)\",\"examples\":[\"page=1&viewrect=100,200,50,30\"]},\"conformsTo\":{\"type\":\"string\",\"description\":\"URI \
+         PDF)\",\"type\":\"string\",\"examples\":[\"page=1&viewrect=100,200,50,30\"]},\"conformsTo\":{\"description\":\"URI \
          identifying the fragment syntax \
-         specification\",\"examples\":[\"http://tools.ietf.org/rfc/rfc3778\"]}},\"required\":[\"type\",\"value\"]},\"Motivation\":{\"type\":\"string\",\"enum\":[\"assessing\",\"commenting\",\"highlighting\",\"linking\",\"tagging\"],\"description\":\"Xynolog-supported \
+         specification\",\"type\":\"string\",\"examples\":[\"http://tools.ietf.org/rfc/rfc3778\"]}},\"required\":[\"type\",\"value\"]},\"Motivation\":{\"description\":\"Xynolog-supported \
          W3C Web Annotation motivations - \
-         https://www.w3.org/TR/annotation-vocab/#motivation\"},\"ResourceId\":{\"type\":\"string\",\"description\":\"A \
+         https://www.w3.org/TR/annotation-vocab/#motivation\",\"type\":\"string\",\"enum\":[\"assessing\",\"commenting\",\"highlighting\",\"linking\",\"tagging\"]},\"ResourceId\":{\"description\":\"A \
          resource's id: a name, never the resource's URI or a path. 1 to 128 \
          of the letters `A`\226\128\147`Z` and `a`\226\128\147`z`, the digits, \
          `_` and `-`. It is one segment of a URL and one name in a file \
@@ -1940,39 +1946,40 @@ let tools : tool list =
          a payload that carries anything else. How one is made is no part of \
          the rule. `__system__` is the one that names no resource: the scope \
          events about the knowledge base itself are logged \
-         under.\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"Selector\":{\"oneOf\":[{\"$ref\":\"#/$defs/TextPositionSelector\"},{\"$ref\":\"#/$defs/TextQuoteSelector\"},{\"$ref\":\"#/$defs/SvgSelector\"},{\"$ref\":\"#/$defs/FragmentSelector\"}],\"discriminator\":{\"propertyName\":\"type\",\"mapping\":{\"TextPositionSelector\":\"#/$defs/TextPositionSelector\",\"TextQuoteSelector\":\"#/$defs/TextQuoteSelector\",\"SvgSelector\":\"#/$defs/SvgSelector\",\"FragmentSelector\":\"#/$defs/FragmentSelector\"}},\"description\":\"One \
+         under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"Selector\":{\"description\":\"One \
          W3C selector: a way of finding a segment of a resource. Tell them \
          apart by `type`, which is required on each and \
-         single-valued.\"},\"SpecificResource\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"SpecificResource\"]},\"source\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"The \
+         single-valued.\",\"oneOf\":[{\"$ref\":\"#/$defs/TextPositionSelector\"},{\"$ref\":\"#/$defs/TextQuoteSelector\"},{\"$ref\":\"#/$defs/SvgSelector\"},{\"$ref\":\"#/$defs/FragmentSelector\"}],\"discriminator\":{\"propertyName\":\"type\",\"mapping\":{\"TextPositionSelector\":\"#/$defs/TextPositionSelector\",\"TextQuoteSelector\":\"#/$defs/TextQuoteSelector\",\"SvgSelector\":\"#/$defs/SvgSelector\",\"FragmentSelector\":\"#/$defs/FragmentSelector\"}}},\"SpecificResource\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"SpecificResource\"]},\"source\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"The \
          id of the resource this body leads \
          to\"},\"purpose\":{\"$ref\":\"#/$defs/BodyPurpose\",\"description\":\"Why \
          this body is \
-         included\"}},\"required\":[\"type\",\"source\"]},\"SvgSelector\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"SvgSelector\"]},\"value\":{\"type\":\"string\",\"description\":\"SVG \
+         included\"}},\"required\":[\"type\",\"source\"]},\"SvgSelector\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"SvgSelector\"]},\"value\":{\"description\":\"SVG \
          markup defining the region (must include xmlns \
-         attribute)\"}},\"required\":[\"type\",\"value\"]},\"TextPositionSelector\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"TextPositionSelector\"]},\"start\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991,\"description\":\"Offset \
+         attribute)\",\"type\":\"string\"}},\"required\":[\"type\",\"value\"]},\"TextPositionSelector\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"TextPositionSelector\"]},\"start\":{\"description\":\"Offset \
          into the resource's decoded text, exactly as decoded, in Unicode code \
          points from its start: where the selected text \
-         starts.\"},\"end\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991,\"description\":\"Offset \
+         starts.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"end\":{\"description\":\"Offset \
          into the resource's decoded text, exactly as decoded, in Unicode code \
          points from its start: just past where the selected text \
-         ends.\"}},\"required\":[\"type\",\"start\",\"end\"]},\"TextQuoteSelector\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"TextQuoteSelector\"]},\"exact\":{\"type\":\"string\"},\"prefix\":{\"type\":\"string\"},\"suffix\":{\"type\":\"string\"}},\"required\":[\"type\",\"exact\"]},\"TextualBody\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"TextualBody\"]},\"value\":{\"type\":\"string\",\"description\":\"The \
+         ends.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}},\"required\":[\"type\",\"start\",\"end\"]},\"TextQuoteSelector\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"TextQuoteSelector\"]},\"exact\":{\"type\":\"string\"},\"prefix\":{\"type\":\"string\"},\"suffix\":{\"type\":\"string\"}},\"required\":[\"type\",\"exact\"]},\"TextualBody\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"TextualBody\"]},\"value\":{\"description\":\"The \
          text content (e.g., entity type \
-         name)\"},\"purpose\":{\"$ref\":\"#/$defs/BodyPurpose\",\"description\":\"Why \
-         this body is \
-         included\"},\"format\":{\"type\":\"string\",\"description\":\"MIME \
-         type (defaults to \
-         text/plain)\"},\"language\":{\"type\":\"string\",\"description\":\"BCP \
-         47 language tag\"}},\"required\":[\"type\",\"value\"]}}}";
+         name)\",\"type\":\"string\"},\"purpose\":{\"$ref\":\"#/$defs/BodyPurpose\",\"description\":\"Why \
+         this body is included\"},\"format\":{\"description\":\"MIME type \
+         (defaults to \
+         text/plain)\",\"type\":\"string\"},\"language\":{\"description\":\"BCP \
+         47 language \
+         tag\",\"type\":\"string\"}},\"required\":[\"type\",\"value\"]}}}";
       output =
         Some
-          "{\"type\":\"object\",\"description\":\"The created annotation's \
-           identity.\",\"properties\":{\"annotationId\":{\"$ref\":\"#/$defs/AnnotationId\"}},\"required\":[\"annotationId\"],\"$defs\":{\"AnnotationId\":{\"type\":\"string\",\"description\":\"An \
+          "{\"description\":\"The created annotation's \
+           identity.\",\"type\":\"object\",\"properties\":{\"annotationId\":{\"$ref\":\"#/$defs/AnnotationId\"}},\"required\":[\"annotationId\"],\"$defs\":{\"AnnotationId\":{\"description\":\"An \
            annotation's id: a name, never the annotation's URI. 1 to 128 of \
            the letters `A`\226\128\147`Z` and `a`\226\128\147`z`, the digits, \
            `_` and `-`. It is one segment of a URL and one name in a file \
            system, and it is held to that wherever it enters: a gateway \
            refuses a payload that carries anything else. How one is made is no \
-           part of the rule.\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"}}}";
+           part of the \
+           rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"}}}";
     };
     {
       name = "mark_delete";
@@ -1982,17 +1989,17 @@ let tools : tool list =
       read_only = false;
       destructive = true;
       input =
-        "{\"type\":\"object\",\"properties\":{\"kb\":{\"type\":\"string\",\"description\":\"The \
+        "{\"type\":\"object\",\"properties\":{\"kb\":{\"description\":\"The \
          knowledge base the call is for, by the key knowledge_bases gives it: \
          `local:<did-key>`, or `codespace:<owner>/<name>`. It may be left out \
          when exactly one knowledge base is signed \
-         in.\"},\"resourceId\":{\"$ref\":\"#/$defs/ResourceId\"},\"annotationId\":{\"$ref\":\"#/$defs/AnnotationId\"}},\"required\":[\"resourceId\",\"annotationId\"],\"additionalProperties\":false,\"$defs\":{\"AnnotationId\":{\"type\":\"string\",\"description\":\"An \
+         in.\",\"type\":\"string\"},\"resourceId\":{\"$ref\":\"#/$defs/ResourceId\"},\"annotationId\":{\"$ref\":\"#/$defs/AnnotationId\"}},\"required\":[\"resourceId\",\"annotationId\"],\"additionalProperties\":false,\"$defs\":{\"AnnotationId\":{\"description\":\"An \
          annotation's id: a name, never the annotation's URI. 1 to 128 of the \
          letters `A`\226\128\147`Z` and `a`\226\128\147`z`, the digits, `_` \
          and `-`. It is one segment of a URL and one name in a file system, \
          and it is held to that wherever it enters: a gateway refuses a \
          payload that carries anything else. How one is made is no part of the \
-         rule.\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"ResourceId\":{\"type\":\"string\",\"description\":\"A \
+         rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"ResourceId\":{\"description\":\"A \
          resource's id: a name, never the resource's URI or a path. 1 to 128 \
          of the letters `A`\226\128\147`Z` and `a`\226\128\147`z`, the digits, \
          `_` and `-`. It is one segment of a URL and one name in a file \
@@ -2000,7 +2007,7 @@ let tools : tool list =
          a payload that carries anything else. How one is made is no part of \
          the rule. `__system__` is the one that names no resource: the scope \
          events about the knowledge base itself are logged \
-         under.\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"}}}";
+         under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"}}}";
       output = None;
     };
     {
@@ -2013,11 +2020,11 @@ let tools : tool list =
       read_only = false;
       destructive = true;
       input =
-        "{\"type\":\"object\",\"properties\":{\"kb\":{\"type\":\"string\",\"description\":\"The \
+        "{\"type\":\"object\",\"properties\":{\"kb\":{\"description\":\"The \
          knowledge base the call is for, by the key knowledge_bases gives it: \
          `local:<did-key>`, or `codespace:<owner>/<name>`. It may be left out \
          when exactly one knowledge base is signed \
-         in.\"},\"resourceId\":{\"$ref\":\"#/$defs/ResourceId\"}},\"required\":[\"resourceId\"],\"additionalProperties\":false,\"$defs\":{\"ResourceId\":{\"type\":\"string\",\"description\":\"A \
+         in.\",\"type\":\"string\"},\"resourceId\":{\"$ref\":\"#/$defs/ResourceId\"}},\"required\":[\"resourceId\"],\"additionalProperties\":false,\"$defs\":{\"ResourceId\":{\"description\":\"A \
          resource's id: a name, never the resource's URI or a path. 1 to 128 \
          of the letters `A`\226\128\147`Z` and `a`\226\128\147`z`, the digits, \
          `_` and `-`. It is one segment of a URL and one name in a file \
@@ -2025,7 +2032,7 @@ let tools : tool list =
          a payload that carries anything else. How one is made is no part of \
          the rule. `__system__` is the one that names no resource: the scope \
          events about the knowledge base itself are logged \
-         under.\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"}}}";
+         under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"}}}";
       output = None;
     };
     {
@@ -2039,62 +2046,62 @@ let tools : tool list =
       read_only = false;
       destructive = false;
       input =
-        "{\"type\":\"object\",\"properties\":{\"kb\":{\"type\":\"string\",\"description\":\"The \
+        "{\"type\":\"object\",\"properties\":{\"kb\":{\"description\":\"The \
          knowledge base the call is for, by the key knowledge_bases gives it: \
          `local:<did-key>`, or `codespace:<owner>/<name>`. It may be left out \
          when exactly one knowledge base is signed \
-         in.\"},\"resourceId\":{\"$ref\":\"#/$defs/ResourceId\"},\"params\":{\"$ref\":\"#/$defs/MarkJobParams\"}},\"required\":[\"resourceId\",\"params\"],\"additionalProperties\":false,\"$defs\":{\"AssessingJobParams\":{\"type\":\"object\",\"description\":\"What \
+         in.\",\"type\":\"string\"},\"resourceId\":{\"$ref\":\"#/$defs/ResourceId\"},\"params\":{\"$ref\":\"#/$defs/MarkJobParams\"}},\"required\":[\"resourceId\",\"params\"],\"additionalProperties\":false,\"$defs\":{\"AssessingJobParams\":{\"description\":\"What \
          an assessing job takes: passages of the resource are marked, each \
          with an assessment the model \
-         writes.\",\"properties\":{\"motivation\":{\"type\":\"string\",\"enum\":[\"assessing\"]},\"instructions\":{\"type\":\"string\",\"description\":\"What \
+         writes.\",\"type\":\"object\",\"properties\":{\"motivation\":{\"type\":\"string\",\"enum\":[\"assessing\"]},\"instructions\":{\"description\":\"What \
          to look for, in the caller's words. Added to the \
-         prompt.\"},\"tone\":{\"type\":\"string\",\"enum\":[\"analytical\",\"critical\",\"balanced\",\"constructive\"],\"description\":\"The \
-         stance the assessments are written \
-         from.\"},\"density\":{\"type\":\"number\",\"description\":\"How many \
-         annotations to aim for per 2000 words of the \
-         resource.\"},\"language\":{\"type\":\"string\",\"description\":\"The \
+         prompt.\",\"type\":\"string\"},\"tone\":{\"description\":\"The stance \
+         the assessments are written \
+         from.\",\"type\":\"string\",\"enum\":[\"analytical\",\"critical\",\"balanced\",\"constructive\"]},\"density\":{\"description\":\"How \
+         many annotations to aim for per 2000 words of the \
+         resource.\",\"type\":\"number\"},\"language\":{\"description\":\"The \
          language the annotations' own text is written in. BCP \
-         47.\"},\"sourceLanguage\":{\"type\":\"string\",\"description\":\"The \
+         47.\",\"type\":\"string\"},\"sourceLanguage\":{\"description\":\"The \
          language of the resource being read. BCP \
-         47.\"}},\"required\":[\"motivation\"],\"additionalProperties\":false},\"CommentingJobParams\":{\"type\":\"object\",\"description\":\"What \
+         47.\",\"type\":\"string\"}},\"required\":[\"motivation\"],\"additionalProperties\":false},\"CommentingJobParams\":{\"description\":\"What \
          a commenting job takes: passages of the resource are marked, each \
          with a comment the model \
-         writes.\",\"properties\":{\"motivation\":{\"type\":\"string\",\"enum\":[\"commenting\"]},\"instructions\":{\"type\":\"string\",\"description\":\"What \
+         writes.\",\"type\":\"object\",\"properties\":{\"motivation\":{\"type\":\"string\",\"enum\":[\"commenting\"]},\"instructions\":{\"description\":\"What \
          to look for, in the caller's words. Added to the \
-         prompt.\"},\"tone\":{\"type\":\"string\",\"enum\":[\"scholarly\",\"explanatory\",\"conversational\",\"technical\"],\"description\":\"The \
-         voice the comments are written \
-         in.\"},\"density\":{\"type\":\"number\",\"description\":\"How many \
-         annotations to aim for per 2000 words of the \
-         resource.\"},\"language\":{\"type\":\"string\",\"description\":\"The \
+         prompt.\",\"type\":\"string\"},\"tone\":{\"description\":\"The voice \
+         the comments are written \
+         in.\",\"type\":\"string\",\"enum\":[\"scholarly\",\"explanatory\",\"conversational\",\"technical\"]},\"density\":{\"description\":\"How \
+         many annotations to aim for per 2000 words of the \
+         resource.\",\"type\":\"number\"},\"language\":{\"description\":\"The \
          language the annotations' own text is written in. BCP \
-         47.\"},\"sourceLanguage\":{\"type\":\"string\",\"description\":\"The \
+         47.\",\"type\":\"string\"},\"sourceLanguage\":{\"description\":\"The \
          language of the resource being read. BCP \
-         47.\"}},\"required\":[\"motivation\"],\"additionalProperties\":false},\"HighlightingJobParams\":{\"type\":\"object\",\"description\":\"What \
+         47.\",\"type\":\"string\"}},\"required\":[\"motivation\"],\"additionalProperties\":false},\"HighlightingJobParams\":{\"description\":\"What \
          a highlighting job takes: passages of the resource worth a reader's \
          attention are marked, with no text of the job's \
-         own.\",\"properties\":{\"motivation\":{\"type\":\"string\",\"enum\":[\"highlighting\"]},\"instructions\":{\"type\":\"string\",\"description\":\"What \
+         own.\",\"type\":\"object\",\"properties\":{\"motivation\":{\"type\":\"string\",\"enum\":[\"highlighting\"]},\"instructions\":{\"description\":\"What \
          to look for, in the caller's words. Added to the \
-         prompt.\"},\"density\":{\"type\":\"number\",\"description\":\"How \
+         prompt.\",\"type\":\"string\"},\"density\":{\"description\":\"How \
          many annotations to aim for per 2000 words of the \
-         resource.\"},\"sourceLanguage\":{\"type\":\"string\",\"description\":\"The \
+         resource.\",\"type\":\"number\"},\"sourceLanguage\":{\"description\":\"The \
          language of the resource being read. BCP \
-         47.\"}},\"required\":[\"motivation\"],\"additionalProperties\":false},\"LinkingJobParams\":{\"type\":\"object\",\"description\":\"What \
+         47.\",\"type\":\"string\"}},\"required\":[\"motivation\"],\"additionalProperties\":false},\"LinkingJobParams\":{\"description\":\"What \
          a linking job takes: mentions of the named entity types are marked as \
          references, each unresolved until it is bound to a \
-         resource.\",\"properties\":{\"motivation\":{\"type\":\"string\",\"enum\":[\"linking\"]},\"entityTypes\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"minItems\":1,\"description\":\"The \
+         resource.\",\"type\":\"object\",\"properties\":{\"motivation\":{\"type\":\"string\",\"enum\":[\"linking\"]},\"entityTypes\":{\"description\":\"The \
          entity types to find mentions of. Each is one the knowledge base \
-         registers.\"},\"includeDescriptiveReferences\":{\"type\":\"boolean\",\"description\":\"Whether \
+         registers.\",\"type\":\"array\",\"items\":{\"type\":\"string\"},\"minItems\":1},\"includeDescriptiveReferences\":{\"description\":\"Whether \
          a description that stands for an entity (\\\"the wily hero\\\") \
          counts as a mention of it, beside its \
-         name.\"},\"language\":{\"type\":\"string\",\"description\":\"The \
+         name.\",\"type\":\"boolean\"},\"language\":{\"description\":\"The \
          language the annotations' own text is written in. BCP \
-         47.\"},\"sourceLanguage\":{\"type\":\"string\",\"description\":\"The \
+         47.\",\"type\":\"string\"},\"sourceLanguage\":{\"description\":\"The \
          language of the resource being read. BCP \
-         47.\"}},\"required\":[\"motivation\",\"entityTypes\"],\"additionalProperties\":false},\"MarkJobParams\":{\"description\":\"The \
+         47.\",\"type\":\"string\"}},\"required\":[\"motivation\",\"entityTypes\"],\"additionalProperties\":false},\"MarkJobParams\":{\"description\":\"The \
          parameters of a `mark` job, told apart by `motivation`. Each \
          motivation takes its own parameters and no others: a parameter a job \
          does not take is refused where the job is \
-         created.\",\"oneOf\":[{\"$ref\":\"#/$defs/HighlightingJobParams\"},{\"$ref\":\"#/$defs/CommentingJobParams\"},{\"$ref\":\"#/$defs/AssessingJobParams\"},{\"$ref\":\"#/$defs/LinkingJobParams\"},{\"$ref\":\"#/$defs/TaggingJobParams\"}],\"discriminator\":{\"propertyName\":\"motivation\",\"mapping\":{\"highlighting\":\"#/$defs/HighlightingJobParams\",\"commenting\":\"#/$defs/CommentingJobParams\",\"assessing\":\"#/$defs/AssessingJobParams\",\"linking\":\"#/$defs/LinkingJobParams\",\"tagging\":\"#/$defs/TaggingJobParams\"}}},\"ResourceId\":{\"type\":\"string\",\"description\":\"A \
+         created.\",\"oneOf\":[{\"$ref\":\"#/$defs/HighlightingJobParams\"},{\"$ref\":\"#/$defs/CommentingJobParams\"},{\"$ref\":\"#/$defs/AssessingJobParams\"},{\"$ref\":\"#/$defs/LinkingJobParams\"},{\"$ref\":\"#/$defs/TaggingJobParams\"}],\"discriminator\":{\"propertyName\":\"motivation\",\"mapping\":{\"highlighting\":\"#/$defs/HighlightingJobParams\",\"commenting\":\"#/$defs/CommentingJobParams\",\"assessing\":\"#/$defs/AssessingJobParams\",\"linking\":\"#/$defs/LinkingJobParams\",\"tagging\":\"#/$defs/TaggingJobParams\"}}},\"ResourceId\":{\"description\":\"A \
          resource's id: a name, never the resource's URI or a path. 1 to 128 \
          of the letters `A`\226\128\147`Z` and `a`\226\128\147`z`, the digits, \
          `_` and `-`. It is one segment of a URL and one name in a file \
@@ -2102,25 +2109,25 @@ let tools : tool list =
          a payload that carries anything else. How one is made is no part of \
          the rule. `__system__` is the one that names no resource: the scope \
          events about the knowledge base itself are logged \
-         under.\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"TaggingJobParams\":{\"type\":\"object\",\"description\":\"What \
+         under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"TaggingJobParams\":{\"description\":\"What \
          a tagging job takes: passages of the resource are marked with \
          categories of one tag \
-         schema.\",\"properties\":{\"motivation\":{\"type\":\"string\",\"enum\":[\"tagging\"]},\"schemaId\":{\"type\":\"string\",\"minLength\":1,\"description\":\"The \
+         schema.\",\"type\":\"object\",\"properties\":{\"motivation\":{\"type\":\"string\",\"enum\":[\"tagging\"]},\"schemaId\":{\"description\":\"The \
          tag schema to tag by. It is one the knowledge base \
-         registers.\"},\"categories\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"minItems\":1,\"description\":\"The \
+         registers.\",\"type\":\"string\",\"minLength\":1},\"categories\":{\"description\":\"The \
          categories of that schema to tag \
-         with.\"},\"language\":{\"type\":\"string\",\"description\":\"The \
+         with.\",\"type\":\"array\",\"items\":{\"type\":\"string\"},\"minItems\":1},\"language\":{\"description\":\"The \
          language the annotations' own text is written in. BCP \
-         47.\"},\"sourceLanguage\":{\"type\":\"string\",\"description\":\"The \
+         47.\",\"type\":\"string\"},\"sourceLanguage\":{\"description\":\"The \
          language of the resource being read. BCP \
-         47.\"}},\"required\":[\"motivation\",\"schemaId\",\"categories\"],\"additionalProperties\":false}}}";
+         47.\",\"type\":\"string\"}},\"required\":[\"motivation\",\"schemaId\",\"categories\"],\"additionalProperties\":false}}}";
       output =
         Some
-          "{\"type\":\"object\",\"description\":\"A `mark` job's worker says \
-           the job is complete, with what a `mark` job \
-           reports.\",\"properties\":{\"_userId\":{\"$ref\":\"#/$defs/UserId\",\"description\":\"Authenticated \
+          "{\"description\":\"A `mark` job's worker says the job is complete, \
+           with what a `mark` job \
+           reports.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/$defs/UserId\",\"description\":\"Authenticated \
            user's DID, injected by the /bus/emit gateway. Clients do not set \
-           this.\"},\"resourceId\":{\"$ref\":\"#/$defs/ResourceId\"},\"jobId\":{\"$ref\":\"#/$defs/JobId\"},\"jobType\":{\"type\":\"string\",\"enum\":[\"mark\"]},\"attempt\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991,\"description\":\"Which \
+           this.\"},\"resourceId\":{\"$ref\":\"#/$defs/ResourceId\"},\"jobId\":{\"$ref\":\"#/$defs/JobId\"},\"jobType\":{\"type\":\"string\",\"enum\":[\"mark\"]},\"attempt\":{\"description\":\"Which \
            attempt produced this event, 1-based (a first run is 1). ALWAYS \
            present: the queue re-runs a failed job silently, so an operator \
            reading progress or a terminal record has no other way to tell a \
@@ -2128,7 +2135,7 @@ let tools : tool list =
            counted in xynolog_inference_tokens_total, cannot be attributed to \
            a repeated document without it. Stated rather than inferred from \
            absence, because 'attempt 1' is a fact the emitter always \
-           knows.\"},\"result\":{\"$ref\":\"#/$defs/MarkJobResult\"},\"durability\":{\"$ref\":\"#/$defs/DurabilityEvidence\"}},\"required\":[\"resourceId\",\"jobId\",\"jobType\"],\"$defs\":{\"DurabilityEvidence\":{\"type\":\"string\",\"enum\":[\"acknowledged\",\"probe-confirmed\",\"probe-refused\",\"probe-unreachable\"],\"description\":\"How \
+           knows.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"result\":{\"$ref\":\"#/$defs/MarkJobResult\"},\"durability\":{\"$ref\":\"#/$defs/DurabilityEvidence\"}},\"required\":[\"resourceId\",\"jobId\",\"jobType\"],\"$defs\":{\"DurabilityEvidence\":{\"description\":\"How \
            a job's annotations were established as durable \226\128\148 the \
            OBSERVATION, never a conclusion drawn from it. 'acknowledged': the \
            event log confirmed the batch (mark:commit-ok). 'probe-confirmed': \
@@ -2143,7 +2150,7 @@ let tools : tool list =
            arose \226\128\148 a job that committed no annotations. Never \
            defaulted: a manufactured value here is a claim nobody made, in a \
            log nobody can \
-           rewrite.\"},\"JobDeclined\":{\"type\":\"object\",\"description\":\"Result \
+           rewrite.\",\"type\":\"string\",\"enum\":[\"acknowledged\",\"probe-confirmed\",\"probe-refused\",\"probe-unreachable\"]},\"JobDeclined\":{\"description\":\"Result \
            of a job that completed without doing its work because the resource \
            could not be read. Distinct from a failure: nothing went wrong, \
            there was simply no text to work with \226\128\148 an encrypted or \
@@ -2155,47 +2162,47 @@ let tools : tool list =
            detect over one throws and the job reports `job:fail`. Everything \
            here is a resource-specific outcome \226\128\148 the same media \
            type would have succeeded on a different \
-           document.\",\"properties\":{\"declined\":{\"type\":\"boolean\",\"enum\":[true],\"description\":\"Always \
+           document.\",\"type\":\"object\",\"properties\":{\"declined\":{\"description\":\"Always \
            true. It is what tells a decline from the result of a job that did \
            its work, which never carries \
-           it.\"},\"reason\":{\"type\":\"string\",\"enum\":[\"no-text-layer\",\"encrypted\",\"corrupt\",\"too-large\",\"empty\"],\"description\":\"Why \
+           it.\",\"type\":\"boolean\",\"enum\":[true]},\"reason\":{\"description\":\"Why \
            the resource could not be read. A CODE, not a sentence: the client \
            owns the wording, so a browser renders it in the user's language \
            and the CLI renders English terminal copy from the same value. A \
            prose `message` composed server-side would be English \
-           everywhere.\"}},\"required\":[\"declined\",\"reason\"],\"additionalProperties\":false},\"JobId\":{\"type\":\"string\",\"description\":\"A \
+           everywhere.\",\"type\":\"string\",\"enum\":[\"no-text-layer\",\"encrypted\",\"corrupt\",\"too-large\",\"empty\"]}},\"required\":[\"declined\",\"reason\"],\"additionalProperties\":false},\"JobId\":{\"description\":\"A \
            job's id. 1 to 128 of the letters `A`\226\128\147`Z` and \
            `a`\226\128\147`z`, the digits, `_` and `-`. It is one segment of a \
            URL and one name in a file system, and it is held to that wherever \
            it enters: a gateway refuses a payload that carries anything else. \
            How one is made is no part of the \
-           rule.\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"MarkJobDone\":{\"type\":\"object\",\"description\":\"What \
+           rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"MarkJobDone\":{\"description\":\"What \
            a `mark` job reports when it has done its work, whatever its \
-           motivation.\",\"properties\":{\"found\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991,\"description\":\"What \
+           motivation.\",\"type\":\"object\",\"properties\":{\"found\":{\"description\":\"What \
            the model proposed, before anything was checked against the \
-           text.\"},\"persisted\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991,\"description\":\"What \
+           text.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"persisted\":{\"description\":\"What \
            the log holds: the annotations committed, after the ones that could \
            not be anchored were dropped and repeats were \
-           collapsed.\"},\"errors\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991,\"description\":\"How \
+           collapsed.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"errors\":{\"description\":\"How \
            many of the proposed could not be anchored in the text. Absent \
            means \
-           none.\"},\"byCategory\":{\"type\":\"object\",\"additionalProperties\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"description\":\"The \
+           none.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"byCategory\":{\"description\":\"The \
            annotations persisted per category. A tagging job's; absent from \
            every \
-           other.\"},\"underReportedPieces\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991,\"description\":\"Total \
+           other.\",\"type\":\"object\",\"additionalProperties\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}},\"underReportedPieces\":{\"description\":\"Total \
            floor-accepted under-reported pieces across the job's units. Absent \
            means none \226\128\148 the per-unit evidence rides the terminal \
            progress frame's completedItems; this keeps the result \
            self-describing without the progress \
-           stream.\"},\"uncheckedPieces\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991,\"description\":\"Pieces \
+           stream.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"uncheckedPieces\":{\"description\":\"Pieces \
            whose yield was to be checked against a count and was not: the \
            count failed, was cut off, or answered no count. What they found \
            was kept unchecked. Absent means none: every piece that was to be \
            checked was. A job whose provider checks no yield has \
-           none.\"}},\"required\":[\"found\",\"persisted\"],\"additionalProperties\":false},\"MarkJobResult\":{\"description\":\"What \
+           none.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991}},\"required\":[\"found\",\"persisted\"],\"additionalProperties\":false},\"MarkJobResult\":{\"description\":\"What \
            a `mark` job reports when it concludes without failing: its counts, \
            or a decline. Neither names its kind: a decline is the one with \
-           `declined`.\",\"oneOf\":[{\"$ref\":\"#/$defs/MarkJobDone\"},{\"$ref\":\"#/$defs/JobDeclined\"}]},\"ResourceId\":{\"type\":\"string\",\"description\":\"A \
+           `declined`.\",\"oneOf\":[{\"$ref\":\"#/$defs/MarkJobDone\"},{\"$ref\":\"#/$defs/JobDeclined\"}]},\"ResourceId\":{\"description\":\"A \
            resource's id: a name, never the resource's URI or a path. 1 to 128 \
            of the letters `A`\226\128\147`Z` and `a`\226\128\147`z`, the \
            digits, `_` and `-`. It is one segment of a URL and one name in a \
@@ -2203,14 +2210,14 @@ let tools : tool list =
            refuses a payload that carries anything else. How one is made is no \
            part of the rule. `__system__` is the one that names no resource: \
            the scope events about the knowledge base itself are logged \
-           under.\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"UserId\":{\"type\":\"string\",\"description\":\"The \
+           under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"UserId\":{\"description\":\"The \
            identity of whoever did something, a person or a software agent \
            alike: a DID (`did:web:<domain>:users:<subject>`, \
            `did:web:<domain>:agents:<subject>`), with no whitespace in it. \
            Never a name, an address, or a row in a table. What follows `did:` \
            is not constrained further: a subject is the issuer's, \
            percent-encoded, and that encoding leaves some punctuation as it \
-           is.\",\"pattern\":\"^did:\\\\S+$\"}}}";
+           is.\",\"type\":\"string\",\"pattern\":\"^did:\\\\S+$\"}}}";
     };
     {
       name = "match_link_targets";
@@ -2223,39 +2230,39 @@ let tools : tool list =
       read_only = true;
       destructive = false;
       input =
-        "{\"type\":\"object\",\"properties\":{\"kb\":{\"type\":\"string\",\"description\":\"The \
+        "{\"type\":\"object\",\"properties\":{\"kb\":{\"description\":\"The \
          knowledge base the call is for, by the key knowledge_bases gives it: \
          `local:<did-key>`, or `codespace:<owner>/<name>`. It may be left out \
          when exactly one knowledge base is signed \
-         in.\"},\"resourceId\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"Resource \
+         in.\",\"type\":\"string\"},\"resourceId\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"Resource \
          ID the reference annotation belongs to. Used to scope result events \
          on the EventBus so the events-stream delivers them to participants \
          viewing this \
          resource.\"},\"referenceId\":{\"$ref\":\"#/$defs/AnnotationId\",\"description\":\"Annotation \
          ID of the reference to search candidates \
-         for\"},\"gather\":{\"$ref\":\"#/$defs/GatherAnnotationOptions\"},\"limit\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":200,\"description\":\"Maximum \
+         for\"},\"gather\":{\"$ref\":\"#/$defs/GatherAnnotationOptions\"},\"limit\":{\"description\":\"Maximum \
          number of candidate results to \
-         return\"},\"useSemanticScoring\":{\"type\":\"boolean\",\"default\":true,\"description\":\"Enable \
+         return\",\"type\":\"integer\",\"minimum\":1,\"maximum\":200},\"useSemanticScoring\":{\"description\":\"Enable \
          semantic similarity scoring in addition to keyword \
-         matching\"}},\"required\":[\"resourceId\",\"referenceId\"],\"additionalProperties\":false,\"$defs\":{\"AnnotationId\":{\"type\":\"string\",\"description\":\"An \
+         matching\",\"type\":\"boolean\",\"default\":true}},\"required\":[\"resourceId\",\"referenceId\"],\"additionalProperties\":false,\"$defs\":{\"AnnotationId\":{\"description\":\"An \
          annotation's id: a name, never the annotation's URI. 1 to 128 of the \
          letters `A`\226\128\147`Z` and `a`\226\128\147`z`, the digits, `_` \
          and `-`. It is one segment of a URL and one name in a file system, \
          and it is held to that wherever it enters: a gateway refuses a \
          payload that carries anything else. How one is made is no part of the \
-         rule.\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"GatherAnnotationOptions\":{\"type\":\"object\",\"description\":\"Optional \
+         rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"GatherAnnotationOptions\":{\"description\":\"Optional \
          configuration for an annotation-focus gather, which windows text \
          around a mark. Distinct from the resource-focus options (depth / \
          maxResources / includeContent / includeSummary), which traverse the \
          resource \
-         graph.\",\"properties\":{\"includeSourceContext\":{\"type\":\"boolean\",\"default\":true,\"description\":\"Whether \
+         graph.\",\"type\":\"object\",\"properties\":{\"includeSourceContext\":{\"description\":\"Whether \
          to include source context in the gathered \
-         result\"},\"includeTargetContext\":{\"type\":\"boolean\",\"default\":true,\"description\":\"Whether \
+         result\",\"type\":\"boolean\",\"default\":true},\"includeTargetContext\":{\"description\":\"Whether \
          to include target context in the gathered \
-         result\"},\"contextWindow\":{\"type\":\"integer\",\"minimum\":100,\"maximum\":5000,\"default\":1000,\"description\":\"How \
+         result\",\"type\":\"boolean\",\"default\":true},\"contextWindow\":{\"description\":\"How \
          much of the text on each side of the annotation to include, counted \
          in Unicode code \
-         points\"}}},\"ResourceId\":{\"type\":\"string\",\"description\":\"A \
+         points\",\"type\":\"integer\",\"default\":1000,\"minimum\":100,\"maximum\":5000}}},\"ResourceId\":{\"description\":\"A \
          resource's id: a name, never the resource's URI or a path. 1 to 128 \
          of the letters `A`\226\128\147`Z` and `a`\226\128\147`z`, the digits, \
          `_` and `-`. It is one segment of a URL and one name in a file \
@@ -2263,25 +2270,25 @@ let tools : tool list =
          a payload that carries anything else. How one is made is no part of \
          the rule. `__system__` is the one that names no resource: the scope \
          events about the knowledge base itself are logged \
-         under.\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"}}}";
+         under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"}}}";
       output =
         Some
-          "{\"type\":\"object\",\"description\":\"Search results payload \
-           emitted on match:search-results SSE \
-           channel.\",\"properties\":{\"referenceId\":{\"$ref\":\"#/$defs/AnnotationId\"},\"response\":{\"type\":\"array\",\"description\":\"The \
+          "{\"description\":\"Search results payload emitted on \
+           match:search-results SSE \
+           channel.\",\"type\":\"object\",\"properties\":{\"referenceId\":{\"$ref\":\"#/$defs/AnnotationId\"},\"response\":{\"description\":\"The \
            scored candidates, best \
-           first.\",\"items\":{\"$ref\":\"#/$defs/ScoredResource\"}}},\"required\":[\"referenceId\",\"response\"],\"$defs\":{\"Agent\":{\"description\":\"Web \
+           first.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/ScoredResource\"}}},\"required\":[\"referenceId\",\"response\"],\"$defs\":{\"Agent\":{\"description\":\"Web \
            Annotation / W3C PROV Agent. Discriminated by @type \226\128\148 \
            Person, Organization, or Software (named member schemas: \
            AgentPerson, AgentOrganization, AgentSoftware). Software peers are \
            first-class participants, not a sub-class of \
            Person.\",\"oneOf\":[{\"$ref\":\"#/$defs/AgentPerson\"},{\"$ref\":\"#/$defs/AgentOrganization\"},{\"$ref\":\"#/$defs/AgentSoftware\"}],\"discriminator\":{\"propertyName\":\"@type\",\"mapping\":{\"Person\":\"#/$defs/AgentPerson\",\"Organization\":\"#/$defs/AgentOrganization\",\"Software\":\"#/$defs/AgentSoftware\"}}},\"AgentOrganization\":{\"description\":\"An \
            organization \226\128\148 the Organization branch of \
-           Agent.\",\"type\":\"object\",\"additionalProperties\":true,\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Organization\"]},\"@id\":{\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"type\":\"string\"},\"homepage\":{\"type\":\"string\"}},\"required\":[\"@type\",\"name\"]},\"AgentPerson\":{\"description\":\"A \
+           Agent.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Organization\"]},\"@id\":{\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"type\":\"string\"},\"homepage\":{\"type\":\"string\"}},\"required\":[\"@type\",\"name\"],\"additionalProperties\":true},\"AgentPerson\":{\"description\":\"A \
            human participant \226\128\148 the Person branch of \
-           Agent.\",\"type\":\"object\",\"additionalProperties\":true,\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Person\"]},\"@id\":{\"type\":\"string\",\"format\":\"uri\",\"description\":\"DID-shaped \
+           Agent.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Person\"]},\"@id\":{\"description\":\"DID-shaped \
            identifier (e.g. \
-           did:web:host:users:email%40host)\"},\"name\":{\"type\":\"string\",\"description\":\"Display \
+           did:web:host:users:email%40host)\",\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"description\":\"Display \
            name. ABSENT until resolved: a Person is identified by `@id` and \
            nothing else, and what they are called is recorded once per change \
            on the knowledge base's own log and filled in when a record is \
@@ -2289,7 +2296,7 @@ let tools : tool list =
            lets a correction reach every artifact its subject ever wrote. \
            Absent also means genuinely unknown \226\128\148 a DID this \
            knowledge base has no profile \
-           for.\"},\"nickname\":{\"type\":\"string\"},\"email\":{\"type\":\"string\"},\"email_sha1\":{\"type\":\"string\"},\"homepage\":{\"type\":\"string\"}},\"required\":[\"@type\"]},\"AgentSoftware\":{\"description\":\"A \
+           for.\",\"type\":\"string\"},\"nickname\":{\"type\":\"string\"},\"email\":{\"type\":\"string\"},\"email_sha1\":{\"type\":\"string\"},\"homepage\":{\"type\":\"string\"}},\"required\":[\"@type\"],\"additionalProperties\":true},\"AgentSoftware\":{\"description\":\"A \
            software peer, the Software branch of Agent: an agent, which is an \
            account as a person is. Its `provider` and `model` are what it says \
            of itself, attributed to it and not checked; the knowledge base \
@@ -2298,71 +2305,72 @@ let tools : tool list =
            fill it in, as they do a person's. A generator the knowledge base \
            supplies, for an agent that supplied none, carries `@type` and \
            `@id` \
-           alone.\",\"type\":\"object\",\"additionalProperties\":true,\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Software\"]},\"@id\":{\"type\":\"string\",\"format\":\"uri\",\"description\":\"The \
+           alone.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Software\"]},\"@id\":{\"description\":\"The \
            agent's DID: did:web:<domain>:agents:<subject>, its account at the \
            knowledge base's \
-           issuer\"},\"name\":{\"type\":\"string\",\"description\":\"What the \
-           agent last said it is called. ABSENT until resolved: filled in from \
-           its profile when a record is read, as a Person's name is. Absent \
-           also where it has said nothing. Not \
-           parsed.\"},\"provider\":{\"type\":\"string\",\"description\":\"Inference \
+           issuer\",\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"description\":\"What \
+           the agent last said it is called. ABSENT until resolved: filled in \
+           from its profile when a record is read, as a Person's name is. \
+           Absent also where it has said nothing. Not \
+           parsed.\",\"type\":\"string\"},\"provider\":{\"description\":\"Inference \
            provider (e.g. ollama, \
-           anthropic)\"},\"model\":{\"type\":\"string\",\"description\":\"Model \
+           anthropic)\",\"type\":\"string\"},\"model\":{\"description\":\"Model \
            identifier (e.g. gemma2:27b, \
-           claude-3-5-sonnet)\"},\"parameters\":{\"type\":\"object\",\"additionalProperties\":true,\"description\":\"Inference \
+           claude-3-5-sonnet)\",\"type\":\"string\"},\"parameters\":{\"description\":\"Inference \
            parameters (temperature, maxTokens, systemPrompt, etc.). Runtime \
            metadata, not part of \
-           identity.\"}},\"required\":[\"@type\"]},\"AnnotationId\":{\"type\":\"string\",\"description\":\"An \
+           identity.\",\"type\":\"object\",\"additionalProperties\":true}},\"required\":[\"@type\"],\"additionalProperties\":true},\"AnnotationId\":{\"description\":\"An \
            annotation's id: a name, never the annotation's URI. 1 to 128 of \
            the letters `A`\226\128\147`Z` and `a`\226\128\147`z`, the digits, \
            `_` and `-`. It is one segment of a URL and one name in a file \
            system, and it is held to that wherever it enters: a gateway \
            refuses a payload that carries anything else. How one is made is no \
            part of the \
-           rule.\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"OneOrMoreAgents\":{\"oneOf\":[{\"$ref\":\"#/$defs/Agent\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Agent\"},\"minItems\":1}],\"description\":\"One \
+           rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"OneOrMoreAgents\":{\"description\":\"One \
            Agent, or a non-empty list of them: the parties PROV-O and the Web \
            Annotation model let a resource or an annotation name in one place, \
            as one agent or \
-           several.\"},\"OneOrMoreStrings\":{\"oneOf\":[{\"type\":\"string\"},{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"minItems\":1}],\"description\":\"One \
+           several.\",\"oneOf\":[{\"$ref\":\"#/$defs/Agent\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Agent\"},\"minItems\":1}]},\"OneOrMoreStrings\":{\"description\":\"One \
            string, or a non-empty list of them: a JSON-LD term that may take \
            one value or \
-           several.\"},\"OneOrMoreUris\":{\"oneOf\":[{\"type\":\"string\",\"format\":\"uri\"},{\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"},\"minItems\":1}],\"description\":\"One \
+           several.\",\"oneOf\":[{\"type\":\"string\"},{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"minItems\":1}]},\"OneOrMoreUris\":{\"description\":\"One \
            URI, or a non-empty list of them: a JSON-LD term that may name one \
            resource or \
-           several.\"},\"Representation\":{\"type\":\"object\",\"description\":\"A \
+           several.\",\"oneOf\":[{\"type\":\"string\",\"format\":\"uri\"},{\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"},\"minItems\":1}]},\"Representation\":{\"description\":\"A \
            specific, byte-addressable rendition of a resource \
-           (file/asset/variant).\",\"required\":[\"mediaType\"],\"additionalProperties\":true,\"properties\":{\"@id\":{\"type\":\"string\",\"format\":\"uri\",\"description\":\"Stable \
+           (file/asset/variant).\",\"type\":\"object\",\"properties\":{\"@id\":{\"description\":\"Stable \
            ID for this \
-           representation.\"},\"@type\":{\"description\":\"Type(s), e.g., \
-           schema:MediaObject.\",\"$ref\":\"#/$defs/OneOrMoreStrings\"},\"mediaType\":{\"type\":\"string\",\"description\":\"MIME/media \
+           representation.\",\"type\":\"string\",\"format\":\"uri\"},\"@type\":{\"$ref\":\"#/$defs/OneOrMoreStrings\",\"description\":\"Type(s), \
+           e.g., \
+           schema:MediaObject.\"},\"mediaType\":{\"description\":\"MIME/media \
            type (e.g., text/markdown, \
-           image/png).\"},\"storageUri\":{\"type\":\"string\",\"description\":\"Working-tree \
+           image/png).\",\"type\":\"string\"},\"storageUri\":{\"description\":\"Working-tree \
            URI identifying where this rendition's bytes live. Only file:// is \
            supported (e.g. file://docs/overview.md). The single home of the \
            storage location: maintained across moves (yield:moved relocates \
            it), absent when the resource has no stored \
-           bytes.\"},\"filename\":{\"type\":\"string\"},\"byteSize\":{\"description\":\"Size \
+           bytes.\",\"type\":\"string\"},\"filename\":{\"type\":\"string\"},\"byteSize\":{\"description\":\"Size \
            of the payload in \
            bytes.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"checksum\":{\"description\":\"The \
            SHA-256 of the bytes, as 64 lower-case hexadecimal digits with \
            nothing before them. Whatever compares the checksums of two \
            representations compares this \
-           text.\",\"type\":\"string\"},\"encoding\":{\"type\":\"string\",\"description\":\"Compression/transfer \
+           text.\",\"type\":\"string\"},\"encoding\":{\"description\":\"Compression/transfer \
            encoding if \
-           applicable.\"},\"language\":{\"type\":\"string\",\"description\":\"IETF \
+           applicable.\",\"type\":\"string\"},\"language\":{\"description\":\"IETF \
            BCP 47 language tag (e.g., en, \
-           es-ES).\"},\"width\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991,\"description\":\"Pixels \
-           (images/video).\"},\"height\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991,\"description\":\"Pixels \
-           (images/video).\"},\"duration\":{\"type\":\"number\",\"minimum\":0,\"description\":\"Seconds \
-           (audio/video).\"},\"created\":{\"type\":\"string\",\"format\":\"date-time\"},\"modified\":{\"type\":\"string\",\"format\":\"date-time\"},\"conformsTo\":{\"description\":\"Profile/shape \
+           es-ES).\",\"type\":\"string\"},\"width\":{\"description\":\"Pixels \
+           (images/video).\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"height\":{\"description\":\"Pixels \
+           (images/video).\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"duration\":{\"description\":\"Seconds \
+           (audio/video).\",\"type\":\"number\",\"minimum\":0},\"created\":{\"type\":\"string\",\"format\":\"date-time\"},\"modified\":{\"type\":\"string\",\"format\":\"date-time\"},\"conformsTo\":{\"$ref\":\"#/$defs/OneOrMoreUris\",\"description\":\"Profile/shape \
            the bytes conform to (e.g., a JSON profile or SVG \
-           profile).\",\"$ref\":\"#/$defs/OneOrMoreUris\"},\"tags\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"rel\":{\"description\":\"Semantics \
+           profile).\"},\"tags\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"rel\":{\"description\":\"Semantics \
            of this rendition relative to the resource (e.g., original, \
            thumbnail, preview, \
-           derived).\",\"type\":\"string\",\"enum\":[\"original\",\"thumbnail\",\"preview\",\"optimized\",\"derived\",\"other\"]}}},\"ResourceDescriptor\":{\"type\":\"object\",\"description\":\"Metadata \
+           derived).\",\"type\":\"string\",\"enum\":[\"original\",\"thumbnail\",\"preview\",\"optimized\",\"derived\",\"other\"]}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"ResourceDescriptor\":{\"description\":\"Metadata \
            about a resource (1:1 with its URI). JSON-LD subject is @id. Link \
            to concrete bytes via \
-           representations.\",\"required\":[\"@context\",\"@id\",\"name\",\"representations\"],\"additionalProperties\":true,\"properties\":{\"@context\":{\"description\":\"JSON-LD \
+           representations.\",\"type\":\"object\",\"properties\":{\"@context\":{\"description\":\"JSON-LD \
            context; URI, object, or array of \
            these.\",\"oneOf\":[{\"type\":\"string\",\"format\":\"uri\"},{\"type\":\"object\",\"additionalProperties\":true},{\"type\":\"array\",\"items\":{\"oneOf\":[{\"type\":\"string\",\"format\":\"uri\"},{\"type\":\"object\",\"additionalProperties\":true}]}}]},\"@id\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"The \
            id of the resource being \
@@ -2373,10 +2381,10 @@ let tools : tool list =
            URN).\",\"oneOf\":[{\"type\":\"string\"},{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"minItems\":1},{\"type\":\"object\",\"properties\":{\"@id\":{\"type\":\"string\",\"format\":\"uri\"},\"value\":{\"type\":\"string\"},\"scheme\":{\"type\":\"string\"}},\"additionalProperties\":true}]},\"about\":{\"$ref\":\"#/$defs/OneOrMoreStrings\",\"description\":\"Topics \
            (IRIs or \
            strings).\"},\"sameAs\":{\"description\":\"Equivalent/authoritative \
-           references.\",\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"}},\"isPartOf\":{\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"}},\"hasPart\":{\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"}},\"license\":{\"type\":\"string\",\"format\":\"uri\"},\"version\":{\"type\":\"string\"},\"dateCreated\":{\"type\":\"string\",\"format\":\"date-time\"},\"dateModified\":{\"type\":\"string\",\"format\":\"date-time\"},\"wasDerivedFrom\":{\"oneOf\":[{\"$ref\":\"#/$defs/ResourceId\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/ResourceId\"}}],\"description\":\"W3C \
+           references.\",\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"}},\"isPartOf\":{\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"}},\"hasPart\":{\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"}},\"license\":{\"type\":\"string\",\"format\":\"uri\"},\"version\":{\"type\":\"string\"},\"dateCreated\":{\"type\":\"string\",\"format\":\"date-time\"},\"dateModified\":{\"type\":\"string\",\"format\":\"date-time\"},\"wasDerivedFrom\":{\"description\":\"W3C \
            PROV: the resource, or resources, this one was derived from, each \
            by its \
-           id\"},\"wasAttributedTo\":{\"$ref\":\"#/$defs/OneOrMoreAgents\",\"description\":\"W3C \
+           id\",\"oneOf\":[{\"$ref\":\"#/$defs/ResourceId\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/ResourceId\"}}]},\"wasAttributedTo\":{\"$ref\":\"#/$defs/OneOrMoreAgents\",\"description\":\"W3C \
            PROV \226\128\148 every party responsible for this resource, \
            derived by the knowledge base at creation from verified identities: \
            `[requester, generator]` for a resource a job produced, collapsed \
@@ -2392,19 +2400,19 @@ let tools : tool list =
            summarizing media types across \
            representations.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"representations\":{\"description\":\"Managed \
            or referenced byte-level renditions of this \
-           resource.\",\"oneOf\":[{\"$ref\":\"#/$defs/Representation\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Representation\"}}]},\"archived\":{\"type\":\"boolean\",\"description\":\"Application-specific: \
+           resource.\",\"oneOf\":[{\"$ref\":\"#/$defs/Representation\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Representation\"}}]},\"archived\":{\"description\":\"Application-specific: \
            Whether this resource is \
-           archived\"},\"entityTypes\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"description\":\"Application-specific: \
+           archived\",\"type\":\"boolean\"},\"entityTypes\":{\"description\":\"Application-specific: \
            Entity types for this \
-           resource\"},\"isDraft\":{\"type\":\"boolean\",\"description\":\"Application-specific: \
+           resource\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"isDraft\":{\"description\":\"Application-specific: \
            Whether this resource is a \
-           draft\"},\"sourceAnnotationId\":{\"$ref\":\"#/$defs/AnnotationId\",\"description\":\"Application-specific: \
+           draft\",\"type\":\"boolean\"},\"sourceAnnotationId\":{\"$ref\":\"#/$defs/AnnotationId\",\"description\":\"Application-specific: \
            ID of annotation that triggered \
            generation\"},\"sourceResourceId\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"Application-specific: \
            ID of source resource for \
-           clones/derivatives\"},\"originatedFrom\":{\"type\":\"string\",\"format\":\"uri\",\"description\":\"Original \
+           clones/derivatives\"},\"originatedFrom\":{\"description\":\"Original \
            URI from a source knowledge base when this resource was \
-           imported\"}}},\"ResourceId\":{\"type\":\"string\",\"description\":\"A \
+           imported\",\"type\":\"string\",\"format\":\"uri\"}},\"required\":[\"@context\",\"@id\",\"name\",\"representations\"],\"additionalProperties\":true},\"ResourceId\":{\"description\":\"A \
            resource's id: a name, never the resource's URI or a path. 1 to 128 \
            of the letters `A`\226\128\147`Z` and `a`\226\128\147`z`, the \
            digits, `_` and `-`. It is one segment of a URL and one name in a \
@@ -2412,12 +2420,13 @@ let tools : tool list =
            refuses a payload that carries anything else. How one is made is no \
            part of the rule. `__system__` is the one that names no resource: \
            the scope events about the knowledge base itself are logged \
-           under.\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"ScoredResource\":{\"allOf\":[{\"$ref\":\"#/$defs/ResourceDescriptor\"},{\"type\":\"object\",\"properties\":{\"score\":{\"type\":\"number\",\"description\":\"Relevance \
+           under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"ScoredResource\":{\"description\":\"A \
+           resource returned by a search, carrying its relevance score and the \
+           reason it \
+           matched.\",\"allOf\":[{\"$ref\":\"#/$defs/ResourceDescriptor\"},{\"type\":\"object\",\"properties\":{\"score\":{\"description\":\"Relevance \
            score assigned by the matcher; higher is a better \
-           candidate.\"},\"matchReason\":{\"type\":\"string\",\"description\":\"Human-readable \
-           reason for the match.\"}}}],\"description\":\"A resource returned \
-           by a search, carrying its relevance score and the reason it \
-           matched.\"}}}";
+           candidate.\",\"type\":\"number\"},\"matchReason\":{\"description\":\"Human-readable \
+           reason for the match.\",\"type\":\"string\"}}}]}}}";
     };
     {
       name = "bind_link";
@@ -2429,42 +2438,42 @@ let tools : tool list =
       read_only = false;
       destructive = false;
       input =
-        "{\"type\":\"object\",\"properties\":{\"kb\":{\"type\":\"string\",\"description\":\"The \
+        "{\"type\":\"object\",\"properties\":{\"kb\":{\"description\":\"The \
          knowledge base the call is for, by the key knowledge_bases gives it: \
          `local:<did-key>`, or `codespace:<owner>/<name>`. It may be left out \
          when exactly one knowledge base is signed \
-         in.\"},\"resourceId\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"Branded \
+         in.\",\"type\":\"string\"},\"resourceId\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"Branded \
          ResourceId of the resource the annotation belongs \
          to\"},\"annotationId\":{\"$ref\":\"#/$defs/AnnotationId\",\"description\":\"Branded \
          AnnotationId of the annotation whose body is being \
-         updated\"},\"operations\":{\"type\":\"array\",\"description\":\"Ordered \
-         body-list edits to \
-         apply.\",\"items\":{\"$ref\":\"#/$defs/BindBodyOperation\"}}},\"required\":[\"resourceId\",\"annotationId\",\"operations\"],\"additionalProperties\":false,\"$defs\":{\"AnnotationBody\":{\"oneOf\":[{\"$ref\":\"#/$defs/TextualBody\"},{\"$ref\":\"#/$defs/SpecificResource\"}],\"discriminator\":{\"propertyName\":\"type\",\"mapping\":{\"TextualBody\":\"#/$defs/TextualBody\",\"SpecificResource\":\"#/$defs/SpecificResource\"}},\"description\":\"An \
+         updated\"},\"operations\":{\"description\":\"Ordered body-list edits \
+         to \
+         apply.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/BindBodyOperation\"}}},\"required\":[\"resourceId\",\"annotationId\",\"operations\"],\"additionalProperties\":false,\"$defs\":{\"AnnotationBody\":{\"description\":\"An \
          annotation's body: a TextualBody carries text the annotation states \
          (entity tags, descriptions, comments), a SpecificResource points at \
          what it links to. Tell them apart by `type`, which is required on \
          both and single-valued \226\128\148 a consumer never has to probe for \
          which fields happen to be \
-         present.\"},\"AnnotationId\":{\"type\":\"string\",\"description\":\"An \
+         present.\",\"oneOf\":[{\"$ref\":\"#/$defs/TextualBody\"},{\"$ref\":\"#/$defs/SpecificResource\"}],\"discriminator\":{\"propertyName\":\"type\",\"mapping\":{\"TextualBody\":\"#/$defs/TextualBody\",\"SpecificResource\":\"#/$defs/SpecificResource\"}}},\"AnnotationId\":{\"description\":\"An \
          annotation's id: a name, never the annotation's URI. 1 to 128 of the \
          letters `A`\226\128\147`Z` and `a`\226\128\147`z`, the digits, `_` \
          and `-`. It is one segment of a URL and one name in a file system, \
          and it is held to that wherever it enters: a gateway refuses a \
          payload that carries anything else. How one is made is no part of the \
-         rule.\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"BindBodyOperation\":{\"type\":\"object\",\"description\":\"One \
+         rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"BindBodyOperation\":{\"description\":\"One \
          edit to a linking annotation's body list: add or remove a body item, \
          or replace an existing \
-         one.\",\"properties\":{\"op\":{\"type\":\"string\",\"enum\":[\"add\",\"remove\",\"replace\"],\"description\":\"The \
+         one.\",\"type\":\"object\",\"properties\":{\"op\":{\"description\":\"The \
          type of body \
-         operation\"},\"item\":{\"$ref\":\"#/$defs/AnnotationBody\",\"description\":\"Body \
+         operation\",\"type\":\"string\",\"enum\":[\"add\",\"remove\",\"replace\"]},\"item\":{\"$ref\":\"#/$defs/AnnotationBody\",\"description\":\"Body \
          item for add \
          operations\"},\"oldItem\":{\"$ref\":\"#/$defs/AnnotationBody\",\"description\":\"Previous \
          body item for replace \
          operations\"},\"newItem\":{\"$ref\":\"#/$defs/AnnotationBody\",\"description\":\"Replacement \
          body item for replace \
-         operations\"}},\"required\":[\"op\"]},\"BodyPurpose\":{\"type\":\"string\",\"enum\":[\"assessing\",\"bookmarking\",\"classifying\",\"commenting\",\"describing\",\"editing\",\"highlighting\",\"identifying\",\"linking\",\"moderating\",\"questioning\",\"replying\",\"tagging\"],\"description\":\"W3C \
+         operations\"}},\"required\":[\"op\"]},\"BodyPurpose\":{\"description\":\"W3C \
          Web Annotation body purpose vocabulary - \
-         https://www.w3.org/TR/annotation-vocab/#motivation\"},\"ResourceId\":{\"type\":\"string\",\"description\":\"A \
+         https://www.w3.org/TR/annotation-vocab/#motivation\",\"type\":\"string\",\"enum\":[\"assessing\",\"bookmarking\",\"classifying\",\"commenting\",\"describing\",\"editing\",\"highlighting\",\"identifying\",\"linking\",\"moderating\",\"questioning\",\"replying\",\"tagging\"]},\"ResourceId\":{\"description\":\"A \
          resource's id: a name, never the resource's URI or a path. 1 to 128 \
          of the letters `A`\226\128\147`Z` and `a`\226\128\147`z`, the digits, \
          `_` and `-`. It is one segment of a URL and one name in a file \
@@ -2472,18 +2481,18 @@ let tools : tool list =
          a payload that carries anything else. How one is made is no part of \
          the rule. `__system__` is the one that names no resource: the scope \
          events about the knowledge base itself are logged \
-         under.\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"SpecificResource\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"SpecificResource\"]},\"source\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"The \
+         under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"SpecificResource\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"SpecificResource\"]},\"source\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"The \
          id of the resource this body leads \
          to\"},\"purpose\":{\"$ref\":\"#/$defs/BodyPurpose\",\"description\":\"Why \
          this body is \
-         included\"}},\"required\":[\"type\",\"source\"]},\"TextualBody\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"TextualBody\"]},\"value\":{\"type\":\"string\",\"description\":\"The \
+         included\"}},\"required\":[\"type\",\"source\"]},\"TextualBody\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"TextualBody\"]},\"value\":{\"description\":\"The \
          text content (e.g., entity type \
-         name)\"},\"purpose\":{\"$ref\":\"#/$defs/BodyPurpose\",\"description\":\"Why \
-         this body is \
-         included\"},\"format\":{\"type\":\"string\",\"description\":\"MIME \
-         type (defaults to \
-         text/plain)\"},\"language\":{\"type\":\"string\",\"description\":\"BCP \
-         47 language tag\"}},\"required\":[\"type\",\"value\"]}}}";
+         name)\",\"type\":\"string\"},\"purpose\":{\"$ref\":\"#/$defs/BodyPurpose\",\"description\":\"Why \
+         this body is included\"},\"format\":{\"description\":\"MIME type \
+         (defaults to \
+         text/plain)\",\"type\":\"string\"},\"language\":{\"description\":\"BCP \
+         47 language \
+         tag\",\"type\":\"string\"}},\"required\":[\"type\",\"value\"]}}}";
       output = None;
     };
     {
@@ -2496,28 +2505,29 @@ let tools : tool list =
       read_only = false;
       destructive = false;
       input =
-        "{\"type\":\"object\",\"properties\":{\"kb\":{\"type\":\"string\",\"description\":\"The \
+        "{\"type\":\"object\",\"properties\":{\"kb\":{\"description\":\"The \
          knowledge base the call is for, by the key knowledge_bases gives it: \
          `local:<did-key>`, or `codespace:<owner>/<name>`. It may be left out \
          when exactly one knowledge base is signed \
-         in.\"},\"name\":{\"type\":\"string\",\"description\":\"Human-readable \
+         in.\",\"type\":\"string\"},\"name\":{\"description\":\"Human-readable \
          resource \
-         name\"},\"file\":{\"$ref\":\"#/$defs/Binary\",\"description\":\"The \
+         name\",\"type\":\"string\"},\"file\":{\"$ref\":\"#/$defs/Binary\",\"description\":\"The \
          bytes, as the part carries \
-         them.\"},\"format\":{\"type\":\"string\",\"description\":\"Media type \
-         of the content (e.g. text/plain, text/markdown, \
-         image/png)\"},\"storageUri\":{\"type\":\"string\",\"description\":\"Where \
+         them.\"},\"format\":{\"description\":\"Media type of the content \
+         (e.g. text/plain, text/markdown, \
+         image/png)\",\"type\":\"string\"},\"storageUri\":{\"description\":\"Where \
          the content lives (file://... for local). Required \226\128\148 the \
          client names the location; the server does not derive \
-         one.\"},\"language\":{\"type\":\"string\",\"description\":\"ISO 639-1 \
+         one.\",\"type\":\"string\"},\"language\":{\"description\":\"ISO 639-1 \
          language \
-         code\"}},\"required\":[\"name\",\"file\",\"format\",\"storageUri\"],\"additionalProperties\":false,\"$defs\":{\"Binary\":{\"type\":\"string\",\"format\":\"binary\",\"description\":\"Bytes \
+         code\",\"type\":\"string\"}},\"required\":[\"name\",\"file\",\"format\",\"storageUri\"],\"additionalProperties\":false,\"$defs\":{\"Binary\":{\"description\":\"Bytes \
          held whole: all of them at once, read as often as wanted. In JSON, \
          the standard base64 of the bytes, padded (RFC 4648 section 4), as \
-         json/binary-cases.json states it.\"}}}";
+         json/binary-cases.json states \
+         it.\",\"type\":\"string\",\"format\":\"binary\"}}}";
       output =
         Some
-          "{\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/$defs/ResourceId\"}},\"required\":[\"resourceId\"],\"additionalProperties\":false,\"$defs\":{\"ResourceId\":{\"type\":\"string\",\"description\":\"A \
+          "{\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/$defs/ResourceId\"}},\"required\":[\"resourceId\"],\"additionalProperties\":false,\"$defs\":{\"ResourceId\":{\"description\":\"A \
            resource's id: a name, never the resource's URI or a path. 1 to 128 \
            of the letters `A`\226\128\147`Z` and `a`\226\128\147`z`, the \
            digits, `_` and `-`. It is one segment of a URL and one name in a \
@@ -2525,7 +2535,7 @@ let tools : tool list =
            refuses a payload that carries anything else. How one is made is no \
            part of the rule. `__system__` is the one that names no resource: \
            the scope events about the knowledge base itself are logged \
-           under.\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"}}}";
+           under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"}}}";
     };
     {
       name = "yield_generate";
@@ -2539,51 +2549,51 @@ let tools : tool list =
       read_only = false;
       destructive = false;
       input =
-        "{\"type\":\"object\",\"properties\":{\"kb\":{\"type\":\"string\",\"description\":\"The \
+        "{\"type\":\"object\",\"properties\":{\"kb\":{\"description\":\"The \
          knowledge base the call is for, by the key knowledge_bases gives it: \
          `local:<did-key>`, or `codespace:<owner>/<name>`. It may be left out \
          when exactly one knowledge base is signed \
-         in.\"},\"resourceId\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"Branded \
+         in.\",\"type\":\"string\"},\"resourceId\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"Branded \
          ResourceId of the resource the annotation belongs \
          to\"},\"annotationId\":{\"$ref\":\"#/$defs/AnnotationId\",\"description\":\"Branded \
          AnnotationId of the annotation to gather context \
-         for\"},\"gather\":{\"$ref\":\"#/$defs/GatherAnnotationOptions\"},\"title\":{\"type\":\"string\",\"description\":\"Title \
+         for\"},\"gather\":{\"$ref\":\"#/$defs/GatherAnnotationOptions\"},\"title\":{\"description\":\"Title \
          of the generated resource. Not empty: the gateway refuses a \
          `job:create` whose title \
-         is.\",\"minLength\":1},\"storageUri\":{\"type\":\"string\",\"description\":\"Storage \
+         is.\",\"type\":\"string\",\"minLength\":1},\"storageUri\":{\"description\":\"Storage \
          URI for the generated resource's content \226\128\148 AUTHORITATIVE: \
          the worker writes exactly here and never derives a location from the \
          title. Not empty, and there is no fallback: the gateway refuses a \
          `job:create` whose storageUri \
-         is.\",\"minLength\":1},\"prompt\":{\"type\":\"string\",\"description\":\"Refining \
+         is.\",\"type\":\"string\",\"minLength\":1},\"prompt\":{\"description\":\"Refining \
          instruction, composed with `task` (task = what, prompt = \
-         how).\"},\"entityTypes\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"description\":\"Entity-type \
+         how).\",\"type\":\"string\"},\"entityTypes\":{\"description\":\"Entity-type \
          tags to stamp on the synthesized resource. Used both as a prompt bias \
          for the generation worker and as the `entityTypes` set on the \
          resulting \
-         resource.\"},\"language\":{\"type\":\"string\",\"description\":\"Annotation/resource \
+         resource.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"language\":{\"description\":\"Annotation/resource \
          body locale \226\128\148 language the generated resource is written \
          in (typically the user's UI locale). \
-         BCP-47.\"},\"sourceLanguage\":{\"type\":\"string\",\"description\":\"Source-resource \
+         BCP-47.\",\"type\":\"string\"},\"sourceLanguage\":{\"description\":\"Source-resource \
          locale \226\128\148 language of the resource being referenced, used \
          in the prompt so the LLM understands embedded source-context snippets \
          when source \226\137\160 target language. \
-         BCP-47.\"},\"temperature\":{\"type\":\"number\",\"description\":\"Sampling \
+         BCP-47.\",\"type\":\"string\"},\"temperature\":{\"description\":\"Sampling \
          temperature forwarded to the \
-         model.\"},\"maxTokens\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991,\"description\":\"Output \
+         model.\",\"type\":\"number\"},\"maxTokens\":{\"description\":\"Output \
          token budget forwarded to the model. Length never determines \
-         structure.\"},\"outputMediaType\":{\"$ref\":\"#/$defs/SupportedMediaType\",\"description\":\"Requested \
+         structure.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"outputMediaType\":{\"$ref\":\"#/$defs/SupportedMediaType\",\"description\":\"Requested \
          media type of the generated resource's content. Default \
          `text/markdown` at the worker, which validates it against its \
          supported output set and FAILS the job for anything it can't write \
          \226\128\148 not a silent \
-         fallback.\"},\"task\":{\"type\":\"string\",\"description\":\"What the \
-         model is asked to produce \226\128\148 the prompt's framing verb. \
-         Canonical values ('resource', 'answer', 'summary') map to the \
-         worker's tested framings; any other string is used VERBATIM as the \
-         framing instruction (loud degrade: the worker warns, never silently \
-         falls back). Unset \226\135\146 'resource' (article \
-         framing).\"},\"structure\":{\"type\":\"string\",\"description\":\"How \
+         fallback.\"},\"task\":{\"description\":\"What the model is asked to \
+         produce \226\128\148 the prompt's framing verb. Canonical values \
+         ('resource', 'answer', 'summary') map to the worker's tested \
+         framings; any other string is used VERBATIM as the framing \
+         instruction (loud degrade: the worker warns, never silently falls \
+         back). Unset \226\135\146 'resource' (article \
+         framing).\",\"type\":\"string\"},\"structure\":{\"description\":\"How \
          the output is internally segmented \226\128\148 shape for \
          text-bearing media, subordinate to `outputMediaType` (never its \
          peer). Canonical values: 'prose' (flowing paragraphs), 'sections' \
@@ -2591,7 +2601,7 @@ let tools : tool list =
          string becomes a freeform \\\"organize as: \226\128\166\\\" directive \
          (loud degrade). Unset \226\135\146 NO structure directive at all \
          \226\128\148 the task framing and the model determine \
-         shape.\"},\"cite\":{\"type\":\"boolean\",\"description\":\"Ask the \
+         shape.\",\"type\":\"string\"},\"cite\":{\"description\":\"Ask the \
          model to cite its sources, by the ids the gathered context labels its \
          passages with. The model wraps the words a source supports as \
          `[[<id>: <claim>]]`, the ids of several sources separated by commas; \
@@ -2600,25 +2610,25 @@ let tools : tool list =
          dropped, with a warning), takes every token out of the stored \
          content, and mints a W3C linking annotation on the new resource over \
          exactly the words each token \
-         cites.\"}},\"required\":[\"resourceId\",\"annotationId\",\"title\",\"storageUri\"],\"additionalProperties\":false,\"$defs\":{\"AnnotationId\":{\"type\":\"string\",\"description\":\"An \
+         cites.\",\"type\":\"boolean\"}},\"required\":[\"resourceId\",\"annotationId\",\"title\",\"storageUri\"],\"additionalProperties\":false,\"$defs\":{\"AnnotationId\":{\"description\":\"An \
          annotation's id: a name, never the annotation's URI. 1 to 128 of the \
          letters `A`\226\128\147`Z` and `a`\226\128\147`z`, the digits, `_` \
          and `-`. It is one segment of a URL and one name in a file system, \
          and it is held to that wherever it enters: a gateway refuses a \
          payload that carries anything else. How one is made is no part of the \
-         rule.\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"GatherAnnotationOptions\":{\"type\":\"object\",\"description\":\"Optional \
+         rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"GatherAnnotationOptions\":{\"description\":\"Optional \
          configuration for an annotation-focus gather, which windows text \
          around a mark. Distinct from the resource-focus options (depth / \
          maxResources / includeContent / includeSummary), which traverse the \
          resource \
-         graph.\",\"properties\":{\"includeSourceContext\":{\"type\":\"boolean\",\"default\":true,\"description\":\"Whether \
+         graph.\",\"type\":\"object\",\"properties\":{\"includeSourceContext\":{\"description\":\"Whether \
          to include source context in the gathered \
-         result\"},\"includeTargetContext\":{\"type\":\"boolean\",\"default\":true,\"description\":\"Whether \
+         result\",\"type\":\"boolean\",\"default\":true},\"includeTargetContext\":{\"description\":\"Whether \
          to include target context in the gathered \
-         result\"},\"contextWindow\":{\"type\":\"integer\",\"minimum\":100,\"maximum\":5000,\"default\":1000,\"description\":\"How \
+         result\",\"type\":\"boolean\",\"default\":true},\"contextWindow\":{\"description\":\"How \
          much of the text on each side of the annotation to include, counted \
          in Unicode code \
-         points\"}}},\"ResourceId\":{\"type\":\"string\",\"description\":\"A \
+         points\",\"type\":\"integer\",\"default\":1000,\"minimum\":100,\"maximum\":5000}}},\"ResourceId\":{\"description\":\"A \
          resource's id: a name, never the resource's URI or a path. 1 to 128 \
          of the letters `A`\226\128\147`Z` and `a`\226\128\147`z`, the digits, \
          `_` and `-`. It is one segment of a URL and one name in a file \
@@ -2626,20 +2636,20 @@ let tools : tool list =
          a payload that carries anything else. How one is made is no part of \
          the rule. `__system__` is the one that names no resource: the scope \
          events about the knowledge base itself are logged \
-         under.\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"SupportedMediaType\":{\"type\":\"string\",\"description\":\"Base \
+         under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"SupportedMediaType\":{\"description\":\"Base \
          MIME types (no parameters) admitted by Xynolog. Membership is the \
          create/yield gate \226\128\148 every member is storable, nameable, \
          and uploadable. What more the system can do with a type (render, \
          annotate, extract text, author) is curated per type in \
          @xynolog/core's media-type registry, which is keyed by this \
-         enum.\",\"enum\":[\"text/plain\",\"text/markdown\",\"text/html\",\"text/css\",\"text/csv\",\"text/xml\",\"application/json\",\"application/xml\",\"application/yaml\",\"application/x-yaml\",\"application/pdf\",\"application/msword\",\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"application/vnd.ms-excel\",\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\",\"application/vnd.ms-powerpoint\",\"application/vnd.openxmlformats-officedocument.presentationml.presentation\",\"application/zip\",\"application/gzip\",\"application/x-tar\",\"application/x-7z-compressed\",\"application/octet-stream\",\"application/wasm\",\"image/png\",\"image/jpeg\",\"image/gif\",\"image/webp\",\"image/svg+xml\",\"image/bmp\",\"image/tiff\",\"image/x-icon\",\"video/mp4\",\"video/mpeg\",\"video/webm\",\"video/ogg\",\"video/quicktime\",\"video/x-msvideo\",\"audio/mpeg\",\"audio/wav\",\"audio/ogg\",\"audio/webm\",\"audio/aac\",\"audio/flac\",\"text/javascript\",\"application/javascript\",\"text/x-typescript\",\"application/typescript\",\"text/x-python\",\"text/x-java\",\"text/x-c\",\"text/x-c++\",\"text/x-csharp\",\"text/x-go\",\"text/x-rust\",\"text/x-ruby\",\"text/x-php\",\"text/x-swift\",\"text/x-kotlin\",\"text/x-shell\",\"font/woff\",\"font/woff2\",\"font/ttf\",\"font/otf\"]}}}";
+         enum.\",\"type\":\"string\",\"enum\":[\"text/plain\",\"text/markdown\",\"text/html\",\"text/css\",\"text/csv\",\"text/xml\",\"application/json\",\"application/xml\",\"application/yaml\",\"application/x-yaml\",\"application/pdf\",\"application/msword\",\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"application/vnd.ms-excel\",\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\",\"application/vnd.ms-powerpoint\",\"application/vnd.openxmlformats-officedocument.presentationml.presentation\",\"application/zip\",\"application/gzip\",\"application/x-tar\",\"application/x-7z-compressed\",\"application/octet-stream\",\"application/wasm\",\"image/png\",\"image/jpeg\",\"image/gif\",\"image/webp\",\"image/svg+xml\",\"image/bmp\",\"image/tiff\",\"image/x-icon\",\"video/mp4\",\"video/mpeg\",\"video/webm\",\"video/ogg\",\"video/quicktime\",\"video/x-msvideo\",\"audio/mpeg\",\"audio/wav\",\"audio/ogg\",\"audio/webm\",\"audio/aac\",\"audio/flac\",\"text/javascript\",\"application/javascript\",\"text/x-typescript\",\"application/typescript\",\"text/x-python\",\"text/x-java\",\"text/x-c\",\"text/x-c++\",\"text/x-csharp\",\"text/x-go\",\"text/x-rust\",\"text/x-ruby\",\"text/x-php\",\"text/x-swift\",\"text/x-kotlin\",\"text/x-shell\",\"font/woff\",\"font/woff2\",\"font/ttf\",\"font/otf\"]}}}";
       output =
         Some
-          "{\"type\":\"object\",\"description\":\"A `yield` job's worker says \
-           the job is complete, with what a `yield` job \
-           reports.\",\"properties\":{\"_userId\":{\"$ref\":\"#/$defs/UserId\",\"description\":\"Authenticated \
+          "{\"description\":\"A `yield` job's worker says the job is complete, \
+           with what a `yield` job \
+           reports.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/$defs/UserId\",\"description\":\"Authenticated \
            user's DID, injected by the /bus/emit gateway. Clients do not set \
-           this.\"},\"resourceId\":{\"$ref\":\"#/$defs/ResourceId\"},\"jobId\":{\"$ref\":\"#/$defs/JobId\"},\"jobType\":{\"type\":\"string\",\"enum\":[\"yield\"]},\"attempt\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991,\"description\":\"Which \
+           this.\"},\"resourceId\":{\"$ref\":\"#/$defs/ResourceId\"},\"jobId\":{\"$ref\":\"#/$defs/JobId\"},\"jobType\":{\"type\":\"string\",\"enum\":[\"yield\"]},\"attempt\":{\"description\":\"Which \
            attempt produced this event, 1-based (a first run is 1). ALWAYS \
            present: the queue re-runs a failed job silently, so an operator \
            reading progress or a terminal record has no other way to tell a \
@@ -2647,17 +2657,17 @@ let tools : tool list =
            counted in xynolog_inference_tokens_total, cannot be attributed to \
            a repeated document without it. Stated rather than inferred from \
            absence, because 'attempt 1' is a fact the emitter always \
-           knows.\"},\"annotationId\":{\"$ref\":\"#/$defs/AnnotationId\",\"description\":\"The \
+           knows.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"annotationId\":{\"$ref\":\"#/$defs/AnnotationId\",\"description\":\"The \
            annotation the job's context was focused on, when it was focused on \
            one. Lets a client route the completion to that \
-           annotation.\"},\"result\":{\"$ref\":\"#/$defs/YieldJobResult\"},\"durability\":{\"$ref\":\"#/$defs/DurabilityEvidence\"}},\"required\":[\"resourceId\",\"jobId\",\"jobType\"],\"$defs\":{\"AnnotationId\":{\"type\":\"string\",\"description\":\"An \
+           annotation.\"},\"result\":{\"$ref\":\"#/$defs/YieldJobResult\"},\"durability\":{\"$ref\":\"#/$defs/DurabilityEvidence\"}},\"required\":[\"resourceId\",\"jobId\",\"jobType\"],\"$defs\":{\"AnnotationId\":{\"description\":\"An \
            annotation's id: a name, never the annotation's URI. 1 to 128 of \
            the letters `A`\226\128\147`Z` and `a`\226\128\147`z`, the digits, \
            `_` and `-`. It is one segment of a URL and one name in a file \
            system, and it is held to that wherever it enters: a gateway \
            refuses a payload that carries anything else. How one is made is no \
            part of the \
-           rule.\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"DurabilityEvidence\":{\"type\":\"string\",\"enum\":[\"acknowledged\",\"probe-confirmed\",\"probe-refused\",\"probe-unreachable\"],\"description\":\"How \
+           rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"DurabilityEvidence\":{\"description\":\"How \
            a job's annotations were established as durable \226\128\148 the \
            OBSERVATION, never a conclusion drawn from it. 'acknowledged': the \
            event log confirmed the batch (mark:commit-ok). 'probe-confirmed': \
@@ -2672,7 +2682,7 @@ let tools : tool list =
            arose \226\128\148 a job that committed no annotations. Never \
            defaulted: a manufactured value here is a claim nobody made, in a \
            log nobody can \
-           rewrite.\"},\"JobDeclined\":{\"type\":\"object\",\"description\":\"Result \
+           rewrite.\",\"type\":\"string\",\"enum\":[\"acknowledged\",\"probe-confirmed\",\"probe-refused\",\"probe-unreachable\"]},\"JobDeclined\":{\"description\":\"Result \
            of a job that completed without doing its work because the resource \
            could not be read. Distinct from a failure: nothing went wrong, \
            there was simply no text to work with \226\128\148 an encrypted or \
@@ -2684,21 +2694,21 @@ let tools : tool list =
            detect over one throws and the job reports `job:fail`. Everything \
            here is a resource-specific outcome \226\128\148 the same media \
            type would have succeeded on a different \
-           document.\",\"properties\":{\"declined\":{\"type\":\"boolean\",\"enum\":[true],\"description\":\"Always \
+           document.\",\"type\":\"object\",\"properties\":{\"declined\":{\"description\":\"Always \
            true. It is what tells a decline from the result of a job that did \
            its work, which never carries \
-           it.\"},\"reason\":{\"type\":\"string\",\"enum\":[\"no-text-layer\",\"encrypted\",\"corrupt\",\"too-large\",\"empty\"],\"description\":\"Why \
+           it.\",\"type\":\"boolean\",\"enum\":[true]},\"reason\":{\"description\":\"Why \
            the resource could not be read. A CODE, not a sentence: the client \
            owns the wording, so a browser renders it in the user's language \
            and the CLI renders English terminal copy from the same value. A \
            prose `message` composed server-side would be English \
-           everywhere.\"}},\"required\":[\"declined\",\"reason\"],\"additionalProperties\":false},\"JobId\":{\"type\":\"string\",\"description\":\"A \
+           everywhere.\",\"type\":\"string\",\"enum\":[\"no-text-layer\",\"encrypted\",\"corrupt\",\"too-large\",\"empty\"]}},\"required\":[\"declined\",\"reason\"],\"additionalProperties\":false},\"JobId\":{\"description\":\"A \
            job's id. 1 to 128 of the letters `A`\226\128\147`Z` and \
            `a`\226\128\147`z`, the digits, `_` and `-`. It is one segment of a \
            URL and one name in a file system, and it is held to that wherever \
            it enters: a gateway refuses a payload that carries anything else. \
            How one is made is no part of the \
-           rule.\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"ResourceId\":{\"type\":\"string\",\"description\":\"A \
+           rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"ResourceId\":{\"description\":\"A \
            resource's id: a name, never the resource's URI or a path. 1 to 128 \
            of the letters `A`\226\128\147`Z` and `a`\226\128\147`z`, the \
            digits, `_` and `-`. It is one segment of a URL and one name in a \
@@ -2706,29 +2716,29 @@ let tools : tool list =
            refuses a payload that carries anything else. How one is made is no \
            part of the rule. `__system__` is the one that names no resource: \
            the scope events about the knowledge base itself are logged \
-           under.\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"UserId\":{\"type\":\"string\",\"description\":\"The \
+           under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"UserId\":{\"description\":\"The \
            identity of whoever did something, a person or a software agent \
            alike: a DID (`did:web:<domain>:users:<subject>`, \
            `did:web:<domain>:agents:<subject>`), with no whitespace in it. \
            Never a name, an address, or a row in a table. What follows `did:` \
            is not constrained further: a subject is the issuer's, \
            percent-encoded, and that encoding leaves some punctuation as it \
-           is.\",\"pattern\":\"^did:\\\\S+$\"},\"YieldJobDone\":{\"type\":\"object\",\"description\":\"What \
+           is.\",\"type\":\"string\",\"pattern\":\"^did:\\\\S+$\"},\"YieldJobDone\":{\"description\":\"What \
            a `yield` job reports when it has made its resource. The worker \
            creates the resource first (the create round trip returns its id), \
            then emits job:complete carrying it, so resourceId is always \
            present on the \
-           wire.\",\"properties\":{\"resourceId\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"ID \
+           wire.\",\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"ID \
            of the generated resource, obtained by the worker from the create \
            round-trip before job:complete is \
-           emitted\"},\"resourceName\":{\"type\":\"string\",\"description\":\"Name \
-           of the generated \
-           resource\"},\"truncated\":{\"type\":\"boolean\",\"description\":\"True \
+           emitted\"},\"resourceName\":{\"description\":\"Name of the \
+           generated \
+           resource\",\"type\":\"string\"},\"truncated\":{\"description\":\"True \
            when the model stopped at the maxTokens ceiling \226\128\148 the \
            artifact is cut off, not complete. Derived at the producer from the \
            provider's stopReason ('max_tokens' \226\134\146 true); required \
            because the worker always \
-           knows.\"}},\"required\":[\"resourceId\",\"resourceName\",\"truncated\"],\"additionalProperties\":false},\"YieldJobResult\":{\"description\":\"What \
+           knows.\",\"type\":\"boolean\"}},\"required\":[\"resourceId\",\"resourceName\",\"truncated\"],\"additionalProperties\":false},\"YieldJobResult\":{\"description\":\"What \
            a `yield` job reports when it concludes without failing: the \
            resource it made, or a decline. Neither names its kind: a decline \
            is the one with \
@@ -2742,28 +2752,28 @@ let tools : tool list =
       read_only = true;
       destructive = false;
       input =
-        "{\"type\":\"object\",\"properties\":{\"kb\":{\"type\":\"string\",\"description\":\"The \
+        "{\"type\":\"object\",\"properties\":{\"kb\":{\"description\":\"The \
          knowledge base the call is for, by the key knowledge_bases gives it: \
          `local:<did-key>`, or `codespace:<owner>/<name>`. It may be left out \
          when exactly one knowledge base is signed \
-         in.\"}},\"additionalProperties\":false}";
+         in.\",\"type\":\"string\"}},\"additionalProperties\":false}";
       output =
         Some
-          "{\"type\":\"object\",\"properties\":{\"entityTypes\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"tagSchemas\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/TagSchema\"}}},\"required\":[\"entityTypes\",\"tagSchemas\"],\"additionalProperties\":false,\"$defs\":{\"TagCategory\":{\"type\":\"object\",\"description\":\"A \
+          "{\"type\":\"object\",\"properties\":{\"entityTypes\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"tagSchemas\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/TagSchema\"}}},\"required\":[\"entityTypes\",\"tagSchemas\"],\"additionalProperties\":false,\"$defs\":{\"TagCategory\":{\"description\":\"A \
            single category within a tag schema (e.g. 'Issue' in IRAC, \
            'distinguished' in legal-citation-treatment). Each category carries \
            methodology-bound semantics: a name, a description, and examples \
            used in the LLM \
-           prompt.\",\"properties\":{\"name\":{\"type\":\"string\"},\"description\":{\"type\":\"string\"},\"examples\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"name\",\"description\",\"examples\"]},\"TagSchema\":{\"type\":\"object\",\"description\":\"A \
+           prompt.\",\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"},\"description\":{\"type\":\"string\"},\"examples\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"name\",\"description\",\"examples\"]},\"TagSchema\":{\"description\":\"A \
            structural-analysis schema (e.g. legal-irac, scientific-imrad, \
            argument-toulmin). Defines a methodology framework as an id, name, \
            description, domain hint, and an ordered list of categories. KBs \
            and their skills register schemas with the runtime registry via \
            `frame.addTagSchema(...)` at session \
-           start.\",\"properties\":{\"id\":{\"type\":\"string\"},\"name\":{\"type\":\"string\"},\"description\":{\"type\":\"string\"},\"domain\":{\"type\":\"string\",\"description\":\"Free-form \
+           start.\",\"type\":\"object\",\"properties\":{\"id\":{\"type\":\"string\"},\"name\":{\"type\":\"string\"},\"description\":{\"type\":\"string\"},\"domain\":{\"description\":\"Free-form \
            domain hint (e.g. 'legal', 'scientific', 'general'). Used in the \
            LLM prompt to tune the model's analysis voice. KB authors \
-           choose.\"},\"tags\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/TagCategory\"}}},\"required\":[\"id\",\"name\",\"description\",\"domain\",\"tags\"]}}}";
+           choose.\",\"type\":\"string\"},\"tags\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/TagCategory\"}}},\"required\":[\"id\",\"name\",\"description\",\"domain\",\"tags\"]}}}";
     };
     {
       name = "frame_entity_types";
@@ -2773,11 +2783,11 @@ let tools : tool list =
       read_only = false;
       destructive = false;
       input =
-        "{\"type\":\"object\",\"properties\":{\"kb\":{\"type\":\"string\",\"description\":\"The \
+        "{\"type\":\"object\",\"properties\":{\"kb\":{\"description\":\"The \
          knowledge base the call is for, by the key knowledge_bases gives it: \
          `local:<did-key>`, or `codespace:<owner>/<name>`. It may be left out \
          when exactly one knowledge base is signed \
-         in.\"},\"entityTypes\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"entityTypes\"],\"additionalProperties\":false}";
+         in.\",\"type\":\"string\"},\"entityTypes\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"entityTypes\"],\"additionalProperties\":false}";
       output = None;
     };
     {
@@ -2790,25 +2800,25 @@ let tools : tool list =
       read_only = false;
       destructive = false;
       input =
-        "{\"type\":\"object\",\"properties\":{\"kb\":{\"type\":\"string\",\"description\":\"The \
+        "{\"type\":\"object\",\"properties\":{\"kb\":{\"description\":\"The \
          knowledge base the call is for, by the key knowledge_bases gives it: \
          `local:<did-key>`, or `codespace:<owner>/<name>`. It may be left out \
          when exactly one knowledge base is signed \
-         in.\"},\"schema\":{\"$ref\":\"#/$defs/TagSchema\"}},\"required\":[\"schema\"],\"additionalProperties\":false,\"$defs\":{\"TagCategory\":{\"type\":\"object\",\"description\":\"A \
+         in.\",\"type\":\"string\"},\"schema\":{\"$ref\":\"#/$defs/TagSchema\"}},\"required\":[\"schema\"],\"additionalProperties\":false,\"$defs\":{\"TagCategory\":{\"description\":\"A \
          single category within a tag schema (e.g. 'Issue' in IRAC, \
          'distinguished' in legal-citation-treatment). Each category carries \
          methodology-bound semantics: a name, a description, and examples used \
          in the LLM \
-         prompt.\",\"properties\":{\"name\":{\"type\":\"string\"},\"description\":{\"type\":\"string\"},\"examples\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"name\",\"description\",\"examples\"]},\"TagSchema\":{\"type\":\"object\",\"description\":\"A \
+         prompt.\",\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"},\"description\":{\"type\":\"string\"},\"examples\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"name\",\"description\",\"examples\"]},\"TagSchema\":{\"description\":\"A \
          structural-analysis schema (e.g. legal-irac, scientific-imrad, \
          argument-toulmin). Defines a methodology framework as an id, name, \
          description, domain hint, and an ordered list of categories. KBs and \
          their skills register schemas with the runtime registry via \
          `frame.addTagSchema(...)` at session \
-         start.\",\"properties\":{\"id\":{\"type\":\"string\"},\"name\":{\"type\":\"string\"},\"description\":{\"type\":\"string\"},\"domain\":{\"type\":\"string\",\"description\":\"Free-form \
+         start.\",\"type\":\"object\",\"properties\":{\"id\":{\"type\":\"string\"},\"name\":{\"type\":\"string\"},\"description\":{\"type\":\"string\"},\"domain\":{\"description\":\"Free-form \
          domain hint (e.g. 'legal', 'scientific', 'general'). Used in the LLM \
          prompt to tune the model's analysis voice. KB authors \
-         choose.\"},\"tags\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/TagCategory\"}}},\"required\":[\"id\",\"name\",\"description\",\"domain\",\"tags\"]}}}";
+         choose.\",\"type\":\"string\"},\"tags\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/TagCategory\"}}},\"required\":[\"id\",\"name\",\"description\",\"domain\",\"tags\"]}}}";
       output = None;
     };
     {
@@ -2823,22 +2833,22 @@ let tools : tool list =
       read_only = true;
       destructive = false;
       input =
-        "{\"type\":\"object\",\"properties\":{\"kb\":{\"type\":\"string\",\"description\":\"The \
+        "{\"type\":\"object\",\"properties\":{\"kb\":{\"description\":\"The \
          knowledge base the call is for, by the key knowledge_bases gives it: \
          `local:<did-key>`, or `codespace:<owner>/<name>`. It may be left out \
          when exactly one knowledge base is signed \
-         in.\"},\"jobId\":{\"$ref\":\"#/$defs/JobId\"}},\"required\":[\"jobId\"],\"additionalProperties\":false,\"$defs\":{\"JobId\":{\"type\":\"string\",\"description\":\"A \
+         in.\",\"type\":\"string\"},\"jobId\":{\"$ref\":\"#/$defs/JobId\"}},\"required\":[\"jobId\"],\"additionalProperties\":false,\"$defs\":{\"JobId\":{\"description\":\"A \
          job's id. 1 to 128 of the letters `A`\226\128\147`Z` and \
          `a`\226\128\147`z`, the digits, `_` and `-`. It is one segment of a \
          URL and one name in a file system, and it is held to that wherever it \
          enters: a gateway refuses a payload that carries anything else. How \
          one is made is no part of the \
-         rule.\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"}}}";
+         rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"}}}";
       output =
         Some
-          "{\"type\":\"object\",\"properties\":{\"jobId\":{\"$ref\":\"#/$defs/JobId\"},\"status\":{\"type\":\"string\",\"enum\":[\"working\",\"completed\",\"cancelled\"]},\"statusMessage\":{\"type\":\"string\",\"description\":\"The \
+          "{\"type\":\"object\",\"properties\":{\"jobId\":{\"$ref\":\"#/$defs/JobId\"},\"status\":{\"type\":\"string\",\"enum\":[\"working\",\"completed\",\"cancelled\"]},\"statusMessage\":{\"description\":\"The \
            job's last \
-           progress.\"},\"result\":{\"$ref\":\"#/$defs/JobStoredResult\"}},\"required\":[\"jobId\",\"status\"],\"additionalProperties\":false,\"$defs\":{\"JobDeclined\":{\"type\":\"object\",\"description\":\"Result \
+           progress.\",\"type\":\"string\"},\"result\":{\"$ref\":\"#/$defs/JobStoredResult\"}},\"required\":[\"jobId\",\"status\"],\"additionalProperties\":false,\"$defs\":{\"JobDeclined\":{\"description\":\"Result \
            of a job that completed without doing its work because the resource \
            could not be read. Distinct from a failure: nothing went wrong, \
            there was simply no text to work with \226\128\148 an encrypted or \
@@ -2850,21 +2860,21 @@ let tools : tool list =
            detect over one throws and the job reports `job:fail`. Everything \
            here is a resource-specific outcome \226\128\148 the same media \
            type would have succeeded on a different \
-           document.\",\"properties\":{\"declined\":{\"type\":\"boolean\",\"enum\":[true],\"description\":\"Always \
+           document.\",\"type\":\"object\",\"properties\":{\"declined\":{\"description\":\"Always \
            true. It is what tells a decline from the result of a job that did \
            its work, which never carries \
-           it.\"},\"reason\":{\"type\":\"string\",\"enum\":[\"no-text-layer\",\"encrypted\",\"corrupt\",\"too-large\",\"empty\"],\"description\":\"Why \
+           it.\",\"type\":\"boolean\",\"enum\":[true]},\"reason\":{\"description\":\"Why \
            the resource could not be read. A CODE, not a sentence: the client \
            owns the wording, so a browser renders it in the user's language \
            and the CLI renders English terminal copy from the same value. A \
            prose `message` composed server-side would be English \
-           everywhere.\"}},\"required\":[\"declined\",\"reason\"],\"additionalProperties\":false},\"JobId\":{\"type\":\"string\",\"description\":\"A \
+           everywhere.\",\"type\":\"string\",\"enum\":[\"no-text-layer\",\"encrypted\",\"corrupt\",\"too-large\",\"empty\"]}},\"required\":[\"declined\",\"reason\"],\"additionalProperties\":false},\"JobId\":{\"description\":\"A \
            job's id. 1 to 128 of the letters `A`\226\128\147`Z` and \
            `a`\226\128\147`z`, the digits, `_` and `-`. It is one segment of a \
            URL and one name in a file system, and it is held to that wherever \
            it enters: a gateway refuses a payload that carries anything else. \
            How one is made is no part of the \
-           rule.\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"JobResult\":{\"description\":\"What \
+           rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"JobResult\":{\"description\":\"What \
            a job reports when it concludes without failing: a `mark` job's \
            counts, the resource a `yield` job made, or a decline from either. \
            A result has no discriminant of its own: the job description beside \
@@ -2874,30 +2884,30 @@ let tools : tool list =
            completed job's result as the dispatcher stores it: the result its \
            worker reported with `job:complete`, or an empty object when it \
            reported \
-           none.\",\"anyOf\":[{\"$ref\":\"#/$defs/JobResult\"},{\"type\":\"object\",\"maxProperties\":0}]},\"MarkJobDone\":{\"type\":\"object\",\"description\":\"What \
+           none.\",\"anyOf\":[{\"$ref\":\"#/$defs/JobResult\"},{\"type\":\"object\",\"maxProperties\":0}]},\"MarkJobDone\":{\"description\":\"What \
            a `mark` job reports when it has done its work, whatever its \
-           motivation.\",\"properties\":{\"found\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991,\"description\":\"What \
+           motivation.\",\"type\":\"object\",\"properties\":{\"found\":{\"description\":\"What \
            the model proposed, before anything was checked against the \
-           text.\"},\"persisted\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991,\"description\":\"What \
+           text.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"persisted\":{\"description\":\"What \
            the log holds: the annotations committed, after the ones that could \
            not be anchored were dropped and repeats were \
-           collapsed.\"},\"errors\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991,\"description\":\"How \
+           collapsed.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"errors\":{\"description\":\"How \
            many of the proposed could not be anchored in the text. Absent \
            means \
-           none.\"},\"byCategory\":{\"type\":\"object\",\"additionalProperties\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"description\":\"The \
+           none.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"byCategory\":{\"description\":\"The \
            annotations persisted per category. A tagging job's; absent from \
            every \
-           other.\"},\"underReportedPieces\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991,\"description\":\"Total \
+           other.\",\"type\":\"object\",\"additionalProperties\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}},\"underReportedPieces\":{\"description\":\"Total \
            floor-accepted under-reported pieces across the job's units. Absent \
            means none \226\128\148 the per-unit evidence rides the terminal \
            progress frame's completedItems; this keeps the result \
            self-describing without the progress \
-           stream.\"},\"uncheckedPieces\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991,\"description\":\"Pieces \
+           stream.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"uncheckedPieces\":{\"description\":\"Pieces \
            whose yield was to be checked against a count and was not: the \
            count failed, was cut off, or answered no count. What they found \
            was kept unchecked. Absent means none: every piece that was to be \
            checked was. A job whose provider checks no yield has \
-           none.\"}},\"required\":[\"found\",\"persisted\"],\"additionalProperties\":false},\"ResourceId\":{\"type\":\"string\",\"description\":\"A \
+           none.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991}},\"required\":[\"found\",\"persisted\"],\"additionalProperties\":false},\"ResourceId\":{\"description\":\"A \
            resource's id: a name, never the resource's URI or a path. 1 to 128 \
            of the letters `A`\226\128\147`Z` and `a`\226\128\147`z`, the \
            digits, `_` and `-`. It is one segment of a URL and one name in a \
@@ -2905,22 +2915,22 @@ let tools : tool list =
            refuses a payload that carries anything else. How one is made is no \
            part of the rule. `__system__` is the one that names no resource: \
            the scope events about the knowledge base itself are logged \
-           under.\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"YieldJobDone\":{\"type\":\"object\",\"description\":\"What \
+           under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"YieldJobDone\":{\"description\":\"What \
            a `yield` job reports when it has made its resource. The worker \
            creates the resource first (the create round trip returns its id), \
            then emits job:complete carrying it, so resourceId is always \
            present on the \
-           wire.\",\"properties\":{\"resourceId\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"ID \
+           wire.\",\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"ID \
            of the generated resource, obtained by the worker from the create \
            round-trip before job:complete is \
-           emitted\"},\"resourceName\":{\"type\":\"string\",\"description\":\"Name \
-           of the generated \
-           resource\"},\"truncated\":{\"type\":\"boolean\",\"description\":\"True \
+           emitted\"},\"resourceName\":{\"description\":\"Name of the \
+           generated \
+           resource\",\"type\":\"string\"},\"truncated\":{\"description\":\"True \
            when the model stopped at the maxTokens ceiling \226\128\148 the \
            artifact is cut off, not complete. Derived at the producer from the \
            provider's stopReason ('max_tokens' \226\134\146 true); required \
            because the worker always \
-           knows.\"}},\"required\":[\"resourceId\",\"resourceName\",\"truncated\"],\"additionalProperties\":false}}}";
+           knows.\",\"type\":\"boolean\"}},\"required\":[\"resourceId\",\"resourceName\",\"truncated\"],\"additionalProperties\":false}}}";
     };
     {
       name = "job_cancel";
@@ -2933,17 +2943,17 @@ let tools : tool list =
       read_only = false;
       destructive = false;
       input =
-        "{\"type\":\"object\",\"properties\":{\"kb\":{\"type\":\"string\",\"description\":\"The \
+        "{\"type\":\"object\",\"properties\":{\"kb\":{\"description\":\"The \
          knowledge base the call is for, by the key knowledge_bases gives it: \
          `local:<did-key>`, or `codespace:<owner>/<name>`. It may be left out \
          when exactly one knowledge base is signed \
-         in.\"},\"jobId\":{\"$ref\":\"#/$defs/JobId\"}},\"required\":[\"jobId\"],\"additionalProperties\":false,\"$defs\":{\"JobId\":{\"type\":\"string\",\"description\":\"A \
+         in.\",\"type\":\"string\"},\"jobId\":{\"$ref\":\"#/$defs/JobId\"}},\"required\":[\"jobId\"],\"additionalProperties\":false,\"$defs\":{\"JobId\":{\"description\":\"A \
          job's id. 1 to 128 of the letters `A`\226\128\147`Z` and \
          `a`\226\128\147`z`, the digits, `_` and `-`. It is one segment of a \
          URL and one name in a file system, and it is held to that wherever it \
          enters: a gateway refuses a payload that carries anything else. How \
          one is made is no part of the \
-         rule.\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"}}}";
+         rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"}}}";
       output =
         Some
           "{\"type\":\"object\",\"properties\":{\"cancelled\":{\"type\":\"boolean\"}},\"required\":[\"cancelled\"],\"additionalProperties\":false}";
@@ -2962,21 +2972,21 @@ let tools : tool list =
       read_only = false;
       destructive = false;
       input =
-        "{\"type\":\"object\",\"properties\":{\"kb\":{\"type\":\"string\",\"description\":\"The \
+        "{\"type\":\"object\",\"properties\":{\"kb\":{\"description\":\"The \
          knowledge base the call is for, by the key knowledge_bases gives it: \
          `local:<did-key>`, or `codespace:<owner>/<name>`. It may be left out \
          when exactly one knowledge base is signed \
-         in.\"},\"annotationId\":{\"$ref\":\"#/$defs/AnnotationId\"},\"resourceId\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"The \
+         in.\",\"type\":\"string\"},\"annotationId\":{\"$ref\":\"#/$defs/AnnotationId\"},\"resourceId\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"The \
          resource this focus applies to, always named. With an annotation it \
          is a guard: a viewer showing a different resource ignores the event. \
          With none it is the resource the focus brings \
-         forward.\"}},\"required\":[\"resourceId\"],\"additionalProperties\":false,\"$defs\":{\"AnnotationId\":{\"type\":\"string\",\"description\":\"An \
+         forward.\"}},\"required\":[\"resourceId\"],\"additionalProperties\":false,\"$defs\":{\"AnnotationId\":{\"description\":\"An \
          annotation's id: a name, never the annotation's URI. 1 to 128 of the \
          letters `A`\226\128\147`Z` and `a`\226\128\147`z`, the digits, `_` \
          and `-`. It is one segment of a URL and one name in a file system, \
          and it is held to that wherever it enters: a gateway refuses a \
          payload that carries anything else. How one is made is no part of the \
-         rule.\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"ResourceId\":{\"type\":\"string\",\"description\":\"A \
+         rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"ResourceId\":{\"description\":\"A \
          resource's id: a name, never the resource's URI or a path. 1 to 128 \
          of the letters `A`\226\128\147`Z` and `a`\226\128\147`z`, the digits, \
          `_` and `-`. It is one segment of a URL and one name in a file \
@@ -2984,12 +2994,12 @@ let tools : tool list =
          a payload that carries anything else. How one is made is no part of \
          the rule. `__system__` is the one that names no resource: the scope \
          events about the knowledge base itself are logged \
-         under.\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"}}}";
+         under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"}}}";
       output =
         Some
-          "{\"type\":\"object\",\"properties\":{\"reached\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991,\"description\":\"How \
+          "{\"type\":\"object\",\"properties\":{\"reached\":{\"description\":\"How \
            many Browsers the beckon reached; absent when the gateway kept no \
-           count.\"}},\"additionalProperties\":false}";
+           count.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}},\"additionalProperties\":false}";
     };
   ]
 [@@ocaml.doc

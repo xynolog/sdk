@@ -115,7 +115,6 @@ let cases : (string * Yojson.Safe.t) list =
                   [
                     ("wire", `String "POST /bus/emit");
                     ("status", `Int 202);
-                    ("follows", `String "stream");
                     ( "body",
                       `Assoc
                         [
@@ -128,6 +127,7 @@ let cases : (string * Yojson.Safe.t) list =
                           ("correlationId", `Assoc [ ("$var", `String "cid") ]);
                           ("clientId", `Assoc [ ("$var", `String "clientId") ]);
                         ] );
+                    ("follows", `String "stream");
                   ];
                 `Assoc
                   [
@@ -234,8 +234,8 @@ let cases : (string * Yojson.Safe.t) list =
                 `Assoc
                   [
                     ("wire", `String "POST /bus/subscribe");
-                    ("status", `Int 200);
                     ("at", `String "live");
+                    ("status", `Int 200);
                     ( "body",
                       `Assoc
                         [
@@ -584,9 +584,9 @@ let cases : (string * Yojson.Safe.t) list =
                   [
                     ("wire", `String "GET /resources/{id}");
                     ("status", `Int 200);
-                    ("token", `Assoc [ ("$var", `String "token") ]);
                     ( "params",
                       `Assoc [ ("id", `Assoc [ ("$var", `String "r1") ]) ] );
+                    ("token", `Assoc [ ("$var", `String "token") ]);
                   ];
                 `Assoc
                   [
@@ -623,9 +623,9 @@ let cases : (string * Yojson.Safe.t) list =
                   [
                     ("wire", `String "GET /resources/{id}/jsonld");
                     ("status", `Int 200);
-                    ("token", `Assoc [ ("$var", `String "token") ]);
                     ( "params",
                       `Assoc [ ("id", `Assoc [ ("$var", `String "r1") ]) ] );
+                    ("token", `Assoc [ ("$var", `String "token") ]);
                     ("answer", `Assoc [ ("$var", `String "graph") ]);
                   ];
                 `Assoc
@@ -640,9 +640,9 @@ let cases : (string * Yojson.Safe.t) list =
                   [
                     ("wire", `String "GET /resources/{id}/annotations");
                     ("status", `Int 200);
-                    ("token", `Assoc [ ("$var", `String "token") ]);
                     ( "params",
                       `Assoc [ ("id", `Assoc [ ("$var", `String "r1") ]) ] );
+                    ("token", `Assoc [ ("$var", `String "token") ]);
                     ("answer", `Assoc [ ("$var", `String "annotations") ]);
                   ];
                 `Assoc
@@ -657,9 +657,9 @@ let cases : (string * Yojson.Safe.t) list =
                   [
                     ("wire", `String "GET /resources/{id}/anchored-text");
                     ("status", `Int 200);
-                    ("token", `Assoc [ ("$var", `String "token") ]);
                     ( "params",
                       `Assoc [ ("id", `Assoc [ ("$var", `String "r1") ]) ] );
+                    ("token", `Assoc [ ("$var", `String "token") ]);
                     ("answer", `Assoc [ ("$var", `String "anchored") ]);
                   ];
                 `Assoc
@@ -1017,6 +1017,7 @@ let cases : (string * Yojson.Safe.t) list =
                 `Assoc
                   [
                     ("wire", `String "POST /bus/subscribe");
+                    ("at", `String "live");
                     ("status", `Int 200);
                     ( "body",
                       `Assoc
@@ -1039,7 +1040,6 @@ let cases : (string * Yojson.Safe.t) list =
                               ] );
                           ("pendingReplies", `List []);
                         ] );
-                    ("at", `String "live");
                   ];
                 `Assoc
                   [
@@ -1319,12 +1319,6 @@ let cases : (string * Yojson.Safe.t) list =
                   [
                     ("wire", `String "POST /bus/emit");
                     ("status", `Int 202);
-                    ( "headers",
-                      `Assoc
-                        [
-                          ( "Idempotency-Key",
-                            `Assoc [ ("$fresh", `String "key") ] );
-                        ] );
                     ( "body",
                       `Assoc
                         [
@@ -1336,6 +1330,12 @@ let cases : (string * Yojson.Safe.t) list =
                               ] );
                           ("correlationId", `Assoc [ ("$var", `String "cid") ]);
                           ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                    ( "headers",
+                      `Assoc
+                        [
+                          ( "Idempotency-Key",
+                            `Assoc [ ("$fresh", `String "key") ] );
                         ] );
                     ("answer", `Assoc [ ("$var", `String "accepted") ]);
                     ("as", `String "lost");
@@ -1345,11 +1345,6 @@ let cases : (string * Yojson.Safe.t) list =
                   [
                     ("wire", `String "POST /bus/emit");
                     ("status", `Int 202);
-                    ( "headers",
-                      `Assoc
-                        [
-                          ("Idempotency-Key", `Assoc [ ("$var", `String "key") ]);
-                        ] );
                     ( "body",
                       `Assoc
                         [
@@ -1361,6 +1356,11 @@ let cases : (string * Yojson.Safe.t) list =
                               ] );
                           ("correlationId", `Assoc [ ("$var", `String "cid") ]);
                           ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                    ( "headers",
+                      `Assoc
+                        [
+                          ("Idempotency-Key", `Assoc [ ("$var", `String "key") ]);
                         ] );
                     ("answer", `Assoc [ ("$var", `String "accepted") ]);
                   ];
@@ -1442,7 +1442,6 @@ let cases : (string * Yojson.Safe.t) list =
                   [
                     ("wire", `String "POST /bus/subscribe");
                     ("status", `Int 200);
-                    ("token", `Assoc [ ("$var", `String "token") ]);
                     ( "body",
                       `Assoc
                         [
@@ -1451,6 +1450,7 @@ let cases : (string * Yojson.Safe.t) list =
                           ("scoped", `List []);
                           ("pendingReplies", `List []);
                         ] );
+                    ("token", `Assoc [ ("$var", `String "token") ]);
                   ];
                 `Assoc [ ("state", `String "open") ];
                 `Assoc
@@ -1527,7 +1527,6 @@ let cases : (string * Yojson.Safe.t) list =
                   [
                     ("wire", `String "POST /bus/emit");
                     ("status", `Int 503);
-                    ("token", `Assoc [ ("$var", `String "token") ]);
                     ( "body",
                       `Assoc
                         [
@@ -1535,12 +1534,12 @@ let cases : (string * Yojson.Safe.t) list =
                           ("payload", `Assoc [ ("resourceId", `String "res-1") ]);
                           ("clientId", `Assoc [ ("$var", `String "clientId") ]);
                         ] );
+                    ("token", `Assoc [ ("$var", `String "token") ]);
                   ];
                 `Assoc
                   [
                     ("wire", `String "POST /bus/emit");
                     ("status", `Int 503);
-                    ("token", `Assoc [ ("$var", `String "token") ]);
                     ( "body",
                       `Assoc
                         [
@@ -1548,12 +1547,12 @@ let cases : (string * Yojson.Safe.t) list =
                           ("payload", `Assoc [ ("resourceId", `String "res-1") ]);
                           ("clientId", `Assoc [ ("$var", `String "clientId") ]);
                         ] );
+                    ("token", `Assoc [ ("$var", `String "token") ]);
                   ];
                 `Assoc
                   [
                     ("wire", `String "POST /bus/emit");
                     ("status", `Int 503);
-                    ("token", `Assoc [ ("$var", `String "token") ]);
                     ( "body",
                       `Assoc
                         [
@@ -1561,25 +1560,25 @@ let cases : (string * Yojson.Safe.t) list =
                           ("payload", `Assoc [ ("resourceId", `String "res-1") ]);
                           ("clientId", `Assoc [ ("$var", `String "clientId") ]);
                         ] );
+                    ("token", `Assoc [ ("$var", `String "token") ]);
                   ];
                 `Assoc
                   [
                     ("wire", `String "POST /bus/emit");
                     ("status", `Int 401);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "beckon:focus");
+                          ("payload", `Assoc [ ("resourceId", `String "res-1") ]);
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
                     ("token", `Assoc [ ("$var", `String "token") ]);
-                    ( "body",
-                      `Assoc
-                        [
-                          ("channel", `String "beckon:focus");
-                          ("payload", `Assoc [ ("resourceId", `String "res-1") ]);
-                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
-                        ] );
                   ];
                 `Assoc
                   [
                     ("wire", `String "POST /bus/emit");
                     ("status", `Int 503);
-                    ("token", `Assoc [ ("$var", `String "token2") ]);
                     ( "body",
                       `Assoc
                         [
@@ -1587,12 +1586,12 @@ let cases : (string * Yojson.Safe.t) list =
                           ("payload", `Assoc [ ("resourceId", `String "res-1") ]);
                           ("clientId", `Assoc [ ("$var", `String "clientId") ]);
                         ] );
+                    ("token", `Assoc [ ("$var", `String "token2") ]);
                   ];
                 `Assoc
                   [
                     ("wire", `String "POST /bus/emit");
                     ("status", `Int 503);
-                    ("token", `Assoc [ ("$var", `String "token2") ]);
                     ( "body",
                       `Assoc
                         [
@@ -1600,12 +1599,12 @@ let cases : (string * Yojson.Safe.t) list =
                           ("payload", `Assoc [ ("resourceId", `String "res-1") ]);
                           ("clientId", `Assoc [ ("$var", `String "clientId") ]);
                         ] );
+                    ("token", `Assoc [ ("$var", `String "token2") ]);
                   ];
                 `Assoc
                   [
                     ("wire", `String "POST /bus/emit");
                     ("status", `Int 503);
-                    ("token", `Assoc [ ("$var", `String "token2") ]);
                     ( "body",
                       `Assoc
                         [
@@ -1613,12 +1612,12 @@ let cases : (string * Yojson.Safe.t) list =
                           ("payload", `Assoc [ ("resourceId", `String "res-1") ]);
                           ("clientId", `Assoc [ ("$var", `String "clientId") ]);
                         ] );
+                    ("token", `Assoc [ ("$var", `String "token2") ]);
                   ];
                 `Assoc
                   [
                     ("wire", `String "POST /bus/emit");
                     ("status", `Int 503);
-                    ("token", `Assoc [ ("$var", `String "token2") ]);
                     ( "body",
                       `Assoc
                         [
@@ -1626,6 +1625,7 @@ let cases : (string * Yojson.Safe.t) list =
                           ("payload", `Assoc [ ("resourceId", `String "res-1") ]);
                           ("clientId", `Assoc [ ("$var", `String "clientId") ]);
                         ] );
+                    ("token", `Assoc [ ("$var", `String "token2") ]);
                   ];
                 `Assoc
                   [
@@ -1764,8 +1764,8 @@ let cases : (string * Yojson.Safe.t) list =
                               ] );
                           ("clientId", `Assoc [ ("$var", `String "clientId") ]);
                         ] );
-                    ("waited", `String "first");
                     ("as", `String "second");
+                    ("waited", `String "first");
                   ];
                 `Assoc
                   [
@@ -1783,8 +1783,8 @@ let cases : (string * Yojson.Safe.t) list =
                               ] );
                           ("clientId", `Assoc [ ("$var", `String "clientId") ]);
                         ] );
-                    ("waited", `String "second");
                     ("as", `String "third");
+                    ("waited", `String "second");
                   ];
                 `Assoc
                   [
@@ -1900,7 +1900,6 @@ let cases : (string * Yojson.Safe.t) list =
                   [
                     ("wire", `String "POST /bus/emit");
                     ("status", `Int 202);
-                    ("token", `Assoc [ ("$var", `String "token") ]);
                     ( "body",
                       `Assoc
                         [
@@ -1914,6 +1913,7 @@ let cases : (string * Yojson.Safe.t) list =
                           ("scope", `Assoc [ ("$var", `String "r1") ]);
                           ("clientId", `Assoc [ ("$var", `String "clientId") ]);
                         ] );
+                    ("token", `Assoc [ ("$var", `String "token") ]);
                     ("answer", `Assoc [ ("subscribers", `Int 1) ]);
                   ];
                 `Assoc
@@ -1995,7 +1995,6 @@ let cases : (string * Yojson.Safe.t) list =
                   [
                     ("wire", `String "POST /bus/subscribe");
                     ("status", `Int 200);
-                    ("token", `Assoc [ ("$var", `String "token") ]);
                     ( "body",
                       `Assoc
                         [
@@ -2004,6 +2003,7 @@ let cases : (string * Yojson.Safe.t) list =
                           ("scoped", `List []);
                           ("pendingReplies", `List []);
                         ] );
+                    ("token", `Assoc [ ("$var", `String "token") ]);
                   ];
                 `Assoc [ ("state", `String "open") ];
                 `Assoc
@@ -2042,7 +2042,6 @@ let cases : (string * Yojson.Safe.t) list =
                   [
                     ("wire", `String "POST /bus/emit");
                     ("status", `Int 429);
-                    ("token", `Assoc [ ("$var", `String "token") ]);
                     ( "body",
                       `Assoc
                         [
@@ -2050,12 +2049,12 @@ let cases : (string * Yojson.Safe.t) list =
                           ("payload", `Assoc [ ("resourceId", `String "res-1") ]);
                           ("clientId", `Assoc [ ("$var", `String "clientId") ]);
                         ] );
+                    ("token", `Assoc [ ("$var", `String "token") ]);
                   ];
                 `Assoc
                   [
                     ("wire", `String "POST /bus/emit");
                     ("status", `Int 202);
-                    ("token", `Assoc [ ("$var", `String "token2") ]);
                     ( "body",
                       `Assoc
                         [
@@ -2063,6 +2062,7 @@ let cases : (string * Yojson.Safe.t) list =
                           ("payload", `Assoc [ ("resourceId", `String "res-1") ]);
                           ("clientId", `Assoc [ ("$var", `String "clientId") ]);
                         ] );
+                    ("token", `Assoc [ ("$var", `String "token2") ]);
                   ];
                 `Assoc [ ("settles", `String "emitted") ];
                 `Assoc [ ("quiet", `Int 300) ];
@@ -2109,7 +2109,6 @@ let cases : (string * Yojson.Safe.t) list =
                   [
                     ("wire", `String "POST /bus/subscribe");
                     ("status", `Int 200);
-                    ("token", `Assoc [ ("$var", `String "token") ]);
                     ( "body",
                       `Assoc
                         [
@@ -2118,6 +2117,7 @@ let cases : (string * Yojson.Safe.t) list =
                           ("scoped", `List []);
                           ("pendingReplies", `List []);
                         ] );
+                    ("token", `Assoc [ ("$var", `String "token") ]);
                   ];
                 `Assoc [ ("state", `String "open") ];
                 `Assoc
@@ -2160,7 +2160,6 @@ let cases : (string * Yojson.Safe.t) list =
                   [
                     ("wire", `String "POST /bus/emit");
                     ("status", `Int 429);
-                    ("token", `Assoc [ ("$var", `String "token") ]);
                     ( "body",
                       `Assoc
                         [
@@ -2168,12 +2167,12 @@ let cases : (string * Yojson.Safe.t) list =
                           ("payload", `Assoc [ ("resourceId", `String "res-1") ]);
                           ("clientId", `Assoc [ ("$var", `String "clientId") ]);
                         ] );
+                    ("token", `Assoc [ ("$var", `String "token") ]);
                   ];
                 `Assoc
                   [
                     ("wire", `String "POST /bus/emit");
                     ("status", `Int 429);
-                    ("token", `Assoc [ ("$var", `String "token2") ]);
                     ( "body",
                       `Assoc
                         [
@@ -2181,6 +2180,7 @@ let cases : (string * Yojson.Safe.t) list =
                           ("payload", `Assoc [ ("resourceId", `String "res-1") ]);
                           ("clientId", `Assoc [ ("$var", `String "clientId") ]);
                         ] );
+                    ("token", `Assoc [ ("$var", `String "token2") ]);
                   ];
                 `Assoc
                   [
@@ -2234,7 +2234,6 @@ let cases : (string * Yojson.Safe.t) list =
                   [
                     ("wire", `String "POST /bus/subscribe");
                     ("status", `Int 200);
-                    ("token", `Assoc [ ("$var", `String "token") ]);
                     ( "body",
                       `Assoc
                         [
@@ -2243,6 +2242,7 @@ let cases : (string * Yojson.Safe.t) list =
                           ("scoped", `List []);
                           ("pendingReplies", `List []);
                         ] );
+                    ("token", `Assoc [ ("$var", `String "token") ]);
                   ];
                 `Assoc [ ("state", `String "open") ];
                 `Assoc
@@ -2281,6 +2281,13 @@ let cases : (string * Yojson.Safe.t) list =
                   [
                     ("wire", `String "POST /bus/emit");
                     ("status", `Int 401);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "beckon:focus");
+                          ("payload", `Assoc [ ("resourceId", `String "res-1") ]);
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
                     ("token", `Assoc [ ("$var", `String "token") ]);
                     ( "headers",
                       `Assoc
@@ -2288,30 +2295,23 @@ let cases : (string * Yojson.Safe.t) list =
                           ( "Idempotency-Key",
                             `Assoc [ ("$fresh", `String "key") ] );
                         ] );
-                    ( "body",
-                      `Assoc
-                        [
-                          ("channel", `String "beckon:focus");
-                          ("payload", `Assoc [ ("resourceId", `String "res-1") ]);
-                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
-                        ] );
                   ];
                 `Assoc
                   [
                     ("wire", `String "POST /bus/emit");
                     ("status", `Int 202);
-                    ("token", `Assoc [ ("$var", `String "token2") ]);
-                    ( "headers",
-                      `Assoc
-                        [
-                          ("Idempotency-Key", `Assoc [ ("$var", `String "key") ]);
-                        ] );
                     ( "body",
                       `Assoc
                         [
                           ("channel", `String "beckon:focus");
                           ("payload", `Assoc [ ("resourceId", `String "res-1") ]);
                           ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                    ("token", `Assoc [ ("$var", `String "token2") ]);
+                    ( "headers",
+                      `Assoc
+                        [
+                          ("Idempotency-Key", `Assoc [ ("$var", `String "key") ]);
                         ] );
                   ];
                 `Assoc [ ("settles", `String "emitted") ];
@@ -2396,36 +2396,36 @@ let cases : (string * Yojson.Safe.t) list =
                   [
                     ("wire", `String "POST /bus/emit");
                     ("status", `Int 503);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("channel", `String "beckon:focus");
+                          ("payload", `Assoc [ ("resourceId", `String "res-1") ]);
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
                     ( "headers",
                       `Assoc
                         [
                           ( "Idempotency-Key",
                             `Assoc [ ("$fresh", `String "firstKey") ] );
                         ] );
-                    ( "body",
-                      `Assoc
-                        [
-                          ("channel", `String "beckon:focus");
-                          ("payload", `Assoc [ ("resourceId", `String "res-1") ]);
-                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
-                        ] );
                   ];
                 `Assoc
                   [
                     ("wire", `String "POST /bus/emit");
                     ("status", `Int 202);
-                    ( "headers",
-                      `Assoc
-                        [
-                          ( "Idempotency-Key",
-                            `Assoc [ ("$var", `String "firstKey") ] );
-                        ] );
                     ( "body",
                       `Assoc
                         [
                           ("channel", `String "beckon:focus");
                           ("payload", `Assoc [ ("resourceId", `String "res-1") ]);
                           ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                    ( "headers",
+                      `Assoc
+                        [
+                          ( "Idempotency-Key",
+                            `Assoc [ ("$var", `String "firstKey") ] );
                         ] );
                   ];
                 `Assoc [ ("settles", `String "first") ];
@@ -2443,18 +2443,18 @@ let cases : (string * Yojson.Safe.t) list =
                   [
                     ("wire", `String "POST /bus/emit");
                     ("status", `Int 202);
-                    ( "headers",
-                      `Assoc
-                        [
-                          ( "Idempotency-Key",
-                            `Assoc [ ("$fresh", `String "secondKey") ] );
-                        ] );
                     ( "body",
                       `Assoc
                         [
                           ("channel", `String "beckon:focus");
                           ("payload", `Assoc [ ("resourceId", `String "res-2") ]);
                           ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                        ] );
+                    ( "headers",
+                      `Assoc
+                        [
+                          ( "Idempotency-Key",
+                            `Assoc [ ("$fresh", `String "secondKey") ] );
                         ] );
                   ];
                 `Assoc [ ("quiet", `Int 300) ];
@@ -3310,8 +3310,8 @@ let cases : (string * Yojson.Safe.t) list =
                 `Assoc
                   [
                     ("wire", `String "POST /bus/subscribe");
-                    ("status", `Int 200);
                     ("at", `String "live");
+                    ("status", `Int 200);
                     ( "body",
                       `Assoc
                         [
@@ -3473,8 +3473,8 @@ let cases : (string * Yojson.Safe.t) list =
                 `Assoc
                   [
                     ("wire", `String "POST /bus/subscribe");
-                    ("status", `Int 200);
                     ("at", `String "live");
+                    ("status", `Int 200);
                     ( "body",
                       `Assoc
                         [
@@ -3706,10 +3706,10 @@ let cases : (string * Yojson.Safe.t) list =
                   [
                     ("wire", `String "POST /api/tokens/media");
                     ("status", `Int 200);
-                    ("token", `Assoc [ ("$var", `String "token") ]);
                     ( "body",
                       `Assoc
                         [ ("resourceId", `Assoc [ ("$var", `String "r1") ]) ] );
+                    ("token", `Assoc [ ("$var", `String "token") ]);
                     ("answer", `Assoc [ ("$var", `String "media") ]);
                   ];
               ] );
@@ -4343,8 +4343,8 @@ let cases : (string * Yojson.Safe.t) list =
                 `Assoc
                   [
                     ("wire", `String "POST /bus/subscribe");
-                    ("status", `Int 200);
                     ("at", `String "live");
+                    ("status", `Int 200);
                     ( "body",
                       `Assoc
                         [
@@ -4610,6 +4610,7 @@ let cases : (string * Yojson.Safe.t) list =
                 `Assoc
                   [
                     ("wire", `String "POST /bus/subscribe");
+                    ("at", `String "live");
                     ("status", `Int 200);
                     ( "body",
                       `Assoc
@@ -4619,7 +4620,6 @@ let cases : (string * Yojson.Safe.t) list =
                           ("scoped", `List []);
                           ("pendingReplies", `List []);
                         ] );
-                    ("at", `String "live");
                   ];
                 `Assoc [ ("state", `String "open") ];
                 `Assoc
@@ -4722,6 +4722,7 @@ let cases : (string * Yojson.Safe.t) list =
                 `Assoc
                   [
                     ("wire", `String "POST /bus/subscribe");
+                    ("at", `String "live");
                     ("status", `Int 200);
                     ( "body",
                       `Assoc
@@ -4744,7 +4745,6 @@ let cases : (string * Yojson.Safe.t) list =
                               ] );
                           ("pendingReplies", `List []);
                         ] );
-                    ("at", `String "live");
                     ("as", `String "new");
                   ];
                 `Assoc
@@ -5337,8 +5337,8 @@ let cases : (string * Yojson.Safe.t) list =
                 `Assoc
                   [
                     ("wire", `String "POST /bus/subscribe");
-                    ("status", `Int 200);
                     ("at", `String "live");
+                    ("status", `Int 200);
                     ( "body",
                       `Assoc
                         [
@@ -5498,7 +5498,6 @@ let cases : (string * Yojson.Safe.t) list =
                   [
                     ("wire", `String "POST /bus/subscribe");
                     ("status", `Int 200);
-                    ("token", `Assoc [ ("$var", `String "token") ]);
                     ( "body",
                       `Assoc
                         [
@@ -5507,6 +5506,7 @@ let cases : (string * Yojson.Safe.t) list =
                           ("scoped", `List []);
                           ("pendingReplies", `List []);
                         ] );
+                    ("token", `Assoc [ ("$var", `String "token") ]);
                   ];
                 `Assoc [ ("state", `String "open") ];
                 `Assoc
@@ -5603,7 +5603,6 @@ let cases : (string * Yojson.Safe.t) list =
                   [
                     ("wire", `String "POST /bus/subscribe");
                     ("status", `Int 200);
-                    ("token", `Assoc [ ("$var", `String "token") ]);
                     ( "body",
                       `Assoc
                         [
@@ -5612,6 +5611,7 @@ let cases : (string * Yojson.Safe.t) list =
                           ("scoped", `List []);
                           ("pendingReplies", `List []);
                         ] );
+                    ("token", `Assoc [ ("$var", `String "token") ]);
                   ];
                 `Assoc [ ("state", `String "open") ];
                 `Assoc
@@ -6181,8 +6181,8 @@ let cases : (string * Yojson.Safe.t) list =
                 `Assoc
                   [
                     ("wire", `String "POST /bus/subscribe");
-                    ("status", `Int 200);
                     ("at", `String "live");
+                    ("status", `Int 200);
                     ( "body",
                       `Assoc
                         [
@@ -6450,7 +6450,6 @@ let cases : (string * Yojson.Safe.t) list =
                   [
                     ("wire", `String "POST /bus/subscribe");
                     ("status", `Int 429);
-                    ("token", `Assoc [ ("$var", `String "token") ]);
                     ( "body",
                       `Assoc
                         [
@@ -6459,6 +6458,7 @@ let cases : (string * Yojson.Safe.t) list =
                           ("scoped", `List []);
                           ("pendingReplies", `List []);
                         ] );
+                    ("token", `Assoc [ ("$var", `String "token") ]);
                   ];
                 `Assoc
                   [
@@ -6472,7 +6472,6 @@ let cases : (string * Yojson.Safe.t) list =
                   [
                     ("wire", `String "POST /bus/subscribe");
                     ("status", `Int 200);
-                    ("token", `Assoc [ ("$var", `String "token2") ]);
                     ( "body",
                       `Assoc
                         [
@@ -6481,6 +6480,7 @@ let cases : (string * Yojson.Safe.t) list =
                           ("scoped", `List []);
                           ("pendingReplies", `List []);
                         ] );
+                    ("token", `Assoc [ ("$var", `String "token2") ]);
                   ];
                 `Assoc [ ("state", `String "open") ];
                 `Assoc [ ("quiet", `Int 300) ];
@@ -6546,7 +6546,6 @@ let cases : (string * Yojson.Safe.t) list =
                   [
                     ("wire", `String "POST /bus/subscribe");
                     ("status", `Int 401);
-                    ("token", `Assoc [ ("$var", `String "token") ]);
                     ( "body",
                       `Assoc
                         [
@@ -6555,6 +6554,7 @@ let cases : (string * Yojson.Safe.t) list =
                           ("scoped", `List []);
                           ("pendingReplies", `List []);
                         ] );
+                    ("token", `Assoc [ ("$var", `String "token") ]);
                   ];
                 `Assoc
                   [
@@ -6568,7 +6568,6 @@ let cases : (string * Yojson.Safe.t) list =
                   [
                     ("wire", `String "POST /bus/subscribe");
                     ("status", `Int 200);
-                    ("token", `Assoc [ ("$var", `String "token2") ]);
                     ( "body",
                       `Assoc
                         [
@@ -6577,6 +6576,7 @@ let cases : (string * Yojson.Safe.t) list =
                           ("scoped", `List []);
                           ("pendingReplies", `List []);
                         ] );
+                    ("token", `Assoc [ ("$var", `String "token2") ]);
                   ];
                 `Assoc [ ("state", `String "open") ];
                 `Assoc [ ("quiet", `Int 300) ];
@@ -6716,7 +6716,6 @@ let cases : (string * Yojson.Safe.t) list =
                   [
                     ("wire", `String "POST /bus/subscribe");
                     ("status", `Int 200);
-                    ("token", `Assoc [ ("$var", `String "token") ]);
                     ( "body",
                       `Assoc
                         [
@@ -6731,6 +6730,7 @@ let cases : (string * Yojson.Safe.t) list =
                           ("scoped", `List []);
                           ("pendingReplies", `List []);
                         ] );
+                    ("token", `Assoc [ ("$var", `String "token") ]);
                   ];
                 `Assoc [ ("state", `String "open") ];
                 `Assoc
@@ -7051,8 +7051,8 @@ let cases : (string * Yojson.Safe.t) list =
                 `Assoc
                   [
                     ("wire", `String "POST /bus/subscribe");
-                    ("status", `Int 200);
                     ("at", `String "live");
+                    ("status", `Int 200);
                     ( "body",
                       `Assoc
                         [
@@ -7275,7 +7275,6 @@ let cases : (string * Yojson.Safe.t) list =
                   [
                     ("wire", `String "POST /bus/subscribe");
                     ("status", `Int 401);
-                    ("token", `String "not-a-token");
                     ( "body",
                       `Assoc
                         [
@@ -7284,6 +7283,7 @@ let cases : (string * Yojson.Safe.t) list =
                           ("scoped", `List []);
                           ("pendingReplies", `List []);
                         ] );
+                    ("token", `String "not-a-token");
                   ];
                 `Assoc
                   [
@@ -7306,7 +7306,6 @@ let cases : (string * Yojson.Safe.t) list =
                   [
                     ("wire", `String "POST /bus/subscribe");
                     ("status", `Int 200);
-                    ("token", `Assoc [ ("$var", `String "token") ]);
                     ( "body",
                       `Assoc
                         [
@@ -7315,6 +7314,7 @@ let cases : (string * Yojson.Safe.t) list =
                           ("scoped", `List []);
                           ("pendingReplies", `List []);
                         ] );
+                    ("token", `Assoc [ ("$var", `String "token") ]);
                   ];
                 `Assoc [ ("state", `String "open") ];
                 `Assoc
@@ -7331,7 +7331,6 @@ let cases : (string * Yojson.Safe.t) list =
                   [
                     ("wire", `String "POST /bus/emit");
                     ("status", `Int 202);
-                    ("token", `Assoc [ ("$var", `String "token") ]);
                     ( "body",
                       `Assoc
                         [
@@ -7339,6 +7338,7 @@ let cases : (string * Yojson.Safe.t) list =
                           ("payload", `Assoc [ ("resourceId", `String "res-1") ]);
                           ("clientId", `Assoc [ ("$var", `String "clientId") ]);
                         ] );
+                    ("token", `Assoc [ ("$var", `String "token") ]);
                   ];
               ] );
         ] );
@@ -7681,7 +7681,6 @@ let cases : (string * Yojson.Safe.t) list =
                   [
                     ("wire", `String "POST /bus/subscribe");
                     ("status", `Int 200);
-                    ("token", `Assoc [ ("$var", `String "token") ]);
                     ( "body",
                       `Assoc
                         [
@@ -7690,6 +7689,7 @@ let cases : (string * Yojson.Safe.t) list =
                           ("scoped", `List []);
                           ("pendingReplies", `List []);
                         ] );
+                    ("token", `Assoc [ ("$var", `String "token") ]);
                   ];
                 `Assoc [ ("state", `String "open") ];
                 `Assoc
@@ -20063,8 +20063,8 @@ let cases : (string * Yojson.Safe.t) list =
                 `Assoc
                   [
                     ("wire", `String "POST /bus/subscribe");
-                    ("status", `Int 200);
                     ("at", `String "live");
+                    ("status", `Int 200);
                     ( "body",
                       `Assoc
                         [

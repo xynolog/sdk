@@ -26,14 +26,11 @@ let table_model table = D.stem (Places.schema_of table)
 (* Each table of [Roots.carried_tables], a public constant of its schema's model,
    read from the table's text once; and the services' tables by their
    files. *)
-let service_tables ~root (spec : Spec.t) =
+let service_tables (protocol : Protocol.t) =
+  let spec = protocol.spec in
   let tables = Roots.carried_tables spec in
   let constant table = Models.member_name (Filename.remove_extension table) in
-  let read table =
-    Yojson.Safe.to_string
-      (Yojson.Safe.from_file
-         (Filename.concat root ("protocol/specs/src/" ^ table)))
-  in
+  let read table = Yojson.Safe.to_string (Protocol.json protocol table) in
   List.map
     (fun table ->
       {
@@ -102,7 +99,8 @@ let models (spec : Spec.t) ~(shapes : (string * _) list) =
     ~schema:bundle.definitions.schema ~held:(List.map fst shapes)
 
 (* The two files, as Swift. *)
-let swift_files ~root (spec : Spec.t) =
+let swift_files (protocol : Protocol.t) =
+  let spec = protocol.spec in
   let ( let* ) = Result.bind in
   let* derivation = Required.derive spec in
   let* timing = Timing.Table.derive spec.tables.client_timing in
@@ -154,7 +152,7 @@ let swift_files ~root (spec : Spec.t) =
           Banner.lines ~from_:"the services' tables of protocol/specs/src"
             __FILE__;
         imports = [ import "Foundation" ];
-        decls = List.map (fun d -> (S.Blank, d)) (service_tables ~root spec);
+        decls = List.map (fun d -> (S.Blank, d)) (service_tables protocol);
       }
     in
     [
@@ -167,7 +165,7 @@ let swift_files ~root (spec : Spec.t) =
   | exception D.Refused message ->
       Error [ { Decode.file = "openapi.json"; pointer = ""; message } ]
 
-let files ~root spec =
+let files ~root:_ protocol =
   Result.map
     (List.map (fun (path, file) -> { Output.path; text = S.print file }))
-    (swift_files ~root spec)
+    (swift_files protocol)

@@ -51,36 +51,10 @@ let value ~ids ~view ~at:place (schema : S.schema) =
                 D.refuse "$ref %s points at no member of its schema" ref.target)
       in
       { view = view (Schema.Schema { Schema.empty with ref_ = Some ref }); at }
-  | Scalar { type_; minimum; maximum; format; description } ->
-      let type_ : Schema.type_name =
-        match type_ with
-        | Integer -> Integer
-        | String -> String
-        | Boolean -> Boolean
-      in
-      {
-        view =
-          view
-            (Schema.Schema
-               {
-                 Schema.empty with
-                 type_ = Some [ type_ ];
-                 minimum = Option.map float_of_int minimum;
-                 maximum = Option.map float_of_int maximum;
-                 format =
-                   Option.map
-                     (fun word ->
-                       match
-                         Decode.run ~file:"client/surface.json" (`String word)
-                           Schema.format
-                       with
-                       | Ok (format, _) -> format
-                       | Error e -> D.refuse "%s" (Decode.error_to_string e))
-                     format;
-                 description = Some description;
-               });
-        at = None;
-      }
+  | Scalar _ -> (
+      match Client_surface.json_schema schema with
+      | Some scalar -> { view = view scalar; at = None }
+      | None -> D.refuse "%s %s: is a scalar no JSON Schema states" file place)
 
 (* The members of a named object none of whose members is required, [schema]
    giving each named schema's view. *)

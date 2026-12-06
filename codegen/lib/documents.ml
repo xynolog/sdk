@@ -6,7 +6,6 @@
 exception Refused of Decode.error
 
 let refuse file message = raise (Refused { Decode.file; pointer = ""; message })
-let specs ~root = Filename.concat root "protocol/specs/src"
 
 let object_ file what = function
   | `Assoc members -> members

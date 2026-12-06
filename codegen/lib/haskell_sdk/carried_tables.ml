@@ -45,7 +45,4 @@ let schemas (spec : Spec.t) =
        (Ok [])
   |> Result.map List.rev
 
-let rows ~root table =
-  Yojson.Safe.from_file (Filename.concat (Documents.specs ~root) table)
-
 let value_name table = String.uncapitalize_ascii (name table)

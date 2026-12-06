@@ -1328,8 +1328,8 @@ let count (k : kind) =
 
 (* Every kind, counted in what [writers] write for [spec] and in the
    checkout at [root]. *)
-let census ~root writers (spec : Spec.t) =
-  let results = List.map (fun files -> files ~root spec) writers in
+let census ~root writers (protocol : Protocol.t) =
+  let results = List.map (fun files -> files ~root protocol) writers in
   match List.concat_map (function Ok _ -> [] | Error e -> e) results with
   | _ :: _ as errors -> Error errors
   | [] ->
@@ -1344,7 +1344,7 @@ let census ~root writers (spec : Spec.t) =
             else None)
           files
       in
-      Ok (List.map count (kinds ~written (texts ~root files) spec))
+      Ok (List.map count (kinds ~written (texts ~root files) protocol.spec))
 
 let absences counted =
   List.concat_map
@@ -1384,7 +1384,7 @@ let table counted =
   ^ "\n"
 
 (* The contracts group: CONTRACTS.md, the census of what [writers] write. *)
-let files writers ~root spec =
+let files writers ~root protocol =
   Result.map
     (fun counted -> [ { Output.path; text = table counted } ])
-    (census ~root writers spec)
+    (census ~root writers protocol)

@@ -11776,6 +11776,30 @@ public enum GraphAnnotationNodeType: String, Codable, Sendable, CaseIterable {
   case annotation = "annotation"
 }
 
+public struct GraphCiter: Codable, Sendable, Hashable {
+  public var resourceId: ResourceId
+  public var resourceName: String
+  public init(resourceId: ResourceId, resourceName: String) {
+    self.resourceId = resourceId
+    self.resourceName = resourceName
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["resourceId", "resourceName"], in: "GraphCiter")
+    self.resourceId = try c.value("resourceId")
+    self.resourceName = try c.value("resourceName")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.resourceId, as: "resourceId")
+    try c.encode(self.resourceName, as: "resourceName")
+  }
+}
+
+extension GraphCiter: Held {
+  public static var heldShape: Shape { Shape(ref: "GraphCiter") }
+}
+
 public indirect enum GraphConfig: Codable, Sendable, Hashable {
   case neo4jGraphConfig(Neo4jGraphConfig)
   case janusGraphConfig(JanusGraphConfig)
@@ -11839,6 +11863,41 @@ public indirect enum GraphConfig: Codable, Sendable, Hashable {
 
 extension GraphConfig: Held {
   public static var heldShape: Shape { Shape(ref: "GraphConfig") }
+}
+
+public struct GraphConnection: Codable, Sendable, Hashable {
+  public var resourceId: ResourceId
+  public var resourceName: String
+  public var entityTypes: [String]
+  public var bidirectional: Bool
+  public init(
+    resourceId: ResourceId, resourceName: String, entityTypes: [String], bidirectional: Bool
+  ) {
+    self.resourceId = resourceId
+    self.resourceName = resourceName
+    self.entityTypes = entityTypes
+    self.bidirectional = bidirectional
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(
+      ["resourceId", "resourceName", "entityTypes", "bidirectional"], in: "GraphConnection")
+    self.resourceId = try c.value("resourceId")
+    self.resourceName = try c.value("resourceName")
+    self.entityTypes = try c.value("entityTypes")
+    self.bidirectional = try c.value("bidirectional")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.resourceId, as: "resourceId")
+    try c.encode(self.resourceName, as: "resourceName")
+    try c.encode(self.entityTypes, as: "entityTypes")
+    try c.encode(self.bidirectional, as: "bidirectional")
+  }
+}
+
+extension GraphConnection: Held {
+  public static var heldShape: Shape { Shape(ref: "GraphConnection") }
 }
 
 public struct GraphResourceNode: Codable, Sendable, Hashable {
@@ -15915,6 +15974,42 @@ public indirect enum KnowledgeGraphNodesItem: Codable, Sendable, Hashable {
     case .graphAnnotationNode(let value): try value.encode(to: encoder)
     }
   }
+}
+
+public struct KnowledgeGraphViews: Codable, Sendable, Hashable {
+  public var connections: [GraphConnection]
+  public var citedBy: [GraphCiter]
+  public var citedByCount: Int
+  public var siblingEntityTypes: [String]
+  public init(
+    connections: [GraphConnection], citedBy: [GraphCiter], citedByCount: Int,
+    siblingEntityTypes: [String]
+  ) {
+    self.connections = connections
+    self.citedBy = citedBy
+    self.citedByCount = citedByCount
+    self.siblingEntityTypes = siblingEntityTypes
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(
+      ["connections", "citedBy", "citedByCount", "siblingEntityTypes"], in: "KnowledgeGraphViews")
+    self.connections = try c.value("connections")
+    self.citedBy = try c.value("citedBy")
+    self.citedByCount = try c.value("citedByCount")
+    self.siblingEntityTypes = try c.value("siblingEntityTypes")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.connections, as: "connections")
+    try c.encode(self.citedBy, as: "citedBy")
+    try c.encode(self.citedByCount, as: "citedByCount")
+    try c.encode(self.siblingEntityTypes, as: "siblingEntityTypes")
+  }
+}
+
+extension KnowledgeGraphViews: Held {
+  public static var heldShape: Shape { Shape(ref: "KnowledgeGraphViews") }
 }
 
 public struct KnowledgeIndex: Codable, Sendable, Hashable {
@@ -24033,6 +24128,128 @@ extension SignInOutcome: Held {
   public static var heldShape: Shape { Shape(ref: "SignInOutcome") }
 }
 
+public struct SignInStoreNames: Codable, Sendable, Hashable {
+  public var comment: String
+  public var document: SignInStoreNamesDocument
+  public var lock: SignInStoreNamesLock
+  public var windowsLockOffsetHigh: SignInStoreNamesWindowsLockOffsetHigh
+  public var windowsLockLength: SignInStoreNamesWindowsLockLength
+  public init(
+    comment: String, document: SignInStoreNamesDocument, lock: SignInStoreNamesLock,
+    windowsLockOffsetHigh: SignInStoreNamesWindowsLockOffsetHigh,
+    windowsLockLength: SignInStoreNamesWindowsLockLength
+  ) {
+    self.comment = comment
+    self.document = document
+    self.lock = lock
+    self.windowsLockOffsetHigh = windowsLockOffsetHigh
+    self.windowsLockLength = windowsLockLength
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(
+      ["$comment", "document", "lock", "windowsLockOffsetHigh", "windowsLockLength"],
+      in: "SignInStoreNames")
+    self.comment = try c.value("$comment")
+    self.document = try c.value("document")
+    self.lock = try c.value("lock")
+    self.windowsLockOffsetHigh = try c.value("windowsLockOffsetHigh")
+    self.windowsLockLength = try c.value("windowsLockLength")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.comment, as: "$comment")
+    try c.encode(self.document, as: "document")
+    try c.encode(self.lock, as: "lock")
+    try c.encode(self.windowsLockOffsetHigh, as: "windowsLockOffsetHigh")
+    try c.encode(self.windowsLockLength, as: "windowsLockLength")
+  }
+}
+
+extension SignInStoreNames: Held {
+  public static var heldShape: Shape { Shape(ref: "SignInStoreNames") }
+}
+
+public struct SignInStoreNamesDocument: Codable, Sendable, Hashable {
+  public var value: String
+  public var docs: String
+  public init(value: String, docs: String) {
+    self.value = value
+    self.docs = docs
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["value", "docs"], in: "SignInStoreNamesDocument")
+    self.value = try c.value("value")
+    self.docs = try c.value("docs")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.value, as: "value")
+    try c.encode(self.docs, as: "docs")
+  }
+}
+
+public struct SignInStoreNamesLock: Codable, Sendable, Hashable {
+  public var value: String
+  public var docs: String
+  public init(value: String, docs: String) {
+    self.value = value
+    self.docs = docs
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["value", "docs"], in: "SignInStoreNamesLock")
+    self.value = try c.value("value")
+    self.docs = try c.value("docs")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.value, as: "value")
+    try c.encode(self.docs, as: "docs")
+  }
+}
+
+public struct SignInStoreNamesWindowsLockLength: Codable, Sendable, Hashable {
+  public var value: Int
+  public var docs: String
+  public init(value: Int, docs: String) {
+    self.value = value
+    self.docs = docs
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["value", "docs"], in: "SignInStoreNamesWindowsLockLength")
+    self.value = try c.value("value")
+    self.docs = try c.value("docs")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.value, as: "value")
+    try c.encode(self.docs, as: "docs")
+  }
+}
+
+public struct SignInStoreNamesWindowsLockOffsetHigh: Codable, Sendable, Hashable {
+  public var value: Int
+  public var docs: String
+  public init(value: Int, docs: String) {
+    self.value = value
+    self.docs = docs
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["value", "docs"], in: "SignInStoreNamesWindowsLockOffsetHigh")
+    self.value = try c.value("value")
+    self.docs = try c.value("docs")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.value, as: "value")
+    try c.encode(self.docs, as: "docs")
+  }
+}
+
 public struct SignInStoreOwnerOnly: Codable, Sendable, Hashable {
   public var comment: String
   public var directoryMode: SignInStoreOwnerOnlyDirectoryMode
@@ -28548,7 +28765,7 @@ public struct ClientTiming: Sendable {
 public struct TransportTiming: Sendable {
   /// The retry budget of ONE emit. Per request, never per boot pass: re-running a whole catch-up pass to recover from one refusal re-sends hundreds of emits that already succeeded. Small on purpose: an emit a caller awaits must fail while the caller still cares, and the patience for a gateway that is down belongs to the pass above it.
   public var emitRetry: RetryBudget
-  /// The deadline on one HTTP request that is neither the stream nor an emit: one of the gateway's own operations (who a token is, a media token, the resource metadata, health, status), the wait for a resource's bytes to begin arriving, a read of a resource's description or of its anchored text, a request to the issuer (its discovery, a grant, a revocation), and a read of a launcher's discovery document. Unanswered here, the request fails as one that got no answer. It bounds the read of a refusal's body too, of such a request or of the request that opens the stream (`streamOpenTimeoutMs`): a body not read by then is the refusal with none of the gateway's words, refused, renewed or retried as any refusal is. Without it, a gateway or an issuer that accepts a connection and never answers holds a session's start, and every renewal after it, for as long as the process lives. An upload has no deadline: how long it takes is how large the resource is. A read of anchored text may be held by the Archivist while the Smelter reads the content, and the gateway waits for the Archivist as the Archivist's document states (specs/src/archivist/openapi.json): this deadline is longer than its `connectSeconds` and `readSeconds` together, and the hold is shorter than `readSeconds`, which the reader's protocol rules (`reader/lib/protocol_rules.ml`) hold.
+  /// The deadline on one HTTP request that is neither the stream nor an emit: one of the gateway's own operations (who a token is, a media token, the resource metadata, health, status), the wait for a resource's bytes to begin arriving, a read of a resource's description or of its anchored text, a request to the issuer (its discovery, a grant, a revocation), and a read of a launcher's discovery document. Unanswered here, the request fails as one that got no answer. It bounds the read of a refusal's body too, of such a request or of the request that opens the stream (`streamOpenTimeoutMs`): a body not read by then is the refusal with none of the gateway's words, refused, renewed or retried as any refusal is. Without it, a gateway or an issuer that accepts a connection and never answers holds a session's start, and every renewal after it, for as long as the process lives. An upload has no deadline: how long it takes is how large the resource is. A read of anchored text may be held by the Archivist while the Smelter reads the content, and the gateway waits for the Archivist as the Archivist's document states (specs/src/archivist/openapi.json): this deadline is longer than its `connectSeconds` and `readSeconds` together, and the hold is shorter than `readSeconds`, which the compiler's protocol rules (`compiler/lib/protocol_rules.ml`) hold.
   public var httpRequestTimeoutMs: Int
   /// How long a client waits for the gateway to answer the request that opens its stream (POST /bus/subscribe): for the answer's status and headers. Unanswered here, the open has failed, and the stream is opened again on the backoff (`reconnectMs`), as after any open that failed. Without it, a gateway that accepts the connection and says nothing is waited on for as long as the process lives, and the stream is never opened again. The gateway answers an open as promptly as one of its own operations, so this is as long as `httpRequestTimeoutMs`. Only the answer is bounded here. An answer that refuses the open has its body read within `httpRequestTimeoutMs`, as any refusal's is: one not read by then is the refusal with none of the gateway's words. An open stream that carries nothing for a while has not failed, since a knowledge base where nothing happens has nothing to send.
   public var streamOpenTimeoutMs: Int
@@ -33982,6 +34199,10 @@ internal let requiredSchemas: [String: Shape] = {
       "metadata": Shape(kinds: [.object]),
       "type": Shape(kinds: [.string], enumeration: [.string("annotation")]),
     ])
+  shapes["GraphCiter"] = Shape(
+    kinds: [.object], required: ["resourceId", "resourceName"],
+    members: ["resourceId": Shape(ref: "ResourceId"), "resourceName": Shape(kinds: [.string])],
+    closed: ["resourceId", "resourceName"])
   shapes["GraphConfig"] = Shape(
     kinds: [.object],
     oneOf: [
@@ -33990,6 +34211,13 @@ internal let requiredSchemas: [String: Shape] = {
     ],
     discriminator: Discriminator(
       property: "type", mapping: ["janusgraph": 1, "memory": 3, "neo4j": 0, "neptune": 2]))
+  shapes["GraphConnection"] = Shape(
+    kinds: [.object], required: ["resourceId", "resourceName", "entityTypes", "bidirectional"],
+    members: [
+      "bidirectional": Shape(kinds: [.boolean]),
+      "entityTypes": Shape(kinds: [.array], items: Shape(kinds: [.string])),
+      "resourceId": Shape(ref: "ResourceId"), "resourceName": Shape(kinds: [.string]),
+    ], closed: ["bidirectional", "entityTypes", "resourceId", "resourceName"])
   shapes["GraphResourceNode"] = Shape(
     kinds: [.object], required: ["id", "type", "label"],
     members: [
@@ -34827,6 +35055,14 @@ internal let requiredSchemas: [String: Shape] = {
           discriminator: Discriminator(property: "type", mapping: ["annotation": 1, "resource": 0]))
       ), "truncated": Shape(kinds: [.boolean]),
     ])
+  shapes["KnowledgeGraphViews"] = Shape(
+    kinds: [.object], required: ["connections", "citedBy", "citedByCount", "siblingEntityTypes"],
+    members: [
+      "citedBy": Shape(kinds: [.array], items: Shape(ref: "GraphCiter")),
+      "citedByCount": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
+      "connections": Shape(kinds: [.array], items: Shape(ref: "GraphConnection")),
+      "siblingEntityTypes": Shape(kinds: [.array], items: Shape(kinds: [.string])),
+    ], closed: ["citedBy", "citedByCount", "connections", "siblingEntityTypes"])
   shapes["KnowledgeIndex"] = Shape(
     kinds: [.object], required: ["apiVersion", "kind", "metadata", "spec"],
     members: [
@@ -36687,6 +36923,104 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object], required: ["kb"],
     members: ["expected": Shape(ref: "Expected"), "kb": Shape(ref: "KnowledgeBase")],
     closed: ["expected", "kb"])
+  shapes["SignInStoreNames"] = Shape(
+    kinds: [.object],
+    required: ["$comment", "document", "lock", "windowsLockOffsetHigh", "windowsLockLength"],
+    members: [
+      "$comment": Shape(
+        kinds: [.string],
+        pattern: [
+          .step(Step(of: [0...1_114_111], min: 0, max: nil)),
+          .step(
+            Step(
+              of: [
+                0...8, 14...31, 33...159, 161...5759, 5761...8191, 8203...8231, 8234...8238,
+                8240...8286, 8288...12287, 12289...65278, 65280...1_114_111,
+              ], min: 1, max: 1)), .step(Step(of: [0...1_114_111], min: 0, max: nil)),
+        ]),
+      "document": Shape(
+        kinds: [.object], required: ["value", "docs"],
+        members: [
+          "docs": Shape(
+            kinds: [.string],
+            pattern: [
+              .step(Step(of: [0...1_114_111], min: 0, max: nil)),
+              .step(
+                Step(
+                  of: [
+                    0...8, 14...31, 33...159, 161...5759, 5761...8191, 8203...8231, 8234...8238,
+                    8240...8286, 8288...12287, 12289...65278, 65280...1_114_111,
+                  ], min: 1, max: 1)), .step(Step(of: [0...1_114_111], min: 0, max: nil)),
+            ]),
+          "value": Shape(
+            kinds: [.string],
+            pattern: [
+              .step(Step(of: [97...122], min: 1, max: 1)),
+              .step(Step(of: [45...45, 97...122], min: 0, max: nil)),
+              .step(Step(of: [46...46], min: 1, max: 1)),
+              .step(Step(of: [106...106], min: 1, max: 1)),
+              .step(Step(of: [115...115], min: 1, max: 1)),
+              .step(Step(of: [111...111], min: 1, max: 1)),
+              .step(Step(of: [110...110], min: 1, max: 1)),
+            ]),
+        ], closed: ["docs", "value"]),
+      "lock": Shape(
+        kinds: [.object], required: ["value", "docs"],
+        members: [
+          "docs": Shape(
+            kinds: [.string],
+            pattern: [
+              .step(Step(of: [0...1_114_111], min: 0, max: nil)),
+              .step(
+                Step(
+                  of: [
+                    0...8, 14...31, 33...159, 161...5759, 5761...8191, 8203...8231, 8234...8238,
+                    8240...8286, 8288...12287, 12289...65278, 65280...1_114_111,
+                  ], min: 1, max: 1)), .step(Step(of: [0...1_114_111], min: 0, max: nil)),
+            ]),
+          "value": Shape(
+            kinds: [.string],
+            pattern: [
+              .step(Step(of: [97...122], min: 1, max: 1)),
+              .step(Step(of: [45...45, 97...122], min: 0, max: nil)),
+              .step(Step(of: [46...46], min: 1, max: 1)),
+              .step(Step(of: [108...108], min: 1, max: 1)),
+              .step(Step(of: [111...111], min: 1, max: 1)),
+              .step(Step(of: [99...99], min: 1, max: 1)),
+              .step(Step(of: [107...107], min: 1, max: 1)),
+            ]),
+        ], closed: ["docs", "value"]),
+      "windowsLockLength": Shape(
+        kinds: [.object], required: ["value", "docs"],
+        members: [
+          "docs": Shape(
+            kinds: [.string],
+            pattern: [
+              .step(Step(of: [0...1_114_111], min: 0, max: nil)),
+              .step(
+                Step(
+                  of: [
+                    0...8, 14...31, 33...159, 161...5759, 5761...8191, 8203...8231, 8234...8238,
+                    8240...8286, 8288...12287, 12289...65278, 65280...1_114_111,
+                  ], min: 1, max: 1)), .step(Step(of: [0...1_114_111], min: 0, max: nil)),
+            ]), "value": Shape(kinds: [.integer], minimum: 1.0, maximum: 4294967295.0),
+        ], closed: ["docs", "value"]),
+      "windowsLockOffsetHigh": Shape(
+        kinds: [.object], required: ["value", "docs"],
+        members: [
+          "docs": Shape(
+            kinds: [.string],
+            pattern: [
+              .step(Step(of: [0...1_114_111], min: 0, max: nil)),
+              .step(
+                Step(
+                  of: [
+                    0...8, 14...31, 33...159, 161...5759, 5761...8191, 8203...8231, 8234...8238,
+                    8240...8286, 8288...12287, 12289...65278, 65280...1_114_111,
+                  ], min: 1, max: 1)), .step(Step(of: [0...1_114_111], min: 0, max: nil)),
+            ]), "value": Shape(kinds: [.integer], minimum: 1.0, maximum: 4294967295.0),
+        ], closed: ["docs", "value"]),
+    ], closed: ["$comment", "document", "lock", "windowsLockLength", "windowsLockOffsetHigh"])
   shapes["SignInStoreOwnerOnly"] = Shape(
     kinds: [.object],
     required: ["$comment", "directoryMode", "fileMode", "directoryAccessList", "fileAccessList"],

@@ -235,19 +235,30 @@ let owner_only ?(directory = "0700") ?(access = "D:PAI(A;OICI;FA;;;{owner})") ()
       file_access_list = { value = "D:PAI(A;;FA;;;{owner})"; docs = "F." };
     }
 
-let flat json =
-  match
-    Decode.run ~file:"SignIn.json" (Yojson.Safe.from_string json) Schema.decode
-  with
-  | Error e ->
-      Alcotest.failf "the fixture is no schema: %s" (Decode.error_to_string e)
-  | Ok (schema, _) -> Sign_in.Flat.read ~file:"SignIn.json" schema
+let names ?(length = 1) () =
+  Sign_in.Names.derive
+    {
+      comment = "c";
+      document = { value = "tokens.json"; docs = "D." };
+      lock = { value = "tokens.lock"; docs = "L." };
+      windows_lock_offset_high = { value = 0x40000000; docs = "O." };
+      windows_lock_length = { value = length; docs = "N." };
+    }
 
-let entry ?(token = {|{"type":"string","description":"T."}|})
-    ?(required = {|["token"]|}) () =
-  Printf.sprintf
-    {|{"title":"SignIn","type":"object","description":"An entry.","properties":{"token":%s,"obtainedAt":{"type":"string","format":"date-time","description":"When."}},"required":%s}|}
-    token required
+let flat schema =
+  Sign_in.Flat.read ~file:"SignIn.json" (Fixture.written "SignIn.json" schema)
+
+let entry ?(token = Author.schema ~description:"T." ~type_:[ String ] ())
+    ?(required = [ "token" ]) () =
+  Author.schema ~title:"SignIn" ~type_:[ Object ] ~description:"An entry."
+    ~properties:
+      [
+        ("token", token);
+        ( "obtainedAt",
+          Author.schema ~type_:[ String ] ~format:Date_time ~description:"When."
+            () );
+      ]
+    ~required ()
 
 let sign_in =
   [
@@ -267,19 +278,33 @@ let sign_in =
     case "an access list that names the owner's place twice" (fun () ->
         refuses "/directoryAccessList/value" "2 times"
           (owner_only ~access:"D:(A;;FA;;;{owner})(A;;FA;;;{owner})" ()));
+    case "names whose Windows writer locks one byte" (fun () ->
+        match names () with
+        | Ok n ->
+            Alcotest.(check string)
+              "the offset's high word, in hexadecimal" "40000000"
+              (Sign_in.Names.offset_high_hex n)
+        | Error _ -> Alcotest.fail "refused");
+    case "names whose Windows writer locks more than one byte" (fun () ->
+        refuses "/windowsLockLength/value" "locks one byte" (names ~length:2 ()));
     case "an entry every rule holds" (fun () -> accepts (flat (entry ())));
     case "a property that is not a string" (fun () ->
         refuses "/properties/token/type" "is not string"
-          (flat (entry ~token:{|{"type":"integer","description":"T."}|} ())));
+          (flat
+             (entry
+                ~token:(Author.schema ~description:"T." ~type_:[ Integer ] ())
+                ())));
     case "a property with a keyword a flat schema has not" (fun () ->
         refuses "/properties/token" "uses pattern"
           (flat
              (entry
-                ~token:{|{"type":"string","pattern":"^a$","description":"T."}|}
+                ~token:
+                  (Author.schema ~description:"T." ~type_:[ String ]
+                     ~pattern:"^a$" ())
                 ())));
     case "a requirement that is no property" (fun () ->
         refuses "/required/1" "not a property"
-          (flat (entry ~required:{|["token","issuer"]|} ())));
+          (flat (entry ~required:[ "token"; "issuer" ] ())));
   ]
 
 let locale ?(native_name = "Deutsch") ?(english_name = "German") code :
@@ -311,30 +336,49 @@ let locale_registry =
         refuses "/locales" "states no languages" (locales []));
   ]
 
-let schema file json =
-  match Decode.run ~file (Yojson.Safe.from_string json) Schema.decode with
-  | Error e ->
-      Alcotest.failf "the fixture is no schema: %s" (Decode.error_to_string e)
-  | Ok (schema, _) -> (file, schema)
+let schema file schema = (file, Fixture.written file schema)
 
-let mark_branch ?(required = {|["motivation"]|}) ?(words = {|["highlighting"]|})
+let mark_branch ?(required = [ "motivation" ]) ?(words = [ "highlighting" ])
     name =
   schema
     ("components/schemas/" ^ name ^ ".json")
-    (Printf.sprintf
-       {|{"type":"object","properties":{"motivation":{"type":"string","enum":%s}},"required":%s}|}
-       words required)
+    (Author.schema ~type_:[ Object ]
+       ~properties:
+         [
+           ( "motivation",
+             Author.schema ~type_:[ String ]
+               ~enum:(List.map (fun word -> Schema.String_literal word) words)
+               () );
+         ]
+       ~required ())
 
 let mark_schemas
     ?(params =
-      {|{"oneOf":[{"$ref":"./HighlightingJobParams.json"},{"$ref":"./TaggingJobParams.json"}],"discriminator":{"propertyName":"motivation","mapping":{"highlighting":"./HighlightingJobParams.json","tagging":"./TaggingJobParams.json"}}}|})
-    ?(highlighting = mark_branch "HighlightingJobParams") () =
+      Author.schema
+        ~one_of:
+          [
+            Author.schema ~ref_:(Fixture.r "./HighlightingJobParams.json") ();
+            Author.schema ~ref_:(Fixture.r "./TaggingJobParams.json") ();
+          ]
+        ~discriminator:
+          {
+            Schema.property_name = "motivation";
+            mapping =
+              Some
+                [
+                  ("highlighting", "./HighlightingJobParams.json");
+                  ("tagging", "./TaggingJobParams.json");
+                ];
+          }
+        ()) ?(highlighting = mark_branch "HighlightingJobParams") () =
   [
     schema "components/schemas/MarkJobParams.json" params;
     schema "components/schemas/Motivation.json"
-      {|{"type":"string","enum":["highlighting","tagging"]}|};
+      (Author.schema ~type_:[ String ]
+         ~enum:[ String_literal "highlighting"; String_literal "tagging" ]
+         ());
     highlighting;
-    mark_branch ~words:{|["tagging"]|} "TaggingJobParams";
+    mark_branch ~words:[ "tagging" ] "TaggingJobParams";
   ]
 
 (* The references here name schemas by path, so they need no index of [$id]s. *)
@@ -361,7 +405,7 @@ let mark_motivations =
           (marks
              (mark_schemas
                 ~highlighting:
-                  (mark_branch ~required:{|["other"]|} "HighlightingJobParams")
+                  (mark_branch ~required:[ "other" ] "HighlightingJobParams")
                 ())));
     case "a branch of more than one motivation, and of one Motivation lacks"
       (fun () ->
@@ -369,62 +413,169 @@ let mark_motivations =
           (marks
              (mark_schemas
                 ~highlighting:
-                  (mark_branch ~words:{|["highlighting","tagging"]|}
+                  (mark_branch
+                     ~words:[ "highlighting"; "tagging" ]
                      "HighlightingJobParams")
                 ()));
         refuses "/oneOf/0" "required motivation"
           (marks
              (mark_schemas
                 ~highlighting:
-                  (mark_branch ~words:{|["linking"]|} "HighlightingJobParams")
+                  (mark_branch ~words:[ "linking" ] "HighlightingJobParams")
                 ())));
     case "a mapping that names another branch for a word" (fun () ->
         refuses "/oneOf/0" "mapped to it"
           (marks
              (mark_schemas
                 ~params:
-                  {|{"oneOf":[{"$ref":"./HighlightingJobParams.json"},{"$ref":"./TaggingJobParams.json"}],"discriminator":{"propertyName":"motivation","mapping":{"highlighting":"./TaggingJobParams.json","tagging":"./TaggingJobParams.json"}}}|}
+                  (Author.schema
+                     ~one_of:
+                       [
+                         Author.schema
+                           ~ref_:(Fixture.r "./HighlightingJobParams.json")
+                           ();
+                         Author.schema
+                           ~ref_:(Fixture.r "./TaggingJobParams.json")
+                           ();
+                       ]
+                     ~discriminator:
+                       {
+                         Schema.property_name = "motivation";
+                         mapping =
+                           Some
+                             [
+                               ("highlighting", "./TaggingJobParams.json");
+                               ("tagging", "./TaggingJobParams.json");
+                             ];
+                       }
+                     ())
                 ())));
     case "a mapping of an extra word" (fun () ->
         refuses "/discriminator/mapping" "does not name each branch once"
           (marks
              (mark_schemas
                 ~params:
-                  {|{"oneOf":[{"$ref":"./HighlightingJobParams.json"},{"$ref":"./TaggingJobParams.json"}],"discriminator":{"propertyName":"motivation","mapping":{"highlighting":"./HighlightingJobParams.json","tagging":"./TaggingJobParams.json","linking":"./TaggingJobParams.json"}}}|}
+                  (Author.schema
+                     ~one_of:
+                       [
+                         Author.schema
+                           ~ref_:(Fixture.r "./HighlightingJobParams.json")
+                           ();
+                         Author.schema
+                           ~ref_:(Fixture.r "./TaggingJobParams.json")
+                           ();
+                       ]
+                     ~discriminator:
+                       {
+                         Schema.property_name = "motivation";
+                         mapping =
+                           Some
+                             [
+                               ("highlighting", "./HighlightingJobParams.json");
+                               ("tagging", "./TaggingJobParams.json");
+                               ("linking", "./TaggingJobParams.json");
+                             ];
+                       }
+                     ())
                 ())));
     case "a branch that is no plain $ref" (fun () ->
         refuses "/oneOf/0" "is no plain $ref"
           (marks
              (mark_schemas
                 ~params:
-                  {|{"oneOf":[{"$ref":"./HighlightingJobParams.json","description":"d"},{"$ref":"./TaggingJobParams.json"}],"discriminator":{"propertyName":"motivation","mapping":{"highlighting":"./HighlightingJobParams.json","tagging":"./TaggingJobParams.json"}}}|}
+                  (Author.schema
+                     ~one_of:
+                       [
+                         Author.schema
+                           ~ref_:(Fixture.r "./HighlightingJobParams.json")
+                           ~description:"d" ();
+                         Author.schema
+                           ~ref_:(Fixture.r "./TaggingJobParams.json")
+                           ();
+                       ]
+                     ~discriminator:
+                       {
+                         Schema.property_name = "motivation";
+                         mapping =
+                           Some
+                             [
+                               ("highlighting", "./HighlightingJobParams.json");
+                               ("tagging", "./TaggingJobParams.json");
+                             ];
+                       }
+                     ())
                 ())));
     case "branches told apart by another property" (fun () ->
         refuses "" "told apart by a mapping of its motivation"
           (marks
              (mark_schemas
                 ~params:
-                  {|{"oneOf":[{"$ref":"./HighlightingJobParams.json"},{"$ref":"./TaggingJobParams.json"}],"discriminator":{"propertyName":"kind","mapping":{"highlighting":"./HighlightingJobParams.json","tagging":"./TaggingJobParams.json"}}}|}
+                  (Author.schema
+                     ~one_of:
+                       [
+                         Author.schema
+                           ~ref_:(Fixture.r "./HighlightingJobParams.json")
+                           ();
+                         Author.schema
+                           ~ref_:(Fixture.r "./TaggingJobParams.json")
+                           ();
+                       ]
+                     ~discriminator:
+                       {
+                         Schema.property_name = "kind";
+                         mapping =
+                           Some
+                             [
+                               ("highlighting", "./HighlightingJobParams.json");
+                               ("tagging", "./TaggingJobParams.json");
+                             ];
+                       }
+                     ())
                 ())));
   ]
 
-let command ?(params = {|{"$ref":"./MarkJobParams.json"}|})
-    ?(job_type = {|["mark"]|}) name =
+let command
+    ?(params = Author.schema ~ref_:(Fixture.r "./MarkJobParams.json") ())
+    ?(job_type = [ "mark" ]) name =
   schema
     ("components/schemas/" ^ name ^ ".json")
-    (Printf.sprintf
-       {|{"type":"object","properties":{"jobType":{"type":"string","enum":%s},"params":%s},"required":["jobType","params"]}|}
-       job_type params)
+    (Author.schema ~type_:[ Object ]
+       ~properties:
+         [
+           ( "jobType",
+             Author.schema ~type_:[ String ]
+               ~enum:
+                 (List.map (fun word -> Schema.String_literal word) job_type)
+               () );
+           ("params", params);
+         ]
+       ~required:[ "jobType"; "params" ] ())
 
 let create_schemas
     ?(create =
-      {|{"oneOf":[{"$ref":"./MarkJobCreateCommand.json"},{"$ref":"./YieldJobCreateCommand.json"}],"discriminator":{"propertyName":"jobType","mapping":{"mark":"./MarkJobCreateCommand.json","yield":"./YieldJobCreateCommand.json"}}}|})
-    ?(mark = command "MarkJobCreateCommand") () =
+      Author.schema
+        ~one_of:
+          [
+            Author.schema ~ref_:(Fixture.r "./MarkJobCreateCommand.json") ();
+            Author.schema ~ref_:(Fixture.r "./YieldJobCreateCommand.json") ();
+          ]
+        ~discriminator:
+          {
+            Schema.property_name = "jobType";
+            mapping =
+              Some
+                [
+                  ("mark", "./MarkJobCreateCommand.json");
+                  ("yield", "./YieldJobCreateCommand.json");
+                ];
+          }
+        ()) ?(mark = command "MarkJobCreateCommand") () =
   [
     schema "components/schemas/JobCreateCommand.json" create;
     mark;
-    command ~job_type:{|["yield"]|}
-      ~params:{|{"$ref":"./GenerationJobParams.json"}|} "YieldJobCreateCommand";
+    command ~job_type:[ "yield" ]
+      ~params:(Author.schema ~ref_:(Fixture.r "./GenerationJobParams.json") ())
+      "YieldJobCreateCommand";
   ]
 
 let params_of ?(job_types = [ "mark"; "yield" ]) schemas =
@@ -455,28 +606,63 @@ let params_schemas =
           (params_of
              (create_schemas
                 ~mark:
-                  (command ~params:{|{"type":"object"}|} "MarkJobCreateCommand")
+                  (command
+                     ~params:(Author.schema ~type_:[ Object ] ())
+                     "MarkJobCreateCommand")
                 ())));
     case "a branch of more than one job type" (fun () ->
         refuses "/oneOf/0" "one word"
           (params_of
              (create_schemas
                 ~mark:
-                  (command ~job_type:{|["mark","yield"]|} "MarkJobCreateCommand")
+                  (command ~job_type:[ "mark"; "yield" ] "MarkJobCreateCommand")
                 ())));
     case "a mapping that names another branch for a word" (fun () ->
         refuses "/oneOf/0" "mapped to it"
           (params_of
              (create_schemas
                 ~create:
-                  {|{"oneOf":[{"$ref":"./MarkJobCreateCommand.json"},{"$ref":"./YieldJobCreateCommand.json"}],"discriminator":{"propertyName":"jobType","mapping":{"mark":"./YieldJobCreateCommand.json","yield":"./YieldJobCreateCommand.json"}}}|}
+                  (Author.schema
+                     ~one_of:
+                       [
+                         Author.schema
+                           ~ref_:(Fixture.r "./MarkJobCreateCommand.json")
+                           ();
+                         Author.schema
+                           ~ref_:(Fixture.r "./YieldJobCreateCommand.json")
+                           ();
+                       ]
+                     ~discriminator:
+                       {
+                         Schema.property_name = "jobType";
+                         mapping =
+                           Some
+                             [
+                               ("mark", "./YieldJobCreateCommand.json");
+                               ("yield", "./YieldJobCreateCommand.json");
+                             ];
+                       }
+                     ())
                 ())));
     case "branches told apart by another property" (fun () ->
         refuses "" "told apart by a mapping of its jobType"
           (params_of
              (create_schemas
                 ~create:
-                  {|{"oneOf":[{"$ref":"./MarkJobCreateCommand.json"}],"discriminator":{"propertyName":"kind","mapping":{"mark":"./MarkJobCreateCommand.json"}}}|}
+                  (Author.schema
+                     ~one_of:
+                       [
+                         Author.schema
+                           ~ref_:(Fixture.r "./MarkJobCreateCommand.json")
+                           ();
+                       ]
+                     ~discriminator:
+                       {
+                         Schema.property_name = "kind";
+                         mapping =
+                           Some [ ("mark", "./MarkJobCreateCommand.json") ];
+                       }
+                     ())
                 ())));
   ]
 

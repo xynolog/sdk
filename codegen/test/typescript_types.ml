@@ -25,35 +25,61 @@ let writing ?(identifiers = []) schemas root =
       (Typescript_types.aliases names) )
 
 let written ?identifiers schemas root = fst (writing ?identifiers schemas root)
-let one json = written [ ("S", json); ("A", {|{"type": "string"}|}) ] "S"
+
+let one json =
+  written [ ("S", json); ("A", Author.schema ~type_:[ String ] ()) ] "S"
+
 let equal expected actual = Alcotest.(check string) "written" expected actual
 
 let cases =
   [
     case "a schema that holds a text is a type of its own" (fun () ->
         equal "string & { readonly __brand: 'H' }"
-          (written [ ("H", {|{"type": "string"}|}) ] "H"));
+          (written [ ("H", Author.schema ~type_:[ String ] ()) ] "H"));
     case "a schema that holds a list is a type of its own" (fun () ->
         equal "components['schemas']['A'][] & { readonly __brand: 'H' }"
           (written
              [
-               ("H", {|{"type": "array", "items": {"$ref": "A.json"}}|});
-               ("A", {|{"type": "string"}|});
+               ( "H",
+                 Author.schema ~type_:[ Array ]
+                   ~items:(Author.schema ~ref_:(Fixture.r "A.json") ())
+                   () );
+               ("A", Author.schema ~type_:[ String ] ());
              ]
              "H"));
     case "a type that may be null a list holds is parenthesized" (fun () ->
         equal
           "(components['schemas']['A'] | null)[] & { readonly __brand: 'S' }"
           (one
-             {|{"type": "array", "items": {"anyOf": [{"$ref": "A.json"}, {"type": "null"}]}}|}));
+             (Author.schema ~type_:[ Array ]
+                ~items:
+                  (Author.schema
+                     ~any_of:
+                       [
+                         Author.schema ~ref_:(Fixture.r "A.json") ();
+                         Author.schema ~type_:[ Null ] ();
+                       ]
+                     ())
+                ())));
     case "a union in place is an alias of the name Typing gives it" (fun () ->
         match
           writing
             [
               ( "S",
-                {|{"allOf": [{"$ref": "A.json"}, {"anyOf": [{"type": "string"}, {"type": "boolean"}]}]}|}
-              );
-              ("A", {|{"type": "string"}|});
+                Author.schema
+                  ~all_of:
+                    [
+                      Author.schema ~ref_:(Fixture.r "A.json") ();
+                      Author.schema
+                        ~any_of:
+                          [
+                            Author.schema ~type_:[ String ] ();
+                            Author.schema ~type_:[ Boolean ] ();
+                          ]
+                        ();
+                    ]
+                  () );
+              ("A", Author.schema ~type_:[ String ] ());
             ]
             "S"
         with
@@ -66,8 +92,17 @@ let cases =
           writing
             [
               ( "S",
-                {|{"type": "object", "required": ["o", "k"], "properties": {"o": {"type": "object", "properties": {"a": {"type": "string"}}}, "k": {"const": "x"}}}|}
-              );
+                Author.schema ~type_:[ Object ]
+                  ~properties:
+                    [
+                      ( "o",
+                        Author.schema ~type_:[ Object ]
+                          ~properties:
+                            [ ("a", Author.schema ~type_:[ String ] ()) ]
+                          () );
+                      ("k", Author.schema ~const:(String_literal "x") ());
+                    ]
+                  ~required:[ "o"; "k" ] () );
             ]
             "S"
         with
@@ -79,16 +114,29 @@ let cases =
     case "an allOf held to values of its part is the part and those values"
       (fun () ->
         equal "components['schemas']['A'] & 'x'"
-          (one {|{"allOf": [{"$ref": "A.json"}], "enum": ["x"]}|}));
+          (one
+             (Author.schema ~enum:[ String_literal "x" ]
+                ~all_of:[ Author.schema ~ref_:(Fixture.r "A.json") () ]
+                ())));
     case "a nullable reference admits null after it" (fun () ->
         equal "components['schemas']['A'] | null"
-          (one {|{"anyOf": [{"$ref": "A.json"}, {"type": "null"}]}|}));
+          (one
+             (Author.schema
+                ~any_of:
+                  [
+                    Author.schema ~ref_:(Fixture.r "A.json") ();
+                    Author.schema ~type_:[ Null ] ();
+                  ]
+                ())));
     case "an object of no properties that is not open holds no member"
-      (fun () -> equal "Record<string, never>" (one {|{"type": "object"}|}));
+      (fun () ->
+        equal "Record<string, never>" (one (Author.schema ~type_:[ Object ] ())));
     case "an open object holds any member beside its properties" (fun () ->
         has
           (one
-             {|{"type": "object", "properties": {"a": {"type": "string"}}, "additionalProperties": true}|})
+             (Author.schema ~type_:[ Object ]
+                ~properties:[ ("a", Author.schema ~type_:[ String ] ()) ]
+                ~additional_properties:(Boolean_schema true) ()))
           "} & { [key: string]: unknown }");
     case "a map whose members' names are a kind is a record of that kind"
       (fun () ->
@@ -98,24 +146,40 @@ let cases =
           (written
              [
                ( "S",
-                 {|{"type": "object", "propertyNames": {"$ref": "K.json"}, "additionalProperties": {"type": "integer"}}|}
-               );
-               ("K", {|{"type": "string"}|});
+                 Author.schema ~type_:[ Object ]
+                   ~additional_properties:(Author.schema ~type_:[ Integer ] ())
+                   ~property_names:(Author.schema ~ref_:(Fixture.r "K.json") ())
+                   () );
+               ("K", Author.schema ~type_:[ String ] ());
              ]
              "S"));
     case "an object of a schema's members is an index signature" (fun () ->
         equal "{ [key: string]: number } & { readonly __brand: 'S' }"
           (one
-             {|{"type": "object", "additionalProperties": {"type": "integer"}}|}));
+             (Author.schema ~type_:[ Object ]
+                ~additional_properties:(Author.schema ~type_:[ Integer ] ())
+                ())));
     case "an enum of numbers or booleans is a union of their literals"
       (fun () ->
-        equal "1 | 3" (one {|{"type": "integer", "enum": [1, 3]}|});
-        equal "true" (one {|{"type": "boolean", "enum": [true]}|}));
+        equal "1 | 3"
+          (one
+             (Author.schema ~type_:[ Integer ]
+                ~enum:[ Int_literal 1; Int_literal 3 ]
+                ()));
+        equal "true"
+          (one
+             (Author.schema ~type_:[ Boolean ] ~enum:[ Bool_literal true ] ())));
     case "a property no name spells is quoted, and optional unless required"
       (fun () ->
         let text =
           one
-            {|{"type": "object", "required": ["@type"], "properties": {"@type": {"type": "string"}, "@id": {"type": "string"}}}|}
+            (Author.schema ~type_:[ Object ]
+               ~properties:
+                 [
+                   ("@type", Author.schema ~type_:[ String ] ());
+                   ("@id", Author.schema ~type_:[ String ] ());
+                 ]
+               ~required:[ "@type" ] ())
         in
         has text "'@type': string;";
         has text "'@id'?: string;");
@@ -125,9 +189,25 @@ let cases =
           written
             [
               ( "S",
-                {|{"type": "object", "properties": {"a": {"anyOf": [{"$ref": "A.json"}, {"type": "null"}]}, "b": {"type": "string", "description": "What a b is."}}}|}
+                Author.schema ~type_:[ Object ]
+                  ~properties:
+                    [
+                      ( "a",
+                        Author.schema
+                          ~any_of:
+                            [
+                              Author.schema ~ref_:(Fixture.r "A.json") ();
+                              Author.schema ~type_:[ Null ] ();
+                            ]
+                          () );
+                      ( "b",
+                        Author.schema ~description:"What a b is."
+                          ~type_:[ String ] () );
+                    ]
+                  () );
+              ( "A",
+                Author.schema ~description:"What an A is." ~type_:[ String ] ()
               );
-              ("A", {|{"type": "string", "description": "What an A is."}|});
             ]
             "S"
         in
@@ -139,9 +219,22 @@ let cases =
           written
             [
               ( "S",
-                {|{"type": "object", "properties": {"a": {"anyOf": [{"$ref": "A.json"}, {"type": "null"}], "description": "What an a is."}}}|}
+                Author.schema ~type_:[ Object ]
+                  ~properties:
+                    [
+                      ( "a",
+                        Author.schema ~description:"What an a is."
+                          ~any_of:
+                            [
+                              Author.schema ~ref_:(Fixture.r "A.json") ();
+                              Author.schema ~type_:[ Null ] ();
+                            ]
+                          () );
+                    ]
+                  () );
+              ( "A",
+                Author.schema ~description:"What an A is." ~type_:[ String ] ()
               );
-              ("A", {|{"type": "string", "description": "What an A is."}|});
             ]
             "S"
         in
@@ -150,13 +243,20 @@ let cases =
     case "bytes are a Uint8Array, and other text a string" (fun () ->
         equal "{\n  a?: Uint8Array;\n  b?: string;\n}"
           (one
-             {|{"type": "object", "properties": {"a": {"type": "string", "format": "binary"}, "b": {"type": "string"}}}|}));
+             (Author.schema ~type_:[ Object ]
+                ~properties:
+                  [
+                    ("a", Author.schema ~type_:[ String ] ~format:Binary ());
+                    ("b", Author.schema ~type_:[ String ] ());
+                  ]
+                ())));
     case
       "a source of bytes its host may hold is a Blob, or what opens them \
        afresh and their length" (fun () ->
         let text =
           one
-            {|{"type": "string", "format": "binary", "x-xynolog-source": true, "x-xynolog-held": true}|}
+            (Author.schema ~type_:[ String ] ~format:Binary ~source:() ~held:()
+               ())
         in
         has text "| Blob";
         has text "open: () => ReadableStream<Uint8Array>;";
@@ -164,21 +264,24 @@ let cases =
     case "a source of bytes alone is what opens them afresh and their length"
       (fun () ->
         let text =
-          one
-            {|{"type": "string", "format": "binary", "x-xynolog-source": true}|}
+          one (Author.schema ~type_:[ String ] ~format:Binary ~source:() ())
         in
         lacks text "Blob";
         has text "open: () => ReadableStream<Uint8Array>;";
         has text "length?: number;");
     case "a schema that states nothing is unknown" (fun () ->
-        equal "unknown" (one "{}"));
+        equal "unknown" (one (Author.schema ())));
     case "a kind of id is text of a type of its own" (fun () ->
         equal "string & { readonly __brand: 'A' }"
-          (written ~identifiers:[ "A" ] [ ("A", {|{"type": "string"}|}) ] "A"));
+          (written ~identifiers:[ "A" ]
+             [ ("A", Author.schema ~type_:[ String ] ()) ]
+             "A"));
     case "a kind of id whose schema is not text is refused" (fun () ->
         refused "N: a kind of id whose schema is not a string"
           (fun () ->
-            written ~identifiers:[ "N" ] [ ("N", {|{"type": "number"}|}) ] "N")
+            written ~identifiers:[ "N" ]
+              [ ("N", Author.schema ~type_:[ Number ] ()) ]
+              "N")
           ());
   ]
 
