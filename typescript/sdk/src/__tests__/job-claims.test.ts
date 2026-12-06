@@ -43,6 +43,7 @@ import type {
   HeldJobRecord,
   HeldJobStall,
   JobFailure,
+  TraceCarrier,
 } from '@xynolog/core';
 import {
   BusRequestError,
@@ -184,14 +185,17 @@ function fakeBus(initialState: ConnectionState = 'open') {
         channel: K,
         payload: EventMap[K],
         envelope?: Envelope,
+        _signal?: AbortSignal,
+        held?: TraceCarrier,
       ) => {
         // The pair is this call's own two arguments; the assertion is what buys
-        // narrowing at every read site.
+        // narrowing at every read site. It is sent in the active trace, or
+        // else in the one it was given, as a transport sends it.
         const emitted = {
           channel,
           payload,
           envelope,
-          trace: getActiveTraceparent()?.traceparent,
+          trace: (getActiveTraceparent() ?? held)?.traceparent,
         } as Emitted;
         emits.push(emitted);
         if (failing.has(channel))
@@ -2652,4 +2656,39 @@ describe('willRetryAfter (protocol/specs/src/jobs/retry-cases.json)', () => {
       subscription.unsubscribe();
     },
   );
+});
+
+// No context manager is registered here, as none is in a process with no
+// tracer installed: an active trace does not reach a job's messages, so each
+// is sent in the job's own trace by the job (WORKER-CONTRACT T1).
+describe('job.claim — with no tracer installed, each job sends in a trace of its own', () => {
+  it("sends every message of a job handed over in no trace in the trace it states, which is no other job's", async () => {
+    const somewhere = `00-${'1'.repeat(32)}-${'1'.repeat(16)}-01`;
+    expect(
+      withTraceparent({ traceparent: somewhere }, () => getActiveTraceparent()),
+      'no context manager carries a trace here',
+    ).toBeUndefined();
+    const h = fakeBus();
+    const r = reading(h);
+
+    for (const [i, id] of ['j1', 'j2'].entries()) {
+      h.grant(i, id);
+      await tick();
+      const job = r.held[i];
+      if (!job) throw new Error(`the worker does not hold ${id}`);
+      await job.start();
+      await finish(job);
+      await tick();
+    }
+
+    const [first, second] = r.held.map((job) => job.trace.traceparent);
+    expect(first).not.toBe(second);
+    expect(h.said().map(({ channel, trace }) => ({ channel, trace }))).toEqual([
+      { channel: 'job:start', trace: first },
+      { channel: 'job:complete', trace: first },
+      { channel: 'job:start', trace: second },
+      { channel: 'job:complete', trace: second },
+    ]);
+    r.subscription.unsubscribe();
+  });
 });
