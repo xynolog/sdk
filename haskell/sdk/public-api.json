@@ -3,7 +3,7 @@
     "../toolchain/cabal-install.version": "a5d7f6d75c0159726e5f2927efc20ee5b49e25ff827d4e86270bed25af3533a2",
     "api.py": "fd681fa3313e3535840757bceb1f18590e666e08cb8df0c2bb472b8f2e757470",
     "cabal.project": "a78c42390bcc40515ea91788294ad2523aa66d2cd7d8603e60575315ecc8f3b9",
-    "cabal.project.freeze": "fc94fbf3a45581f66f3fac7542d6af5af9c49871eb984ca6fb186c35e31a879f",
+    "cabal.project.freeze": "2d2230ea7427c982c828bc567b8362d2d7de74bcd77e0da8950c337924d837ec",
     "generated/Xynolog/Internal/Generated/BusLog.hs": "bf2c6e20abd40ccb3fd7dd60006fdce4265c9515d7b2944103260c6c617d0e12",
     "generated/Xynolog/Internal/Generated/BusLogLine.hs": "1791823123bcd036c8142862b5414291efefdceaaeee8b0123ade085183cb1f0",
     "generated/Xynolog/Internal/Generated/CachePersistence.hs": "f12a2c070cbf3432bbca5ee824c1a60f03605ace3e3f3162a7c5448cbe8a23fb",
@@ -746,7 +746,7 @@
     "src/Xynolog/WireJson.hs": "db8154214a452d02374f46640579f63de0ebf8de76f8353f6b02c54f33ab142e",
     "src/Xynolog/Worker.hs": "f1f1d23c8f585eec1db17aa0d9fa3ef550b4fe6af3067c42723a3a89f0dc3cdc",
     "src/Xynolog/Yield.hs": "c6b735ced9d17e2e896b6e2656d80bfccdb1e7f924089dbd1a4db1ccb4b0551c",
-    "xynolog.cabal.in": "a9ae3e081003ed60aa337d2667d86bc0f97b40288776d6d0a669dfe1c1d0f161"
+    "xynolog.cabal.in": "0a02a9f25a80858d674f70c78eb5a5155059284f36c7bca7f7c3f9985e0a4a6d"
   },
   "modules": {
     "Xynolog.Annotations": {
